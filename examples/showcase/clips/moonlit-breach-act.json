@@ -2,7 +2,7 @@
   "id": "moonlit-breach-act",
   "title": "Moonlit breach: the caster",
   "rig": "r15",
-  "durationSeconds": 6.8,
+  "durationSeconds": 7.2,
   "keys": [
     {
       "t": 0.0,
@@ -41,7 +41,7 @@
       "ease": "ease-in-out"
     },
     {
-      "t": 1.06,
+      "t": 0.96,
       "label": "lean-back",
       "pose": {
         "Root": {"rot": [-18, 10, 0], "move": [0, -0.22, -0.3]},
@@ -131,7 +131,7 @@
       "ease": "ease-in-out"
     },
     {
-      "t": 6.7,
+      "t": 6.9,
       "label": "ready",
       "pose": {
         "Root": {"rot": [0, 0, 0], "move": [0, -0.08, 0.0]},

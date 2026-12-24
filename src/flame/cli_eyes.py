@@ -79,6 +79,7 @@ def paint_cmd(a):
         return Result("paint", data={"paintings": {n: about(f) for n, f in lib.items()}}, text=[f"  {n:14} {about(f)}" for n, f in lib.items()] + ["", "flame paint <name> ... draws them. Copy one from " + rel(paint.LIBRARY) + " to art/ in your project to change it."])
     pal, tiles = a.palette.split(","), []
     for n in a.names:
+        n = n.removeprefix("flame:")
         f = lib.get(n) or (Path(n) if Path(n).is_file() else p.root / "art" / (n if n.endswith(".glsl") else n + ".glsl"))
         if not f.is_file():
             raise FlameError(f"There is no painting '{n}'.", "unknown-painting", fix="Library: " + ", ".join(lib))

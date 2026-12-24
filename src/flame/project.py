@@ -308,7 +308,7 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
             if k not in want:
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
     from .assets import asset_kind as kind_of
-    refs = [(f, full[f], {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin") if isinstance(full.get(f), str)]
+    refs = [(f, full[f], {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
     refs += [("variants", v, {"mesh"}) for v in full.get("variants", [])] if isinstance(full.get("variants"), list) else []
     for f, aid, want in refs:
         if aid not in assets:

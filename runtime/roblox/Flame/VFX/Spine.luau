@@ -25,6 +25,7 @@ local function role(name: string): string?
 	return if string.find(name, "fin", 1, true) or string.find(name, "tail", 1, true)
 		then "finSkin"
 		elseif name == "body-belly" or name == "jaw-hide" or name == "head-throat" then "bellySkin"
+		elseif name == "head-palate" or name == "jaw-inner" then "mouthSkin"
 		elseif string.find(name, "plate", 1, true) then "skin"
 		else nil
 end
@@ -140,14 +141,18 @@ local function bent(cast: any, layer: any, live: any, data: any): any
 			end
 			return f
 		end
+		local swell = (layer.pulseSwell or 0) * math.min(1, Curve.value(layer.tracks.pulseStrength, t))
+		local where = Curve.value(layer.tracks.pulse, t)
 		for _, p in parts do
 			for i, r in p.rest do
 				local k = r.Z // 1
-				local x = r.X
+				-- Whatever it swallowed pushes the body outward as it goes down.
+				local fat = if swell > 0 then 1 + swell * math.exp(-(((r.Z - where) / layer.pulseWidth) ^ 2)) else 1
+				local x = r.X * fat
 				if p.loose then
 					x += layer.finLag * 0.35 * math.sqrt(r.X * r.X + r.Y * r.Y) * math.sin(TAU * (r.Z / 16 - 1.5 * sway))
 				end
-				local o = Vector3.new(x, r.Y, 0)
+				local o = Vector3.new(x, r.Y * fat, 0)
 				local a, b = at(k) * o, at(k + 1) * o
 				local here = a + (b - a) * (r.Z - k)
 				if p.loose and drag > 0 then -- the tip of a fin trails behind its root

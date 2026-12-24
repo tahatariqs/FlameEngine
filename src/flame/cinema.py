@@ -593,7 +593,7 @@ class Cinema(Stage):
         for name, part in m["parts"].items():
             hot, fin = name.startswith("glow"), "fin" in name or "tail" in name
             key, col = (l["asset"], name), np.array(part["color"]) * tint
-            role = "finSkin" if fin else "bellySkin" if name in ("body-belly", "jaw-hide", "head-throat") else "skin" if "plate" in name else None
+            role = "finSkin" if fin else "bellySkin" if name in ("body-belly", "jaw-hide", "head-throat") else "mouthSkin" if name in ("head-palate", "jaw-inner") else "skin" if "plate" in name else None
             skin = l.get(role) if role else None
             col = tint * (1.0 if role != "finSkin" else 1.25) if skin else col  # these pictures carry their own colour
             em = 0.0
@@ -603,7 +603,7 @@ class Cinema(Stage):
             elif role == "finSkin":
                 em = -l.get("finGlow", 0.5)
             elif role == "bellySkin":
-                em = -0.22
+                em = -0.42 if name == "jaw-hide" else -0.34
             elif name in ("head-horn", "head-teeth", "jaw-teeth"):
                 em = -0.34  # bone stays pale in shadow
             elif name in ("head-palate", "jaw-inner", "jaw-tongue") and inner > 0.01:
@@ -623,7 +623,10 @@ class Cinema(Stage):
                 poses = [pose(x) for x in late]
                 sets = [(D[:, :3] @ q.r.T + q.p, D[:, 3:6] @ q.r.T) for q in poses]
             else:
-                z, x = D[:, 2].astype(float), D[:, 0].astype(float)
+                z, x, y = D[:, 2].astype(float), D[:, 0].astype(float), D[:, 1:2].astype(float)
+                if l.get("pulseSwell") and pulse[2] > 0:  # whatever it swallowed pushes the body outward as it goes down
+                    fat = 1 + l["pulseSwell"] * min(1, pulse[2]) * np.exp(-((z - pulse[0]) / pulse[1]) ** 2)
+                    x, y = x * fat, y * fat[:, None]
                 if fin:
                     x = x + l["finLag"] * 0.35 * np.hypot(D[:, 0], D[:, 1]) * np.sin(2 * math.pi * (z / 16 - 1.5 * ph))
                 grid = np.arange(math.floor(z.min()), math.ceil(z.max()) + 1.01, 0.5)
@@ -633,7 +636,7 @@ class Cinema(Stage):
                 for when in late:
                     p, F = choreo.eval_spine(l, when, grid)
                     pp, FF = p[i] * (1 - w) + p[i + 1] * w, F[i] * (1 - w[..., None]) + F[i + 1] * w[..., None]
-                    sets.append(((pp + FF[:, :, 0] * x[:, None] + FF[:, :, 1] * D[:, 1:2]) @ f.r.T + f.p, np.einsum("nij,nj->ni", FF, D[:, 3:6]) @ f.r.T))
+                    sets.append(((pp + FF[:, :, 0] * x[:, None] + FF[:, :, 1] * y) @ f.r.T + f.p, np.einsum("nij,nj->ni", FF, D[:, 3:6]) @ f.r.T))
             if len(sets) == 1:
                 out[:, :3], out[:, 3:6] = sets[0]
             else:
@@ -1007,15 +1010,16 @@ class Cinema(Stage):
             age = x / D["fps"] - q[:, 0]
             m = (age > 0) & (age < q[:, 1])
             if m.any():
-                a, q = age[m][:, None], q[m]
+                m &= (np.arange(len(q)) * 0.6180339887) % 1 < 0.55  # thinner than the solver's own spray, and of very different sizes
+                a, q, mixed = age[m][:, None], q[m], ((np.arange(len(q)) * 0.754877666) % 1)[m][:, None]
                 g = np.array([0, -D["gravity"], 0])
                 P, v = at + q[:, 2:5] + q[:, 5:8] * a + g * a * a / 2, q[:, 5:8] + g * a
                 sp = np.linalg.norm(v, axis=1, keepdims=True)
                 d = v / np.maximum(sp, 1e-6)
                 N = np.cross(d, self.cam.p - P)
                 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-                s = q[:, 8:9] * 0.8 * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
-                L = d * np.minimum(s * 0.7 + sp * 0.007, s * 5)
+                s = q[:, 8:9] * (0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
+                L = d * np.minimum(s * 0.9 + sp * 0.008, s * 7)
                 Q = np.stack([P - L - N * s, P - L + N * s, P + L + N * s, P + L - N * s], 1)
                 col = lin(sample(tr["foamColor"], t)) * 0.9 + lin(sample(tr["glowColor"], t)) * 0.25
                 self._sheet_quads("~drop", Q, np.broadcast_to(np.array([(0, 1), (0, 0), (1, 0), (1, 1)], float), (len(Q), 4, 2)), np.tile([*col, value(tr["opacity"], t)], (len(Q), 1)), 0.0)

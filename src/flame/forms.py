@@ -662,13 +662,13 @@ def leviathan(p, seed):
     rim = J[:, -1]
     F = np.stack([np.stack([-rim[i, 0] * 0.95 * np.cos(a), rim[i, 1] - 0.05 * k - 0.62 * k * np.sin(a) ** 0.7 * min(1, rim[i, 0] / k), np.full(13, rim[i, 2])], 1) for i in range(3, len(rim))])
     parts["jaw-inner"].grid(F, np.stack(np.meshgrid(np.linspace(0, 1, len(F)), np.linspace(0, 1, 13), indexing="ij"), 2), both=True)
-    for part, a0, a1 in (("head-palate", 0.15, -0.50), ("jaw-inner", 0.86, -0.12)):  # the wall at the back of the mouth: half belongs to each jaw, so it opens with them
+    for part, a0, a1 in (("head-palate", 0.15, -0.22), ("jaw-inner", 1.10, -0.12)):  # the wall at the back of the mouth: half belongs to each jaw, so it opens with them
         W = np.zeros((7, 15, 3))
         for i, q in enumerate(np.linspace(a0, a1, 7)):
             for j, b in enumerate(np.linspace(0, math.pi, 15)):
                 reach = (4.3 - 2.9 * math.sin(b) ** 0.8) * (1 - 0.30 * abs(q) ** 1.5)
-                W[i, j] = hinge + np.array([1.50 * math.cos(b), math.sin(q) * reach, -math.cos(q) * reach]) * k
-        parts[part].grid(W, np.stack(np.meshgrid(np.linspace(0.8, 1, 7), np.linspace(0, 1, 15), indexing="ij"), 2), both=True)
+                W[i, j] = hinge + np.array([1.42 * math.cos(b) * (1 - 2.0 * max(0.0, -q)), math.sin(q) * reach, -math.cos(q) * reach]) * k
+        parts[part].grid(W, np.stack(np.meshgrid(np.linspace(0.10, 0, 7), np.linspace(0, 1, 15), indexing="ij"), 2), both=True)
     s = np.linspace(0, 1, 16)
     tube(parts["jaw-tongue"], np.stack([0 * s, -1.15 + 0.35 * np.sin(s * 3.0) + 0.25 * s, -1.5 - 6.6 * s], 1) * k, (0.62 * (1 - s) ** 0.6 + 0.03) * k, 8, squash=1.35)
     # teeth: curved, uneven, with a long pair in front and a longer pair before the cheek
