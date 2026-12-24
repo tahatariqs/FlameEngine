@@ -120,6 +120,7 @@ function Layers.pose(cast: any, layer: any, live: any)
 		end
 	end
 	return join(d, live, function(pose, weights, t)
+		t = Choreo.own(layer, t)
 		local at = (t - layer.start) * layer.rate
 		if not clip.loop then
 			at = math.min(at, clip.duration)
@@ -260,7 +261,7 @@ function Layers.path(cast: any, layer: any, live: any)
 		return home * Choreo.path(layer, t)
 	end
 	cast.bindings.drive[id] = function()
-		return at(math.min(cast.clock.time, layer.finish))
+		return at(math.min((Choreo.own(layer, cast.clock.time)), layer.finish))
 	end
 	cast.bindings.pose[id] = at(layer.start)
 	return {

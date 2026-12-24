@@ -52,7 +52,7 @@ function Cast.new(def: any, plan: any, tier: string, options: any, deps: any)
 		local spec = layer.kind == "path" and self.bindings.specs[layer.binding]
 		if spec and spec.parent then
 			self.bindings.drive[layer.binding] = function(pose: CFrame, t: number?): CFrame
-				return pose * Choreo.path(layer, math.clamp(t or self.clock.time, layer.start, layer.finish))
+				return pose * Choreo.path(layer, math.clamp((Choreo.own(layer, t or self.clock.time)), layer.start, layer.finish))
 			end
 		end
 	end
@@ -154,7 +154,7 @@ function Cast:carry()
 		if not base then
 			return true
 		end
-		local at = math.clamp(t, host.start, host.finish)
+		local at = math.clamp((Choreo.own(host, t)), host.start, host.finish)
 		return true, base * (if host.kind == "spine" then Choreo.onSpine else Choreo.onSurface)(host, at, spec.offset or { 0, 0, 0 })
 	end)
 end
@@ -185,7 +185,7 @@ function Cast:open(layer: any)
 		self:warn(`layer '{layer.id}' needs the {layer.kind} module, which is not installed`)
 		return
 	end
-	local late = self.clock.time - layer.start
+	local late = Choreo.own(layer, self.clock.time) - layer.start
 	if layer.opens and self.deps.ground then
 		self.deps.ground().open(self, layer)
 	end
@@ -288,8 +288,15 @@ function Cast:update(dt: number)
 	self:carry()
 	for _, live in self.order do
 		local fn = live.object.update
-		if fn then
-			local ok, err = pcall(fn, t, dt)
+		local at, held = Choreo.own(live.layer, t)
+		if held ~= (live.held or false) then
+			live.held = held
+			if live.object.hold then -- particles already in the air stop, and go on from where they stood
+				live.object.hold(held)
+			end
+		end
+		if fn and (not held or self.Status == "stopping") then
+			local ok, err = pcall(fn, at, dt)
 			if not ok then
 				live.object = {}
 				self:warn(`layer '{live.layer.id}' stopped: {err}`)

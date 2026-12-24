@@ -60,6 +60,8 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     out = {"id": layer["id"], "kind": kind, "binding": layer.get("binding"), "space": layer.get("space", "world" if kind in schema.EMITTERS | schema.BALLISTIC_KINDS else "local"),
            "offset": layer.get("offset", [0, 0, 0]), "rotation": _mat(layer.get("rotation", [0, 0, 0])), "start": round(start, 9), "stop": round(stop, 9), "finish": round(end, 9),
            "priority": layer.get("priority", 0), "importance": layer.get("importance", 5), "flash": layer.get("flash", False), "modes": layer.get("modes"), "asset": layer.get("asset")}
+    if layer.get("hold"):
+        out["hold"] = [[round(start + a, 9), round(d, 9)] for a, d in sorted(layer["hold"]) if d > 0]
     tr = compile_tracks(layer, kind, start, eff)
     if kind in DEFAULT_TRACKS:
         out["tracks"] = {**DEFAULT_TRACKS[kind], **tr}
@@ -278,10 +280,11 @@ def compile_tier(eff: Effect, tier: str, project, built: dict[str, dict]) -> dic
     dur = d["durationSeconds"]
     events = [{"t": round(t, 9), "k": "marker", "id": m, "p": 0, "x": dur} for m, t in eff.markers.items()]
     for l in layers:
-        events.append({"t": l["start"], "k": "start", "id": l["id"], "p": l["priority"], "x": l["finish"]})
+        stop, finish = round(choreo.wall(l, l["stop"]), 9), round(choreo.wall(l, l["finish"]), 9)
+        events.append({"t": l["start"], "k": "start", "id": l["id"], "p": l["priority"], "x": finish})
         if l["stop"] < l["finish"] and l["stop"] > l["start"]:
-            events.append({"t": l["stop"], "k": "stop", "id": l["id"], "p": l["priority"], "x": l["finish"]})
-        events.append({"t": l["finish"], "k": "end", "id": l["id"], "p": l["priority"], "x": l["finish"]})
+            events.append({"t": stop, "k": "stop", "id": l["id"], "p": l["priority"], "x": finish})
+        events.append({"t": finish, "k": "end", "id": l["id"], "p": l["priority"], "x": finish})
     plan = {"format": PLAN_FORMAT, "id": eff.id, "tier": tier, "duration": dur, "runtime": RUNTIME_VERSION, "seed": seed,
             "anchor": d.get("anchor") or next((b["id"] for b in d.get("bindings", [])), None),
             "loop": {"from": eff.markers[d["loop"]["from"]], "to": eff.markers[d["loop"]["to"]]} if "loop" in d else None,
@@ -321,7 +324,7 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             parts += 1
         elif k == "card":
             beams += 1
-            sizes = [np.prod(sample(l["tracks"]["size"], t)) if l["start"] <= t < l["finish"] else 0 for t in ts]
+            sizes = [np.prod(sample(l["tracks"]["size"], choreo.own(l, t))) if choreo.alive(l, t) else 0 for t in ts]
             area += np.array(sizes, float)
         elif k == "bolt":
             segs = sum(len(x["p"]) // 3 - 1 for x in l["variants"][0]) * l["strands"]

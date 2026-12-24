@@ -81,6 +81,9 @@ function Emitters.burst(cast: any, layer: any, live: any, late: number)
 		e:Emit(math.max(1, math.round(layer.count * cast.intensity * cast.detail)))
 	end
 	return {
+		hold = function(on: boolean)
+			e.TimeScale = if on then 0 else 1
+		end,
 		update = if layer.space == "local"
 			then function()
 				local pose = cast:frame(layer, live)
@@ -111,6 +114,9 @@ function Emitters.stream(cast: any, layer: any, live: any)
 				e.Rate = rate
 				e.Enabled = rate > 0
 			end
+		end,
+		hold = function(on: boolean)
+			e.TimeScale = if on then 0 else 1
 		end,
 		stop = function()
 			stopped = true

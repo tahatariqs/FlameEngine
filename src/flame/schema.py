@@ -59,7 +59,7 @@ COMMON = {
     "endMarker": ID, "endOffsetSeconds": num(-60, 600),
     "priority": integer(-100, 100), "importance": integer(0, 10), "flash": BOOL,
     "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
-    "preset": ID, "sunken": num(0, 500),
+    "preset": ID, "sunken": num(0, 500), "hold": {"type": "array", "items": arr(num(0, 600), 2), "minItems": 1, "maxItems": 12},
 }
 
 EMISSION = {

@@ -27,6 +27,7 @@ CALLS = {
     "seal": lambda s: s.seal(0, 1.5, UP, 14, upright=True), "shatter_seal": lambda s: s.shatter_seal(1, UP), "helix": lambda s: s.helix(0, 1.5, AT), "thing": lambda s: s.thing("blade", s.asset("winged-sword"), 0, 2, UP), "crystal": lambda s: s.crystal(0, 2, AT), "crystals": lambda s: s.crystals(1, AT), "nucleus": lambda s: s.nucleus(0, 1, UP),
     "sheet": None, "veil": lambda s: s.veil(0, 2, [(0, s.sheet(UP, 10, 6)), (1.5, s.sheet(UP, 14, 8, billow=3), "ease-in-out")]), "scraps": lambda s: s.scraps(1, UP), "threads": lambda s: s.threads(0, 1, [((0, 5, 0), UP)]), "fireball": lambda s: s.fireball(1, UP), "blast": lambda s: s.blast(1, AT), "black_hole": lambda s: s.black_hole(0, 1.8, UP), "domain": lambda s: s.domain(0, 2),
     "ray": lambda s: s.ray(1, 0.8, (0, 4, -2), (0, 4, -40), charge=0.6), "aura": lambda s: s.aura(0.5, 1.5), "strike": lambda s: s.strike(1, AT), "meteor": lambda s: s.meteor(1.2, AT), "tornado": lambda s: s.tornado(0, 2, AT), "spot": lambda s: s.star(1, s.spot(UP, 1)),
+    "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
     "hydra": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
@@ -83,6 +84,34 @@ def test_a_hydra_rises_roars_and_stays_in_the_picture(world, more, demo):
     for q in [(0, 0.5, 0), (0, 6, 0), *(s.spot(h, 3.0) for h in heads)]:
         v = np.array(q) - eye
         assert v @ z > 0 and abs(v @ np.cross(right, z)) / (v @ z) < tall and abs(v @ right) / (v @ z) < tall * 16 / 9, (q, shot.fov)
+
+
+def test_a_freeze_holds_what_is_in_the_air_and_nothing_else(demo):
+    from flame import choreo
+    from flame.compile import compile_tier
+    s = kit.Scene("trial", "Trial", 4, root=demo.root)
+    man = s.victim("man", (6, 9, -20))
+    s.move(man, 0.5, [(0, (0, 0, 0)), (2, (0, -8, 0))])
+    s.act([(0, "ready"), (2, "push")])
+    s.shot(0, (0, 5, 14), (0, 5, -14), 60)
+    stones, late = s.add("debris", 0.5, None, AT, "stones", count=8, sizeRange=[1, 2], speed=[10, 20], lifetimeSeconds=[3, 3.4]), s.add("card", 1.6, 0.5, UP, "late", asset=s.asset("radial-glow"), size=4)
+    s.freeze(1.0, 1.5)
+    s.save()
+    p = Project.find(demo.root)
+    e = p.load("trial")
+    assert not [d for d in validate(e, p) if d.severity == "error"]
+    plan = compile_tier(e, "high", p, {})
+    by = {l["id"]: l for l in plan["layers"]}
+    assert by[stones]["hold"] == [[1.0, 1.5]] and "hold" not in by[late] and "hold" not in by["camera"]
+    assert not [l for l in plan["layers"] if l["kind"] == "pose" and "hold" in l]  # the caster walks through it
+    at = lambda t: choreo.eval_piece(by[stones]["pieces"][0], by[stones], choreo.own(by[stones], t) - by[stones]["start"])[0]
+    assert np.allclose(at(1.1), at(2.4)) and not np.allclose(at(2.4), at(2.7))
+    from flame.stage import Stage
+    st = Stage(e.data, plan, {}, art=False)
+    y = [st.binding("man", t).p[1] for t in (0.9, 1.2, 2.3, 3.0)]
+    assert y[0] > y[1] == pytest.approx(y[2]) and y[3] < y[2] - 1
+    ends = {x["id"]: x["t"] for x in plan["events"] if x["k"] == "end"}
+    assert max(ends.values()) <= 4 + 1e-6 and ends[stones] == pytest.approx(choreo.wall(by[stones], by[stones]["finish"]))
 
 
 def test_the_starter_runs(demo):

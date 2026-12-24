@@ -202,16 +202,13 @@ function Spine.spine(cast: any, layer: any, live: any)
 				if string.find(entry.name, "glow", 1, true) then
 					p.Material = Enum.Material.Neon
 				end
-				table.insert(
-					solid,
-					{
-						part = p,
-						offset = entry.offset,
-						name = entry.name,
-						jaw = string.sub(entry.name, 1, 3) == "jaw",
-						own = hide(layer, entry.name) or entry.color,
-					}
-				)
+				table.insert(solid, {
+					part = p,
+					offset = entry.offset,
+					name = entry.name,
+					jaw = string.sub(entry.name, 1, 3) == "jaw",
+					own = hide(layer, entry.name) or entry.color,
+				})
 			end
 		end
 	else -- a wedge of a skull and a lower jaw, sized from the packaged head when there is one

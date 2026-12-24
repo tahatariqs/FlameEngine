@@ -14,6 +14,23 @@ local function unit(v: Vector3): Vector3
 	return if v.Magnitude > 1e-9 then v.Unit else Vector3.yAxis
 end
 
+-- A layer's own clock at scene time t. While a layer is held (scene time, seconds) its clock stands still.
+function Choreo.own(layer: any, t: number): (number, boolean)
+	local late, held = 0, false
+	if layer.hold then
+		for _, h in layer.hold do
+			late += math.min(math.max(t - h[1], 0), h[2])
+			held = held or (t >= h[1] and t < h[1] + h[2])
+		end
+	end
+	return t - late, held
+end
+
+-- How large a loose stone may be this close to the lens: one that would bury the camera shrinks away before it does.
+function Choreo.clear(far: number, size: number): number
+	return math.clamp((far / math.max(size, 1e-6) - 0.55) / 0.55, 0, 1)
+end
+
 -- Offset under constant acceleration and Roblox-style drag, where speed halves every 1/drag seconds.
 function Choreo.ballistic(velocity: Vector3, accel: Vector3, drag: number, t: number): Vector3
 	local k = drag * LN2

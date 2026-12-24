@@ -13,6 +13,15 @@ local function v3(a: any): Vector3
 	return Vector3.new(a[1], a[2], a[3])
 end
 
+-- How much of a loose stone is left this close to the camera.
+local function near(at: CFrame, size: any, scale: number): number
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return 1
+	end
+	return Choreo.clear((at.Position - camera.CFrame.Position).Magnitude, math.max(size[1], size[2], size[3]) * scale)
+end
+
 -- Makes one part per piece and returns the list plus an apply(poses) that moves them in a single engine call.
 local function group(cast: any, layer: any, live: any, count: number, dress: (any, number) -> ())
 	local folder, meshes = cast:folder(), {}
@@ -83,6 +92,7 @@ function Pieces.orbit(cast: any, layer: any, live: any)
 			for i, p in parts do
 				local q = layer.pieces[i]
 				local at, scale = Choreo.orbit(q, layer, plane, t, roll)
+				scale *= near(base * at, q.s, scale)
 				if scale * opacity <= 0.02 then
 					poses[i] = HIDDEN
 				else
@@ -120,6 +130,9 @@ local function ballistic(cast: any, layer: any, live: any, count: number, parts:
 					at, fade = early(q), 1
 				end
 				local k = fade * cast.alpha
+				if at and k > 0 and not early then
+					k *= near(pose * at, q.s, k)
+				end
 				if not at or k <= 0.02 then
 					poses[i] = HIDDEN
 					live.scale[i] = 0

@@ -235,6 +235,7 @@ class Scene:
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
+        self._freezes: list = []
         self.rng = stream(self.seed, "kit")
         self.pal = self.palette(palette)
         here = Path(inspect.stack()[1].filename).resolve()
@@ -519,6 +520,104 @@ class Scene:
         T = seconds
         lo = round(1 - amount, 3)
         self.add("post", at, T, None, "dim", exposure=[[0, 1], [min(up, T * 0.4), lo], [max(T - down, T * 0.6), lo], [T, 1]], tint=[[0, "#FFFFFF"], [min(up, T * 0.4), color], [max(T - down, T * 0.6), color], [T, "#FFFFFF"]], importance=4)
+
+    def grey(self, at, seconds, amount=1.0, color="#FFFFFF", contrast=0.18, up=0.10, down=0.25) -> None:
+        """The colour drains out of the whole picture and comes back: a stopped clock, a memory, the second before a big hit. `color`
+        tints what is left ("#BFD8FF" is cold). It covers everything, also the effect itself."""
+        T = seconds
+        a, b = min(up, T * 0.4), max(T - down, T * 0.6)
+        self.add("post", at, T, None, "grey", saturation=[[0, 0], [a, -amount, "ease-out"], [b, -amount], [T, 0]], contrast=[[0, 0], [a, contrast], [b, contrast], [T, 0]], tint=[[0, "#FFFFFF"], [a, color], [b, color], [T, "#FFFFFF"]], importance=8)
+
+    # ==== time ========================================================================================================
+    def freeze(self, at, seconds, but=("caster",), world=True) -> None:
+        """Everything that is in the air at `at` stands still for `seconds`, then goes on from where it was: particles, stones, bodies,
+        lights, victims, the sea. Give what must keep moving in `but`: names of layers, points or creatures; "caster" is the player's
+        own body. The camera is never held, and whatever starts during the freeze moves normally.
+        A thing that was held ends later by that time, so give its keys as if the freeze did not exist."""
+        self._freezes.append((self.time(at), float(seconds), (but,) if isinstance(but, str) else tuple(but or ()), world))
+
+    def hitstop(self, at, seconds=0.08) -> None:
+        """The trick that makes a blow feel heavy: right after contact the whole picture sticks for a few frames, only the camera shakes.
+        0.05 is a jab, 0.08 a heavy blow, 0.14 the last hit of a combo."""
+        self.freeze(self.time(at) + 0.035, seconds, ())
+
+    def time_stop(self, at, seconds, where=(0, 3, 0), but=("caster",), palette=None, size=90, color="#E4ECFF") -> None:
+        """Time itself stops: a wave runs out of the caster and turns the world grey behind it, everything hangs in the air, dust glitters
+        without moving, and only the caster walks about. When it ends the wave snaps back in, colour returns and all of it falls on."""
+        p, t, T = self.palette(palette or self.pal), self.time(at), float(seconds)
+        if t > 0.7:  # dust that was already drifting, so that it can hang
+            self.motes(t - 0.7, 0.7, where, 90, (size * 0.8, size * 0.3, size * 0.8), life=(1.4, 2.4))
+        self.freeze(t + 0.02, T, but)
+        self.star(t, where, size * 0.3, 0.35, p, power=3)
+        self.impact_frame(t, 0.10)
+        self.grey(t + 0.09, T - 0.02, 1.0, color)
+        self.punch(t, 1.2)
+        self.shake(t, 0.9, 0.5)
+        for x, back in ((t, False), (t + T, True)):
+            if self.seconds - x < 0.1:
+                continue
+            if not back:
+                self.add("lens", x, 0.7, where, "time-wave", shape="front", radius=[[0, 2, "expo-out"], [0.7, size]], width=[[0, 2], [0.7, size * 0.16]], strength=[[0, 0], [0.04, 0.08], [0.45, 0.03], [0.7, 0]], importance=6, low=False)
+            else:
+                self.add("lens", x - 0.2, 0.2, where, "time-back", shape="front", radius=[[0, size * 0.7, "ease-in"], [0.2, 2]], width=[[0, size * 0.12], [0.2, 2]], strength=[[0, 0], [0.06, 0.05], [0.18, 0.09], [0.2, 0]], importance=6, low=False)
+        self.ring(t, where, size * 0.9, 0.7, p, flat=False)
+        self.ring(t + 0.03, (where[0], 0.2, where[2]) if isinstance(where[0], (int, float)) else where, size * 1.1, 0.8, p)
+        if self.seconds - t - T > 0.2:
+            self.flash(t + T, 0.7, 0.16)
+            self.punch(t + T, 1.0)
+            self.shake(t + T, 1.2, 0.6)
+
+    def _held(self) -> list:
+        """Put the freezes into the layers they catch. Returns when the sky, the sea and idle bodies stand still."""
+        from types import SimpleNamespace
+
+        from .project import layer_span
+        eff = SimpleNamespace(markers=self.marks)
+        carried = {b["id"]: b.get("parent") for b in self.bindings}
+
+        def chain(l):
+            got, b = [l["id"], l.get("binding"), l.get("to")], l.get("binding")
+            while b in carried and carried[b]:
+                b = carried[b]
+                got.append(b)
+            return [q for q in got if q]
+        for t, d, but, world in sorted(self._freezes):
+            for l in self.layers:
+                if l["kind"] in ("camera", "post") or (l["kind"] == "pose" and "caster" in but):
+                    continue
+                names = chain(l)
+                if any(q == b or q.startswith(b + "-") for b in but if b != "caster" for q in names):
+                    continue
+                start, _, end = layer_span(l, eff)
+                before = sum(h[1] for h in l.get("hold", []))
+                if start < t - 1e-4 and end + before > t + 1e-4:
+                    l.setdefault("hold", []).append([round(t - start, 4), round(d, 4)])
+        for l in self.layers:  # what was held must still be over when the scene is
+            if "hold" in l:
+                start, stop, end = layer_span(l, eff)
+                over = end + sum(h[1] for h in l["hold"]) - self.seconds
+                if over > 0:
+                    self._sooner(l, l["hold"][0][0], end - start, max(0.03, end - start - over - 1e-3))
+        return [[round(t, 4), round(d, 4)] for t, d, _, world in sorted(self._freezes) if world]
+
+    @staticmethod
+    def _sooner(l, still, T, want) -> None:
+        """Make a layer end `want` seconds after its start instead of T: only what comes after the freeze plays faster."""
+        still = min(still, want * 0.9)
+        q = (want - still) / max(T - still, 1e-6)
+        if "durationSeconds" in l:
+            tail = l.get("trailSeconds", 0) or (max(l["lifetimeSeconds"]) if isinstance(l.get("lifetimeSeconds"), list) else l.get("lifetimeSeconds", 0)) if l["kind"] in ("stream", "trail") else 0
+            old = l["durationSeconds"]
+            l["durationSeconds"] = round(max(0.02, still + (old - still) * q if old > still else min(old, want - tail)), 4)
+            for a, b in l.items():
+                if a not in ("path", "hold", "size", "color", "opacity") or l["kind"] != "stream":
+                    if a not in ("path", "hold") and _is_track(b):
+                        l[a] = _forward([[round(x[0] if x[0] <= still else still + (x[0] - still) * q, 4), *x[1:]] for x in b])
+        if "lifetimeSeconds" in l and l["kind"] in ("burst", "debris", "fracture"):
+            v = l["lifetimeSeconds"]
+            lo, hi = v if isinstance(v, list) else (v, v)
+            k = min(1.0, max(0.05, want / T))
+            l["lifetimeSeconds"] = [round(lo * k, 4), round(hi * k, 4)]
 
     # ==== people ======================================================================================================
     def act(self, keys, weight=1.0) -> None:
@@ -1485,7 +1584,7 @@ class Scene:
         thick = lambda k: [[0, [W * k * 0.3, W * k * 0.3, L * 0.02], "expo-out"], [grow, [W * k * 1.45, W * k * 1.45, L * 1.03], "ease-out"], [grow * 2.2, [W * k * 0.92, W * k * 0.92, L]], *[[round(grow * 2.2 + (T - out - grow * 2.2) * q, 3), [W * k * v, W * k * v, L], "ease-in-out"] for q, v in ((0.2, 1.10), (0.36, 0.95), (0.55, 1.14), (0.75, 0.98), (1.0, 1.16))], [T, [W * k * 0.02, W * k * 0.02, L]]]
         op = [[0, 0], [0.02, 1], [T - 0.05, 1], [T, 0]]
         shell = self._shell()
-        for i, (k, ramp, br, speed, spin) in enumerate(((0.55, p.ramp, 1.25, 7.0, 200), (1.0, p.ramp, 0.75, 5.2, -150), (1.5, p.second, 0.8, 3.6, 110))):
+        for i, (k, ramp, br, speed, spin) in enumerate(((0.55, p.ramp, 0.9, 7.0, 200), (1.0, p.ramp, 0.6, 5.2, -150), (1.5, p.second, 0.85, 3.6, 110))):
             self.add("shape", t, T, o, "ray", asset=shell, skin=self.paint("torn-ribbon", 1024, list(ramp), seed=21 + i, cover=(0.85, 0.62, 0.42)[i], strands=(5, 9, 13)[i], hot=(1.0, 0.7, 0.4)[i]), blend="additive", material="Neon", rotation=list(turn), size=thick(k), spin=[[0, 40 * i, "linear"], [T, 40 * i + spin * T]], spinAxis=[0, 0, 1], scroll=[[0, [0, 0], "linear"], [T, [round(speed * T, 3), 0]]], opacity=op, brightness=[[0, br * 1.8 * power], [grow * 2, br * power], [T, br * 1.3 * power]], importance=10 - i, low=None if i < 2 else False)
         hub = o if rides else A
         end = (0, 0, -L) if rides else [y - x for x, y in zip(A, B)]
@@ -1494,12 +1593,12 @@ class Scene:
             self.add("bolt", t + 0.05, T - 0.08, hub, "ray-spark", to=_round(end), segments=40, roughness=0.05, branches=7, branchDepth=1, branchLength=0.08, branchAngleDegrees=60, strands=2, variants=8, restrikeRate=17 - 3 * i, width=W * 0.055, haloWidth=6, haloOpacity=0.5, color=mix(p.accent, "#FFFFFF", 0.5), haloColor=p.accent, opacity=op, importance=5, low=False) if not rides else None
         if twist:
             for i in range(2):
-                band = self.asset("helix-band", turns=max(2, min(9, round(L / W / 2.2))), rise=1.0, width=0.018, uneven=1.2, leanDegrees=55)
+                band = self.asset("helix-band", turns=max(1.5, min(5, round(L / W / 5.5 * 2) / 2)), rise=1.0, width=0.018, uneven=1.2, leanDegrees=55)
                 self.add("shape", t + 0.03, T - 0.03, (o[0], [x + y for x, y in zip(o[1], (0, 0, -L / 2))]) if rides and not isinstance(o, str) else (o, (0, 0, -L / 2)) if rides else _round([(x + y) / 2 for x, y in zip(A, B)]), "ray-rope", asset=band, material="Neon", blend="additive", rotation=[rot[0] + 90 if not rides else 90, turn[1], 0], color=(p.hot, mix(p.accent, "#FFFFFF", 0.3))[i],
-                         size=[[0, [W * 0.4, L * 0.1, W * 0.4], "expo-out"], [grow * 1.4, [W * (2.5 + 0.5 * i), L, W * (2.5 + 0.5 * i)]], [T - out, [W * (2.0 + 0.4 * i), L, W * (2.0 + 0.4 * i)], "ease-in"], [T - 0.03, [W * 0.1, L, W * 0.1]]], spin=[[0, 180 * i, "linear"], [T, 180 * i + 900 * T]], opacity=op, brightness=2.2 * power, importance=6, low=None if i == 0 else False)
+                         size=[[0, [W * 0.4, L * 0.1, W * 0.4], "expo-out"], [grow * 1.4, [W * (1.7 + 0.35 * i), L, W * (1.7 + 0.35 * i)]], [T - out, [W * (1.45 + 0.3 * i), L, W * (1.45 + 0.3 * i)], "ease-in"], [T - 0.03, [W * 0.1, L, W * 0.1]]], spin=[[0, 180 * i, "linear"], [T, 180 * i + 900 * T]], opacity=op, brightness=2.2 * power, importance=6, low=None if i == 0 else False)
         self.star(t, hub, W * 5, 0.4, p, power=3)
         self.glow(t, T, hub, W * 3.6, p.main, 1.0 * power, 0.7, [[0, [W] * 2, "expo-out"], [0.08, [W * 5.5] * 2], [0.25, [W * 3.6] * 2], [T - out, [W * 4.2] * 2], [T, [W * 0.4] * 2]])
-        self.add("card", t, 0.7, hub, "ray-ring", asset=self.paint("spike-ring", 1024, p), rotation=[rot[0] + 90, rot[1], 0] if not rides else [90, 0, 0], size=[[0, [W] * 2, "expo-out"], [0.7, [W * 11] * 2]], opacity=[[0, 1], [0.3, 0.8], [0.7, 0]], brightness=2.2 * power, importance=7, flash=True)
+        self.add("card", t, 0.7, hub if rides else _round([x + (y - x) * 0.10 for x, y in zip(A, B)]), "ray-ring", asset=self.paint("spike-ring", 1024, p), rotation=[rot[0] + 90, rot[1], 0] if not rides else [90, 0, 0], size=[[0, [W] * 2, "expo-out"], [0.7, [W * 6.5] * 2]], opacity=[[0, 1], [0.12, 0.8], [0.45, 0]], brightness=1.7 * power, importance=7, flash=True)
         for q in (0.15, 0.5, 0.85):
             self.light(t, T, (o[0], [x + y for x, y in zip(o[1], (0, 0, -L * q))]) if rides and not isinstance(o, str) else (o, (0, 0, -L * q)) if rides else _round([x + (y - x) * q for x, y in zip(A, B)]), 5 * power, 60, p.main, [[0, 0], [grow, 6 * power, "ease-out"], [0.3, 3 * power], [T - out, 3.6 * power], [T, 0]])
         self.shake(t, 1.3 * power, 0.5)
@@ -1513,7 +1612,7 @@ class Scene:
             for i in range(max(1, int((T - grow) / 0.22))):
                 self.sparks(t + grow + 0.22 * i, C, 60, (W * 4, W * 14), (0.3, 0.9), W * 0.13, [*p.flecks, p.main], 40, direction=back, spread=(75, 75))
                 if i % 2 == 0:
-                    self.ring(t + grow + 0.22 * i, C, W * 9, 0.5, p, flat=False)
+                    self.ring(t + grow + 0.22 * i, C, W * 5.5, 0.5, p, flat=False)
             if C[1] < W * 2:
                 self.scar(t + grow, min(3.5, self.seconds - t - grow - 0.05), (C[0], 0, C[2]), W * 5, p)
                 self.debris(t + grow, (C[0], 0, C[2]), 34, (0.5, W * 0.45), (30, 90), glow=0.8)
@@ -1770,6 +1869,7 @@ class Scene:
                     if b == l["binding"] and self.time(l["startMarker"]) + 1.5 >= t:
                         q = l.get("offset", [0, 0, 0])
                         l.setdefault("hole", _round([o[0] - q[0], o[2] - q[2], r, d]))
+        still = self._held()
         used = json.dumps([self.layers, self.props])
         assets = [a for a in self.assets.values() if f'"{a["id"]}"' in used]
         T = self.seconds
@@ -1782,6 +1882,8 @@ class Scene:
              "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {**({"low": self.low} if self.low else {}), **({"medium": medium} if medium else {})},
              "preview": {"stage": "dusk", "in": 0, "out": round(T, 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
                          "views": {"player": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "side": {"eye": [48, 12, -18], "target": [0, 8, -20], "fov": 55}, "phone": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "three-quarter": {"eye": [28, 16, 12], "target": [0, 7, -18], "fov": 58}}, **self.preview}}
+        if still:
+            e["preview"]["still"] = still
         if not e["quality"]:
             e.pop("quality")
         return e

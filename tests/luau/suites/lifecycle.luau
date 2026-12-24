@@ -201,4 +201,59 @@ return function(o)
 		U.check(peak > 0 and peak < 5, `reduced flash left a light at {peak}`)
 		U.check(#h2.errors == 0, "reduced motion raised an error")
 	end
+
+	-- 11. A held layer stands still, particles included, and goes on from where it stood.
+	do
+		local h2, F2, Rig2 = fresh()
+		local plan = h2.require(h2.effects["black-hole"].high)
+		for _, l in plan.layers do
+			if l.id == "stones" or l.id == "infall" then
+				l.hold = { { 3, 0.5 } }
+			end
+		end
+		F2.Play("black-hole", { bindings = U.bindings(h2, plan, Rig2), quality = "high" })
+		local function stones()
+			local out = {}
+			for _, d in h2.workspace:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 and d.CFrame.Position.Y > -1000 then
+					out[d] = d.CFrame.Position
+				end
+			end
+			return out
+		end
+		local function still(a, b)
+			local n, quiet = 0, 0
+			for d, p in a do
+				if b[d] then
+					n += 1
+					quiet += if (b[d] - p).Magnitude < 1e-5 then 1 else 0
+				end
+			end
+			return quiet, n
+		end
+		local function emitter()
+			for _, d in h2.workspace:GetDescendants() do
+				if d:IsA("ParticleEmitter") and d.Name == "infall" then
+					return d
+				end
+			end
+			return nil
+		end
+		h2.run(2.7)
+		local a = stones()
+		h2.run(0.1)
+		local before = still(a, stones())
+		h2.run(0.3)
+		local b, e = stones(), emitter()
+		h2.run(0.2)
+		local during = still(b, stones())
+		U.check(during >= before + 8, `{during} pieces stood still during the hold, {before} before it`)
+		U.check(e ~= nil and e.TimeScale == 0, "particles in the air must stop as well")
+		h2.run(0.4)
+		local c = stones()
+		U.check(e ~= nil and e.TimeScale == 1, "particles must go on afterwards")
+		h2.run(0.1)
+		U.check(still(c, stones()) <= before, "the stones must move again after the hold")
+		U.check(#h2.errors == 0, `a hold raised {h2.errors[1]}`)
+	end
 end

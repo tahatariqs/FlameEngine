@@ -195,6 +195,7 @@ class Cinema(Stage):
             self.ctx = moderngl.create_standalone_context(backend="egl")
         except Exception:
             self.ctx = moderngl.create_standalone_context()
+        self.still = {"hold": self.cfg.get("still", [])}  # when sky, sea and idle bodies stand still
         self.set = {**LOOKS.get(self.backdrop, LOOKS["dusk"]), **self.cfg.get("set", {})}
         self.scale, self.size = scale, None
         c, P = self.ctx, lambda v, f: self.ctx.program(vertex_shader=v, fragment_shader=f)
@@ -459,6 +460,10 @@ class Cinema(Stage):
         return {"edge": [round(float(x), 4) for x in (*lin(sample(tr["edgeColor"], t)), g, l.get("edgeWidth") or 0.12)]}
 
     def _piece(self, c, l, cf, size, color, mesh, em=0.0, op=1.0, i=0):
+        near = choreo.clear(float(np.linalg.norm(cf.p - self.cam.p)), float(max(size)))
+        if near < 0.02:
+            return
+        size = np.array(size) * near
         if mesh:
             aid = l["asset"]
             if l.get("variants"):
@@ -520,7 +525,7 @@ class Cinema(Stage):
 
     def _bolt(self, c, l, t, glow):
         tr, f = l["tracks"], self.placed(l, t)
-        to = self.binding(l["to"], t).p if l.get("to") else f.at(l["toOffset"])
+        to = self.binding(l["to"], choreo.wall(l, t)).p if l.get("to") else f.at(l["toOffset"])
         op, w, rev = value(tr["opacity"], t), value(tr["width"], t), value(tr["reveal"], t)
         if op < 0.01 or rev <= 0:
             return
@@ -666,7 +671,7 @@ class Cinema(Stage):
         self.marks[l.get("binding")] = (np.array(sample(l["tracks"]["color"], t)), value(l["tracks"]["opacity"], t))
 
     def _chain(self, c, l, t, glow):
-        f, b = self.placed(l, t), self.binding(l["to"], t).p
+        f, b = self.placed(l, t), self.binding(l["to"], choreo.wall(l, t)).p
         op, col = value(l["tracks"]["opacity"], t), sample(l["tracks"]["color"], t)
         for i, (pos, tan, roll, vis) in enumerate(choreo.eval_chain(l, t, f.p, b)):
             if vis and op > 0.02:
@@ -677,7 +682,7 @@ class Cinema(Stage):
         if t1 - t0 < 1e-3:
             return
         ts = np.linspace(t0, t1, max(8, min(80, int((t1 - t0) * 110))))
-        A, B = np.array([self.frame(l, x).p for x in ts]), np.array([self.binding(l["to"], x).p for x in ts])
+        A, B = np.array([self.frame(l, x).p for x in ts]), np.array([self.binding(l["to"], choreo.wall(l, x)).p for x in ts])
         q = (t - ts) / l["trail"]
         ws = life(l["widthScale"], q)[:, :1]
         mid = (A + B) / 2
@@ -711,7 +716,7 @@ class Cinema(Stage):
             from . import motion
             pose = {j: CF((0, 0, 0), euler_yxz(r)) for j, r in a.get("pose", {}).items()}
             for j, (r, amp, hz, ph) in a.get("idle", {}).items():
-                pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * t + ph)))
+                pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * choreo.own(self.still, t) + ph)))
             root = self.binding(a["binding"], t) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0)))) if "binding" in a else CF(a.get("position", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
             k = a.get("scale", 1.0)
             P = motion.forward(pose)[1]
@@ -782,9 +787,10 @@ class Cinema(Stage):
         fu, fd = lin(rgb(fill.get("sky", "#404858"))) * keyed(fill.get("strength", 1), t), lin(rgb(fill.get("ground", "#181818"))) * keyed(fill.get("strength", 1), t)
         self.amb = kc * 0.45 + (fu + fd) / 2
         mode = "cinematic" if view == "cinematic" else "gameplay"
-        live = [l for l in self.plan["layers"] if l["start"] <= t < l["finish"] and not (l.get("modes") and mode not in l["modes"])]
+        live = [(l, choreo.own(l, t)) for l in self.plan["layers"] if choreo.alive(l, t) and not (l.get("modes") and mode not in l["modes"])]
+        scene, t = t, choreo.own(self.still, t)  # the world itself may stand still too
         post = {"brightness": 0.0, "contrast": 0.0, "saturation": 0.0, "tint": np.ones(3), "zoom": 0.0, "split": 0.0, "exposure": 1.0, "at": None}
-        for l in live:
+        for l, t in live:
             if l["kind"] == "light":
                 r, b = value(l["tracks"]["range"], t), value(l["tracks"]["brightness"], t)
                 if r > 0.05 and b > 0.002:
@@ -799,14 +805,16 @@ class Cinema(Stage):
                     post["at"] = self.placed(l, t).p
             elif l["kind"] == "highlight":
                 self._highlight(None, l, t, None)
+        t = choreo.own(self.still, scene)
         for q in S.get("lamps", []):
             self.lights.append((np.array(q["at"], float), q["range"], lin(rgb(q["color"])) * keyed(q["strength"], t)))
         self.lights = sorted(self.lights, key=lambda q: -float(q[2].max()) * q[1])[:16]
-        self._set(None, t)
-        for l in live:
+        post["saturation"] = max(-1.0, min(1.0, post["saturation"]))  # as in Roblox: grey twice is still grey
+        self._set(None, scene)
+        for l, self.now in live:
             fn = getattr(self, "_" + l["kind"], None)
             if fn and l["kind"] not in ("light", "post", "highlight", "camera", "pose", "reach", "path", "spring"):
-                fn(None, l, t, None)
+                fn(None, l, self.now, None)
         near, far = 0.3, S.get("far", 2500.0)
         f = 1 / math.tan(math.radians(fov) / 2)
         proj = np.array([[f * H / W, 0, 0, 0], [0, f, 0, 0], [0, 0, (far + near) / (near - far), 2 * far * near / (near - far)], [0, 0, -1, 0]])

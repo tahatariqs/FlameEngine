@@ -94,7 +94,8 @@ def reach_rows() -> list:
 
 
 def golden(plans: dict) -> dict:
-    return {"frame": cf(FRAME), "shake": [[t, *choreo.shake_offset(t, 0.7)] for t in (0, 0.1, 0.77, 3.21)], "reach": reach_rows(),
+    held = {"hold": [[1.0, 0.4], [2.2, 0.05]]}
+    return {"frame": cf(FRAME), "own": [[t, round(choreo.own(held, t), 9)] for t in (0.3, 1.0, 1.21, 1.4, 1.7, 2.22, 3.1)], "clear": [[a, b, round(choreo.clear(a, b), 9)] for a, b in ((0.4, 1), (0.8, 1), (9, 12), (30, 4))], "shake": [[t, *choreo.shake_offset(t, 0.7)] for t in (0, 0.1, 0.77, 3.21)], "reach": reach_rows(),
             "effects": {k: {"layers": {l["id"]: layer_rows(l) for l in p["layers"]}, "clock": clock_rows(p)} for k, p in plans.items()}}
 
 

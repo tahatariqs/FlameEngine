@@ -13,6 +13,7 @@
 | hydra, several heads, a beast that towers over someone | `hydra`, `roar`, `ray` from a head, `s.shot(look=["caster", *heads])` | `moonlit-breach` |
 | energy beam, laser, breath, blast from the hands | `ray(charge=...)`, then `blast` where it lands | `event-horizon` for the camera |
 | lightning, storm, thunder god | `strike`, `tornado`, `bolts`, `aura` | `solar-decree` |
+| time stop, slow the world, freeze enemies | `time_stop`, or `freeze` + `grey` by hand; `hitstop` on a blow | `crownfall` for the hit |
 | meteor, sky falling | `meteor`, `crater_pit`, `floaters` | `painted-threads` |
 | cloth, threads, puppets, wind | `veil` + `sheet`, `threads`, `scraps` | `living-silk`, `painted-threads` |
 | fire, explosion, meteor | `fireball`, `blast`, `embers`, `crater_pit`, `debris_storm` | `painted-threads` |

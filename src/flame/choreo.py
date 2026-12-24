@@ -117,6 +117,28 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
     return out
 
 
+def own(layer: dict, t: float) -> float:
+    """The layer's own clock at scene time t. While a layer is held (`hold`: scene time, seconds) its clock stands still."""
+    return t - sum(min(max(t - a, 0.0), d) for a, d in layer.get("hold") or ())
+
+
+def wall(layer: dict, t: float) -> float:
+    """The scene time at which the layer's own clock shows t."""
+    for a, d in layer.get("hold") or ():
+        if t > a:
+            t += d
+    return t
+
+
+def alive(layer: dict, t: float) -> bool:
+    return layer["start"] <= t and own(layer, t) < layer["finish"]
+
+
+def clear(far: float, size: float) -> float:
+    """How large a loose stone may be this close to the lens: one that would bury the camera shrinks away before it does."""
+    return min(1.0, max(0.0, (far / max(size, 1e-6) - 0.55) / 0.55))
+
+
 def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray, float] | None:
     """Local position, rotation and fade 0..1 of one ballistic piece. None while waiting or finished."""
     t = age - p["d"]

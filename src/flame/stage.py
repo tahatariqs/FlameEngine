@@ -42,6 +42,8 @@ class Stage:
             return P[b["joint"]] * CF(b.get("offset", (0, 0, 0)), euler_yxz(b.get("rotation", (0, 0, 0))))
         spec = next((x for x in self.plan.get("bindings", []) if x["id"] == bid), {})
         host = self.layers.get(spec.get("parent"))
+        if host:
+            t = choreo.own(host, t)
         if host and host["kind"] == "spine":  # a place on a creature: z <= 0 is in the head, z > 0 is that far down the body
             o = np.array(spec.get("offset", (0, 0, 0)), float)
             p, F = choreo.eval_spine(host, t, [max(0.0, o[2])])
@@ -56,7 +58,7 @@ class Stage:
         if "parent" in spec:  # carried by another binding, for example a blade's tip
             here = self.binding(spec["parent"], t) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
             drive = next((l for l in self.plan["layers"] if l["kind"] == "path" and l["binding"] == bid), None)
-            return here * path_pose(drive, max(t, drive["start"])) if drive else here
+            return here * path_pose(drive, max(choreo.own(drive, t), drive["start"])) if drive else here
         path = b.get("path")
         pos = np.array(b.get("position", (0, 0, 0)), float)
         rot = euler_yxz(b.get("rotation", (0, 0, 0)))
@@ -66,12 +68,12 @@ class Stage:
         pos = pos + np.array(b.get("velocity", (0, 0, 0)), float) * t
         drive = next((l for l in self.plan["layers"] if l["kind"] == "path" and l["binding"] == bid), None)
         if drive and t >= drive["start"]:
-            q = path_pose(drive, t)
+            q = path_pose(drive, choreo.own(drive, t))
             pos, rot = pos + q.p, rot @ q.r
         return CF(pos, rot)
 
     def frame(self, l: dict, t: float) -> CF:
-        base = self.binding(l.get("binding") or self.plan.get("anchor"), t)
+        base = self.binding(l.get("binding") or self.plan.get("anchor"), choreo.wall(l, t))
         return base * CF(l["offset"], np.array(l["rotation"]).reshape(3, 3))
 
     def placed(self, l: dict, t: float) -> CF:
@@ -81,8 +83,9 @@ class Stage:
         pose = {}
         for l in self.plan["layers"]:
             if l["kind"] == "pose" and l["start"] <= t:
-                ct = min((t - l["start"]) * l["rate"], l["clip"]["duration"])
-                w = value(l["tracks"]["weight"], t) if t < l["finish"] else 0
+                te = choreo.own(l, t)
+                ct = min((te - l["start"]) * l["rate"], l["clip"]["duration"])
+                w = value(l["tracks"]["weight"], te) if te < l["finish"] else 0
                 src = motion.solve_clip(l["clip"], ct)
                 for j, cf in src.items():
                     if not l.get("mask") or j in l["mask"]:
@@ -93,7 +96,7 @@ class Stage:
         root = CF(root.p + np.array([0, motion.STAND, 0]), root.r)
         for l in self.plan["layers"]:
             if l["kind"] == "reach" and l["start"] <= t < l["finish"]:
-                tgt = self.binding(l["to"], t).p if l.get("to") else root.at(l["toOffset"])
+                tgt = self.binding(l["to"], choreo.wall(l, t)).p if l.get("to") else root.at(l["toOffset"])
                 pose = motion.solve_limb(pose, l["chain"], CF(tgt), value(l["tracks"]["weight"], t), root=root, pole=l.get("pole"))
         return motion.forward(pose, root=root)
 
@@ -181,8 +184,9 @@ class Stage:
         glow: list = []
         post = {"brightness": 0.0, "contrast": 0.0, "saturation": 0.0, "tint": np.ones(3)}
         for l in self.plan["layers"]:
-            if not l["start"] <= t < l["finish"] or (l.get("modes") and mode not in l["modes"]):
+            if not choreo.alive(l, t) or (l.get("modes") and mode not in l["modes"]):
                 continue
+            now, t = t, choreo.own(l, t)
             fn = getattr(self, "_" + l["kind"].replace("-", "_"), None)
             if l["kind"] == "post":
                 for k in ("brightness", "contrast", "saturation"):
@@ -190,6 +194,8 @@ class Stage:
                 post["tint"] = post["tint"] * np.array(sample(l["tracks"]["tint"], t))
             elif fn:
                 fn(c, l, t, glow)
+            t = now
+        post["saturation"] = max(-1.0, min(1.0, post["saturation"]))
         glow.sort(key=lambda q: -q[0])
         for _, args in glow:
             c.quad(*args)
@@ -425,7 +431,7 @@ class Stage:
     def _bolt(self, c, l, t, glow):
         tr = l["tracks"]
         f = self.placed(l, t)
-        to = self.binding(l["to"], t).p if l.get("to") else f.at(l["toOffset"])
+        to = self.binding(l["to"], choreo.wall(l, t)).p if l.get("to") else f.at(l["toOffset"])
         op, w, rev = value(tr["opacity"], t), value(tr["width"], t), value(tr["reveal"], t)
         if op < 0.01 or rev <= 0:
             return
@@ -462,7 +468,7 @@ class Stage:
                 self._strip(c, glow, edge, [l["rimWidth"]] * len(edge), sample(tr["rimColor"], t), op, 1.0)
 
     def _chain(self, c, l, t, glow):
-        f, b = self.placed(l, t), self.binding(l["to"], t).p
+        f, b = self.placed(l, t), self.binding(l["to"], choreo.wall(l, t)).p
         op, col = value(l["tracks"]["opacity"], t), sample(l["tracks"]["color"], t)
         for pos, tan, roll, vis in choreo.eval_chain(l, t, f.p, b):
             if vis and op > 0.02:
@@ -477,7 +483,7 @@ class Stage:
             return
         ts = np.linspace(t0, t1, n)
         A = np.array([self.frame(l, x).p for x in ts])
-        B = np.array([self.binding(l["to"], x).p for x in ts])
+        B = np.array([self.binding(l["to"], choreo.wall(l, x)).p for x in ts])
         tex, add = self.texture(l.get("asset")), 1.0 if l["blend"] == "additive" else 0.0
         lerp = lambda keys, q: np.array([np.interp(q, [k[0] for k in keys], [np.atleast_1d(k[1])[i] for k in keys]) for i in range(np.size(keys[0][1]))])
         for i in range(n - 1):

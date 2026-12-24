@@ -31,6 +31,12 @@ return function(o)
 	local Rig = h.require(root.Motion.Rig)
 	local g = serde.decode("json", fs.readFile(o.golden))
 	local FRAME = frame(g.frame)
+	for _, s in g.own do
+		same({ (Choreo.own({ hold = { { 1, 0.4 }, { 2.2, 0.05 } } }, s[1])) }, { s[2] }, 1e-6, "own clock")
+	end
+	for _, s in g.clear do
+		same({ Choreo.clear(s[1], s[2]) }, { s[3] }, 1e-6, "clear of the lens")
+	end
 	for _, s in g.shake do
 		same({ Choreo.shake(s[1], 0.7) }, { s[2], s[3], s[4] }, 1e-6, "shake")
 	end

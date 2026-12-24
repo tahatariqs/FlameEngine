@@ -6,7 +6,7 @@ import math
 import numpy as np
 from PIL import Image
 
-from . import preview
+from . import choreo, preview
 from .core import read_json
 from .curves import sample, value
 from .project import TIERS, validate
@@ -42,8 +42,9 @@ def plan_checks(plan: dict) -> list[dict]:
             break
     for l in plan["layers"]:
         w = f"{tier} {l['id']}"
-        if l["finish"] > dur + 1e-6:
-            out.append(finding("error", "outlives-scene", w, f"ends at {l['finish']:.2f} s", f"at most {dur:g} s", "Shorten it or raise durationSeconds."))
+        end = choreo.wall(l, l["finish"])
+        if end > dur + 1e-6:
+            out.append(finding("error", "outlives-scene", w, f"ends at {end:.2f} s", f"at most {dur:g} s", "Shorten it or raise durationSeconds."))
         if l["kind"] == "stream" and not l["stop"] < math.inf:
             out.append(finding("error", "endless", w, "never stops emitting", "an end marker", "Add endMarker."))
         for name in ("size", "width", "scale", "radius"):
@@ -118,7 +119,7 @@ def strobe(eff: dict, plan: dict, built: dict):
             continue
         tr = l["tracks"]
         for i, t in enumerate(ts):
-            if l["start"] <= t < l["finish"]:
+            if choreo.alive(l, t):
                 if l["kind"] in ("card", "shape"):
                     level[i] += min(1, max(sample(tr["size"], t)) / 12) * value(tr["opacity"], t)
                 elif l["kind"] == "bolt":
@@ -156,7 +157,7 @@ def frame_checks(eff: dict, plan: dict, built: dict, folder=None) -> tuple[list[
             out.append(finding("error", "blank", f"{plan['tier']} player view", "nothing is visible at any time", "a visible effect", "Check the bindings, sizes and opacity."))
         gap = None
         for i, t in enumerate(ts[:-1]):
-            on = any(l["start"] <= t < l["finish"] for l in visual)
+            on = any(choreo.alive(l, t) for l in visual)
             if on and cover[i] < 0.0002 and any(cover[:i] > 0.002) and any(cover[i + 1:-1] > 0.002):
                 gap = t
         if gap is not None:
