@@ -70,13 +70,30 @@ return function(o)
 	U.check(floor.LocalTransparencyModifier == 0, "the floor vanished before the hit")
 	h.run(0.4, 30)
 	U.check(cast.opened and floor.LocalTransparencyModifier == 1, "the floor did not open")
-	U.check(#h.cuts == 1 and h.cuts[1].part == floor and floor.Parent == h.workspace, "the original floor was touched")
+	U.check(#h.cuts == 2 and h.cuts[1].part == floor and floor.Parent == h.workspace, "the original floor was touched")
 	U.near(
 		cast:frame(top, {}).Y - cast.bindings:get(top.binding).Y,
 		top.offset[2],
 		1e-3,
 		"in an open floor the crater lies where it was drawn"
 	)
+	local tear = find(plan, function(l)
+		return l.opensLength
+	end)
+	for _, c in h.cuts do
+		if c.count > 1 then
+			local from = cast.bindings:get(tear.binding)
+			U.check(c.count == 7 and c.last.X < tear.opens * 2, "a tear is cut out by a row of boxes")
+			U.near(
+				(from:PointToObjectSpace(c.last.Position) - V3.new(0, -25, tear.opensLength * 0.894)).Magnitude,
+				0,
+				0.2,
+				"the last box lies near the end of the tear"
+			)
+		else
+			U.near(c.cutter.Y, cast.bindings:get(top.binding).Y - 25, 0.2, "the round hole is where the crater is")
+		end
+	end
 	cast:Cancel()
 	U.check(floor.LocalTransparencyModifier == 0 and floor.Parent == h.workspace, "the floor was not given back")
 	floor.Parent = nil
@@ -88,7 +105,7 @@ return function(o)
 	cast.options.ground = { floor }
 	cast:Start(0)
 	h.run(3, 30)
-	U.check(cast.Reason == "completed" and #cast.Warnings == 1 and floor.LocalTransparencyModifier == 0, "a floor that cannot be cut")
+	U.check(cast.Reason == "completed" and #cast.Warnings == 2 and floor.LocalTransparencyModifier == 0, "a floor that cannot be cut")
 	floor.Parent = nil
 
 	-- 4. With pictures: paintings on meshes are decals that shine, slide and fade, and the part under them is clear.

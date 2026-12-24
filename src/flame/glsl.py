@@ -200,10 +200,11 @@ SKY_FS = COMMON + NOISE + SKY + "in vec2 uv; out vec4 o; uniform mat4 u_ivp; voi
 GROUND_VS = COMMON + "in vec2 in_p; uniform float u_y,u_ext; out vec3 wp; void main(){wp=vec3(u_eye.x,0,u_eye.z)+vec3(in_p.x,0,in_p.y)*u_ext;wp.y=u_y;gl_Position=u_vp*vec4(wp,1);}"
 
 GROUND_FS = COMMON + NOISE + SKY + LIGHT + """
-in vec3 wp; out vec4 o; uniform sampler2D u_mirror; uniform vec2 u_res; uniform int u_kind; uniform vec3 u_a,u_b; uniform float u_tile,u_reflect,u_gloss,u_blur,u_spill; uniform vec3 u_hole[4];
+in vec3 wp; out vec4 o; uniform sampler2D u_mirror; uniform vec2 u_res; uniform int u_kind; uniform vec3 u_a,u_b; uniform float u_tile,u_reflect,u_gloss,u_blur,u_spill; uniform vec3 u_hole[4]; uniform vec4 u_rift[4]; uniform vec3 u_riftAt[4];
 float groovy(vec3 p){return .5+fbm3(p.xz*.7);}
 void main(){
   for(int i=0;i<4;i++)if(length(wp.xz-u_hole[i].xy)<u_hole[i].z)discard; // the ground is really open here
+  for(int i=0;i<4;i++)if(u_riftAt[i].z>0.){ vec2 q=wp.xz-u_rift[i].xy,k=u_rift[i].zw; float u=dot(q,k)/u_riftAt[i].x; if(u>0.&&u<1.&&abs(q.x*k.y-q.y*k.x)<u_riftAt[i].y*sqrt(4.*u*(1.-u)))discard; } // or torn along a line
   vec3 V=normalize(u_eye-wp),N=vec3(0,1,0); vec3 base=lin(u_a); float d=length(wp-u_eye),gl=u_gloss,rough=0.;
   if(u_kind==1){ vec2 q=wp.xz/u_tile; float row=floor(q.y); q.x+=.5*mod(row,2.); vec2 i=vec2(floor(q.x),row),f=fract(q); float r=h2(i),r2=h2(i+19.); vec2 e=min(f,1.-f)*u_tile; float g=min(e.x,e.y);
     float w=fwidth(g)+.02; float groove=smoothstep(.05+.05*r,.05+.05*r+w,g+(fbm3(wp.xz*1.4)-.5)*.09); float wear=fbm(wp.xz*.55+r*3.);

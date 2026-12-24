@@ -71,6 +71,8 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         out["raise"] = [round(d + max(0.0, L("sunken") - d) * 0.25, 4), 0.25]
     if L("opensFloor"):
         out["opens"] = L("opensFloor")
+        if L("opensLength"):  # a long tear along the layer's own +Z instead of a round hole
+            out["opensLength"] = L("opensLength")
     if "edgeGlow" in tr:
         out["edgeWidth"] = L("edgeWidth", 0.12)
         out["tracks"].setdefault("edgeColor", constant(1, 1, 1))

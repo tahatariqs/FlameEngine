@@ -18,6 +18,7 @@ s.shot(0, (4, 5, 10), (0, 2, -10), 60)
 s.crystal(0, 1.8, (0, 0, -20), height=9)
 s.impact_frame(hit, 0.08)
 s.crater_pit(hit, at, 24, layers=3)
+s.chasm(1.1, (12, -4), (18, -40), 8, seconds=0.8)
 s.debris(hit, at, 6, (0.5, 1.5), (10, 30), 0.6, 30, (0.8, 1.2), 0, 3, 1.0)
 s.helix(0.1, 1.2, at, 4, 9)
 s.veil(0.2, 1.5, [(0, s.sheet((0, 6, -10), 10, 8)), (1.0, s.sheet((0, 7, -10), 12, 8, billow=3))], burn=[[0, 0], [0.4, 0], [1.4, 2]])
@@ -68,7 +69,22 @@ def test_package_carries_the_strips(looks):
     assert len(strips) >= 5 and all((out / "art" / f"{s[5:]}.glb").exists() for s in strips)
     plan = json.loads((out / "plans" / "high.json").read_text())
     pit = [l for l in plan["layers"] if "raise" in l]
-    assert sum("opens" in l for l in pit) == 1 and all(l["raise"][0] >= -l["offset"][1] for l in pit)
+    assert sum("opens" in l for l in pit) == 2 and all(l["raise"][0] >= -l["offset"][1] for l in pit)
+    tear = next(l for l in pit if "opensLength" in l)
+    assert tear["opensLength"] == pytest.approx(np.hypot(6, 36), abs=0.01) and tear["opens"] < 8
+
+
+def test_a_tear_is_covered_by_its_own_ledge():
+    """The hole that is cut in the floor lies outside the torn edge and inside the ledge, all along, or the floor would show through or be missing."""
+    from flame import ground
+    for long, width, seed in ((40, 8, 1), (120, 17, 1), (90, 12, 4), (30, 18, 9)):
+        u, mid, left, right = ground.crack(long, width, seed)
+        hole = ground.reach(width) * ground.lens(u)
+        assert (mid + width / 2 * right <= hole + 1e-6).all() and (mid - width / 2 * left >= -hole - 1e-6).all()
+        V = np.array(ground.tear(long, width, 5, 1.0, ground.reach(width) * 1.32 - width * 0.525, seed).finish()["parts"]["tear"]["vertices"])
+        for i in range(2, len(u) - 2):
+            near = V[np.abs(V[:, 2] - u[i] * long) < long / len(u) * 0.6]
+            assert near[:, 0].max() >= hole[i] and near[:, 0].min() <= -hole[i], (long, width, i)
 
 
 @need("lune")

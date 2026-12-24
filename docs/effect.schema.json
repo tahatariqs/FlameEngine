@@ -1418,6 +1418,7 @@
                 "maxItems": 12
               },
               "opensFloor": {"type": "number", "minimum": 0, "maximum": 500},
+              "opensLength": {"type": "number", "minimum": 0, "maximum": 1000},
               "edgeGlow": {
                 "anyOf": [
                   {"type": "number", "minimum": 0, "maximum": 20},

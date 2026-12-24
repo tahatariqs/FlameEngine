@@ -17,6 +17,7 @@
 | time stop, slow the world, freeze enemies | `time_stop`, or `freeze` + `grey` by hand; `hitstop` on a blow | `crownfall` for the hit |
 | something breaks: mask, clock, shield, statue, gate | `shatter` for any mesh of yours, `shatter_seal`, `cleave` for a huge clean cut | `crimson-eclipse` |
 | meteor, sky falling | `meteor`, `crater_pit`, `floaters` | `painted-threads` |
+| the ground splits, a cut that reaches the floor, earthquake, rift | `chasm` (a long tear with walls, slabs and light in it), `arc_cut` or `beam` above it, `debris_storm` | `crownfall` |
 | cloth, threads, puppets, wind | `veil` + `sheet`, `threads`, `scraps` | `living-silk`, `painted-threads` |
 | fire, explosion, meteor | `fireball`, `blast`, `embers`, `crater_pit`, `debris_storm` | `painted-threads` |
 | punch, slam, landing | `blast`, `feathers`, `upheaval`, `crater`, `shake`, `punch` | `crownfall` |
@@ -29,6 +30,7 @@ Missing something? `s.add(kind, at, seconds, where, name, **fields)` places any 
 - Places are studs from the ground where the caster stands when the move begins (`Scene(caster=(x, y, z))` only shifts the stand-in body in the preview): X right, Y up, and the scene lies toward −Z. `where` is a point `(x, y, z)`, a named place, or `(name, (offset))`.
 - `s.victim` returns a place. Move people with `s.move(v, at, [(seconds, (x, y, z), ease)], turn=[...])`; they keep floating by themselves.
 - `s.shot(t, eye, look=["caster", *heads])` aims and opens the lens so that all of it is in the picture. `s.spot(heads[1], t)` tells you where something will be at a moment: put victims, splashes and lights exactly there.
+- `palette` may be a name (`"ember"`), one colour of the person's own (`"#FF2E88"`), or a list of 3 to 8 from nothing to white hot.
 - Creatures take `colors="ember"` (any palette). Give the head keys that overshoot, or let `roar` do it.
 - Splashes: many short, low ones (0.6 to 1 s, a third of the body's height) beat one tall curtain. They must fall again and end in ripples, and never stand between the camera and the head.
 - Dress people: `s.look_of(torso="#241040", wears=[...])` gives the caster hair, armour, a cape or a mask on their joints, `s.victim(..., wears=[...])` does it for the others. Someone in a real costume lifts a scene more than another effect does.

@@ -233,7 +233,15 @@ local function implement()
 			error("this floor cannot be cut")
 		end
 		assert(part.Parent and #cutters > 0, "nothing to cut")
-		table.insert(current.cuts, { part = part, cutter = cutters[1].CFrame })
+		table.insert(
+			current.cuts,
+			{
+				part = part,
+				cutter = cutters[1].CFrame,
+				count = #cutters,
+				last = { X = cutters[#cutters].Size.X, Position = cutters[#cutters].CFrame.Position },
+			}
+		)
 		return { part:Clone() }
 	end)
 	M("AssetService", "CreateEditableImage", function(_, o)

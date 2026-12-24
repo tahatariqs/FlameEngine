@@ -277,8 +277,10 @@ class Scene:
         if isinstance(p, Palette):
             return p
         if isinstance(p, str):
+            if re.fullmatch(r"#[0-9A-Fa-f]{6}", p):  # one colour: everything from its shadow to its white heat
+                return Palette(("#000000", mix(p, "#000000", 0.62), p, mix(p, "#FFFFFF", 0.55), "#FFFFFF"), mix(p, "#FFFFFF", 0.3), ("#FFFFFF", mix(p, "#FFFFFF", 0.5), p), tuple(mix(c, p, 0.12) for c in Palette.rock))
             if p not in PALETTES:
-                raise FlameError(f"There is no palette '{p}'.", "unknown-palette", fix="Use one of " + ", ".join(PALETTES) + ", or Palette(ramp, accent, flecks, rock).")
+                raise FlameError(f"There is no palette '{p}'.", "unknown-palette", fix="Use one of " + ", ".join(PALETTES) + ", one colour such as \"#FF2E88\", or Palette(ramp, accent, flecks, rock).")
             return PALETTES[p]
         return Palette(tuple(p), p[len(p) // 2])
 
@@ -912,6 +914,82 @@ class Scene:
                 a = self.rng.uniform(0, 2 * math.pi)
                 at_ = (w["binding"], _round((o[0] + math.cos(a) * size * 0.5, o[1] + 0.8, o[2] + math.sin(a) * size * 0.5)))
                 self.debris(t + 0.55 + 0.38 * i, at_, 16, (size * 0.006, size * 0.035), (size * 0.05, size * 0.22), 1.0, size * 1.0, (0.9, 1.3), o[1] - D * 0.8, size * 0.05, 0.5, cs[:3], 24, direction=_round((-math.cos(a), 0.25, -math.sin(a))), spin=(80, 400))
+
+    def chasm(self, at, a, b, width=14, depth=None, layers=3, seconds=None, palette=None, colors=None, glow=1.0, open=0.26, line=None, cool=0.5, crumble=True, seed=1) -> None:
+        """The ground splits along a line from `a` to `b`, tearing open from `a`: a long jagged chasm, not a round hole. Its walls step down
+        through layers of ground to a line of light that burns on and cools, and slabs of floor stand up along both edges. For a cut
+        that reaches the ground, a charge that rips the floor, two halves of an arena. `line` colours the light (one colour, or a
+        palette); `cool` is the share of the time after which it has cooled. Seen best with the camera above and along the line."""
+        from . import ground
+        a, b = ([q[0], 0.0, q[1]] if len(q) == 2 else list(q) for q in (a, b))
+        dx, dz = b[0] - a[0], b[2] - a[2]
+        L = math.hypot(dx, dz)
+        if L < width * 1.5:
+            raise FlameError("A chasm is a long tear: its ends must lie at least one and a half widths apart.", "chasm", "a", "Use `crater_pit` for a round hole.")
+        t, p = self.time(at), self.palette(palette or self.pal)
+        T = seconds if seconds is not None else self.seconds - t
+        D = depth if depth is not None else width * 0.85
+        lit = self.palette(line) if line else p
+        colors = self._colours(colors, "rock")
+        rock = p.rock
+        cs = colors or [mix(rock[0], "#8A90A8", 0.30), mix(rock[0], "#7A5A4E", 0.40), mix(rock[-1], "#4A4458", 0.30), mix(p.dark, "#000000", 0.62)]
+        k = sum(1 for q in self.bindings if q["id"].startswith("chasm-line")) + 1
+        yaw = math.degrees(math.atan2(dx, dz))
+        here = self.point(f"chasm-line-{k}", a, rotation=[0, round(yaw, 3), 0])
+        name = f"{self.id}-chasm-{k}"
+        share, low_y = [1.0, 0.66, 0.40, 0.24][:layers], [0.0, 0.34, 0.66, 0.85][:layers]
+        before = len(self.layers)
+        rip = lambda e, y=1.0: [[0, [0.35, 0.3 * y, 0.06], "expo-out"], [e * 0.8, [1.0, 1.08 * y, 1.0]], [e * 1.2, [1.0, y, 1.0]], [T - 0.06, [1.0, y, 1.0]]]
+        for i, (n, y) in enumerate(zip(share, low_y)):
+            nxt = low_y[i + 1] if i + 1 < layers else 1.0
+            ledge = ground.reach(width) * 1.32 - width * 0.525 if i == 0 else width * (share[i - 1] - n) * 0.5 + width * 0.10
+            m = self.sculpt(f"{name}-step-{i + 1}", ground.tear(L, width, (nxt - y) * D, n, ledge, seed))
+            d = 0.02 * i
+            self.add("shape", t + d, T - d, (here, (0, -y * D + (0.10 if i == 0 else 0), 0)), "chasm-step", asset=m, material="Slate", color=cs[i % len(cs)], size=rip(open * (1 + 0.2 * i))[:-1] + [[T - d, [1, 1, 1]]], importance=9 - i,
+                     edgeGlow=[[0, 6 * glow], [0.35, (0.5 + 0.5 * i) * glow], [T * cool, (0.08 + 0.3 * i) * glow], [T - d, 0.05 * i * glow]], edgeColor=lit.main, edgeWidth=round(width * 0.010, 3))
+        half = round(ground.reach(width), 3)
+        floor = self.set.get("floor")
+        if floor is not None:
+            floor.setdefault("rifts", []).append({"from": [round(a[0], 3), round(a[2], 3)], "to": [round(b[0], 3), round(b[2], 3)], "half": half, "open": [[round(t, 3), 0], [round(t + 0.002, 3), 0.06, "expo-out"], [round(t + open * 0.8, 3), 1], [self.seconds, 1]]})
+        for i, (out, big, e) in enumerate(((0.0, 1.0, 1.0), (0.24, 0.62, 1.25))):
+            m = self.sculpt(f"{name}-slabs-{i + 1}", ground.plates(L, width, seed + 3 * i, out=out, big=big))
+            d = 0.03 + 0.04 * i
+            self.add("shape", t + d, T - d, (here, (0, -0.1, 0)), "chasm-slabs", asset=m, material="Slate", color=cs[0] if i else mix(cs[0], cs[1], 0.4), size=[[0, [0.8, 0.05, 0.06], "expo-out"], [open * 0.8 * e, [1, 1.5, 1]], [open * 1.4 * e, [1, 0.88, 1]], [open * 2 * e, [1, 1, 1]], [T - d, [1, 0.97, 1]]], importance=8, edgeGlow=[[0, 6 * glow], [0.4, 0.6 * glow], [T * cool, 0]], edgeColor=lit.main, edgeWidth=round(width * 0.008, 3))
+        # the light at the bottom: a white-hot line that burns, then cools from its ends to its middle
+        heat = lambda c: [[0, lit.core], [T * cool * 0.45, lit.hot], [T * cool, lit.main], [T, c]]
+        m = self.sculpt(f"{name}-line", ground.glow_line(L, width * 0.34, seed))
+        self.add("shape", t, T, (here, (0, -D * 0.93, 0)), "chasm-light", asset=m, material="Neon", color=heat(mix(lit.main, lit.dark, 0.55)), size=rip(open)[:-1] + [[T, [1, 1, 1]]], brightness=[[0, 7 * glow], [0.4, 3.6 * glow], [T * cool, 2.0 * glow], [T, 0.7 * glow]], importance=9)
+        n = max(3, min(9, round(L / (width * 1.6))))
+        for i in range(n):  # light that fills the tear and stands above it, lit one after another as it rips along
+            f = (i + 0.5) / n
+            late = open * 0.7 * f ** 2
+            w = width * (0.5 + 0.7 * math.sqrt(4 * f * (1 - f)))
+            self.add("card", t + late, T - late, (here, (0, w * 0.25, f * L)), "chasm-glow", asset=self.glow_art, faceCamera=True, size=[w * 1.9, w * 1.5], color=lit.main, brightness=0.55 * glow, opacity=[[0, 0], [0.05, 1], [0.8, 0.42], [T * cool, 0.26], [T - late, 0.08]], importance=6 if i % 2 else 5)
+            if i % 2 == 0 or n < 5:
+                self.light(t + late, T - late, (here, (0, -D * 0.35, f * L)), 6, min(60, width * 2.6), lit.main, [[0, 12 * glow, "ease-out"], [0.5, 3.6 * glow], [T * cool, 1.8 * glow], [T - late, 0.5 * glow]])
+        self.add("card", t, min(T, 0.7), (here, (0, 0.12, L / 2)), "chasm-flash", asset=self.asset("tapered-streak", 256), size=[[0, [width * 1.2, L * 0.4], "expo-out"], [open, [width * 2.2, L * 1.08]], [min(T, 0.7), [width * 0.3, L * 1.12]]], color=lit.hot, brightness=3.0 * glow, opacity=[[0, 1], [open, 0.8], [min(T, 0.7), 0]], importance=7)
+        steps, mine = max(2, min(5, round(L / 28))), self.pal
+        self.pal = lit  # its stones glow in the colour of the tear
+        for i in range(steps):  # it throws stones and dust as it rips past, and embers rise for as long as it is hot
+            f = (i + 0.5) / steps
+            late, at_ = open * 0.8 * f ** 2, (a[0] + dx * f, a[1] + 0.8, a[2] + dz * f)
+            self.debris(t + late, at_, 24, (width * 0.02, width * 0.15), (width * 1.6, width * 4.6), 0.9, 80, (1.2, 2.2), a[1], width * 0.35, 0.8, cs[:3], 60, spin=(120, 620))
+            self.dust(t + late, at_, width * 0.75, 7, (width * 0.8, width * 2.2), 1.5, p, mix(cs[0], "#20222E", 0.45), 0.5)
+        if T > open + 0.4:
+            for c in (lit.hot, lit.main):
+                self.add("stream", t + open * 0.6, T - open * 0.6 - 0.05, (here, (0, 0.2, L / 2)), "chasm-embers", asset=self.fleck_art, rate=[[0, min(90, 14 + L * 0.5)], [T * cool, min(60, 10 + L * 0.3)], [T - open * 0.6 - 0.05, 4]], lifetimeSeconds=[0.9, 2.2], speed=[width * 0.2, width * 0.8], spreadDegrees=[24, 24], acceleration=[0.6, 5, 0], drag=0.7, size=[[0, width * 0.028], [0.6, width * 0.020], [1, 0]], opacity=[[0, 0], [0.1, 1], [0.7, 0.8], [1, 0]],
+                         color=[[0, "#FFFFFF"], [0.2, c], [1, lit.dark]], brightness=3 * glow, lightEmission=1, lightInfluence=0, rotationDegrees=[-180, 180], rotationSpeed=[-90, 90], emitter={"shape": "Box", "size": _round((width * 0.6, 0.5, L * 0.84))}, importance=6)
+        self.pal = mine
+        for l in self.layers[before:]:
+            if l.get("binding") == here and l.get("offset", [0, 0, 0])[1] < -0.1 and l["kind"] in ("shape", "card", "light", "stream"):
+                l["sunken"] = round(D, 3)
+        top = self.layers[before]
+        top["opensFloor"], top["opensLength"], top["sunken"] = half, round(L, 3), round(D, 3)
+        if crumble and T > 1.4:
+            for i in range(4):
+                f, s = self.rng.uniform(0.2, 0.8), self.rng.choice((-1, 1))
+                w = width * 0.5 * math.sqrt(4 * f * (1 - f))
+                self.debris(t + 0.6 + 0.34 * i, (here, _round((s * w, 0.6, f * L))), 12, (width * 0.015, width * 0.09), (width * 0.1, width * 0.5), 1.0, width * 3, (0.9, 1.3), -D * 0.8, width * 0.15, 0.5, cs[:3], 24, spin=(80, 400))
 
     def dust(self, at, where, size=14, count=14, speed=(16, 40), seconds=1.4, palette=None, color=None, opacity=0.7) -> None:
         """A low rolling skirt of painted dust."""

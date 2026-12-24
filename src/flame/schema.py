@@ -89,7 +89,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
               "size": track({"anyOf": [POS, arr(POS, 2)]}), "opacity": track(N01), "color": COLOR_T,
               "spin": SCALAR_T, "move": track(VEC3), "brightness": track(num(0, 20)), "zOffset": num(-20, 20)},
              ["asset", "size", "durationSeconds|endMarker"]),
-    "shape": ({"opensFloor": num(0, 500), "edgeGlow": track(num(0, 20)), "edgeColor": COLOR_T, "edgeWidth": num(0.0005, 20), "asset": ID, "shape": {"enum": ["Ball", "Block", "Cylinder", "Wedge"]}, **SURFACE,
+    "shape": ({"opensFloor": num(0, 500), "opensLength": num(0, 1000), "edgeGlow": track(num(0, 20)), "edgeColor": COLOR_T, "edgeWidth": num(0.0005, 20), "asset": ID, "shape": {"enum": ["Ball", "Block", "Cylinder", "Wedge"]}, **SURFACE,
                "size": track({"anyOf": [POS, VEC3]}), "opacity": track(N01), "color": COLOR_T, "spin": SCALAR_T,
                "spinAxis": VEC3, "move": track(VEC3), "castShadow": BOOL, "skin": ID, "blend": {"enum": ["alpha", "additive"]}, "brightness": track(num(0, 20)), "scroll": track(arr(num(), 2))}, ["size", "durationSeconds|endMarker"]),
     "orbit": ({"edgeGlow": track(num(0, 20)), "edgeColor": COLOR_T, "edgeWidth": num(0.0005, 20), "count": integer(1, 80), "asset": ID, "shape": {"enum": ["Ball", "Block", "Wedge"]}, **SURFACE,

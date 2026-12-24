@@ -241,6 +241,17 @@ class Cinema(Stage):
             x.repeat_x = x.repeat_y = False
         self.out = c.framebuffer([c.texture((w, h), 3)])
 
+    @staticmethod
+    def _rifts(floor, t):
+        """Places where the floor is torn open along a line: where from, which way, how long, how wide, at this moment."""
+        at, size = [], []
+        for r in floor.get("rifts", [])[-4:]:
+            (x, z), (x1, z1), k = r["from"], r["to"], keyed(r["open"], t)
+            L = math.hypot(x1 - x, z1 - z) or 1.0
+            at.append((x, z, (x1 - x) / L, (z1 - z) / L))
+            size.append((max(L * k, 1e-3), r["half"], k))
+        return {"u_rift": (at + [(0, 0, 0, 1)] * 4)[:4], "u_riftAt": (size + [(1, 0, 0)] * 4)[:4]}
+
     def gltex(self, aid):
         if aid not in self.tex_gl:
             a = aid if isinstance(aid, np.ndarray) else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross, "~drop": _drop}[aid]() if str(aid).startswith("~") else None
@@ -997,7 +1008,7 @@ class Cinema(Stage):
             self.grids["sea"].render()
         elif floor and floor.get("kind") != "none":
             p = self.common("ground", vp)
-            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4])
+            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4], **self._rifts(floor, t))
             self.vg.render()
 
     def _swells(self, water, t) -> list:
