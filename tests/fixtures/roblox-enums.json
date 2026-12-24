@@ -40,6 +40,10 @@
    "Commit",
    "Append"
   ],
+  "HighlightDepthMode": [
+   "AlwaysOnTop",
+   "Occluded"
+  ],
   "KeyCode": [
    "None",
    "Backspace",

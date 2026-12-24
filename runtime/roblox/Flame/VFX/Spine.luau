@@ -10,12 +10,13 @@ local Surfaces = require(script.Parent.Surfaces)
 local Spine = {}
 local TAU = math.pi * 2
 -- How much of the light travelling inside shows through each part.
-local SHARE = { ["body-belly"] = 1, ["body-back"] = 0.22, ["jaw-hide"] = 0.55, ["jaw-inner"] = 0.8, ["head-palate"] = 0.8 }
+local SHARE =
+	{ ["body-belly"] = 1, ["body-back"] = 0.22, ["jaw-hide"] = 0.55, ["jaw-inner"] = 0.8, ["head-palate"] = 0.8, ["head-throat"] = 1 }
 
 local function role(name: string): string
 	return if string.find(name, "fin", 1, true) or string.find(name, "tail", 1, true)
 		then "finSkin"
-		elseif name == "body-belly" or name == "jaw-hide" then "bellySkin"
+		elseif name == "body-belly" or name == "jaw-hide" or name == "head-throat" then "bellySkin"
 		else "skin"
 end
 

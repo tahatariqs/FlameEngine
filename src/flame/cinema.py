@@ -534,7 +534,7 @@ class Cinema(Stage):
         for name, part in m["parts"].items():
             hot = name.startswith("glow")
             key, col = (l["asset"], name), np.array(part["color"]) * sample(tr["color"], t)
-            role = "finSkin" if "fin" in name or "tail" in name else "bellySkin" if name in ("body-belly", "jaw-hide") else "skin" if name in ("body-back", "head-hide") else None
+            role = "finSkin" if "fin" in name or "tail" in name else "bellySkin" if name in ("body-belly", "jaw-hide", "head-throat") else "skin" if name in ("body-back", "head-hide") else None
             skin = l.get(role) if role else None
             if skin and role != "skin":  # these pictures carry their own colour
                 col = np.array(sample(tr["color"], t))
@@ -543,7 +543,7 @@ class Cinema(Stage):
             if name in ("head-palate", "jaw-inner"):
                 col = col * 1.5
             em = 2.4 if hot else {"finSkin": -0.50, "bellySkin": -0.16, "skin": -0.25}.get(role, 0.0) if skin else 0.0
-            share = {"body-belly": 1.0, "body-back": 0.22, "jaw-hide": 0.55, "jaw-inner": 0.8, "head-palate": 0.8}.get(name, 0.0)  # light inside shows through the belly, not the hide
+            share = {"body-belly": 1.0, "body-back": 0.22, "jaw-hide": 0.55, "jaw-inner": 0.8, "head-palate": 0.8, "head-throat": 1.0}.get(name, 0.0)  # light inside shows through the belly, not the hide
             glowing = {**pulse, "pulse": [pulse["pulse"][0], pulse["pulse"][1], round(pulse["pulse"][2] * share, 3)]}
             if "body" not in name:
                 self.put(key, jaw if name.startswith("jaw") else head, 1.0, col, em, 0, op, 0, skin, **glowing)

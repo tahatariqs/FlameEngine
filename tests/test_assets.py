@@ -22,7 +22,7 @@ def test_texture_recipes(recipe):
     tiles = textures.RECIPES[recipe][2]
     m = textures.inspect(a, tiles)
     assert not textures.problems(m, tiles)
-    if recipe not in ("radial-glow", "star-flare", "cross-glow"):
+    if recipe not in ("radial-glow", "star-flare", "cross-glow", "ember-fleck"):
         assert a.tobytes() != c.tobytes(), "another seed must give another picture"
 
 

@@ -10,6 +10,7 @@ from PIL import Image
 from . import choreo, motion
 from .atlas import frame_at
 from .curves import sample, value
+from .project import rgb
 from .raster import Canvas, box_triangles
 from .rng import stream
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
@@ -198,8 +199,9 @@ class Stage:
             if p.get("asset") and (m := self.mesh(p["asset"])):
                 self._mesh(c, m, cf, p.get("scale", 1), None, 0)
             else:
+                col = p.get("color", (0.5, 0.5, 0.55))
                 for tri in box_triangles(cf, p.get("size", (1, 1, 1))):
-                    c.triangle(tri, p.get("color", (0.5, 0.5, 0.55)))
+                    c.triangle(tri, rgb(col) if isinstance(col, str) else col)
 
     def _mesh(self, c, m, cf, scale, color, emissive, opacity=1.0):
         k = np.asarray(scale, float) if np.ndim(scale) else np.full(3, float(scale))
@@ -346,6 +348,55 @@ class Stage:
             else:
                 for tri in box_triangles(cf, np.array(q["s"]) * k):
                     c.triangle(tri, body)
+
+    def _surface(self, c, l, t, glow):
+        """The sheet and its torn pieces as plain coloured facets. `flame render` draws the paint, rims and wear."""
+        f, tr = self.placed(l, t), l["tracks"]
+        op, tint = value(tr["opacity"], t), np.array(sample(tr["color"], t)) * l["brightness"]
+        tex = self.texture(l["asset"])
+        torn = t >= min((p["release"] for p in l["patches"]), default=math.inf)
+        for me in range(len(l["patches"])) if torn else [None]:
+            wear = choreo.patch_wear(l["patches"][me], t)[1] if torn else 1.0
+            b = l["patches"][me]["bounds"] if torn else [0, 1, 0, 1]
+            u, v = (np.linspace(lo, hi, max(4, round(n * (hi - lo))) + 1) for lo, hi, n in ((b[0], b[1], 26), (b[2], b[3], 13)))
+            P = choreo.eval_surface(l, t, u, v, me)[0] @ f.r.T + f.p
+            mu, mv = (u[1:] + u[:-1]) / 2, (v[1:] + v[:-1]) / 2
+            mine = choreo.seam_distance(l, *np.meshgrid(mu, mv, indexing="ij")).argmax(0) == me if torn else None
+            for i in range(len(u) - 1):
+                for j in range(len(v) - 1):
+                    if torn and not mine[i, j]:
+                        continue
+                    col = tint if tex is None else tint * tex[int(mv[j] * tex.shape[0]) % tex.shape[0], int(mu[i] * tex.shape[1]) % tex.shape[1], :3]
+                    q = P[[i, i + 1, i + 1, i], [j, j, j + 1, j + 1]]
+                    c.triangle(q[[0, 1, 2]], col, 0.35, op * wear, True)
+                    c.triangle(q[[0, 2, 3]], col, 0.35, op * wear, True)
+
+    def _spine(self, c, l, t, glow):
+        """The body as a chain of balls, like the runtime's default, behind the prepared head."""
+        m = self.mesh(l["asset"])
+        if m is None:
+            return
+        f, tr = self.placed(l, t), l["tracks"]
+        op, tint = value(tr["opacity"], t), np.array(sample(tr["color"], t))
+        body = [p for n, p in m["parts"].items() if n.startswith("body")]
+        if body:
+            V = np.concatenate([np.asarray(p["vertices"], float) for p in body])
+            step, z = l["length"] / l["segments"], (np.arange(l["segments"]) + 0.5) * l["length"] / l["segments"]
+            p, F = choreo.eval_spine(l, t, z)
+            pulse, glowing = np.array(sample(tr["pulseColor"], t)), value(tr["pulseStrength"], t)
+            for i, d in enumerate(z):
+                near = np.abs(V[:, 2] - d) < step
+                if near.any():
+                    k = min(1.0, glowing * math.exp(-(((d - value(tr["pulse"], t)) / l["pulseWidth"]) ** 2)))
+                    y = V[near, 1]
+                    c.sphere(f.at(p[i] + F[i][:, 1] * (y.max() + y.min()) / 2), max(np.abs(V[near, 0]).max(), np.ptp(y) / 2), np.array(body[0]["color"]) * tint * (1 - k) + pulse * k, k, op)
+        p, F = choreo.eval_spine(l, t, [0.0])
+        head = f * CF(p[0], F[0] @ euler_yxz(sample(tr["headTurn"], t)))
+        hinge = np.array(m["sockets"].get("jaw", (0, 0, 0)))
+        jaw = head * CF(hinge) * CF((0, 0, 0), axis_angle((1, 0, 0), -math.radians(value(tr["jaw"], t)))) * CF(-hinge)
+        for n, part in m["parts"].items():
+            if n.split("-")[0] in ("head", "jaw", "glow") and "body" not in n:
+                self._mesh(c, {"parts": {n: part}}, jaw if "jaw" in n else head, 1.0, np.array(part.get("color", (0.6, 0.6, 0.6))) * tint, 0.8 if n.startswith("glow") else 0.0, op)
 
     def _strip(self, c, glow, pts, widths, tint, op, add, tex=None, uv0=0.0):
         for i in range(len(pts) - 1):

@@ -54,7 +54,7 @@ Lit light(vec3 wp,vec3 N,vec3 V,float gloss,float wrap){
   Lit o; float sh=shade(wp+N*.05); float nl=clamp((dot(N,u_keyDir)+wrap)/(1.+wrap),0.,1.)*sh;
   o.d=u_keyCol*nl+mix(u_fillDown,u_fillUp,N.y*.5+.5); vec3 H=normalize(u_keyDir+V); float pw=mix(8.,160.,gloss*gloss);
   o.s=u_keyCol*pow(max(dot(N,H),0.),pw)*nl*(.3+3.*gloss);
-  float rm=pow(1.-max(dot(N,V),0.),2.6)*smoothstep(-.2,.7,dot(N,u_rimDir)); o.d+=u_rimCol*rm;
+  float rm=pow(1.-clamp(dot(N,V),0.,1.),2.6)*smoothstep(-.2,.7,dot(N,u_rimDir)); o.d+=u_rimCol*rm;
   for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float d=length(L),R=u_lp[i].w;if(d>=R)continue;L/=max(d,1e-3);float a=1.-d/R;a=a*a;float n=max((dot(N,L)+wrap)/(1.+wrap),0.);
     o.d+=u_lc[i].rgb*a*n;o.s+=u_lc[i].rgb*a*pow(max(dot(N,normalize(L+V)),0.),pw)*(.3+2.*gloss);}
   return o;
@@ -83,13 +83,13 @@ void main(){
   if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<=1.001){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=base*max(par.x,1.);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }
   if(u_hasSkin==1)base*=lin(tx.rgb);
-  if(par.x>0.){ c=base*par.x; float f=pow(1.-max(dot(N,V),0.),2.); c*=mix(1.,.72,f); }
+  if(par.x>0.){ c=base*par.x; float f=pow(1.-clamp(dot(N,V),0.,1.),2.); c*=mix(1.,.72,f); }
   else {
     if(mat==1){ float n=tri(lp+seed*7.,ln,1.1),n2=tri(lp+seed*3.,ln,4.3); float q=u_hasSkin==1?.35:1.; base*=mix(1.,.55+.75*n+.45*(n2-.5),q); N=normalize(N+(vec3(n2,n,1.-n2)-.5)*.35); gloss=.16; }
     else if(mat==2){ gloss=.95; }
     else if(mat==3){ gloss=.8; }
     else if(mat==4){ float n=tri(lp+seed*7.,ln,.8); base*=.72+.55*n; gloss=.45; }
-    Lit L=light(wp,N,V,gloss,mat==0?.25:.08); float fr=pow(1.-max(dot(N,V),0.),4.);
+    Lit L=light(wp,N,V,gloss,mat==0?.25:.08); float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
     if(mat==2){ // cut stone: painted depth behind a hard polished skin
       vec3 T=refract(-V,N,.62); vec2 off=vec2(dot(T,normalize(cross(N,vec3(.2,1,.1)))),dot(T,vec3(0,1,0)))*.28;
       vec3 deep=u_hasSkin==1?lin(texture(u_skin,uv*.72+off+vec2(h1(floor(dot(ln,vec3(7,13,29))*9.+.5)),h1(floor(dot(ln,vec3(17,3,11))*9.+.5)))).rgb):vec3(.4);
@@ -167,7 +167,7 @@ void main(){
     float w=fwidth(g)+.02; float groove=smoothstep(.05+.05*r,.05+.05*r+w,g+(fbm3(wp.xz*1.4)-.5)*.09); float wear=fbm(wp.xz*.55+r*3.);
     base=lin(mix(u_a,u_b,r*.6+.4*wear))*(.62+.55*wear); base*=mix(.30,1.,groove); N=normalize(vec3((r-.5)*.05,1,(r2-.5)*.05)+vec3(fbm3(wp.xz*2.1)-.5,0,fbm3(wp.xz*2.1+7.)-.5)*.16*step(d,120.)); rough=.5+wear; gl*=.4+.9*(1.-wear); }
   else if(u_kind==2){ float n=fbm(wp.xz*.11); base=lin(mix(u_a,u_b,n)); N=normalize(vec3(fbm3(wp.xz*.35)-.5,30.,fbm3(wp.xz*.35+5.)-.5)); }
-  Lit L=light(wp,N,V,gl,0.); vec3 c=base*L.d+L.s*.5*gl; float fr=.04+.96*pow(1.-max(dot(N,V),0.),4.);
+  Lit L=light(wp,N,V,gl,0.); vec3 c=base*L.d+L.s*.5*gl; float fr=.04+.96*pow(1.-clamp(dot(N,V),0.,1.),4.);
   if(u_reflect>0.){ vec2 s=gl_FragCoord.xy/u_res; vec2 k=N.xz*vec2(.6,1.2)*.5+vec2(0,0); vec3 m=vec3(0); float bl=u_blur*(1.+rough); for(int i=0;i<7;i++){vec2 of=vec2((h1(float(i)+wp.x*0.)-.5)*.5,(float(i)-3.)/3.)*bl;m+=texture(u_mirror,s+k*.08+of*vec2(.6,1.)).rgb;} c+=m/7.*u_reflect*mix(.35,1.,fr); }
   o=vec4(fogged(c,wp),1);
 }
@@ -191,7 +191,7 @@ void main(){
   float e=.05; N.x+=(fbm3(rest*.33+vec2(e,0)+u_waveT*.12)-fbm3(rest*.33-vec2(e,0)+u_waveT*.12))*3.2*exp(-dist*.02); N.z+=(fbm3(rest*.33+vec2(0,e)+9.+u_waveT*.1)-fbm3(rest*.33-vec2(0,e)+9.+u_waveT*.1))*3.2*exp(-dist*.02); N=normalize(N);
   float band=smoothstep(.46,.60,n)-smoothstep(.62,.80,n); float crest=smoothstep(.02,.10,abs(n-.52)); vec3 c=mix(u_deep,u_mid,smoothstep(.30,.70,n2)); c=mix(c,u_light,band*.55*(1.-.5*crest));
   float line=smoothstep(.030,.006,abs(n-.555))*smoothstep(.35,.65,n2); c+=u_light*line*.85*exp(-dist*.006);
-  vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.03+.97*pow(1.-max(dot(N,V),0.),5.); c+=sky(normalize(R),0.)*fr*.55;
+  vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.03+.97*pow(1.-clamp(dot(N,V),0.,1.),5.); c+=sky(normalize(R),0.)*fr*.55;
   vec2 az=normalize(u_moonDir.xz+1e-5); vec3 H=normalize(u_moonDir+V); float sp=pow(max(dot(N,H),0.),90.); vec2 toe=normalize(wp.xz-u_eye.xz); float col=pow(max(dot(toe,az),0.),420.); float gz=log2(max(dist,8.)/16.); float g0=floor(gz),gf=fract(gz); float k0=exp2(-g0); vec2 gp=vec2(dot(rest,vec2(-az.y,az.x)),dot(rest,az));
   float gl=mix(fbm(vec2(gp.x*1.1*k0+warp.x,gp.y*3.2*k0-u_waveT*.9)),fbm(vec2(gp.x*.55*k0+warp.x,gp.y*1.6*k0-u_waveT*.9)),gf);
   c+=u_moonCol*sp*.75*(.10+.90*smoothstep(.47,.62,gl)); c+=u_moonCol*col*smoothstep(.55,.70,gl)*.42*pow(1.-clamp(V.y,0.,1.),2.)*smoothstep(8.,40.,dist)*clamp(.35+dot(N,H),0.,1.);

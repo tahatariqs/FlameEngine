@@ -76,7 +76,7 @@ def test_bindings_that_follow_each_other_are_refused():
 def test_a_movie_has_every_frame(showcase, tmp_path):
     pytest.importorskip("moderngl")
     r = showcase("render", "crownfall", "--span", "2.4,2.8", "--fps", 30, "--size", "320x180", "--out", tmp_path / "hit.mp4")
-    c = r["data"]["check"] if "data" in r else r["result"]["check"]
+    c = r["check"]
     assert c["frames"] == 12 and c["evenTimestamps"] and not c["decodeErrors"] and c["longestStill"]["frames"] == 0
     assert c["size"] == [320, 180] and c["pixels"] == "yuv420p"
 
@@ -86,7 +86,7 @@ def test_a_fading_highlight_gives_the_body_back(showcase):
     pytest.importorskip("moderngl")
     from flame import build, render
     p = Project(showcase.root)
-    b = build.run(p, "painted-threads", tiers=("high",))
+    b = build.run(p, "painted-threads")
     sa = (b["effect"].data, b["plans"]["high"], b["art"]["high"], True)
     f = [np.asarray(x, float) for x in render.frames(sa, [7.3, 7.6, 7.75, 7.9], (320, 180), workers=1)]
     body = [x[104:112, 171:177].mean() for x in f]  # the hanging figure's chest

@@ -13,6 +13,10 @@ Updated 24 December 2026. Runtime and toolkit 0.1.0.
 | 8 Production VFX | Packaging, docs and samples done. Profiling is open and needs a device |
 | 9 Flame Motion | Clips, reaching, paths and camera work in simulated Roblox. A real character is open |
 
+## VFX pass 2: directed scenes
+
+Eight scenes and one diagnostic, 1280x720 at 60 fps, rendered from Flame data outside Roblox. Notes, scores and evidence: [vfx-pass-2.md](vfx-pass-2.md). Staging and replay: [scenes.md](scenes.md). Studio playback of all nine is open.
+
 ## Next step
 
 On a computer with Roblox Studio:

@@ -3,7 +3,7 @@
   "id": "crownfall",
   "title": "A winged sword falls on the marked stone",
   "seed": 5150,
-  "durationSeconds": 4.3,
+  "durationSeconds": 5.0,
   "request": {
     "prompt": "A warm tracer marks a spot; a blue and gold form spins up, resolves into a point-down winged sword and strikes that exact spot in a quiet courtyard.",
     "traits": ["quiet blue court", "solid sword reads through open wakes", "gold guard and cyan blade at contact", "turquoise fans and short gold rays"],

@@ -15,6 +15,8 @@
 | Images are uploaded as `Image`, only after approving a code tied to the exact files and owner | No surprise uploads, no wrong owner | |
 | Upload answers that get lost are never retried automatically | A second try could create a duplicate asset | |
 | Reviews compare revisions only when coverage and evidence match; a pin beats any score | A later or narrower review must not quietly win | |
+| A wide cloth, and a long bending body, use live meshes when `dynamicSurfaces` is on, and simpler Beam or rigid stand-ins by default | Only a live mesh can keep paint in place while it folds and tears | A test in your place shows live meshes work there; then turn it on by default |
+| Offline movies come from the same compiled plan as the game | A nicer picture made another way would prove nothing | |
 | Budgets in `flame audit` are provisional targets | No device has been measured | Real phone profiles |
 
 ## Where installed behaviour and expectations disagreed

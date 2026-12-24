@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "sheet",
+  "key": "68d5e40758c92151667cab23835bff2953e3ee214ac4e1103179b153476dd51d",
+  "files": {
+    "mesh.glb": "6b6be458353c92c9de8f6761ebee67da665e443fecadb075d4c3c07c5eb9b435",
+    "mesh.json": "3601e5e114bbd2d80e373fd2069609bedf88c8252370b7473b3db347e0c143eb"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "flare": {
+        "triangles": 1536,
+        "vertices": 864,
+        "openEdges": 192,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.048473
+      }
+    }
+  },
+  "seconds": 0.229
+}

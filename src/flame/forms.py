@@ -541,14 +541,18 @@ def leviathan(p, seed):
     """Head faces -Z with its neck at z = 0; the body runs back along +Z. Parts named head*, jaw* and body* bend differently."""
     k, L = p["scale"], p["length"]
     navy, ivory, cyan, pale = (0.055, 0.075, 0.24), (0.80, 0.80, 0.76), (0.10, 0.62, 0.95), (0.80, 0.84, 0.92)
-    parts = {n: Part(c) for n, c in {"head-hide": navy, "head-brow": (0.09, 0.13, 0.36), "head-palate": (0.03, 0.22, 0.27), "head-teeth": (0.93, 0.95, 0.92), "head-horn": pale, "head-fin": cyan, "glow-head-eye": (0.35, 1.0, 0.72),
+    parts = {n: Part(c) for n, c in {"head-hide": navy, "head-brow": (0.09, 0.13, 0.36), "head-palate": (0.03, 0.22, 0.27), "head-throat": ivory, "head-teeth": (0.93, 0.95, 0.92), "head-horn": pale, "head-fin": cyan, "glow-head-eye": (0.35, 1.0, 0.72),
                                     "glow-head-mark": (0.2, 0.95, 0.95), "jaw-hide": ivory, "jaw-inner": (0.03, 0.24, 0.27), "jaw-teeth": (0.93, 0.95, 0.92), "body-back": navy, "body-belly": ivory, "body-fin": cyan, "glow-body-line": (0.10, 0.75, 0.95),
                                     "body-tail": (0.12, 0.72, 0.90)}.items()}
     S = lambda rows, n: [(z * k, w * k, t * k, b * k, q) for z, w, t, b, q in dense(rows, n)]
     # upper skull: a long wedge snout with a hooked tip, a step at the brow and a crest running into the neck
-    up = S([(0.6, 2.05, 2.5, -1.5, .1), (-1.2, 2.25, 2.75, -0.55, .15), (-3.0, 2.15, 2.72, -0.35, .2), (-4.6, 1.72, 2.02, -0.30, .3), (-6.6, 1.32, 1.42, -0.34, .35), (-8.8, 1.02, 1.12, -0.42, .35), (-10.4, 0.72, 0.98, -0.62, .25), (-11.2, 0.10, 0.45, -0.75, 0)], 34)
+    up = S([(0.6, 2.05, 2.5, -1.5, .1), (-1.2, 2.25, 2.75, -0.95, .15), (-3.0, 2.15, 2.72, -0.70, .2), (-4.6, 1.72, 2.02, -0.62, .3), (-6.6, 1.32, 1.42, -0.58, .35), (-8.8, 1.02, 1.12, -0.58, .35), (-10.4, 0.72, 0.98, -0.72, .25), (-11.2, 0.10, 0.45, -0.80, 0)], 34)
     loft(parts["head-hide"], up, 26, (1.6, 1), (-14, 194), flip=True)
     parts["head-hide"].grid(*_cap_strip(up, True), flip=False)
+    # a ball inside the joint, so the head can turn on the neck without opening a gap
+    ball = [(2.02 * k * math.sin(a), 1.88 * k * math.cos(a) + 0.01, 2.11 * k * math.cos(a), -1.99 * k * math.cos(a), 0) for a in np.linspace(-1.45, 1.45, 15)]
+    loft(parts["head-hide"], ball, 20, (0.6, 1), (-22, 202), flip=True)
+    loft(parts["head-throat"], ball, 14, (0.5, 1), (200, 340), flip=True)
     pal = [(z, w * 0.93, b + 0.30 * k * math.sin(min(1, max(0, -z / (11 * k))) * math.pi) + 0.02, b - 0.02, q) for z, w, t, b, q in up[4:]]
     loft(parts["head-palate"], pal, 12, (3, 1), (200, 340), flip=True)
     # lower jaw: hinged at the back corner of the mouth

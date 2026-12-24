@@ -51,7 +51,7 @@ The animated references arrived here as single still frames, so motion was match
 | Crownfall | Lower left; mark right of centre | Caster; sword; arches | Down | None | Point-down pause at 2.1 | 2.60 | Floor breaks at 2.45 | Slabs and dust |
 | Threads | Lower left; hanging dummy | Caster; cloth; dark | Left to right, then up | None | Near-black 5.05 to 5.25 | 5.45 | Cloth strains at 3.15 | Violet streaks |
 | Silk | Lower left; figure in the fold | Near lip; figure; rear crest | Outward from the anchors | None | Pose 1.8 to 3.3 | 3.6 | Fold resists at 3.3 | Warm flecks |
-| Black hole | Left; core centre right | Slabs; caster; core; ruins | Inward, then outward | None | Point 6.2 to 6.5 | 6.55 | Stone tips at 0.4 | Cooling cracks |
+| Black hole | Left; core centre right | Slabs; caster; core; ruins | Inward, then outward | None | Point 6.2 to 6.5 | 6.55 | Stone tips at 0.15 | Cooling cracks |
 
 ## Cloth that keeps its paint
 

@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "fan",
+  "key": "4ce8ad6d5ad2c8c8aeaf2a61746eedb356c213ac69737db76ec26163fc48661d",
+  "files": {
+    "mesh.glb": "4776f420afeca88285aca0c6c72a8efa57e5c8e3c9c1517d896b5d408806acf7",
+    "mesh.json": "928b3cea1b0bd14e4d7ee73bb1b7a92839d18f998b7154423dbcc7763266c32d"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "fan": {
+        "triangles": 168,
+        "vertices": 105,
+        "openEdges": 40,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.054278
+      }
+    }
+  },
+  "seconds": 0.015
+}

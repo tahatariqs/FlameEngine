@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "blade",
+  "key": "f7c95b3fb41c8d52a1dfa8cb325d2133ec59cd09dbdfe98162ff3d378f576cdf",
+  "files": {
+    "mesh.glb": "61d2143736f6cb1e285412ffeb12fecb9b053bc563103583c155b10d264049ac",
+    "mesh.json": "b5fe0c6105403f9d013cac4fdd3d7c00f3a6c97a876cd83d15844e515bb5186e"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "gem": {
+        "triangles": 48,
+        "vertices": 26,
+        "openEdges": 0,
+        "reversedEdges": 9,
+        "degenerateTriangles": 0,
+        "volume": 0.215138
+      }
+    }
+  },
+  "seconds": 0.009
+}

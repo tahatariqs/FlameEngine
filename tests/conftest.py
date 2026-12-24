@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 from contextlib import redirect_stderr, redirect_stdout
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -64,14 +65,17 @@ def showcase(tmp_path_factory, worker_id):
     base = tmp_path_factory.getbasetemp() if worker_id == "master" else tmp_path_factory.getbasetemp().parent
     root = base / "showcase"
     from flame.core import lock
-    with lock(base / "showcase.lock", wait=300, stale=600):
+    with lock(base / "showcase.lock", wait=1200, stale=1500):
         if not (base / "showcase.ok").exists():
             copy_showcase(root)
-            jobs = [subprocess.Popen([sys.executable, "-c", "import sys; from flame.cli import main; sys.exit(max(main(['build', e, '--json', '--project', sys.argv[1]]) for e in sys.argv[2:]))", str(root), *IDS[i::4]],
-                                     env={**os.environ, "PYTHONPATH": str(ROOT / "src")}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for i in range(4)]
-            for j in jobs:
-                out = j.communicate(timeout=280)[0]
-                assert j.returncode == 0, out[-3000:]
+            env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+
+            def build(e):
+                p = subprocess.run([sys.executable, "-m", "flame", "build", e, "--json", "--project", str(root)], env=env, capture_output=True, text=True, timeout=600)
+                assert p.returncode == 0, f"{e}: {p.stdout[-3000:]}{p.stderr[-1000:]}"
+            # The largest recipes draw the most art, so they go first and the small ones fill the gaps.
+            with ThreadPoolExecutor(4) as pool:
+                list(pool.map(build, sorted(IDS, key=lambda e: -(SHOW / "effects" / e / "effect.json").stat().st_size)))
             (base / "showcase.ok").touch()
     return Flame(root)
 

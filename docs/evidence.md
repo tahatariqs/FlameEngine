@@ -84,3 +84,7 @@ Everything arrived watertight, the same size, and within 1% in volume. Sculta al
 | `black-hole` | 8.5 s | 0.8 s | 0.5 s |
 
 The slow job is rendering the `smoke-pulse` smoke in Blender: about three minutes, already done and kept in `baked/`.
+
+## VFX pass 2
+
+First and delivered versions, blind reviews, directing notes and cloth landmarks are in [vfx-pass-2.md](vfx-pass-2.md).

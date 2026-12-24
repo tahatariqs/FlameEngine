@@ -598,8 +598,11 @@ def splash_sheet(n, rng, p):
     drops = np.zeros_like(u)
     for _ in range(260):
         cx, cy, r = rng.random(), rng.uniform(0.03, 0.70), rng.uniform(0.0015, 0.0065)
-        dx = np.minimum(np.abs(u - cx), 1 - np.abs(u - cx))
-        drops = np.maximum(drops, smoothstep(1.1, 0.6, np.hypot(dx / r, (v - cy) / (r * 1.5))))
+        dx = np.minimum(np.abs(u[0] - cx), 1 - np.abs(u[0] - cx))
+        rows, cols = np.nonzero(np.abs(v[:, 0] - cy) < 1.7 * r)[0], np.nonzero(dx < 1.2 * r)[0]  # a drop only touches its own patch
+        if len(rows) and len(cols):
+            at = np.ix_(rows, cols)
+            drops[at] = np.maximum(drops[at], smoothstep(1.1, 0.6, np.hypot(dx[cols] / r, (v[at] - cy) / (r * 1.5))))
     rag = fbm(u, v, (30, 16), rng, 4)
     edge = smoothstep(0.15 + 0.16 * rag, 0.01, lip - h)
     streak = smoothstep(0.58, 0.80, fbm(lean + 0.02 * tear, v, (34, 4), rng, 5))
@@ -642,17 +645,23 @@ def brush_swoosh(n, rng, p):
     w = 0.10 * fbm(u, v, (2, 2), rng, 4)
     vv = v + w * (1 - u)
     a = np.zeros_like(u)
+    reach = 0.07 + float(np.abs(w).max())
     for _ in range(int(p["bristles"])):
         c, ln = rng.uniform(0.05, 0.95), rng.uniform(0.35, 1.0)
         k = rng.uniform(0.004, 0.030)
-        x = (1 - u) / ln
-        d = np.abs(vv - (c + 0.07 * rng.uniform(-1, 1) * (1 - u) ** 2)) / (k * np.clip(1.05 - x, 0.02, 1) ** 0.6)
-        a = np.maximum(a, np.exp(-d * d) * smoothstep(1.0, 0.7, x) * rng.uniform(0.35, 1))
+        bend, level = rng.uniform(-1, 1), rng.uniform(0.35, 1)
+        rows, cols = np.nonzero(np.abs(v[:, 0] - c) < reach + 6.5 * k)[0], np.nonzero(1 - u[0] < ln)[0]  # past this a bristle is invisible
+        if len(rows) and len(cols):
+            at = np.s_[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+            x = (1 - u[at]) / ln
+            d = np.abs(vv[at] - (c + 0.07 * bend * (1 - u[at]) ** 2)) / (k * np.clip(1.05 - x, 0.02, 1) ** 0.6)
+            a[at] = np.maximum(a[at], np.exp(-d * d) * smoothstep(1.0, 0.7, x) * level)
     body = smoothstep(0.35, 0.0, np.abs(vv - 0.52)) * smoothstep(0.35, 1.0, u) * (0.45 + 0.6 * fbm(u, v, (2, 14), rng, 4))
     a = np.clip(np.maximum(a, body), 0, 1)
     hot = np.clip(a * 1.1 - 0.35, 0, 1)
     rgb = np.dstack([0.55 + 0.45 * hot, 0.80 + 0.20 * hot, np.ones_like(u)]) if p["cool"] else np.dstack([np.ones_like(u)] * 3)
-    return rgb, a * smoothstep(0, 0.10, u) * smoothstep(1, 0.985, u) * smoothstep(0, 0.05, v) * smoothstep(1, 0.95, v)
+    # The front fade is at least a few pixels wide, so small sizes have no cut edge.
+    return rgb, a * smoothstep(0, 0.10, u) * smoothstep(1, 1 - max(0.015, 5 * SS / n), u) * smoothstep(0, 0.05, v) * smoothstep(1, 0.95, v)
 
 
 def arcane_seal(n, rng, p):
@@ -845,7 +854,7 @@ def reduce(rgb, a, factor: int):
     return np.clip(out, 0, 1) ** (1 / 2.2), aa
 
 
-REVISIONS = {"gem-facet": (2,), "painted-silk": (3,), "cut-marble": (6,), "crater-map": (4,), "splash-sheet": (5,), "hide-scales": (2,)}  # one recipe's output changed: bump it here and only that art is made again
+REVISIONS = {"brush-swoosh": (2,), "gem-facet": (2,), "painted-silk": (3,), "cut-marble": (6,), "crater-map": (4,), "splash-sheet": (5,), "hide-scales": (2,)}  # one recipe's output changed: bump it here and only that art is made again
 
 
 def render(recipe: str, resolution: int, params: dict, seed: int, asset_id: str) -> Image.Image:

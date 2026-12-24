@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "loop",
+  "key": "938a339a87d07a8e565b366ee7d10f25583c6b134d64ba16d841b199c963ce67",
+  "files": {
+    "mesh.glb": "3d9d485ac500c0395ebe1538b90284024e8510c024387ff080538a266128cfe2",
+    "mesh.json": "c3ed40718245c9775bea0c47602222960b2a50468db61fbefe9754671dfb6fa5"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "band": {
+        "triangles": 272,
+        "vertices": 175,
+        "openEdges": 76,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.030876
+      }
+    }
+  },
+  "seconds": 0.023
+}
