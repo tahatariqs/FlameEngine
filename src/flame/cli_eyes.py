@@ -186,7 +186,7 @@ def watch_cmd(a):
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.jpg"):
         old.unlink()
-    render.movie((eff.data, plan, art, True), out / "draft.mp4", eyes.FPS, (w, h), span=span, say=None if a.json else print)
+    render.movie((eff.data, plan, art, True), out / "draft.mp4", eyes.FPS, (w, h), span=span, say=None if a.json else print, memory=p.state / "tmp" / "film")
     f = eyes.decode(out / "draft.mp4", (w, h))
     m = eyes.measure(f, named={k: t - span[0] for k, t in eff.markers.items()})
     files = eyes.strips(f, out, "strip", every=a.every, t0=span[0], title=a.effect)

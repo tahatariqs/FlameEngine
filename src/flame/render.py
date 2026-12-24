@@ -1,9 +1,12 @@
 """Finished offline movies: the cinema renderer run over a span of an effect and encoded without duplicating a frame."""
 from __future__ import annotations
 
+import functools
+import json
 import multiprocessing
 import os
 import re
+import shutil
 import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -13,8 +16,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import tools
-from .core import FlameError
+from . import choreo, tools
+from .core import FlameError, digest
 
 _C = None
 
@@ -74,29 +77,103 @@ def _room(workers: int) -> int:
     return max(1, min(workers, int(free / 1.1)))
 
 
-def movie(stage_args, path: Path, fps=60, size=(1280, 720), view="cinematic", span=None, crf=17, say=None, workers=4) -> dict:
+# Everything a picture is made by. A change in any of them makes every remembered second of film void.
+_MAKERS = ("cinema", "glsl", "stage", "choreo", "curves", "motion", "raster", "rng", "xform", "liquid", "render")
+_MOVERS = {"camera", "path", "pose", "reach", "spring", "spine", "surface"}  # others hang on these, also before they start and after they end
+
+
+@functools.cache
+def _makers() -> str:
+    return digest(*[(Path(__file__).parent / f"{m}.py").read_bytes() for m in _MAKERS])
+
+
+def second_key(stage_args, t0: float, t1: float, how: list) -> str:
+    """What the pictures from t0 to t1 depend on: the code, the stage, the layers on screen then, and their art."""
+    data, plan, art = stage_args[:3]
+    near = []
+    for l in plan["layers"]:
+        if l["kind"] in _MOVERS or (choreo.wall(l, l["start"]) - 0.05 < t1 and choreo.wall(l, l["finish"]) + 0.05 > t0):
+            near.append(l)
+    rest = {k: v for k, v in plan.items() if k not in ("layers", "events", "markers", "id", "tier")}
+    used, files = json.dumps([near, data.get("preview", {})]), {}
+    for aid, a in (art or {}).items():
+        if f'"{aid}"' in used:
+            files[aid] = [a.get("status"), a.get("info", {}).get("playback"), {r: [str(f), Path(f).stat().st_size, Path(f).stat().st_mtime_ns] if Path(f).exists() else None for r, f in sorted(a.get("files", {}).items()) if not isinstance(f, (list, tuple, dict))}, str([f for f in a.get("files", {}).values() if isinstance(f, (list, tuple, dict))])]
+    return digest(_makers(), how, list(stage_args[3:]), round(t0, 5), round(t1, 5), rest, json.dumps(near, default=str), json.dumps(data.get("preview", {}), default=str), files)
+
+
+def movie(stage_args, path: Path, fps=60, size=(1280, 720), view="cinematic", span=None, crf=17, say=None, workers=4, memory: Path | None = None) -> dict:
+    """Draw a film second by second. With a `memory` folder every finished second is kept: a run that was stopped goes on where it was,
+    and after a change only the seconds it touches are drawn again."""
     exe = tools.find("ffmpeg")
     if not exe:
         raise FlameError("ffmpeg is needed to write a movie.", "missing-tool", status="unsupported")
     a, b = span or (0.0, stage_args[1]["duration"])
-    n = round((b - a) * fps)
+    n, step, t0 = round((b - a) * fps), max(1, round(fps)), time.time()
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".part.mp4")
-    p = subprocess.Popen([str(exe), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-pix_fmt", "yuv420p",
-                          "-crf", str(crf), "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=out_color_matrix=bt709", "-movflags", "+faststart", str(tmp)], stdin=subprocess.PIPE)
-    t0 = time.time()
+    own = memory is None
+    home = path.parent / f".{path.stem}.parts" if own else Path(memory)
+    home.mkdir(parents=True, exist_ok=True)
+    parts = []
+    for i in range(0, n, step):
+        m = min(n, i + step)
+        key = f"{i:06d}" if own else second_key(stage_args, a + i / fps, a + m / fps, [fps, list(size), str(view), crf, m - i])
+        parts.append((i, m, home / f"{key[:40]}.h264"))
+    todo = [q for q in parts if own or not q[2].exists()]
+    count, done = sum(m - i for i, m, _ in todo), 0
+    if say and count < n:
+        say(f"  {n - count} of {n} frames are as before, drawing the other {count}")
+    draw = frames(stage_args, [a + k / fps for i, m, _ in todo for k in range(i, m)], size, view, workers)
     try:
-        for i, f in enumerate(frames(stage_args, [a + i / fps for i in range(n)], size, view, workers)):
-            p.stdin.write(f.tobytes())
-            if say and i % 60 == 59:
-                say(f"  {i + 1}/{n} frames, {(time.time() - t0) / (i + 1):.2f} s each")
+        for i, m, f in todo:
+            tmp = f.with_suffix(f".{os.getpid()}.part")
+            p = subprocess.Popen([str(exe), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-pix_fmt", "yuv420p", "-bf", "0",
+                                  "-crf", str(crf), "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=out_color_matrix=bt709", "-f", "h264", str(tmp)], stdin=subprocess.PIPE)
+            try:
+                for _ in range(i, m):
+                    p.stdin.write(next(draw).tobytes())
+                    done += 1
+                    if say and done % 60 == 0:
+                        say(f"  {done}/{count} frames, {(time.time() - t0) / done:.2f} s each")
+            except BaseException:
+                p.kill()
+                tmp.unlink(missing_ok=True)
+                raise
+            finally:
+                p.stdin.close()
+                code = p.wait()
+            if code:
+                raise FlameError("ffmpeg could not write the movie.", "encode-failed", str(path))
+            os.replace(tmp, f)
     finally:
-        p.stdin.close()
-        code = p.wait()
+        draw.close()
+    whole, out = path.with_suffix(".part.h264"), path.with_suffix(".part.mp4")
+    with open(whole, "wb") as g:
+        for _, _, f in parts:
+            g.write(f.read_bytes())
+            f.touch()
+    code = subprocess.run([str(exe), "-y", "-loglevel", "error", "-framerate", str(fps), "-f", "h264", "-i", str(whole), "-c", "copy", "-movflags", "+faststart", str(out)]).returncode
+    whole.unlink()
     if code:
         raise FlameError("ffmpeg could not write the movie.", "encode-failed", str(path))
-    os.replace(tmp, path)
-    return {"file": str(path), "frames": n, "fps": fps, "size": list(size), "span": [a, b], "view": view, "backend": "offline-render", "seconds": round(time.time() - t0, 1)}
+    os.replace(out, path)
+    if own:
+        shutil.rmtree(home, ignore_errors=True)
+    else:
+        _forget(home)
+    return {"file": str(path), "frames": n, "fps": fps, "size": list(size), "span": [a, b], "view": view, "backend": "offline-render", "seconds": round(time.time() - t0, 1), **({"reused": n - count} if count < n else {})}
+
+
+def _forget(home: Path, keep_mb: int = 600) -> None:
+    """Keep the film that was used last, up to a size."""
+    total = 0
+    for f in sorted(home.glob("*.h264"), key=lambda f: -f.stat().st_mtime):
+        total += f.stat().st_size
+        if total > keep_mb << 20:
+            f.unlink(missing_ok=True)
+    for f in home.glob("*.part"):  # left by a run that was killed
+        if time.time() - f.stat().st_mtime > 86400:
+            f.unlink(missing_ok=True)
 
 
 def sheet(stage_args, times, size=(640, 360), view="cinematic", cols=None, title="") -> Image.Image:

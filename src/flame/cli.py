@@ -332,7 +332,7 @@ def render_cmd(a):
     if len(span) != 2 or span[0] >= span[1]:
         raise FlameError("--span needs a start and a later end.", "usage", "--span")
     out = Path(a.out) if a.out else base / f"{a.effect}_OFFLINE.mp4"
-    m = render.movie(sa, out, a.fps, (w, h), a.view, span, say=None if a.json else print)
+    m = render.movie(sa, out, a.fps, (w, h), a.view, span, say=None if a.json else print, memory=p.state / "tmp" / "film")
     m["check"] = render.check_movie(out, a.fps, m["frames"])
     c = m["check"]
     r = Result("render", effect=a.effect, data={**m, "revision": b["revision"], "quality": t}, outputs=[rel(out)], diagnostics=b["warnings"])

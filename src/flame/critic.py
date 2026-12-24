@@ -88,7 +88,7 @@ def packet(p: Project, eff, plan: dict, art, limit: int, reference: Path | None 
     out.mkdir(parents=True)
     sa = (eff.data, plan, art, True)
     movie = out / "movie.mp4"
-    render.movie(sa, movie, eyes.FPS, (640, 360), say=say)
+    render.movie(sa, movie, eyes.FPS, (640, 360), say=say, memory=p.state / "tmp" / "film")
     f = eyes.decode(movie, (640, 360))
     m = eyes.measure(f, named=eff.markers)
     strip = eyes.strips(f, out, "motion", title="every tenth of a second", width=400)

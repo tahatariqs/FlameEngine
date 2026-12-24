@@ -6,7 +6,8 @@ import time
 import numpy as np
 import pytest
 
-from flame import cache, eyes, textures
+from flame import assets, cache, eyes, kit, textures, tools
+from flame.project import Project
 
 N, W, H = 80, 160, 90
 
@@ -73,7 +74,7 @@ def critic(demo, monkeypatch):
     from flame import critic, render
     demo("new", "hit", "--template", "impact")
 
-    def movie(sa, out, fps, size, say=None, span=None):
+    def movie(sa, out, fps, size, say=None, span=None, memory=None):
         out.write_bytes(b"movie")
     monkeypatch.setattr(render, "movie", movie)
     monkeypatch.setattr(render, "frames", lambda sa, ts, size: [np.zeros((90, 160, 3), np.uint8)] * len(ts))
@@ -140,3 +141,32 @@ def test_a_pinned_version_is_not_replaced(critic):
         revisions.index = real
     assert "restored" not in last
     assert Project.find(demo.root)
+
+
+def test_a_film_goes_on_where_it_stopped_and_redraws_only_what_changed(demo, tmp_path):
+    pytest.importorskip("moderngl")
+    if not tools.find("ffmpeg"):
+        pytest.skip("needs ffmpeg")
+    from flame import render
+    from flame.build import build_assets
+    from flame.compile import compile_tier
+    s = kit.Scene("trial", "Trial", 3, root=demo.root)
+    s.shot(0, (0, 5, 14), (0, 5, -14), 60)
+    s.glow(0.2, 0.6, (0, 6, -16), 6)
+    s.glow(2.1, 0.7, (0, 6, -16), 6)
+    s.save()
+    p = Project.find(demo.root)
+    e = p.load("trial")
+    art = build_assets(p, e, ["high"], assets.Builder(p))["high"]
+    shoot = lambda out, memory: render.movie((e.data, compile_tier(e, "high", p, art), art, True), tmp_path / out, 6, (160, 90), workers=1, memory=memory)
+    first = shoot("a.mp4", tmp_path / "memory")
+    assert first["frames"] == 18 and "reused" not in first and shoot("a.mp4", tmp_path / "memory")["reused"] == 18
+    gone = sorted((tmp_path / "memory").glob("*.h264"))[0]
+    gone.unlink()  # as if the run had been stopped
+    assert shoot("a.mp4", tmp_path / "memory")["reused"] == 12
+    layer = [l for l in e.data["layers"] if l["kind"] == "card"][-1]
+    layer["brightness"] = 0.3
+    assert shoot("b.mp4", tmp_path / "memory")["reused"] == 12  # the first two seconds do not know about it
+    shoot("c.mp4", None)
+    b, c = eyes.decode(tmp_path / "b.mp4", (160, 90)), eyes.decode(tmp_path / "c.mp4", (160, 90))
+    assert len(b) == len(c) == round(3 * eyes.FPS) and np.abs(b.astype(int) - c).max() <= 2
