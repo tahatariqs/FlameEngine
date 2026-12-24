@@ -1,0 +1,112 @@
+{
+  "id": "gilded-cast",
+  "title": "Raise a tower, close the fist, throw it open",
+  "rig": "r15",
+  "durationSeconds": 4.8,
+  "keys": [
+    {
+      "t": 0,
+      "label": "raise",
+      "pose": {
+        "Root": {"rot": [-4, 0, 0], "move": [0, -0.1, 0]},
+        "Waist": [-6, 0, 0],
+        "Neck": [16, 0, 0],
+        "LeftShoulder": [20, 0, -20],
+        "LeftElbow": [30, 0, 0],
+        "RightShoulder": [146, 0, 14],
+        "RightElbow": [10, 0, 0],
+        "LeftHip": [12, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-10, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 1.7,
+      "label": "hold it up",
+      "pose": {
+        "Root": {"rot": [-6, 4, 0], "move": [0, -0.14, 0]},
+        "Waist": [-8, 4, 0],
+        "Neck": [20, 0, 0],
+        "LeftShoulder": [26, 0, -28],
+        "LeftElbow": [36, 0, 0],
+        "RightShoulder": [160, 0, 10],
+        "RightElbow": [14, 0, 0],
+        "LeftHip": [14, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-12, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 2.1,
+      "label": "close the fist",
+      "ease": "ease-in",
+      "pose": {
+        "Root": {"rot": [4, -6, 0], "move": [0, -0.3, 0]},
+        "Waist": [6, -6, 0],
+        "Neck": [0, 4, 0],
+        "LeftShoulder": [50, 0, -10],
+        "LeftElbow": [80, 0, 0],
+        "RightShoulder": [86, 0, -8],
+        "RightElbow": [70, 0, 0],
+        "LeftHip": [26, 6, -7],
+        "LeftKnee": [-22, 0, 0],
+        "RightHip": [-20, -6, 7],
+        "RightKnee": [-22, 0, 0]
+      }
+    },
+    {
+      "t": 2.75,
+      "label": "hold it small",
+      "pose": {
+        "Root": {"rot": [6, -8, 0], "move": [0, -0.36, 0]},
+        "Waist": [8, -8, 0],
+        "Neck": [0, 6, 0],
+        "LeftShoulder": [56, 0, -6],
+        "LeftElbow": [88, 0, 0],
+        "RightShoulder": [90, 0, -12],
+        "RightElbow": [78, 0, 0],
+        "LeftHip": [28, 6, -7],
+        "LeftKnee": [-24, 0, 0],
+        "RightHip": [-22, -6, 7],
+        "RightKnee": [-24, 0, 0]
+      }
+    },
+    {
+      "t": 3.25,
+      "label": "throw open",
+      "ease": "ease-out",
+      "pose": {
+        "Root": {"rot": [-8, 6, 0], "move": [0, -0.12, 0.2]},
+        "Waist": [-12, 6, 0],
+        "Neck": [14, 0, 0],
+        "LeftShoulder": [70, 0, -96],
+        "LeftElbow": [10, 0, 0],
+        "RightShoulder": [92, 0, 92],
+        "RightElbow": [8, 0, 0],
+        "LeftHip": [16, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-20, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 4.6,
+      "label": "settle",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, -0.05, 0.2]},
+        "Waist": [0, 0, 0],
+        "Neck": [6, 0, 0],
+        "LeftShoulder": [10, 0, -18],
+        "LeftElbow": [16, 0, 0],
+        "RightShoulder": [14, 0, 18],
+        "RightElbow": [16, 0, 0],
+        "LeftHip": [6, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-6, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    }
+  ]
+}

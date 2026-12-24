@@ -1,0 +1,197 @@
+{
+  "id": "solar-cast",
+  "title": "Lifted by the light, hand up, thrown, standing after",
+  "rig": "r15",
+  "durationSeconds": 6.2,
+  "keys": [
+    {
+      "t": 0,
+      "label": "lifted",
+      "pose": {
+        "Root": {"rot": [-12, -20, 8], "move": [-1.6, 1.4, -1]},
+        "Waist": [-8, -6, 4],
+        "Neck": [-8, 6, 0],
+        "LeftShoulder": [20, 0, -84],
+        "LeftElbow": [18, 0, 0],
+        "RightShoulder": [24, 0, 86],
+        "RightElbow": [22, 0, 0],
+        "LeftHip": [-14, 0, -14],
+        "LeftKnee": [-24, 0, 0],
+        "RightHip": [18, 0, 12],
+        "RightKnee": [-34, 0, 0]
+      }
+    },
+    {
+      "t": 0.35,
+      "label": "tipping",
+      "pose": {
+        "Root": {"rot": [-26, -46, 38], "move": [-0.4, 2.6, -1]},
+        "Waist": [-12, -8, 8],
+        "Neck": [-10, 10, 0],
+        "LeftShoulder": [34, 0, -104],
+        "LeftElbow": [24, 0, 0],
+        "RightShoulder": [6, 0, 98],
+        "RightElbow": [30, 0, 0],
+        "LeftHip": [-24, 0, -16],
+        "LeftKnee": [-34, 0, 0],
+        "RightHip": [30, 0, 14],
+        "RightKnee": [-48, 0, 0]
+      }
+    },
+    {
+      "t": 0.69,
+      "label": "over",
+      "pose": {
+        "Root": {"rot": [-34, -70, 62], "move": [0.4, 3.4, -1]},
+        "Waist": [-14, -10, 10],
+        "Neck": [-10, 12, 0],
+        "LeftShoulder": [48, 0, -112],
+        "LeftElbow": [28, 0, 0],
+        "RightShoulder": [-14, 0, 104],
+        "RightElbow": [36, 0, 0],
+        "LeftHip": [-30, 0, -16],
+        "LeftKnee": [-40, 0, 0],
+        "RightHip": [36, 0, 14],
+        "RightKnee": [-56, 0, 0]
+      }
+    },
+    {
+      "t": 1.6,
+      "label": "down again",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, -0.08, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [10, 0, 0],
+        "LeftShoulder": [10, 0, -16],
+        "LeftElbow": [16, 0, 0],
+        "RightShoulder": [20, 0, 16],
+        "RightElbow": [16, 0, 0],
+        "LeftHip": [10, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-10, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 2.28,
+      "label": "arm starting",
+      "pose": {
+        "Root": {"rot": [-4, 10, 0], "move": [0, -0.1, 0]},
+        "Waist": [-6, 8, 0],
+        "Neck": [14, 0, 0],
+        "LeftShoulder": [10, 0, -24],
+        "LeftElbow": [30, 0, 0],
+        "RightShoulder": [120, 0, 18],
+        "RightElbow": [24, 0, 0],
+        "LeftHip": [12, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-12, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 2.62,
+      "label": "hand high",
+      "ease": "ease-out",
+      "pose": {
+        "Root": {"rot": [-8, 14, -3], "move": [0, -0.08, 0]},
+        "Waist": [-10, 10, 0],
+        "Neck": [20, -6, 0],
+        "LeftShoulder": [6, 0, -32],
+        "LeftElbow": [36, 0, 0],
+        "RightShoulder": [166, 0, 14],
+        "RightElbow": [8, 0, 0],
+        "LeftHip": [14, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-14, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 3.12,
+      "label": "close it",
+      "pose": {
+        "Root": {"rot": [-6, 10, -2], "move": [0, -0.14, 0]},
+        "Waist": [-6, 8, 0],
+        "Neck": [16, -4, 0],
+        "LeftShoulder": [14, 0, -30],
+        "LeftElbow": [44, 0, 0],
+        "RightShoulder": [154, 0, 10],
+        "RightElbow": [34, 0, 0],
+        "LeftHip": [16, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-14, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 3.62,
+      "label": "thrown back",
+      "ease": "ease-out",
+      "pose": {
+        "Root": {"rot": [14, 0, 0], "move": [0, -0.5, 0.5]},
+        "Waist": [14, 0, 0],
+        "Neck": [-14, 0, 0],
+        "LeftShoulder": [64, 0, -6],
+        "LeftElbow": [92, 0, 0],
+        "RightShoulder": [70, 0, 6],
+        "RightElbow": [96, 0, 0],
+        "LeftHip": [34, 6, -7],
+        "LeftKnee": [-34, 0, 0],
+        "RightHip": [-22, -6, 7],
+        "RightKnee": [-34, 0, 0]
+      }
+    },
+    {
+      "t": 4.6,
+      "label": "braced",
+      "pose": {
+        "Root": {"rot": [8, 0, 0], "move": [0, -0.36, 0.4]},
+        "Waist": [8, 0, 0],
+        "Neck": [-8, 0, 0],
+        "LeftShoulder": [44, 0, -10],
+        "LeftElbow": [72, 0, 0],
+        "RightShoulder": [48, 0, 10],
+        "RightElbow": [76, 0, 0],
+        "LeftHip": [26, 6, -7],
+        "LeftKnee": [-26, 0, 0],
+        "RightHip": [-18, -6, 7],
+        "RightKnee": [-26, 0, 0]
+      }
+    },
+    {
+      "t": 5.15,
+      "label": "stand",
+      "pose": {
+        "Root": {"rot": [0, -6, 0], "move": [0, -0.05, 0.2]},
+        "Waist": [0, 0, 0],
+        "Neck": [6, 0, 0],
+        "LeftShoulder": [6, 0, -22],
+        "LeftElbow": [16, 0, 0],
+        "RightShoulder": [6, 0, 22],
+        "RightElbow": [16, 0, 0],
+        "LeftHip": [6, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-6, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 6.1,
+      "label": "look up",
+      "pose": {
+        "Root": {"rot": [-2, -6, 0], "move": [0, -0.04, 0.2]},
+        "Waist": [-3, 0, 0],
+        "Neck": [14, 0, 0],
+        "LeftShoulder": [4, 0, -18],
+        "LeftElbow": [12, 0, 0],
+        "RightShoulder": [4, 0, 18],
+        "RightElbow": [12, 0, 0],
+        "LeftHip": [5, 6, -7],
+        "LeftKnee": [-10, 0, 0],
+        "RightHip": [-5, -6, 7],
+        "RightKnee": [-10, 0, 0]
+      }
+    }
+  ]
+}

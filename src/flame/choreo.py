@@ -71,6 +71,12 @@ def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray,
     return pos, axis_angle(p["a"], spin), min(1.0, (p["l"] - t) / f) if f > 0 else 1.0
 
 
+def half_pose(p: dict, plan: dict, t: float) -> tuple[np.ndarray, np.ndarray]:
+    """Where a whole half of a cut solid has moved to. Pieces ride with their half before and after they break off."""
+    c, h = plan["tracks"], p.get("h", 1)
+    return np.array(plan["normal"]) * h * value(c["open"], t), axis_angle(plan["hingeAxis"], math.radians(h * value(c["hinge"], t)))
+
+
 # --- orbit -----------------------------------------------------------------------------------------
 def bake_orbit(layer: dict, seed: int) -> list[dict]:
     rng = stream(seed, layer["id"], "orbit")
@@ -95,7 +101,7 @@ def bake_orbit(layer: dict, seed: int) -> list[dict]:
                     "w": R(w1 - (w1 - w0) * (0.7 * q + 0.3 * rng.random())),
                     "g": [R(gr * math.cos(ga)), R(drop + size * 0.4), R(gr * math.sin(ga))],
                     "x": [R(v) for v in unit(rng.normal(size=3))], "t": R(math.radians(rng.uniform(t0, t1))),
-                    "s": [R(size * rng.uniform(0.75, 1.15)), R(size * rng.uniform(0.6, 1.0)), R(size * rng.uniform(0.75, 1.15))],
+                    "s": [R(size * rng.uniform(0.75, 1.15)), R(size * rng.uniform(0.6, 1.0) * layer.get("stretch", 1.0)), R(size * rng.uniform(0.75, 1.15))],
                     "c": int(rng.integers(0, max(1, len(layer.get("tint", [1])))))})
     return out
 
@@ -317,3 +323,173 @@ def shake_offset(t: float, amp: float) -> tuple[float, float, float]:
     """Deterministic, continuous and zero-mean. x/y are studs, z is roll in degrees."""
     s = lambda k: sum(w * math.sin(f * t * 2 * math.pi / 3 + p + k * 2.4) for f, p, w in SHAKE)
     return amp * s(0), amp * s(1), amp * 0.8 * s(2)
+
+
+# --- surface ---------------------------------------------------------------------------------------------------
+# A sheet with real width and length. Three controls never touch each other: SHAPE (pose, folds, tension), PAINT (the
+# picture is pinned to rest coordinates; only the accent image travels) and SEPARATION (prepared patches).
+SEAM = ((23.0, 7.0, 1.0), (41.0, -19.0, 0.6), (5.0, 67.0, 0.45), (97.0, 31.0, 0.28), (-61.0, 113.0, 0.2))
+
+
+def rail_weights(x, n: int) -> np.ndarray:
+    """Catmull-Rom weights of n evenly spaced control points at x in 0..1. Ends continue in a straight line."""
+    x = np.asarray(x, float)
+    q = np.clip(x, 0, 1) * (n - 1)
+    i = np.minimum(n - 2, q.astype(int))
+    f = q - i
+    w = np.zeros((len(x), n + 2))
+    r = np.arange(len(x))
+    for k, c in enumerate(((-f + 2 * f**2 - f**3) / 2, (2 - 5 * f**2 + 3 * f**3) / 2, (f + 4 * f**2 - 3 * f**3) / 2, (-f**2 + f**3) / 2)):
+        w[r, i + k] += c
+    out = w[:, 1:-1].copy()  # the phantom ends are 2*p0 - p1
+    out[:, 0] += 2 * w[:, 0]
+    out[:, 1] -= w[:, 0]
+    out[:, -1] += 2 * w[:, -1]
+    out[:, -2] -= w[:, -1]
+    return out
+
+
+def seam_noise(u, v, phases) -> np.ndarray:
+    return sum(a * np.sin(p * u + q * v + s) for (p, q, a), s in zip(SEAM, phases)) / 2.5
+
+
+def seam_distance(plan: dict, u, v) -> np.ndarray:
+    """Per patch: how far inside its own torn outline a rest coordinate lies. Exactly one patch is positive anywhere."""
+    s = plan["seams"]
+    k = s["roughness"]
+    uu, vv = u + k * seam_noise(u, v, s["phases"][:5]), v + k * seam_noise(v, u, s["phases"][5:])
+    d = np.array([np.hypot((uu - p["at"][0]) * s["stretch"][0], (vv - p["at"][1]) * s["stretch"][1]) for p in plan["patches"]])
+    out = np.empty_like(d)
+    for i in range(len(d)):
+        out[i] = (np.delete(d, i, 0).min(0) - d[i]) / 2 if len(d) > 1 else 1.0
+    return out
+
+
+def ease_in_time(tau, soft=0.22):
+    """Seconds of motion after a release. Starts with zero speed, then approaches real time."""
+    return tau * tau / (tau + soft)
+
+
+def surface_parent(plan: dict, t: float, u, v) -> tuple[np.ndarray, np.ndarray]:
+    """Points of the uncut sheet on a u by v grid, and the 0..1 strain at each."""
+    c, s = plan["tracks"], plan
+    rows, cols = plan["rails"]
+    L = np.array(sample(c["pose"], t)).reshape(rows, cols, 3)
+    A, B = rail_weights(u, cols), rail_weights(v, rows)
+    P = np.einsum("ic,jr,rcx->ijx", A, B, L)
+    spread, ph, tension = value(c["spread"], t), value(c["shapePhase"], t), value(c["tension"], t)
+    U, V = np.meshgrid(u, v, indexing="ij")
+    if spread < 1:
+        mid = np.einsum("ic,r,rcx->ix", A, rail_weights([0.5], rows)[0], L)[:, None]
+        w = spread ** (1 + 0.9 * np.sin(np.pi * (1.3 * U + 0.2)) ** 2)
+        P = mid + (P - mid) * w[..., None]
+    env = np.full(U.shape, 0.15 + 0.85 * min(1.0, spread))
+    for pu, pv, r in s["pins"]:
+        env = env * (1 - np.exp(-((U - pu) ** 2 + (V - pv) ** 2) / (r * r)))
+    env = env * (1 - 0.55 * min(1.0, tension))
+    for f in s["folds"]:
+        x = 2 * math.pi * (f["along"] * U + f["across"] * V + f["skew"] * U * V - f["speed"] * ph + f["phase"])
+        P = P + (f["amount"] * env * np.sin(x + f["sharp"] * np.sin(x)))[..., None] * np.array(f["direction"])
+    strain = np.zeros(U.shape)
+    if "strain" in s and tension > 0:
+        q = s["strain"]
+        a, b = np.array(q["from"], float), np.array(q["to"], float)
+        d = b - a
+        x = ((U - a[0]) * d[0] + (V - a[1]) * d[1]) / float(d @ d)
+        kink = 0.035 * np.sin(17 * x + 1.3) + 0.02 * np.sin(43 * x)
+        y = ((U - a[0]) * d[1] - (V - a[1]) * d[0]) / math.sqrt(float(d @ d)) + kink
+        g = np.clip(tension * 1.35 - np.clip(x, 0, 1), 0, 0.35) / 0.35
+        strain = np.exp(-((y / q["width"]) ** 2)) * g * g * (3 - 2 * g)
+        P = P + strain[..., None] * np.array(q["lift"])
+    return P, strain
+
+
+def eval_surface(plan: dict, t: float, u, v, patch: int | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """The whole sheet, or one torn patch. A patch is the same moving sheet plus an offset that starts at zero with zero
+    speed, so position, direction and velocity all match across the break."""
+    u, v = np.asarray(u, float), np.asarray(v, float)
+    P, strain = surface_parent(plan, t, u, v)
+    if patch is None:
+        return P, strain
+    p = plan["patches"][patch]
+    U, V = np.meshgrid(u, v, indexing="ij")
+    tau = np.maximum(0.0, t - p["release"] - p["delay"] * np.hypot(U - p["from"][0], V - p["from"][1]))
+    if p.get("settle"):  # drifts to a stop instead of on forever
+        tau = p["settle"] * (1 - np.exp(-tau / p["settle"]))
+    s = ease_in_time(tau)
+    centre = surface_parent(plan, t, [p["at"][0]], [p["at"][1]])[0][0, 0]
+    a = np.radians(p["spin"]) * s * (1 + p["peel"] * np.hypot(U - p["at"][0], V - p["at"][1]))
+    k = np.array(p["axis"])
+    q = P - centre
+    ca, sa = np.cos(a)[..., None], np.sin(a)[..., None]
+    q = q * ca + np.cross(k, q) * sa + k * (q @ k)[..., None] * (1 - ca)
+    P = centre + q + s[..., None] * np.array(p["drift"])
+    if "pull" in p:
+        w = np.clip((tau - p["pull"]["after"]) / p["pull"]["seconds"], 0, 1)
+        w = (w * w * (3 - 2 * w))[..., None]
+        P = P + (np.array(p["pull"]["to"]) - P) * w * 0.985
+    return P, strain
+
+
+def patch_wear(p: dict, t: float) -> tuple[float, float]:
+    """(erosion of the torn outline 0..1, opacity) of one patch."""
+    a, b = p["fade"]
+    x = max(0.0, min(1.0, (t - p["release"] - a) / max(1e-3, b - a)))
+    return x, 1 - max(0.0, (x - 0.7) / 0.3)
+
+
+def patch_bounds(plan: dict) -> None:
+    """Store the rest rectangle each patch occupies, so a patch only carries its own part of the grid."""
+    g = np.linspace(0, 1, 161)
+    U, V = np.meshgrid(g, g, indexing="ij")
+    d = seam_distance(plan, U, V)
+    for p, own in zip(plan["patches"], d):
+        i, j = np.nonzero(own > -0.02)
+        p["bounds"] = [R(g[i.min()]), R(g[i.max()]), R(g[j.min()]), R(g[j.max()])] if len(i) else [0, 1, 0, 1]
+
+
+# --- spine -----------------------------------------------------------------------------------------------------
+def bake_path(points, side, step=1.0) -> dict:
+    """Arc-length samples of a smooth curve, with a frame that keeps the body's right side facing `side`."""
+    P = np.asarray(points, float)
+    fine = rail_weights(np.linspace(0, 1, 80 * (len(P) - 1) + 1), len(P)) @ P
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))])
+    n = max(2, int(math.ceil(s[-1] / step)) + 1)
+    at = np.linspace(0, s[-1], n)
+    Q = np.stack([np.interp(at, s, fine[:, k]) for k in range(3)], 1)
+    T = np.gradient(Q, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    X = np.asarray(side, float) - T * (T @ np.asarray(side, float))[:, None]
+    X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
+    return {"step": R(at[1]), "count": n, "p": [R(x) for x in Q.reshape(-1)], "f": [R(x) for x in T.reshape(-1)], "x": [R(x) for x in X.reshape(-1)]}
+
+
+def path_frames(table: dict, s) -> tuple[np.ndarray, np.ndarray]:
+    """Positions and frames (columns right, up, back) at arc lengths s. Outside the curve the ends continue straight."""
+    s = np.atleast_1d(np.asarray(s, float))
+    n = table["count"]
+    q = s / table["step"]
+    i = np.clip(np.floor(q).astype(int), 0, n - 2)
+    f = np.clip(q - i, 0, 1)[:, None]
+    A = {k: np.asarray(table[k]).reshape(-1, 3) for k in "pfx"}
+    p, T, X = (A[k][i] * (1 - f) + A[k][i + 1] * f for k in "pfx")
+    T = T / np.linalg.norm(T, axis=1, keepdims=True)
+    X = X - T * np.sum(X * T, 1, keepdims=True)
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    over = np.where(q < 0, s, np.where(q > n - 1, s - (n - 1) * table["step"], 0))[:, None]
+    return p + T * over, np.stack([X, np.cross(X, T), -T], 2)
+
+
+def eval_spine(plan: dict, t: float, d) -> tuple[np.ndarray, np.ndarray]:
+    """Frames at distances d behind the head. The body follows its own path, so it never stretches."""
+    c = plan["tracks"]
+    d = np.atleast_1d(np.asarray(d, float))
+    p, F = path_frames(plan["table"], value(c["travel"], t) - d)
+    w = np.clip(d / plan["length"], 0, 1)
+    ph = value(c["sway"], t)
+    p = p + F[:, :, 0] * (plan["swayAmount"] * w * np.sin(2 * math.pi * (plan["swayWaves"] * w - ph)))[:, None]
+    roll = np.radians(value(c["roll"], t) * np.exp(-d / (0.5 * plan["length"])))
+    ca, sa = np.cos(roll), np.sin(roll)
+    X, Y = F[:, :, 0].copy(), F[:, :, 1].copy()
+    F = np.stack([X * ca[:, None] + Y * sa[:, None], Y * ca[:, None] - X * sa[:, None], F[:, :, 2]], 2)
+    return p, F

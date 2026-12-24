@@ -1,0 +1,956 @@
+"""The best offline picture of an effect: the compiled plan drawn with real materials, lights, glow, reflections and a stage.
+
+It reads the same plan the Roblox runtime reads and adds nothing to it. What it cannot promise is the engine's own look:
+Roblox lights, particles and materials will differ in detail, so everything from here is labelled `offline-render`.
+Needs the optional `moderngl` package; a software OpenGL driver is enough.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+
+import numpy as np
+
+from . import choreo, glsl
+from .core import FlameError
+from .curves import sample, value
+from .stage import R15_SIZES, Stage, _cross, _dot, bolt_start
+from .xform import CF, axis_angle, euler_yxz, look_at, unit
+
+UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
+MATERIAL = {"SmoothPlastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 1, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0}
+LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
+    "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},
+             "floor": {"kind": "tiles", "color": "#22252F", "color2": "#30343F", "tile": 5, "reflect": 0.25, "gloss": 0.4}},
+    "night": {"sky": {"top": "#04060D", "horizon": "#10131F", "ground": "#04050A", "stars": 0.8}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#8FA2D8", "strength": 0.5}, "fill": {"sky": "#202A48", "ground": "#0B0C12"},
+              "floor": {"kind": "tiles", "color": "#14161D", "color2": "#1D2029", "tile": 5, "reflect": 0.3, "gloss": 0.5}},
+    "day": {"sky": {"top": "#4F84C4", "horizon": "#BBD3E6", "ground": "#8A8F92"}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#FFF2DC", "strength": 1.4}, "fill": {"sky": "#8FB2DA", "ground": "#6B675F"},
+            "floor": {"kind": "tiles", "color": "#7C7F80", "color2": "#8E9090", "tile": 5, "reflect": 0.05, "gloss": 0.2}},
+    "studio": {"sky": {"top": "#22242A", "horizon": "#3A3D45", "ground": "#1C1D21"}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#FFFFFF", "strength": 1.0}, "fill": {"sky": "#6C717D", "ground": "#34363C"},
+               "floor": {"kind": "matte", "color": "#33363D", "color2": "#3A3D45", "reflect": 0.1, "gloss": 0.3}},
+}
+
+
+def rgb(h) -> np.ndarray:
+    return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) if isinstance(h, str) else np.asarray(h, float)
+
+
+lin = lambda c: np.maximum(np.asarray(c, float), 0) ** 2.2
+
+
+def keyed(v, t):
+    """A number, or [[time, value], ...] joined smoothly: enough for stage details that are not part of an effect."""
+    if isinstance(v, (int, float)):
+        return float(v)
+    T = [k[0] for k in v]
+    i = max(0, min(len(T) - 2, int(np.searchsorted(T, t, "right")) - 1))
+    x = max(0.0, min(1.0, (t - T[i]) / (T[i + 1] - T[i])))
+    return v[i][1] + (v[i + 1][1] - v[i][1]) * x * x * (3 - 2 * x)
+
+
+def life(keys, q):
+    T = [k[0] for k in keys]
+    V = np.array([np.atleast_1d(k[1]) for k in keys], float)
+    return np.stack([np.interp(q, T, V[:, i]) for i in range(V.shape[1])], -1)
+
+
+def _soup(polys):
+    """(points, normals, uv) triples of triangles as one vertex array."""
+    out = []
+    for P, N, Q in polys:
+        for i in range(1, len(P) - 1):
+            for k in (0, i, i + 1):
+                out.append((*P[k], *N[k], *Q[k]))
+    return np.array(out, np.float32)
+
+
+def _box(b=0.0):
+    """A unit cube, optionally with softened edges so blocky characters catch light the way moulded parts do."""
+    polys, h = [], 0.5
+    k = h - b
+    uv = [(0, 1), (1, 1), (1, 0), (0, 0)]
+    for ax in range(3):
+        for sg in (-1, 1):
+            n = np.zeros(3)
+            n[ax] = sg
+            u = np.roll(n, 1)
+            v = np.cross(n, u)
+            polys.append(([n * h + u * k * a + v * k * c for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [n] * 4, uv))
+            if b:
+                for s1, w in ((u, v), (v, u)):
+                    for sa in (-1, 1):
+                        m = s1 * sa
+                        if ax > [i for i in range(3) if abs(m[i]) > 0.5][0]:
+                            continue
+                        steps = [(math.cos(x), math.sin(x)) for x in np.linspace(0, math.pi / 2, 4)]
+                        for (c0, s0), (c1, s1_) in zip(steps, steps[1:]):
+                            n0, n1 = n * c0 + m * s0, n * c1 + m * s1_
+                            base = n * k + m * k
+                            q = [base + n0 * b - w * k, base + n0 * b + w * k, base + n1 * b + w * k, base + n1 * b - w * k]
+                            nn = [n0, n0, n1, n1]
+                            if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), n0) < 0:
+                                q, nn = q[::-1], nn[::-1]
+                            polys.append((q, nn, uv))
+    if b:
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    s = np.array([sx, sy, sz], float)
+                    g = [unit(np.array([math.cos(i) * math.cos(j), math.sin(j), math.sin(i) * math.cos(j)])) for j in (0, 0.785, 1.5708) for i in (0, 0.785, 1.5708)]
+                    for i in range(2):
+                        for j in range(2):
+                            q = [g[j * 3 + i], g[j * 3 + i + 1], g[j * 3 + i + 4], g[j * 3 + i + 3]]
+                            polys.append(([s * k + x * s * b for x in q], [x * s for x in q], uv))
+    return _soup(polys)
+
+
+def _sphere(n=20):
+    p = lambda i, j: np.array([math.cos(math.pi * i / n) * math.sin(math.pi * j / n), math.cos(math.pi * j / n), math.sin(math.pi * i / n) * math.sin(math.pi * j / n)])
+    polys = []
+    for i in range(2 * n):
+        for j in range(n):
+            ix = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            N = [p(*q) for q in ix]
+            polys.append(([x / 2 for x in N], N, [(a / 2 / n, b / n) for a, b in ix]))
+    return _soup(polys)
+
+
+def _cylinder(n=24):
+    polys = []
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        A, B = np.array([math.cos(a), 0, math.sin(a)]), np.array([math.cos(b), 0, math.sin(b)])
+        y = np.array([0, 0.5, 0])
+        polys.append(([A / 2 - y, A / 2 + y, B / 2 + y, B / 2 - y], [A, A, B, B], [(i / n, 1), (i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1)]))
+        for s in (-1, 1):
+            polys.append(([y * s, A / 2 + y * s, B / 2 + y * s], [y * 2 * s] * 3, [(.5, .5), (0, 0), (1, 0)]))
+    return _soup(polys)
+
+
+def _wedge():
+    a = np.array
+    P = [a([-.5, -.5, -.5]), a([.5, -.5, -.5]), a([.5, -.5, .5]), a([-.5, -.5, .5]), a([-.5, .5, .5]), a([.5, .5, .5])]
+    polys = []
+    for f in ((0, 1, 2, 3), (3, 2, 5, 4), (0, 4, 5, 1), (0, 3, 4), (1, 5, 2)):
+        q = [P[i] for i in f]
+        n = unit(np.cross(q[1] - q[0], q[2] - q[0]))
+        polys.append((q, [n] * len(q), [(0, 0), (1, 0), (1, 1), (0, 1)]))
+    return _soup(polys)
+
+
+PRIMS = {"Block": lambda: _box(), "Ball": _sphere, "Cylinder": _cylinder, "Wedge": _wedge, "Bevel": lambda: _box(0.07)}
+
+
+class Cinema(Stage):
+    def __init__(self, effect: dict, plan: dict, built: dict, art: bool = True, backdrop: str | None = None, scale: float = 1.0):
+        os.environ.setdefault("LP_NUM_THREADS", "4")
+        try:
+            import moderngl
+        except ImportError:
+            raise FlameError("The cinema renderer needs the moderngl package.", "missing-tool", fix="pip install 'flame-engine[render]'", status="unsupported") from None
+        super().__init__(effect, plan, built, art, backdrop)
+        self.gl = moderngl
+        try:
+            self.ctx = moderngl.create_standalone_context(backend="egl")
+        except Exception:
+            self.ctx = moderngl.create_standalone_context()
+        self.set = {**LOOKS.get(self.backdrop, LOOKS["dusk"]), **self.cfg.get("set", {})}
+        self.scale, self.size = scale, None
+        c, P = self.ctx, lambda v, f: self.ctx.program(vertex_shader=v, fragment_shader=f)
+        self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
+                  "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS)}
+        tri = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
+        self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade")}
+        quad = c.buffer(np.array([-1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1], "f4").tobytes())
+        self.vg = c.vertex_array(self.p["ground"], [(quad, "2f", "in_p")])
+        self.meshes_gl, self.tex_gl, self.grids = {}, {}, {}
+        self.sh_tex = c.depth_texture((2048, 2048))
+        self.sh_tex.compare_func = ""
+        self.sh_fbo = c.framebuffer(depth_attachment=self.sh_tex)
+        self.blank = c.texture((1, 1), 4, b"\xff" * 4)
+        self.quads = None
+
+    # -- resources ---------------------------------------------------------------------------------------------------
+    def _targets(self, w, h):
+        if self.size == (w, h):
+            return
+        c, W, H = self.ctx, int(w * self.scale), int(h * self.scale)
+        self.size, self.res = (w, h), (W, H)
+        T = lambda s: c.texture(s, 4, dtype="f2")
+        self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=4, dtype="f2")], c.depth_renderbuffer((W, H), samples=4))
+        self.hdr, self.depth = T((W, H)), c.depth_texture((W, H))
+        self.depth.compare_func = ""
+        self.one = c.framebuffer([self.hdr], self.depth)
+        self.mirror = T((W // 2, H // 2))
+        self.mirror_depth = c.depth_texture((W // 2, H // 2))
+        self.mirror_depth.compare_func = ""
+        self.mfbo = c.framebuffer([self.mirror], self.mirror_depth)
+        self.mips = []
+        for i in range(6):
+            s = (max(2, W >> (i + 1)), max(2, H >> (i + 1)))
+            a, b = T(s), T(s)
+            for x in (a, b):
+                x.repeat_x = x.repeat_y = False
+            self.mips.append((s, a, c.framebuffer([a]), b, c.framebuffer([b])))
+        for x in (self.hdr, self.mirror):
+            x.repeat_x = x.repeat_y = False
+        self.out = c.framebuffer([c.texture((w, h), 3)])
+
+    def gltex(self, aid):
+        if aid not in self.tex_gl:
+            a = aid if isinstance(aid, np.ndarray) else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross}[aid]() if str(aid).startswith("~") else None
+            if a is None:
+                self.tex_gl[aid] = None
+            else:
+                b = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
+                t = self.ctx.texture((b.shape[1], b.shape[0]), 4, b.tobytes())
+                flip = self.built.get(aid, {}).get("kind") == "flipbook"
+                t.build_mipmaps(max_level=2 if flip else 1000)
+                t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR)
+                t.anisotropy = 8.0
+                tiles = (self.built.get(aid, {}).get("info") or {}).get("tiles", "")
+                t.repeat_x = tiles.endswith("u") or tiles in ("uv", "solid") or aid == "~cross"
+                t.repeat_y = tiles.endswith("v") or tiles == "solid"
+                self.tex_gl[aid] = t
+        return self.tex_gl[aid]
+
+    def _corners(self, m, slots=None):
+        V, C = np.asarray(m["vertices"], np.float32), np.asarray(m["corners"], np.float32)
+        T = np.asarray(m["triangles"], int)
+        if slots is not None:
+            T = T[np.isin(np.asarray(m["slots"]), slots)]
+        T = T.reshape(-1, 2)
+        return np.hstack([V[T[:, 0]], C[T[:, 1]]]).astype(np.float32)
+
+    def vao(self, key):
+        """Mesh buffers by key: a primitive name, (asset, part) or (asset, piece, slot)."""
+        if key not in self.meshes_gl:
+            if isinstance(key, str):
+                data = PRIMS[key]()
+            elif len(key) == 2:
+                data = self._corners(self.mesh(key[0])["parts"][key[1]])
+            else:
+                data = self._corners(next(p for p in self.mesh(key[0])["pieces"] if p["id"] == key[1]), [key[2]])
+            self.meshes_gl[key] = self._make(data) if len(data) else None
+        return self.meshes_gl[key]
+
+    def _make(self, data, dynamic=False):
+        c = self.ctx
+        vb, ib = c.buffer(data.tobytes(), dynamic=dynamic), c.buffer(reserve=80 * 256, dynamic=True)
+        inst = (ib, "4f 4f 4f 4f 4f/i", "i0", "i1", "i2", "i_col", "i_par")
+        a = c.vertex_array(self.p["mesh"], [(vb, "3f 3f 2f", "in_pos", "in_nrm", "in_uv"), inst])
+        b = c.vertex_array(self.p["shadow"], [(vb, "3f 20x", "in_pos"), (ib, "4f 4f 4f 32x/i", "i0", "i1", "i2")])
+        return {"vb": vb, "ib": ib, "main": a, "shadow": b, "n": len(data)}
+
+    # -- gathering what is on screen -------------------------------------------------------------------------------------
+    def put(self, key, cf: CF, size, color, em=0.0, mat=0, op=1.0, mode=0, skin=None, seed=0.0, **extra):
+        s = np.broadcast_to(np.asarray(size, float), (3,))
+        M = cf.r * s
+        row = [*M[0], cf.p[0], *M[1], cf.p[1], *M[2], cf.p[2], *[max(0.0, float(c)) for c in color], op, em, mat, seed, mode]
+        blended = mode > 0 or op < 0.995
+        if blended and mode == 0:
+            row[-1] = 1
+            row[16] = max(em, 0.0) if em else 0.0
+        k = (key, skin, json.dumps(extra, sort_keys=True) if extra else "")
+        self.batch[blended].setdefault(k, [[], extra, cf.p])[0].append(row)
+
+    def _mesh(self, c, m, cf, scale, color, em, opacity=1.0, aid=None, mat=0, skin=None, mode=0, seed=0.0, glow=1.0, scroll=None):
+        k = np.broadcast_to(np.asarray(scale, float), (3,))
+        for name, part in m["parts"].items():
+            hot = name.startswith("glow")
+            own = color if color is not None and not hot else part.get("color", (0.7,) * 3)
+            e = {"scroll": scroll} if scroll and any(scroll) else {}
+            self.put((aid, name), cf, k, own, max(em, 2.6 * glow if hot else 0), mat, opacity, mode, skin if not hot else None, seed, **e)
+
+    def _sheet_quads(self, tex, P, UV, col, add, bias=0.0):
+        """P (n,4,3), UV (n,4,2), col (n,4) or (n,4,4) in linear light with straight alpha."""
+        n = len(P)
+        if n:
+            col = np.asarray(col, float)
+            col = np.repeat(col[:, None], 4, 1) if col.ndim == 2 else col
+            self.sprites.append((np.asarray(P, np.float32), np.asarray(UV, np.float32), col.astype(np.float32), tex, np.broadcast_to(np.asarray(add, np.float32), (n,)), np.broadcast_to(np.asarray(bias, np.float32), (n,))))
+
+    def lit(self, P):
+        """What an ambient-lit sprite receives at each point: stage light plus every point light in range."""
+        out = np.broadcast_to(self.amb, (len(P), 3)).copy()
+        for p, r, c in self.lights:
+            a = np.clip(1 - np.linalg.norm(P - p, axis=1) / max(r, 1e-3), 0, 1) ** 2
+            out += a[:, None] * c * 0.8
+        return out
+
+    def _strip(self, c, glow, pts, widths, tint, op, add, tex="~cross", uv=None, boost=1.0):
+        P = np.asarray(pts, float)
+        w = np.asarray(widths, float)
+        keep = np.concatenate([[True], np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-5])
+        P, w = P[keep], w[keep]
+        if len(P) < 2:
+            return
+        T = np.gradient(P, axis=0)
+        N = np.cross(T, self.cam.p - P)
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        for i in range(1, len(N)):
+            if N[i] @ N[i - 1] < 0:
+                N[i] = -N[i]
+        thin = 1.5 * np.linalg.norm(P - self.cam.p, axis=1) / self.focal
+        o = op * np.clip(w / thin, 0.12, 1) ** 0.8
+        w = np.maximum(w, thin)
+        A, B = P - N * w[:, None] / 2, P + N * w[:, None] / 2
+        Q = np.stack([A[:-1], B[:-1], B[1:], A[1:]], 1)
+        u = np.linspace(0, 1, len(P)) if uv is None else uv
+        UV = np.stack([np.stack([u[:-1], np.ones(len(u) - 1)], 1), np.stack([u[:-1], np.zeros(len(u) - 1)], 1), np.stack([u[1:], np.zeros(len(u) - 1)], 1), np.stack([u[1:], np.ones(len(u) - 1)], 1)], 1)
+        col = np.zeros((len(Q), 4, 4))
+        col[..., :3] = lin(tint) * boost
+        col[:, 0, 3] = col[:, 1, 3] = o[:-1]
+        col[:, 2, 3] = col[:, 3, 3] = o[1:]
+        self._sheet_quads(tex, Q, UV, col, add, 0.05)
+
+    def _particle_table(self, l):
+        k = ("table", l["id"])
+        if k not in self.tex:
+            q = self.particles[l["id"]]
+            if not q:
+                self.tex[k] = None
+            else:
+                born = np.array([x[0] for x in q])
+                fr = [self.start_frames[l["id"]]] * len(q) if l["kind"] == "burst" else [self.frame(l, x[0]) for x in q]
+                self.tex[k] = {"born": born, "life": np.array([x[1] for x in q]), "o": np.array([x[2] for x in q]), "v": np.array([x[3] for x in q]), "rot": np.array([x[4] for x in q]), "rs": np.array([x[5] for x in q]),
+                               "wo": np.array([f.at(x[2]) for f, x in zip(fr, q)]), "wv": np.array([f.vec(x[3]) for f, x in zip(fr, q)])}
+        return self.tex[k]
+
+    def _burst(self, c, l, t, glow):
+        q = self._particle_table(l)
+        if q is None:
+            return
+        age = t - q["born"]
+        m = (age >= 0) & (age < q["life"])
+        if not m.any():
+            return
+        age, x = age[m], (age[m] / q["life"][m])
+        o, v = q["wo"][m], q["wv"][m]
+        if l["space"] == "local":
+            f = self.frame(l, t)
+            o, v = q["o"][m] @ f.r.T + f.p, q["v"][m] @ f.r.T
+        k, acc = l["drag"] * choreo.LN2, np.array(l["acceleration"], float)
+        if k < 1e-6:
+            pos, vel = o + v * age[:, None] + acc * 0.5 * age[:, None] ** 2, v + acc * age[:, None]
+        else:
+            e = np.exp(-k * age)[:, None]
+            pos, vel = o + v * (1 - e) / k + acc * ((age[:, None] - (1 - e) / k) / k), v * e + acc * (1 - e) / k
+        size, op = life(l["size"], x)[:, 0], life(l["opacity"], x)[:, 0]
+        sq = 2 ** (life(l["squash"], x)[:, 0] * 0.8)
+        col = lin(life(l["color"], x)) * l["brightness"]
+        em = l["lightEmission"]
+        if l["lightInfluence"] > 0:
+            col = col * (1 - l["lightInfluence"] + l["lightInfluence"] * self.lit(pos))
+        R, U, Z = (self.cam.r[:, i] for i in range(3))
+        n = len(pos)
+        if l["orientation"].startswith("Velocity"):
+            UP = vel / np.maximum(np.linalg.norm(vel, axis=1, keepdims=True), 1e-6)
+            RT = np.cross(UP, self.cam.p - pos)
+            RT /= np.maximum(np.linalg.norm(RT, axis=1, keepdims=True), 1e-6)
+        else:
+            a = np.radians(q["rot"][m] + q["rs"][m] * age)[:, None]
+            RT, UP = R * np.cos(a) + U * np.sin(a), U * np.cos(a) - R * np.sin(a)
+        hw, hh = (size / 2 / sq)[:, None], (size / 2 * sq)[:, None]
+        P = np.stack([pos - RT * hw - UP * hh, pos + RT * hw - UP * hh, pos + RT * hw + UP * hh, pos - RT * hw + UP * hh], 1)
+        b = self.built.get(l.get("asset"), {})
+        pb = b.get("info", {}).get("playback") if b.get("status") == "ready" else None
+        UV = np.broadcast_to(np.array([(0, 1), (1, 1), (1, 0), (0, 0)], float), (n, 4, 2)).copy()
+        if pb:
+            g = pb["columns"]
+            f = np.minimum(pb["frames"] - 1, (x * pb["frames"]).astype(int))
+            UV = (UV + np.stack([f % g, f // g], 1)[:, None]) / g
+            UV = np.clip(UV, 0, 1 - 1e-6)
+        ready = self.texture(l.get("asset")) is not None
+        self._sheet_quads(l["asset"] if ready else "~dot", P, UV, np.hstack([col, (op * (1 if ready else 0.6))[:, None]]), em, l["zOffset"])
+
+    _stream = _burst
+
+    def _card(self, c, l, t, glow):
+        tr = l["tracks"]
+        w, h = sample(tr["size"], t)
+        f = self.placed(l, t) * CF(sample(tr["move"], t))
+        op, col = value(tr["opacity"], t), lin(sample(tr["color"], t)) * value(tr["brightness"], t)
+        if op < 0.003 or max(w, h) < 1e-3:
+            return
+        if l["faceCamera"]:
+            f = CF(f.p, np.column_stack([self.cam.r[:, 0], self.cam.r[:, 2], -self.cam.r[:, 1]]))
+        a = math.radians(value(tr["spin"], t))
+        X, Z = f.r[:, 0] * math.cos(a) - f.r[:, 2] * math.sin(a), f.r[:, 0] * math.sin(a) + f.r[:, 2] * math.cos(a)
+        n = 1 if l["faceCamera"] or max(w, h) < 3 else 6
+        g = np.linspace(0, 1, n + 1)
+        cell = [(u0, u1, v0, v1) for u0, u1 in zip(g, g[1:]) for v0, v1 in zip(g, g[1:])]
+        UV = np.array([[(u0, v1), (u1, v1), (u1, v0), (u0, v0)] for u0, u1, v0, v1 in cell])
+        P = f.p + (UV[..., :1] - 0.5) * w * X + (UV[..., 1:] - 0.5) * h * Z
+        ready = self.texture(l.get("asset")) is not None
+        self._sheet_quads(l["asset"] if ready else "~dot", P, np.clip(UV, 0.001, 0.999), np.tile([*col, op], (len(P), 1)), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"] + 0.02)
+
+    def _shape(self, c, l, t, glow):
+        tr = l["tracks"]
+        s = np.array(sample(tr["size"], t))
+        op, col = value(tr["opacity"], t), sample(tr["color"], t)
+        if op < 0.01 or s.max() < 0.01:
+            return
+        f = self.placed(l, t) * CF(sample(tr["move"], t)) * CF((0, 0, 0), axis_angle(l["spinAxis"], math.radians(value(tr["spin"], t))))
+        neon, br, mat = l["material"] in ("Neon", "ForceField"), value(tr["brightness"], t), MATERIAL[l["material"]]
+        em, mode = (max(0.001, br * (1.0 if sum(col) < 0.1 else 1.6)) if neon else 0.0), 0
+        if l.get("skin") and (l["blend"] == "additive" or neon):
+            mode = 2 if l["blend"] == "additive" else 1
+            em = br if neon else 1.0
+        elif l.get("skin") and l["material"] == "SmoothPlastic" and not l.get("asset") is None and l["castShadow"] is False and self.built.get(l["skin"], {}).get("info", {}).get("measure", {}).get("meanAlpha", 1) < 0.9:
+            mode, em = 1, 1.0
+        m = self.mesh(l.get("asset"))
+        if m:
+            self._mesh(c, m, f, s, col if neon or l.get("skin") or tuple(col) != (1, 1, 1) else None, em, op, l["asset"], mat, l.get("skin"), mode, 0.0, br, [round(x, 4) for x in sample(tr["scroll"], t)])
+        else:
+            self.put(l["shape"], f, s, col, em, mat, op, mode, l.get("skin"))
+
+    def _piece(self, c, l, cf, size, color, mesh, em=0.0, op=1.0, i=0):
+        if mesh:
+            aid = l["asset"]
+            if l.get("variants"):
+                aid = ([l["asset"]] + l["variants"])[i % (1 + len(l["variants"]))]
+                mesh = self.mesh(aid)
+            name, part = next(iter(mesh["parts"].items()))
+            self.put((aid, name), cf, np.array(size) / np.maximum(part["size"], 1e-3), color, em * 2.2, MATERIAL[l["material"]], op, 0, l.get("skin"), i * 0.37)
+        else:
+            self.put(l.get("shape", "Block"), cf, size, color, em * 2.2, MATERIAL[l["material"]], op, 0, None, i * 0.37)
+
+    def _orbit(self, c, l, t, glow):
+        f, plane = self.placed(l, t), np.array(l["rotation"]).reshape(3, 3)
+        base = CF(f.p, f.r @ plane.T)
+        p, mesh, op = {**l, "plane": plane}, self.mesh(l.get("asset")), value(l["tracks"]["opacity"], t)
+        for i, q in enumerate(l["pieces"]):
+            pos, rot, k = choreo.eval_orbit(q, p, t)
+            if k * op > 0.02:
+                col = sample(l["tracks"]["color"], t) if "color" in l["tracks"] else l["tint"][q["c"]]
+                self._piece(c, l, CF(base.at(pos), base.r @ rot), np.array(q["s"]) * k, col, mesh, 1.0 if l["material"] == "Neon" else 0, op, i)
+
+    def _debris(self, c, l, t, glow):
+        f, mesh = self.placed(l, t), self.mesh(l.get("asset"))
+        for i, q in enumerate(l["pieces"]):
+            r = choreo.eval_piece(q, l, t - l["start"])
+            if r:
+                pos, rot, k = r
+                col = sample(l["tracks"]["color"], t) if "color" in l["tracks"] else l["tint"][q["c"]]
+                self._piece(c, l, CF(f.at(pos), f.r @ rot), np.array(q["s"]) * k, col, mesh, 1.0 if l["material"] == "Neon" else 0, 1.0, i)
+
+    def _fracture(self, c, l, t, glow):
+        f, data, tr = self.placed(l, t), self.mesh(l["asset"]), l["tracks"]
+        seam, body = sample(tr["seamColor"], t), sample(tr["color"], t) if "color" in tr else (0.13, 0.13, 0.16)
+        hot, mat = value(tr["seamGlow"], t), MATERIAL[l["material"]]
+        by = {p["id"]: p for p in data["pieces"]} if data else {}
+        for i, q in enumerate(l["pieces"]):
+            r = choreo.eval_piece(q, {**l, "gravity": l["gravity"] * q["g"]}, t - l["start"])
+            if r is None:
+                r = (np.array(q["o"]), np.eye(3), 1.0) if t - l["start"] < q["d"] else None
+            if r is None:
+                continue
+            pos, rot, k = r
+            if "normal" in l:
+                off, H = choreo.half_pose(q, l, t)
+                pos, rot = H @ pos + off, H @ rot
+            cf = CF(f.at(pos), f.r @ rot)
+            if q["id"] in by:
+                s = l["scale"] * k
+                for slot in sorted(set(by[q["id"]]["slots"])):
+                    key = (l["asset"], q["id"], slot)
+                    if self.vao(key):
+                        if slot == 0:
+                            self.put(key, cf, s, body, 0, mat, 1, 0, l.get("skin"))
+                        else:
+                            self.put(key, cf, s, seam if slot == 1 else np.array(seam) * 0.8, max(0.02, hot * (1 if slot == 1 else 0.45)), 0, 1, 0, l.get("seamSkin"))
+            else:
+                self.put("Block", cf, np.array(q["s"]) * k, body, 0, mat)
+
+    def _bolt(self, c, l, t, glow):
+        tr, f = l["tracks"], self.placed(l, t)
+        to = self.binding(l["to"], t).p if l.get("to") else f.at(l["toOffset"])
+        op, w, rev = value(tr["opacity"], t), value(tr["width"], t), value(tr["reveal"], t)
+        if op < 0.01 or rev <= 0:
+            return
+        for s in range(l["strands"]):
+            a0, roll = bolt_start(l, s, t, f, to)
+            fr = choreo.bolt_frame(a0, to)
+            if fr is None:
+                continue
+            for line in l["variants"][(int((t - l["start"]) * l["restrike"]) + s) % len(l["variants"])]:
+                pts, ws, grow = choreo.eval_bolt(line, fr, roll, rev)
+                if grow > 0:
+                    self._strip(c, glow, pts, [x * w * l["haloWidth"] for x in ws], sample(tr["haloColor"], t), op * l["haloOpacity"], 1.0, boost=1.2)
+                    self._strip(c, glow, pts, [x * w for x in ws], sample(tr["color"], t), op, 1.0, boost=3.0)
+
+    def _ribbon(self, c, l, t, glow):
+        P, UV = choreo.eval_ribbon({**l, "segments": l["segments"] * 2, "across": max(4, l["across"])}, t)
+        f, tr = self.placed(l, t), l["tracks"]
+        W = P @ f.r.T + f.p
+        op, col, tex = value(tr["opacity"], t), lin(sample(tr["color"], t)) * l["brightness"], self.texture(l.get("asset"))
+        for s in (0, 1):
+            Q = np.stack([W[s, :-1, :-1], W[s, 1:, :-1], W[s, 1:, 1:], W[s, :-1, 1:]], 2).reshape(-1, 4, 3)
+            U = np.stack([UV[s, :-1, :-1], UV[s, 1:, :-1], UV[s, 1:, 1:], UV[s, :-1, 1:]], 2).reshape(-1, 4, 2)
+            N = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0])
+            N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+            V = self.cam.p - Q.mean(1)
+            V /= np.linalg.norm(V, axis=1, keepdims=True)
+            sh = 0.5 + 0.8 * np.abs(np.sum(N * V, 1)) if l["blend"] != "additive" else np.ones(len(Q))
+            self._sheet_quads(l["asset"] if tex is not None else "~cross", Q, U, np.hstack([col * sh[:, None], np.full((len(Q), 1), op)]), 1.0 if l["blend"] == "additive" else 0.0)
+            if l["rimWidth"]:
+                self._strip(c, glow, W[s, :, 0 if s == 0 else -1], [l["rimWidth"]] * W.shape[1], sample(tr["rimColor"], t), op, 1.0, boost=2)
+
+    def _surface(self, c, l, t, glow):
+        tr, f = l["tracks"], self.placed(l, t)
+        if value(tr["opacity"], t) < 0.02:
+            return
+        first = min((p["release"] for p in l["patches"]), default=1e9)
+        jobs = [(None, 0.0, 1.0)] if t < first else [(i, *choreo.patch_wear(p, t)) for i, p in enumerate(l["patches"])]
+        N, M = max(24, l["segments"] * 2), max(8, l["across"] * 2)
+        for me, wear, op in jobs:
+            if op <= 0.01:
+                continue
+            b = l["patches"][me]["bounds"] if me is not None else [0, 1, 0, 1]
+            n, m = max(6, int(N * (b[1] - b[0])) + 1), max(5, int(M * (b[3] - b[2])) + 1)
+            u, v = np.linspace(b[0], b[1], n + 1), np.linspace(b[2], b[3], m + 1)
+            P, strain = choreo.eval_surface(l, t, u, v, me)
+            P = P @ f.r.T + f.p
+            nr = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))
+            nr /= np.maximum(np.linalg.norm(nr, axis=2, keepdims=True), 1e-9)
+            U, V = np.meshgrid(u, v, indexing="ij")
+            data = np.concatenate([P, nr, U[..., None], V[..., None], strain[..., None]], 2).astype(np.float32)
+            self.sheets.append((l, me, wear, op, n, m, data, t))
+
+    def _spine(self, c, l, t, glow):
+        m, tr = self.mesh(l["asset"]), l["tracks"]
+        if m is None:
+            return
+        f, op = self.placed(l, t), value(tr["opacity"], t)
+        ph = value(tr["sway"], t)
+        turn = euler_yxz(sample(tr["headTurn"], t))
+        hp, hF = choreo.eval_spine(l, t, [0.0])
+        head = f * CF(hp[0], hF[0] @ turn)
+        hinge = np.array(m["sockets"].get("jaw", (0, 0, 0)))
+        jaw = head * CF(hinge) * CF((0, 0, 0), axis_angle((1, 0, 0), -math.radians(value(tr["jaw"], t)))) * CF(-hinge)
+        pulse = {"pulse": [round(value(tr["pulse"], t), 3), l["pulseWidth"], round(value(tr["pulseStrength"], t), 3)], "pulseColor": [round(x, 4) for x in lin(sample(tr["pulseColor"], t))]}
+        for name, part in m["parts"].items():
+            hot = name.startswith("glow")
+            key, col = (l["asset"], name), np.array(part["color"]) * sample(tr["color"], t)
+            skin = l.get("skin") if name in ("body-back", "head-hide", "body-belly", "jaw-hide") else None
+            em = 2.4 if hot else 0.0
+            if "body" not in name:
+                self.put(key, jaw if name.startswith("jaw") else head, 1.0, col, em, 0, op, 0, skin, **pulse)
+                continue
+            k = ("rest", *key)
+            if k not in self.tex:
+                self.tex[k] = self._corners(part)
+            D = self.tex[k]
+            z, x = D[:, 2].astype(float), D[:, 0].astype(float)
+            if "fin" in name or "tail" in name:
+                r = np.hypot(D[:, 0], D[:, 1])
+                x = x + l["finLag"] * 0.35 * r * np.sin(2 * math.pi * (z / 16 - 1.5 * ph))
+            grid = np.arange(math.floor(z.min()), math.ceil(z.max()) + 1.01, 0.5)
+            p, F = choreo.eval_spine(l, t, grid)
+            q = np.clip((z - grid[0]) / 0.5, 0, len(grid) - 1.001)
+            i, w = q.astype(int), (q % 1)[:, None]
+            pp, FF = p[i] * (1 - w) + p[i + 1] * w, F[i] * (1 - w[..., None]) + F[i + 1] * w[..., None]
+            out = D.copy()
+            out[:, :3] = (pp + FF[:, :, 0] * x[:, None] + FF[:, :, 1] * D[:, 1:2]) @ f.r.T + f.p
+            out[:, 3:6] = np.einsum("nij,nj->ni", FF, D[:, 3:6]) @ f.r.T
+            if ("dyn", *key) not in self.meshes_gl:
+                self.meshes_gl[("dyn", *key)] = self._make(out, True)
+            self.meshes_gl[("dyn", *key)]["vb"].write(out.tobytes())
+            # a bent part has lost its rest z, so the pulse finds its place from the picture coordinate that runs along the body
+            self.put(("dyn", *key), CF(), 1.0, col, em, 0, op, 0, skin, **{**pulse, "along": round(float(part["max"][2]) / max(1e-6, max(k[3] for k in part["corners"])), 4)})
+
+    def _highlight(self, c, l, t, glow):
+        self.marks[l.get("binding")] = (np.array(sample(l["tracks"]["color"], t)), value(l["tracks"]["opacity"], t))
+
+    def _chain(self, c, l, t, glow):
+        f, b = self.placed(l, t), self.binding(l["to"], t).p
+        op, col = value(l["tracks"]["opacity"], t), sample(l["tracks"]["color"], t)
+        for i, (pos, tan, roll, vis) in enumerate(choreo.eval_chain(l, t, f.p, b)):
+            if vis and op > 0.02:
+                self.put("Bevel", look_at(pos, pos + tan) * CF((0, 0, 0), axis_angle((0, 0, 1), roll)), l["linkSize"], col, 0, MATERIAL[l["material"]], op, seed=i)
+
+    def _trail(self, c, l, t, glow):
+        t0, t1 = max(l["start"], t - l["trail"]), min(t, l["stop"])
+        if t1 - t0 < 1e-3:
+            return
+        ts = np.linspace(t0, t1, max(8, min(80, int((t1 - t0) * 110))))
+        A, B = np.array([self.frame(l, x).p for x in ts]), np.array([self.binding(l["to"], x).p for x in ts])
+        q = (t - ts) / l["trail"]
+        ws = life(l["widthScale"], q)[:, :1]
+        mid = (A + B) / 2
+        A, B = mid + (A - mid) * ws, mid + (B - mid) * ws
+        m = 4  # a few columns across keep the picture straight on a twisting strip
+        g = np.linspace(0, 1, m + 1)
+        G = A[:, None] * (1 - g[None, :, None]) + B[:, None] * g[None, :, None]
+        Q = np.stack([G[:-1, :-1], G[1:, :-1], G[1:, 1:], G[:-1, 1:]], 2).reshape(-1, 4, 3)
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))])
+        u = 1 - s / max(s[-1], 1e-6)
+        UU, VV = np.meshgrid(np.clip(u, 0.002, 0.998), np.clip(g, 0.002, 0.998), indexing="ij")
+        UV = np.stack([UU, VV], 2)
+        UV = np.stack([UV[:-1, :-1], UV[1:, :-1], UV[1:, 1:], UV[:-1, 1:]], 2).reshape(-1, 4, 2)
+        col = np.hstack([lin(life(l["color"], q)) * l["brightness"], life(l["opacity"], q)])
+        C = np.repeat(col[:, None], m + 1, 1)
+        C = np.stack([C[:-1, :-1], C[1:, :-1], C[1:, 1:], C[:-1, 1:]], 2).reshape(-1, 4, 4)
+        ready = self.texture(l.get("asset")) is not None
+        self._sheet_quads(l["asset"] if ready else "~cross", Q, UV, C, 1.0 if l["blend"] == "additive" else 0.0)
+
+    def _light(self, c, l, t, glow):
+        pass  # gathered first, because sprites need it
+
+    # -- the stand-in world ------------------------------------------------------------------------------------------------
+    def _actor(self, a, t):
+        """A block character. The main one follows the plan's motion layers; the rest hold a pose or ride a binding."""
+        if "visible" in a and not a["visible"][0] <= t < a["visible"][1]:
+            return
+        if a.get("main"):
+            P = self.character(t)[1]
+        else:
+            from . import motion
+            pose = {j: CF((0, 0, 0), euler_yxz(r)) for j, r in a.get("pose", {}).items()}
+            for j, (r, amp, hz, ph) in a.get("idle", {}).items():
+                pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * t + ph)))
+            root = self.binding(a["binding"], t) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0)))) if "binding" in a else CF(a.get("position", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
+            k = a.get("scale", 1.0)
+            P = motion.forward(pose)[1]
+            P = {j: CF(root.at((p.p + (0, 3 if a.get("standing", True) else 0, 0)) * k), root.r @ p.r) for j, p in P.items()}
+        k, col = a.get("scale", 1.0), a.get("colors", {})
+        base = rgb(col.get("all", "#D9DCE4"))
+        mark, amount = self.marks.get(a.get("binding", "character" if a.get("main") else None), (None, 0))
+        glow = a.get("glow", 0)
+        for j, cf in P.items():
+            zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
+            hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
+            c = rgb(col.get(hand, col.get(zone, base)))
+            s = np.array(R15_SIZES[j]) * k * (1.0 if j not in ("Neck",) else 1.0)
+            em = keyed(glow, t) if not isinstance(glow, dict) else keyed(glow.get(hand, 0), t)
+            if mark is not None and amount > 0.003:
+                c = c * (1 - amount) + mark * amount
+                em = max(em, 2.6 * amount)
+                self.put("Bevel", cf, s, c, em, 0, 1.0)
+            else:
+                self.put("Bevel", cf, s, c, em, MATERIAL[a.get("material", "SmoothPlastic")])
+        for x in a.get("wears", []):
+            part = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0))) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
+            self.put(x.get("shape", "Bevel"), part, np.array(x["size"]) * k, rgb(x["color"]), x.get("glow", 0), MATERIAL[x.get("material", "SmoothPlastic")])
+
+    def _set(self, c, t):
+        if "character" in self.cfg:
+            a = self.cfg["character"]
+            look = a if "colors" in a else {"colors": {"head": "#EDC78C", "arms": "#EDC78C", "hands": "#EDC78C", "torso": "#336B9E", "legs": "#383D4D"}}
+            self._actor({**look, "main": True}, t)
+        for a in self.cfg.get("actors", []):
+            self._actor(a, t)
+        for i, p in enumerate(self.cfg.get("props", [])):
+            if "visible" in p and not p["visible"][0] <= t < p["visible"][1]:
+                continue
+            cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
+            mat, em = MATERIAL[p.get("material", "SmoothPlastic")], keyed(p.get("glow", 0), t)
+            col = rgb(p["color"]) if "color" in p else None
+            if p.get("asset") and (m := self.mesh(p["asset"])):
+                self._mesh(c, m, cf, p.get("scale", 1), col, em, 1.0, p["asset"], mat, p.get("skin"))
+            else:
+                self.put(p.get("shape", "Block"), cf, p.get("size", (1, 1, 1)), col if col is not None else (0.5, 0.5, 0.55), em, mat, seed=i)
+
+    # -- a frame -------------------------------------------------------------------------------------------------------------
+    def common(self, name, vp, clip=(0, 0, 0, -1e9)):
+        p, u = self.p[name], self.u
+        for k, v in {**u, "u_vp": vp, "u_clip": clip}.items():
+            if k in p:
+                p[k].write(np.asarray(v, "f4").T.tobytes() if np.ndim(v) == 2 and np.shape(v) == (4, 4) else np.asarray(v, "i4" if k in ("u_nl",) else "f4").tobytes())
+        if "u_shadow" in p:
+            self.sh_tex.use(15)
+            p["u_shadow"].value = 15
+        return p
+
+    def uni(self, p, **kv):
+        for k, v in kv.items():
+            if k in p:
+                p[k].value = v if np.ndim(v) == 0 else tuple(np.asarray(v, float).ravel().tolist()) if np.ndim(v) == 1 else [tuple(map(float, r)) for r in v]
+
+    def draw(self, t: float, w=1280, h=720, view="cinematic") -> np.ndarray:
+        c, gl, S = self.ctx, self.gl, self.set
+        self._targets(w, h)
+        W, H = self.res
+        cam, fov = self.camera(t, view)
+        self.cam, self.focal = cam, H / 2 / math.tan(math.radians(fov) / 2)
+        self.batch, self.sprites, self.sheets, self.lights, self.marks = ({}, {}), [], [], [], {}
+        key, fill, rim, sk = S.get("key", {}), S.get("fill", {}), S.get("rim", {}), S.get("sky", {})
+        kc = lin(rgb(key.get("color", "#FFFFFF"))) * keyed(key.get("strength", 1), t)
+        fu, fd = lin(rgb(fill.get("sky", "#404858"))) * keyed(fill.get("strength", 1), t), lin(rgb(fill.get("ground", "#181818"))) * keyed(fill.get("strength", 1), t)
+        self.amb = kc * 0.45 + (fu + fd) / 2
+        mode = "cinematic" if view == "cinematic" else "gameplay"
+        live = [l for l in self.plan["layers"] if l["start"] <= t < l["finish"] and not (l.get("modes") and mode not in l["modes"])]
+        post = {"brightness": 0.0, "contrast": 0.0, "saturation": 0.0, "tint": np.ones(3)}
+        for l in live:
+            if l["kind"] == "light":
+                r, b = value(l["tracks"]["range"], t), value(l["tracks"]["brightness"], t)
+                if r > 0.05 and b > 0.002:
+                    self.lights.append((self.placed(l, t).p, r * 1.0, lin(sample(l["tracks"]["color"], t)) * b))
+            elif l["kind"] == "post":
+                for k in ("brightness", "contrast", "saturation"):
+                    post[k] += value(l["tracks"][k], t)
+                post["tint"] = post["tint"] * np.array(sample(l["tracks"]["tint"], t))
+            elif l["kind"] == "highlight":
+                self._highlight(None, l, t, None)
+        for q in S.get("lamps", []):
+            self.lights.append((np.array(q["at"], float), q["range"], lin(rgb(q["color"])) * keyed(q["strength"], t)))
+        self.lights = sorted(self.lights, key=lambda q: -float(q[2].max()) * q[1])[:16]
+        self._set(None, t)
+        for l in live:
+            fn = getattr(self, "_" + l["kind"], None)
+            if fn and l["kind"] not in ("light", "post", "highlight", "camera", "pose", "reach", "path", "spring"):
+                fn(None, l, t, None)
+        near, far = 0.3, S.get("far", 2500.0)
+        f = 1 / math.tan(math.radians(fov) / 2)
+        proj = np.array([[f * H / W, 0, 0, 0], [0, f, 0, 0], [0, 0, (far + near) / (near - far), 2 * far * near / (near - far)], [0, 0, -1, 0]])
+        look = np.eye(4)
+        look[:3, :3], look[:3, 3] = cam.r.T, -cam.r.T @ cam.p
+        vp = proj @ look
+        moon = sk.get("moon", {})
+        lp = np.zeros((16, 4))
+        lc = np.zeros((16, 4))
+        for i, (p, r, col) in enumerate(self.lights):
+            lp[i], lc[i, :3] = (*p, r), col
+        L = lambda d, k, dflt="#000000": lin(rgb(d.get(k, dflt)))
+        self.u = {"u_eye": cam.p, "u_time": t, "u_keyDir": unit(key.get("dir", (0.4, 0.9, 0.3))), "u_keyCol": kc, "u_fillUp": fu, "u_fillDown": fd, "u_rimDir": unit(rim.get("dir", (0, 0.4, -1))), "u_rimCol": lin(rgb(rim.get("color", "#000000"))) * keyed(rim.get("strength", 1), t),
+                  "u_fogCol": L(S.get("fog", {}), "color"), "u_fog": S.get("fog", {}).get("density", 0.0), "u_env": S.get("env", 0.6), "u_nl": len(self.lights), "u_lp": lp, "u_lc": lc,
+                  "u_skyTop": L(sk, "top"), "u_skyHor": L(sk, "horizon"), "u_skyGround": L(sk, "ground"), "u_moonDir": unit(moon.get("dir", (0, 0.4, -1))), "u_moonCol": L(moon, "color", "#DDE6FF") * moon.get("brightness", 1.2), "u_moonGlow": L(moon, "glow", "#3355AA"),
+                  "u_moonSize": math.tan(math.radians(moon.get("size", 0) / 2)), "u_stars": sk.get("stars", 0.0), "u_clouds": sk.get("clouds", {}).get("cover", 0.0), "u_cloudCol": L(sk.get("clouds", {}), "color"), "u_cloudLit": L(sk.get("clouds", {}), "light"),
+                  "u_cloudT": t * sk.get("clouds", {}).get("speed", 0.02), "u_cloudScale": sk.get("clouds", {}).get("scale", 1.0), "u_horizonGlow": sk.get("glow", 0.0), "u_shadowOn": 0.0, "u_shadowVP": np.eye(4)}
+        self._shadow(key, S)
+        water, floor = S.get("water"), S.get("floor")
+        y0 = (water or floor or {}).get("y", 0.0)
+        refl = (water or floor or {}).get("reflect", 0.0)
+        c.enable(gl.DEPTH_TEST)
+        self.mfbo.use()
+        self.mfbo.clear(0, 0, 0, 0, 1)
+        if refl > 0:
+            m = np.diag([1.0, -1, 1, 1])
+            m[1, 3] = 2 * y0
+            self._world(vp @ m, (0, 1, 0, y0 + 0.02), t, None, mirrored=True)
+        self.ms.use()
+        self.ms.clear(0, 0, 0, 0, 1)
+        self._world(vp, (0, 0, 0, -1e9), t, (water, floor, y0, refl), near=near, far=far)
+        return self._post(post, S, t)
+
+    def _shadow(self, key, S):
+        if not key.get("shadow"):
+            return
+        d, at, r = unit(key.get("dir", (0.4, 0.9, 0.3))), np.array(key.get("center", (0, 0, 0)), float), key.get("radius", 40)
+        cf = look_at(at + d * r * 2, at)
+        M = np.eye(4)
+        M[:3, :3], M[:3, 3] = cf.r.T, -cf.r.T @ cf.p
+        O = np.diag([1 / r, 1 / r, -1 / (2 * r), 1.0])
+        O[2, 3] = -1.0
+        VP = O @ M
+        self.u |= {"u_shadowVP": VP}
+        c = self.ctx
+        c.enable(self.gl.DEPTH_TEST)
+        self.sh_fbo.use()
+        self.sh_fbo.clear(depth=1.0)
+        self.common("shadow", VP)
+        for (k, skin, _), (rows, extra, _p) in self.batch[0].items():
+            v = self.vao(k)
+            if v and rows[0][16] <= 0:
+                self._instances(v, rows)
+                v["shadow"].render(instances=len(rows))
+        self.u |= {"u_shadowOn": 1.0}
+
+    def _instances(self, v, rows):
+        a = np.array(rows, np.float32)
+        if a.nbytes > v["ib"].size:
+            v["ib"].orphan(a.nbytes * 2)
+        v["ib"].write(a.tobytes())
+
+    def _meshes(self, items, vp, clip):
+        p = self.common("mesh", vp, clip)
+        for (k, skin, _), (rows, extra, _p) in items:
+            v = self.vao(k)
+            if not v:
+                continue
+            tx = self.gltex(skin) if skin else None
+            (tx or self.blank).use(0)
+            pu = extra.get("pulse")
+            self.uni(p, u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, extra.get("along", 0.0)) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)))
+            self._instances(v, rows)
+            v["main"].render(instances=len(rows))
+
+    def _world(self, vp, clip, t, ground, mirrored=False, near=0.3, far=2500.0):
+        c, gl = self.ctx, self.gl
+        c.disable(gl.BLEND)
+        c.depth_func = "<="
+        p = self.common("sky", vp)
+        p["u_ivp"].write(np.linalg.inv(vp).astype("f4").T.tobytes())
+        self.sky_vp = vp
+        c.fbo.depth_mask = False
+        self.full["sky"].render()
+        c.fbo.depth_mask = True
+        self._meshes(self.batch[0].items(), vp, clip)
+        for s in self.sheets:
+            self._sheet(s, vp, clip)
+        if ground:
+            self._ground(vp, t, *ground)
+        src = self.mirror_depth
+        if not mirrored:
+            c.copy_framebuffer(self.one, self.ms)
+            self.ms.use()
+            src = self.depth
+        c.enable(gl.BLEND)
+        c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA
+        c.fbo.depth_mask = False
+        order = sorted(self.batch[1].items(), key=lambda q: -float(np.linalg.norm(q[1][2] - self.cam.p)))
+        self._meshes(order, vp, clip)
+        if self.sprites:
+            self._sprites(vp, clip, src, mirrored, near, far)
+        c.fbo.depth_mask = True
+        c.disable(gl.BLEND)
+
+    def _sheet(self, s, vp, clip):
+        l, me, wear, op, n, m, data, t = s
+        c, tr = self.ctx, l["tracks"]
+        if (n, m) not in self.grids:
+            i, j = np.meshgrid(np.arange(n), np.arange(m), indexing="ij")
+            a = (i * (m + 1) + j).ravel()
+            ix = np.stack([a, a + m + 1, a + m + 2, a, a + m + 2, a + 1], 1).astype("i4")
+            vb = c.buffer(reserve=(n + 1) * (m + 1) * 36, dynamic=True)
+            self.grids[(n, m)] = (vb, c.vertex_array(self.p["surf"], [(vb, "3f 3f 2f 1f", "in_pos", "in_nrm", "in_uv", "in_strain")], c.buffer(ix.tobytes())))
+        vb, vao = self.grids[(n, m)]
+        vb.write(data.tobytes())
+        p = self.common("surf", vp, clip)
+        (self.gltex(l["asset"]) or self.blank).use(0)
+        acc = self.gltex(l["accent"]) if l.get("accent") else None
+        (acc or self.blank).use(1)
+        sm = l["seams"]
+        edge = 0.0
+        if me is not None:
+            age = t - l["patches"][me]["release"]
+            edge = max(0.0, 1 - age / sm["edgeSeconds"]) * min(1.0, age / 0.05) + 0.12
+        reach = [1.0] * 14
+        if l["patches"]:
+            k = ("reach", l["id"])
+            if k not in self.tex:
+                U, V = np.meshgrid(np.linspace(0, 1, 121), np.linspace(0, 1, 121), indexing="ij")
+                self.tex[k] = [max(1e-3, float(d.max())) for d in choreo.seam_distance(l, U, V)]
+            reach = self.tex[k]
+        seeds = [(*q["at"], r, 0.0) for q, r in zip(l["patches"], reach)]
+        self.uni(p, u_paint=0, u_accent=1, u_hasAccent=1 if acc else 0, u_np=len(l["patches"]), u_me=-1 if me is None else me, u_seed=seeds + [(0, 0, 0, 0)] * (14 - len(seeds)), u_stretch=sm["stretch"], u_rough=sm["roughness"],
+                 u_col=sample(tr["color"], t), u_accCol=sample(tr["accentColor"], t), u_rimC=sample(tr["rimColor"], t), u_edgeCol=lin(sm["edgeColor"]), u_accB=value(tr["accentBrightness"], t), u_bright=l["brightness"] * value(tr["opacity"], t), u_flow=value(tr["flow"], t),
+                 u_rimW=l["rimWidth"], u_op=op, u_wear=wear, u_edge=edge, u_tension=value(tr["tension"], t), u_accT=l["accentTiles"])
+        p["u_phase"].write(np.array(sm["phases"], "f4").tobytes())
+        vao.render()
+
+    def _ground(self, vp, t, water, floor, y0, refl):
+        c = self.ctx
+        self.mirror.use(2)
+        if water:
+            if "sea" not in self.grids:
+                n = 260
+                g = np.linspace(-1, 1, n + 1)
+                X, Z = np.meshgrid(g, g, indexing="ij")
+                X, Z = np.sign(X) * np.abs(X) ** 1.35, np.sign(Z) * np.abs(Z) ** 1.35
+                i, j = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+                a = (i * (n + 1) + j).ravel()
+                ix = np.stack([a, a + n + 2, a + n + 1, a, a + 1, a + n + 2], 1).astype("i4")
+                self.grids["sea"] = c.vertex_array(self.p["sea"], [(c.buffer(np.stack([X, Z], 2).astype("f4").tobytes()), "2f", "in_p")], c.buffer(ix.tobytes()))
+            p = self.common("sea", vp)
+            rings, ring2, bumps = [], [], []
+            for r in water.get("rings", []):
+                age = t - r["from"]
+                if 0 <= age < r.get("seconds", 3) and len(rings) < 24:
+                    q = age / r.get("seconds", 3)
+                    rings.append((*r["at"], r.get("radius", 1) + r.get("grow", 4) * (1 - math.exp(-age * r.get("slow", 0.6))) / r.get("slow", 0.6), r.get("strength", 1) * min(1, age / 0.12) * (1 - q) ** 1.2))
+                    ring2.append((0, r.get("width", 1.5), r.get("fill", 0.6), r.get("squash", 1.0)))
+            for b in water.get("bumps", []):
+                bumps.append((*b["at"], keyed(b["height"], t), b.get("width", 6)))
+            pad = lambda a, k: (a + [(0, 0, 0, 1)] * k)[:k]
+            self.uni(p, u_wave=water_waves(water), u_y=y0, u_center=water.get("center", (0, 0)), u_waveT=t + water.get("phase", 0), u_deep=lin(rgb(water["deep"])), u_mid=lin(rgb(water["mid"])), u_light=lin(rgb(water["light"])), u_foamCol=lin(rgb(water.get("foam", "#CFEFFF"))),
+                     u_mirror=2, u_res=self.res, u_ring=pad(rings, 24), u_ring2=pad(ring2, 24), u_nr=len(rings), u_reflect=refl, u_bump=pad(bumps, 8))
+            self.grids["sea"].render()
+        elif floor and floor.get("kind") != "none":
+            p = self.common("ground", vp)
+            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012))
+            self.vg.render()
+
+    def _sprites(self, vp, clip, depth, mirrored, near, far):
+        c = self.ctx
+        P, UV, C = (np.concatenate([s[i] for s in self.sprites]) for i in range(3))
+        names = []
+        tid = []
+        for s in self.sprites:
+            if s[3] not in names:
+                names.append(s[3])
+            tid.append(np.full(len(s[0]), names.index(s[3])))
+        tid, add, bias = np.concatenate(tid), np.concatenate([s[4] for s in self.sprites]), np.concatenate([s[5] for s in self.sprites])
+        order = np.argsort(-(np.linalg.norm(P.mean(1) - self.cam.p, axis=1) - bias), kind="stable")
+        if len(names) > UNITS:  # beyond this many pictures at once, group by picture instead of true depth
+            order = order[np.argsort(tid[order] // UNITS, kind="stable")]
+        n = len(order)
+        data = np.zeros((n, 4, 12), np.float32)
+        data[..., :3], data[..., 3:5], data[..., 5:9] = P[order], UV[order], C[order]
+        data[..., 9], data[..., 10], data[..., 11] = (tid[order] % UNITS)[:, None], add[order][:, None], bias[order][:, None]
+        if self.quads is None or self.quads[2] < n:
+            k = max(4096, n * 2)
+            a = np.arange(k)[:, None] * 4
+            vb = c.buffer(reserve=k * 4 * 48, dynamic=True)
+            self.quads = (vb, c.vertex_array(self.p["sprite"], [(vb, "3f 2f 4f 3f", "in_pos", "in_uv", "in_col", "in_par")], c.buffer((a + [0, 1, 2, 0, 2, 3]).astype("i4").tobytes())), k)
+        self.quads[0].write(data.tobytes())
+        p = self.common("sprite", vp, clip)
+        depth.use(UNITS)
+        res = self.res if not mirrored else (self.res[0] // 2, self.res[1] // 2)
+        self.uni(p, u_depth=UNITS, u_res=res, u_nf=(near, far), u_soft=0.0 if mirrored else self.set.get("soft", 0.8))
+        group, start = tid[order] // UNITS, 0
+        for g in range(int(group.max()) + 1):
+            k = int((group == g).sum())
+            for i in range(UNITS):
+                j = g * UNITS + i
+                ((self.gltex(names[j]) if j < len(names) else None) or self.blank).use(i)
+                if f"u_t{i}" in p:
+                    p[f"u_t{i}"].value = i
+            self.quads[1].render(vertices=k * 6, first=start * 6)
+            start += k
+
+    def _post(self, post, S, t):
+        c = self.ctx
+        c.copy_framebuffer(self.one, self.ms)
+        c.disable(self.gl.DEPTH_TEST)
+        b = S.get("bloom", {})
+        src = self.hdr
+        for i, (s, a, fa, _, _) in enumerate(self.mips):
+            fa.use()
+            src.use(0)
+            self.uni(self.p["down"], u_src=0, u_px=(1 / src.width, 1 / src.height), u_first=1.0 if i == 0 else 0.0, u_thr=b.get("threshold", 0.75))
+            self.full["down"].render()
+            src = a
+        c.enable(self.gl.BLEND)
+        c.blend_func = self.gl.ONE, self.gl.ONE
+        for i in range(len(self.mips) - 1, 0, -1):
+            self.mips[i - 1][2].use()
+            self.mips[i][1].use(0)
+            self.uni(self.p["up"], u_src=0, u_px=(1 / self.mips[i][0][0], 1 / self.mips[i][0][1]), u_gain=b.get("spread", 0.85))
+            self.full["up"].render()
+        c.disable(self.gl.BLEND)
+        self.out.use()
+        self.hdr.use(0)
+        self.mips[0][1].use(1)
+        self.uni(self.p["grade"], u_src=0, u_bloom=1, u_strength=b.get("strength", 0.16), u_exposure=S.get("exposure", 1.0), u_br=post["brightness"], u_ct=post["contrast"], u_sat=post["saturation"], u_tint=post["tint"], u_vig=S.get("vignette", 0.25), u_seed=(t * 60) % 97)
+        self.full["grade"].render()
+        w, h = self.size
+        return np.frombuffer(self.out.read(components=3), np.uint8).reshape(h, w, 3)[::-1].copy()
+
+
+def water_waves(w) -> list:
+    """Eight wind waves: (kx, kz, height, speed). Shared with anything that must sit on the surface."""
+    a0, H, L = math.radians(w.get("wind", 20)), w.get("height", 0.7), w.get("length", 34)
+    out = []
+    for i in range(8):
+        k = 2 * math.pi / (L * 0.72 ** i)
+        a = a0 + math.sin(i * 2.4) * 0.62
+        out.append((math.cos(a) * k, math.sin(a) * k, H * 0.66 ** i, math.sqrt(9.8 * k) * w.get("speed", 0.8)))
+    return out
+
+
+def water_level(w, x, z, t) -> float:
+    q = t + w.get("phase", 0)
+    return w.get("y", 0.0) + sum(h * math.sin(kx * x + kz * z - s * q) for kx, kz, h, s in water_waves(w))

@@ -12,28 +12,33 @@ from pathlib import Path
 import numpy as np
 
 from . import RUNTIME_VERSION, choreo, schema
-from .core import digest
+from .core import FlameError, digest
 from .curves import constant, sample, value
 from .project import Effect, compile_tracks, layer_span, merged_layer, rgb
 from .timeline import sort_events
 from .xform import euler_yxz
 
 PLAN_FORMAT = 1
-COMPILER_VERSION = 5
+COMPILER_VERSION = 7
 
 DEFAULT_TRACKS = {
     "card": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1)},
-    "shape": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0)},
+    "shape": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1), "scroll": constant(0, 0)},
     "orbit": {"lift": constant(1), "radius": constant(1), "angle": constant(0), "lag": constant(1), "opacity": constant(1)},
-    "debris": {}, "fracture": {"seamColor": constant(1, 0.32, 0.05)},
+    "debris": {}, "fracture": {"seamColor": constant(1, 0.32, 0.05), "open": constant(0), "hinge": constant(0), "seamGlow": constant(1)},
     "bolt": {"width": constant(0.25), "color": constant(1, 1, 1), "opacity": constant(1), "reveal": constant(1), "sweep": constant(0)},
     "ribbon": {"curl": constant(0), "roll": constant(0), "twist": constant(0), "shapePhase": constant(0), "flow": constant(0), "tear": constant(0),
                "drift": constant(0, 0, 0), "reveal": constant(1), "opacity": constant(1), "color": constant(1, 1, 1)},
     "chain": {"reveal": constant(1), "slack": constant(0.4), "tighten": constant(1), "scatter": constant(0), "color": constant(0.7, 0.9, 1), "opacity": constant(1)},
+    "surface": {"shapePhase": constant(0), "flow": constant(0), "spread": constant(1), "tension": constant(0), "opacity": constant(1), "color": constant(1, 1, 1),
+                "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1)},
+    "spine": {"jaw": constant(0), "headTurn": constant(0, 0, 0), "roll": constant(0), "sway": constant(0), "pulse": constant(-1e4), "pulseColor": constant(0.3, 1, 0.5),
+              "pulseStrength": constant(0), "opacity": constant(1), "color": constant(1, 1, 1)},
+    "highlight": {"color": constant(1, 1, 1), "outline": constant(1, 1, 1), "opacity": constant(0.5), "outlineOpacity": constant(0)},
     "light": {"color": constant(1, 1, 1)},
     "post": {"brightness": constant(0), "contrast": constant(0), "saturation": constant(0), "tint": constant(1, 1, 1)},
     "camera": {"position": constant(0, 6, 18), "lookAt": constant(0, 4, 0), "fov": constant(70), "weight": constant(1), "shake": constant(0), "roll": constant(0)},
-    "pose": {"weight": constant(1)}, "reach": {"weight": constant(1)}, "path": {},
+    "pose": {"weight": constant(1)}, "reach": {"weight": constant(1)}, "path": {"turn": constant(0, 0, 0)},
 }
 LOW_LIMITS = {"particles": 90, "parts": 24, "beams": 40}
 
@@ -70,18 +75,18 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "card":
         out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0)}
     elif kind == "shape":
-        out |= {"shape": L("shape", "Ball"), "material": L("material", "SmoothPlastic"), "spinAxis": L("spinAxis", [0, 1, 0]), "castShadow": L("castShadow", False)}
+        out |= {"shape": L("shape", "Ball"), "material": L("material", "SmoothPlastic"), "spinAxis": L("spinAxis", [0, 1, 0]), "castShadow": L("castShadow", False), "skin": L("skin"), "blend": L("blend", "alpha")}
     elif kind == "orbit":
-        out |= {"pieces": choreo.bake_orbit(layer, seed), "shape": L("shape", "Block"), "material": L("material", "Slate"), "vanish": L("vanishRadius", 0),
+        out |= {"pieces": choreo.bake_orbit(layer, seed), "shape": L("shape", "Block"), "material": L("material", "Slate"), "vanish": L("vanishRadius", 0), "skin": L("skin"), "variants": L("variants"),
                 "tint": [rgb(c) for c in L("tint", ["#FFFFFF"])]}
         if "color" not in tr:
             out["tracks"].pop("color", None)
     elif kind == "debris":
-        out |= {"pieces": choreo.bake_debris(layer, seed), "gravity": -abs(L("gravity", 60)) if L("gravity", 60) >= 0 else L("gravity"), "drag": L("drag", 0.2), "floor": L("floor"), "fade": L("fadeFraction", 0.35),
+        out |= {"pieces": choreo.bake_debris(layer, seed), "gravity": -abs(L("gravity", 60)) if L("gravity", 60) >= 0 else L("gravity"), "drag": L("drag", 0.2), "floor": L("floor"), "fade": L("fadeFraction", 0.35), "skin": L("skin"), "variants": L("variants"),
                 "shape": L("shape", "Block"), "material": L("material", "Slate"), "tint": [rgb(c) for c in L("tint", ["#FFFFFF"])]}
     elif kind == "fracture":
         out |= {"gravity": -abs(L("gravity", 20)), "drag": L("drag", 0.15), "floor": L("floor"), "fade": L("fadeFraction", 0.3), "material": L("material", "Basalt"), "scale": L("scale", 1),
-                "keepWhole": L("keepWhole", []), "pieceLimit": L("pieceLimit", 64)}
+                "keepWhole": L("keepWhole", []), "pieceLimit": L("pieceLimit", 64), "skin": L("skin"), "seamSkin": L("seamSkin")}
     elif kind == "bolt":
         to = L("to")
         out |= {"to": to if isinstance(to, str) else None, "toOffset": to if not isinstance(to, str) else None, "fromRadius": L("fromRadius", 0), "variants": choreo.bake_bolt(layer, seed), "strands": L("strands", 1),
@@ -93,6 +98,11 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
                 "tearTwist": L("tearTwist", 160), "blend": L("blend", "alpha"), "rimWidth": L("rimWidth", 0), "brightness": L("brightness", 1)}
         if out["rimWidth"]:
             out["tracks"].setdefault("rimColor", constant(1, 0.8, 0.42))
+    elif kind == "surface":
+        out |= compile_surface(layer, eff, seed, start)
+    elif kind == "spine":
+        table = choreo.bake_path(L("path"), L("side", [0, 0, 1]), 1.0)
+        out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4)}
     elif kind == "trail":
         out |= {"to": L("to"), "color": _life(L("color", "#FFFFFF"), True), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "widthScale": _life(L("widthScale", [[0, 1], [1, 0]])), "trail": L("trailSeconds"),
                 "minLength": L("minLength", 0.1), "blend": L("blend", "additive"), "brightness": L("brightness", 1), "faceCamera": L("faceCamera", False)}
@@ -111,7 +121,46 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         out |= {"bank": L("bank", 0), "face": L("face", True)}
     elif kind == "spring":
         out |= {"stiffness": L("stiffness", 90), "damping": L("damping", 0.7), "limit": L("limitDegrees", 40), "joints": L("joints")}
+    if "poseCurve" in out:
+        out["tracks"]["pose"] = out.pop("poseCurve")
     return {k: v for k, v in out.items() if v is not None}
+
+
+def compile_surface(layer: dict, eff: Effect, seed: int, start: float) -> dict:
+    from .curves import compile_curve
+    from .rng import stream
+    from .timeline import time_at
+    L = lambda k, d=None: layer.get(k, d)
+    where = f"layers.{layer['id']}"
+    poses = {k: np.array(v, float) for k, v in layer["poses"].items()}
+    shapes = {v.shape for v in poses.values()}
+    if len(shapes) != 1:
+        raise FlameError("Every pose of a surface needs the same number of rails and points.", "surface-pose", f"{where}.poses")
+    rails = next(iter(shapes))[:2]
+    keys = []
+    for k in layer["pose"]:
+        if k[1] not in poses:
+            raise FlameError(f"There is no pose '{k[1]}'.", "surface-pose", f"{where}.pose", "Poses: " + ", ".join(poses))
+        keys.append({"t": round(time_at(k[0], eff.markers, start, f"{where}.pose"), 9), "v": poses[k[1]].reshape(-1).tolist(), "ease": k[2] if len(k) > 2 else "monotone"})
+    out = {"path": L("path", "auto"), "segments": L("segments", 40), "across": L("across", 14), "rails": list(rails), "accent": L("accent"), "accentTiles": L("accentTiles", [2, 1]),
+           "folds": [{"skew": 0, "speed": 1, "phase": 0, "sharp": 0, **f} for f in L("folds", [])], "pins": L("pins", []), "brightness": L("brightness", 1), "rimWidth": L("rimWidth", 0)}
+    if "strain" in layer:
+        out["strain"] = {"lift": [0, 0, 0], **layer["strain"]}
+    rng = stream(seed, layer["id"], "surface")
+    sm = {"roughness": 0.03, "stretch": [1, 1], "edgeColor": "#FFE0A0", "edgeSeconds": 0.6, **L("seams", {})}
+    out["seams"] = {**sm, "edgeColor": rgb(sm["edgeColor"]), "phases": [round(float(x), 4) for x in rng.uniform(0, 6.28, 10)]}
+    out["patches"] = []
+    for i, p in enumerate(L("patches", [])):
+        ax = np.array(p.get("axis", [0, 0, 1]), float)
+        q = {"id": p["id"], "at": p["at"], "from": p.get("from", p["at"]), "release": round(time_at(p["release"], eff.markers, start, f"{where}.patches[{i}].release"), 9), "delay": p.get("delay", 0.4),
+             "drift": p.get("drift", [0, 0, 0]), "axis": [round(float(x), 6) for x in ax / (np.linalg.norm(ax) or 1)], "spin": p.get("spin", 0), "peel": p.get("peel", 0), "settle": p.get("settle", 0), "fade": p.get("fade", [50, 60])}
+        if "pull" in p:
+            q["pull"] = p["pull"]
+        out["patches"].append(q)
+    if out["patches"]:
+        choreo.patch_bounds(out)
+    out["poseCurve"] = compile_curve(keys, rails[0] * rails[1] * 3)
+    return out
 
 
 def attach_fracture(plan_layer: dict, layer: dict, data: dict, seed: int) -> None:
@@ -126,6 +175,12 @@ def attach_fracture(plan_layer: dict, layer: dict, data: dict, seed: int) -> Non
     r0, r1 = choreo.pair(layer.get("spin", [10, 60]))
     l0, l1 = choreo.pair(layer["lifetimeSeconds"])
     vmax = max(p["volume"] for p in data["pieces"])
+    plan_layer["normal"] = [round(float(x), 6) for x in n]
+    side = np.cross(n, (0, 1, 0)) if abs(n[1]) < 0.95 else np.cross(n, (1, 0, 0))
+    if "hingeAxis" in layer:  # the part of the asked-for axis that lies in the cut
+        side = np.array(layer["hingeAxis"], float) - n * float(np.array(layer["hingeAxis"], float) @ n)
+    plan_layer["hingeAxis"] = [round(float(x), 6) for x in side / np.linalg.norm(side)]
+    crack, bias = layer.get("crackSeconds", 0), np.array(layer.get("crackDirection", [0, 0, 0]), float)
     out = []
     for i, p in enumerate(data["pieces"][:limit]):
         half = 1 if p["half"] == "upper" else -1
@@ -134,13 +189,27 @@ def attach_fracture(plan_layer: dict, layer: dict, data: dict, seed: int) -> Non
         out_dir = c - n * float(c @ n)
         away = choreo.unit(out_dir) if np.linalg.norm(out_dir) > 1e-3 else np.zeros(3)
         crumb = 0 if solo or p["id"] in keep else 1 - (p["volume"] / vmax) ** 0.33
-        v = n * half * layer.get("separate", 2) * (1 - 0.4 * crumb) + away * layer.get("outward", 0.5) * (s0 + (s1 - s0) * rng.random()) * crumb
+        v = n * half * layer.get("separate", 2) * (1 - 0.4 * crumb) + away * layer.get("outward", 0.5) * (s0 + (s1 - s0) * rng.random()) * crumb + (0 if solo else bias)
         sz = [round(x * k, 4) for x in p["size"]]
         out.append({"id": p["id"], "o": [round(float(x), 5) for x in c], "v": [round(float(x), 5) for x in v],
-                    "d": round(float(layer.get("holdSeconds", 0) + crumb * layer.get("secondaryDelaySeconds", 0) + rng.random() * layer.get("staggerSeconds", 0) * crumb), 5),
+                    "h": half, "d": round(float(layer.get("holdSeconds", 0) + (0 if solo else crack) + crumb * layer.get("secondaryDelaySeconds", 0) + rng.random() * layer.get("staggerSeconds", 0) * crumb), 5),
                     "l": round(float(l0 + (l1 - l0) * rng.random()), 5), "a": [round(float(x), 5) for x in choreo.unit(rng.normal(size=3))],
                     "w": round(math.radians(float(rng.uniform(r0, r1))) * (0.12 if solo else 1), 5), "s": sz, "g": 0.12 if solo else 1.0, "seam": sum(p["slots"]) > 0})
     plan_layer["pieces"] = out
+
+
+def keep_shape(pl: dict, layer: dict, built: dict) -> None:
+    """Give each loose piece its mesh's own proportions, so a long stone stays long and a slab stays flat."""
+    from .core import read_json
+    share = []
+    for a in [layer.get("asset"), *layer.get("variants", [])]:
+        b = built.get(a, {})
+        size = [1, 1, 1]
+        if b.get("status") == "ready" and "mesh" in b["files"]:
+            size = next(iter(read_json(b["files"]["mesh"], 64 << 20)["parts"].values()))["size"]
+        share.append([x / max(size) for x in size])
+    for i, q in enumerate(pl["pieces"]):
+        q["s"] = [round(a * b, 5) for a, b in zip(q["s"], share[i % len(share)])]
 
 
 def tier_layers(eff: Effect, tier: str, presets: dict) -> list[dict]:
@@ -167,6 +236,8 @@ def compile_tier(eff: Effect, tier: str, project, built: dict[str, dict]) -> dic
             else:  # keep the event and a readable two-piece split when the prepared cut has not been baked
                 pl["pieces"] = [{"id": h, "o": [0, s * 0.5, 0], "v": [s * 1.0, s * 2.0, 0], "d": layer.get("holdSeconds", 0), "l": choreo.pair(layer["lifetimeSeconds"])[0], "a": [0, 0, 1], "w": 0.1 * s,
                                  "s": [4, 1, 4], "g": 0.12, "seam": True} for h, s in (("upper-1", 1), ("lower-1", -1))]
+        elif pl["kind"] in ("debris", "orbit") and layer.get("keepShape"):
+            keep_shape(pl, layer, built)
         layers.append(pl)
     dur = d["durationSeconds"]
     events = [{"t": round(t, 9), "k": "marker", "id": m, "p": 0, "x": dur} for m, t in eff.markers.items()]
@@ -179,8 +250,8 @@ def compile_tier(eff: Effect, tier: str, project, built: dict[str, dict]) -> dic
             "anchor": d.get("anchor") or next((b["id"] for b in d.get("bindings", [])), None),
             "loop": {"from": eff.markers[d["loop"]["from"]], "to": eff.markers[d["loop"]["to"]]} if "loop" in d else None,
             "markers": [{"id": m, "t": round(t, 9)} for m, t in sorted(eff.markers.items(), key=lambda x: x[1])],
-            "bindings": [{"id": b["id"], "kind": b["kind"], "required": b.get("required", False), "follow": b.get("follow", "continuous"), "onMissing": b.get("onMissing", "cancel" if b.get("required") else "fade"),
-                          "fallback": b.get("fallback"), "allowDrive": b.get("allowDrive"), "part": b.get("part")} for b in d.get("bindings", [])],
+            "bindings": [{k: v for k, v in row.items() if v is not None} for row in ({"id": b["id"], "kind": b["kind"], "required": b.get("required", False), "follow": b.get("follow", "continuous"), "onMissing": b.get("onMissing", "cancel" if b.get("required") else "fade"),
+                          "fallback": b.get("fallback"), "allowDrive": b.get("allowDrive"), "part": b.get("part"), "parent": b.get("parent"), "offset": b.get("offset"), "rotation": _mat(b["rotation"]) if "rotation" in b else None} for b in d.get("bindings", []))],
             "events": sort_events(events), "layers": layers}
     return {k: v for k, v in plan.items() if v is not None}
 
@@ -223,6 +294,11 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             beams += 2 * min(10, l["segments"] // 2)
             tris += 4 * l["segments"] * l["across"]
             dynamic += 1
+        elif k == "surface":
+            tris += 4 * l["segments"] * l["across"]
+            dynamic += 1 + len(l["patches"])
+        elif k == "spine":
+            parts += l["segments"]
         elif k == "chain":
             parts += l["links"]
         elif k == "light":

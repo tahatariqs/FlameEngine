@@ -9,12 +9,13 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, textures, tools
+from . import atlas, forms, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 
 TEXTURE_VERSION = 3  # bump when a CPU generator's output changes
 ATLAS_VERSION = 1
+FORMS_VERSION = 1  # bump when a plain-Python solid's output changes
 
 # name: (kind, backend, parameters {name: (default, low, high)}, asset-free stand-in)
 _SMOKE = {"gridResolution": (72, 16, 256), "frames": (46, 8, 240), "vorticity": (0.6, 0, 4), "launch": (4.2, 0, 20), "heat": (1.8, 0, 10),
@@ -26,7 +27,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "plasma-shader": ("texture", "blender", {"scale": (4.0, 0.5, 16), "detail": (4.0, 0, 12), "distortion": (0.6, 0, 6), "sharpness": (9.0, 1, 60)}, ""),
     "calibration-sheet": ("flipbook", "synthetic", dict(_SHEET), textures.SMOKE),
     "synthetic-puff": ("flipbook", "synthetic", dict(_SHEET), textures.SMOKE),
-    "smoke-burst": ("flipbook", "blender", {**_SMOKE, **_SMOKE_RENDER, **_SHEET}, textures.SMOKE),
+    "smoke-burst": ("flipbook", "blender", {**_SMOKE, **_SMOKE_RENDER, **_SHEET, "grade": ("none", ["none", *atlas.GRADES])}, textures.SMOKE),
     "sword": ("mesh", "blender", {"length": (4.2, 0.5, 60), "width": (0.62, 0.05, 12), "thickness": (0.2, 0.02, 4), "curvature": (0.0, -0.4, 0.4),
                                   "taper": (0.38, 0, 0.9), "fuller": (0.45, 0, 0.8), "guardWidth": (1.9, 0.2, 30), "guardSweep": (0.22, -2, 2),
                                   "gripLength": (1.0, 0.2, 10)}, "Block"),
@@ -38,6 +39,8 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "cut-solid": ("fracture", "blender", {"solid": ("disk", ["disk", "slab", "crystal"]), "radius": (4, 0.2, 60), "thickness": (1.4, 0.05, 40),
                                           "height": (4, 0.2, 60), "normalX": (0.5, -1, 1), "normalY": (0.86, -1, 1), "normalZ": (-0.12, -1, 1),
                                           "upperCells": (9, 1, 24), "lowerCells": (1, 1, 24)}, "Block"),
+    **{k: ("mesh", "cpu", v[1], v[2]) for k, v in forms.RECIPES.items()},
+    "split-solid": ("fracture", "cpu", forms.SOLIDS, "Block"),
     "supplied-image": ("texture", "supplied", {}, ""),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
@@ -50,7 +53,7 @@ def asset_kind(a: dict, project=None) -> str:
 
 def params_of(a: dict) -> dict:
     spec = {**RECIPES[a["recipe"]][2], **COMMON_PARAMS}
-    return {k: v[0] for k, v in spec.items()} | a.get("params", {})
+    return {k: v[0] for k, v in spec.items()} | {k: v for k, v in a.get("params", {}).items() if k != "seed"}
 
 
 def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
@@ -62,7 +65,7 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
         err("unknown-recipe", f"There is no asset recipe '{r}'.", "recipe", f"Did you mean '{near[0]}'?" if near else "Run: flame recipes")
         return out
     kind, backend, spec, _ = RECIPES[r]
-    spec = {**spec, **COMMON_PARAMS}
+    spec = {**spec, **COMMON_PARAMS, "seed": (0, 0, 2**31 - 1)}  # an asset seed lets several effects share one expensive bake
     for k, v in a.get("params", {}).items():
         if k not in spec:
             near = difflib.get_close_matches(k, list(spec), 1)
@@ -153,6 +156,7 @@ class Builder:
     def build(self, a: dict, seed: int, tier: str) -> dict:
         """{status, kind, files:{role: path}, info, evidence}. A missing tool gives status 'pending' and keeps the recipe."""
         kind, backend, _, stand_in = RECIPES[a["recipe"]]
+        seed = int(a.get("params", {}).get("seed", seed))
         base = {"id": a["id"], "kind": kind, "backend": backend, "standIn": stand_in, "recipe": a["recipe"]}
         try:
             r = getattr(self, f"_{kind}")(a, seed, tier)
@@ -261,10 +265,12 @@ class Builder:
         frames_dir, finfo, evidence = self._frames(a, seed)
         inset = inset_for(a, res)
         files = sorted(frames_dir.glob("frame_*.png"))
-        design = digest("atlas", [file_digest(f) for f in files], res, g, inset, p["lifetimeSeconds"], ATLAS_VERSION)
+        design = digest("atlas", [file_digest(f) for f in files], res, g, inset, p["lifetimeSeconds"], ATLAS_VERSION, *([p["grade"], atlas.GRADES[p["grade"]]] if p.get("grade", "none") != "none" else []))
 
         def make(d):
             fr = [Image.open(f).convert("RGBA") for f in files]
+            if p.get("grade", "none") != "none":
+                fr = atlas.grade(fr, p["grade"])
             check = atlas.check_frames(fr)
             sheet = atlas.pack(fr, res, g, inset)
             sheet.save(d / "image.png")
@@ -306,6 +312,16 @@ class Builder:
                 return {"sockets": m["sockets"], "notes": m["notes"], "topology": {n: q["topology"] for n, q in m["parts"].items()}, "sourceHash": file_digest(src)}
             path, info = self._get("mesh", a, design, "cpu", make)
             evidence = "supplied"
+        elif RECIPES[r][1] == "cpu":
+            design = digest("forms", r, p, seed, a["id"], FORMS_VERSION, forms.source())
+
+            def make(d):
+                m = forms.RECIPES[r][0](p, seed)
+                write_text(d / "mesh.json", json.dumps(m, separators=(",", ":")))
+                forms.write_glb(m["parts"], d / "mesh.glb", m["sockets"])
+                return {"sockets": m["sockets"], "topology": {n: q["topology"] for n, q in m["parts"].items()}}
+            path, info = self._get("mesh", a, design, "cpu", make)
+            evidence = "plain-Python mesh"
         elif RECIPES[r][1] == "sculta":
             script = sculta_script(r, p)
             design = digest("sculta", script)
@@ -337,6 +353,18 @@ class Builder:
     def _fracture(self, a, seed, tier):
         p = params_of(a)
         timeout = p.pop("timeoutSeconds")
+        if a["recipe"] == "split-solid":
+            design = digest("split-solid", p, seed, a["id"], FORMS_VERSION, forms.source())
+
+            def cut(d):
+                m = forms.split_solid(p, seed)
+                if m["volumeError"] > 0.005 or any(q["topology"]["openEdges"] for q in m["pieces"]):
+                    raise FlameError(f"The cut lost {m['volumeError']:.2%} of the volume.", "fracture-quality", a["id"], "Try another seed or fewer cells.")
+                write_text(d / "fracture.json", json.dumps(m, separators=(",", ":")))
+                forms.write_glb({q["id"]: q for q in m["pieces"]}, d / "mesh.glb")
+                return {k: m[k] for k in ("wholeVolume", "pieceVolume", "volumeError")} | {"openEdges": 0, "pieces": len(m["pieces"])}
+            path, info = self._get("fracture", a, design, "cpu", cut)
+            return {"files": {"fracture": path / "fracture.json", "glb": path / "mesh.glb"}, "info": info, "evidence": "plain-Python prepared cut"}
         design = digest("fracture", p, seed, a["id"], tools.worker_digest("worker.py", "meshes.py"))
 
         def make(d):

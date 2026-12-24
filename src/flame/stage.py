@@ -29,6 +29,7 @@ class Stage:
         self.tex: dict = {}
         self.meshes: dict = {}
         self.layers = {l["id"]: l for l in plan["layers"]}
+        self.start_frames = {}
         self.particles = {l["id"]: self._particles(l) for l in plan["layers"] if l["kind"] in ("burst", "stream")}
         self.start_frames = {l["id"]: self.frame(l, l["start"]) for l in plan["layers"]}
 
@@ -38,6 +39,23 @@ class Stage:
         if "joint" in b:  # follows a posed rig part, e.g. a hand or a held blade
             P = self.character(t)[1]
             return P[b["joint"]] * CF(b.get("offset", (0, 0, 0)), euler_yxz(b.get("rotation", (0, 0, 0))))
+        spec = next((x for x in self.plan.get("bindings", []) if x["id"] == bid), {})
+        host = self.layers.get(spec.get("parent"))
+        if host and host["kind"] == "spine":  # a place on a creature: z <= 0 is in the head, z > 0 is that far down the body
+            o = np.array(spec.get("offset", (0, 0, 0)), float)
+            p, F = choreo.eval_spine(host, t, [max(0.0, o[2])])
+            r = F[0] @ euler_yxz(sample(host["tracks"]["headTurn"], t)) if o[2] <= 0 else F[0]
+            return self.placed(host, t) * CF(p[0], r) * CF((o[0], o[1], min(0.0, o[2])))
+        if host and host["kind"] == "surface":  # a place on a cloth: offset is (U, V, height above it)
+            u, v, h = spec.get("offset", (0.5, 0.5, 0))
+            P = choreo.surface_parent(host, t, [u, min(1.0, u + 0.01) if u < 0.99 else u - 0.01], [v, v + 0.01 if v < 0.99 else v - 0.01])[0]
+            x, z = unit((P[1, 0] - P[0, 0]) * (1 if u < 0.99 else -1)), (P[0, 1] - P[0, 0]) * (1 if v < 0.99 else -1)
+            y = unit(np.cross(z, x))
+            return self.placed(host, t) * CF(P[0, 0] + y * h, np.column_stack([x, y, np.cross(x, y)]))
+        if "parent" in spec:  # carried by another binding, for example a blade's tip
+            here = self.binding(spec["parent"], t) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
+            drive = next((l for l in self.plan["layers"] if l["kind"] == "path" and l["binding"] == bid), None)
+            return here * path_pose(drive, max(t, drive["start"])) if drive else here
         path = b.get("path")
         pos = np.array(b.get("position", (0, 0, 0)), float)
         rot = euler_yxz(b.get("rotation", (0, 0, 0)))
@@ -316,6 +334,9 @@ class Stage:
             if r is None:
                 continue
             pos, rot, k = r
+            if "normal" in l:
+                off, H = choreo.half_pose(q, l, t)
+                pos, rot = H @ pos + off, H @ rot
             cf = CF(f.at(pos), f.r @ rot)
             p = by.get(q["id"])
             if p:
@@ -440,12 +461,13 @@ def path_pose(l, t) -> CF:
     c = l["tracks"]["keys"]
     p, h = np.array(sample(c, t)), 1 / 60
     v = np.array(sample(c, t + h)) - np.array(sample(c, t - h))
+    turn = euler_yxz(sample(l["tracks"]["turn"], t))
     if not l["face"] or np.linalg.norm(v) < 1e-5:
-        return CF(p)
+        return CF(p, turn)
     a = np.array(sample(c, t + 6 * h)) + np.array(sample(c, t - 6 * h)) - 2 * p
     r = look_at((0, 0, 0), v).r
     side = float(a @ r[:, 0]) / (6 * h) ** 2
-    return CF(p, r @ axis_angle((0, 0, 1), -max(-0.7, min(0.7, side * 0.01 * l["bank"]))))
+    return CF(p, r @ axis_angle((0, 0, 1), -max(-0.7, min(0.7, side * 0.01 * l["bank"]))) @ turn)
 
 
 def directed_camera(l, t, frame: CF, base: CF, base_fov: float, shake_scale=1.0) -> tuple[CF, float]:

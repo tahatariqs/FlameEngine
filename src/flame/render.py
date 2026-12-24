@@ -1,0 +1,94 @@
+"""Finished offline movies: the cinema renderer run over a span of an effect and encoded without duplicating a frame."""
+from __future__ import annotations
+
+import json
+import math
+import multiprocessing
+import os
+import subprocess
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from . import tools
+from .core import FlameError
+
+_C = None
+
+
+def _init(args, threads):
+    global _C
+    os.environ["LP_NUM_THREADS"] = str(threads)
+    from .cinema import Cinema
+    _C = Cinema(*args)
+
+
+def _draw(job):
+    t, w, h, view = job
+    return _C.draw(t, w, h, view)
+
+
+def frames(stage_args, times, size=(1280, 720), view="cinematic", workers=4):
+    """Yield frames in order. Each worker owns a renderer; software OpenGL scales better that way than with threads."""
+    jobs = [(t, *size, view) for t in times]
+    if len(jobs) < 4 or workers < 2:
+        _init(stage_args, 4)
+        yield from map(_draw, jobs)
+        return
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn"), initializer=_init, initargs=(stage_args, 1)) as ex:
+        yield from ex.map(_draw, jobs, chunksize=2)
+
+
+def movie(stage_args, path: Path, fps=60, size=(1280, 720), view="cinematic", span=None, crf=17, say=None, workers=4) -> dict:
+    exe = tools.find("ffmpeg")
+    if not exe:
+        raise FlameError("ffmpeg is needed to write a movie.", "missing-tool", status="unsupported")
+    a, b = span or (0.0, stage_args[1]["duration"])
+    n = round((b - a) * fps)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".part.mp4")
+    p = subprocess.Popen([str(exe), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-pix_fmt", "yuv420p",
+                          "-crf", str(crf), "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=out_color_matrix=bt709", "-movflags", "+faststart", str(tmp)], stdin=subprocess.PIPE)
+    t0 = time.time()
+    try:
+        for i, f in enumerate(frames(stage_args, [a + i / fps for i in range(n)], size, view, workers)):
+            p.stdin.write(f.tobytes())
+            if say and i % 60 == 59:
+                say(f"  {i + 1}/{n} frames, {(time.time() - t0) / (i + 1):.2f} s each")
+    finally:
+        p.stdin.close()
+        code = p.wait()
+    if code:
+        raise FlameError("ffmpeg could not write the movie.", "encode-failed", str(path))
+    os.replace(tmp, path)
+    return {"file": str(path), "frames": n, "fps": fps, "size": list(size), "span": [a, b], "view": view, "backend": "offline-render", "seconds": round(time.time() - t0, 1)}
+
+
+def sheet(stage_args, times, size=(640, 360), view="cinematic", cols=None, title="") -> Image.Image:
+    from .preview import sheet as lay
+    im = list(frames(stage_args, times, size, view))
+    return lay(im, [f"{t:.2f} s" for t in times], f"{title}   [offline render, not Roblox]", cols or min(3, len(im)))
+
+
+def check_movie(path: Path, fps: float, count: int) -> dict:
+    """Decode the encoded file again and look for the ways a movie can lie: missing, repeated, black or frozen frames."""
+    exe = tools.find("ffmpeg")
+    probe = subprocess.run([str(exe).replace("ffmpeg", "ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,pix_fmt,width,height,r_frame_rate,duration,nb_frames:packet=pts_time", "-of", "json", str(path)], capture_output=True, text=True)
+    info = json.loads(probe.stdout)
+    st = info["streams"][0]
+    pts = sorted(float(p["pts_time"]) for p in info["packets"])
+    raw = subprocess.run([str(exe), "-loglevel", "error", "-i", str(path), "-vf", "scale=160:90", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
+    f = np.frombuffer(raw.stdout, np.uint8).reshape(-1, 90, 160, 3).astype(np.int16)
+    step = np.abs(np.diff(f, axis=0)).mean((1, 2, 3))
+    luma = f.mean((1, 2, 3))
+    still, best, at = 0, 0, 0
+    for i, d in enumerate(step):
+        still = still + 1 if d < 0.02 else 0
+        if still > best:
+            best, at = still, i
+    return {"codec": st["codec_name"], "pixels": st["pix_fmt"], "size": [st["width"], st["height"]], "rate": st["r_frame_rate"], "seconds": round(float(st["duration"]), 3), "frames": len(f), "expected": count, "evenTimestamps": bool(np.allclose(np.diff(pts), 1 / fps, atol=2e-3)),
+            "decodeErrors": raw.stderr.decode()[-200:], "longestStill": {"frames": best, "endsAt": round((at + 1) / fps, 2)}, "brightest": {"t": round(int(luma.argmax()) / fps, 2), "luma": round(float(luma.max()), 1)}, "darkest": {"t": round(int(luma.argmin()) / fps, 2), "luma": round(float(luma.min()), 1)},
+            "clippedPeak": round(float((f.min(-1) > 250).mean((1, 2)).max()), 3), "cuts": [round((i + 1) / fps, 2) for i in np.nonzero(step > 28)[0]]}

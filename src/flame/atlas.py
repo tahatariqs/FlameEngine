@@ -120,3 +120,29 @@ def manifest(atlas_px: int, grid_n: int, inset: int, lifetime: float, source_tim
 def frame_at(age: float, lifetime: float, count: int) -> int:
     """One-shot playback: frames spread evenly over the particle's life."""
     return min(count - 1, max(0, int(age / lifetime * count + 1e-9)))
+
+
+GRADES = {
+    "fire": [(0, (0.08, 0.005, 0.03)), (0.26, (0.50, 0.03, 0.03)), (0.5, (0.98, 0.26, 0.04)), (0.74, (1.0, 0.70, 0.22)), (1, (1.0, 0.98, 0.86))],
+    "violet": [(0, (0.03, 0.01, 0.16)), (0.34, (0.13, 0.08, 0.62)), (0.62, (0.36, 0.20, 0.98)), (0.84, (0.68, 0.48, 1.0)), (1, (0.98, 0.90, 1.0))],
+    "gold": [(0, (0.16, 0.06, 0.01)), (0.32, (0.62, 0.26, 0.03)), (0.6, (1.0, 0.66, 0.12)), (0.82, (1.0, 0.88, 0.46)), (1, (1.0, 1.0, 0.92))],
+    "dust": [(0, (0.10, 0.10, 0.13)), (0.5, (0.36, 0.35, 0.38)), (1, (0.78, 0.76, 0.74))],
+}
+
+
+def grade(frames: list, style: str) -> list:
+    """Turn simulated smoke into a burning mass: thick, freshly lit parts are hottest, thin and old parts cool first.
+    The shapes and their motion stay exactly as simulated."""
+    from .textures import ramp
+    out = []
+    for i, f in enumerate(frames):
+        px = np.asarray(f.convert("RGBA")).astype(float) / 255
+        a, age = px[..., 3], i / max(1, len(frames) - 1)
+        lum = px[..., :3] @ (0.3, 0.55, 0.15)
+        body = a > 0.05
+        lo, hi = (np.percentile(lum[body], 4), np.percentile(lum[body], 97)) if body.any() else (0, 1)
+        k = np.clip((lum - lo) / max(1e-3, hi - lo), 0, 1)
+        heat = k if style == "dust" else np.clip(a**1.3 * (0.20 + 0.95 * k) * (1.20 - 0.62 * age), 0, 1)
+        rgb = ramp(heat, GRADES[style])
+        out.append(Image.fromarray((np.dstack([rgb, a]).clip(0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"))
+    return out

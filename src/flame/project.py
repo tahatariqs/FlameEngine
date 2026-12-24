@@ -342,7 +342,7 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
         tail = hi(layer["lifetimeSeconds"])
         stop = start if kind == "burst" else stop
     elif kind in schema.BALLISTIC_KINDS:
-        tail = hi(layer["lifetimeSeconds"]) + layer.get("staggerSeconds", 0.0) + layer.get("secondaryDelaySeconds", 0.0) + layer.get("holdSeconds", 0.0)
+        tail = hi(layer["lifetimeSeconds"]) + layer.get("staggerSeconds", 0.0) + layer.get("secondaryDelaySeconds", 0.0) + layer.get("holdSeconds", 0.0) + layer.get("crackSeconds", 0.0)
         stop = start
     elif kind == "trail":
         tail = layer["trailSeconds"]
@@ -355,17 +355,20 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
 
 TRACKS = {
     "stream": {"rate": 1}, "card": {"size": 2, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1},
-    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3},
+    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "scroll": 2},
     "orbit": {"lift": 1, "radius": 1, "angle": 1, "lag": 1, "opacity": 1, "color": "c"},
-    "debris": {"color": "c"}, "fracture": {"color": "c", "seamColor": "c"},
+    "debris": {"color": "c"}, "fracture": {"color": "c", "seamColor": "c", "open": 1, "hinge": 1, "seamGlow": 1},
     "bolt": {"width": 1, "color": "c", "haloColor": "c", "opacity": 1, "reveal": 1, "sweep": 1},
     "ribbon": {"width": 1, "curl": 1, "roll": 1, "twist": 1, "shapePhase": 1, "flow": 1, "tear": 1, "drift": 3, "reveal": 1,
                "opacity": 1, "color": "c", "rimColor": "c"},
+    "surface": {"shapePhase": 1, "flow": 1, "spread": 1, "tension": 1, "opacity": 1, "color": "c", "accentColor": "c", "accentBrightness": 1, "rimColor": "c"},
+    "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c"},
+    "highlight": {"color": "c", "outline": "c", "opacity": 1, "outlineOpacity": 1},
     "chain": {"reveal": 1, "slack": 1, "tighten": 1, "scatter": 1, "color": "c", "opacity": 1},
     "light": {"brightness": 1, "range": 1, "color": "c"},
     "post": {"brightness": 1, "contrast": 1, "saturation": 1, "tint": "c"},
     "camera": {"position": 3, "lookAt": 3, "fov": 1, "weight": 1, "shake": 1, "roll": 1},
-    "pose": {"weight": 1}, "reach": {"weight": 1}, "path": {"keys": 3},
+    "pose": {"weight": 1}, "reach": {"weight": 1}, "path": {"keys": 3, "turn": 3},
 }
 
 

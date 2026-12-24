@@ -1,0 +1,135 @@
+{
+  "id": "silk-cast",
+  "title": "Two hands haul a cloth open, cross and rip",
+  "rig": "r15",
+  "durationSeconds": 6.4,
+  "keys": [
+    {
+      "t": 0,
+      "label": "grip",
+      "pose": {
+        "Root": {"rot": [-6, 18, 0], "move": [0, -0.25, 0.2]},
+        "Waist": [-6, 14, 0],
+        "Neck": [6, -20, 0],
+        "LeftShoulder": [84, 0, -20],
+        "LeftElbow": [14, 0, 0],
+        "RightShoulder": [104, 0, 18],
+        "RightElbow": [20, 0, 0],
+        "LeftHip": [22, 6, -8],
+        "LeftKnee": [-12, 0, 0],
+        "RightHip": [-20, -6, 8],
+        "RightKnee": [-14, 0, 0]
+      }
+    },
+    {
+      "t": 0.6,
+      "label": "haul",
+      "ease": "ease-out",
+      "pose": {
+        "Root": {"rot": [-10, -14, 0], "move": [0, -0.35, 0.6]},
+        "Waist": [-10, -16, 0],
+        "Neck": [10, 10, 0],
+        "LeftShoulder": [70, 0, -48],
+        "LeftElbow": [62, 0, 0],
+        "RightShoulder": [142, 0, 26],
+        "RightElbow": [34, 0, 0],
+        "LeftHip": [28, 6, -8],
+        "LeftKnee": [-12, 0, 0],
+        "RightHip": [-10, -6, 8],
+        "RightKnee": [-14, 0, 0]
+      }
+    },
+    {
+      "t": 1.6,
+      "label": "spread",
+      "pose": {
+        "Root": {"rot": [-3, 0, 0], "move": [0, -0.18, 0.3]},
+        "Waist": [-6, 0, 0],
+        "Neck": [12, 0, 0],
+        "LeftShoulder": [78, 0, -74],
+        "LeftElbow": [22, 0, 0],
+        "RightShoulder": [128, 0, 58],
+        "RightElbow": [18, 0, 0]
+      }
+    },
+    {
+      "t": 2.85,
+      "label": "cross the lines",
+      "pose": {
+        "Root": {"rot": [2, 14, 0], "move": [0, -0.28, -0.1]},
+        "Waist": [4, 16, 0],
+        "Neck": [8, -10, 0],
+        "LeftShoulder": [96, 0, 34],
+        "LeftElbow": [30, 0, 0],
+        "RightShoulder": [120, 0, -26],
+        "RightElbow": [40, 0, 0],
+        "LeftHip": [24, 6, -8],
+        "LeftKnee": [-12, 0, 0],
+        "RightHip": [-20, -6, 8],
+        "RightKnee": [-14, 0, 0]
+      }
+    },
+    {
+      "t": 3.6,
+      "label": "clench",
+      "ease": "ease-in",
+      "pose": {
+        "Root": {"rot": [6, 8, 0], "move": [0, -0.42, -0.1]},
+        "Waist": [8, 10, 0],
+        "Neck": [2, -6, 0],
+        "LeftShoulder": [88, 0, 22],
+        "LeftElbow": [74, 0, 0],
+        "RightShoulder": [94, 0, -16],
+        "RightElbow": [78, 0, 0]
+      }
+    },
+    {
+      "t": 3.95,
+      "label": "rip",
+      "ease": "ease-out",
+      "pose": {
+        "Root": {"rot": [-6, -6, 0], "move": [0, -0.2, 0.2]},
+        "Waist": [-10, -8, 0],
+        "Neck": [8, 4, 0],
+        "LeftShoulder": [74, 0, -92],
+        "LeftElbow": [16, 0, 0],
+        "RightShoulder": [86, 0, 94],
+        "RightElbow": [14, 0, 0],
+        "LeftHip": [18, 6, -8],
+        "LeftKnee": [-12, 0, 0],
+        "RightHip": [-18, -6, 8],
+        "RightKnee": [-14, 0, 0]
+      }
+    },
+    {
+      "t": 4.9,
+      "label": "draw it in",
+      "pose": {
+        "Root": {"rot": [0, 4, 0], "move": [0, -0.15, 0.1]},
+        "Waist": [0, 4, 0],
+        "Neck": [6, -4, 0],
+        "LeftShoulder": [70, 0, -28],
+        "LeftElbow": [40, 0, 0],
+        "RightShoulder": [84, 0, 20],
+        "RightElbow": [34, 0, 0]
+      }
+    },
+    {
+      "t": 6.2,
+      "label": "release",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, -0.05, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [4, 0, 0],
+        "LeftShoulder": [14, 0, -14],
+        "LeftElbow": [16, 0, 0],
+        "RightShoulder": [20, 0, 14],
+        "RightElbow": [18, 0, 0],
+        "LeftHip": [8, 6, -8],
+        "LeftKnee": [-12, 0, 0],
+        "RightHip": [-8, -6, 8],
+        "RightKnee": [-14, 0, 0]
+      }
+    }
+  ]
+}
