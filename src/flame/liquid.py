@@ -74,6 +74,34 @@ def falling_body(times, radius, speed, slant, m=16):
     return np.array(out), _tube(n - 1, m)
 
 
+def compact(src, dst, most: int = 16000) -> None:
+    """A lighter copy for the project folder: the same water with fewer, larger triangles, so it can travel without a simulation."""
+    z = np.load(src)
+    size = z["size"].astype(float)
+    P, U, W, T = z["points"].astype(float), z["speeds"].astype(float), z["foam"].astype(float), z["triangles"].astype(np.int64)
+    step = size / size.max()  # the packed points fill the box on every axis; compare them at their true proportions
+    out: dict[str, list] = {"points": [], "speeds": [], "foam": [], "triangles": []}
+    at, tri = [0], [0]
+    for a, b, c, d in zip(z["pointStart"], z["pointStart"][1:], z["triangleStart"], z["triangleStart"][1:]):
+        t, cell = T[c:d], 65535 / 420
+        while True:
+            _, ix, n = np.unique(np.floor(P[a:b] * step / cell).astype(np.int64), axis=0, return_inverse=True, return_counts=True)
+            q = ix.ravel()[t]
+            q = q[(q[:, 0] != q[:, 1]) & (q[:, 1] != q[:, 2]) & (q[:, 2] != q[:, 0])]
+            if len(q) <= most:
+                break
+            cell *= 1.12
+        mean = lambda A, ix=ix.ravel(), n=n: np.stack([np.bincount(ix, A[:, i], len(n)) for i in range(A.shape[1])], 1) / n[:, None]
+        if len(t):
+            out["points"].append(np.round(mean(P[a:b])).astype(np.uint16))
+            out["speeds"].append(np.round(mean(U[a:b])).astype(np.int16))
+            out["foam"].append(np.round(mean(W[a:b, None])[:, 0]).astype(np.uint8))
+            out["triangles"].append(q.astype(np.uint16 if len(n) < 65536 else np.uint32))
+        at.append(at[-1] + (len(n) if len(t) else 0))
+        tri.append(tri[-1] + len(q))
+    np.savez_compressed(dst, **{k: np.concatenate(v) for k, v in out.items()}, pointStart=np.array(at), triangleStart=np.array(tri), **{k: z[k] for k in ("drops", "low", "size", "level", "fps", "gravity")})
+
+
 def load(path) -> dict:
     """Frames of (points, normals, speeds, foam) in studs with the calm surface at y = 0, centred in x and z."""
     z = np.load(path)

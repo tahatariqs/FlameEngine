@@ -1,6 +1,8 @@
 # The effect file
 
-`effects/<id>/effect.json` is the source of an effect. `flame schema --out effect.schema.json` writes the full schema for your editor; a copy is in [effect.schema.json](effect.schema.json). `flame recipes` lists art recipes, presets and layer kinds with their settings. The quickest way in is to copy one of the examples.
+Most moves are easier to write as a short script with the ready-made blocks: `flame make <id>` starts one and `flame kit` lists the blocks. The script writes the file described here. Read this page when a block does not do what you need and you want a single layer of your own (`s.add(kind, ...)`), or when you edit an effect that has no script.
+
+`effects/<id>/effect.json` is the source of an effect. `flame schema --out effect.schema.json` writes the full schema for your editor; a copy is in [effect.schema.json](effect.schema.json). `flame recipes` lists art recipes, presets and layer kinds with their settings. If an effect has a `scene.py`, change that instead: running it writes `effect.json` again.
 
 ## Conventions
 
@@ -33,6 +35,14 @@ A layer starts at `startMarker` + `offsetSeconds`, and ends with `durationSecond
 
 A value is a constant or a list of keys `[time, value, ease]`. Times are seconds from the layer's start, or marker expressions such as `"release-0.05"`. The ease belongs to the segment **leaving** that key. `monotone` gives a smooth curve that never turns back, which is what you want for angles and collapsing radii.
 
+| Ease | Feels like |
+|---|---|
+| `linear`, `constant`, `smooth` | A machine; a cut; a drift |
+| `ease-in`, `ease-out`, `ease-in-out` | Gathering speed; arriving; both |
+| `expo-in`, `expo-out` | A strike; a shot that is suddenly there and settles for long |
+| `back-in`, `back-out` | Winds up the wrong way first; overshoots and comes back |
+| `elastic-out`, `bounce-out` | Rings like a struck spring; lands, hops and rests |
+
 ```json
 "angle": [["open", 0, "ease-in"], ["collapse", 470, "linear"], ["still", 760]]
 ```
@@ -52,13 +62,21 @@ Particle fields such as `size`, `color` and `opacity` on `burst` and `stream` ru
 | `surface` | A wide painted sheet. Torn pieces keep their own part of the picture and the speed they had |
 | `spine` | One long bending body with a head and jaw, driven along a path |
 | `highlight` | Colour and outline over a character or part |
-| `light`, `post` | A light; brief local colour grading |
+| `liquid` | Simulated water from a `body-splash` asset, around a creature's true motion or a falling body |
+| `lens` | Bends the picture round a hole or along a wave. Offline render only |
+| `light`, `post` | A light; brief local colour grading, flash, zoom punch and colour split |
 | `camera` | Directed camera or shake. Used only when the game asks for it |
 | `pose`, `reach`, `path`, `spring` | Body clip, limb target, object path, follow-through |
 
 ### Sheets that tear
 
 A `surface` is shaped by `rails` and `folds` and painted with `asset`; `accent` is a second picture that can flow over it at its own speed (`flow`, `accentTiles`). `patches` are the torn pieces: each has a `release` time and its own drift and turn. Until its release a piece *is* the sheet, so nothing jumps at the break. Key the drift to a marker before the tear, not to the end of the effect, or lengthening a later hold will slow the tear too.
+
+`glass` lets the world through and makes the cloth shine, `foldGlow` lights its folds, and `burn` from 0 to 2 eats it from `burnFrom` outward with a front in `burnColor`.
+
+### Stone, crystal and craters
+
+`edgeGlow`, `edgeColor` and `edgeWidth` (studs) light the hard edges of a `shape`, `orbit`, `debris` or `fracture`. `variants` gives one `debris` layer several meshes. `keepShape` stops stones from being stretched, `floor` makes them land, hop and lie there, and `hole` lets the ones over a crater fall in. A layer drawn below the ground is marked `sunken`, and the first layer of a crater carries `opensFloor`, its radius, so the runtime can open the game's floor or lift the crater above it.
 
 ### Places that ride on something
 
@@ -70,7 +88,7 @@ A `fracture` with `open` and `hinge` first separates into two solid halves along
 
 ## Art
 
-- Two dozen recipes. Small procedural textures need only Python. Shader bakes, smoke and meshes need Blender; two hard-surface props use Sculta.
+- `flame recipes` lists them all. Textures, `shader-paint` pictures (your own GLSL, see `flame guide painting`) and most meshes need only Python. Simulated smoke and water and a few older meshes need Blender; two hard-surface props use Sculta.
 - `radial-glow` is a pinpoint; give it `spread` (about 0.5) for lit air behind a subject.
 - `cut-marble` with `rind` keeps a pale edge round a cut face; `seal-relief` with `portion` below 1 makes one section of a ring, for a seal that comes apart.
 - Results are cached by content, so a changed colour never re-bakes smoke.

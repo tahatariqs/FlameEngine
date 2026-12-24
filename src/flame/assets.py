@@ -470,7 +470,7 @@ class Builder:
         return {"files": {"fracture": path / "fracture.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("*-*.png"))}}, "info": info, "evidence": "Blender prepared fracture"}
 
     KEEP = {"shader-paint": ("image", "report"), "frame-render": ("frame_", "report"), "shader-bake": ("image", "mask", "report"), "mesh": ("mesh.", "views-", "source.sculta", "report"),
-            "fracture": ("fracture.json", "mesh.glb", "reassembled-three", "separated-three", "report")}
+            "fracture": ("fracture.json", "mesh.glb", "reassembled-three", "separated-three", "report"), "liquid-sim": ("liquid.npz", "report")}
 
     def keep(self) -> list[Path]:
         """Copy the expensive results used by this run into baked/, so a machine without the tool can still build."""
@@ -487,6 +487,10 @@ class Builder:
             for name in files:
                 (staged / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(d / name, staged / name)
+            if stage == "liquid-sim":
+                from .liquid import compact
+                compact(d / "liquid.npz", staged / "liquid.npz")
+                files["liquid.npz"] = file_digest(staged / "liquid.npz")
             write_json(staged / "entry.json", {**meta, "files": files})
             replace_tree(staged, target)
             out.append(target)
