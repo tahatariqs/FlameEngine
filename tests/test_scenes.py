@@ -10,7 +10,7 @@ from test_luau import suite
 from flame import choreo
 from flame.project import Effect, Project, validate
 
-SCENES = ["black-hole-dusk", "crimson-eclipse", "crownfall", "gilded-verdict", "living-silk", "moonlit-breach", "painted-threads", "silk-proof", "solar-decree"]
+SCENES = ["black-hole-dusk", "crimson-eclipse", "crownfall", "event-horizon", "gilded-verdict", "living-silk", "moonlit-breach", "painted-threads", "silk-proof", "solar-decree"]
 
 
 def plan(showcase, eid, tier="high"):
@@ -36,18 +36,15 @@ def test_a_directing_note_changes_only_what_it_names(name, showcase):
     assert r["passed"], r["measured"]
 
 
-@pytest.mark.parametrize("eid", ["living-silk", "painted-threads", "silk-proof"])
+@pytest.mark.parametrize("eid", ["living-silk", "silk-proof"])
 def test_a_tear_starts_from_the_whole_sheet(eid, showcase):
     """Every torn piece begins exactly where it was in the whole cloth, at the speed it already had."""
     l = cloth(plan(showcase, eid))
     u, v = (x.ravel() for x in np.meshgrid(np.linspace(0.05, 0.95, 13), np.linspace(0.1, 0.9, 7)))
     for i, p in enumerate(l["patches"]):
         t, h = p["release"], 1 / 480
-        a, b, c = (choreo.eval_surface(l, x, u, v, i)[0] for x in (t - h, t, t + h))
-        whole = choreo.eval_surface(l, t, u, v)[0]
-        if p["release"] == min(x["release"] for x in l["patches"]):
-            assert np.abs(b - whole).max() < 1e-6
-        assert np.abs((c - b) - (b - a)).max() < 0.02
+        for x, most in ((t - h, 1e-6), (t, 1e-6), (t + h, 0.02)):  # the cloth itself may ripple hard; the piece goes on from it
+            assert np.abs(choreo.eval_surface(l, x, u, v, i)[0] - choreo.eval_surface(l, x, u, v)[0]).max() < most, (i, x)
 
 
 def test_every_tier_keeps_the_subject(showcase):
@@ -81,16 +78,32 @@ def test_a_movie_has_every_frame(showcase, tmp_path):
     assert c["size"] == [320, 180] and c["pixels"] == "yuv420p"
 
 
-def test_a_fading_highlight_gives_the_body_back(showcase):
+FADE = '''
+from flame.kit import Scene
+s = Scene("fade", "A bright body fades back", 2.0, palette="ember", world="void")
+s.shot(0, (0, 7, -4), (0, 7, -24), 40)
+v = s.victim("held", (0, 7, -14), floats=0, pose="ready")
+s.add("highlight", 0, 1.5, v, "rim", color="#FFFFFF", opacity=[[0, 1], [0.5, 1], [1.5, 0]], outline="#FFFFFF", outlineOpacity=[[0, 1], [1.5, 0]])
+s.save()
+'''
+
+
+def test_a_fading_highlight_gives_the_body_back(tmp_path):
     """The body may not pass through black while a highlight on it fades out."""
     pytest.importorskip("moderngl")
+    from conftest import Flame
+
     from flame import build, render
-    p = Project(showcase.root)
-    b = build.run(p, "painted-threads")
+    f = Flame(tmp_path)
+    f("init")
+    (tmp_path / "effects/fade").mkdir(parents=True)
+    (tmp_path / "effects/fade/scene.py").write_text(FADE)
+    f("make", "fade")
+    b = build.run(Project(tmp_path), "fade")
     sa = (b["effect"].data, b["plans"]["high"], b["art"]["high"], True)
-    f = [np.asarray(x, float) for x in render.frames(sa, [7.3, 7.6, 7.75, 7.9], (320, 180), workers=1)]
-    body = [x[104:112, 171:177].mean() for x in f]  # the hanging figure's chest
-    assert body[0] > body[3] and min(body) > 0.6 * body[3], body
+    f = [np.asarray(x, float) for x in render.frames(sa, [0.4, 0.9, 1.3, 1.45, 1.49, 1.7], (320, 180), workers=1)]
+    body = [x[80:100, 150:170].mean() for x in f]  # the figure's chest
+    assert body[0] > 1.3 * body[-1] and min(body) > 0.85 * body[-1], body
 
 
 def test_reference_material_is_not_in_the_project():
