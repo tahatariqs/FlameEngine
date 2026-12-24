@@ -1,0 +1,85 @@
+"""Reference values computed by the Python toolkit, for the Luau runtime to match."""
+import numpy as np
+
+from flame import choreo, motion
+from flame.curves import sample
+from flame.stage import bolt_start, path_pose
+from flame.timeline import Clock
+from flame.xform import CF, euler_yxz
+
+FRAME = CF((3, 7, -20), euler_yxz((12, 40, -8)))
+F = lambda v: [round(float(x), 6) for x in np.asarray(v, float).reshape(-1)]
+
+
+def cf(c: CF):
+    return F(c.p) + F(c.r)
+
+
+def layer_rows(l: dict) -> list:
+    out = []
+    n = 5
+    for i in range(n):
+        t = l["start"] + (l["finish"] - l["start"]) * (i + 0.37) / n
+        row = {"t": t, "tracks": {k: F(sample(c, t)) for k, c in l.get("tracks", {}).items()}}
+        k = l["kind"]
+        if k in ("debris", "fracture"):
+            row["pieces"] = []
+            for p in l["pieces"][:12]:
+                r = choreo.eval_piece(p, {**l, "gravity": l["gravity"] * p.get("g", 1)}, t - l["start"])
+                row["pieces"].append(None if r is None else F(r[0]) + F(r[1]) + [round(r[2], 6)])
+        elif k == "orbit":
+            plan = {**l, "plane": np.array(l["rotation"]).reshape(3, 3)}
+            row["pieces"] = [(lambda r: F(r[0]) + F(r[1]) + [round(r[2], 6)])(choreo.eval_orbit(p, plan, t)) for p in l["pieces"][:12]]
+        elif k == "bolt":
+            a, roll = bolt_start(l, 0, t, FRAME, None)
+            b = FRAME.at((2, -9, 4))
+            row["from"], row["to"], row["roll"] = F(a), F(b), roll
+            reveal = sample(l["tracks"]["reveal"], t)[0]
+            row["lines"] = []
+            for line in l["variants"][0]:
+                pts, w, grow = choreo.eval_bolt(line, choreo.bolt_frame(a, b), roll, reveal)
+                row["lines"].append({"p": F(pts), "w": F(w), "grow": round(grow, 6)})
+        elif k == "ribbon":
+            P, UV = choreo.eval_ribbon(l, t)
+            row["p"], row["u"] = [F(P[0]), F(P[1])], F(UV[0][:, 0, 0])
+        elif k == "chain":
+            row["links"] = [F(p) + F(tan) + [round(roll, 6)] for p, tan, roll, _ in choreo.eval_chain(l, t, (1, 3, 0), (4, 2.5, -14))]
+        elif k == "path":
+            row["cf"] = cf(path_pose(l, t))
+        elif k == "pose":
+            pose = motion.solve_clip(l["clip"], min(t, l["clip"]["duration"]))
+            row["clip"] = min(t, l["clip"]["duration"])
+            row["joints"] = {j: cf(c) for j, c in motion.forward(pose)[1].items()}
+        out.append(row)
+    return out
+
+
+def clock_rows(plan: dict) -> list:
+    """The same awkward frame times on both sides, including a long stall."""
+    loop = (plan["loop"]["from"], plan["loop"]["to"]) if plan.get("loop") else None
+    out = []
+    for begin in (0.0, plan["duration"] * 0.31):
+        c = Clock(plan["events"], plan["duration"], loop)
+        got = [[e[0]["k"], e[0]["id"], e[1], e[2]] for e in c.begin(begin)]
+        for dt in (1 / 60, 0.0, 0.013, 1.7, 1 / 30, 0.4, plan["duration"]):
+            got += [[e[0]["k"], e[0]["id"], e[1], e[2]] for e in c.advance(dt)]
+        out.append({"begin": begin, "events": got})
+    return out
+
+
+def reach_rows() -> list:
+    """Two-bone reaching on two rigs: in range, out of range, at the shoulder, and straight behind."""
+    out = []
+    big = {j: (p, tuple(1.4 * x for x in a), tuple(1.4 * x for x in b)) for j, (p, a, b) in motion.R15.items()}
+    for scale, rig in ((1, motion.R15), (1.4, big)):
+        for chain in motion.CHAINS:
+            for target in ((1.2, 0.8, -1.4), (0.4, 9, -30), (1.5, 0.96, 0), (-0.8, -2.2, 1.7)):
+                pose = motion.solve_limb({}, chain, CF(np.array(target) * scale), 1.0, rig)
+                out.append({"scale": scale, "chain": chain, "target": [x * scale for x in target], "parts": {j: cf(c) for j, c in motion.forward(pose, rig)[1].items()}})
+    return out
+
+
+def golden(plans: dict) -> dict:
+    return {"frame": cf(FRAME), "shake": [[t, *choreo.shake_offset(t, 0.7)] for t in (0, 0.1, 0.77, 3.21)], "reach": reach_rows(),
+            "effects": {k: {"layers": {l["id"]: layer_rows(l) for l in p["layers"]}, "clock": clock_rows(p)} for k, p in plans.items()}}
+

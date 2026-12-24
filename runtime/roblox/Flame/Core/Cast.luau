@@ -141,7 +141,8 @@ function Cast:frame(layer: any, live: any): CFrame?
 end
 
 function Cast:open(layer: any)
-	if layer.modes and not table.find(layer.modes, self.mode) then
+	local accent = layer.kind == "camera" and self.options.camera == "accent" -- borrows only the shake of a directed shot
+	if layer.modes and not accent and not table.find(layer.modes, self.mode) then
 		return
 	end
 	local kind = self.deps.kinds(layer.kind)

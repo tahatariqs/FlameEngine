@@ -7,6 +7,7 @@ from .core import Diagnostic, FlameError
 
 TIME_RE = re.compile(r"^([a-z][a-z0-9-]*?)(?:([+-])(\d+(?:\.\d+)?))?$")
 EPS = 1e-9
+SNAP = 1e-6
 
 
 def resolve_markers(markers: list[dict]) -> dict[str, float]:
@@ -109,6 +110,8 @@ class Clock:
                 self._collect(a, now, now, True, True, out)
                 self.time = now
                 return out
+        if abs(target - self.duration) < SNAP:  # frame times that add up to a hair short must not lose the last marker
+            target = self.duration
         self._collect(self.time, target, target, False, True, out)
         self.time = target
         return out

@@ -42,7 +42,7 @@ CLIP_SCHEMA = S.obj({
     "keys": {"type": "array", "minItems": 1, "maxItems": 200, "items": S.obj({"t": S.num(0, 60), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
              "pose": {"type": "object", "propertyNames": {"enum": list(R15)}, "additionalProperties": ROT}}, ["t", "pose"])},
     "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 60)}, ["id", "time"])},
-    "contacts": {"type": "array", "maxItems": 40, "items": S.obj({"limb": {"enum": list(CHAINS)}, "from": S.num(0, 60), "to": S.num(0, 60)}, ["limb", "from", "to"])},
+    "contacts": {"type": "array", "maxItems": 40, "items": S.obj({"limb": {"enum": list(CHAINS)}, "from": S.num(0, 60), "to": S.num(0, 60), "flat": S.BOOL}, ["limb", "from", "to"])},
 }, ["id", "rig", "durationSeconds", "keys"])
 
 
@@ -85,9 +85,12 @@ def compile_clip(c: dict) -> dict:
            "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": []}
     for k in c.get("contacts", []):  # where the limb is when it lands, in the root part's rest frame
         pose = pose_at(out, k["from"])
-        P = forward(pose)[1]
-        cf = P[CHAINS[k["limb"]][2]]
-        out["contacts"].append({"limb": k["limb"], "from": k["from"], "to": k["to"], "p": [round(float(x), 6) for x in cf.p], "m": [round(float(x), 7) for x in cf.r.reshape(-1)]})
+        end = CHAINS[k["limb"]][2]
+        cf = forward(pose)[1][end]
+        flat = k.get("flat", "foot" in k["limb"])
+        if flat:  # a planted foot stands level, as high as it does at rest; "flat": false keeps the authored tiptoe
+            cf = CF((cf.p[0], forward({})[1][end].p[1], cf.p[2]), level(cf.r))
+        out["contacts"].append({"limb": k["limb"], "from": k["from"], "to": k["to"], "flat": flat, "p": [round(float(x), 6) for x in cf.p], "m": [round(float(x), 7) for x in cf.r.reshape(-1)]})
     return out
 
 
@@ -169,13 +172,21 @@ def solve_limb(pose: dict, chain: str, target: CF, weight: float, rig: dict = R1
 BLEND = 0.12
 
 
+def level(r):
+    """Keep only the turn about the vertical axis."""
+    f = np.array([r[0, 2], 0, r[2, 2]])
+    n = np.linalg.norm(f)
+    if n < 1e-4:
+        return np.eye(3)
+    f = f / n
+    return np.column_stack([np.cross((0, 1, 0), f), (0, 1, 0), f])
+
+
 def contact_weight(k: dict, t: float) -> float:
-    """Full while planted, easing out after lift-off so the limb never pops."""
-    if t < k["from"]:
-        return 0.0
-    if t <= k["to"]:
+    """Full while planted, easing in just before landing and out after lift-off so the limb never pops."""
+    if k["from"] <= t <= k["to"]:
         return 1.0
-    x = 1 - (t - k["to"]) / BLEND
+    x = 1 - (k["from"] - t if t < k["from"] else t - k["to"]) / BLEND
     return max(0.0, x * x * (3 - 2 * x)) if x > 0 else 0.0
 
 

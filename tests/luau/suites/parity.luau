@@ -1,0 +1,147 @@
+-- Every number the runtime computes must match the Python preview.
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local roblox = require("@lune/roblox")
+local Host = require("../host")
+local U = require("../util")
+local CF, V3 = roblox.CFrame, roblox.Vector3
+
+local function frame(v)
+	return CF.new(table.unpack(v, 1, 12))
+end
+local function list(cf)
+	return { cf:GetComponents() }
+end
+local worst = 0
+local function same(got, want, tolerance, label)
+	for i, w in want do
+		worst = math.max(worst, math.abs((got[i] or 1e9) - w))
+		if not (got[i] and math.abs(got[i] - w) <= tolerance) then
+			return U.check(false, `{label}[{i}]: runtime {got[i]}, toolkit {w}`)
+		end
+	end
+	return U.check(true, "")
+end
+
+return function(o)
+	local h = Host.new()
+	h.install(o.runtime, o.effects)
+	local root = h.game:GetService("ReplicatedStorage").Flame
+	local Curve, Choreo, Clock = h.require(root.Core.Curve), h.require(root.Core.Choreo), h.require(root.Core.Clock)
+	local Rig = h.require(root.Motion.Rig)
+	local g = serde.decode("json", fs.readFile(o.golden))
+	local FRAME = frame(g.frame)
+	for _, s in g.shake do
+		same({ Choreo.shake(s[1], 0.7) }, { s[2], s[3], s[4] }, 1e-6, "shake")
+	end
+	for _, r in g.reach do
+		local rig = {}
+		for name, j in Rig.R15 do
+			rig[name] = { parent = j.parent, c0 = j.c0.Rotation + j.c0.Position * r.scale, c1 = j.c1.Rotation + j.c1.Position * r.scale }
+		end
+		local pose = Rig.solve({}, r.chain, CF.new(table.unpack(r.target)), 1, rig, nil, nil)
+		local _, parts = Rig.forward(pose, rig)
+		for name, want in r.parts do
+			same(list(parts[name]), want, 2e-3, `reach {r.chain} x{r.scale} {name}`)
+		end
+	end
+	for id, e in g.effects do
+		local module = h.effects:FindFirstChild(id)
+		local plan = h.require(module.high)
+		for _, c in e.clock do
+			local clock, got = Clock.new(plan.events, plan.duration, plan.loop), {}
+			local function emit(event, skipped, iteration)
+				table.insert(got, `{event.k} {event.id} {if skipped then "skip" else "fire"} {iteration}`)
+			end
+			clock:begin(c.begin, emit)
+			for _, dt in { 1 / 60, 0, 0.013, 1.7, 1 / 30, 0.4, plan.duration } do
+				clock:advance(dt, emit)
+			end
+			local want = {}
+			for _, x in c.events do
+				table.insert(want, `{x[1]} {x[2]} {x[3]} {x[4]}`)
+			end
+			U.check(table.concat(got, "\n") == table.concat(want, "\n"), `{id}: event order from {c.begin} differs`)
+		end
+		for _, l in plan.layers do
+			for _, row in e.layers[l.id] do
+				local t, at = row.t, `{id}/{l.id}@{string.format("%.3f", row.t)}`
+				for name, want in row.tracks do
+					local c = l.tracks[name]
+					local got = if #want == 1
+						then { Curve.value(c, t) }
+						elseif #want == 2 then { Curve.sample2(c, t) }
+						else { Curve.sample3(c, t) }
+					same(got, want, 1e-5, `{at}.{name}`)
+				end
+				if row.pieces then
+					for i, want in row.pieces do
+						local pose, k
+						if l.kind == "orbit" then
+							local r = l.rotation
+							pose, k = Choreo.orbit(l.pieces[i], l, CF.new(0, 0, 0, table.unpack(r)), t, 0)
+						else
+							pose, k = Choreo.piece(l.pieces[i], l, t - l.start)
+						end
+						if type(want) == "table" then
+							local got = if pose then list(pose) else {}
+							table.insert(got, k)
+							same(got, want, 2e-3, `{at} piece {i}`)
+						else
+							U.check(pose == nil, `{at} piece {i} should not exist`)
+						end
+					end
+				end
+				if row.lines then
+					local a, roll = Choreo.boltStart(l, 0, t, FRAME)
+					same({ a.X, a.Y, a.Z, roll }, { row.from[1], row.from[2], row.from[3], row.roll }, 1e-3, at .. " bolt start")
+					local f = Choreo.boltFrame(a, V3.new(table.unpack(row.to)))
+					local points, widths = {}, {}
+					for i, want in row.lines do
+						local grown = Choreo.bolt(l.variants[1][i], f, roll, row.tracks.reveal[1], points, widths)
+						U.near(grown, want.grow, 1e-4, at .. " growth")
+						if want.grow > 0 then
+							local flat = {}
+							for k = 1, #want.w do
+								table.insert(flat, points[k].X)
+								table.insert(flat, points[k].Y)
+								table.insert(flat, points[k].Z)
+							end
+							same(flat, want.p, 2e-3, at .. " bolt")
+							same(widths, want.w, 1e-4, at .. " bolt width")
+						end
+					end
+				end
+				if row.u then
+					local out = { p = { {}, {} }, u = {} }
+					Choreo.ribbon(l, t, l.segments, l.across, out)
+					for s = 1, 2 do
+						local flat = {}
+						for _, p in out.p[s] do
+							table.insert(flat, p.X)
+							table.insert(flat, p.Y)
+							table.insert(flat, p.Z)
+						end
+						same(flat, row.p[s], 6e-3, `{at} strip {s}`)
+					end
+					same(out.u, row.u, 1e-4, at .. " u")
+				end
+				if row.links then
+					Choreo.chain(l, t, V3.new(1, 3, 0), V3.new(4, 2.5, -14), function(i, p, d, roll)
+						same({ p.X, p.Y, p.Z, d.X, d.Y, d.Z, roll }, row.links[i], 6e-3, `{at} link {i}`)
+					end)
+				end
+				if row.cf then
+					same(list(Choreo.path(l, t)), row.cf, 2e-3, at .. " path")
+				end
+				if row.joints then
+					local pose = Rig.solved(l.clip, Rig.contacts(l.clip, Rig.R15), row.clip, Rig.R15)
+					local _, parts = Rig.forward(pose, Rig.R15)
+					for name, want in row.joints do
+						same(list(parts[name]), want, 4e-3, `{at} {name}`)
+					end
+				end
+			end
+		end
+	end
+end

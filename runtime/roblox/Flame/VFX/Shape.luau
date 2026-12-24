@@ -18,7 +18,14 @@ function Shape.shape(cast: any, layer: any, live: any)
 		end
 	else
 		local p = Native.borrow(live.scope, "Part", folder)
-		p.Shape = (Enum.PartType :: any)[layer.shape]
+		if layer.shape == "Ball" then
+			-- A Ball part cannot be stretched, so round shapes use a sphere mesh that follows the part's size.
+			local round = live.scope:add(Instance.new("SpecialMesh"))
+			round.MeshType = Enum.MeshType.Sphere
+			round.Parent = p
+		else
+			p.Shape = (Enum.PartType :: any)[layer.shape]
+		end
 		p.Material = material
 		-- A cylinder's long axis is X in Roblox; ours is Y like every other shape.
 		parts[1] = {

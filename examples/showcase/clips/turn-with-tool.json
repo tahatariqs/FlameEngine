@@ -1,0 +1,83 @@
+{
+  "id": "turn-with-tool",
+  "title": "Hold a tool through a turn",
+  "rig": "r15",
+  "durationSeconds": 3.0,
+  "keys": [
+    {
+      "t": 0,
+      "label": "rest",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "LeftWrist": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0],
+        "RightAnkle": [0, 0, 0]
+      }
+    },
+    {
+      "t": 0.5,
+      "label": "raise",
+      "pose": {"RightShoulder": [58, 0, 10], "RightElbow": [62, 0, 0], "Waist": [2, 8, 0], "Neck": [0, -10, 0]}
+    },
+    {
+      "t": 1.4,
+      "label": "turn",
+      "pose": {
+        "Root": {"rot": [0, 28, 0], "move": [0, -0.12, 0]},
+        "Waist": [0, 24, 0],
+        "Neck": [0, 10, 0],
+        "RightShoulder": [64, 0, 16],
+        "RightElbow": [56, 0, 0],
+        "LeftHip": [12, 6, 0],
+        "LeftKnee": [-14, 0, 0],
+        "RightHip": [-8, -4, 0],
+        "RightKnee": [-10, 0, 0]
+      }
+    },
+    {
+      "t": 2.2,
+      "label": "turn back",
+      "pose": {
+        "Root": {"rot": [0, -14, 0], "move": [0, -0.1, 0]},
+        "Waist": [0, -14, 0],
+        "Neck": [0, -10, 0],
+        "RightShoulder": [58, 0, 8],
+        "RightElbow": [60, 0, 0]
+      }
+    },
+    {
+      "t": 3.0,
+      "label": "rest",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "LeftWrist": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0],
+        "RightAnkle": [0, 0, 0]
+      }
+    }
+  ],
+  "markers": [],
+  "contacts": [{"limb": "left-foot", "from": 0.4, "to": 2.8}, {"limb": "right-foot", "from": 0.4, "to": 2.8}]
+}

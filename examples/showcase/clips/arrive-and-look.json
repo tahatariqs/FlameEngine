@@ -1,0 +1,55 @@
+{
+  "id": "arrive-and-look",
+  "title": "Stop, breathe, look around",
+  "rig": "r15",
+  "durationSeconds": 2.2,
+  "keys": [
+    {
+      "t": 0,
+      "label": "arrive",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "LeftWrist": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0],
+        "RightAnkle": [0, 0, 0]
+      }
+    },
+    {"t": 0.4, "label": "settle", "pose": {"Root": {"rot": [-4, 0, 0], "move": [0, -0.1, 0]}, "Waist": [-4, 0, 0]}},
+    {
+      "t": 0.9,
+      "label": "look left",
+      "pose": {
+        "Root": {"rot": [0, 4, 0], "move": [0, -0.03, 0]},
+        "Waist": [2, 12, 0],
+        "Neck": [4, 34, 0],
+        "RightShoulder": [8, 0, 6]
+      }
+    },
+    {"t": 1.5, "label": "look right", "pose": {"Waist": [2, -10, 0], "Neck": [2, -30, 0]}},
+    {
+      "t": 2.2,
+      "label": "hands on hips",
+      "pose": {
+        "Waist": [4, 0, 0],
+        "Neck": [4, 0, 0],
+        "LeftShoulder": [-18, 0, -42],
+        "RightShoulder": [-18, 0, 42],
+        "LeftElbow": [84, 0, 0],
+        "RightElbow": [84, 0, 0]
+      }
+    }
+  ],
+  "markers": [],
+  "contacts": []
+}

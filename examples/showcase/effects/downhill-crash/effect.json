@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 2,
+  "id": "downhill-crash",
+  "title": "Fast downhill collision",
+  "seed": 2718,
+  "durationSeconds": 2.4,
+  "request": {
+    "prompt": "Use Flame on a fast downhill collision. Sparks should scrape along the right side, a dusty cloud should lag behind the car, a few noncolliding pieces should tumble away and a short camera kick should depend on the severity of the impact. Keep it cheap on phones.",
+    "keep": [
+      "The real car, its physics and its damage are never touched",
+      "Severity comes from your collision code as intensity 0 to 2"
+    ],
+    "hardware": "phones first"
+  },
+  "bindings": [
+    {
+      "id": "contact",
+      "kind": "transform",
+      "required": true,
+      "follow": "once",
+      "label": "Contact point, facing out of the surface that was hit"
+    },
+    {
+      "id": "side",
+      "kind": "attachment",
+      "onMissing": "fade",
+      "label": "Attachment on the scraping side of the car, facing backwards"
+    }
+  ],
+  "assets": [
+    {"id": "streak", "recipe": "tapered-streak", "resolution": 64},
+    {
+      "id": "puff",
+      "recipe": "soft-dust",
+      "resolution": 128,
+      "quality": {"low": {"resolution": 64}, "emergency": {"resolution": 64}}
+    }
+  ],
+  "markers": [{"id": "hit", "time": 0.0}, {"id": "scrape-end", "time": 0.7}, {"id": "clear", "time": 2.4}],
+  "layers": [
+    {
+      "id": "sparks",
+      "kind": "burst",
+      "binding": "contact",
+      "preset": "spark-fan",
+      "asset": "streak",
+      "startMarker": "hit",
+      "count": 44,
+      "lifetimeSeconds": [0.18, 0.45],
+      "color": [[0, "#FFF6DC"], [0.35, "#FFB84A"], [1, "#FF4D1A"]],
+      "importance": 9
+    },
+    {
+      "id": "scrape",
+      "kind": "stream",
+      "binding": "side",
+      "preset": "spark-fan",
+      "asset": "streak",
+      "startMarker": "hit",
+      "endMarker": "scrape-end",
+      "rate": [["hit", 90], ["scrape-end", 16]],
+      "lifetimeSeconds": [0.15, 0.34],
+      "speed": [14, 30],
+      "spreadDegrees": [16, 16],
+      "size": [[0, 1.0], [1, 0.08]],
+      "color": [[0, "#FFF1C6"], [1, "#FF6A1F"]],
+      "importance": 7
+    },
+    {
+      "id": "dust",
+      "kind": "burst",
+      "binding": "contact",
+      "preset": "dust-lag",
+      "asset": "puff",
+      "startMarker": "hit",
+      "offsetSeconds": 0.08,
+      "count": 14,
+      "lifetimeSeconds": [0.7, 1.3],
+      "speed": [4, 11],
+      "size": [[0, 1.4], [1, 5.2]],
+      "color": "#A89478",
+      "importance": 6
+    },
+    {
+      "id": "trailing-dust",
+      "kind": "stream",
+      "binding": "side",
+      "preset": "dust-lag",
+      "asset": "puff",
+      "startMarker": "hit",
+      "offsetSeconds": 0.1,
+      "endMarker": "scrape-end",
+      "endOffsetSeconds": 0.3,
+      "rate": [["hit", 18], ["scrape-end+0.3", 4]],
+      "lifetimeSeconds": [0.7, 1.1],
+      "speed": [1, 4],
+      "size": [[0, 1.0], [1, 4]],
+      "opacity": [[0, 0], [0.15, 0.4], [1, 0]],
+      "color": "#B5A184",
+      "importance": 4
+    },
+    {
+      "id": "pieces",
+      "kind": "debris",
+      "binding": "contact",
+      "startMarker": "hit",
+      "count": 9,
+      "shape": "Block",
+      "material": "Metal",
+      "sizeRange": [0.2, 0.75],
+      "speed": [14, 32],
+      "spreadDegrees": 48,
+      "originRadius": 0.6,
+      "gravity": 70,
+      "drag": 0.2,
+      "stretch": 0.4,
+      "lifetimeSeconds": [0.9, 1.5],
+      "spin": [300, 900],
+      "tint": ["#8E2A20", "#30343C", "#B9BEC6"],
+      "importance": 6
+    },
+    {
+      "id": "kick",
+      "kind": "camera",
+      "startMarker": "hit",
+      "durationSeconds": 0.4,
+      "shake": [[0, 0.75, "ease-out"], [0.4, 0]],
+      "importance": 1
+    }
+  ],
+  "quality": {
+    "low": {
+      "sparks": {"count": 16},
+      "scrape": {"rate": [["hit", 26], ["scrape-end", 6]]},
+      "dust": {"count": 4},
+      "trailing-dust": {"enabled": false},
+      "pieces": {"count": 4}
+    },
+    "medium": {
+      "sparks": {"count": 28},
+      "scrape": {"rate": [["hit", 50], ["scrape-end", 10]]},
+      "dust": {"count": 8},
+      "pieces": {"count": 6}
+    }
+  },
+  "preview": {
+    "stage": "day",
+    "times": [0.03, 0.1, 0.18, 0.3, 0.45, 0.7, 1.1, 1.6],
+    "bindings": {
+      "contact": {"position": [2.4, 1.4, -3], "rotation": [0, 0, 62]},
+      "car": {"position": [0, 0, -1], "velocity": [-1, 0, -20]},
+      "side": {"position": [2.4, 1.1, -1], "velocity": [-1, 0, -20], "rotation": [72, 0, 14]}
+    },
+    "props": [
+      {"binding": "car", "offset": [0, 1.2, 0], "size": [4.4, 1.3, 9], "color": [0.62, 0.17, 0.13]},
+      {"binding": "car", "offset": [0, 2.3, 0.6], "size": [3.6, 1.1, 4.4], "color": [0.18, 0.2, 0.26]},
+      {"binding": "car", "offset": [-2, 0.6, -3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"binding": "car", "offset": [-2, 0.6, 3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"binding": "car", "offset": [2, 0.6, -3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"binding": "car", "offset": [2, 0.6, 3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"position": [3.3, 1.5, -6], "size": [1.4, 3, 26], "color": [0.5, 0.5, 0.52]}
+    ],
+    "views": {
+      "player": {"eye": [-9, 6.5, 12], "target": [1.2, 1.8, -5], "fov": 60},
+      "side": {"eye": [-18, 6, -6], "target": [0, 1.5, -6], "fov": 60}
+    }
+  }
+}

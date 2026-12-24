@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "smoke-pulse",
+  "title": "Baked smoke pulse",
+  "seed": 411,
+  "durationSeconds": 1.0,
+  "request": {
+    "prompt": "A compact burst that curls upward, rolls at the top, thins and disappears.",
+    "keep": ["Dense at the base with sparse edges", "Every texture stays private until you approve an upload"]
+  },
+  "bindings": [
+    {
+      "id": "origin",
+      "kind": "transform",
+      "required": true,
+      "label": "Where the smoke starts. It rises along the world's up."
+    }
+  ],
+  "assets": [
+    {
+      "id": "smoke",
+      "recipe": "smoke-burst",
+      "resolution": 1024,
+      "quality": {"low": {"resolution": 512}, "emergency": {"static": true, "resolution": 512}},
+      "fallback": "Without the flipbook a still frame keeps the shape."
+    }
+  ],
+  "markers": [{"id": "puff", "time": 0.0}, {"id": "clear", "time": 1.0}],
+  "layers": [
+    {
+      "id": "smoke",
+      "kind": "burst",
+      "binding": "origin",
+      "preset": "smoke-oneshot",
+      "asset": "smoke",
+      "offset": [0, 2.6, 0],
+      "startMarker": "puff",
+      "count": 1,
+      "lifetimeSeconds": 0.8,
+      "color": "#FFFFFF"
+    }
+  ],
+  "quality": {},
+  "preview": {
+    "stage": "dusk",
+    "bindings": {"origin": {"position": [0, 0.1, 0]}},
+    "character": {"position": [-5, 0, 1]},
+    "views": {"player": {"eye": [0, 4, 14], "target": [0, 3, 0], "fov": 50}}
+  }
+}

@@ -5,7 +5,9 @@ and the Roblox runtime both read this same plan.
 """
 from __future__ import annotations
 
+import functools
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -135,7 +137,7 @@ def attach_fracture(plan_layer: dict, layer: dict, data: dict, seed: int) -> Non
         v = n * half * layer.get("separate", 2) * (1 - 0.4 * crumb) + away * layer.get("outward", 0.5) * (s0 + (s1 - s0) * rng.random()) * crumb
         sz = [round(x * k, 4) for x in p["size"]]
         out.append({"id": p["id"], "o": [round(float(x), 5) for x in c], "v": [round(float(x), 5) for x in v],
-                    "d": round(float(crumb * layer.get("secondaryDelaySeconds", 0) + rng.random() * layer.get("staggerSeconds", 0) * crumb), 5),
+                    "d": round(float(layer.get("holdSeconds", 0) + crumb * layer.get("secondaryDelaySeconds", 0) + rng.random() * layer.get("staggerSeconds", 0) * crumb), 5),
                     "l": round(float(l0 + (l1 - l0) * rng.random()), 5), "a": [round(float(x), 5) for x in choreo.unit(rng.normal(size=3))],
                     "w": round(math.radians(float(rng.uniform(r0, r1))) * (0.12 if solo else 1), 5), "s": sz, "g": 0.12 if solo else 1.0, "seam": sum(p["slots"]) > 0})
     plan_layer["pieces"] = out
@@ -163,7 +165,7 @@ def compile_tier(eff: Effect, tier: str, project, built: dict[str, dict]) -> dic
                 from .core import read_json
                 attach_fracture(pl, layer, read_json(b["files"]["fracture"], 64 << 20), seed)
             else:  # keep the event and a readable two-piece split when the prepared cut has not been baked
-                pl["pieces"] = [{"id": h, "o": [0, s * 0.5, 0], "v": [s * 1.0, s * 2.0, 0], "d": 0, "l": choreo.pair(layer["lifetimeSeconds"])[0], "a": [0, 0, 1], "w": 0.1 * s,
+                pl["pieces"] = [{"id": h, "o": [0, s * 0.5, 0], "v": [s * 1.0, s * 2.0, 0], "d": layer.get("holdSeconds", 0), "l": choreo.pair(layer["lifetimeSeconds"])[0], "a": [0, 0, 1], "w": 0.1 * s,
                                  "s": [4, 1, 4], "g": 0.12, "seam": True} for h, s in (("upper-1", 1), ("lower-1", -1))]
         layers.append(pl)
     dur = d["durationSeconds"]
@@ -237,6 +239,13 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             "textures": len(tex), "textureBytesEstimate": int(sum(tex.values())), "peakTransparentStuds2": int(area.max()), "dynamicSurfaces": dynamic, "basis": "static estimate, not measured"}
 
 
+@functools.cache
+def _source() -> str:
+    """Changing how plans are made must also change their key, or an old plan would be reused."""
+    here = Path(__file__).parent
+    return digest("source", *((here / f"{m}.py").read_text() for m in ("compile", "choreo", "motion", "curves", "timeline", "project", "rng", "xform")))
+
+
 def compile_key(eff: Effect, tier: str, project, built: dict) -> str:
     presets = project.presets()
     used = {l["preset"]: presets[l["preset"]]["values"] for l in eff.data["layers"] if "preset" in l}
@@ -248,4 +257,4 @@ def compile_key(eff: Effect, tier: str, project, built: dict) -> str:
             clips[l["clip"]] = load_clip(project.root, l["clip"])
     keep = {k: v for k, v in eff.data.items() if k in ("id", "seed", "durationSeconds", "bindings", "markers", "layers", "quality", "loop", "anchor")}
     keep["layers"] = [{k: v for k, v in l.items() if k not in ("label", "note")} for l in keep["layers"]]
-    return digest("compile", COMPILER_VERSION, PLAN_FORMAT, RUNTIME_VERSION, tier, keep, used, sig, clips)
+    return digest("compile", COMPILER_VERSION, _source(), PLAN_FORMAT, RUNTIME_VERSION, tier, keep, used, sig, clips)

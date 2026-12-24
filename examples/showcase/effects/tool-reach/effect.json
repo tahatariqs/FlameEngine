@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 2,
+  "id": "tool-reach",
+  "title": "Reach for a moving reference",
+  "seed": 2,
+  "durationSeconds": 3.0,
+  "request": {"prompt": "A hand holds a tool through a turn while the other reaches toward a moving reference."},
+  "bindings": [
+    {"id": "actor", "kind": "character", "required": true},
+    {"id": "goal", "kind": "target", "required": true, "onMissing": "fade"}
+  ],
+  "assets": [],
+  "markers": [
+    {"id": "begin", "time": 0.0},
+    {"id": "reach", "time": 0.5},
+    {"id": "let-go", "time": 2.4},
+    {"id": "end", "time": 3.0}
+  ],
+  "layers": [
+    {"id": "turn", "kind": "pose", "binding": "actor", "clip": "turn-with-tool", "importance": 9},
+    {
+      "id": "reach-left",
+      "kind": "reach",
+      "binding": "actor",
+      "chain": "left-hand",
+      "to": "goal",
+      "startMarker": "reach",
+      "endMarker": "end",
+      "weight": [["reach", 0], ["reach+0.4", 1, "smooth"], ["let-go", 1], ["end-0.1", 0]],
+      "importance": 8
+    }
+  ],
+  "quality": {},
+  "preview": {
+    "stage": "studio",
+    "character": {"position": [0, 0, 0]},
+    "bindings": {
+      "goal": {
+        "path": [
+          [0, [-2.2, 3.0, -1.4]],
+          [1.2, [-1.6, 4.6, -1.4]],
+          [2.0, [-0.8, 3.4, -1.9]],
+          [2.4, [-3.6, 4.8, -3.0]],
+          [3, [-3.6, 4.8, -3.0]]
+        ]
+      },
+      "tool": {"joint": "RightWrist", "offset": [0, -0.1, -0.6]}
+    },
+    "props": [
+      {"binding": "goal", "size": [0.35, 0.35, 0.35], "color": [0.95, 0.45, 0.2]},
+      {"binding": "tool", "size": [0.2, 0.2, 1.8], "color": [0.35, 0.3, 0.25]}
+    ],
+    "views": {"player": {"eye": [-6, 5, -8], "target": [0, 3, 0], "fov": 44}}
+  }
+}

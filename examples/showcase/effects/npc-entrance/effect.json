@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 2,
+  "id": "npc-entrance",
+  "title": "A quiet entrance",
+  "seed": 3,
+  "durationSeconds": 5.4,
+  "request": {
+    "prompt": "A short dialogue-free NPC entrance uses an existing animation and a camera move. It must remain usable without any VFX assets."
+  },
+  "bindings": [
+    {
+      "id": "npc",
+      "kind": "character",
+      "required": true,
+      "allowDrive": true,
+      "label": "A display NPC with an anchored root. Players are never moved."
+    },
+    {"id": "mark", "kind": "transform", "required": true, "follow": "once", "label": "Where the NPC stops"}
+  ],
+  "assets": [],
+  "markers": [
+    {"id": "walk-in", "time": 0.0},
+    {"id": "arrive", "time": 3.0},
+    {"id": "hold", "time": 5.0},
+    {"id": "end", "time": 5.4}
+  ],
+  "layers": [
+    {
+      "id": "route",
+      "kind": "path",
+      "binding": "npc",
+      "startMarker": "walk-in",
+      "endMarker": "end",
+      "keys": [["walk-in", [0, 0, 0], "linear"], ["arrive-0.3", [0, 0, -10.8], "ease-out"], ["arrive", [0, 0, -11.4]]],
+      "face": false,
+      "importance": 10
+    },
+    {
+      "id": "walk",
+      "kind": "pose",
+      "binding": "npc",
+      "clip": "walk-cycle",
+      "endMarker": "arrive",
+      "endOffsetSeconds": 0.2,
+      "weight": [["walk-in", 1], ["arrive-0.15", 1], ["arrive+0.2", 0]],
+      "importance": 9
+    },
+    {
+      "id": "look",
+      "kind": "pose",
+      "binding": "npc",
+      "clip": "arrive-and-look",
+      "startMarker": "arrive",
+      "offsetSeconds": -0.05,
+      "endMarker": "end",
+      "weight": [["arrive-0.05", 0], ["arrive+0.2", 1], ["hold", 1], ["end", 0]],
+      "importance": 8
+    },
+    {
+      "id": "shot",
+      "kind": "camera",
+      "binding": "mark",
+      "modes": ["cinematic"],
+      "startMarker": "walk-in",
+      "endMarker": "end",
+      "position": [["walk-in", [5, 2, -7]], ["arrive", [3, 3.4, -8.5], "smooth"], ["end", [2.2, 4.2, -7]]],
+      "lookAt": [["walk-in", [0, 3, 9], "smooth"], ["arrive", [0, 3.6, 0]], ["end", [0, 4.2, 0]]],
+      "fov": [["walk-in", 46], ["end", 38]],
+      "weight": [["walk-in", 0], ["walk-in+0.5", 1], ["hold", 1], ["end", 0]],
+      "importance": 5
+    }
+  ],
+  "quality": {},
+  "preview": {
+    "stage": "day",
+    "character": {"binding": "npc"},
+    "bindings": {"npc": {"position": [0, 0, 11.4]}, "mark": {"position": [0, 0, 0]}},
+    "props": [
+      {"position": [-7, 3, 4], "size": [2, 6, 2], "color": [0.6, 0.55, 0.48]},
+      {"position": [-7, 3, -6], "size": [2, 6, 2], "color": [0.6, 0.55, 0.48]}
+    ],
+    "views": {
+      "player": {"eye": [13, 5, 2], "target": [0, 3, 4], "fov": 55},
+      "side": {"eye": [15, 3.5, 5], "target": [0, 3, 5], "fov": 55}
+    }
+  }
+}

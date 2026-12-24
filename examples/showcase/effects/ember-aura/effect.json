@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 2,
+  "id": "ember-aura",
+  "title": "Smouldering weapon aura",
+  "seed": 55,
+  "durationSeconds": 3.0,
+  "request": {"prompt": "A quiet ember glow that stays on my weapon until I tell it to stop, then dies out."},
+  "loop": {"from": "steady", "to": "again"},
+  "bindings": [{"id": "grip", "kind": "attachment", "required": true, "onMissing": "fade"}],
+  "assets": [
+    {"id": "halo", "recipe": "radial-glow", "resolution": 128},
+    {"id": "glow", "recipe": "cross-glow", "resolution": 64}
+  ],
+  "markers": [
+    {"id": "ignite", "time": 0.0},
+    {"id": "steady", "time": 0.5},
+    {"id": "again", "time": 2.0},
+    {"id": "fade", "time": 2.2},
+    {"id": "clear", "time": 3.0}
+  ],
+  "layers": [
+    {
+      "id": "halo",
+      "kind": "card",
+      "binding": "grip",
+      "asset": "halo",
+      "faceCamera": true,
+      "startMarker": "ignite",
+      "endMarker": "clear",
+      "size": [
+        ["ignite", [0.4, 0.4], "ease-out"],
+        ["steady", [2.6, 2.6], "smooth"],
+        ["steady+0.75", [3.1, 3.1], "smooth"],
+        ["again", [2.6, 2.6]],
+        ["clear", [0.3, 0.3]]
+      ],
+      "opacity": [["ignite", 0], ["steady", 0.55], ["steady+0.75", 0.7], ["again", 0.55], ["clear", 0]],
+      "color": "#FF8A3C",
+      "importance": 8
+    },
+    {
+      "id": "embers",
+      "kind": "stream",
+      "binding": "grip",
+      "preset": "ember-fall",
+      "asset": "glow",
+      "startMarker": "ignite",
+      "endMarker": "fade",
+      "rate": 14,
+      "lifetimeSeconds": [0.5, 0.8],
+      "speed": [0.5, 2],
+      "acceleration": [0, 3, 0],
+      "size": [[0, 0.16], [1, 0]],
+      "color": [[0, "#FFE2A6"], [1, "#FF4E12"]],
+      "importance": 6
+    }
+  ],
+  "quality": {"low": {"embers": {"rate": 4}}},
+  "preview": {
+    "stage": "dusk",
+    "character": {"position": [0, 0, 0]},
+    "bindings": {"grip": {"joint": "RightWrist", "offset": [0, -0.1, -1.75], "rotation": [-90, 0, 0]}},
+    "props": [{"binding": "grip", "size": [0.3, 3.4, 0.09], "color": [0.62, 0.66, 0.72]}],
+    "views": {"player": {"eye": [5, 4, -6], "target": [0.8, 2.2, -1], "fov": 50}}
+  }
+}

@@ -9,6 +9,7 @@ local Clock = {}
 Clock.__index = Clock
 
 local EPS = 1e-9
+local SNAP = 1e-6
 
 export type Clock = typeof(setmetatable(
 	{} :: {
@@ -51,25 +52,30 @@ function Clock.begin(self: Clock, at: number, emit: Emit)
 		self.iteration = (at - loop.from) // span
 		now = loop.from + (at - loop.from) % span
 	end
+	self.time = now -- moved first, so whatever opens can tell how late it is
 	self:collect(-math.huge, now, now, false, true, emit)
-	self.time = now
 end
 
 function Clock.advance(self: Clock, dt: number, emit: Emit)
-	local target = self.time + math.max(0, dt)
+	local before = self.time
+	local target = before + math.max(0, dt)
 	local loop = self.loop
-	if loop and not self.released and target >= loop.to and self.time < loop.to then
+	if loop and not self.released and target >= loop.to and before < loop.to then
 		local span = loop.to - loop.from
-		self:collect(self.time, loop.to, loop.to, false, false, emit)
 		local laps = (target - loop.from) // span
 		local now = target - laps * span
+		self.time = loop.to
+		self:collect(before, loop.to, loop.to, false, false, emit)
 		self.iteration += laps
-		self:collect(loop.from, now, now, true, true, emit)
 		self.time = now
+		self:collect(loop.from, now, now, true, true, emit)
 		return
 	end
-	self:collect(self.time, target, target, false, true, emit)
+	if math.abs(target - self.duration) < SNAP then
+		target = self.duration -- frame times that add up to a hair short must not lose the last marker
+	end
 	self.time = target
+	self:collect(before, target, target, false, true, emit)
 end
 
 -- True once this marker has fired in the current loop pass.

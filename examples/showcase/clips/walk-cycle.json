@@ -1,0 +1,97 @@
+{
+  "id": "walk-cycle",
+  "title": "Relaxed walk",
+  "rig": "r15",
+  "durationSeconds": 1.0,
+  "loop": true,
+  "keys": [
+    {
+      "t": 0,
+      "label": "contact left",
+      "pose": {
+        "Root": {"rot": [-3, -6, 0], "move": [0, -0.12, 0]},
+        "Waist": [0, 10, 0],
+        "LeftHip": [30, 0, 0],
+        "RightHip": [-30, 0, 0],
+        "LeftKnee": [-14, 0, 0],
+        "RightKnee": [-20, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightAnkle": [0, 0, 0],
+        "LeftShoulder": [-26, 0, -4],
+        "RightShoulder": [26, 0, 4],
+        "LeftElbow": [22, 0, 0],
+        "RightElbow": [22, 0, 0]
+      },
+      "ease": "smooth"
+    },
+    {
+      "t": 0.25,
+      "label": "pass left",
+      "pose": {
+        "Root": {"rot": [-3, 0, 0], "move": [0, 0.02, 0]},
+        "Waist": [0, 0, 0],
+        "LeftHip": [4, 0, 0],
+        "RightHip": [24, 0, 0],
+        "LeftKnee": [-4, 0, 0],
+        "RightKnee": [-58, 0, 0],
+        "LeftShoulder": [0, 0, -4],
+        "RightShoulder": [0, 0, 4]
+      },
+      "ease": "smooth"
+    },
+    {
+      "t": 0.5,
+      "label": "contact right",
+      "pose": {
+        "Root": {"rot": [-3, 6, 0], "move": [0, -0.12, 0]},
+        "Waist": [0, -10, 0],
+        "LeftHip": [-30, 0, 0],
+        "RightHip": [30, 0, 0],
+        "LeftKnee": [-20, 0, 0],
+        "RightKnee": [-14, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightAnkle": [0, 0, 0],
+        "LeftShoulder": [26, 0, -4],
+        "RightShoulder": [-26, 0, 4],
+        "LeftElbow": [22, 0, 0],
+        "RightElbow": [22, 0, 0]
+      },
+      "ease": "smooth"
+    },
+    {
+      "t": 0.75,
+      "label": "pass right",
+      "pose": {
+        "Root": {"rot": [-3, 0, 0], "move": [0, 0.02, 0]},
+        "Waist": [0, 0, 0],
+        "LeftHip": [24, 0, 0],
+        "RightHip": [4, 0, 0],
+        "LeftKnee": [-58, 0, 0],
+        "RightKnee": [-4, 0, 0],
+        "LeftShoulder": [0, 0, -4],
+        "RightShoulder": [0, 0, 4]
+      },
+      "ease": "smooth"
+    },
+    {
+      "t": 1.0,
+      "label": "contact left",
+      "pose": {
+        "Root": {"rot": [-3, -6, 0], "move": [0, -0.12, 0]},
+        "Waist": [0, 10, 0],
+        "LeftHip": [30, 0, 0],
+        "RightHip": [-30, 0, 0],
+        "LeftKnee": [-14, 0, 0],
+        "RightKnee": [-20, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightAnkle": [0, 0, 0],
+        "LeftShoulder": [-26, 0, -4],
+        "RightShoulder": [26, 0, 4],
+        "LeftElbow": [22, 0, 0],
+        "RightElbow": [22, 0, 0]
+      }
+    }
+  ],
+  "markers": [],
+  "contacts": []
+}

@@ -172,21 +172,29 @@ function Rig.solve(pose: Pose, chain: string, target: CFrame, weight: number, ri
 end
 
 local function contactWeight(k: any, t: number): number
-	if t < k.from then
-		return 0
-	elseif t <= k.to then
+	if t >= k.from and t <= k.to then
 		return 1
 	end
-	local x = 1 - (t - k.to) / BLEND
+	local x = 1 - (if t < k.from then k.from - t else t - k.to) / BLEND
 	return if x > 0 then x * x * (3 - 2 * x) else 0
 end
 
 -- Where each planted limb lands on this rig. Computed from the clip's own pose, so other proportions plant correctly.
 function Rig.contacts(clip: any, rig: any): { any }
 	local out = {}
+	local _, rest = Rig.forward({}, rig)
 	for i, k in clip.contacts do
+		local last = Rig.CHAINS[k.limb][3]
 		local _, parts = Rig.forward(Rig.pose(clip, k.from), rig)
-		out[i] = { limb = k.limb, from = k.from, to = k.to, at = parts[Rig.CHAINS[k.limb][3]] }
+		local at = parts[last]
+		if at and k.flat then -- a planted foot stands level, as high as it does at rest
+			local f = Vector3.new(at.ZVector.X, 0, at.ZVector.Z)
+			local turn = if f.Magnitude > 1e-4
+				then CFrame.fromMatrix(Vector3.zero, Vector3.yAxis:Cross(f.Unit), Vector3.yAxis, f.Unit)
+				else CFrame.identity
+			at = turn + Vector3.new(at.X, rest[last].Y, at.Z)
+		end
+		out[i] = { limb = k.limb, from = k.from, to = k.to, at = at }
 	end
 	return out
 end

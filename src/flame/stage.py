@@ -70,7 +70,8 @@ class Stage:
                         b = pose.get(j, CF())
                         pose[j] = CF(b.p + (cf.p - b.p) * w, motion.slerp_matrix(b.r, cf.r, w))
         at = self.cfg.get("character", {})
-        root = CF(np.add(at.get("position", (0, 0, 0)), (0, motion.STAND, 0)), euler_yxz(at.get("rotation", (0, 0, 0))))
+        root = self.binding(at["binding"], t) if "binding" in at else CF(at.get("position", (0, 0, 0)), euler_yxz(at.get("rotation", (0, 0, 0))))
+        root = CF(root.p + np.array([0, motion.STAND, 0]), root.r)
         for l in self.plan["layers"]:
             if l["kind"] == "reach" and l["start"] <= t < l["finish"]:
                 tgt = self.binding(l["to"], t).p if l.get("to") else root.at(l["toOffset"])
@@ -172,7 +173,7 @@ class Stage:
             J, P = self.character(t)
             for j, cf in P.items():
                 col = (0.93, 0.78, 0.55) if j in ("Neck", "LeftWrist", "RightWrist", "LeftElbow", "RightElbow") else (0.20, 0.42, 0.62) if j in ("Waist", "LeftShoulder", "RightShoulder") else (0.22, 0.24, 0.30)
-                for tri in box_triangles(cf, np.array(R15_SIZES[j]) * 0.96):
+                for tri in box_triangles(cf, np.array(R15_SIZES[j]) * (0.92 if j[-5:] in ("Elbow", "tKnee") else 0.96)):
                     c.triangle(tri, col)
         for p in self.cfg.get("props", []):
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
@@ -264,6 +265,9 @@ class Stage:
         m = self.mesh(l.get("asset"))
         if m:
             self._mesh(c, m, f, s, None if l["material"] != "Neon" else col, em, op)
+        elif l["shape"] == "Ball" and float(np.ptp(s)) > 1e-3 * s.max():
+            for tri in _ball() * (s / 2) @ f.r.T + f.p:
+                c.triangle(tri, col, em, op)
         elif l["shape"] == "Ball":
             c.sphere(f.p, s[0] / 2, col, em or (1.0 if sum(col) < 0.1 else 0), op)
         else:
@@ -330,8 +334,12 @@ class Stage:
                 continue
             n = np.cross(d, c.cam.p - (a + b) / 2)
             n = unit(n) if np.linalg.norm(n) > 1e-9 else np.array([1.0, 0, 0])
-            P = np.array([a - n * widths[i] / 2, b - n * widths[i + 1] / 2, b + n * widths[i + 1] / 2, a + n * widths[i] / 2])
-            glow.append((float(np.linalg.norm((a + b) / 2 - c.cam.p)), (P, tex if tex is not None else _cross(), [(0, 1), (0.999, 1), (0.999, 0), (0, 0)], tint, op, add, 0.05)))
+            w0, w1, o = widths[i], widths[i + 1], op
+            thin = 1.6 * float(np.linalg.norm((a + b) / 2 - c.cam.p)) / c.f  # below this a line would break into dots
+            if max(w0, w1) < thin:
+                o, w0, w1 = op * max(0.25, max(w0, w1) / thin), thin, thin
+            P = np.array([a - n * w0 / 2, b - n * w1 / 2, b + n * w1 / 2, a + n * w0 / 2])
+            glow.append((float(np.linalg.norm((a + b) / 2 - c.cam.p)), (P, tex if tex is not None else _cross(), [(0, 1), (0.999, 1), (0.999, 0), (0, 0)], tint, o, add, 0.05)))
 
     def _bolt(self, c, l, t, glow):
         tr = l["tracks"]
@@ -408,6 +416,14 @@ class Stage:
             R = math.sqrt(r * r - h * h)
             P = np.array([[f.p[0] + sx * R, y + 0.03, f.p[2] + sz * R] for sx, sz in ((-1, 1), (1, 1), (1, -1), (-1, -1))])
             glow.append((1e6, (P, _dot(), [(0, 1), (0.999, 1), (0.999, 0), (0, 0)], sample(l["tracks"]["color"], t), min(0.45, b * 0.07), 1.0, 0.1)))
+
+
+def _ball(n=14):
+    """Triangles of a unit sphere, for stretched balls."""
+    a = np.linspace(0, 2 * math.pi, 2 * n + 1)
+    b = np.linspace(-math.pi / 2, math.pi / 2, n + 1)
+    v = lambda i, j: (math.cos(b[j]) * math.cos(a[i]), math.sin(b[j]), math.cos(b[j]) * math.sin(a[i]))
+    return np.array([t for i in range(2 * n) for j in range(n) for t in ((v(i, j), v(i, j + 1), v(i + 1, j + 1)), (v(i, j), v(i + 1, j + 1), v(i + 1, j)))])
 
 
 def bolt_start(l, s, t, f: CF, to):

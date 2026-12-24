@@ -1,0 +1,148 @@
+{
+  "id": "sword-sweep",
+  "title": "Draw, plant, broad diagonal sweep, recover",
+  "rig": "r15",
+  "durationSeconds": 2.6,
+  "keys": [
+    {
+      "t": 0,
+      "label": "rest",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "LeftWrist": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0],
+        "RightAnkle": [0, 0, 0]
+      }
+    },
+    {
+      "t": 0.35,
+      "label": "reach for the hilt",
+      "pose": {
+        "Waist": [4, 14, 0],
+        "Neck": [2, -10, 0],
+        "RightShoulder": [62, 34, -18],
+        "RightElbow": [78, 0, 0],
+        "LeftShoulder": [-8, 0, -8],
+        "LeftElbow": [24, 0, 0]
+      }
+    },
+    {
+      "t": 0.75,
+      "label": "drawn high",
+      "pose": {
+        "Root": {"rot": [0, 24, 0], "move": [0, -0.1, 0.1]},
+        "Waist": [-6, 30, 4],
+        "Neck": [4, -42, 0],
+        "RightShoulder": [158, 0, 36],
+        "RightElbow": [52, 0, 0],
+        "RightWrist": [-18, 0, 0],
+        "LeftShoulder": [44, 0, -24],
+        "LeftElbow": [36, 0, 0],
+        "LeftHip": [10, 8, 0],
+        "LeftKnee": [-20, 0, 0],
+        "RightHip": [-6, -6, 0],
+        "RightKnee": [-14, 0, 0]
+      }
+    },
+    {
+      "t": 1.05,
+      "label": "load the back foot",
+      "pose": {
+        "Root": {"rot": [-3, 34, 0], "move": [0, -0.28, 0.3]},
+        "Waist": [-10, 40, 6],
+        "Neck": [6, -58, 0],
+        "RightShoulder": [172, 0, 44],
+        "RightElbow": [66, 0, 0],
+        "RightWrist": [-30, 0, 0],
+        "LeftShoulder": [60, 0, -30],
+        "LeftElbow": [24, 0, 0],
+        "LeftHip": [34, 10, 0],
+        "LeftKnee": [-34, 0, 0],
+        "RightHip": [-20, -8, 0],
+        "RightKnee": [-40, 0, 0]
+      },
+      "ease": "ease-in"
+    },
+    {
+      "t": 1.25,
+      "label": "contact",
+      "pose": {
+        "Root": {"rot": [-10, -22, 0], "move": [0, -0.5, -0.5]},
+        "Waist": [-14, -30, -4],
+        "Neck": [14, 42, 0],
+        "RightShoulder": [74, 0, -26],
+        "RightElbow": [10, 0, 0],
+        "RightWrist": [-6, 0, 0],
+        "LeftShoulder": [-46, 0, -34],
+        "LeftElbow": [40, 0, 0],
+        "LeftHip": [52, 8, 0],
+        "LeftKnee": [-52, 0, 0],
+        "RightHip": [-34, -6, 0],
+        "RightKnee": [-18, 0, 0]
+      },
+      "ease": "expo-out"
+    },
+    {
+      "t": 1.5,
+      "label": "follow through",
+      "pose": {
+        "Root": {"rot": [-14, -40, 0], "move": [0, -0.6, -0.6]},
+        "Waist": [-18, -44, -8],
+        "Neck": [18, 62, 0],
+        "RightShoulder": [34, 0, -58],
+        "RightElbow": [18, 0, 0],
+        "RightWrist": [10, 0, 0],
+        "LeftShoulder": [-58, 0, -40],
+        "LeftElbow": [52, 0, 0]
+      }
+    },
+    {
+      "t": 1.85,
+      "label": "settle",
+      "pose": {
+        "Root": {"rot": [-6, -26, 0], "move": [0, -0.42, -0.4]},
+        "Waist": [-8, -28, -2],
+        "Neck": [8, 44, 0],
+        "RightShoulder": [28, 0, -30],
+        "RightElbow": [34, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftShoulder": [-20, 0, -18],
+        "LeftElbow": [40, 0, 0]
+      }
+    },
+    {
+      "t": 2.6,
+      "label": "recover",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "LeftWrist": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0],
+        "RightAnkle": [0, 0, 0]
+      }
+    }
+  ],
+  "markers": [{"id": "edge-on", "time": 1.08}, {"id": "contact", "time": 1.25}, {"id": "edge-off", "time": 1.5}],
+  "contacts": [{"limb": "left-foot", "from": 1.05, "to": 2.0}, {"limb": "right-foot", "from": 0.4, "to": 2.0}]
+}

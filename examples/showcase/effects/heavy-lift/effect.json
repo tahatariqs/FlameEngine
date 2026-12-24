@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "heavy-lift",
+  "title": "Lift a heavy object",
+  "seed": 1,
+  "durationSeconds": 6.0,
+  "request": {
+    "prompt": "Use Flame Motion to make my character hesitate, plant one foot, lift a heavy object with both hands, regain balance and set it down. I want a clean side view to judge the weight shift. No effects or forced gameplay movement.",
+    "keep": ["The character's root never moves", "No effect library is needed"]
+  },
+  "bindings": [{"id": "actor", "kind": "character", "required": true}],
+  "assets": [],
+  "markers": [
+    {"id": "begin", "time": 0.0},
+    {"id": "grip", "time": 2.1},
+    {"id": "release", "time": 5.2},
+    {"id": "end", "time": 6.0}
+  ],
+  "layers": [{"id": "lift", "kind": "pose", "binding": "actor", "clip": "heavy-lift", "importance": 10}],
+  "quality": {},
+  "preview": {
+    "stage": "studio",
+    "character": {"position": [0, 0, 0]},
+    "props": [],
+    "times": [0.5, 0.95, 1.4, 2.1, 2.45, 3.1, 3.45, 5.2],
+    "views": {
+      "player": {"eye": [11, 3.2, 0], "target": [0, 2.8, 0], "fov": 40},
+      "side": {"eye": [11, 3.2, 0], "target": [0, 2.8, 0], "fov": 40},
+      "front": {"eye": [0, 3.4, -11], "target": [0, 2.8, 0], "fov": 40}
+    }
+  }
+}

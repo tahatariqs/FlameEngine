@@ -216,9 +216,9 @@ def build_cmd(a):
     return r
 
 
-def _times(s: str | None, plan: dict, count=8) -> list[float]:
+def _times(s: str | None, plan: dict, count=8, cfg: dict | None = None) -> list[float]:
     if not s:
-        return preview.default_times(plan, count)
+        return [t for t in (cfg or {}).get("times", []) if t <= plan["duration"]] or preview.default_times(plan, count)
     m = {x["id"]: x["t"] for x in plan["markers"]}
     from .timeline import time_at
     out = []
@@ -245,7 +245,7 @@ def preview_cmd(a):
     w, h = (int(x) for x in a.size.lower().split("x"))
     if not (64 <= w <= 1920 and 64 <= h <= 1080):
         raise FlameError("Preview size must be from 64x64 to 1920x1080.", "out-of-range", "--size")
-    times = _times(a.times, pl)
+    times = _times(a.times, pl, cfg=eff.data.get("preview", {}))
     view = "cinematic" if a.mode == "cinematic" and a.view == "player" else a.view
     sa = (eff.data, pl, b["art"][t], not a.asset_free, a.backdrop)
     out = Path(a.out) if a.out else p.root / "build" / "previews" / a.effect

@@ -12,7 +12,7 @@ local function strip(points: { Vector3 }, us: { number }, segments: number, acro
 		error("no memory left for editable meshes")
 	end
 	local ok, result = pcall(function()
-		local vertices = mesh:BatchAdd(Enum.MeshAttribute.Position, points)
+		local vertices = mesh:BatchAdd(Enum.MeshAttribute.Vertex, points)
 		local coords = {}
 		for i = 0, segments do
 			for j = 0, across do

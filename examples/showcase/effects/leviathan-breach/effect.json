@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 2,
+  "id": "leviathan-breach",
+  "title": "A creature breaches and dives",
+  "seed": 8088,
+  "durationSeconds": 6.4,
+  "request": {
+    "prompt": "Use my rigged sea creature. Make a wave bulge before it breaches. Let droplets peel from the fins, make the body throw a wall of spray, then leave a rolling wake when it dives. I want an over-the-shoulder shot and a version with my normal camera.",
+    "keep": ["The creature's rig and animations stay yours; Flame only reads the sockets"]
+  },
+  "bindings": [
+    {
+      "id": "surface",
+      "kind": "transform",
+      "required": true,
+      "follow": "once",
+      "label": "Water surface where it breaks through, front facing its travel"
+    },
+    {
+      "id": "dive",
+      "kind": "transform",
+      "follow": "once",
+      "onMissing": "fade",
+      "label": "Water surface where it goes back under"
+    },
+    {"id": "left-fin", "kind": "attachment", "onMissing": "fade"},
+    {"id": "right-fin", "kind": "attachment", "onMissing": "fade"}
+  ],
+  "assets": [
+    {
+      "id": "ring",
+      "recipe": "rim-ring",
+      "resolution": 512,
+      "params": {"width": 0.07, "roughness": 0.9},
+      "quality": {"low": {"resolution": 256}, "emergency": {"resolution": 256}}
+    },
+    {"id": "puff", "recipe": "soft-dust", "resolution": 128},
+    {"id": "glow", "recipe": "cross-glow", "resolution": 64},
+    {
+      "id": "foam",
+      "recipe": "foam-web",
+      "resolution": 512,
+      "quality": {"low": {"resolution": 256}, "emergency": {"resolution": 256}}
+    },
+    {"id": "silk", "recipe": "silk-sheet", "resolution": 256}
+  ],
+  "markers": [
+    {"id": "bulge", "time": 0.0},
+    {"id": "breach", "time": 1.4},
+    {"id": "peak", "time": 2.5},
+    {"id": "dive", "time": 3.7},
+    {"id": "wake", "time": 4.1},
+    {"id": "clear", "time": 6.4}
+  ],
+  "layers": [
+    {
+      "id": "swell",
+      "kind": "shape",
+      "binding": "surface",
+      "shape": "Ball",
+      "material": "Glass",
+      "startMarker": "bulge",
+      "endMarker": "breach",
+      "endOffsetSeconds": 0.22,
+      "size": [
+        ["bulge", [8, 0.2, 9], "ease-in-out"],
+        ["breach-0.08", [20, 4.2, 24], "ease-out"],
+        ["breach+0.22", [27, 0.4, 30]]
+      ],
+      "opacity": [["bulge", 0], ["bulge+0.4", 0.7], ["breach-0.08", 0.75], ["breach+0.22", 0]],
+      "color": "#2F7F96",
+      "importance": 9
+    },
+    {
+      "id": "swell-foam",
+      "kind": "card",
+      "binding": "surface",
+      "offset": [0, 0.12, 0],
+      "asset": "ring",
+      "startMarker": "bulge",
+      "offsetSeconds": 0.5,
+      "endMarker": "breach",
+      "endOffsetSeconds": 1.1,
+      "size": [["bulge+0.5", [10, 10]], ["breach", [22, 24]], ["breach+1.1", [52, 56], "ease-out"]],
+      "opacity": [["bulge+0.5", 0], ["breach", 0.8], ["breach+1.1", 0]],
+      "color": "#D9F3F7",
+      "brightness": 1,
+      "importance": 7
+    },
+    {
+      "id": "crown",
+      "kind": "burst",
+      "binding": "surface",
+      "preset": "spray-sheet",
+      "asset": "puff",
+      "startMarker": "breach",
+      "offsetSeconds": -0.06,
+      "count": 44,
+      "emitter": {"shape": "Disc", "size": [11, 1, 13]},
+      "speed": [26, 48],
+      "spreadDegrees": [24, 24],
+      "lifetimeSeconds": [0.9, 1.5],
+      "size": [[0, 2.4], [0.3, 5], [1, 6.5]],
+      "opacity": [[0, 0.9], [0.5, 0.6], [1, 0]],
+      "color": "#F0FBFD",
+      "importance": 8
+    },
+    {
+      "id": "spray-wall",
+      "kind": "stream",
+      "binding": "surface",
+      "preset": "spray-sheet",
+      "asset": "puff",
+      "startMarker": "breach",
+      "offsetSeconds": 0.05,
+      "durationSeconds": 0.7,
+      "rate": [[0, 90], [0.7, 10]],
+      "emitter": {"shape": "Box", "size": [17, 1, 9]},
+      "speed": [22, 46],
+      "lifetimeSeconds": [0.8, 1.3],
+      "size": [[0, 1.6], [0.4, 4], [1, 5.5]],
+      "opacity": [[0, 0.8], [0.5, 0.55], [1, 0]],
+      "color": "#DDF1F7",
+      "importance": 6
+    },
+    {
+      "id": "fin-drops-l",
+      "kind": "stream",
+      "binding": "left-fin",
+      "asset": "glow",
+      "startMarker": "breach",
+      "endMarker": "dive",
+      "rate": [["breach", 60], ["peak", 24], ["dive", 8]],
+      "lifetimeSeconds": [0.6, 1.0],
+      "speed": [1, 5],
+      "spreadDegrees": [40, 40],
+      "acceleration": [0, -50, 0],
+      "velocityInheritance": 0.35,
+      "size": [[0, 0.9], [1, 0.3]],
+      "opacity": [[0, 1], [1, 0.3]],
+      "color": "#DDF6FC",
+      "lightEmission": 0.3,
+      "lightInfluence": 0.6,
+      "importance": 5
+    },
+    {
+      "id": "fin-drops-r",
+      "kind": "stream",
+      "binding": "right-fin",
+      "asset": "glow",
+      "startMarker": "breach",
+      "endMarker": "dive",
+      "rate": [["breach", 60], ["peak", 24], ["dive", 8]],
+      "lifetimeSeconds": [0.6, 1.0],
+      "speed": [1, 5],
+      "spreadDegrees": [40, 40],
+      "acceleration": [0, -50, 0],
+      "velocityInheritance": 0.35,
+      "size": [[0, 0.9], [1, 0.3]],
+      "opacity": [[0, 1], [1, 0.3]],
+      "color": "#DDF6FC",
+      "lightEmission": 0.3,
+      "lightInfluence": 0.6,
+      "importance": 5
+    },
+    {
+      "id": "dive-crown",
+      "kind": "burst",
+      "binding": "dive",
+      "preset": "spray-sheet",
+      "asset": "puff",
+      "startMarker": "dive",
+      "count": 36,
+      "emitter": {"shape": "Disc", "size": [9, 1, 9], "partial": 0.5},
+      "speed": [18, 36],
+      "lifetimeSeconds": [0.8, 1.3],
+      "size": [[0, 2.2], [1, 6]],
+      "opacity": [[0, 0.9], [0.5, 0.55], [1, 0]],
+      "color": "#F0FBFD",
+      "importance": 7
+    },
+    {
+      "id": "dive-ring",
+      "kind": "card",
+      "binding": "dive",
+      "offset": [0, 0.14, 0],
+      "asset": "ring",
+      "startMarker": "dive",
+      "durationSeconds": 1.6,
+      "size": [[0, [6, 6], "ease-out"], [1.6, [44, 44]]],
+      "opacity": [[0, 0.9], [1.6, 0]],
+      "color": "#E3F7FA",
+      "brightness": 1,
+      "importance": 6
+    },
+    {
+      "id": "wake-foam",
+      "kind": "card",
+      "binding": "dive",
+      "offset": [0, 0.1, -6],
+      "asset": "foam",
+      "startMarker": "wake",
+      "endMarker": "clear",
+      "size": [["wake", [8, 12], "ease-out"], ["clear", [20, 40]]],
+      "move": [["wake", [0, 0, 0]], ["clear", [0, 0, -14]]],
+      "opacity": [["wake", 0], ["wake+0.4", 0.7], ["clear", 0]],
+      "color": "#DDF3F6",
+      "brightness": 0.9,
+      "importance": 5
+    },
+    {
+      "id": "wake-crest-l",
+      "kind": "ribbon",
+      "binding": "dive",
+      "offset": [-3, 0.5, -3],
+      "asset": "silk",
+      "startMarker": "wake",
+      "endMarker": "clear",
+      "length": 26,
+      "width": [["wake", 0.6], ["wake+0.8", 2.2], ["clear", 0.5]],
+      "segments": 16,
+      "across": 2,
+      "tiles": 3,
+      "taper": 0.5,
+      "heading": [-0.42, 0, -1],
+      "roll": 35,
+      "waveDegrees": 7,
+      "waves": 2.5,
+      "sway": 5,
+      "shapePhase": [["wake", 0], ["clear", 8]],
+      "flow": [["wake", 0], ["clear", 2]],
+      "reveal": [["wake", 0.1], ["wake+1.1", 1, "ease-out"]],
+      "opacity": [["wake", 0], ["wake+0.4", 0.75], ["clear", 0]],
+      "color": "#BFE6EE",
+      "importance": 5
+    },
+    {
+      "id": "wake-crest-r",
+      "kind": "ribbon",
+      "binding": "dive",
+      "offset": [3, 0.5, -3],
+      "asset": "silk",
+      "startMarker": "wake",
+      "endMarker": "clear",
+      "length": 26,
+      "width": [["wake", 0.6], ["wake+0.8", 2.2], ["clear", 0.5]],
+      "segments": 16,
+      "across": 2,
+      "tiles": 3,
+      "taper": 0.5,
+      "heading": [0.42, 0, -1],
+      "roll": -35,
+      "waveDegrees": 7,
+      "waves": 2.5,
+      "sway": 5,
+      "shapePhase": [["wake", 1], ["clear", 9]],
+      "flow": [["wake", 0], ["clear", 2]],
+      "reveal": [["wake", 0.1], ["wake+1.1", 1, "ease-out"]],
+      "opacity": [["wake", 0], ["wake+0.4", 0.75], ["clear", 0]],
+      "color": "#BFE6EE",
+      "importance": 5
+    },
+    {
+      "id": "deep-glow",
+      "kind": "light",
+      "binding": "surface",
+      "offset": [0, -1.5, 0],
+      "startMarker": "bulge",
+      "endMarker": "peak",
+      "brightness": [["bulge", 0], ["breach", 4], ["peak", 0]],
+      "range": 30,
+      "color": "#5FD0DE",
+      "importance": 2
+    },
+    {
+      "id": "over-shoulder",
+      "kind": "camera",
+      "binding": "surface",
+      "modes": ["cinematic"],
+      "startMarker": "bulge",
+      "endMarker": "clear",
+      "position": [["bulge", [7, 7, 40]], ["breach", [6, 5, 34]], ["peak", [7, 6, 36]], ["clear", [7, 7, 40]]],
+      "lookAt": [
+        ["bulge", [0, 0, 0]],
+        ["breach", [0, 4, 0]],
+        ["peak", [0, 15, -8], "smooth"],
+        ["dive", [0, 3, -22]],
+        ["clear", [0, 1, -20]]
+      ],
+      "fov": [["bulge", 60], ["breach", 68], ["peak", 70], ["clear", 62]],
+      "weight": [["bulge", 0], ["bulge+0.6", 1], ["clear-0.8", 1], ["clear", 0]],
+      "shake": [["breach-0.01", 0], ["breach+0.03", 0.35], ["peak", 0], ["dive", 0.25], ["wake", 0]],
+      "importance": 1
+    }
+  ],
+  "quality": {
+    "low": {
+      "crown": {"count": 12},
+      "spray-wall": {"rate": [[0, 26], [0.7, 4]]},
+      "fin-drops-l": {"rate": 9},
+      "fin-drops-r": {"rate": 9},
+      "dive-crown": {"count": 9},
+      "wake-crest-l": {"enabled": false},
+      "wake-crest-r": {"enabled": false},
+      "deep-glow": {"enabled": false}
+    },
+    "medium": {
+      "crown": {"count": 22},
+      "spray-wall": {"rate": [[0, 50], [0.7, 8]]},
+      "fin-drops-l": {"rate": 18},
+      "fin-drops-r": {"rate": 18}
+    }
+  },
+  "preview": {
+    "stage": "dusk",
+    "times": [0.7, 1.3, 1.5, 1.75, 2.3, 3.0, 3.85, 4.9],
+    "character": {"position": [2.5, 0.6, 22]},
+    "bindings": {
+      "surface": {"position": [0, 0.1, 0]},
+      "dive": {"position": [0, 0.1, -24]},
+      "beast": {
+        "path": [
+          [0, [0, -16, 8]],
+          [1.2, [0, -7, 3]],
+          [1.7, [0, 5, -1]],
+          [2.1, [0, 11, -6]],
+          [2.5, [0, 13, -11]],
+          [2.9, [0, 11, -16]],
+          [3.4, [0, 4, -21]],
+          [3.8, [0, -5, -25]],
+          [4.4, [0, -18, -30]]
+        ],
+        "rotation": [0, 0, 0]
+      },
+      "left-fin": {
+        "path": [
+          [0, [-7, -16, 8]],
+          [1.2, [-7, -7, 3]],
+          [1.7, [-8, 5, -1]],
+          [2.1, [-8.5, 11, -6]],
+          [2.5, [-8, 13, -11]],
+          [2.9, [-8, 11, -16]],
+          [3.4, [-7, 4, -21]],
+          [3.8, [-7, -5, -25]],
+          [4.4, [-7, -18, -30]]
+        ]
+      },
+      "right-fin": {
+        "path": [
+          [0, [7, -16, 8]],
+          [1.2, [7, -7, 3]],
+          [1.7, [8, 5, -1]],
+          [2.1, [8.5, 11, -6]],
+          [2.5, [8, 13, -11]],
+          [2.9, [8, 11, -16]],
+          [3.4, [7, 4, -21]],
+          [3.8, [7, -5, -25]],
+          [4.4, [7, -18, -30]]
+        ]
+      }
+    },
+    "props": [
+      {"binding": "beast", "size": [6, 6, 15], "color": [0.13, 0.27, 0.33]},
+      {"binding": "beast", "offset": [0, -1.4, -8.5], "size": [4.6, 3.6, 4], "color": [0.18, 0.36, 0.42]},
+      {"binding": "beast", "offset": [0, 0, 10], "size": [3, 3, 7], "color": [0.12, 0.24, 0.3]},
+      {
+        "binding": "beast",
+        "offset": [-5.5, -1, -2],
+        "rotation": [0, 20, 18],
+        "size": [7, 0.7, 3.4],
+        "color": [0.18, 0.36, 0.42]
+      },
+      {
+        "binding": "beast",
+        "offset": [5.5, -1, -2],
+        "rotation": [0, -20, -18],
+        "size": [7, 0.7, 3.4],
+        "color": [0.18, 0.36, 0.42]
+      },
+      {"position": [2.5, 0.3, 24], "size": [9, 0.6, 8], "color": [0.4, 0.3, 0.22]}
+    ],
+    "views": {
+      "player": {"eye": [7, 8, 32], "target": [0, 6.5, -6], "fov": 68},
+      "side": {"eye": [46, 10, -10], "target": [0, 5, -10], "fov": 55}
+    }
+  }
+}

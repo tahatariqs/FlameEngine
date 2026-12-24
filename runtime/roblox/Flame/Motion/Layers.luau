@@ -36,7 +36,7 @@ local function driver(cast: any, binding: string): any
 		cast:warn(`'{model.Name}' has no {table.concat(missing, ", ")}; those joints are skipped`)
 	end
 	local root: any = model:FindFirstChild("HumanoidRootPart") or (model :: any).PrimaryPart
-	d = { layers = {}, rig = rig, joints = joints, model = model, root = root, held = {} }
+	d = { layers = {}, bones = rig, joints = joints, model = model, root = root, held = {} }
 
 	local function letGo(joint: any)
 		local h = d.held[joint]
@@ -111,7 +111,7 @@ end
 function Layers.pose(cast: any, layer: any, live: any)
 	local d = driver(cast, layer.binding)
 	local clip = layer.clip
-	local contacts = Rig.contacts(clip, d.rig)
+	local contacts = Rig.contacts(clip, d.bones)
 	local mask = nil
 	if layer.mask then
 		mask = {}
@@ -125,7 +125,7 @@ function Layers.pose(cast: any, layer: any, live: any)
 			at = math.min(at, clip.duration)
 		end
 		local w = Curve.value(layer.tracks.weight, t)
-		for name, cf in Rig.solved(clip, contacts, at, d.rig) do
+		for name, cf in Rig.solved(clip, contacts, at, d.bones) do
 			if not mask or mask[name] then
 				local under = pose[name]
 				if layer.additive then
@@ -162,7 +162,7 @@ function Layers.reach(cast: any, layer: any, live: any)
 			local now = if held and held.wrote and same(joint.Transform, held.wrote) then held.rest else joint.Transform
 			full[name] = if pose[name] then now:Lerp(pose[name], weights[name] or 1) else now
 		end
-		local solved = Rig.solve(full, layer.chain, target, 1, d.rig, root, pole)
+		local solved = Rig.solve(full, layer.chain, target, 1, d.bones, root, pole)
 		for i = 1, 3 do
 			local name = chain[i] :: any
 			if solved[name] ~= full[name] then

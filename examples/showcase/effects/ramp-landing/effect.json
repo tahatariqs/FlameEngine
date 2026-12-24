@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "id": "ramp-landing",
+  "title": "Car down a ramp into the shared impact",
+  "seed": 13,
+  "durationSeconds": 3.0,
+  "request": {
+    "prompt": "A vehicle descends a slope, passes a tracking camera and lands with the same impact-spray look.",
+    "keep": ["Works with no cinematic camera and with every effect layer removed"]
+  },
+  "bindings": [
+    {
+      "id": "car",
+      "kind": "prop",
+      "required": true,
+      "allowDrive": true,
+      "label": "A display car. Never hand Flame a car that players are driving."
+    },
+    {
+      "id": "landing",
+      "kind": "transform",
+      "onMissing": "fade",
+      "follow": "once",
+      "label": "Where the wheels touch down"
+    }
+  ],
+  "assets": [
+    {"id": "streak", "recipe": "tapered-streak", "resolution": 64},
+    {"id": "puff", "recipe": "soft-dust", "resolution": 128}
+  ],
+  "markers": [
+    {"id": "roll", "time": 0.0},
+    {"id": "touch-down", "time": 1.5},
+    {"id": "settle", "time": 2.3},
+    {"id": "clear", "time": 3.0}
+  ],
+  "layers": [
+    {
+      "id": "drive",
+      "kind": "path",
+      "binding": "car",
+      "startMarker": "roll",
+      "endMarker": "clear",
+      "keys": [
+        ["roll", [0, 0, 0], "monotone"],
+        ["roll+0.8", [0, -3.0, -14], "monotone"],
+        ["touch-down", [2, -9, -32], "monotone"],
+        ["settle", [6, -9, -48], "monotone"],
+        ["clear", [8, -9, -54], "monotone"]
+      ],
+      "bank": 0.6,
+      "importance": 10
+    },
+    {
+      "id": "sparks",
+      "kind": "burst",
+      "binding": "landing",
+      "preset": "spark-fan",
+      "asset": "streak",
+      "startMarker": "touch-down",
+      "count": 40,
+      "lifetimeSeconds": [0.18, 0.45],
+      "color": [[0, "#FFF3C4"], [0.35, "#FFB02E"], [1, "#FF3D00"]],
+      "importance": 7
+    },
+    {
+      "id": "dust",
+      "kind": "burst",
+      "binding": "landing",
+      "preset": "dust-lag",
+      "asset": "puff",
+      "startMarker": "touch-down",
+      "offsetSeconds": 0.08,
+      "count": 12,
+      "lifetimeSeconds": [0.55, 0.9],
+      "importance": 5
+    },
+    {
+      "id": "tracking",
+      "kind": "camera",
+      "binding": "landing",
+      "modes": ["cinematic"],
+      "startMarker": "roll",
+      "endMarker": "clear",
+      "position": [["roll", [20, 6, 14]], ["touch-down", [17, 4, 4]], ["clear", [19, 5, -4]]],
+      "lookAt": [["roll", [-1, 9, 26], "monotone"], ["touch-down", [0, 1, 0], "monotone"], ["clear", [6, 1, -20], "monotone"]],
+      "fov": [["roll", 60], ["touch-down", 48], ["clear", 56]],
+      "weight": [["roll", 0], ["roll+0.4", 1], ["settle", 1], ["clear", 0]],
+      "shake": [["touch-down-0.01", 0], ["touch-down+0.02", 0.4], ["settle", 0]],
+      "importance": 1
+    }
+  ],
+  "quality": {"low": {"sparks": {"count": 14}, "dust": {"count": 4}}},
+  "preview": {
+    "stage": "day",
+    "times": [0.2, 0.8, 1.2, 1.53, 1.62, 1.8, 2.1, 2.6],
+    "bindings": {"car": {"position": [0, 9, 16]}, "landing": {"position": [2, 0.1, -15]}},
+    "props": [
+      {"binding": "car", "offset": [0, 1.2, 0], "size": [4.4, 1.3, 9], "color": [0.62, 0.17, 0.13]},
+      {"binding": "car", "offset": [0, 2.3, 0.6], "size": [3.6, 1.1, 4.4], "color": [0.18, 0.2, 0.26]},
+      {"binding": "car", "offset": [-2, 0.6, -3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"binding": "car", "offset": [-2, 0.6, 3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"binding": "car", "offset": [2, 0.6, -3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"binding": "car", "offset": [2, 0.6, 3], "size": [0.6, 1.2, 1.2], "color": [0.08, 0.08, 0.09]},
+      {"position": [0, 3.4, 2], "rotation": [-17, 0, 0], "size": [9, 0.6, 34], "color": [0.45, 0.46, 0.5]}
+    ],
+    "views": {"player": {"eye": [22, 8, -6], "target": [1, 3.5, -9], "fov": 66}}
+  }
+}

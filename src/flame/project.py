@@ -343,7 +343,7 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
         tail = hi(layer["lifetimeSeconds"])
         stop = start if kind == "burst" else stop
     elif kind in schema.BALLISTIC_KINDS:
-        tail = hi(layer["lifetimeSeconds"]) + layer.get("staggerSeconds", 0.0) + layer.get("secondaryDelaySeconds", 0.0)
+        tail = hi(layer["lifetimeSeconds"]) + layer.get("staggerSeconds", 0.0) + layer.get("secondaryDelaySeconds", 0.0) + layer.get("holdSeconds", 0.0)
         stop = start
     elif kind == "trail":
         tail = layer["trailSeconds"]

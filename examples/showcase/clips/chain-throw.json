@@ -1,0 +1,118 @@
+{
+  "id": "chain-throw",
+  "title": "Throw, haul, release",
+  "rig": "r15",
+  "durationSeconds": 3.4,
+  "keys": [
+    {
+      "t": 0,
+      "label": "rest",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "LeftWrist": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0],
+        "RightAnkle": [0, 0, 0]
+      }
+    },
+    {
+      "t": 0.25,
+      "label": "wind up",
+      "pose": {
+        "Root": {"rot": [0, -20, 0], "move": [0, -0.1, 0.15]},
+        "Waist": [-4, -26, 0],
+        "Neck": [2, 40, 0],
+        "LeftShoulder": [-40, 0, -20],
+        "LeftElbow": [60, 0, 0],
+        "RightShoulder": [34, 0, 16],
+        "RightElbow": [30, 0, 0]
+      },
+      "ease": "ease-in"
+    },
+    {
+      "t": 0.45,
+      "label": "throw",
+      "pose": {
+        "Root": {"rot": [-6, 26, 0], "move": [0, -0.3, -0.25]},
+        "Waist": [-10, 26, 0],
+        "Neck": [8, -40, 0],
+        "LeftShoulder": [98, 0, -6],
+        "LeftElbow": [6, 0, 0],
+        "RightShoulder": [-34, 0, 24],
+        "RightElbow": [34, 0, 0],
+        "RightHip": [34, -6, 0],
+        "RightKnee": [-36, 0, 0],
+        "LeftHip": [-18, 6, 0],
+        "LeftKnee": [-14, 0, 0]
+      },
+      "ease": "expo-out"
+    },
+    {"t": 1.25, "label": "feel the lock", "pose": {"LeftShoulder": [92, 0, -4], "LeftElbow": [14, 0, 0]}},
+    {
+      "t": 1.55,
+      "label": "haul back",
+      "pose": {
+        "Root": {"rot": [12, -14, 0], "move": [0, -0.55, 0.55]},
+        "Waist": [10, -22, 0],
+        "Neck": [-6, 34, 0],
+        "LeftShoulder": [66, 0, -12],
+        "LeftElbow": [78, 0, 0],
+        "RightShoulder": [48, 0, 20],
+        "RightElbow": [40, 0, 0],
+        "RightHip": [52, -6, 0],
+        "RightKnee": [-40, 0, 0],
+        "LeftHip": [-4, 6, 0],
+        "LeftKnee": [-50, 0, 0]
+      },
+      "ease": "ease-out"
+    },
+    {
+      "t": 2.5,
+      "label": "hold the tension",
+      "pose": {"Root": {"rot": [14, -14, 0], "move": [0, -0.6, 0.62]}, "Waist": [12, -22, 0]}
+    },
+    {
+      "t": 2.7,
+      "label": "let go",
+      "pose": {
+        "Root": {"rot": [2, -4, 0], "move": [0, -0.3, 0.3]},
+        "Waist": [0, -8, 0],
+        "LeftShoulder": [80, 0, -24],
+        "LeftElbow": [20, 0, 0]
+      }
+    },
+    {
+      "t": 3.4,
+      "label": "rest",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "LeftWrist": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "RightWrist": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "LeftAnkle": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0],
+        "RightAnkle": [0, 0, 0]
+      }
+    }
+  ],
+  "markers": [],
+  "contacts": [{"limb": "left-foot", "from": 0.45, "to": 2.6}, {"limb": "right-foot", "from": 0.45, "to": 2.6}]
+}

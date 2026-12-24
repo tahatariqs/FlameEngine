@@ -88,15 +88,6 @@ local function implement()
 	M("RunService", "UnbindFromRenderStep", function(_, name)
 		current.steps[name] = nil
 	end)
-	P("GuiService", "ReducedMotionEnabled", function()
-		return current.reducedMotion
-	end, function() end)
-	P("UserInputService", "TouchEnabled", function()
-		return current.touch
-	end, function() end)
-	P("UserInputService", "KeyboardEnabled", function()
-		return not current.touch
-	end, function() end)
 	M("ParticleEmitter", "Emit", function(e, n)
 		assert(e.Parent, "emitted before it was parented")
 		table.insert(current.emits, { time = current.time, name = e.Name, count = n, emitter = e })
@@ -117,30 +108,6 @@ local function implement()
 			return {}
 		end)[1] = v
 	end)
-	P("Attachment", "WorldCFrame", function(a)
-		return a.Parent.CFrame * a.CFrame
-	end, function(a, v)
-		a.CFrame = a.Parent.CFrame:ToObjectSpace(v)
-	end)
-	P("Bone", "TransformedWorldCFrame", function(a)
-		return a.Parent.CFrame * a.CFrame
-	end, function() end)
-	P("BasePart", "Position", function(p)
-		return p.CFrame.Position
-	end, function(p, v)
-		p.CFrame = p.CFrame.Rotation + v
-	end)
-	for _, class in { "Motor6D", "AnimationConstraint", "Bone" } do
-		P(class, "Transform", function(m)
-			return slot(m, "transform", function()
-				return { roblox.CFrame.new() }
-			end)[1]
-		end, function(m, v)
-			slot(m, "transform", function()
-				return {}
-			end)[1] = v
-		end)
-	end
 	M("Workspace", "BulkMoveTo", function(_, parts, frames)
 		assert(#parts == #frames, "BulkMoveTo needs one CFrame per part")
 		for i, p in parts do
@@ -287,6 +254,20 @@ local function implement()
 	end)
 end
 
+-- The engine keeps world frames of attachments and bones current. Lune stores them as plain properties, so do it here.
+function Host.sync(where)
+	for _, d in where:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Position = d.CFrame.Position
+		elseif d:IsA("Attachment") and d.Parent and d.Parent:IsA("BasePart") then
+			d.WorldCFrame = d.Parent.CFrame * d.CFrame
+			if d:IsA("Bone") then
+				d.TransformedWorldCFrame = d.WorldCFrame
+			end
+		end
+	end
+end
+
 -- One fresh client with its own game, clock and task scheduler.
 function Host.new(options)
 	implement()
@@ -300,13 +281,12 @@ function Host.new(options)
 		steps = {},
 		emits = {},
 		sent = {},
+		props = {},
 		warnings = {},
 		errors = {},
 		delayed = {},
 		meshes = 0,
 		editable = options.editable == true,
-		reducedMotion = false,
-		touch = false,
 		players = {},
 		preload = function() end,
 	}
@@ -320,7 +300,12 @@ function Host.new(options)
 	camera.FieldOfView = 70
 	camera.Parent = workspace
 	workspace.CurrentCamera = camera
+	camera.CameraType = roblox.Enum.CameraType.Custom
 	self.workspace, self.camera = workspace, camera
+	local input = game:GetService("UserInputService")
+	input.TouchEnabled, input.KeyboardEnabled = false, true
+	game.JobId = "simulated"
+	game:GetService("GuiService").ReducedMotionEnabled = false
 
 	local function run(thread, ...)
 		local ok, err = coroutine.resume(thread, ...)
@@ -348,9 +333,11 @@ function Host.new(options)
 		game = game,
 		workspace = workspace,
 		task = fakeTask,
-		os = { clock = function()
-			return self.time
-		end },
+		os = {
+			clock = function()
+				return self.time
+			end,
+		},
 		warn = function(...)
 			table.insert(self.warnings, table.concat({ ... }, " "))
 		end,
@@ -361,9 +348,11 @@ function Host.new(options)
 				end,
 			}
 		end,
-		RaycastParams = { new = function()
-			return {}
-		end },
+		RaycastParams = {
+			new = function()
+				return {}
+			end,
+		},
 	}
 	for name, v in roblox do
 		if name ~= "Instance" then
@@ -375,18 +364,15 @@ function Host.new(options)
 			return Instance.new(class)
 		end,
 	}
-	if not env.Content then
-		local none = { SourceType = "None" }
-		env.Content = {
-			none = none,
-			fromObject = function(o)
-				return { Object = o }
-			end,
-			fromUri = function(u)
-				return { Uri = u }
-			end,
-		}
-	end
+	-- Editable objects are plain tables here, so a Content made from one is only a marker.
+	local real = env.Content
+	env.Content = {
+		none = real.none,
+		fromUri = real.fromUri,
+		fromObject = function(o)
+			return if o.WritePixelsBuffer then real.fromUri("rbxasset://simulated") else { Object = o }
+		end,
+	}
 
 	local sources, cache = {}, {}
 	local function requireModule(module)
@@ -454,6 +440,7 @@ function Host.new(options)
 				start(d.fn, table.unpack(d.args))
 			end
 		end
+		Host.sync(workspace)
 		if self.beforeCamera then
 			self.beforeCamera(dt)
 		end
@@ -463,6 +450,7 @@ function Host.new(options)
 		if self.animate then
 			self.animate(dt)
 		end
+		Host.sync(workspace)
 		self.signals.PreSimulation.fire(dt)
 		self.signals.Heartbeat.fire(dt)
 	end
@@ -501,6 +489,7 @@ function Host.new(options)
 			m.C0 = r.c0.Rotation + r.c0.Position * k
 			m.C1 = r.c1.Rotation + r.c1.Position * k
 			m.Part0, m.Part1 = parts[r.parent or "HRP"], parts[j]
+			m.Transform = roblox.CFrame.new()
 			m.Parent = parts[j]
 		end
 		model.PrimaryPart = root
