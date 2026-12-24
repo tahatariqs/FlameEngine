@@ -83,7 +83,7 @@ WORLDS = {
                   "floor": {"kind": "tiles", "color": "#7C7F80", "color2": "#8E9090", "tile": 5, "reflect": 0.05, "gloss": 0.2}},
     "blood-moon": {**_N, "sky": {"top": "#12030A", "horizon": "#4A0A1C", "ground": "#0C0206", "style": "painted", "glow": 0.5, "clouds": {"cover": 0.44, "color": "#1E050E", "light": "#A81C34", "speed": 0.02, "scale": 0.7}}, "fog": {"color": "#3A0814", "density": 0.0016}, "key": {"dir": [0.1, 0.5, -1], "color": "#FF4A3A", "strength": 0.8}, "fill": {"sky": "#5A1024", "ground": "#1E060C"}, "rim": {"dir": [0, 0.4, -1], "color": "#FF5A4A", "strength": 1.5},
                    "floor": {"kind": "mirror", "color": "#180409", "reflect": 0.6, "gloss": 0.7, "blur": 0.016, "spill": 1.8}},
-    "moonlit-sea": {**_N, "sky": {"top": "#050B26", "horizon": "#1C4478", "ground": "#04101E", "style": "painted", "stars": 0.7, "glow": 0.4, "clouds": {"cover": 0.46, "color": "#0C1A40", "light": "#5C9AE0", "speed": 0.02, "scale": 0.75},
+    "moonlit-sea": {**_N, "sky": {"top": "#050B26", "horizon": "#1C4478", "ground": "#04101E", "style": "painted", "stars": 0.7, "glow": 0.4, "clouds": {"cover": 0.60, "color": "#0A1638", "light": "#5C9AE0", "speed": 0.03, "scale": 1.0},
                                  "moon": {"dir": [-0.22, 0.34, -1], "size": 13, "color": "#EAF4FF", "glow": "#3C82E8", "brightness": 1.7, "rim": 0.5, "heat": 0.5}}, "fog": {"color": "#10305C", "density": 0.0011}, "key": {"dir": [-0.22, 0.42, -1], "color": "#A8CCFF", "strength": 1.0}, "fill": {"sky": "#1E3C78", "ground": "#081C38"}, "rim": {"dir": [-0.2, 0.4, -1], "color": "#9CCBFF", "strength": 1.6},
                     "water": {"deep": "#021026", "mid": "#0A4C88", "light": "#3CC8F0", "foam": "#E4FBFF", "glow": "#18D8FF", "brush": 0.75, "height": 0.8, "length": 34, "reflect": 0.55, "speed": 0.8, "wind": 24}},
 }
@@ -200,6 +200,7 @@ class Scene:
         self.world(world)
         self.marks: dict[str, float] = {"start": 0.0}
         self.layers, self.assets, self.bindings, self.shots, self.shakes, self.actors, self.props = [], {}, [{"id": "root", "kind": "transform", "required": True, "label": "The ground under the caster. Its front (-Z) is where the move goes."}], [], [], [], []
+        self._hosts: dict[str, dict] = {}
         self.caster_at, self._names, self.low, self._clip, self.preview, self._bind = tuple(caster) if caster else None, {}, {}, None, {}, {}
         self.beats: list[str] = []
 
@@ -260,6 +261,13 @@ class Scene:
     def _where(self, where) -> dict:
         if where is None:
             return {"binding": "root"}
+        name, off = (where, (0, 0, 0)) if isinstance(where, str) else where if len(where) == 2 and isinstance(where[0], str) else (None, None)
+        if name in self._hosts:  # something riding on a creature gets its own place on the body
+            key = (name, tuple(_round(off)))
+            if key not in self._hosts[name]:
+                self._hosts[name][key] = self.point(f"{name}-spot-{len(self._hosts[name]) + 1}", off, parent=name)
+                self.bindings[-1].pop("allowDrive")
+            return {"binding": self._hosts[name][key]}
         if isinstance(where, str):
             return {"binding": where}
         if len(where) == 2 and isinstance(where[0], str):
@@ -561,6 +569,83 @@ class Scene:
         if hot:
             self.add("card", t0, T, _up(where, 0.07), "crater-cracks", asset=self.paint("veins", 1024, p, seed=17, arms=11, thick=1.6), size=[[0, [size * 0.3] * 2, "expo-out"], [0.16, [size * 2.1] * 2], [T, [size * 2.2] * 2]], opacity=[[0, 1], [T * 0.5, 0.85], [T, 0]], brightness=[[0, 3.2], [0.4, 2.0], [T, 0.4]], importance=7)
 
+    # ==== water ======================================================================================================
+    def ripple(self, at, where, size=60, seconds=3.0, height=1.2, rings=3, palette=None, power=0.9) -> None:
+        """Ripple waves running outward over a water surface: painted rings, and real swells when the stage is a sea."""
+        p, t = self.palette(palette or self.pal), self.time(at)
+        o = self._where(where).get("offset", [0, 0, 0])
+        for i in range(2):
+            T = min(seconds, self.seconds - t - 0.3 * i - 0.01)
+            if T < 0.3:
+                break
+            self.add("card", t + 0.3 * i, T, _up(where, 0.55 + 0.05 * i), "ripple", asset=self.paint("ripples", 1024, p, seed=3 + i), size=[[0, [size * 0.12] * 2, "ease-out"], [T * 0.5, [size * (0.75 + 0.2 * i)] * 2, "ease-out"], [T, [size * (1.1 + 0.2 * i)] * 2]], spin=[[0, 40 * i], [T, 40 * i + 6]], opacity=[[0, 0], [0.12, 1], [T * 0.45, 0.7], [T, 0]], brightness=power, importance=5)
+        if "water" in self.set:
+            self.set["water"].setdefault("swells", []).append({"at": [o[0], o[2]], "from": round(t, 3), "count": rings, "every": 0.30, "seconds": seconds * 1.2, "radius": size * 0.06, "speed": round(size * 0.55 / seconds * 1.6, 2), "height": height})
+            self.set["water"].setdefault("rings", []).append({"at": [o[0], o[2]], "from": round(t, 3), "radius": size * 0.10, "grow": round(size * 0.30 / seconds * 2, 2), "strength": 1.0, "seconds": seconds, "width": 2.2, "fill": 0.6, "squash": 1.0})
+
+    def heave(self, at, where, height=5, width=12, seconds=1.4) -> None:
+        """The sea bulges up before something breaks through. Only a sea stage shows it."""
+        if "water" in self.set:
+            t, o = self.time(at), self._where(where).get("offset", [0, 0, 0])
+            self.set["water"].setdefault("bumps", []).append({"at": [o[0], o[2]], "height": [[round(t, 3), 0], [round(t + seconds * 0.35, 3), height, "ease-out"], [round(t + seconds * 0.6, 3), -height * 0.25], [round(t + seconds, 3), 0]], "width": width})
+
+    def splash(self, at, where, size=30, height=14, seconds=1.2, power=1.0, palette=None, lean=0.0, sheets=2, drops=70, tint="#E4F7FF") -> None:
+        """Painted water thrown up in a torn crown: it climbs, hangs for a breath, falls back, and leaves foam and ripples."""
+        T, turn = seconds, self.rng.uniform(0, 360)
+        for i in range(sheets):
+            w, h, d = size * (1 - 0.30 * i), height * (1 + 0.45 * i), 0.05 * i
+            m = self.asset("flare-ring", base=(0.42, 0.55)[i % 2], curve=(1.25, 1.5)[i % 2], uneven=0.8, tiles=(2, 1)[i % 2], around=72)
+            self.add("shape", self.time(at) + d, T, _up(where, -0.5), "crown", asset=m, skin=self.paint("water-crown", 1024, seed=3 + 4 * (i % 2), jag=0.75), blend="alpha", material="Neon", color=tint, rotation=[lean * 14, round(turn + 70 * i, 1), -lean * 18], size=[[0, [w * 0.30, 0.4, w * 0.30], "expo-out"], [T * 0.30, [w * 0.80, h * 2.1, w * 0.80], "ease-out"], [T * 0.46, [w * 0.95, h * 2.2, w * 0.95], "ease-in"], [T, [w * 1.35, h * 0.12, w * 1.35]]],
+                     opacity=[[0, 1], [T * 0.72, 0.95], [T, 0]], brightness=1.0 * power, importance=7 - i, low=None if i == 0 else False)
+        if drops:
+            self.add("burst", at, None, where, "drops", asset=self.streak_art, count=drops, lifetimeSeconds=[T * 0.6, T * 1.25], speed=[height * 1.6, height * 4.4], spreadDegrees=[52, 52], drag=0.6, acceleration=[0, -height * 3.6, 0], size=[[0, 0.4], [0.3, 1.0], [1, 0.25]], squash=1.6, orientation="VelocityParallel", opacity=[[0, 1], [0.7, 0.85], [1, 0]], color=[[0, "#FFFFFF"], [0.5, self.pal.hot], [1, self.pal.main]], brightness=1.7 * power,
+                     lightEmission=0.8, lightInfluence=0.1, emitter={"shape": "Cylinder", "size": [size * 0.5, 1, size * 0.5]})
+            self.add("burst", self.time(at) + 0.04, None, where, "spray", asset=self.paint("torn-fog", 512, ["#000000", "#3FA8DC", "#B4EEFF", "#FFFFFF"], seed=31, cover=0.5), count=max(4, int(size / 4)), lifetimeSeconds=[T * 0.9, T * 1.5], speed=[height * 0.4, height * 1.2], spreadDegrees=[70, 70], drag=1.8, acceleration=[0, -height * 0.4, 0], size=[[0, size * 0.10], [0.4, size * 0.36], [1, size * 0.5]], rotationDegrees=[-180, 180], opacity=[[0, 0], [0.1, 0.5], [0.5, 0.28], [1, 0]], color="#FFFFFF", lightEmission=0.8, lightInfluence=0, brightness=1.2 * power, importance=4)
+
+    def water_body(self, at, layer, where, seconds=2.0, start=None, size=(66, 38, 46), depth=12, resolution=112, thickness=0.35, gravity=90, drag=0.12, glow=0.9, palette=None, droplets=60) -> str:
+        """Real 3D water, simulated around the true motion of a creature layer: it climbs the body, tears, falls and slops back.
+        `where` is the middle of the pool in studs. Simulating takes minutes the first time and is kept afterwards."""
+        p, x = self.palette(palette or self.pal), self._where(where).get("offset", [0, 0, 0])
+        t = self.time(at)
+        a = self.asset("body-splash", layer=layer, x=x[0], z=x[2], fromSeconds=round(t if start is None else start, 3), seconds=seconds, width=size[0], height=size[1], breadth=size[2], depth=depth, resolution=resolution, thickness=thickness, gravity=gravity, drag=drag, droplets=droplets)
+        return self._liquid(t, seconds, x, a, p, glow)
+
+    def water_drop(self, at, where, radius=4, speed=90, slant=0, seconds=1.8, size=(60, 36, 60), resolution=96, glow=0.9, palette=None) -> str:
+        """Real 3D water thrown up by something heavy falling in."""
+        p, x = self.palette(palette or self.pal), self._where(where).get("offset", [0, 0, 0])
+        a = self.asset("body-splash", dropRadius=radius, dropSpeed=speed, slant=slant, seconds=seconds, width=size[0], height=size[1], breadth=size[2], resolution=resolution)
+        return self._liquid(self.time(at), seconds, x, a, p, glow)
+
+    def _liquid(self, t, seconds, x, a, p, glow):
+        T = min(seconds, self.seconds - t) - 0.02
+        return self.add("liquid", t, T, (x[0], x[1], x[2]), "water", asset=a, glow=glow, glowColor=p.main, opacity=[[0, 1], [T - 0.35, 1], [T, 0]], importance=9)
+
+    # ==== creatures ==================================================================================================
+    def creature(self, name, seconds, path=None, travel=(), shapes=None, shape_keys=None, scale=2.4, length=185, side=(0, 0, -1), jaw=(), head=(), roll=0, at=0, seed=None, glow="#2BF0E0", mouth="#18D8E8", **k) -> str:
+        """A long inked dragon that swims along a path. `travel` is how far its neck has come along the path (studs), `jaw` how wide the
+        mouth is (degrees) and `head` turns the head on its neck. Give the head keys that overshoot: the lag of fins, body and whiskers
+        follows by itself. Things can ride on it: (name, (0, 0, 40)) is 40 studs behind the head."""
+        K = scale
+        self._hosts[name] = {}
+        m = self.asset("leviathan", scale=K, length=length, rings=170, fins=15)
+        self.add("spine", at, seconds, None, name, asset=m, skin=self.asset("armor-leaf", 1024), finSkin=self.asset("feather-fin", 512), bellySkin=self.asset("plate-band", 512), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
+                 **{**dict(sway=[[0, 0, "linear"], [seconds, seconds * 0.4]], swayAmount=3.6, swayWaves=1.5, heaveAmount=1.8, heaveWaves=2.1, finLag=0.5, finGlow=0.35, drag=0.10, inked=True, markGlow=2.4, markColor=glow, mouthGlow=1.2, mouthColor=mouth, importance=10,
+                           whiskers=[{"at": [q * 1.9, -0.6 * K, -9.6 * K], "dir": [q * 0.35, -0.10, 1], "bend": [0, -0.12, 0], "length": 14 * K, "lag": 0.32, "curl": 0.14, "waves": 0.8, "speed": 0.5, "phase": q, "width": 0.16 * K} for q in (-1, 1)]), **k})
+        return name
+
+    @staticmethod
+    def along(path, near, side=(0, 0, -1)) -> float:
+        """How many studs along a creature's path the place nearest to `near` is: write `travel` keys with it."""
+        import numpy as np
+        from . import choreo
+        b = choreo.bake_path(path, side)
+        q = np.array(b["p"]).reshape(-1, 3)
+        return float(np.argmin(np.linalg.norm(q - np.array(near, float), axis=1)) * b["step"])
+
+    def shed(self, at, seconds, where, rate=90, size=1.2, box=(8, 1, 8)) -> None:
+        """Water running off something that has just come up."""
+        self.add("stream", at, seconds, where, "shed", asset=self.streak_art, rate=[[0, 0], [min(0.2, seconds * 0.2), rate], [seconds, rate * 0.15]], lifetimeSeconds=[0.5, 1.0], speed=[0.5, 2.5], spreadDegrees=[30, 30], acceleration=[0, -34, 0], size=[[0, size * 0.4], [0.3, size], [1, size * 0.3]], squash=2.2, orientation="VelocityParallel", opacity=[[0, 0.9], [0.7, 0.8], [1, 0]], color=[[0, "#FFFFFF"], [0.5, self.pal.hot], [1, self.pal.main]], brightness=1.5, lightEmission=0.8, lightInfluence=0.1, space="world", emitter={"shape": "Box", "size": _round(box)})
+
     # ==== big moments =================================================================================================
     def blast(self, at, where, size=50, palette=None, floor=0.0, power=1.0, ring=True, debris=True, star=True, flash=True) -> None:
         """A detonation with layers that arrive one after another: white frame, star, core, toothed ring past the edge of the picture,
@@ -612,7 +697,7 @@ class Scene:
         self.add("card", t, T, where, "hole-rim", asset=rim, faceCamera=True, size=grow(W(3.10)), spin=turning(40), opacity=seen, brightness=[[0, 8], [open, 4.5], [c, 4.5, "ease-in"], [T, 9]], zOffset=R * 0.4, importance=10)
         for i, (k, sp, br, vals) in enumerate(((5.0, 105, 1.0, {"cover": 0.62, "arcs": 4, "inner": 0.385}), (7.6, 66, 0.7, {"cover": 0.50, "arcs": 7, "inner": 0.30}), (11.0, 34, 0.8, {"cover": 0.16, "arcs": 10, "inner": 0.42}))):
             self.add("card", t + 0.03 * i, T - 0.03 * i, where, "storm", asset=self.paint("torn-ring", 1024, p, seed=5 + 6 * i, **vals), faceCamera=True, size=[[q[0], *q[1:]] for q in grow(W(k), 0.08 * i) if q[0] < T - 0.03 * i - 1e-3] + [[T - 0.03 * i, W(k * 0.02)]], spin=[q for q in turning(sp) if q[0] < T - 0.03 * i - 1e-3] + [[T - 0.03 * i, turning(sp)[-1][1]]], opacity=[[0, 0], [0.1, 1], [T - 0.03 * i - 0.05, 1], [T - 0.03 * i, 0]], brightness=br * power, zOffset=-0.3 - 0.4 * i, importance=9 - i)
-        for i, (inner, outer, dy, sp, br, vals, lean) in enumerate(((0.38, 6.8, 0.05, 150, 1.15, {"cover": 0.58, "strands": 16, "hot": 0.35}, (0, 0)), (0.36, 7.8, 0.10, 92, 0.6, {"cover": 0.36, "strands": 22, "hot": 0.1}, (5, 7)))):
+        for i, (inner, outer, dy, sp, br, vals, lean) in enumerate(((0.38, 6.8, 0.05, 150, 1.15, {"cover": 0.58, "strands": 16, "hot": 0.35}, (0, 0)), (0.36, 7.8, 0.10, 92, 1.0, {"cover": 0.36, "strands": 22, "hot": 0.1}, (5, 7)))):
             sz = [R * outer, R * outer * 0.8, R * outer]
             self.add("shape", t + 0.06 + 0.05 * i, T - 0.1 - 0.05 * i, where, "disk", asset=self.asset("disk-band", inner=inner, wave=dy, uneven=0.06, tiles=2, seed=4 + i), skin=self.paint("torn-ribbon", 1024, p, seed=9 + i, **vals), blend="additive", material="Neon", rotation=[tilt[0] + lean[0], 20 * i, tilt[1] - lean[1]],
                      size=[q for q in grow(sz, 0.1) if q[0] < T - 0.16 - 0.05 * i] + [[T - 0.1 - 0.05 * i, [round(x * 0.02, 3) for x in sz]]], spin=[q for q in turning(sp) if q[0] < T - 0.16 - 0.05 * i] + [[T - 0.1 - 0.05 * i, turning(sp)[-1][1]]], opacity=[[0, 0], [0.12, 1], [T - 0.22 - 0.05 * i, 1], [T - 0.1 - 0.05 * i, 0]], brightness=br * power, importance=9 - i)
@@ -685,7 +770,7 @@ class Scene:
         n = 16
         character = None
         if self.caster_at is not None:
-            character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], "colors": {"all": "#20283C", "head": "#2A3450"}, **self.preview.pop("character", {})}
+            character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},
              "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {"low": self.low} if self.low else {},
              "preview": {"stage": "dusk", "in": 0, "out": round(T, 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,

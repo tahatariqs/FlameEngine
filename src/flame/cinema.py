@@ -442,9 +442,9 @@ class Cinema(Stage):
         em, mode = (max(0.001, br * (1.0 if sum(col) < 0.1 else 1.6)) if neon else 0.0), 0
         if l.get("skin") and (l["blend"] == "additive" or neon):
             mode = 2 if l["blend"] == "additive" else 1
-            em = br if neon else 1.0
+            em = max(br, 0.004) if neon else (0.0 if mode == 1 else 1.0)  # Neon art shines by itself at any brightness; plain art takes the light
         elif l.get("skin") and l["material"] == "SmoothPlastic" and not l.get("asset") is None and l["castShadow"] is False and self.built.get(l["skin"], {}).get("info", {}).get("measure", {}).get("meanAlpha", 1) < 0.9:
-            mode, em = 1, 1.0
+            mode, em = 1, 0.0
         m = self.mesh(l.get("asset"))
         if m:
             self._mesh(c, m, f, s, col if neon or l.get("skin") or tuple(col) != (1, 1, 1) else None, em, op, l["asset"], mat, l.get("skin"), mode, 0.0, br, [round(x, 4) for x in sample(tr["scroll"], t)], self.edge(l, t))
@@ -971,7 +971,7 @@ class Cinema(Stage):
             pad = lambda a, k: (a + [(0, 0, 0, 1)] * k)[:k]
             self.uni(p, u_wave=water_waves(water), u_y=y0, u_center=water.get("center", (0, 0)), u_waveT=t + water.get("phase", 0), u_deep=lin(rgb(water["deep"])), u_mid=lin(rgb(water["mid"])), u_light=lin(rgb(water["light"])), u_foamCol=lin(rgb(water.get("foam", "#CFEFFF"))),
                      u_mirror=2, u_res=self.res, u_ring=pad(rings, 24), u_ring2=pad(ring2, 24), u_nr=len(rings), u_reflect=refl, u_bump=pad(bumps, 8), u_brush=water.get("brush", 0.0), u_glowCol=lin(rgb(water.get("glow", water["light"]))), u_glowAt=pad([(*g["at"], g.get("radius", 20), keyed(g["strength"], t)) for g in water.get("glows", [])], 8)[:8],
-                     u_swell=pad(self._swells(water, t), 12))
+                     u_swell=(self._swells(water, t) + [(0, 0, -1e4, 0)] * 12)[:12])
             self.grids["sea"].render()
         elif floor and floor.get("kind") != "none":
             p = self.common("ground", vp)

@@ -96,7 +96,7 @@ void main(){
   vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N; int mat=int(par.y+.5); float seed=par.z;
   vec4 tx=u_hasSkin==1?texture(u_skin,uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
   if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
-  if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<=1.001){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=base*max(par.x,1.);
+  if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=base*(par.x<.002?1.:par.x);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }
   if(u_hasSkin==1)base*=lin(tx.rgb);
   if(mat==7){ // molten: a crust that splits over something white hot
@@ -128,7 +128,7 @@ void main(){
   }
   if(par.x<0.)c+=base*-par.x; // lit, with a little of its own light
   c+=edges();
-  if(u_pulseOn>.5){ float at=rest; float g=exp(-pow((at-u_pulse.x)/u_pulse.y,2.)); c+=u_pulseCol*g*u_pulse.z*(.35+.65*max(dot(base,vec3(.6)),.25)); }
+  if(u_pulseOn>.5){ float at=rest; float g=exp(-pow((at-u_pulse.x)/u_pulse.y,2.)); c+=u_pulseCol*g*u_pulse.z*(.05+2.3*dot(base,vec3(.3,.4,.3))); }
   o=vec4(fogged(c,wp)*a,a);
 }
 """
