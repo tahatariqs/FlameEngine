@@ -1628,9 +1628,10 @@ class Scene:
             d = 0.03 * i
             self.add("bolt", self.time(at) + d, T - d, a, "thread", to=_round([y - x for x, y in zip(a, b)]), segments=4, roughness=0.004, branches=0, variants=2, restrikeRate=9, width=width * (1.6 if i % 3 == 0 else 1), haloWidth=7, haloOpacity=0.5 * power, color=p.core, haloColor=p.main, opacity=[[0, 0], [grow, 1], [T - d - 0.12, 0.85], [T - d, 0]], importance=6)
 
-    def fireball(self, at, where, size=40, seconds=1.8, palette=None, smoke="#1C1050", rise=6, floor=None, power=1.0, rays=True) -> None:
+    def fireball(self, at, where, size=40, seconds=1.8, palette=None, smoke="#1C1050", rise=6, floor=None, power=1.0, rays=True, smoulder=True) -> None:
         """A huge rolling explosion of painted fire: a white heart, billows that swell and tear open one behind another, curling tongues,
-        and coloured smoke where it cools. The fire lights the ground under it."""
+        and coloured smoke where it cools. The fire lights the ground under it. The rim cools first and heavy smoke, lit from inside, rolls up
+        behind the last of the fire; `smoulder=False` leaves the smoke out for a quick, clean burst."""
         p, T, t = self.palette(palette or "ember"), seconds, self.time(at)
         ramp = [mix(smoke, "#000000", 0.45), smoke, mix(p.dark, smoke, 0.25), p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
         flips = [self.flipbook("fire-puff", 1024, 4, 1.0, ramp, seed=q) for q in (3, 11)]
@@ -1638,7 +1639,16 @@ class Scene:
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
         up = [0, rise, 0]
-        for i, (n, d, sz, sp, life, dl, em) in enumerate(((9, 0.0, 0.80, 0.8, 0.66, 0, 1.0), (16, 0.02, 0.62, 1.8, 0.88, 1, 0.9), (22, 0.06, 0.50, 2.8, 1.0, 1, 0.8), (14, 0.18, 0.44, 1.7, 0.95, 0, 0.8), (10, 0.36, 0.38, 1.0, 0.9, 0, 0.75))):
+        if smoulder:
+            o = [o[0], o[1] + (S * 0.10 if floor is not None else 0), o[2]]
+            heart = self.flipbook("fire-puff", 1024, 4, 1.0, [mix(p.dark, smoke, 0.5), p.dark, p.main, mix(p.main, p.hot, 0.45), p.hot, "#FFFFFF", "#FFFFFF"], seed=5)
+            fume = self.flipbook("smoke-puff", 1024, 4, 1.0, [mix(smoke, "#000000", 0.72), mix(smoke, "#000000", 0.45), smoke, mix(smoke, p.dark, 0.6), p.main, p.hot], seed=7)
+            for n, d, sz, sp, life, dl, art, z, y, lift, spin in (  # count, delay, size, speed, life, -, picture, toward the lens, height, rise, turning
+                (12, 0.10, 0.62, 1.5, 1.25, 0, fume, -0.20, 0.10, 2.2, 22), (9, 0.22, 0.52, 1.0, 1.35, 0, fume, -0.10, 0.22, 3.0, 26),
+                (12, 0.00, 0.52, 2.4, 0.52, 0, flips[0], 0.02, 0.05, 1.0, 40), (14, 0.05, 0.42, 1.8, 0.66, 0, flips[1], 0.10, 0.08, 1.4, 40), (9, 0.00, 0.66, 0.7, 0.80, 0, heart, 0.16, 0.10, 1.8, 30), (8, 0.24, 0.40, 0.9, 0.86, 0, heart, 0.22, 0.16, 2.6, 34)):
+                self.add("burst", t + d, None, (w["binding"], (o[0], o[1] + S * y, o[2])), "smoke" if art == fume else "fire", asset=art, count=n, lifetimeSeconds=[T * life * 0.72, T * life], speed=[S * sp * 0.30, S * sp], spreadDegrees=[180, 80 if floor is not None else 180], drag=4.6, acceleration=[0, rise * lift, 0],
+                         size=[[0, S * sz * 0.35], [0.12, S * sz * 0.9], [1, S * sz * (1.6 if art == fume else 1.25)]], rotationDegrees=[-24, 24] if art == fume else [-180, 180], rotationSpeed=[-spin, spin], opacity=1, color="#FFFFFF", brightness=(1.0 if art == fume else 1.35) * power, lightEmission=0.05 if art == fume else 0.42, lightInfluence=0, zOffset=round(min(20, S * abs(z)) * (1 if z > 0 else -1), 2), importance=8)
+        for i, (n, d, sz, sp, life, dl, em) in enumerate(() if smoulder else ((9, 0.0, 0.80, 0.8, 0.66, 0, 1.0), (16, 0.02, 0.62, 1.8, 0.88, 1, 0.9), (22, 0.06, 0.50, 2.8, 1.0, 1, 0.8), (14, 0.18, 0.44, 1.7, 0.95, 0, 0.8), (10, 0.36, 0.38, 1.0, 0.9, 0, 0.75))):
             self.add("burst", t + d, None, (w["binding"], (o[0], o[1] + S * (0.02 + 0.03 * i), o[2])), "fire", asset=flips[i % 2], count=n, lifetimeSeconds=[T * life * 0.75, T * life], speed=[S * sp * 0.35, S * sp], spreadDegrees=[180, 180], drag=4.6, acceleration=up, size=[[0, S * sz * 0.35], [0.12, S * sz * 0.9], [1, S * sz * 1.35]], rotationDegrees=[-180, 180], rotationSpeed=[-34, 34], opacity=1, color="#FFFFFF", brightness=1.35 * power, lightEmission=em * 0.45, lightInfluence=0, zOffset=round((min(18, S * 0.22), 4, -2, min(12, S * 0.14), 2)[i], 2), importance=9 - i // 2)
         self.glow(at, T * 0.75, where, S * 1.5, p.hot, 2.2 * power, 0.9, [[0, [S * 0.3] * 2, "expo-out"], [0.08, [S * 1.7] * 2], [T * 0.75, [S * 1.1] * 2]], behind=3)
         self.glow(at, T, where, S * 2.8, p.main, 0.8 * power, 0.7, behind=6)

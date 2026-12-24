@@ -85,6 +85,23 @@ def check_frames(frames: list[Image.Image], one_shot: bool = True) -> dict:
     return {"coverage": [round(c, 4) for c in cov], "adjacentChange": [round(d, 5) for d in diffs], "warnings": warnings}
 
 
+def bleed(im: Image.Image) -> Image.Image:
+    """Let the colours at the edge of a picture run on under its transparent part. Nothing changes to look at, but a game that shrinks
+    or softens the picture then mixes in the right colour instead of a white or black fringe."""
+    x = np.asarray(im.convert("RGBA"), np.float32)
+
+    def fill(c, a):  # colour times cover, and cover; holes take the colour of the next coarser picture
+        if min(a.shape[:2]) < 2 or a.shape[0] % 2 or a.shape[1] % 2:
+            return c / np.maximum(a, 1e-6) if a.max() > 0 else np.full_like(c, 255.0)
+        half = lambda q: q.reshape(q.shape[0] // 2, 2, q.shape[1] // 2, 2, -1).mean((1, 3))
+        under = fill(half(c), half(a)).repeat(2, 0).repeat(2, 1)
+        w = np.clip(a / 0.015, 0, 1)
+        return c / np.maximum(a, 1e-6) * w + under * (1 - w)
+    a = x[..., 3:] / 255
+    rgb = fill(x[..., :3] * a, a)
+    return Image.fromarray(np.concatenate([np.clip(rgb + 0.5, 0, 255), x[..., 3:]], -1).astype(np.uint8), "RGBA")
+
+
 def pack(frames: list[Image.Image], atlas_px: int, grid_n: int, inset: int) -> Image.Image:
     if grid_n not in LAYOUTS:
         raise FlameError(f"A {grid_n}x{grid_n} grid has no standard Roblox layout.", "atlas-grid", fix="Use 2, 4 or 8.")
@@ -100,7 +117,7 @@ def pack(frames: list[Image.Image], atlas_px: int, grid_n: int, inset: int) -> I
     for i, f in enumerate(frames):
         r, c = divmod(i, grid_n)
         sheet.paste(_resize_premultiplied(f, use), (c * cell + inset, r * cell + inset))
-    return sheet
+    return bleed(sheet)
 
 
 def unpack(sheet: Image.Image, grid_n: int) -> list[Image.Image]:

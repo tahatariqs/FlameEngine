@@ -40,8 +40,9 @@ def test_atlas_order_and_insets():
     for i, (f, c) in enumerate(zip(frames, cells)):
         a = np.asarray(c)
         assert a[:8].max() == 0 or a[..., 3][:8].max() == 0, "the inset must stay empty"
-        want = np.asarray(atlas._resize_premultiplied(f, 240)).astype(int)
-        assert np.abs(a[8:248, 8:248].astype(int) - want).max() <= 2, f"cell {i} holds the wrong frame"
+        want, got = np.asarray(atlas._resize_premultiplied(f, 240)).astype(int), a[8:248, 8:248].astype(int)
+        seen = lambda q: q[..., :3] * (q[..., 3:] / 255)  # what lies under a transparent pixel is nobody's business but the fringe's
+        assert np.abs(got[..., 3] - want[..., 3]).max() <= 2 and np.abs(seen(got) - seen(want)).max() <= 2, f"cell {i} holds the wrong frame"
 
 
 def test_atlas_timing():
@@ -194,3 +195,13 @@ def test_no_example_carries_private_paths():
             t = p.read_text()
             assert "/home/" not in t and "/root/" not in t and "/tmp/" not in t, p
     assert len(IDS) >= 15
+
+
+def test_a_picture_has_no_fringe_when_it_is_shrunk():
+    """The colour at the edge runs on under the transparent part, so shrinking mixes in neither white nor black."""
+    y, x = np.mgrid[:128, :128]
+    a = np.full((128, 128, 4), 255, np.uint8)
+    inside = (x - 64) ** 2 + (y - 64) ** 2 < 30 ** 2
+    a[inside, :3], a[~inside, 3] = (40, 10, 90), 0
+    b = np.asarray(atlas.bleed(Image.fromarray(a)))
+    assert (b[..., 3] == a[..., 3]).all() and (b[..., :3] == (40, 10, 90)).all()

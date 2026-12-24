@@ -15,7 +15,7 @@ from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_t
 from .glb import write_glb
 
 TEXTURE_VERSION = 3  # bump when a CPU generator's output changes
-ATLAS_VERSION = 1
+ATLAS_VERSION = 2
 FORMS_VERSION = 1  # bump when a plain-Python solid's output changes
 
 # name: (kind, backend, parameters {name: (default, low, high)}, asset-free stand-in)
@@ -234,7 +234,7 @@ class Builder:
                     m = textures.inspect(im, tiles)
                 if bad := textures.problems(m, tiles):
                     raise FlameError(f"'{a['id']}': " + " ".join(bad), "texture-quality", a["id"], "Multiply the result by disc(p) or edge(p), or write '// wraps: solid' for art that fills its whole square.")
-                im.save(d / "image.png")
+                atlas.bleed(im).save(d / "image.png")
                 textures.proof(im, f"{a['id']}  {a['source']}  {res}px").save(d / "proof.png")
                 return {"measure": m, "tiles": tiles}
             path, info = self._get("shader-paint", a, design, "cpu", make)
