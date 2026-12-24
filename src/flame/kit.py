@@ -538,14 +538,17 @@ class Scene:
 
     def debris(self, at, where, count=30, size=(0.4, 2.4), speed=(24, 70), up=0.7, gravity=70, life=(1.2, 2.0), floor=0.0, radius=4, glow=0.0, colors=None, spread=70, material="Slate", kind="mixed", spin=(90, 620), delay=0.0, direction=None, low=None) -> None:
         """Real chunks of stone thrown up, spinning, bouncing down and lying there. `glow` lights their broken edges.
-        kind: mixed | crag (huge torn-out rocks) | stone | plate (flat broken floor) | splinter (long thin pieces) | gravel."""
+        kind: mixed | crag (huge torn-out rocks) | stone | plate (flat broken floor) | splinter (long thin pieces) | gravel | gem (cut stones that glow)."""
         p = self.pal
         off = self._where(where).get("offset", [0, 0, 0])
         A = self.asset
         kinds = {"mixed": lambda: [A("boulder", seed=5), A("boulder", seed=9, planes=10, tall=0.6), A("broken-slab", thickness=0.45)], "crag": lambda: [A("crag", seed=2), A("crag", seed=6, lumps=5, tall=0.7), A("crag", seed=11, lumps=9, tall=1.25)],
                  "stone": lambda: [A("boulder", seed=5), A("boulder", seed=9, planes=10, tall=0.6), A("boulder", seed=14, planes=20, tall=1.3)], "plate": lambda: [A("broken-slab", thickness=0.22, length=1.3, cuts=8), A("broken-slab", thickness=0.34, length=0.9, cuts=6), A("broken-slab", thickness=0.16, length=1.0, cuts=9, seed=4)],
+                 "gem": lambda: [A("gem", height=1.5, radius=0.42, seed=3), A("gem", height=1.2, radius=0.5, sides=5, seed=8), A("gem", height=1.9, radius=0.36, sides=7, seed=12)],
                  "splinter": lambda: [A("boulder", seed=21, planes=9, tall=3.0), A("boulder", seed=22, planes=8, tall=2.2)], "gravel": lambda: [A("boulder", seed=9, planes=10, tall=0.6), A("boulder", seed=5, planes=8)]}
         arts = kinds[kind]()
+        if kind == "gem":
+            material, colors, glow = "Glass" if material == "Slate" else material, colors or [p.main, mix(p.main, p.hot, 0.4), mix(p.main, p.dark, 0.5)], glow or 1.0
         self.add("debris", at, None, where, "debris", asset=arts[0], variants=arts[1:], material=material, count=min(80, count), sizeRange=list(size), originRadius=radius, speed=list(speed), spreadDegrees=spread, outward=1 - up * 0.7, direction=list(direction or [0, 1, 0]), gravity=gravity, drag=0.25, staggerSeconds=delay,
                  floor=None if floor is None else round(floor - off[1], 3), spin=list(spin), lifetimeSeconds=list(life), fadeFraction=0.12, tint=list(colors or p.rock), importance=7, low=low, **({"edgeGlow": [[0, glow * 3], [0.4, glow * 1.6], [life[1], 0]], "edgeColor": p.main, "edgeWidth": 0.10} if glow else {}))
 
@@ -914,7 +917,7 @@ class Scene:
         for j, (kind, n, k) in enumerate(((dict(recipe="boulder", seed=5), 0.5, 1.0), (dict(recipe="broken-slab", thickness=0.4), 0.5, 1.15), (dict(recipe="boulder", seed=9, planes=10, tall=0.6), 1.0, 0.3))):
             self.add("orbit", self.time(at) + 0.05 * j, T - 0.05 * j, _up(where, height * 0.5), "floaters", asset=self.asset(**kind), material="Slate", count=max(3, min(80, int(count * n))), radiusRange=[radius * 0.15, radius], heightJitter=height * 0.55, sizeRange=[size[0] * k, size[1] * k], groundDrop=-height * 0.5 - drop, groundSpread=radius * 0.2, delayRange=[0, T * 0.35], lift=[[0, 0, "ease-out"], [T * 0.6, 0.9], [T - 0.05 * j, 1]], radius=[[0, 1.0], [T - 0.05 * j, 1.0]], angle=[[0, 0, "ease-in"], [T - 0.05 * j, 40]], tumble=[15, 140], tint=list(colors or self.pal.rock), opacity=[[0, 1], [T - 0.05 * j - 0.04, 1], [T - 0.05 * j, 0]], importance=6, low=False if j else None, **({"edgeGlow": [[0, 0], [T * 0.6, glow], [T - 0.05 * j, glow * 4]], "edgeColor": self.pal.main, "edgeWidth": 0.08} if glow else {}))
 
-    def seal(self, at, seconds, where, size=40, upright=False, palette=None, power=2.0, spin=40, layers=2, points=8, runes=28, spikes=0, out=0.35, seed=1, breakup=True, tilt=0) -> None:
+    def seal(self, at, seconds, where, size=40, upright=False, palette=None, power=2.0, spin=40, layers=2, points=8, runes=28, spikes=0, out=0.35, seed=1, breakup=True, tilt=0, metal=False) -> None:
         """A great magic seal drawn in light, flat on the floor or standing behind the caster. It snaps open past its size and settles,
         its layers turn against each other, and it flares before it goes."""
         p, T = self.palette(palette or self.pal), seconds
@@ -925,7 +928,39 @@ class Scene:
             t = T - d
             self.add("card", self.time(at) + d, t, _up(where, 0.10 + 0.05 * i) if not upright else where, "seal", asset=a, **({"rotation": [90 + tilt, 0, 0]} if upright else {}), size=[[0, [S * 0.05] * 2, "expo-out"], [0.16, [S * 1.14] * 2], [0.30, [S * 0.97] * 2], [0.42, [S] * 2], [t - out, [S * 1.03] * 2, "ease-in"], [t, [S * (1.22 if breakup else 0.2)] * 2]], spin=[[0, -120 * dirn, "expo-out"], [0.4, 0, "linear"], [t - out, round(dirn * spin * (t - out - 0.4), 1), "ease-in"], [t, round(dirn * (spin * (t - out - 0.4) + 80), 1)]],
                      opacity=[[0, 0], [0.05, 1], [t - out * 0.5, 1], [t, 0]], brightness=[[0, power * 3], [0.3, power], [t - out, power], [t - out * 0.4, power * 2.4], [t, power]], zOffset=0.1 * i, importance=8 - i)
+        if metal:  # raised gold work over the drawing, so it has thickness when the camera is low
+            for i, (inner, marks, k, sg) in enumerate(((0.80, 18, 1.06, 1), (0.66, 12, 0.72, -1))):
+                a = self.asset("seal-relief", marks=marks, inner=inner, band=0.022 + 0.006 * i, relief=0.012)
+                S, H = size * k, size * k * 0.34
+                self.add("shape", self.time(at) + 0.05 * i, T - 0.05 * i, _up(where, 0.15 + 0.35 * i) if not upright else where, "seal-metal", asset=a, material="Metal", color=mix(p.main, "#FFFFFF", 0.12), **({"rotation": [90 + tilt, 0, 0]} if upright else {}), size=[[0, [S * 0.05, H * 0.2, S * 0.05], "expo-out"], [0.20, [S * 1.10, H, S * 1.10]], [0.36, [S, H, S]], [T - out, [S, H, S], "ease-in"], [T - 0.05 * i, [S * 1.12, H, S * 1.12]]],
+                         spin=[[0, 150 * sg, "expo-out"], [0.5, 0, "linear"], [T - 0.05 * i, round(spin * 1.3 * sg * T, 1)]], opacity=[[0, 1], [T - 0.05 * i - 0.05, 1], [T - 0.05 * i, 0]], edgeGlow=[[0, 5], [0.4, 1.0], [T - out, 1.0], [T - 0.05 * i, 6]], edgeColor=p.hot, edgeWidth=0.10, importance=8)
         self.glow(at, T, where, size * 1.15, p.main, 0.5 * power / 2, 0.55, behind=1)
+
+    def shatter_seal(self, at, where, size=60, count=26, power=1.0, palette=None, lens=None, floor=0.0, life=None) -> None:
+        """A seal flies apart into its own golden sections: they spin outward, tumble past the camera, bounce and cool on the ground."""
+        p, t = self.palette(palette or self.pal), self.time(at)
+        L = life or min(3.0, self.seconds - t - 0.1)
+        o = self._where(where).get("offset", [0, 0, 0])
+        A = [self.asset("seal-relief", marks=m, inner=0.8, band=b, relief=0.014, portion=q, centred=1) for m, b, q in ((18, 0.022, 0.17), (12, 0.036, 0.09), (18, 0.028, 0.06))]
+        common = dict(asset=A[0], variants=A[1:], material="Metal", tint=[p.main, mix(p.main, "#FFFFFF", 0.25), mix(p.main, p.dark, 0.35)], edgeColor=p.hot, edgeWidth=0.08, fadeFraction=0.18)
+        self.add("debris", at, None, where, "seal-piece", count=count, sizeRange=[size * 0.08, size * 0.26], originRadius=size * 0.42, speed=[size * 0.35, size * 1.0], spreadDegrees=40, outward=0.7, direction=[0, 1, 0], gravity=size * 0.55, drag=0.4, floor=None if floor is None else round(floor - o[1], 3), spin=[90, 420], lifetimeSeconds=[L * 0.8, L], edgeGlow=[[0, 6 * power], [L * 0.3, 2 * power], [L, 0.3]], importance=8, **common)
+        if lens:
+            d = [a - b for a, b in zip(lens, o)]
+            far = math.sqrt(sum(x * x for x in d))
+            self.add("debris", t + 0.05, None, where, "seal-lens", count=max(6, count // 2), sizeRange=[size * 0.05, size * 0.15], originRadius=size * 0.3, speed=[far * 0.5, far * 1.3], spreadDegrees=20, direction=_round(np_unit((d[0], d[1] + far * 0.15, d[2]))), gravity=far * 0.3, drag=0.1, spin=[120, 500], staggerSeconds=0.2, lifetimeSeconds=[1.4, 2.2], edgeGlow=[[0, 6 * power], [1.0, 2 * power]], importance=7, low=False, **common)
+
+    def helix(self, at, seconds, where, radius=6, height=40, turns=3.5, strands=2, palette=None, power=2.0, turn=300, grow=0.7) -> None:
+        """Ropes of burning light that wind up round a column, thick and torn, spinning faster as they climb. `where` is the foot."""
+        p, T = self.palette(palette or self.pal), seconds
+        o = _up(where, height / 2)
+        for i in range(strands):
+            for j, (w, tex, k, b) in enumerate(((0.10, dict(cover=0.70, hot=0.6), 1.0, 1.0), (0.035, None, 1.0, 1.3))):
+                a = self.asset("helix-band", turns=turns, rise=1.0, width=w, uneven=1.4, leanDegrees=20 + 50 * (i % 2), taper=0.12 * (-1) ** i)
+                skin = self.paint("torn-ribbon", 512, list(p.ramp), seed=5 + i, **tex) if tex else None
+                D = radius * 2 * (1 + 0.16 * i) * k
+                a0 = 360 / strands * i
+                self.add("shape", at, T, o, "helix", asset=a, material="Neon", blend="additive", color=("#FFFFFF" if j == 0 else mix(p.hot if i % 2 == 0 else p.accent, "#FFFFFF", 0.5)), **({"skin": skin} if skin else {}), brightness=[[0, power * b * 1.6], [grow, power * b], [T, power * b * 1.2]],
+                         size=[[0, [D * 0.3, height * 0.04, D * 0.3], "ease-out"], [grow, [D, height, D]], [T - 0.18, [D * 1.12, height, D * 1.12], "ease-in"], [T, [D * 0.05, height, D * 0.05]]], move=[[0, [0, -height * 0.48, 0], "ease-out"], [grow, [0, 0, 0]], [T, [0, 0, 0]]], spin=[[0, a0, "linear"], [grow, a0 + turn * grow * 1.6, "linear"], [T, round(a0 + turn * (T + grow), 1)]], opacity=[[0, 0], [0.08, 1], [T - 0.06, 1], [T, 0]], importance=7, low=None if j == 0 else False)
 
     def thing(self, name, asset, at, seconds, start=(0, 0, 0), keys=None, turn=None, size=1, material="Metal", color="#FFFFFF", glow=None, offset=(0, 0, 0), grow=0.12, out=0.2, parent="root", **k) -> str:
         """One solid object the move is about (a sword, a hammer, a statue). `keys` [(seconds, (x, y, z), ease)] and `turn`
@@ -937,6 +972,119 @@ class Scene:
             ks = [[q[0], _round(q[1]), *q[2:]] for q in (keys or [(0, (0, 0, 0)), (T, (0, 0, 0))])]
             self.add("path", at, max(ks[-1][0], (turn or ks)[-1][0]), name, f"{name}-path", keys=ks, face=False, **({"turn": [[q[0], _round(q[1]), *q[2:]] for q in turn]} if turn else {}), importance=10)
         return name
+
+    # ==== crystal =====================================================================================================
+    def crystal(self, at, seconds, where, height=18, radius=4.2, count=26, palette=None, grow=0.4, out=0.3, edge=1.6, star=True, end="shrink", hold=1.0) -> None:
+        """A great cut stone rising out of a crown of smaller ones, lit from inside: bright facet edges, veins of light, a star in its heart.
+        It shoots up past its height and settles, breathes, and ends by falling into a point ("shrink") or just going out ("cut")."""
+        p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
+        a = self.asset("gem-cluster", height=height, radius=radius, count=count)
+        X = [[0, [0.35, 0.02, 0.35], "expo-out"], [grow * 0.40, [0.86, 1.16, 0.86]], [grow * 0.70, [1.07, 0.93, 1.07]], [grow, [1, 1, 1], "ease-in-out"], [max(grow + 0.02, (T - out) * 0.6), [1.02 * hold] * 3, "ease-in-out"], [T - out, [1, 1, 1], "back-in"]]
+        X += [[T, [0.02, 0.02, 0.02]]] if end == "shrink" else [[T, [1.04, 1.04, 1.04]]]
+        lift = [[0, [0, 0, 0]], [T - out, [0, 0, 0], "back-in"], [T, [0, height * 0.45, 0]]] if end == "shrink" else None
+        self.add("shape", at, T, where, "crystal", asset=a, material="Glass", color=mix(p.main, p.dark, 0.30), brightness=[[0, 1.2], [grow, 0.05], [T - out, 0.10], [T, 3]], size=X, **({"move": lift} if lift else {}), edgeGlow=[[0, edge * 4], [grow, edge], [T - out, edge * 1.4], [T, edge * 5]], edgeColor=p.hot, edgeWidth=round(max(0.05, height * 0.006), 3), importance=9)
+        heart = _up(where, height * 0.62)
+        self.glow(at, T, _up(where, height * 0.5), height * 1.5, p.main, 0.9, 0.75, behind=2)
+        self.light(at, T, heart, 5, min(60, height * 2.6), p.main, [[0, 9], [grow, 4], [T - out, 5], [T, 0]])
+        if star:
+            self.add("card", t + grow * 0.5, T - grow * 0.5, heart, "crystal-star", asset=self.paint("star-cross", 512, p), faceCamera=True, size=[[0, [1, 1], "back-out"], [0.25, [height * 0.8] * 2], [T - grow * 0.5 - out, [height * 0.9] * 2, "ease-in"], [T - grow * 0.5, [height * 0.2] * 2]], spin=[[0, 0, "linear"], [T - grow * 0.5, 50]], opacity=flicker(T - grow * 0.5, 7, 0.6, 3), brightness=2.4, zOffset=radius * 1.3, importance=6)
+
+    def crystals(self, at, where, size=50, count=26, seconds=3.0, height=12, inner=0.25, palette=None, wave=0.22, lean=30, edge=1.4) -> None:
+        """Crystals burst out of the ground in a wave running outward from the middle: tall near the hit, smaller and further apart outside,
+        all leaning away. Each one overshoots, rings bright on its edges and cools."""
+        p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
+        w = self._where(where)
+        o = w.get("offset", [0, 0, 0])
+        r = stream(self.seed, "crystals", str(t))
+        arts = [self.asset("gem-cluster", height=1.0, radius=k, count=n, seed=q) for k, n, q in ((0.17, 0, 3), (0.20, 3, 8), (0.14, 0, 12))]
+        for i in range(count):
+            q = ((i + 0.5) / count) ** 0.8
+            a = 2 * math.pi * (i * 0.381966) + r.uniform(-0.2, 0.2)
+            D = size / 2 * (inner + (1 - inner) * q) * r.uniform(0.93, 1.07)
+            h = height * (1.15 - 0.72 * q) * r.uniform(0.7, 1.25)
+            d = wave * q + r.uniform(0, 0.03)
+            L = T - d
+            tilt = lean * (0.55 + 0.75 * q) * r.uniform(0.8, 1.2)
+            self.add("shape", t + d, L, (w["binding"], (o[0] + math.sin(a) * D, o[1], o[2] - math.cos(a) * D)), "spike", asset=arts[i % 3], material="Glass", color=mix(p.main, p.dark, (0.40, 0.20, 0.32, 0.05)[i % 4]), rotation=_round((-tilt, -math.degrees(a), r.uniform(-8, 8)), 2),
+                     size=[[0, [h * 0.6, 0.05, h * 0.6], "expo-out"], [0.09, [h * 1.05, h * 1.25, h * 1.05]], [0.18, [h, h * 0.93, h]], [0.28, [h, h, h]], [L - 0.35, [h, h, h], "back-in"], [L, [h * 0.3, 0.05, h * 0.3]]], brightness=[[0, 1.8], [0.35, 0.05], [L, 0.02]], edgeGlow=[[0, edge * 5], [0.4, edge * 1.2], [L, edge * 0.6]], edgeColor=p.hot, edgeWidth=round(max(0.03, h * 0.008), 3), importance=7, low=False if i % 2 else None)
+
+    def nucleus(self, at, seconds, where, size=10, palette=None, rings=3, grow=0.12, out=0.12, spin=900) -> None:
+        """A small white-hot sun with thick rings racing round it on crossing planes: a whole move squeezed into one point."""
+        p, T = self.palette(palette or self.pal), seconds
+        env = [[0, 0.1, "back-out"], [grow, 1.12], [grow * 1.8, 0.96], [T - out, 1.1, "ease-in"], [T, 0.15]]
+        k = lambda m: [[a, [round(size * m * b, 3)] * 2, *e] for a, b, *e in env]
+        self.add("card", at, T, where, "nucleus-halo", asset=self.glow_art, faceCamera=True, size=k(4.6), color=p.main, brightness=1.4, zOffset=-2, importance=8)
+        self.add("shape", at, T, where, "nucleus", shape="Ball", material="Neon", size=[[a, [round(size * 0.46 * b, 3)] * 3, *e] for a, b, *e in env], color="#FFFFFF", brightness=3, importance=9)
+        self.add("card", at, T, where, "nucleus-star", asset=self.paint("star-cross", 512, p), faceCamera=True, size=k(3.2), spin=[[0, 45, "linear"], [T, 95]], brightness=2.2, zOffset=1.5, importance=7)
+        band = self.asset("helix-band", turns=0.98, rise=0.0, width=0.07, uneven=0.6, leanDegrees=70)
+        for i in range(rings):
+            sg, D = (-1) ** i, size * (1.25 + 0.42 * i)
+            self.add("shape", at, T, where, "nucleus-ring", asset=band, material="Neon", blend="additive", color=(p.hot, "#FFFFFF", p.main)[i % 3], brightness=2.6, rotation=[62 - 50 * i, 35 * i, 24 * sg], size=[[a, [round(D * b, 3)] * 3, *e] for a, b, *e in env], spin=[[0, 0, "ease-in"], [T, round(spin * sg * T)]], importance=8)
+        self.light(at, T, where, 5, min(60, size * 5), p.main, [[0, 0], [grow, 7], [T - out, 6], [T, 1]])
+
+    # ==== cloth and fire ==============================================================================================
+    @staticmethod
+    def sheet(center, width, height, billow=4.0, seed=0, yaw=0, pitch=0, roll=0, curl=0.0, pinch=0.0, sag=0.0, cols=11, rows=5) -> list:
+        """One pose of a piece of cloth: a grid of points round `center`. `billow` is how deep its folds are, `curl` (degrees) wraps it round
+        its middle, `pinch` 0..1 gathers it toward the centre line, `sag` drops its ends. Give `veil` several of these and it flows between them."""
+        import numpy as np
+        from .xform import euler_yxz
+        r = stream(seed, "sheet")
+        a = r.uniform(0, 6.283, 9)
+        u, v = np.meshgrid(np.linspace(-1, 1, cols), np.linspace(-1, 1, rows))
+        k = 1 - pinch * (0.55 + 0.45 * np.cos(u * 2.4 + a[8]))
+        X, Y = u * width / 2 + 0.10 * width * np.sin(v * 1.9 + a[0]) * (1 - 0.4 * pinch), v * height / 2 * k + 0.16 * height * np.sin(u * 3.3 + a[1]) - sag * u * u
+        W = billow * (0.62 * np.sin(u * 2.9 + v * 1.1 + a[2]) + 0.40 * np.sin(u * 5.6 - v * 1.7 + a[3]) + 0.34 * np.sin(v * 3.1 + u * 1.4 + a[4]))
+        if curl:
+            c = math.radians(curl) / 2
+            R = width / 2 / max(1e-3, c)
+            X, Z = np.sin(u * c) * (R + W * 0.5), -(np.cos(u * c) - 1) * R - R * 0.35 + W * np.cos(u * c)
+        else:
+            Z = W
+        P = np.stack([X, Y, Z], 2) @ euler_yxz((pitch, yaw, roll)).T + np.asarray(center, float)
+        return [[_round(p) for p in row] for row in P]
+
+    def veil(self, at, seconds, poses, palette=None, glass=0.85, folds=1.0, power=1.3, fold_glow=2.2, burn=None, burn_color=None, burn_from=(0.5, 0.5), art="glass-cloth", segments=64, across=26, speed=1.0, out=0.15, **k) -> str:
+        """A great sheet of magical cloth that flows from pose to pose: see-through, marbled, with white-hot light along every fold.
+        `poses` is [(seconds, Scene.sheet(...), ease)]. `burn` is a track 0..2: a front of fire eats across it, turns it to embers, strips, nothing."""
+        p, T = self.palette(palette or self.pal), seconds
+        a = self.paint(art, 1024, list(p.ramp))
+        names = {f"p{i}": q[1] for i, q in enumerate(poses)}
+        t0 = self.time(at)
+        b = {"burn": burn, "burnColor": burn_color or p.accent, "burnFrom": list(burn_from)} if burn is not None else {}
+        self.add("surface", at, T, (0, 0, 0), "veil", asset=a, segments=segments, across=across, poses=names, pose=[[round(t0 + q[0], 4), f"p{i}", *q[2:]] for i, q in enumerate(poses)], glass=glass, foldGlow=fold_glow, brightness=power, rimColor=p.hot, rimWidth=0.006,
+                 folds=[{"amount": 1.1 * folds, "along": 2.6, "across": 0.5, "speed": 0.55 * speed, "sharp": 0.45, "direction": [0.1, 0.8, 0.5]}, {"amount": 0.8 * folds, "along": -1.7, "across": 1.4, "speed": 0.42 * speed, "phase": 0.3, "sharp": 0.35, "direction": [0.2, 0.3, 1]}, {"amount": 0.32 * folds, "along": 7.0, "across": 2.2, "speed": 1.2 * speed, "phase": 0.6, "direction": [0, 0.5, 1]}],
+                 shapePhase=[[0, 0, "linear"], [T, round(T * 1.3, 3)]], opacity=[[0, 0], [0.05, 1], [T - out, 1], [T, 0]], importance=9, **b, **k)
+        return self.layers[-1]["id"]
+
+    def threads(self, at, seconds, lines, palette=None, width=0.07, power=1.0, grow=0.08) -> None:
+        """Taut lines of light: [(from, to)] pairs of points in the scene. They shoot across one after another and tremble."""
+        p, T = self.palette(palette or self.pal), seconds
+        for i, (a, b) in enumerate(lines):
+            d = 0.03 * i
+            self.add("bolt", self.time(at) + d, T - d, a, "thread", to=_round([y - x for x, y in zip(a, b)]), segments=4, roughness=0.004, branches=0, variants=2, restrikeRate=9, width=width * (1.6 if i % 3 == 0 else 1), haloWidth=7, haloOpacity=0.5 * power, color=p.core, haloColor=p.main, opacity=[[0, 0], [grow, 1], [T - d - 0.12, 0.85], [T - d, 0]], importance=6)
+
+    def fireball(self, at, where, size=40, seconds=1.8, palette=None, smoke="#1C1050", rise=6, floor=None, power=1.0, rays=True) -> None:
+        """A huge rolling explosion of painted fire: a white heart, billows that swell and tear open one behind another, curling tongues,
+        and coloured smoke where it cools. The fire lights the ground under it."""
+        p, T, t = self.palette(palette or "ember"), seconds, self.time(at)
+        ramp = [mix(smoke, "#000000", 0.45), smoke, mix(p.dark, smoke, 0.25), p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
+        flips = [self.flipbook("fire-puff", 1024, 4, 1.0, ramp, seed=q) for q in (3, 11)]
+        S = size
+        w = self._where(where)
+        o = w.get("offset", [0, 0, 0])
+        up = [0, rise, 0]
+        for i, (n, d, sz, sp, life, dl, em) in enumerate(((9, 0.0, 0.80, 0.8, 0.66, 0, 1.0), (16, 0.02, 0.62, 1.8, 0.88, 1, 0.9), (22, 0.06, 0.50, 2.8, 1.0, 1, 0.8), (14, 0.18, 0.44, 1.7, 0.95, 0, 0.8), (10, 0.36, 0.38, 1.0, 0.9, 0, 0.75))):
+            self.add("burst", t + d, None, (w["binding"], (o[0], o[1] + S * (0.02 + 0.03 * i), o[2])), "fire", asset=flips[i % 2], count=n, lifetimeSeconds=[T * life * 0.75, T * life], speed=[S * sp * 0.35, S * sp], spreadDegrees=[180, 180], drag=4.6, acceleration=up, size=[[0, S * sz * 0.35], [0.12, S * sz * 0.9], [1, S * sz * 1.35]], rotationDegrees=[-180, 180], rotationSpeed=[-34, 34], opacity=1, color="#FFFFFF", brightness=1.35 * power, lightEmission=em * 0.45, lightInfluence=0, zOffset=round((min(18, S * 0.22), 4, -2, min(12, S * 0.14), 2)[i], 2), importance=9 - i // 2)
+        self.glow(at, T * 0.75, where, S * 1.5, p.hot, 2.2 * power, 0.9, [[0, [S * 0.3] * 2, "expo-out"], [0.08, [S * 1.7] * 2], [T * 0.75, [S * 1.1] * 2]], behind=3)
+        self.glow(at, T, where, S * 2.8, p.main, 0.8 * power, 0.7, behind=6)
+        self.star(at, where, S * 1.3, 0.35, p, power=3)
+        self.light(at, T, _up(where, S * 0.12), 9, 60, p.main, [[0, 0], [0.04, 12], [T * 0.5, 6], [T, 0]])
+        if rays:
+            self.rays(at, where, 34, S * 0.30, (S * 2, S * 6), (0.14, 0.34), p.hot)
+        self.sparks(at, where, 130, (S * 0.6, S * 2.6), (0.5, 1.5), S * 0.018, [p.hot, p.main, "#FFFFFF"], 26)
+        if floor is not None:
+            self.pool(at, T, (o[0], floor, o[2]), S * 2.2, p, 1.6)
 
     # ==== big moments =================================================================================================
     def blast(self, at, where, size=50, palette=None, floor=0.0, power=1.0, ring=True, debris=True, star=True, flash=True, lens=None) -> None:

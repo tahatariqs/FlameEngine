@@ -287,7 +287,7 @@ def gem_cluster(p, seed):
         at = np.array([math.cos(a), 0, math.sin(a)]) * r * (0.75 + 0.32 * ring)
         for P, Q, s, c in gem_faces(h, w, int(rng.integers(5, 8)), rng):
             base.poly((P + (0, h * 0.42, 0)) @ M.T + at, Q, s)
-    return finish({"core": core, "cluster": base})
+    return finish({"core": core, "cluster": base} if n else {"core": core})
 
 
 def slab(p, seed):
@@ -412,6 +412,11 @@ def seal_relief(p, seed):
             for j in range(3):
                 e = (j + 1) % 3
                 marks.poly([q[j], q[j] + (0, h, 0), q[e] + (0, h, 0), q[e]], [(0, 1), (0, 0), (1, 0), (1, 1)])
+    if p["centred"]:  # one broken piece, turning about its own middle and one unit long
+        V = np.array(band.V + marks.V + glow.V)
+        mid, big = (V.min(0) + V.max(0)) / 2, (V.max(0) - V.min(0)).max()
+        for q in (band, marks, glow):
+            q.V = [[float(x) for x in (np.array(v) - mid) / big] for v in q.V]
     return finish({"band": band, "marks": marks, "glow": glow})
 
 
@@ -969,11 +974,11 @@ RECIPES = {
     "spire": (spire, {"width": (0.20, 0.02, 1), "shards": (4, 1, 12)}, "Wedge"),
     "cliff-ring": (cliff_ring, {"count": (34, 3, 90), "height": (0.16, 0.01, 1), "arcDegrees": (300, 20, 360)}, "Block"),
     "gem": (gem, {"height": (2.4, 0.1, 60), "radius": (0.6, 0.05, 20), "sides": (6, 4, 12), "blunt": (0.0, 0, 0.3)}, "Wedge"),
-    "gem-cluster": (gem_cluster, {"height": (16.0, 1, 100), "radius": (3.4, 0.2, 40), "count": (20, 0, 40)}, "Wedge"),
+    "gem-cluster": (gem_cluster, {"height": (16.0, 1, 100), "radius": (3.4, 0.05, 40), "count": (20, 0, 40)}, "Wedge"),
     "broken-slab": (slab, {"thickness": (0.35, 0.05, 2), "length": (1.2, 0.2, 5), "cuts": (7, 3, 16)}, "Block"),
     "flare-ring": (flare, {"around": (64, 12, 128), "base": (0.55, 0, 1), "curve": (1.6, 0.3, 5), "uneven": (0.45, 0, 1), "tiles": (5, 1, 24), "arcDegrees": (360, 20, 360)}, "Block"),
     "fan-blade": (fan, {"bow": (0.5, -2, 2), "width": (0.7, 0.05, 3)}, "Block"),
-    "seal-relief": (seal_relief, {"marks": (18, 6, 48), "portion": (1.0, 0.03, 1), "inner": (0.80, 0.2, 0.95), "band": (0.022, 0.004, 0.1), "relief": (0.010, 0.001, 0.1)}, "Block"),
+    "seal-relief": (seal_relief, {"marks": (18, 6, 48), "portion": (1.0, 0.03, 1), "inner": (0.80, 0.2, 0.95), "band": (0.022, 0.004, 0.1), "relief": (0.010, 0.001, 0.1), "centred": (0, 0, 1)}, "Block"),
     "helix-band": (helix_band, {"turns": (2.2, 0.1, 12), "rise": (1.0, 0, 4), "width": (0.12, 0.005, 1), "taper": (0.0, -0.9, 0.9), "uneven": (1.0, 0, 3), "leanDegrees": (0, -90, 90), "tiles": (1, 1, 24)}, "Block"),
     "winged-sword": (winged_sword, {"length": (11.0, 1, 80), "width": (0.72, 0.1, 10), "guard": (3.8, 0.4, 40)}, "Block"),
     "ruined-arch": (arch, {"width": (10.0, 1, 80), "height": (13.0, 1, 100), "depth": (2.2, 0.2, 20), "cornice": (0.7, 0, 1)}, "Block"),

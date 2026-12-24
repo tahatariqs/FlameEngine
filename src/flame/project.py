@@ -383,7 +383,7 @@ TRACKS = {
     "bolt": {"width": 1, "color": "c", "haloColor": "c", "opacity": 1, "reveal": 1, "sweep": 1},
     "ribbon": {"width": 1, "curl": 1, "roll": 1, "twist": 1, "shapePhase": 1, "flow": 1, "tear": 1, "drift": 3, "reveal": 1,
                "opacity": 1, "color": "c", "rimColor": "c"},
-    "surface": {"shapePhase": 1, "flow": 1, "spread": 1, "tension": 1, "opacity": 1, "color": "c", "accentColor": "c", "accentBrightness": 1, "rimColor": "c"},
+    "surface": {"shapePhase": 1, "flow": 1, "spread": 1, "tension": 1, "opacity": 1, "color": "c", "accentColor": "c", "accentBrightness": 1, "rimColor": "c", "foldGlow": 1, "burn": 1, "burnColor": "c"},
     "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c", "markGlow": 1, "markColor": "c", "mouthGlow": 1, "mouthColor": "c"},
     "highlight": {"color": "c", "outline": "c", "opacity": 1, "outlineOpacity": 1},
     "chain": {"reveal": 1, "slack": 1, "tighten": 1, "scatter": 1, "color": "c", "opacity": 1},

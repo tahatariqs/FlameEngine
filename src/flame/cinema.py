@@ -891,7 +891,8 @@ class Cinema(Stage):
         c.fbo.depth_mask = True
         self._meshes(self.batch[0].items(), vp, clip)
         for s in self.sheets:
-            self._sheet(s, vp, clip)
+            if not s[0].get("glass"):
+                self._sheet(s, vp, clip)
         for q in self.waters:
             self._water(q, vp, clip)
         if ground:
@@ -906,6 +907,9 @@ class Cinema(Stage):
         c.fbo.depth_mask = False
         order = sorted(self.batch[1].items(), key=lambda q: -float(np.linalg.norm(q[1][2] - self.cam.p)))
         self._meshes(order, vp, clip)
+        for s in self.sheets:
+            if s[0].get("glass"):
+                self._sheet(s, vp, clip)
         if self.sprites:
             self._sprites(vp, clip, src, mirrored, near, far)
         c.fbo.depth_mask = True
@@ -941,7 +945,7 @@ class Cinema(Stage):
         seeds = [(*q["at"], r, 0.0) for q, r in zip(l["patches"], reach)]
         self.uni(p, u_paint=0, u_accent=1, u_hasAccent=1 if acc else 0, u_np=len(l["patches"]), u_me=-1 if me is None else me, u_seed=seeds + [(0, 0, 0, 0)] * (14 - len(seeds)), u_stretch=sm["stretch"], u_rough=sm["roughness"],
                  u_col=sample(tr["color"], t), u_accCol=sample(tr["accentColor"], t), u_rimC=sample(tr["rimColor"], t), u_edgeCol=lin(sm["edgeColor"]), u_accB=value(tr["accentBrightness"], t), u_bright=l["brightness"] * value(tr["opacity"], t), u_flow=value(tr["flow"], t),
-                 u_rimW=l["rimWidth"], u_op=op, u_wear=wear, u_edge=edge, u_tension=value(tr["tension"], t), u_accT=l["accentTiles"])
+                 u_rimW=l["rimWidth"], u_op=op * (value(tr["opacity"], t) if l.get("glass") else 1), u_glass=l.get("glass", 0), u_fold=value(tr["foldGlow"], t), u_burn=value(tr["burn"], t), u_burnC=sample(tr["burnColor"], t), u_burnAt=l.get("burnFrom", (0.5, 0.5)), u_wear=wear, u_edge=edge, u_tension=value(tr["tension"], t), u_accT=l["accentTiles"])
         p["u_phase"].write(np.array(sm["phases"], "f4").tobytes())
         vao.render()
 

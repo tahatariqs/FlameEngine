@@ -84,19 +84,21 @@ uniform sampler2D u_skin; uniform int u_hasSkin; uniform vec2 u_scroll; uniform 
 float tri(vec3 p,vec3 n,float k){vec3 a=abs(n);a/=a.x+a.y+a.z;return fbm(p.yz*k+5.)*a.x+fbm(p.xz*k+11.)*a.y+fbm(p.xy*k)*a.z;}
 vec3 burn(vec3 c,float k){float m=max(c.r,max(c.g,c.b))+1e-4;return pow(c/m,vec3(1./(1.+k)))*m;} // hotter keeps its hue but walks toward white
 vec3 ignite(vec3 c){float m=min(c.r,min(c.g,c.b));return c*(1.+2.6*m*m);} // painted white is the hottest part of glowing art, so it blooms first
-vec3 edges(){ if(u_edgeCol.a<=0.)return vec3(0); float e=max(min(ed.x,min(ed.y,ed.z)),0.); float w=max(u_edgeW,1e-4),px=length(vec2(dFdx(e),dFdy(e)))+1e-5; float thin=clamp(w/px,0.,1.); /* a line thinner than a pixel dims, it does not sparkle */ return burn(u_edgeCol.rgb,1.2)*u_edgeCol.a*(1.5*thin*smoothstep(max(w,px),max(w,px)*.25,e))+u_edgeCol.rgb*u_edgeCol.a*thin*(.42*exp(-e/(w*3.2))+.012); }
-// a lit stone you can look into: folded planes at two depths, bright veins where they meet, light gathering at the rims
+vec3 edges(vec3 tint){ if(u_edgeCol.a<=0.)return vec3(0); float e=max(min(ed.x,min(ed.y,ed.z)),0.); float w=max(u_edgeW,1e-4),px=length(vec2(dFdx(e),dFdy(e)))+1e-5; float thin=clamp(w/px,0.,1.); /* a line thinner than a pixel dims, it does not sparkle */ return burn(u_edgeCol.rgb,1.2)*u_edgeCol.a*(1.5*thin*smoothstep(max(w,px),max(w,px)*.25,e))+u_edgeCol.rgb*tint/(max(tint.r,max(tint.g,tint.b))+.02)*u_edgeCol.a*thin*(.42*exp(-e/(w*3.2))+.012); }
+// a cut stone you can look into: every facet keeps its own depth of colour, two layers of folded planes catch the light inside, rims gather it
 vec4 crystal(vec3 N,vec3 V,vec3 tint,float seed){
-  float nv=abs(dot(N,V)),fr=pow(1.-nv,2.6); vec3 T=refract(-V,N,.60); float sh=0.,ve=0.;
-  for(int i=0;i<5;i++){ float a=float(i); vec3 D=normalize(vec3(h1(a*3.7+seed)-.5,(h1(a*5.1+seed)-.5)*.55,h1(a*9.3+seed)-.5)); float x=dot(lp+T*(1.1+.5*a),D)*(.42+.16*a)+h1(floor(dot(ln,vec3(31,57,13))*21.)+a)*3.; float f=fract(x),id=floor(x); sh+=h1(id*1.7+a*13.)*.24; float w=fwidth(x)*1.2+.012; ve=max(ve,smoothstep(w,0.,min(f,1.-f))*(.35+.65*h1(id+a*7.))); }
-  vec3 R=reflect(-V,N); float key=smoothstep(.70,.97,dot(R,normalize(u_keyDir+vec3(0,.2,0))))+.6*smoothstep(.86,.985,dot(R,normalize(vec3(-.7,.35,.5))));
-  vec3 c=tint*(.05+1.5*sh*sh*sh)+burn(tint,1.5)*(1.1*ve*(.3+sh)+.85*fr)+mix(tint,vec3(1),.55)*key*u_env*.9+sky(R,0.)*(.05+.5*fr);
-  Lit L=light(wp,N,V,.9,.5); c+=tint*L.d*.35+L.s*.3; return vec4(c,clamp(.62+.5*fr+.4*ve+.3*sh,0.,1.)); }
+  float nv=abs(dot(N,V)),fr=pow(1.-nv,2.4),fid=h1(floor(dot(ln,vec3(31,57,13))*21.)+seed*3.7); vec3 T=refract(-V,N,.62); float lit=0.,ve=0.;
+  for(int i=0;i<2;i++){ float a=float(i)+fid*9.,k=(.13+.10*float(i)); vec3 q=lp+T*(2.2+3.*float(i)); float id=0.,g=1.;
+    for(int j=0;j<3;j++){ float b=a*5.+float(j); vec3 D=normalize(vec3(h1(b*3.7+seed)-.5,(h1(b*5.1+seed)-.5)*.7,h1(b*9.3+seed)-.5)); float x=dot(q,D)*k*(1.+.5*float(j))+h1(b)*4.; float f=fract(x); id+=floor(x)*(1.7+3.1*float(j)); if(j==0)g=f; float w=fwidth(x)*1.1+.006; ve=max(ve,smoothstep(w,0.,min(f,1.-f))*(j==0?1.:.35)); }
+    float l=h1(id+a); lit+=l*l*l*(.35+1.1*g)*(i==0?1.:.7); }
+  vec3 deep=tint*tint*.16+tint*.035; vec3 R=reflect(-V,N); float key=smoothstep(.72,.97,dot(R,normalize(u_keyDir+vec3(0,.2,0))))+.6*smoothstep(.88,.985,dot(R,normalize(vec3(-.7,.35,.5))));
+  vec3 c=deep*(.5+1.6*fid)+tint*(.95*lit*(.35+.9*fid))+burn(tint,1.6)*(.55*ve*(.15+lit)+.9*fr*(.3+.7*fid))+mix(tint,vec3(1),.6)*key*u_env*.9+sky(R,0.)*(.05+.5*fr);
+  Lit L=light(wp,N,V,.9,.5); c+=tint*L.d*.13*(.3+fid)+L.s*.3; return vec4(c,clamp(.74+.4*fr+.3*ve+.25*lit,0.,1.)); }
 void main(){
   if(dot(u_clip.xyz,wp)<u_clip.w)discard;
   vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N; int mat=int(par.y+.5); float seed=par.z;
   vec4 tx=u_hasSkin==1?texture(u_skin,uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
-  if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
+  if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(base); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
   if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=ignite(base)*(par.x<.002?1.:par.x);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }
   if(u_hasSkin==1)base*=lin(tx.rgb);
@@ -128,7 +130,7 @@ void main(){
     } else { c=base*L.d+L.s*(mat==3?base*1.6:u_hasSkin==1?base*.6:vec3(.35)); vec3 R=reflect(-V,N); if(mat==3)c+=base*.16+base*(.25+.75*fr)*(u_env*(smoothstep(.2,.9,R.y)*.9+.35*smoothstep(.7,.95,dot(R,normalize(vec3(-.6,.2,.7)))))+sky(R,0.)*.5); else c+=sky(R,0.)*fr*gloss*.5; }
   }
   if(par.x<0.)c+=base*-par.x; // lit, with a little of its own light
-  c+=edges()*(mat==1?.08+1.6*smoothstep(.50,.70,tri(lp*.8+seed*5.,ln,1.)):1.); // broken stone glows in places, a cut gem all along its edges
+  c+=edges(base)*(mat==1?.08+1.6*smoothstep(.50,.70,tri(lp*.8+seed*5.,ln,1.)):1.); // broken stone glows in places, a cut gem all along its edges
   if(u_pulseOn>.5){ float at=rest; float g=exp(-pow((at-u_pulse.x)/u_pulse.y,2.)); c+=u_pulseCol*g*u_pulse.z*(.05+2.3*dot(base,vec3(.3,.4,.3))); }
   o=vec4(fogged(c,wp)*a,a);
 }
@@ -144,7 +146,7 @@ void main(){ wp=in_pos; nr=in_nrm; uv=in_uv; st=in_strain; gl_Position=u_vp*vec4
 SURF_FS = COMMON + NOISE + SKY + LIGHT + """
 in vec3 wp; in vec3 nr; in vec2 uv; in float st; out vec4 o;
 uniform sampler2D u_paint,u_accent; uniform int u_hasAccent,u_np,u_me; uniform vec4 u_seed[14]; uniform vec2 u_stretch; uniform float u_rough,u_phase[10];
-uniform vec3 u_col,u_accCol,u_rimC,u_edgeCol; uniform float u_accB,u_bright,u_flow,u_rimW,u_op,u_wear,u_edge,u_tension; uniform vec2 u_accT;
+uniform vec3 u_col,u_accCol,u_rimC,u_edgeCol; uniform float u_accB,u_bright,u_flow,u_rimW,u_op,u_wear,u_edge,u_tension,u_glass,u_fold,u_burn; uniform vec2 u_accT,u_burnAt; uniform vec3 u_burnC;
 float sn(vec2 p,int k){return(sin(23.*p.x+7.*p.y+u_phase[k])+.6*sin(41.*p.x-19.*p.y+u_phase[k+1])+.45*sin(5.*p.x+67.*p.y+u_phase[k+2])+.28*sin(97.*p.x+31.*p.y+u_phase[k+3])+.2*sin(-61.*p.x+113.*p.y+u_phase[k+4]))/2.5;}
 void main(){
   if(dot(u_clip.xyz,wp)<u_clip.w)discard; float torn=1.;
@@ -154,6 +156,11 @@ void main(){
     if(torn<=th)discard; torn-=th; }
   vec4 P=texture(u_paint,uv); if(P.a<.35)discard;
   vec3 N=normalize(nr),V=normalize(u_eye-wp); float face=dot(N,V); if(face<0.)N=-N; float graze=1.-abs(face);
+  vec3 fire=vec3(0); float gone=0.;
+  if(u_burn>0.){ // a front of heat eats across it: white line, then the art turns to embers, then only strips are left, then nothing
+    float n=vn(uv*vec2(7.,5.)+u_phase[0])*.6+vn(uv*vec2(19.,13.)+u_phase[1])*.28+vn(vec2(uv.x*4.,uv.y*60.))*.12; float d=length((uv-u_burnAt)*vec2(1.25,.8)); float b=u_burn*1.35-d*.95-n*.62+.10;
+    float lum0=dot(P.rgb,vec3(.3,.5,.2)); vec3 hot=lin(u_burnC); vec3 em=hot*(.10+2.2*lum0*lum0)+mix(hot,vec3(1),.6)*2.0*smoothstep(.45,.9,lum0); gone=smoothstep(0.,.10,b); fire=em*gone+mix(hot,vec3(1),.75)*5.*exp(-abs(b)/.018);
+    float eat=b-.50-.55*vn(vec2(uv.x*3.+u_phase[2],uv.y*17.)); if(eat>0.)discard; fire+=mix(hot,vec3(1),.5)*4.*exp(eat/.022)*step(.001,gone); }
   Lit L=light(wp,N,V,.55,.5); vec3 paint=lin(P.rgb*u_col);
   float lum=dot(paint,vec3(.3,.5,.2)); vec3 c=paint*(L.d*.9+.18)+paint*lum*2.6*u_bright; c+=L.s*(.15+paint*.7)*.55;
   c*=face<0.?.62:1.; c+=paint*pow(graze,3.)*1.6*u_bright;
@@ -161,8 +168,11 @@ void main(){
   float eg=min(min(uv.x,1.-uv.x)*2.2,min(uv.y,1.-uv.y)); float fw=max(fwidth(eg),1e-5);
   if(u_rimW>0.){ float n=.4+.9*vn(vec2(uv.x*37.,uv.y*23.)); c+=lin(u_rimC)*smoothstep(u_rimW*n+fw,u_rimW*n*.2,eg)*2.2; }
   if(u_np>0&&u_me>=0&&u_edge>0.)c+=u_edgeCol*u_edge*(exp(-torn/.008)*5.+exp(-torn/.04)*.5);
+  if(u_glass>0.){ // light runs along every fold where the sheet turns away from you, and you see through the flat parts
+    float f3=pow(graze,3.),f8=pow(graze,9.); vec3 fc=lin(u_rimC); c=mix(c,paint*(.55+1.9*lum)*u_bright,u_glass)+fc*u_fold*(.42*f3*(.4+lum)+1.5*f8)+vec3(1)*u_fold*1.8*smoothstep(.90,.99,graze); float side=dot(N,normalize(u_eye*0.+vec3(.35,.8,.45))); c+=paint*u_glass*(smoothstep(.1,.9,side)*1.1-.25); }
+  c=mix(c,fire+c*graze*graze*.4,gone)+(gone<1.?fire*(1.-gone):vec3(0));
   c+=u_accCol*u_accCol*min(st*st,.45)*2.4*step(.001,st)*pow(vn(uv*vec2(46,90)),1.5)*1.6;
-  o=vec4(fogged(c,wp),1);
+  float al=mix(1.,clamp(.16+1.0*lum+.95*pow(graze,2.)+.5*gone,0.,1.),u_glass)*(u_glass>0.?u_op:1.); o=vec4(fogged(c,wp)*(u_glass>0.?u_op:1.),al);
 }
 """
 

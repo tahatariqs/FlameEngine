@@ -33,7 +33,7 @@ DEFAULT_TRACKS = {
                "drift": constant(0, 0, 0), "reveal": constant(1), "opacity": constant(1), "color": constant(1, 1, 1)},
     "chain": {"reveal": constant(1), "slack": constant(0.4), "tighten": constant(1), "scatter": constant(0), "color": constant(0.7, 0.9, 1), "opacity": constant(1)},
     "surface": {"shapePhase": constant(0), "flow": constant(0), "spread": constant(1), "tension": constant(0), "opacity": constant(1), "color": constant(1, 1, 1),
-                "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1)},
+                "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1), "foldGlow": constant(1), "burn": constant(0), "burnColor": constant(1, 0.55, 0.1)},
     "spine": {"jaw": constant(0), "headTurn": constant(0, 0, 0), "roll": constant(0), "sway": constant(0), "pulse": constant(-1e4), "pulseColor": constant(0.3, 1, 0.5),
               "pulseStrength": constant(0), "opacity": constant(1), "color": constant(1, 1, 1), "markGlow": constant(2.4), "markColor": constant(0.3, 1, 0.85), "mouthGlow": constant(0), "mouthColor": constant(0.1, 0.75, 0.8)},
     "highlight": {"color": constant(1, 1, 1), "outline": constant(1, 1, 1), "opacity": constant(0.5), "outlineOpacity": constant(0)},
@@ -174,7 +174,7 @@ def compile_surface(layer: dict, eff: Effect, seed: int, start: float) -> dict:
             raise FlameError(f"There is no pose '{k[1]}'.", "surface-pose", f"{where}.pose", "Poses: " + ", ".join(poses))
         keys.append({"t": round(time_at(k[0], eff.markers, start, f"{where}.pose"), 9), "v": poses[k[1]].reshape(-1).tolist(), "ease": k[2] if len(k) > 2 else "monotone"})
     out = {"path": L("path", "auto"), "segments": L("segments", 40), "across": L("across", 14), "rails": list(rails), "accent": L("accent"), "accentTiles": L("accentTiles", [2, 1]),
-           "folds": [{"skew": 0, "speed": 1, "phase": 0, "sharp": 0, **f} for f in L("folds", [])], "pins": L("pins", []), "brightness": L("brightness", 1), "rimWidth": L("rimWidth", 0)}
+           "folds": [{"skew": 0, "speed": 1, "phase": 0, "sharp": 0, **f} for f in L("folds", [])], "pins": L("pins", []), "brightness": L("brightness", 1), "rimWidth": L("rimWidth", 0), **({"glass": L("glass", 0)} if L("glass", 0) else {}), **({"burnFrom": L("burnFrom", [0.5, 0.5])} if "burn" in layer else {})}
     if "strain" in layer:
         out["strain"] = {"lift": [0, 0, 0], **layer["strain"]}
     rng = stream(seed, layer["id"], "surface")
