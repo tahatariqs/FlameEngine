@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "dial",
+  "key": "c355edeed97c12c448258c46e847fb2635a328dc5b9c0ba9481b6d97225848d3",
+  "files": {"image.png": "2e3490e13eb363ada391c7ef7fbb72fd978b73025bbb9e022c31b806d1b9b86e"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 0.2765,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.0923,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": ""
+  },
+  "seconds": 0.927
+}

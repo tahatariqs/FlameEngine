@@ -1,0 +1,20 @@
+{
+  "stage": "shader-paint",
+  "item": "water-crown",
+  "key": "987c5c65265df9c0c8c51e49ade9db571fdf4ecee2137c11ba02e0605a3df4d1",
+  "files": {"image.png": "1ec18688a49930becb2594fbc27e8783472b73a9d1a0d2c9d71ffb224ecefe9f"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.6414,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.597,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 1048576,
+      "seamRatioU": 0.555
+    },
+    "tiles": "u"
+  },
+  "seconds": 0.493
+}

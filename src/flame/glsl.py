@@ -311,8 +311,9 @@ WARP_FS = """#version 450
 in vec2 uv; out vec4 o; uniform sampler2D u_src; uniform vec4 u_lens[6]; uniform vec4 u_lens2[6]; uniform int u_n; uniform float u_aspect,u_zoom,u_split; uniform vec2 u_at;
 vec2 bend(vec2 p){ for(int i=0;i<u_n;i++){ vec4 l=u_lens[i],k=u_lens2[i]; vec2 d=(p-l.xy)*vec2(u_aspect,1.); float r=max(length(d),1e-4); vec2 n=d/r;
     if(k.x<.5){ float x=r/l.z; float a=l.w*l.z*(1./max(x,.35))*exp(-pow(x/4.5,2.))*smoothstep(1.0,2.0,x); float s=k.y*exp(-x*.9); float cs=cos(s),sn=sin(s); d=mat2(cs,sn,-sn,cs)*d-n*a; }
-    else { float x=(r-l.z)/max(k.y,1e-3); d-=n*l.w*exp(-x*x)*(-x)*1.6; }
+    else { float x=(r-l.z)/max(k.y,1e-3); vec2 e=min(p,1.-p); d-=n*min(l.w,.045)*exp(-x*x)*(-x)*1.6*smoothstep(0.,.10,min(e.x,e.y)); }  // calm at the border: there is no picture beyond it to bend in
     p=l.xy+d/vec2(u_aspect,1.); } return p; }
+vec2 fold(vec2 q){ return 1.-abs(1.-mod(q,2.)); }
 void main(){ vec2 p=bend(uv); int n=u_zoom>0.0005?14:1; vec3 c=vec3(0); vec2 d=(p-u_at); float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-  for(int i=0;i<n;i++){ float t=n==1?0.:(float(i)+j)/float(n); vec2 q=p-d*u_zoom*t; if(u_split>0.0002){vec2 s=d*u_split*2.; c+=vec3(texture(u_src,q+s).r,texture(u_src,q).g,texture(u_src,q-s).b);} else c+=texture(u_src,q).rgb; } o=vec4(c/float(n),1); }
+  for(int i=0;i<n;i++){ float t=n==1?0.:(float(i)+j)/float(n); vec2 q=p-d*u_zoom*t; if(u_split>0.0002){vec2 s=d*u_split*2.; c+=vec3(texture(u_src,fold(q+s)).r,texture(u_src,fold(q)).g,texture(u_src,fold(q-s)).b);} else c+=texture(u_src,fold(q)).rgb; } o=vec4(c/float(n),1); }
 """

@@ -21,7 +21,7 @@
 
 ## Where this is going
 
-Flame Engine is the base. Modules plug into it, are sold on their own, and each one brings the engine with it for free. This repository is the engine plus the first module, **Flame FX**. Not started, on purpose: **Flame Motion** (animation), **Flame 2D** (interfaces, 2D effects, anime frames), **Flame Audio**, a graphical installer beside the command line, licence keys, and **Flame Library** (finished moves with film, stills and a frame-by-frame breakdown, where people can add their own).
+Flame Engine is the base. Modules plug into it, are sold on their own, and each one comes with the engine included. The engine itself is not given away: you get it by buying any module. This repository is the engine plus the first module, **Flame FX**. Not started, on purpose: **Flame Motion** (animation), **Flame 2D** (interfaces, 2D effects, anime frames), **Flame Audio**, a graphical installer beside the command line, licence keys, and **Flame Library** (finished moves with film, stills and a frame-by-frame breakdown, where people can add their own).
 
 What that means for work done today: the person using Flame is an AI agent acting for a developer, often with one short sentence to go on, so good defaults matter more than more options. Installing must fetch every tool by itself. Modules will call each other, so keep blocks independent, name moments with markers other modules can hang on, and keep film, stills and strips next to each effect in a form a library could take in.
 

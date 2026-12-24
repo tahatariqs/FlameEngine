@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "cliff-ring",
+  "key": "365c91584ba0490e5fb520a3a6df5bacb21f5988d416967765d5ac4cc46ac445",
+  "files": {
+    "mesh.glb": "ff154ee03fec803a8c85e7c6985bfc54a0c7c0f7dca80c725fe732c7324866dc",
+    "mesh.json": "13022ccbc468125d2d2b473ebc6549b235e1c1073dd74726f74d238cc519709d"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "cliff": {
+        "triangles": 6084,
+        "vertices": 3170,
+        "openEdges": 0,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.051494
+      }
+    }
+  },
+  "seconds": 1.113
+}

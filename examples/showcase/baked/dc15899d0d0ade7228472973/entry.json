@@ -1,0 +1,20 @@
+{
+  "stage": "shader-paint",
+  "item": "torn-ribbon",
+  "key": "6de99190d9c20e08db1b258f718d19a5d83ffeb95bd3f528a23568215ce3c754",
+  "files": {"image.png": "320249e3f2ebad72fb1b3621e4f582a3bc00e340ee38e592b9115a9b7565308b"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.7546,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.5132,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 1048576,
+      "seamRatioU": 1.465
+    },
+    "tiles": "u"
+  },
+  "seconds": 1.106
+}

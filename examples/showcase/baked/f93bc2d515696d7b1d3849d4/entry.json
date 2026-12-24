@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "magma-planet",
+  "key": "7a79c355f40d9f0f30d1fd7a51ac7748d47fdc73490a662d9275b178cec1e8f6",
+  "files": {"image.png": "607467df6a8cd1a6aea9ee292db91a5a3546c69b379f22a8222adb303ac87fdb"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 1.0,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.6458,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": "solid"
+  },
+  "seconds": 3.659
+}

@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "nebula-sky",
+  "key": "b7f47921361ef311551945b0a65ea6842b46c847a912beb0548885e4d67222ed",
+  "files": {"image.png": "c89938032deed9a262a2f08b7de1f67063fcef2753efa727f64296191812abf2"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.5167,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.1151,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": "solid"
+  },
+  "seconds": 0.444
+}

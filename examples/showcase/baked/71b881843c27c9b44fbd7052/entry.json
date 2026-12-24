@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "maw",
+  "key": "bb9216c40bab98aa63cbcea9529e1d542ea75b14d2d2a7c3a8e62629490ce812",
+  "files": {"image.png": "a9118b6b3f0326fdc0406ccab5cf37756e96f56cb0a011d9c2303ad08e4652ce"},
+  "info": {
+    "measure": {
+      "width": 256,
+      "height": 256,
+      "coverage": 1.0,
+      "peakAlpha": 1.0,
+      "meanAlpha": 1.0,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 262144
+    },
+    "tiles": "solid"
+  },
+  "seconds": 0.16
+}

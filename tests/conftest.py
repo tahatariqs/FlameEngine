@@ -67,6 +67,7 @@ def showcase(tmp_path_factory, worker_id):
     from flame.core import lock
     with lock(base / "showcase.lock", wait=1200, stale=1500):
         if not (base / "showcase.ok").exists():
+            shutil.rmtree(root, ignore_errors=True)  # half of an earlier try would hide what really went wrong
             copy_showcase(root)
             env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
 

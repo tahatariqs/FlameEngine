@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "ripples",
+  "key": "32a288b1aa4a82a6c1d974ffe79b7e5445cb3c32720c8ffa5ad5d1b511d58107",
+  "files": {"image.png": "5b01a2f6765c3693c9a1017d8f433749ae1de6cd3c1c44879c6e632c235a3ae7"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 0.2861,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.1172,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": ""
+  },
+  "seconds": 1.405
+}

@@ -398,6 +398,8 @@ class Cinema(Stage):
         else:
             a = np.radians(q["rot"][m] + q["rs"][m] * age)[:, None]
             RT, UP = R * np.cos(a) + U * np.sin(a), U * np.cos(a) - R * np.sin(a)
+        seen = size * sq / np.maximum(np.linalg.norm(pos - self.cam.p, axis=1), 1e-3)  # a small drop right at the lens would be a white blob over half the picture
+        size = size * np.minimum(1, (0.07 + 0.09 * size * sq) / np.maximum(seen, 1e-6))
         hw, hh = (size / 2 / sq)[:, None], (size / 2 * sq)[:, None]
         P = np.stack([pos - RT * hw - UP * hh, pos + RT * hw - UP * hh, pos + RT * hw + UP * hh, pos - RT * hw + UP * hh], 1)
         b = self.built.get(l.get("asset"), {})

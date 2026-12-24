@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "beam",
+  "key": "3efaef2bf2711aef4dbbaf371f31b350567958c83dd241072e4fba390ab7a4dd",
+  "files": {"image.png": "152dcbccdc845f49b5d8b4ad34b2faa63f182c907e767228d4458cf2586c6e76"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.1974,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.0995,
+      "borderAlpha": 0.0039,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": ""
+  },
+  "seconds": 0.292
+}

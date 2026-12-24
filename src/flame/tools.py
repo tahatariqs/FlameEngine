@@ -74,10 +74,21 @@ def need(name: str) -> Path:
     return p
 
 
+def _leave_with_parent():
+    """Linux only: a tool that takes minutes must not go on alone after Flame itself was killed."""
+    try:
+        import ctypes
+        ctypes.CDLL(None).prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+    except (OSError, AttributeError):
+        pass
+
+
 def run(cmd: list[str], cwd: Path, timeout: float, log: Path, progress=None) -> int:
     """Run in its own process group so a timeout or Ctrl-C also stops anything the tool started."""
     log.parent.mkdir(parents=True, exist_ok=True)
     kw = {"start_new_session": True} if os.name == "posix" else {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    if sys.platform == "linux":
+        kw["preexec_fn"] = _leave_with_parent
     env = {k: v for k, v in os.environ.items() if not re.search(r"KEY|TOKEN|SECRET|PASSWORD|COOKIE", k, re.I)}
     with open(log, "w", encoding="utf-8") as f:
         p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=env, **kw)

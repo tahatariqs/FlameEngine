@@ -1,0 +1,61 @@
+{
+  "stage": "mesh",
+  "item": "winged-sword",
+  "key": "cb7b3a31687133bc82bbca6bcd91e3e0d287016e7653d7f754009f1b4dd7df8a",
+  "files": {
+    "mesh.glb": "3ffbb14839c45948d084ab4fe7cd6ff61746ff103798601d25b6f6b0b50f8cdf",
+    "mesh.json": "155048e6c6c84ee9de5de4c4ed9ca808fee30bbb530fc686481785b1be8320f1"
+  },
+  "info": {
+    "sockets": {
+      "tip": [0.0, 0.0, 0.0],
+      "guard": [0.0, 9.46, 0.0],
+      "wing-left": [-3.99, 10.6, 0.0],
+      "wing-right": [3.99, 10.6, 0.0],
+      "pommel": [0.0, 11.44, 0.0]
+    },
+    "topology": {
+      "blade": {
+        "triangles": 20,
+        "vertices": 13,
+        "openEdges": 4,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.990575
+      },
+      "glow-edge": {
+        "triangles": 28,
+        "vertices": 17,
+        "openEdges": 4,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -1.220405
+      },
+      "gold": {
+        "triangles": 416,
+        "vertices": 228,
+        "openEdges": 48,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 2.916135
+      },
+      "glow-gold": {
+        "triangles": 240,
+        "vertices": 130,
+        "openEdges": 16,
+        "reversedEdges": 6,
+        "degenerateTriangles": 0,
+        "volume": 1.038444
+      },
+      "glow-gem": {
+        "triangles": 48,
+        "vertices": 26,
+        "openEdges": 0,
+        "reversedEdges": 4,
+        "degenerateTriangles": 0,
+        "volume": 0.13277
+      }
+    }
+  },
+  "seconds": 0.08
+}

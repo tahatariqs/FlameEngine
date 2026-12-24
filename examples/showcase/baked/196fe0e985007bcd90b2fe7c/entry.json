@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "flare-ring",
+  "key": "7071f40034319c886f1ec3115ba020798ac66f141c6fb79c04c970f4a9b77f59",
+  "files": {
+    "mesh.glb": "82181876392af8f7dececb06c8cf669da69c2ed57e75128785e0d7c62d6a3a09",
+    "mesh.json": "800f37bb11e396e3021b7b773645050a535d53ab11256fa37870e0dec4976a2a"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "flare": {
+        "triangles": 1152,
+        "vertices": 648,
+        "openEdges": 144,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.061369
+      }
+    }
+  },
+  "seconds": 0.146
+}

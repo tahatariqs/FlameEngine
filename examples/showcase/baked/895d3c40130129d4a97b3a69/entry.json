@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "dash-ring",
+  "key": "872f28b1b2c9a7bbc3240975deecfe2b96f5007bbd1c03e6b95520a236b80572",
+  "files": {"image.png": "3ab97a655dc7c7a8fec8d0a964ad73ca65c1ec1ca40c2f4ef66d43b1b1b6077c"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.179,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.0818,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": ""
+  },
+  "seconds": 0.29
+}

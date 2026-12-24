@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "gem-cluster-2",
+  "key": "c29688dcab7d6a5b053f66480d86a53f3bc8f3ca0322cdee1e4770c73499e862",
+  "files": {
+    "mesh.glb": "950e0d27f19d56eb7ff815d1a9ad49a92ce0148ca96289555cfa451c932bd095",
+    "mesh.json": "0cdedbd37899133e029b0cc36ea7572779018a90523fc74430a5b54ac08526c7"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "core": {
+        "triangles": 56,
+        "vertices": 30,
+        "openEdges": 0,
+        "reversedEdges": 4,
+        "degenerateTriangles": 0,
+        "volume": 0.051503
+      }
+    }
+  },
+  "seconds": 0.023
+}

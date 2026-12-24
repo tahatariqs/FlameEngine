@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "dome",
+  "key": "7a1f5f25132453070a17b5a18711f11788361fe8adbf3354b7f1fd64f8866bca",
+  "files": {
+    "mesh.glb": "8f2f4a82d9cdc935d49b32337e694c3c6e97b21ae825373d4589acb6c98878fd",
+    "mesh.json": "8821436303a307f553bf8c1c96119410edd7722c1acde723d4c6ac3c5f26141f"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "dome": {
+        "triangles": 3008,
+        "vertices": 1537,
+        "openEdges": 64,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.29738
+      }
+    }
+  },
+  "seconds": 0.312
+}

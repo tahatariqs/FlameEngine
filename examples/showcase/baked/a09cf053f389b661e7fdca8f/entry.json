@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "helix-band",
+  "key": "a80ae674418665a25866d9a969a137b49d6a26dfe82367fa9139154340c42606",
+  "files": {
+    "mesh.glb": "88f62dee6f93d94da7612299f7dfb2fcf608d73656a7d840d450d73c1d34dadb",
+    "mesh.json": "9739a5b472b4182a3adf615ca0c6fe4c5d04fe04251123e2814c293ecedff158"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "band": {
+        "triangles": 736,
+        "vertices": 465,
+        "openEdges": 192,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.096918
+      }
+    }
+  },
+  "seconds": 0.092
+}

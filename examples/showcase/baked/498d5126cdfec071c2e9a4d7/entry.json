@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "photon-ring",
+  "key": "3021dcefd603b7928c1c8a55076913e101b2224a4c45df0edffe34c4c3dc5b7a",
+  "files": {"image.png": "b26ed67238510840ba415c95d033cb4f1d9b27718102ae8fd02b1d9c8ae62cfe"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.9096,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.2033,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": ""
+  },
+  "seconds": 0.543
+}

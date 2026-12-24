@@ -173,7 +173,8 @@ def frame_checks(eff: dict, plan: dict, built: dict, folder=None) -> tuple[list[
     return out, {"times": [round(t, 3) for t in ts], "coverage": [round(float(x), 4) for x in cover], "luma": [round(float(x), 4) for x in luma], "peakWhite": round(float(blown.max()), 4), "backend": "offline-schematic"}
 
 
-def run(project, b: dict, look=True) -> dict:
+def run(project, b: dict, look=True, say=lambda text: None) -> dict:
+    say("  checking the data and the cost of every tier")
     eff, plans, out = b["effect"], b["plans"], []
     out += [finding(d.severity, d.code, d.path, d.message, "", d.fix) for d in validate(eff, project) if d.severity != "info"]
     used = {l.get("asset") for l in eff.data["layers"]} | {o.get("asset") for q in eff.data.get("quality", {}).values() for o in q.values()} | {p.get("asset") for p in eff.data.get("preview", {}).get("props", [])}
@@ -190,6 +191,7 @@ def run(project, b: dict, look=True) -> dict:
     frames = {}
     if look:
         for t in ("high", "low"):
+            say(f"  drawing tier {t} and measuring it")
             f, frames[t] = frame_checks(eff.data, plans[t], b["art"][t])
             out += f
     allowed = eff.data.get("auditExceptions", {})

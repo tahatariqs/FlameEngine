@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "crag-4",
+  "key": "346cc0e5caef420b3204ef393268b265bfb58aedfb3a20697f905060abfe7245",
+  "files": {
+    "mesh.glb": "6fed94fc808a2291516be4e7eeabee1669ef3c9286cd455b4298937c2db2239d",
+    "mesh.json": "5627a77148b412f48b9edcd3efbf454684ea020600f7bb7306d22fb4f4e8fcbe"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "crag": {
+        "triangles": 620,
+        "vertices": 326,
+        "openEdges": 0,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.469099
+      }
+    }
+  },
+  "seconds": 0.096
+}

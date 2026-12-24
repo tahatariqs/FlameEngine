@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "bone-plate",
+  "key": "2535fc36960dc98cf171bd3cad176529420eeddf31a584a508bf5cefc43599f4",
+  "files": {"image.png": "4a5f189af8bb6cb99ef64037419f87f3fc9ba80cf4633f4b1bcd50afc1d51d89"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 1.0,
+      "peakAlpha": 1.0,
+      "meanAlpha": 1.0,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": "solid"
+  },
+  "seconds": 3.232
+}

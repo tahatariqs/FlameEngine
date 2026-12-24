@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "whip-6",
+  "key": "5447e8a729622b7287c9c4fd6dc8561b89c5651282fbc4d3a238a8019da4b148",
+  "files": {"image.png": "25ebf35516b0c609cab1bc7bb619a50e430f98fadb14479c455b7b862c1d78c7"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 0.2713,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.2392,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": ""
+  },
+  "seconds": 1.729
+}

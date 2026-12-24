@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "ruined-arch",
+  "key": "ad7874e4995f66a05fd23bb759b727412a5b6c291e5b5cc55fb204be5da8bb8d",
+  "files": {
+    "mesh.glb": "cf4d44f9af9aa1493f7909d669f5fcb9c1c51ecf020a428c6f2726327d6d1b93",
+    "mesh.json": "3f3795558eb6b968557e08d0dde58ebc9a53bc856fab7c232deab58c4304a848"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "arch": {
+        "triangles": 260,
+        "vertices": 214,
+        "openEdges": 128,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 150.466502
+      }
+    }
+  },
+  "seconds": 0.055
+}

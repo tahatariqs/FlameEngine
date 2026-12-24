@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "boulder-7",
+  "key": "db76ca279ee3c250287cc8c8f892927d878453dab34a9045c0b33e47324d955b",
+  "files": {
+    "mesh.glb": "ec89540cf136110860dd68d11f03b4ffde3da94537c4bb400d0c7cab98ceca69",
+    "mesh.json": "f14b46a0aacbc45fddba3d601da9f286d4e415f11b681b840a1ee46fd2bbcbd2"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "boulder": {
+        "triangles": 92,
+        "vertices": 48,
+        "openEdges": 0,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.423796
+      }
+    }
+  },
+  "seconds": 0.016
+}

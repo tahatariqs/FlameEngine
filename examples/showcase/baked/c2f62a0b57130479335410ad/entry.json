@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "spire-3",
+  "key": "e19450268892ca3f825cb7af231465a6fd92f23eb1c5535716160f2a4890bb80",
+  "files": {
+    "mesh.glb": "44ccee1fa917dc31dd3b7a2bcb90842e0b4914be6096ddf68c53d2a1eae3dfed",
+    "mesh.json": "75b23e413d8e11848e053541176822df9907b510ad85eb018cb6c848ba608b0b"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "spire": {
+        "triangles": 161,
+        "vertices": 96,
+        "openEdges": 23,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.091512
+      }
+    }
+  },
+  "seconds": 0.033
+}

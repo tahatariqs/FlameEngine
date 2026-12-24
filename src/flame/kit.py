@@ -1041,7 +1041,7 @@ class Scene:
         names, r_ = [], stream(self.seed, "hydra", name)
         belly = k.setdefault("bellySkin", self.paint("bone-plate", 512, seed=9, sea=0.0 if colors or not wet else 0.8))
         spots = [0.0 if heads == 1 else (i - (heads - 1) / 2) / ((heads - 1) / 2) * wide * (4.8 if body else 6.5) * K for i in range(heads)]
-        shoulder = height * 0.15 if body else 0.0  # how far the chest stands out of the water
+        shoulder = height * 0.24 if body else 0.0  # how far the chest stands out of the water
         order = sorted(range(heads), key=lambda i: (-abs(i - (heads - 1) / 2), i))
         high = [1.0 - 0.24 * abs((i - (heads - 1) / 2) / max(0.5, (heads - 1) / 2)) ** 0.8 - (0.10 if heads > 3 and i % 2 == 0 else 0.0) for i in range(heads)]
         for i in range(heads):
@@ -1198,7 +1198,7 @@ class Scene:
             self.light(t - 0.05, D + 0.3, lips, 4 * power, 44, p.hot, [[0, 0], [0.1, 5 * power], [D, 3 * power], [D + 0.3, 0]])
             n = max(2, int(D / (0.24 if isinstance(who, str) or gap > 0.3 else 0.45)))
             for q in range(n):  # sound you can see: thin rings that open round the mouth one behind another
-                L, s0, w = 0.55, 0.02 + D * 0.86 * (q + 0.3 * (i % 3)) / n, K * (14 + 5 * (q % 3)) * (0.8 + 0.2 * power)
+                L, s0, w = 0.55, 0.02 + D * 0.86 * (q + 0.3 * (i % 3)) / n, K * (10 + 3 * (q % 3)) * (0.8 + 0.2 * power)
                 self.add("card", t + s0, L, lips, "roar-ring", asset=self.paint("photon-ring", 1024, p, seed=3 + q % 3, width=0.006, wisps=0.8), faceCamera=True, size=[[0, [5 * K] * 2, "ease-out"], [L, [w * 2] * 2]], spin=[[0, 50 * q], [L, 50 * q + 25]], opacity=[[0, 0], [0.05, 0.55], [L * 0.5, 0.30], [L, 0]], brightness=[[0, 1.8], [L, 0.6]], zOffset=2, importance=6, low=False if q % 2 else None)
             if i < 4:
                 self.add("lens", t, D, lips, "roar-air", low=False, shape="front", radius=[[0, 2 * K, "ease-out"], [D, 26 * K]], width=[[0, 1.5 * K], [D, 6 * K]], strength=[[0, 0], [0.05, 0.07 * power], [D * 0.7, 0.03 * power], [D, 0]])
@@ -1963,9 +1963,31 @@ class Scene:
         cap = 4.2 if k < 0.5 else 10.0
         return [[x, round(min(cap, k * level(x)), 4), "linear"] for x in ts]
 
+    def _dry_lens(self):
+        """A crown of water that spreads over the camera fills the picture with white holes, so it stops a few studs short of it."""
+        cam = next((l for l in self.layers if l["id"] == "camera"), None)
+        if not cam:
+            return
+        for l in self.layers:
+            if l["kind"] != "shape" or l["binding"] != "root" or not l["id"].startswith("crown") or not _is_track(l["size"]):
+                continue
+            t0, o, L = self.time(l["startMarker"]) + l.get("startOffsetSeconds", 0), l.get("offset", [0, 0, 0]), l["durationSeconds"]
+            near = math.inf
+            for i in range(25):
+                e, s = _value(cam["position"], 0, t0 + L * i / 24), _value(l["size"], 0, L * i / 24)
+                if e[1] < o[1] + s[1] * 0.82 + 2:
+                    near = min(near, math.hypot(e[0] - o[0], e[2] - o[2]))
+            widest = max(k[1][0] for k in l["size"])
+            top = max(widest * 0.3, 2 * (near - 10))
+            if widest > top:  # squeeze only what would reach the camera, and keep the order of the keys
+                knee = top * 0.7
+                fit = lambda w: w if w <= knee else knee + (top - knee) * (w - knee) / (widest - knee)
+                l["size"] = [[k[0], _round([fit(k[1][0]), k[1][1], fit(k[1][2])]), *k[2:]] for k in l["size"]]
+
     def data(self) -> dict:
         """The finished effect as plain data."""
         self._camera()
+        self._dry_lens()
         for v in getattr(self, "_floats", {}):
             if v not in getattr(self, "_moved", ()):
                 self.move(v, 0, [(0, (0, 0, 0)), (self.seconds, (0, 0, 0))])

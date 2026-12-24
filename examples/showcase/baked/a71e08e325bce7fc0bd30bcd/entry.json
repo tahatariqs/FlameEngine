@@ -1,0 +1,21 @@
+{
+  "stage": "liquid-sim",
+  "item": "body-splash",
+  "key": "79a8f73a646dd20a36a5eca536afe45df085acc4cd81029a8f511f4aa3b80ac0",
+  "files": {
+    "liquid.npz": "84a9b799ff70aac6f814ccb3c4022996defe28f3665fc78f2d88b513c95a6065",
+    "report.json": "5cc6ef201a8130636b5e742cd55736bd22d992d46ee1cca04d523afc374725df"
+  },
+  "info": {
+    "solver": "Mantaflow FLIP liquid",
+    "gridVoxelsLongestSide": 112,
+    "frames": 63,
+    "fps": 30,
+    "mostTriangles": 213530,
+    "triangles": 7057600,
+    "drops": 8714,
+    "bytes": 73415219,
+    "blender": "5.3.1"
+  },
+  "seconds": 1043.929
+}

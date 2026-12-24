@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "chunk",
+  "key": "775d98e49f1d2075fea458a0c9e83871fa185b3379e1a004c0a1f953b8965bce",
+  "files": {
+    "mesh.glb": "cd5960a6e11ba0d817c9e4be31ac92f254a4541d0f82977c069f028053e45a0b",
+    "mesh.json": "30c5d5401db09ccfeb967f6c9143b1b5663b5835b714e92b57cfc227e4510703"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "slab": {
+        "triangles": 48,
+        "vertices": 26,
+        "openEdges": 0,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.438042
+      }
+    }
+  },
+  "seconds": 0.006
+}

@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "floor-pool",
+  "key": "89e2ebcc4d71cda60eb9310760f14169dbe402e8f944669b692887e199fbf5c0",
+  "files": {"image.png": "57c5f3c4d4aa1e98f92ad647a16b17b0314100f5b143ea39cffcfa7e05f7426e"},
+  "info": {
+    "measure": {
+      "width": 256,
+      "height": 256,
+      "coverage": 0.7032,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.1562,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 262144
+    },
+    "tiles": ""
+  },
+  "seconds": 0.166
+}

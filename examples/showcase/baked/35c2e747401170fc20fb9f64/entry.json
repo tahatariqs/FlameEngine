@@ -1,0 +1,11 @@
+{
+  "stage": "fracture",
+  "item": "split-solid-2",
+  "key": "ec52ac306fae9030e9aa0c0fa109ea05827327b6d5493e83031af2e66392a83b",
+  "files": {
+    "fracture.json": "59ca731ce54475853ef0298d2f2b0111886f3695fcb0bb114339678b20529521",
+    "mesh.glb": "838a1ca0e66c18ec76bf5137f87d9e0448afa7d4bde4bb0bdbc7a9c401a99c21"
+  },
+  "info": {"wholeVolume": 13.34369, "pieceVolume": 13.34369, "volumeError": 0.0, "openEdges": 0, "pieces": 2},
+  "seconds": 0.028
+}

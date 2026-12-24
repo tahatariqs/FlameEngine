@@ -346,7 +346,7 @@ def audit_cmd(a):
     from . import audit
     p = project(a)
     b = _build(a, p, a.effect)
-    d = audit.run(p, b, not a.fast)
+    d = audit.run(p, b, not a.fast, *([] if a.json else [print]))
     r = Result("audit", "ok" if d["passed"] else "failed", a.effect, data=d)
     if a.report and not a.dry_run:
         r.outputs = [rel(write_json(b["out"] / "audit.json", d))]

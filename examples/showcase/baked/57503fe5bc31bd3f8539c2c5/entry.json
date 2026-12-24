@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "disk-band",
+  "key": "1f5d7c939d4896650c174eaf1364afbe3eeef6f36276bed5a1b4f8f4a74b7514",
+  "files": {
+    "mesh.glb": "3e6f83192e3be0cafc05c3a0c10d0841b6249fe1126a2bc231602e36c3332f31",
+    "mesh.json": "2e6a9e4a28a9f19e6bfbff3a1cab4d2115cf9a9a8c1f6d2fd5ce358e10bf3b9b"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "disk": {
+        "triangles": 1536,
+        "vertices": 864,
+        "openEdges": 192,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.00013
+      }
+    }
+  },
+  "seconds": 0.141
+}

@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "crescent-cut-2",
+  "key": "1889b8cc73d6bf788f8b6ffcd1de85cb75cace5094266b4a12c034b0ea8438db",
+  "files": {"image.png": "a49989df80e7cc2dd9db97d6bdf61dd2350e71df286c915f42b41a3ef70abc1f"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 0.2201,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.13,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": ""
+  },
+  "seconds": 0.923
+}

@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "slab-ring-2",
+  "key": "a557c0d8b95c2ad329abdae916f03feb7fb8f5c82ff1d14221fa69a07707b34c",
+  "files": {
+    "mesh.glb": "306a39fffa686eafb3039121d94e6bcc6a45afc8749535be216c328e38f6350c",
+    "mesh.json": "a56b1d8fb69a9a8ff70b11500a63cbf201f4731eb2f0e819d8ebf8286b20a935"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "slabs": {
+        "triangles": 11318,
+        "vertices": 6139,
+        "openEdges": 0,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.003576
+      }
+    }
+  },
+  "seconds": 1.535
+}

@@ -1,0 +1,16 @@
+{
+  "solver": "Mantaflow FLIP liquid",
+  "gridVoxelsLongestSide": 112,
+  "frames": 78,
+  "fps": 30,
+  "mostTriangles": 42724,
+  "triangles": 2279630,
+  "drops": 3495,
+  "bytes": 21744226,
+  "task": "liquid-sim",
+  "blender": "5.3.1",
+  "seconds": 978.35,
+  "files": [
+    "liquid.npz"
+  ]
+}

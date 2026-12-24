@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "gem",
+  "key": "3b2af48d55b263e55159afd6785ac47c0e0da3ff1cac75dbb5790dfa5d03926d",
+  "files": {
+    "mesh.glb": "22413fa6a2046484452f3ded9643de38a355e2d698d305e0c5ed3754ab0fe2ca",
+    "mesh.json": "a660627bb3359d9f4f61a20ab35280a8220d5fe495cc88f8ecb9f4b5d39e0d2b"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "gem": {
+        "triangles": 48,
+        "vertices": 26,
+        "openEdges": 0,
+        "reversedEdges": 9,
+        "degenerateTriangles": 0,
+        "volume": 0.465506
+      }
+    }
+  },
+  "seconds": 0.02
+}

@@ -1,0 +1,25 @@
+{
+  "stage": "mesh",
+  "item": "scrap-8",
+  "key": "ef17382d02f282280fb64a73a745fadd19636d5a50fde9c5b0bb9f76da82734a",
+  "files": {
+    "mesh.glb": "5638e46087bc5671221f051e7156c988351663715591cf5992d3e8d3369d172a",
+    "mesh.json": "634de1d327349cbc537a84d63177fd21e632faab0354893a51ad94459992eaa6"
+  },
+  "info": {
+    "sockets": {},
+    "notes": [],
+    "topology": {
+      "cloth": {
+        "triangles": 240,
+        "vertices": 77,
+        "openEdges": 104,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.001803
+      }
+    },
+    "sourceHash": "5638e46087bc5671221f051e7156c988351663715591cf5992d3e8d3369d172a"
+  },
+  "seconds": 0.003
+}

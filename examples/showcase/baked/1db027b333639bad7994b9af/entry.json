@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "veins-3",
+  "key": "cb613268ace22360d1fa63aa4a367840a90ddec54a66628cc59880a1fa95d499",
+  "files": {"image.png": "d897dc161ce76c6c8850b490666ab84048a3d98b3e5bf596a41792af26125ab4"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.1878,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.0424,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": ""
+  },
+  "seconds": 0.666
+}

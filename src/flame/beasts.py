@@ -43,7 +43,8 @@ def chest(roots, k: float, long: float = 60.0, crest: bool = True, seed: int = 4
         for j in range(18):
             a = 2 * math.pi * (j + 0.4 * r.random()) / 18
             n = np.array([math.sin(a), math.cos(a), 0])
-            for lift, ln, z, out in ((0.55, 5.4, -1.4, 2.7), (0.95, 3.8, -2.6, 2.3)):
+            short = 0.52 + 0.24 * (1 + math.cos(a))  # long down the back, short over the throat, so the chest shows
+            for lift, ln, z, out in ((0.55, 5.0 * short, -1.4, 2.7), (0.95, 3.8 * short, -2.6, 2.3)):
                 m.feather(np.array([x, 0, z * k]) + n * out * k, n * lift + (0, 0, 1), n, ln * k * (0.85 + 0.3 * r.random()), 1.7 * k, 0.05 * (r.random() - 0.5))
     m.part("glow-body-line", LIGHT)
     for sx in (-1, 1):

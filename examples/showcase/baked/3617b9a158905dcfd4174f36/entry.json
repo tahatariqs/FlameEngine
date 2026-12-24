@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "pit-layer-3",
+  "key": "70adec6cb7070ef325ca13d473b86dfe61198112362f78706a7f5fc1dda7bbaa",
+  "files": {
+    "mesh.glb": "71a9cc6835b5df2d20aeb5e26c4bcf576fe2f1c272f59512bb64518d043cea08",
+    "mesh.json": "bf62b1c602ba0eef6f221b95dc8f7e72423579657b8c59c88d8765859ab550b7"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "pit": {
+        "triangles": 1750,
+        "vertices": 963,
+        "openEdges": 80,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.067438
+      }
+    }
+  },
+  "seconds": 0.41
+}

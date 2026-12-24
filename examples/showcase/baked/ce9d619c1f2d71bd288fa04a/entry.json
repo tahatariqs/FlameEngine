@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "torn-ring",
+  "key": "da3c9ccbf72455fae72865aae5e3e94fad88918f7d35784ce452d5917274c94b",
+  "files": {"image.png": "04ed1664a1aff1f34e0d9a7e7c25106d4f026e86fd65c27467775d1e045bd5e3"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 0.3521,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.2389,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": ""
+  },
+  "seconds": 1.233
+}

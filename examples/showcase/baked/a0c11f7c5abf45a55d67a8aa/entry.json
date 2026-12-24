@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "flame-feather-17",
+  "key": "0a71df591817eac3d958d40fa128108ea6fb655ce91ca69a47caa2e9377b8732",
+  "files": {"image.png": "b35b357f27c12260da04684d0897915b6dd2a75cbae3d17b37b6a37ccb0a8e2d"},
+  "info": {
+    "measure": {
+      "width": 256,
+      "height": 256,
+      "coverage": 0.1392,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.1157,
+      "borderAlpha": 0.0353,
+      "decodedBytesEstimate": 262144
+    },
+    "tiles": ""
+  },
+  "seconds": 0.229
+}

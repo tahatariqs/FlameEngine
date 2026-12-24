@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "silk-wave",
+  "key": "7f9c3efec8a83252e8bb7b0105f8e666d749d343a450e6d921c99ac4f0cf2bb6",
+  "files": {"image.png": "636ecb539442f842792c5980185b97b0b06115146687c9a462a1c5daf6b53924"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 0.9367,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.9349,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": "solid"
+  },
+  "seconds": 4.276
+}

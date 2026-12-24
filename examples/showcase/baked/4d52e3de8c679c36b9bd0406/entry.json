@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "band",
+  "key": "87205ec77039fb69b1f21106d3af51c9a53199bffae8f53039aa7266a63704e1",
+  "files": {
+    "mesh.glb": "acd69543a20138869520e1b8281ae26e58a75f0cda2a8e10c809610987b3d2f6",
+    "mesh.json": "50c675f2acb3e1b9e2a59bd40fbb69f9ab62930e7042469a7c6179776f0bd4a1"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "flare": {
+        "triangles": 2048,
+        "vertices": 1152,
+        "openEdges": 256,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.113638
+      }
+    }
+  },
+  "seconds": 0.187
+}

@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "molten-face-2",
+  "key": "94fc861a5a3a9999edaf69a687aa265a8f7fa0742f6ab4e06a580139a6af8af4",
+  "files": {"image.png": "ca3b66001b71a429dc7388a106659e41ddd10c5d6941a955bd62e21c266b114a"},
+  "info": {
+    "measure": {
+      "width": 256,
+      "height": 256,
+      "coverage": 1.0,
+      "peakAlpha": 1.0,
+      "meanAlpha": 1.0,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 262144
+    },
+    "tiles": "solid"
+  },
+  "seconds": 0.334
+}
