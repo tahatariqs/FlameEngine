@@ -1,0 +1,147 @@
+"""Look at a film the way a sound designer does before touching anything: what happens, exactly when, and how hard. Finds cuts, flashes,
+hits and calm stretches by measuring every picture, and lays the pictures out with their times so they can be read."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy.ndimage import gaussian_filter1d, median_filter
+
+from .files import about, frames
+from .picture import DIM, HOT, INK, PAPER, font, save
+
+
+def measure(video: Path, fps: float = 30.0) -> dict:
+    f = frames(video, fps, 160).astype(np.float32) / 255
+    if len(f) < 2:
+        from .core import Problem
+        raise Problem("This film is too short to study.", "too-short", str(video))
+    grey = f @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    bright = grey.mean((1, 2))
+    diff = np.concatenate([[0], np.abs(np.diff(f, axis=0)).mean((1, 2, 3))])
+    hist = np.stack([np.histogram(g, 24, (0, 1))[0] for g in grey]) / grey[0].size
+    shift = np.concatenate([[0], np.abs(np.diff(hist, axis=0)).sum(1) / 2])
+    # a cut changes the whole picture at once and then goes on calmly; a flash comes back; a hit is a burst of movement
+    around = median_filter(diff, 9, mode="nearest") + 0.004
+    small = grey[:, ::6, ::6].reshape(len(grey), -1)
+    small = small - small.mean(1, keepdims=True)
+    like = np.concatenate([[1], (small[1:] * small[:-1]).sum(1) / np.maximum(np.sqrt((small[1:] ** 2).sum(1) * (small[:-1] ** 2).sum(1)), 1e-6)])
+    colour = f.mean((1, 2))
+    return {"fps": fps, "bright": bright, "motion": diff, "shift": shift, "ratio": diff / around, "like": like, "colour": colour, "count": len(f)}
+
+
+def events(m: dict) -> list[dict]:
+    fps, out = m["fps"], []
+    b, d = m["bright"], m["motion"]
+
+    def far(i, kinds, gap=0.12):
+        return all(abs(e["at"] - i / fps) > gap or e["kind"] not in kinds for e in out)
+    for i in np.argsort(-m["ratio"]):  # cuts
+        if m["ratio"][i] < 3.0 or d[i] < 0.03:
+            break
+        if m["like"][i] < 0.55 and far(i, ("cut",), 0.2):
+            j = min(len(b) - 1, i + 3)
+            if not (abs(b[j] - b[max(0, i - 1)]) < 0.35 * abs(b[i] - b[max(0, i - 1)]) and abs(b[i] - b[max(0, i - 1)]) > 0.2):
+                out.append({"at": round(float(i / fps), 3), "kind": "cut", "force": round(float(min(1, d[i] / 0.25)), 2)})
+    slow = gaussian_filter1d(b, fps * 0.25)
+    rise = np.concatenate([[0], np.diff(b)])
+    lift = np.array([b[i:i + max(2, int(fps * 0.1))].max() - b[max(0, i - 2):i + 1].min() for i in range(len(b))])
+    for i in np.argsort(-lift):
+        if lift[i] < 0.07:
+            break
+        if far(i, ("flash",), 0.25):
+            k = i + int(np.argmax(rise[i:i + max(2, int(fps * 0.1))]))
+            out.append({"at": round(float(k / fps), 3), "kind": "flash", "force": round(float(min(1, lift[i] / 0.45)), 2)})
+    s = gaussian_filter1d(d, fps * 0.03)
+    onset = np.maximum(0, s - np.concatenate([np.full(int(fps * 0.12), s[0]), s])[:len(s)])
+    for i in np.argsort(-onset):
+        if onset[i] < max(0.012, 0.22 * onset.max()):
+            break
+        if far(i, ("burst", "flash", "cut"), 0.22):
+            out.append({"at": round(float(max(0, i / fps - 0.03)), 3), "kind": "burst", "force": round(float(min(1, onset[i] / 0.15)), 2)})
+    calm = gaussian_filter1d(d, fps * 0.15) < 0.3 * np.median(d + 1e-6) + 0.002
+    i = 0
+    while i < len(calm):
+        if calm[i]:
+            j = i
+            while j < len(calm) and calm[j]:
+                j += 1
+            if j - i > fps * 0.35:
+                out.append({"at": round(i / fps, 3), "kind": "calm", "until": round(j / fps, 3), "force": 0})
+            i = j
+        else:
+            i += 1
+    dark = b < 0.02
+    if dark[0]:
+        out.append({"at": 0.0, "kind": "black", "until": round(float(np.argmin(dark) if not dark.all() else len(dark)) / fps, 3), "force": 0})
+    _ = slow
+    return sorted(out, key=lambda e: e["at"])
+
+
+def sheets(video: Path, out: Path, name: str, secs: float, marks: list[dict], step: float = 0.2, columns: int = 5, width: int = 380, rows: int = 6) -> list[Path]:
+    """Pages of pictures, `step` seconds apart, each stamped with its time and with anything that was measured there."""
+    pics = frames(video, 1 / step, width)
+    made, per = [], columns * rows
+    for p in range(0, len(pics), per):
+        part = pics[p:p + per]
+        h = part.shape[1]
+        img = Image.new("RGB", (columns * width, ((len(part) - 1) // columns + 1) * (h + 22)), PAPER)
+        d = ImageDraw.Draw(img)
+        for i, f in enumerate(part):
+            x, y, t = (i % columns) * width, (i // columns) * (h + 22), (p + i) * step
+            img.paste(Image.fromarray(f), (x, y + 22))
+            d.text((x + 6, y + 2), f"{t:.2f}", INK, font(15))
+            here = [e for e in marks if t - step / 2 <= e["at"] < t + step / 2]
+            if here:
+                d.text((x + 60, y + 3), "  ".join(f"{e['name'] if 'name' in e else e['kind']} {e['at']:.2f}" for e in here)[:42], HOT, font(13))
+        made.append(save(img, out / f"{name}-{p // per + 1}.jpg"))
+    return made
+
+
+def graph(m: dict, marks: list[dict], secs: float, title: str, width: int = 1400) -> Image.Image:
+    img = Image.new("RGB", (width, 250), PAPER)
+    d = ImageDraw.Draw(img)
+    d.text((10, 6), title, INK, font(15))
+    for k, (what, y, c) in enumerate((("movement", 120, (140, 200, 255)), ("brightness", 215, (255, 214, 140)))):
+        v = m["motion"] if k == 0 else m["bright"]
+        v = v / max(np.percentile(v, 99.5), 1e-6)
+        pts = [(60 + i / len(v) * (width - 80), y - 72 * min(1, a)) for i, a in enumerate(v)]
+        d.line(pts, c, 2)
+        d.text((6, y - 14), what, DIM, font(11))
+    for i, e in enumerate(marks):
+        x = 60 + e["at"] / secs * (width - 80)
+        if "until" in e:
+            d.line([(x, 226), (60 + e["until"] / secs * (width - 80), 226)], DIM, 4)
+            continue
+        d.line([(x, 34), (x, 222)], HOT if e["kind"] != "cut" else DIM, 1)
+        d.text((x + 3, 28 + 13 * (i % 3)), f"{e.get('name') or e['kind']} {e['at']:.2f}", HOT if e["kind"] != "cut" else DIM, font(11))
+    step = next(s for s in (0.25, 0.5, 1, 2, 5, 10) if secs / s <= 24)
+    for k in range(int(secs / step) + 1):
+        d.text((60 + k * step / secs * (width - 80), 232), f"{k * step:g}", DIM, font(11))
+    return img
+
+
+def named(effect: Path) -> list[dict]:
+    """The moments a Flame FX effect already knows by name. Read straight from its file, so Flame FX itself need not be installed."""
+    d = json.loads(Path(effect).read_text(encoding="utf-8"))
+    m = {x["id"]: x for x in d.get("markers", [])}
+
+    def at(i: str, deep: int = 0) -> float:
+        x = m[i]
+        return float(x["time"]) if "time" in x else at(x["after"], deep + 1) + float(x.get("offsetSeconds", 0)) if deep < 50 and x.get("after") in m else 0.0
+    return [{"at": round(at(i), 3), "kind": "marker", "name": i, "force": 1} for i in m if i != "start"]
+
+
+def study(video: Path, out: Path, name: str, effect: Path | None = None, step: float | None = None) -> dict:
+    info = about(video)
+    m = measure(video)
+    secs = m["count"] / m["fps"]
+    ev = events(m)
+    marks = sorted((named(effect) if effect else []) + ev, key=lambda e: e["at"])
+    step = step or (0.2 if secs <= 12 else 0.5 if secs <= 40 else 1.0)
+    pages = [save(graph(m, marks, secs, f"{name}: movement, brightness and what was found"), out / f"{name}-timeline.jpg"), *sheets(video, out, name, secs, marks, step)]
+    data = {"clip": str(video), "seconds": round(info["seconds"] or secs, 3), "fps": info.get("fps"), "size": [info.get("width"), info.get("height")], "hasSound": "codec" in info, "events": marks, "pages": [str(p) for p in pages]}
+    (out / f"{name}.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+    return data

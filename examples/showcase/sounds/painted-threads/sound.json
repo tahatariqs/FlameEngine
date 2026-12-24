@@ -1,0 +1,1413 @@
+{
+  "schemaVersion": 1,
+  "id": "painted-threads",
+  "title": "Painted threads",
+  "about": "",
+  "seconds": 8.4,
+  "seed": 1,
+  "events": {"unfurl": 0.32, "wrap": 1.1, "squeeze": 2.3, "pull": 2.72, "star": 3.86, "dark": 4.14, "boom": 4.52},
+  "space": {"kind": "void", "size": 0.5, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [
+    {"do": "hush", "at": "pull-0.05", "seconds": 0.05, "depth": -34},
+    {"do": "hush", "at": "dark", "seconds": 0.375, "depth": -60}
+  ],
+  "layers": [
+    {
+      "name": "ambience/void",
+      "source": "warp",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "endless and slow",
+      "seconds": 4.1,
+      "gain": -25.0,
+      "fade": [0.82, 0.82],
+      "params": {"size": 6, "turn": -0.05, "rough": 0.15}
+    },
+    {
+      "name": "ambience/glow",
+      "source": "aura",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "far light",
+      "seconds": 4.1,
+      "gain": -33.0,
+      "fade": [0.82, 0.82],
+      "params": {"mood": "ice", "size": 4, "rate": 0.12}
+    },
+    {
+      "name": "ambience/star-1",
+      "source": "sparkle",
+      "at": 2.035,
+      "bus": "ambience",
+      "why": "something glints",
+      "seconds": 1.6,
+      "gain": -34.0,
+      "pan": 0.05,
+      "send": 1.2,
+      "params": {"rate": 4, "ring": 1.8}
+    },
+    {
+      "name": "threads/pluck-1",
+      "source": "modal",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -8.0,
+      "pan": -0.7692307692307692,
+      "params": {
+        "modes": [178.69552719837182, 357.9271409783388, 537.8735368670991, 720.1429746094385, 904.1993676237613],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-1",
+      "source": "whoosh",
+      "at": 0.0,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.11,
+      "gain": -15.0,
+      "pan": -0.7692307692307692,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-2",
+      "source": "modal",
+      "at": 0.1426,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -9.0,
+      "params": {
+        "modes": [300.5333866518071, 601.9683734635697, 904.6054938219394, 1211.1495482067828, 1520.6989364581439],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-2",
+      "source": "whoosh",
+      "at": 0.0526,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-3",
+      "source": "modal",
+      "at": 0.2484,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -10.0,
+      "pan": 0.7692307692307692,
+      "params": {
+        "modes": [449.98782758135445, 901.325618645453, 1354.4633610198769, 1813.4509451528586, 2276.9384075616535],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-3",
+      "source": "whoosh",
+      "at": 0.1584,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "pan": 0.7692307692307692,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-4",
+      "source": "modal",
+      "at": 0.3435,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -11.0,
+      "pan": -0.3846153846153846,
+      "params": {
+        "modes": [714.7821087934873, 1431.7085639133552, 2151.4941474683965, 2880.571898437754, 3616.797470495045],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-4",
+      "source": "whoosh",
+      "at": 0.2535,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "pan": -0.3846153846153846,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-5",
+      "source": "modal",
+      "at": 0.4324,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -8.0,
+      "pan": 0.3846153846153846,
+      "params": {
+        "modes": [268.04329079755775, 536.8907114675081, 806.8103053006488, 1080.2144619141577, 1356.299051435642],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-5",
+      "source": "whoosh",
+      "at": 0.3424,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "pan": 0.3846153846153846,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-6",
+      "source": "modal",
+      "at": 0.5169,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -9.0,
+      "pan": -0.7692307692307692,
+      "params": {
+        "modes": [401.25268379998033, 803.7091256513606, 1207.7705782379408, 1617.0483157139208, 2030.3385800279004],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-6",
+      "source": "whoosh",
+      "at": 0.4269,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "pan": -0.7692307692307692,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-7",
+      "source": "modal",
+      "at": 0.5981,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -10.0,
+      "params": {
+        "modes": [601.0667733036142, 1203.9367469271394, 1809.2109876438788, 2422.2990964135656, 3041.3978729162877],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-7",
+      "source": "whoosh",
+      "at": 0.5081,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-8",
+      "source": "modal",
+      "at": 0.6766,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -11.0,
+      "pan": 0.7692307692307692,
+      "params": {
+        "modes": [200.62634189999017, 401.8545628256803, 603.8852891189704, 808.5241578569604, 1015.1692900139502],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-8",
+      "source": "whoosh",
+      "at": 0.5866,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "pan": 0.7692307692307692,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-9",
+      "source": "modal",
+      "at": 0.7529,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -8.0,
+      "pan": -0.3846153846153846,
+      "params": {
+        "modes": [357.39105439674364, 715.8542819566776, 1075.7470737341982, 1440.285949218877, 1808.3987352475226],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-9",
+      "source": "whoosh",
+      "at": 0.6629,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "pan": -0.3846153846153846,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/pluck-10",
+      "source": "modal",
+      "at": 0.8272,
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -9.0,
+      "pan": 0.3846153846153846,
+      "params": {
+        "modes": [536.0865815951155, 1073.7814229350163, 1613.6206106012976, 2160.4289238283154, 2712.598102871284],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "threads/flick-10",
+      "source": "whoosh",
+      "at": 0.7372,
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -15.0,
+      "pan": 0.3846153846153846,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "threads/strain",
+      "source": "charge",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "all of them holding",
+      "seconds": 0.9,
+      "gain": -13.0,
+      "params": {"mood": "holy", "size": 2, "power": 0.4, "turn": 0.7}
+    },
+    {
+      "name": "cloth/fabric",
+      "source": "cloth",
+      "at": "unfurl-0.17",
+      "bus": "movement",
+      "why": "folds sliding over folds",
+      "seconds": 1.3,
+      "gain": -2.0,
+      "params": {"size": 5, "peak": 0.4}
+    },
+    {
+      "name": "cloth/air",
+      "source": "whoosh",
+      "at": "unfurl-0.235",
+      "bus": "movement",
+      "why": "the air under it",
+      "seconds": 1.3,
+      "gain": -7.0,
+      "params": {"size": 7.0, "speed": 0.8, "peak": 0.45, "edge": 0}
+    },
+    {
+      "name": "cloth/glow",
+      "source": "aura",
+      "at": "unfurl-0.17",
+      "bus": "abilities",
+      "why": "light in the weave",
+      "seconds": 1.69,
+      "gain": -12.0,
+      "fade": [0.52, 0.78],
+      "params": {"mood": "ice", "size": 5}
+    },
+    {
+      "name": "cloth-2/fabric",
+      "source": "cloth",
+      "at": "wrap-0.16",
+      "bus": "movement",
+      "why": "folds sliding over folds",
+      "seconds": 0.9,
+      "gain": -4.0,
+      "params": {"size": 4, "peak": 0.4}
+    },
+    {
+      "name": "cloth-2/air",
+      "source": "whoosh",
+      "at": "wrap-0.205",
+      "bus": "movement",
+      "why": "the air under it",
+      "seconds": 0.9,
+      "gain": -9.0,
+      "params": {"size": 5.6, "speed": 0.8, "peak": 0.45, "edge": 0}
+    },
+    {
+      "name": "aura/hum",
+      "source": "aura",
+      "at": "unfurl",
+      "bus": "abilities",
+      "why": "it hums to itself",
+      "seconds": 2.4,
+      "gain": -15.0,
+      "fade": [0.5, 0.5],
+      "params": {"mood": "water", "size": 4}
+    },
+    {
+      "name": "wrap/fabric",
+      "source": "cloth",
+      "at": 1.182,
+      "bus": "movement",
+      "why": "folds sliding over folds",
+      "seconds": 0.42,
+      "gain": -7.0,
+      "pan": -0.6,
+      "params": {"size": 2.6, "peak": 0.4}
+    },
+    {
+      "name": "wrap/air",
+      "source": "whoosh",
+      "at": 1.161,
+      "bus": "movement",
+      "why": "the air under it",
+      "seconds": 0.42,
+      "gain": -12.0,
+      "pan": -0.6,
+      "params": {"size": 3.6399999999999997, "speed": 0.8, "peak": 0.45, "edge": 0}
+    },
+    {
+      "name": "wrap-2/fabric",
+      "source": "cloth",
+      "at": 1.452,
+      "bus": "movement",
+      "why": "folds sliding over folds",
+      "seconds": 0.42,
+      "gain": -6.5,
+      "pan": 0.6,
+      "params": {"size": 2.3000000000000003, "peak": 0.4}
+    },
+    {
+      "name": "wrap-2/air",
+      "source": "whoosh",
+      "at": 1.431,
+      "bus": "movement",
+      "why": "the air under it",
+      "seconds": 0.42,
+      "gain": -11.5,
+      "pan": 0.6,
+      "params": {"size": 3.22, "speed": 0.8, "peak": 0.45, "edge": 0}
+    },
+    {
+      "name": "wrap-3/fabric",
+      "source": "cloth",
+      "at": 1.692,
+      "bus": "movement",
+      "why": "folds sliding over folds",
+      "seconds": 0.42,
+      "gain": -6.0,
+      "pan": -0.5,
+      "params": {"size": 2.0, "peak": 0.4}
+    },
+    {
+      "name": "wrap-3/air",
+      "source": "whoosh",
+      "at": 1.671,
+      "bus": "movement",
+      "why": "the air under it",
+      "seconds": 0.42,
+      "gain": -11.0,
+      "pan": -0.5,
+      "params": {"size": 2.8, "speed": 0.8, "peak": 0.45, "edge": 0}
+    },
+    {
+      "name": "wrap-4/fabric",
+      "source": "cloth",
+      "at": 1.892,
+      "bus": "movement",
+      "why": "folds sliding over folds",
+      "seconds": 0.42,
+      "gain": -5.5,
+      "pan": 0.5,
+      "params": {"size": 1.7000000000000002, "peak": 0.4}
+    },
+    {
+      "name": "wrap-4/air",
+      "source": "whoosh",
+      "at": 1.871,
+      "bus": "movement",
+      "why": "the air under it",
+      "seconds": 0.42,
+      "gain": -10.5,
+      "pan": 0.5,
+      "params": {"size": 2.38, "speed": 0.8, "peak": 0.45, "edge": 0}
+    },
+    {
+      "name": "wrap-5/fabric",
+      "source": "cloth",
+      "at": 2.052,
+      "bus": "movement",
+      "why": "folds sliding over folds",
+      "seconds": 0.42,
+      "gain": -5.0,
+      "pan": -0.3,
+      "params": {"size": 1.4000000000000001, "peak": 0.4}
+    },
+    {
+      "name": "wrap-5/air",
+      "source": "whoosh",
+      "at": 2.031,
+      "bus": "movement",
+      "why": "the air under it",
+      "seconds": 0.42,
+      "gain": -10.0,
+      "pan": -0.3,
+      "params": {"size": 1.96, "speed": 0.8, "peak": 0.45, "edge": 0}
+    },
+    {
+      "name": "strain/pluck-1",
+      "source": "modal",
+      "at": "squeeze-0.3",
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -9.0,
+      "pan": -0.7692307692307692,
+      "params": {
+        "modes": [158.22908053147017, 316.9328483045348, 476.26953239972516, 637.6631945418249, 800.639147489239],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "strain/flick-1",
+      "source": "whoosh",
+      "at": "squeeze-0.39",
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -16.0,
+      "pan": -0.7692307692307692,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "strain/pluck-2",
+      "source": "modal",
+      "at": "squeeze-0.1013",
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -10.0,
+      "params": {
+        "modes": [266.11254453019984, 533.0234266939904, 800.9987590359015, 1072.4335544567055, 1346.529475322811],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "strain/flick-2",
+      "source": "whoosh",
+      "at": "squeeze-0.1913",
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -16.0,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "strain/pluck-3",
+      "source": "modal",
+      "at": "squeeze+0.0459",
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -11.0,
+      "pan": 0.7692307692307692,
+      "params": {
+        "modes": [398.4495937019749, 798.0945361850557, 1199.3332770429442, 1605.751862618959, 2016.1549441319928],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "strain/flick-3",
+      "source": "whoosh",
+      "at": "squeeze-0.0441",
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -16.0,
+      "pan": 0.7692307692307692,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "strain/pluck-4",
+      "source": "modal",
+      "at": "squeeze+0.1785",
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -12.0,
+      "pan": -0.3846153846153846,
+      "params": {
+        "modes": [632.9163221258807, 1267.7313932181391, 1905.0781295989007, 2550.6527781672994, 3202.556589956956],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "strain/flick-4",
+      "source": "whoosh",
+      "at": "squeeze+0.0885",
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -16.0,
+      "pan": -0.3846153846153846,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "strain/pluck-5",
+      "source": "modal",
+      "at": "squeeze+0.3023",
+      "bus": "abilities",
+      "why": "a line snapping tight",
+      "seconds": 1.6,
+      "gain": -9.0,
+      "pan": 0.3846153846153846,
+      "params": {
+        "modes": [237.34362079720526, 475.3992724568022, 714.4042985995878, 956.4947918127373, 1200.9587212338586],
+        "rings": [1.1, 0.7, 0.5, 0.35, 0.2],
+        "gains": [1, 0.7, 0.5, 0.35, 0.25],
+        "turn": 4
+      }
+    },
+    {
+      "name": "strain/flick-5",
+      "source": "whoosh",
+      "at": "squeeze+0.2123",
+      "bus": "movement",
+      "why": "it flies out",
+      "seconds": 0.2,
+      "gain": -16.0,
+      "pan": 0.3846153846153846,
+      "params": {"size": 0.4, "speed": 4, "peak": 0.6, "edge": 0.5}
+    },
+    {
+      "name": "strain/strain",
+      "source": "charge",
+      "at": "squeeze-0.3",
+      "bus": "abilities",
+      "why": "all of them holding",
+      "seconds": 0.72,
+      "gain": -14.0,
+      "params": {"mood": "holy", "size": 3, "power": 0.4, "turn": 0.7}
+    },
+    {
+      "name": "voice/grunt",
+      "source": "voice",
+      "at": 2.36,
+      "bus": "voices",
+      "why": "man: grunt",
+      "seconds": 0.35,
+      "gain": -11.0,
+      "params": {"say": "grunt", "who": "man", "power": 0.6}
+    },
+    {
+      "name": "charge/rise",
+      "source": "charge",
+      "at": "squeeze-0.5",
+      "bus": "abilities",
+      "why": "it climbs and quickens",
+      "end": "pull-0.05",
+      "gain": [[0, -15], [0.8700000000000003, -5]],
+      "params": {"mood": "fire", "size": 3, "power": 1.0}
+    },
+    {
+      "name": "charge/ground",
+      "source": "rumble",
+      "at": "squeeze-0.5",
+      "bus": "destruction",
+      "why": "the floor starts to feel it",
+      "end": "pull-0.05",
+      "gain": [[0, -31], [0.8700000000000003, -16]],
+      "fade": [0.1, 0.02],
+      "params": {"size": 3}
+    },
+    {
+      "name": "charge/pull",
+      "source": "suck",
+      "at": "squeeze-0.152",
+      "bus": "abilities",
+      "why": "the air is drawn in",
+      "seconds": 0.522,
+      "gain": -12.0,
+      "params": {"size": 3, "power": 1.0}
+    },
+    {
+      "name": "impact/snap",
+      "source": "crack",
+      "at": "pull",
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -5.0,
+      "params": {"size": 2.0, "bright": 0.65}
+    },
+    {
+      "name": "impact/body",
+      "source": "boom",
+      "at": "pull",
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 2.6,
+      "gain": -1.0,
+      "params": {"size": 4, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "impact/contact",
+      "source": "strike",
+      "at": "pull",
+      "bus": "impacts",
+      "why": "what was hit: stone",
+      "seconds": 1.2,
+      "gain": -9.0,
+      "params": {"material": "stone", "size": 2.0, "hard": 0.75, "ring": 0.8}
+    },
+    {
+      "name": "impact/sub",
+      "source": "sub",
+      "at": "pull+0.004",
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.38,
+      "gain": -4.0,
+      "params": {"size": 4}
+    },
+    {
+      "name": "impact/wave",
+      "source": "shockwave",
+      "at": "pull+0.03",
+      "bus": "impacts",
+      "why": "air pushed outward",
+      "seconds": 1.8,
+      "gain": -10.0,
+      "params": {"size": 4}
+    },
+    {
+      "name": "impact/magic",
+      "source": "release",
+      "at": "pull",
+      "bus": "impacts",
+      "why": "the spell in the hit",
+      "seconds": 1.8,
+      "gain": -9.0,
+      "params": {"mood": "fire", "size": 4}
+    },
+    {
+      "name": "tear/rip",
+      "source": "tear",
+      "at": "pull+0.02",
+      "bus": "destruction",
+      "why": "thread after thread giving way",
+      "seconds": 0.6,
+      "gain": -2.0,
+      "params": {"material": "cloth", "size": 3}
+    },
+    {
+      "name": "tear/cloth",
+      "source": "cloth",
+      "at": "pull+0.02",
+      "bus": "movement",
+      "why": "the two halves swinging free",
+      "seconds": 0.78,
+      "gain": -12.0,
+      "params": {"size": 3, "speed": 2}
+    },
+    {
+      "name": "ignite/whoomp",
+      "source": "shockwave",
+      "at": "pull-0.02",
+      "bus": "abilities",
+      "why": "air catching",
+      "seconds": 1.2,
+      "gain": -6.0,
+      "params": {"size": 3, "bright": 0.5}
+    },
+    {
+      "name": "ignite/rush",
+      "source": "whoosh",
+      "at": "pull-0.1",
+      "bus": "abilities",
+      "why": "flame rushing out",
+      "seconds": 1.1,
+      "gain": -8.0,
+      "params": {"size": 3, "speed": 1.2, "peak": 0.2, "rough": 0.8}
+    },
+    {
+      "name": "ignite/flames",
+      "source": "fire",
+      "at": "pull",
+      "bus": "abilities",
+      "why": "and burning",
+      "seconds": 1.6,
+      "gain": -9.0,
+      "fade": [0.04, 0.55],
+      "params": {"size": 3.5999999999999996, "crackle": 0.8}
+    },
+    {
+      "name": "ignite/sub",
+      "source": "sub",
+      "at": "pull",
+      "bus": "abilities",
+      "why": "weight in the flame",
+      "seconds": 0.8,
+      "gain": -12.0,
+      "params": {"size": 3}
+    },
+    {
+      "name": "gold-ring/air",
+      "source": "whoosh",
+      "at": 2.7269,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.5875,
+      "gain": -9.0,
+      "pan": -0.7,
+      "params": {"size": 2.6, "speed": 1.6, "peak": 0.55, "edge": 0.3}
+    },
+    {
+      "name": "gold-ring/low",
+      "source": "whoosh",
+      "at": 2.6975,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 0.7344,
+      "gain": -14.0,
+      "pan": -0.7,
+      "params": {"size": 5.2, "speed": 0.8, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "gold-ring-2/air",
+      "source": "whoosh",
+      "at": 2.9793,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.5467,
+      "gain": -8.4,
+      "pan": 0.7,
+      "params": {"size": 2.4, "speed": 1.8, "peak": 0.55, "edge": 0.3}
+    },
+    {
+      "name": "gold-ring-3/air",
+      "source": "whoosh",
+      "at": 3.1973,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.514,
+      "gain": -7.8,
+      "pan": -0.6,
+      "params": {"size": 2.2, "speed": 2.0, "peak": 0.55, "edge": 0.3}
+    },
+    {
+      "name": "gold-ring-4/air",
+      "source": "whoosh",
+      "at": 3.372,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.4873,
+      "gain": -7.2,
+      "pan": 0.6,
+      "params": {"size": 2.0, "speed": 2.2, "peak": 0.55, "edge": 0.3}
+    },
+    {
+      "name": "gold-ring-5/air",
+      "source": "whoosh",
+      "at": 3.5143,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.465,
+      "gain": -6.6,
+      "pan": -0.4,
+      "params": {"size": 1.8, "speed": 2.4000000000000004, "peak": 0.55, "edge": 0.3}
+    },
+    {
+      "name": "gold-ring-6/air",
+      "source": "whoosh",
+      "at": 3.6246,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.4462,
+      "gain": -6.0,
+      "pan": 0.3,
+      "params": {"size": 1.6, "speed": 2.6, "peak": 0.55, "edge": 0.3}
+    },
+    {
+      "name": "winding/rise",
+      "source": "charge",
+      "at": 2.95,
+      "bus": "abilities",
+      "why": "it climbs and quickens",
+      "end": 4.08,
+      "gain": [[0, -12], [1.13, -2]],
+      "params": {"mood": "holy", "size": 4, "power": 1.3}
+    },
+    {
+      "name": "winding/ground",
+      "source": "rumble",
+      "at": 2.95,
+      "bus": "destruction",
+      "why": "the floor starts to feel it",
+      "end": 4.08,
+      "gain": [[0, -28], [1.13, -13]],
+      "fade": [0.1, 0.02],
+      "params": {"size": 4}
+    },
+    {
+      "name": "winding/pull",
+      "source": "suck",
+      "at": 3.402,
+      "bus": "abilities",
+      "why": "the air is drawn in",
+      "seconds": 0.678,
+      "gain": -9.0,
+      "params": {"size": 4, "power": 1.3}
+    },
+    {
+      "name": "burst/light",
+      "source": "release",
+      "at": "star",
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 1.8,
+      "gain": -5.0,
+      "params": {"mood": "holy", "size": 2, "power": 1.0}
+    },
+    {
+      "name": "burst/snap",
+      "source": "crack",
+      "at": "star",
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -15.0,
+      "params": {"size": 0.6, "bright": 0.85}
+    },
+    {
+      "name": "burst/wave",
+      "source": "shockwave",
+      "at": "star+0.01",
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.3,
+      "gain": -13.0,
+      "params": {"size": 2, "bright": 0.6}
+    },
+    {
+      "name": "burst/sub",
+      "source": "sub",
+      "at": "star",
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -13.0,
+      "params": {"size": 2}
+    },
+    {
+      "name": "burst/dust",
+      "source": "sparkle",
+      "at": "star+0.08",
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 1.8,
+      "gain": -19.0,
+      "params": {"ring": 0.8, "turn": -0.5}
+    },
+    {
+      "name": "explosion/front",
+      "source": "crack",
+      "at": "boom",
+      "bus": "impacts",
+      "why": "the pressure front",
+      "seconds": 0.4,
+      "gain": -1.0,
+      "params": {"size": 6.0, "bright": 0.6}
+    },
+    {
+      "name": "explosion/body",
+      "source": "boom",
+      "at": "boom",
+      "bus": "impacts",
+      "why": "the blast",
+      "seconds": 5.5,
+      "gain": 3.0,
+      "params": {"size": 10, "hard": 0.9, "bright": 0.55, "rough": 0.5}
+    },
+    {
+      "name": "explosion/second",
+      "source": "boom",
+      "at": "boom+0.09",
+      "bus": "impacts",
+      "why": "a bigger, darker blast right behind it",
+      "seconds": 5.7,
+      "gain": -2.0,
+      "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
+    },
+    {
+      "name": "explosion/sub",
+      "source": "sub",
+      "at": "boom+0.004",
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 2.4,
+      "gain": -1.0,
+      "params": {"size": 10, "turn": 1.6}
+    },
+    {
+      "name": "explosion/wave",
+      "source": "shockwave",
+      "at": "boom+0.05",
+      "bus": "impacts",
+      "why": "the wave passing you",
+      "seconds": 3.9,
+      "gain": -5.0,
+      "params": {"size": 10}
+    },
+    {
+      "name": "explosion/fire",
+      "source": "fire",
+      "at": "boom+0.06",
+      "bus": "destruction",
+      "why": "burning air",
+      "seconds": 4.4,
+      "gain": -10.0,
+      "fade": [0.02, 1.2],
+      "params": {"size": 8, "crackle": 0.8}
+    },
+    {
+      "name": "explosion/debris",
+      "source": "rubble",
+      "at": "boom+0.28",
+      "bus": "destruction",
+      "why": "what was thrown up comes down",
+      "seconds": 5.8,
+      "gain": -8.0,
+      "params": {"material": "stone", "size": 3.5}
+    },
+    {
+      "name": "explosion/roll",
+      "source": "rumble",
+      "at": "boom+0.2",
+      "bus": "destruction",
+      "why": "it rolls away into the distance",
+      "seconds": 6.5,
+      "gain": -14.0,
+      "fade": [0.3, 1.6],
+      "params": {"size": 10}
+    },
+    {
+      "name": "explosion/magic",
+      "source": "release",
+      "at": "boom",
+      "bus": "impacts",
+      "why": "the energy let go",
+      "seconds": 3.0,
+      "gain": -4.0,
+      "params": {"mood": "fire", "size": 10}
+    },
+    {
+      "name": "crumble/cracks",
+      "source": "fracture",
+      "at": "boom+0.1",
+      "bus": "destruction",
+      "why": "cracks running",
+      "seconds": 2.4,
+      "gain": -7.0,
+      "params": {"material": "stone", "size": 9}
+    },
+    {
+      "name": "crumble/falling",
+      "source": "rubble",
+      "at": "boom+0.2",
+      "bus": "destruction",
+      "why": "pieces coming loose",
+      "seconds": 3.0,
+      "gain": -10.0,
+      "params": {"material": "stone", "size": 3.5, "rate": [[0, 12], [1.2, 48], [3.0, 3, "exp"]]}
+    },
+    {
+      "name": "crumble/ground",
+      "source": "rumble",
+      "at": "boom+0.1",
+      "bus": "destruction",
+      "why": "the ground moving",
+      "seconds": 3.12,
+      "gain": -11.0,
+      "fade": [0.4, 1.2],
+      "params": {"size": 9}
+    },
+    {
+      "name": "ignite-2/whoomp",
+      "source": "shockwave",
+      "at": "boom+0.1",
+      "bus": "abilities",
+      "why": "air catching",
+      "seconds": 1.7,
+      "gain": -4.0,
+      "params": {"size": 8, "bright": 0.5}
+    },
+    {
+      "name": "ignite-2/rush",
+      "source": "whoosh",
+      "at": "boom+0.02",
+      "bus": "abilities",
+      "why": "flame rushing out",
+      "seconds": 2.6,
+      "gain": -6.0,
+      "params": {"size": 8, "speed": 1.2, "peak": 0.2, "rough": 0.8}
+    },
+    {
+      "name": "ignite-2/flames",
+      "source": "fire",
+      "at": "boom+0.12",
+      "bus": "abilities",
+      "why": "and burning",
+      "seconds": 3.1,
+      "gain": -7.0,
+      "fade": [0.04, 0.8],
+      "params": {"size": 8, "crackle": 0.8}
+    },
+    {
+      "name": "ignite-2/sub",
+      "source": "sub",
+      "at": "boom+0.12",
+      "bus": "abilities",
+      "why": "weight in the flame",
+      "seconds": 0.8,
+      "gain": -10.0,
+      "params": {"size": 8}
+    },
+    {
+      "name": "explosion-2/front",
+      "source": "crack",
+      "at": 4.98,
+      "bus": "impacts",
+      "why": "the pressure front",
+      "seconds": 0.4,
+      "gain": -10.0,
+      "params": {"size": 3.0, "bright": 0.6}
+    },
+    {
+      "name": "explosion-2/body",
+      "source": "boom",
+      "at": 4.98,
+      "bus": "impacts",
+      "why": "the blast",
+      "seconds": 3.75,
+      "gain": -6.0,
+      "params": {"size": 5, "hard": 0.9, "bright": 0.55, "rough": 0.5}
+    },
+    {
+      "name": "explosion-2/second",
+      "source": "boom",
+      "at": 5.07,
+      "bus": "impacts",
+      "why": "a bigger, darker blast right behind it",
+      "seconds": 3.95,
+      "gain": -11.0,
+      "params": {"size": 8.0, "hard": 0.3, "bright": 0.25, "rough": 0.4}
+    },
+    {
+      "name": "explosion-2/sub",
+      "source": "sub",
+      "at": 4.984,
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.8,
+      "gain": -10.0,
+      "params": {"size": 6.0, "turn": 1.6}
+    },
+    {
+      "name": "explosion-2/wave",
+      "source": "shockwave",
+      "at": 5.03,
+      "bus": "impacts",
+      "why": "the wave passing you",
+      "seconds": 2.65,
+      "gain": -14.0,
+      "params": {"size": 5}
+    },
+    {
+      "name": "explosion-2/fire",
+      "source": "fire",
+      "at": 5.04,
+      "bus": "destruction",
+      "why": "burning air",
+      "seconds": 2.9,
+      "gain": -19.0,
+      "fade": [0.02, 1.2],
+      "params": {"size": 5, "crackle": 0.8}
+    },
+    {
+      "name": "explosion-2/debris",
+      "source": "rubble",
+      "at": 5.26,
+      "bus": "destruction",
+      "why": "what was thrown up comes down",
+      "seconds": 3.8,
+      "gain": -17.0,
+      "params": {"material": "stone", "size": 2.25}
+    },
+    {
+      "name": "explosion-2/roll",
+      "source": "rumble",
+      "at": 5.18,
+      "bus": "destruction",
+      "why": "it rolls away into the distance",
+      "seconds": 4.25,
+      "gain": -23.0,
+      "fade": [0.3, 1.6],
+      "params": {"size": 5}
+    },
+    {
+      "name": "explosion-3/front",
+      "source": "crack",
+      "at": 5.45,
+      "bus": "impacts",
+      "why": "the pressure front",
+      "seconds": 0.4,
+      "gain": -10.0,
+      "params": {"size": 3.5999999999999996, "bright": 0.6}
+    },
+    {
+      "name": "explosion-3/body",
+      "source": "boom",
+      "at": 5.45,
+      "bus": "impacts",
+      "why": "the blast",
+      "seconds": 4.1,
+      "gain": -6.0,
+      "params": {"size": 6, "hard": 0.9, "bright": 0.55, "rough": 0.5}
+    },
+    {
+      "name": "explosion-3/second",
+      "source": "boom",
+      "at": 5.54,
+      "bus": "impacts",
+      "why": "a bigger, darker blast right behind it",
+      "seconds": 4.3,
+      "gain": -11.0,
+      "params": {"size": 9.600000000000001, "hard": 0.3, "bright": 0.25, "rough": 0.4}
+    },
+    {
+      "name": "explosion-3/sub",
+      "source": "sub",
+      "at": 5.454,
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.92,
+      "gain": -10.0,
+      "params": {"size": 7.199999999999999, "turn": 1.6}
+    },
+    {
+      "name": "explosion-3/wave",
+      "source": "shockwave",
+      "at": 5.5,
+      "bus": "impacts",
+      "why": "the wave passing you",
+      "seconds": 2.9,
+      "gain": -14.0,
+      "params": {"size": 6}
+    },
+    {
+      "name": "explosion-3/fire",
+      "source": "fire",
+      "at": 5.51,
+      "bus": "destruction",
+      "why": "burning air",
+      "seconds": 3.2,
+      "gain": -19.0,
+      "fade": [0.02, 1.2],
+      "params": {"size": 6, "crackle": 0.8}
+    },
+    {
+      "name": "explosion-3/roll",
+      "source": "rumble",
+      "at": 5.65,
+      "bus": "destruction",
+      "why": "it rolls away into the distance",
+      "seconds": 4.7,
+      "gain": -23.0,
+      "fade": [0.3, 1.6],
+      "params": {"size": 6}
+    },
+    {
+      "name": "slab-by/air",
+      "source": "whoosh",
+      "at": 4.2258,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.8985,
+      "gain": -9.0,
+      "pan": 0.8,
+      "params": {"size": 5, "speed": 1.3, "peak": 0.55, "edge": 0}
+    },
+    {
+      "name": "slab-by/low",
+      "source": "whoosh",
+      "at": 4.1809,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 1.1231,
+      "gain": -14.0,
+      "pan": 0.8,
+      "params": {"size": 10, "speed": 0.65, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "slab-by-2/air",
+      "source": "whoosh",
+      "at": 4.4558,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.8985,
+      "gain": -9.0,
+      "pan": -0.8,
+      "params": {"size": 5, "speed": 1.3, "peak": 0.55, "edge": 0}
+    },
+    {
+      "name": "slab-by-2/low",
+      "source": "whoosh",
+      "at": 4.4109,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 1.1231,
+      "gain": -14.0,
+      "pan": -0.8,
+      "params": {"size": 10, "speed": 0.65, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "slab-by-3/air",
+      "source": "whoosh",
+      "at": 4.7058,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.8985,
+      "gain": -9.0,
+      "pan": 0.7,
+      "params": {"size": 5, "speed": 1.3, "peak": 0.55, "edge": 0}
+    },
+    {
+      "name": "slab-by-3/low",
+      "source": "whoosh",
+      "at": 4.6609,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 1.1231,
+      "gain": -14.0,
+      "pan": 0.7,
+      "params": {"size": 10, "speed": 0.65, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "slab-by-4/air",
+      "source": "whoosh",
+      "at": 4.9258,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.8985,
+      "gain": -9.0,
+      "pan": -0.6,
+      "params": {"size": 5, "speed": 1.3, "peak": 0.55, "edge": 0}
+    },
+    {
+      "name": "slab-by-4/low",
+      "source": "whoosh",
+      "at": 4.8809,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 1.1231,
+      "gain": -14.0,
+      "pan": -0.6,
+      "params": {"size": 10, "speed": 0.65, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "slab-by-5/air",
+      "source": "whoosh",
+      "at": 5.1258,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.8985,
+      "gain": -9.0,
+      "pan": 0.6,
+      "params": {"size": 5, "speed": 1.3, "peak": 0.55, "edge": 0}
+    },
+    {
+      "name": "slab-by-5/low",
+      "source": "whoosh",
+      "at": 5.0809,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 1.1231,
+      "gain": -14.0,
+      "pan": 0.6,
+      "params": {"size": 10, "speed": 0.65, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "fire/flames",
+      "source": "fire",
+      "at": 5.2,
+      "bus": "ambience",
+      "why": "licking and snapping",
+      "seconds": 3.2,
+      "gain": -8.0,
+      "fade": [0.3, 0.8],
+      "params": {"size": 6}
+    },
+    {
+      "name": "debris/pieces",
+      "source": "rubble",
+      "at": 6.0,
+      "bus": "destruction",
+      "why": "landing, bouncing, settling",
+      "seconds": 2.4,
+      "gain": -11.0,
+      "params": {"material": "stone", "size": 2}
+    }
+  ],
+  "clip": "../../videos/flame-fx/06_Painted_Threads.mp4",
+  "effect": "painted-threads"
+}

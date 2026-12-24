@@ -1,0 +1,361 @@
+"""Sources nobody has heard in nature: magic, electricity, gravity, machines and interfaces."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .nature import GLOW, glints
+from .sources import hit, soft, source, wide
+from .synth import RATE, TAU, choir_of, curve, cut, fm, noise, place, resonate, ringing, samples, scatter, swell, times, tone, wander
+
+MOODS = {  # stacked pitch ratios, wave, how rough, brightness, shimmer
+    "holy": ((1, 1.5, 2, 2.25, 3, 4), "saw", 0.05, 0.75, 0.9), "arcane": ((1, 1.5, 1.778, 2.25, 3.17), "saw", 0.25, 0.6, 0.6),
+    "dark": ((0.5, 1, 1.0595, 1.414, 2.12), "saw", 0.7, 0.3, 0.05), "electric": ((1, 1.02, 2.01, 3.03), "square", 0.8, 0.8, 0.1),
+    "nature": ((1, 1.25, 1.5, 2, 2.5), "triangle", 0.1, 0.45, 0.6), "gravity": ((0.5, 0.503, 1, 1.189, 1.782), "saw", 0.45, 0.25, 0.0),
+    "water": ((1, 1.5, 1.875, 2.25, 3), "triangle", 0.15, 0.45, 0.7), "fire": ((0.5, 1, 1.5, 2.02), "saw", 0.6, 0.5, 0.0), "ice": ((1, 1.5, 2.25, 3, 4.5), "triangle", 0.05, 0.9, 1.0), "tech": ((1, 2, 3, 4.02), "square", 0.3, 0.7, 0.0)}
+
+
+def chord(n, rng, pitch, mood, voices=5):
+    ratios, shape, rough, bright, _ = MOODS[mood]
+    f, out = curve(pitch, n), np.zeros((n, 2))
+    for i, r in enumerate(ratios):
+        out += choir_of(f * r, n, rng, voices, 0.004 + 0.012 * rough, shape) / (1 + 0.55 * i)
+    return out
+
+
+# --- energy ---------------------------------------------------------------------------------------------------------------------
+@source("energy", "power gathering: rises, tightens and speeds up until it is let go", ("Whoosh, swoosh, swish", "Hum", "Wind", "Synthesizer", "Sound effect", "Vibration"), 2.0, mood=list(MOODS), power=(0, 3), pitch=(20, 2000), turn=(-3, 5), rough=(0, 1), size=(0.2, 10))
+def charge(n, rng, mood="arcane", power=1.0, pitch=None, turn=1.6, rough=None, size=2.0):
+    _, _, r, bright, glow = MOODS[mood]
+    r, secs, u = r if rough is None else rough, n / RATE, np.linspace(0, 1, n)
+    rise = u ** 1.8
+    f = (pitch or 110 / size ** 0.35) * 2 ** (turn * rise)
+    e = 0.04 + 0.96 * u ** 2.1
+    x = cut(chord(n, rng, f, mood), "low", 180 + (900 + 9000 * bright) * rise ** 1.4, 1.1)
+    rate = np.cumsum(2.5 + 34 * u ** 2.4) / RATE  # the pulse quickens until it is a buzz
+    x *= (1 - (0.35 + 0.3 * r) * (0.5 + 0.5 * np.cos(TAU * rate)))[:, None]
+    air = wide(lambda: cut(noise(n, rng, -1.5), "band", 260 + 7200 * rise ** 1.3, 1.6))
+    low = np.sin(TAU * np.cumsum(38 + 34 * rise) / RATE) * 0.8 * power
+    out = x * 0.55 + air * (0.5 + 0.5 * r) * rise[:, None] * 0.9 + (low * u ** 1.4)[:, None]
+    if r > 0.3:
+        out += (0.3 * r * fm(f * 0.5, 1.414, 1 + 6 * rise, n) * rise)[:, None]
+    if glow:
+        at = scatter(rng, secs, [[0, 2], [secs, 46 * glow, "in"]])
+        g = glints(n, rng, at, 0.12 + 0.4 * (at / secs) ** 2, ring=0.28)
+        out += g * glow
+    return soft(out * e[:, None] * (0.8 + 0.5 * power), 1.3 + 1.6 * r)
+
+
+@source("energy", "energy let go at once: a bright burst that falls away; not an explosion, no smoke in it", ("Whoosh, swoosh, swish", "Explosion", "Burst, pop", "Sound effect", "Synthesizer", "Boom"), 1.6, mood=list(MOODS), size=(0.2, 10), power=(0, 3), pitch=(20, 2000))
+def release(n, rng, mood="arcane", size=2.0, power=1.0, pitch=None):
+    _, _, r, bright, glow = MOODS[mood]
+    t, s = times(n), size ** 0.45
+    e = np.minimum(1, t / 0.002) * (0.75 * np.exp(-t / (0.11 * s)) + 0.25 * np.exp(-t / (0.5 * s)))
+    f = (pitch or 220 / size ** 0.35) * (0.5 + 2.2 * np.exp(-t / (0.05 * s)))
+    x = cut(chord(n, rng, f, mood), "low", 240 + (2500 + 11000 * bright) * np.exp(-t / (0.16 * s)), 1.2) * 0.8
+    x += wide(lambda: cut(noise(n, rng, -2), "band", 300 + 6500 * np.exp(-t / (0.12 * s)), 0.7)) * 1.1
+    x += (0.5 * fm(f, 2.76, 7 * np.exp(-t / 0.05), n) * np.exp(-t / (0.09 * s)))[:, None]
+    if glow:
+        at = rng.exponential(0.18 * s, int(26 * glow * s))
+        x += glints(n, rng, at, 0.5 * np.exp(-at / (0.4 * s)) * rng.uniform(0.3, 1, len(at)), ring=0.7) * glow / e[:, None].clip(0.08)
+    return soft(x * e[:, None], 1.2 + 1.5 * r + 0.4 * power)
+
+
+@source("energy", "a steady presence: an aura, a portal, a glowing weapon, a held spell", ("Hum", "Drone", "Synthesizer", "Vibration", "Sound effect", "Mains hum", "Ambient music", "Chant"), 4.0, True, mood=list(MOODS), pitch=(20, 2000), rough=(0, 1), size=(0.2, 10), rate=(0.05, 30))
+def aura(n, rng, mood="arcane", pitch=None, rough=None, size=2.0, rate=0.6):
+    _, _, r, bright, glow = MOODS[mood]
+    r, t = r if rough is None else rough, times(n)
+    f = (pitch or 130 / size ** 0.45) * 2 ** (0.02 * wander(n, rng, 0.5))
+    x = cut(chord(n, rng, f, mood), "low", (400 + 2600 * bright) * 2 ** (0.9 * np.sin(TAU * rate * t) * 0.5 + 0.4 * wander(n, rng, 0.8)), 1.3)
+    x *= (0.75 + 0.25 * np.sin(TAU * rate * 1.31 * t + 1))[:, None]
+    x += wide(lambda: cut(noise(n, rng, -2), "band", (900 + 2400 * bright) * 2 ** (0.8 * wander(n, rng, 1.1)), 2.2)) * 0.22
+    if r > 0.3:
+        x *= (1 - 0.5 * r * np.abs(wander(n, rng, 27)))[:, None]
+    if glow:
+        at = scatter(rng, n / RATE, 5 * glow)
+        x += glints(n, rng, at, rng.uniform(0.05, 0.3, len(at)), ring=1.1) * glow * 0.7
+    return x
+
+
+@source("energy", "a beam or a stream of force being fired", ("Hum", "Buzz", "Synthesizer", "Sound effect", "Steam", "Jet engine", "Laser", "Static"), 2.0, True, mood=list(MOODS), size=(0.2, 10), pitch=(20, 2000), rough=(0, 1))
+def beam(n, rng, mood="electric", size=2.0, pitch=None, rough=0.6):
+    f = (pitch or 105 / size ** 0.3) * 2 ** (0.03 * wander(n, rng, 9))
+    x = chord(n, rng, f, mood, 7) * 0.8
+    x += (0.8 * fm(f * 2, 0.501, 3 + 2.5 * wander(n, rng, 5), n))[:, None]
+    x *= (1 - 0.45 * rough * (0.5 + 0.5 * np.sin(TAU * np.cumsum(47 + 8 * wander(n, rng, 3)) / RATE)))[:, None]
+    hiss = wide(lambda: cut(noise(n, rng, -1.5), "band", 3200 * 2 ** (0.5 * wander(n, rng, 6)), 0.6) * (0.7 + 0.3 * wander(n, rng, 50)))
+    return soft(cut(x, "low", 6500) + hiss * 0.9 + 0.6 * cut(noise(n, rng, -5), "low", 160)[:, None], 1.6 + 1.6 * rough)
+
+
+@source("energy", "a shot of energy: bolt, blaster, plasma", ("Laser", "Sound effect", "Whoosh, swoosh, swish", "Beep, bleep", "Synthesizer", "Zing", "Gunshot, gunfire"), 0.5, mood=list(MOODS), pitch=(100, 8000), turn=(-5, 3), size=(0.2, 6))
+def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
+    t, s = times(n), size ** 0.5
+    f = (pitch or 2400 / size ** 0.6) * 2 ** (turn * (1 - np.exp(-t / (0.07 * s))))
+    e = np.minimum(1, t / 0.0015) * np.exp(-t / (0.08 * s))
+    r = MOODS[mood][2]
+    x = 0.7 * tone(f, n, "saw") + 0.5 * fm(f * 0.5, 1.51, 4 * np.exp(-t / 0.05), n) + 0.35 * tone(f * 1.006, n, "square")
+    x = cut(x, "low", 700 + 9000 * np.exp(-t / (0.09 * s)), 1.5)
+    kick = np.sin(TAU * np.cumsum(70 + 260 * np.exp(-t / 0.012)) / RATE) * np.exp(-t / (0.05 * s))
+    puff = cut(noise(n, rng, -1.5), "band", 2600, 0.5) * np.exp(-t / 0.018)
+    return soft(x * e + kick * 0.8 * s + puff * 0.7, 1.5 + 1.5 * r)
+
+
+@source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))
+def sparkle(n, rng, rate=None, notes=None, ring=0.7, turn=0.0, bright=0.6):
+    secs, notes = n / RATE, sorted(notes or GLOW)
+    rate = rate if rate is not None else [[0, 34], [secs * 0.5, 14], [secs, 3]]
+    out = np.zeros((n, 2))
+    for at in scatter(rng, secs, rate):
+        u = at / secs
+        k = (rng.random() if not turn else np.clip(u if turn > 0 else 1 - u, 0, 1) * abs(turn) + rng.random() * (1 - abs(turn) * 0.75)) * len(notes)
+        f = notes[int(np.clip(k, 0, len(notes) - 1))] * (2 if rng.random() < 0.35 * bright else 1)
+        d = ring * rng.uniform(0.5, 1.6)
+        x = ringing(samples(d * 1.2), [f, f * 2.0, f * 2.76, f * 5.4, f * 8.9], [d, d * 0.6, d * 0.45, d * 0.2, d * 0.1], [1, 0.2, 0.35, 0.22 * bright, 0.12 * bright], rng)
+        a = samples(0.0008)
+        x[:a] *= np.linspace(0, 1, a)
+        place(out, x, at, rng.uniform(0.15, 1) ** 1.5, rng.uniform(-0.9, 0.9))
+    return out + 0.05 * wide(lambda: cut(noise(n, rng), "high", 8000) * np.abs(wander(n, rng, 12))) * bright * swell(n, 0.2, 1)[:, None]
+
+
+# --- gravity and portals -------------------------------------------------------------------------------------------------------------
+@source("energy", "space bending: pitches sliding down for ever, pressure closing in", ("Rumble", "Hum", "Drone", "Sound effect", "Synthesizer", "Vibration", "Jet engine"), 4.0, True, size=(0.3, 10), turn=(-4, 4), rough=(0, 1), pitch=(15, 400))
+def warp(n, rng, size=4.0, turn=-0.35, rough=0.5, pitch=None):
+    t, base, out = times(n), pitch or 36 / size ** 0.25, np.zeros((n, 2))
+    span = 6
+    for i in range(span * 2):  # an endless staircase: each voice fades in at one end and out at the other, so it never arrives
+        o = (i / 2 + turn * t) % span
+        f = base * 2 ** o * (1 + 0.004 * wander(n, rng, 3))
+        g = np.exp(-((o - 1.7) / 1.25) ** 2)
+        jump = np.abs(np.diff(o, prepend=o[0])) > 1
+        g *= 1 - np.clip(np.convolve(jump, np.ones(480), "same"), 0, 1)
+        p = 0.6 * np.sin(TAU * (0.11 * t + i / 7))
+        x = np.sin(TAU * np.cumsum(f) / RATE + 1.2 * rough * np.sin(TAU * np.cumsum(f * 0.5) / RATE)) * g
+        out += x[:, None] * np.stack([1 - p * 0.6, 1 + p * 0.6], 1)
+    air = wide(lambda: cut(noise(n, rng, -3), "band", 220 * 2 ** (1.3 * wander(n, rng, 0.5)), 3.5) * (0.6 + 0.4 * wander(n, rng, 5)))
+    return soft(out * 0.55 + air * (0.35 + 0.5 * rough), 1 + rough)
+
+
+@source("energy", "gravity breathing: heavy pulses that swell backwards and snap shut, again and again, faster and faster if `rate` climbs", ("Throbbing", "Synthesizer", "Hum", "Sound effect", "Vibration", "Whoosh, swoosh, swish"), 3.0, mood=list(MOODS), size=(0.2, 10), rate=(0.2, 40), pitch=(20, 1000), bright=(0, 1), rough=(0, 1))
+def throb(n, rng, mood="gravity", size=4.0, rate=2.0, pitch=None, bright=0.5, rough=0.5):
+    r, p = curve(rate, n), 0.0
+    turn = np.cumsum(r) / RATE
+    u = turn % 1.0  # where we are inside one pulse
+    fold = np.exp(-4.2 * (1 - u)) * np.minimum(1, (1 - u) * r ** -1 / 0.008)  # grows like a held breath, then gone at once
+    f = (pitch or 92 / size ** 0.3) * (1 + 0.5 * fold)
+    x = chord(n, rng, f, mood)
+    x = cut(x, "low", 120 + (700 + 5200 * curve(bright, n)) * fold ** 1.5, 1.6)
+    metal = fm(f * 2, 1.414, 1 + 7 * fold * rough, n) * fold
+    x = x * (0.12 + fold)[:, None] + 0.35 * metal[:, None]
+    low = np.sin(TAU * np.cumsum(34 + 40 * (1 - u) ** 3) / RATE) * np.exp(-u * 5) * np.minimum(1, u / 0.02 + p)
+    return soft(x + (0.55 * low)[:, None], 1.5 + rough)
+
+
+@source("energy", "streaks of light or matter circling you: each one bends in pitch and slides from ear to ear as it goes by", ("Whoosh, swoosh, swish", "Synthesizer", "Sound effect", "Vehicle", "Zing", "Hum"), 3.0, size=(0.2, 10), rate=(0.05, 12), count=(1, 24), bright=(0, 1), pitch=(60, 6000), mood=list(MOODS))
+def orbiters(n, rng, size=4.0, rate=0.8, count=7, bright=0.6, pitch=None, mood="gravity"):
+    ratios, out, turn = MOODS[mood][0], np.zeros((n, 2)), np.cumsum(curve(rate, n)) / RATE
+    for i in range(int(count)):
+        a = TAU * (turn * rng.uniform(0.7, 1.4) + rng.random())
+        near = 1 / (0.12 + rng.uniform(0.7, 1.1) * (1 - np.cos(a))) ** 1.25
+        bend = 2 ** (0.42 * np.sin(a) * near ** 0.2)  # rising towards you, falling away
+        f = np.clip((pitch or 760 / size ** 0.2) * ratios[i % len(ratios)] * 2 ** int(rng.integers(0, 3)) * bend, 30, 9000)
+        p = TAU * np.cumsum(f) / RATE
+        tone = (np.sin(p) + 0.5 * np.sin(2.76 * p) + 0.3 * bright * np.sin(5.4 * p)) * (0.7 + 0.3 * wander(n, rng, 9))  # thin and glassy: a hum here would be a car going by
+        air = cut(noise(n, rng, -1), "band", np.clip(f * 3.2, 80, 15000), 5)
+        air = air / max(np.sqrt((air ** 2).mean()), 1e-9) * 0.5
+        x = (0.32 * tone + air * (0.6 + bright)) * near / 6 * rng.uniform(0.5, 1)
+        p = np.sin(a)
+        out += x[:, None] * np.stack([np.sqrt(0.5 - 0.48 * p), np.sqrt(0.5 + 0.48 * p)], 1)
+    return soft(out, 1.2)
+
+
+@source("energy", "everything is pulled in: a backwards breath that ends in a cut", ("Whoosh, swoosh, swish", "Wind", "Reverberation", "Gasp", "Sound effect"), 1.2, size=(0.2, 10), power=(0, 3), bright=(0, 1))
+def suck(n, rng, size=3.0, power=1.0, bright=0.6):
+    u = np.linspace(0, 1, n)
+    e = np.exp((u - 1) * 5.2) * np.minimum(1, (1 - u) * n / samples(0.004))
+
+    def side():
+        x = cut(noise(n, rng, -2), "band", 160 + (1200 + 6500 * bright) * u ** 3.2, 1.3)
+        return x + 0.8 * cut(noise(n, rng, -4.5), "low", 130 + 260 * u)
+    f = 30 + 90 * u ** 3 / size ** 0.2
+    return soft((wide(side) * 1.1 + (power * np.sin(TAU * np.cumsum(f) / RATE))[:, None]) * e[:, None], 1.6)
+
+
+@source("energy", "here one instant, gone the next: a blink, a teleport, a portal snapping", ("Whoosh, swoosh, swish", "Sound effect", "Synthesizer", "Zing", "Burst, pop"), 0.9, mood=list(MOODS), size=(0.2, 8), turn=(-4, 4))
+def blink(n, rng, mood="arcane", size=1.0, turn=2.2):
+    m, out = int(n * 0.42), np.zeros((n, 2))
+    place(out, suck(m, rng, size, 0.4, 0.8), 0, 0.8)
+    k = n - m
+    t = times(k)
+    f = 260 / size ** 0.4 * 2 ** (turn * np.exp(-t / 0.05))
+    x = cut(chord(k, rng, f, mood, 3), "low", 900 + 8000 * np.exp(-t / 0.08)) * np.exp(-t / 0.09)[:, None]
+    x += wide(lambda: cut(noise(k, rng, -1), "band", 2400, 0.5) * np.exp(-t / 0.03))
+    x += glints(k, rng, rng.exponential(0.08, 14), rng.uniform(0.1, 0.5, 14), ring=0.4) * MOODS[mood][4]
+    place(out, x, m / RATE, 0.9)
+    return out
+
+
+# --- electricity ------------------------------------------------------------------------------------------------------------------------
+@source("electric", "arcs and sparks crawling over something", ("Crackle", "Static", "Buzz", "Sound effect", "Spark"), 2.0, True, power=(0, 3), rate=(0, 80), size=(0.2, 6), rough=(0, 1))
+def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
+    out = np.zeros((n, 2))
+    for at in scatter(rng, n / RATE, rate):
+        k = samples(rng.uniform(0.02, 0.17) * size ** 0.3)
+        t, u = times(k), np.linspace(0, 1, k)
+        f = rng.uniform(90, 210) / size ** 0.3 * 2 ** (0.5 * wander(k, rng, 40))
+        gate = (np.cumsum(f) / RATE % 1 < rng.uniform(0.15, 0.45)) * 1.0  # it strikes again on every swing of the current
+        x = noise(k, rng, 0.5) * gate * 1.2 + 0.5 * fm(f * 9, 1.41, 6, k) * gate
+        x = cut(x, "band", rng.uniform(2400, 6500), 0.5) * (1 - u) ** 0.6 * (0.4 + 0.6 * np.abs(wander(k, rng, 90)))
+        g = rng.uniform(0.2, 1) ** 1.5
+        place(out, x, at, g, rng.uniform(-0.9, 0.9))
+        if g > 0.5:
+            place(out, cut(noise(samples(0.02), rng), "high", 1500) * np.exp(-times(samples(0.02)) / 0.0015), at, 1.6 * g, rng.uniform(-0.6, 0.6))
+    buzz = tone(100, n, "saw") * 0.5 + tone(200.7, n, "square") * 0.25
+    bed = cut(buzz + rough * 0.4 * noise(n, rng) * (buzz > 0.2), "band", 2300, 0.4) * (0.5 + 0.5 * wander(n, rng, 13)) * 0.14 * power
+    return soft(out + bed[:, None], 1.5)
+
+
+@source("electric", "one lightning strike close by: a rip, a crack and a sizzle", ("Thunder", "Crackle", "Explosion", "Whip", "Crack", "Gunshot, gunfire"), 1.4, size=(0.2, 8), power=(0, 3), bright=(0, 1))
+def zap(n, rng, size=2.0, power=1.0, bright=0.7):
+    from .sources import crack
+    out, s = np.zeros((n, 2)), size ** 0.4
+    at = 0.0
+    for i in range(3 + int(4 * power)):  # the channel fires several times down the same path
+        place(out, crack(samples(0.18 * s), rng, size * rng.uniform(0.4, 1.1), 1.0, bright), at, 1.0 if i == 0 else rng.uniform(0.25, 0.75), rng.uniform(-0.5, 0.5) if i else 0)
+        at += rng.exponential(0.024) * s
+    t = times(n)
+    rip = cut(noise(n, rng), "band", 1500 + 5200 * np.exp(-t / 0.05), 0.5) * np.where(np.cumsum(140 + 260 * np.exp(-t / 0.1)) / RATE % 1 < 0.35, 1, 0.12) * np.exp(-t / (0.13 * s))
+    out += 0.9 * rip[:, None]
+    k = arc(n, rng, power, [[0, 60], [0.3 * s, 22], [n / RATE, 1]], size)
+    return soft(out + 0.35 * k / max(np.abs(k).max(), 1e-9) * np.exp(-t / (0.45 * s))[:, None], 1.6)
+
+
+# --- machines -----------------------------------------------------------------------------------------------------------------------------------
+@source("machines", "a combustion engine at a speed, or following a curve of speeds", ("Engine", "Medium engine (mid frequency)", "Heavy engine (low frequency)", "Car", "Idling", "Accelerating, revving, vroom", "Race car, auto racing", "Motorcycle", "Vehicle", "Light engine (high frequency)", "Engine starting"), 3.0, True, rpm=(300, 16000), load=(0, 1), count=(1, 16), size=(0.2, 6), rough=(0, 1))
+def engine(n, rng, rpm=2400, load=0.5, count=4, size=1.0, rough=0.4):
+    count = int(count)
+    r, L = curve(rpm, n) * (1 + 0.006 * wander(n, rng, 7)), curve(load, n)
+    cycle = np.cumsum(r) / RATE / 120  # one firing of every cylinder takes two turns
+    uneven = rng.uniform(1 - 0.35 * rough, 1, count)
+    skew = np.cumsum(np.ones(count)) / count + rng.uniform(-0.03, 0.03, count) * rough
+    x = np.zeros(n)
+    width = 0.055 + 0.03 * (4 / count)
+    for c in range(count):  # each cylinder pushes a puff of pressure into the pipe
+        p = (cycle - skew[c]) % 1
+        x += uneven[c] * np.where(p < width, np.sin(math.pi * p / width) ** 2 * np.exp(-p / width * 1.6), 0)
+    fires = np.diff(np.floor(cycle * count), prepend=0) > 0
+    jitter = np.interp(np.arange(n), np.flatnonzero(fires) if fires.any() else [0], rng.uniform(1 - 0.25 * rough, 1, max(1, int(fires.sum()))))
+    x = np.diff(x * jitter, prepend=0) * RATE / 900
+    blast = noise(n, rng, -1.5) * cut(np.abs(x), "low", 700) * (0.25 + 0.9 * L)
+    pipe = np.array([85, 172, 263, 410, 640, 1150, 2100]) / size ** 0.5
+    y = resonate(x + blast, pipe, [0.05, 0.045, 0.04, 0.03, 0.022, 0.014, 0.009], [1, 0.9, 0.8, 0.7, 0.55, 0.45, 0.35])
+    y = y / max(np.abs(y).max(), 1e-9) + 0.35 * x / max(np.abs(x).max(), 1e-9)
+    y = cut(np.tanh(y * (1.2 + 2.6 * L)), "low", 500 + 900 * L + r * (0.35 + 0.75 * L), 0.7)
+    turn = r / 60
+    whine = sum(g * np.sin(TAU * np.cumsum(turn * k) / RATE + p) for k, g, p in ((7.3, 0.3, 0), (11.9, 0.22, 1), (23.0, 0.12, 2)))
+    top = cut(noise(n, rng), "band", np.clip(turn * 34, 300, 9000), 1.4) * (0.3 + 0.7 * (np.sin(TAU * cycle * count) > 0.6))
+    intake = cut(noise(n, rng, -2), "band", np.clip(280 + r * 0.16, 200, 4000), 1.2) * L
+    return y + 0.05 * whine + 0.05 * top + 0.22 * intake
+
+
+@source("machines", "an electric motor or servo: robot arm, lift, drone", ("Electric toothbrush", "Mechanical fan", "Hum", "Drill", "Power tool", "Mechanisms", "Vehicle", "Whir", "Sewing machine", "Buzz"), 1.5, True, pitch=(40, 3000), size=(0.2, 6), rough=(0, 1), load=(0, 1))
+def motor(n, rng, pitch=240, size=1.0, rough=0.35, load=0.4):
+    f = curve(pitch, n) / size ** 0.4 * (1 + 0.008 * wander(n, rng, 9))
+    p = np.cumsum(f) / RATE
+    x = sum(g * np.sin(TAU * p * k + a) for k, g, a in ((1, 1, 0), (2, 0.6, 1), (3.01, 0.35, 2), (5.98, 0.3, 0.3), (12.1, 0.16, 1.1)))
+    teeth = cut(noise(n, rng), "band", np.clip(f * 9, 300, 11000), 2.5) * (0.5 + 0.5 * np.sin(TAU * p * 0.5))
+    return soft(x * (1 - 0.35 * rough * np.abs(wander(n, rng, 31))) + (0.35 + 0.8 * rough) * teeth, 1.2 + 2 * load)
+
+
+@source("machines", "gears and clockwork: ticks with weight behind them", ("Tick-tock", "Tick", "Clock", "Mechanisms", "Ratchet, pawl", "Gears"), 3.0, True, rate=(0.1, 60), size=(0.2, 8), material=["metal", "steel", "bell", "wood", "stone", "armor"], ring=(0.05, 4))
+def clockwork(n, rng, rate=2.0, size=1.0, material="metal", ring=0.35):
+    r, out = curve(rate, n), np.zeros((n, 2))
+    k = np.flatnonzero(np.diff(np.floor(np.cumsum(r) / RATE), prepend=-1) > 0)
+    a, b = (hit(samples(min(0.5 * ring + 0.1, 1.5)), rng, material, z * size, 0.85, 0.25 * ring) for z in (0.5, 0.62))
+    for i, j in enumerate(k):
+        x = (a, b)[i % 2]
+        place(out, x, j / RATE, rng.uniform(0.85, 1), 0.15 * (-1) ** i)
+        place(out, x, j / RATE + 0.018 * size ** 0.3, 0.35, -0.15 * (-1) ** i)  # the wheel lands after the catch lets go
+        m = samples(0.05)
+        place(out, np.sin(TAU * 130 / size ** 0.5 * times(m)) * np.exp(-times(m) / 0.012), j / RATE, 0.35 * size ** 0.5)
+    return out
+
+
+@source("machines", "a door, hatch or piston: hiss, slide and lock", ("Sliding door", "Door", "Steam", "Hiss", "Mechanisms", "Air brake", "Slam"), 1.2, size=(0.2, 8), power=(0, 3), bright=(0, 1))
+def hatch(n, rng, size=2.0, power=1.0, bright=0.5):
+    t, u, end = times(n), np.linspace(0, 1, n), n / RATE * 0.78
+    hiss = wide(lambda: cut(noise(n, rng, -0.5), "band", 2600 + 3600 * bright, 0.5)) * (np.minimum(1, t / 0.01) * (np.exp(-t / 0.16) + 0.25 * (t < end)))[:, None]
+    slide = motor(n, rng, [[0, 70], [end * 0.4, 190], [end, 120]], size, 0.6) * np.clip(np.sin(math.pi * np.clip(t / end, 0, 1)), 0, 1) ** 0.6 * 0.5
+    out = hiss + slide[:, None]
+    place(out, hit(samples(0.5), rng, "armor", 1.6 * size, 0.8), end, 1.5 * power)
+    place(out, hit(samples(0.3), rng, "metal", 0.8 * size, 0.8, 0.2), end + 0.05, 0.7 * power)
+    m = samples(0.2)
+    place(out, np.sin(TAU * 58 * times(m)) * np.exp(-times(m) / 0.05), end, 1.4 * power)
+    return soft(out, 1.2)
+
+
+# --- interface --------------------------------------------------------------------------------------------------------------------------------
+STEPS = {"up": (0, 7, 12), "down": (7, 0), "yes": (0, 5, 12), "no": (3, -3), "reward": (0, 4, 7, 12, 16), "one": (0,), "open": (0, 12), "close": (12, 0), "level": (0, 4, 7, 11, 14, 19)}
+
+
+@source("interface", "a small tuned blip for buttons and menus: `tune` says what it means", ("Beep, bleep", "Ding", "Chime", "Bell", "Ping", "Glockenspiel", "Music", "Marimba, xylophone", "Sine wave"), 0.5, tune=list(STEPS), pitch=(100, 6000), bright=(0, 1), ring=(0.03, 3), speed=(0.3, 5), material=["glass", "wood", "metal", "soft", "digital"])
+def blip(n, rng, tune="one", pitch=880, bright=0.5, ring=0.35, speed=1.0, material="soft"):
+    out = np.zeros(n)
+    parts = {"glass": ([1, 2.76, 5.4], [1, 0.4, 0.2]), "wood": ([1, 3.93, 9.2], [1, 0.3, 0.1]), "metal": ([1, 2.0, 2.99, 4.2, 5.43], [1, 0.4, 0.3, 0.25, 0.2]), "soft": ([1, 2, 3], [1, 0.18, 0.05]), "digital": ([1, 3, 5, 7], [1, 0.33, 0.2, 0.14])}[material]
+    for i, st in enumerate(STEPS[tune]):
+        f = pitch * 2 ** (st / 12)
+        last = i == len(STEPS[tune]) - 1
+        d = ring * (1.4 if last else 0.6) * (0.4 if material == "wood" else 1)
+        k = samples(d * 1.4 + 0.02)
+        x = ringing(k, [f * r for r in parts[0]], [d / r ** 0.5 for r in parts[0]], [a * (0.4 + 1.2 * bright) if j else a for j, a in enumerate(parts[1])], None)
+        a = samples(0.0015)
+        x[:a] *= np.linspace(0, 1, a)
+        tick = cut(noise(samples(0.004), rng), "band", 3000 + 5000 * bright, 0.7) * np.exp(-np.arange(samples(0.004)) / 40)
+        place(x, tick, 0, 0.25)
+        place(out, x, i * 0.068 / speed, 0.8 + 0.2 * last)
+    return out
+
+
+@source("interface", "the feel of a key or a switch: a tiny contact and its body", ("Tick", "Tap", "Typing", "Computer keyboard", "Mouse", "Clicking", "Finger snapping"), 0.15, material=["plastic", "wood", "metal", "glass", "stone", "rubber"], size=(0.1, 5), hard=(0, 1), bright=(0, 1))
+def click(n, rng, material="plastic", size=0.6, hard=0.7, bright=0.5):
+    out = hit(n, rng, material, size, hard, 0.6)
+    k = min(n, samples(0.012))
+    out[:k] += cut(noise(k, rng), "band", 1800 + 5200 * bright, 0.8) * np.exp(-np.arange(k) / 60) * 0.8
+    place(out, hit(samples(0.06), rng, material, size * 0.8, hard * 0.8, 0.5), 0.028, 0.3)
+    t = times(n)
+    return out + np.sin(TAU * 190 / size ** 0.3 * t) * np.exp(-t / 0.008) * 0.5
+
+
+@source("interface", "coins, gems, loot pouring out", ("Coin (dropping)", "Jingle, tinkle", "Chink, clink", "Glass", "Wind chime", "Jingle bell"), 1.0, count=(1, 200), size=(0.2, 4), material=["metal", "steel", "glass", "crystal"])
+def loot(n, rng, count=9, size=0.35, material="steel"):
+    out, secs = np.zeros((n, 2)), n / RATE
+    for at in np.sort(rng.uniform(0, 1, int(count)) ** 1.4 * secs * 0.55):
+        z = size * rng.uniform(0.45, 0.8)
+        x = hit(samples(0.5), rng, material, z, 0.95, 0.22)
+        g, t, gap, p = rng.uniform(0.4, 1), at, rng.uniform(0.03, 0.09), rng.uniform(-0.7, 0.7)
+        for _ in range(rng.integers(2, 5)):
+            place(out, x, t, g, p)
+            g, t, gap = g * 0.55, t + gap, gap * 0.7
+    return out
+
+
+# --- plain materials for your own designs ---------------------------------------------------------------------------------------------------------
+@source("plain", "one oscillator: sine, triangle, square or saw", ("Sine wave", "Telephone", "Dial tone", "Hum", "Synthesizer", "Buzzer", "Alarm"), 1.0, True, pitch=(10, 16000), shape=["sine", "triangle", "square", "saw"], count=(1, 16), rough=(0, 0.2))
+def osc(n, rng, pitch=220, shape="sine", count=1, rough=0.01):
+    return choir_of(pitch, n, rng, int(count), rough, shape) if count > 1 else tone(pitch, n, shape)
+
+
+@source("plain", "plain noise: `slope` in dB an octave (0 white, -3 pink, -6 brown)", ("White noise", "Pink noise", "Static", "Waterfall", "Wind"), 1.0, True, slope=(-12, 12))
+def hiss(n, rng, slope=0.0):
+    return wide(lambda: noise(n, rng, slope))
+
+
+@source("plain", "frequency modulation: bells at odd ratios, growls at low ones; `index` is how far it bends", ("Synthesizer", "Bell", "Sound effect", "Buzz"), 1.0, pitch=(10, 12000), ratio=(0.01, 20), index=(0, 40), ring=(0, 10))
+def bell(n, rng, pitch=440, ratio=1.41, index=4.0, ring=0.8):
+    e = np.exp(-6.908 * times(n) / ring) if ring else np.ones(n)
+    return fm(pitch, ratio, curve(index, n) * (e ** 0.5 if ring else 1), n) * e * np.minimum(1, times(n) / 0.001)
+
+
+@source("plain", "your own set of resonances struck once: `modes` in hertz with ring times and loudnesses", ("Bell", "Clang", "Ding"), 1.0, modes=(15, 23000), rings=(0.001, 30), gains=(0, 10), turn=(0, 6))
+def modal(n, rng, modes=(440, 1213, 2378), rings=(1.0, 0.6, 0.4), gains=(1, 0.6, 0.4), turn=0.0):
+    return ringing(n, modes, rings, gains, rng, turn)

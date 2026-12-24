@@ -1,0 +1,207 @@
+"""Everything that touches a project folder: where sounds live, running their scripts, finished files, kept versions."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from . import check, files, meters, picture, recipe, render, study
+from .core import Diagnostic, FlameError, digest, file_digest, read_json, write_json, write_text
+
+ID = __import__("re").compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+
+
+class Studio:
+    def __init__(self, root: Path):
+        self.root = Path(root).resolve()
+        self.cache = self.root / ".flame" / "cache" / "audio"
+
+    @classmethod
+    def find(cls, start: Path) -> "Studio":
+        start = Path(start).resolve()
+        for p in (start, *start.parents):
+            if (p / "flame.json").is_file():
+                return cls(p)
+        raise FlameError(f"No Flame project at {start} or above it.", "no-project", fix="Run: flame init --project ./my-game-fx")
+
+    def home(self, sid: str) -> Path:
+        if not ID.match(sid):
+            raise FlameError(f"'{sid}' is not a valid sound ID.", "invalid-id", fix="Use lowercase words joined by dashes.")
+        return self.root / "sounds" / sid
+
+    def out(self, sid: str) -> Path:
+        return self.root / "build" / "audio" / sid
+
+    def ids(self) -> list[str]:
+        d = self.root / "sounds"
+        return sorted(p.name for p in d.iterdir() if (p / "sound.json").is_file() or (p / "sound.py").is_file()) if d.is_dir() else []
+
+    def path(self, p: str) -> Path:
+        q = Path(p)
+        return q if q.is_absolute() else self.root / q if (self.root / q).exists() else q.resolve()
+
+    # --- the script and the recipe ---
+    def run(self, sid: str) -> dict:
+        """Runs sound.py when there is one, then loads and checks the recipe it wrote."""
+        home = self.home(sid)
+        script = home / "sound.py"
+        if script.is_file():
+            env = os.environ | {"PYTHONPATH": os.pathsep.join(x for x in (str(Path(__file__).resolve().parents[1]), os.environ.get("PYTHONPATH")) if x), "PYTHONIOENCODING": "utf-8", "FLAME_AUDIO_ROOT": str(self.root)}
+            r = subprocess.run([sys.executable, str(script)], cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+            if r.returncode == 3:
+                say = [Diagnostic("error", "recipe", x.partition(": ")[2] or x, x.partition(": ")[0]) for x in r.stderr.strip().splitlines()]
+                raise FlameError(f"sounds/{sid}/sound.py has {len(say)} problem(s).", diagnostics=say)
+            if r.returncode:
+                tail = [x for x in r.stderr.strip().splitlines() if x.strip()]
+                at = next((x.strip() for x in reversed(tail) if "sound.py" in x), "")
+                raise FlameError(f"sounds/{sid}/sound.py stopped: {tail[-1] if tail else 'no message'}", "script", at, "\n".join(tail[-7:]) if len(tail) > 1 else "")
+        f = home / "sound.json"
+        if not f.is_file():
+            if (script.is_file()):
+                raise FlameError(f"sounds/{sid}/sound.py wrote no recipe.", "no-recipe", fix="End the script with s.save().")
+            raise FlameError(f"There is no sound called '{sid}'.", "not-found", fix=("You have: " + ", ".join(self.ids())) if self.ids() else f"Start one: flame audio start {sid}")
+        return recipe.load(f)
+
+    # --- making it ---
+    def make(self, sid: str, d: dict | None = None, clip: str | None = None, film: bool = True, keep_own: float = 0.0, listen: bool = True) -> dict:
+        d = d or self.run(sid)
+        out = self.out(sid)
+        out.mkdir(parents=True, exist_ok=True)
+        r = render.render(d, self.root, self.cache, keep=True)
+        x = r["mix"]
+        wav = files.write(out / f"{sid}.wav", x)
+        data = {"id": sid, "wav": str(wav), "seconds": d["seconds"], "layers": len([l for l in d["layers"] if not l.get("mute")]), "cache": r["cache"], "report": meters.report(x)}
+        notes = check.sound(x, d) + check.contrast(x, d.get("events") or {}) + check.layers(d, r["stems"], x)
+        clip = clip or d.get("clip")
+        ev = []
+        if clip:
+            c = self.path(clip)
+            if not c.is_file():
+                raise FlameError(f"There is no clip at {clip}.", "missing-file", "clip", "Give a path from the project folder, or a full path.")
+            ev = self.watched(c, d.get("effect"))["events"]
+            notes += check.timing(x, ev)
+            if film:
+                data["film"] = str(out / f"{sid}.mp4")
+                files.film(c, x, out / f"{sid}.mp4", keep_own)
+        marks = d.get("events") or {}
+        pic = [picture.draw(x, f"{d['title']}: the whole mix", 1400, marks=marks)]
+        data["picture"] = str(picture.save(pic[0], out / f"{sid}.jpg"))
+        data["layerPicture"] = str(picture.save(lanes(d, r["stems"], marks), out / f"{sid}-layers.jpg"))
+        if listen:
+            data["takenFor"] = [(a, round(float(b), 2)) for a, b in check.taken_for(x, 6)]
+        data["version"] = self.keep(sid, wav)
+        data["notes"] = [n.as_dict() for n in notes]
+        write_json(out / "report.json", data)
+        return data | {"diagnostics": notes, "result": r, "recipe": d}
+
+    def watched(self, clip: Path, effect: str | None = None, step: float | None = None) -> dict:
+        """The study of a clip, done once per version of the file."""
+        fx = self.root / "effects" / effect / "effect.json" if effect else None
+        if effect and not fx.is_file():
+            raise FlameError(f"There is no effect called '{effect}' in this project.", "not-found", "effect", "Leave effect out, or give the ID of a Flame FX effect here.")
+        key = digest(1, file_digest(clip), file_digest(fx) if fx else "", step)[:12]
+        name = Path(clip).stem
+        out = self.root / "build" / "audio" / "watch" / f"{name}-{key}"
+        if (out / f"{name}.json").is_file():
+            d = read_json(out / f"{name}.json")
+            if all(Path(p).is_file() for p in d["pages"]):
+                return d
+        out.mkdir(parents=True, exist_ok=True)
+        return study.study(clip, out, name, fx, step)
+
+    # --- versions: nothing that was ever finished is lost ---
+    def keep(self, sid: str, wav: Path) -> int:
+        home, root = self.home(sid), self.out(sid) / "versions"
+        now = digest(file_digest(home / "sound.json"), file_digest(home / "sound.py") if (home / "sound.py").is_file() else "")
+        old = self.versions(sid)
+        if old and old[-1]["digest"] == now:
+            shutil.copy2(wav, root / str(old[-1]["n"]) / wav.name)
+            return old[-1]["n"]
+        n = (old[-1]["n"] if old else 0) + 1
+        to = root / str(n)
+        to.mkdir(parents=True, exist_ok=True)
+        for f in ("sound.json", "sound.py"):
+            if (home / f).is_file():
+                shutil.copy2(home / f, to / f)
+        shutil.copy2(wav, to / wav.name)
+        write_json(to / "version.json", {"n": n, "digest": now})
+        return n
+
+    def versions(self, sid: str) -> list[dict]:
+        root = self.out(sid) / "versions"
+        return sorted((read_json(p / "version.json") for p in root.iterdir() if (p / "version.json").is_file()), key=lambda v: v["n"]) if root.is_dir() else []
+
+    def restore(self, sid: str, n: int) -> None:
+        src = self.out(sid) / "versions" / str(n)
+        if not src.is_dir():
+            raise FlameError(f"{sid} has no version {n}.", "not-found", fix="Versions: " + ", ".join(str(v["n"]) for v in self.versions(sid)))
+        for f in ("sound.json", "sound.py"):
+            if (src / f).is_file():
+                shutil.copy2(src / f, self.home(sid) / f)
+
+    def starter(self, sid: str, seconds: float | None, clip: str | None, effect: str | None, title: str | None) -> Path:
+        home = self.home(sid)
+        f = home / "sound.py"
+        if f.exists():
+            raise FlameError(f"sounds/{sid}/sound.py is already there.", "exists", str(f), "Change that file, or pick another ID.")
+        ev: list[dict] = []
+        if clip:
+            w = self.watched(self.path(clip), effect)
+            seconds, ev = seconds or w["seconds"], w["events"]
+        seconds = seconds or 2.0
+        lines = ['"""' + (title or sid.replace("-", " ").capitalize()) + f'. Run `flame audio make {sid}` after every change."""', "from flame_audio import Sound", ""]
+        extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect)) if v)
+        lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"outdoor\")")
+        if ev:
+            lines += ["", "# What the pictures show, in order. Names follow the sound around; delete what needs no sound."]
+            n: dict = {}
+            for e in ev:
+                if e["kind"] == "marker":
+                    lines.append(f"{e['name'].replace('-', '_')} = s.event({e['name']!r}, {e['at']})")
+                elif e["kind"] in ("flash", "burst") and not any(o["kind"] == "marker" and abs(o["at"] - e["at"]) < 0.12 for o in ev):
+                    n[e["kind"]] = n.get(e["kind"], 0) + 1
+                    lines.append(f"{e['kind']}{n[e['kind']]} = s.event(\"{e['kind']}{n[e['kind']]}\", {e['at']})  # {'bright' if e['kind'] == 'flash' else 'sudden movement'}, force {e['force']}")
+                elif e["kind"] == "cut":
+                    lines.append(f"# cut at {e['at']}")
+                elif e["kind"] == "calm":
+                    lines.append(f"# calm from {e['at']} to {e['until']}")
+        lines += ["", "# 1. The place, quiet, under everything.", "s.wind(0, speed=0.8)", "", "# 2. What happens. flame audio blocks lists everything there is.", f"s.impact({round(seconds * 0.4, 2)}, size=4, material=\"stone\")", "", "s.save()", ""]
+        write_text(f, "\n".join(lines))
+        return f
+
+
+def lanes(d: dict, stems: dict, marks: dict, width: int = 1400):
+    """Every layer on its own line, grouped as in the script: what plays when, and how loud."""
+    from PIL import Image, ImageDraw
+    rows = [l for l in d["layers"] if l["name"] in stems]
+    h, left = 20, 230
+    img = Image.new("RGB", (width, 44 + h * len(rows) + 20), picture.PAPER)
+    g = ImageDraw.Draw(img)
+    g.text((10, 8), f"{d['title']}: layers", picture.INK, picture.font(15))
+    n, w = max(1, int(d["seconds"] * 48000)), width - left - 12
+    colours = {"impacts": (255, 150, 110), "creatures": (170, 230, 120), "voices": (255, 214, 140), "abilities": (190, 160, 255), "weapons": (230, 230, 240), "destruction": (205, 170, 130), "movement": (140, 200, 255), "water": (90, 190, 255), "ambience": (120, 140, 150)}
+    edges = np.linspace(0, n, w + 1).astype(int)
+    for i, l in enumerate(rows):
+        y, x = 36 + i * h, stems[l["name"]]
+        e = np.sqrt(np.maximum(np.add.reduceat((x[:n] ** 2).sum(1), np.minimum(edges[:-1], len(x[:n]) - 1)) / np.maximum(np.diff(edges), 1), 1e-12))
+        v = np.clip((20 * np.log10(e) + 52) / 42, 0, 1) * (h / 2 - 1)
+        c = colours.get(l.get("bus", "abilities"), (190, 160, 255))
+        g.text((8, y + 3), l["name"][:30], picture.DIM, picture.font(12))
+        for k in np.flatnonzero(v > 0.2):
+            g.line([(left + k, y + h / 2 - v[k]), (left + k, y + h / 2 + v[k])], c)
+    for name, at in marks.items():
+        xx = left + at / d["seconds"] * w
+        g.line([(xx, 32), (xx, 36 + h * len(rows))], (120, 90, 50))
+        g.text((xx + 2, 24), str(name)[:12], picture.HOT, picture.font(11))
+    step = next(s for s in (0.1, 0.25, 0.5, 1, 2, 5, 10, 30) if d["seconds"] / s <= 24)
+    for k in range(int(d["seconds"] / step) + 1):
+        g.text((left + k * step / d["seconds"] * w, 38 + h * len(rows)), f"{k * step:g}", picture.DIM, picture.font(11))
+    return img
+
+
+_ = json
