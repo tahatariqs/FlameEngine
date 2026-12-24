@@ -185,3 +185,19 @@ def test_simulated_water_grows_out_of_the_surface(tmp_path):
     assert high[1].max() < 0.01 and 1 < high[2].max() < 10 and high[4].std() > 3  # low at first, then uneven
     assert [round(float(h.mean()), 2) for h in high] == sorted(round(float(h.mean()), 2) for h in high)
     assert abs(high[-1].min() - 28) < 0.05
+
+
+def test_the_sky_has_no_seam_behind_you(demo):
+    """The painted clouds run once round the horizon; where the end meets the beginning no edge may show, whichever way a scene looks."""
+    pytest.importorskip("moderngl")
+    from flame.kit import Scene
+    s = Scene("sky", "Sky", 1.0, world="moonlit-sea", root=demo.root)
+    s.shot(0, (0, 6, 0), (0, 30, 60), 80)
+    s.glow(0, 1, (0, 4, -10), 2)
+    s.save()
+    demo("look", "sky", "--times", "0.5", "--size", "640x360")
+    from PIL import Image
+    a = np.asarray(Image.open(demo.root / "build/look/sky.jpg").convert("L")).astype(float)[44:220, 12:648]
+    step = np.abs(np.diff(a, axis=1)).mean(0)  # how much each column differs from the next
+    middle = step[a.shape[1] // 2 - 6:a.shape[1] // 2 + 6].max()
+    assert middle < np.percentile(step, 99) * 1.5 + 0.5, (middle, np.percentile(step, 99))

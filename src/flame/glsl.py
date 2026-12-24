@@ -18,6 +18,10 @@ vec3 lin(vec3 c){return pow(max(c,vec3(0)),vec3(2.2));}
 """
 
 SKY = """
+void clouds(float az,float h,out vec4 n,out float c3){
+  vec2 p=vec2(az*3.2,h*7.5)*u_cloudScale; p.x+=u_cloudT; vec2 w=vec2(fbm3(p*1.1+9.),fbm3(p*1.1+31.)),q=p*vec2(1.,1.35)+w*1.15;
+  n=vec4(fbm(q),fbm(q+vec2(-.10,.16)),fbm3(p*7.),fbm3(p*2.3+4.)); c3=fbm3(p*3.);
+}
 vec3 sky(vec3 d, float detail){
   float h=d.y; vec3 c=h>0.?mix(u_skyHor,u_skyTop,pow(clamp(h*1.6,0.,1.),.62)):mix(u_skyHor,u_skyGround,clamp(-h*6.,0.,1.));
   c+=u_skyHor*u_horizonGlow*exp(-abs(h)*26.);
@@ -35,13 +39,14 @@ vec3 sky(vec3 d, float detail){
   }
   if(u_stars>0.&&h>0.&&cov<.5){vec2 s=vec2(atan(d.x,-d.z)*60.,h*70.);vec2 i=floor(s);float r=h2(i);if(r>.985){vec2 o=vec2(h2(i+3.1),h2(i+7.7))*.7+.15;float f=length(fract(s)-o);c+=vec3(.8,.9,1.)*smoothstep(.16,.0,f)*u_stars*(r-.985)*66.*smoothstep(0.,.2,h);}}
   if(u_clouds>0.&&h>.005){
-    vec2 p=vec2(atan(d.x,-d.z)*3.2,h*7.5)*u_cloudScale; p.x+=u_cloudT; vec2 w=vec2(fbm3(p*1.1+9.),fbm3(p*1.1+31.));
-    float n=fbm(p*vec2(1.,1.35)+w*1.15); float cut=1.-u_clouds; float a=smoothstep(cut-.05,cut+.10,n);
-    float n2=fbm(p*vec2(1.,1.35)+w*1.15+vec2(-.10,.16)); float edge=clamp((n-n2)*5.,0.,1.);
+    float az=atan(d.x,-d.z); vec4 cn; float c3; clouds(az,h,cn,c3); float back2=smoothstep(2.35,3.14159,az);
+    if(back2>0.){ vec4 e; float e3; clouds(az-6.28318531,h,e,e3); float k=1./sqrt(back2*back2+(1.-back2)*(1.-back2)); cn=(mix(cn,e,back2)-.48)*k+.48; c3=(mix(c3,e3,back2)-.48)*k+.48; } // the sky closes behind you: its last part turns into its first
+    float n=cn.x; float cut=1.-u_clouds; float a=smoothstep(cut-.05,cut+.10,n);
+    float n2=cn.y; float edge=clamp((n-n2)*5.,0.,1.);
     float back=exp(-max(length(q)/max(u_moonSize,.01)-1.,0.)*.55);
-    vec3 cc=mix(u_cloudCol,u_cloudLit,edge*(.25+.9*back))*(.75+.5*fbm3(p*3.));
+    vec3 cc=mix(u_cloudCol,u_cloudLit,edge*(.25+.9*back))*(.75+.5*c3);
     if(u_painted>.5){ // torn shapes with hard edges and four flat tones, like a brush laid them down
-      float m=n+.10*(fbm3(p*7.)-.5); a=smoothstep(cut-.004,cut+.010,m); float g=(m-cut)*6.+edge*1.6+.5*(fbm3(p*2.3+4.)-.5); float q=smoothstep(.20,.23,g)*.30+smoothstep(.55,.58,g)*.30+smoothstep(.95,.98,g)*.40;
+      float m=n+.10*(cn.z-.5); a=smoothstep(cut-.004,cut+.010,m); float g=(m-cut)*6.+edge*1.6+.5*(cn.w-.5); float q=smoothstep(.20,.23,g)*.30+smoothstep(.55,.58,g)*.30+smoothstep(.95,.98,g)*.40;
       cc=mix(u_cloudLit*(.10+.55*back)+u_cloudCol*.9,u_cloudCol,q)*(1.+.9*back*(1.-smoothstep(.0,.30,g))); a*=.97; }
     c=mix(c,cc,a*(.86-.34*cov)*smoothstep(.0,.06,h));
   }
