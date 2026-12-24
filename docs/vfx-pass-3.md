@@ -46,11 +46,28 @@ The person who asked for them scored three so far: black hole 9.5 of 10, red moo
 
 ## Tested on Claudes that had never seen it
 
-BLIND_TESTS
+The rule for this module is that a small, sloppy prompt has to be enough. So fresh Claudes were given an installed copy of Flame, an empty game folder and one message, nothing else. They could not see this repository's history or the showcase scripts.
+
+| Prompt | What came out | What it changed in the engine |
+| --- | --- | --- |
+| "Make me a cool 3 headed … water dragon …", round 1 | A finished film, but bare necks and flat water | Ready-made hydra with chest and wings, geysers, water that opens before a face |
+| The same words, round 2 | Better heads and wings; water still in the way of the faces | Water keeps off the lens, mouths with depth, sea colours for water creatures |
+| The same words, round 3 | [`01_Three_Headed_Dragon.mp4`](../videos/beginner-tests/01_Three_Headed_Dragon.mp4): pier, lantern, three roaring heads, lightning | Peaks near 2,600 particles, too heavy for a live game: that warning now belongs in every report |
+| A long brief from an "advanced developer" with exact seconds and colours | [`02_Umbral_Shogun_detailed_prompt.mp4`](../videos/beginner-tests/02_Umbral_Shogun_detailed_prompt.mp4): every beat on its second, one gold cut | It had asked for a long split in the ground and only round craters existed: chasms were added |
+
+Nobody scored these films; the author of this page looked at every one of them, which is not the same as an independent score.
 
 ## Critic rounds
 
-CRITIC_ROUNDS
+The serpent was the scene its owner liked least, so it went through three rounds of `flame critic`: a fresh Claude sees the movie and stills, not the code, and scores them.
+
+| Round | Score of 100 | What it asked for first |
+| --- | --- | --- |
+| 1 | 62 | A bite you can see, splashes that fall, a jaw that is not grey blocks |
+| 2 | 74 | A flash and a held frame on the bite, water that opens instead of a block |
+| 3 | 74 | A wind-up before the lunge, a breath of quiet before the breach, a tail slap that sets off the last column |
+
+Round 3 fixed what round 2 named and gained on impact and light, but lost as much on motion and staging. Its list is still open.
 
 ## Limits
 

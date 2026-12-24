@@ -186,11 +186,11 @@ def check_movie(path: Path, fps: float, count: int) -> dict:
     """Decode the encoded file again and look for the ways a movie can lie: missing, repeated, black or frozen frames."""
     exe = str(tools.need("ffmpeg"))
     about = re.search(r"Video: (\w+).*?, (\w+)[(,].*?, (\d+)x(\d+).*?([\d.]+) fps", subprocess.run([exe, "-hide_banner", "-i", str(path)], capture_output=True, text=True, errors="replace").stderr)
-    packets = subprocess.run([exe, "-v", "error", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "framecrc", "-"], capture_output=True, text=True).stdout.splitlines()
+    packets = subprocess.run([exe, "-nostdin", "-v", "error", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "framecrc", "-"], capture_output=True, text=True).stdout.splitlines()
     up, down = map(int, next(x for x in packets if x.startswith("#tb 0:")).split(":")[1].split("/"))
     rows = [[int(q) for q in x.split(",")[2:4]] for x in packets if x[:1] == "0"]
     pts, length = sorted(q[0] * up / down for q in rows), sum(q[1] for q in rows) * up / down
-    raw = subprocess.run([exe, "-loglevel", "error", "-i", str(path), "-vf", "scale=160:90", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
+    raw = subprocess.run([exe, "-nostdin", "-loglevel", "error", "-i", str(path), "-vf", "scale=160:90", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
     f = np.frombuffer(raw.stdout, np.uint8).reshape(-1, 90, 160, 3).astype(np.int16)
     step = np.abs(np.diff(f, axis=0)).mean((1, 2, 3))
     luma = f.mean((1, 2, 3))

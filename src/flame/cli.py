@@ -661,7 +661,16 @@ def storage(a):
 
 
 # --- entry ----------------------------------------------------------------------------------------------------------
+@command("modules", "list the Flame modules installed here")
+def modules_cmd(a):
+    from . import modules
+    rows = modules.load()
+    return Result("modules", data={"modules": rows}, text=[f"{m['name']} {m.get('version', '')}: {m['about']}" + (f"  (broken: {m['problem']})" if m.get("problem") else "") if m["installed"] else f"{m['name']}: not installed ({m['about']})" for m in rows])
+
+
 def parser() -> argparse.ArgumentParser:
+    from . import modules
+    modules.load()
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--project", help="project folder (default: search upward from here)")
     common.add_argument("--json", action="store_true", help="machine-readable result on stdout")
