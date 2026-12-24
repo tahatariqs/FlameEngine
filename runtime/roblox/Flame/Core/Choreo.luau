@@ -377,9 +377,9 @@ end
 
 -- Spine ---------------------------------------------------------------------------------------------------------------
 -- Frame of a long body at distance d behind its head. The body follows its own path, so it never stretches.
-function Choreo.spine(layer: any, t: number, d: number): CFrame
-	local c, b = layer.tracks, layer.table
-	local s, n = value(c.travel, t) - d, b.count
+-- Position, direction and right side at an arc length on one prepared curve.
+local function along(b: any, s: number): (Vector3, Vector3, Vector3)
+	local n = b.count
 	local q = s / b.step
 	local i = math.clamp(q // 1, 0, n - 2)
 	local f = math.clamp(q - i, 0, 1)
@@ -393,9 +393,32 @@ function Choreo.spine(layer: any, t: number, d: number): CFrame
 	end
 	local T, x = at(b.f).Unit, at(b.x)
 	x = (x - T * x:Dot(T)).Unit
-	local p = at(b.p) + T * (if q < 0 then s elseif q > n - 1 then s - (n - 1) * b.step else 0)
+	return at(b.p) + T * (if q < 0 then s elseif q > n - 1 then s - (n - 1) * b.step else 0), T, x
+end
+
+function Choreo.spine(layer: any, t: number, d: number): CFrame
+	local c = layer.tracks
+	local s = value(c.travel, t) - d
+	local p, T, x = along(layer.table, s)
+	if layer.tables then -- the route itself changes shape: blend the same place on each prepared curve
+		local k: { number } = {}
+		Curve.fill(c.shape, t, k)
+		p, T, x = Vector3.zero, Vector3.zero, Vector3.zero
+		for i, b in layer.tables do
+			if math.abs(k[i]) > 1e-6 then
+				local a, f, side = along(b, s)
+				p, T, x = p + a * k[i], T + f * k[i], x + side * k[i]
+			end
+		end
+		T = T.Unit
+		x = (x - T * x:Dot(T)).Unit
+	end
 	local w = math.clamp(d / layer.length, 0, 1)
-	p += x * (layer.swayAmount * w * math.sin(TAU * (layer.swayWaves * w - value(c.sway, t))))
+	local ph = value(c.sway, t)
+	if layer.heaveAmount and layer.heaveAmount > 0 then -- a second wave, up and down, that dies away at the head
+		p += x:Cross(T) * (layer.heaveAmount * math.min(1, 5 * w) * math.sin(TAU * (layer.heaveWaves * w - 1.3 * ph) + 0.8))
+	end
+	p += x * (layer.swayAmount * w * math.sin(TAU * (layer.swayWaves * w - ph)))
 	local roll = math.rad(value(c.roll, t) * math.exp(-d / (0.5 * layer.length)))
 	return CFrame.fromMatrix(p, x, x:Cross(T), -T) * CFrame.fromAxisAngle(Vector3.zAxis, roll)
 end
@@ -422,6 +445,18 @@ function Choreo.turn(curve: any, t: number): CFrame
 	return CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
 end
 
+-- A weightless drift: three slow waves that never line up. Studs, then degrees.
+local SLOW, FAST = { 1, 0.73, 1.31 }, { 2.3, 2.9, 1.9 }
+function Choreo.hover(q: any, t: number, amount: number): CFrame
+	local function w(k: number, j: number): number
+		return math.sin(TAU * t / q.seconds * SLOW[k] + q.phase * (j + 1) + 2.1 * (k - 1)) * 0.75
+			+ 0.25 * math.sin(TAU * t / q.seconds * FAST[k] + q.phase + (k - 1))
+	end
+	local m, r = q.move, q.turn
+	return CFrame.new(m[1] * w(1, 0) * amount, m[2] * w(2, 0) * amount, m[3] * w(3, 0) * amount)
+		* CFrame.fromEulerAnglesYXZ(math.rad(r[1] * w(1, 1) * amount), math.rad(r[2] * w(2, 1) * amount), math.rad(r[3] * w(3, 1) * amount))
+end
+
 local SHAKE = { { 13.1, 0, 0.55 }, { 21.7, 1.9, 0.30 }, { 34.3, 4.1, 0.15 } }
 -- Deterministic, continuous and centred on zero. x and y are studs, roll is degrees.
 function Choreo.shake(t: number, amp: number): (number, number, number)
@@ -435,6 +470,18 @@ function Choreo.shake(t: number, amp: number): (number, number, number)
 	return amp * s(0), amp * s(1), amp * 0.8 * s(2)
 end
 
+-- Pitch and yaw in degrees. A hit that turns the lens is felt at any distance.
+function Choreo.shakeTurn(t: number, amp: number): (number, number)
+	local function s(k: number): number
+		local sum = 0
+		for _, w in SHAKE do
+			sum += w[3] * math.sin(1.35 * w[1] * t * TAU / 3 + 1.7 * w[2] + k * 2.4)
+		end
+		return sum
+	end
+	return amp * s(3), amp * s(4)
+end
+
 -- Position on a drive path, facing travel and banking into turns.
 function Choreo.path(layer: any, t: number): CFrame
 	local c, h = layer.tracks.keys, 1 / 60
@@ -443,16 +490,18 @@ function Choreo.path(layer: any, t: number): CFrame
 	end
 	local p = at(t)
 	local v = at(t + h) - at(t - h)
+	local drift = if layer.hover then Choreo.hover(layer.hover, t, value(layer.tracks.hoverAmount, t)) else CFrame.identity
+	local turn = Choreo.turn(layer.tracks.turn, t) * drift.Rotation
 	if not layer.face or v.Magnitude < 1e-5 then
-		return CFrame.new(p) * Choreo.turn(layer.tracks.turn, t)
+		return CFrame.new(p + drift.Position) * turn
 	end
 	local a = at(t + 6 * h) + at(t - 6 * h) - p * 2
 	local look = CFrame.lookAt(Vector3.zero, v)
 	local sideways = a:Dot(look.XVector) / (6 * h) ^ 2
-	return CFrame.new(p)
+	return CFrame.new(p + drift.Position)
 		* look
 		* CFrame.fromAxisAngle(Vector3.zAxis, -math.clamp(sideways * 0.01 * layer.bank, -0.7, 0.7))
-		* Choreo.turn(layer.tracks.turn, t)
+		* turn
 end
 
 return Choreo

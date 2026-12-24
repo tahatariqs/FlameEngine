@@ -639,6 +639,51 @@ def belly_plates(n, rng, p):
     return rgb * (1 - 0.72 * seam)[..., None] + np.array((0.05, 0.08, 0.20)) * (0.72 * seam)[..., None], np.ones_like(u)
 
 
+def armor_leaf(n, rng, p):
+    """One armour leaf, painted in flat steps. U runs base to tip, V from the shaded edge (0) to the edge that faces up (1)."""
+    u, v = _uv(n)
+    f = fbm(u, v, (5, 34), rng, 3)
+    w = v + 0.030 * fbm(u, v, (6, 3), rng, 3)
+    up = smoothstep(0.497, 0.503, w)
+    lit = np.clip(0.30 + 0.9 * (w - 0.5) + 0.30 * f + 0.25 * u, 0, 1)
+    step = smoothstep(0.38, 0.41, lit) * 0.5 + smoothstep(0.62, 0.65, lit) * 0.5
+    low = smoothstep(0.10, 0.14, 0.24 - w + 0.20 * f)
+    a, b, c, d = (np.array(x) for x in ((0.105, 0.125, 0.33), (0.20, 0.24, 0.55), (0.040, 0.050, 0.165), (0.065, 0.080, 0.25)))
+    rgb = (a + (b - a) * step[..., None]) * up[..., None] + (c + (d - c) * low[..., None]) * (1 - up)[..., None]
+    edge = smoothstep(0.86, 0.885, w) * smoothstep(0.975, 0.955, v) * smoothstep(-0.25, 0.15, f + 0.3 * u)
+    rgb = rgb + (np.array((0.46, 0.54, 0.92)) - rgb) * (0.75 * edge)[..., None]
+    rgb = rgb * (0.42 + 0.58 * smoothstep(0.02, 0.24, u + 0.05 * f))[..., None]
+    ink = np.maximum(smoothstep(0.050, 0.030, np.minimum(v, 1 - v)), 0.8 * smoothstep(0.012, 0.004, np.abs(w - 0.5)))
+    return rgb * (1 - 0.90 * ink)[..., None], np.ones_like(u)
+
+
+def feather_fin(n, rng, p):
+    """A banded fin. U runs root to tip, V from the leading edge (0) to the trailing edge (1); each band has a torn, painted border."""
+    u, v = _uv(n)
+    k = int(p["bands"])
+    x = v * k * 0.93 + 0.35 * fbm(u, v, (9, 3), rng, 4) + 0.10 * fbm(u, v, (30, 6), rng, 2) - 0.35 * u
+    i = np.clip(np.floor(x), 0, k - 1)
+    f = x - i
+    q = (i + 0.40 * smoothstep(0.55, 0.62, f)) / max(1, k - 1)
+    rgb = ramp(np.clip(q, 0, 1), [(0, (0.34, 0.90, 0.95)), (0.22, (0.13, 0.62, 0.88)), (0.48, (0.05, 0.33, 0.74)), (0.74, (0.025, 0.16, 0.50)), (1, (0.012, 0.06, 0.26))])
+    rgb = rgb * (0.88 + 0.16 * smoothstep(-0.1, 0.1, fbm(u, v, (4, 46), rng, 3)))[..., None]
+    rgb = rgb + (np.array((0.80, 1.0, 1.0)) - rgb) * (0.55 * smoothstep(0.10, 0.02, np.abs(f - 0.06)) * (x > 0.5))[..., None]
+    rgb = rgb * (0.45 + 0.55 * smoothstep(0.0, 0.18, u))[..., None]
+    ink = np.maximum(smoothstep(0.035, 0.018, v), smoothstep(0.965, 0.985, v))
+    return rgb * (1 - 0.92 * ink)[..., None], np.ones_like(u)
+
+
+def plate_band(n, rng, p):
+    """One pale belly plate. U tiles from the front of a plate to the back edge that laps over the next, V goes round the body."""
+    u, v = _uv(n)
+    f = fbm(u, v, (3, 20), rng, 4)
+    t = np.clip(0.30 + 0.75 * smoothstep(0.02, 0.85, u) + 0.22 * f - 1.2 * np.maximum(np.abs(v - 0.5) - 0.28, 0), 0, 1)
+    q = smoothstep(0.30, 0.33, t) * 0.34 + smoothstep(0.52, 0.55, t) * 0.33 + smoothstep(0.78, 0.81, t) * 0.33
+    rgb = ramp(q, [(0, (0.44, 0.44, 0.58)), (0.34, (0.68, 0.66, 0.72)), (0.67, (0.86, 0.83, 0.82)), (1, (0.98, 0.95, 0.91))])
+    seam = np.maximum(smoothstep(0.982, 0.992, u), smoothstep(0.03, 0.0, u) * 0.8)
+    return rgb * (1 - 0.88 * seam)[..., None], np.ones_like(u)
+
+
 def brush_swoosh(n, rng, p):
     """A hand-painted wake: solid leading edge, splitting bristles, a torn tail. U is newest (1) to oldest (0)."""
     u, v = _uv(n)
@@ -832,6 +877,9 @@ RECIPES = {
     "hide-scales": (hide_scales, {"rows": (18, 2, 60), "columns": (16, 2, 60)}, "solid-u", ""),
     "splash-sheet": (splash_sheet, {"crests": (19, 2, 60)}, "u", ""),
     "fin-membrane": (fin_membrane, {"ribs": (7, 2, 24)}, "solid", ""),
+    "armor-leaf": (armor_leaf, {}, "solid", ""),
+    "feather-fin": (feather_fin, {"bands": (6, 2, 12)}, "solid", ""),
+    "plate-band": (plate_band, {}, "solid", ""),
     "belly-plates": (belly_plates, {"plates": (10, 1, 40)}, "solid-u", ""),
     "brush-swoosh": (brush_swoosh, {"bristles": (60, 4, 200), "cool": (1, 0, 1)}, "", ""),
     "arcane-seal": (arcane_seal, {"style": ("band", ["band", "star", "dial"]), "motifs": (12, 3, 36), "inner": (0.62, 0.05, 0.95), "outer": (0.97, 0.1, 0.98), "haze": (0.10, 0, 1)}, "", ""),

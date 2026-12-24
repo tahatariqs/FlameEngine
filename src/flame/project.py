@@ -304,7 +304,7 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
         else:
             from .assets import asset_kind
             k = asset_kind(a, project)
-            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}}.get(kind, {"texture", "flipbook"})
+            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}, "liquid": {"liquid"}}.get(kind, {"texture", "flipbook"})
             if k not in want:
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
     from .assets import asset_kind as kind_of
@@ -377,20 +377,22 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
 
 TRACKS = {
     "stream": {"rate": 1}, "card": {"size": 2, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1},
-    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "scroll": 2},
-    "orbit": {"lift": 1, "radius": 1, "angle": 1, "lag": 1, "opacity": 1, "color": "c"},
-    "debris": {"color": "c"}, "fracture": {"color": "c", "seamColor": "c", "open": 1, "hinge": 1, "seamGlow": 1},
+    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "scroll": 2, "edgeGlow": 1, "edgeColor": "c"},
+    "orbit": {"lift": 1, "radius": 1, "angle": 1, "lag": 1, "opacity": 1, "color": "c", "edgeGlow": 1, "edgeColor": "c"},
+    "debris": {"color": "c", "edgeGlow": 1, "edgeColor": "c"}, "fracture": {"color": "c", "seamColor": "c", "open": 1, "hinge": 1, "seamGlow": 1, "edgeGlow": 1, "edgeColor": "c"},
     "bolt": {"width": 1, "color": "c", "haloColor": "c", "opacity": 1, "reveal": 1, "sweep": 1},
     "ribbon": {"width": 1, "curl": 1, "roll": 1, "twist": 1, "shapePhase": 1, "flow": 1, "tear": 1, "drift": 3, "reveal": 1,
                "opacity": 1, "color": "c", "rimColor": "c"},
     "surface": {"shapePhase": 1, "flow": 1, "spread": 1, "tension": 1, "opacity": 1, "color": "c", "accentColor": "c", "accentBrightness": 1, "rimColor": "c"},
-    "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c"},
+    "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c", "markGlow": 1, "markColor": "c", "mouthGlow": 1, "mouthColor": "c"},
     "highlight": {"color": "c", "outline": "c", "opacity": 1, "outlineOpacity": 1},
     "chain": {"reveal": 1, "slack": 1, "tighten": 1, "scatter": 1, "color": "c", "opacity": 1},
     "light": {"brightness": 1, "range": 1, "color": "c"},
-    "post": {"brightness": 1, "contrast": 1, "saturation": 1, "tint": "c"},
-    "camera": {"position": 3, "lookAt": 3, "fov": 1, "weight": 1, "shake": 1, "roll": 1},
-    "pose": {"weight": 1}, "reach": {"weight": 1}, "path": {"keys": 3, "turn": 3},
+    "post": {"brightness": 1, "contrast": 1, "saturation": 1, "tint": "c", "zoom": 1, "split": 1, "exposure": 1},
+    "liquid": {"time": 1, "opacity": 1, "glow": 1, "deepColor": "c", "midColor": "c", "lightColor": "c", "foamColor": "c", "glowColor": "c"},
+    "lens": {"radius": 1, "strength": 1, "width": 1, "twist": 1},
+    "camera": {"position": 3, "lookAt": 3, "fov": 1, "weight": 1, "shake": 1, "shakeTurn": 1, "roll": 1},
+    "pose": {"weight": 1}, "reach": {"weight": 1}, "path": {"keys": 3, "turn": 3, "hoverAmount": 1},
 }
 
 

@@ -6,7 +6,7 @@ import math
 
 from .core import FlameError
 
-EASES = ("constant", "linear", "smooth", "ease-in", "ease-out", "ease-in-out", "expo-in", "expo-out", "hermite")
+EASES = ("constant", "linear", "smooth", "ease-in", "ease-out", "ease-in-out", "expo-in", "expo-out", "hermite", "back-in", "back-out", "elastic-out", "bounce-out")
 
 
 def ease(kind: int, x: float) -> float:
@@ -26,6 +26,18 @@ def ease(kind: int, x: float) -> float:
         return 0.0 if x <= 0 else 2 ** (10 * x - 10) if x < 1 else 1.0
     if kind == 7:
         return 1.0 if x >= 1 else 1 - 2 ** (-10 * x)
+    if kind == 9:  # winds up the wrong way before it goes
+        return x * x * (2.70158 * x - 1.70158)
+    if kind == 10:  # overshoots, then settles
+        y = x - 1
+        return 1 + y * y * (2.70158 * y + 1.70158)
+    if kind == 11:  # rings like a struck spring
+        return 0.0 if x <= 0 else 1.0 if x >= 1 else 2 ** (-9 * x) * math.sin((x * 9 - 0.75) * 2 * math.pi / 3) + 1
+    if kind == 12:  # hits, hops and rests
+        for a, b in ((0.0, 0.0), (1.5, 0.75), (2.25, 0.9375), (2.625, 0.984375)):
+            if x < {0.0: 1, 1.5: 2, 2.25: 2.5, 2.625: 9}[a] / 2.75:
+                y = x - a / 2.75
+                return 7.5625 * y * y + b
     raise ValueError(kind)
 
 

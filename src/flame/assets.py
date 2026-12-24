@@ -41,6 +41,9 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
                                           "upperCells": (9, 1, 24), "lowerCells": (1, 1, 24)}, "Block"),
     **{k: ("mesh", "cpu", v[1], v[2]) for k, v in forms.RECIPES.items()},
     "split-solid": ("fracture", "cpu", forms.SOLIDS, "Block"),
+    "body-splash": ("liquid", "blender", {"layer": ("", None), "x": (0.0, -5000, 5000), "z": (0.0, -5000, 5000), "fromSeconds": (0.0, 0, 60), "seconds": (2.0, 0.2, 10), "width": (60.0, 2, 400), "breadth": (44.0, 2, 400), "height": (40.0, 2, 400),
+                              "depth": (11.0, 1, 100), "resolution": (112, 24, 256), "meshScale": (2, 1, 3), "gravity": (80.0, 1, 600), "drag": (0.06, 0, 10), "thickness": (0.5, 0.05, 2), "cell": (0.5, 0.05, 10), "droplets": (40, 0, 400),
+                              "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
@@ -70,6 +73,9 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
         if k not in spec:
             near = difflib.get_close_matches(k, list(spec), 1)
             err("unknown-field", f"'{r}' has no parameter '{k}'.", f"params.{k}", f"Did you mean '{near[0]}'?" if near else "It accepts: " + ", ".join(spec))
+        elif spec[k][1] is None:
+            if not isinstance(v, str):
+                err("schema", "This parameter is the ID of a layer.", f"params.{k}")
         elif isinstance(spec[k][1], list):
             if v not in spec[k][1]:
                 err("out-of-range", f"Choose one of {', '.join(spec[k][1])}.", f"params.{k}")
@@ -85,7 +91,7 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("unknown-field", "Asset quality takes low/medium/high/emergency with 'resolution' or 'static'.", f"quality.{t}")
     res = [a.get("resolution", default_resolution(a))] + [q["resolution"] for q in a.get("quality", {}).values() if "resolution" in q]
     for n in res:
-        if kind != "mesh" and kind != "fracture" and (n & (n - 1) or not 16 <= n <= 2048):
+        if kind not in ("mesh", "fracture", "liquid") and (n & (n - 1) or not 16 <= n <= 2048):
             err("out-of-range", f"Texture size {n} should be a power of two from 16 to 2048.", "resolution")
     if kind == "flipbook" and not out:
         p = params_of(a)
@@ -127,6 +133,7 @@ class Builder:
         self.cache = cache or Cache(project.state / "cache")
         self.quiet = quiet
         self.used: list[tuple[str, str, Path]] = []
+        self.effect = None  # the effect being built: a splash is thrown by one of its own creatures
 
     def _kept(self, design: str) -> Path:
         """Outputs committed with the project (`flame bake --keep`), so expensive bakes travel without the tool."""
@@ -349,6 +356,43 @@ class Builder:
             path, info = self._get("mesh", a, design, tools.version("blender"), make)
             evidence = "Blender mesh"
         return {"files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("views-*.png"))}}, "info": info, "evidence": evidence}
+
+    def _liquid(self, a, seed, tier):
+        """Water simulated around the real motion of a creature layer, or under a falling body. Re-made only when that motion changes."""
+        from . import liquid
+        p = params_of(a)
+        timeout, name = p.pop("timeoutSeconds"), p.pop("layer")
+        times = [p["fromSeconds"] + i / 30 for i in range(max(2, round(p["seconds"] * 30)))]
+        if name:
+            layer = next((l for l in self.effect.data["layers"] if l["id"] == name), None) if self.effect else None
+            if layer is None or layer["kind"] != "spine":
+                raise FlameError(f"'{a['id']}' needs 'layer' to name a spine layer of this effect.", "missing-layer", a["id"])
+            from .compile import compile_layer
+            from .core import read_json
+            l = compile_layer(layer, self.effect, self.effect.data["seed"], self.project)
+            motion = {k: l.get(k) for k in ("table", "tables", "length", "swayAmount", "swayWaves", "heaveAmount", "heaveWaves")} | {"tracks": {k: v for k, v in l["tracks"].items() if k in ("travel", "shape", "sway", "roll", "headTurn")}}
+            creature = next(x for x in self.effect.data["assets"] if x["id"] == layer["asset"])
+            shape = [creature["recipe"], params_of(creature)]
+        else:
+            motion = shape = l = creature = None
+        design = digest("body-splash", {k: v for k, v in p.items()}, motion, shape, tools.worker_digest("worker.py", "liquid.py"))
+
+        def make(d):
+            import numpy as np
+            if l:
+                mesh = read_json(self.build(creature, seed, tier)["files"]["mesh"], 256 << 20)
+                P, T = liquid.spine_body(l, mesh, times, p["thickness"])
+            else:
+                P, T = liquid.falling_body([t - times[0] for t in times], p["dropRadius"], p["dropSpeed"], p["slant"])
+                P = P + (p["x"], 0, p["z"])
+            work = self._job(design)
+            work.mkdir(parents=True, exist_ok=True)
+            low = [p["x"] - p["width"] / 2, -p["depth"], p["z"] - p["breadth"] / 2]
+            np.savez(work / "body.npz", points=P.astype(np.float32), triangles=T, size=np.array([p["width"], p["depth"] + p["height"], p["breadth"]]), low=np.array(low))
+            rep = tools.blender({"task": "liquid-sim", "body": str((work / "body.npz").resolve()), **{k: p[k] for k in ("resolution", "meshScale", "gravity", "drag", "depth", "cell", "droplets")}}, d, work, timeout, self._progress(a, "water frame"))
+            return {k: rep[k] for k in ("solver", "gridVoxelsLongestSide", "frames", "fps", "mostTriangles", "triangles", "drops", "bytes", "blender")}
+        path, info = self._get("liquid-sim", a, design, tools.version("blender"), make)
+        return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "Blender liquid simulation"}
 
     def _fracture(self, a, seed, tier):
         p = params_of(a)

@@ -319,6 +319,12 @@ def bake_scatter(layer: dict, seed: int) -> list[list[float]]:
 SHAKE = ((13.1, 0.0, 0.55), (21.7, 1.9, 0.30), (34.3, 4.1, 0.15))
 
 
+def shake_turn(t: float, amp: float) -> tuple[float, float]:
+    """Pitch and yaw in degrees: a hit that turns the lens is felt at any distance, a hit that moves it is not."""
+    s = lambda k: sum(w * math.sin(1.35 * f * t * 2 * math.pi / 3 + 1.7 * p + k * 2.4) for f, p, w in SHAKE)
+    return amp * s(3), amp * s(4)
+
+
 def shake_offset(t: float, amp: float) -> tuple[float, float, float]:
     """Deterministic, continuous and zero-mean. x/y are studs, z is roll in degrees."""
     s = lambda k: sum(w * math.sin(f * t * 2 * math.pi / 3 + p + k * 2.4) for f, p, w in SHAKE)
@@ -480,13 +486,42 @@ def path_frames(table: dict, s) -> tuple[np.ndarray, np.ndarray]:
     return p + T * over, np.stack([X, np.cross(X, T), -T], 2)
 
 
+def whisker(q: dict, t: float, s) -> np.ndarray:
+    """Points of a long feeler in the head's own space at fractions s of its length, curling slowly."""
+    s = np.asarray(s, float)
+    d = unit(q["dir"])
+    x = unit(np.cross(d, (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0)))
+    y = np.cross(x, d)
+    a = 2 * math.pi * (q["waves"] * s - q["speed"] * t) + q["phase"]
+    k = q["length"] * q["curl"] * s
+    return np.asarray(q["at"], float) + np.outer(s * q["length"], d) + np.outer(k * np.sin(a), x) + np.outer(k * np.cos(0.8 * a), y) + np.outer(s * s * q["length"], q["bend"])
+
+
+def hover(q: dict, t: float) -> tuple[list, list]:
+    """A weightless drift: three slow waves that never line up. Returns an offset in studs and a turn in degrees."""
+    w = lambda k, j: math.sin(2 * math.pi * t / q["seconds"] * (1, 0.73, 1.31)[k] + q["phase"] * (j + 1) + 2.1 * k) * 0.75 + 0.25 * math.sin(2 * math.pi * t / q["seconds"] * (2.3, 2.9, 1.9)[k] + q["phase"] + k)
+    return [q["move"][k] * w(k, 0) for k in range(3)], [q["turn"][k] * w(k, 1) for k in range(3)]
+
+
 def eval_spine(plan: dict, t: float, d) -> tuple[np.ndarray, np.ndarray]:
     """Frames at distances d behind the head. The body follows its own path, so it never stretches."""
     c = plan["tracks"]
     d = np.atleast_1d(np.asarray(d, float))
-    p, F = path_frames(plan["table"], value(c["travel"], t) - d)
+    s = value(c["travel"], t) - d
+    p, F = path_frames(plan["table"], s)
+    if plan.get("tables"):  # the route itself changes shape: blend the same place on each prepared curve
+        k = sample(c["shape"], t)
+        got = [(w, *path_frames(q, s)) for w, q in zip(k, plan["tables"]) if abs(w) > 1e-6]
+        p = sum(w * a for w, a, _ in got)
+        T, X = -sum(w * b[:, :, 2] for w, _, b in got), sum(w * b[:, :, 0] for w, _, b in got)
+        T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
+        X = X - T * np.sum(X * T, 1, keepdims=True)
+        X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
+        F = np.stack([X, np.cross(X, T), -T], 2)
     w = np.clip(d / plan["length"], 0, 1)
     ph = value(c["sway"], t)
+    if plan.get("heaveAmount"):  # a second wave, up and down, that dies away at the head
+        p = p + F[:, :, 1] * (plan["heaveAmount"] * np.minimum(1, 5 * w) * np.sin(2 * math.pi * (plan["heaveWaves"] * w - 1.3 * ph) + 0.8))[:, None]
     p = p + F[:, :, 0] * (plan["swayAmount"] * w * np.sin(2 * math.pi * (plan["swayWaves"] * w - ph)))[:, None]
     roll = np.radians(value(c["roll"], t) * np.exp(-d / (0.5 * plan["length"])))
     ca, sa = np.cos(roll), np.sin(roll)

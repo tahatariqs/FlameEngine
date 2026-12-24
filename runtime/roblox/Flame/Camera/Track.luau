@@ -180,6 +180,8 @@ function Track.camera(cast: any, layer: any, live: any)
 			local calm = cast.deps.reducedMotion()
 			local x, y, roll = Choreo.shake(t, Curve.value(tr.shake, t) * shakeScale(cast))
 			shot = shot * CFrame.new(x, y, 0) * CFrame.Angles(0, 0, math.rad(roll + (if calm then 0 else Curve.value(tr.roll, t))))
+			local pitch, yaw = Choreo.shakeTurn(t, Curve.value(tr.shakeTurn, t) * shakeScale(cast))
+			shot *= CFrame.fromEulerAnglesYXZ(math.rad(pitch), math.rad(yaw), 0)
 			local fov = c.fov + ((if calm then c.fov else Curve.value(tr.fov, t)) - c.fov) * weight
 			c:write(c:home():Lerp(shot, weight), fov)
 		end,

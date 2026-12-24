@@ -1,0 +1,97 @@
+"""Water that a creature or a falling body really moves: builds the moving body for the solver and reads its result back."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from . import choreo
+from .curves import sample
+from .xform import euler_yxz
+
+SOFT = ("fin", "horn", "teeth", "tail", "glow", "pupil", "tongue", "inner", "palate", "line")
+
+
+def body_radius(mesh: dict):
+    """How thick a creature is at each place along its length, leaving out fins, horns and teeth."""
+    Z, R = [], []
+    for n, p in mesh["parts"].items():
+        if not any(s in n for s in SOFT):
+            V = np.asarray(p["vertices"], float)
+            Z.append(V[:, 2])
+            R.append(np.hypot(V[:, 0], V[:, 1]))
+    Z, R = np.concatenate(Z), np.concatenate(R)
+    edges = np.linspace(Z.min(), Z.max(), 60)
+    i = np.clip(np.digitize(Z, edges) - 1, 0, 58)
+    r = np.array([np.percentile(R[i == k], 70) if (i == k).any() else np.nan for k in range(59)])
+    mid = (edges[1:] + edges[:-1]) / 2
+    ok = ~np.isnan(r)
+    return mid[ok], r[ok]
+
+
+def spine_body(l: dict, mesh: dict, times, thick: float, around=14):
+    """The creature as one closed tube at each moment: (moments, points, 3) and its triangles."""
+    zz, rr = body_radius(mesh)
+    step = max(1.2, l["length"] / 90)
+    hz, bz = np.arange(zz.min() + 0.2, -0.3 * step, step * 0.7), np.arange(0, l["length"] + 0.01, step)
+    r = np.interp(np.concatenate([hz, bz]), zz, rr) * thick
+    a = np.arange(around) * 2 * math.pi / around
+    out = []
+    for t in times:
+        p, F = choreo.eval_spine(l, float(t), bz)
+        H = F[0] @ euler_yxz(sample(l["tracks"]["headTurn"], float(t)))
+        C = np.vstack([p[0] + np.outer(hz, H[:, 2]), p])
+        X = np.vstack([np.repeat(H[:, 0][None], len(hz), 0), F[:, :, 0]])
+        Y = np.vstack([np.repeat(H[:, 1][None], len(hz), 0), F[:, :, 1]])
+        ring = C[:, None] + (X[:, None] * np.cos(a)[None, :, None] + Y[:, None] * np.sin(a)[None, :, None]) * r[:, None, None]
+        out.append(np.vstack([ring.reshape(-1, 3), C[:1], C[-1:]]))
+    return np.array(out), _tube(len(hz) + len(bz), around)
+
+
+def _tube(n, m):
+    T = []
+    for i in range(n - 1):
+        for j in range(m):
+            a, b, c, d = i * m + j, i * m + (j + 1) % m, (i + 1) * m + j, (i + 1) * m + (j + 1) % m
+            T += [[a, b, c], [b, d, c]]
+    for j in range(m):
+        T += [[n * m, (j + 1) % m, j], [n * m + 1, (n - 1) * m + j, (n - 1) * m + (j + 1) % m]]
+    return np.array(T)
+
+
+def falling_body(times, radius, speed, slant, m=16):
+    """A blunt stone that strikes the water at 0.12 s and keeps sinking."""
+    n = 10
+    ring = [(math.sin(math.pi * i / n) * radius, -math.cos(math.pi * i / n) * radius) for i in range(1, n)]
+    a = np.arange(m) * 2 * math.pi / m
+    P = np.array([[r * math.cos(x), y, r * math.sin(x)] for r, y in ring for x in a] + [[0, -radius, 0], [0, radius, 0]])
+    d = np.array([math.sin(math.radians(slant)), -math.cos(math.radians(slant)), 0.0])
+    out = []
+    for t in times:
+        q = t - 0.12
+        s = speed * q if q < 0 else speed * 0.35 * (1 - math.exp(-q / 0.35))
+        out.append(P + d * s + (0, radius, 0))
+    return np.array(out), _tube(n - 1, m)
+
+
+def load(path) -> dict:
+    """Frames of (points, normals, speeds, foam) in studs with the calm surface at y = 0, centred in x and z."""
+    z = np.load(path)
+    low, size, level = z["low"].astype(float), z["size"].astype(float), float(z["level"])
+    mid = np.array([low[0] + size[0] / 2, level, low[2] + size[2] / 2])
+    P = z["points"].astype(np.float32) / 65535 * size.astype(np.float32) + (low - mid).astype(np.float32)
+    U, W, T = z["speeds"].astype(np.float32) / 100, z["foam"].astype(np.float32) / 255, z["triangles"].astype(np.int64)
+    out = []
+    for a, b, c, d in zip(z["pointStart"], z["pointStart"][1:], z["triangleStart"], z["triangleStart"][1:]):
+        p, t = P[a:b], T[c:d]
+        if not len(t):
+            out.append((np.zeros((3, 10), np.float32), np.zeros((1, 3), int)))
+            continue
+        f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+        n = np.stack([np.bincount(t.ravel(), np.repeat(f[:, i], 3), len(p)) for i in range(3)], 1)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        out.append((np.hstack([p, n, U[a:b], W[a:b, None]]).astype(np.float32), t))
+    q = z["drops"].astype(float)
+    if len(q):
+        q[:, 2:5] -= mid
+    return {"frames": out, "drops": q, "fps": float(z["fps"]), "gravity": float(z["gravity"]), "low": low - mid, "high": low + size - mid}

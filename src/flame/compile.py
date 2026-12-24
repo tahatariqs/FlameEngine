@@ -19,11 +19,13 @@ from .timeline import sort_events
 from .xform import euler_yxz
 
 PLAN_FORMAT = 1
-COMPILER_VERSION = 7
+COMPILER_VERSION = 8
 
 DEFAULT_TRACKS = {
     "card": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1)},
     "shape": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1), "scroll": constant(0, 0)},
+    "liquid": {"opacity": constant(1), "glow": constant(1), "deepColor": constant(0.01, 0.06, 0.16), "midColor": constant(0.05, 0.36, 0.62), "lightColor": constant(0.42, 0.86, 0.96), "foamColor": constant(0.95, 1, 1), "glowColor": constant(0.1, 0.75, 1)},
+    "lens": {"width": constant(4), "twist": constant(0)},
     "orbit": {"lift": constant(1), "radius": constant(1), "angle": constant(0), "lag": constant(1), "opacity": constant(1)},
     "debris": {}, "fracture": {"seamColor": constant(1, 0.32, 0.05), "open": constant(0), "hinge": constant(0), "seamGlow": constant(1)},
     "bolt": {"width": constant(0.25), "color": constant(1, 1, 1), "opacity": constant(1), "reveal": constant(1), "sweep": constant(0)},
@@ -33,12 +35,12 @@ DEFAULT_TRACKS = {
     "surface": {"shapePhase": constant(0), "flow": constant(0), "spread": constant(1), "tension": constant(0), "opacity": constant(1), "color": constant(1, 1, 1),
                 "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1)},
     "spine": {"jaw": constant(0), "headTurn": constant(0, 0, 0), "roll": constant(0), "sway": constant(0), "pulse": constant(-1e4), "pulseColor": constant(0.3, 1, 0.5),
-              "pulseStrength": constant(0), "opacity": constant(1), "color": constant(1, 1, 1)},
+              "pulseStrength": constant(0), "opacity": constant(1), "color": constant(1, 1, 1), "markGlow": constant(2.4), "markColor": constant(0.3, 1, 0.85), "mouthGlow": constant(0), "mouthColor": constant(0.1, 0.75, 0.8)},
     "highlight": {"color": constant(1, 1, 1), "outline": constant(1, 1, 1), "opacity": constant(0.5), "outlineOpacity": constant(0)},
     "light": {"color": constant(1, 1, 1)},
-    "post": {"brightness": constant(0), "contrast": constant(0), "saturation": constant(0), "tint": constant(1, 1, 1)},
-    "camera": {"position": constant(0, 6, 18), "lookAt": constant(0, 4, 0), "fov": constant(70), "weight": constant(1), "shake": constant(0), "roll": constant(0)},
-    "pose": {"weight": constant(1)}, "reach": {"weight": constant(1)}, "path": {"turn": constant(0, 0, 0)},
+    "post": {"brightness": constant(0), "contrast": constant(0), "saturation": constant(0), "tint": constant(1, 1, 1), "zoom": constant(0), "split": constant(0), "exposure": constant(1)},
+    "camera": {"position": constant(0, 6, 18), "lookAt": constant(0, 4, 0), "fov": constant(70), "weight": constant(1), "shake": constant(0), "shakeTurn": constant(0), "roll": constant(0)},
+    "pose": {"weight": constant(1)}, "reach": {"weight": constant(1)}, "path": {"turn": constant(0, 0, 0), "hoverAmount": constant(1)},
 }
 LOW_LIMITS = {"particles": 90, "parts": 24, "beams": 40}
 
@@ -62,6 +64,9 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     if kind in DEFAULT_TRACKS:
         out["tracks"] = {**DEFAULT_TRACKS[kind], **tr}
     L = lambda k, d=None: layer.get(k, d)
+    if "edgeGlow" in tr:
+        out["edgeWidth"] = L("edgeWidth", 0.12)
+        out["tracks"].setdefault("edgeColor", constant(1, 1, 1))
     if kind in schema.EMITTERS:
         em = layer.get("emitter")
         out |= {"count": L("count"), "lifetime": list(choreo.pair(L("lifetimeSeconds"))), "speed": list(choreo.pair(L("speed", 5))), "spread": L("spreadDegrees", [0, 0]),
@@ -86,7 +91,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
                 "shape": L("shape", "Block"), "material": L("material", "Slate"), "tint": [rgb(c) for c in L("tint", ["#FFFFFF"])]}
     elif kind == "fracture":
         out |= {"gravity": -abs(L("gravity", 20)), "drag": L("drag", 0.15), "floor": L("floor"), "fade": L("fadeFraction", 0.3), "material": L("material", "Basalt"), "scale": L("scale", 1),
-                "keepWhole": L("keepWhole", []), "pieceLimit": L("pieceLimit", 64), "skin": L("skin"), "seamSkin": L("seamSkin")}
+                "keepWhole": L("keepWhole", []), "pieceLimit": L("pieceLimit", 64), "skin": L("skin"), "seamSkin": L("seamSkin"), "molten": L("molten", False)}
     elif kind == "bolt":
         to = L("to")
         out |= {"to": to if isinstance(to, str) else None, "toOffset": to if not isinstance(to, str) else None, "fromRadius": L("fromRadius", 0), "variants": choreo.bake_bolt(layer, seed), "strands": L("strands", 1),
@@ -101,8 +106,29 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "surface":
         out |= compile_surface(layer, eff, seed, start)
     elif kind == "spine":
-        table = choreo.bake_path(L("path"), L("side", [0, 0, 1]), 1.0)
-        out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "finSkin": L("finSkin"), "bellySkin": L("bellySkin"), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4)}
+        table = choreo.bake_path(L("path") or next(iter(layer["shapes"].values())), L("side", [0, 0, 1]), 1.0)
+        out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "finSkin": L("finSkin"), "bellySkin": L("bellySkin"), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4),
+                "heaveAmount": L("heaveAmount", 0), "heaveWaves": L("heaveWaves", 1.6), "inked": L("inked", False), "drag": L("drag", 0), "dragLimit": L("dragLimit", 6), "finGlow": L("finGlow", 0.5),
+                "whiskers": [{"jaw": False, "bend": [0, 0, 0], "lag": 0.25, "curl": 0.12, "waves": 0.8, "speed": 0.5, "phase": 0, "width": 0.3, **q} for q in L("whiskers", [])]}
+        if L("shapes"):
+            from .curves import compile_curve
+            from .timeline import time_at
+            names = list(layer["shapes"])
+            out["tables"] = [choreo.bake_path(v, L("side", [0, 0, 1]), 1.0) for v in layer["shapes"].values()]
+            keys = []
+            for q in L("shapeKeys", [[0, names[0]]]):
+                if q[1] not in names:
+                    raise FlameError(f"There is no body shape '{q[1]}'.", "spine-shape", f"layers.{layer['id']}.shapeKeys", "Shapes: " + ", ".join(names))
+                keys.append({"t": round(time_at(q[0], eff.markers, start, f"layers.{layer['id']}.shapeKeys"), 9), "v": [1.0 if n == q[1] else 0.0 for n in names], "ease": q[2] if len(q) > 2 else "smooth"})
+            out["tracks"]["shape"] = compile_curve(keys, len(names))
+            out["table"] = out["tables"][0]
+    elif kind == "liquid":
+        out["foam"] = L("foam", 1.0)
+        if "time" not in tr:  # plays at the speed it was simulated
+            from .curves import compile_curve
+            out["tracks"]["time"] = compile_curve([{"t": start, "v": [0.0], "ease": "linear"}, {"t": start + 60.0, "v": [60.0], "ease": "linear"}], 1)
+    elif kind == "lens":
+        out["shape"] = L("shape", "hole")
     elif kind == "trail":
         out |= {"to": L("to"), "color": _life(L("color", "#FFFFFF"), True), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "widthScale": _life(L("widthScale", [[0, 1], [1, 0]])), "trail": L("trailSeconds"),
                 "minLength": L("minLength", 0.1), "blend": L("blend", "additive"), "brightness": L("brightness", 1), "faceCamera": L("faceCamera", False)}
@@ -118,7 +144,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         to = L("to")
         out |= {"chain": L("chain"), "to": to if isinstance(to, str) else None, "toOffset": to if not isinstance(to, str) else None, "pole": L("pole")}
     elif kind == "path":
-        out |= {"bank": L("bank", 0), "face": L("face", True)}
+        out |= {"bank": L("bank", 0), "face": L("face", True), "hover": {"turn": [0, 0, 0], "phase": 0, **L("hover")} if L("hover") else None}
     elif kind == "spring":
         out |= {"stiffness": L("stiffness", 90), "damping": L("damping", 0.7), "limit": L("limitDegrees", 40), "joints": L("joints")}
     if "poseCurve" in out:

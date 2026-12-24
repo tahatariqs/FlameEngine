@@ -109,10 +109,19 @@ class Stage:
 
     def mesh(self, aid):
         b = self.built.get(aid) if aid else None
-        if not self.art or not b or b["status"] != "ready":
+        if not self.art or not b or b["status"] != "ready" or b["kind"] == "liquid":
             return None
         if aid not in self.meshes:
             self.meshes[aid] = json.loads((b["files"].get("mesh") or b["files"]["fracture"]).read_text())
+        return self.meshes[aid]
+
+    def liquid(self, aid):
+        b = self.built.get(aid) if aid else None
+        if not self.art or not b or b["status"] != "ready":
+            return None
+        if aid not in self.meshes:
+            from . import liquid
+            self.meshes[aid] = liquid.load(b["files"]["liquid"])
         return self.meshes[aid]
 
     # -- particles --------------------------------------------------------------------------------
@@ -513,6 +522,10 @@ def path_pose(l, t) -> CF:
     p, h = np.array(sample(c, t)), 1 / 60
     v = np.array(sample(c, t + h)) - np.array(sample(c, t - h))
     turn = euler_yxz(sample(l["tracks"]["turn"], t))
+    if l.get("hover"):
+        o, r = choreo.hover(l["hover"], t)
+        k = value(l["tracks"]["hoverAmount"], t)
+        p, turn = p + np.array(o) * k, turn @ euler_yxz([x * k for x in r])
     if not l["face"] or np.linalg.norm(v) < 1e-5:
         return CF(p, turn)
     a = np.array(sample(c, t + 6 * h)) + np.array(sample(c, t - 6 * h)) - 2 * p
@@ -526,7 +539,8 @@ def directed_camera(l, t, frame: CF, base: CF, base_fov: float, shake_scale=1.0)
     w = value(tr["weight"], t)
     cam = look_at(frame.at(sample(tr["position"], t)), frame.at(sample(tr["lookAt"], t)))
     dx, dy, roll = choreo.shake_offset(t, value(tr["shake"], t) * shake_scale)
-    cam = cam * CF((dx, dy, 0), axis_angle((0, 0, 1), math.radians(value(tr["roll"], t) + roll)))
+    pitch, yaw = choreo.shake_turn(t, value(tr["shakeTurn"], t) * shake_scale)
+    cam = cam * CF((dx, dy, 0), axis_angle((0, 0, 1), math.radians(value(tr["roll"], t) + roll))) * CF((0, 0, 0), euler_yxz((pitch, yaw, 0)))
     out = CF(base.p + (cam.p - base.p) * w, motion.slerp_matrix(base.r, cam.r, w))
     return out, base_fov + (value(tr["fov"], t) - base_fov) * w
 

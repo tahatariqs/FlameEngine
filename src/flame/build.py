@@ -30,6 +30,7 @@ def build_assets(project: Project, eff: Effect, tiers, builder: Builder) -> dict
     torn = {l["asset"] for l in eff.data["layers"] if l["kind"] == "ribbon" and "asset" in l}
     banded = {l[k] for l in eff.data["layers"] if l["kind"] == "surface" for k in ("asset", "accent") if k in l}
     out: dict = {}
+    builder.effect = eff
     for t in tiers:
         out[t] = {a["id"]: builder.build(a, eff.data["seed"], t) for a in eff.data.get("assets", []) if a["id"] in used}
         for aid in torn:
@@ -93,6 +94,8 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
                 if r["kind"] == "flipbook":
                     p = r["info"]["playback"]
                     row["flipbook"] = {"layout": p["layout"], "mode": p["mode"], "startRandom": p["startRandom"], "frames": p["frames"], "lifetime": p["lifetimeSeconds"]}
+            elif r["status"] == "ready" and r["kind"] == "liquid":
+                state |= {"hash": file_digest(r["files"]["liquid"])[:16], "file": str(r["files"]["liquid"]), "roblox": "a run of baked meshes, one per moment, once imported; painted splashes until then"}
             elif r["status"] == "ready":
                 state |= {"hash": file_digest(r["files"]["glb"])[:16], "file": str(r["files"]["glb"]), "roblox": "built from packaged vertices when EditableMesh allows, else imported template, else primitive"}
                 row["mesh"] = True

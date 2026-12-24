@@ -19,6 +19,24 @@ local function ease(kind: number, x: number): number
 		return if x < 0.5 then 4 * x * x * x else 1 - (2 - 2 * x) ^ 3 / 2
 	elseif kind == 6 then
 		return if x <= 0 then 0 elseif x < 1 then 2 ^ (10 * x - 10) else 1
+	elseif kind == 9 then
+		return x * x * (2.70158 * x - 1.70158)
+	elseif kind == 10 then
+		local y = x - 1
+		return 1 + y * y * (2.70158 * y + 1.70158)
+	elseif kind == 11 then
+		return if x <= 0 then 0 elseif x >= 1 then 1 else 2 ^ (-9 * x) * math.sin((x * 9 - 0.75) * 2 * math.pi / 3) + 1
+	elseif kind == 12 then
+		local a, b = 2.625, 0.984375
+		if x < 1 / 2.75 then
+			a, b = 0, 0
+		elseif x < 2 / 2.75 then
+			a, b = 1.5, 0.75
+		elseif x < 2.5 / 2.75 then
+			a, b = 2.25, 0.9375
+		end
+		local y = x - a / 2.75
+		return 7.5625 * y * y + b
 	end
 	return if x >= 1 then 1 else 1 - 2 ^ (-10 * x)
 end

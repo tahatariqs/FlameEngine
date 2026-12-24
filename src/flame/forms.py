@@ -537,97 +537,254 @@ def blade_fin(part, root, tip, chord, thick=0.05, sweep=0.0, up=(0, 1, 0), n=9, 
     part.grid(P, UV, both=True)
 
 
+# A sea dragon in layers: a sculpted skull, long overlapping armour leaves, sickle fins and two-tone horns.
+def spread_profile(rows, n, m):
+    """Smooth hull through authored cross-sections. rows: (z, [(x, y), ...]) for the right side, top centre to lip."""
+    from .choreo import rail_weights
+    Z = np.array([r[0] for r in rows], float)
+    P = np.array([r[1] for r in rows], float)
+    W = rail_weights(np.linspace(0, 1, n), len(rows))
+    V = rail_weights(np.linspace(0, 1, m), P.shape[1])
+    G = np.einsum("ai,bj,ijk->abk", W, V, P)
+    G[:, 0, 0] = 0
+    return np.concatenate([G, np.broadcast_to((W @ Z)[:, None, None], (n, m, 1))], 2)
+
+
+def mirrored(G):
+    """Both sides of a right-hand half, joined along the middle."""
+    return np.concatenate([(G * (-1, 1, 1))[:, :0:-1], G], 1)
+
+
+def leaf(part, base, along, normal, length, width, lift=0.12, ridge=0.16, curl=0.0, both=True):
+    """One armour leaf: two long facets meeting at a ridge, pinned at its base and lifting toward a sharp point."""
+    d, n = unit(np.asarray(along, float)), np.asarray(normal, float)
+    n = unit(n - d * (n @ d))
+    s = np.cross(d, n)
+    flip = s[1] < 0  # the painted light edge always faces up
+    s = -s if flip else s
+    U = np.array([0, 0.16, 0.38, 0.62, 0.82, 1.0])
+    H = np.array([0.62, 0.92, 1.0, 0.78, 0.42, 0.0]) * width / 2
+    P, UV = np.zeros((6, 3, 3)), np.zeros((6, 3, 2))
+    for i, (u, h) in enumerate(zip(U, H)):
+        c = np.asarray(base, float) + d * length * u + n * lift * length * u * u + s * curl * length * u * u
+        for j, v in enumerate((-1, 0, 1)):
+            P[i, j] = c + s * h * v + n * (ridge * width * (1 - u) ** 0.6 if j == 1 else -0.03 * width)
+            UV[i, j] = (0.02 + 0.96 * u, 0.5 + 0.48 * v)
+    part.grid(P, UV, smooth=False, both=both, flip=not flip)
+
+
+def sickle(part, root, d0, d1, length, chord, n=14, across=6, thick=0.0, back=(0, 0, 1)):
+    """A curved fin: the leading edge bends from d0 to d1 and the chord runs along `back`, scooped at the trailing edge."""
+    d0, d1, back = unit(np.asarray(d0, float)), unit(np.asarray(d1, float)), np.asarray(back, float)
+    P, UV, c = np.zeros((n + 1, across + 1, 3)), np.zeros((n + 1, across + 1, 2)), np.asarray(root, float).copy()
+    for i in range(n + 1):
+        u = i / n
+        d = unit(d0 * (1 - u) ** 1.2 + d1 * u ** 0.8)
+        if i:
+            c = c + d * length / n
+        side = unit(back - d * (back @ d) + 1e-6)
+        w = chord * (0.62 + 0.75 * u) * (1 - u) ** 0.8
+        for j in range(across + 1):
+            v = j / across
+            P[i, j] = c + side * w * v - d * 0.20 * chord * v * v * (1 - u)
+            UV[i, j] = (u, v)
+    part.grid(P, UV, both=True)
+
+
+def horn(top, low, path, radius, around=10):
+    """A tapering horn in two pieces, so the upper and lower halves can be painted differently."""
+    P = np.asarray(path, float)
+    from .choreo import rail_weights
+    W = rail_weights(np.linspace(0, 1, 22), len(P))
+    Q, r = W @ P, np.maximum(W @ np.asarray(radius, float), 0.004)
+    T = np.gradient(Q, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    X = np.cross(T, (0, 1, 0))
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    Y = np.cross(X, T)
+    for part, a0, a1 in ((top, -0.12, math.pi + 0.12), (low, math.pi + 0.12, 2 * math.pi - 0.12)):
+        a = np.linspace(a0, a1, around)
+        k = 1 - 0.14 * np.abs(np.sin(1.5 * a))  # soft three-sided section
+        G = Q[:, None] + r[:, None, None] * (k * np.cos(a))[None, :, None] * X[:, None] * 0.8 + r[:, None, None] * (k * np.sin(a))[None, :, None] * Y[:, None]
+        UV = np.stack(np.meshgrid(np.linspace(0, 1, 22), np.linspace(0, 1, around), indexing="ij"), 2)
+        part.grid(G, UV)
+
+
 def leviathan(p, seed):
     """Head faces -Z with its neck at z = 0; the body runs back along +Z. Parts named head*, jaw* and body* bend differently."""
     k, L = p["scale"], p["length"]
-    navy, ivory, cyan, pale = (0.055, 0.075, 0.24), (0.80, 0.80, 0.76), (0.10, 0.62, 0.95), (0.80, 0.84, 0.92)
-    parts = {n: Part(c) for n, c in {"head-hide": navy, "head-brow": (0.09, 0.13, 0.36), "head-palate": (0.03, 0.22, 0.27), "head-throat": ivory, "head-teeth": (0.93, 0.95, 0.92), "head-horn": pale, "head-fin": cyan, "glow-head-eye": (0.35, 1.0, 0.72),
-                                    "glow-head-mark": (0.2, 0.95, 0.95), "jaw-hide": ivory, "jaw-inner": (0.03, 0.24, 0.27), "jaw-teeth": (0.93, 0.95, 0.92), "body-back": navy, "body-belly": ivory, "body-fin": cyan, "glow-body-line": (0.10, 0.75, 0.95),
-                                    "body-tail": (0.12, 0.72, 0.90)}.items()}
-    S = lambda rows, n: [(z * k, w * k, t * k, b * k, q) for z, w, t, b, q in dense(rows, n)]
-    # upper skull: a long wedge snout with a hooked tip, a step at the brow and a crest running into the neck
-    up = S([(0.6, 2.05, 2.5, -1.5, .1), (-1.2, 2.25, 2.75, -0.95, .15), (-3.0, 2.15, 2.72, -0.70, .2), (-4.6, 1.72, 2.02, -0.62, .3), (-6.6, 1.32, 1.42, -0.58, .35), (-8.8, 1.02, 1.12, -0.58, .35), (-10.4, 0.72, 0.98, -0.72, .25), (-11.2, 0.10, 0.45, -0.80, 0)], 34)
-    loft(parts["head-hide"], up, 26, (1.6, 1), (-14, 194), flip=True)
-    parts["head-hide"].grid(*_cap_strip(up, True), flip=False)
+    navy, indigo, ivory, cyan = (0.045, 0.060, 0.20), (0.16, 0.19, 0.46), (0.86, 0.83, 0.80), (0.12, 0.72, 0.95)
+    names = {"head-hide": navy, "head-plate": indigo, "head-palate": (0.06, 0.62, 0.66), "head-throat": ivory, "head-teeth": (0.95, 0.95, 0.92), "head-horn": (0.90, 0.86, 0.83), "head-horn-top": (0.25, 0.27, 0.38), "head-fin": cyan,
+             "glow-head-eye": (0.30, 1.0, 0.90), "head-pupil": (0.01, 0.02, 0.05), "glow-head-mark": (0.25, 1.0, 0.95), "jaw-hide": ivory, "jaw-inner": (0.05, 0.55, 0.60), "jaw-tongue": (0.10, 0.70, 0.72), "jaw-teeth": (0.95, 0.95, 0.92), "jaw-plate": indigo,
+             "body-back": navy, "body-plate": indigo, "body-belly": ivory, "body-fin": cyan, "glow-body-line": (0.12, 0.85, 1.0), "body-tail": cyan}
+    parts = {n: Part(c) for n, c in names.items()}
+    rng = np.random.default_rng(seed + 77)
+    K = lambda *a: np.array(a, float) * k
+    # --- skull: top centre, crest, brow, cheek, lip
+    skull = [(1.4, [(0, 1.95), (0.9, 1.85), (1.75, 1.10), (1.95, -0.2), (1.55, -1.35)]), (-0.6, [(0, 2.50), (1.0, 2.42), (2.05, 1.45), (2.30, 0.10), (1.95, -1.25)]), (-2.6, [(0, 2.85), (1.05, 2.82), (2.28, 1.95), (2.35, 0.55), (2.05, -0.95)]),
+             (-4.3, [(0, 2.55), (0.95, 2.62), (2.18, 2.02), (1.92, 0.78), (1.90, -0.62)]), (-5.9, [(0, 1.92), (0.72, 1.95), (1.52, 1.38), (1.58, 0.52), (1.62, -0.42)]), (-7.8, [(0, 1.42), (0.48, 1.36), (0.98, 0.88), (1.20, 0.24), (1.22, -0.42)]),
+             (-9.9, [(0, 1.22), (0.40, 1.20), (0.76, 0.74), (0.84, 0.10), (0.78, -0.62)]), (-11.8, [(0, 0.66), (0.24, 0.58), (0.44, 0.20), (0.44, -0.35), (0.32, -1.05)]), (-13.0, [(0, -0.45), (0.06, -0.50), (0.10, -0.75), (0.10, -1.10), (0.04, -1.75)])]
+    n, m = 34, 13
+    G = spread_profile(skull, n, m) * k
+    UV = np.stack(np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, 2 * m - 1), indexing="ij"), 2)
+    parts["head-hide"].grid(mirrored(G), UV, flip=False)
+
+    def on(z, s, sx=1, out=0.0):
+        """A point on the skull and its outward direction, at depth z (units) and place s from crown (0) to lip (1)."""
+        zz = G[:, 0, 2] / k
+        a = float(np.interp(-z, -zz, np.arange(n)))
+        i, j = min(int(a), n - 2), min(int(s * (m - 1)), m - 2)
+        f, g = a - i, s * (m - 1) - j
+        q = lambda x, y: G[min(x, n - 1), min(y, m - 1)]
+        P = (q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g
+        N = unit(np.cross(q(i + 1, j) - q(i, j), q(i, j + 1) - q(i, j)) + 1e-9)
+        N = N if N @ np.array([P[0], P[1] - 0.4 * k, 0]) > 0 else -N
+        return (P + N * out * k) * (sx, 1, 1), N * (sx, 1, 1)
+    # roof of the mouth, arched and open toward the throat
+    lip = spread_profile(skull, 46, 5)[4:, -1] * k
+    a = np.linspace(0, math.pi, 13)
+    up = 0.95 * k * np.clip(np.linspace(1.25, 0.15, len(lip)), 0.15, 1.1)
+    R = np.stack([np.stack([-lip[i, 0] * 0.96 * np.cos(a), lip[i, 1] + 0.06 * k + up[i] * np.sin(a) ** 0.8, np.full(13, lip[i, 2])], 1) for i in range(len(lip))])
+    parts["head-palate"].grid(R, np.stack(np.meshgrid(np.linspace(0, 1, len(lip)), np.linspace(0, 1, 13), indexing="ij"), 2), both=True)
     # a ball inside the joint, so the head can turn on the neck without opening a gap
-    ball = [(2.02 * k * math.sin(a), 1.88 * k * math.cos(a) + 0.01, 2.11 * k * math.cos(a), -1.99 * k * math.cos(a), 0) for a in np.linspace(-1.45, 1.45, 15)]
-    loft(parts["head-hide"], ball, 20, (0.6, 1), (-22, 202), flip=True)
+    ball = [(2.0 * k * math.sin(q), 1.86 * k * math.cos(q) + 0.01, 1.95 * k * math.cos(q), -1.95 * k * math.cos(q), 0) for q in np.linspace(-1.45, 1.45, 15)]
+    loft(parts["head-hide"], ball, 20, (0.1, 0.1), (-22, 202), flip=True)
     loft(parts["head-throat"], ball, 14, (0.5, 1), (200, 340), flip=True)
-    pal = [(z, w * 0.93, b + 0.30 * k * math.sin(min(1, max(0, -z / (11 * k))) * math.pi) + 0.02, b - 0.02, q) for z, w, t, b, q in up[4:]]
-    loft(parts["head-palate"], pal, 12, (3, 1), (200, 340), flip=True)
-    # lower jaw: hinged at the back corner of the mouth
-    hinge = np.array([0, -0.75, -1.4]) * k
-    lo = S([(0.15, 0.95, -0.55, -1.15, .05), (-0.75, 1.72, -0.12, -1.62, .1), (-1.9, 1.86, 0.02, -1.62, .15), (-4.0, 1.55, 0.05, -1.38, .25), (-6.6, 1.16, 0.10, -1.12, .3), (-8.6, 0.86, 0.26, -0.78, .3), (-9.8, 0.10, 0.42, -0.05, 0)], 28)
-    lo = [(z, w, t + hinge[1], b + hinge[1], q) for z, w, t, b, q in lo]
-    loft(parts["jaw-hide"], lo, 24, (2, 1), (166, 374), flip=True)
-    inn = [(z, w * 0.9, t - 0.02 * k, t - 0.42 * k * math.sin(math.pi * min(1, 0.15 + 0.8 * (-z / (10 * k)))) - 0.05, q) for z, w, t, b, q in lo[2:]]
-    loft(parts["jaw-inner"], inn, 12, (3, 1), (180, 360), flip=False)
-    # teeth: two offset rows, longest near the front
-    def tooth(part, base, d, lean, r):
-        d = np.asarray(d, float)
-        tube(part, [np.array(base), np.array(base) + d * 0.5 + np.array([0, 0, lean * 0.35]), np.array(base) + d + np.array([0, 0, lean])], [r, r * 0.62, 0.012], 6)
-    for stations, part, sg, off in ((up, "head-teeth", -1, 0.0), (lo, "jaw-teeth", 1, 0.5)):
-        zs = np.array([s[0] for s in stations])
-        for i in range(11):
-            z = (-2.3 - (i + off) * 0.78) * k
-            if z < zs.min() + 0.3 * k:
-                continue
-            j = int(np.argmin(abs(zs - z)))
-            w, edge = stations[j][1], (stations[j][3] if sg < 0 else stations[j][2])
-            big = 1.55 if i in (1, 7) else 1.0
-            for sx in (-1, 1):
-                tooth(parts[part], (sx * w * 0.90, edge + 0.12 * sg * -k, z), np.array([sx * 0.05, sg * (0.62 + 0.30 * math.sin(i * 2.1)) * big, 0]) * k, 0.22 * k, 0.16 * k * big ** 0.5)
-    # brow ridge, eye, cheek marks
+    # --- lower jaw: rim, side, keel, bottom centre; hinged at the back corner of the mouth
+    hinge = K(0, -0.95, -1.2)
+    low = [(0.6, [(1.55, -0.95), (1.75, -1.5), (1.05, -2.25), (0, -2.35)]), (-0.8, [(1.80, -0.80), (1.98, -1.65), (1.20, -2.60), (0, -2.70)]), (-2.6, [(1.78, -0.62), (1.90, -1.55), (1.10, -2.40), (0, -2.52)]), (-4.8, [(1.48, -0.62), (1.55, -1.40), (0.88, -2.02), (0, -2.15)]),
+           (-7.0, [(1.14, -0.66), (1.20, -1.32), (0.66, -1.80), (0, -1.92)]), (-9.0, [(0.86, -0.62), (0.90, -1.20), (0.50, -1.66), (0, -1.80)]), (-10.6, [(0.50, -0.42), (0.52, -0.92), (0.28, -1.32), (0, -1.42)]), (-11.9, [(0.05, 0.02), (0.07, -0.30), (0.03, -0.60), (0, -0.66)])]
+    J = spread_profile([(z, q[::-1]) for z, q in low], 40, 13) * k
+    parts["jaw-hide"].grid(mirrored(J), np.stack(np.meshgrid(np.linspace(0, 5, 40), np.linspace(0, 1, 25), indexing="ij"), 2), flip=True)
+    rim = J[:, -1]
+    F = np.stack([np.stack([-rim[i, 0] * 0.95 * np.cos(a), rim[i, 1] - 0.05 * k - 0.62 * k * np.sin(a) ** 0.7 * min(1, rim[i, 0] / k), np.full(13, rim[i, 2])], 1) for i in range(3, len(rim))])
+    parts["jaw-inner"].grid(F, np.stack(np.meshgrid(np.linspace(0, 1, len(F)), np.linspace(0, 1, 13), indexing="ij"), 2), both=True)
+    for part, a0, a1 in (("head-palate", 0.15, -0.50), ("jaw-inner", 0.86, -0.12)):  # the wall at the back of the mouth: half belongs to each jaw, so it opens with them
+        W = np.zeros((7, 15, 3))
+        for i, q in enumerate(np.linspace(a0, a1, 7)):
+            for j, b in enumerate(np.linspace(0, math.pi, 15)):
+                reach = (4.3 - 2.9 * math.sin(b) ** 0.8) * (1 - 0.30 * abs(q) ** 1.5)
+                W[i, j] = hinge + np.array([1.50 * math.cos(b), math.sin(q) * reach, -math.cos(q) * reach]) * k
+        parts[part].grid(W, np.stack(np.meshgrid(np.linspace(0.8, 1, 7), np.linspace(0, 1, 15), indexing="ij"), 2), both=True)
+    s = np.linspace(0, 1, 16)
+    tube(parts["jaw-tongue"], np.stack([0 * s, -1.15 + 0.35 * np.sin(s * 3.0) + 0.25 * s, -1.5 - 6.6 * s], 1) * k, (0.62 * (1 - s) ** 0.6 + 0.03) * k, 8, squash=1.35)
+    # teeth: curved, uneven, with a long pair in front and a longer pair before the cheek
+
+    def tooth(part, at, down, length, r, lean):
+        q = np.linspace(0, 1, 6)
+        path = np.asarray(at) + np.outer(q, np.array([0, down, 0]) * length) + np.outer(q ** 2, np.array([0, 0, lean]) * length)
+        tube(part, path, r * (1 - q) ** 0.75 + 0.004 * k, 6)
+    for i in range(15):
+        z = -3.0 - 0.60 * i
+        big = {4: 2.9, 12: 2.0, 13: 1.5}.get(i, 0.62 + 0.42 * ((i * 7) % 5) / 4)
+        for sx in (-1, 1):
+            q, _ = on(z, 1.0, sx)
+            tooth(parts["head-teeth"], q * (0.93, 1, 1) + K(0, 0.12, 0), -1, 0.98 * big * k, 0.21 * k * big ** 0.55, 0.34)
+    zz = rim[:, 2] / k
+    for i in range(14):
+        z = -2.7 - 0.60 * i
+        big = {12: 2.3, 11: 1.4, 6: 1.5}.get(i, 0.62 + 0.40 * ((i * 5) % 4) / 3)
+        x, y = np.interp(-z, -zz, rim[:, 0]), np.interp(-z, -zz, rim[:, 1])
+        for sx in (-1, 1):
+            tooth(parts["jaw-teeth"], (sx * x * 0.92, y - 0.1 * k, z * k), 1, 0.92 * big * k, 0.20 * k * big ** 0.55, 0.26)
+    P = parts["head-plate"]
     for sx in (-1, 1):
-        tube(parts["head-brow"], np.array([(sx * 1.5, 1.55, -5.2), (sx * 1.98, 2.15, -4.1), (sx * 2.2, 2.72, -2.6), (sx * 2.1, 3.1, -0.8)]) * k, np.array([0.08, 0.34, 0.42, 0.1]) * k, 8, squash=0.7)
-        e = np.array([(sx * 1.90, 1.42, -4.05), (sx * 2.13, 1.60, -3.55), (sx * 2.26, 1.72, -3.05), (sx * 2.28, 1.66, -2.6)]) * k
-        tube(parts["glow-head-eye"], e, np.array([0.03, 0.25, 0.28, 0.02]) * k, 8, squash=0.55)
-        tube(parts["head-horn"], np.array([(sx * 1.55, 2.6, -1.9), (sx * 2.2, 3.9, -0.4), (sx * 2.6, 5.2, 2.0), (sx * 2.7, 5.9, 5.0), (sx * 2.6, 5.9, 7.6)]) * k, np.array([0.50, 0.44, 0.34, 0.19, 0.02]) * k, 10, (4, 1))
-        tube(parts["head-horn"], np.array([(sx * 2.05, 1.9, -0.8), (sx * 3.0, 2.5, 0.8), (sx * 3.6, 2.9, 3.0), (sx * 3.8, 2.9, 4.8)]) * k, np.array([0.30, 0.25, 0.15, 0.02]) * k, 8, (3, 1))
-        for i in range(5):  # swept crest behind the jaw
-            a = math.radians(64 - 29 * i)
-            root = np.array([sx * 1.95, 1.2 + 1.0 * math.sin(a), 0.1 + 0.22 * i]) * k
-            tip = root + np.array([sx * (1.3 + 0.25 * i), 3.0 * math.sin(a) + 0.5, 3.0 - 0.18 * i]) * k * (1.15 - 0.09 * i)
-            blade_fin(parts["head-fin"], root, tip, 1.25 * k, sweep=1.3 * k)
+        # eye: a bulging almond with a slit, tucked under a heavy brow
+        c, N = on(-4.35, 0.60, sx, 0.10)
+        f = unit(np.array([0, 0.10, -1.0]) - N * (np.array([0, 0.10, -1.0]) @ N))
+        h = np.cross(f, N) * (1 if np.cross(f, N)[1] > 0 else -1)
+        t = np.linspace(-1, 1, 15)
+        E = np.zeros((15, 7, 3))
+        for i, q in enumerate(t):
+            hi, lo = 0.36 * (1 - abs(q) ** 1.7), -0.21 * (1 - abs(q) ** 1.5)
+            for j in range(7):
+                v = j / 6
+                y = lo + (hi - lo) * v
+                E[i, j] = c + (f * (q * 1.22) + h * (y + 0.30 * -q) + N * 0.16 * (1 - q * q) * math.sin(math.pi * v)) * k
+        parts["glow-head-eye"].grid(E, np.stack(np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 7), indexing="ij"), 2), both=True)
+        D = np.stack([np.stack([c + (f * (0.10 + w * 0.095 * math.sin(math.pi * v) ** 0.7) + h * (-0.24 + 0.58 * v) + N * 0.22) * k for w in (-1, 0, 1)]) for v in np.linspace(0, 1, 9)])
+        parts["head-pupil"].grid(D, np.zeros((9, 3, 2)), both=True)
+        # brow and lids
+        for z, s_, ln, wd, aim, lift in ((-7.0, .36, 5.6, 1.0, (0, .24, 1), .0),):
+            q, nn = on(z, s_, sx, 0.06)
+            leaf(P, q + nn * 0.10 * k, np.array(aim) * (1, 1, 1) + nn * 0.05, nn, ln * k, wd * k, lift + 0.05, 0.28)
+        # crown and cheek: long blades sweeping back past the neck, in two rows
+        for i, (z, s_, ln, wd, out) in enumerate(((-2.9, .14, 5.8, 1.9, .16), (-2.6, .34, 6.8, 2.1, .22), (-1.1, .50, 6.6, 2.0, .24), (-0.8, .66, 6.6, 2.0, .24), (-0.8, .82, 6.0, 1.9, .22), (-0.9, .97, 5.0, 1.6, .16),
+                                                  (-0.6, .24, 6.8, 1.9, .30), (-0.2, .42, 7.6, 2.0, .36), (0.1, .58, 7.6, 2.0, .36), (0.2, .74, 7.0, 1.9, .32), (0.2, .90, 6.0, 1.7, .26))):
+            q, nn = on(z, s_, sx, 0.05 if i < 6 else 0.0)
+            leaf(P, q, np.array([0, 0.10 - 0.42 * s_, 1.0]) + nn * out, nn, ln * k * (0.94 + 0.12 * rng.random()), wd * k, 0.08, 0.2, curl=0.05 * (rng.random() - 0.5))
+        for z, s_, ln in ((-9.6, .72, 6.4), (-5.2, .86, 5.2)):  # a long line of armour above the lip
+            q, nn = on(z, s_, sx, 0.05)
+            leaf(P, q, (0, 0.03, 1.0), nn, ln * k, 0.62 * k, 0.02, 0.10)
+        # three cheek cuts, following the skull
         for i in range(3):
-            z = -0.4 - 0.75 * i
-            tube(parts["glow-head-mark"], np.array([(sx * 2.17, -0.1 + 0.1 * i, z - 0.5), (sx * 2.34, 0.55 + 0.1 * i, z), (sx * 2.27, 1.2 + 0.05 * i, z + 0.32)]) * k, np.array([0.02, 0.10, 0.02]) * k, 5)
-    # body: radius swells behind the neck, then tapers for two thirds of its length
-    q = lambda d: np.interp(d / L, [0, 0.08, 0.28, 0.55, 0.80, 0.93, 1.0], [2.05, 2.25, 2.75, 2.35, 1.35, 0.62, 0.35]) * k
-    zs = np.linspace(0, L, int(p["rings"]))
-    back, belly = [], []
-    for z in zs:
-        r = q(z)
-        back.append((z, r * 0.92, r * 1.04, -r * 0.96, 0))
-        belly.append((z, r * (0.93 + 0.012), r * 1.04, -r * (1.0 + 0.05 * ((z / (0.8 * k)) % 1.0)), 0.05))
-    loft(parts["body-back"], back, 26, (L / (8.0 * k), 1), (-22, 202), flip=True)
-    loft(parts["body-belly"], belly, 14, (L / (8.0 * k), 1), (200, 340), flip=True)
-    for sx in (-1, 1):
-        path = np.array([(sx * q(z) * 0.955, -q(z) * 0.30 + 0.12 * q(z) * math.sin(z / (2.2 * k)), z) for z in zs])
-        tube(parts["glow-body-line"], path, np.array([0.05 * q(z) for z in zs]), 4)
+            pts = [on(-3.45 + 0.74 * i + 0.95 * math.sin(1.9 * u), 0.50 + 0.44 * u, sx, 0.12)[0] for u in np.linspace(0, 1, 12)]
+            w = np.sin(np.linspace(0.03, math.pi * 0.98, 12)) ** 1.1 * 0.150 * k
+            g = np.gradient(np.array(pts), axis=0)
+            nn = on(-3.0 + 0.80 * i, 0.68, sx)[1]
+            sd = np.cross(g, nn)
+            sd /= np.linalg.norm(sd, axis=1, keepdims=True)
+            parts["glow-head-mark"].grid(np.stack([np.array(pts) - sd * w[:, None], np.array(pts) + nn * 0.05 * k, np.array(pts) + sd * w[:, None]], 1), np.zeros((12, 3, 2)), both=True)
+        horn(parts["head-horn-top"], parts["head-horn"], [K(sx * 1.35, 2.0, -2.2), K(sx * 1.75, 3.8, 1.0), K(sx * 2.3, 6.3, 5.0), K(sx * 2.7, 8.1, 8.6), K(sx * 2.8, 8.2, 11.6), K(sx * 2.7, 6.6, 14.4)], [0.95 * k, 1.08 * k, 0.98 * k, 0.78 * k, 0.46 * k, 0.0])
+        for i in range(5):  # feather fins fanned behind the cheek
+            q = math.radians(66 - 27 * i)
+            root = np.array([sx * (1.35 + 0.25 * math.cos(q)), 0.5 + 1.5 * math.sin(q), 0.2 + 0.25 * i]) * k
+            sickle(parts["head-fin"], root, (sx * 0.42, math.sin(q) * 1.15 + 0.15, 0.55), (sx * 0.20, math.sin(q) * 0.25 - 0.30, 1.0), (10.6 - 0.8 * i) * k, (3.6 - 0.2 * i) * k, back=(0, -0.75, 0.55))
+        for z, y, ln in ((-0.6, -1.5, 3.2), (-0.2, -2.1, 3.0), (-1.4, -2.3, 2.6)):  # hooks at the angle of the jaw
+            leaf(parts["jaw-plate"], K(sx * 1.72, y, z), (sx * 0.16, -0.10, 1), (sx, -0.35, 0), ln * k, 0.95 * k, 0.08, 0.2)
+    # --- body
+    q = lambda d: np.interp(np.asarray(d) / L, [0, 0.07, 0.26, 0.52, 0.78, 0.92, 1.0], [2.05, 2.30, 2.85, 2.45, 1.45, 0.66, 0.34]) * k
+    zs = np.linspace(-0.6 * k, L, int(p["rings"]))
+    loft(parts["body-back"], [(z, q(z) * 0.93, q(z) * 1.0, -q(z) * 0.95, 0) for z in zs], 24, (L / (8.0 * k), 1), (-30, 210), flip=True)
+    step, z, i = 2.1 * k, 0.2 * k, 0
+    while z < L - 1.0 * k:  # broad belly plates, each lapping over the next
+        r0, r1 = q(z), q(z + step)
+        rows = [(z, r0 * 0.90, r0 * 0.9, -r0 * 0.99, 0.06), (z + step * 0.35, r0 * 0.94, r0 * 0.9, -r0 * 1.03, 0.06), (z + step * 1.02, r1 * 0.985, r1 * 0.9, -r1 * 1.10, 0.06), (z + step * 1.05, r1 * 0.90, r1 * 0.9, -r1 * 0.98, 0.06)]
+        a0 = len(parts["body-belly"].C)
+        loft(parts["body-belly"], rows, 14, (1, 1), (190, 350), flip=True)
+        for c in parts["body-belly"].C[a0:]:
+            c[3] += i  # one picture per plate; u still runs along the body
+        z, i = z + step, i + 1
+    span = z / i  # studs per picture, so light inside can find its place
+    rows, d, i = [(15, 1.0), (43, 1.05), (71, 1.05), (100, 1.0)], 0.4 * k, 0
+    while d < L * 0.985:
+        r = float(q(d))
+        g = r / (2.45 * k)
+        for j, (deg, size) in enumerate(rows):
+            dd = d + (0.5 * 2.35 * k * g if j % 2 else 0)
+            for sx in (-1, 1):
+                an = math.radians(deg + 3 * (rng.random() - 0.5))
+                rr = float(q(dd))
+                nn = np.array([sx * math.sin(an), math.cos(an), 0])
+                dn = np.array([sx * math.cos(an), -math.sin(an), 0])
+                leaf(parts["body-plate"], nn * rr * (0.93, 1.0, 1) * 0.985 + np.array([0, 0, dd]), np.array([0, 0, 1.0]) + dn * (0.10 + 0.20 * deg / 100), nn, 5.9 * k * g * size * (0.93 + 0.14 * rng.random()), 2.05 * k * g, 0.10, 0.20, both=False)
+        d += 2.35 * k * max(0.45, g)
+    for sx in (-1, 1):  # a broken line of light beside the crest
+        d, side = 0.5 * k, 1
+        while d < L * 0.97:
+            ln = k * (0.9 + 1.1 * rng.random()) * float(q(d)) / (2.4 * k)
+            r0, r1 = float(q(d)), float(q(d + ln))
+            a0, a1 = math.radians(9 + 9 * (side > 0) + 4 * rng.random()), math.radians(9 + 9 * (side < 0) + 4 * rng.random())
+            pt = lambda an, r, dz: np.array([sx * math.sin(an) * r * 0.95, math.cos(an) * r, dz])
+            A, B = pt(a0, r0 * 1.20, d), pt(a1, r1 * 1.20, d + ln)
+            w = 0.11 * k * (0.4 + 1.0 * rng.random()) * r0 / (2.4 * k)
+            tube(parts["glow-body-line"], [A, A * 0.55 + B * 0.45 + (0, 0.02 * k, 0), B], [w * 0.4, w, w * 0.25], 4)
+            d += ln * (0.86 if rng.random() < 0.8 else 1.5)
+            side = -side
     n = int(p["fins"])
-    for i in range(n):  # dorsal sails, tallest behind the shoulders
-        d = L * (0.05 + 0.80 * i / (n - 1))
-        h = (3.1 * math.sin(math.pi * min(1, 0.22 + 0.80 * i / (n - 1))) + 0.8) * k
-        blade_fin(parts["body-fin"], (0, q(d) * 0.9, d), (0, q(d) + h, d + h * 0.55), 1.5 * h ** 0.62 * k ** 0.38, sweep=0.55 * h, curve=0)
+    for i in range(n):  # crest fins: tallest behind the shoulders, small again at the hips
+        u = i / (n - 1)
+        d = L * (0.045 + 0.82 * u)
+        h = (4.6 * math.sin(math.pi * min(1, 0.20 + 0.78 * u)) ** 0.8 + 1.2) * k * (1.0 if i % 2 == 0 else 0.68)
+        sickle(parts["body-fin"], (0, float(q(d)) * 0.85, d), (0, 1, 0.65), (0, 0.10, 1), h * 1.5, h * 0.52, back=(0, -0.55, 0.85))
     for sx in (-1, 1):
-        blade_fin(parts["body-fin"], (sx * q(0.16 * L) * 0.9, -0.2 * k, 0.16 * L), (sx * 6.0 * k, -1.7 * k, 0.16 * L + 4.4 * k), 3.0 * k, sweep=2.0 * k)
-    for sy in (-1, 1):  # two-lobed tail, standing in the plane the body arches in
-        blade_fin(parts["body-tail"], (0, sy * 0.1 * k, L - 0.7 * k), (0, sy * 6.4 * k, L + 5.4 * k), 3.0 * k, sweep=3.0 * k, curve=0, n=14)
-    for sx in (-1, 1):  # feelers trail from the snout along the body
-        s = np.linspace(0, 1, 26)
-        path = np.stack([sx * (0.8 + 2.6 * np.sin(s * 2.0)), 0.2 - 1.0 * s + 0.8 * np.sin(s * 5), -9.6 + 21 * s], 1) * k
-        tube(parts["glow-head-mark"], path, (0.075 * (1 - s) + 0.012) * k, 5)
-    return finish(parts, {"jaw": hinge, "throat": (0, -0.4 * k, -1.6 * k), "mouth": (0, -0.6 * k, -5.5 * k), "eye": (2.2 * k, 1.6 * k, -3.2 * k)})
-
-
-def _cap_strip(stations, top):
-    """Closes the back of the skull so it does not look hollow from behind."""
-    z, w, t, b, _ = stations[0]
-    a = np.linspace(-0.25, math.pi + 0.25, 13)
-    ring = np.stack([w * np.cos(a), (t + b) / 2 + (t - b) / 2 * np.sin(a), np.full(13, z)], 1)
-    P = np.stack([ring, ring * (0.05, 0.05, 1) + (0, (t + b) / 2 * 0.95, 0)], 0)
-    return P, np.zeros((2, 13, 2))
+        sickle(parts["body-fin"], (sx * float(q(0.17 * L)) * 0.85, -0.3 * k, 0.17 * L), (sx, -0.25, 0.8), (sx * 0.25, -0.45, 1), 10.5 * k, 3.4 * k, back=(0, -0.3, 1))
+    for sy in (-1, 1):  # two long lobes, standing in the plane the body arches in
+        sickle(parts["body-tail"], (0, sy * 0.12 * k, L - 0.8 * k), (0, sy * 0.95, 0.85), (0, sy * 0.72, 0.55), 11.5 * k, 3.2 * k, n=20, back=(0, -sy * 0.35, 1))
+        sickle(parts["body-tail"], (0, sy * 0.10 * k, L - 0.4 * k), (0, sy * 0.40, 1), (0, sy * 0.55, 1), 5.4 * k, 1.8 * k, back=(0, -sy * 0.8, 0.5))
+    out = finish(parts, {"jaw": hinge, "throat": K(0, -0.4, -1.6), "mouth": K(0, -0.7, -5.5), "eye": K(2.2, 1.6, -4.3)})
+    out["parts"]["body-belly"]["pictureLength"] = round(span, 4)
+    return out
 
 
 # name: (function, {parameter: (default, low, high)}, primitive stand-in)

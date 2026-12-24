@@ -10,14 +10,22 @@ local Surfaces = require(script.Parent.Surfaces)
 local Spine = {}
 local TAU = math.pi * 2
 -- How much of the light travelling inside shows through each part.
-local SHARE =
-	{ ["body-belly"] = 1, ["body-back"] = 0.22, ["jaw-hide"] = 0.55, ["jaw-inner"] = 0.8, ["head-palate"] = 0.8, ["head-throat"] = 1 }
+local SHARE = {
+	["body-belly"] = 1,
+	["body-back"] = 0.3,
+	["body-plate"] = 0.34,
+	["jaw-hide"] = 0.55,
+	["head-throat"] = 1,
+	["head-plate"] = 0.1,
+	["glow-body-line"] = 1.4,
+}
 
-local function role(name: string): string
+local function role(name: string): string?
 	return if string.find(name, "fin", 1, true) or string.find(name, "tail", 1, true)
 		then "finSkin"
 		elseif name == "body-belly" or name == "jaw-hide" or name == "head-throat" then "bellySkin"
-		else "skin"
+		elseif string.find(name, "plate", 1, true) then "skin"
+		else nil
 end
 
 -- Half width, top and bottom of the body around distance z, read from the packaged vertices.
@@ -100,7 +108,8 @@ local function bent(cast: any, layer: any, live: any, data: any): any
 		for i, p in points do
 			rest[i] = p
 		end
-		local made = Surfaces.free(live.scope, points, uvs, faces, cast:image(layer[role(name)] or layer.skin))
+		local paint = role(name)
+		local made = Surfaces.free(live.scope, points, uvs, faces, if paint then cast:image(layer[paint]) else nil)
 		if not made then
 			return nil
 		end
@@ -108,11 +117,20 @@ local function bent(cast: any, layer: any, live: any, data: any): any
 		if string.find(name, "glow", 1, true) then
 			made.part.Material = Enum.Material.Neon
 		end
-		table.insert(parts, { name = name, live = made, rest = rest, out = points, loose = role(name) == "finSkin" })
+		table.insert(parts, { name = name, live = made, rest = rest, out = points, uv = uvs, loose = paint == "finSkin" })
 	end
 	return function(t: number, pose: CFrame, opacity: number, light: (string, number) -> number, glow: Color3, tint: (string) -> Color3)
-		local frames = {}
+		local frames, before = {}, {}
+		local drag = layer.drag or 0
 		local sway = Curve.value(layer.tracks.sway, t)
+		local function was(k: number): CFrame -- where this place on the body was a moment ago
+			local f = before[k]
+			if not f then
+				f = Choreo.spine(layer, t - drag, k)
+				before[k] = f
+			end
+			return f
+		end
 		local function at(k: number): CFrame
 			local f = frames[k]
 			if not f then
@@ -130,7 +148,16 @@ local function bent(cast: any, layer: any, live: any, data: any): any
 				end
 				local o = Vector3.new(x, r.Y, 0)
 				local a, b = at(k) * o, at(k + 1) * o
-				p.out[i] = a + (b - a) * (r.Z - k)
+				local here = a + (b - a) * (r.Z - k)
+				if p.loose and drag > 0 then -- the tip of a fin trails behind its root
+					local tip = math.clamp(p.uv[i].X, 0, 1)
+					local late = (was(k) * o - a) * tip ^ 1.3
+					local far, cap = late.Magnitude, layer.dragLimit * tip
+					if far > 1e-4 and cap > 1e-4 then
+						here += late * (cap * math.tanh(far / cap) / far)
+					end
+				end
+				p.out[i] = here
 			end
 			Surfaces.move(p.live, p.out)
 			p.live.part.CFrame, p.live.part.Transparency = pose, 1 - opacity
@@ -150,7 +177,10 @@ function Spine.spine(cast: any, layer: any, live: any)
 		for _, entry in built do
 			if not string.find(entry.name, "body", 1, true) then
 				local p = Meshes.clone(entry, live.scope, folder)
-				Native.skin(p, cast:image(layer[role(entry.name)]))
+				local paint = role(entry.name)
+				if paint then
+					Native.skin(p, cast:image(layer[paint]))
+				end
 				if string.find(entry.name, "glow", 1, true) then
 					p.Material = Enum.Material.Neon
 				end
@@ -182,6 +212,17 @@ function Spine.spine(cast: any, layer: any, live: any)
 	local row = cast.def.assets and (require(cast.def.assets) :: any)[layer.asset]
 	local s = row and row.sockets and row.sockets.jaw or { 0, 0, 0 }
 	local hinge = CFrame.new(s[1], s[2], s[3])
+	local feelers = {}
+	for i, q in layer.whiskers or {} do
+		local from, to =
+			Native.borrow(live.scope, "Attachment", workspace.Terrain), Native.borrow(live.scope, "Attachment", workspace.Terrain)
+		local beam = Native.borrow(live.scope, "Beam", folder)
+		beam.Attachment0, beam.Attachment1 = from, to
+		beam.Width0, beam.Width1, beam.Segments = q.width * 1.6, q.width * 0.3, 16
+		beam.CurveSize0, beam.CurveSize1 = q.length * 0.35, -q.length * 0.2
+		beam.FaceCamera, beam.LightEmission, beam.LightInfluence = true, 1, 0
+		feelers[i] = { from = from, to = to, beam = beam }
+	end
 	return {
 		update = function(t: number)
 			local pose = cast:frame(layer, live)
@@ -195,6 +236,8 @@ function Spine.spine(cast: any, layer: any, live: any)
 				local near = if z < 0 then 1 else math.exp(-(((z - where) / layer.pulseWidth) ^ 2))
 				return strength * (SHARE[name] or 0) * near
 			end
+			local marks = cast:color(layer, tr.markColor, t)
+			local inside: Color3? = if Curve.value(tr.mouthGlow, t) > 0.01 then cast:color(layer, tr.mouthColor, t) else nil
 			local function own(c: Color3): Color3
 				return Color3.new(c.R * tint.R, c.G * tint.G, c.B * tint.B)
 			end
@@ -203,7 +246,25 @@ function Spine.spine(cast: any, layer: any, live: any)
 			for _, p in solid do
 				p.part.CFrame = (if p.jaw then jaw else head) * p.offset
 				p.part.Transparency = 1 - opacity
-				p.part.Color = own(p.own):Lerp(glow, math.min(0.8, light(p.name, 0)))
+				local lit = if string.find(p.name, "glow", 1, true)
+					then marks
+					elseif
+						inside and (p.name == "head-palate" or string.sub(p.name, 1, 8) == "jaw-inne" or p.name == "jaw-tongue")
+					then inside
+					else own(p.own)
+				p.part.Color = lit:Lerp(glow, math.min(0.8, light(p.name, 0)))
+			end
+			for i, q in layer.whiskers or {} do -- a feeler is a beam whose far end is where the head was a moment ago
+				local b = feelers[i]
+				local late = (pose * Choreo.head(layer, t - q.lag)) * CFrame.new(q.at[1], q.at[2], q.at[3])
+				b.from.WorldCFrame = (if q.jaw then jaw else head) * CFrame.new(q.at[1], q.at[2], q.at[3])
+				b.to.WorldPosition = late
+					* Vector3.new(
+						q.dir[1] * q.length + q.bend[1] * q.length,
+						q.dir[2] * q.length + q.bend[2] * q.length + math.sin(TAU * q.speed * t + q.phase) * q.curl * q.length,
+						q.dir[3] * q.length + q.bend[3] * q.length
+					)
+				b.beam.Color, b.beam.Transparency = ColorSequence.new(marks), NumberSequence.new(1 - opacity)
 			end
 			body(t, pose, opacity, light, glow, function(name: string): Color3
 				local c = data[name].color or { 0.5, 0.5, 0.5 }
