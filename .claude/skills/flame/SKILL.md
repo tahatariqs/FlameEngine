@@ -11,7 +11,7 @@ You write one Python file, `effects/<id>/scene.py`, out of ready-made blocks. Fl
 
 ## The way there
 
-1. **Set up.** `flame doctor` once. No `flame.json` yet? `flame init`.
+1. **Set up.** `flame setup` once: it finds Blender and ffmpeg, and downloads what is missing into Flame's own folder (Blender is about 350 MB, one time). Run it in the background and start on the beats meanwhile. No `flame.json` yet? `flame init`.
 2. **Take the reference apart**, if there is one: `flame study clip.mp4`, then open every strip it writes. Write down second by second what is on screen, how big it is beside the people, how bright, what the camera does, what speeds up, what stays behind. A picture works too: look at it and invent the seconds before and after it. A reference sets the bar, never the pixels: do not put any part of it in the effect.
 3. **Ask at most two questions**, only if the answer changes the whole move. Otherwise decide, and say what you decided.
 4. **Write the beats in plain words** before any code: opening, build, quiet breath, hit, what is left. Read [directing](references/directing.md) for what each beat needs.

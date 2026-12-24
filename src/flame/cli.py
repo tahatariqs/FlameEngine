@@ -73,6 +73,34 @@ def doctor(a):
     return r
 
 
+@command("setup", "get the programs Flame works with: Blender (3D water, smoke) is downloaded when it is missing", arg("--check", action="store_true", help="only say what is here"))
+def setup(a):
+    from . import fetch
+    rows, ok = {}, True
+    for name, use in (("blender", "3D water, smoke, broken stone"), ("ffmpeg", "films")):
+        if not a.check and not a.dry_run:
+            try:
+                tools.need(name)
+            except FlameError as e:
+                rows[name] = {"state": "missing", "for": use, "why": str(e), "fix": e.diagnostics[0].fix}
+                ok = False
+                continue
+        p = tools.find(name)
+        v = tools.version(name) if p else None
+        good = bool(v) and not tools.too_old(name)
+        ok &= good
+        rows[name] = {"state": "ready" if good else "too old" if v else "does not start" if p else "missing", "for": use, **({"version": v} if v else {}), **({"path": str(p)} if p else {}), **({} if good else {"fix": tools.SPEC[name][3]})}
+    try:
+        from . import paint
+        paint.render("float ink(vec2 uv, vec2 p){ return 1.; }", ["#000000", "#FFFFFF"], {}, 1, 16)
+        rows["renderer"] = {"state": "ready", "for": "pictures, films and painted art"}
+    except Exception as e:  # a missing graphics driver shows up as many different errors
+        ok, rows["renderer"] = False, {"state": "does not start", "for": "pictures, films and painted art", "why": str(e)[:200], "fix": "Update the graphics driver. On a computer without a screen: apt install libegl1 libgl1-mesa-dri"}
+    r = Result("setup", status="ok" if ok else "partial", data={"tools": rows, "folder": str(fetch.folder())})
+    r.text = [f"  {n:9} {x['state']:15} {x.get('version', '')}  ({x['for']})" + "".join(f"\n{'':12}{x[k]}" for k in ("why", "fix") if x.get(k)) for n, x in rows.items()]
+    return r
+
+
 @command("init", "make a Flame project folder (use --project for the location)")
 def init(a):
     root = Path(a.project or ".")

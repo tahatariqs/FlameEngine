@@ -11,18 +11,18 @@ import sys
 import time
 from pathlib import Path
 
-from . import resource
+from . import fetch, resource
 from .core import FlameError, digest, read_json, write_json
 
 SPEC = {
-    "blender": ("FLAME_BLENDER", ["blender"], ["--version"], "Set FLAME_BLENDER to a Blender 5.x executable."),
+    "blender": ("FLAME_BLENDER", ["blender"], ["--version"], "Run flame setup: it downloads the official build into Flame's own folder. Or set FLAME_BLENDER to a Blender 5.x executable."),
     "sculta": ("FLAME_SCULTA", ["sculta"], ["--version"], "Build wrong-nebula/sculta and set FLAME_SCULTA."),
     "lune": ("FLAME_LUNE", ["lune"], ["--version"], "cargo install lune, or set FLAME_LUNE."),
     "rojo": ("FLAME_ROJO", ["rojo"], ["--version"], "cargo install rojo, or set FLAME_ROJO."),
     "stylua": ("FLAME_STYLUA", ["stylua"], ["--version"], "cargo install stylua --features luau"),
     "selene": ("FLAME_SELENE", ["selene"], ["--version"], "cargo install selene"),
     "luau-analyze": ("FLAME_LUAU_ANALYZE", ["luau-analyze"], ["--help"], "Build luau-lang/luau (make config=release luau-analyze)."),
-    "ffmpeg": ("FLAME_FFMPEG", ["ffmpeg"], ["-version"], "Install ffmpeg for video previews."),
+    "ffmpeg": ("FLAME_FFMPEG", ["ffmpeg"], ["-version"], "pip install imageio-ffmpeg, or install ffmpeg."),
 }
 _versions: dict[tuple, str | None] = {}
 
@@ -32,10 +32,13 @@ def find(name: str) -> Path | None:
     if v := os.environ.get(env):
         p = Path(v)
         return p if p.is_file() else None
+    own = fetch.own_blender() if name == "blender" else None
+    if own:  # once Flame has fetched the build it was tested with, that one wins
+        return own
     for n in names:
         if w := shutil.which(n):
             return Path(w)
-    return None
+    return next(iter(fetch.usual_places(name)), None)
 
 
 def version(name: str) -> str | None:
@@ -55,8 +58,17 @@ def version(name: str) -> str | None:
     return out
 
 
+def too_old(name: str) -> bool:
+    """Blender before 5 cannot run Flame's fluid jobs."""
+    v = re.search(r"(\d+)\.\d+", version(name) or "") if name == "blender" else None
+    return bool(v) and int(v[1]) < 5
+
+
 def need(name: str) -> Path:
+    """The tool, ready to run. A missing Blender is downloaded, unless FLAME_BLENDER points somewhere or downloads are turned off."""
     p = find(name)
+    if name == "blender" and not os.environ.get("FLAME_BLENDER") and (not p or too_old(name)) and fetch.allowed():
+        return fetch.blender(say)
     if not p:
         raise FlameError(f"{name} is not available on this machine.", "missing-tool", fix=SPEC[name][3], status="unsupported")
     return p

@@ -8,11 +8,11 @@ version = "0.1.0"
 description = "Flame Engine: direct, build, review and ship original Roblox VFX and motion from a coding agent"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26", "Pillow>=10", "jsonschema>=4.20"]
+dependencies = ["numpy>=1.26", "Pillow>=10", "jsonschema>=4.20", "moderngl>=5.10", "imageio-ffmpeg>=0.6"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-xdist>=3"]
-render = ["moderngl>=5.10"]
+render = []  # everything for finished films is included since the renderer became part of Flame
 
 [project.scripts]
 flame = "flame.cli:main"

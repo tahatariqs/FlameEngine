@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import multiprocessing
 import os
+import re
 import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -74,12 +75,13 @@ def sheet(stage_args, times, size=(640, 360), view="cinematic", cols=None, title
 
 def check_movie(path: Path, fps: float, count: int) -> dict:
     """Decode the encoded file again and look for the ways a movie can lie: missing, repeated, black or frozen frames."""
-    exe = tools.find("ffmpeg")
-    probe = subprocess.run([str(exe).replace("ffmpeg", "ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,pix_fmt,width,height,r_frame_rate,duration,nb_frames:packet=pts_time", "-of", "json", str(path)], capture_output=True, text=True)
-    info = json.loads(probe.stdout)
-    st = info["streams"][0]
-    pts = sorted(float(p["pts_time"]) for p in info["packets"])
-    raw = subprocess.run([str(exe), "-loglevel", "error", "-i", str(path), "-vf", "scale=160:90", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
+    exe = str(tools.need("ffmpeg"))
+    about = re.search(r"Video: (\w+).*?, (\w+)[(,].*?, (\d+)x(\d+).*?([\d.]+) fps", subprocess.run([exe, "-hide_banner", "-i", str(path)], capture_output=True, text=True, errors="replace").stderr)
+    packets = subprocess.run([exe, "-v", "error", "-i", str(path), "-map", "0:v:0", "-c", "copy", "-f", "framecrc", "-"], capture_output=True, text=True).stdout.splitlines()
+    up, down = map(int, next(x for x in packets if x.startswith("#tb 0:")).split(":")[1].split("/"))
+    rows = [[int(q) for q in x.split(",")[2:4]] for x in packets if x[:1] == "0"]
+    pts, length = sorted(q[0] * up / down for q in rows), sum(q[1] for q in rows) * up / down
+    raw = subprocess.run([exe, "-loglevel", "error", "-i", str(path), "-vf", "scale=160:90", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
     f = np.frombuffer(raw.stdout, np.uint8).reshape(-1, 90, 160, 3).astype(np.int16)
     step = np.abs(np.diff(f, axis=0)).mean((1, 2, 3))
     luma = f.mean((1, 2, 3))
@@ -88,6 +90,6 @@ def check_movie(path: Path, fps: float, count: int) -> dict:
         still = still + 1 if d < 0.02 else 0
         if still > best:
             best, at = still, i
-    return {"codec": st["codec_name"], "pixels": st["pix_fmt"], "size": [st["width"], st["height"]], "rate": st["r_frame_rate"], "seconds": round(float(st["duration"]), 3), "frames": len(f), "expected": count, "evenTimestamps": bool(np.allclose(np.diff(pts), 1 / fps, atol=2e-3)),
+    return {"codec": about[1], "pixels": about[2], "size": [int(about[3]), int(about[4])], "rate": f"{float(about[5]):g}/1", "seconds": round(length, 3), "frames": len(f), "expected": count, "evenTimestamps": bool(np.allclose(np.diff(pts), 1 / fps, atol=2e-3)),
             "decodeErrors": raw.stderr.decode()[-200:], "longestStill": {"frames": best, "endsAt": round((at + 1) / fps, 2)}, "brightest": {"t": round(int(luma.argmax()) / fps, 2), "luma": round(float(luma.max()), 1)}, "darkest": {"t": round(int(luma.argmin()) / fps, 2), "luma": round(float(luma.min()), 1)},
             "clippedPeak": round(float((f.min(-1) > 250).mean((1, 2)).max()), 3), "cuts": [round((i + 1) / fps, 2) for i in np.nonzero(step > 28)[0]]}

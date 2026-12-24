@@ -34,8 +34,10 @@ pip install -e ".[dev]"
 ```
 
 ```bash
-flame doctor
+flame setup
 ```
+
+That last one finds Blender and ffmpeg. What is missing is downloaded once from its official source, checked, and kept in Flame's own folder; nothing is installed for the whole machine. `FLAME_NO_DOWNLOAD=1` turns downloads off, `FLAME_BLENDER` points at a Blender of your own.
 
 Make a project and play with one effect:
 

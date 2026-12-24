@@ -22,7 +22,7 @@ A preview stage (`s.world`, `s.prop`, the preview people) never ships. In a game
 | `scene-script` | The line it names in `scene.py` is wrong. `flame kit <block>` shows the right call |
 | `locked` | Ask the person, or change something else |
 | `conflict` on install | Show the listed files. Do not delete them |
-| `missing-tool`, Blender `broken` | Only 3D water, simulated smoke and a few old recipes need Blender. Use another block or art in `baked/`, and say so. Official Blender 5.x builds work; Ubuntu's package does not |
+| `missing-tool`, `download-failed`, Blender `broken` | Run `flame setup` again; it says what is wrong. Only 3D water, simulated smoke and a few old recipes need Blender, so carry on with painted water (`splash`, `ripple`, `shed`) meanwhile, and say so. Ubuntu's own Blender package does not work; the one Flame fetches does |
 | `not-uploaded` | Expected before upload. Stand-ins are used |
 | `unknown` upload | It may have arrived. Check the inventory, then `flame assets map`. Do not resend |
 | `stale-captures` | Take new Studio pictures of this revision |
