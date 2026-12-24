@@ -482,6 +482,13 @@ function Choreo.shakeTurn(t: number, amp: number): (number, number)
 	return amp * s(3), amp * s(4)
 end
 
+-- Slow drift in degrees (pitch, yaw, roll), so no shot is ever dead still.
+function Choreo.handheld(t: number, amp: number): (number, number, number)
+	return amp * (0.55 * math.sin(TAU * 0.31 * t + 0.4) + 0.30 * math.sin(TAU * 0.83 * t + 1.7)),
+		amp * (0.60 * math.sin(TAU * 0.23 * t + 2.1) + 0.28 * math.sin(TAU * 0.71 * t + 0.3)),
+		amp * (0.50 * math.sin(TAU * 0.19 * t + 4.0) + 0.20 * math.sin(TAU * 0.57 * t + 1.1))
+end
+
 -- Position on a drive path, facing travel and banking into turns.
 function Choreo.path(layer: any, t: number): CFrame
 	local c, h = layer.tracks.keys, 1 / 60

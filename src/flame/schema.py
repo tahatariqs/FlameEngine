@@ -161,7 +161,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                ["asset", "durationSeconds|endMarker"]),
     "lens": ({"shape": {"enum": ["hole", "front"]}, "radius": track(num(0, 500)), "strength": track(num(-3, 3)), "width": track(num(0.01, 100)), "twist": track(num(-20, 20))}, ["radius", "strength", "durationSeconds|endMarker"]),
     "camera": ({"position": track(VEC3), "lookAt": track(VEC3), "fov": track(num(10, 110)), "weight": track(N01),
-                "shake": track(num(0, 5)), "shakeTurn": track(num(0, 15)), "roll": SCALAR_T, "collide": BOOL}, ["durationSeconds|endMarker"]),
+                "shake": track(num(0, 5)), "shakeTurn": track(num(0, 15)), "roll": SCALAR_T, "collide": BOOL, "handheld": num(0, 6)}, ["durationSeconds|endMarker"]),
     "pose": ({"clip": ID, "weight": track(N01), "rate": num(0.05, 10), "mask": {"type": "array", "items": TEXT, "maxItems": 40},
               "additive": BOOL}, ["clip"]),
     "reach": ({"chain": {"enum": ["left-hand", "right-hand", "left-foot", "right-foot"]}, "to": {"anyOf": [ID, VEC3]},
@@ -184,7 +184,7 @@ BINDING = obj({"id": ID, "kind": {"enum": ["transform", "attachment", "character
                "onMissing": {"enum": ["cancel", "freeze", "fade", "fallback"]}, "fallback": VEC3, "allowDrive": BOOL,
                "part": TEXT, "parent": ID, "offset": VEC3, "rotation": VEC3}, ["id", "kind"])
 ASSET = obj({"id": ID, "label": TEXT, "recipe": ID, "resolution": integer(16, 2048), "params": {"type": "object"},
-             "source": TEXT, "origin": TEXT, "license": TEXT, "quality": {"type": "object"}, "fallback": TEXT}, ["id"])
+             "source": TEXT, "palette": arr(HEX, 2, 8), "values": {"type": "object", "maxProperties": 40, "additionalProperties": num()}, "origin": TEXT, "license": TEXT, "quality": {"type": "object"}, "fallback": TEXT}, ["id"])
 MARKER = {"anyOf": [obj({"id": ID, "label": TEXT, "time": num(0, 600)}, ["id", "time"]),
                     obj({"id": ID, "label": TEXT, "after": ID, "offsetSeconds": num(-600, 600)}, ["id", "after"])]}
 REQUEST = obj({"prompt": {"type": "string", "maxLength": 20000}, "keep": {"type": "array", "items": TEXT, "maxItems": 40},

@@ -79,9 +79,10 @@ def main():
     os.makedirs(out, exist_ok=True)
     started = time.time()
     import fluids
+    import liquid
     import meshes
     import shaders
-    tasks = {"probe": probe, "smoke-sim": fluids.simulate, "smoke-render": fluids.render, "shader-bake": shaders.bake,
+    tasks = {"probe": probe, "smoke-sim": fluids.simulate, "smoke-render": fluids.render, "liquid-sim": liquid.simulate, "shader-bake": shaders.bake,
              "mesh": meshes.build, "fracture": meshes.fracture, "ribbon-rig": meshes.ribbon_rig, "views": meshes.views}
     report = tasks[job["task"]](job, out) or {}
     report.update(task=job["task"], blender=bpy.app.version_string, seconds=round(time.time() - started, 2),

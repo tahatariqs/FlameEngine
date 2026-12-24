@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, forms, textures, tools
+from . import atlas, forms, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 
@@ -44,6 +44,8 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "body-splash": ("liquid", "blender", {"layer": ("", None), "x": (0.0, -5000, 5000), "z": (0.0, -5000, 5000), "fromSeconds": (0.0, 0, 60), "seconds": (2.0, 0.2, 10), "width": (60.0, 2, 400), "breadth": (44.0, 2, 400), "height": (40.0, 2, 400),
                               "depth": (11.0, 1, 100), "resolution": (112, 24, 256), "meshScale": (2, 1, 3), "gravity": (80.0, 1, 600), "drag": (0.06, 0, 10), "thickness": (0.5, 0.05, 2), "cell": (0.5, 0.05, 10), "droplets": (40, 0, 400),
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
+    "shader-paint": ("texture", "paint", {}, ""),
+    "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
@@ -99,6 +101,13 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("atlas-grid", "The grid must be 2, 4 or 8 to match a standard Roblox layout.", "params.grid")
         elif min(res) // p["grid"] - 2 * inset_for(a, min(res)) < 16:
             err("atlas-inset", "The smallest variant leaves under 16 px of picture per cell.", "params.insetPx")
+    if backend == "paint":
+        if not a.get("source"):
+            err("missing-field", "A painting needs 'source': a shader file of the project, or one of Flame's own such as 'flame:torn-ring'.", "source", "Run: flame paint --list")
+        else:
+            out += paint.check(a, where, project)
+    elif a.get("palette") or a.get("values"):
+        err("unknown-field", "Only shader paintings take 'palette' and 'values'.", "palette" if a.get("palette") else "values")
     if backend == "supplied":
         if not a.get("source"):
             err("missing-field", "A supplied asset needs 'source'.", "source")
@@ -201,6 +210,21 @@ class Builder:
                 return {"measure": textures.inspect(Image.open(d / "image.png")), "sourceHash": file_digest(src)}
             path, info = self._get("texture", a, design, "cpu", make)
             evidence = "supplied"
+        elif recipe == "shader-paint":
+            _, text = paint.source_of(a, self.project)
+            tiles = paint.wraps(text)
+            design = digest("shader-paint", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, res, paint.PAINT_VERSION)
+
+            def make(d):
+                im = paint.render(text, a.get("palette"), a.get("values", {}), seed, res)
+                m = textures.inspect(im, tiles)
+                if bad := textures.problems(m, tiles):
+                    raise FlameError(f"'{a['id']}': " + " ".join(bad), "texture-quality", a["id"], "Multiply the result by disc(p) or edge(p), or write '// wraps: solid' for art that fills its whole square.")
+                im.save(d / "image.png")
+                textures.proof(im, f"{a['id']}  {a['source']}  {res}px").save(d / "proof.png")
+                return {"measure": m, "tiles": tiles}
+            path, info = self._get("shader-paint", a, design, "cpu", make)
+            evidence = "painted with shader code"
         elif recipe == "plasma-shader":
             design = digest("shader-bake", p, seed, a["id"], res, tools.worker_digest("worker.py", "shaders.py"))
 
@@ -234,6 +258,16 @@ class Builder:
         """Source frames for a flipbook. Simulation, frame render and packing are separate cache stages."""
         p, r = params_of(a), a["recipe"]
         count = p["grid"] ** 2
+        if r == "shader-flipbook":
+            _, text = paint.source_of(a, self.project)
+            design = digest("shader-frames", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, count, p["loop"], paint.PAINT_VERSION)
+
+            def make(d):
+                for i, f in enumerate(paint.frames(text, a.get("palette"), a.get("values", {}), seed, count, 256, bool(p["loop"]))):
+                    f.save(d / f"frame_{i + 1:02d}.png")
+                return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)]}
+            path, info = self._get("frames", a, design, "cpu", make)
+            return path, info, "painted with shader code"
         if r != "smoke-burst":
             design = digest("synthetic-frames", r, count, seed if r == "synthetic-puff" else 0, ATLAS_VERSION)
 
@@ -422,7 +456,7 @@ class Builder:
         path, info = self._get("fracture", a, design, tools.version("blender"), make)
         return {"files": {"fracture": path / "fracture.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("*-*.png"))}}, "info": info, "evidence": "Blender prepared fracture"}
 
-    KEEP = {"frame-render": ("frame_", "report"), "shader-bake": ("image", "mask", "report"), "mesh": ("mesh.", "views-", "source.sculta", "report"),
+    KEEP = {"shader-paint": ("image", "report"), "frame-render": ("frame_", "report"), "shader-bake": ("image", "mask", "report"), "mesh": ("mesh.", "views-", "source.sculta", "report"),
             "fracture": ("fracture.json", "mesh.glb", "reassembled-three", "separated-three", "report")}
 
     def keep(self) -> list[Path]:

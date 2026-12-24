@@ -255,7 +255,8 @@ void main(){vec3 s=vec3(0);for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)s+=textur
 GRADE_FS = """#version 450
 in vec2 uv; out vec4 o; uniform sampler2D u_src,u_bloom; uniform float u_strength,u_exposure,u_br,u_ct,u_sat,u_vig,u_seed; uniform vec3 u_tint;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){ vec3 c=texture(u_src,uv).rgb+texture(u_bloom,uv).rgb*u_strength; c*=u_exposure; float m=max(c.r,max(c.g,c.b))+1e-5; vec3 hue=c/m; float hot=1.-exp(-max(m-.95,0.)*.26); // bright light burns through its own colour toward white: orange, yellow, white
+void main(){ vec3 b=texture(u_bloom,uv).rgb; float bl=dot(b,vec3(.3,.5,.2)); b=max(mix(vec3(bl),b,1.35),0.)*u_strength; float bm=max(b.r,max(b.g,b.b)); b*=bm/(bm+.022); /* glow keeps its colour, and where there is almost none the black stays black */ vec3 c=texture(u_src,uv).rgb+b; c*=u_exposure; float m=max(c.r,max(c.g,c.b))+1e-5; vec3 hue=c/m; float hot=1.-exp(-max(m-.95,0.)*.26); // bright light burns through its own colour toward white: orange, yellow, white
+  float cold=hue.b*(1.-hue.r); hue.g=mix(hue.g,max(hue.g,hue.b*.90),cold*min(1.,hot*1.6)); // blue heats up through cyan, never through lilac
   hue=pow(hue,vec3(1./(1.+2.6*hot))); hue=mix(hue,vec3(1),.80*smoothstep(.70,1.,hot)); float k=max(m-.62,0.); m=min(m,.62)+.38*(1.-exp(-k/.62)); c=hue*m; vec2 q=uv-.5; c*=1.-u_vig*dot(q,q)*1.6; c=pow(c,vec3(1./2.2)); c+=u_br; c=(c-.5)*(1.+u_ct)+.5; float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.+u_sat); c*=u_tint; c+=(h(gl_FragCoord.xy+u_seed)-.5)/200.; o=vec4(clamp(c,0.,1.),1); }
 """
 
@@ -294,7 +295,7 @@ void main(){
 WARP_FS = """#version 450
 in vec2 uv; out vec4 o; uniform sampler2D u_src; uniform vec4 u_lens[6]; uniform vec4 u_lens2[6]; uniform int u_n; uniform float u_aspect,u_zoom,u_split; uniform vec2 u_at;
 vec2 bend(vec2 p){ for(int i=0;i<u_n;i++){ vec4 l=u_lens[i],k=u_lens2[i]; vec2 d=(p-l.xy)*vec2(u_aspect,1.); float r=max(length(d),1e-4); vec2 n=d/r;
-    if(k.x<.5){ float x=r/l.z; float a=l.w*l.z*(1./max(x,.35))*exp(-pow(x/4.5,2.)); float s=k.y*exp(-x*.9); float cs=cos(s),sn=sin(s); d=mat2(cs,sn,-sn,cs)*d-n*a; }
+    if(k.x<.5){ float x=r/l.z; float a=l.w*l.z*(1./max(x,.35))*exp(-pow(x/4.5,2.))*smoothstep(1.0,2.0,x); float s=k.y*exp(-x*.9); float cs=cos(s),sn=sin(s); d=mat2(cs,sn,-sn,cs)*d-n*a; }
     else { float x=(r-l.z)/max(k.y,1e-3); d-=n*l.w*exp(-x*x)*(-x)*1.6; }
     p=l.xy+d/vec2(u_aspect,1.); } return p; }
 void main(){ vec2 p=bend(uv); int n=u_zoom>0.0005?14:1; vec3 c=vec3(0); vec2 d=(p-u_at); float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);

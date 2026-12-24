@@ -325,6 +325,13 @@ def shake_turn(t: float, amp: float) -> tuple[float, float]:
     return amp * s(3), amp * s(4)
 
 
+def handheld(t: float, amp: float) -> tuple[float, float, float]:
+    """Slow drift in degrees (pitch, yaw, roll): the camera is held by someone, so no shot is ever dead still."""
+    w = 2 * math.pi
+    return (amp * (0.55 * math.sin(w * 0.31 * t + 0.4) + 0.30 * math.sin(w * 0.83 * t + 1.7)), amp * (0.60 * math.sin(w * 0.23 * t + 2.1) + 0.28 * math.sin(w * 0.71 * t + 0.3)),
+            amp * (0.50 * math.sin(w * 0.19 * t + 4.0) + 0.20 * math.sin(w * 0.57 * t + 1.1)))
+
+
 def shake_offset(t: float, amp: float) -> tuple[float, float, float]:
     """Deterministic, continuous and zero-mean. x/y are studs, z is roll in degrees."""
     s = lambda k: sum(w * math.sin(f * t * 2 * math.pi / 3 + p + k * 2.4) for f, p, w in SHAKE)

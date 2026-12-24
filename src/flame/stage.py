@@ -540,6 +540,9 @@ def directed_camera(l, t, frame: CF, base: CF, base_fov: float, shake_scale=1.0)
     cam = look_at(frame.at(sample(tr["position"], t)), frame.at(sample(tr["lookAt"], t)))
     dx, dy, roll = choreo.shake_offset(t, value(tr["shake"], t) * shake_scale)
     pitch, yaw = choreo.shake_turn(t, value(tr["shakeTurn"], t) * shake_scale)
+    if l.get("handheld"):
+        a, b, c = choreo.handheld(t, l["handheld"])
+        pitch, yaw, roll = pitch + a, yaw + b, roll + c
     cam = cam * CF((dx, dy, 0), axis_angle((0, 0, 1), math.radians(value(tr["roll"], t) + roll))) * CF((0, 0, 0), euler_yxz((pitch, yaw, 0)))
     out = CF(base.p + (cam.p - base.p) * w, motion.slerp_matrix(base.r, cam.r, w))
     return out, base_fov + (value(tr["fov"], t) - base_fov) * w

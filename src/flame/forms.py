@@ -788,7 +788,109 @@ def leviathan(p, seed):
 
 
 # name: (function, {parameter: (default, low, high)}, primitive stand-in)
+def disk_band(p, seed):
+    """A wide flat ribbon bent into a ring: the bright disk that crosses in front of a black hole, a ring of a planet, a halo you can stand in.
+    U runs around it, V from the inner edge (0) to the outer (1). It rolls up and down a little so it never looks machined."""
+    rng = stream(seed, "disk")
+    n, m = int(p["around"]), 8
+    a = np.linspace(0, 2 * math.pi, n + 1)
+    ph = rng.uniform(0, 6.28, 4)
+    P, UV = np.zeros((n + 1, m + 1, 3)), np.zeros((n + 1, m + 1, 2))
+    for j in range(m + 1):
+        v = j / m
+        r = 0.5 * (p["inner"] + (1 - p["inner"]) * v) * (1 + p["uneven"] * (0.6 * np.sin(2 * a + ph[0]) + 0.4 * np.sin(5 * a + ph[1])) * v)
+        y = 0.5 * p["wave"] * (np.sin(2 * a + ph[2] + 1.2 * v) * 0.6 + np.sin(3 * a + ph[3] - 0.8 * v) * 0.4) * (0.35 + v) + 0.5 * p["cup"] * v * v
+        P[:, j] = np.stack([np.cos(a) * r, y, np.sin(a) * r], 1)
+        UV[:, j] = np.stack([a / (2 * math.pi) * p["tiles"], np.full(n + 1, v)], 1)
+    q = Part((1, 1, 1))
+    q.grid(P, UV, flip=True)
+    return finish({"disk": q})
+
+
+def dome(p, seed):
+    """The inside of a sky: a hemisphere (or more) seen from within, one unit across. An effect that brings its own dome looks the same on every map."""
+    n, m, low = 64, 24, math.radians(p["below"])
+    P, UV = np.zeros((n + 1, m + 1, 3)), np.zeros((n + 1, m + 1, 2))
+    for i in range(n + 1):
+        for j in range(m + 1):
+            a, e = 2 * math.pi * i / n, -low + (math.pi / 2 + low) * j / m
+            P[i, j] = 0.5 * np.array([math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)])
+            UV[i, j] = (i / n * p["tiles"], 1 - j / m)
+    q = Part((1, 1, 1))
+    q.grid(P, UV)
+    q.T = [t[::-1] if np.dot(np.cross(np.subtract(q.V[t[1]], q.V[t[0]]), np.subtract(q.V[t[2]], q.V[t[0]])), q.V[t[0]]) > 0 else t for t in q.T]
+    q.C = [[*(-unit(np.array(v) + 1e-9)).tolist(), *c[3:]] for v, c in zip(q.V, q.C)]
+    return finish({"dome": q})
+
+
+def boulder_faces(size, planes, rng):
+    """One chunky stone with a few big faces and many small chips, like a sculpted game rock."""
+    f = [(P / 1.0, Q, s, c) for P, Q, s, c in faceted(1.0, int(planes), rng)]
+    for _ in range(int(planes) // 2):
+        n = unit(rng.normal(size=3))
+        ext = max(float((P @ n).max()) for P, *_ in f)
+        f = clip(f, n, ext * rng.uniform(0.80, 0.94), 0, lambda q: (0.5 + q[0] * 0.4 + q[1] * 0.2, 0.5 + q[2] * 0.4))
+    return [(P * 0.5 * np.asarray(size, float), Q, s, c) for P, Q, s, c in f]
+
+
+def boulder(p, seed):
+    rng = stream(seed, "boulder")
+    q = Part((0.45, 0.46, 0.5))
+    add_faces(q, boulder_faces((1.0, p["tall"], rng.uniform(0.75, 1.0)), p["planes"], rng))
+    return finish({"boulder": q})
+
+
+def spire(p, seed):
+    """A broken stone tooth that stands on the ground: root at y = 0, one unit tall. Punch a ring of them up out of a crater."""
+    rng = stream(seed, "spire")
+    q = Part((0.42, 0.42, 0.46))
+    k = int(p["shards"])
+    for i in range(k):
+        h = 1.0 if i == 0 else rng.uniform(0.35, 0.72)
+        w = p["width"] * (1.0 if i == 0 else rng.uniform(0.45, 0.8))
+        a, lean = rng.uniform(0, 6.28), 0.0 if i == 0 else rng.uniform(0.10, 0.34)
+        n = int(rng.integers(5, 7))
+        rings = []
+        for y, r in ((-0.12, 1.10), (0.18, 1.0), (0.52, 0.72), (0.80, 0.40)):
+            rings.append([np.array([math.cos(2 * math.pi * j / n + 0.3) * w * r * rng.uniform(0.75, 1.15), y * h * rng.uniform(0.94, 1.06), math.sin(2 * math.pi * j / n + 0.3) * w * r * rng.uniform(0.75, 1.15)]) for j in range(n)])
+        tip = np.array([rng.uniform(-0.3, 0.3) * w, h, rng.uniform(-0.3, 0.3) * w])
+        at = np.zeros(3) if i == 0 else np.array([math.cos(a), 0, math.sin(a)]) * w * 1.1
+        T = lambda v: v + at + np.array([math.cos(a), 0, math.sin(a)]) * lean * v[1]
+        tri = np.array([(0.02, 0.98), (0.98, 0.98), (0.5, 0.02)])
+        for j in range(n):
+            l = (j + 1) % n
+            for lo, hi in zip(rings, rings[1:]):
+                for f in ((lo[l], lo[j], hi[j]), (lo[l], hi[j], hi[l])):
+                    f = [T(v) for v in f]
+                    q.poly(f if np.dot(np.cross(f[1] - f[0], f[2] - f[0]), (f[0] + f[1] + f[2]) / 3 - at - (0, h * 0.4, 0)) > 0 else f[::-1], tri)
+            f = [T(rings[-1][l]), T(rings[-1][j]), T(tip)]
+            q.poly(f if np.dot(np.cross(f[1] - f[0], f[2] - f[0]), (f[0] + f[1] + f[2]) / 3 - at - (0, h * 0.5, 0)) > 0 else f[::-1], tri)
+    return finish({"spire": q})
+
+
+def cliff_ring(p, seed):
+    """A far wall of heaped boulders and teeth around the stage, one unit across: something solid for the light to hit behind the effect."""
+    rng = stream(seed, "cliff")
+    q = Part((0.40, 0.42, 0.50))
+    n = int(p["count"])
+    arc = math.radians(p["arcDegrees"])
+    for i in range(n):
+        a = -math.pi / 2 + arc * ((i + rng.uniform(-0.3, 0.3)) / n - 0.5)
+        r = 0.5 * rng.uniform(0.86, 1.06)
+        w = arc * 0.5 / n * rng.uniform(1.6, 3.6)
+        h = p["height"] * rng.uniform(0.35, 1.0) * (1.25 if i % 5 == 0 else 1)
+        M = axis_angle((0, 1, 0), rng.uniform(0, 6.28)) @ axis_angle((1, 0, 0), rng.uniform(-0.35, 0.35))
+        for P, Q, s, _ in boulder_faces((w, h * 1.6, w * 0.9), 18, rng):
+            q.poly(P @ M.T + (math.cos(a) * r, h * 0.28, math.sin(a) * r), Q, s)
+    return finish({"cliff": q})
+
+
 RECIPES = {
+    "disk-band": (disk_band, {"inner": (0.36, 0.02, 0.98), "wave": (0.05, 0, 1), "uneven": (0.05, 0, 0.5), "cup": (0.0, -1, 1), "tiles": (3, 1, 24), "around": (96, 12, 160)}, "Block"),
+    "dome": (dome, {"below": (8.0, 0, 90), "tiles": (2, 1, 12)}, "Ball"),
+    "boulder": (boulder, {"planes": (16, 6, 60), "tall": (0.85, 0.2, 4)}, "Block"),
+    "spire": (spire, {"width": (0.20, 0.02, 1), "shards": (4, 1, 12)}, "Wedge"),
+    "cliff-ring": (cliff_ring, {"count": (34, 3, 90), "height": (0.16, 0.01, 1), "arcDegrees": (300, 20, 360)}, "Block"),
     "gem": (gem, {"height": (2.4, 0.1, 60), "radius": (0.6, 0.05, 20), "sides": (6, 4, 12), "blunt": (0.0, 0, 0.3)}, "Wedge"),
     "gem-cluster": (gem_cluster, {"height": (16.0, 1, 100), "radius": (3.4, 0.2, 40), "count": (20, 0, 40)}, "Wedge"),
     "broken-slab": (slab, {"thickness": (0.35, 0.05, 2), "length": (1.2, 0.2, 5), "cuts": (7, 3, 16)}, "Block"),
