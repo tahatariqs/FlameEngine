@@ -144,6 +144,33 @@ def _times(v, k):
     return [round(x * k, 4) for x in v] if isinstance(v, (list, tuple)) else round(v * k, 4)
 
 
+def _smooth(u: float, n: int) -> list:
+    """Weights of `n` evenly spaced values at place `u`, for a line without corners."""
+    from .choreo import rail_weights
+    return [float(x) for x in rail_weights([min(1.0, max(0.0, u))], n)[0]]
+
+
+def _value(track, default, x: float):
+    """What a raw key list is worth at a moment, near enough to start another movement from."""
+    if track is None:
+        return default
+    if not _is_track(track):
+        return track
+    if x <= track[0][0]:
+        return track[0][1]
+    for a, b in zip(track, track[1:]):
+        if x <= b[0]:
+            k = (x - a[0]) / max(1e-6, b[0] - a[0])
+            return [round(p + (q - p) * k, 3) for p, q in zip(a[1], b[1])] if isinstance(a[1], (list, tuple)) else round(a[1] + (b[1] - a[1]) * k, 4)
+    return track[-1][1]
+
+
+def _splice(track, a: float, b: float, keys: list) -> list:
+    """Replace what a key list does between two moments."""
+    keys = [[round(q[0], 4), *q[1:]] for q in keys]
+    return [q for q in track if q[0] < a - 0.02] + keys + [q for q in track if q[0] > b + 0.02]
+
+
 def join(*tracks):
     """Put keyframe lists after one another in time order, dropping keys that would run backwards."""
     out = []
@@ -198,6 +225,7 @@ class _Shot:
     roll: float
     ease: str
     cut: bool
+    places: tuple = ()
 
 
 _round = lambda v, n=3: [round(float(x), n) for x in v]
@@ -210,11 +238,12 @@ class Scene:
         self.rng = stream(self.seed, "kit")
         self.pal = self.palette(palette)
         here = Path(inspect.stack()[1].filename).resolve()
-        self.root = root or next((p for p in here.parents if (p / "flame.json").is_file()), Path.cwd())
+        self.root = Path(root) if root else next((p for p in here.parents if (p / "flame.json").is_file()), Path.cwd())
         self.world(world)
         self.marks: dict[str, float] = {"start": 0.0}
         self.layers, self.assets, self.bindings, self.shots, self.shakes, self.actors, self.props, self.holes = [], {}, [{"id": "root", "kind": "transform", "required": True, "label": "The ground under the caster. Its front (-Z) is where the move goes."}], [], [], [], [], []
         self._hosts: dict[str, dict] = {}
+        self._beasts: dict[str, dict] = {}  # creatures, so that a later block can change how they move
         self.caster_at, self._names, self.low, self._clip, self.preview, self._bind = tuple(caster) if caster else None, {}, {}, None, {}, {}
         self.beats: list[str] = []
 
@@ -309,12 +338,12 @@ class Scene:
                 raise FlameError(f"'{l['id']}' would start at {t:g} s, but the scene lasts {self.seconds:g} s.", "outside-scene", fix="Start it earlier or give the Scene more seconds.")
             if seconds > room:  # squeeze a long tail so it finishes with the scene
                 q = room / seconds
-                timed = ("rate",) if kind == "stream" else tuple(k)
+                timed = ("rate",) if kind == "stream" else tuple(a for a in k if a != "path")
                 k = {a: [[round(x[0] * q, 4), *x[1:]] for x in b] if a in timed and _is_track(b) else b for a, b in k.items()}
                 seconds = room - 1e-4
             l["durationSeconds"] = round(float(seconds), 4)
         if kind not in ("burst", "trail"):
-            k = {a: _forward(b) if _is_track(b) else b for a, b in k.items()}
+            k = {a: _forward(b) if _is_track(b) and a != "path" else b for a, b in k.items()}  # a path is places, not times
         l.update({a: b for a, b in k.items() if b is not None})
         if kind in ("debris", "orbit") and "asset" in l:
             l.setdefault("keepShape", True)
@@ -396,12 +425,75 @@ class Scene:
 
     # ==== camera ======================================================================================================
     def shot(self, at, eye, look, fov=60, roll=0, ease="smooth") -> None:
-        """The camera reaches this view at `at`, travelling from the previous shot with `ease`. Places are studs from the caster."""
-        self.shots.append(_Shot(self.time(at), tuple(eye), tuple(look), fov, roll, ease, False))
+        """The camera reaches this view at `at`, travelling from the previous shot with `ease`. Places are studs from the caster.
+        `look` is a point, or a list of things that must all be in the picture: `look=["caster", *heads]`. Flame then aims by itself,
+        opens the lens past `fov` when it has to, and steps back if even that is not enough."""
+        self._shot(at, eye, look, fov, roll, ease, False)
 
     def cut(self, at, eye, look, fov=60, roll=0) -> None:
-        """A hard cut to a new view. The shot before it keeps drifting forward until the cut."""
-        self.shots.append(_Shot(self.time(at), tuple(eye), tuple(look), fov, roll, "constant", True))
+        """A hard cut to a new view. The shot before it keeps drifting forward until the cut. `look` works as in `shot`."""
+        self._shot(at, eye, look, fov, roll, "constant", True)
+
+    def _shot(self, at, eye, look, fov, roll, ease, cut) -> None:
+        many = isinstance(look, (str, list)) and not all(isinstance(q, (int, float)) for q in look)
+        self.shots.append(_Shot(self.time(at), tuple(eye), (0, 0, 0) if many else tuple(look), fov, roll, ease, cut, tuple([look] if isinstance(look, str) else look) if many else ()))
+
+    def spot(self, where, at) -> tuple:
+        """Where something is in the scene at a moment, in studs: a point, or a place on a creature such as `heads[1]` or
+        `(name, (0, -4, -20))`. Use it to put a splash, a victim or a light exactly where a head will be."""
+        name, off = (where, (0, 0, 0)) if isinstance(where, str) else where if len(where) == 2 and isinstance(where[0], str) else (None, where)
+        if name in (None, "root", "caster"):
+            return tuple(_round(off))
+        b = self._beasts.get(name)
+        if not b:
+            q = next((x for x in self.bindings if x["id"] == name), None)
+            if not q:
+                raise FlameError(f"There is no place called '{name}'.", "unknown-place", fix="Places: caster, " + ", ".join([*self._beasts, *(x["id"] for x in self.bindings)]))
+            o = self.spot(q.get("parent") or "root", at)
+            return tuple(_round(a + c + d for a, c, d in zip(o, q.get("offset", (0, 0, 0)), off)))
+        import numpy as np
+        from . import choreo
+        from .curves import compile_curve, sample
+        l, x = b["layer"], max(0.0, self.time(at) - b["start"])
+        track = lambda keys, f: compile_curve([{"t": q[0], "v": f(q[1]), "ease": q[2] if len(q) > 2 else "smooth"} for q in keys], len(f(keys[0][1])))
+        names = list(l.get("shapes") or {"path": 0})
+        if "tables" not in b:
+            b["tables"] = [choreo.bake_path(v, l["side"]) for v in (l["shapes"].values() if l.get("shapes") else [l["path"]])]
+        go = sample(track(l["travel"], lambda v: [float(v)]), x)[0]
+        w = sample(track(l["shapeKeys"], lambda v: [float(n == v) for n in names]), x) if l.get("shapes") else [1.0]
+        got = [(k, *choreo.path_frames(t, go)) for k, t in zip(w, b["tables"]) if abs(k) > 1e-6]
+        P, F = sum(k * p[0] for k, p, _ in got), sum(k * f[0] for k, _, f in got)
+        return tuple(_round(P + F @ np.array(off, float)))
+
+    def _framed(self, q: _Shot) -> _Shot:
+        """Aim a shot that was given things instead of a point."""
+        import numpy as np
+        pts = []
+        for w in q.places:
+            K = self._beasts[w]["scale"] if isinstance(w, str) and w in self._beasts else 0
+            if w in ("caster", "root"):
+                pts += [((0, 0.5, 0), 0.5), ((0, 6, 0), 0.8)]
+            else:
+                pts.append((self.spot((w, (0, 0, -4 * K)) if K else w, q.t), 7.5 * K or 1.0))
+        P, R, eye = np.array([a for a, _ in pts], float), np.array([b for _, b in pts], float), np.array(q.eye, float)
+        aspect, margin, d = 16 / 9, 1.10, np_unit(P.mean(0) - eye)
+        for _ in range(12):
+            z = -np.array(d)
+            x = np.array(np_unit(np.cross((0, 1, 0), z)))
+            y = np.cross(z, x)
+            V = P - eye
+            far = np.maximum(-(V @ z), 0.5)
+            a, b = np.arctan2(V @ x, far), np.arctan2(V @ y, far)
+            r = np.arctan2(R, np.linalg.norm(V, axis=1))
+            box = [(a - r).min(), (a + r).max(), (b - r).min(), (b + r).max()]
+            cx, cy = (box[0] + box[1]) / 2, (box[2] + box[3]) / 2
+            d = np_unit(-z + x * math.tan(max(-1.2, min(1.2, cx))) + y * math.tan(max(-1.2, min(1.2, cy))))
+            tall = max(math.tan((box[3] - box[2]) / 2), math.tan(min(1.5, (box[1] - box[0]) / 2)) / aspect) * margin
+            fov = 2 * math.degrees(math.atan(tall))
+            if fov > 80:  # even a very wide lens cannot hold it: step back, and stay above the floor
+                eye = eye - np.array([d[0], 0, d[2]]) * 0.12 * float(far.max())
+        far = float(np.linalg.norm(P - eye, axis=1).mean())
+        return replace(q, eye=tuple(_round(eye)), look=tuple(_round(eye + np.array(d) * far)), fov=round(min(84.0, max(q.fov, fov)), 2))
 
     def shake(self, at, power=1.0, seconds=0.6) -> None:
         """A hit the camera feels. 0.3 is a footstep, 1 a heavy blow, 2 the ground breaking. Shakes add up."""
@@ -758,17 +850,209 @@ class Scene:
         return self.add("liquid", t, T, (x[0], x[1], x[2]), "water", asset=a, glow=glow, glowColor=p.main, opacity=[[0, 1], [T - 0.35, 1], [T, 0]], importance=9, **(look or {}))
 
     # ==== creatures ==================================================================================================
-    def creature(self, name, seconds, path=None, travel=(), shapes=None, shape_keys=None, scale=2.4, length=185, side=(0, 0, -1), jaw=(), head=(), roll=0, at=0, seed=None, glow="#2BF0E0", mouth="#18D8E8", **k) -> str:
+    def creature(self, name, seconds, path=None, travel=(), shapes=None, shape_keys=None, scale=2.4, length=185, side=(0, 0, -1), jaw=(), head=(), roll=0, at=0, seed=None, glow=None, mouth=None, colors=None, **k) -> str:
         """A long inked dragon that swims along a path. `travel` is how far its neck has come along the path (studs), `jaw` how wide the
         mouth is (degrees) and `head` turns the head on its neck. Give the head keys that overshoot: the lag of fins, body and whiskers
-        follows by itself. Things can ride on it: (name, (0, 0, 40)) is 40 studs behind the head."""
+        follows by itself. Things can ride on it: (name, (0, 0, 40)) is 40 studs behind the head. `colors` paints it in another palette
+        ("ember", "toxic", "holy", ... or your own); without it the dragon is midnight blue with cyan fins."""
         K = scale
+        if colors:
+            c = self.palette(colors)
+            k = {**self._hide(c), **k}
+            glow, mouth = glow or mix(c.main, c.hot, 0.6), mouth or c.main
+        glow, mouth = glow or "#2BF0E0", mouth or "#18D8E8"
         self._hosts[name] = {}
         m = self.asset("leviathan", scale=K, length=length, rings=170, fins=15)
-        self.add("spine", at, seconds, None, name, asset=m, skin=self.asset("armor-leaf", 1024), finSkin=self.asset("feather-fin", 512), bellySkin=self.paint("bone-plate", 512, seed=9), mouthSkin=self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
+        self.add("spine", at, seconds, None, name, asset=m, skin=k.pop("skin", None) or self.asset("armor-leaf", 1024), finSkin=k.pop("finSkin", None) or self.asset("feather-fin", 512), bellySkin=self.paint("bone-plate", 512, seed=9), mouthSkin=self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
                  **{**dict(sway=[[0, 0, "linear"], [seconds, seconds * 0.4]], swayAmount=3.6, swayWaves=1.5, heaveAmount=1.8, heaveWaves=2.1, finLag=0.5, finGlow=0.35, drag=0.10, inked=True, markGlow=2.4, markColor=glow, mouthGlow=1.2, mouthColor=mouth, importance=10,
                            whiskers=[{"at": [q * 1.9, -0.6 * K, -9.6 * K], "dir": [q * 0.35, -0.10, 1], "bend": [0, -0.12, 0], "length": 14 * K, "lag": 0.32, "curl": 0.14, "waves": 0.8, "speed": 0.5, "phase": q, "width": 0.16 * K} for q in (-1, 1)]), **k})
+        self._beasts[name] = {"layer": self.layers[-1], "start": self.time(at), "scale": K}
         return name
+
+    def hydra(self, name, at, seconds, where=(0, 0, -44), heads=3, height=78, scale=None, face=(0, 6, 0), spread=1.0, rise=1.1, stagger=0.16, sink=None, water=None, body=True, wings=False, colors=None, **k) -> list:
+        """A beast with several long necks that bursts up out of the water (or the ground) and towers over the caster: the outer heads
+        come first, the middle one last and tallest. The necks sway and look at `face` by themselves. Returns the names of the heads
+        from left to right; use them like creatures: `s.roar(heads, 2.4)`, `s.light(3, 1, (heads[1], (0, -4, -20)), ...)`.
+        `sink` is the second at which it goes back under, `body` the armoured chest the necks grow out of, `wings` two great sails of fins
+        that spread when it has risen, `colors` a palette for all of it ("ember", "toxic", "holy", ...)."""
+        t0, T = self.time(at), min(seconds, self.seconds - self.time(at) - 1e-3)
+        o = [float(q) for q in where]
+        K = scale or height / 27 / max(1.0, (heads / 3) ** 0.35)
+        wide = max(1.15, (heads - 1) / 2 * 0.85)
+        f = [face[0] - o[0], face[2] - o[2]]
+        n = math.hypot(*f) or 1.0
+        f, r = (f[0] / n, f[1] / n), (f[1] / n, -f[0] / n)  # toward the caster, and its right hand seen from the front
+        wet = "water" in self.set if water is None else water
+        names, r_ = [], stream(self.seed, "hydra", name)
+        spots = [0.0 if heads == 1 else (i - (heads - 1) / 2) / ((heads - 1) / 2) * wide * (4.8 if body else 6.5) * K for i in range(heads)]
+        shoulder = height * 0.15 if body else 0.0  # how far the chest stands out of the water
+        order = sorted(range(heads), key=lambda i: (-abs(i - (heads - 1) / 2), i))
+        high = [1.0 - 0.24 * abs((i - (heads - 1) / 2) / max(0.5, (heads - 1) / 2)) ** 0.8 - (0.10 if heads > 3 and i % 2 == 0 else 0.0) for i in range(heads)]
+        for i in range(heads):
+            q = 0.0 if heads == 1 else (i - (heads - 1) / 2) / ((heads - 1) / 2)
+            tall = height * high[i] / max(high)
+            root = (o[0] + r[0] * spots[i], o[1], o[2] + r[1] * spots[i])
+            turn = math.radians(-24 * q + (-6 if heads % 2 and abs(q) < 0.01 else 0))  # every neck bends in its own plane, so the outer heads show their profile
+            F = (f[0] * math.cos(turn) + r[0] * math.sin(turn), f[1] * math.cos(turn) + r[1] * math.sin(turn))
+            X = (F[1], -F[0])
+            down_ = -math.degrees(math.atan2(tall * 0.86 - face[1], n)) * 1.05  # how far a head must bow to look at the caster
+
+            def curve(up, out, long):
+                """Points along a neck from its elevation (90 straight up, more leans back) and its lean sideways, at eight places."""
+                look = lambda v, u: math.radians(sum(a * b for a, b in zip(_smooth(u, len(v)), v)))
+                way = lambda u: (e := look(up, u), w := look(out, u)) and (math.cos(w) * math.cos(e) * F[0] + math.sin(w) * X[0], math.cos(w) * math.sin(e), math.cos(w) * math.cos(e) * F[1] + math.sin(w) * X[1])
+                pts, at_, steps = [], [root[0], root[1] + shoulder, root[2]], 60
+                for j in range(steps + 1):
+                    if j % 4 == 0:
+                        pts.append(tuple(at_))
+                    v = way((j + 0.5) / steps)
+                    at_ = [a + b * long / steps for a, b in zip(at_, v)]
+                v, under, at_, gap = way(0.0), [], list(pts[0]), long / 15
+                for j in range(9):  # under water it runs on the same way and slowly turns straight down
+                    at_ = [a - b * gap for a, b in zip(at_, np_unit((v[0] * 0.86 ** j, v[1], v[2] * 0.86 ** j)))]
+                    under.append(tuple(at_))
+                    gap *= 1.16
+                return [_round(v) for v in under[::-1] + pts]
+            sg = 1 if (i + (heads > 1)) % 2 else -1
+            lean = [(-33 * q * k * spread * wide ** 0.7) + sg * w for k, w in zip((-1.5, -1.6, -1.3, -0.7, -0.3, 0.1, 0.4, 0.2), (0, 10, 15, 6, -10, -16, -8, 0))]
+            poses = {"tall": ([82, 98, 118, 116, 90, 40, down_ * 0.6, down_], lean), "tall-b": ([80, 92, 110, 114, 94, 50, down_ * 0.4, down_ * 0.86], [v + sg * w for v, w in zip(lean, (0, -5, -9, -8, 2, 9, 9, 6))]),
+                     "back": ([84, 104, 130, 140, 128, 96, 52, 22], [v * 0.8 for v in lean]), "roar": ([78, 84, 88, 82, 58, 14, down_ * 0.8, down_ * 0.92], [v * k for v, k in zip(lean, (1.0, 1.1, 1.3, 1.8, 2.0, 0.9, 0.5, 0.4))]), "strike": ([76, 74, 66, 46, 8, -34, -58, -50], [v * 0.6 for v in lean])}
+            long = tall - shoulder
+            for _ in range(4):  # the length that makes the raised neck exactly this tall
+                top = max(v[1] for v in curve(*poses["tall"], long)) - root[1]
+                long *= max(0.2, (tall - shoulder) / (top - shoulder))
+            shapes = {a: curve(*v, long) for a, v in poses.items()}
+            S = self.along(shapes["tall"], shapes["tall"][-1])
+            s0 = self.along(shapes["tall"], root)
+            d = order.index(i) * stagger
+            go, end = d + 0.10, T
+            travel = [[0, s0 - 26 * K, "constant"], [max(d, 1e-3), s0 - 26 * K, "ease-in"], [go, s0 - 12 * K, "linear"], [go + rise * 0.34, s0 + (S - s0) * 0.62, "linear"], [go + rise * 0.62, s0 + (S - s0) * 1.03, "ease-out"], [go + rise * 0.82, S + 3.0 * K, "ease-in-out"], [go + rise * 1.25, S - 1.6 * K, "ease-in-out"], [go + rise * 1.7, S]]
+            idle, x, j = [[0, "tall", "linear"]], go + rise * 1.1 + 0.1 * i, 0
+            down = None if sink is None else self.time(sink) - t0 + 0.08 * i
+            while x < (down or end) - 0.3 and len(idle) < 14:
+                idle.append([round(x, 3), ("tall", "tall-b")[(j + i) % 2], "ease-in-out"])
+                x, j = x + r_.uniform(0.75, 1.15), j + 1
+            if down is not None:
+                travel += [[down, S, "back-in"], [min(end, down + 1.1), s0 - 24 * K]]
+            hx = 0.0
+            head = [[0, [18, 0, 0]], [go + rise * 0.5, [-6, 0, 0], "ease-out"], [go + rise * 0.85, [-16, hx, 0], "ease-in-out"], [go + rise * 1.3, [6, hx, 0]]]
+            x, j = go + rise * 1.3 + 0.6, 0
+            while x < end - 0.2 and len(head) < 22:
+                head.append([round(x, 3), [round(r_.uniform(-5, 6), 1), round(hx + r_.uniform(-9, 9), 1), round(r_.uniform(-6, 6), 1)], "ease-in-out"])
+                x, j = x + r_.uniform(0.45, 0.8), j + 1
+            nm = f"{name}-{i + 1}"
+            self.creature(nm, T, shapes=shapes, shape_keys=idle, scale=round(K * (1.0 if abs(q) < 0.01 or heads == 1 else 0.88), 3), length=round(70 * K), side=(-X[0], 0, -X[1]), at=t0, seed=self.seed + i, travel=travel, head=head,
+                          jaw=[[0, 3], [go + rise * 0.7, 6, "ease-out"], [go + rise * 0.95, 22, "ease-in-out"], [go + rise * 1.3, 8]], colors=colors, **{**dict(swayAmount=1.4 * K, swayWaves=1.1, heaveAmount=0.5 * K, heaveWaves=1.3), **k})
+            self._beasts[nm] = {"layer": self.layers[-1], "start": t0, "scale": K, "poses": True, "phase": i}
+            names.append(nm)
+            b = t0 + go + 0.03
+            if wet:
+                self.splash(b, (root[0], 0, root[2]), 15 * K, 5.4 * K, 0.85, lean=0.3, drops=60)
+                self.ripple(b, (root[0], 0, root[2]), 26 * K, 2.8, 1.2, 3)
+                for w, (z, a, n_) in enumerate(((-6, 0.25, 1.6), (10, 0.35, 2.0), (26, 0.45, 2.4))):
+                    self.shed(b + a, n_, (nm, (0, -2 * K, z * K / 2.4)), 90, 0.34 * K)
+            else:
+                self.crater(b, (root[0], 0, root[2]), 6.5 * K)
+                self.debris(b, (root[0], 0, root[2]), 30, speed=(20 * K, 44 * K))
+            self.shake(b, 1.0, 0.7)
+        if body:
+            self._torso(name, t0, T, o, f, r, K, spots, shoulder, stagger * (heads - 1) * 0.6 + 0.10, rise, down, wings, colors)
+        if wet:
+            self.heave(max(0, t0 - 0.35), (o[0], 0, o[2]), 3.0 * K, 12 * K, 1.1)
+            self.splash(t0 + 0.30, (o[0], 0, o[2] + 3 * K * f[1]), 32 * K, 3.4 * K, 1.0, sheets=1, drops=80)
+            x = 1.3  # the sea keeps boiling where the necks come out of it, and lights them from below
+            while x < T - 0.9 and (down is None or x < down):
+                self.splash(t0 + x, (o[0] + r[0] * 5 * K * (-1) ** round(x * 7), 0, o[2] + f[1] * 2 * K), 17 * K, 1.7 * K, 0.85, sheets=1, drops=16)
+                x += r_.uniform(0.55, 0.8)
+            self.light(t0 + 0.1, T - 0.1, (o[0] + f[0] * 12 * K, 4 * K, o[2] + f[1] * 12 * K), 7, 60, self.pal.main, [[0, 0], [0.4, 10], [1.2, 6], [T - 0.1, 5]])
+            self.pool(t0 + 0.1, T - 0.1, (o[0], 0.6, o[2]), 46 * K, None, 0.9)
+            if down is not None:
+                self.splash(t0 + down + 0.55, (o[0], 0, o[2]), 30 * K, 6 * K, 1.0, drops=120)
+                self.ripple(t0 + down + 0.5, (o[0], 0, o[2]), 44 * K, 2.8, 1.4, 4)
+        return names
+
+    def _torso(self, name, t0, T, o, f, r, K, spots, shoulder, go, rise, down, wings, colors) -> None:
+        """The chest and wings of a hydra. Both are bodies on a path, like the necks, so they bend and lag the same way."""
+        from . import beasts
+        c = self.palette(colors) if colors else None
+        paint = {"skin": self.asset("armor-leaf", 1024), "finSkin": self.asset("feather-fin", 512)}
+        if c:
+            paint = self._hide(c)
+        look = {**paint, "bellySkin": self.paint("bone-plate", 512, seed=9), "markColor": mix(c.main, c.hot, 0.6) if c else "#2BF0E0", "inked": True, "drag": 0.12, "finGlow": 0.45, "finLag": 0.5, "importance": 10}
+        key = f"{len(spots)}-{round(K * 100)}" + ("" if len(set(spots)) == len(spots) else "-x")
+        chest = self.sculpt(f"hydra-chest-{key}", beasts.chest(spots, K))
+        x, z = o[0] - f[0] * 0.6 * K, o[2] - f[1] * 0.6 * K
+        line = [[x - f[0] * a * K, o[1] + shoulder + y, z - f[1] * a * K] for y, a in ((-90 * K, 9), (-50 * K, 5), (-22 * K, 1.6), (-8 * K, 0.3), (0, 0), (30 * K, 0))]
+        S = self.along([_round(q) for q in line], (x, o[1] + shoulder, z))
+        up = lambda e=0.0: [[0, S - shoulder - 14 * K, "constant"], [go, S - shoulder - 12 * K, "ease-in"], [go + rise * 0.45, S + 1.4 * K, "ease-out"], [go + rise * 0.75, S - 1.0 * K, "ease-in-out"], [go + rise * 1.2, S + 0.3 * K, "ease-in-out"], *[[round(go + rise * 1.2 + 0.9 * j, 3), S + (0.35 if j % 2 else -0.35) * K, "ease-in-out"] for j in range(1, 14) if go + rise * 1.2 + 0.9 * j < (down or T) - 0.2], *([[down, S, "back-in"], [min(T, down + 1.1), S - shoulder - 16 * K]] if down is not None else [])]
+        glow = [[0, 1.6], [go + rise, 2.4], [T, 2.2]]
+        self.add("spine", t0, T, None, f"{name}-chest", asset=chest, path=[_round(q) for q in line], side=[-r[0], 0, -r[1]], length=round(60 * K, 2), segments=24, travel=up(), swayAmount=0.4 * K, swayWaves=0.6, sway=[[0, 0, "linear"], [T, T * 0.3]], markGlow=glow, **look)
+        if not wings:
+            return
+        side = max(abs(q) for q in spots) + 2.2 * K
+        for sx in (-1, 1):
+            art = self.sculpt(f"hydra-wing-{'l' if sx < 0 else 'r'}-{round(K * 100)}", beasts.wing(K * 1.4, 3 if sx < 0 else 8))
+            base = (o[0] + r[0] * sx * side, o[1] + shoulder - 1.5 * K, o[2] + r[1] * sx * side)
+            at = lambda pts: [_round((base[0] + r[0] * sx * a * K - f[0] * c_ * K, base[1] + b * K, base[2] + r[1] * sx * a * K - f[1] * c_ * K)) for a, b, c_ in pts]
+            shapes = {"folded": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (3, 12, 5), (3, 25, 8), (1, 36, 11)]), "high": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (10, 17, 6), (22, 28, 9), (36, 32, 10)]), "low": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (12, 11, 6), (26, 16, 9), (40, 11, 10)])}
+            L = self.along(shapes["high"], shapes["high"][-1])
+            beat, q, j = [[0, "folded", "linear"], [go + rise * 0.55, "folded", "back-in"], [go + rise * 1.05, "high", "ease-in-out"]], go + rise * 1.05 + 0.9, 0
+            while q < (down or T) - 0.3 and len(beat) < 16:
+                beat.append([round(q, 3), ("low", "high")[j % 2], "ease-in-out"])
+                q, j = q + (0.75, 1.15)[j % 2], j + 1
+            lift = [[0, L - shoulder - 36 * K, "constant"], [go, L - shoulder - 36 * K, "ease-in"], [go + rise * 0.6, L + 0.8 * K, "ease-out"], [go + rise, L], *([[down, L, "back-in"], [min(T, down + 1.1), L - shoulder - 54 * K]] if down is not None else [])]
+            self.add("spine", t0, T, None, f"{name}-wing", asset=art, shapes=shapes, shapeKeys=beat, side=_round((sx * f[0], 0, sx * f[1])), length=round(26 * 1.4 * K, 2), segments=24, travel=lift, swayAmount=0.5 * K, swayWaves=0.8, sway=[[0, 0, "linear"], [T, T * 0.5]], markGlow=glow, **{**look, "drag": 0.18})
+
+    def _hide(self, c) -> dict:
+        """A dragon's skin, fins and dark hide in the colours of a palette."""
+        return {"skin": self.paint("scale-leaf", 1024, ["#000000", mix(c.dark, "#000000", 0.80), mix(c.dark, "#000000", 0.45), mix(c.dark, c.main, 0.25), mix(c.main, c.hot, 0.55)], seed=6), "finSkin": self.paint("fin-bands", 512, ["#000000", mix(c.dark, "#000000", 0.62), c.dark, c.main, c.hot], seed=7), "hideColor": mix(c.dark, "#000000", 0.72)}
+
+    def roar(self, who, at, seconds=1.1, power=1.0, gap=0.0, colors=None) -> None:
+        """A roar you can feel: the head winds up and back, is thrown forward with the jaws wide open and trembling, light burns in the
+        throat, rings of sound and torn mist rush out of the mouth and the whole picture shakes. `who` is a creature, or a list of
+        them: with `gap` 0 they roar together, with 0.3 one after another."""
+        for i, name in enumerate([who] if isinstance(who, str) else who):
+            b = self._beasts.get(name)
+            if not b:
+                raise FlameError(f"'{name}' is not a creature of this scene.", "unknown-creature", fix="Creatures: " + (", ".join(self._beasts) or "none yet; make one with s.creature or s.hydra"))
+            l, K, t = b["layer"], b["scale"], self.time(at) + gap * i
+            x, D = t - b["start"], seconds * (1 + 0.06 * ((i * 2) % 3 - 1))
+            r = stream(self.seed, "roar", name, str(t))
+            mid = lambda key, v, x: _value(l.get(key), v, x)
+            a0, a1 = max(1e-3, x - 0.50), x + D + 0.45
+            if b.get("poses"):
+                l["shapeKeys"] = _splice(l["shapeKeys"], a0, a1, [[a0, "tall", "ease-in-out"], [x - 0.13, "back", "back-in"], [x + 0.05, "roar", "ease-out"], [x + D * 0.5, "roar", "ease-in-out"], [x + D, "roar", "ease-in-out"], [a1, "tall", "ease-in-out"]])
+            j0, h0, h1 = mid("jaw", 4, a0), mid("headTurn", [0, 0, 0], a0), mid("headTurn", [0, 0, 0], a1)
+            wide = 47 * min(1.15, 0.75 + 0.25 * power)
+            jaw, head = [[a0, j0, "ease-in-out"], [x - 0.13, 12, "ease-in"], [x + 0.05, wide * 1.12, "ease-out"]], [[a0, h0, "ease-in-out"], [x - 0.13, [22, h0[1] * 0.4, h0[2]], "ease-in"], [x + 0.05, [16, h0[1] * 0.6, 0], "ease-out"]]
+            m = max(3, int(D / 0.075))
+            for q in range(1, m):
+                u = q / m
+                jaw.append([x + 0.05 + (D - 0.05) * u, round(wide * (1 - 0.14 * u) + (3.6 if q % 2 else -3.6) * (1 - 0.5 * u), 2), "linear"])
+                head.append([x + 0.05 + (D - 0.05) * u, [round(14 - 6 * u + r.uniform(-2.5, 2.5), 1), round(h0[1] * 0.6 + 11 * math.sin(u * 6.3 + i) + (3 if q % 2 else -3), 1), round((4 if q % 2 else -4) * (1 - u), 1)], "linear"])
+            l["jaw"] = _splice(l["jaw"], a0, a1, [*jaw, [x + D, wide * 0.7, "ease-in"], [x + D + 0.16, 2, "ease-out"], [a1, 8, "ease-in-out"]])
+            l["headTurn"] = _splice(l["headTurn"], a0, a1, [*head, [x + D + 0.1, [4, h0[1], 0], "ease-in-out"], [a1, h1, "ease-in-out"]])
+            g = mid("mouthGlow", 1.2, a0)
+            l["mouthGlow"] = _splice(l.get("mouthGlow") if _is_track(l.get("mouthGlow")) else [[0, l.get("mouthGlow", 1.2)]], a0, a1, [[a0, g, "ease-in"], [x - 0.05, 1.6 * power, "ease-out"], [x + 0.08, 2.5 * power], [x + D * 0.8, 1.9 * power, "ease-in"], [a1, g]])
+            eye = mid("markGlow", 2.4, a0)
+            l["markGlow"] = _splice(l.get("markGlow") if _is_track(l.get("markGlow")) else [[0, l.get("markGlow", 2.4)]], a0, a1, [[a0, eye, "ease-in"], [x, eye * 2.4, "ease-out"], [x + D, eye * 1.8, "ease-in-out"], [a1, eye]])
+            throat, lips = (name, (0, -2.2 * K, -5 * K)), (name, (0, -2.6 * K, -11 * K))
+            p = self.palette(colors or self.pal)
+            self.glow(t - 0.08, D + 0.3, throat, 13 * K, p.main, 0.9 * power, 0.6, [[0, [4 * K] * 2, "expo-out"], [0.14, [15 * K, 12 * K]], [D, [12 * K, 10 * K]], [D + 0.3, [3 * K] * 2]], behind=-2)
+            self.light(t - 0.05, D + 0.3, lips, 4 * power, 44, p.hot, [[0, 0], [0.1, 5 * power], [D, 3 * power], [D + 0.3, 0]])
+            n = max(2, int(D / (0.24 if isinstance(who, str) or gap > 0.3 else 0.45)))
+            for q in range(n):  # sound you can see: thin rings that open round the mouth one behind another
+                L, s0, w = 0.55, 0.02 + D * 0.86 * (q + 0.3 * (i % 3)) / n, K * (14 + 5 * (q % 3)) * (0.8 + 0.2 * power)
+                self.add("card", t + s0, L, lips, "roar-ring", asset=self.paint("photon-ring", 1024, p, seed=3 + q % 3, width=0.006, wisps=0.8), faceCamera=True, size=[[0, [5 * K] * 2, "ease-out"], [L, [w * 2] * 2]], spin=[[0, 50 * q], [L, 50 * q + 25]], opacity=[[0, 0], [0.05, 0.55], [L * 0.5, 0.30], [L, 0]], brightness=[[0, 1.8], [L, 0.6]], zOffset=2, importance=6, low=False if q % 2 else None)
+            if i < 4:
+                self.add("lens", t, D, lips, "roar-air", low=False, shape="front", radius=[[0, 2 * K, "ease-out"], [D, 26 * K]], width=[[0, 1.5 * K], [D, 6 * K]], strength=[[0, 0], [0.05, 0.07 * power], [D * 0.7, 0.03 * power], [D, 0]])
+            aim = {"rotation": [-90, 0, 0]}
+            self.add("stream", t, D * 0.9, lips, "roar-spray", asset=self.streak_art, **aim, rate=[[0, min(400, 300 * power)], [D * 0.6, 200 * power], [D * 0.9, 0]], lifetimeSeconds=[0.3, 0.75], speed=[34 * K, 62 * K], spreadDegrees=[26, 26], acceleration=[0, -30, 0], drag=2.4, size=[[0, 0.18 * K], [0.3, 0.42 * K], [1, 0.1 * K]], squash=2.6, orientation="VelocityParallel", opacity=[[0, 0.9], [0.7, 0.7], [1, 0]], color=[[0, "#FFFFFF"], [0.6, p.hot], [1, p.main]], brightness=1.8, lightEmission=0.9, lightInfluence=0, space="world")
+            for q, s_ in ((0.0, 1.3), (0.28, 0.9), (0.6, 0.7)):
+                if q < D:
+                    self.shake(t + q, s_ * power * (1 if i == 0 or gap > 0.15 else 0.35), min(0.6, D - q + 0.2))
+            if i == 0 or gap > 0.15:
+                self.punch(t, 0.45 * power, 0.22)
 
     @staticmethod
     def along(path, near, side=(0, 0, -1)) -> float:
@@ -1160,6 +1444,202 @@ class Scene:
         if floor is not None:
             self.pool(at, T, (o[0], floor, o[2]), S * 2.2, p, 1.6)
 
+    # ==== powers people ask for by name =================================================================================
+    def _aimed(self, a, b):
+        """Rotation and length for something built along -Z that starts at `a` and ends at `b`."""
+        d = [y - x for x, y in zip(a, b)]
+        n = math.sqrt(sum(q * q for q in d)) or 1.0
+        return (round(math.degrees(math.asin(max(-1, min(1, d[1] / n)))), 3), round(math.degrees(math.atan2(-d[0], -d[2])), 3), 0), n
+
+    def _shell(self):
+        """A tube along -Z, one stud long and one across, in three separate torn sheets: the body of a beam."""
+        if not getattr(self, "_shell_art", None):
+            import numpy as np
+            from .sculpt import Model
+            m = Model(5)
+            for i in range(3):
+                a = np.linspace(0, math.radians(150), 13) + i * math.radians(120)
+                z = np.linspace(0, 1, 25)
+                r = 0.5 * np.minimum(1, 0.35 + 2.6 * z) ** 0.6 * (1 + 0.05 * i)
+                m.sheet(np.stack([np.stack([np.cos(q) * r, np.sin(q) * r, -z], 1) for q in a], 1), np.stack(np.meshgrid(-z * 2.0 + 0.33 * i, np.linspace(0.02, 0.98, 13), indexing="ij"), 2))
+            self._shell_art = self.sculpt("beam-shell", m)
+        return self._shell_art
+
+    def ray(self, at, seconds, a, b, width=7, palette=None, power=1.0, charge=0.0, impact=True, twist=True, grow=0.10) -> None:
+        """A great beam of energy from `a` to `b`: a blast from the hands, a dragon's breath, a laser. It shoots across in a few frames with
+        an overshoot, streams, pulses and thins out at the end. White-hot core, torn sheets of light round it, two ropes winding along,
+        light on everything it passes and a fountain of sparks where it lands. `charge` is how many seconds of gathering come before
+        `at`. When `a` sits on a creature, such as `(head, (0, -5, -26))`, the beam follows the head and `b` only says how far it reaches."""
+        p, t, T = self.palette(palette or self.pal), self.time(at), seconds
+        A, B = self.spot(a, t), self.spot(b, t)
+        rot, L = self._aimed(A, B)
+        rides = not isinstance(a[0], (int, float)) and (a if isinstance(a, str) else a[0]) in self._beasts
+        o, turn = (a, (0, 0, 0)) if rides else (A, rot)
+        W, out = width, min(0.28, T * 0.3)
+        if charge > 0.05:
+            c = t - charge
+            self.pull(c, charge, o, W * 3.4, 90, p.hot, W * 0.10)
+            self.glow(c, charge + 0.06, o, W * 3, p.main, 2.0, 0.95, [[0, [W * 0.2] * 2, "ease-in"], [charge * 0.85, [W * 2.8] * 2, "back-in"], [charge, [W * 1.0] * 2, "expo-out"], [charge + 0.06, [W * 5] * 2]])
+            self.nucleus(c, charge, o, W * 0.26) if charge > 0.35 else None
+            self.shake(c + charge * 0.4, 0.35 * power, charge * 0.6)
+        thick = lambda k: [[0, [W * k * 0.3, W * k * 0.3, L * 0.02], "expo-out"], [grow, [W * k * 1.45, W * k * 1.45, L * 1.03], "ease-out"], [grow * 2.2, [W * k * 0.92, W * k * 0.92, L]], *[[round(grow * 2.2 + (T - out - grow * 2.2) * q, 3), [W * k * v, W * k * v, L], "ease-in-out"] for q, v in ((0.2, 1.10), (0.36, 0.95), (0.55, 1.14), (0.75, 0.98), (1.0, 1.16))], [T, [W * k * 0.02, W * k * 0.02, L]]]
+        op = [[0, 0], [0.02, 1], [T - 0.05, 1], [T, 0]]
+        shell = self._shell()
+        for i, (k, ramp, br, speed, spin) in enumerate(((0.55, p.ramp, 1.25, 7.0, 200), (1.0, p.ramp, 0.75, 5.2, -150), (1.5, p.second, 0.8, 3.6, 110))):
+            self.add("shape", t, T, o, "ray", asset=shell, skin=self.paint("torn-ribbon", 1024, list(ramp), seed=21 + i, cover=(0.85, 0.62, 0.42)[i], strands=(5, 9, 13)[i], hot=(1.0, 0.7, 0.4)[i]), blend="additive", material="Neon", rotation=list(turn), size=thick(k), spin=[[0, 40 * i, "linear"], [T, 40 * i + spin * T]], spinAxis=[0, 0, 1], scroll=[[0, [0, 0], "linear"], [T, [round(speed * T, 3), 0]]], opacity=op, brightness=[[0, br * 1.8 * power], [grow * 2, br * power], [T, br * 1.3 * power]], importance=10 - i, low=None if i < 2 else False)
+        hub = o if rides else A
+        end = (0, 0, -L) if rides else [y - x for x, y in zip(A, B)]
+        self.add("bolt", t, T, hub, "ray-core", to=_round(end), segments=3, roughness=0.0, branches=0, variants=2, restrikeRate=0, width=[[0, 0], [grow, W * 0.42, "ease-out"], [grow * 2.2, W * 0.26], [T - out, W * 0.34, "ease-in"], [T, 0]], haloWidth=3.4, haloOpacity=0.55, color="#FFFFFF", haloColor=p.hot, reveal=[[0, 0], [grow, 1]], opacity=op, importance=10) if not rides else None
+        for i in range(2):  # lightning that crawls along it
+            self.add("bolt", t + 0.05, T - 0.08, hub, "ray-spark", to=_round(end), segments=40, roughness=0.05, branches=7, branchDepth=1, branchLength=0.08, branchAngleDegrees=60, strands=2, variants=8, restrikeRate=17 - 3 * i, width=W * 0.055, haloWidth=6, haloOpacity=0.5, color=mix(p.accent, "#FFFFFF", 0.5), haloColor=p.accent, opacity=op, importance=5, low=False) if not rides else None
+        if twist:
+            for i in range(2):
+                band = self.asset("helix-band", turns=max(2, min(9, round(L / W / 2.2))), rise=1.0, width=0.018, uneven=1.2, leanDegrees=55)
+                self.add("shape", t + 0.03, T - 0.03, (o[0], [x + y for x, y in zip(o[1], (0, 0, -L / 2))]) if rides and not isinstance(o, str) else (o, (0, 0, -L / 2)) if rides else _round([(x + y) / 2 for x, y in zip(A, B)]), "ray-rope", asset=band, material="Neon", blend="additive", rotation=[rot[0] + 90 if not rides else 90, turn[1], 0], color=(p.hot, mix(p.accent, "#FFFFFF", 0.3))[i],
+                         size=[[0, [W * 0.4, L * 0.1, W * 0.4], "expo-out"], [grow * 1.4, [W * (2.5 + 0.5 * i), L, W * (2.5 + 0.5 * i)]], [T - out, [W * (2.0 + 0.4 * i), L, W * (2.0 + 0.4 * i)], "ease-in"], [T - 0.03, [W * 0.1, L, W * 0.1]]], spin=[[0, 180 * i, "linear"], [T, 180 * i + 900 * T]], opacity=op, brightness=2.2 * power, importance=6, low=None if i == 0 else False)
+        self.star(t, hub, W * 5, 0.4, p, power=3)
+        self.glow(t, T, hub, W * 3.6, p.main, 1.0 * power, 0.7, [[0, [W] * 2, "expo-out"], [0.08, [W * 5.5] * 2], [0.25, [W * 3.6] * 2], [T - out, [W * 4.2] * 2], [T, [W * 0.4] * 2]])
+        self.add("card", t, 0.7, hub, "ray-ring", asset=self.paint("spike-ring", 1024, p), rotation=[rot[0] + 90, rot[1], 0] if not rides else [90, 0, 0], size=[[0, [W] * 2, "expo-out"], [0.7, [W * 11] * 2]], opacity=[[0, 1], [0.3, 0.8], [0.7, 0]], brightness=2.2 * power, importance=7, flash=True)
+        for q in (0.15, 0.5, 0.85):
+            self.light(t, T, (o[0], [x + y for x, y in zip(o[1], (0, 0, -L * q))]) if rides and not isinstance(o, str) else (o, (0, 0, -L * q)) if rides else _round([x + (y - x) * q for x, y in zip(A, B)]), 5 * power, 60, p.main, [[0, 0], [grow, 6 * power, "ease-out"], [0.3, 3 * power], [T - out, 3.6 * power], [T, 0]])
+        self.shake(t, 1.3 * power, 0.5)
+        self.shake(t + 0.3, 0.55 * power, max(0.3, T))
+        self.punch(t, 0.8 * power, 0.26, None if rides else A)
+        if impact and not rides:
+            C, back = B, [(x - y) / L for x, y in zip(A, B)]
+            self.star(t + grow, C, W * 7, 0.5, p, power=3)
+            self.glow(t + grow, T - grow + 0.25, C, W * 6, p.main, 2.0 * power, 0.95, [[0, [W * 2] * 2, "expo-out"], [0.10, [W * 9] * 2], [0.3, [W * 6] * 2], [T - grow, [W * 7] * 2], [T - grow + 0.25, [W * 12] * 2]])
+            self.feathers(t + grow, C, W * 6, 0.7, 11, 330, p)
+            for i in range(max(1, int((T - grow) / 0.22))):
+                self.sparks(t + grow + 0.22 * i, C, 60, (W * 4, W * 14), (0.3, 0.9), W * 0.13, [*p.flecks, p.main], 40, direction=back, spread=(75, 75))
+                if i % 2 == 0:
+                    self.ring(t + grow + 0.22 * i, C, W * 9, 0.5, p, flat=False)
+            if C[1] < W * 2:
+                self.scar(t + grow, min(3.5, self.seconds - t - grow - 0.05), (C[0], 0, C[2]), W * 5, p)
+                self.debris(t + grow, (C[0], 0, C[2]), 34, (0.5, W * 0.45), (30, 90), glow=0.8)
+                self.dust(t + grow, (C[0], 0, C[2]), W * 2.4, 14, (20, 60), 1.4, p)
+
+    def aura(self, at, seconds, where=(0, 0, 0), size=10, palette=None, power=1.0, bolts=True, burst=True) -> None:
+        """Power blazing off a body: tall torn flames that leap up all round it, a white-hot rim, lightning that jumps, stones that lift,
+        wind on the floor. It bursts out at `at` and beats like a heart. `size` is how tall the flames are; a person is 5 studs."""
+        p, t, T = self.palette(palette or self.pal), self.time(at), seconds
+        w = self._where(where)
+        o = w.get("offset", [0, 0, 0])
+        put = lambda dx=0.0, dy=0.0, dz=0.0: (w["binding"], (o[0] + dx, o[1] + dy, o[2] + dz))
+        beat = lambda lo, hi, k=1.0: [[0, lo * 1.6 * k, "expo-out"], [0.12, hi * 1.35 * k], [0.3, lo * k], *[[round(0.3 + (T - 0.5) * q, 3), (hi if j % 2 == 0 else lo) * k, "ease-in-out"] for j, q in enumerate((0.14, 0.3, 0.45, 0.6, 0.74, 0.88))], [T, 0]] if T > 1.2 else [[0, hi * 1.5 * k], [T * 0.6, lo * k], [T, 0]]
+        for j, (ramp, k, box, rate, z, br) in enumerate(((p.second, 1.30, 0.36, 20, -2.6, 0.9), (p.ramp, 1.0, 0.30, 34, -1.8, 1.05), (["#000000", p.main, p.hot, p.hot, "#FFFFFF"], 0.60, 0.20, 12, 1.4, 0.7))):
+            for v in range(2):
+                art = self.paint("flame-feather", 512, list(ramp), seed=31 + v + 2 * j, bend=(0.22, -0.22)[v], width=0.26, torn=0.7)
+                self.add("stream", t, T, put(0, size * 0.30 * k), "aura-flame", asset=art, rate=[[0, rate * 1.8], [0.25, rate / 1.6], [T - 0.3, rate / 1.6], [T, 0]], lifetimeSeconds=[0.26, 0.52], speed=[size * 0.7, size * 1.5], spreadDegrees=[7, 7], size=[[0, size * 0.45 * k], [0.3, size * 0.95 * k], [1, size * 0.55 * k]], opacity=[[0, 0], [0.12, 0.95], [0.6, 0.8], [1, 0]], rotationDegrees=[-9, 9], color="#FFFFFF", brightness=br * power, lightEmission=1, lightInfluence=0, zOffset=z, emitter={"shape": "Box", "size": _round((size * box, 0.4, size * box))}, importance=9 - j, low=None if j == 1 and v == 0 else False)
+        self.glow(t, T, put(0, size * 0.36), size * 2.2, p.main, 0.7 * power, 0.6, [[q[0], [q[1] * size * 1.6, q[1] * size * 2.2], *q[2:]] for q in beat(0.85, 1.1)], behind=2.5)
+        self.light(t, T, put(0, size * 0.35), 7, 50, p.main, beat(4, 7.5, power))
+        self.pool(t, T, put(0, 0.05), size * 3.4, p, 1.5 * power)
+        self.embers(t, T, put(0, 0.2), 46, (size * 1.5, 0.5, size * 1.5), size * 0.030, rise=size * 1.6)
+        self.floaters(t + 0.05, T - 0.1, put(), size * 1.15, size * 0.7, 22, (size * 0.02, size * 0.11), 0.5) if T > 0.8 else None
+        x = 0.1
+        while x < T - 0.35:  # gusts that race out over the floor
+            self.ring(t + x, put(0, 0.12), size * 4.6, 0.6, p, "dash-ring", 1.1)
+            x += 0.55
+        if bolts:
+            self.bolts(t + 0.05, T - 0.1, put(0, size * 0.32), size * 1.15, 4, p, rate=11, fat=0.7)
+        if burst:
+            self.star(t, put(0, size * 0.32), size * 2.6, 0.4, p)
+            self.ring(t, put(0, 0.2), size * 9, 0.7, p, "spike-ring", 2.0)
+            self.rays(t, put(0, size * 0.3), 30, size * 0.5, (size * 4, size * 11), color=p.hot)
+            self.dust(t, put(), size * 0.8, 12, (18, 46), 1.1, p)
+            self.shake(t, 0.9 * power, 0.5)
+        self.shake(t + 0.4, 0.22 * power, T)
+
+    def strike(self, at, where, height=95, power=1.0, palette=None, size=26, hits=3, lean=(8, -10), crack=True) -> None:
+        """Lightning from the sky: a thin leader feels its way down, then the bolt lands three or four times within a third of a second,
+        fatter each time, with a white flash, a burst of light on the ground, sparks, thrown stones and burning cracks."""
+        p, t = self.palette(palette or self.pal), self.time(at)
+        w = self._where(where)
+        o = w.get("offset", [0, 0, 0])
+        top = (w["binding"], (o[0] + lean[0], o[1] + height, o[2] + lean[1]))
+        to = [-lean[0], -height, -lean[1]]
+        if t > 0.16:
+            self.add("bolt", t - 0.16, 0.16, top, "leader", to=to, segments=30, roughness=0.16, branches=8, branchDepth=1, branchLength=0.22, branchAngleDegrees=38, strands=1, variants=3, restrikeRate=0, width=0.35 * power, haloWidth=6, haloOpacity=0.5, color=p.hot, haloColor=p.main, reveal=[[0, 0, "ease-in"], [0.16, 1]], opacity=0.8, importance=5)
+        for i in range(hits):
+            d, T = (0.0, 0.09, 0.20, 0.34, 0.5)[min(i, 4)], 0.13 + 0.09 * (i == hits - 1)
+            k = power * (1.0 + 0.45 * i)
+            self.add("bolt", t + d, T, top, "strike", to=to, segments=34, roughness=0.17, branches=10, branchDepth=2, branchLength=0.26, branchAngleDegrees=44, strands=2, variants=4, restrikeRate=0 if i else 24, width=[[0, 2.3 * k], [T, 0.5 * k]], haloWidth=7, haloOpacity=0.75, color="#FFFFFF", haloColor=p.main if i % 2 == 0 else p.accent, opacity=[[0, 1], [T * 0.6, 1], [T, 0]], importance=10, flash=True)
+            self.star(t + d, _up(where, 1.5), size * (0.8 + 0.4 * i), 0.24, p, power=3)
+            self.shake(t + d, 0.8 * k, 0.4)
+        self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5))
+        self.light(t, 0.75, _up(where, 4), 14, 60, p.hot, [[0, 14 * power], [0.07, 4], [0.09, 13 * power], [0.18, 5], [0.20, 15 * power], [0.75, 0]])
+        self.glow(t, 0.8, _up(where, 2), size * 2, p.main, 2.0 * power, 0.95, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.8, [size * 1.4] * 2]])
+        self.ring(t + 0.02, _up(where, 0.15), size * 3.4, 0.7, p, "spike-ring")
+        self.rays(t, _up(where, 1), int(36 * power), size * 0.3, (size * 2, size * 6), color=p.hot)
+        self.sparks(t, _up(where, 0.6), int(110 * power), (size * 0.8, size * 3.2), (0.4, 1.3), size * 0.03, [*p.flecks, p.main], 46)
+        if crack:
+            self.scar(t + 0.02, min(3.0, max(0.4, self.seconds - t - 0.05)), where, size * 1.5, p)
+            self.debris(t, where, 30, (0.4, size * 0.12), (size, size * 3), glow=0.7)
+            self.dust(t + 0.04, where, size * 0.5, 12, (size * 0.6, size * 1.6), 1.2, p)
+
+    def meteor(self, at, where, start=(-80, 150, -150), size=26, seconds=1.1, palette=None, lens=None, power=1.0, hit=True) -> None:
+        """A burning mountain falls out of the sky and lands at `at`: it leaves the clouds small, grows, speeds up, trails a storm of fire
+        and smoke, and ends in a rolling explosion, a crater and stones of every size. `seconds` is how long it is on its way."""
+        p, t, T = self.palette(palette or "ember"), self.time(at), min(seconds, self.time(at) - 1e-3)
+        g, b = t - T, self.spot(where, at)
+        d = [x - y for x, y in zip(b, start)]
+        n = self._name("meteor")
+        self.point(n, start, kind="prop")
+        rock = self.asset("crag", seed=6, lumps=11, tall=0.95)
+        self.add("shape", g, T, n, f"{n}-rock", asset=rock, material="Basalt", color=mix(p.rock[2], "#000000", 0.35), size=[[0, size * 0.55, "ease-in"], [T, size]], opacity=[[0, 0], [min(0.1, T * 0.15), 1], [T, 1]], spin=[[0, 0, "ease-in"], [T, 260]], spinAxis=[0.6, 0.3, 0.7], edgeGlow=[[0, 1.5], [T, 5]], edgeColor=p.hot, edgeWidth=round(size * 0.012, 3), importance=10)
+        self.add("path", g, T, n, f"{n}-path", keys=[[0, [0, 0, 0], "ease-in"], [T, _round(d)]], face=False, importance=10)
+        ramp = [mix("#1C1050", "#000000", 0.45), mix(p.dark, "#1C1050", 0.6), p.dark, p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
+        fire = self.flipbook("fire-puff", 1024, 4, 0.7, ramp, seed=5)
+        for k, r, life, z in ((1.5, 46, (0.30, 0.55), 1), (1.0, 60, (0.45, 0.85), -1)):
+            self.add("stream", g, T, n, f"{n}-fire", asset=fire, rate=[[0, r * 0.6], [T, r * 1.4]], lifetimeSeconds=list(life), speed=[1, size * 0.5], spreadDegrees=[180, 180], size=[[0, size * k * 1.0], [0.3, size * k * 1.25], [1, size * k * 0.6]], rotationDegrees=[-180, 180], rotationSpeed=[-60, 60], opacity=1, color="#FFFFFF", brightness=1.5 * power, lightEmission=0.5, lightInfluence=0, zOffset=z, space="world", importance=9)
+        self.add("stream", g, T, n, f"{n}-cloak", asset=fire, rate=[[0, 30], [T, 46]], lifetimeSeconds=[0.22, 0.42], speed=[1, size * 0.35], spreadDegrees=[180, 180], size=[[0, size * 1.2], [0.4, size * 1.75], [1, size * 1.1]], rotationDegrees=[-180, 180], rotationSpeed=[-90, 90], opacity=0.92, color="#FFFFFF", brightness=1.6 * power, lightEmission=0.6, lightInfluence=0, zOffset=size * 0.2, space="local", importance=9)
+        self.add("stream", g, T, n, f"{n}-sparks", asset=self.streak_art, rate=[[0, 60], [T, 200]], lifetimeSeconds=[0.4, 1.0], speed=[size * 0.4, size * 2], spreadDegrees=[180, 180], acceleration=[0, -18, 0], drag=0.6, size=[[0, size * 0.05], [0.3, size * 0.09], [1, 0]], squash=2.4, orientation="VelocityParallel", color=[[0, "#FFFFFF"], [0.3, p.hot], [1, p.main]], opacity=[[0, 1], [0.7, 0.8], [1, 0]], brightness=3, lightEmission=1, lightInfluence=0, space="world", importance=6)
+        self.glow(g, T, n, size * 4, p.main, 1.8 * power, 0.95, [[0, [size * 2.2] * 2, "ease-in"], [T, [size * 5.5] * 2]], behind=3)
+        self.star(g, n, size * 3, 0.5, p)
+        self.light(g, T, n, 8, 60, p.main, [[0, 3], [T, 12]])
+        self.shake(g + T * 0.35, 0.5 * power, T * 0.65)
+        if hit:
+            c = (b[0], b[1] + size * 0.4, b[2])
+            self.impact_frame(t, 0.07)
+            self.flash(t + 0.05, 0.9 * power, 0.26, mix(p.hot, "#FFFFFF", 0.5))
+            self.fireball(t + 0.02, c, size * 2.6, 2.1, p, floor=b[1])
+            self.blast(t, c, size * 2.0, p, b[1], power, lens=lens)
+            self.crater_pit(t + 0.02, b, size * 1.5)
+            self.upheaval(t + 0.04, b, size * 4.0)
+            self.embers(t + 0.5, max(0.5, self.seconds - t - 0.55), b, 60, (size * 5, 1, size * 5))
+
+    def tornado(self, at, seconds, where, height=70, radius=22, palette=None, power=1.0, rocks=60, path=None) -> None:
+        """A roaring funnel: torn sheets of wind stacked from a narrow foot to a wide mouth, each turning at its own speed while the whole
+        thing bends and staggers, with stones caught in it, lightning inside and a skirt of dust. `path` moves it: [(seconds, (x, y, z), ease)]."""
+        p, t, T = self.palette(palette or self.pal), self.time(at), seconds
+        r = stream(self.seed, "tornado", str(t))
+        n = self._name("tornado")
+        self.point(n, self.spot(where, at), kind="prop")
+        keys = path or [(0, (0, 0, 0)), (T * 0.3, (radius * 0.4, 0, -radius * 0.3), "ease-in-out"), (T * 0.65, (-radius * 0.5, 0, radius * 0.2), "ease-in-out"), (T, (radius * 0.2, 0, 0))]
+        self.add("path", t, T, n, f"{n}-path", keys=[[q[0], _round(q[1]), *q[2:]] for q in keys], face=False, importance=10)
+        rows, up = 6, min(0.6, T * 0.3)
+        for i in range(rows):
+            q = i / (rows - 1)
+            y, tall, wide = height * (0.0 + 0.72 * q), height * (0.56 + 0.16 * q), radius * (0.34 + 1.30 * q ** 1.5)
+            for j, (ramp, k, cover, br) in enumerate(((p.ramp, 1.0, 0.62, 1.15), (p.second if i % 2 else p.ramp, 1.22, 0.40, 0.8))):
+                a = self.asset("flare-ring", base=round(0.58 + 0.10 * (i % 2), 2), curve=1.3, uneven=0.5, tiles=2, around=72)
+                sp = (620 - 330 * q) * (1 if j == 0 else 0.7) * r.uniform(0.9, 1.1)
+                sway = [[0, [0, 0, 0]], *[[round(T * k_ / 5, 3), _round((math.sin(k_ * 2.1 + i * 0.7) * radius * 0.16 * q, 0, math.cos(k_ * 1.7 + i * 0.7) * radius * 0.16 * q)), "ease-in-out"] for k_ in range(1, 5)], [T, [0, 0, 0]]]
+                self.add("shape", t + 0.03 * i, T - 0.03 * i, (n, (0, y, 0)), "tornado", asset=a, skin=self.paint("torn-ribbon", 1024, list(ramp), seed=41 + i % 3 + 3 * j, cover=cover, strands=10 + 3 * j, hot=0.35), blend="additive", material="Neon", rotation=[r.uniform(-5, 5), 60 * i, r.uniform(-5, 5)], move=sway,
+                         size=[[0, [wide * 0.4, tall * 0.1, wide * 0.4], "back-out"], [up, [wide * 2 * k, tall, wide * 2 * k]], [T * 0.6, [wide * 2.15 * k, tall, wide * 2.15 * k], "ease-in-out"], [T - 0.3 - 0.03 * i, [wide * 2.0 * k, tall, wide * 2.0 * k], "ease-in"], [T - 0.03 * i, [wide * 3.4 * k, tall * 0.3, wide * 3.4 * k]]], spin=[[0, 0, "linear"], [T, round(sp * T)]], opacity=[[0, 0], [up * 0.5, 0.95], [T - 0.35, 0.9], [T - 0.03 * i, 0]], brightness=br * power, importance=8 - j, low=None if j == 0 and i % 2 == 0 else False)
+        for j, (k, count, a, b, y) in enumerate(((1.25, rocks, 0.02, 0.07, 0.18), (1.6, rocks // 2, 0.05, 0.13, 0.42), (2.0, max(4, rocks // 6), 0.12, 0.26, 0.62))):
+            self.add("orbit", t + 0.1, T - 0.1, (n, (0, height * y, 0)), "caught", asset=self.asset("boulder", seed=5 + 4 * j), variants=[self.asset("broken-slab", thickness=0.34, length=0.9, cuts=6)], material="Slate", count=max(3, min(80, int(count))), radiusRange=[radius * 0.4 * k, radius * 0.85 * k], heightJitter=height * 0.20, sizeRange=[radius * a, radius * b], groundDrop=-height * y, groundSpread=radius * 0.8, delayRange=[0, T * 0.3], lift=[[0, 0, "ease-out"], [min(1.2, T * 0.5), 1], [T - 0.1, 1]], radius=[[0, 1.3], [T * 0.7, 0.95], [T - 0.1, 2.6]], angle=[[0, 0, "linear"], [T - 0.1, round((330 - 70 * j) * T)]], tumble=[60, 400], tint=list(p.rock), opacity=[[0, 1], [T - 0.3, 1], [T - 0.1, 0]], importance=6, low=False if j == 1 else None, edgeGlow=0.4, edgeColor=p.main, edgeWidth=0.06)
+        self.bolts(t + up, T - up - 0.2, (n, (0, height * 0.45, 0)), radius * 2.2, 5, p, rate=9)
+        self.glow(t, T, (n, (0, height * 0.35, 0)), radius * 3, p.main, 0.8 * power, 0.6, [[0, [radius] * 2, "ease-out"], [up, [radius * 3.2, height * 1.1]], [T - 0.3, [radius * 3.4, height * 1.15]], [T, [radius * 5, height * 0.4]]], behind=6)
+        self.light(t, T, (n, (0, 6, 0)), 7, 60, p.main, [[0, 0], [up, 8 * power], [T - 0.3, 7 * power], [T, 0]])
+        self.pool(t, T, (n, (0, 0.1, 0)), radius * 4, p, 1.3 * power)
+        x = 0.05
+        while x < T - 0.5:
+            self.dust(t + x, (n, (0, 0.3, 0)), radius * 0.7, 9, (radius * 0.7, radius * 1.8), 1.1, p)
+            x += 0.4
+        self.shake(t, 0.7 * power, 0.5)
+        self.shake(t + 0.4, 0.4 * power, T)
+
     # ==== big moments =================================================================================================
     def blast(self, at, where, size=50, palette=None, floor=0.0, power=1.0, ring=True, debris=True, star=True, flash=True, lens=None) -> None:
         """A detonation with layers that arrive one after another: white frame, star, core, toothed ring past the edge of the picture,
@@ -1245,7 +1725,7 @@ class Scene:
     def _camera(self):
         if not self.shots:
             return
-        shots = sorted(self.shots, key=lambda q: q.t)
+        shots = [self._framed(q) if q.places else q for q in sorted(self.shots, key=lambda q: q.t)]
         if shots[0].t > 0:
             shots.insert(0, replace_shot(shots[0], t=0.0, cut=False))
         keys = []

@@ -144,7 +144,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                "shapes": {"type": "object", "minProperties": 2, "propertyNames": ID, "additionalProperties": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}},
                "shapeKeys": {"type": "array", "minItems": 1, "maxItems": 40, "items": {"type": "array", "prefixItems": [TIME, ID, EASE], "minItems": 2, "maxItems": 3, "items": False}},
                "whiskers": {"type": "array", "maxItems": 8, "items": obj({"at": VEC3, "dir": VEC3, "bend": VEC3, "length": num(0.1, 500), "lag": num(0, 2), "curl": num(0, 2), "waves": num(0, 6), "speed": num(-10, 10), "phase": num(-10, 10), "width": num(0.01, 20), "jaw": BOOL}, ["at", "dir", "length"])},
-               "markGlow": track(num(0, 20)), "markColor": COLOR_T, "mouthGlow": track(num(0, 20)), "mouthColor": COLOR_T, "pulse": SCALAR_T, "pulseWidth": num(0.1, 100), "pulseSwell": num(0, 2), "pulseColor": COLOR_T, "pulseStrength": track(num(0, 20)), "opacity": track(N01), "color": COLOR_T},
+               "hideColor": HEX, "markGlow": track(num(0, 20)), "markColor": COLOR_T, "mouthGlow": track(num(0, 20)), "mouthColor": COLOR_T, "pulse": SCALAR_T, "pulseWidth": num(0.1, 100), "pulseSwell": num(0, 2), "pulseColor": COLOR_T, "pulseStrength": track(num(0, 20)), "opacity": track(N01), "color": COLOR_T},
               ["asset", "path|shapes", "length", "travel", "durationSeconds|endMarker"]),
     "highlight": ({"color": COLOR_T, "outline": COLOR_T, "opacity": track(N01), "outlineOpacity": track(N01)}, ["binding", "durationSeconds|endMarker"]),
     "trail": ({"to": ID, "asset": ID, "color": life_keys(HEX), "opacity": life_keys(N01), "widthScale": life_keys(num(0, 10)),

@@ -23,6 +23,17 @@ You write one Python file, `effects/<id>/scene.py`, out of ready-made blocks. Fl
 
 No agents available for step 8? Score it yourself with `"reviewer": "author"` and say so. Never fill in an answer for someone else, and never report a score nobody gave.
 
+## One short sentence is a full commission
+
+Most people type something like "make a cool 3 headed water dragon that roars". That is not a request for something small or plain: they want what they picture in their head, at the quality of the finished moves in the showcase, and they cannot tell you what is missing. So you are the director:
+
+- **Write down every thing they named** and treat each as a must: three heads, water, tall, the player looks up, all three roar. Before you hand over, go through that list against the strips. A missed word is the first thing they notice.
+- **Then invent the rest yourself**, without asking: a place that fits their game, a small moment before, a reason to be scared or amazed, a biggest moment, something left behind. 6 to 9 seconds, more than one shot, the player in the picture for scale.
+- **Give the star the time.** Whatever they asked for is on screen, large and clear, for most of the film. Splashes, smoke and light show how strong it is; they never cover it. Nothing thrown up hides it for longer than 0.3 s.
+- **Start from the block that is already the thing** (`hydra`, `ray`, `aura`, `meteor`, `black_hole`, ...) and spend your effort on staging, timing and the second and third look, not on rebuilding it.
+
+A long, detailed prompt works the other way round: copy every wish, number and order into a checklist, give each timed wish its own `s.mark`, build exactly that, and add only what the text leaves open. Tell the person about anything you could not do as written.
+
 ## What separates great from fine
 
 - **One idea, seen big.** The main shape is 5 to 10 times the caster and runs out of the picture. If the whole effect fits neatly in the middle, it is too small.

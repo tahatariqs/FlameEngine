@@ -8024,6 +8024,7 @@
               "skin": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "finSkin": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "bellySkin": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "mouthSkin": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "path": {
                 "type": "array",
                 "items": {
@@ -8660,6 +8661,7 @@
                   "additionalProperties": false
                 }
               },
+              "hideColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
               "markGlow": {
                 "anyOf": [
                   {"type": "number", "minimum": 0, "maximum": 20},
@@ -9166,6 +9168,7 @@
                 ]
               },
               "pulseWidth": {"type": "number", "minimum": 0.1, "maximum": 100},
+              "pulseSwell": {"type": "number", "minimum": 0, "maximum": 2},
               "pulseColor": {
                 "anyOf": [
                   {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},

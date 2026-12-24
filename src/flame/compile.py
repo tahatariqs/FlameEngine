@@ -117,7 +117,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         out |= compile_surface(layer, eff, seed, start)
     elif kind == "spine":
         table = choreo.bake_path(L("path") or next(iter(layer["shapes"].values())), L("side", [0, 0, 1]), 1.0)
-        out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "finSkin": L("finSkin"), "bellySkin": L("bellySkin"), "mouthSkin": L("mouthSkin"), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4), "pulseSwell": L("pulseSwell", 0),
+        out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "finSkin": L("finSkin"), "bellySkin": L("bellySkin"), "mouthSkin": L("mouthSkin"), **({"hide": [round(int(L("hideColor")[i:i + 2], 16) / 255, 4) for i in (1, 3, 5)]} if L("hideColor") else {}), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4), "pulseSwell": L("pulseSwell", 0),
                 "heaveAmount": L("heaveAmount", 0), "heaveWaves": L("heaveWaves", 1.6), "inked": L("inked", False), "drag": L("drag", 0), "dragLimit": L("dragLimit", 6), "finGlow": L("finGlow", 0.5),
                 "whiskers": [{"jaw": False, "bend": [0, 0, 0], "lag": 0.25, "curl": 0.12, "waves": 0.8, "speed": 0.5, "phase": 0, "width": 0.3, **q} for q in L("whiskers", [])]}
         if L("shapes"):

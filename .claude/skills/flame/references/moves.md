@@ -9,11 +9,15 @@
 | something huge is cut in half (moon, mountain, gate) | `cleave`, `arc_cut`, `molten-face` painting | `crimson-eclipse` |
 | magic circle, judgement, holy, summon | `seal(metal=True)`, `shatter_seal`, `beam`, `helix`, `bolts` | `solar-decree` |
 | ice, gems, crystal, earth | `crystal`, `crystals`, `nucleus`, `debris(kind="gem")`, `upheaval` | `gilded-verdict` |
-| water, sea monster, dragon | `creature`, `water_body`, `water_drop`, `splash`, `ripple`, `heave`, `shed` | `moonlit-breach` |
+| dragon or serpent that swims, hunts, dives | `creature`, `roar`, `water_body`, `water_drop`, `splash`, `ripple`, `heave`, `shed` | `moonlit-breach` |
+| hydra, several heads, a beast that towers over someone | `hydra`, `roar`, `ray` from a head, `s.shot(look=["caster", *heads])` | `moonlit-breach` |
+| energy beam, laser, breath, blast from the hands | `ray(charge=...)`, then `blast` where it lands | `event-horizon` for the camera |
+| lightning, storm, thunder god | `strike`, `tornado`, `bolts`, `aura` | `solar-decree` |
+| meteor, sky falling | `meteor`, `crater_pit`, `floaters` | `painted-threads` |
 | cloth, threads, puppets, wind | `veil` + `sheet`, `threads`, `scraps` | `living-silk`, `painted-threads` |
 | fire, explosion, meteor | `fireball`, `blast`, `embers`, `crater_pit`, `debris_storm` | `painted-threads` |
 | punch, slam, landing | `blast`, `feathers`, `upheaval`, `crater`, `shake`, `punch` | `crownfall` |
-| charge, aura, transformation | `whirl`, `helix`, `floaters`, `bolts`, `motes`, `veins`, `glow` | `crownfall` |
+| charge, aura, transformation, power up | `aura`, `whirl`, `helix`, `floaters`, `bolts`, `motes`, `veins` | `crownfall` |
 
 Missing something? `s.add(kind, at, seconds, where, name, **fields)` places any raw layer (`flame recipes` lists kinds, `docs/authoring.md` explains them), `s.point` and `s.move` make places that travel, and a raw `trail` between two moving points paints anything that swings. New looks usually need new art, not new code: see [painting](painting.md).
 
@@ -21,6 +25,9 @@ Missing something? `s.add(kind, at, seconds, where, name, **fields)` places any 
 
 - Places are studs from the caster's feet: X right, Y up, and the scene lies toward −Z. `where` is a point `(x, y, z)`, a named place, or `(name, (offset))`.
 - `s.victim` returns a place. Move people with `s.move(v, at, [(seconds, (x, y, z), ease)], turn=[...])`; they keep floating by themselves.
+- `s.shot(t, eye, look=["caster", *heads])` aims and opens the lens so that all of it is in the picture. `s.spot(heads[1], t)` tells you where something will be at a moment: put victims, splashes and lights exactly there.
+- Creatures take `colors="ember"` (any palette). Give the head keys that overshoot, or let `roar` do it.
+- Splashes: many short, low ones (0.6 to 1 s, a third of the body's height) beat one tall curtain. They must fall again and end in ripples, and never stand between the camera and the head.
 - `s.shake` strengths add up. `s.dim` darkens the world, not the effect's own glow.
 - `debris_storm(lens=(x, y, z))` with your camera's place makes stones fly past the lens. The strongest cheap trick there is.
 - `water_body` and `water_drop` run a real fluid simulation in Blender: minutes the first time, then cached. Settle the creature's `travel` and `head` keys before you render the water; every change near the splash simulates again.

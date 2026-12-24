@@ -19,6 +19,12 @@
 | Offline movies come from the same compiled plan as the game | A nicer picture made another way would prove nothing | |
 | Budgets in `flame audit` are provisional targets | No device has been measured | Real phone profiles |
 
+## Where this is going
+
+Flame Engine is the base. Modules plug into it, are sold on their own, and each one brings the engine with it for free. This repository is the engine plus the first module, **Flame FX**. Not started, on purpose: **Flame Motion** (animation), **Flame 2D** (interfaces, 2D effects, anime frames), **Flame Audio**, a graphical installer beside the command line, licence keys, and **Flame Library** (finished moves with film, stills and a frame-by-frame breakdown, where people can add their own).
+
+What that means for work done today: the person using Flame is an AI agent acting for a developer, often with one short sentence to go on, so good defaults matter more than more options. Installing must fetch every tool by itself. Modules will call each other, so keep blocks independent, name moments with markers other modules can hang on, and keep film, stills and strips next to each effect in a form a library could take in.
+
 ## Where installed behaviour and expectations disagreed
 
 - **Ubuntu's Blender 4.0.2 package** can't bake here: its fluid solver crashes, and outside its own Python path it can't find numpy. The official blender.org 5.3.1 build does all of it. `flame doctor` finds out by running a tiny job.

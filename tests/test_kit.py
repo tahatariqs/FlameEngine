@@ -2,6 +2,7 @@
 import json
 import re
 
+import numpy as np
 import pytest
 from conftest import ROOT
 
@@ -25,7 +26,8 @@ CALLS = {
     "energy_blade": lambda s: s.energy_blade(0, 2), "arc_cut": lambda s: s.arc_cut(1, (-8, 6, -16), (8, 9, -16)), "slash": lambda s: s.slash(1, UP), "cleave": lambda s: s.cleave(UP, 8, cut=0.4, open=0.9, shatter=1.6), "bolts": lambda s: s.bolts(0, 1, UP), "whirl": lambda s: s.whirl(0, 1.5, UP), "feathers": lambda s: s.feathers(1, UP), "floaters": lambda s: s.floaters(0, 1, AT),
     "seal": lambda s: s.seal(0, 1.5, UP, 14, upright=True), "shatter_seal": lambda s: s.shatter_seal(1, UP), "helix": lambda s: s.helix(0, 1.5, AT), "thing": lambda s: s.thing("blade", s.asset("winged-sword"), 0, 2, UP), "crystal": lambda s: s.crystal(0, 2, AT), "crystals": lambda s: s.crystals(1, AT), "nucleus": lambda s: s.nucleus(0, 1, UP),
     "sheet": None, "veil": lambda s: s.veil(0, 2, [(0, s.sheet(UP, 10, 6)), (1.5, s.sheet(UP, 14, 8, billow=3), "ease-in-out")]), "scraps": lambda s: s.scraps(1, UP), "threads": lambda s: s.threads(0, 1, [((0, 5, 0), UP)]), "fireball": lambda s: s.fireball(1, UP), "blast": lambda s: s.blast(1, AT), "black_hole": lambda s: s.black_hole(0, 1.8, UP), "domain": lambda s: s.domain(0, 2),
-    "sculpt": None, "data": None, "save": None,
+    "ray": lambda s: s.ray(1, 0.8, (0, 4, -2), (0, 4, -40), charge=0.6), "aura": lambda s: s.aura(0.5, 1.5), "strike": lambda s: s.strike(1, AT), "meteor": lambda s: s.meteor(1.2, AT), "tornado": lambda s: s.tornado(0, 2, AT), "spot": lambda s: s.star(1, s.spot(UP, 1)),
+    "hydra": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
 
@@ -53,6 +55,34 @@ def test_block_makes_a_valid_effect(name, demo):
     p = Project.find(demo.root)
     bad = [d for d in validate(p.load("trial"), p) if d.severity == "error"]
     assert not bad, bad
+
+
+@pytest.mark.parametrize("world, more", [("moonlit-sea", {}), ("night-arena", {"heads": 5, "wings": True, "colors": "ember", "sink": 5.0})])
+def test_a_hydra_rises_roars_and_stays_in_the_picture(world, more, demo):
+    s = kit.Scene("trial", "Trial", 7, palette="sea", world=world, root=demo.root)
+    heads = s.hydra("beast", 0.4, 6.4, **more)
+    n = more.get("heads", 3)
+    assert len(heads) == n and len(set(heads)) == n
+    before, up, roaring = ([s.spot(h, t) for h in heads] for t in (0.4, 2.6, 3.3))
+    assert all(p[1] < 0 for p in before)  # still under water
+    assert all(p[1] > 40 for p in up) and max(p[1] for p in up) == pytest.approx(78, abs=14)
+    x = [p[0] for p in up]
+    assert x == sorted(x) and min(b - a for a, b in zip(x, x[1:])) > 8  # from left to right, side by side
+    s.roar(heads, 3.0)
+    s.shot(0, (0, 4, 16), (0, 8, -40), 60)
+    s.shot(3.0, (3, 3, 16), ["caster", *heads], 60)
+    s.save()
+    p = Project.find(demo.root)
+    assert not [d for d in validate(p.load("trial"), p) if d.severity == "error"]
+    shot = s._framed(s.shots[1])  # the camera aimed by itself: everything it was given is inside a 16:9 picture
+    eye, look = np.array(shot.eye), np.array(shot.look)
+    z = (look - eye) / np.linalg.norm(look - eye)
+    right = np.cross(z, (0, 1, 0))
+    right /= np.linalg.norm(right)
+    tall = np.tan(np.radians(shot.fov) / 2)
+    for q in [(0, 0.5, 0), (0, 6, 0), *(s.spot(h, 3.0) for h in heads)]:
+        v = np.array(q) - eye
+        assert v @ z > 0 and abs(v @ np.cross(right, z)) / (v @ z) < tall and abs(v @ right) / (v @ z) < tall * 16 / 9, (q, shot.fov)
 
 
 def test_the_starter_runs(demo):

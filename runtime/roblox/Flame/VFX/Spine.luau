@@ -21,6 +21,15 @@ local SHARE = {
 	["glow-body-line"] = 1.4,
 }
 
+-- The dark parts take the creature's own colour when it was given one; bone, teeth and light keep theirs.
+local HIDE = { ["body-back"] = 1, ["head-hide"] = 1, ["head-horn-top"] = 1.6 }
+
+local function hide(layer: any, name: string): Color3?
+	local k = HIDE[name]
+	local c = k and layer.hide
+	return if c then Color3.new(math.min(1, c[1] * k), math.min(1, c[2] * k), math.min(1, c[3] * k)) else nil
+end
+
 local function role(name: string): string?
 	return if string.find(name, "fin", 1, true) or string.find(name, "tail", 1, true)
 		then "finSkin"
@@ -52,7 +61,7 @@ local function chain(cast: any, layer: any, live: any, data: any): any
 	local step = layer.length / count
 	local function colour(name: string): Color3
 		local c = data and data[name] and data[name].color or { 0.12, 0.16, 0.22 }
-		return Color3.new(c[1], c[2], c[3])
+		return hide(layer, name) or Color3.new(c[1], c[2], c[3])
 	end
 	local back, belly = colour("body-back"), colour("body-belly")
 	for i, p in shape do
@@ -195,7 +204,13 @@ function Spine.spine(cast: any, layer: any, live: any)
 				end
 				table.insert(
 					solid,
-					{ part = p, offset = entry.offset, name = entry.name, jaw = string.sub(entry.name, 1, 3) == "jaw", own = entry.color }
+					{
+						part = p,
+						offset = entry.offset,
+						name = entry.name,
+						jaw = string.sub(entry.name, 1, 3) == "jaw",
+						own = hide(layer, entry.name) or entry.color,
+					}
 				)
 			end
 		end
@@ -206,7 +221,7 @@ function Spine.spine(cast: any, layer: any, live: any)
 			local p = Native.borrow(live.scope, "Part", folder)
 			p.Size = Vector3.new(size[1], size[2], size[3])
 			local c = d and d.color or { 0.12, 0.16, 0.22 }
-			local own = Color3.new(c[1], c[2], c[3])
+			local own = hide(layer, name) or Color3.new(c[1], c[2], c[3])
 			table.insert(solid, { part = p, offset = CFrame.new(center[1], center[2], center[3]), name = name, jaw = i == 2, own = own })
 		end
 	end
@@ -277,7 +292,7 @@ function Spine.spine(cast: any, layer: any, live: any)
 			end
 			body(t, pose, opacity, light, glow, function(name: string): Color3
 				local c = data[name].color or { 0.5, 0.5, 0.5 }
-				return own(Color3.new(c[1], c[2], c[3]))
+				return own(hide(layer, name) or Color3.new(c[1], c[2], c[3]))
 			end)
 		end,
 	}

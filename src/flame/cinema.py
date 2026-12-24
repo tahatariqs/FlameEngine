@@ -595,6 +595,8 @@ class Cinema(Stage):
             key, col = (l["asset"], name), np.array(part["color"]) * tint
             role = "finSkin" if fin else "bellySkin" if name in ("body-belly", "jaw-hide", "head-throat") else "mouthSkin" if name in ("head-palate", "jaw-inner") else "skin" if "plate" in name else None
             skin = l.get(role) if role else None
+            if l.get("hide") and name in ("body-back", "head-hide", "head-horn-top"):
+                col = np.array(l["hide"]) * tint * (1.0 if name != "head-horn-top" else 1.6)
             col = tint * (1.0 if role != "finSkin" else 1.25) if skin else col  # these pictures carry their own colour
             em = 0.0
             if hot:
@@ -649,10 +651,10 @@ class Cinema(Stage):
                 cap = l.get("dragLimit", 6.0) * np.clip(D[:, 6:7], 0, 1)
                 out[:, :3] = P[0] + move * np.where(far > 1e-6, cap * np.tanh(far / np.maximum(cap, 1e-6)) / np.maximum(far, 1e-6), 0)
                 out[:, 3:6] = N[0]
-            if ("dyn", *key) not in self.meshes_gl:
-                self.meshes_gl[("dyn", *key)] = self._make(out, True)
-            self.meshes_gl[("dyn", *key)]["vb"].write(out.tobytes())
-            self.put(("dyn", *key), CF(), 1.0, col, em, inked, op, 0, skin, **glowing)
+            if ("dyn", l["id"], *key) not in self.meshes_gl:
+                self.meshes_gl[("dyn", l["id"], *key)] = self._make(out, True)
+            self.meshes_gl[("dyn", l["id"], *key)]["vb"].write(out.tobytes())
+            self.put(("dyn", l["id"], *key), CF(), 1.0, col, em, inked, op, 0, skin, **glowing)
         for q in l.get("whiskers", []):
             s = np.linspace(0, 1, 26)
             P = np.array([(jaw if q["jaw"] else head).at(w) if j == 0 else pose(t - q["lag"] * u ** 1.15).at(w) for j, (u, w) in enumerate(zip(s, choreo.whisker(q, t, s)))])
