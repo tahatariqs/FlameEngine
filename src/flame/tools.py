@@ -80,6 +80,9 @@ def run(cmd: list[str], cwd: Path, timeout: float, log: Path, progress=None) -> 
         expired = threading.Event()
         timer = threading.Timer(timeout, lambda: (expired.set(), stop()))
         timer.start()
+        old = None
+        if threading.current_thread() is threading.main_thread():  # being told to quit must also stop the tool
+            old = signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
         try:
             for line in p.stdout:
                 f.write(line)
@@ -91,6 +94,8 @@ def run(cmd: list[str], cwd: Path, timeout: float, log: Path, progress=None) -> 
             raise
         finally:
             timer.cancel()
+            if old is not None:
+                signal.signal(signal.SIGTERM, old)
     if expired.is_set():
         raise FlameError(f"{Path(cmd[0]).name} ran past its {timeout:g} s limit and was stopped.", "worker-timeout", str(log),
                          "Lower the resolution, or raise the asset's timeoutSeconds parameter.")

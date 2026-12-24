@@ -931,6 +931,15 @@ def inspect(img: Image.Image, tiles: str = "") -> dict:
     return out
 
 
+def fade_border(im: Image.Image, part: float = 0.07) -> Image.Image:
+    w, h = im.size
+    x, y = np.minimum(np.arange(w), np.arange(w)[::-1]) / (part * w), np.minimum(np.arange(h), np.arange(h)[::-1]) / (part * h)
+    k = np.clip(np.minimum(x[None, :], y[:, None]), 0, 1)
+    a = np.asarray(im.convert("RGBA")).copy()
+    a[..., 3] = np.round(a[..., 3] * (k * k * (3 - 2 * k)))
+    return Image.fromarray(a, "RGBA")
+
+
 def problems(m: dict, tiles: str = "") -> list[str]:
     out = []
     if m["peakAlpha"] < 0.05 or m["coverage"] < 0.001:

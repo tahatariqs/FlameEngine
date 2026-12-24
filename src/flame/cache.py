@@ -6,9 +6,31 @@ import os
 import shutil
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from .core import file_digest, write_json
+
+
+def alive(pid: int) -> bool:
+    if pid <= 0:
+        return True
+    if os.name != "posix":
+        import ctypes
+        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(h)
+        return code.value == 259
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
 
 
 class Cache:
@@ -39,6 +61,39 @@ class Cache:
         if meta is not None:
             self.log.append({"stage": stage, "item": label, "result": "reused", "key": key[:12]})
             return d, meta["info"]
+        with self._alone(key) as waited:
+            if waited and (meta := self.valid(d)) is not None:  # another run was already making exactly this
+                self.log.append({"stage": stage, "item": label, "result": "reused", "key": key[:12]})
+                return d, meta["info"]
+            return self._make(d, existed, key, stage, label, make)
+
+    @contextmanager
+    def _alone(self, key: str):
+        """Only one process makes a given entry; the rest wait for it. A lock whose owner has died is taken over."""
+        f = self.root / "staging" / f"{key[:32]}.lock"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        waited = False
+        while True:
+            try:
+                with open(f, "x", encoding="ascii") as h:
+                    h.write(str(os.getpid()))
+                break
+            except (FileExistsError, PermissionError):
+                waited = True
+                try:
+                    owner = int(f.read_text("ascii") or 0)
+                    if not alive(owner) or (not owner and time.time() - f.stat().st_mtime > 5):
+                        f.unlink(missing_ok=True)
+                        continue
+                except (OSError, ValueError):
+                    pass
+                time.sleep(0.2)
+        try:
+            yield waited
+        finally:
+            f.unlink(missing_ok=True)
+
+    def _make(self, d: Path, existed: bool, key: str, stage: str, label: str, make) -> tuple[Path, dict]:
         stagedir = self.root / "staging" / uuid.uuid4().hex
         stagedir.mkdir(parents=True)
         t = time.time()

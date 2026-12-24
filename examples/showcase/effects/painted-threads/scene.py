@@ -20,9 +20,9 @@ s.act([(0, pose((2, 0, 0), .2, right=(70, 0, -20), left=(70, 0, 20), right_elbow
        (boom - .02, pose((6, 0, 0), .4, right=(100, 0, 6), right_elbow=30, left=(30, 0, -30))), (boom + .10, pose((-16, 0, 0), .6, .5, waist=(-10, 0, 0), neck=(8, 0, 0), right=(70, 0, 70), right_elbow=60, left=(80, 0, -60), left_elbow=70), "expo-out"), (boom + .9, "brace", "ease-in-out"), (6.6, "stand-tall", "ease-in-out"), (8.3, "stand-tall")])
 
 # ---- the one it happens to -------------------------------------------------------------------------------------------------------
-v = s.victim("caught", (X, 3, Z), boom - .02, pose="struggle", color="#3A2418", floats=.8, turn=(0, 200, 0))
+v = s.victim("caught", (X, 3, Z), boom - .02, pose="struggle", color="#140A08", floats=.8, turn=(0, 200, 0))
 s.move(v, 0, [(0, (0, 0, 0)), (wrap - .3, (0, .4, 0), "ease-in-out"), (wrap + .5, (0, 9.6, 0), "ease-in-out"), (squeeze, (0, 10.4, 0), "back-in"), (pull_, (0, 9.2, 0)), (star_, (0, 9.6, 0))], turn=[(0, (0, 0, 0)), (wrap, (-6, 20, 0), "ease-in-out"), (squeeze, (-22, 80, 10), "ease-in"), (pull_, (-40, 130, -14)), (star_, (-20, 520, 10), "ease-out"), (boom, (-60, 540, 0))])
-s.glow(0, boom - .3, v, 13, "#FF8E12", .8, .7)
+s.glow(0, boom - .3, v, 16, "#FF8E12", 1.5, .9, behind=2)
 s.star(wrap + .1, CORE, 15, pull_ - wrap, silk, spin=40, power=2.0)
 
 # ---- threads, then the veil ---------------------------------------------------------------------------------------------------------
@@ -34,10 +34,14 @@ for n, h, to in (("hook-l", L, (X - 15, 15, Z + 3)), ("hook-r", R, (X - 4, 11, Z
     s.add("bolt", 0.1, pull_ + .3, h, "tether", to=n, segments=5, roughness=.006, branches=0, variants=3, restrikeRate=11, width=.11, haloWidth=7, haloOpacity=.6, color="#FFF4D0", haloColor="#FF9A1E", opacity=[[0, 0], [.08, 1], [pull_ + .1, 1], [pull_ + .3, 0]], importance=6)
 s.motes(unfurl, pull_ - unfurl, CORE, 60, (40, 22, 16), 1, (.5, 1.1), .5, ["#FFFFFF", "#FFC23C", "#B0B8FF"], 3.4)
 burn = [[0, 0], [pull_ - unfurl - .12, 0, "ease-in"], [pull_ - unfurl + .30, .62], [pull_ - unfurl + .66, 1.25, "ease-out"], [pull_ - unfurl + .95, 1.9]]
-s.veil(unfurl, pull_ - unfurl + .95, [(0, S((X - 4, 14, Z), 44, .8, .5, 1, roll=9), "expo-out"), (.30, S((X - 3, 17, Z - 1), 52, 9, 5, 2, roll=6), "ease-in-out"), (.75, S((X - 1, 16, Z - 2), 50, 20, 6, 3, yaw=8, pitch=-14), "ease-in-out"), (1.35, S((X, 14, Z), 54, 23, 5.5, 4, yaw=-6, curl=150), "ease-in-out"), (squeeze - unfurl, S((X, 14, Z), 52, 24, 7, 5, yaw=10, curl=210), "back-in"), (pull_ - unfurl, S((X, 13, Z), 40, 15, 6.5, 6, yaw=-10, curl=300, pinch=.55), "ease-out"), (pull_ - unfurl + .5, S((X, 13, Z), 46, 22, 9, 7, yaw=60, curl=280, pinch=.2), "ease-in"), (pull_ - unfurl + .95, S((X, 13, Z), 20, 10, 5, 8, yaw=170, curl=300))],
-       power=1.5, folds=1.0, fold_glow=2.6, burn=burn, burn_color="#FF7A0A", burn_from=(.5, .5), speed=1.1)
-s.veil(unfurl + .14, pull_ - unfurl + .72, [(0, S((X - 8, 11, Z + 2), 34, .6, .4, 11, roll=-14), "expo-out"), (.35, S((X - 6, 10, Z + 3), 38, 9, 4, 12, roll=-10), "ease-in-out"), (1.2, S((X - 2, 9, Z + 2), 44, 12, 5, 13, roll=-8, curl=120), "ease-in-out"), (squeeze - unfurl - .14, S((X - 1, 9, Z), 40, 13, 5, 14, roll=6, curl=200), "back-in"), (pull_ - unfurl - .14, S((X, 11, Z), 32, 10, 4, 15, roll=20, curl=290, pinch=.5), "ease-out"), (pull_ - unfurl + .72, S((X, 13, Z), 24, 12, 6, 16, yaw=140, roll=30, curl=320))],
-       power=1.3, fold_glow=2.2, burn=[[q[0] - .14 if q[0] else 0, *q[1:]] for q in burn], burn_color="#FF9A1E", burn_from=(.8, .4), speed=1.3)
+P = pull_ - unfurl
+s.veil(unfurl, P + .95, [(0, S((X - 8, 9, Z + 4), 46, .8, .5, 1, roll=16), "expo-out"), (.30, S((X - 5, 16, Z), 58, 11, 6, 2, roll=10, sag=3), "ease-in-out"), (.62, S((X - 1, 21, Z - 2), 56, 24, 7, 3, yaw=10, pitch=-24, sag=8), "ease-in-out"), (1.05, S((X, 14, Z), 58, 25, 6, 4, yaw=20, curl=190), "ease-in"),
+                          (1.42, S((X, 13, Z), 60, 25, 5, 5, yaw=80, curl=330), "back-out"), (P - .5, S((X, 13, Z), 60, 24, 6, 6, yaw=170, curl=345, waist=.25), "ease-in-out"), (P - .22, S((X, 13, Z), 62, 27, 7, 7, yaw=205, curl=345, waist=-.05), "back-in"), (P, S((X, 13, Z), 48, 25, 5, 8, yaw=300, curl=350, waist=.72), "elastic-out"),
+                          (P + .5, S((X, 13, Z), 60, 25, 9, 9, yaw=380, curl=330, waist=.1), "ease-in"), (P + .95, S((X, 13, Z), 24, 12, 5, 10, yaw=560, curl=330))],
+       power=1.6, folds=1.25, fold_glow=2.8, burn=burn, burn_color="#FF7A0A", burn_from=(.5, .5), speed=1.6)
+s.veil(unfurl + .14, P + .72, [(0, S((X - 10, 8, Z + 4), 40, .6, .4, 11, roll=-14), "expo-out"), (.35, S((X - 8, 9, Z + 6), 48, 6, 4, 12, roll=-12), "ease-in-out"), (.9, S((X, 10, Z), 84, 6, 3, 13, yaw=-40, curl=300, rise=8), "ease-in-out"), (1.4, S((X, 12, Z), 150, 5.5, 3, 14, yaw=-150, curl=620, rise=22), "ease-in-out"),
+                               (P - .36, S((X, 12.5, Z), 156, 6, 3, 14, yaw=-300, curl=660, rise=26), "back-in"), (P - .14, S((X, 13, Z), 104, 5, 2, 15, yaw=-400, curl=700, rise=20), "elastic-out"), (P + .72, S((X, 13, Z), 80, 4, 4, 16, yaw=-760, curl=720, rise=12))],
+       power=1.5, fold_glow=2.6, folds=.7, burn=[[q[0] - .14 if q[0] else 0, *q[1:]] for q in burn], burn_color="#FF9A1E", burn_from=(.8, .4), speed=1.6, segments=90, across=12)
 s.light(unfurl, pull_ - unfurl, CORE, 3, 55, "#5A50FF", [[0, 0], [.4, 4], [1.6, 3], [pull_ - unfurl, 0]])
 s.glow(unfurl, pull_ - unfurl + .3, CORE, 60, "#2A20D0", .8, .7, behind=8)
 s.shake(unfurl, .35, .3); s.shake(pull_, .9, .5)
@@ -81,19 +85,22 @@ s.shake(boom + .05, 2.2, 1.4); s.punch(boom + .05, 1.3, .4, F)
 s.mist(boom + .5, 3.2, (X, 9, Z - 10), 50, 9, (80, 16, 16), Palette(("#000000", "#170A52", "#3E20C0", "#8C7CFF", "#E0DCFF"), "#FF8E12"), .8, .55)
 s.embers(boom + .3, 3.4, (X, 0, Z), 190, (70, 4, 44), .55, ["#FFB43C", "#FF6A1E"], 9)
 s.motes(boom + .8, 2.8, (0, 9, -8), 40, (56, 20, 40), 3, (.7, 1.5), .5, ["#FFB43C", "#FF6A1E", "#B0B8FF"], 3.4)
+s.helix(boom + .8, 2.1, (X, 0, Z), 12, 34, 1.15, 3, fire, 1.0, 620, grow=.4)
+s.floaters(boom + 1.3, 2.4, (X, 3, Z), 30, 22, 26, (.8, 3.4), glow=1.2)
 s.light(boom + .4, 3.3, (X, 4, Z), 3, 60, "#FF6A1E", [[0, 5], [1.4, 3.4], [3.3, .6]])
 
 # ---- camera --------------------------------------------------------------------------------------------------------------------------------------------
 s.shot(0, (-16, 3.4, 11), (-1, 8, Z), 52, 4)
 s.shot(unfurl + .4, (-17, 3.0, 15), (0, 11.5, Z), 58, -3, "back-out")
-s.shot(wrap + .7, (-11, 3.2, 14), (2, 12.5, Z), 56, 2, "ease-in-out")
-s.shot(squeeze + .2, (-5, 4, 9), (4, 12.5, Z), 54, 6, "ease-in-out")
-s.shot(pull_ + .10, (-6, 4.4, 13), (4, 12.0, Z), 60, -5, "expo-out")
+s.shot(wrap + .6, (-10, 3.0, 9), (3, 13, Z), 60, 4, "ease-in-out")
+s.shot(squeeze + .2, (-1, 3.4, 4), (5, 13, Z), 60, 9, "ease-in-out")
+s.shot(pull_ + .14, (-7, 4.2, 9), (4, 12.6, Z), 62, -6, "expo-out")
 s.shot(star_ - .05, (-13.5, 5, 9), (1, 10, Z), 50, 4, "ease-in-out")
 s.shot(black, (-14, 5, 8), (1, 10, Z), 46, 3)
 s.cut(boom - .02, (-14, 3.4, 15), (1, 9, Z), 50, 0)
 s.shot(boom + .5, (-17, 6, 33), (2, 12, Z), 66, -3, "expo-out")
-s.shot(6.4, (-14, 7, 30), (3, 12, Z), 62, 0)
-s.shot(8.4, (-20, 30, 12), (X, 1, Z), 54, -4, "ease-in-out")
+s.shot(6.1, (-15, 6, 30), (3, 13, Z), 64, 1, "ease-out")
+s.shot(7.7, (-19, 31, 10), (X, 2, Z), 56, -5, "ease-in-out")
+s.shot(8.4, (-22, 34, 6), (X, 0, Z), 52, -8, "ease-out")
 s.preview["give_back"] = False
 s.save()

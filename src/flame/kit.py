@@ -349,8 +349,8 @@ class Scene:
 
     def flipbook(self, source: str, size=1024, grid=4, seconds=0.8, palette=None, loop=False, seed=None, **values) -> str:
         """The same, but moving: the painting's `T` runs 0..1 over grid x grid frames."""
-        self.paint(source, 256, palette, seed, **values)
-        a = next(reversed(self.assets.values()))
+        still = self.paint(source, 256, palette, seed, **values)
+        a = next(x for x in self.assets.values() if x["id"] == still)
         key = json.dumps(["flip", a["source"], a["palette"], grid, seconds, loop, seed, values, size], sort_keys=True)
         if key not in self.assets:
             self.assets[key] = {"id": self._name("flip-" + a["id"]), "recipe": "shader-flipbook", "source": a["source"], "palette": a["palette"], "resolution": size, "quality": {"low": {"resolution": size // 2}},
@@ -1024,21 +1024,23 @@ class Scene:
 
     # ==== cloth and fire ==============================================================================================
     @staticmethod
-    def sheet(center, width, height, billow=4.0, seed=0, yaw=0, pitch=0, roll=0, curl=0.0, pinch=0.0, sag=0.0, cols=11, rows=5) -> list:
+    def sheet(center, width, height, billow=4.0, seed=0, yaw=0, pitch=0, roll=0, curl=0.0, pinch=0.0, sag=0.0, waist=0.0, rise=0.0, cols=14, rows=5) -> list:
         """One pose of a piece of cloth: a grid of points round `center`. `billow` is how deep its folds are, `curl` (degrees) wraps it round
-        its middle, `pinch` 0..1 gathers it toward the centre line, `sag` drops its ends. Give `veil` several of these and it flows between them."""
+        its middle (330 closes a cocoon round it, more than 360 with `rise` studs of climb makes a spiral), `waist` 0..1 squeezes a curled sheet in
+        the middle like an hourglass, `pinch` 0..1 gathers a flat one toward its centre line, `sag` drops its ends. Give `veil` several of these and it flows between them."""
         import numpy as np
         from .xform import euler_yxz
         r = stream(seed, "sheet")
         a = r.uniform(0, 6.283, 9)
         u, v = np.meshgrid(np.linspace(-1, 1, cols), np.linspace(-1, 1, rows))
         k = 1 - pinch * (0.55 + 0.45 * np.cos(u * 2.4 + a[8]))
-        X, Y = u * width / 2 + 0.10 * width * np.sin(v * 1.9 + a[0]) * (1 - 0.4 * pinch), v * height / 2 * k + 0.16 * height * np.sin(u * 3.3 + a[1]) - sag * u * u
+        X, Y = u * width / 2 + 0.10 * width * np.sin(v * 1.9 + a[0]) * (1 - 0.4 * pinch), v * height / 2 * k + 0.16 * height * np.sin(u * 3.3 + a[1]) - sag * u * u + rise * u / 2
         W = billow * (0.62 * np.sin(u * 2.9 + v * 1.1 + a[2]) + 0.40 * np.sin(u * 5.6 - v * 1.7 + a[3]) + 0.34 * np.sin(v * 3.1 + u * 1.4 + a[4]))
         if curl:
             c = math.radians(curl) / 2
             R = width / 2 / max(1e-3, c)
-            X, Z = np.sin(u * c) * (R + W * 0.5), -(np.cos(u * c) - 1) * R - R * 0.35 + W * np.cos(u * c)
+            q = (R + W * 0.55) * (1 - waist * (1 - v * v))
+            X, Z = np.sin(u * c) * q, -np.cos(u * c) * q + R * max(0.0, 1 - c / 2.6)
         else:
             Z = W
         P = np.stack([X, Y, Z], 2) @ euler_yxz((pitch, yaw, roll)).T + np.asarray(center, float)
@@ -1056,6 +1058,30 @@ class Scene:
                  folds=[{"amount": 1.1 * folds, "along": 2.6, "across": 0.5, "speed": 0.55 * speed, "sharp": 0.45, "direction": [0.1, 0.8, 0.5]}, {"amount": 0.8 * folds, "along": -1.7, "across": 1.4, "speed": 0.42 * speed, "phase": 0.3, "sharp": 0.35, "direction": [0.2, 0.3, 1]}, {"amount": 0.32 * folds, "along": 7.0, "across": 2.2, "speed": 1.2 * speed, "phase": 0.6, "direction": [0, 0.5, 1]}],
                  shapePhase=[[0, 0, "linear"], [T, round(T * 1.3, 3)]], opacity=[[0, 0], [0.05, 1], [T - out, 1], [T, 0]], importance=9, **b, **k)
         return self.layers[-1]["id"]
+
+    def _scrap(self, seed: int, curl: float) -> str:
+        import numpy as np
+        from .sculpt import Model
+        r, m = stream(seed, "scrap"), Model(seed)
+        u, v = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(-1, 1, 7))
+        torn = 1 + 0.30 * (r.random((7, 11)) - 0.5) * (np.abs(v) > 0.9)
+        half = (0.42 - 0.20 * np.abs(u) ** 1.5) * torn
+        a = u * curl
+        P = np.stack([np.sin(a) / curl * 1.0, np.cos(a) / curl * 0.8 - 0.4 / curl + 0.10 * np.sin(u * 5 + seed) + 0.12 * v * np.sin(u * 3), v * half + 0.16 * np.sin(u * 2.4 + seed)], 2)
+        k = r.uniform(0.18, 0.62, 2)
+        m.part("cloth", self.pal.main).sheet(P, np.stack([k[0] + 0.10 * u, k[1] + 0.07 * v], 2), both=True, smooth=True)
+        return self.sculpt(f"scrap-{seed}", m)
+
+    def scraps(self, at, where, count=60, size=(0.6, 3.2), speed=(18, 60), life=(1.6, 2.8), radius=6, palette=None, gravity=9, direction=None, spread=80, up=0.5, floor=None, power=1.0, art="glass-cloth") -> None:
+        """Torn pieces of cloth thrown out and fluttering down: curled, tumbling, glowing with the same painting as the cloth they came from
+        (`art`; None for plain glowing colour). For anything that rips."""
+        p, T = self.palette(palette or self.pal), life[1]
+        A = [self._scrap(q, c) for q, c in ((3, 1.1), (8, 0.6), (14, 1.7))]
+        off = self._where(where).get("offset", [0, 0, 0])
+        look = {"skin": self.paint(art, 1024, list(p.ramp)), "tint": ["#FFFFFF", mix("#FFFFFF", p.main, 0.35)]} if art else {"tint": [p.main, mix(p.main, p.hot, 0.5), mix(p.dark, p.main, 0.6)]}
+        for i, (n, a, b, v) in enumerate(((0.45, 0.45, 1.0, 0.8), (0.55, 0.15, 0.5, 1.25))):
+            self.add("debris", at, None, where, "scraps", asset=A[0], variants=A[1:], material="Neon", count=max(2, min(80, int(count * n))), sizeRange=[round(size[1] * a, 3) if i == 0 else size[0], round(size[1] * b, 3)], originRadius=radius, speed=[round(v * speed[0], 2), round(v * speed[1], 2)], spreadDegrees=spread, outward=1 - up * 0.7, direction=list(direction or [0, 1, 0]), gravity=gravity, drag=1.7, staggerSeconds=0.08,
+                     floor=None if floor is None else round(floor - off[1], 3), spin=[40, 420], lifetimeSeconds=list(life), fadeFraction=0.3, importance=7, **look)
 
     def threads(self, at, seconds, lines, palette=None, width=0.07, power=1.0, grow=0.08) -> None:
         """Taut lines of light: [(from, to)] pairs of points in the scene. They shoot across one after another and tremble."""

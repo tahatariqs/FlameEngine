@@ -227,6 +227,9 @@ class Builder:
             def make(d):
                 im = paint.render(text, a.get("palette"), a.get("values", {}), seed, res)
                 m = textures.inspect(im, tiles)
+                if textures.problems(m, tiles):  # light that runs off the picture would show a cut edge: fade it out there instead of refusing
+                    im = textures.fade_border(im)
+                    m = textures.inspect(im, tiles)
                 if bad := textures.problems(m, tiles):
                     raise FlameError(f"'{a['id']}': " + " ".join(bad), "texture-quality", a["id"], "Multiply the result by disc(p) or edge(p), or write '// wraps: solid' for art that fills its whole square.")
                 im.save(d / "image.png")

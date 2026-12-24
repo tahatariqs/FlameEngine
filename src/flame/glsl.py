@@ -154,7 +154,7 @@ void main(){
     for(int i=0;i<u_np;i++)if(i!=u_me)other=min(other,length((w-u_seed[i].xy)*u_stretch)); torn=(other-me)*.5; float th=0.;
     if(u_wear>0.){ float strands=vn(vec2(uv.x*5.+u_phase[0],uv.y*95.))*.6+vn(vec2(uv.x*17.,uv.y*31.))*.4; th=u_wear*u_seed[u_me].z*1.25*(.35+1.1*strands); }
     if(torn<=th)discard; torn-=th; }
-  vec4 P=texture(u_paint,uv); if(P.a<.35)discard;
+  vec4 P=texture(u_paint,uv); if(P.a<(u_glass>0.?.06:.35))discard; float soft=u_glass>0.?smoothstep(.06,.75,P.a):1.;
   vec3 N=normalize(nr),V=normalize(u_eye-wp); float face=dot(N,V); if(face<0.)N=-N; float graze=1.-abs(face);
   vec3 fire=vec3(0); float gone=0.;
   if(u_burn>0.){ // a front of heat eats across it: white line, then the art turns to embers, then only strips are left, then nothing
@@ -172,7 +172,7 @@ void main(){
     float f3=pow(graze,3.),f8=pow(graze,9.); vec3 fc=lin(u_rimC); c=mix(c,paint*(.55+1.9*lum)*u_bright,u_glass)+fc*u_fold*(.42*f3*(.4+lum)+1.5*f8)+vec3(1)*u_fold*1.8*smoothstep(.90,.99,graze); float side=dot(N,normalize(u_eye*0.+vec3(.35,.8,.45))); c+=paint*u_glass*(smoothstep(.1,.9,side)*1.1-.25); }
   c=mix(c,fire+c*graze*graze*.4,gone)+(gone<1.?fire*(1.-gone):vec3(0));
   c+=u_accCol*u_accCol*min(st*st,.45)*2.4*step(.001,st)*pow(vn(uv*vec2(46,90)),1.5)*1.6;
-  float al=mix(1.,clamp(.16+1.0*lum+.95*pow(graze,2.)+.5*gone,0.,1.),u_glass)*(u_glass>0.?u_op:1.); o=vec4(fogged(c,wp)*(u_glass>0.?u_op:1.),al);
+  float al=mix(1.,clamp(.16+1.0*lum+.95*pow(graze,2.)+.5*gone,0.,1.),u_glass)*(u_glass>0.?u_op:1.); o=vec4(fogged(c,wp)*(u_glass>0.?u_op*soft:1.),al*soft);
 }
 """
 
