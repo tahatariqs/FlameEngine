@@ -79,7 +79,11 @@ def init(a):
     if a.dry_run:
         return Result("init", data={"dryRun": True}, text=[f"Would create {root}/flame.json with effects/, presets/ and art/."])
     p, new = Project.init(root)
-    return Result("init", outputs=[rel(p.root)], text=[f"{'Created' if new else 'Already a Flame project:'} {rel(p.root)}"], next_action="flame new my-hit --template impact")
+    outs, skill = [rel(p.root)], root / ".claude" / "skills" / "flame"
+    if not skill.exists():  # the guide travels with the project, so any agent that opens it knows how to work
+        shutil.copytree(resource(".claude", "skills", "flame"), skill)
+        outs.append(rel(skill))
+    return Result("init", outputs=outs, text=[f"{'Created' if new else 'Already a Flame project:'} {p.root.resolve()}", f"The guide is in {rel(skill)}; flame guide prints it."], next_action="flame make my-move")
 
 
 @command("new", "start an effect from a template", EFFECT, arg("--template", default="impact"), arg("--seed", type=int))
@@ -650,6 +654,9 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument(*names, **kw)
         s.set_defaults(fn=fn)
     return p
+
+
+from . import cli_eyes  # noqa: E402,F401  (its commands register themselves; it needs everything above)
 
 
 def main(argv: list[str] | None = None) -> int:

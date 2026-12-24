@@ -1,0 +1,27 @@
+# Into the game
+
+1. `flame build <id>` compiles four quality tiers and saves a revision. `flame audit <id>` lists technical problems and cost. Look at the cheap version too: `flame render <id> --quality low --times hit,hit+0.4`.
+2. `flame render <id>` writes the finished movie (`_OFFLINE.mp4`).
+3. `flame assets upload <id> --owner user:123` prints a plan and sends nothing; it needs the person's yes and `--approve`. Until then stand-ins are used.
+4. `flame install <id> --into <game folder>` adds runtime and effect to a Rojo project. Ask first if it is a real game.
+5. In the game, a client script plays it: see `docs/runtime.md`. Damage, hitboxes, cooldowns and movement belong to the game.
+6. Studio proof: `flame preview <id> --studio`, `flame capture`, see `docs/studio.md`. Until that has run, say that Roblox is not verified yet.
+
+A preview stage (`s.world`, `s.prop`, the preview people) never ships. In a game the move plays on the real map with real characters; `s.domain` brings a sky and floor along if the move needs its own place.
+
+## Changing something later
+
+`flame history`, `flame diff`, `flame restore` go back in time; `flame critic <id> --restore round-2` brings back a critic round. `flame lock <id> layers.moon` protects what must stay. If the effect has a `scene.py`, change the script, not `effect.json`: the script writes that file.
+
+## When something goes wrong
+
+| Message | Do |
+|---|---|
+| `scene-script` | The line it names in `scene.py` is wrong. `flame kit <block>` shows the right call |
+| `locked` | Ask the person, or change something else |
+| `conflict` on install | Show the listed files. Do not delete them |
+| `missing-tool`, Blender `broken` | Only 3D water, simulated smoke and a few old recipes need Blender. Use another block or art in `baked/`, and say so. Official Blender 5.x builds work; Ubuntu's package does not |
+| `not-uploaded` | Expected before upload. Stand-ins are used |
+| `unknown` upload | It may have arrived. Check the inventory, then `flame assets map`. Do not resend |
+| `stale-captures` | Take new Studio pictures of this revision |
+| `internal` | Run again with `FLAME_DEBUG=1` and report it |

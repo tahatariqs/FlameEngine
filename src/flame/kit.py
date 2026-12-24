@@ -234,6 +234,7 @@ class Scene:
         return float(time)
 
     def time(self, at) -> float:
+        """Seconds of a moment: a number, a marker name, or "marker+0.2"."""
         if isinstance(at, (int, float)):
             return float(at)
         m = re.match(r"([a-z][\w-]*?)([+-][\d.]+)?$", at)
@@ -450,6 +451,7 @@ class Scene:
 
     # ==== light and particles =========================================================================================
     def light(self, at, seconds, where, power=4.0, reach=45, color=None, shape=None) -> None:
+        """A real light that falls on the ground, the stones and the people. `shape` is its brightness as [[seconds, power, ease]]. Put one in every big moment."""
         self.add("light", at, seconds, where, "light", brightness=shape or [[0, 0], [min(0.06, seconds * 0.2), power, "ease-out"], [seconds, 0]], range=min(60, reach), color=color or self.pal.main, importance=4)
 
     def glow(self, at, seconds, where, size=10, color=None, power=1.4, opacity=1.0, shape=None, behind=0.0) -> None:

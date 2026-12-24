@@ -3,50 +3,52 @@ name: flame
 description: Create, change, preview, review and deliver Roblox VFX and motion with Flame Engine. Use for requests about effects, particles, lightning, trails, smoke, destruction, auras, impacts, cinematic casts, or character and camera motion for a Roblox game.
 ---
 
-# Directing Flame
+# Making a move with Flame
 
-You are the director. Flame does the repeatable work. Run it with `--json` when you need to read the answer.
+Someone gives you an idea, maybe a reference clip. You give back a move that makes people stop scrolling. Think of it as directing a five-second fight scene, not as switching on an effect. Magic beats realism: brighter, bigger, stranger, more alive.
 
-## Start
+You write one Python file, `effects/<id>/scene.py`, out of ready-made blocks. Flame turns it into Roblox data, draws it, tells you what is weak, and lets a critic score it.
 
-1. `flame doctor` once per machine. If there is no `flame.json`, `flame init`.
-2. Restate the request in `request` and `scene`: first shape, build-up, main impact, the quiet before it, aftermath, who sees it, phone version. Ask only about something that would change the result; write other guesses in `assumptions`.
-3. Begin from the nearest effect in `examples/showcase/effects`. Field guide: `docs/authoring.md`.
+## The way there
 
-## Make it
+1. **Set up.** `flame doctor` once. No `flame.json` yet? `flame init`.
+2. **Take the reference apart**, if there is one: `flame study clip.mp4`, then open every strip it writes. Write down second by second what is on screen, how big it is beside the people, how bright, what the camera does, what speeds up, what stays behind. A picture works too: look at it and invent the seconds before and after it. A reference sets the bar, never the pixels: do not put any part of it in the effect.
+3. **Ask at most two questions**, only if the answer changes the whole move. Otherwise decide, and say what you decided.
+4. **Write the beats in plain words** before any code: opening, build, quiet breath, hit, what is left. Read [directing](references/directing.md) for what each beat needs.
+5. **`flame make <id>`** writes a starter scene. Run `flame kit` for all blocks and `flame kit <name> ...` for how to call them. [moves](references/moves.md) says which blocks make which kind of move, and points at finished scenes to read. Rewrite the starter into your move, then `flame make <id>` again.
+6. **`flame look <id> --times 0.4,hit+0.1,...`** and open the picture. Fix composition, size and light first.
+7. **`flame watch <id> [--reference clip.mp4]`** and open every strip. This is where stiff, small, dark and empty show. It also prints what is measurably weak and what to try. Fix, watch again. Expect 5 to 15 rounds of look and watch; the first version is never the one.
+8. **`flame critic <id> [--reference clip.mp4]`** prepares a round. Start a fresh agent with exactly the sentence it prints (it must not see the code or this conversation), then `flame critic <id> --answer ...`. Fix what it found. Three rounds; the best-scoring version is brought back by itself.
+9. **Hand it over:** `flame render <id>` for the movie, then [roblox](references/roblox.md) for the game.
 
-- Get the silhouette and timing right with simple shapes before adding detail. One clear shape at a time.
-- Put moments in `markers` and hang layers off them. Leave a real pause before a big hit. Stagger what follows.
-- "Thousands" means scale: a few readable pieces near the camera, then streaks and textures.
-- Use the person's sword, car or picture as supplied, unchanged. Never copy another game's art.
-- Damage, hitboxes, cooldowns and character movement belong to the game.
+No agents available for step 8? Score it yourself with `"reviewer": "author"` and say so. Never fill in an answer for someone else, and never report a score nobody gave.
 
-Loop: `flame validate`, `flame build --reason "..."`, `flame preview --times ...`, **open the picture and look**, `flame audit`. Check `low` with `--view phone`, and `--clip` when the timing is in doubt. For finished frames or a clean movie use `flame render <id>` (`--times 0.5,hit` for a sheet); look at the build, the hit, the held frame after it and the last second.
+## What separates great from fine
 
-## Change it
+- **One idea, seen big.** The main shape is 5 to 10 times the caster and runs out of the picture. If the whole effect fits neatly in the middle, it is too small.
+- **Quiet, then everything.** 0.2 to 0.4 s of dark and stillness right before the hit, 2 frames of black and white, then light, blades, rings, stone and shake on top of each other within 0.2 s.
+- **Nothing moves evenly.** Wind up, burst, overshoot, settle. Every turn, strike or pulse is quicker than the one before. Ease with `back-out`, `expo-out`, `elastic-out`; never leave a big move on `linear`.
+- **The effect lights the world.** White-hot core, coloured edge, `s.glow` behind it, `s.light` on the ground and the people, a floor that reflects.
+- **Two colours with jobs.** One family for the move, one contrasting partner for the floor, the edges or the aftermath.
+- **It leaves something behind.** A real crater with layers, burning cracks, coloured fog, slow embers, stones of every size still landing, the camera pulling back to show it.
+- **People act and react.** The caster winds up and follows through with the whole body. Victims float, struggle, get thrown, eaten or swallowed; they never hang there like dolls.
+- **Debris in every size**: a few huge torn rocks close to the camera, many middle ones, clouds of grit. `s.debris_storm` does all of it.
 
-Lock what must stay, change only the layers the note is about, rebuild, and compare the same times before and after. Report the changed values (`flame diff`), what was reused, and show both pictures. Words to values: *stronger* is more contrast between quiet and hit, wider ground response, faster first 0.1 s, rarely just brighter. *Half a beat* is half of `rhythm.beatSeconds`.
+## When the person gives a note
+
+Change only what the note is about, and show the same moments before and after. Their words, turned into values:
+
+| They say | Try |
+|---|---|
+| more juice, harder hit | longer quiet before, `impact_frame`, more `shake` and `punch`, `feathers`, second wave 0.1 s later |
+| stiff, linear, robotic | more keys with overshoot, faster each time, camera that moves with the action, bodies that follow through |
+| bigger | double it. Then bring the camera lower and closer |
+| looks flat, plain, like a toy | paint art for it ([painting](references/painting.md)), hot edges, light from inside, layers in front and behind |
+| boring ending | crater, cracks, fog, embers, a last glint |
 
 ## Say what is true
 
-- An offline preview is a schematic. `flame render` is closer but still not Roblox; name such files `_OFFLINE`. Only pictures taken in Studio, with their reported scene time, are Roblox evidence.
+- Pictures from `look`, `watch` and `render` come from an offline renderer, not from Roblox. Name movies `_OFFLINE`. Only Studio captures are Roblox evidence.
 - `needs_studio`, `needs_approval`, `unsupported` and `failed` are not success. Report them as they are.
-- Your own opinion is an author check. A review is independent only if a fresh session or a person got just the packet folder from `flame review`. Never fill in scores for someone else.
-
-## Ask first
-
-Before uploading, installing into a real game, `--map`, saving or publishing a place, or changing anything the person locked or pinned. Never put an API key in a file, a command or the chat.
-
-## When something goes wrong
-
-| Message | Do |
-|---|---|
-| `locked` | Ask the person, or change something else |
-| `conflict` on install | Show the listed files. Do not delete them |
-| `missing-tool`, Blender `broken` | Use a CPU recipe or art in `baked/`, and say so. Official Blender 5.x builds work; Ubuntu's package does not |
-| `not-uploaded` | Expected before upload. Stand-ins are used |
-| `unknown` upload | It may have arrived. Check the inventory, then `flame assets map`. Do not resend |
-| `stale-captures` | Take new Studio pictures of this revision |
-| `internal` | Run again with `FLAME_DEBUG=1` and report it |
-
-More: `docs/runtime.md` (Luau API), `docs/studio.md` (Studio, installs, uploads), `docs/evidence.md` (what is proven), `docs/progress.md` (where work stands).
+- Ask before uploading anything, installing into a real game, publishing, or changing what the person locked or pinned. Never put an API key in a file, a command or the chat.
+- Damage, hitboxes, cooldowns and character movement belong to the game. Never copy another game's art.
