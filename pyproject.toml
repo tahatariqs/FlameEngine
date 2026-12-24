@@ -31,7 +31,9 @@ packages = ["src/flame"]
 "examples/showcase/flame.json" = "flame/_bundled/examples/showcase/flame.json"
 "examples/showcase/effects" = "flame/_bundled/examples/showcase/effects"
 "examples/showcase/clips" = "flame/_bundled/examples/showcase/clips"
-"examples/showcase/baked" = "flame/_bundled/examples/showcase/baked"
+"examples/showcase/art" = "flame/_bundled/examples/showcase/art"
+
+[tool.hatch.build.targets.wheel.hooks.custom]  # hatch_build.py picks the finished art worth shipping
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
