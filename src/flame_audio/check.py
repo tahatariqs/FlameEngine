@@ -141,3 +141,122 @@ def recognised(d: dict, stems: dict, wet=lambda x: x, limit: int = 40) -> dict[s
         y = wet(x[on[0]:on[-1] + 1])
         out[l["name"]] = {"want": round(float(ear.score(y, RATE, *like)), 2), "hears": [(a, round(float(b), 2)) for a, b in ear.hears(y, RATE, 3)]}
     return out
+
+
+def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
+    """Things that are wrong whatever the taste: broken samples, clicks, holes, a loop that ticks."""
+    d, out = d or {}, []
+    if not np.isfinite(x).all():
+        return [note("broken", f"{int((~np.isfinite(x)).sum())} samples are not numbers.", "A processor blew up: lower its feedback, resonance or drive.", severity="error")]
+    m = dsp.mono(x)
+    if len(m) < samples(0.05):
+        return out
+    k = samples(0.004)
+    bend = np.abs(np.diff(m, 2, prepend=[0, 0]))
+    n = len(m) // k
+    top, usual = bend[:n * k].reshape(n, k).max(1), np.sqrt((bend[:n * k].reshape(n, k) ** 2).mean(1)) + 1e-9
+    level = np.sqrt((m[:n * k].reshape(n, k) ** 2).mean(1))
+    clicks = [i * k / RATE for i in range(2, n - 2) if top[i] > 0.12 and top[i] > 9 * max(usual[i - 1], usual[i + 1]) and level[i + 1] < 1.6 * level[i - 1] + 1e-4]
+    if clicks:
+        out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s.", "A layer starts or stops mid-wave: give it fade=(0.005, 0.02)."))
+    quiet = np.array([level[i:i + 12].max() for i in range(0, max(1, n - 12), 6)]) < max(level.max() * 10 ** (-55 / 20), 1e-5)
+    hush = [(moment_at(mo, d), moment_at(mo, d) + mo.get("seconds", 0.2)) for mo in d.get("moments") or [] if mo.get("do") == "hush"]
+    loud = np.flatnonzero(~quiet)
+    if len(loud) > 2:
+        run = 0
+        for i in range(loud[0], loud[-1]):
+            run = run + 1 if quiet[i] else 0
+            t = i * 6 * k / RATE
+            if run * 6 * k / RATE > 0.12 and not quiet[i + 1] and not any(a - 0.1 < t < b + 0.3 for a, b in hush) and d.get("clip"):
+                out.append(note("hole", f"Total silence just before {t + 0.05:.2f} s that no hush asked for.", "Let a bed (wind, room, ambience) run under it, or make it a s.hush() so it reads as meant.", severity="info"))
+                break
+    if d.get("loop"):
+        jump, step = float(np.abs(x[0] - x[-1]).max()), float(np.percentile(np.abs(np.diff(m)), 99.5)) + 1e-6
+        a, b = meters.loudest(x[-samples(0.4):]), meters.loudest(x[:samples(0.4)])
+        if jump > 3 * step:
+            out.append(note("loop-click", f"The loop jumps by {jump:.3f} where it starts over: a tick on every pass.", "Render it with loop=True, which folds the end into the start."))
+        elif abs(a - b) > 4:
+            out.append(note("loop-step", f"The loop's end and start differ by {abs(a - b):.0f} dB, which the ear hears as a pulse.", "Use layers with loop=True and steady gains, or a longer loop."))
+    return out
+
+
+def moment_at(mo: dict, d: dict) -> float:
+    from .recipe import moment
+    try:
+        return moment(mo.get("at", 0), d.get("events") or {})
+    except Exception:  # noqa: BLE001
+        return -1.0
+
+
+CLEAR = ("creatures", "voices", "water", "vehicles", "interface", "weapons", "destruction", "impacts")
+PITCHES = ((160, 500), (500, 1200), (1200, 2800), (2800, 7000))
+
+
+def reads(d: dict, ls: list[dict], stems: dict, mix: np.ndarray, most: int = 8) -> list[Diagnostic]:
+    """Would someone who cannot see your list of layers know what they hear? Each main sound is played to the machine ear alone and
+    again inside the mix; if it is lost in between, this says what covers it and where."""
+    src, known, out = library_sources().SOURCES, set(ear.names()), []
+    blocks: dict[str, list[dict]] = {}
+    for l in ls:
+        if l["name"] in stems and l["bus"] in CLEAR:
+            blocks.setdefault(l["name"].split("/")[0], []).append(l)
+
+    def rank(b):
+        return (-CLEAR.index(b[0]["bus"]) // 2, max(meters.loudest(stems[l["name"]]) for l in b))
+    for name, b in sorted(blocks.items(), key=lambda kv: rank(kv[1]), reverse=True)[:most]:
+        lead = max(b, key=lambda l: len([a for a in src[l["source"]]["like"] if a in known]) and meters.loudest(stems[l["name"]]) + (8 if l["bus"] in ("creatures", "voices", "water") else 0))
+        like = [a for a in src[lead["source"]]["like"] if a in known][:4]
+        if not like:
+            continue
+        i = samples(max(0, lead["at"])) if lead["at"] > 0 else 0
+        j = min(len(mix), i + samples(min(max(lead["seconds"], 0.98), 2.4)))
+        if j - i < samples(0.5):
+            continue
+        x = np.sum([stems[l["name"]] for l in b], 0)[i:j]
+        one, all_ = float(ear.score(x + 1e-9, RATE, *like)), float(ear.score(mix[i:j], RATE, *like))
+        if one < 0.35 or all_ > 0.3 * one:
+            continue
+        mine = dsp.mono(x)
+        best = (0.0, "", (0, 0))
+        for other, o in stems.items():
+            if other.split("/")[0] == name or not np.abs(o[i:j]).max() > 1e-6:
+                continue
+            y = dsp.mono(o[i:j])
+            for lo, hi in PITCHES:
+                over = float((cut(cut(y, "high", lo), "low", hi) ** 2).sum() / ((cut(cut(mine, "high", lo), "low", hi) ** 2).sum() + 1e-9))
+                if over > best[0]:
+                    best = (over, other, (lo, hi))
+        if best[0] > 0.2:
+            out.append(note("masked", f"'{name}' is clearly {like[0].lower()} by itself ({one:.2f}) but gets lost in the mix ({all_:.2f}): '{best[1]}' covers it between {best[2][0]} and {best[2][1]} Hz, {i / RATE:.1f} to {j / RATE:.1f} s.",
+                            f"s.level(\"{best[1].split('/')[0]}\", -4), or start one of them 0.3 s later, or raise '{name}'.", f"layers.{lead['name']}", severity="info"))
+    return out
+
+
+def growth(d: dict, ls: list[dict], stems: dict) -> list[Diagnostic]:
+    """A charge that does not grow is a hum."""
+    out = []
+    for l in ls:
+        if l["source"] in ("charge", "throb") and l["seconds"] > 0.8 and l["name"] in stems:
+            i, k = samples(max(l["at"], 0)) if l["at"] > 0 else 0, samples(l["seconds"] / 3)
+            x = stems[l["name"]]
+            a, b = x[i:i + k], x[i + 2 * k:i + 3 * k]
+            if len(b) > 4000 and np.abs(a).max() > 1e-6 and meters.loudest(b) - meters.loudest(a) < 3 and meters.centroid(b) < 1.25 * meters.centroid(a):
+                out.append(note("no-build", f"'{l['name']}' gathers power but its last third is no louder or brighter than its first.", "Let gain climb, [[0, -14], [seconds, 0]], or raise power or turn.", f"layers.{l['name']}"))
+    return out
+
+
+def alike(takes: list[np.ndarray]) -> list[Diagnostic]:
+    """Variations that are not varied."""
+    if len(takes) < 2:
+        return []
+    def shape(x):
+        m = dsp.mono(x)
+        k = max(1, len(m) // 200)
+        g = np.stack([np.log(np.add.reduceat(cut(cut(m, "high", a), "low", b) ** 2, np.arange(0, len(m), k))[:200] + 1e-7) for a, b in RANGES[1:]])
+        return g - g.mean()
+    s = [shape(t) for t in takes]
+    n = min(x.shape[1] for x in s)
+    near = [float(np.corrcoef(a[:, :n].ravel(), b[:, :n].ravel())[0, 1]) for i, a in enumerate(s) for b in s[i + 1:]]
+    if min(near) > 0.995:
+        return [note("same-takes", f"The takes are all but identical (likeness {min(near):.3f}).", "Ask for more difference: --amount 1.")]
+    return []

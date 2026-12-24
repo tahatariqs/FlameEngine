@@ -220,6 +220,30 @@ local function implement()
 		current.meshes += 1
 		return m
 	end)
+	-- Sounds: whether they play, where they are in the file, and never a sound of their own.
+	M("Sound", "Play", function(s)
+		assert(s.Parent, "played before it was parented")
+		assert(s.Volume == s.Volume and s.PlaybackSpeed == s.PlaybackSpeed and s.PlaybackSpeed > 0, "a sound was given a bad number")
+		s.IsPlaying = true
+		table.insert(
+			current.played,
+			{ time = current.time, id = s.SoundId, name = s.Name, sound = s, volume = s.Volume, speed = s.PlaybackSpeed, parent = s.Parent }
+		)
+	end)
+	M("Sound", "Stop", function(s)
+		s.IsPlaying = false
+	end)
+	M("Sound", "Pause", function(s)
+		s.IsPlaying = false
+	end)
+	M("Sound", "Resume", function(s)
+		s.IsPlaying = true
+	end)
+	for _, name in { "MouseEnter", "Activated", "DescendantAdded" } do
+		P(if name == "DescendantAdded" then "Instance" elseif name == "Activated" then "GuiButton" else "GuiObject", name, function(b)
+			return slot(b, name, signal)
+		end, function() end)
+	end
 	M("AssetService", "CreateMeshPartAsync", function(_, content)
 		assert(content, "no content")
 		local part = Instance.new("MeshPart")
@@ -233,15 +257,12 @@ local function implement()
 			error("this floor cannot be cut")
 		end
 		assert(part.Parent and #cutters > 0, "nothing to cut")
-		table.insert(
-			current.cuts,
-			{
-				part = part,
-				cutter = cutters[1].CFrame,
-				count = #cutters,
-				last = { X = cutters[#cutters].Size.X, Position = cutters[#cutters].CFrame.Position },
-			}
-		)
+		table.insert(current.cuts, {
+			part = part,
+			cutter = cutters[1].CFrame,
+			count = #cutters,
+			last = { X = cutters[#cutters].Size.X, Position = cutters[#cutters].CFrame.Position },
+		})
 		return { part:Clone() }
 	end)
 	M("AssetService", "CreateEditableImage", function(_, o)
@@ -277,6 +298,7 @@ function Host.sync(where)
 			d.Position = d.CFrame.Position
 		elseif d:IsA("Attachment") and d.Parent and d.Parent:IsA("BasePart") then
 			d.WorldCFrame = d.Parent.CFrame * d.CFrame
+			d.WorldPosition = d.WorldCFrame.Position
 			if d:IsA("Bone") then
 				d.TransformedWorldCFrame = d.WorldCFrame
 			end
@@ -305,6 +327,7 @@ function Host.new(options)
 		editable = options.editable == true,
 		cut = options.cut ~= false,
 		cuts = {},
+		played = {},
 		players = {},
 		preload = function() end,
 	}
@@ -323,6 +346,7 @@ function Host.new(options)
 	local input = game:GetService("UserInputService")
 	input.TouchEnabled, input.KeyboardEnabled = false, true
 	game.JobId = "simulated"
+	game:GetService("Lighting").ClockTime = 14
 	game:GetService("GuiService").ReducedMotionEnabled = false
 
 	local function run(thread, ...)
@@ -379,7 +403,11 @@ function Host.new(options)
 	end
 	env.Instance = {
 		new = function(class)
-			return Instance.new(class)
+			local made = Instance.new(class)
+			if class == "Sound" then -- values Roblox keeps itself and Lune has no default for
+				made.IsLoaded, made.IsPlaying = true, false
+			end
+			return made
 		end,
 	}
 	-- Editable objects are plain tables here, so a Content made from one is only a marker.

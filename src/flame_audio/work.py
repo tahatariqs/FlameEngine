@@ -76,7 +76,9 @@ class Studio:
         x = r["mix"]
         wav = files.write(out / f"{sid}.wav", x)
         data = {"id": sid, "wav": str(wav), "seconds": d["seconds"], "layers": len([l for l in d["layers"] if not l.get("mute")]), "cache": r["cache"], "report": meters.report(x)}
-        notes = check.sound(x, d) + check.contrast(x, d.get("events") or {}) + check.layers(d, r["stems"], x)
+        notes = check.faults(x, d) + check.sound(x, d) + check.contrast(x, d.get("events") or {}) + check.growth(d, r["layers"], r["stems"]) + check.layers(d, r["stems"], x)
+        if listen:
+            notes += check.reads(d, r["layers"], r["stems"], x)
         clip = clip or d.get("clip")
         ev = []
         if clip:

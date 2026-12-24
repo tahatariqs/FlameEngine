@@ -313,7 +313,7 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
     while t < secs:
         d = float(dens[min(int(t * RATE), n - 1)]) * (1 if rate is not None else max(0.15, 1 - 0.85 * t / secs))
         if d > 0.02:
-            gaps = rng.exponential(0.05 / min(1.6, max(0.35, d)), max(1, round(rng.integers(4, 24) * min(d, 1.6))))
+            gaps = rng.exponential(0.05 * s ** 0.5 / min(1.6, max(0.35, d)), max(1, round(rng.integers(4, 24) * min(d, 1.6) / s ** 0.4)))  # the bigger they are, the fewer
             for i, at in enumerate(t + np.cumsum(gaps)):
                 _tumble(out, rng, bank, at, i == 0 and rng.random() < 0.75 or rng.random() < 0.05 * s, secs)
         t += rng.uniform(0.25, 0.75) * (1 + t / secs) / max(0.5, min(1.5, d))
@@ -359,16 +359,21 @@ def fracture(n, rng, material="stone", size=2.0, rate=None, rough=0.6):
 
 @source("breaking", "cloth, paper or space itself being ripped", ("Tearing", "Zipper (clothing)", "Crumpling, crinkling"), 0.8, material=["cloth", "paper", "space"], size=(0.2, 8), speed=(0.2, 6), rough=(0, 1))
 def tear(n, rng, material="cloth", size=1.0, speed=1.5, rough=0.6):
+    """Threads letting go one by one: uneven little snaps, quick at first, over fibres that crackle. Any hiss in between turns it into water."""
     t, u = times(n), np.linspace(0, 1, n)
-    f = {"cloth": 190, "paper": 330, "space": 90}[material] * speed / size ** 0.3 * (0.6 + 0.9 * u) * 2 ** (0.5 * wander(n, rng, 14))
-    ticks = np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.2, 1, n)  # one small snap per thread
-    grain = lfilter([1], [1, -math.exp(-1 / (0.0012 * RATE))], ticks) * rng.standard_normal(n)
-    centre = {"cloth": 2300, "paper": 4200, "space": 900}[material] * (0.7 + 0.8 * u)
-    x = cut(grain, "band", centre, 0.6) + 0.35 * cut(noise(n, rng), "band", centre * 1.6, 0.8) * (0.3 + 0.7 * np.abs(wander(n, rng, 40)))
-    if material == "space":
-        x = x + 0.7 * cut(noise(n, rng, -4), "band", 160 + 700 * u, 3) + 0.12 * S.fm(110 + 380 * u, 1.414, 5 * rough, n)
-    e = np.minimum(1, t / 0.008) * np.minimum(1, (t[-1] - t) / 0.05 + 0.001) * (0.55 + 0.45 * u)
-    return soft(S.fade(x * e, 0.001, 0.03) * 4, 1.5)
+    f = {"cloth": 365, "paper": 480, "space": 150}[material] * (speed / 1.5) ** 0.6 / size ** 0.2 * (1 - 0.5 * u) * 2 ** (0.76 * (0.5 + 0.8 * rough) * wander(n, rng, 31))
+    ticks = np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.1, 1, n) ** 3.6
+    centre = np.clip({"cloth": 4100, "paper": 5200, "space": 1500}[material] / size ** 0.12 * (1 + 0.6 * u), 200, 15000)
+
+    def side():
+        g = lfilter([1], [1, -math.exp(-1 / (0.0015 * RATE))], ticks) * rng.standard_normal(n)
+        return cut(g, "band", centre, 1.94) + 0.04 * cut(g, "high", 6000)
+    y = wide(side)
+    if material == "space":  # the same rip in something that is not cloth: it groans, and what is behind it leaks through
+        y = y / max(np.abs(y).max(), 1e-9) + (0.5 * cut(noise(n, rng, -4), "band", 160 + 700 * u, 3) + 0.2 * S.fm(110 + 380 * u, 1.414, 5 * rough, n))[:, None]
+    e = np.minimum(1, t / 0.016) * np.minimum(1, (t[-1] - t) / 0.04 + 0.001) * (0.15 + 0.85 * u ** 0.7)
+    y = y * e[:, None]
+    return soft(y / max(np.abs(y).max(), 1e-9), 1.22)
 
 
 # --- moving air -----------------------------------------------------------------------------------------------------------------------------
@@ -426,9 +431,16 @@ def flap(n, rng, size=2.0, rate=None):
 
 @source("air", "cloth moving: rustle, sleeves, silk unfolding", ("Rustle", "Rustling leaves", "Whoosh, swoosh, swish", "Crumpling, crinkling"), 1.0, size=(0.2, 6), speed=(0.2, 6), peak=(0.05, 0.95), bright=(0, 1))
 def cloth(n, rng, size=1.0, speed=1.0, peak=0.4, bright=0.5):
-    e = swell(n, peak, 1.3)
-    folds_ = np.clip(np.abs(wander(n, rng, 26 * speed)) * 1.6 - 0.15, 0, 1) ** 1.5
+    """Fibre over fibre, in slow handfuls, with the air it pushes underneath and a few folds slapping over."""
+    e, secs = swell(n, peak, 1.3), n / RATE
 
     def side():
-        return cut(noise(n, rng, -1.5), "band", (900 + 3600 * bright) * (0.6 + 0.8 * e) / size ** 0.2, 0.55) * (0.25 + folds_)
-    return (wide(side) + 0.5 * cut(noise(n, rng, -5), "low", 260)[:, None] * folds_[:, None]) * e[:, None]
+        air = cut(noise(n, rng, -3), "band", 850 / size ** 0.5 * (1 + 0.35 * e), 0.6) * (0.8 + 0.25 * wander(n, rng, 5 * speed))
+        rub = cut(noise(n, rng), "band", (1900 + 3600 * bright) / size ** 0.15 * (1 + 0.5 * wander(n, rng, 6)), 1.66) * np.maximum(0, wander(n, rng, 8 * speed) - 0.1)
+        x = (0.6 * air + 4.5 * rub) * e
+        for at in scatter(rng, secs, [[0, 0], [secs * peak, 16 * speed / max(1, size)], [secs, 0]]):
+            k = samples(0.05)
+            place(x, cut(noise(k, rng, -1), "band", 3200 / size ** 0.3 * rng.uniform(0.6, 1.6), 1.1) * np.exp(-times(k) / 0.008) * np.minimum(1, times(k) / 0.002), at, 1.6 * rng.uniform(0.2, 1))
+        return x
+    y = wide(side)
+    return soft(y / max(np.abs(y).max(), 1e-9), 0.8)

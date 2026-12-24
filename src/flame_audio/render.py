@@ -227,6 +227,10 @@ def _moment(x, mo, ev):
         down, up = (min(0.05, secs * 0.3), 0.004) if mo["do"] == "hush" else (0.06, 0.35)
         g = np.interp(t, [at - down, at, at + secs - 0.002, at + secs + up], [0, deep, deep, 0])
         return x * (10 ** (g / 20))[:, None]
+    if mo["do"] == "climax":  # the rest is held back, so there is somewhere to go
+        up = mo.get("lift", 4)
+        g = np.interp(t, [0, max(0, at - 1.2), at - 0.004, at, at + 0.8, at + 3.0], [-up * 0.8, -up * 0.8, -up, 0, 0, -up * 0.6]) if at > 0.01 else np.interp(t, [0, 0.8, 3.0], [0, 0, -up * 0.6])
+        return x * (10 ** (g / 20))[:, None]
     if mo["do"] == "muffle":
         a = np.interp(t, [at - 0.03, at, at + secs, at + secs + 0.4], [0, 1, 1, 0])[:, None]
         return x * (1 - a) + dsp.lowpass(x, mo.get("hz", 420), order=2) * a * 1.25

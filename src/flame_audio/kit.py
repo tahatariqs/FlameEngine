@@ -83,7 +83,7 @@ class Sound:
         self.d = {"schemaVersion": VERSION, "id": id, "title": title or id.replace("-", " ").capitalize(), "about": about, "seconds": float(seconds), "seed": seed, "events": {}, "space": {"kind": space, "size": space_size, "wet": wet},
                   "master": {"loudness": loudness, **master}, "moments": [], "layers": []}
         self.d |= {k: v for k, v in (("clip", clip), ("effect", effect), ("loop", loop), ("tags", tags)) if v}
-        self.seconds, self.root, self._stack = float(seconds), Path(root) if root else None, []
+        self.seconds, self.root, self._big = float(seconds), Path(root) if root else None, []
 
     def __getattr__(self, name):
         if name.startswith("_"):
@@ -157,6 +157,7 @@ class Sound:
     def _set(self, name, at, gain, pan, bus, distance=None):
         """A small helper: returns a function that adds layers of one block, sharing its name, level, side and group."""
         base, w = self._name(name), self.when(at)
+        self._level = gain
 
         def add(part, source, plus=0.0, seconds=None, g=0.0, why="", bus_=None, pan_=None, **kw):
             k = kw.pop("chain", None)
@@ -166,10 +167,15 @@ class Sound:
             self.layer(f"{base}/{part}", source, w + plus, seconds, [[t, v + gain] for t, v in g] if isinstance(g, (list, tuple)) else g + gain, pan if pan_ is None else pan_, why, k, bus_ or bus, distance=distance, **kw)
         return add, w, base
 
+    def _weigh(self, at, weight: float):
+        """Remembers how big a hit is, so that the biggest can lead the mix."""
+        self._big.append((weight * 10 ** (self._level / 20), at))
+
     # --- hits ---
     @block("hits", "something heavy lands: a slam, a landing, a giant fist, a fallen sword. Snap, body, weight, shockwave and debris")
     def impact(self, at, size: float = 3, material: str = "stone", power: float = 1.0, debris: bool = True, mood: str | None = None, gain=0, pan=0, name="impact", distance=None):
         add, w, _ = self._set(name, at, gain, pan, "impacts", distance)
+        self._weigh(w, size * (0.7 + 0.3 * power))
         add("snap", "crack", 0, 0.35, -5, "the first instant: cuts through everything", size=size * 0.5, bright=0.65)
         add("body", "boom", 0, 1.2 + 0.35 * size, -1, "the weight in the middle", size=size, hard=0.8, bright=0.45, rough=0.45)
         add("contact", "strike", 0, 1.2, -9, f"what was hit: {material}", material=material, size=max(0.6, size * 0.5), hard=0.75, ring=0.8)
@@ -186,6 +192,7 @@ class Sound:
     @block("hits", "an explosion: pressure front, two bodies, fire, a rolling echo and debris. `mood` makes it magical")
     def explosion(self, at, size: float = 5, mood: str | None = None, debris: str | None = "stone", fire: bool = True, gain=0, pan=0, name="explosion", distance=None):
         add, w, _ = self._set(name, at, gain, pan, "impacts", distance)
+        self._weigh(w, size * 1.3)
         add("front", "crack", 0, 0.4, -4, "the pressure front", size=size * 0.6, bright=0.6)
         add("body", "boom", 0, 2.0 + 0.35 * size, 0, "the blast", size=size, hard=0.9, bright=0.55, rough=0.5)
         add("second", "boom", 0.09, 2.2 + 0.35 * size, -5, "a bigger, darker blast right behind it", size=min(10, size * 1.6), hard=0.3, bright=0.25, rough=0.4)
@@ -262,6 +269,7 @@ class Sound:
     @block("breaking", "something brittle bursts: glass, crystal, ice, stone, wood")
     def shatter(self, at, material: str = "glass", size: float = 2, gain=0, pan=0, name="shatter"):
         add, w, _ = self._set(name, at, gain, pan, "destruction")
+        self._weigh(w, size * 0.5)
         add("burst", "shatter", 0, 1.4 + 0.3 * size, 0, f"{material} giving way", material=material if material in ("glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic") else "glass", size=size)
         add("snap", "crack", 0, 0.3, -7, "the break itself", size=0.5 * size, bright=0.85)
         if size > 2:
@@ -312,6 +320,7 @@ class Sound:
     @block("magic", "a spell goes off: a bright burst with a falling shimmer. No smoke; add an explosion for that")
     def burst(self, at, mood: str = "arcane", size: float = 3, power: float = 1.0, gain=0, pan=0, name="burst"):
         add, w, _ = self._set(name, at, gain, pan, "abilities")
+        self._weigh(w, size * 0.7 * power)
         add("light", "release", 0, 1.4 + 0.2 * size, -1, "energy let go", mood=mood, size=size, power=power)
         add("snap", "crack", 0, 0.25, -11, "its edge", size=size * 0.3, bright=0.85)
         add("wave", "shockwave", 0.01, 1.0 + 0.15 * size, -9, "the push of it", size=size, bright=0.6)
@@ -362,6 +371,7 @@ class Sound:
     @block("magic", "a seal, rune or magic circle stamps itself into the world: a deep bell, weight and rising light")
     def seal(self, at, mood: str = "holy", size: float = 4, gain=0, pan=0, name="seal"):
         add, w, _ = self._set(name, at, gain, pan, "abilities")
+        self._weigh(w, size * 0.7)
         add("bell", "strike", 0, 3.2 + 0.2 * size, -5, "struck once, enormous", material="bell", size=size * 0.8, hard=0.7, ring=0.7)
         add("stamp", "boom", 0, 1.4 + 0.1 * size, -5, "it lands", size=size, hard=0.6, bright=0.3)
         add("sub", "sub", 0, 1.3, -6, "you feel it in the floor", size=size)
@@ -439,6 +449,7 @@ class Sound:
     @block("electric", "a lightning strike: near ones rip and crack, far ones roll")
     def lightning(self, at, size: float = 3, height: float = 300, gain=0, pan=0, name="lightning"):
         add, w, _ = self._set(name, at, gain, pan, "impacts")
+        self._weigh(w, size * 1.1)
         if height < 1500:
             add("strike", "zap", 0, 1.4, 0, "the bolt", size=size, power=1.2)
             add("sub", "sub", 0.01, 1.2, -6, "the ground takes it", size=size)
@@ -481,6 +492,7 @@ class Sound:
     @block("water", "something huge comes up out of the water: pressure below, the surface bursts, water pours off it")
     def breach(self, at, size: float = 6, crystal: float = 0.0, seconds: float = 2.6, gain=0, pan=0, name="breach"):
         add, w, _ = self._set(name, at, gain, pan, "water")
+        self._weigh(w, size * 1.1)
         add("below", "underwater", -0.9, 1.1, [[0, -20], [0.9, -5]], "something is coming", size=size, rough=0.9, fade=(0.2, 0.1))
         add("push", "rumble", -0.8, 1.6, [[0, -24], [0.8, -7]], "the sea bed shakes", "destruction", size=size)
         add("burst", "splash", 0, 2.4 + 0.3 * size, 1, "the surface breaks", size=size, hard=0.8, crystal=crystal)
@@ -497,6 +509,7 @@ class Sound:
     @block("water", "a big body goes back under: slap, a deep closing gulp, bubbles")
     def dive(self, at, size: float = 5, crystal: float = 0.0, gain=0, pan=0, name="dive"):
         add, w, _ = self._set(name, at, gain, pan, "water")
+        self._weigh(w, size * 0.8)
         add("slap", "splash", 0, 2.2 + 0.35 * size, 0, "it hits the water", size=size, hard=0.9, crystal=crystal)
         add("weight", "boom", 0, 1.4 + 0.15 * size, -6, "the weight of it", "impacts", size=size, hard=0.4, bright=0.2, rough=0.3)
         add("under", "underwater", 0.25, 2.2, -14, "going down", size=size, rate=60, fade=(0.2, 1.2))
@@ -527,6 +540,7 @@ class Sound:
     @block("creatures", "a roar: it draws breath, then chest, throat and shriek together. who: dragon, wyrm, lion, bear, demon, bird")
     def roar(self, at, seconds: float = 2.4, who: str = "dragon", size: float = 6, scream: float | None = None, rough: float = 0.95, wet: float = 0.0, gain=0, pan=0, name="roar", distance=None):
         add, w, _ = self._set(name, at, gain, pan, "creatures", distance)
+        self._weigh(w, size * 1.15)
         add("breath", "growl", -0.42, 0.5, -15, "it draws breath", who=who, size=size, breath=2.0, rough=0.6)
         add("voice", "roar", 0, seconds, 1, "the roar", who=who, size=size, scream=scream, rough=rough)
         if size > 2.5:
@@ -694,6 +708,14 @@ class Sound:
         self.d["moments"].append({"do": "hush", "at": self.when(at).text(), "seconds": round(float(seconds), 3), "depth": depth})
         return self
 
+    @block("mix", "the one moment everything serves: the rest is held back so that this hits `lift` dB harder. Flame picks the biggest hit by itself; use this to choose another, or s.climax(None) for none")
+    def climax(self, at, lift: float = 4):
+        self.d["moments"] = [m for m in self.d["moments"] if m["do"] != "climax"]
+        self._big = None
+        if at is not None:
+            self.d["moments"].append({"do": "climax", "at": self.when(at).text(), "lift": lift})
+        return self
+
     @block("mix", "the world goes dull for a while: a shock, being under water, slow motion")
     def muffle(self, at, seconds: float = 1.0, hz: float = 420):
         self.d["moments"].append({"do": "muffle", "at": self.when(at).text(), "seconds": round(float(seconds), 3), "hz": hz})
@@ -727,6 +749,9 @@ class Sound:
         return problems(self.d)
 
     def save(self, path: Path | None = None) -> Path:
+        if self._big and self.seconds >= 2.5 and not self.d.get("loop"):
+            top = max(self._big, key=lambda b: (b[0], float(b[1])))
+            self.d["moments"] = [m for m in self.d["moments"] if m["do"] != "climax"] + [{"do": "climax", "at": top[1].text(), "lift": 4}]
         bad = [p for p in self.check() if p.severity == "error"]
         if bad:
             if sys.argv and sys.argv[0].endswith("sound.py"):  # run as a script: say what is wrong, not where Python stopped

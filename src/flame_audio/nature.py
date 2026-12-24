@@ -250,7 +250,7 @@ def growl(n, rng, who="dragon", size=3.0, rough=0.85, breath=1.0):
     return cut(y, "low", 6400) * swell(n, 0.4, 0.7) * (1 + 0.1 * wander(n, rng, 3))
 
 
-@source("creatures", "a thin high shriek: bird of prey, bat, small dragon, ghost", ("Screech", "Bird", "Squawk", "Screaming", "Squeal", "Bird vocalization, bird call, bird song", "Owl"), 1.0, size=(0.2, 6), rough=(0, 1), pitch=(200, 6000), turn=(-2, 2))
+@source("creatures", "a thin high shriek: bird of prey, bat, small dragon, ghost", ("Bird", "Squawk", "Screaming", "Squeal", "Bird vocalization, bird call, bird song", "Owl"), 1.0, size=(0.2, 6), rough=(0, 1), pitch=(200, 6000), turn=(-2, 2))
 def screech(n, rng, size=1.0, rough=0.5, pitch=None, turn=-0.6):
     f = (pitch or 1500 / size ** 0.6) * 2 ** (turn * np.linspace(-0.3, 1, n) ** 2 * np.sign(np.linspace(-0.3, 1, n)) + 0.06 * wander(n, rng, 32) + 0.04 * np.sin(TAU * 11 * times(n)))
     x = folds(np.clip(f, 80, 6000), rng, 0.55 * rough, 1.0, 0.02) + rough * 0.5 * noise(n, rng, -1) * np.abs(wander(n, rng, 110))

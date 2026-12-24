@@ -62,7 +62,7 @@ def release(n, rng, mood="arcane", size=2.0, power=1.0, pitch=None):
     return soft(x * e[:, None], 1.2 + 1.5 * r + 0.4 * power)
 
 
-@source("energy", "a steady presence: an aura, a portal, a glowing weapon, a held spell", ("Hum", "Drone", "Synthesizer", "Vibration", "Sound effect", "Mains hum", "Ambient music", "Chant"), 4.0, True, mood=list(MOODS), pitch=(20, 2000), rough=(0, 1), size=(0.2, 10), rate=(0.05, 30))
+@source("energy", "a steady presence: an aura, a portal, a glowing weapon, a held spell", ("Hum", "Synthesizer", "Vibration", "Sound effect", "Mains hum", "Ambient music", "Chant"), 4.0, True, mood=list(MOODS), pitch=(20, 2000), rough=(0, 1), size=(0.2, 10), rate=(0.05, 30))
 def aura(n, rng, mood="arcane", pitch=None, rough=None, size=2.0, rate=0.6):
     _, _, r, bright, glow = MOODS[mood]
     r, t = r if rough is None else rough, times(n)
@@ -78,7 +78,7 @@ def aura(n, rng, mood="arcane", pitch=None, rough=None, size=2.0, rate=0.6):
     return x
 
 
-@source("energy", "a beam or a stream of force being fired", ("Hum", "Buzz", "Synthesizer", "Sound effect", "Steam", "Jet engine", "Laser", "Static"), 2.0, True, mood=list(MOODS), size=(0.2, 10), pitch=(20, 2000), rough=(0, 1))
+@source("energy", "a beam or a stream of force being fired", ("Hum", "Buzz", "Synthesizer", "Sound effect", "Steam", "Jet engine", "Static"), 2.0, True, mood=list(MOODS), size=(0.2, 10), pitch=(20, 2000), rough=(0, 1))
 def beam(n, rng, mood="electric", size=2.0, pitch=None, rough=0.6):
     f = (pitch or 105 / size ** 0.3) * 2 ** (0.03 * wander(n, rng, 9))
     x = chord(n, rng, f, mood, 7) * 0.8
@@ -88,7 +88,7 @@ def beam(n, rng, mood="electric", size=2.0, pitch=None, rough=0.6):
     return soft(cut(x, "low", 6500) + hiss * 0.9 + 0.6 * cut(noise(n, rng, -5), "low", 160)[:, None], 1.6 + 1.6 * rough)
 
 
-@source("energy", "a shot of energy: bolt, blaster, plasma", ("Laser", "Sound effect", "Whoosh, swoosh, swish", "Beep, bleep", "Synthesizer", "Zing", "Gunshot, gunfire"), 0.5, mood=list(MOODS), pitch=(100, 8000), turn=(-5, 3), size=(0.2, 6))
+@source("energy", "a shot of energy: bolt, blaster, plasma", ("Sound effect", "Whoosh, swoosh, swish", "Beep, bleep", "Synthesizer", "Zing", "Gunshot, gunfire"), 0.5, mood=list(MOODS), pitch=(100, 8000), turn=(-5, 3), size=(0.2, 6))
 def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
     t, s = times(n), size ** 0.5
     f = (pitch or 2400 / size ** 0.6) * 2 ** (turn * (1 - np.exp(-t / (0.07 * s))))
@@ -119,7 +119,7 @@ def sparkle(n, rng, rate=None, notes=None, ring=0.7, turn=0.0, bright=0.6):
 
 
 # --- gravity and portals -------------------------------------------------------------------------------------------------------------
-@source("energy", "space bending: pitches sliding down for ever, pressure closing in", ("Rumble", "Hum", "Drone", "Sound effect", "Synthesizer", "Vibration", "Jet engine"), 4.0, True, size=(0.3, 10), turn=(-4, 4), rough=(0, 1), pitch=(15, 400))
+@source("energy", "space bending: pitches sliding down for ever, pressure closing in", ("Rumble", "Hum", "Sound effect", "Synthesizer", "Vibration", "Jet engine"), 4.0, True, size=(0.3, 10), turn=(-4, 4), rough=(0, 1), pitch=(15, 400))
 def warp(n, rng, size=4.0, turn=-0.35, rough=0.5, pitch=None):
     t, base, out = times(n), pitch or 36 / size ** 0.25, np.zeros((n, 2))
     span = 6
@@ -196,7 +196,7 @@ def blink(n, rng, mood="arcane", size=1.0, turn=2.2):
 
 
 # --- electricity ------------------------------------------------------------------------------------------------------------------------
-@source("electric", "arcs and sparks crawling over something", ("Crackle", "Static", "Buzz", "Sound effect", "Spark"), 2.0, True, power=(0, 3), rate=(0, 80), size=(0.2, 6), rough=(0, 1))
+@source("electric", "arcs and sparks crawling over something", ("Crackle", "Static", "Buzz", "Sound effect"), 2.0, True, power=(0, 3), rate=(0, 80), size=(0.2, 6), rough=(0, 1))
 def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
     out = np.zeros((n, 2))
     for at in scatter(rng, n / RATE, rate):

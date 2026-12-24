@@ -17,7 +17,7 @@ BUSES = {  # how much of the shared space each hears, who gives way to whom (5 l
 TOP = {"schemaVersion", "id", "title", "about", "seconds", "seed", "clip", "effect", "events", "space", "master", "moments", "layers", "loop", "tags"}
 LAYER = {"name", "why", "source", "params", "at", "seconds", "gain", "pan", "chain", "send", "bus", "seed", "mute", "loop", "fade", "priority", "distance", "end"}
 MASTER = {"loudness": (-40, -6), "peak": (-12, 0), "glue": (0, 1), "width": (0, 2), "phones": (0, 1.5), "tilt": (-1, 1), "duck": (0, 24)}
-MOMENTS = {"hush": "silence before a hit", "duck": "everything else steps back", "muffle": "the world goes dull", "slow": "pitch and time sag"}
+MOMENTS = {"climax": "the one moment the rest serves", "hush": "silence before a hit", "duck": "everything else steps back", "muffle": "the world goes dull", "slow": "pitch and time sag"}
 
 
 def moment(v, events: dict, where: str = "at") -> float:
