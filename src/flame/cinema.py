@@ -1084,7 +1084,7 @@ class Cinema(Stage):
             return (np.zeros(3), 1.0), 0.0
         long = m.get("face")
         if long is None:
-            long = m["face"] = max((-float(q["P"][:, 2].min()) for n, q in m["parts"].items() if n.startswith("head") and len(q["P"])), default=0.0)
+            long = m["face"] = max((-min(v[2] for v in q["vertices"]) for n, q in m["parts"].items() if n.startswith("head") and q["vertices"]), default=0.0)
         if "leap" not in D:
             D["leap"] = next((i / D["fps"] for i, f in enumerate(D["frames"]) if f[0][:, 1].max() > 1.5), 0.0)
         x = choreo.own(host, t)

@@ -4,12 +4,12 @@
   "frames": 78,
   "fps": 30,
   "mostTriangles": 42724,
-  "triangles": 2279630,
-  "drops": 3495,
-  "bytes": 21744226,
+  "triangles": 2274797,
+  "drops": 3268,
+  "bytes": 21652643,
   "task": "liquid-sim",
   "blender": "5.3.1",
-  "seconds": 978.35,
+  "seconds": 997.53,
   "files": [
     "liquid.npz"
   ]

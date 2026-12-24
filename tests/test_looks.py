@@ -91,3 +91,25 @@ def test_a_tear_is_covered_by_its_own_ledge():
 def test_looks_in_the_runtime(looks):
     suite("looks", looks)
     suite("effects:0:1", looks)
+
+
+
+@need("blender")
+def test_water_opens_in_front_of_a_face(demo, monkeypatch):
+    """Simulated water round a real creature, drawn: it stays closed at first and tears open where the head comes out."""
+    pytest.importorskip("moderngl")
+    from flame.cinema import Cinema
+    from flame.kit import Scene
+    s = Scene("rise", "Rise", 1.2, palette="sea", world="moonlit-sea", root=demo.root)
+    s.creature("beast", 1.1, path=[(0, -30, -40), (0, -10, -36), (0, 14, -30), (0, 26, -20)], travel=[(0, 20), (1.1, 90)], length=60, scale=1.2)
+    s.water_body(0.1, "beast", (0, 0, -34), 0.7, size=(24, 16, 24), depth=5, resolution=32)
+    s.shot(0, (0, 8, 10), (0, 8, -30), 60)
+    s.save()
+    seen, face = [], Cinema._face
+
+    def watched(self, l, D, t):
+        seen.append((t, *face(self, l, D, t)))
+        return seen[-1][1:]
+    monkeypatch.setattr(Cinema, "_face", watched)
+    demo("look", "rise", "--times", "0.2,0.75")
+    assert seen[0][2] == 0.0 and seen[-1][2] > 0.3 and seen[-1][1][1] > 2, [(round(q[0], 2), round(q[2], 2)) for q in seen]

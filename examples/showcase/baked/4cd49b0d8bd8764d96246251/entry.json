@@ -1,10 +1,10 @@
 {
   "stage": "liquid-sim",
   "item": "body-splash",
-  "key": "79a8f73a646dd20a36a5eca536afe45df085acc4cd81029a8f511f4aa3b80ac0",
+  "key": "a374acd076db52a4bf874860265c40c1313925c44fcab001456d77e15cf6b78c",
   "files": {
     "liquid.npz": "84a9b799ff70aac6f814ccb3c4022996defe28f3665fc78f2d88b513c95a6065",
-    "report.json": "5cc6ef201a8130636b5e742cd55736bd22d992d46ee1cca04d523afc374725df"
+    "report.json": "e25000a25d4de033014971204fe0d99098a2c6f156265a979fc2c5a81bbf9daf"
   },
   "info": {
     "solver": "Mantaflow FLIP liquid",
@@ -17,5 +17,5 @@
     "bytes": 73415219,
     "blender": "5.3.1"
   },
-  "seconds": 1043.929
+  "seconds": 1377.523
 }
