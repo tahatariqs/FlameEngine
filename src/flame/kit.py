@@ -1018,7 +1018,7 @@ class Scene:
         glow, mouth = glow or "#2BF0E0", mouth or "#18D8E8"
         self._hosts[name] = {}
         m = self.asset("leviathan", scale=K, length=length, rings=170, fins=15)
-        self.add("spine", at, seconds, None, name, asset=m, skin=k.pop("skin", None) or self.asset("armor-leaf", 1024), finSkin=k.pop("finSkin", None) or self.asset("feather-fin", 512), bellySkin=self.paint("bone-plate", 512, seed=9), mouthSkin=self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
+        self.add("spine", at, seconds, None, name, asset=m, skin=k.pop("skin", None) or self.asset("armor-leaf", 1024), finSkin=k.pop("finSkin", None) or self.asset("feather-fin", 512), bellySkin=k.pop("bellySkin", None) or self.paint("bone-plate", 512, seed=9), mouthSkin=k.pop("mouthSkin", None) or self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
                  **{**dict(sway=[[0, 0, "linear"], [seconds, seconds * 0.4]], swayAmount=3.6, swayWaves=1.5, heaveAmount=1.8, heaveWaves=2.1, finLag=0.5, finGlow=0.35, drag=0.10, inked=True, markGlow=2.4, markColor=glow, mouthGlow=1.2, mouthColor=mouth, importance=10,
                            whiskers=[{"at": [q * 1.9, -0.6 * K, -9.6 * K], "dir": [q * 0.35, -0.10, 1], "bend": [0, -0.12, 0], "length": 14 * K, "lag": 0.32, "curl": 0.14, "waves": 0.8, "speed": 0.5, "phase": q, "width": 0.16 * K} for q in (-1, 1)]), **k})
         self._beasts[name] = {"layer": self.layers[-1], "start": self.time(at), "scale": K}
@@ -1039,6 +1039,7 @@ class Scene:
         f, r = (f[0] / n, f[1] / n), (f[1] / n, -f[0] / n)  # toward the caster, and its right hand seen from the front
         wet = "water" in self.set if water is None else water
         names, r_ = [], stream(self.seed, "hydra", name)
+        belly = k.setdefault("bellySkin", self.paint("bone-plate", 512, seed=9, sea=0.0 if colors or not wet else 0.8))
         spots = [0.0 if heads == 1 else (i - (heads - 1) / 2) / ((heads - 1) / 2) * wide * (4.8 if body else 6.5) * K for i in range(heads)]
         shoulder = height * 0.15 if body else 0.0  # how far the chest stands out of the water
         order = sorted(range(heads), key=lambda i: (-abs(i - (heads - 1) / 2), i))
@@ -1111,7 +1112,7 @@ class Scene:
                 self.debris(b, (root[0], 0, root[2]), 30, speed=(20 * K, 44 * K))
             self.shake(b, 1.0, 0.7)
         if body:
-            self._torso(name, t0, T, o, f, r, K, spots, shoulder, stagger * (heads - 1) * 0.6 + 0.10, rise, down, wings, colors)
+            self._torso(name, t0, T, o, f, r, K, spots, shoulder, stagger * (heads - 1) * 0.6 + 0.10, rise, down, wings, colors, belly)
         if wet:
             self.heave(max(0, t0 - 0.35), (o[0], 0, o[2]), 3.0 * K, 12 * K, 1.1)
             self.splash(t0 + 0.30, (o[0], 0, o[2] + 3 * K * f[1]), 32 * K, 3.4 * K, 1.0, sheets=1, drops=80)
@@ -1126,14 +1127,14 @@ class Scene:
                 self.ripple(t0 + down + 0.5, (o[0], 0, o[2]), 44 * K, 2.8, 1.4, 4)
         return names
 
-    def _torso(self, name, t0, T, o, f, r, K, spots, shoulder, go, rise, down, wings, colors) -> None:
+    def _torso(self, name, t0, T, o, f, r, K, spots, shoulder, go, rise, down, wings, colors, belly) -> None:
         """The chest and wings of a hydra. Both are bodies on a path, like the necks, so they bend and lag the same way."""
         from . import beasts
         c = self.palette(colors) if colors else None
         paint = {"skin": self.asset("armor-leaf", 1024), "finSkin": self.asset("feather-fin", 512)}
         if c:
             paint = self._hide(c)
-        look = {**paint, "bellySkin": self.paint("bone-plate", 512, seed=9), "markColor": mix(c.main, c.hot, 0.6) if c else "#2BF0E0", "inked": True, "drag": 0.12, "finGlow": 0.45, "finLag": 0.5, "importance": 10}
+        look = {**paint, "bellySkin": belly, "markColor": mix(c.main, c.hot, 0.6) if c else "#2BF0E0", "inked": True, "drag": 0.12, "finGlow": 0.45, "finLag": 0.5, "importance": 10}
         key = f"{len(spots)}-{round(K * 100)}" + ("" if len(set(spots)) == len(spots) else "-x")
         chest = self.sculpt(f"hydra-chest-{key}", beasts.chest(spots, K))
         x, z = o[0] - f[0] * 0.6 * K, o[2] - f[1] * 0.6 * K

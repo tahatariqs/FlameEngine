@@ -614,7 +614,7 @@ class Cinema(Stage):
             elif name in ("head-horn", "head-teeth", "jaw-teeth"):
                 em = -0.34  # bone stays pale in shadow
             elif name in ("head-palate", "jaw-inner", "jaw-tongue") and inner > 0.01:
-                col, em = np.array(mouth) * (1.0 if name != "jaw-tongue" else 0.7), inner
+                col, em = np.array(mouth) * (1.0 if name != "jaw-tongue" else 0.5), inner * (1.0 if name != "jaw-tongue" else 0.3)  # the tongue lies in front of the light
             share = {"body-belly": 1.0, "body-back": 0.30, "body-plate": 0.34, "jaw-hide": 0.55, "head-throat": 1.0, "head-plate": 0.10, "glow-body-line": 1.4}.get(name, 0.0)  # light inside shows through the belly, less through the armour
             glowing = {"pulse": [pulse[0], pulse[1], round(pulse[2] * share, 3)], "pulseColor": pc}
             if "body" not in name and not (drag and fin):

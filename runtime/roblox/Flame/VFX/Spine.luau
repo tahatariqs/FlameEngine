@@ -269,9 +269,9 @@ function Spine.spine(cast: any, layer: any, live: any)
 				p.part.Transparency = 1 - opacity
 				local lit = if string.find(p.name, "glow", 1, true)
 					then marks
-					elseif
-						inside and (p.name == "head-palate" or string.sub(p.name, 1, 8) == "jaw-inne" or p.name == "jaw-tongue")
-					then inside
+					elseif inside and (p.name == "head-palate" or string.sub(p.name, 1, 8) == "jaw-inne" or p.name == "jaw-tongue") then (
+						if p.name == "jaw-tongue" then inside:Lerp(Color3.new(), 0.6) else inside
+					) -- the tongue lies in front of the light
 					else own(p.own)
 				p.part.Color = lit:Lerp(glow, math.min(0.8, light(p.name, 0)))
 			end
