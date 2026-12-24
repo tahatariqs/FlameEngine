@@ -10,6 +10,8 @@ from flame.xform import CF, euler_yxz
 FRAME = CF((3, 7, -20), euler_yxz((12, 40, -8)))
 F = lambda v: [round(float(x), 6) for x in np.asarray(v, float).reshape(-1)]
 
+SPOTS = [0.0, 0.13, 0.5, 0.81, 1.0]
+
 
 def cf(c: CF):
     return F(c.p) + F(c.r)
@@ -26,6 +28,9 @@ def layer_rows(l: dict) -> list:
             row["pieces"] = []
             for p in l["pieces"][:12]:
                 r = choreo.eval_piece(p, {**l, "gravity": l["gravity"] * p.get("g", 1)}, t - l["start"])
+                if "normal" in l:
+                    off, H = choreo.half_pose(p, l, t)
+                    row.setdefault("halves", []).append(F(off) + F(H))
                 row["pieces"].append(None if r is None else F(r[0]) + F(r[1]) + [round(r[2], 6)])
         elif k == "orbit":
             plan = {**l, "plane": np.array(l["rotation"]).reshape(3, 3)}
@@ -42,6 +47,15 @@ def layer_rows(l: dict) -> list:
         elif k == "ribbon":
             P, UV = choreo.eval_ribbon(l, t)
             row["p"], row["u"] = [F(P[0]), F(P[1])], F(UV[0][:, 0, 0])
+        elif k == "surface":
+            row["sheet"] = []
+            for me in [None, *range(len(l["patches"]))]:
+                P, strain = choreo.eval_surface(l, t, SPOTS, SPOTS, me)
+                row["sheet"].append({"p": F(P), "strain": F(strain), "wear": [round(x, 6) for x in choreo.patch_wear(l["patches"][me], t)] if me is not None else None})
+            row["seams"] = F(choreo.seam_distance(l, np.array(SPOTS), np.array(SPOTS[::-1]))) if l["patches"] else []
+        elif k == "spine":
+            p, r = choreo.eval_spine(l, t, [0, 3.3, 0.5 * l["length"], l["length"] + 5])
+            row["spine"] = [cf(CF(a, b)) for a, b in zip(p, r)]
         elif k == "chain":
             row["links"] = [F(p) + F(tan) + [round(roll, 6)] for p, tan, roll, _ in choreo.eval_chain(l, t, (1, 3, 0), (4, 2.5, -14))]
         elif k == "path":
@@ -83,3 +97,13 @@ def golden(plans: dict) -> dict:
     return {"frame": cf(FRAME), "shake": [[t, *choreo.shake_offset(t, 0.7)] for t in (0, 0.1, 0.77, 3.21)], "reach": reach_rows(),
             "effects": {k: {"layers": {l["id"]: layer_rows(l) for l in p["layers"]}, "clock": clock_rows(p)} for k, p in plans.items()}}
 
+
+
+def scene(effect: dict, plan: dict) -> dict:
+    """Where everything a scene hangs on is, over time: supplied places, and the ones carried by a creature, cloth or weapon."""
+    from flame.stage import Stage
+    s = Stage(effect, plan, {}, art=False)
+    carried = {b["id"] for b in plan["bindings"] if b.get("parent")}
+    ts = [round((i + 0.4) * plan["duration"] / 9, 4) for i in range(9)]
+    return {"times": ts, "given": {b["id"]: [cf(s.binding(b["id"], t)) for t in ts] for b in plan["bindings"] if b["id"] not in carried},
+            "carried": {b: [cf(s.binding(b, t)) for t in ts] for b in sorted(carried)}}

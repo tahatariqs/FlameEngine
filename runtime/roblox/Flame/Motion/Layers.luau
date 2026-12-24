@@ -236,6 +236,9 @@ end
 -- only when the binding says allowDrive, is anchored first by you, and goes back where it was when the cast ends.
 function Layers.path(cast: any, layer: any, live: any)
 	local id = layer.binding
+	if cast.bindings.specs[id].parent then
+		return {} -- the cast already moves it relative to its carrier
+	end
 	local value = cast.bindings.values[id]
 	local home = cast.bindings:get(id)
 	local real = typeof(value) == "Instance"

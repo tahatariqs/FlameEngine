@@ -1,5 +1,6 @@
 -- One playing effect: its clock, bindings, live layers and everything it must clean up.
 local Bindings = require(script.Parent.Bindings)
+local Choreo = require(script.Parent.Choreo)
 local Clock = require(script.Parent.Clock)
 local Curve = require(script.Parent.Curve)
 local Native = require(script.Parent.Native)
@@ -47,6 +48,14 @@ function Cast.new(def: any, plan: any, tier: string, options: any, deps: any)
 	for _, layer in plan.layers do
 		self.layers[layer.id] = layer
 	end
+	for _, layer in plan.layers do -- an authored path on a carried binding moves it relative to whatever carries it
+		local spec = layer.kind == "path" and self.bindings.specs[layer.binding]
+		if spec and spec.parent then
+			self.bindings.drive[layer.binding] = function(pose: CFrame, t: number?): CFrame
+				return pose * Choreo.path(layer, math.clamp(t or self.clock.time, layer.start, layer.finish))
+			end
+		end
+	end
 	if options.onMarker then
 		self.Marker:Connect(options.onMarker)
 	end
@@ -80,6 +89,7 @@ function Cast:Start(at: number?)
 	self.Status = "playing"
 	self.deps.attach(self)
 	self.bindings:step(self.deps.host.now())
+	self:carry()
 	local camera = workspace.CurrentCamera
 	local home = self.bindings:get(nil)
 	if camera and home then -- distant casts keep their timing and shape but emit less
@@ -125,6 +135,27 @@ function Cast:event(event: any, skipped: boolean, iteration: number)
 	end
 end
 
+-- Brings every carried binding up to the clock.
+function Cast:carry()
+	if #self.bindings.carried == 0 then
+		return
+	end
+	local t = self.clock.time
+	self.bindings:carry(function(spec)
+		local host = self.layers[spec.parent]
+		if not host or (host.kind ~= "spine" and host.kind ~= "surface") then
+			return false
+		end
+		local live = self.active[host.id]
+		local base = self:frame(host, if live then live else {})
+		if not base then
+			return true
+		end
+		local at = math.clamp(t, host.start, host.finish)
+		return true, base * (if host.kind == "spine" then Choreo.onSpine else Choreo.onSurface)(host, at, spec.offset or { 0, 0, 0 })
+	end)
+end
+
 -- Pose for a layer. "world" keeps the pose it had when the layer began; "local" follows the binding.
 function Cast:frame(layer: any, live: any): CFrame?
 	if layer.space == "world" and live.fixed then
@@ -151,6 +182,7 @@ function Cast:open(layer: any)
 		return
 	end
 	local late = self.clock.time - layer.start
+	self:carry()
 	local old = self.active[layer.id]
 	if old then -- a loop came round again: let the previous pass finish its tail
 		self.active[layer.id] = nil
@@ -246,6 +278,7 @@ end
 
 function Cast:update(dt: number)
 	local t = self.clock.time
+	self:carry()
 	for _, live in self.order do
 		local fn = live.object.update
 		if fn then

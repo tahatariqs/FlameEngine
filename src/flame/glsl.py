@@ -192,7 +192,9 @@ void main(){
   float band=smoothstep(.46,.60,n)-smoothstep(.62,.80,n); float crest=smoothstep(.02,.10,abs(n-.52)); vec3 c=mix(u_deep,u_mid,smoothstep(.30,.70,n2)); c=mix(c,u_light,band*.55*(1.-.5*crest));
   float line=smoothstep(.030,.006,abs(n-.555))*smoothstep(.35,.65,n2); c+=u_light*line*.85*exp(-dist*.006);
   vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.03+.97*pow(1.-max(dot(N,V),0.),5.); c+=sky(normalize(R),0.)*fr*.55;
-  vec2 az=normalize(u_moonDir.xz+1e-5); vec3 H=normalize(u_moonDir+V); float sp=pow(max(dot(N,H),0.),90.); c+=u_moonCol*sp*.8; vec2 toe=normalize(wp.xz-u_eye.xz); float col=pow(max(dot(toe,az),0.),420.); float gl=fbm(vec2(rest.x*.16+warp.x,rest.y*1.1-u_waveT*.7)); c+=u_moonCol*col*smoothstep(.56,.78,gl)*.36*pow(1.-clamp(V.y,0.,1.),3.)*smoothstep(14.,70.,dist);
+  vec2 az=normalize(u_moonDir.xz+1e-5); vec3 H=normalize(u_moonDir+V); float sp=pow(max(dot(N,H),0.),90.); vec2 toe=normalize(wp.xz-u_eye.xz); float col=pow(max(dot(toe,az),0.),420.); float gz=log2(max(dist,8.)/16.); float g0=floor(gz),gf=fract(gz); float k0=exp2(-g0); vec2 gp=vec2(dot(rest,vec2(-az.y,az.x)),dot(rest,az));
+  float gl=mix(fbm(vec2(gp.x*1.1*k0+warp.x,gp.y*3.2*k0-u_waveT*.9)),fbm(vec2(gp.x*.55*k0+warp.x,gp.y*1.6*k0-u_waveT*.9)),gf);
+  c+=u_moonCol*sp*.75*(.10+.90*smoothstep(.47,.62,gl)); c+=u_moonCol*col*smoothstep(.55,.70,gl)*.42*pow(1.-clamp(V.y,0.,1.),2.)*smoothstep(8.,40.,dist)*clamp(.35+dot(N,H),0.,1.);
   Lit L=light(wp,N,V,.8,.4); for(int i=0;i<u_nl;i++){vec3 Q=u_lp[i].xyz-wp;float d=length(Q),r=u_lp[i].w;if(d<r){float a=1.-d/r;c+=u_lc[i].rgb*a*a*(.10+.55*smoothstep(.45,.7,n))*.55;}}
   c+=L.s*.10; if(u_reflect>0.){vec2 s=gl_FragCoord.xy/u_res+N.xz*vec2(.05,.13);vec3 m=vec3(0);for(int i=0;i<5;i++)m+=texture(u_mirror,s+vec2((h1(float(i))-.5)*.01,(float(i)-2.)*.012)).rgb;c+=m/5.*u_reflect*(.22+.78*fr);}
   float foam=0.; for(int i=0;i<u_nr;i++){vec4 r=u_ring[i],k=u_ring2[i];vec2 q=(rest-r.xy)*vec2(1.,k.w);float d=length(q);float ang=atan(q.y,q.x);float rag=fbm3(vec2(ang*2.3+float(i),d*.35-u_waveT*.25))*2.-1.;float ring=exp(-pow((d-r.z+rag*k.y)/k.y,2.));float fill=smoothstep(r.z+rag*k.y,r.z*.45,d)*k.z;foam+=(ring+fill)*r.w;}

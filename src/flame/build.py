@@ -17,6 +17,7 @@ from .compile import budget, compile_key, compile_tier
 from .core import Diagnostic, FlameError, digest, file_digest, lock, read_json, replace_tree, write_json, write_text
 from .project import TIERS, Effect, Project, validate
 
+BANDS = 4  # lengthwise strips of a sheet drawn with beams; the runtime uses the same number
 ART_PX = 128  # local, never-uploaded copies used only by the Studio harness
 
 
@@ -27,6 +28,7 @@ def build_assets(project: Project, eff: Effect, tiers, builder: Builder) -> dict
     for l in [*eff.data["layers"], *(o for q in eff.data.get("quality", {}).values() for o in q.values())]:
         used |= {l.get("skin"), l.get("seamSkin"), l.get("accent"), l.get("finSkin"), l.get("bellySkin"), *(v if isinstance(v := l.get("variants"), list) else [])}
     torn = {l["asset"] for l in eff.data["layers"] if l["kind"] == "ribbon" and "asset" in l}
+    banded = {l[k] for l in eff.data["layers"] if l["kind"] == "surface" for k in ("asset", "accent") if k in l}
     out: dict = {}
     for t in tiers:
         out[t] = {a["id"]: builder.build(a, eff.data["seed"], t) for a in eff.data.get("assets", []) if a["id"] in used}
@@ -34,22 +36,27 @@ def build_assets(project: Project, eff: Effect, tiers, builder: Builder) -> dict
             r = out[t].get(aid)
             if r and r["status"] == "ready" and r["kind"] == "texture":
                 for half, box in (("a", 0), ("b", 1)):
-                    out[t][f"{aid}-{half}"] = _half(builder, r, aid, half, box)
+                    out[t][f"{aid}-{half}"] = _strip(builder, r, f"{aid}-{half}", box, 2)
+        for aid in banded:
+            r = out[t].get(aid)
+            if r and r["status"] == "ready" and r["kind"] == "texture":
+                for i in range(BANDS):
+                    out[t][f"{aid}-v{i + 1}"] = _strip(builder, r, f"{aid}-v{i + 1}", i, BANDS)
     return out
 
 
-def _half(builder: Builder, r: dict, aid: str, half: str, side: int) -> dict:
-    """One lengthwise half of a ribbon's picture. A Beam always shows a whole image across its width, so each strip of a
-    splitting ribbon needs its own half to keep the original picture continuous."""
+def _strip(builder: Builder, r: dict, name: str, i: int, of: int) -> dict:
+    """One lengthwise strip of a picture. A Beam always shows a whole image across its width, so each strip of a
+    splitting ribbon or a wide sheet needs its own part to keep the original picture continuous."""
     src = r["files"]["image"]
-    design = digest("ribbon-half", file_digest(src), side)
+    design = digest("ribbon-half", file_digest(src), i) if of == 2 else digest("picture-band", file_digest(src), i, of)
 
     def make(d):
         im = Image.open(src).convert("RGBA")
-        im.crop((0, side * im.height // 2, im.width, (side + 1) * im.height // 2)).save(d / "image.png")
+        im.crop((0, i * im.height // of, im.width, (i + 1) * im.height // of)).save(d / "image.png")
         return {}
-    path, _ = builder.cache.get(design, "texture", f"{aid}-{half}", make)
-    return {**r, "id": f"{aid}-{half}", "files": {"image": path / "image.png"}, "standIn": ""}
+    path, _ = builder.cache.get(design, "texture", name, make)
+    return {**r, "id": name, "files": {"image": path / "image.png"}, "standIn": ""}
 
 
 def load_owner_map(project: Project, owner: str | None) -> dict:

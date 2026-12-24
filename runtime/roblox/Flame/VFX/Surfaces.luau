@@ -4,7 +4,7 @@
 local AssetService = game:GetService("AssetService")
 local Native = require(script.Parent.Parent.Core.Native)
 
-local Surfaces = { limit = 2, inUse = 0, lastError = nil :: string? }
+local Surfaces = { limit = 2, sheets = 12, inUse = 0, made = 0, lastError = nil :: string? }
 
 local function strip(points: { Vector3 }, us: { number }, segments: number, across: number, half: number, image: any)
 	local mesh = AssetService:CreateEditableMesh()
@@ -82,6 +82,56 @@ function Surfaces.update(live: any, points: { Vector3 }, us: { number }, across:
 		coords[i] = Vector2.new(us[(i - 1) // row + 1], coords[i].Y)
 	end
 	live.mesh:BatchSetValues(live.uvs, coords)
+end
+
+-- One live mesh from free points, texture coordinates and faces (three point numbers each). Returns nil when the engine
+-- refuses or too many are open. The engine allows 60,000 vertices and 20,000 triangles in one mesh.
+function Surfaces.free(scope: any, points: { Vector3 }, uvs: { Vector2 }, faces: { number }, image: any): any
+	if Surfaces.made >= Surfaces.sheets then
+		Surfaces.lastError = "too many live surfaces"
+		return nil
+	end
+	local mesh, part
+	local ok, result = pcall(function()
+		mesh = AssetService:CreateEditableMesh() or error("no memory left for editable meshes")
+		local vertices = mesh:BatchAdd(Enum.MeshAttribute.Vertex, points)
+		local coords = mesh:BatchAdd(Enum.MeshAttribute.UV, uvs)
+		for i = 1, #faces, 3 do
+			local a, b, c = faces[i], faces[i + 1], faces[i + 2]
+			local face = mesh:AddTriangle(vertices[a], vertices[b], vertices[c])
+			mesh:SetFaceUVs(face, { coords[a], coords[b], coords[c] })
+		end
+		part = AssetService:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		Native.ghost(part)
+		part.DoubleSided = true
+		if image then
+			local skin = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = image.content or Content.fromUri(image.id) })
+			skin.AlphaMode = Enum.AlphaMode.Transparency
+			skin.Parent = part
+		end
+		return { mesh = mesh, part = part, vertices = vertices, uvs = coords }
+	end)
+	if not ok then
+		Surfaces.lastError = tostring(result)
+		for _, x in { part, mesh } do
+			x:Destroy()
+		end
+		return nil
+	end
+	Surfaces.made += 1
+	scope:add(function()
+		Surfaces.made -= 1
+		part:Destroy()
+		mesh:Destroy()
+	end)
+	return result
+end
+
+function Surfaces.move(live: any, points: { Vector3 }, uvs: { Vector2 }?)
+	live.mesh:BatchSetValues(live.vertices, points)
+	if uvs then
+		live.mesh:BatchSetValues(live.uvs, uvs)
+	end
 end
 
 return Surfaces

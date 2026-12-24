@@ -143,9 +143,11 @@ def soft_dust(n, rng, p):
 
 
 def radial_glow(n, rng, p):
-    """Bright pinpoint with a long quiet falloff."""
+    """Bright pinpoint with a long quiet falloff. `spread` turns it into a broad even glow for lit air behind a subject."""
     x, y = grid(n)
     r = np.hypot(x, y)
+    if p["spread"]:
+        return white(np.exp(-((r / p["spread"]) ** 2.2)) * smoothstep(1.0, 0.6, r))
     a = 0.75 * np.exp(-(r / 0.10) ** 2) + 0.5 * np.exp(-(r / 0.27) ** 1.6) + 0.12 * np.clip(1 - r, 0, 1) ** 2
     return white(a * smoothstep(1.0, 0.7, r))
 
@@ -516,16 +518,15 @@ def cut_marble(n, rng, p):
     grain = fbm((u + 0.2 * v) % 1, v, (9, 3), rng, 6)
     vein = fbm(u, v, (5, 5), rng, 5, ridged=True)
     fine = fbm(u, v, (17, 17), rng, 4, ridged=True)
-    val = 0.56 + 0.30 * grain + 0.20 * w - 0.10 * r
-    rgb = ramp(np.clip(val, 0, 1), [(0, (0.55, 0.03, 0.18)), (0.35, (0.86, 0.20, 0.40)), (0.65, (1.0, 0.50, 0.66)), (1, (1.0, 0.86, 0.91))])
+    val = 0.06 + 0.42 * grain + 0.24 * w + 0.52 * smoothstep(0.52, 1.0, r + 0.22 * (w - 0.5))  # deep red heart, pale toward the rind
+    rgb = ramp(np.clip(val, 0, 1), [(0, (0.26, 0.0, 0.05)), (0.35, (0.66, 0.02, 0.13)), (0.62, (0.95, 0.16, 0.34)), (0.85, (1.0, 0.52, 0.70)), (1, (1.0, 0.86, 0.92))])
     crack = np.clip(smoothstep(0.62, 0.86, vein) + 0.45 * smoothstep(0.60, 0.85, fine), 0, 1)[..., None]
     rgb = rgb * (1 - 0.72 * crack) + np.array((0.42, 0.0, 0.12)) * 0.72 * crack
     pit = smoothstep(0.34, 0.5, fbm(u, v, (26, 26), rng, 3))[..., None]
-    rgb = rgb + (1 - rgb) * 0.45 * pit
+    rgb = rgb + (1 - rgb) * 0.16 * pit
     rim = smoothstep(0.86 + 0.05 * w, 0.985, r)[..., None]
     rgb = rgb * (1 - rim) + np.array((1.0, 0.74, 0.88)) * rim
-    core = np.exp(-((r / 0.42) ** 2))[..., None] * 0.28
-    return np.clip(rgb * (1 - core * 0.6) + np.array((1, 0.86, 0.92)) * core * 0.6, 0, 1), np.ones_like(u)
+    return np.clip(rgb, 0, 1), np.ones_like(u)
 
 
 def gem_facet(n, rng, p):
@@ -560,9 +561,11 @@ def hide_scales(n, rng, p):
     tone = np.sin(i * 12.99 + r * 78.2) * 0.5 + 0.5
     lip = smoothstep(0.66, 0.78, edge) * smoothstep(1.02, 0.84, edge)
     w = fbm(u, v, (6, 6), rng, 4)
-    val = 0.52 + 0.16 * tone + 0.22 * w - 0.34 * smoothstep(0.6, 0.0, f) * 0.8 + 0.5 * lip
-    val = val * (1 - 0.45 * smoothstep(0.44, 0.5, np.abs(g - 0.5)))
-    return ramp(np.clip(val, 0, 1), [(0, (0.16, 0.17, 0.24)), (0.5, (0.66, 0.70, 0.80)), (1, (1, 1, 1))]), np.ones_like(u)
+    under = smoothstep(0.45, 0.0, f)  # the shadow each plate takes from the one in front of it
+    ridge = smoothstep(0.10, 0.0, np.abs(g - 0.5)) * smoothstep(0.15, 0.8, f)
+    val = 0.34 + 0.12 * tone + 0.14 * w - 0.30 * under + 0.62 * lip + 0.16 * ridge
+    val = val * (1 - 0.6 * smoothstep(0.42, 0.5, np.abs(g - 0.5)))
+    return ramp(np.clip(val, 0, 1), [(0, (0.05, 0.06, 0.10)), (0.4, (0.30, 0.34, 0.46)), (0.75, (0.66, 0.78, 0.92)), (1, (0.90, 1, 1))]), np.ones_like(u)
 
 
 def splash_sheet(n, rng, p):
@@ -574,24 +577,28 @@ def splash_sheet(n, rng, p):
     for _ in range(int(p["crests"])):  # each crest is a leaning triangle, so the outline is jagged and never a row of grass
         c, w, tall, tilt = rng.random(), rng.uniform(0.05, 0.17), rng.uniform(0.30, 0.95) ** 1.35, rng.uniform(-0.16, 0.16)
         d = (lean - c - tilt * h + 0.5) % 1 - 0.5
-        lip = np.maximum(lip, tall * np.clip(1 - np.abs(d) / w, 0, 1) ** 0.72)
+        lip = np.maximum(lip, tall * np.sin(np.pi / 2 * np.clip(1 - np.abs(d) / w, 0, 1)) ** 0.8)
     base = 0.30 + 0.12 * fbm(lean, v * 0 + 0.5, (6, 1), rng, 3)
     tear = fbm(lean, v, (13, 5), rng, 5)
-    lip = np.maximum(lip, base) + 0.13 * tear
+    fingers = fbm(lean, v * 0.4, (26, 3), rng, 4)
+    lip = np.maximum(lip, base) + 0.10 * tear + 0.16 * fingers * smoothstep(0.2, 0.5, lip)
     a = smoothstep(0.0, 0.018, lip - h)
     holes = fbm(lean, v, (9, 5), rng, 5)
     a *= 1 - smoothstep(0.22, 0.70, h) * smoothstep(0.10, 0.16, holes) * smoothstep(0.03, 0.10, lip - h)
     froth = smoothstep(0.24, 0.0, h + 0.18 * tear)
     edge = smoothstep(0.17, 0.02, lip - h)
-    facet = 0.5 + 0.5 * fbm(lean, v, (16, 4), rng, 4)
+    facet = 0.5 + 0.5 * fbm(lean + 0.03 * tear, v, (22, 3), rng, 5)  # long soft streaks: falling water, not cut ice
     vein = smoothstep(0.70, 0.90, fbm(lean, v, (15, 6), rng, 4, ridged=True))
     drops = np.zeros_like(u)
-    for _ in range(80):
-        cx, cy, r = rng.random(), rng.uniform(0.04, 0.55), rng.uniform(0.002, 0.007)
+    for _ in range(260):
+        cx, cy, r = rng.random(), rng.uniform(0.03, 0.70), rng.uniform(0.0015, 0.0065)
         dx = np.minimum(np.abs(u - cx), 1 - np.abs(u - cx))
-        drops = np.maximum(drops, smoothstep(1.1, 0.6, np.hypot(dx / r, (v - cy) / (r * 1.8))))
-    val = np.clip(0.18 + 0.52 * facet + 0.34 * h + 0.75 * edge + 0.55 * vein + 0.7 * froth, 0, 1)
-    rgb = ramp(np.maximum(val, drops), [(0, (0.02, 0.20, 0.40)), (0.42, (0.08, 0.50, 0.72)), (0.66, (0.42, 0.86, 0.96)), (0.84, (0.88, 0.99, 1.0)), (1, (1.0, 1.0, 1.0))])
+        drops = np.maximum(drops, smoothstep(1.1, 0.6, np.hypot(dx / r, (v - cy) / (r * 1.5))))
+    rag = fbm(u, v, (30, 16), rng, 4)
+    edge = smoothstep(0.15 + 0.16 * rag, 0.01, lip - h)
+    streak = smoothstep(0.58, 0.80, fbm(lean + 0.02 * tear, v, (34, 4), rng, 5))
+    val = np.clip(0.10 + 0.30 * facet + 0.10 * h + 0.80 * edge + 0.42 * streak + 0.40 * vein + 0.75 * froth, 0, 1)
+    rgb = ramp(np.maximum(val, drops), [(0, (0.01, 0.10, 0.20)), (0.30, (0.02, 0.26, 0.40)), (0.52, (0.08, 0.52, 0.64)), (0.70, (0.52, 0.88, 0.92)), (0.84, (0.92, 1.0, 1.0)), (1, (1.0, 1.0, 1.0))])
     return rgb, np.clip(np.maximum(a, drops), 0, 1) * smoothstep(1.0, 0.95, v)
 
 
@@ -789,7 +796,7 @@ SPARK, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://te
 RECIPES = {
     "tapered-streak": (tapered_streak, {"width": (0.2, 0.05, 0.6)}, "", SPARK),
     "soft-dust": (soft_dust, {"lobes": (7, 1, 24), "erosion": (0.55, 0, 1.5)}, "", SMOKE),
-    "radial-glow": (radial_glow, {}, "", SPARK),
+    "radial-glow": (radial_glow, {"spread": (0, 0, 1)}, "", SPARK),
     "star-flare": (star_flare, {"spikes": (9, 2, 40)}, "", SPARK),
     "accretion-disk": (accretion_disk, {"inner": (0.34, 0.05, 0.8)}, "", ""),
     "rim-ring": (rim_ring, {"width": (0.022, 0.004, 0.2), "roughness": (0.35, 0, 1)}, "", ""),
@@ -832,7 +839,7 @@ def reduce(rgb, a, factor: int):
     return np.clip(out, 0, 1) ** (1 / 2.2), aa
 
 
-REVISIONS = {"cut-marble": (2,), "splash-sheet": (3,)}  # one recipe's output changed: bump it here and only that art is made again
+REVISIONS = {"cut-marble": (3,), "splash-sheet": (5,), "hide-scales": (2,)}  # one recipe's output changed: bump it here and only that art is made again
 
 
 def render(recipe: str, resolution: int, params: dict, seed: int, asset_id: str) -> Image.Image:

@@ -182,7 +182,246 @@ function Choreo.chain(layer: any, t: number, a: Vector3, b: Vector3, put: (numbe
 	end
 end
 
+-- Surface -------------------------------------------------------------------------------------------------------------
+-- A sheet with real width and length. SHAPE moves the points, PAINT stays pinned to rest coordinates and only the accent
+-- travels, SEPARATION moves prepared patches. A patch is the same moving sheet plus an offset that starts at zero with
+-- zero speed, so nothing jumps when it lets go.
+local SEAM = { { 23, 7, 1 }, { 41, -19, 0.6 }, { 5, 67, 0.45 }, { 97, 31, 0.28 }, { -61, 113, 0.2 } }
+
+local function smooth(x: number): number
+	return x * x * (3 - 2 * x)
+end
+
+local function rail(x: number, n: number): { number }
+	local q = math.clamp(x, 0, 1) * (n - 1)
+	local i = math.min(n - 2, q // 1)
+	local f = q - i
+	local w = table.create(n + 2, 0)
+	w[i + 1] += (-f + 2 * f ^ 2 - f ^ 3) / 2
+	w[i + 2] += (2 - 5 * f ^ 2 + 3 * f ^ 3) / 2
+	w[i + 3] += (f + 4 * f ^ 2 - 3 * f ^ 3) / 2
+	w[i + 4] += (-f ^ 2 + f ^ 3) / 2
+	local out = table.create(n, 0)
+	for k = 1, n do
+		out[k] = w[k + 1]
+	end
+	out[1] += 2 * w[1]
+	out[2] -= w[1]
+	out[n] += 2 * w[n + 2]
+	out[n - 1] -= w[n + 2]
+	return out
+end
+
+-- How far inside each patch's torn outline a rest coordinate lies. Exactly one patch is positive anywhere.
+function Choreo.seams(layer: any, u: number, v: number): { number }
+	local s = layer.seams
+	local function noise(a: number, b: number, from: number): number
+		local sum = 0
+		for i, w in SEAM do
+			sum += w[3] * math.sin(w[1] * a + w[2] * b + s.phases[from + i])
+		end
+		return sum / 2.5
+	end
+	local uu, vv = u + s.roughness * noise(u, v, 0), v + s.roughness * noise(v, u, 5)
+	local d, first, second = {}, math.huge, math.huge
+	for i, p in layer.patches do
+		local x = math.sqrt(((uu - p.at[1]) * s.stretch[1]) ^ 2 + ((vv - p.at[2]) * s.stretch[2]) ^ 2)
+		d[i] = x
+		if x < first then
+			first, second = x, first
+		elseif x < second then
+			second = x
+		end
+	end
+	for i, x in d do
+		d[i] = if #d == 1 then 1 else ((if x == first then second else first) - x) / 2
+	end
+	return d
+end
+
+-- Everything about a set of points that never changes. points: { { u, v, patch? }, ... }
+function Choreo.sheet(layer: any, points: { any }): any
+	local rows, cols = layer.rails[1], layer.rails[2]
+	local list = {}
+	local function add(u: number, v: number, patch: number?)
+		local a, b, pick, share = rail(u, cols), rail(v, rows), {}, {}
+		for r = 1, rows do
+			for c = 1, cols do
+				local w = a[c] * b[r]
+				if w ~= 0 then
+					table.insert(pick, ((r - 1) * cols + c - 1) * 3)
+					table.insert(share, w)
+				end
+			end
+		end
+		local pin = 1
+		for _, q in layer.pins do
+			pin *= 1 - math.exp(-((u - q[1]) ^ 2 + (v - q[2]) ^ 2) / (q[3] * q[3]))
+		end
+		local p = { u = u, v = v, patch = patch, pick = pick, share = share, pin = pin, a = a }
+		if patch then
+			local q = layer.patches[patch]
+			p.wait = q.release + q.delay * math.sqrt((u - q.from[1]) ^ 2 + (v - q.from[2]) ^ 2)
+			p.far = math.sqrt((u - q.at[1]) ^ 2 + (v - q.at[2]) ^ 2)
+		end
+		table.insert(list, p)
+	end
+	for _, p in points do
+		add(p[1], p[2], p[3])
+	end
+	local n = #list
+	for _, p in layer.patches do
+		add(p.at[1], p.at[2])
+	end
+	local folds = {}
+	for _, f in layer.folds do
+		table.insert(folds, { f, v3(f.direction) })
+	end
+	return { list = list, count = n, middle = rail(0.5, rows), folds = folds, pose = {}, at = {} }
+end
+
+-- Writes the local position of every point into `out` and the 0..1 strain into `strains`.
+function Choreo.surface(layer: any, t: number, sheet: any, out: { Vector3 }, strains: { number }?)
+	local c, L, at = layer.tracks, sheet.pose, sheet.at
+	Curve.fill(c.pose, t, L)
+	local rows, cols = layer.rails[1], layer.rails[2]
+	local spread, ph, tension = value(c.spread, t), value(c.shapePhase, t), value(c.tension, t)
+	local env0 = (0.15 + 0.85 * math.min(1, spread)) * (1 - 0.55 * math.min(1, tension))
+	local s = layer.strain
+	local a, d, len2, lift
+	if s and tension > 0 then
+		a, d = s.from, { s.to[1] - s.from[1], s.to[2] - s.from[2] }
+		len2, lift = d[1] ^ 2 + d[2] ^ 2, v3(s.lift)
+	end
+	for i, p in sheet.list do
+		local x, y, z = 0, 0, 0
+		for k, j in p.pick do
+			local w = p.share[k]
+			x += w * L[j + 1]
+			y += w * L[j + 2]
+			z += w * L[j + 3]
+		end
+		local P = Vector3.new(x, y, z)
+		if spread < 1 then
+			local mx, my, mz = 0, 0, 0
+			for r = 1, rows do
+				for q = 1, cols do
+					local w = p.a[q] * sheet.middle[r]
+					if w ~= 0 then
+						local j = ((r - 1) * cols + q - 1) * 3
+						mx += w * L[j + 1]
+						my += w * L[j + 2]
+						mz += w * L[j + 3]
+					end
+				end
+			end
+			local mid = Vector3.new(mx, my, mz)
+			P = mid + (P - mid) * spread ^ (1 + 0.9 * math.sin(math.pi * (1.3 * p.u + 0.2)) ^ 2)
+		end
+		local env = env0 * p.pin
+		for _, f in sheet.folds do
+			local g = f[1]
+			local q = TAU * (g.along * p.u + g.across * p.v + g.skew * p.u * p.v - g.speed * ph + g.phase)
+			P += f[2] * (g.amount * env * math.sin(q + g.sharp * math.sin(q)))
+		end
+		local strain = 0
+		if a then
+			local du, dv = p.u - a[1], p.v - a[2]
+			local along = (du * d[1] + dv * d[2]) / len2
+			local side = (du * d[2] - dv * d[1]) / math.sqrt(len2) + 0.035 * math.sin(17 * along + 1.3) + 0.02 * math.sin(43 * along)
+			strain = math.exp(-((side / s.width) ^ 2)) * smooth(math.clamp(tension * 1.35 - math.clamp(along, 0, 1), 0, 0.35) / 0.35)
+			P += lift * strain
+		end
+		at[i] = P
+		if strains then
+			strains[i] = strain
+		end
+	end
+	for i = 1, sheet.count do
+		local p, P = sheet.list[i], at[i]
+		local q = p.patch and layer.patches[p.patch]
+		local tau = if q then math.max(0, t - p.wait) else 0
+		if tau > 0 then
+			if q.settle > 0 then
+				tau = q.settle * (1 - math.exp(-tau / q.settle))
+			end
+			local go = tau * tau / (tau + 0.22)
+			local centre = at[sheet.count + p.patch]
+			local turn = CFrame.fromAxisAngle(v3(q.axis), math.rad(q.spin) * go * (1 + q.peel * p.far))
+			P = centre + turn * (P - centre) + v3(q.drift) * go
+			if q.pull then
+				P += (v3(q.pull.to) - P) * (smooth(math.clamp((tau - q.pull.after) / q.pull.seconds, 0, 1)) * 0.985)
+			end
+		end
+		out[i] = P
+	end
+end
+
+-- (erosion of the torn outline 0..1, opacity) of one patch.
+function Choreo.wear(p: any, t: number): (number, number)
+	local x = math.clamp((t - p.release - p.fade[1]) / math.max(1e-3, p.fade[2] - p.fade[1]), 0, 1)
+	return x, 1 - math.max(0, (x - 0.7) / 0.3)
+end
+
+-- A place riding on the uncut sheet: offset is (U, V, height above it).
+function Choreo.onSurface(layer: any, t: number, offset: { number }): CFrame
+	local u, v = offset[1], offset[2]
+	local du, dv = if u < 0.99 then 0.01 else -0.01, if v < 0.99 then 0.01 else -0.01
+	local sheet = Choreo.sheet(layer, { { u, v }, { u + du, v }, { u, v + dv } })
+	local p = {}
+	Choreo.surface(layer, t, sheet, p)
+	local x = unit((p[2] - p[1]) * math.sign(du))
+	local y = unit(((p[3] - p[1]) * math.sign(dv)):Cross(x))
+	return CFrame.fromMatrix(p[1] + y * offset[3], x, y, x:Cross(y))
+end
+
+-- Spine ---------------------------------------------------------------------------------------------------------------
+-- Frame of a long body at distance d behind its head. The body follows its own path, so it never stretches.
+function Choreo.spine(layer: any, t: number, d: number): CFrame
+	local c, b = layer.tracks, layer.table
+	local s, n = value(c.travel, t) - d, b.count
+	local q = s / b.step
+	local i = math.clamp(q // 1, 0, n - 2)
+	local f = math.clamp(q - i, 0, 1)
+	local function at(list: { number }): Vector3
+		local j = i * 3
+		return Vector3.new(
+			list[j + 1] + (list[j + 4] - list[j + 1]) * f,
+			list[j + 2] + (list[j + 5] - list[j + 2]) * f,
+			list[j + 3] + (list[j + 6] - list[j + 3]) * f
+		)
+	end
+	local T, x = at(b.f).Unit, at(b.x)
+	x = (x - T * x:Dot(T)).Unit
+	local p = at(b.p) + T * (if q < 0 then s elseif q > n - 1 then s - (n - 1) * b.step else 0)
+	local w = math.clamp(d / layer.length, 0, 1)
+	p += x * (layer.swayAmount * w * math.sin(TAU * (layer.swayWaves * w - value(c.sway, t))))
+	local roll = math.rad(value(c.roll, t) * math.exp(-d / (0.5 * layer.length)))
+	return CFrame.fromMatrix(p, x, x:Cross(T), -T) * CFrame.fromAxisAngle(Vector3.zAxis, roll)
+end
+
+function Choreo.head(layer: any, t: number): CFrame
+	return Choreo.spine(layer, t, 0) * Choreo.turn(layer.tracks.headTurn, t)
+end
+
+-- A place riding on the creature: z <= 0 is in the head, z > 0 is that far down the body.
+function Choreo.onSpine(layer: any, t: number, o: { number }): CFrame
+	local at = if o[3] <= 0 then Choreo.head(layer, t) else Choreo.spine(layer, t, o[3])
+	return at * CFrame.new(o[1], o[2], math.min(0, o[3]))
+end
+
+-- A whole half of a cut solid opens like a hinge; its pieces ride along before and after they break off.
+function Choreo.half(p: any, layer: any, t: number): CFrame
+	local c, h = layer.tracks, p.h or 1
+	return CFrame.fromAxisAngle(v3(layer.hingeAxis), math.rad(h * value(c.hinge, t))) + v3(layer.normal) * (h * value(c.open, t))
+end
+
 -- Camera and paths ----------------------------------------------------------------------------------------------------
+function Choreo.turn(curve: any, t: number): CFrame
+	local x, y, z = sample3(curve, t)
+	return CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
+end
+
 local SHAKE = { { 13.1, 0, 0.55 }, { 21.7, 1.9, 0.30 }, { 34.3, 4.1, 0.15 } }
 -- Deterministic, continuous and centred on zero. x and y are studs, roll is degrees.
 function Choreo.shake(t: number, amp: number): (number, number, number)
@@ -205,12 +444,15 @@ function Choreo.path(layer: any, t: number): CFrame
 	local p = at(t)
 	local v = at(t + h) - at(t - h)
 	if not layer.face or v.Magnitude < 1e-5 then
-		return CFrame.new(p)
+		return CFrame.new(p) * Choreo.turn(layer.tracks.turn, t)
 	end
 	local a = at(t + 6 * h) + at(t - 6 * h) - p * 2
 	local look = CFrame.lookAt(Vector3.zero, v)
 	local sideways = a:Dot(look.XVector) / (6 * h) ^ 2
-	return CFrame.new(p) * look * CFrame.fromAxisAngle(Vector3.zAxis, -math.clamp(sideways * 0.01 * layer.bank, -0.7, 0.7))
+	return CFrame.new(p)
+		* look
+		* CFrame.fromAxisAngle(Vector3.zAxis, -math.clamp(sideways * 0.01 * layer.bank, -0.7, 0.7))
+		* Choreo.turn(layer.tracks.turn, t)
 end
 
 return Choreo

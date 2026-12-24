@@ -79,4 +79,12 @@ function Curve.sample3(c: Curve, t: number): (number, number, number)
 	return component(c, k, x, 1), component(c, k, x, 2), component(c, k, x, 3)
 end
 
+-- Every component of a wide curve, written into `out`.
+function Curve.fill(c: Curve, t: number, out: { number })
+	local k, x = Curve.locate(c.t, t)
+	for j = 1, c.n do
+		out[j] = component(c, k, x, j)
+	end
+end
+
 return Curve

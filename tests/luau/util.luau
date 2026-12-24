@@ -21,7 +21,7 @@ end
 function Util.bindings(h, plan, Rig)
 	local out = {}
 	for i, b in plan.bindings do
-		if b.kind == "character" then
+		if b.kind == "character" or b.kind == "rig" then
 			out[b.id] = h.character(Rig.R15, Rig.ORDER, "Actor" .. i)
 			table.insert(h.props, out[b.id])
 		elseif b.kind == "attachment" or b.kind == "target" or b.kind == "prop" then

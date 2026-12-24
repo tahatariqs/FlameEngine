@@ -3,8 +3,8 @@ f=Fx(id="solar-decree",title="Two gold seals close a column of light",seed=7302,
  request={"prompt":"From inside a gold floor seal to a wide view of two aligned seals and a thin column, a hand signal, a cool pulse, a huge gold release with rays and dark stones, then blue quiet among floating glints.","traits":["architectural scale between cuts","ornate seals with gaps and relief","cool pulse before the gold","dark debris in silhouette"],"keep":["Thin column with dark space around it","Seal edges readable at the peak"]},
  scene={"firstShape":"A silver figure tipping up beside a blazing column","anticipation":"Gold winds up the column while stones rise; a hand calls it down","mainImpact":"release","quietBefore":"Light squeezes to a small cool pulse at the base","aftermath":"Seal pieces tilt away and a silver figure stands among glints"},
  bindings=[bind("root","transform","Centre of the lower seal",required=True),bind("hand","attachment","Caster's raised hand"),bind("upper","transform","Centre of the upper seal",parent="root",offset=[0,33,0]),bind("character","rig","Caster",allowDrive=True)],
- assets=[*BASE,tex("band","arcane-seal",1024,512,style="band",motifs=12,inner=.60),tex("star","arcane-seal",1024,style="star",motifs=9),tex("shaft","light-shaft",512),tex("shaft-thin","light-shaft",512,core=.09),tex("wind","brush-swoosh",1024,cool=0,bristles=70),tex("ring","rim-ring",512,width=.05,roughness=1),tex("web","crack-web",512),
-  mesh("relief","seal-relief",marks=18,inner=.80),mesh("relief-in","seal-relief",marks=12,inner=.62,band=.018),mesh("coil","helix-band",turns=5.2,rise=1,width=.028,taper=-.35,leanDegrees=20),mesh("coil-b","helix-band",turns=3.1,rise=1,width=.040,taper=.3,uneven=1.8),mesh("burst","flare-ring",base=.08,curve=.7,uneven=.9,tiles=6),mesh("tri","seal-relief",marks=6,inner=.55,band=.05,relief=.03),
+ assets=[*BASE,tex("haze","radial-glow",256,spread=.52),tex("band","arcane-seal",1024,512,style="band",motifs=12,inner=.60),tex("star","arcane-seal",1024,style="star",motifs=9),tex("shaft","light-shaft",512),tex("shaft-thin","light-shaft",512,core=.09),tex("wind","brush-swoosh",1024,cool=0,bristles=70),tex("ring","rim-ring",512,width=.05,roughness=1),tex("web","crack-web",512),
+  mesh("relief","seal-relief",marks=18,inner=.80),mesh("relief-in","seal-relief",marks=12,inner=.62,band=.018),mesh("coil","helix-band",turns=5.2,rise=1,width=.028,taper=-.35,leanDegrees=20),mesh("coil-b","helix-band",turns=3.1,rise=1,width=.040,taper=.3,uneven=1.8),mesh("tri","seal-relief",marks=6,inner=.55,band=.05,relief=.03),
   mesh("stone","broken-slab",thickness=.6,length=1.1,cuts=9),mesh("stone-b","broken-slab",thickness=.32,length=1.4,cuts=7),plume("gold-fire","gold")],
  markers=[{"id":"ground","time":0},{"id":"wide","time":.70},{"id":"hand","time":2.30},{"id":"cool","time":3.15},{"id":"release","time":3.55},{"id":"peak","time":3.80},{"id":"pieces","time":4.55},{"id":"after","time":5.0},{"id":"clear","time":6.2}])
 A=f.add
@@ -40,14 +40,14 @@ f.light("sigil-light","hand","hand","cool+0.2",[["hand",0],["hand+0.3",3.2],["co
 # release
 O=[[0,0],[.06,1],[.45,.9],[.75,.45],[1,0]]
 def fire(i,off,t,n,life,size,sp,col,br,ext,emit=.35,acc=[0,2,0]): f.smoke(i,"root",f"release+{t}",n,life,sp,size,col,br,O,"gold-fire",emit,offset=off,emitter={"shape":"Box","size":ext},acceleration=acc,drag=1.6)
-fire("mass-core",[0,6,-1],.02,4,1.0,[[0,6],[.12,20],[1,30]],[2,6],"#FFFFFF",2.6,[4,2,3])
-fire("mass-left",[-9,8,-4],.08,5,1.15,[[0,6],[.15,20],[1,31]],[6,14],"#FFFFFF",1.9,[10,5,4])
-fire("mass-right",[9,8,-4],.11,5,1.15,[[0,6],[.15,20],[1,31]],[6,14],"#FFFFFF",1.9,[10,5,4])
+fire("mass-core",[0,7,-1],.02,6,1.0,[[0,8],[.12,30],[1,42]],[2,6],"#FFFFFF",2.6,[4,2,3])
+fire("mass-left",[-9,8,-4],.06,7,1.15,[[0,8],[.15,28],[1,42]],[9,20],"#FFFFFF",1.9,[10,5,4])
+fire("mass-right",[9,8,-4],.06,7,1.15,[[0,8],[.15,28],[1,42]],[9,20],"#FFFFFF",1.9,[10,5,4])
 fire("mass-high",[0,17,-7],.16,7,1.3,[[0,7],[.18,23],[1,35]],[6,16],"#FFE2A0",1.4,[30,7,4])
 fire("amber-edge",[0,12,-11],.24,8,1.45,[[0,8],[.2,25],[1,38]],[6,14],"#FFA050",1.0,[56,9,4],.25)
+f.glow("back-blaze","root","release+0.02",1.05,[[0,30],[.12,96],[.6,124],[1.05,130]],[[0,0],[.05,1],[.35,.8],[1.05,0]],[[0,"#FFF4C8"],[.22,"#FFC838"],[1.05,"#D8641A"]],[[0,1.7],[.3,1.35],[1.05,.6]],offset=[0,12,-24],flash=True,asset="haze")
 f.glow("release-heart","root","release",.95,[[0,8],[.08,34],[.4,56],[.95,62]],[[0,1],[.2,.9],[.95,0]],[[0,"#FFFFFF"],[.3,"#FFF0C0"],[.95,"#FFA030"]],[[0,1.6],[.3,1.1],[.95,.6]],offset=[0,7,3],flash=True)
 f.glow("release-star","root","release",.4,[[0,8],[.08,64],[.4,40]],[[0,1],[.4,0]],"#FFF8E0",2.2,"glint",offset=[0,6,4],flash=True)
-A("burst-sheet","shape","root","release",.85,asset="burst",skin="shaft",blend="additive",material="Neon",offset=[0,.4,0],size=[[0,[4,6,4]],[.18,[40,30,40],"ease-out"],[.85,[74,40,74]]],spin=[[0,0],[.85,30]],opacity=[[0,0],[.05,.8],[.3,.35],[.6,0]],color=[[0,"#FFFFFF"],[.2,"#FFD668"],[.85,"#FF8A1E"]],brightness=1.5)
 f.rays("release-rays","root","release",70,[.35,.8],[40,96],[[0,2],[.3,8],[1,2]],[[0,"#FFFFFF"],[.4,"#FFDA6E"],[1,"#FF8A1C"]],2.8,spread=(180,75),offset=[0,4,0],squash=2.9)
 A("floor-wave","card","root","release","pieces",asset="ring",blend="additive",offset=[0,.2,0],size=[["release",6],["peak",40,"ease-out"],["pieces",68]],opacity=[["release",1],["peak",.9],["pieces",0]],color="#FFD880",brightness=2.2)
 A("floor-web","card","root","release","after",asset="web",blend="additive",offset=[0,.16,0],size=[["release",10],["peak",46]],opacity=[["release",1],["pieces",.7],["after",0]],color="#FFB43C",brightness=1.6)

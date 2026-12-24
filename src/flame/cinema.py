@@ -634,12 +634,11 @@ class Cinema(Stage):
             c = rgb(col.get(hand, col.get(zone, base)))
             s = np.array(R15_SIZES[j]) * k * (1.0 if j not in ("Neck",) else 1.0)
             em = keyed(glow, t) if not isinstance(glow, dict) else keyed(glow.get(hand, 0), t)
-            if mark is not None and amount > 0.003:
-                c = c * (1 - amount) + mark * amount
-                em = max(em, 2.6 * amount)
-                self.put("Bevel", cf, s, c, em, 0, 1.0)
-            else:
+            marked = mark is not None and amount > 0.003
+            if not marked or amount < 0.995:
                 self.put("Bevel", cf, s, c, em, MATERIAL[a.get("material", "SmoothPlastic")])
+            if marked:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
+                self.put("Bevel", cf, s + 0.02, mark, 2.6, 0, min(amount, 1.0))
         for x in a.get("wears", []):
             part = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0))) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
             self.put(x.get("shape", "Bevel"), part, np.array(x["size"]) * k, rgb(x["color"]), x.get("glow", 0), MATERIAL[x.get("material", "SmoothPlastic")])

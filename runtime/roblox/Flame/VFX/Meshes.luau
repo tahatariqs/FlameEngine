@@ -19,10 +19,13 @@ local function build(data: any, slot: number): (any, Vector3)
 	end
 	local ok, result, center = pcall(function()
 		local v, c, t, slots = data.v, data.c, data.t, data.s
+		local function within(i: number): boolean -- a second cut through an opened half counts as inside too
+			return math.min(1, (slots and slots[(i - 1) // 6 + 1]) or 0) == slot
+		end
 		local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
 		local used: { [number]: Vector3 } = {}
 		for i = 1, #t, 2 do -- vertex, corner pairs; three pairs per triangle
-			if ((slots and slots[(i - 1) // 6 + 1]) or 0) == slot and not used[t[i]] then
+			if within(i) and not used[t[i]] then
 				local at = t[i] * 3 - 2
 				local p = Vector3.new(v[at], v[at + 1], v[at + 2])
 				used[t[i]] = p
@@ -43,7 +46,7 @@ local function build(data: any, slot: number): (any, Vector3)
 			return normal[id], uv[id]
 		end
 		for i = 1, #t, 6 do
-			if ((slots and slots[(i - 1) // 6 + 1]) or 0) == slot then
+			if within(i) then
 				local face = mesh:AddTriangle(vertex[t[i]], vertex[t[i + 2]], vertex[t[i + 4]])
 				local n1, u1 = corner(t[i + 1])
 				local n2, u2 = corner(t[i + 3])
@@ -59,6 +62,15 @@ local function build(data: any, slot: number): (any, Vector3)
 		error(result, 0)
 	end
 	return result, center :: any
+end
+
+local function has(slots: { number }, slot: number): boolean
+	for _, s in slots do
+		if math.min(1, s) == slot then
+			return true
+		end
+	end
+	return false
 end
 
 local function fromTemplate(template: Instance, data: any): any
@@ -96,6 +108,9 @@ function Meshes.prepare(def: any, asset: string): any
 			local parts = {}
 			for name, d in data :: any do
 				for slot = 0, if d.s then 1 else 0 do
+					if d.s and not has(d.s, slot) then
+						continue -- a crumb from deep inside has only cut faces
+					end
 					local part, center = build(d, slot)
 					Native.ghost(part)
 					local color = if d.color then Color3.new(d.color[1], d.color[2], d.color[3]) else Color3.new(0.6, 0.6, 0.6)

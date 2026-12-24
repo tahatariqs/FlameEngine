@@ -226,6 +226,20 @@ def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
             out.append(Diagnostic("error", "invalid-loop", "The loop needs two known markers at least 0.05 s apart.", "loop"))
     if d.get("anchor") and d["anchor"] not in bindings:
         out.append(Diagnostic("error", "unknown-binding", f"Anchor '{d['anchor']}' is not a binding.", "anchor"))
+    hosts = {l["id"] for l in d["layers"] if isinstance(l, dict) and l.get("kind") in ("spine", "surface")}
+    for i, b in enumerate(d.get("bindings", [])):
+        seen, at = {b["id"]}, b
+        while at and "parent" in at:
+            up = at["parent"]
+            if up in seen:
+                out.append(Diagnostic("error", "binding-circle", f"'{b['id']}' ends up being carried by itself.", f"bindings[{i}].parent"))
+                break
+            if up not in bindings and up not in hosts:
+                if at is b:
+                    out.append(Diagnostic("error", "unknown-binding", f"'{up}' is neither a binding nor a creature or cloth layer.", f"bindings[{i}].parent", "Can be carried by: " + ", ".join([*bindings, *sorted(hosts)])))
+                break
+            seen.add(up)
+            at = bindings.get(up)
     for i, b in enumerate(d.get("bindings", [])):
         if b.get("onMissing") == "fallback" and "fallback" not in b:
             out.append(Diagnostic("error", "missing-field", "onMissing 'fallback' needs a fallback position.", f"bindings[{i}].fallback"))

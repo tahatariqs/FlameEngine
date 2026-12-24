@@ -14,13 +14,19 @@ end
 
 -- Makes one part per piece and returns the list plus an apply(poses) that moves them in a single engine call.
 local function group(cast: any, layer: any, live: any, count: number, dress: (any, number) -> ())
-	local folder, mesh = cast:folder(), Meshes.get(cast, layer.asset)
+	local folder, meshes = cast:folder(), {}
+	for i, asset in { layer.asset, table.unpack(layer.variants or {}) } do
+		meshes[i] = Meshes.get(cast, asset) or false
+	end
+	local skin = cast:image(layer.skin)
 	local material = (Enum.Material :: any)[layer.material]
 	local parts, poses = {}, {}
 	for i = 1, count do
 		local p
-		if mesh and layer.kind ~= "fracture" then
+		local mesh = #meshes > 0 and meshes[(i - 1) % #meshes + 1]
+		if mesh then
 			p = Meshes.clone(mesh[1], live.scope, folder)
+			Native.skin(p, skin)
 		else
 			p = Native.borrow(live.scope, "Part", folder)
 			if layer.shape then
@@ -110,7 +116,7 @@ local function ballistic(cast: any, layer: any, live: any, count: number, parts:
 					live.scale[i] = 0
 				else
 					local offset = live.offsets and live.offsets[i]
-					local world = pose * at
+					local world = pose * (if layer.normal then Choreo.half(q, layer, t) * at else at)
 					live.base[i], live.scale[i] = world, k
 					poses[i] = if offset then world * CFrame.new(offset * k) else world
 					p.Size = (live.sizes and live.sizes[i] or v3(q.s)) * k
@@ -145,9 +151,13 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 	local material = (Enum.Material :: any)[layer.material]
 	local seam = layer.tracks.seamColor
 	local parts, poses, hot = {}, {}, {}
+	local skin, seamSkin = cast:image(layer.skin), cast:image(layer.seamSkin)
 	live.sizes, live.offsets = {}, {}
 	for i, q in layer.pieces do
 		local entry, inner = by[q.id], inside[q.id]
+		if not entry and inner then -- a crumb from deep inside is all cut face
+			entry, inner = inner, nil
+		end
 		local p
 		if entry then
 			p = Meshes.clone(entry, live.scope, folder)
@@ -159,7 +169,8 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 		end
 		p.Material = material
 		p.Color = Color3.new(0.13, 0.13, 0.16)
-		if q.seam then -- the inside of the cut glows: real cut faces when the mesh is ready, else a thin plate
+		Native.skin(p, skin)
+		if q.seam and (inner or not entry) then -- the inside of the cut glows: real cut faces when the mesh is ready, else a thin plate
 			local face, size, offset
 			if inner then
 				face = Meshes.clone(inner, live.scope, folder)
@@ -171,6 +182,7 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 				offset = Vector3.new(0, (if q.o[2] >= 0 then -1 else 1) * s.Y / 2, 0)
 			end
 			face.Material = Enum.Material.Neon
+			Native.skin(face, seamSkin)
 			table.insert(hot, { part = face, index = i, size = size, offset = offset })
 		end
 		parts[i], poses[i] = p, HIDDEN
@@ -182,6 +194,8 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 	object.update = function(t: number, dt: number)
 		move(t, dt)
 		local color = cast:color(layer, seam, t)
+		local glow = math.clamp(Curve.value(layer.tracks.seamGlow, t), 0, 1)
+		color = Color3.new(color.R * glow, color.G * glow, color.B * glow)
 		for _, h in hot do
 			local k = live.scale and live.scale[h.index] or 0
 			h.part.Color = color

@@ -36,6 +36,10 @@ function Shape.shape(cast: any, layer: any, live: any)
 	end
 	local axis = Vector3.new(layer.spinAxis[1], layer.spinAxis[2], layer.spinAxis[3])
 	local painted = layer.material == "Neon"
+	local skin = cast:image(layer.skin)
+	for _, p in parts do
+		Native.skin(p.part, skin)
+	end
 	return {
 		update = function(t: number)
 			local pose = cast:frame(layer, live)
@@ -51,7 +55,7 @@ function Shape.shape(cast: any, layer: any, live: any)
 				if p.size then
 					part.Size = p.size * size
 					part.CFrame = at * CFrame.new(p.offset.Position * size) * p.offset.Rotation
-					part.Color = if painted then color else p.own
+					part.Color = if painted or skin then color else p.own
 				else
 					part.Size = Vector3.new(
 						math.max(0.01, if p.turned then size.Y else size.X),

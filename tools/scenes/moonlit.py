@@ -19,8 +19,8 @@ f=Fx(id="moonlit-breach",title="A sea serpent takes five targets and passes unde
  bindings=[bind("root","transform","The caster's place on the water",required=True),bind("hand","attachment","Caster's hand"),bind("rise","transform","Where the serpent leaves the water",parent="root",offset=[54,0,Z]),bind("dive","transform","Where it goes back in",parent="root",offset=[-33.5,0,Z]),bind("crest","transform","Water under the jaw",parent="root",offset=[30,0,Z+5]),
   bind("call","prop","The caster's signal",parent="root",offset=[0,0,0],allowDrive=True),bind("throat","transform","Back of the mouth",parent="serpent",offset=[0,-.4*K_,-2.2*K_]),bind("mouth","transform","Middle of the mouth",parent="serpent",offset=[0,-1.2*K_,-6*K_]),bind("eye","transform","Near eye",parent="serpent",offset=[-2.3*K_,1.6*K_,-3.2*K_]),bind("character","rig","Caster",allowDrive=True),
   *[bind(f"back-{i}","transform","A place on the body that sheds water",parent="serpent",offset=[0,-2.4*K_,d]) for i,d in enumerate((14,34,56,80,106,134))],bind("tail","transform","Tail tip",parent="serpent",offset=[0,0,L_+10])],
- assets=[*BASE,mesh("beast","leviathan",scale=K_,length=L_,rings=170,fins=12),tex("scales","hide-scales",1024,rows=22,columns=18),tex("splash","splash-sheet",1024),tex("fins","fin-membrane",512),tex("plates","belly-plates",512),tex("foam","foam-web",512),tex("ring","rim-ring",512,width=.03,roughness=1),tex("mist","soft-dust",256),tex("wake","brush-swoosh",512,cool=1),
-  mesh("sheet","flare-ring",base=.42,curve=1.5,uneven=.8,tiles=2,around=96),mesh("sheet-b","flare-ring",base=.62,curve=2.2,uneven=.9,tiles=3,around=96),mesh("sheet-low","flare-ring",base=.70,curve=1.1,uneven=.8,tiles=6,around=96)],
+ assets=[*BASE,tex("haze","radial-glow",256,spread=.52),mesh("beast","leviathan",scale=K_,length=L_,rings=170,fins=12),tex("scales","hide-scales",1024,rows=11,columns=9),tex("splash","splash-sheet",1024),tex("fins","fin-membrane",512),tex("plates","belly-plates",512),tex("foam","foam-web",512),tex("ring","rim-ring",512,width=.03,roughness=1),tex("mist","soft-dust",256),tex("wake","brush-swoosh",512,cool=1),
+  mesh("sheet","flare-ring",base=.34,curve=1.15,uneven=.8,tiles=2,around=96),mesh("sheet-b","flare-ring",base=.52,curve=1.3,uneven=.9,tiles=3,around=96),mesh("sheet-low","flare-ring",base=.70,curve=1.1,uneven=.8,tiles=6,around=96)],
  markers=[{"id":"calm","time":0},{"id":"stir","time":.35},{"id":"open","time":.80},{"id":"bite","time":1.70},{"id":"over","time":2.20},{"id":"dive","time":2.95},{"id":"arch","time":3.55},{"id":"tail","time":4.60},{"id":"under","time":5.42},{"id":"clear","time":6.6}])
 A=f.add
 A("serpent","spine","root","calm","clear-0.2",asset="beast",skin="scales",finSkin="fins",bellySkin="plates",path=P,side=[0,0,-1],length=L_,segments=60,travel=[[t,v] for t,v in TR if t<6.4],jaw=JAW,headTurn=TURN,
@@ -29,13 +29,13 @@ A("serpent","spine","root","calm","clear-0.2",asset="beast",skin="scales",finSki
 start_=[np.array([1.0+3.9*i,10.4+1.15*i,Z]) for i in range(5)]
 for i,p0 in enumerate(start_):
     b=f"target-{i+1}"; ks=[[0,[0,0,0]],[.35,[.1,.25,0]],[.80,[.5,.3,0]]]
-    lz=(-8.3+1.36*i)*K_; ly=(-3.8+.50*i)*K_
-    for t,fz,fy in((1.0,0,0),(1.15,0,0),(1.40,.7,.15),(1.62,2.4,.9),(1.74,5.4,2.8)):
+    lz=(-7.3+1.30*i)*K_; ly=(-.65-.56*(-lz/K_-1.4))*K_
+    for t,fz,fy in((1.0,0,0),(1.15,0,0),(1.40,.5,.2),(1.62,1.9,.9),(1.74,4.6,2.4)):
         hp,hF=head(t); q=hp+hF@np.array([0,ly+fy*K_,min(-1.5*K_,lz+fz*K_)]); ks.append([t,[round(float(x),2) for x in q-p0]])
     f.e["bindings"].append(bind(b,"prop",f"Target {i+1}",parent="root",offset=[round(float(x),2) for x in p0],allowDrive=True))
     A(b+"-pull","path",b,"calm","bite+0.04",face=False,keys=ks,turn=[[0,[0,0,-6+4*i]],[.8,[0,14,-10+5*i]],[1.74,[30,40,24-14*i]]])
     f.glow(b+"-halo",b,"calm","bite+0.02",[["calm",8.5],["open",8.5],["bite",7]],[["calm",.85],["stir",.95],["open+0.2",.7],["bite",.5]],"#22C97A",3.4,zOffset=-2)
-    A(b+"-mark","highlight",b,"calm","bite+0.02",color="#0E3A2C",opacity=.12,outline="#38F29A",outlineOpacity=.9)
+    A(b+"-mark","highlight",b,"calm","bite+0.02",color="#010504",opacity=.86,outline="#38F29A",outlineOpacity=.9)
     f.stream(b+"-thread",b,"calm","bite",[["calm",26],["open",44],["bite",20]],[.5,.8],[.2,.6],[[0,.55],[1,.06]],"#49F0A8",4.0,offset=[0,-1.8,0],acceleration=[0,-3.4,0])
 # the call: hand light, an arc, and where it lands
 f.glow("hand-light","hand","calm","over",[["calm",3.4],["stir",5.0],["bite",2.8],["over",1]],[["calm",.9],["bite",.6],["over",0]],"#3CFF7E",1.8)
@@ -48,14 +48,15 @@ A("call-path","path","call","calm+0.02","open",keys=arc)
 f.glow("call-head","call","calm+0.02","stir+0.14",2.6,[["calm+0.02",1],["stir+0.14",0]],"#8CFFB4",2.4)
 f.stream("call-trail","call","calm+0.02","stir+0.07",400,[.28,.5],[0,.3],[[0,.85],[1,.08]],[[0,"#D8FFE4"],[.3,"#4DFF8C"],[1,"#1BB866"]],2.4)
 # water
-def splash(id,b,t,w,h,life,off=(0,0,0),drops=40,sheets=2,mist=5,tint="#FFFFFF",turn=0,squash=1.0):
+def splash(id,b,t,w,h,life,off=(0,0,0),drops=40,sheets=2,mist=9,tint="#FFFFFF",turn=0,squash=1.0):
+    w,h=w*1.18,h*1.0
     for j,a in enumerate(("sheet","sheet-b")[:sheets]):
         ww,hh=w*(1 if j==0 else .72),h*(1 if j==0 else 1.35); d=.05*j
-        A(f"{id}-{a}","shape",b,f"calm+{t+d}",life,asset=a,skin="splash",blend="alpha",material="Neon",offset=[off[0],off[1]-.8,off[2]],rotation=[0,turn+70*j,0],size=[[0,[ww*.34,.5,ww*.34*squash]],[life*.30,[ww*.78,hh*2,ww*.78*squash],"ease-out"],[life*.55,[ww*.96,hh*1.8,ww*.96*squash]],[life,[ww*1.22,hh*.25,ww*1.22*squash],"ease-in"]],opacity=[[0,0],[life*.08,1],[life*.72,.95],[life,0]],color=tint,brightness=1.0,spin=[[0,0],[life,14 if j else -9]],importance=8 if j==0 else 5)
+        A(f"{id}-{a}","shape",b,f"calm+{t+d}",life,asset=a,skin="splash",blend="alpha",material="Neon",offset=[off[0],off[1]-.8,off[2]],rotation=[0,turn+70*j,0],size=[[0,[ww*.34,.5,ww*.34*squash]],[life*.30,[ww*.78,hh*2,ww*.78*squash],"ease-out"],[life*.55,[ww*.96,hh*1.8,ww*.96*squash]],[life,[ww*1.22,hh*.25,ww*1.22*squash],"ease-in"]],opacity=[[0,0],[life*.08,1],[life*.72,.95],[life,0]],color=tint,brightness=1.3,spin=[[0,0],[life,14 if j else -9]],importance=8 if j==0 else 5)
     if drops:
         f.add(f"{id}-drops","burst",b,f"calm+{t+.03}",None,asset="streak",count=drops,lifetimeSeconds=[life*.5,life*1.0],speed=[h*1.6,h*4.2],spreadDegrees=[46,46],drag=.7,acceleration=[0,-h*3.4,0],size=[[0,.35],[.3,1.0],[1,.25]],opacity=[[0,1],[.7,.85],[1,0]],color=[[0,"#FFFFFF"],[.5,"#BFEFFF"],[1,"#5CB8EE"]],lightEmission=.6,lightInfluence=0,brightness=1.3,orientation="VelocityParallel",squash=1.4,offset=list(off),emitter={"shape":"Box","size":[w*.55,1,w*.4]})
     if mist:
-        f.add(f"{id}-mist","burst",b,f"calm+{t+.05}",None,asset="mist",count=mist,lifetimeSeconds=[life*.9,life*1.7],speed=[h*.3,h*.9],spreadDegrees=[70,70],drag=1.6,acceleration=[-1.5,-1,0],size=[[0,w*.10],[.4,w*.34],[1,w*.52]],opacity=[[0,0],[.12,.42],[.5,.22],[1,0]],color=[[0,"#D8F4FF"],[1,"#4C86BE"]],rotationDegrees=[-180,180],lightEmission=.2,lightInfluence=0,brightness=1.0,offset=[off[0],h*.25,off[2]],emitter={"shape":"Box","size":[w*.6,1,w*.5]})
+        f.add(f"{id}-mist","burst",b,f"calm+{t+.05}",None,asset="mist",count=mist,lifetimeSeconds=[life*.9,life*1.7],speed=[h*.3,h*.9],spreadDegrees=[70,70],drag=1.6,acceleration=[-1.5,-1,0],size=[[0,w*.10],[.4,w*.34],[1,w*.52]],opacity=[[0,0],[.10,.36],[.5,.20],[1,0]],color=[[0,"#D6F4FF"],[1,"#3E86C8"]],rotationDegrees=[-180,180],lightEmission=.55,lightInfluence=0,brightness=1.0,offset=[off[0],h*.25,off[2]],emitter={"shape":"Box","size":[w*.6,1,w*.5]})
 splash("ridge","rise",.36,16,5,.75,(3,0,2),26)
 splash("breach","rise",.58,34,10,1.05,(-4,0,3),60)
 splash("shoulder","rise",.92,34,15,1.2,(-2,0,2),60,turn=40)
@@ -80,6 +81,7 @@ for i in range(6):
 f.stream("tail-shed","tail","tail-0.3","under",[["tail-0.3",60],["tail",150],["under",40]],[.5,1.1],[1,5],[[0,.5],[.3,1.4],[1,.3]],[[0,"#F2FCFF"],[1,"#5CB8EE"]],1.3,"streak",(60,60),emitter={"shape":"Box","size":[2,18,6]},acceleration=[0,-24,0],orientation="VelocityParallel",squash=1.7)
 # throat light: cyan in the open mouth, green when it swallows
 f.glow("throat-cyan","throat","stir","bite+0.05",[["stir",6],["open",12],["bite",15]],[["stir",.2],["open",.75],["bite-0.4",.6],["bite+0.05",.2]],[["stir","#25CFE8"],["open+0.4","#2BE6D8"],["bite","#3CFF86"]],1.5,zOffset=-2)
+f.glow("mouth-deep","mouth","open-0.1","bite+0.03",[["open-0.1",4],["open+0.3",22],["bite-0.12",20],["bite+0.03",3]],[["open-0.1",0],["open+0.25",.62],["bite-0.3",.72],["bite+0.03",.2]],[["open","#18B8DC"],["open+0.45","#1CCFC8"],["bite-0.2","#2CF07A"]],1.2,offset=[1.5,-.9*K_,1.0*K_],zOffset=-5,asset="haze")
 f.light("throat-light","throat","stir","over+0.6",[["stir",1],["open",4.2],["bite",6],["over+0.6",0]],26,[["stir","#2CD6F0"],["open+0.4","#36E8CC"],["bite","#3CFF7A"]],offset=[0,-.5*K_,-2.5*K_])
 f.light("mouth-light","mouth","open","bite+0.1",[["open",1.2],["bite",2.4],["bite+0.1",0]],22,[["open","#2FD8E8"],["bite","#46FF8C"]])
 f.glow("eye-light","eye","open-0.1","dive",[["open-0.1",2],["open+0.2",5],["bite",7],["dive",3]],[["open-0.1",0],["open+0.2",.8],["dive",0]],[["open-0.1","#46F5E0"],["bite","#7CFF6A"]],1.6)

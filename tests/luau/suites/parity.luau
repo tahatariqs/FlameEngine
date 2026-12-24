@@ -68,6 +68,12 @@ return function(o)
 				local t, at = row.t, `{id}/{l.id}@{string.format("%.3f", row.t)}`
 				for name, want in row.tracks do
 					local c = l.tracks[name]
+					if #want > 3 then
+						local got = {}
+						Curve.fill(c, t, got)
+						same(got, want, 1e-5, `{at}.{name}`)
+						continue
+					end
 					local got = if #want == 1
 						then { Curve.value(c, t) }
 						elseif #want == 2 then { Curve.sample2(c, t) }
@@ -125,6 +131,44 @@ return function(o)
 						same(flat, row.p[s], 6e-3, `{at} strip {s}`)
 					end
 					same(out.u, row.u, 1e-4, at .. " u")
+				end
+				if row.halves then
+					for i, want in row.halves do
+						same(list(Choreo.half(l.pieces[i], l, t)), want, 1e-3, `{at} half {i}`)
+					end
+				end
+				if row.sheet then
+					local spots = { 0, 0.13, 0.5, 0.81, 1 }
+					for k, want in row.sheet do
+						local points, out, strains, flat = {}, {}, {}, {}
+						for _, u in spots do
+							for _, v in spots do
+								table.insert(points, { u, v, if k > 1 then k - 1 else nil })
+							end
+						end
+						local sheet = Choreo.sheet(l, points)
+						Choreo.surface(l, t, sheet, out, strains)
+						for _, p in out do
+							table.insert(flat, p.X)
+							table.insert(flat, p.Y)
+							table.insert(flat, p.Z)
+						end
+						same(flat, want.p, 2e-2, `{at} sheet {k}`)
+						same(strains, want.strain, 1e-4, `{at} strain`)
+						if k > 1 then
+							same({ Choreo.wear(l.patches[k - 1], t) }, want.wear, 1e-5, `{at} wear`)
+						end
+					end
+					for k = 1, #row.seams // 5 do
+						for i, u in spots do
+							U.near(Choreo.seams(l, u, spots[6 - i])[k], row.seams[(k - 1) * 5 + i], 1e-5, `{at} seam`)
+						end
+					end
+				end
+				if row.spine then
+					for i, d in { 0, 3.3, 0.5 * l.length, l.length + 5 } do
+						same(list(Choreo.spine(l, t, d)), row.spine[i], 2e-2, `{at} spine {i}`)
+					end
 				end
 				if row.links then
 					Choreo.chain(l, t, V3.new(1, 3, 0), V3.new(4, 2.5, -14), function(i, p, d, roll)

@@ -74,6 +74,17 @@ function Native.texture(inst: any, image: any, property: string?)
 	end
 end
 
+-- Puts a picture on a mesh part. Block parts have no texture coordinates of their own and keep their plain colour.
+function Native.skin(part: any, image: any)
+	if not image or not part:IsA("MeshPart") then
+		return
+	elseif image.content then
+		part.TextureContent = image.content
+	else
+		part.TextureID = image.id
+	end
+end
+
 -- Pool ------------------------------------------------------------------------------------------------------------
 -- Beams, attachments and block parts are reused. Each one is reset on return, and the pool never holds more than CAP.
 local CAP = { Beam = 160, Attachment = 200, Part = 80 }

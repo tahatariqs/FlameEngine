@@ -68,8 +68,23 @@ end
 
 function Bindings.new(specs: { any }, values: { [string]: any }, anchor: string?)
 	local self = setmetatable({ specs = {}, values = values, pose = {}, since = {}, drive = {}, anchor = anchor }, Bindings)
+	self.carried = {}
 	for _, s in specs do
 		self.specs[s.id] = s
+	end
+	-- Bindings carried by something else, parents before children. The toolkit refuses circles.
+	local done = {}
+	local function visit(s: any)
+		if s.parent and not done[s.id] then
+			done[s.id] = true
+			if self.specs[s.parent] then
+				visit(self.specs[s.parent])
+			end
+			table.insert(self.carried, s)
+		end
+	end
+	for _, s in specs do
+		visit(s)
 	end
 	return self
 end
@@ -87,7 +102,7 @@ function Bindings:check(): string?
 		end
 	end
 	for id, s in self.specs do
-		if s.required and Bindings.read(self.values[id], s.part) == nil and s.onMissing ~= "fallback" then
+		if s.required and not s.parent and Bindings.read(self.values[id], s.part) == nil and s.onMissing ~= "fallback" then
 			return `the required binding '{id}' was not supplied or is not in the game`
 		end
 	end
@@ -99,7 +114,7 @@ function Bindings:step(now: number): (string?, string?)
 	local verdict, who
 	for id, s in self.specs do
 		local value = self.values[id]
-		if s.follow == "once" and self.pose[id] then
+		if s.parent or (s.follow == "once" and self.pose[id]) then
 			continue
 		end
 		local pose = if value ~= nil then Bindings.read(value, s.part) else nil
@@ -127,6 +142,23 @@ function Bindings:step(now: number): (string?, string?)
 		end
 	end
 	return verdict, who
+end
+
+-- Poses that ride on another binding, a creature or a cloth. `place` answers for the last two.
+function Bindings:carry(place: (any) -> (boolean, CFrame?))
+	for _, s in self.carried do
+		local hosted, pose = place(s)
+		if not hosted then
+			local base = self.pose[s.parent]
+			local o, r = s.offset or { 0, 0, 0 }, s.rotation or { 1, 0, 0, 0, 1, 0, 0, 0, 1 }
+			pose = base and base * CFrame.new(o[1], o[2], o[3], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
+			local drive = self.drive[s.id]
+			if pose and drive then
+				pose = drive(pose)
+			end
+		end
+		self.pose[s.id] = pose or self.pose[s.id]
+	end
 end
 
 function Bindings:get(id: string?): CFrame?
