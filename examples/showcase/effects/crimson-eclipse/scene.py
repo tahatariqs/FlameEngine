@@ -9,7 +9,7 @@ CAM, MOON, R = (0, 5, 17), (17, 39.5, -68), 38
 DUMMY = (-4.65, 0, -17)  # it stands on the line between the camera and the cut
 
 # ---- figures of light -------------------------------------------------------------------------------------------------
-s.look_of(all="#FFF1F3", glow=0.9)
+s.look_of(all="#FFF1F3", glow=0.6)
 s.caster_at = (-10.4, 0, -6)
 s.preview["character"]["rotation"] = [0, -38, 0]
 s.act([(0, "wind-up"), (0.10, "wind-up"), (0.24, pose((18, -40, 0), .42, .5, (14, -34, 0), (-4, 52, 0), (12, 0, -54), 40, (58, 0, -60), 8, (52, -36), (-54, -10), 10), "expo-out"),
@@ -28,7 +28,7 @@ s.add("fracture", 0, None, (DUMMY[0], 3, DUMMY[2]), "figure", asset=figure, mate
 foot = [DUMMY[0], 3.0, DUMMY[2]]
 head = [m + 41 * float(l) + 16 * float(t) for m, l, t in zip(MOON, line, toward)]
 s.arc_cut(slash, foot, head, -0.21, 0.80, eye=CAM, power=3.4)
-s.punch(slash, 1.0, 0.3); s.shake(slash - 0.04, 1.2, 0.6); s.flash(slash - 0.02, 0.45, 0.14, "#FFC0D0")
+s.punch(slash, 1.0, 0.3); s.shake(slash - 0.04, 1.2, 0.6); s.flash(slash - 0.02, 0.5, 0.16, "#FF6A88")
 s.sparks(slash + 0.02, (DUMMY[0], 3, DUMMY[2]), 90, (12, 60), (.25, .8), .5, None, 20)
 
 # ---- floor: burning ribbons that race outward from every beat, all of it mirrored --------------------------------------------------
@@ -37,8 +37,10 @@ for t, size, T, pw in ((0.0, 26, 1.0, 1.6), (slash, 90, 1.5, 2.0), (opened, 120,
     s.ring(t + 0.08, (-5, 0, -10), size * 1.25, T, art="photon-ring", power=pw * 0.7, spin=-20)
 s.star(opened, (DUMMY[0], 3.4, DUMMY[2] + 1), 15, .5, palette=("#000000", "#8E0516", "#FF2BA6", "#FFC4DC", "#FFFFFF"))
 s.sparks(opened, (DUMMY[0], 3, DUMMY[2]), 110, (8, 44), (.4, 1.2), .5, None, 24)
-s.punch(opened, 0.9, 0.35); s.flash(opened, 0.35, 0.16, "#FF9CB4")
-s.flash(shatter, 0.6, 0.18, "#FFB8C8"); s.punch(shatter, 1.1, 0.4)
+s.punch(opened, 0.9, 0.35); s.flash(opened, 0.45, 0.2, "#FF6A8A")
+s.flash(shatter, 0.6, 0.2, "#FF7A98"); s.punch(shatter, 1.1, 0.4)
+s.debris(shatter + 0.35, (-8, 20, -14), 60, (0.15, 1.1), (4, 16), gravity=16, life=(1.2, 1.5), floor=0.0, radius=26, colors=["#FF2438", "#FF6A7A", "#B00418"], spread=180, material="Neon", kind="plate", spin=(60, 400))
+s.ring(5.5, (-10, 0, -8), 60, 0.85, art="torn-ring", power=1.8, spin=30, cover=0.4, inner=0.62)
 s.motes(1.0, 5.2, (-2, 9, -8), 70, (60, 22, 30), 1.5, (1.0, 2.2), 0.3, ["#FF2438", "#FF8AA0"])
 s.embers(shatter + .3, 1.55, (-6, 2, -8), 90, (50, 18, 24), .6, ["#FF2438", "#FF9A8A"], -4)
 
@@ -56,4 +58,5 @@ s.cut(back, (-6.4, 3.4, 8.5), (0, 10.5, -14), 62, 3)
 s.shot(shatter, (-6.8, 3.2, 7.4), (0, 10.5, -14), 60, 4)
 s.shot(5.2, (-8.6, 3.6, 8.6), (-4, 8.0, -12), 62, 0, "expo-out")
 s.shot(6.4, (-10.2, 4.2, 6.4), (-10.4, 4.6, -10), 54, 0)
+s.preview["give_back"] = False
 s.save()

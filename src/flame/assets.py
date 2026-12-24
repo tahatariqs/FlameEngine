@@ -136,6 +136,15 @@ def inset_for(a: dict, res: int) -> int:
     return max(2, math.ceil(params_of(a)["insetPx"] * res / a.get("resolution", 1024)))
 
 
+def _near(track, a, b):
+    """The keys of a track that shape it between two moments: what happens before or after does not matter there."""
+    if not isinstance(track, list) or not track or not isinstance(track[0], list):
+        return track
+    first = max([i for i, k in enumerate(track) if k[0] <= a], default=0)
+    last = min([i for i, k in enumerate(track) if k[0] >= b], default=len(track) - 1)
+    return track[first:last + 1]
+
+
 class Builder:
     def __init__(self, project, cache: Cache | None = None, quiet: bool = False):
         self.project = project
@@ -391,7 +400,7 @@ class Builder:
             evidence = "Blender mesh"
         return {"files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("views-*.png"))}}, "info": info, "evidence": evidence}
 
-    def _liquid(self, a, seed, tier):
+    def _liquid(self, a, seed, tier):  # a splash only depends on what the creature does while it is being simulated
         """Water simulated around the real motion of a creature layer, or under a falling body. Re-made only when that motion changes."""
         from . import liquid
         p = params_of(a)
@@ -404,7 +413,7 @@ class Builder:
             from .compile import compile_layer
             from .core import read_json
             l = compile_layer(layer, self.effect, self.effect.data["seed"], self.project)
-            motion = {k: l.get(k) for k in ("table", "tables", "length", "swayAmount", "swayWaves", "heaveAmount", "heaveWaves")} | {"tracks": {k: v for k, v in l["tracks"].items() if k in ("travel", "shape", "sway", "roll", "headTurn")}}
+            motion = {k: l.get(k) for k in ("table", "tables", "length", "swayAmount", "swayWaves", "heaveAmount", "heaveWaves")} | {"tracks": {k: _near(v, times[0], times[-1]) for k, v in l["tracks"].items() if k in ("travel", "shape", "sway", "roll", "headTurn")}}
             creature = next(x for x in self.effect.data["assets"] if x["id"] == layer["asset"])
             shape = [creature["recipe"], params_of(creature)]
         else:

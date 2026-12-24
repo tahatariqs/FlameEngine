@@ -1010,8 +1010,8 @@ class Cinema(Stage):
                 d = v / np.maximum(sp, 1e-6)
                 N = np.cross(d, self.cam.p - P)
                 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-                s = q[:, 8:9] * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
-                L = d * (s * 0.7 + sp * 0.016)
+                s = q[:, 8:9] * 0.8 * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
+                L = d * np.minimum(s * 0.7 + sp * 0.007, s * 5)
                 Q = np.stack([P - L - N * s, P - L + N * s, P + L + N * s, P + L - N * s], 1)
                 col = lin(sample(tr["foamColor"], t)) * 0.9 + lin(sample(tr["glowColor"], t)) * 0.25
                 self._sheet_quads("~drop", Q, np.broadcast_to(np.array([(0, 1), (0, 0), (1, 0), (1, 1)], float), (len(Q), 4, 2)), np.tile([*col, value(tr["opacity"], t)], (len(Q), 1)), 0.0)

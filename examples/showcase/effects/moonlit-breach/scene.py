@@ -3,7 +3,7 @@ from flame.kit import Scene, POSES, pose
 s = Scene("moonlit-breach", "Moonlit breach", 6.8, palette="sea", world="moonlit-sea", seed=1451,
           prompt="Moonlit sea. A caster calls to the water with a green light. Five people hang in the air on green threads. A huge inked sea dragon bursts out of the sea, rears over them, lunges and eats them, its throat glows green as it swallows, then it arches over the sea and dives; the water leaps up, falls back and ripple waves spread out.")
 import os
-WET = int(os.environ.get("WET", 112))  # fineness of the simulated water; 0 leaves it out for a quick look
+WET = int(os.environ.get("WET", 64))  # fineness of the simulated water; 0 leaves it out for a quick look
 Z = -26
 call, breach, rear, lunge, bite, dive, tail, under = s.mark("call", 0.10), s.mark("breach", 0.24), s.mark("rear", 0.66), s.mark("lunge", 1.06), s.mark("bite", 1.62), s.mark("dive", 3.22), s.mark("tail", 4.45), s.mark("under", 5.42)
 
@@ -15,8 +15,8 @@ s0, sr = s.along(shapes["rear"], (53, -2, Z)), s.along(shapes["rear"], (38, 31, 
 sb, sa, sd = (s.along(shapes["main"], q) for q in ((32, 13.4, Z), (3, 24.5, Z), (-33, 3, Z)))  # the bite, the top of the arch, the dive
 s.creature("serpent", 6.75, shapes=shapes, shape_keys=[[0, "rear", "linear"], [1.02, "rear", "back-in"], [1.36, "main", "linear"]], seed=1451,
            travel=[[0, s0 - 66, "ease-in"], [.22, s0 - 30, "linear"], [.36, s0 + 4, "linear"], [.66, sr - 4, "ease-out"], [1.02, sr - 9, "smooth"], [1.14, sr - 8, "ease-in"], [1.40, sb - 1.5, "ease-out"], [1.58, sb + .5, "ease-in"], [1.70, sb + 7, "ease-out"], [2.05, sb + 10, "smooth"], [2.75, sa + 4, "linear"], [3.30, sd - 4, "linear"], [3.62, sd + 32, "linear"], [4.30, sd + 98, "linear"], [4.95, sd + 158, "linear"], [5.40, sd + 206, "linear"], [6.0, sd + 262, "linear"], [6.75, sd + 318]],
-           head=[[0, [20, 0, 0]], [.40, [12, 0, 4]], [.60, [-16, -8, 8]], [.80, [-44, -12, 5]], [1.04, [-52, -14, 3], "ease-in"], [1.24, [-14, -8, 0], "ease-out"], [1.42, [12, -7, 0]], [1.56, [17, -7, 0], "ease-in"], [1.64, [-14, -7, -3], "ease-out"], [1.76, [7, -10, 5]], [1.88, [-4, -4, -4]], [2.02, [4, -8, 2]], [2.5, [2, -6, 0]], [3.0, [-10, -2, 0]], [3.4, [-6, 0, 0]]],
-           jaw=[[0, 2], [.40, 4], [.66, 34, "ease-out"], [1.0, 30, "ease-in"], [1.24, 66, "ease-out"], [1.44, 71], [1.56, 74, "ease-in"], [1.62, -5, "linear"], [1.68, 3], [1.76, -3], [1.9, 0], [2.3, -2]],
+           head=[[0, [20, 0, 0]], [.40, [12, 0, 4]], [.60, [-16, -8, 8]], [.80, [-44, -12, 5]], [1.04, [-52, -14, 3], "ease-in"], [1.24, [-14, -8, 0], "ease-out"], [1.42, [12, -7, 0]], [1.56, [17, -7, 0], "ease-in"], [1.64, [-14, -7, -3], "ease-out"], [1.77, [-12, -26, 15], "ease-in-out"], [1.92, [4, 14, -15], "ease-in-out"], [2.06, [-14, -20, 12], "ease-in-out"], [2.20, [2, 6, -7], "ease-out"], [2.42, [-36, -8, 3], "ease-in"], [2.62, [12, -6, 0], "ease-out"], [2.80, [-2, -4, 0]], [3.0, [-10, -2, 0]], [3.4, [-6, 0, 0]]],
+           jaw=[[0, 2], [.40, 4], [.66, 34, "ease-out"], [1.0, 30, "ease-in"], [1.24, 66, "ease-out"], [1.44, 71], [1.56, 74, "ease-in"], [1.62, -5, "linear"], [1.68, 3], [1.74, 0], [1.86, 26, "ease-in"], [1.94, -4], [2.06, 2], [2.20, 18, "ease-in"], [2.28, -4], [2.40, 12, "ease-in"], [2.52, -4], [2.9, -2]],
            roll=[[0, 0], [1.6, 0], [2.2, 6], [3.0, 0]], mouth=[[0, "#18D8E8"], [1.3, "#22E8D8"], [1.62, "#3CFF7A"]],
            mouthGlow=[[0, 0.4], [.6, 1.3], [1.5, 2.2], [1.7, 0.6]], markColor=[[0, "#2BF0E0"], [1.6, "#2BF0E0"], [1.72, "#46FF6E"], [3.4, "#46FF6E"], [4.2, "#2BF0E0"]], markGlow=[[0, 1.8], [1.6, 2.2], [1.7, 4.5], [2.2, 2.6]],
            pulse=[[1.62, -4], [1.95, 5], [2.6, 30], [3.4, 88], [4.6, 150]], pulseWidth=13, pulseColor="#46FF6E", pulseStrength=[[1.60, 0], [1.74, 1.7], [3.9, 1.3], [4.7, 0]])
@@ -24,10 +24,12 @@ for i, d in enumerate((-6, 16, 40, 66, 96, 130)):
     a, b = ((.42, 2.4), (.62, 2.9), (1.2, 3.4), (1.9, 3.9), (2.6, 4.4), (3.2, 4.9))[i]
     s.shed(a, b - a, ("serpent", (0, -5, d)), 100, 1.3)
 s.shed(tail - 0.1, 1.0, ("serpent", (0, 0, 180)), 160, 1.3, (3, 22, 8))
+for t, k in ((1.94, .5), (2.28, .35), (2.52, .4)):  # it chews: every snap shakes the air and throws water off
+    s.shake(t, k, 0.35); s.shed(t - .02, .16, ("serpent", (0, -2, -6)), 400, 1.5)
 s.light(1.0, 1.5, ("serpent", (0, -3, -12)), 5, 40, "#46F0C0", [[0, 0], [.3, 5], [.62, 7], [.7, 3], [1.5, 0]])
 
 # ---- the people: they float, bob and struggle on green threads until the jaws close round them --------------------------------
-s.look_of(all="#F2F6FF", glow=0.55)
+s.look_of(all="#12193A", head="#DCEBFF", hands="#5CFFA8", torso="#1A2450", arms="#141C40", legs="#0E1430")
 for i in range(5):
     p = (4.6 + 3.4 * i, 11.0 + 0.8 * i, Z + 0.6 * (i % 2))
     v = s.victim(f"person-{i + 1}", p, bite - 0.005, pose=("limp", "struggle")[i % 2], color="#04070C", floats=1.0, scale=0.82, turn=(0, 160 + 23 * i, 8 - 5 * i))

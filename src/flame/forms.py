@@ -613,8 +613,8 @@ def horn(top, low, path, radius, around=10):
 def leviathan(p, seed):
     """Head faces -Z with its neck at z = 0; the body runs back along +Z. Parts named head*, jaw* and body* bend differently."""
     k, L = p["scale"], p["length"]
-    navy, indigo, ivory, cyan = (0.045, 0.060, 0.20), (0.16, 0.19, 0.46), (0.86, 0.83, 0.80), (0.12, 0.72, 0.95)
-    names = {"head-hide": navy, "head-plate": indigo, "head-palate": (0.06, 0.62, 0.66), "head-throat": ivory, "head-teeth": (0.95, 0.95, 0.92), "head-horn": (0.90, 0.86, 0.83), "head-horn-top": (0.25, 0.27, 0.38), "head-fin": cyan,
+    navy, indigo, ivory, cyan = (0.045, 0.060, 0.20), (0.16, 0.19, 0.46), (0.74, 0.90, 1.0), (0.12, 0.72, 0.95)
+    names = {"head-hide": navy, "head-plate": indigo, "head-palate": (0.06, 0.62, 0.66), "head-throat": ivory, "head-teeth": (0.95, 0.95, 0.92), "head-horn": (0.78, 0.92, 1.0), "head-horn-top": (0.25, 0.27, 0.38), "head-fin": cyan,
              "glow-head-eye": (0.30, 1.0, 0.90), "head-pupil": (0.01, 0.02, 0.05), "glow-head-mark": (0.25, 1.0, 0.95), "jaw-hide": ivory, "jaw-inner": (0.05, 0.55, 0.60), "jaw-tongue": (0.10, 0.70, 0.72), "jaw-teeth": (0.95, 0.95, 0.92), "jaw-plate": indigo,
              "body-back": navy, "body-plate": indigo, "body-belly": ivory, "body-fin": cyan, "glow-body-line": (0.12, 0.85, 1.0), "body-tail": cyan}
     parts = {n: Part(c) for n, c in names.items()}

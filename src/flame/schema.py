@@ -210,9 +210,9 @@ def effect_schema() -> dict:
         "loop": obj({"from": ID, "to": ID}, ["from", "to"]),
         "anchor": ID, "locks": {"type": "array", "items": TEXT, "maxItems": 100},
         "bindings": {"type": "array", "items": BINDING, "maxItems": 48},
-        "assets": {"type": "array", "items": ASSET, "maxItems": 64},
+        "assets": {"type": "array", "items": ASSET, "maxItems": 128},
         "markers": {"type": "array", "items": MARKER, "minItems": 1, "maxItems": 64},
-        "layers": {"type": "array", "items": {"type": "object"}, "minItems": 1, "maxItems": 180},
+        "layers": {"type": "array", "items": {"type": "object"}, "minItems": 1, "maxItems": 260},
         "quality": obj({t: tier for t in ("low", "medium", "high", "emergency")}),
         "preview": {"type": "object"}, "auditExceptions": {"type": "object"},
     }, ["schemaVersion", "id", "seed", "durationSeconds", "markers", "layers"])

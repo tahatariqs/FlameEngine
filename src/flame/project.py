@@ -139,7 +139,7 @@ def _where(prefix: str, err_path) -> str:
 def _schema_errors(instance, sch, prefix: str) -> list[Diagnostic]:
     out = []
     for e in jsonschema.Draft202012Validator(sch).iter_errors(instance):
-        where, msg, fix, code = _where(prefix, e.absolute_path), e.message, "", "schema"
+        where, msg, fix, code = _where(prefix, e.absolute_path), e.message if len(e.message) < 400 else f"{len(e.instance)} entries is more than the {e.validator_value} allowed here." if e.validator == "maxItems" else e.message[:300] + " ...", "", "schema"
         if e.validator == "additionalProperties":
             allowed = list(sch.get("properties", {})) if not e.absolute_path else list(e.schema.get("properties", {}))
             for extra in sorted(set(e.instance) - set(e.schema.get("properties", {}))):
