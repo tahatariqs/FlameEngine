@@ -12,7 +12,7 @@ import numpy as np
 
 from .curves import sample, value
 from .rng import in_cone, stream
-from .xform import CF, axis_angle, unit
+from .xform import axis_angle, unit
 
 LN2 = math.log(2)
 R = lambda x, n=5: round(float(x), n)

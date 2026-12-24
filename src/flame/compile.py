@@ -14,9 +14,9 @@ import numpy as np
 from . import RUNTIME_VERSION, choreo, schema
 from .core import digest
 from .curves import constant, sample, value
-from .project import Effect, compile_tracks, hi, layer_span, merged_layer, rgb
+from .project import Effect, compile_tracks, layer_span, merged_layer, rgb
 from .timeline import sort_events
-from .xform import axis_angle, euler_yxz
+from .xform import euler_yxz
 
 PLAN_FORMAT = 1
 COMPILER_VERSION = 5

@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "Pillow>=10", "jsonschema>=4.20"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-xdist>=3"]
 
 [project.scripts]
 flame = "flame.cli:main"
@@ -27,6 +27,7 @@ packages = ["src/flame"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-q"
 markers = [
   "luau: needs the lune executable",
   "blender: needs a Blender build that can bake fluids",

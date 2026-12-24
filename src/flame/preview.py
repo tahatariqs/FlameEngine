@@ -1,6 +1,7 @@
 """Offline evidence: labelled contact sheets, single frames and short clips."""
 from __future__ import annotations
 
+import multiprocessing
 import os
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
@@ -28,8 +29,8 @@ def _draw(job):
 
 
 def frames(stage_args, jobs, parallel=True) -> list[np.ndarray]:
-    if parallel and len(jobs) > 3 and (os.cpu_count() or 1) > 1:
-        with ProcessPoolExecutor(min(4, os.cpu_count()), initializer=_init, initargs=(stage_args,)) as ex:
+    if parallel and len(jobs) > 5 and (os.cpu_count() or 1) > 1:
+        with ProcessPoolExecutor(min(4, os.cpu_count()), mp_context=multiprocessing.get_context("spawn"), initializer=_init, initargs=(stage_args,)) as ex:
             return list(ex.map(_draw, jobs, chunksize=max(1, len(jobs) // 32)))
     s = Stage(*stage_args)
     return [s.draw(*j) for j in jobs]

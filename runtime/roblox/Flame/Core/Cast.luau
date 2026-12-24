@@ -259,7 +259,8 @@ function Cast:update(dt: number)
 	end
 	for i = #self.lingering, 1, -1 do
 		if self.real >= self.lingering[i].expire then
-			table.remove(self.lingering, i).scope:clean()
+			local old: any = table.remove(self.lingering, i)
+			old.scope:clean()
 		end
 	end
 end

@@ -69,6 +69,13 @@ def segment_distance(x, y, a, b):
     return np.hypot(x - a[0] - t * dx, y - a[1] - t * dy), t
 
 
+def window(n, xs, ys, m):
+    """Rows and columns of a grid() image that can be within m of these points."""
+    cols = slice(max(0, int((min(xs) - m + 1) * n / 2) - 1), max(0, int((max(xs) + m + 1) * n / 2) + 2))
+    rows = slice(max(0, int((1 - max(ys) - m) * n / 2) - 1), max(0, int((1 - min(ys) + m) * n / 2) + 2))
+    return rows, cols
+
+
 def white(a):
     return np.ones((*a.shape, 3)), np.clip(a, 0, 1)
 
@@ -183,11 +190,10 @@ def crack_web(n, rng, p):
             nx, ny = px + math.cos(ang) * length / steps, py + math.sin(ang) * length / steps
             w = width * (1 - i / steps) + 0.003
             m = w * 22  # past this the glow rounds to nothing, so only the pixels around the segment are touched
-            cols = slice(max(0, int((min(px, nx) - m + 1) * n / 2)), max(0, int((max(px, nx) + m + 1) * n / 2) + 1))
-            rows = slice(max(0, int((1 - max(py, ny) - m) * n / 2)), max(0, int((1 - min(py, ny) + m) * n / 2) + 1))
-            d, _ = segment_distance(x[rows, cols], y[rows, cols], (px, py), (nx, ny))
-            a[rows, cols] = np.maximum(a[rows, cols], smoothstep(w * 1.6, w * 0.5, d))
-            glow[rows, cols] = np.maximum(glow[rows, cols], np.exp(-d / (w * 3.2)) * 0.5)
+            q = window(n, (px, nx), (py, ny), m)
+            d, _ = segment_distance(x[q], y[q], (px, py), (nx, ny))
+            a[q] = np.maximum(a[q], smoothstep(w * 1.6, w * 0.5, d))
+            glow[q] = np.maximum(glow[q], np.exp(-d / (w * 3.2)) * 0.5)
             px, py = nx, ny
             if depth and rng.random() < 0.34:
                 grow(px, py, ang + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1), length * (1 - i / steps) * 0.55, w * 0.65, depth - 1)
@@ -264,11 +270,13 @@ def broken_dial(n, rng, p):
     for i in range(g):
         c = (i + 0.5) / g * 2 * math.pi
         cx, cy = 0.635 * math.cos(c), 0.635 * math.sin(c)
-        lx, ly = (x - cx) * math.cos(c) + (y - cy) * math.sin(c), -(x - cx) * math.sin(c) + (y - cy) * math.cos(c)
+        q = window(n, (cx,), (cy,), 0.12)
+        qx, qy = x[q] - cx, y[q] - cy
+        lx, ly = qx * math.cos(c) + qy * math.sin(c), -qx * math.sin(c) + qy * math.cos(c)
         for _ in range(3):
             s, e = rng.uniform(-0.07, 0.07, 2), rng.uniform(-0.07, 0.07, 2)
             d, _t = segment_distance(lx, ly, s, e)
-            a = np.maximum(a, smoothstep(0.009 + px, 0.009 - px, d))
+            a[q] = np.maximum(a[q], smoothstep(0.009 + px, 0.009 - px, d))
     halo = np.asarray(_blur(a, n * 0.012)) * 0.45
     return white(np.maximum(a, halo) * smoothstep(1.0, 0.96, r))
 
@@ -278,19 +286,22 @@ def frost_bloom(n, rng, p):
     x, y = grid(n)
     a = np.zeros_like(x)
     k = int(p["needles"])
+
+    def line(P, Q, w, strength):
+        q = window(n, (P[0], Q[0]), (P[1], Q[1]), w * 1.05)
+        d, s = segment_distance(x[q], y[q], P, Q)
+        a[q] = np.maximum(a[q], smoothstep(w * (1.05 - s), 0.0, d) * strength)
     for i in range(k):
         t = (i + rng.uniform(-0.4, 0.4)) / k * 2 * math.pi
         r0, r1 = rng.uniform(0.45, 0.58), rng.uniform(0.68, 0.95)
         t1 = t + rng.normal(0, 0.10)
         A, B = (r0 * math.cos(t), r0 * math.sin(t)), (r1 * math.cos(t1), r1 * math.sin(t1))
-        d, s = segment_distance(x, y, A, B)
-        a = np.maximum(a, smoothstep(0.014 * (1.05 - s), 0.0, d) * 0.9)
+        line(A, B, 0.014, 0.9)
         for f in (0.35, 0.55, 0.75):
             P = (A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f)
             for sg in (-1, 1):
                 L = 0.09 * (1.1 - f)
-                d, s = segment_distance(x, y, P, (P[0] + L * math.cos(t1 + sg * 0.95), P[1] + L * math.sin(t1 + sg * 0.95)))
-                a = np.maximum(a, smoothstep(0.008 * (1.05 - s), 0.0, d) * 0.75)
+                line(P, (P[0] + L * math.cos(t1 + sg * 0.95), P[1] + L * math.sin(t1 + sg * 0.95)), 0.008, 0.75)
     r = np.hypot(x, y)
     mist = np.exp(-(((r - 0.55) / 0.16) ** 2)) * (0.22 + 0.25 * fbm((x + 1) / 2, (y + 1) / 2, (5, 5), rng, 4))
     return white(np.maximum(a, mist) * smoothstep(1.0, 0.9, r))

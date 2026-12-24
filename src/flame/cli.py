@@ -151,7 +151,6 @@ def migrate_cmd(a):
 
 @command("plan", "show the resolved timing, layers and cost of one tier", EFFECT, arg("--quality", default="high"))
 def plan(a):
-    from .assets import Builder
     from .compile import tier_layers
     p = project(a)
     eff = p.load(a.effect)

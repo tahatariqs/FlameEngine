@@ -1,7 +1,6 @@
 """Blind review packets, scored results and what they are allowed to decide."""
 from __future__ import annotations
 
-import json
 import random
 import secrets
 import shutil

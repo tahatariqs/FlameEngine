@@ -1,0 +1,22 @@
+{
+  "stage": "fracture",
+  "item": "disk",
+  "key": "d95e60adcabca7c21fd28939c20c1d1f5459aa58ae385cad5ddfd59e80102dd6",
+  "files": {
+    "fracture.json": "5260649e593449a3d7533e9440196ea5db94f53fda67c6bd365822690ec15589",
+    "mesh.glb": "41e591a4f94997b1da3ef176e022f1dd563b11ba75717d726da575d6dd64c088",
+    "reassembled-three-quarter.png": "f64ed8b4213bc206bad6de18b89b3b81e941a33297ad50b65208d84b8561a693",
+    "report.json": "e5c7d8a43deeb81b1de3beda7f0f2f6230c9ac2f0227133acae03a7679e1c9ea",
+    "separated-three-quarter.png": "8d42a34d4bdf91150c06632fd0895f1b4c18ef3a4d0f8d6f8bb188a63304ca97"
+  },
+  "info": {
+    "pieces": 9,
+    "wholeVolume": 68.370195,
+    "pieceVolume": 68.370196,
+    "volumeError": 0.0,
+    "openEdges": 0,
+    "smallestPieceShare": 0.00393,
+    "blender": "5.3.1"
+  },
+  "seconds": 17.037
+}

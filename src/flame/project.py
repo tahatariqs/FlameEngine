@@ -4,14 +4,13 @@ from __future__ import annotations
 import copy
 import difflib
 import math
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import jsonschema
 
 from . import SCHEMA_VERSION, schema
-from .core import ID_RE, Diagnostic, FlameError, inside, read_json, write_json, write_text
+from .core import ID_RE, Diagnostic, FlameError, read_json, write_json, write_text
 from .timeline import resolve_markers, time_at
 
 TIERS = ("low", "medium", "high", "emergency")

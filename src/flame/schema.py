@@ -88,7 +88,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
     "card": ({"asset": ID, "blend": {"enum": ["additive", "alpha"]}, "faceCamera": BOOL,
               "size": track({"anyOf": [POS, arr(POS, 2)]}), "opacity": track(N01), "color": COLOR_T,
               "spin": SCALAR_T, "move": track(VEC3), "brightness": track(num(0, 20)), "zOffset": num(-20, 20)},
-             ["size", "durationSeconds|endMarker"]),
+             ["asset", "size", "durationSeconds|endMarker"]),
     "shape": ({"asset": ID, "shape": {"enum": ["Ball", "Block", "Cylinder", "Wedge"]}, **SURFACE,
                "size": track({"anyOf": [POS, VEC3]}), "opacity": track(N01), "color": COLOR_T, "spin": SCALAR_T,
                "spinAxis": VEC3, "move": track(VEC3), "castShadow": BOOL}, ["size", "durationSeconds|endMarker"]),

@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 from . import RUNTIME_VERSION, __version__, luau
-from .assets import RECIPES, Builder
+from .assets import Builder
 from .compile import budget, compile_key, compile_tier
 from .core import Diagnostic, FlameError, digest, file_digest, lock, read_json, replace_tree, write_json, write_text
 from .project import TIERS, Effect, Project, validate

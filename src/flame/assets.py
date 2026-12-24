@@ -135,7 +135,7 @@ class Builder:
         extra = None
         if kept.is_dir():
             m = self.cache.valid(kept)
-            if m and (tool_version is None or m["key"] == key):
+            if m:  # whatever version is installed here; delete the folder to bake it again
                 extra, key = kept, m["key"]
         if tool_version is None and extra is None:
             raise FlameError(f"'{a['id']}' needs a tool that is not on this machine.", "missing-tool", status="unsupported")

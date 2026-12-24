@@ -11,7 +11,7 @@ from . import choreo, motion
 from .atlas import frame_at
 from .curves import sample, value
 from .raster import Canvas, box_triangles
-from .rng import in_cone, stream
+from .rng import stream
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 DEFAULT_VIEW = {"eye": [13, 9, 17], "target": [0, 3, 0], "fov": 50}

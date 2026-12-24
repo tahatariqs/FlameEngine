@@ -45,7 +45,9 @@ function Scope.clean(self: Scope)
 	self.items = {}
 	live.count -= #items
 	for i = #items, 1, -1 do
-		local ok, err = pcall(release, items[i])
+		local ok, err = pcall(function()
+			release(items[i])
+		end)
 		if not ok then
 			warn("[Flame] cleanup problem: " .. tostring(err))
 		end

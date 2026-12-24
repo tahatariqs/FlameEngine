@@ -13,16 +13,19 @@ end
 local function connect(self: Signal, fn: (...any) -> (), once: boolean): Connection
 	local entry: Listener = { fn = fn, once = once }
 	table.insert(self.list, entry)
-	local connection = { Connected = true }
-	function connection.Disconnect(c)
-		c.Connected = false
-		entry.fn = nil
-		local at = table.find(self.list, entry)
-		if at then
-			table.remove(self.list, at)
-		end
-	end
-	return connection :: Connection
+	local connection: Connection
+	connection = {
+		Connected = true,
+		Disconnect = function()
+			connection.Connected = false
+			entry.fn = nil
+			local at = table.find(self.list, entry)
+			if at then
+				table.remove(self.list, at)
+			end
+		end,
+	}
+	return connection
 end
 
 function Signal.Connect(self: Signal, fn: (...any) -> ()): Connection

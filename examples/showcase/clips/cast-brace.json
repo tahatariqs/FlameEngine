@@ -38,7 +38,7 @@
       "t": 1.4,
       "label": "brace",
       "pose": {
-        "Root": {"rot": [-6, -20, 0], "move": [0, -0.42, 0.35]},
+        "Root": {"rot": [-6, -20, 0], "move": [0, -0.54, 0.35]},
         "Waist": [-6, -12, 0],
         "Neck": [8, 26, 0],
         "LeftShoulder": [-34, 0, -26],
@@ -72,7 +72,7 @@
       "t": 6.1,
       "label": "clench",
       "pose": {
-        "Root": {"rot": [-3, -14, 0], "move": [0, -0.62, 0.25]},
+        "Root": {"rot": [-3, -14, 0], "move": [0, -0.7, 0.25]},
         "Waist": [10, -8, 0],
         "RightShoulder": [70, 0, 6],
         "RightElbow": [74, 0, 0],
@@ -86,7 +86,7 @@
       "label": "throw",
       "ease": "smooth",
       "pose": {
-        "Root": {"rot": [-14, -26, 0], "move": [0, -0.6, 0.65]},
+        "Root": {"rot": [-14, -26, 0], "move": [0, -0.66, 0.6]},
         "Waist": [-16, -20, 0],
         "Neck": [14, 30, 0],
         "RightShoulder": [112, 0, 28],

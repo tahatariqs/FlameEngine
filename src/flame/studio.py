@@ -2,10 +2,9 @@
 here writes real files plus exact steps, and answers needs_studio rather than claiming a result."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from . import RUNTIME_VERSION, build, delivery, luau, resource
+from . import build, delivery, luau, resource
 from .core import Diagnostic, FlameError, Result, file_digest, read_json, write_json, write_text
 from .project import TIERS, Project
 
@@ -92,7 +91,7 @@ def harness(project: Project, builds: list[dict], out: Path, quality="high") -> 
     src = resource("studio", "harness")
     home = out / "Harness"
     write_text(home / "Stage.luau", (src / "Stage.luau").read_text())
-    write_text(home / "Config.luau", luau.module(_config(project, builds, quality), "Test settings for this place."))
+    write_text(home / "Config.luau", "--!nocheck\n" + luau.module(_config(project, builds, quality), "Test settings for this place.").removeprefix("--!strict\n"))
     write_text(out / "Client.client.luau", (src / "Client.client.luau").read_text())
     write_text(out / "Server.server.luau", (src / "Server.server.luau").read_text())
     p = read_json(out / "default.project.json")

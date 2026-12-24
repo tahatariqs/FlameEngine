@@ -1,7 +1,6 @@
 """The technical auditor. It finds what is broken or costly; it never says whether something looks good."""
 from __future__ import annotations
 
-import json
 import math
 
 import numpy as np
@@ -9,7 +8,7 @@ from PIL import Image
 
 from . import preview
 from .core import read_json
-from .curves import value
+from .curves import sample, value
 from .project import TIERS, validate
 
 # Provisional planning limits, to be replaced by measurements on real devices.
@@ -93,6 +92,50 @@ def art_checks(art: dict) -> list[dict]:
     return out
 
 
+def swings(v, size) -> list[int]:
+    """Where a signal turns after moving at least `size`: each flash is one rise and one fall."""
+    out, ref, way = [], v[0], 0
+    for i, x in enumerate(v):
+        if way >= 0 and x > ref or way <= 0 and x < ref:
+            if abs(x - ref) >= size and way == 0:
+                way = 1 if x > ref else -1
+            if way:
+                ref = x
+        elif abs(x - ref) >= size:
+            out.append(i)
+            way, ref = (-1 if x < ref else 1), x
+    return out
+
+
+def strobe(eff: dict, plan: dict, built: dict):
+    """(time, flashes) when more than three large flashes fall in one second. The plan is searched first because it is
+    quick; real frames at 20 a second are drawn only where it looks suspicious."""
+    fps, dur = 30, plan["duration"]
+    ts = np.arange(0, dur, 1 / fps)
+    level = np.zeros(len(ts))
+    for l in plan["layers"]:
+        if l["kind"] not in ("card", "shape", "light", "post", "bolt"):
+            continue
+        tr = l["tracks"]
+        for i, t in enumerate(ts):
+            if l["start"] <= t < l["finish"]:
+                if l["kind"] in ("card", "shape"):
+                    level[i] += min(1, max(sample(tr["size"], t)) / 12) * value(tr["opacity"], t)
+                elif l["kind"] == "bolt":
+                    level[i] += 0.3 * value(tr["opacity"], t)
+                elif "brightness" in tr:
+                    level[i] += abs(value(tr["brightness"], t)) * (0.1 if l["kind"] == "light" else 1)
+    turns = swings(level, 0.15)
+    busy = [ts[a] for a, b in zip(turns, turns[6:]) if ts[b] - ts[a] <= 1]
+    for t0 in busy[:1]:
+        look = [t0 - 0.1 + i / 20 for i in range(24) if 0 <= t0 - 0.1 + i / 20 <= dur]
+        luma = np.array(preview.frames((eff, plan, built, True), [(t, 160, 90, "player") for t in look])).mean((1, 2, 3)) / 255
+        n = len(swings(luma, 0.08)) / 2
+        if n >= 3:
+            return t0, math.ceil(n)
+    return None
+
+
 def frame_checks(eff: dict, plan: dict, built: dict, folder=None) -> tuple[list[dict], dict]:
     """Small frames across the scene, compared with the same stage while nothing is playing."""
     dur, out = plan["duration"], []
@@ -123,10 +166,9 @@ def frame_checks(eff: dict, plan: dict, built: dict, folder=None) -> tuple[list[
     if blown.max() > 0.25:
         i = int(blown.argmax())
         out.append(finding("warning", "washed-out", f"{plan['tier']} at {ts[i]:.2f} s", f"{blown[i]:.0%} of the view is white", "under 25%", "Lower the flash or make its bright centre smaller."))
-    jumps = np.abs(np.diff(luma)) > 0.1
-    rate = max((int(jumps[i:i + max(1, int(n / dur))].sum()) for i in range(len(jumps))), default=0)
-    if rate > 3:
-        out.append(finding("error", "flashing", f"{plan['tier']}", f"about {rate} large brightness changes in one second", "three or fewer", "Slow or soften the flashes; fast flashing can harm people."))
+    hit = strobe(eff, plan, built)
+    if hit:
+        out.append(finding("error", "flashing", f"{plan['tier']} at {hit[0]:.2f} s", f"{hit[1]} large flashes within one second", "three or fewer", "Slow or soften them; fast flashing can harm people."))
     return out, {"times": [round(t, 3) for t in ts], "coverage": [round(float(x), 4) for x in cover], "luma": [round(float(x), 4) for x in luma], "peakWhite": round(float(blown.max()), 4), "backend": "offline-schematic"}
 
 

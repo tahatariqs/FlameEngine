@@ -15,7 +15,7 @@ import numpy as np
 from . import schema as S
 from .core import ID_RE, Diagnostic, FlameError, read_json
 from .curves import EASES, compile_curve, ease, sample
-from .xform import CF, axis_angle, euler_yxz, slerp_matrix, unit
+from .xform import CF, euler_yxz, slerp_matrix, unit
 
 # joint: (parent joint, C0 position in the parent part, C1 position in this part). Standard block R15 proportions.
 R15 = {
