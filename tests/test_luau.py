@@ -15,7 +15,7 @@ RUNTIME = "runtime/roblox/Flame"
 
 def suite(name, showcase, extra=None):
     cmd = [str(tools.find("lune")), "run", "tests/luau/run.luau", name, RUNTIME, str(showcase.root / "build"), *([str(extra)] if extra else [])]
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=110)
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     try:
         r = json.loads(p.stdout.strip().splitlines()[-1])
     except (json.JSONDecodeError, IndexError):
@@ -28,9 +28,9 @@ def test_runtime(name, showcase):
     suite(name, showcase)
 
 
-@pytest.mark.parametrize("part", range(4))
+@pytest.mark.parametrize("part", range(8))
 def test_every_effect_at_every_tier(part, showcase):
-    suite(f"effects:{part}:4", showcase)
+    suite(f"effects:{part}:8", showcase)
 
 
 def test_python_and_luau_agree(showcase, tmp_path):

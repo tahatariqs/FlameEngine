@@ -7,11 +7,14 @@ Started from `714377e`, kept as the local tag `vfx-pass-3-baseline`. The goal of
 | New | What it does |
 |---|---|
 | `flame.kit` | Sixty-odd ready-made blocks: a black hole, a cleaved planet, a whirling weapon, a crystal, cloth, a sea dragon, seals, blasts, craters, debris, splashes, poses, shots, shakes. Each comes with wind-up, overshoot, light, debris and aftermath by default. `flame kit` lists them, `flame kit <block>` explains one |
+| Whole powers in the kit | `hydra` (several heads, chest, wings), `roar`, `ray`, `aura`, `strike`, `tornado`, `meteor`, `time_stop`, `freeze`, `hitstop`, `shatter` for any mesh. Added while watching what beginners ask for |
+| `flame setup` | Finds Blender and ffmpeg and fetches what is missing into Flame's own folder |
 | `flame make <id>` | Starts a move as a script, or runs the script and writes `effect.json` |
 | `flame paint`, `src/flame/art/` | Twenty-odd paintings as small shaders, each recoloured by a palette, and a way to write your own. Flipbooks too |
 | `flame.sculpt` | Own meshes in Python: blades, feathers, slabs, spikes, tubes, revolved and extruded shapes |
 | `flame look`, `flame watch`, `flame study` | Stills in seconds; the move in motion with measured notes (stiff, small, dark, lifeless, no hit); a reference taken apart the same way, and the two compared |
 | `flame critic` | Three rounds with a critic who never sees the code. Every round is saved and the best scored one comes back. Flame never scores anything itself |
+| Film that is remembered | Every finished second is kept. A render that was cut off goes on, the critic uses the film `flame watch` drew, and a change redraws only the seconds it touches |
 | `flame guide` | How to direct, build, paint and ship a move. The same text is the skill an agent finds in a new project |
 
 ## What the renderer and the effect format learned

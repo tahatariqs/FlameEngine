@@ -17,6 +17,10 @@ Updated 24 December 2026. Runtime and toolkit 0.1.0.
 
 Eight scenes and one diagnostic, 1280x720 at 60 fps, rendered from Flame data outside Roblox. Notes, scores and evidence: [vfx-pass-2.md](vfx-pass-2.md). Staging and replay: [scenes.md](scenes.md). Studio playback of all nine is open.
 
+## VFX pass 3: the engine itself
+
+An authoring kit, a guide, a critic loop and a renderer that let an AI agent build a move from a short prompt, tested on agents that knew nothing about it. Eight scenes at 1280x720 and 60 fps, rendered outside Roblox. Notes and results: [vfx-pass-3.md](vfx-pass-3.md). Studio playback is open here too.
+
 ## Next step
 
 On a computer with Roblox Studio:
@@ -32,7 +36,7 @@ Open the `harness.rbxl` it names, press Play, press F, and read the calibration 
 - Offline pictures don't match Roblox's lighting or blending.
 - Budgets in `flame audit` are targets until a device is measured.
 - The black hole's latest revision has not been reviewed; the last reviewed one scored 73 of 100, "needs work".
-- Blender is needed to change smoke, shader or mesh art, not to use what is already baked.
+- Blender is needed to change smoke, simulated water and a few older meshes, not to use what is already baked. Flame fetches it when it is missing.
 
 ## Tests
 
