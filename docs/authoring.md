@@ -84,7 +84,11 @@ A binding with `parent` is not supplied by the game. It follows another binding,
 
 ### Things that split, then shatter
 
-A `fracture` with `open` and `hinge` first separates into two solid halves along its cut, holds, and only breaks into pieces after `holdSeconds`. `skin` and `seamSkin` paint the outside and the cut faces.
+A `fracture` with `open` and `hinge` first separates into two solid halves along its cut, holds, and only breaks into pieces after `holdSeconds`. `skin` and `seamSkin` paint the outside and the cut faces. Its `asset` is a `split-solid` (a planet, a boulder, a person) or a `broken-mesh`, which breaks any other mesh of the effect named in `of` into `cells` fitted pieces. `s.shatter` in the kit does the whole thing.
+
+### Time that stops
+
+`hold: [[at, seconds], ...]` on a layer stops its own clock at `at` (seconds of the layer) for that long and then lets it go on where it was, so everything after it happens later. Debris hangs in the air, a sheet stops mid-wave, sparks stay where they are. Places a layer rides on keep moving; hold those layers as well if they should stop. In Roblox particles stop through `TimeScale`, trails still fade. `s.freeze`, `s.hitstop` and `s.time_stop` in the kit put it on every layer that is running and stop the sea and the sky of the preview too.
 
 ## Art
 

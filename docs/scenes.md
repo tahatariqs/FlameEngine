@@ -39,7 +39,7 @@ Flame.Play("living-silk", { bindings = bindings, camera = "cinematic", ground = 
 | `05_Emerald` | `gilded-verdict` | 7.0 s | A crystal grows round its victim, is bound in gold and shatters | `s.crystal`, `s.nucleus`, `s.helix` |
 | `06_Painted_Threads` | `painted-threads` | 8.4 s | Threads pull a cloth round the target; it burns, then the blast | `s.veil`, `burn`, `s.fireball` |
 | `07_Living_Silk` | `living-silk` | 7.3 s | A great painted cloth is torn open around the target | own shader art in `art/`, tearing, `s.scraps` |
-| `08_Moonlit_Serpent` | `moonlit-breach` | 6.8 s | A sea dragon bursts out, eats five floating people and dives | `s.creature`, `s.water_body`, `s.splash`, `s.ripple` |
+| `08_Moonlit_Serpent` | `moonlit-breach` | 7.2 s | A sea dragon bursts out, eats five floating people and dives | `s.creature`, `s.water_body`, `s.splash`, `s.ripple` |
 | | `silk-proof` | 15.2 s | Diagnostic: the cloth itself, slowly | |
 
 `black-hole-dusk` is the earlier black hole of pass 2, kept as it was.
