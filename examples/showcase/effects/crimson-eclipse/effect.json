@@ -1936,6 +1936,19 @@
       "motes-4": {"rate": 6.999999999999999},
       "embers": {"rate": 13.5},
       "embers-2": {"rate": 13.5}
+    },
+    "medium": {
+      "sparks-around": {"count": 35},
+      "hot-shards": {"count": 5},
+      "hot-shards-2": {"count": 19},
+      "hot-shards-3": {"count": 38},
+      "hot-shards-4": {"count": 5},
+      "hot-shards-5": {"count": 19},
+      "hot-shards-6": {"count": 38},
+      "chips": {"count": 9},
+      "chips-2": {"count": 33},
+      "chips-3": {"count": 44},
+      "debris": {"count": 33}
     }
   },
   "preview": {

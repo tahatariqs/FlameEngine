@@ -4127,7 +4127,9 @@
       "importance": 9,
       "edgeGlow": [[0, 6.0], [0.35, 0.36], [2.2980000000000005, 0.024], [3.830000000000001, 0.0]],
       "edgeColor": "#FF6A0A",
-      "edgeWidth": 0.132
+      "edgeWidth": 0.132,
+      "opensFloor": 23.54,
+      "sunken": 13
     },
     {
       "id": "crater-layer-2",
@@ -4146,7 +4148,8 @@
       "importance": 8,
       "edgeGlow": [[0, 6.0], [0.35, 0.7799999999999999], [2.2980000000000005, 0.288], [3.812000000000001, 0.192]],
       "edgeColor": "#FF6A0A",
-      "edgeWidth": 0.185
+      "edgeWidth": 0.185,
+      "sunken": 13
     },
     {
       "id": "crater-layer-3",
@@ -4170,7 +4173,8 @@
       "importance": 7,
       "edgeGlow": [[0, 6.0], [0.35, 2.04], [2.2980000000000005, 1.08], [3.794000000000001, 0.768]],
       "edgeColor": "#FF6A0A",
-      "edgeWidth": 0.238
+      "edgeWidth": 0.238,
+      "sunken": 13
     },
     {
       "id": "crater-layer-4",
@@ -4189,7 +4193,8 @@
       "importance": 6,
       "edgeGlow": [[0.0, 6.0], [0.35, 4.139999999999999], [2.298, 2.4], [3.776, 1.728]],
       "edgeColor": "#FFD050",
-      "edgeWidth": 0.29
+      "edgeWidth": 0.29,
+      "sunken": 13
     },
     {
       "id": "crater-lip",
@@ -4212,7 +4217,8 @@
       "importance": 8,
       "edgeGlow": [[0, 6.0], [0.4, 0.6], [1.5320000000000005, 0]],
       "edgeColor": "#FF6A0A",
-      "edgeWidth": 0.132
+      "edgeWidth": 0.132,
+      "sunken": 13
     },
     {
       "id": "crater-lip-2",
@@ -4235,7 +4241,8 @@
       "importance": 8,
       "edgeGlow": [[0, 6.0], [0.4, 0.6], [1.5320000000000005, 0]],
       "edgeColor": "#FF6A0A",
-      "edgeWidth": 0.132
+      "edgeWidth": 0.132,
+      "sunken": 13
     },
     {
       "id": "crater-bottom",
@@ -4253,7 +4260,8 @@
       ],
       "spin": [[0, 0, "linear"], [3.830000000000001, 38.30000000000001]],
       "brightness": [[0, 9.6], [0.5, 4.08], [2.6810000000000005, 3.12], [3.830000000000001, 1.68]],
-      "importance": 8
+      "importance": 8,
+      "sunken": 13
     },
     {
       "id": "crater-glow",
@@ -4269,7 +4277,8 @@
       "opacity": [[0, 0], [0.2, 1], [0.9, 0.4], [3.830000000000001, 0.18]],
       "color": "#FF6A0A",
       "brightness": 0.84,
-      "importance": 6
+      "importance": 6,
+      "sunken": 13
     },
     {
       "id": "light-14",
@@ -4308,7 +4317,8 @@
       "brightness": [[0, 16.8, "ease-out"], [0.5, 8.4], [2.6810000000000005, 5.3999999999999995], [3.830000000000001, 2.4]],
       "range": 48.400000000000006,
       "color": "#FF6A0A",
-      "importance": 4
+      "importance": 4,
+      "sunken": 13
     },
     {
       "id": "embers",
@@ -4333,7 +4343,8 @@
       "lightInfluence": 0,
       "rotationDegrees": [-180, 180],
       "rotationSpeed": [-90, 90],
-      "emitter": {"shape": "Box", "size": [22.0, 2.0, 22.0]}
+      "emitter": {"shape": "Box", "size": [22.0, 2.0, 22.0]},
+      "sunken": 13
     },
     {
       "id": "embers-2",
@@ -4358,7 +4369,8 @@
       "lightInfluence": 0,
       "rotationDegrees": [-180, 180],
       "rotationSpeed": [-90, 90],
-      "emitter": {"shape": "Box", "size": [22.0, 2.0, 22.0]}
+      "emitter": {"shape": "Box", "size": [22.0, 2.0, 22.0]},
+      "sunken": 13
     },
     {
       "id": "mist",
@@ -5717,6 +5729,22 @@
       "floaters": {"count": 5},
       "floaters-2": {"enabled": false},
       "floaters-3": {"enabled": false}
+    },
+    "medium": {
+      "debris": {"count": 9},
+      "debris-2": {"count": 9},
+      "debris-3": {"count": 9},
+      "debris-5": {"count": 13},
+      "debris-6": {"count": 19},
+      "debris-7": {"count": 16},
+      "debris-8": {"count": 27},
+      "debris-9": {"count": 27},
+      "debris-10": {"count": 27},
+      "lens-debris-2": {"count": 9},
+      "lens-debris-3": {"count": 15},
+      "floaters": {"count": 7},
+      "floaters-2": {"count": 7},
+      "floaters-3": {"count": 14}
     }
   },
   "preview": {

@@ -719,7 +719,7 @@ class Cinema(Stage):
             zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
             hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
             c = rgb(col.get(hand, col.get(zone, base)))
-            s = np.array(R15_SIZES[j]) * k * (1.0 if j not in ("Neck",) else 1.0)
+            s = np.array(R15_SIZES[j]) * k
             em = keyed(glow, t) if not isinstance(glow, dict) else keyed(glow.get(hand, 0), t)
             marked = mark is not None and amount > 0.003
             if not marked or amount < 0.995:

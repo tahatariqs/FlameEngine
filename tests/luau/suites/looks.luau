@@ -91,7 +91,39 @@ return function(o)
 	U.check(cast.Reason == "completed" and #cast.Warnings == 1 and floor.LocalTransparencyModifier == 0, "a floor that cannot be cut")
 	floor.Parent = nil
 
-	-- 4. Burning cloth: whole at first, gone behind the front.
+	-- 4. With pictures: paintings on meshes are decals that shine, slide and fade, and the part under them is clear.
+	do
+		local h3 = Host.new({ editable = true })
+		local F3 = h3.install(o.runtime, o.effects)
+		local assets = h3.require(h3.effects.looks.Assets)
+		for _, row in assets do
+			if row.kind == "texture" or row.kind == "image" or row.kind == "flipbook" then
+				row.images = { high = "rbxassetid://1" }
+			end
+		end
+		local plan3 = h3.require(h3.effects.looks.high)
+		F3.Preload({ "looks" })
+		local cast3 = F3.Prepare(
+			"looks",
+			{ bindings = U.bindings(h3, plan3, h3.require(h3.game:GetService("ReplicatedStorage").Flame.Motion.Rig)), quality = "high" }
+		)
+		cast3:Start(0)
+		h3.run(0.8, 30)
+		local shining = 0
+		for _, d in cast3.root:GetDescendants() do
+			if d:IsA("Decal") and d.Parent:IsA("MeshPart") then
+				U.check(d.Transparency >= 0 and d.Transparency <= 1 and d.UVOffset.X == d.UVOffset.X, "a painting has a bad value")
+				if d.EmissiveStrength > 0 then
+					shining += 1
+				end
+			end
+		end
+		U.check(shining > 0, "no painting shines")
+		h3.run(3, 30)
+		U.check(#cast3.Warnings == 0, `with pictures: {cast3.Warnings[1]}`)
+	end
+
+	-- 5. Burning cloth: whole at first, gone behind the front.
 	local h2 = Host.new()
 	h2.install(o.runtime, o.effects)
 	local Sheet = h2.require(h2.game:GetService("ReplicatedStorage").Flame.VFX.Sheet)
@@ -101,7 +133,7 @@ return function(o)
 	local far = Sheet.burnt({ burnFrom = { 0.5, 0.5 } }, 0.6, 0, 0, 1)
 	U.check(whole == 1 and gone == 0 and near < far, "the fire front does not run outward")
 
-	-- 5. Calm picture and low quality still play without strips.
+	-- 6. Calm picture and low quality still play without strips.
 	h, F, cast = play({ editable = true }, { quality = "low" })
 	cast:Start(0)
 	h.run(3, 30)

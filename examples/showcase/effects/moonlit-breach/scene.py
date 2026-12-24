@@ -1,4 +1,4 @@
-from flame.kit import Scene, POSES, pose
+from flame.kit import Scene, pose
 
 s = Scene("moonlit-breach", "Moonlit breach", 6.8, palette="sea", world="moonlit-sea", seed=1451,
           prompt="Moonlit sea. A caster calls to the water with a green light. Five people hang in the air on green threads. A huge inked sea dragon bursts out of the sea, rears over them, lunges and eats them, its throat glows green as it swallows, then it arches over the sea and dives; the water leaps up, falls back and ripple waves spread out.")

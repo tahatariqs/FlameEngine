@@ -1,6 +1,4 @@
 -- Small helpers for making and reusing Roblox instances.
-local AssetService = game:GetService("AssetService")
-
 local Native = {}
 
 -- A Beam that does not face the camera is flat in its attachments' X/Z plane. Roblox does not document which side is
@@ -87,42 +85,29 @@ function Native.skin(part: any, image: any)
 	end
 end
 
--- A painting whose own transparency counts, and that can shine: used for painted bands, rings and sheets on meshes.
--- Making it takes a moment, so the plain skin is shown first. Returns a function that sets how strongly it shines.
-local appearances: { [string]: any } = {}
-function Native.painted(part: any, image: any, scope: any): (number, Color3) -> ()
-	local made: any = nil
-	Native.skin(part, image)
-	if image and part:IsA("MeshPart") then
-		task.spawn(function()
-			local key = image.id
-			local source = if key then appearances[key] else nil
-			if not source then
-				local ok, result = pcall(function()
-					local content = image.content or Content.fromUri(image.id)
-					local a = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = content, EmissiveMask = content })
-					a.AlphaMode = Enum.AlphaMode.Transparency
-					return a
-				end)
-				if not ok then
-					return
-				end
-				source = result
-				if key then
-					appearances[key] = source
-				end
-			end
-			if scope.dead then
-				return
-			end
-			made = scope:add(source:Clone())
-			made.Parent = part
-		end)
+-- A painting whose own transparency counts, that can shine and slide: bands of light, rings, skies and burning skins on
+-- meshes. It is a Decal, which follows the mesh's own texture coordinates and has light of its own (EmissiveMaskContent).
+-- `over` keeps the part itself visible under the picture. Returns a function that sets this moment's look.
+function Native.painted(part: any, image: any, scope: any, over: boolean?): (number, Color3, number, Vector2) -> ()
+	if not image or not part:IsA("MeshPart") then
+		Native.skin(part, image)
+		return function() end
 	end
-	return function(shine: number, color: Color3)
-		if made then
-			made.Color, made.EmissiveTint = color, color
-			made.EmissiveStrength = math.max(0, shine)
+	local picture = image.content or Content.fromUri(image.id)
+	local d = scope:add(Instance.new("Decal"))
+	d.ColorMapContent = picture
+	local shines = pcall(function() -- newer than the rest of Decal; without it the picture is simply lit like the part
+		d.EmissiveMaskContent = picture
+	end)
+	d.Parent = part
+	return function(shine: number, color: Color3, opacity: number, slide: Vector2)
+		d.Color3 = color
+		d.Transparency = 1 - opacity
+		if shines then
+			d.EmissiveTint, d.EmissiveStrength, d.UVOffset = color, math.max(0, shine), slide
+		end
+		if not over then
+			part.Transparency = 1
 		end
 	end
 end

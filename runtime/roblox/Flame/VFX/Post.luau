@@ -1,17 +1,22 @@
--- Colour grading shared by every cast. Flame owns one ColorCorrectionEffect, adds up what each cast asks for and
--- removes it when nobody needs it. The game's own effects are never read or changed.
+-- Colour grading shared by every cast. Flame owns one ColorCorrectionEffect and one BlurEffect, adds up what each cast
+-- asks for and removes them when nobody needs them. The game's own effects are never read or changed.
 local Lighting = game:GetService("Lighting")
 local Curve = require(script.Parent.Parent.Core.Curve)
 
 local Post = {}
 local wanted: { [any]: any } = {}
 local effect: any = nil
+local blur: any = nil
 
 local function apply()
 	if next(wanted) == nil then
 		if effect then
 			effect:Destroy()
 			effect = nil
+		end
+		if blur then
+			blur:Destroy()
+			blur = nil
 		end
 		return
 	end
@@ -23,7 +28,7 @@ local function apply()
 		effect.Name = "FlameColor"
 		effect.Parent = Lighting
 	end
-	local b, c, s, r, g, bl = 0, 0, 0, 1, 1, 1
+	local b, c, s, r, g, bl, rush = 0, 0, 0, 1, 1, 1, 0
 	for _, w in wanted do
 		b += w[1] + math.clamp(math.log(math.max(w[5], 0.05), 2) * 0.09, -0.3, 0.3) -- exposure in stops, as far as this effect can carry it
 		c += w[2]
@@ -31,11 +36,24 @@ local function apply()
 		r *= w[4].R
 		g *= w[4].G
 		bl *= w[4].B
+		rush = math.max(rush, w[6])
 	end
 	effect.Brightness = math.clamp(b, -0.6, 0.6)
 	effect.Contrast = math.clamp(c, -0.6, 0.6)
 	effect.Saturation = math.clamp(s, -1, 1)
 	effect.TintColor = Color3.new(r, g, bl)
+	-- The streaks of a zoom punch need a screen shader; a very short blur at the same moment gives the same jolt.
+	if rush > 0.004 then
+		if not blur or blur.Parent ~= Lighting then
+			blur = Instance.new("BlurEffect")
+			blur.Name = "FlameBlur"
+			blur.Parent = Lighting
+		end
+		blur.Size = math.min(14, rush * 90)
+	elseif blur then
+		blur:Destroy()
+		blur = nil
+	end
 end
 
 function Post.post(cast: any, layer: any, live: any)
@@ -54,6 +72,7 @@ function Post.post(cast: any, layer: any, live: any)
 				Curve.value(tr.saturation, t) * k,
 				Color3.new(1, 1, 1):Lerp(cast:color(layer, tr.tint, t), cast.alpha),
 				1 + (Curve.value(tr.exposure, t) - 1) * k,
+				Curve.value(tr.zoom, t) * k,
 			}
 			apply()
 		end,

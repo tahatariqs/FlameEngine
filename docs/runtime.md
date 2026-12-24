@@ -29,20 +29,49 @@ local cast = Flame.Play("black-hole", {
 | `cast:Cue(marker)` | Fire a marker from your own event, once |
 | `cast:Wait()`, `cast:IsActive()` | |
 
-Other options: `seed`, `intensity`, `colors`, `priority`, `quality`, `limit = { key, seconds }`, `startServerTime`.
+Other options: `seed`, `intensity`, `colors`, `priority`, `quality`, `limit = { key, seconds }`, `startServerTime`, `ground`.
+
+## Craters in your own floor
+
+A crater needs a hole. Hand over the floor part, or a list of parts, and Flame opens it for this player only:
+
+```lua
+Flame.Play("my-move", { bindings = ..., ground = workspace.Arena.Floor })
+```
+
+A copy with the hole cut out is made while the move builds up. At the hit the original is hidden locally and the copy shown; at the end both are put back. The original is never changed and keeps its collision, so nobody falls in. Without `ground`, on Terrain, or when the cut fails, the crater's rings stand above the floor instead.
 
 ## Quality and comfort
 
 `Flame.Settings.quality` is `"auto"` by default and steps between high, medium, low and emergency with hysteresis, so it doesn't flicker between tiers. The main shape and impact stay in every tier. Reduced motion follows the player's Roblox setting; `reducedMotion` and `reducedFlash` can be forced. `dynamicSurfaces` (EditableMesh ribbons) is off until you have tested it in your place; ribbons use beams otherwise.
+
+## Pictures and meshes
+
+- **Pictures** need upload once (`flame assets upload`, with your yes). Until then plain stand-ins are drawn.
+- **Meshes** are built in the game from the packaged vertices when the experience may use the Mesh / Image API (Game Settings, Security). Or import `build/<id>/art/<asset>.glb` with Studio's 3D importer and put the model at `ReplicatedStorage.FlameEffects.<id>.Templates.<asset>`; an imported mesh always wins. Without either, a primitive of the same size stands in.
+- **Simulated water** exists only as an import: `<asset>-frames.glb`, a run of up to 24 meshes shown one after another. Without it the painted splashes carry the moment.
+
+How the offline looks become ordinary Roblox objects:
+
+| Look | In the game |
+|---|---|
+| Glowing edges on stone and crystal | Thin Neon strips cut from the same mesh (`<asset>-edges`) that follow every piece. High and medium only |
+| Painted bands, rings, skies and hot skins on meshes | A `Decal` on the mesh with its own light (`EmissiveStrength`) and a sliding `UVOffset` |
+| Glass cloth, folds that glow, burning away | The same `Decal` on the live cloth, or beams that fade cell by cell |
+| Stone skins, tints, debris | `MeshPart` pictures and colours |
+| Crater | Rings of mesh stones in a floor that is really open (see above) |
+| Flash, dimming, impact frame | One `ColorCorrectionEffect`. The streaks of a zoom punch become a very short blur |
+| Fire and smoke pages | `ParticleEmitter` flipbooks |
+| Bending the picture round a black hole (`lens`), film grain, reflections, colour fringes, ink lines on a creature | Not possible with native objects. The layer is accepted and draws nothing |
 
 ## Sheets, long bodies and highlights
 
 | Kind | Default | With `dynamicSurfaces` | Only in the offline render |
 |---|---|---|---|
 | `surface` | Four lengthwise bands of beams. Torn pieces separate along those cells, so their edges are blocky | One live mesh cut along the torn outline | Per-pixel edge glow and wear |
-| `spine` | Rigid head mesh and a chain of stretched spheres | A live bent body mesh behind the same head | Scrolling skins, the pulse's soft edge |
+| `spine` | Rigid head mesh, feelers as beams, and a chain of stretched spheres | A live bent body mesh behind the same head | Ink lines, the pulse's soft edge |
 | `highlight` | A native `Highlight` | Same | |
-| `fracture` halves | Mesh parts | Same | Skins brighter than 1 |
+| `fracture` halves | Mesh parts | Same | |
 
 If a live mesh can't be made, the cast uses the default and says so in `cast.Warnings`. A live mesh needs EditableMesh permission in your place. None of this has been run in Studio yet.
 

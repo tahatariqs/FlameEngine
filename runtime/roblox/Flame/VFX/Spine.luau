@@ -9,6 +9,7 @@ local Surfaces = require(script.Parent.Surfaces)
 
 local Spine = {}
 local TAU = math.pi * 2
+local WHITE = Color3.new(1, 1, 1)
 -- How much of the light travelling inside shows through each part.
 local SHARE = {
 	["body-belly"] = 1,
@@ -109,7 +110,7 @@ local function bent(cast: any, layer: any, live: any, data: any): any
 			rest[i] = p
 		end
 		local paint = role(name)
-		local made = Surfaces.free(live.scope, points, uvs, faces, if paint then cast:image(layer[paint]) else nil)
+		local made = Surfaces.free(live.scope, points, uvs, faces, if paint then cast:image(layer[paint]) else nil, true)
 		if not made then
 			return nil
 		end
@@ -162,7 +163,10 @@ local function bent(cast: any, layer: any, live: any, data: any): any
 			Surfaces.move(p.live, p.out)
 			p.live.part.CFrame, p.live.part.Transparency = pose, 1 - opacity
 			-- One part has one colour, so the travelling light is shown by its strongest point.
-			p.live.part.Color = tint(p.name):Lerp(glow, math.min(0.6, light(p.name, -1) * 0.5))
+			local lit = light(p.name, -1)
+			local color = tint(p.name):Lerp(glow, math.min(0.6, lit * 0.5))
+			p.live.part.Color = color
+			p.live.look(if p.loose then layer.finGlow or 0 else lit * 0.4, color, opacity, Vector2.zero)
 		end
 	end
 end
@@ -235,7 +239,8 @@ function Spine.spine(cast: any, layer: any, live: any)
 				local near = if z < 0 then 1 else math.exp(-(((z - where) / layer.pulseWidth) ^ 2))
 				return strength * (SHARE[name] or 0) * near
 			end
-			local marks = cast:color(layer, tr.markColor, t)
+			-- Neon cannot get brighter than itself, so stronger marks go toward white.
+			local marks = cast:color(layer, tr.markColor, t):Lerp(WHITE, math.clamp((Curve.value(tr.markGlow, t) - 1.5) / 8, 0, 0.6))
 			local inside: Color3? = if Curve.value(tr.mouthGlow, t) > 0.01 then cast:color(layer, tr.mouthColor, t) else nil
 			local function own(c: Color3): Color3
 				return Color3.new(c.R * tint.R, c.G * tint.G, c.B * tint.B)

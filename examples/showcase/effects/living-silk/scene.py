@@ -1,4 +1,3 @@
-import math
 from flame.kit import Palette, Scene, pose
 
 silk = Palette(("#030118", "#160C78", "#3A34E0", "#8FA8FF", "#FFFFFF"), "#FFB02E", ("#FFFFFF", "#7FE8FF", "#FFC23C"), ("#1E2050", "#2A2E6E", "#12123A"))
@@ -92,8 +91,7 @@ s.shot(unfurl + .3, (-17, 3.0, 17), (1, 12, Z), 56, 3, "back-out")
 s.shot(wide, (-12, 3.4, 14), (3, 13, Z), 58, -2, "ease-in-out")
 s.shot(2.5, (-5, 3.2, 10), (4, 13, Z), 60, 4, "ease-in-out")
 s.shot(strain, (0, 4.2, 9), (5, 13.5, Z), 58, 7, "ease-in-out")
-s.shot(tear - .32, (-1, 5, 4), (6, 14, Z), 52, 10, "ease-in-out")
-s.shot(tear - .04, (-1, 5, 3.4), (6, 14, Z), 50, 11)
+s.shot(tear - .04, (-1, 5, 3), (6, 14, Z), 50, 11, "ease-in")
 s.cut(tear + .05, (-10, 3.6, 13), (4, 13, Z), 60, -5)
 s.shot(second + .5, (-15, 5, 19), (4, 13, Z), 64, 2, "expo-out")
 s.shot(gather + .3, (-14, 5, 16), (4, 12, Z), 60, 0, "ease-in-out")

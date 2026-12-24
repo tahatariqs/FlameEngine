@@ -24,5 +24,5 @@ Missing something? `s.add(kind, at, seconds, where, name, **fields)` places any 
 - `s.shake` strengths add up. `s.dim` darkens the world, not the effect's own glow.
 - `debris_storm(lens=(x, y, z))` with your camera's place makes stones fly past the lens. The strongest cheap trick there is.
 - `water_body` and `water_drop` run a real fluid simulation in Blender: minutes the first time, then cached. Settle the creature's `travel` and `head` keys before you render the water; every change near the splash simulates again.
-- A scene may have 260 layers and 128 pictures or meshes. Finished moves use 100 to 220 layers.
+- A scene may have 400 layers and 200 pictures or meshes. Finished moves use 100 to 220 layers.
 - Build order that works: camera and people → the main shape → the hit → aftermath → everything small. Look after each one.

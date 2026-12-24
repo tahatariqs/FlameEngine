@@ -137,3 +137,31 @@ def topology(P, tris) -> dict:
     return {"triangles": len(F), "vertices": len(P), "openEdges": sum(1 for v in und.values() if sum(map(abs, v)) != 2),
             "reversedEdges": sum(1 for v in und.values() if sum(map(abs, v)) == 2 and sum(v) != 0),
             "degenerateTriangles": int((area < 1e-9).sum()), "volume": round(float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6), 6)}
+
+
+def write_glb(parts: dict, path, sockets: dict | None = None) -> None:
+    """The smallest correct GLB: one node per part, plus empty nodes named socket-*."""
+    blob, views, accs, meshes, nodes, mats = b"", [], [], [], [], []
+
+    def push(a, target, kind, **extra):
+        nonlocal blob
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": a.nbytes, "target": target})
+        blob += a.tobytes() + b"\0" * (-a.nbytes % 4)
+        accs.append({"bufferView": len(views) - 1, "componentType": 5126 if a.dtype == np.float32 else 5125, "count": len(a), "type": kind, **extra})
+        return len(accs) - 1
+    for name, m in parts.items():
+        V, C = np.array(m["vertices"], np.float32), np.array(m["corners"], np.float32)
+        pairs, ix = np.unique(np.array(m["triangles"], int).reshape(-1, 2), axis=0, return_inverse=True)
+        P, K = V[pairs[:, 0]], C[pairs[:, 1]]
+        mats.append({"name": name, "doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [*m.get("color", (0.7, 0.7, 0.7)), 1], "metallicFactor": 0, "roughnessFactor": 0.6}})
+        at = {"POSITION": push(P, 34962, "VEC3", min=P.min(0).tolist(), max=P.max(0).tolist()), "NORMAL": push(K[:, :3].copy(), 34962, "VEC3"), "TEXCOORD_0": push(K[:, 3:5].copy(), 34962, "VEC2")}
+        if "colors" in m:  # one colour per vertex, as Roblox keeps it on a MeshPart
+            at["COLOR_0"] = push(np.array(m["colors"], np.float32)[pairs[:, 0]], 34962, "VEC3")
+        meshes.append({"name": name, "primitives": [{"attributes": at, "indices": push(ix.ravel().astype(np.uint32), 34963, "SCALAR"), "material": len(mats) - 1}]})
+        nodes.append({"name": name, "mesh": len(meshes) - 1, **({"translation": m["center"]} if "center" in m else {})})
+    for k, v in (sockets or {}).items():
+        nodes.append({"name": f"socket-{k}", "translation": v})
+    doc = json.dumps({"asset": {"version": "2.0", "generator": "Flame"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "materials": mats, "accessors": accs, "bufferViews": views,
+                      "buffers": [{"byteLength": len(blob)}]}, separators=(",", ":")).encode()
+    doc += b" " * (-len(doc) % 4)
+    path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(doc) + len(blob)) + struct.pack("<II", len(doc), 0x4E4F534A) + doc + struct.pack("<II", len(blob), 0x004E4942) + blob)

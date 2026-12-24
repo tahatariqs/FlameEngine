@@ -158,7 +158,6 @@ class Model:
                 f = [(*c, sg * t), (*I[i], sg * t), (*I[j], sg * t)]
                 q = [uv(c), uv(I[i]), uv(I[j])]
                 self._sink.poly([np.array(v) + o for v in (f if sg > 0 else f[::-1])], q if sg > 0 else q[::-1])
-            rim = [(O[i], 0.0), (O[j], 0.0)] if bevel else [(O[i], -t), (O[j], -t)]
             if bevel:
                 for sg in (-1, 1):
                     f = [(*O[i], 0.0), (*O[j], 0.0), (*I[j], sg * t), (*I[i], sg * t)]

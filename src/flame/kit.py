@@ -20,11 +20,12 @@ import inspect
 import json
 import math
 import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from . import SCHEMA_VERSION, paint as painting
+from . import SCHEMA_VERSION
 from .core import FlameError, write_text
+from .glb import write_glb
 from .rng import stream
 
 
@@ -376,11 +377,10 @@ class Scene:
 
     def sculpt(self, name: str, model) -> str:
         """Save a `flame.sculpt.Model` as art/<name>.glb and use it as a mesh."""
-        from . import forms
         m = model.finish()
         p = self.root / "art" / f"{name}.glb"
         p.parent.mkdir(parents=True, exist_ok=True)
-        forms.write_glb(m["parts"], p, m["sockets"])
+        write_glb(m["parts"], p, m["sockets"])
         return self.asset("supplied-mesh", source=f"art/{name}.glb", origin="Sculpted by this effect's scene script", license="Same as this project")
 
     glow_art = property(lambda s: s.asset("radial-glow", 128))
@@ -545,7 +545,7 @@ class Scene:
         T = seconds
         for i, (ramp, k, sd) in enumerate([(p.ramp, 1.0, 3), *([(p.second, 1.15, 8), (p.second, 0.8, 21)] if accent else [(p.ramp, 0.85, 8)])]):
             a = self.paint("veins", 1024, list(ramp), seed=sd, arms=9 - i, glow=glow, thick=thick)
-            self.add("card", self.time(at) + 0.05 * i, T - 0.05 * i, _up(where, 0.08 + 0.03 * i), "veins", asset=a, size=[[0, [size * k * 0.12] * 2, "expo-out"], [min(grow, T * 0.4), [size * k] * 2], [T, [size * k * 1.06] * 2]], rotation=[0, 37 * i, 0], opacity=flicker(T - 0.05 * i, rate, 0.25 if i else 0.6, i + 3, 1.0 if i else 1.0), brightness=power, importance=6 - i, low=None if i == 0 else False)
+            self.add("card", self.time(at) + 0.05 * i, T - 0.05 * i, _up(where, 0.08 + 0.03 * i), "veins", asset=a, size=[[0, [size * k * 0.12] * 2, "expo-out"], [min(grow, T * 0.4), [size * k] * 2], [T, [size * k * 1.06] * 2]], rotation=[0, 37 * i, 0], opacity=flicker(T - 0.05 * i, rate, 0.25 if i else 0.6, i + 3, 1.0), brightness=power, importance=6 - i, low=None if i == 0 else False)
 
     def ring(self, at, where, size=60, seconds=0.7, palette=None, art="photon-ring", power=2.4, flat=True, spin=30, **values) -> None:
         """One shock ring racing outward: flat on the floor, or facing the camera."""
@@ -1096,7 +1096,7 @@ class Scene:
     def scraps(self, at, where, count=60, size=(0.6, 3.2), speed=(18, 60), life=(1.6, 2.8), radius=6, palette=None, gravity=9, direction=None, spread=80, up=0.5, floor=None, power=1.0, art="glass-cloth") -> None:
         """Torn pieces of cloth thrown out and fluttering down: curled, tumbling, glowing with the same painting as the cloth they came from
         (`art`; None for plain glowing colour). For anything that rips."""
-        p, T = self.palette(palette or self.pal), life[1]
+        p = self.palette(palette or self.pal)
         A = [self._scrap(q, c) for q, c in ((3, 1.1), (8, 0.6), (14, 1.7))]
         off = self._where(where).get("offset", [0, 0, 0])
         look = {"skin": self.paint(art, 1024, list(p.ramp)), "tint": ["#FFFFFF", mix("#FFFFFF", p.main, 0.35)]} if art else {"tint": [p.main, mix(p.main, p.hot, 0.5), mix(p.dark, p.main, 0.6)]}
@@ -1254,7 +1254,7 @@ class Scene:
     def data(self) -> dict:
         """The finished effect as plain data."""
         self._camera()
-        for v, (amount, i) in getattr(self, "_floats", {}).items():
+        for v in getattr(self, "_floats", {}):
             if v not in getattr(self, "_moved", ()):
                 self.move(v, 0, [(0, (0, 0, 0)), (self.seconds, (0, 0, 0))])
         for l in self.layers:  # stones that come down over a crater fall into it

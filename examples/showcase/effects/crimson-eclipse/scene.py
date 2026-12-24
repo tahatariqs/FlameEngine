@@ -1,4 +1,4 @@
-from flame.kit import Scene, POSES, pose
+from flame.kit import Scene, pose
 
 s = Scene("crimson-eclipse", "Crimson eclipse", 6.4, palette="crimson", world="black-mirror", seed=6613,
           prompt="A swordsman of white light swings a blade wrapped in pink lightning. The cut flies through a small figure and on through an enormous red moon behind it. One thin line, a held breath, then the moon opens along the cut and its inside is molten and white hot at the edges. The figure slides apart on the same line. The halves shatter into glowing shards that fly past the camera.")

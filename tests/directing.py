@@ -1,7 +1,11 @@
 """Four follow-up notes on the large scenes, written as ordinary edits to a copy. Each has a measured check of what had to
 change and what had to stay. `python tests/directing.py <out folder>` also draws before and after frames."""
 import json
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -22,17 +26,34 @@ def silk_current(d):
     layer(d, "silk")["flow"] = [[k[0], k[1] * 2, *k[2:]] for k in layer(d, "silk")["flow"]]
 
 
+def rescript(d, *changes):
+    """The same note given to a scene written as a script: change a line of scene.py and let it write the effect again."""
+    eid = d["id"]
+    src = (ROOT / "examples/showcase/effects" / eid / "scene.py").read_text()
+    for a, b in changes:
+        assert src.count(a) == 1, a
+        src = src.replace(a, b)
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        for f in ("flame.json", "art", "clips"):
+            q = ROOT / "examples/showcase" / f
+            if q.exists():
+                (shutil.copytree if q.is_dir() else shutil.copy)(q, t / f)
+        (t / "effects" / eid).mkdir(parents=True)
+        (t / "effects" / eid / "scene.py").write_text(src)
+        r = subprocess.run([sys.executable, f"effects/{eid}/scene.py"], cwd=t, env={**os.environ, "PYTHONPATH": str(ROOT / "src")}, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-2000:]
+        new = json.loads((t / "effects" / eid / "effect.json").read_text())
+    d.clear()
+    d.update(new)
+
+
 def threads_hold(d):
-    by = {m["id"]: m for m in d["markers"]}
-    by["dark"]["offsetSeconds"] = round(by["dark"]["offsetSeconds"] + 0.3, 3)
-    if "time" in by["clear"]:
-        by["clear"]["time"] = round(by["clear"]["time"] + 0.3, 3)
-    d["durationSeconds"] = round(d["durationSeconds"] + 0.3, 3)
+    rescript(d, ('s.mark("boom", 4.52)', 's.mark("boom", 4.82)'), ('"Painted Threads", 8.4', '"Painted Threads", 8.7'))
 
 
 def crown_target(d):
-    p = d["preview"]["bindings"]["target"]["position"]
-    p[0] += 4
+    rescript(d, ("SPOT, SKY = (4, 0, Z), (4, 21, Z)", "SPOT, SKY = (8, 0, Z), (8, 21, Z)"))
 
 
 def slab_resists(d):
@@ -57,7 +78,7 @@ def plan_of(project, eid, edit=None):
 
 def check_silk(a, b):
     la, lb = (next(l for l in p["layers"] if l["id"] == "silk") for p in (a[1], b[1]))
-    ts = np.linspace(0.2, 5.9, 58)
+    ts = np.linspace(0.2, a[1]["duration"] - 0.1, 58)
     g = np.linspace(0, 1, 9)
     body = max(float(np.abs(choreo.eval_surface(la, t, g, g, m)[0] - choreo.eval_surface(lb, t, g, g, m)[0]).max()) for t in ts for m in (None, 1, 4))
     fork = max(float(np.abs(choreo.eval_surface(la, t, [.665], [.55], 1)[0] - choreo.eval_surface(lb, t, [.665], [.55], 1)[0]).max()) for t in ts)
@@ -73,41 +94,30 @@ def check_silk(a, b):
 def check_threads(a, b):
     ma, mb = ({m["id"]: m["t"] for m in p["markers"]} for p in (a[1], b[1]))
     shift = {k: round(mb[k] - ma[k], 4) for k in ma}
-    before = [k for k in shift if ma[k] <= ma["alone"]]
-    after = [k for k in shift if k not in before]
     lb = {l["id"]: l for l in b[1]["layers"]}
-    early, late, same = 0.0, 0.0, []
-    for l in a[1]["layers"]:
-        m = lb[l["id"]]
-        if l["start"] >= ma["ignite"] - 1e-6:
-            same.append(l["id"])
-            late = max(late, abs(m["start"] - l["start"] - 0.3), abs(m["finish"] - l["finish"] - 0.3))
-            for k, c in l.get("tracks", {}).items():
-                for t in np.linspace(l["start"], l["finish"] - 1e-3, 7):
-                    late = max(late, float(np.abs(np.array(sample(c, t)) - sample(m["tracks"][k], t + 0.3)).max()))
-    g = np.linspace(0, 1, 9)
-    A, B = (next(l for l in p["layers"] if l["id"] == "silk") for p in (a[1], b[1]))
-    for t in np.linspace(0.4, 4.4, 30):
-        early = max(early, *(float(np.abs(choreo.eval_surface(A, t, g, g, i)[0] - choreo.eval_surface(B, t, g, g, i)[0]).max()) for i in (None, 0, 3)))
-    r = {"markerShift": shift, "tearChangedStuds": early, "layersAfterIgnition": len(same), "worstDifferenceAfterShift": round(late, 6)}
-    return r, all(shift[k] == 0 for k in before) and all(shift[k] == 0.3 for k in after) and early < 1e-9 and late < 1e-4 and len(same) > 5
+    early, late = 0.0, 0.0
+    after = [l for l in a[1]["layers"] if l["start"] >= ma["boom"] - 1e-6]
+    before = [l for l in a[1]["layers"] if l["finish"] <= ma["black"]]
+    for ls, k in ((after, 0.3), (before, 0.0)):
+        for l in ls:
+            m = lb[l["id"]]
+            w = abs(m["start"] - l["start"] - k)
+            early, late = (max(early, w), late) if k == 0 else (early, max(late, w))
+    r = {"markerShift": shift, "layersAfterTheHit": len(after), "layersBeforeTheDark": len(before), "worstShiftErrorAfter": round(late, 6), "worstShiftBefore": round(early, 6)}
+    return r, all(v == (0.3 if k == "boom" else 0) for k, v in shift.items()) and early < 1e-6 and late < 1e-4 and len(after) > 30 and len(before) > 10
 
 
 def check_crown(a, b):
+    ta, tb = ({m["id"]: m["t"] for m in p["markers"]} for p in (a[1], b[1]))
     sa, sb = Stage(a[0], a[1], {}, art=False), Stage(b[0], b[1], {}, art=False)
-    ta, tb = ({m["id"]: m["t"] for m in p["markers"]}["strike"] for p in (a[1], b[1]))
-    tip = sb.binding("tip", tb).p
-    moved, still = {}, []
-    for l in a[1]["layers"]:
-        if l["kind"] in ("camera", "pose", "path", "post"):
-            continue
-        t = max(l["start"], min(l["finish"] - 1e-3, ta))
-        d = sb.placed(next(x for x in sb.plan["layers"] if x["id"] == l["id"]), t).p - sa.placed(l, t).p
-        (moved if abs(d[0]) > 1e-6 else still.append(l["id"]) or {})[l["id"]] = round(float(d[0]), 3)
-    aim = {l["id"]: l["to"] for l in a[1]["layers"] if l.get("to")}
-    r = {"strike": [ta, tb], "tipToTargetStuds": round(float(np.linalg.norm((tip - sb.binding("target", tb).p)[[0, 2]])), 4), "movedWithTarget": len(moved), "moveAmounts": sorted(set(moved.values())),
-         "stayed": still, "aimedAt": aim, "cameraMovedStuds": float(np.abs(sa.camera(ta, "cinematic")[0].p - sb.camera(tb, "cinematic")[0].p).max())}
-    return r, ta == tb and r["tipToTargetStuds"] < 0.3 and set(moved.values()) == {4.0} and r["cameraMovedStuds"] == 0
+    t = ta["strike"]
+    tip = (sb.binding("tip", t).p - sa.binding("tip", t).p).tolist()
+    lb = {l["id"]: l for l in b[1]["layers"]}
+    moved = [l["id"] for l in a[1]["layers"] if "offset" in l and l.get("binding") == "root" and l["id"] in lb and abs(lb[l["id"]]["offset"][0] - l["offset"][0] - 4) < 1e-3]
+    late = max(abs(lb[l["id"]]["start"] - l["start"]) for l in a[1]["layers"] if l["id"] in lb)
+    cam = float(np.abs(sa.camera(t, "cinematic")[0].p - sb.camera(t, "cinematic")[0].p).max())
+    r = {"strike": [ta["strike"], tb["strike"]], "swordTipMovedStuds": [round(x, 3) for x in tip], "layersMovedFourStuds": len(moved), "worstTimeChange": round(late, 6), "cameraMovedStuds": round(cam, 6), "layers": [len(p[1]["layers"]) for p in (a, b)]}
+    return r, ta == tb and abs(tip[0] - 4) < 1e-3 and max(abs(tip[1]), abs(tip[2])) < 1e-3 and len(moved) > 40 and late < 1e-6 and cam < 1e-6
 
 
 def check_slab(a, b):
@@ -128,9 +138,9 @@ def check_slab(a, b):
 
 
 TESTS = {
-    "silk-gold-2x": ("living-silk", "Let the gold current travel twice as fast. Keep the cloth, camera, fixed paint and tear frame.", silk_current, check_silk, (1.6, 2.4, 3.0, 4.6)),
-    "threads-hold": ("painted-threads", "Hold the bright dummy 0.30 s longer, then the same ignition and cooling relative to its new start.", threads_hold, check_threads, (3.6, 4.9, 5.2, 5.9)),
-    "crown-target": ("crownfall", "Move the target four studs to the right. Keep the impact time.", crown_target, check_crown, (0.3, 1.8, 2.45, 2.65)),
+    "silk-gold-2x": ("silk-proof", "Let the gold current travel twice as fast. Keep the cloth, camera, fixed paint and tear frame.", silk_current, check_silk, (4.0, 7.0, 9.8, 11.0)),
+    "threads-hold": ("painted-threads", "Hold the dark before the blast 0.30 s longer. Everything after it keeps its own timing.", threads_hold, check_threads, (3.6, 4.4, 4.7, 5.4)),
+    "crown-target": ("crownfall", "Let the sword come down four studs further right. Keep the camera and every time.", crown_target, check_crown, (0.4, 1.8, 2.72, 2.95)),
     "slab-resists": ("black-hole-dusk", "Let heavy slabs resist longer before accelerating. Keep core, pose, camera and the 6.50 s release.", slab_resists, check_slab, (2.9, 3.6, 4.6, 5.4)),
 }
 
@@ -169,7 +179,7 @@ if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     p = Project(ROOT / "examples/showcase")
-    (out / "silk-landmarks.json").write_text(json.dumps({e: landmarks(p, e) for e in ("living-silk", "silk-proof")}, indent=1) + "\n")
+    (out / "silk-landmarks.json").write_text(json.dumps({e: landmarks(p, e) for e in ("silk-proof",)}, indent=1) + "\n")
     for name in sys.argv[2:] or TESTS:
         r, a, b, times = run(p, name)
         (out / f"{name}.json").write_text(json.dumps(r, indent=1) + "\n")

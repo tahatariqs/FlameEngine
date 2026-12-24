@@ -1386,7 +1386,9 @@
       "importance": 9,
       "edgeGlow": [[0, 5.0], [0.35, 0.3], [2.2199999999999993, 0.02], [3.6999999999999993, 0.0]],
       "edgeColor": "#14D2FF",
-      "edgeWidth": 0.144
+      "edgeWidth": 0.144,
+      "opensFloor": 25.68,
+      "sunken": 18
     },
     {
       "id": "crater-layer-2",
@@ -1405,7 +1407,8 @@
       "importance": 8,
       "edgeGlow": [[0, 5.0], [0.35, 0.6499999999999999], [2.2199999999999993, 0.24], [3.6819999999999995, 0.16]],
       "edgeColor": "#14D2FF",
-      "edgeWidth": 0.202
+      "edgeWidth": 0.202,
+      "sunken": 18
     },
     {
       "id": "crater-layer-3",
@@ -1429,7 +1432,8 @@
       "importance": 7,
       "edgeGlow": [[0, 5.0], [0.35, 1.7], [2.2199999999999993, 0.9], [3.6639999999999993, 0.64]],
       "edgeColor": "#14D2FF",
-      "edgeWidth": 0.259
+      "edgeWidth": 0.259,
+      "sunken": 18
     },
     {
       "id": "crater-layer-4",
@@ -1448,7 +1452,8 @@
       "importance": 6,
       "edgeGlow": [[0.0, 5.0], [0.35, 3.4499999999999993], [2.22, 2.0], [3.646, 1.44]],
       "edgeColor": "#B4FCFF",
-      "edgeWidth": 0.317
+      "edgeWidth": 0.317,
+      "sunken": 18
     },
     {
       "id": "crater-lip",
@@ -1471,7 +1476,8 @@
       "importance": 8,
       "edgeGlow": [[0, 5.0], [0.4, 0.5], [1.4799999999999998, 0]],
       "edgeColor": "#14D2FF",
-      "edgeWidth": 0.144
+      "edgeWidth": 0.144,
+      "sunken": 18
     },
     {
       "id": "crater-lip-2",
@@ -1494,7 +1500,8 @@
       "importance": 8,
       "edgeGlow": [[0, 5.0], [0.4, 0.5], [1.4799999999999998, 0]],
       "edgeColor": "#14D2FF",
-      "edgeWidth": 0.144
+      "edgeWidth": 0.144,
+      "sunken": 18
     },
     {
       "id": "crater-bottom",
@@ -1507,7 +1514,8 @@
       "size": [[0, [3.6556800000000003, 3.6556800000000003], "expo-out"], [0.2, [18.2784, 18.2784]], [3.6999999999999993, [18.2784, 18.2784]]],
       "spin": [[0, 0, "linear"], [3.6999999999999993, 36.99999999999999]],
       "brightness": [[0, 8.0], [0.5, 3.4], [2.5899999999999994, 2.6], [3.6999999999999993, 1.4]],
-      "importance": 8
+      "importance": 8,
+      "sunken": 18
     },
     {
       "id": "crater-glow",
@@ -1522,7 +1530,8 @@
       "opacity": [[0, 0], [0.2, 1], [0.9, 0.4], [3.6999999999999993, 0.18]],
       "color": "#14D2FF",
       "brightness": 0.7,
-      "importance": 6
+      "importance": 6,
+      "sunken": 18
     },
     {
       "id": "light-6",
@@ -1558,7 +1567,8 @@
       "brightness": [[0, 14.0, "ease-out"], [0.5, 7.0], [2.5899999999999994, 4.5], [3.6999999999999993, 2.0]],
       "range": 52.800000000000004,
       "color": "#14D2FF",
-      "importance": 4
+      "importance": 4,
+      "sunken": 18
     },
     {
       "id": "embers",
@@ -1583,7 +1593,8 @@
       "lightInfluence": 0,
       "rotationDegrees": [-180, 180],
       "rotationSpeed": [-90, 90],
-      "emitter": {"shape": "Box", "size": [24.0, 2.0, 24.0]}
+      "emitter": {"shape": "Box", "size": [24.0, 2.0, 24.0]},
+      "sunken": 18
     },
     {
       "id": "embers-2",
@@ -1608,7 +1619,8 @@
       "lightInfluence": 0,
       "rotationDegrees": [-180, 180],
       "rotationSpeed": [-90, 90],
-      "emitter": {"shape": "Box", "size": [24.0, 2.0, 24.0]}
+      "emitter": {"shape": "Box", "size": [24.0, 2.0, 24.0]},
+      "sunken": 18
     },
     {
       "id": "mist-3",
@@ -3439,6 +3451,35 @@
       "veins-8": {"enabled": false},
       "embers-3": {"rate": 16.5},
       "embers-4": {"rate": 16.5}
+    },
+    "medium": {
+      "captured": {"count": 7},
+      "captured-2": {"count": 22},
+      "captured-3": {"count": 22},
+      "captured-4": {"count": 40},
+      "captured-5": {"count": 44},
+      "debris": {"count": 16},
+      "debris-2": {"count": 44},
+      "debris-3": {"count": 22},
+      "debris-4": {"count": 9},
+      "debris-5": {"count": 9},
+      "debris-6": {"count": 9},
+      "debris-7": {"count": 8},
+      "debris-8": {"count": 22},
+      "debris-9": {"count": 31},
+      "debris-10": {"count": 26},
+      "debris-11": {"count": 44},
+      "debris-12": {"count": 44},
+      "debris-13": {"count": 44},
+      "lens-debris": {"count": 6},
+      "lens-debris-2": {"count": 14},
+      "lens-debris-3": {"count": 24},
+      "debris-15": {"count": 9},
+      "debris-16": {"count": 12},
+      "debris-17": {"count": 10},
+      "debris-18": {"count": 18},
+      "debris-19": {"count": 18},
+      "debris-20": {"count": 18}
     }
   },
   "preview": {

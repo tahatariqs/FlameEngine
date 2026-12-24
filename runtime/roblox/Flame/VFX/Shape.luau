@@ -38,15 +38,17 @@ function Shape.shape(cast: any, layer: any, live: any)
 	local axis = Vector3.new(layer.spinAxis[1], layer.spinAxis[2], layer.spinAxis[3])
 	local painted = layer.material == "Neon"
 	local skin = cast:image(layer.skin)
-	local light = layer.blend == "additive" and skin -- a painted band of light: its own transparency counts and it shines
+	-- A painting on Neon shines and can slide. With a blend its own transparency counts and nothing else of the part shows.
+	local light = skin and mesh and (painted or layer.blend)
 	local shines, owners = {}, {}
 	for i, p in parts do
 		if light then
 			p.part.Material = Enum.Material.SmoothPlastic
-			shines[i] = Native.painted(p.part, skin, live.scope)
+			shines[i] = Native.painted(p.part, skin, live.scope, not layer.blend)
 		else
 			Native.skin(p.part, skin)
 		end
+		p.part.CastShadow = layer.castShadow == true
 		owners[i] = { part = p.part, asset = layer.asset, name = p.name }
 	end
 	local edges = if mesh then Edges.attach(cast, layer, live, owners) else nil
@@ -83,12 +85,10 @@ function Shape.shape(cast: any, layer: any, live: any)
 				end
 				part.Transparency = 1 - opacity
 			end
-			for _, set in shines do -- 0.02 clear asks the engine for its soft blending
-				set(shine, color)
-			end
 			if light then
-				for _, p in parts do
-					p.part.Transparency = math.max(0.02, 1 - opacity)
+				local slide = Vector2.new(Curve.sample2(tr.scroll, t))
+				for _, set in shines do
+					set(if painted or layer.blend == "additive" then shine else 0, color, opacity, slide)
 				end
 			end
 			if edges then

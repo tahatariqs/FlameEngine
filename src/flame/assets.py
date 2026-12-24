@@ -12,6 +12,7 @@ from PIL import Image
 from . import atlas, forms, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
+from .glb import write_glb
 
 TEXTURE_VERSION = 3  # bump when a CPU generator's output changes
 ATLAS_VERSION = 1
@@ -371,7 +372,7 @@ class Builder:
             def make(d):
                 m = forms.RECIPES[r][0](p, seed)
                 write_text(d / "mesh.json", json.dumps(m, separators=(",", ":")))
-                forms.write_glb(m["parts"], d / "mesh.glb", m["sockets"])
+                write_glb(m["parts"], d / "mesh.glb", m["sockets"])
                 return {"sockets": m["sockets"], "topology": {n: q["topology"] for n, q in m["parts"].items()}}
             path, info = self._get("mesh", a, design, "cpu", make)
             evidence = "plain-Python mesh"
@@ -451,7 +452,7 @@ class Builder:
                 if m["volumeError"] > 0.005 or any(q["topology"]["openEdges"] for q in m["pieces"]):
                     raise FlameError(f"The cut lost {m['volumeError']:.2%} of the volume.", "fracture-quality", a["id"], "Try another seed or fewer cells.")
                 write_text(d / "fracture.json", json.dumps(m, separators=(",", ":")))
-                forms.write_glb({q["id"]: q for q in m["pieces"]}, d / "mesh.glb")
+                write_glb({q["id"]: q for q in m["pieces"]}, d / "mesh.glb")
                 return {k: m[k] for k in ("wholeVolume", "pieceVolume", "volumeError")} | {"openEdges": 0, "pieces": len(m["pieces"])}
             path, info = self._get("fracture", a, design, "cpu", cut)
             return {"files": {"fracture": path / "fracture.json", "glb": path / "mesh.glb"}, "info": info, "evidence": "plain-Python prepared cut"}

@@ -3987,6 +3987,18 @@
       "scraps-10": {"count": 12},
       "sparks-10": {"count": 21},
       "sparks-11": {"count": 21}
+    },
+    "medium": {
+      "scraps": {"count": 20},
+      "scraps-2": {"count": 24},
+      "scraps-3": {"count": 10},
+      "scraps-4": {"count": 12},
+      "scraps-5": {"count": 22},
+      "scraps-6": {"count": 27},
+      "scraps-7": {"count": 12},
+      "scraps-8": {"count": 15},
+      "scraps-9": {"count": 12},
+      "scraps-10": {"count": 15}
     }
   },
   "preview": {

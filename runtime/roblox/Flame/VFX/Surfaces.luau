@@ -84,9 +84,10 @@ function Surfaces.update(live: any, points: { Vector3 }, us: { number }, across:
 	live.mesh:BatchSetValues(live.uvs, coords)
 end
 
--- One live mesh from free points, texture coordinates and faces (three point numbers each). Returns nil when the engine
+-- One live mesh from free points, texture coordinates and faces (three point numbers each). `over` keeps the part itself
+-- visible under its picture; result.look(shine, color, opacity, slide) sets the picture. Returns nil when the engine
 -- refuses or too many are open. The engine allows 60,000 vertices and 20,000 triangles in one mesh.
-function Surfaces.free(scope: any, points: { Vector3 }, uvs: { Vector2 }, faces: { number }, image: any): any
+function Surfaces.free(scope: any, points: { Vector3 }, uvs: { Vector2 }, faces: { number }, image: any, over: boolean?): any
 	if Surfaces.made >= Surfaces.sheets then
 		Surfaces.lastError = "too many live surfaces"
 		return nil
@@ -104,12 +105,7 @@ function Surfaces.free(scope: any, points: { Vector3 }, uvs: { Vector2 }, faces:
 		part = AssetService:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
 		Native.ghost(part)
 		part.DoubleSided = true
-		if image then
-			local skin = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = image.content or Content.fromUri(image.id) })
-			skin.AlphaMode = Enum.AlphaMode.Transparency
-			skin.Parent = part
-		end
-		return { mesh = mesh, part = part, vertices = vertices, uvs = coords }
+		return { mesh = mesh, part = part, vertices = vertices, uvs = coords, look = Native.painted(part, image, scope, over) }
 	end)
 	if not ok then
 		Surfaces.lastError = tostring(result)
@@ -127,11 +123,8 @@ function Surfaces.free(scope: any, points: { Vector3 }, uvs: { Vector2 }, faces:
 	return result
 end
 
-function Surfaces.move(live: any, points: { Vector3 }, uvs: { Vector2 }?)
+function Surfaces.move(live: any, points: { Vector3 })
 	live.mesh:BatchSetValues(live.vertices, points)
-	if uvs then
-		live.mesh:BatchSetValues(live.uvs, uvs)
-	end
 end
 
 return Surfaces

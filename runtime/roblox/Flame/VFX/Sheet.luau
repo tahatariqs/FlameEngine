@@ -182,7 +182,8 @@ local function mesh(cast: any, layer: any, live: any): any
 	for _, m in { base, accent } do
 		m.part.Parent = cast:folder()
 	end
-	local tr, moved = layer.tracks, table.create(#points)
+	local tr = layer.tracks
+	local glass = layer.glass or 0
 	return function(t: number, pose: CFrame, opacity: number)
 		Choreo.surface(layer, t, sheet, out)
 		for i, p in layer.patches do -- a worn-out piece closes toward its middle instead of popping
@@ -216,19 +217,19 @@ local function mesh(cast: any, layer: any, live: any): any
 			end
 		end
 		Surfaces.move(base, out)
-		base.part.CFrame, base.part.Color = pose, cast:color(layer, tr.color, t)
-		base.part.Transparency = 1 - opacity * (1 - 0.25 * (layer.glass or 0))
+		local color, shown = cast:color(layer, tr.color, t), opacity * (1 - 0.25 * glass)
+		base.part.CFrame, base.part.Color, base.part.Transparency = pose, color, 1 - shown
+		local folds = if tr.foldGlow then Curve.value(tr.foldGlow, t) else 0
+		base.look(layer.brightness * glass + 0.35 * folds, color, shown, Vector2.zero)
 		if accent then
 			for i, p in out do
 				over[i] = p + Vector3.yAxis * LIFT
 			end
-			local flow = Curve.value(tr.flow, t)
-			for i, uv in gold do
-				moved[i] = Vector2.new(uv.X - flow, uv.Y)
-			end
-			Surfaces.move(accent, over, moved)
-			accent.part.CFrame, accent.part.Color = pose, cast:color(layer, tr.accentColor, t)
-			accent.part.Transparency = 1 - opacity * math.min(1, Curve.value(tr.accentBrightness, t))
+			Surfaces.move(accent, over)
+			local tint, shine = cast:color(layer, tr.accentColor, t), Curve.value(tr.accentBrightness, t)
+			local seen = opacity * math.min(1, shine)
+			accent.part.CFrame, accent.part.Color, accent.part.Transparency = pose, tint, 1 - seen
+			accent.look(shine, tint, seen, Vector2.new(-Curve.value(tr.flow, t), 0))
 		end
 	end
 end

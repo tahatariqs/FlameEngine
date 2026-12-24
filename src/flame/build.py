@@ -111,7 +111,7 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
 def native_meshes(plan: dict, art: dict[str, dict], cache) -> dict[str, dict]:
     """Extra meshes that carry a renderer look into the game: strips along glowing edges, and simulated water as a run of meshes."""
     from . import native
-    from .forms import write_glb
+    from .glb import write_glb
     out = {}
     ready = {a: r for a, r in art.items() if r["status"] == "ready"}
     used = {a for l in plan["layers"] if "edgeGlow" in l.get("tracks", {}) for a in [l.get("asset"), *(l.get("variants") or [])] if a in ready and ready[a]["kind"] in ("mesh", "fracture")}
