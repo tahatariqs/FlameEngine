@@ -388,6 +388,9 @@ function Host.new(options)
 		return cache[module]
 	end
 	self.require = requireModule
+	function self.source(module, path)
+		sources[module] = { text = fs.readFile(path), path = path }
+	end
 
 	-- Copies a folder of .luau files into ModuleScripts the way Rojo does.
 	local function mount(path, name, parent, skip)

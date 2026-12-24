@@ -180,9 +180,17 @@ def standing(project: Project, eid: str) -> dict:
     """Latest valid, best comparable review and user pin are separate answers. A pin always wins."""
     ix = index(project, eid)
     revs = ix["revisions"]
-    scored = [(max(x["points"] for x in r["reviews"]), i, r["id"], x0) for i, r in enumerate(revs) if (x0 := r.get("reviews")) and all(x.get("coverage") == revs[-1].get("reviews", [{}])[-1].get("coverage", x.get("coverage")) for x in x0)]
-    best = max(scored)[2] if scored else None
-    user = ix["pins"].get("user")
-    latest = revs[-1]["id"] if revs else None
-    return {"latestValid": latest, "bestReviewed": best, "userPin": user, "recommended": user or best or latest,
-            "why": "You pinned it." if user else "Highest comparable review." if best else "Newest build that passed technical checks."}
+    seen = [(n, r["id"], r["reviews"][-1]) for n, r in enumerate(revs) if r.get("reviews")]
+    best = unranked = None
+    if seen:
+        # Totals only compare when the same things were scored from the same kind of evidence.
+        same = lambda x: (x["coverage"], x["evidence"])
+        ref = same(seen[-1][2])
+        group = [x for x in seen if same(x[2]) == ref and x[2]["verdict"] != "reject"]
+        best = max(group, key=lambda x: (x[2]["points"], x[0]))[1] if group else None
+        unranked = [r for _, r, x in seen if same(x) != ref]
+    user, latest = ix["pins"].get("user"), revs[-1]["id"] if revs else None
+    why = "You pinned it." if user else "It has the highest comparable review." if best else "It is the newest build that passed technical checks."
+    if not user and best and best != latest:
+        why += f" {latest} is newer but {'scored lower' if any(r == latest for _, r, _ in seen) else 'has no review yet'}."
+    return {"latestValid": latest, "bestReviewed": best, "userPin": user, "recommended": user or best or latest, "why": why, "notComparable": unranked or []}

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -238,7 +239,7 @@ def preview_cmd(a):
     p = project(a)
     if a.studio:
         from . import studio
-        return studio.plan(p, a.effect, a.mode, a.quality)
+        return studio.plan(p, a.effect, a.mode, tiers(a)[0], None, a.view)
     b = _build(a, p, a.effect)
     t = tiers(a)[0]
     pl, eff = b["plans"][t], b["effect"]
@@ -267,6 +268,204 @@ def preview_cmd(a):
     r.outputs = [rel(x) for x in (*outs, ev)]
     r.text = [f"Wrote {rel(x)}" for x in outs] + ["This is an offline schematic of the same compiled plan, not a Roblox capture."]
     return r
+
+
+# --- checking -------------------------------------------------------------------------------------------------------
+@command("audit", "look for technical problems and cost", EFFECT, arg("--report", action="store_true", help="also write build/<effect>/audit.json"), arg("--fast", action="store_true", help="skip the frame checks"))
+def audit_cmd(a):
+    from . import audit
+    p = project(a)
+    b = _build(a, p, a.effect)
+    d = audit.run(p, b, not a.fast)
+    r = Result("audit", "ok" if d["passed"] else "failed", a.effect, data=d)
+    if a.report and not a.dry_run:
+        r.outputs = [rel(write_json(b["out"] / "audit.json", d))]
+    r.text = [f"{f['severity']:8} {f['code']}: {f.get('where', '')}  {f['observed']}" + (f"  (expected {f['expected']})" if f.get("expected") else "") + (f"\n{'':9}accepted: {f['accepted']}" if "accepted" in f else f"\n{'':9}{f['suggestion']}" if f.get("suggestion") else "") for f in d["findings"]]
+    r.text.append(f"{'No errors' if d['passed'] else 'Errors found'}: {sum(f['severity'] == 'warning' for f in d['findings'])} warning(s). {d['basis']}")
+    return r
+
+
+@command("capture", "collect timed pictures: offline now, or from Studio", EFFECT, arg("--backend", default="studio", choices=["studio", "offline"]), arg("--times"), arg("--view", default="player"), arg("--quality", default="high"),
+         arg("--mode", default="gameplay", choices=["gameplay", "cinematic"]), arg("--import", dest="folder", help="folder with Studio pictures and their JSON answers"))
+def capture_cmd(a):
+    from . import studio
+    p = project(a)
+    if a.folder:
+        d = studio.ingest(p, a.effect, Path(a.folder))
+        if not d["shots"]:
+            return Result("capture", "failed", a.effect, data=d | {"problems": len(d["problems"])}, diagnostics=d["problems"] or [Diagnostic("error", "no-pictures", f"There are no pictures in {a.folder}.")])
+        out = p.root / "build" / "captures" / a.effect
+        rev = {s["revision"] for s in d["shots"]}
+        if not a.dry_run:
+            out.mkdir(parents=True, exist_ok=True)
+            for s in d["shots"]:
+                if (Path(a.folder) / s["file"]).resolve() != (out / s["file"]).resolve():
+                    shutil.copyfile(Path(a.folder) / s["file"], out / s["file"])
+            write_json(out / "evidence.json", {"schemaVersion": 1, "label": "Roblox Studio capture", "effect": a.effect, "shots": d["shots"]})
+        late = [s for s in d["shots"] if s["requestedTime"] is not None and abs(s["sceneTime"] - s["requestedTime"]) > 0.05]
+        return Result("capture", effect=a.effect, data={"backend": "roblox-studio", "shots": d["shots"]}, outputs=[rel(out / "evidence.json")], diagnostics=d["problems"],
+                      text=[f"Kept {len(d['shots'])} Studio picture(s) of {', '.join(sorted(rev))}."] + ([f"{len(late)} were taken more than 0.05 s from the time asked for; the real time is recorded."] if late else []), next_action=f"flame review {a.effect} --captures")
+    if a.backend == "offline":
+        a.studio = a.clip = a.asset_free = False
+        a.out = a.backdrop = None
+        a.size = "480x270"
+        r = preview_cmd(a)
+        r.action = "capture"
+        return r
+    b = _build(a, p, a.effect)
+    r = studio.plan(p, a.effect, a.mode, tiers(a)[0], _times(a.times, b["plans"][tiers(a)[0]], cfg=b["effect"].data.get("preview", {})), a.view, b)
+    r.action = "capture"
+    return r
+
+
+@command("review", "make a neutral packet for a fresh reviewer, or record their answer", EFFECT, arg("--mode", default="standard", choices=["off", "economy", "standard", "high", "cinematic"]), arg("--against", help="also show this revision, in random order"),
+         arg("--captures", action="store_true", help="use the imported Studio pictures"), arg("--import", dest="answer", help="a filled-in answer.json"), arg("--more", type=int, default=0, help="allow this many extra rounds"))
+def review_cmd(a):
+    from . import review
+    p = project(a)
+    if a.answer:
+        d = review.read_result(p, Path(a.answer))
+        r = Result("review", effect=d["effect"], data=d)
+        r.text = [f"  {rid}: {s['points']:g} of {s['available']} points scored, {s['verdict']}, {s['confidence']} confidence ({s['reviewer']} review of {s['evidence']})" for rid, s in d["reviews"].items()]
+        r.text += [f"    {f['time']:g} s, {f['view']}: {f['symptom']} -> {f['change']}" for s in d["reviews"].values() for f in s["fixes"]]
+        if not d["comparable"]:
+            r.text.append("The two were scored on different things, so their totals are not compared.")
+        r.text.append(f"Recommended: {d['standing']['recommended']}. {d['standing']['why']}")
+        return r
+    if a.dry_run:
+        m = review.MODES[a.mode]
+        return Result("review", effect=a.effect, data={"dryRun": True, "allowance": m, "roundsUsed": review.used(p, a.effect)}, text=[f"{a.mode}: up to {m['rounds']} round(s), {m['frames']} times, {m['views']} view(s){', a clip' if m['clip'] else ''}. Used so far: {review.used(p, a.effect)}."])
+    b = _build(a, p, a.effect)
+    caps = None
+    if a.captures:
+        f = p.root / "build" / "captures" / a.effect / "evidence.json"
+        caps = {**read_json(f), "folder": str(f.parent)}
+        old = {s["revision"] for s in caps["shots"]} - {b["revision"]}
+        if old:
+            raise FlameError(f"The pictures show {', '.join(sorted(old))}, but the current build is {b['revision']}.", "stale-captures", fix=f"Capture again: flame capture {a.effect}")
+    d = review.packet(p, b, a.mode, a.against, caps, a.more)
+    ok = d["audit"]["passed"]
+    r = Result("review", "ok" if ok else "failed", a.effect, data={k: v for k, v in d.items() if k != "audit"} | {"findings": d["audit"]["findings"], "score": None}, outputs=[rel(Path(d["packet"]))] if d["packet"] else [])
+    if not d["packet"]:
+        r.text = [d["why"]] + [f"  {f['severity']}: {f['code']} {f.get('where', '')} {f['observed']}" for f in d["audit"]["findings"] if f["severity"] != "info"]
+        return r
+    r.text = [f"Packet {d['token']}: {d['frames']} pictures, round {d['round']} of {d['rounds']}. Nobody has scored it yet.", "Give only that folder to someone who has not seen this work: a fresh agent session, or a person."]
+    r.next_action = f"flame review {a.effect} --import {rel(Path(d['packet']) / 'answer.json')}"
+    return r
+
+
+# --- delivery ---------------------------------------------------------------------------------------------------------
+@command("export", "write a package for your game", arg("effects", nargs="+", metavar="effect"), arg("--out", help="default: dist/<first effect>"), arg("--dev", action="store_true", help="include test tools and local art; never ship this"), arg("--owner"))
+def export_cmd(a):
+    from . import delivery
+    p = project(a)
+    out = Path(a.out) if a.out else p.root / "dist" / a.effects[0]
+    if a.dry_run:
+        return Result("export", data={"dryRun": True}, text=[f"Would write {', '.join(a.effects)} and the runtime to {rel(out)}."])
+    builds = [_build(a, p, e) for e in a.effects]
+    d = delivery.export(p, builds, out, a.dev)
+    r = Result("export", effect=a.effects[0], data=d, outputs=[rel(out)], diagnostics=[w for b in builds for w in delivery.asset_notice(b)])
+    r.text = [f"Wrote {len(d['files'])} files, {d['bytes'] / 1024:.0f} KB, to {rel(out)}", f"Rojo check: {d['rojo']['state']}" + (f". {d['rojo']['reason']}" if "reason" in d["rojo"] else "")]
+    r.next_action = f"flame install {' '.join(a.effects)} --into <your game folder>"
+    return r
+
+
+def _install(a, ids, drop=None):
+    from . import delivery, studio
+    p = project(a) if ids else None
+    name = a.command
+    if a.studio:
+        eid = drop or ids[0]
+        if len(ids) > 1:
+            raise FlameError("Install one effect at a time through Studio.", "usage")
+        b = _build(a, p, eid) if ids else None
+        home = (p or project(a)).root / "build" / "studio-install" / f"{name}-{eid}"
+        d = studio.install(b, eid, a.place, home)
+        r = Result(name, "needs_studio", eid, data={**d, "steps": studio.INSTALL_STEPS}, outputs=[rel(Path(x)) for x in d["scripts"]], diagnostics=delivery.asset_notice(b) if b else [])
+        r.text = [f"Nothing has changed in Studio yet. {len(d['scripts'])} script(s) in {rel(home)}, for your agent to run in order:"] + [f"  {i + 1}. {s}" for i, s in enumerate(studio.INSTALL_STEPS)]
+        return r
+    game, pf = delivery.find_game(a.into)
+    builds = [_build(a, p, e) for e in ids]
+    d = delivery.apply(game, pf, a.folder, builds, drop, getattr(a, "map", False), a.dry_run)
+    r = Result(name, effect=drop or (ids[0] if ids else None), data=d, diagnostics=[w for b in builds for w in delivery.asset_notice(b)])
+    n = d["changed"]
+    r.text = [("Would change" if a.dry_run else "Changed" if n else "Already up to date; nothing changed in") + (f" {n} file(s) in" if n or a.dry_run else "") + f" {rel(game / a.folder)}"]
+    if a.dry_run or n < 12:
+        r.text += [f"  {c['do']:7} {c['path']}" for c in d["changes"][:60]]
+    if d["mappingDiff"]:
+        r.text += ["Rojo project change, " + ("applied:" if d["mapping"] == "applied" and not a.dry_run else "not applied. Add --map to apply it:"), d["mappingDiff"].rstrip()]
+    elif not pf and ids:
+        r.text.append(f"No default.project.json here. Map {a.folder}/Flame and {a.folder}/FlameEffects into ReplicatedStorage.")
+    if drop:
+        r.text.append("Your effect project, art and any uploaded images are untouched." + ("" if d["effects"] else " That was the last effect, so the shared runtime went too."))
+    return r
+
+
+INTO = (arg("--into", help="your game folder (default: here)"), arg("--folder", default="flame", help="where Flame keeps its files inside it"), arg("--studio", action="store_true", help="make a script for an open Studio place instead"), arg("--place", type=int, help="refuse any other place ID (Studio only)"))
+
+
+@command("install", "add effects to a game, or do nothing if they are already there", arg("effects", nargs="+", metavar="effect"), *INTO, arg("--map", action="store_true", help="also edit the Rojo project file; the change is shown either way"), arg("--owner"))
+def install_cmd(a):
+    return _install(a, a.effects)
+
+
+@command("update", "bring installed effects up to date", arg("effects", nargs="*", metavar="effect"), *INTO, arg("--all", action="store_true"), arg("--map", action="store_true"), arg("--owner"))
+def update_cmd(a):
+    from . import delivery
+    if a.studio:
+        return _install(a, a.effects)
+    game, _ = delivery.find_game(a.into)
+    have = delivery.load_receipt(game / a.folder)["effects"]
+    ids = sorted(have) if a.all else a.effects
+    missing = [e for e in ids if e not in have]
+    if missing or not ids:
+        raise FlameError(f"'{missing[0]}' is not installed here." if missing else "Name an effect, or use --all.", "not-installed", fix="Installed: " + (", ".join(have) or "nothing"))
+    return _install(a, ids)
+
+
+@command("remove", "uninstall one effect; the shared runtime stays while anything uses it", EFFECT, *INTO)
+def remove_cmd(a):
+    return _install(a, [], a.effect)
+
+
+@command("assets upload", "plan image uploads; sends nothing without --approve", EFFECT, arg("--owner", required=True, help="user:123 or group:456"), arg("--approve", help="the code from the plan you agreed to"), arg("--wait", type=float, default=60, help="seconds to wait for Roblox"))
+def assets_upload(a):
+    from . import uploads
+    p = project(a)
+    b = _build(a, p, a.effect)
+    d = uploads.plan(p, b, a.owner)
+    resume = any(r["state"] in uploads.RESUME for r in d["rows"])
+    r = Result("assets upload", effect=a.effect, data={"plan": d, "sent": 0})
+    r.text = [f"Owner: {d['owner']['type']} {d['owner']['id']}"] + [f"  {x['state']:10} {x['asset']:18} {x['pixels']:>5} px  {x['bytes'] / 1024:7.0f} KB  {x['image'] or ''}" for x in d["rows"]]
+    if d["meshes"]:
+        r.text.append(f"Shapes ({', '.join(d['meshes'])}) are not uploaded; the package carries their geometry.")
+    if a.dry_run or (d["send"] and not a.approve):
+        if d["send"]:
+            r.status = "needs_approval"
+            r.text += [f"Would upload {len(d['send'])} image(s), {d['bytes'] / 2**20:.1f} MB, as {d['owner']['type']} {d['owner']['id']}. Nothing was sent. {d['fees']}", "Uploading does not publish a place."]
+            r.next_action = f"after the person agrees: flame assets upload {a.effect} --owner {a.owner} --approve {d['approval']}"
+        else:
+            r.text.append("Nothing new to upload.")
+        return r
+    if not d["send"] and not resume:
+        r.text.append("Nothing new to upload.")
+        return r
+    o = uploads.run(p, d, a.owner, a.approve or "", wait=a.wait)
+    r.data |= {k: v for k, v in o.items() if k != "problems"}
+    r.diagnostics = o["problems"]
+    r.status = "failed" if any(x.severity == "error" for x in o["problems"]) else "ok"
+    r.text = [f"  {k:18} {v}" for k, v in o["states"].items()] + ([f"{o['waiting']} still being processed by Roblox. Run the same command later."] if o["waiting"] else [])
+    r.next_action = f"flame build {a.effect} --owner {a.owner}"
+    return r
+
+
+@command("assets map", "save an image ID you already have", EFFECT, arg("asset"), arg("image"), arg("--owner", required=True))
+def assets_map(a):
+    from . import uploads
+    p = project(a)
+    d = uploads.plan(p, _build(a, p, a.effect), a.owner)
+    o = uploads.record(p, d, a.owner, a.asset, a.image)
+    return Result("assets map", effect=a.effect, data=o, text=[f"{o['asset']} -> {o['image']} ({', '.join(o['tiers'])}). Not yet seen loading in Roblox."], next_action=f"flame build {a.effect} --owner {a.owner}")
 
 
 # --- editing and history --------------------------------------------------------------------------------------------
@@ -423,6 +622,10 @@ def main(argv: list[str] | None = None) -> int:
         r = Result(a.command, "failed", getattr(a, "effect", None), diagnostics=[Diagnostic("error", "cancelled", "Stopped. Finished stages are kept; run the same command to resume.")])
     except OSError as e:
         r = Result(a.command, "failed", getattr(a, "effect", None), diagnostics=[Diagnostic("error", "disk", f"{e.strerror or e}", str(e.filename or ""), "Free some space or check permissions, then run it again. The last good build is untouched.")])
+    except Exception as e:  # a bug in Flame; say so plainly instead of printing a wall of text
+        if os.environ.get("FLAME_DEBUG"):
+            raise
+        r = Result(a.command, "failed", getattr(a, "effect", None), diagnostics=[Diagnostic("error", "internal", f"Something in Flame itself went wrong: {type(e).__name__}: {str(e)[:300]}", fix="Your files are as they were. Set FLAME_DEBUG=1 and run it again for the full trace.")])
     r.elapsed = time.time() - t
     if a.json:
         print(json.dumps(r.envelope(), ensure_ascii=False, indent=2))

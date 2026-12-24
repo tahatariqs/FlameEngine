@@ -62,7 +62,6 @@
     },
     {"id": "streak", "recipe": "tapered-streak", "resolution": 128},
     {"id": "puff", "recipe": "soft-dust", "resolution": 128},
-    {"id": "wisp", "recipe": "nebula-wisp", "resolution": 256},
     {"id": "glow", "recipe": "cross-glow", "resolution": 64},
     {"id": "rock", "recipe": "rock"}
   ],

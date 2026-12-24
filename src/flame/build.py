@@ -14,7 +14,7 @@ from PIL import Image
 from . import RUNTIME_VERSION, __version__, luau
 from .assets import RECIPES, Builder
 from .compile import budget, compile_key, compile_tier
-from .core import Diagnostic, FlameError, digest, file_digest, read_json, replace_tree, write_json, write_text
+from .core import Diagnostic, FlameError, digest, file_digest, lock, read_json, replace_tree, write_json, write_text
 from .project import TIERS, Effect, Project, validate
 
 ART_PX = 128  # local, never-uploaded copies used only by the Studio harness
@@ -171,12 +171,13 @@ def run(project: Project, eid: str, tiers=TIERS, builder: Builder | None = None,
         write_json(stage / "manifest.json", manifest)
         for t, p in plans.items():
             write_text(stage / "plans" / f"{t}.json", json.dumps(p, separators=(",", ":")))
-        replace_tree(stage, out)
+        with lock(project.state / "locks" / f"{eid}.lock"):
+            replace_tree(stage, out)
+            from .revisions import commit
+            rev, new = commit(project, eff, manifest, reason)
     except BaseException:
         shutil.rmtree(stage, ignore_errors=True)
         raise
-    from .revisions import commit
-    rev, new = commit(project, eff, manifest, reason)
     for r in manifest["pending"]:
         why = next(x for x in report if x["asset"] == r)
         warnings.append(Diagnostic("warning", "asset-pending", f"'{r}' was not made: {why['reason']} The package uses its stand-in.", f"assets.{r}", why.get("fix") or ""))

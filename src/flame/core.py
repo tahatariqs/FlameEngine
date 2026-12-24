@@ -7,6 +7,8 @@ import os
 import re
 import shutil
 import tempfile
+import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -169,6 +171,31 @@ def inside(root: Path, rel: str, field_path: str = "") -> Path:
         raise FlameError(f"'{rel}' points outside the project folder.", "unsafe-path", field_path,
                          "Copy the file into the project and use a relative path.")
     return p
+
+
+@contextmanager
+def lock(path: Path, wait: float = 60, stale: float = 300):
+    """One writer at a time, on any system. A lock left by a crash expires."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    end = time.monotonic() + wait
+    while True:
+        try:
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except (FileExistsError, PermissionError):
+            try:
+                if time.time() - path.stat().st_mtime > stale:
+                    path.unlink(missing_ok=True)
+                    continue
+            except FileNotFoundError:
+                continue
+            if time.monotonic() > end:
+                raise FlameError("Another Flame command is writing the same files.", "busy", str(path), "Wait for it to finish, then try again.") from None
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def replace_tree(staged: Path, target: Path) -> None:

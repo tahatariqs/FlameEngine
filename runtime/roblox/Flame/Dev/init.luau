@@ -5,8 +5,14 @@ local Dev = {}
 
 local APPROXIMATE = { burst = true, stream = true, trail = true, spring = true }
 
+-- Holds a cast, with its particles frozen in the air.
 function Dev.Pause(cast: any, on: boolean?)
 	cast.paused = on ~= false
+	for _, d in if cast.root then cast.root:GetDescendants() else {} do
+		if d:IsA("ParticleEmitter") then
+			d.TimeScale = if cast.paused then 0 else math.min(1, cast.rate)
+		end
+	end
 end
 
 function Dev.Rate(cast: any, rate: number)
@@ -28,7 +34,7 @@ function Dev.Seek(Flame: any, cast: any, t: number): (any, boolean)
 	cast:Cancel()
 	local fresh = Flame.Prepare(cast.Effect, options)
 	fresh:Start(math.clamp(t, 0, fresh.plan.duration))
-	fresh.paused = true
+	Dev.Pause(fresh)
 	local approximate = false
 	for _, live in fresh.active do
 		approximate = approximate or APPROXIMATE[live.layer.kind] == true

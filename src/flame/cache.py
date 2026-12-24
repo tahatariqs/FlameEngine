@@ -47,9 +47,19 @@ class Cache:
             files = {p.relative_to(stagedir).as_posix(): file_digest(p) for p in sorted(stagedir.rglob("*")) if p.is_file()}
             write_json(stagedir / "entry.json", {"stage": stage, "item": label, "key": key, "files": files, "info": info, "seconds": round(time.time() - t, 3)})
             d.parent.mkdir(parents=True, exist_ok=True)
-            if d.exists():
-                shutil.rmtree(d)
-            os.replace(stagedir, d)
+            if self.valid(d) is None:  # otherwise another build finished the same work first; keep theirs
+                if d.exists():
+                    old = self.root / "staging" / uuid.uuid4().hex
+                    try:
+                        os.replace(d, old)
+                    except FileNotFoundError:
+                        pass
+                    shutil.rmtree(old, ignore_errors=True)
+                try:
+                    os.replace(stagedir, d)
+                except OSError:
+                    if self.valid(d) is None:
+                        raise
         finally:
             shutil.rmtree(stagedir, ignore_errors=True)
         self.log.append({"stage": stage, "item": label, "result": "rebuilt after damage" if existed else "built", "key": key[:12], "seconds": round(time.time() - t, 2)})
