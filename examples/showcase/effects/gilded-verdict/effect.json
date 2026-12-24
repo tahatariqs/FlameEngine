@@ -990,7 +990,7 @@
       "far": 400,
       "env": 0.75
     },
-    "character": {"position": [-10.2, 0, 9.0], "yaw": -30, "colors": {"all": "#EDEFEA"}},
+    "character": {"position": [-9.2, 0, 7.6], "colors": {"all": "#EDEFEA"}},
     "actors": [
       {
         "id": "inner-figure",

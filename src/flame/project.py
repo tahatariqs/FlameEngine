@@ -290,9 +290,17 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
         else:
             from .assets import asset_kind
             k = asset_kind(a, project)
-            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}}.get(kind, {"texture", "flipbook"})
+            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}}.get(kind, {"texture", "flipbook"})
             if k not in want:
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
+    from .assets import asset_kind as kind_of
+    refs = [(f, full[f], {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin") if isinstance(full.get(f), str)]
+    refs += [("variants", v, {"mesh"}) for v in full.get("variants", [])] if isinstance(full.get("variants"), list) else []
+    for f, aid, want in refs:
+        if aid not in assets:
+            err("unknown-asset", f"Asset '{aid}' is not declared.", f, "Assets: " + (", ".join(assets) or "none"))
+        elif kind_of(assets[aid], project) not in want:
+            err("asset-kind", f"'{aid}' cannot be used as {f}; it needs a {' or '.join(want)}.", f)
             if k == "flipbook" and kind == "burst" and isinstance(full.get("lifetimeSeconds"), list):
                 err("flipbook-lifetime", "A one-shot flipbook spreads its frames over the lifetime, so the lifetime must be one value.", "lifetimeSeconds")
     if kind in schema.EMITTERS and "lifetimeSeconds" not in full:

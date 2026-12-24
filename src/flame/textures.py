@@ -566,25 +566,61 @@ def hide_scales(n, rng, p):
 
 
 def splash_sheet(n, rng, p):
-    """Torn water standing up from its base (bottom) to separate fingers and drops (top). Tiles along U."""
+    """Torn water standing up from its base (bottom): a few heavy pointed crests, bright at the lip, with holes and thrown drops."""
     u, v = _uv(n)
     h = 1 - v
-    lip = 0.52 + 0.20 * fbm(u, v * 0 + 0.5, (5, 1), rng, 4) * 1.6
-    fing = fbm(u, v, (22, 2), rng, 4)
-    body = h / np.clip(lip + 0.34 * fing + 0.16 * fbm(u, v, (50, 5), rng, 3), 0.12, 1.15)
-    a = smoothstep(1.0, 0.90, body)
-    holes = fbm((u + 0.05 * h) % 1, v, (13, 6), rng, 5, ridged=True)
-    a *= 1 - smoothstep(0.30, 0.95, h) * smoothstep(0.28, 0.02, holes) * 0.95
-    streak = 0.5 + 0.5 * fbm((u + 0.05 * h) % 1, v, (40, 3), rng, 4)
-    crest = smoothstep(0.62, 0.95, body) * a
+    lean = (u + 0.07 * h * h) % 1
+    lip = np.zeros_like(u)
+    for _ in range(int(p["crests"])):  # each crest is a leaning triangle, so the outline is jagged and never a row of grass
+        c, w, tall, tilt = rng.random(), rng.uniform(0.05, 0.17), rng.uniform(0.30, 0.95) ** 1.35, rng.uniform(-0.16, 0.16)
+        d = (lean - c - tilt * h + 0.5) % 1 - 0.5
+        lip = np.maximum(lip, tall * np.clip(1 - np.abs(d) / w, 0, 1) ** 0.72)
+    base = 0.30 + 0.12 * fbm(lean, v * 0 + 0.5, (6, 1), rng, 3)
+    tear = fbm(lean, v, (13, 5), rng, 5)
+    lip = np.maximum(lip, base) + 0.13 * tear
+    a = smoothstep(0.0, 0.018, lip - h)
+    holes = fbm(lean, v, (9, 5), rng, 5)
+    a *= 1 - smoothstep(0.22, 0.70, h) * smoothstep(0.10, 0.16, holes) * smoothstep(0.03, 0.10, lip - h)
+    froth = smoothstep(0.24, 0.0, h + 0.18 * tear)
+    edge = smoothstep(0.17, 0.02, lip - h)
+    facet = 0.5 + 0.5 * fbm(lean, v, (16, 4), rng, 4)
+    vein = smoothstep(0.70, 0.90, fbm(lean, v, (15, 6), rng, 4, ridged=True))
     drops = np.zeros_like(u)
-    for _ in range(90):
-        cx, cy, r = rng.random(), rng.uniform(0.05, 0.5), rng.uniform(0.002, 0.008)
+    for _ in range(80):
+        cx, cy, r = rng.random(), rng.uniform(0.04, 0.55), rng.uniform(0.002, 0.007)
         dx = np.minimum(np.abs(u - cx), 1 - np.abs(u - cx))
-        drops = np.maximum(drops, smoothstep(1.1, 0.6, np.hypot(dx / r, (v - cy) / (r * 2.2))))
-    val = np.clip(0.30 + 0.45 * streak + 0.55 * crest, 0, 1)
-    rgb = ramp(np.maximum(val, drops), [(0, (0.03, 0.17, 0.42)), (0.45, (0.10, 0.45, 0.78)), (0.75, (0.52, 0.86, 1.0)), (1, (0.95, 1.0, 1.0))])
-    return rgb, np.clip(np.maximum(a * (0.55 + 0.45 * streak + crest), drops), 0, 1) * smoothstep(0.0, 0.03, v) * smoothstep(1.0, 0.94, v)
+        drops = np.maximum(drops, smoothstep(1.1, 0.6, np.hypot(dx / r, (v - cy) / (r * 1.8))))
+    val = np.clip(0.18 + 0.52 * facet + 0.34 * h + 0.75 * edge + 0.55 * vein + 0.7 * froth, 0, 1)
+    rgb = ramp(np.maximum(val, drops), [(0, (0.02, 0.20, 0.40)), (0.42, (0.08, 0.50, 0.72)), (0.66, (0.42, 0.86, 0.96)), (0.84, (0.88, 0.99, 1.0)), (1, (1.0, 1.0, 1.0))])
+    return rgb, np.clip(np.maximum(a, drops), 0, 1) * smoothstep(1.0, 0.95, v)
+
+
+def fin_membrane(n, rng, p):
+    """A swept fin: U root to tip, V across. Pale ribs fan out over a skin that goes from deep blue at the root to cyan at the torn edge."""
+    u, v = _uv(n)
+    w = 0.03 * fbm(u, v, (3, 3), rng, 4)
+    rib = np.abs(((v + w + 0.10 * u * (v - 0.5)) * p["ribs"]) % 1 - 0.5) * 2
+    line = smoothstep(0.80, 0.97, rib)
+    stria = 0.5 + 0.5 * fbm(u, v, (3, 40), rng, 3)
+    val = np.clip(0.10 + 0.62 * u + 0.22 * stria + 0.25 * v * u, 0, 1)
+    rgb = ramp(val, [(0, (0.02, 0.12, 0.42)), (0.35, (0.03, 0.32, 0.74)), (0.68, (0.10, 0.68, 0.92)), (1, (0.62, 0.97, 1.0))])
+    rgb = rgb + (np.array((0.72, 0.96, 1.0)) - rgb) * (line * 0.55)[..., None]
+    rgb = rgb * (1 - 0.45 * smoothstep(0.12, 0.0, np.minimum(v, 1 - v)))[..., None]
+    return rgb, np.ones_like(u)
+
+
+def belly_plates(n, rng, p):
+    """Overlapping ivory plates. U runs along the body and tiles, V goes round it; each plate is lit at its front and dark where the next one covers it."""
+    u, v = _uv(n)
+    q = u * p["plates"] + 0.55 * (2 * v - 1) ** 2 + 0.05 * fbm(u, v, (6, 3), rng, 3)
+    f = q % 1
+    shade = 0.62 + 0.38 * smoothstep(0.0, 0.55, f) - 0.10 * smoothstep(0.7, 1.0, f)
+    seam = smoothstep(0.07, 0.015, np.minimum(f, 1 - f))
+    grain = fbm(u, v, (10, 12), rng, 4)
+    rgb = np.array((0.95, 0.93, 0.86)) * (shade + 0.07 * grain)[..., None]
+    side = smoothstep(0.30, 0.5, np.abs(v - 0.5))[..., None]
+    rgb = rgb * (1 - 0.28 * side) + np.array((0.30, 0.42, 0.62)) * 0.28 * side
+    return rgb * (1 - 0.72 * seam)[..., None] + np.array((0.05, 0.08, 0.20)) * (0.72 * seam)[..., None], np.ones_like(u)
 
 
 def brush_swoosh(n, rng, p):
@@ -772,7 +808,9 @@ RECIPES = {
     "cut-marble": (cut_marble, {}, "solid", ""),
     "gem-facet": (gem_facet, {"planes": (9, 0, 30)}, "solid", ""),
     "hide-scales": (hide_scales, {"rows": (18, 2, 60), "columns": (16, 2, 60)}, "solid-u", ""),
-    "splash-sheet": (splash_sheet, {}, "u", ""),
+    "splash-sheet": (splash_sheet, {"crests": (19, 2, 60)}, "u", ""),
+    "fin-membrane": (fin_membrane, {"ribs": (7, 2, 24)}, "solid", ""),
+    "belly-plates": (belly_plates, {"plates": (10, 1, 40)}, "solid-u", ""),
     "brush-swoosh": (brush_swoosh, {"bristles": (60, 4, 200), "cool": (1, 0, 1)}, "", ""),
     "arcane-seal": (arcane_seal, {"style": ("band", ["band", "star", "dial"]), "motifs": (12, 3, 36), "inner": (0.62, 0.05, 0.95), "outer": (0.97, 0.1, 0.98), "haze": (0.10, 0, 1)}, "", ""),
     "crescent-slash": (crescent_slash, {}, "", ""),
@@ -792,6 +830,9 @@ def reduce(rgb, a, factor: int):
     plain = lin.reshape(n, factor, n, factor, 3).mean((1, 3))
     out = np.where(aa[..., None] > 1e-4, pm / np.maximum(aa, 1e-4)[..., None], plain)  # keep colour under clear pixels
     return np.clip(out, 0, 1) ** (1 / 2.2), aa
+
+
+REVISIONS = {"cut-marble": (2,), "splash-sheet": (3,)}  # one recipe's output changed: bump it here and only that art is made again
 
 
 def render(recipe: str, resolution: int, params: dict, seed: int, asset_id: str) -> Image.Image:

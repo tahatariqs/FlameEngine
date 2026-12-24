@@ -69,7 +69,7 @@ A("shot","camera","root","ground","clear",modes=["cinematic"],
 f.e["quality"]={"low":{"dark-stones":{"count":22},"stones":{"count":16},"lens-stones":{"count":3},"mass-high":{"count":3},"amber-edge":{"enabled":False},"outline-stones":{"enabled":False},"rising-gold":{"rate":40},"rising-streaks":{"rate":14},"falling-gold":{"rate":40},"glints":{"rate":5},"high-inner":{"enabled":False},"low-inner":{"enabled":False},"sigil-flecks":{"enabled":False},"piece-4":{"enabled":False},"release-rays":{"count":22}}}
 f.e["preview"]={"stage":"night","times":[.05,.35,.75,1.25,1.9,2.6,3.2,3.42,3.6,3.8,4.2,4.6,4.8,5.45],"in":0,"out":5.9,
  "set":{"sky":{"top":"#02050F","horizon":"#0B2A66","ground":"#02040A","stars":.5,"glow":0},"fog":{"color":"#061234","density":.0022},"key":{"dir":[-.4,.7,.55],"color":"#9FB8FF","strength":.55},"fill":{"sky":"#1C3268","ground":"#2A1A08"},"rim":{"dir":[.3,.3,-1],"color":"#FFB040","strength":1.0},"floor":{"kind":"mirror","color":"#050914","reflect":.40,"gloss":.75,"blur":.010,"y":0},"bloom":{"strength":.13,"threshold":.95},"vignette":.25,"far":900,"env":.8},
- "character":{"position":[2.4,0,9.5],"yaw":18,"colors":{"all":"#C6CBD6"},"material":"Metal"},"bindings":{"hand":{"joint":"RightWrist"}},
+ "character":{"position":[2.4,0,9.5],"colors":{"all":"#C6CBD6"},"material":"Metal"},"bindings":{"hand":{"joint":"RightWrist"}},
  "views":{"player":{"eye":[0,9,42],"target":[0,10,0],"fov":65},"side":{"eye":[46,9,0],"target":[0,13,0],"fov":55},"threequarter":{"eye":[32,14,34],"target":[0,13,0],"fov":55}}}
 f.save()
 clip({"id":"solar-cast","title":"Lifted by the light, hand up, thrown, standing after","rig":"r15","durationSeconds":6.2,"keys":[

@@ -72,7 +72,7 @@ f.e["quality"]={"low":{"moon":{"pieceLimit":24},"near-shards":{"count":12},"fast
 f.e["preview"]={"stage":"night","times":[.05,.2,.4,.75,.95,1.55,2.1,2.65,3.4,3.8,4.55,5.15,6.1],"in":0,"out":6.4,
  "set":{"sky":{"top":"#030001","horizon":"#0A0103","ground":"#020001","stars":.10},"key":{"dir":[-.55,.55,.62],"color":"#FFD2D8","strength":.85},"fill":{"sky":"#3A0A14","ground":"#250408"},"rim":{"dir":[.35,.35,-1],"color":"#FF1838","strength":2.0},"floor":{"kind":"mirror","color":"#0A0204","reflect":.42,"gloss":.85,"blur":.006,"y":0},"bloom":{"strength":.13,"threshold":.9},"vignette":.25,"far":900,"env":.5},
  "props":[{"position":[0,.02,-260],"size":[1200,.5,.6],"color":"#8A0A1C","glow":.9}],
- "character":{"position":[-9.0,0,-1],"yaw":-62,"colors":{"all":"#F4DCE0"}},"bindings":{"hand":{"joint":"RightWrist"},"target":{"position":r(D)}},
+ "character":{"position":[-9.0,0,-1],"colors":{"all":"#F4DCE0"}},"bindings":{"hand":{"joint":"RightWrist"},"target":{"position":r(D)}},
  "views":{"player":{"eye":[-14,8,14],"target":[2,8,-12],"fov":70},"side":{"eye":[40,9,-4],"target":[0,14,-30],"fov":60},"threequarter":{"eye":[-24,12,16],"target":[4,14,-30],"fov":60}}}
 f.save(); print("dummy",D,"n",n,"rot",rot)
 clip({"id":"crimson-cast","title":"Low guard, full diagonal cut, long follow-through","rig":"r15","durationSeconds":6.6,"keys":[

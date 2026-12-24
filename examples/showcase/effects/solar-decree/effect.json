@@ -1074,7 +1074,7 @@
       "far": 900,
       "env": 0.8
     },
-    "character": {"position": [2.4, 0, 9.5], "yaw": 18, "colors": {"all": "#C6CBD6"}, "material": "Metal"},
+    "character": {"position": [2.4, 0, 9.5], "colors": {"all": "#C6CBD6"}, "material": "Metal"},
     "bindings": {"hand": {"joint": "RightWrist"}},
     "views": {
       "player": {"eye": [0, 9, 42], "target": [0, 10, 0], "fov": 65},

@@ -534,10 +534,19 @@ class Cinema(Stage):
         for name, part in m["parts"].items():
             hot = name.startswith("glow")
             key, col = (l["asset"], name), np.array(part["color"]) * sample(tr["color"], t)
-            skin = l.get("skin") if name in ("body-back", "head-hide", "body-belly", "jaw-hide") else None
-            em = 2.4 if hot else 0.0
+            role = "finSkin" if "fin" in name or "tail" in name else "bellySkin" if name in ("body-belly", "jaw-hide") else "skin" if name in ("body-back", "head-hide") else None
+            skin = l.get(role) if role else None
+            if skin and role != "skin":  # these pictures carry their own colour
+                col = np.array(sample(tr["color"], t))
+            elif skin:  # a dark hide still needs room for its scales to catch light
+                col = np.minimum(col * 2.1, 1)
+            if name in ("head-palate", "jaw-inner"):
+                col = col * 1.5
+            em = 2.4 if hot else {"finSkin": -0.50, "bellySkin": -0.16, "skin": -0.25}.get(role, 0.0) if skin else 0.0
+            share = {"body-belly": 1.0, "body-back": 0.22, "jaw-hide": 0.55, "jaw-inner": 0.8, "head-palate": 0.8}.get(name, 0.0)  # light inside shows through the belly, not the hide
+            glowing = {**pulse, "pulse": [pulse["pulse"][0], pulse["pulse"][1], round(pulse["pulse"][2] * share, 3)]}
             if "body" not in name:
-                self.put(key, jaw if name.startswith("jaw") else head, 1.0, col, em, 0, op, 0, skin, **pulse)
+                self.put(key, jaw if name.startswith("jaw") else head, 1.0, col, em, 0, op, 0, skin, **glowing)
                 continue
             k = ("rest", *key)
             if k not in self.tex:
@@ -559,7 +568,7 @@ class Cinema(Stage):
                 self.meshes_gl[("dyn", *key)] = self._make(out, True)
             self.meshes_gl[("dyn", *key)]["vb"].write(out.tobytes())
             # a bent part has lost its rest z, so the pulse finds its place from the picture coordinate that runs along the body
-            self.put(("dyn", *key), CF(), 1.0, col, em, 0, op, 0, skin, **{**pulse, "along": round(float(part["max"][2]) / max(1e-6, max(k[3] for k in part["corners"])), 4)})
+            self.put(("dyn", *key), CF(), 1.0, col, em, 0, op, 0, skin, **{**glowing, "along": round(float(part["max"][2]) / max(1e-6, max(k[3] for k in part["corners"])), 4)})
 
     def _highlight(self, c, l, t, glow):
         self.marks[l.get("binding")] = (np.array(sample(l["tracks"]["color"], t)), value(l["tracks"]["opacity"], t))

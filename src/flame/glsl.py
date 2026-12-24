@@ -98,6 +98,7 @@ void main(){
       c=lin(col.rgb)*deep*(.35+1.5*facet)*(.55+L.d*.75)+base*(.10+.55*pow(max(tx.r+tx.g-.9,0.),1.5))*(.5+L.d)+mix(lin(col.rgb)*1.6,vec3(1),.28)*key*u_env*(.35+1.1*dot(deep,vec3(.33)))+L.s*.35+sky(R,0.)*fr*.6;
     } else { c=base*L.d+L.s*(mat==3?base*1.6:u_hasSkin==1?base*.6:vec3(.35)); vec3 R=reflect(-V,N); if(mat==3)c+=base*.16+base*(.25+.75*fr)*(u_env*(smoothstep(.2,.9,R.y)*.9+.35*smoothstep(.7,.95,dot(R,normalize(vec3(-.6,.2,.7)))))+sky(R,0.)*.5); else c+=sky(R,0.)*fr*gloss*.5; }
   }
+  if(par.x<0.)c+=base*-par.x; // lit, with a little of its own light
   if(u_pulseOn>.5){ float at=u_pulse.w>0.?uv.x*u_pulse.w:lp.z; float g=exp(-pow((at-u_pulse.x)/u_pulse.y,2.)); c+=u_pulseCol*g*u_pulse.z*(.35+.65*max(dot(base,vec3(.6)),.25)); }
   o=vec4(fogged(c,wp)*a,a);
 }
@@ -191,7 +192,7 @@ void main(){
   float band=smoothstep(.46,.60,n)-smoothstep(.62,.80,n); float crest=smoothstep(.02,.10,abs(n-.52)); vec3 c=mix(u_deep,u_mid,smoothstep(.30,.70,n2)); c=mix(c,u_light,band*.55*(1.-.5*crest));
   float line=smoothstep(.030,.006,abs(n-.555))*smoothstep(.35,.65,n2); c+=u_light*line*.85*exp(-dist*.006);
   vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.03+.97*pow(1.-max(dot(N,V),0.),5.); c+=sky(normalize(R),0.)*fr*.55;
-  vec2 az=normalize(u_moonDir.xz+1e-5); vec3 H=normalize(u_moonDir+V); float sp=pow(max(dot(N,H),0.),90.); c+=u_moonCol*sp*2.2; vec2 toe=normalize(wp.xz-u_eye.xz); float col=pow(max(dot(toe,az),0.),220.); c+=u_moonCol*col*smoothstep(.50,.74,n2+.12*sin(rest.y*1.7+u_waveT*2.))*.9;
+  vec2 az=normalize(u_moonDir.xz+1e-5); vec3 H=normalize(u_moonDir+V); float sp=pow(max(dot(N,H),0.),90.); c+=u_moonCol*sp*.8; vec2 toe=normalize(wp.xz-u_eye.xz); float col=pow(max(dot(toe,az),0.),420.); float gl=fbm(vec2(rest.x*.16+warp.x,rest.y*1.1-u_waveT*.7)); c+=u_moonCol*col*smoothstep(.56,.78,gl)*.36*pow(1.-clamp(V.y,0.,1.),3.)*smoothstep(14.,70.,dist);
   Lit L=light(wp,N,V,.8,.4); for(int i=0;i<u_nl;i++){vec3 Q=u_lp[i].xyz-wp;float d=length(Q),r=u_lp[i].w;if(d<r){float a=1.-d/r;c+=u_lc[i].rgb*a*a*(.10+.55*smoothstep(.45,.7,n))*.55;}}
   c+=L.s*.10; if(u_reflect>0.){vec2 s=gl_FragCoord.xy/u_res+N.xz*vec2(.05,.13);vec3 m=vec3(0);for(int i=0;i<5;i++)m+=texture(u_mirror,s+vec2((h1(float(i))-.5)*.01,(float(i)-2.)*.012)).rgb;c+=m/5.*u_reflect*(.22+.78*fr);}
   float foam=0.; for(int i=0;i<u_nr;i++){vec4 r=u_ring[i],k=u_ring2[i];vec2 q=(rest-r.xy)*vec2(1.,k.w);float d=length(q);float ang=atan(q.y,q.x);float rag=fbm3(vec2(ang*2.3+float(i),d*.35-u_waveT*.25))*2.-1.;float ring=exp(-pow((d-r.z+rag*k.y)/k.y,2.));float fill=smoothstep(r.z+rag*k.y,r.z*.45,d)*k.z;foam+=(ring+fill)*r.w;}

@@ -208,7 +208,7 @@ class Builder:
             evidence = "Blender shader bake"
         else:
             tiles = textures.RECIPES[recipe][2]
-            design = digest("texture", recipe, p, seed, a["id"], res, TEXTURE_VERSION)
+            design = digest("texture", recipe, p, seed, a["id"], res, TEXTURE_VERSION, *textures.REVISIONS.get(recipe, ()))
 
             def make(d):
                 im = textures.render(recipe, res, p, seed, a["id"])

@@ -102,7 +102,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         out |= compile_surface(layer, eff, seed, start)
     elif kind == "spine":
         table = choreo.bake_path(L("path"), L("side", [0, 0, 1]), 1.0)
-        out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4)}
+        out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "finSkin": L("finSkin"), "bellySkin": L("bellySkin"), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4)}
     elif kind == "trail":
         out |= {"to": L("to"), "color": _life(L("color", "#FFFFFF"), True), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "widthScale": _life(L("widthScale", [[0, 1], [1, 0]])), "trail": L("trailSeconds"),
                 "minLength": L("minLength", 0.1), "blend": L("blend", "additive"), "brightness": L("brightness", 1), "faceCamera": L("faceCamera", False)}
