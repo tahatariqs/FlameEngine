@@ -122,6 +122,10 @@ def flicker(T, rate=14, low=0.35, seed=1, top=1.0):
     return [*k, [T, 0]]
 
 
+def _is_track(v) -> bool:
+    return isinstance(v, list) and len(v) > 0 and all(isinstance(q, list) and len(q) >= 2 and isinstance(q[0], (int, float)) for q in v)
+
+
 def _times(v, k):
     return [round(x * k, 4) for x in v] if isinstance(v, (list, tuple)) else round(v * k, 4)
 
@@ -270,6 +274,14 @@ class Scene:
         if abs(t - self.marks[near]) > 1e-6:
             l["offsetSeconds"] = round(t - self.marks[near], 4)
         if seconds is not None:
+            room = self.seconds - t
+            if room <= 0.01:
+                raise FlameError(f"'{l['id']}' would start at {t:g} s, but the scene lasts {self.seconds:g} s.", "outside-scene", fix="Start it earlier or give the Scene more seconds.")
+            if seconds > room:  # squeeze a long tail so it finishes with the scene
+                q = room / seconds
+                timed = ("rate",) if kind == "stream" else tuple(k)
+                k = {a: [[round(x[0] * q, 4), *x[1:]] for x in b] if a in timed and _is_track(b) else b for a, b in k.items()}
+                seconds = room - 1e-4
             l["durationSeconds"] = round(float(seconds), 4)
         l.update({a: b for a, b in k.items() if b is not None})
         if kind in ("debris", "orbit") and "asset" in l:
@@ -471,6 +483,17 @@ class Scene:
         for i, turn in enumerate((0, 90)):
             self.add("card", at, seconds, o, "beam", asset=a, rotation=[90, 0, turn] if turn else [90, 0, 0], size=[[0, [width * 0.1, height], "expo-out"], [seconds * 0.25, [width, height]], [seconds, [width * 0.6, height]]], opacity=fade(seconds, 0.03, seconds * 0.4, 0.85 if i else 1), brightness=power, flash=True, importance=6)
 
+    def embers(self, at, seconds, where, rate=50, box=(40, 1, 40), size=0.4, colors=None, rise=5) -> None:
+        """What is left: glowing specks lifting off the ground and going out."""
+        for i, c in enumerate(colors or [self.pal.main, self.pal.hot]):
+            self.add("stream", at, seconds, where, "embers", asset=self.fleck_art, rate=[[0, rate / 2], [seconds * 0.5, rate / 3], [seconds, 0]], lifetimeSeconds=[0.6, 1.5], speed=[1, 5], spreadDegrees=[40, 40], acceleration=[0.6, rise, 0], drag=0.8, size=[[0, size], [0.6, size * 0.7], [1, 0]], opacity=[[0, 0], [0.1, 1], [0.7, 0.8], [1, 0]], color=[[0, "#FFFFFF"], [0.2, c], [1, self.pal.dark]], brightness=3, lightEmission=1, lightInfluence=0, rotationDegrees=[-180, 180], rotationSpeed=[-90, 90], emitter={"shape": "Box", "size": _round(box)})
+
+    def scar(self, at, seconds, where, size=40, palette=None, power=2.2) -> None:
+        """Burnt cracks in the floor that glow hard and cool slowly: the mark the move leaves behind."""
+        p = self.palette(palette or self.pal)
+        T = seconds
+        self.add("card", at, T, _up(where, 0.09), "scar", asset=self.paint("veins", 1024, p, seed=29, arms=13, thick=1.1, glow=0.8), size=[[0, [size * 0.4] * 2, "expo-out"], [0.14, [size] * 2], [T, [size * 1.04] * 2]], opacity=[[0, 1], [T * 0.7, 0.9], [T, 0]], color=[[0, "#FFFFFF"], [T * 0.3, p.hot], [T * 0.75, p.main], [T, p.ramp[2]]], brightness=[[0, power * 1.6], [T * 0.3, power], [T, power * 0.5]], importance=8)
+
     def rays(self, at, where, count=40, length=9, speed=(60, 140), life=(0.14, 0.34), color=None, power=3, spread=(180, 180), direction=None) -> None:
         """Hard light needles shot outward for a few frames."""
         turn = {"rotation": _round(_aim(direction))} if direction else {}
@@ -554,9 +577,10 @@ class Scene:
         if star:
             self.add("card", t, 0.42, where, "blast-star", asset=self.paint("star-cross", 1024, p, skew=0.05), faceCamera=True, size=[[0, [s * 0.3, s * 0.3], "expo-out"], [0.05, [s * 2.6, s * 1.5]], [0.42, [s * 1.2, s * 0.2]]], opacity=[[0, 1], [0.18, 1], [0.42, 0]], brightness=4, zOffset=3, flash=True, importance=9)
         self.add("card", t, 0.7, where, "blast-core", asset=self.glow_art, faceCamera=True, size=[[0, [s * 0.4] * 2, "expo-out"], [0.08, [s * 1.5] * 2], [0.7, [s * 2.0] * 2]], opacity=[[0, 1], [0.10, 1], [0.3, 0.5], [0.7, 0]], color=[[0, "#FFFFFF"], [0.12, p.hot], [0.5, p.main], [0.7, p.dark]], brightness=2.2, zOffset=1, flash=True, importance=8)
+        self.add("card", t, 1.1, where, "blast-wash", asset=self.glow_art, faceCamera=True, size=[[0, [s * 2] * 2, "expo-out"], [0.2, [s * 7] * 2], [1.1, [s * 9] * 2]], opacity=[[0, 0.9], [0.35, 0.75], [1.1, 0]], color=p.ramp[2], brightness=1.1, zOffset=-8, importance=5)
         if ring:
             for i, (a, k, T, d, br) in enumerate((("spike-ring", 4.6, 1.25, 0.05, 2.2), ("torn-ring", 3.0, 1.05, 0.09, 1.5), ("photon-ring", 5.6, 1.5, 0.14, 1.2))):
-                self.add("card", t + d, T, where, "blast-ring", asset=self.paint(a, 1024, p), faceCamera=True, size=[[0, [s * 0.12] * 2, "expo-out"], [T * 0.45, [s * k * 0.8] * 2], [T, [s * k] * 2]], spin=[[0, 20 * i], [T, 20 * i + (14 if i % 2 else -10)]], opacity=[[0, 1], [T * 0.4, 0.95], [T * 0.75, 0.35], [T, 0]], color=[[0, "#FFFFFF"], [T * 0.35, "#FFFFFF"], [T * 0.65, p.hot], [T, p.ramp[2]]], brightness=[[0, br * 1.6], [T * 0.4, br], [T, br * 0.8]], zOffset=0.5 - i, importance=8 - i, flash=i == 0)
+                self.add("card", t + d, T, where, "blast-ring", asset=self.paint(a, 1024, p), faceCamera=True, size=[[0, [s * 0.12] * 2, "ease-out"], [T * 0.22, [s * k * 0.55] * 2, "ease-out"], [T, [s * k * 1.2] * 2]], spin=[[0, 20 * i], [T, 20 * i + (14 if i % 2 else -10)]], opacity=[[0, 1], [T * 0.4, 0.95], [T * 0.75, 0.35], [T, 0]], color=[[0, "#FFFFFF"], [T * 0.35, "#FFFFFF"], [T * 0.65, p.hot], [T, p.ramp[2]]], brightness=[[0, br * 1.6], [T * 0.4, br], [T, br * 0.8]], zOffset=0.5 - i, importance=8 - i, flash=i == 0)
             self.add("shape", t + 0.04, 0.95, where, "blast-disk", asset=self.asset("disk-band", inner=0.55, wave=0.03, tiles=2), skin=self.paint("torn-ribbon", 1024, p), blend="additive", material="Neon", rotation=[4, 0, -3], size=[[0, [s * 0.1, 1, s * 0.1], "expo-out"], [0.95, [s * 3.4, s * 0.3, s * 3.4]]], spin=[[0, 0, "ease-out"], [0.95, 70]], opacity=[[0, 1], [0.4, 0.9], [0.95, 0]], brightness=2.6, importance=7)
         self.add("card", t + 0.03, 1.1, _up(ground, 0.12), "blast-floor", asset=self.paint("spike-ring", 1024, p, needles=0.7), size=[[0, [s * 0.2] * 2, "expo-out"], [1.1, [s * 3.0] * 2]], opacity=[[0, 1], [0.45, 0.8], [1.1, 0]], spin=[[0, 0], [1.1, 25]], brightness=2.4, importance=7)
         self.pool(t, 1.6, ground, s * 1.5, p, 2.6)
@@ -568,7 +592,7 @@ class Scene:
             self.dust(t + 0.06, ground, s * 0.34, 16, (s * 0.5, s * 1.2), 1.5, p)
         self.mist(t + 0.05, 1.5, where, s * 1.8, 7, (s * 2.4, s * 0.5, s * 0.4), p, 1.5, 0.75, (0, 1, 0))
 
-    def black_hole(self, at, until, where, size=16, tilt=(22, -15), palette=None, open=0.55, close=0.42, power=1.0, rocks=26, bend=True) -> None:
+    def black_hole(self, at, until, where, size=16, tilt=(22, -15), palette=None, open=0.55, close=0.42, power=1.0, rocks=34, bend=True) -> None:
         """A black hole with weight: it tears open with an overshoot, two painted storms and a burning disk that crosses in front
         turn round it at different speeds, stones and light fall in, space bends, and it swells once before it collapses. `size` is
         the width of the black middle; the storm around it is four to five times wider."""
@@ -586,14 +610,14 @@ class Scene:
         self.add("shape", t, T, where, "hole", shape="Ball", material="Neon", color="#000000", brightness=0, size=grow([R * 2] * 3), importance=10)
         rim = self.paint("photon-ring", 1024, p, width=0.013)
         self.add("card", t, T, where, "hole-rim", asset=rim, faceCamera=True, size=grow(W(3.10)), spin=turning(40), opacity=seen, brightness=[[0, 8], [open, 4.5], [c, 4.5, "ease-in"], [T, 9]], zOffset=R * 0.4, importance=10)
-        for i, (k, sp, br, vals) in enumerate(((5.4, 105, 1.0, {"cover": 0.80, "arcs": 4, "inner": 0.385}), (7.6, 66, 0.85, {"cover": 0.66, "arcs": 7, "inner": 0.30}), (11.0, 34, 0.8, {"cover": 0.16, "arcs": 10, "inner": 0.42}))):
+        for i, (k, sp, br, vals) in enumerate(((5.0, 105, 1.0, {"cover": 0.62, "arcs": 4, "inner": 0.385}), (7.6, 66, 0.7, {"cover": 0.50, "arcs": 7, "inner": 0.30}), (11.0, 34, 0.8, {"cover": 0.16, "arcs": 10, "inner": 0.42}))):
             self.add("card", t + 0.03 * i, T - 0.03 * i, where, "storm", asset=self.paint("torn-ring", 1024, p, seed=5 + 6 * i, **vals), faceCamera=True, size=[[q[0], *q[1:]] for q in grow(W(k), 0.08 * i) if q[0] < T - 0.03 * i - 1e-3] + [[T - 0.03 * i, W(k * 0.02)]], spin=[q for q in turning(sp) if q[0] < T - 0.03 * i - 1e-3] + [[T - 0.03 * i, turning(sp)[-1][1]]], opacity=[[0, 0], [0.1, 1], [T - 0.03 * i - 0.05, 1], [T - 0.03 * i, 0]], brightness=br * power, zOffset=-0.3 - 0.4 * i, importance=9 - i)
-        for i, (inner, outer, dy, sp, br, vals, lean) in enumerate(((0.40, 6.2, 0.05, 150, 1.3, {"cover": 0.66, "strands": 14, "hot": 0.5}, (0, 0)), (0.36, 7.8, 0.10, 92, 0.8, {"cover": 0.42, "strands": 22, "hot": 0.1}, (5, 7)))):
+        for i, (inner, outer, dy, sp, br, vals, lean) in enumerate(((0.38, 6.8, 0.05, 150, 1.15, {"cover": 0.58, "strands": 16, "hot": 0.35}, (0, 0)), (0.36, 7.8, 0.10, 92, 0.6, {"cover": 0.36, "strands": 22, "hot": 0.1}, (5, 7)))):
             sz = [R * outer, R * outer * 0.8, R * outer]
             self.add("shape", t + 0.06 + 0.05 * i, T - 0.1 - 0.05 * i, where, "disk", asset=self.asset("disk-band", inner=inner, wave=dy, uneven=0.06, tiles=2, seed=4 + i), skin=self.paint("torn-ribbon", 1024, p, seed=9 + i, **vals), blend="additive", material="Neon", rotation=[tilt[0] + lean[0], 20 * i, tilt[1] - lean[1]],
                      size=[q for q in grow(sz, 0.1) if q[0] < T - 0.16 - 0.05 * i] + [[T - 0.1 - 0.05 * i, [round(x * 0.02, 3) for x in sz]]], spin=[q for q in turning(sp) if q[0] < T - 0.16 - 0.05 * i] + [[T - 0.1 - 0.05 * i, turning(sp)[-1][1]]], opacity=[[0, 0], [0.12, 1], [T - 0.22 - 0.05 * i, 1], [T - 0.1 - 0.05 * i, 0]], brightness=br * power, importance=9 - i)
         if rocks:
-            self.add("orbit", t, T, where, "captured", asset=self.asset("boulder", seed=5), variants=[self.asset("boulder", seed=9, planes=10, tall=0.6)], material="Slate", count=rocks, radiusRange=[R * 1.5, R * 4.6], heightJitter=R * 0.8, sizeRange=[R * 0.05, R * 0.26], rotation=[tilt[0], 0, tilt[1]], groundDrop=-R * 2.2, groundSpread=R * 2, lift=[[0, 0], [open * 2.2, 1, "ease-out"], [T, 1]], radius=[[0, 1.5], [open * 2, 1.15], [c, 0.85, "ease-in"], [T, 0.04]], angle=[[0, 0, "ease-in"], [c, round(58 * c, 1), "ease-in"], [T, round(58 * c + 300, 1)]],
+            self.add("orbit", t, T, where, "captured", asset=self.asset("boulder", seed=5), variants=[self.asset("boulder", seed=9, planes=10, tall=0.6)], material="Slate", count=rocks, radiusRange=[R * 1.5, R * 4.6], heightJitter=R * 0.8, sizeRange=[R * 0.05, R * 0.32], rotation=[tilt[0], 0, tilt[1]], groundDrop=-R * 2.2, groundSpread=R * 2, lift=[[0, 0], [open * 2.2, 1, "ease-out"], [T, 1]], radius=[[0, 1.5], [open * 2, 1.15], [c, 0.85, "ease-in"], [T, 0.04]], angle=[[0, 0, "ease-in"], [c, round(58 * c, 1), "ease-in"], [T, round(58 * c + 300, 1)]],
                      tumble=[20, 160], tint=list(p.rock), delayRange=[0, 0.4], vanishRadius=R * 0.7, importance=7)
         self.pull(t + open * 0.6, max(0.3, T - open * 0.6 - 0.1), where, R * 4.2, 60 * power, p.core, R * 0.10)
         for i, k in enumerate((1, -1)):
