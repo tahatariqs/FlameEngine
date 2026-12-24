@@ -1028,8 +1028,8 @@ class Scene:
         """A beast with several long necks that bursts up out of the water (or the ground) and towers over the caster: the outer heads
         come first, the middle one last and tallest. The necks sway and look at `face` by themselves. Returns the names of the heads
         from left to right; use them like creatures: `s.roar(heads, 2.4)`, `s.light(3, 1, (heads[1], (0, -4, -20)), ...)`.
-        `sink` is the second at which it goes back under, `body` the armoured chest the necks grow out of, `wings` two great sails of fins
-        that spread when it has risen, `colors` a palette for all of it ("ember", "toxic", "holy", ...)."""
+        `sink` is the second at which it goes back under, `body` the armoured chest the necks grow out of, `wings` two great wings with glowing
+        skin between long bones, that spread when it has risen (they double its size on screen; leave room at the sides), `colors` a palette for all of it ("ember", "toxic", "holy", ...)."""
         t0, T = self.time(at), min(seconds, self.seconds - self.time(at) - 1e-3)
         o = [float(q) for q in where]
         K = scale or height / 27 / max(1.0, (heads / 3) ** 0.35)
@@ -1146,18 +1146,19 @@ class Scene:
         if not wings:
             return
         side = max(abs(q) for q in spots) + 2.2 * K
+        web = self.paint("wing-web", 1024, ["#000000", mix(c.dark, "#000000", 0.72), mix(c.dark, "#000000", 0.2), mix(c.dark, c.main, 0.75), c.hot] if c else ["#01030A", "#04122E", "#083A78", "#1486D0", "#7CF0FF"], seed=9)
         for sx in (-1, 1):
-            art = self.sculpt(f"hydra-wing-{'l' if sx < 0 else 'r'}-{round(K * 100)}", beasts.wing(K * 1.4, 3 if sx < 0 else 8))
+            art = self.sculpt(f"hydra-wing-{'l' if sx < 0 else 'r'}-{round(K * 100)}", beasts.wing(K * 1.75, 3 if sx < 0 else 8))
             base = (o[0] + r[0] * sx * side, o[1] + shoulder - 1.5 * K, o[2] + r[1] * sx * side)
             at = lambda pts: [_round((base[0] + r[0] * sx * a * K - f[0] * c_ * K, base[1] + b * K, base[2] + r[1] * sx * a * K - f[1] * c_ * K)) for a, b, c_ in pts]
-            shapes = {"folded": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (3, 12, 5), (3, 25, 8), (1, 36, 11)]), "high": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (10, 17, 6), (22, 28, 9), (36, 32, 10)]), "low": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (12, 11, 6), (26, 16, 9), (40, 11, 10)])}
+            shapes = {"folded": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (3, 12, 5), (3, 25, 8), (1, 36, 11)]), "high": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (9, 15, 4), (22, 24, 5), (40, 27, 3)]), "low": at([(-3, -36, 3), (-2, -14, 3), (0, 0, 2.5), (12, 13, 4), (27, 17, 4), (44, 10, -2)])}
             L = self.along(shapes["high"], shapes["high"][-1])
             beat, q, j = [[0, "folded", "linear"], [go + rise * 0.55, "folded", "back-in"], [go + rise * 1.05, "high", "ease-in-out"]], go + rise * 1.05 + 0.9, 0
             while q < (down or T) - 0.3 and len(beat) < 16:
                 beat.append([round(q, 3), ("low", "high")[j % 2], "ease-in-out"])
                 q, j = q + (0.75, 1.15)[j % 2], j + 1
             lift = [[0, L - shoulder - 36 * K, "constant"], [go, L - shoulder - 36 * K, "ease-in"], [go + rise * 0.6, L + 0.8 * K, "ease-out"], [go + rise, L], *([[down, L, "back-in"], [min(T, down + 1.1), L - shoulder - 54 * K]] if down is not None else [])]
-            self.add("spine", t0, T, None, f"{name}-wing", asset=art, shapes=shapes, shapeKeys=beat, side=_round((sx * f[0], 0, sx * f[1])), length=round(26 * 1.4 * K, 2), segments=24, travel=lift, swayAmount=0.5 * K, swayWaves=0.8, sway=[[0, 0, "linear"], [T, T * 0.5]], markGlow=glow, **{**look, "drag": 0.18})
+            self.add("spine", t0, T, None, f"{name}-wing", asset=art, shapes=shapes, shapeKeys=beat, side=_round((sx * f[0], 0, sx * f[1])), length=round(26 * 1.75 * K, 2), segments=24, travel=lift, swayAmount=0.5 * K, swayWaves=0.8, sway=[[0, 0, "linear"], [T, T * 0.5]], markGlow=glow, **{**look, "drag": 0.18, "finSkin": web, "finGlow": 0.42, "finLag": 0.07})
 
     def _hide(self, c) -> dict:
         """A dragon's skin, fins and dark hide in the colours of a palette."""

@@ -65,22 +65,42 @@ def chest(roots, k: float, long: float = 60.0, crest: bool = True, seed: int = 4
 
 
 def wing(k: float, seed: int = 3, side: int = 1) -> Model:
-    """A sail of long fins on one bending arm. z = 0 is the tip, the far end sits in the shoulder; the fins hang to -Y."""
-    m, r, long = Model(seed), np.random.default_rng(seed), 26.0
-    thick = lambda z: float(np.interp(z, [0, 6, 17, long], [0.10, 0.45, 0.95, 1.5])) * k
-    zs = np.linspace(0, long, 30)
+    """A dragon's wing on one bending arm: long finger bones fan out of the wrist with skin stretched between them, scalloped at the
+    edge. z = 0 is the tip, the far end sits in the shoulder; the skin hangs to -Y. Paint its skin with `wing-web`."""
+    m, r, long, wrist = Model(seed), np.random.default_rng(seed), 26.0, 13.0
+    thick = lambda z: float(np.interp(z, [0, 6, wrist - 1, wrist, wrist + 1.5, 19, long], [0.10, 0.34, 0.60, 0.95, 0.72, 0.95, 1.6])) * k
+    zs = np.linspace(0, long, 34)
+    # every bone as a curve from the wrist (0) to its end (1); the first is the arm itself out to the tip, the last the arm back to the body
+    bones = [lambda u: np.array([0, 0, wrist * (1 - u)])]
+    for y, z, bow in ((-10.5, 1.2, 1.7), (-16.2, 6.8, 1.4), (-18.0, 13.6, 0.6), (-15.6, 20.4, -0.5)):
+        y, z = y * (0.96 + 0.08 * r.random()), z + 0.6 * (r.random() - 0.5)
+        across = np.array([0, z - wrist, -y]) / math.hypot(z - wrist, y)
+        bones.append(lambda u, y=y, z=z, bow=bow, across=across: np.array([0, y * u, wrist + (z - wrist) * u]) - across * bow * math.sin(math.pi * u ** 0.8))
+    bones.append(lambda u: np.array([0, -2.2 * u * u, wrist + (long - 1.2 - wrist) * u]))
     m.part("body-back", NAVY).tube([(0, 0, z * k) for z in zs], [thick(z) for z in zs], 12)
+    for b in bones[1:-1]:
+        us = np.linspace(0, 1.05, 15)
+        m.tube([b(u) * k for u in us], [float(np.interp(u, [0, 0.08, 0.5, 1.05], [0.50, 0.40, 0.24, 0.03])) * k for u in us], 8)
+    for a, up, back in ((0.0, 3.1, -1.6), (0.35, 2.0, -0.4)):  # the hooked claws on the wrist
+        m.tube([(0, 0.4 * k, (wrist + a) * k), (0, (0.4 + up * 0.6) * k, (wrist + a + back * 0.25) * k), (0, (0.4 + up) * k, (wrist + a + back) * k)], [0.42 * k, 0.26 * k, 0.02 * k], 7, smooth_path=8)
     m.part("body-plate", INDIGO)
     for z in np.arange(1.2, long - 1, 1.3):
-        for a in (-70, -25, 25, 70):
+        for a in (-62, -20, 20, 62):
             n = np.array([math.sin(math.radians(a)), math.cos(math.radians(a)), 0])
-            m.feather(n * thick(z) * 0.95 + (0, 0, z * k), n * 0.18 + (0, 0, 1), n, 1.9 * k + thick(z) * 1.6, 0.4 * k + thick(z) * 1.05, 0)
+            m.feather(n * thick(z) * 0.95 + (0, 0, z * k), n * 0.18 + (0, 0, 1), n, 1.5 * k + thick(z) * 1.6, 0.3 * k + thick(z) * 0.95, 0)
     m.part("body-fin", CYAN)
-    for i, z in enumerate(np.linspace(0.8, long - 3.5, 12)):
-        ln = float(np.interp(z, [0, 4, 11, long], [8, 13.5, 16, 9])) * k * (0.92 + 0.16 * r.random())
-        m.fin((0.07 * k * (i % 2), 0, z * k), (0, -1, 0.35), (0, -0.75, -0.75), ln, 4.3 * k)
+    U, V = np.linspace(0, 1, 15), np.linspace(0, 1, 11)
+    for i, (a, b) in enumerate(zip(bones, bones[1:])):
+        dip, belly = (0.20, 0.26, 0.24, 0.22, 0.30)[i], (0.7, 1.3, 1.5, 1.3, 0.9)[i]
+        P = np.empty((len(U), len(V), 3))
+        for x, u in enumerate(U):
+            for y, v in enumerate(V):
+                w = u * (1 - dip * math.sin(math.pi * v) ** 0.8) * (1 - 0.03 * abs(math.sin(v * 9.5 + i)) * u)  # the edge hangs in a scallop, a little frayed
+                P[x, y] = (a(w) * (1 - v) + b(w) * v + (belly * math.sin(math.pi * v) * math.sin(math.pi * min(1, w * 0.62)), 0, 0)) * k
+        m.sheet(P)
     m.part("glow-body-line", LIGHT)
-    for z in np.arange(1.7, long - 2, 2.1):
-        for sx in (-1, 1):
-            m.tube([(sx * thick(z) * 1.05, 0, z * k), (sx * thick(z) * 1.12, 0.1 * k, (z + 0.7) * k), (sx * thick(z) * 1.05, 0, (z + 1.4) * k)], [0.03 * k, 0.10 * k, 0.03 * k], 5)
+    for b in bones[1:-1]:
+        for lo, hi in ((0.10, 0.34), (0.42, 0.62), (0.70, 0.84)):
+            for sx in (-1, 1):
+                m.tube([b(u) * k + (sx * float(np.interp(u, [0, 0.5, 1], [0.42, 0.26, 0.10])) * k, 0, 0) for u in np.linspace(lo, hi, 5)], [0.02 * k, 0.07 * k, 0.09 * k, 0.07 * k, 0.02 * k], 5)
     return m
