@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "spike-ring",
+  "key": "592e6e875b1b5415437b51686089018c5eb8caafe29829fa11527b7f0ae6d578",
+  "files": {"image.png": "b803df27d8693e73fb5e1174aaa8cacf415601086a610ea91a2bb7bee41a623e"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.5894,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.2567,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": ""
+  },
+  "seconds": 0.645
+}

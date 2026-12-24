@@ -1,0 +1,39 @@
+{
+  "stage": "mesh",
+  "item": "seal-relief-4",
+  "key": "f0a2ab1c9f69dd5d3dc8c7b8450b484089b6b1a47208b1e9eef5ec34ba682ac4",
+  "files": {
+    "mesh.glb": "752012c4c82bbfa66276fce5b8cfd031a7db68b007063638a9814f88990babd4",
+    "mesh.json": "e24266fe7adf0bfd6ec34bb7e29dc2789ec2564a6da8659547075c4c3d09c3c4"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "band": {
+        "triangles": 154,
+        "vertices": 88,
+        "openEdges": 20,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.004263
+      },
+      "marks": {
+        "triangles": 18,
+        "vertices": 14,
+        "openEdges": 4,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.009472
+      },
+      "glow": {
+        "triangles": 82,
+        "vertices": 48,
+        "openEdges": 12,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.000814
+      }
+    }
+  },
+  "seconds": 0.041
+}

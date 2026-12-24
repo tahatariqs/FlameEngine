@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "seal-6",
+  "key": "7afd27380bdb026e1fe7913939b6e9f284826726a6d138a89ef8c6b9948c1dc8",
+  "files": {"image.png": "c98f16f9e7a361fea9d5cd04ae2eaf9f6ec7999a707d12be9033e1f18a343756"},
+  "info": {
+    "measure": {
+      "width": 1024,
+      "height": 1024,
+      "coverage": 0.754,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.405,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 4194304
+    },
+    "tiles": ""
+  },
+  "seconds": 3.575
+}

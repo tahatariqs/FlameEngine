@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "torn-fog",
+  "key": "79fea36c145cefaff39c355663bffe878fc1e3cdd672e73c614c1bf6f9a1999a",
+  "files": {"image.png": "9f04a0aaa711e3016d37a45dfb87cf8fb680dbcf855e544f8bb2af2727206dfe"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.2622,
+      "peakAlpha": 0.9098,
+      "meanAlpha": 0.1193,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": ""
+  },
+  "seconds": 0.512
+}

@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "glass-cloth",
+  "key": "fec9a68888569288901321e68f0ca290b4ae209b82abcbcae8e2d0b6541d6b3b",
+  "files": {"image.png": "8c511c46ed6acdcfe682dbf865e595ec44754e65cd1822ffbd692eb73270656a"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.9504,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.9476,
+      "borderAlpha": 1.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": "solid"
+  },
+  "seconds": 0.621
+}

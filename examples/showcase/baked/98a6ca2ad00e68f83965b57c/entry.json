@@ -1,0 +1,19 @@
+{
+  "stage": "shader-paint",
+  "item": "star-cross",
+  "key": "a42c80b4fdcf138aae3f9d89c135f53d740a5227f7a87ffb810167cd8154bf02",
+  "files": {"image.png": "433fd7707949e6c9c05cbea656a7a3687549ced9ff32209dd22867668f79366a"},
+  "info": {
+    "measure": {
+      "width": 512,
+      "height": 512,
+      "coverage": 0.6632,
+      "peakAlpha": 1.0,
+      "meanAlpha": 0.1028,
+      "borderAlpha": 0.0,
+      "decodedBytesEstimate": 1048576
+    },
+    "tiles": ""
+  },
+  "seconds": 0.392
+}

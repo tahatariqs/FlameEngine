@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "broken-slab-5",
+  "key": "c82f1747735ba70cd355ec5cc2b4758dbe77668f7d6282490a78eff7b7414a5b",
+  "files": {
+    "mesh.glb": "72af7889c2cf9e916631fe8a353c0aeefbdde406f52d99515edc9eee7ebd02a2",
+    "mesh.json": "7f1d057be2db2f715d31b32a8466988a6dffb91ca1a720e29d40e0197509ce46"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "slab": {
+        "triangles": 28,
+        "vertices": 16,
+        "openEdges": 0,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.24141
+      }
+    }
+  },
+  "seconds": 0.013
+}
