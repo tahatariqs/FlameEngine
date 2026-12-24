@@ -329,7 +329,7 @@ def review_cmd(a):
         d = review.read_result(p, Path(a.answer))
         r = Result("review", effect=d["effect"], data=d)
         r.text = [f"  {rid}: {s['points']:g} of {s['available']} points scored, {s['verdict']}, {s['confidence']} confidence ({s['reviewer']} review of {s['evidence']})" for rid, s in d["reviews"].items()]
-        r.text += [f"    {f['time']:g} s, {f['view']}: {f['symptom']} -> {f['change']}" for s in d["reviews"].values() for f in s["fixes"]]
+        r.text += [f"    {f['time'] if isinstance(f['time'], str) else format(f['time'], 'g') + ' s'}, {f['view']}: {f['symptom']} -> {f['change']}" for s in d["reviews"].values() for f in s["fixes"]]
         if not d["comparable"]:
             r.text.append("The two were scored on different things, so their totals are not compared.")
         r.text.append(f"Recommended: {d['standing']['recommended']}. {d['standing']['why']}")
@@ -488,6 +488,10 @@ def set_cmd(a):
 
 @command("lock", "protect a path from edits, for example layers.sparks or layers.*.color", EFFECT, arg("paths", nargs="+"))
 def lock(a):
+    paths = revisions.flatten(project(a).load(a.effect).data)
+    for x in a.paths:
+        if not any(revisions.locked([x], q) for q in paths):
+            raise FlameError(f"Nothing in '{a.effect}' matches '{x}', so locking it would protect nothing.", "unknown-path", x, "Use IDs, for example layers.sparks or markers.hit.")
     return _locks(a, lambda cur: sorted({*cur, *a.paths}))
 
 

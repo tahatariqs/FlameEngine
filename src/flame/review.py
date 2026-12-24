@@ -40,7 +40,7 @@ RESULT = {"type": "object", "additionalProperties": False, "required": ["packet"
         "scores": {"type": "object", "additionalProperties": False, "required": list(POINTS), "properties": {k: SCORE for k in POINTS}},
         "keep": {"type": "array", "maxItems": 5, "items": {"type": "string", "maxLength": 500}},
         "fixes": {"type": "array", "maxItems": 3, "items": {"type": "object", "additionalProperties": False, "required": ["time", "view", "symptom", "change", "check"],
-                                                              "properties": {"time": {"type": "number"}, **{k: {"type": "string", "maxLength": 800} for k in ("view", "symptom", "change", "check")}}}}}}}}}
+                                                              "properties": {"time": {"anyOf": [{"type": "number"}, {"type": "string", "maxLength": 60}]}, **{k: {"type": "string", "maxLength": 800} for k in ("view", "symptom", "change", "check")}}}}}}}}}
 
 
 def _store(project) -> Path:
@@ -80,7 +80,7 @@ def views_for(eff: Effect, n: int) -> list[str]:
 
 def key_times(plan: dict, eff: Effect, n: int) -> list[float]:
     t = eff.data.get("preview", {}).get("times")
-    t = [x for x in t if x <= plan["duration"]] if t else preview.default_times(plan, n)
+    t = [x for x in t if x <= plan["duration"]] if t else preview.default_times(plan, n, eff.data.get("scene", {}).get("mainImpact"))
     if len(t) > n:
         t = [t[round(i * (len(t) - 1) / (n - 1))] for i in range(n)]
     return t
@@ -113,6 +113,8 @@ def packet(project: Project, b: dict, mode: str, against: str | None = None, cap
     shots, frames = [], 0
     main = b["plans"]["high"]
     times, views = key_times(main, eff, cfg["frames"]), views_for(eff, cfg["views"])
+    hit = next((m["t"] for m in main["markers"] if m["id"] == eff.data.get("scene", {}).get("mainImpact")), None)
+    low = sorted({*times[2::3], *([min(times, key=lambda t: abs(t - hit - 0.04))] if hit is not None else [])})  # the cheap version must show the impact too
     for name, s in zip("AB", sides):
         if captures and s is b:
             raise FlameError("Studio captures can be reviewed alone, not against offline frames.", "mixed-evidence", status="conflict") if against else None
@@ -127,7 +129,7 @@ def packet(project: Project, b: dict, mode: str, against: str | None = None, cap
                 clean.save(out / "frames" / f)
                 rows.append({"file": f"frames/{f}", "candidate": name, "time": c["sceneTime"], "view": c["view"], "quality": "main" if c["quality"] == "high" else "cheap"})
         else:
-            jobs = [("high", v, t) for v in views for t in times] + [("low", views[0], t) for t in times[1::3]]
+            jobs = [("high", v, t) for v in views for t in times] + [("low", views[0], t) for t in low]
             for q in ("high", "low"):
                 part = [(t, 640, 360, v) for qq, v, t in jobs if qq == q]
                 ims = preview.frames((s["effect"].data, s["plans"][q], s["art"][q], True), part)
@@ -189,7 +191,7 @@ Fill in `answer.json`. Give points up to the maximum. Use `null` for anything th
 {rows}
 
 - `keep`: the strongest moments, which must survive the next edit.
-- `fixes`: at most three, the most valuable first. Each needs the time, the view, what you can see, what to change, and how to tell it worked.
+- `fixes`: at most three, the most valuable first, each with these keys: `time` (6.5, or "2.5-5.5 s"), `view`, `symptom` (what you can see), `change` (what to change) and `check` (how to tell it worked).
 - "At 6.5 s in the player view, the white disk hides the character; narrow its centre" helps. "Make it more epic" does not.
 - `verdict`: ready, needs-work or reject.
 """

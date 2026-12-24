@@ -208,3 +208,9 @@ def test_two_builds_at_once(demo):
     out = [json.loads(p.communicate(timeout=60)[0]) for p in ps]
     assert [o["status"] for o in out] == ["ok"] * 3, out
     assert len(demo("history", "hit")["revisions"]) == 1
+
+
+def test_a_lock_that_protects_nothing_is_refused(demo):
+    demo("new", "hit", "--template", "impact")
+    assert demo("lock", "hit", "layers.sprks", ok=False)["diagnostics"][0]["code"] == "unknown-path"
+    demo("lock", "hit", "layers.sparks", "layers.*.color", "markers.hit")

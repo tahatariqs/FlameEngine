@@ -54,7 +54,6 @@ def sheet(images, labels, title, cols=None, pad=10, head=34, cap=22) -> Image.Im
 def contact(stage_args, times, view, size, title) -> tuple[Image.Image, list[np.ndarray], list[dict]]:
     w, h = size
     im = frames(stage_args, [(t, w, h, view) for t in times])
-    s = Stage(*stage_args)
     meta = [{"requestedTime": t, "sceneTime": t, "view": view, "viewport": [w, h], "backend": "offline-schematic", "activeLayers": [l["id"] for l in stage_args[1]["layers"] if l["start"] <= t < l["finish"]],
              "meanLuma": round(float(f.mean() / 255), 4), "blown": round(float((f.min(-1) > 250).mean()), 4)} for t, f in zip(times, im)]
     return sheet(im, [f"{t:.2f} s" for t in times], f"{title}   [{LABEL}]"), im, meta
@@ -76,18 +75,21 @@ def clip(stage_args, view, path: Path, fps=24, size=(640, 360), span=None) -> di
     return {"file": str(path), "frames": n, "fps": fps, "view": view, "backend": "offline-schematic"}
 
 
-def default_times(plan: dict, count=8) -> list[float]:
-    """Moments that matter: every marker, just after it, and an even spread to fill the gaps."""
+def default_times(plan: dict, count=8, impact: str | None = None) -> list[float]:
+    """Moments that matter: just after every marker, right before the main impact, and an even spread in the gaps.
+    When there are too many, the even spread goes first, then the closest markers. The impact and its lead-in always stay."""
     dur = plan["duration"]
-    ts = {0.0, round(dur, 3)}
-    for m in plan["markers"]:
-        ts.add(round(min(dur, m["t"] + 0.04), 3))
-    for i in range(1, count):
-        ts.add(round(dur * i / count, 3))
-    ts = sorted(ts)
+    after = {m["id"]: round(min(dur, m["t"] + 0.04), 3) for m in plan["markers"]}
+    keep = {0.0, round(dur, 3)}
+    if impact in after:
+        keep |= {after[impact], round(max(0, after[impact] - 0.14), 3)}
+    marks = set(after.values()) | keep
+    ts = sorted(marks | {round(dur * i / count, 3) for i in range(1, count)})
     while len(ts) > max(count, 4):
-        gaps = [(ts[i + 1] - ts[i - 1], i) for i in range(1, len(ts) - 1)]
-        ts.pop(min(gaps)[1])
+        gaps = [(t in marks, ts[i + 1] - ts[i - 1], i) for i, t in enumerate(ts) if t not in keep]
+        if not gaps:
+            break
+        ts.pop(min(gaps)[2])
     return ts
 
 

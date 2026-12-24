@@ -38,7 +38,13 @@
       "required": true,
       "label": "Middle of the core. Its up vector is the world's up."
     },
-    {"id": "caster", "kind": "character", "onMissing": "freeze", "label": "Optional R15 character who braces"}
+    {"id": "caster", "kind": "character", "onMissing": "freeze", "label": "Optional R15 character who braces"},
+    {
+      "id": "hand",
+      "kind": "attachment",
+      "onMissing": "freeze",
+      "label": "Optional casting hand, such as LeftGripAttachment"
+    }
   ],
   "assets": [
     {
@@ -93,26 +99,47 @@
       "importance": 3
     },
     {
-      "id": "crease-line",
-      "kind": "card",
-      "binding": "center",
+      "id": "hand-thread",
+      "kind": "bolt",
+      "binding": "hand",
       "asset": "glow",
-      "faceCamera": true,
+      "to": "center",
+      "startMarker": "crease",
+      "endMarker": "open",
+      "endOffsetSeconds": 0.1,
+      "segments": 10,
+      "roughness": 0.35,
+      "branches": 0,
+      "bow": 0.4,
+      "restrikeRate": 5,
+      "width": [["crease", 0.08], ["fissures", 0.14], ["open", 0.18]],
+      "haloWidth": 6,
+      "haloOpacity": 0.3,
+      "color": "#E9DCFF",
+      "haloColor": "#8A4DFF",
+      "reveal": [["crease", 0], ["crease+0.35", 1, "ease-in"]],
+      "opacity": [["crease", 0.9], ["fissures", 0.7], ["open", 0.9], ["open+0.1", 0]],
+      "importance": 5
+    },
+    {
+      "id": "crease-line",
+      "kind": "shape",
+      "binding": "center",
+      "shape": "Block",
+      "material": "Neon",
+      "rotation": [16, 0, -13],
       "startMarker": "crease",
       "offsetSeconds": 0.1,
       "endMarker": "open",
       "endOffsetSeconds": 0.35,
       "size": [
-        ["crease+0.1", [0.3, 0.3], "ease-out"],
-        ["fissures", [5.5, 0.8], "ease-out"],
-        ["open", [9, 1.3]],
-        ["open+0.35", [13, 0.2]]
+        ["crease+0.1", [0.2, 0.05, 0.05], "ease-out"],
+        ["fissures", [8, 0.12, 0.12], "ease-in"],
+        ["open", [13, 0.3, 0.3]],
+        ["open+0.35", [17, 0.02, 0.02]]
       ],
-      "opacity": [["crease+0.1", 0], ["crease+0.3", 0.9], ["open", 1], ["open+0.35", 0]],
-      "color": "#C9BCFF",
-      "spin": -24,
-      "brightness": 2,
-      "zOffset": 0.4,
+      "opacity": [["crease+0.1", 1], ["open", 1], ["open+0.35", 0]],
+      "color": "#DCCBFF",
       "importance": 6
     },
     {
@@ -120,16 +147,15 @@
       "kind": "card",
       "binding": "center",
       "asset": "cracks",
-      "faceCamera": true,
       "startMarker": "fissures",
       "endMarker": "open",
       "endOffsetSeconds": 0.6,
-      "size": [["fissures", [1, 1], "expo-out"], ["open", [10, 10]], ["open+0.6", [12, 12]]],
+      "size": [["fissures", [2, 2], "expo-out"], ["open", [17, 17]], ["open+0.6", [20, 20]]],
       "opacity": [["fissures", 0], ["fissures+0.2", 0.9], ["open", 0.8], ["open+0.6", 0]],
       "color": "#9A6BFF",
-      "brightness": 1.6,
-      "zOffset": 0.2,
-      "importance": 5
+      "brightness": 2.2,
+      "importance": 5,
+      "rotation": [16, 0, -13]
     },
     {
       "id": "core",
@@ -147,8 +173,8 @@
         ["open+0.55", 8.4, "smooth"],
         ["orbit", 8.0],
         ["collapse", 8.0, "ease-in-out"],
-        ["still-0.05", 1.5, "ease-out"],
-        ["release-0.05", 1.2, "ease-in"],
+        ["still-0.05", 2.3, "ease-out"],
+        ["release-0.05", 1.9, "ease-in"],
         ["release+0.06", 0.05]
       ],
       "color": "#020206",
@@ -168,10 +194,10 @@
         ["open+0.55", [10.8, 10.8]],
         ["orbit", [10.3, 10.3]],
         ["collapse", [10.3, 10.3], "ease-in-out"],
-        ["still-0.05", [2.1, 2.1]],
-        ["release", [1.7, 1.7]]
+        ["still-0.05", [3.1, 3.1]],
+        ["release", [2.6, 2.6]]
       ],
-      "opacity": [["open+0.05", 0], ["open+0.4", 1], ["collapse", 1], ["still", 0.75], ["release", 0.6]],
+      "opacity": [["open+0.05", 0], ["open+0.4", 1], ["release", 1]],
       "spin": [["open", 0], ["release", 140, "ease-in"]],
       "color": "#CBE8FF",
       "brightness": 2.2,
@@ -190,16 +216,16 @@
       "endOffsetSeconds": 0.05,
       "size": [
         ["open+0.2", [9, 9], "ease-out"],
-        ["orbit", [25, 25]],
+        ["orbit", [21, 21]],
         ["forks", [26, 26]],
-        ["collapse", [25, 25], "ease-in-out"],
+        ["collapse-0.3", [30, 30], "ease-in-out"],
         ["still", [3.4, 3.4]],
         ["still+0.05", [2.4, 2.4]]
       ],
       "opacity": [["open+0.2", 0], ["orbit", 0.75], ["forks", 1], ["still-0.06", 1], ["still+0.05", 0]],
       "spin": [["open", 0, "ease-in"], ["collapse", 560, "linear"], ["still", 980]],
       "color": [["open", "#4AA8F0"], ["forks", "#6FD0FF"], ["still", "#D8F2FF"]],
-      "brightness": [["open", 1.0], ["forks", 1.8], ["still", 3]],
+      "brightness": [["open", 0.9], ["orbit", 1.1], ["forks", 1.8], ["collapse", 2.6], ["still", 3]],
       "importance": 8
     },
     {
@@ -229,7 +255,7 @@
       "shape": "Block",
       "material": "Neon",
       "radiusRange": [8.5, 13.5],
-      "sizeRange": [0.07, 0.2],
+      "sizeRange": [0.1, 0.28],
       "delayRange": [0, 0.35],
       "heightJitter": 0.5,
       "groundDrop": -6.7,
@@ -263,10 +289,10 @@
       "vanishRadius": 1.7,
       "tumble": [40, 170],
       "lift": [["open-0.1", 0, "ease-in"], ["orbit+0.5", 1]],
-      "radius": [["open", 1.2], ["orbit+0.5", 1.0], ["collapse", 0.84, "ease-in"], ["still-0.02", 0.05]],
+      "radius": [["open", 1.25], ["orbit+0.5", 1.12], ["forks", 0.98], ["collapse", 0.8, "ease-in"], ["still-0.02", 0.05]],
       "angle": [["open", 0, "ease-in"], ["collapse", 470, "linear"], ["still", 760]],
       "lag": [["collapse", 1], ["still-0.1", 0]],
-      "tint": ["#3A3A52", "#2C2C40", "#4C4A66"],
+      "tint": ["#6478AE", "#4A5A8C", "#8A9BCB"],
       "importance": 7
     },
     {
@@ -278,9 +304,9 @@
       "emitter": {"shape": "Sphere", "size": [30, 30, 30], "surface": true, "inward": true},
       "startMarker": "orbit",
       "endMarker": "still",
-      "endOffsetSeconds": -0.35,
-      "lifetimeSeconds": [0.7, 1.0],
-      "speed": [11, 15],
+      "endOffsetSeconds": -0.6,
+      "lifetimeSeconds": [0.4, 0.6],
+      "speed": [19, 26],
       "rate": [["orbit", 6], ["forks", 18], ["collapse+0.2", 70]],
       "color": "#9ADFFF",
       "size": [[0, 0.4], [0.5, 1.5], [1, 0.2]],
@@ -338,17 +364,12 @@
       "binding": "center",
       "asset": "flare",
       "faceCamera": true,
-      "startMarker": "still",
-      "offsetSeconds": -0.08,
+      "startMarker": "release",
+      "offsetSeconds": -0.07,
       "endMarker": "release",
       "endOffsetSeconds": 0.05,
-      "size": [
-        ["still-0.08", [0.5, 0.5]],
-        ["still", [6.5, 6.5], "ease-out"],
-        ["release-0.05", [4.6, 4.6]],
-        ["release+0.05", [9, 9]]
-      ],
-      "opacity": [["still-0.08", 0], ["still", 1], ["release", 0.95], ["release+0.05", 0]],
+      "size": [["release-0.07", [1, 1], "ease-in"], ["release+0.05", [10, 10]]],
+      "opacity": [["release-0.07", 0], ["release", 1], ["release+0.05", 0]],
       "color": "#EAF4FF",
       "brightness": 2,
       "zOffset": 2,
@@ -575,12 +596,13 @@
       "fragments": {"count": 7},
       "darken": {"enabled": false},
       "fissure-web": {"enabled": false},
-      "shock-ground": {"enabled": false}
+      "hand-thread": {"segments": 5, "haloOpacity": 0},
+      "shock-ground": {"size": [[0, [6, 6], "expo-out"], [0.8, [40, 40]]]}
     }
   },
   "preview": {
     "stage": "night",
-    "bindings": {"center": {"position": [0, 7, -20]}},
+    "bindings": {"center": {"position": [0, 7, -20]}, "hand": {"joint": "LeftWrist", "offset": [0, -0.15, 0]}},
     "character": {"position": [0, 0, 0]},
     "props": [
       {"position": [-14, 1.5, -34], "size": [3, 3, 3], "color": [0.3, 0.3, 0.36]},
@@ -591,6 +613,7 @@
       "side": {"eye": [42, 9, -16], "target": [0, 6, -20], "fov": 50},
       "phone": {"eye": [5.5, 6, 15], "target": [0.5, 5.4, -16], "fov": 62},
       "three-quarter": {"eye": [24, 14, 10], "target": [0, 6, -18], "fov": 55}
-    }
+    },
+    "times": [0.4, 1.2, 2.0, 3.5, 5.0, 5.8, 6.1, 6.35, 6.55, 6.9, 7.6, 8.0]
   }
 }

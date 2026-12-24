@@ -1,6 +1,6 @@
 """The brief's follow-up note on the black hole, written as an ordinary edit. Used by the tests and the evidence page."""
 
-LOCKS = ["layers.disk-outer", "layers.disk-inner", "layers.shot", "layers.brace", "markers.release"]
+LOCKS = ["layers.disk", "layers.disk-inner", "layers.shot", "layers.brace", "markers.release"]
 NOTE = ("Keep the blue disk, camera path, character pose and impact time. Increase the apparent size of the black core. Make the debris orbit more slowly at first "
         "and get pulled in faster near the end. Add one final violet fork half a beat before release. Keep the explosion readable on a phone.")
 

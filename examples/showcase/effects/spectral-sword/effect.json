@@ -308,5 +308,6 @@
       "player": {"eye": [8, 8, 31], "target": [0, 12.5, 0], "fov": 60},
       "side": {"eye": [34, 8, 0], "target": [0, 11, 0], "fov": 60}
     }
-  }
+  },
+  "scene": {"mainImpact": "impact"}
 }

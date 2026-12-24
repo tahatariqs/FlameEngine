@@ -8,6 +8,7 @@
 - A contact binding's up direction is the surface normal.
 - Drag means speed halves every `1/drag` seconds.
 - `space: "world"` freezes a layer's pose when it starts; `"local"` follows the binding.
+- A bolt's numeric `to` is measured from the layer's own offset and rotation. With an ID it goes to that binding.
 - `size` on a `shape` that uses a mesh asset is a **multiplier** of the mesh, not studs.
 
 ## Parts

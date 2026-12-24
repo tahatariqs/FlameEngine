@@ -214,5 +214,6 @@
       "side": {"eye": [11, 3.5, -1.5], "target": [0, 3, -1.5], "fov": 50},
       "front": {"eye": [0, 4, -11], "target": [0, 3, 0], "fov": 50}
     }
-  }
+  },
+  "scene": {"mainImpact": "contact"}
 }

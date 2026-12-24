@@ -142,3 +142,11 @@ def test_every_example_passes_the_audit(showcase, part):
     for eid in IDS[part::4]:
         r = showcase("audit", eid)
         assert [f for f in r["findings"] if f["severity"] == "error"] == [], eid
+
+
+def test_packets_show_the_impact_and_the_moment_before():
+    from flame.preview import default_times
+    plan = {"duration": 8, "markers": [{"id": f"m{i}", "t": i * 0.7} for i in range(9)] + [{"id": "boom", "t": 6.5}]}
+    for n in (4, 8, 12):
+        ts = default_times(plan, n, "boom")
+        assert {0.0, 6.4, 6.54, 8} <= set(ts) and len(ts) <= max(n, 4)
