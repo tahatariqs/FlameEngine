@@ -31,15 +31,15 @@ local cast = Flame.Play("black-hole", {
 
 Other options: `seed`, `intensity`, `colors`, `priority`, `quality`, `limit = { key, seconds }`, `startServerTime`, `ground`.
 
-## Craters in your own floor
+## Craters and chasms in your own floor
 
-A crater needs a hole. Hand over the floor part, or a list of parts, and Flame opens it for this player only:
+A crater needs a hole, and so does ground that splits along a line. Hand over the floor part, or a list of parts, and Flame opens it for this player only:
 
 ```lua
 Flame.Play("my-move", { bindings = ..., ground = workspace.Arena.Floor })
 ```
 
-A copy with the hole cut out is made while the move builds up. At the hit the original is hidden locally and the copy shown; at the end both are put back. The original is never changed and keeps its collision, so nobody falls in. Without `ground`, on Terrain, or when the cut fails, the crater's rings stand above the floor instead.
+A copy with the hole cut out is made while the move builds up. At the hit the original is hidden locally and the copy shown; at the end both are put back. The original is never changed and keeps its collision, so nobody falls in. Without `ground`, on Terrain, or when the cut fails, the crater's rings stand above the floor instead. A long tear is cut as a row of seven boxes under the ledge that covers them.
 
 ## Quality and comfort
 
@@ -62,6 +62,7 @@ How the offline looks become ordinary Roblox objects:
 | Crater | Rings of mesh stones in a floor that is really open (see above) |
 | Flash, dimming, impact frame | One `ColorCorrectionEffect`. The streaks of a zoom punch become a very short blur |
 | Fire and smoke pages | `ParticleEmitter` flipbooks |
+| Simulated water growing ragged out of the surface, and tearing open round a face with a rim of foam | Not in the game: the imported frames show the water whole |
 | Bending the picture round a black hole (`lens`), film grain, reflections, colour fringes, ink lines on a creature | Not possible with native objects. The layer is accepted and draws nothing |
 
 ## Sheets, long bodies and highlights

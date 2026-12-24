@@ -62,7 +62,7 @@ Particle fields such as `size`, `color` and `opacity` on `burst` and `stream` ru
 | `surface` | A wide painted sheet. Torn pieces keep their own part of the picture and the speed they had |
 | `spine` | One long bending body with a head and jaw, driven along a path |
 | `highlight` | Colour and outline over a character or part |
-| `liquid` | Simulated water from a `body-splash` asset, around a creature's true motion or a falling body |
+| `liquid` | Simulated water from a `body-splash` asset, around a creature's true motion or a falling body. It opens before the creature's face; `tear` (0 to 1) says how far, offline only |
 | `lens` | Bends the picture round a hole or along a wave. Offline render only |
 | `light`, `post` | A light; brief local colour grading, flash, zoom punch and colour split |
 | `camera` | Directed camera or shake. Used only when the game asks for it |
@@ -76,7 +76,7 @@ A `surface` is shaped by `rails` and `folds` and painted with `asset`; `accent` 
 
 ### Stone, crystal and craters
 
-`edgeGlow`, `edgeColor` and `edgeWidth` (studs) light the hard edges of a `shape`, `orbit`, `debris` or `fracture`. `variants` gives one `debris` layer several meshes. `keepShape` stops stones from being stretched, `floor` makes them land, hop and lie there, and `hole` lets the ones over a crater fall in. A layer drawn below the ground is marked `sunken`, and the first layer of a crater carries `opensFloor`, its radius, so the runtime can open the game's floor or lift the crater above it.
+`edgeGlow`, `edgeColor` and `edgeWidth` (studs) light the hard edges of a `shape`, `orbit`, `debris` or `fracture`. `variants` gives one `debris` layer several meshes. `keepShape` stops stones from being stretched, `floor` makes them land, hop and lie there, and `hole` lets the ones over a crater fall in. A layer drawn below the ground is marked `sunken`, and the first layer of a crater carries `opensFloor`, its radius (and `opensLength` for a tear along the layer's own +Z), so the runtime can open the game's floor or lift the crater above it.
 
 ### Places that ride on something
 
