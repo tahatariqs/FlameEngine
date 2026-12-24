@@ -1,0 +1,268 @@
+"""Flame Motion: rigs, pose clips, planted feet and reaching hands on the shared timeline.
+
+Angles are degrees in each joint's own axes (R15 convention: +X swings an arm or leg forward; knees bend with -X).
+The Luau twin is runtime/roblox/Flame/Motion/Rig.luau.
+"""
+from __future__ import annotations
+
+import bisect
+import math
+from pathlib import Path
+
+import jsonschema
+import numpy as np
+
+from . import schema as S
+from .core import ID_RE, Diagnostic, FlameError, read_json
+from .curves import EASES, compile_curve, ease, sample
+from .xform import CF, axis_angle, euler_yxz, slerp_matrix, unit
+
+# joint: (parent joint, C0 position in the parent part, C1 position in this part). Standard block R15 proportions.
+R15 = {
+    "Root": (None, (0, -1, 0), (0, -0.2, 0)), "Waist": ("Root", (0, 0.2, 0), (0, -0.8, 0)), "Neck": ("Waist", (0, 0.8, 0), (0, -0.5, 0)),
+    "LeftShoulder": ("Waist", (-1, 0.563, 0), (0.5, 0.394, 0)), "LeftElbow": ("LeftShoulder", (0, -0.334, 0), (0, 0.259, 0)),
+    "LeftWrist": ("LeftElbow", (0, -0.5, 0), (0, 0.125, 0)),
+    "RightShoulder": ("Waist", (1, 0.563, 0), (-0.5, 0.394, 0)), "RightElbow": ("RightShoulder", (0, -0.334, 0), (0, 0.259, 0)),
+    "RightWrist": ("RightElbow", (0, -0.5, 0), (0, 0.125, 0)),
+    "LeftHip": ("Root", (-0.5, -0.2, 0), (0, 0.421, 0)), "LeftKnee": ("LeftHip", (0, -0.401, 0), (0, 0.379, 0)),
+    "LeftAnkle": ("LeftKnee", (0, -0.548, 0), (0, 0.102, 0)),
+    "RightHip": ("Root", (0.5, -0.2, 0), (0, 0.421, 0)), "RightKnee": ("RightHip", (0, -0.401, 0), (0, 0.379, 0)),
+    "RightAnkle": ("RightKnee", (0, -0.548, 0), (0, 0.102, 0)),
+}
+PART = {"Root": "LowerTorso", "Waist": "UpperTorso", "Neck": "Head", **{f"{s}{j}": f"{s}{p}" for s in ("Left", "Right") for j, p in
+        (("Shoulder", "UpperArm"), ("Elbow", "LowerArm"), ("Wrist", "Hand"), ("Hip", "UpperLeg"), ("Knee", "LowerLeg"), ("Ankle", "Foot"))}}
+CHAINS = {"left-hand": ("LeftShoulder", "LeftElbow", "LeftWrist", 1), "right-hand": ("RightShoulder", "RightElbow", "RightWrist", 1),
+          "left-foot": ("LeftHip", "LeftKnee", "LeftAnkle", -1), "right-foot": ("RightHip", "RightKnee", "RightAnkle", -1)}
+POLES = {"left-hand": (-0.35, -0.3, 1), "right-hand": (0.35, -0.3, 1), "left-foot": (0, 0.1, -1), "right-foot": (0, 0.1, -1)}
+STAND = 3.0  # root part height above the floor for these proportions
+
+ROT = {"anyOf": [S.VEC3, S.obj({"rot": S.VEC3, "move": S.VEC3})]}
+CLIP_SCHEMA = S.obj({
+    "id": S.ID, "title": S.TEXT, "rig": {"enum": ["r15"]}, "durationSeconds": S.num(0.05, 60), "loop": S.BOOL,
+    "keys": {"type": "array", "minItems": 1, "maxItems": 200, "items": S.obj({"t": S.num(0, 60), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
+             "pose": {"type": "object", "propertyNames": {"enum": list(R15)}, "additionalProperties": ROT}}, ["t", "pose"])},
+    "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 60)}, ["id", "time"])},
+    "contacts": {"type": "array", "maxItems": 40, "items": S.obj({"limb": {"enum": list(CHAINS)}, "from": S.num(0, 60), "to": S.num(0, 60)}, ["limb", "from", "to"])},
+}, ["id", "rig", "durationSeconds", "keys"])
+
+
+def load_clip(root: Path, cid: str) -> dict:
+    if not ID_RE.match(cid):
+        raise FlameError(f"'{cid}' is not a valid clip ID.", "invalid-id")
+    c = read_json(root / "clips" / f"{cid}.json")
+    errs = [Diagnostic("error", "schema", e.message[:240], f"clips/{cid}: " + ".".join(str(x) for x in e.absolute_path))
+            for e in jsonschema.Draft202012Validator(CLIP_SCHEMA).iter_errors(c)]
+    if not errs:
+        ts = [k["t"] for k in c["keys"]]
+        if any(b <= a for a, b in zip(ts, ts[1:])) or ts[-1] > c["durationSeconds"] + 1e-9:
+            errs.append(Diagnostic("error", "curve-order", "Poses must move forward in time and end inside the clip.", f"clips/{cid}: keys"))
+        for k in c.get("contacts", []):
+            if not 0 <= k["from"] < k["to"] <= c["durationSeconds"] + 1e-9:
+                errs.append(Diagnostic("error", "contact-range", "A contact must start before it ends, inside the clip.", f"clips/{cid}: contacts"))
+    if errs:
+        raise FlameError(f"Clip '{cid}' has {len(errs)} problem(s).", diagnostics=errs)
+    return c
+
+
+def compile_clip(c: dict) -> dict:
+    """One rotation track per joint, holding only the keys that mention it, plus a root offset curve."""
+    joints: dict = {}
+    move = []
+    for k in c["keys"]:
+        for j, v in k["pose"].items():
+            rot = v if isinstance(v, list) else v.get("rot")
+            if rot is not None:
+                tr = joints.setdefault(j, {"t": [], "m": [], "e": []})
+                tr["t"].append(k["t"])
+                tr["m"] += [round(float(x), 7) for x in euler_yxz(rot).reshape(-1)]
+                tr["e"].append(EASES.index(k.get("ease", "smooth")))
+            if isinstance(v, dict) and "move" in v:
+                if j != "Root":
+                    raise FlameError("Only Root can move; other joints rotate.", "clip-move", f"clips/{c['id']}: {j}")
+                move.append({"t": k["t"], "v": [float(x) for x in v["move"]], "ease": "monotone"})
+    out = {"id": c["id"], "duration": c["durationSeconds"], "loop": c.get("loop", False), "joints": joints,
+           "move": compile_curve(move or [{"t": 0, "v": [0, 0, 0], "ease": "linear"}], 3),
+           "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": []}
+    for k in c.get("contacts", []):  # where the limb is when it lands, in the root part's rest frame
+        pose = pose_at(out, k["from"])
+        P = forward(pose)[1]
+        cf = P[CHAINS[k["limb"]][2]]
+        out["contacts"].append({"limb": k["limb"], "from": k["from"], "to": k["to"], "p": [round(float(x), 6) for x in cf.p], "m": [round(float(x), 7) for x in cf.r.reshape(-1)]})
+    return out
+
+
+def pose_at(clip: dict, t: float) -> dict[str, CF]:
+    if clip["loop"]:
+        t = t % clip["duration"]
+    out = {}
+    for j, tr in clip["joints"].items():
+        T = tr["t"]
+        M = lambda i: np.array(tr["m"][i * 9:i * 9 + 9]).reshape(3, 3)
+        if t <= T[0]:
+            m = M(0)
+        elif t >= T[-1]:
+            m = M(len(T) - 1)
+        else:
+            k = bisect.bisect_right(T, t) - 1
+            m = slerp_matrix(M(k), M(k + 1), ease(tr["e"][k], (t - T[k]) / (T[k + 1] - T[k])))
+        out[j] = CF((0, 0, 0), m)
+    mv = sample(clip["move"], t)
+    if any(mv) or "Root" in out:
+        out["Root"] = CF(mv, out["Root"].r if "Root" in out else None)
+    return out
+
+
+def forward(pose: dict[str, CF], rig: dict = R15, root: CF | None = None) -> tuple[dict[str, CF], dict[str, CF]]:
+    """(joint frames, part frames keyed by joint name). Part1 = Part0 * C0 * Transform * C1^-1, as in Motor6D."""
+    J, P = {}, {}
+    for j, (parent, c0, c1) in rig.items():
+        base = P[parent] if parent else (root or CF())
+        J[j] = base * CF(c0) * pose.get(j, CF())
+        P[j] = J[j] * CF(tuple(-x for x in c1))
+    return J, P
+
+
+def _basis(x, y):
+    y = unit(y)
+    x = np.asarray(x, float)
+    x = x - y * float(x @ y)
+    x = unit(x) if np.linalg.norm(x) > 1e-6 else unit(np.cross(y, (0, 0, 1)))
+    return np.column_stack([x, y, np.cross(x, y)])
+
+
+def solve_limb(pose: dict, chain: str, target: CF, weight: float, rig: dict = R15, root: CF | None = None, pole=None, keep_end_rotation=False) -> dict:
+    """Two-bone IK. Out-of-reach targets clamp to a nearly straight limb instead of snapping or producing NaN."""
+    if weight <= 0:
+        return pose
+    a, b, e, sign = CHAINS[chain]
+    J, P = forward(pose, rig, root)
+    parent = P[rig[a][0]]
+    S0 = J[a].p
+    b1 = np.subtract(rig[b][1], rig[a][2])
+    foot = "foot" in chain
+    b2 = np.subtract(rig[e][1], rig[b][2]) if foot else np.subtract(np.subtract(rig[e][1], rig[b][2]), rig[e][2])
+    l1, l2 = np.linalg.norm(b1), np.linalg.norm(b2)
+    goal = target.at(rig[e][2]) if foot else target.p  # feet aim the ankle joint so the sole keeps its plane
+    d = goal - S0
+    dist = float(np.linalg.norm(d))
+    d = d / dist if dist > 1e-6 else np.array([0.0, -1, 0])
+    dist = min(l1 + l2 - 1e-3, max(abs(l1 - l2) + 1e-3, dist))
+    frame = (root or CF()).r
+    pv = frame @ np.asarray(pole if pole is not None else POLES[chain], float)
+    pp = pv - d * float(pv @ d)
+    pp = unit(pp) if np.linalg.norm(pp) > 1e-4 else unit(np.cross(d, frame @ np.array([1.0, 0, 0])))
+    ca = max(-1.0, min(1.0, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)))
+    mid = S0 + d * (ca * l1) + pp * (math.sqrt(1 - ca * ca) * l1)
+    end = S0 + d * dist
+    x = sign * np.cross(pp, d)
+    up = _basis(x, -(mid - S0)) @ _basis((1, 0, 0), -b1).T
+    lo = _basis(x, -(end - mid)) @ _basis((1, 0, 0), -b2).T
+    out = dict(pose)
+    ident = CF()
+    out[a] = CF((0, 0, 0), slerp_matrix(pose.get(a, ident).r, parent.r.T @ up, weight))
+    out[b] = CF((0, 0, 0), slerp_matrix(pose.get(b, ident).r, up.T @ lo, weight))
+    if foot or keep_end_rotation:
+        out[e] = CF((0, 0, 0), slerp_matrix(pose.get(e, ident).r, lo.T @ target.r, weight))
+    return out
+
+
+BLEND = 0.12
+
+
+def contact_weight(k: dict, t: float) -> float:
+    """Full while planted, easing out after lift-off so the limb never pops."""
+    if t < k["from"]:
+        return 0.0
+    if t <= k["to"]:
+        return 1.0
+    x = 1 - (t - k["to"]) / BLEND
+    return max(0.0, x * x * (3 - 2 * x)) if x > 0 else 0.0
+
+
+def solve_clip(clip: dict, t: float, rig: dict = R15) -> dict[str, CF]:
+    pose = pose_at(clip, t)
+    for k in clip["contacts"]:
+        w = contact_weight(k, t)
+        if w > 0:
+            pose = solve_limb(pose, k["limb"], CF(k["p"], np.array(k["m"]).reshape(3, 3)), w, rig)
+    return pose
+
+
+def clip_report(clip: dict, fps: int = 60) -> list[Diagnostic]:
+    """Motion problems a picture can hide: sliding contacts, floor penetration, snaps and poor balance."""
+    out, n = [], max(2, int(clip["duration"] * fps))
+    prev, worst = None, {"snap": (0.0, 0.0, ""), "under": (0.0, 0.0)}
+    slide: dict[int, float] = {}
+    off_balance = []
+    for i in range(n + 1):
+        t = clip["duration"] * i / n
+        pose = solve_clip(clip, t)
+        J, P = forward(pose)
+        for idx, k in enumerate(clip["contacts"]):
+            if k["from"] <= t <= k["to"]:
+                slide[idx] = max(slide.get(idx, 0), float(np.linalg.norm(P[CHAINS[k["limb"]][2]].p - np.array(k["p"]))))
+        for f in ("LeftAnkle", "RightAnkle"):
+            low = min(P[f].at((x, -0.15, z))[1] for x in (-0.4, 0.4) for z in (-0.5, 0.5)) + STAND
+            if low < worst["under"][0]:
+                worst["under"] = (low, t)
+        com = sum(P[j].p * w for j, w in (("Root", 0.15), ("Waist", 0.35), ("Neck", 0.08), ("LeftHip", 0.1), ("RightHip", 0.1), ("LeftKnee", 0.05), ("RightKnee", 0.05),
+                                         ("LeftShoulder", 0.03), ("RightShoulder", 0.03), ("LeftElbow", 0.03), ("RightElbow", 0.03)))
+        feet = [P[CHAINS[k["limb"]][2]].p for k in clip["contacts"] if "foot" in k["limb"] and k["from"] <= t <= k["to"]]
+        if feet:
+            xs, zs = [f[0] for f in feet], [f[2] for f in feet]
+            dx = max(min(xs) - 0.6 - com[0], com[0] - max(xs) - 0.6, 0)
+            dz = max(min(zs) - 0.8 - com[2], com[2] - max(zs) - 0.8, 0)
+            if math.hypot(dx, dz) > 0.35:
+                off_balance.append(t)
+        if prev:
+            for j in pose:
+                a = prev.get(j, CF()).r.T @ pose[j].r
+                w = math.degrees(math.acos(max(-1, min(1, (np.trace(a) - 1) / 2)))) * fps
+                if w > worst["snap"][0]:
+                    worst["snap"] = (w, t, j)
+        prev = pose
+    for idx, s in slide.items():
+        k = clip["contacts"][idx]
+        if s > 0.05:
+            out.append(Diagnostic("warning", "foot-slide", f"{k['limb']} drifts {s:.2f} studs while planted from {k['from']:g} to {k['to']:g} s; the pose asks for more reach than the limb has.",
+                                  f"contacts[{idx}]", "Lower or shift the root during that contact."))
+    if worst["under"][0] < -0.12:
+        out.append(Diagnostic("warning", "floor-clip", f"A foot goes {-worst['under'][0]:.2f} studs below the floor at {worst['under'][1]:.2f} s.", fix="Raise the root or add a contact."))
+    if worst["snap"][0] > 1500:
+        out.append(Diagnostic("warning", "joint-snap", f"{worst['snap'][2]} turns at {worst['snap'][0]:.0f} deg/s near {worst['snap'][1]:.2f} s.", fix="Add a breakdown pose or more time."))
+    if off_balance:
+        out.append(Diagnostic("info", "off-balance", f"The body's mass leaves the planted feet between {off_balance[0]:.2f} and {off_balance[-1]:.2f} s. Fine for a lunge, odd for a slow lift."))
+    return out
+
+
+def keyframe_sequence(clip: dict, fps: int = 30) -> str:
+    """An .rbxmx KeyframeSequence with IK baked in, for the Animation Editor's normal import and ownership route."""
+    from xml.sax.saxutils import escape
+    ref = iter(range(1, 10**9))
+    kids: dict = {}
+    for j, (p, *_r) in R15.items():
+        kids.setdefault(p, []).append(j)
+
+    def cf(c: CF) -> str:
+        names = ("X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22")
+        return "".join(f"<{n}>{v:.6g}</{n}>" for n, v in zip(names, c.row()))
+
+    def item(cls, name, props, body=""):
+        return f'<Item class="{cls}" referent="R{next(ref)}"><Properties><string name="Name">{escape(name)}</string>{props}</Properties>{body}</Item>'
+
+    def pose_xml(j, pose):
+        body = "".join(pose_xml(k, pose) for k in kids.get(j, []))
+        return item("Pose", PART[j], f'<CoordinateFrame name="CFrame">{cf(pose.get(j, CF()))}</CoordinateFrame><float name="Weight">1</float>', body)
+
+    n = max(1, round(clip["duration"] * fps))
+    times = sorted({round(i / n * clip["duration"], 6) for i in range(n + 1)} | {m["t"] for m in clip["markers"]})
+    frames = []
+    for t in times:
+        pose = solve_clip(clip, t)
+        body = item("Pose", "HumanoidRootPart", '<CoordinateFrame name="CFrame">' + cf(CF()) + '</CoordinateFrame><float name="Weight">1</float>', pose_xml("Root", pose))
+        for m in clip["markers"]:
+            if abs(m["t"] - t) < 1e-6:
+                body += item("KeyframeMarker", m["id"], '<string name="Value"></string>')
+        frames.append(item("Keyframe", "Keyframe", f'<float name="Time">{t:.6g}</float>', body))
+    seq = item("KeyframeSequence", clip["id"], f'<bool name="Loop">{str(clip["loop"]).lower()}</bool><token name="Priority">2</token>', "".join(frames))
+    return f'<roblox version="4">{seq}</roblox>\n'

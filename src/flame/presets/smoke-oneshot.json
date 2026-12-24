@@ -1,0 +1,47 @@
+{
+  "id": "smoke-oneshot",
+  "about": "A baked flipbook played once across a fixed life. Lifetime must stay a single value.",
+  "for": [
+    "burst"
+  ],
+  "values": {
+    "speed": 0,
+    "spreadDegrees": [
+      0,
+      0
+    ],
+    "drag": 0,
+    "acceleration": [
+      0,
+      0,
+      0
+    ],
+    "size": [
+      [
+        0,
+        5
+      ],
+      [
+        1,
+        6.4
+      ]
+    ],
+    "opacity": [
+      [
+        0,
+        1
+      ],
+      [
+        0.8,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "lightEmission": 0,
+    "lightInfluence": 0.7,
+    "brightness": 1
+  }
+}

@@ -1,0 +1,139 @@
+"""Read triangle meshes and named sockets from a GLB without any 3D tool."""
+from __future__ import annotations
+
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+
+from .core import FlameError
+
+_T = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+_N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+
+def load(path: Path, limit_bytes: int = 64 << 20) -> dict:
+    raw = path.read_bytes()
+    if len(raw) > limit_bytes:
+        raise FlameError(f"{path.name} is larger than {limit_bytes >> 20} MiB.", "file-too-large", str(path))
+    if len(raw) < 20 or raw[:4] != b"glTF":
+        raise FlameError(f"{path.name} is not a binary glTF file.", "invalid-mesh", str(path), "Export as .glb.")
+    pos, doc, blob = 12, None, b""
+    while pos + 8 <= len(raw):
+        n, kind = struct.unpack_from("<II", raw, pos)
+        chunk = raw[pos + 8:pos + 8 + n]
+        if len(chunk) != n:
+            raise FlameError(f"{path.name} is cut short.", "invalid-mesh", str(path))
+        if kind == 0x4E4F534A:
+            doc = json.loads(chunk)
+        elif kind == 0x004E4942:
+            blob = chunk
+        pos += 8 + n
+    if doc is None:
+        raise FlameError(f"{path.name} has no scene data.", "invalid-mesh", str(path))
+
+    def acc(i):
+        a = doc["accessors"][i]
+        v = doc["bufferViews"][a["bufferView"]]
+        dt, k = np.dtype(_T[a["componentType"]]), _N[a["type"]]
+        off = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        stride = v.get("byteStride") or dt.itemsize * k
+        if off + stride * (a["count"] - 1) + dt.itemsize * k > len(blob):
+            raise FlameError("A mesh buffer points outside the file.", "invalid-mesh", str(path))
+        idx = off + stride * np.arange(a["count"])[:, None] + np.arange(dt.itemsize * k)
+        out = np.frombuffer(blob, np.uint8)[idx].tobytes()
+        return np.frombuffer(out, dt).reshape(a["count"], k)
+
+    def local(n):
+        if "matrix" in n:
+            return np.array(n["matrix"], float).reshape(4, 4).T
+        m = np.eye(4)
+        x, y, z, w = n.get("rotation", (0, 0, 0, 1))
+        m[:3, :3] = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                              [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                              [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]) * np.array(n.get("scale", (1, 1, 1)))
+        m[:3, 3] = n.get("translation", (0, 0, 0))
+        return m
+
+    parts, sockets, notes = {}, {}, []
+
+    def visit(i, parent, depth=0):
+        if depth > 64:
+            raise FlameError("The node tree is too deep or loops.", "invalid-mesh", str(path))
+        n = doc["nodes"][i]
+        m = parent @ local(n)
+        if "mesh" in n:
+            V, C, T, S = [], [], [], []
+            for si, pr in enumerate(doc["meshes"][n["mesh"]]["primitives"]):
+                if pr.get("mode", 4) != 4:
+                    notes.append(f"{n.get('name')}: a non-triangle primitive was skipped")
+                    continue
+                at = pr["attributes"]
+                p = acc(at["POSITION"]).astype(float)
+                p = p @ m[:3, :3].T + m[:3, 3]
+                nm = np.linalg.inv(m[:3, :3]).T
+                nor = acc(at["NORMAL"]).astype(float) @ nm.T if "NORMAL" in at else np.zeros_like(p)
+                nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
+                uv = acc(at["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in at else np.zeros((len(p), 2))
+                ix = acc(pr["indices"]).ravel().astype(int) if "indices" in pr else np.arange(len(p))
+                if np.linalg.det(m[:3, :3]) < 0:
+                    ix = ix.reshape(-1, 3)[:, ::-1].ravel()
+                base = len(V)
+                V += p.tolist()
+                C += np.hstack([nor, uv]).tolist()
+                T += (ix.reshape(-1, 3) + base).tolist()
+                S += [pr.get("material", si)] * (len(ix) // 3)
+            if T:
+                name = n.get("name") or f"Part{i}"
+                parts[name] = weld(V, C, T, S)
+                mats = doc.get("materials", [])
+                col = next((mats[s].get("pbrMetallicRoughness", {}).get("baseColorFactor") for s in S if s < len(mats)), None)
+                parts[name]["color"] = [round(c, 4) for c in (col or [0.7, 0.7, 0.7])[:3]]
+        elif n.get("name", "").startswith("socket-"):
+            sockets[n["name"][7:].split(".")[0]] = [round(x, 5) for x in m[:3, 3]]
+        for c in n.get("children", []):
+            visit(c, m, depth + 1)
+
+    for r in doc["scenes"][doc.get("scene", 0)]["nodes"]:
+        visit(r, np.eye(4))
+    if doc.get("skins"):
+        notes.append("Skin weights are present; this reader keeps the rest pose only.")
+    if doc.get("animations"):
+        notes.append("Animations are present and were not read.")
+    if not parts:
+        raise FlameError(f"{path.name} contains no triangles.", "invalid-mesh", str(path))
+    return {"parts": parts, "sockets": sockets, "notes": notes}
+
+
+def weld(V, C, T, S) -> dict:
+    """Split-vertex GLB data back to shared positions plus per-corner normal/UV."""
+    P = np.asarray(V)
+    if not np.isfinite(P).all():
+        raise FlameError("The mesh contains non-finite positions.", "invalid-mesh")
+    uniq, inv = np.unique(np.round(P, 5), axis=0, return_inverse=True)
+    inv = inv.ravel()
+    corners, cinv = np.unique(np.round(np.asarray(C), 4), axis=0, return_inverse=True)
+    cinv = cinv.ravel()
+    tris = [[[int(inv[i]), int(cinv[i])] for i in t] for t in T]
+    keep = [k for k, t in enumerate(tris) if len({t[0][0], t[1][0], t[2][0]}) == 3]
+    lo, hi = uniq.min(0), uniq.max(0)
+    return {"vertices": uniq.tolist(), "corners": corners.tolist(), "triangles": [tris[k] for k in keep], "slots": [int(S[k]) for k in keep],
+            "min": lo.tolist(), "max": hi.tolist(), "size": np.round(hi - lo, 5).tolist(), "topology": topology(uniq, [tris[k] for k in keep])}
+
+
+def topology(P, tris) -> dict:
+    P = np.asarray(P, float)
+    F = np.array([[c[0] for c in t] for t in tris], int)
+    a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+    e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+    directed = {}
+    for x, y in e.tolist():
+        directed[(x, y)] = directed.get((x, y), 0) + 1
+    und: dict = {}
+    for (x, y), k in directed.items():
+        und.setdefault((min(x, y), max(x, y)), []).append(k if x < y else -k)
+    return {"triangles": len(F), "vertices": len(P), "openEdges": sum(1 for v in und.values() if sum(map(abs, v)) != 2),
+            "reversedEdges": sum(1 for v in und.values() if sum(map(abs, v)) == 2 and sum(v) != 0),
+            "degenerateTriangles": int((area < 1e-9).sum()), "volume": round(float(np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6), 6)}

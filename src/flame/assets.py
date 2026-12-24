@@ -1,0 +1,390 @@
+"""Asset recipes: which backend makes each one, how it is cached, and what stands in when it cannot be made."""
+from __future__ import annotations
+
+import difflib
+import json
+import math
+import shutil
+from pathlib import Path
+
+from PIL import Image
+
+from . import atlas, textures, tools
+from .cache import Cache
+from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
+
+TEXTURE_VERSION = 3  # bump when a CPU generator's output changes
+ATLAS_VERSION = 1
+
+# name: (kind, backend, parameters {name: (default, low, high)}, asset-free stand-in)
+_SMOKE = {"gridResolution": (72, 16, 256), "frames": (46, 8, 240), "vorticity": (0.6, 0, 4), "launch": (4.2, 0, 20), "heat": (1.8, 0, 10),
+          "density": (1.6, 0.1, 10), "dissolveFrames": (52, 2, 400), "burstFrames": (7, 2, 100), "noise": (0.8, 0, 4)}
+_SMOKE_RENDER = {"samples": (32, 4, 512), "volumeDensity": (9.0, 0.5, 60), "keyLight": (900, 0, 10000), "rimLight": (420, 0, 10000), "fill": (0.45, 0, 5)}
+_SHEET = {"grid": (4, 2, 8), "insetPx": (8, 1, 64), "lifetimeSeconds": (0.8, 0.05, 20)}
+RECIPES: dict[str, tuple[str, str, dict, str]] = {
+    **{k: ("texture", "cpu", v[1], v[3]) for k, v in textures.RECIPES.items()},
+    "plasma-shader": ("texture", "blender", {"scale": (4.0, 0.5, 16), "detail": (4.0, 0, 12), "distortion": (0.6, 0, 6), "sharpness": (9.0, 1, 60)}, ""),
+    "calibration-sheet": ("flipbook", "synthetic", dict(_SHEET), textures.SMOKE),
+    "synthetic-puff": ("flipbook", "synthetic", dict(_SHEET), textures.SMOKE),
+    "smoke-burst": ("flipbook", "blender", {**_SMOKE, **_SMOKE_RENDER, **_SHEET}, textures.SMOKE),
+    "sword": ("mesh", "blender", {"length": (4.2, 0.5, 60), "width": (0.62, 0.05, 12), "thickness": (0.2, 0.02, 4), "curvature": (0.0, -0.4, 0.4),
+                                  "taper": (0.38, 0, 0.9), "fuller": (0.45, 0, 0.8), "guardWidth": (1.9, 0.2, 30), "guardSweep": (0.22, -2, 2),
+                                  "gripLength": (1.0, 0.2, 10)}, "Block"),
+    "rock": ("mesh", "blender", {"cuts": (9, 0, 24)}, "Block"),
+    "crystal": ("mesh", "blender", {"height": (2.4, 0.1, 40), "radius": (0.5, 0.05, 12), "sides": (6, 3, 14)}, "Wedge"),
+    "axis-test": ("mesh", "blender", {}, "Block"),
+    "sculta-shard": ("mesh", "sculta", {"height": (2.2, 0.1, 40), "radius": (0.5, 0.05, 12), "sides": (6, 3, 14)}, "Wedge"),
+    "sculta-link": ("mesh", "sculta", {"length": (1.2, 0.2, 10), "width": (0.75, 0.1, 8), "rod": (0.13, 0.02, 2)}, "Block"),
+    "cut-solid": ("fracture", "blender", {"solid": ("disk", ["disk", "slab", "crystal"]), "radius": (4, 0.2, 60), "thickness": (1.4, 0.05, 40),
+                                          "height": (4, 0.2, 60), "normalX": (0.5, -1, 1), "normalY": (0.86, -1, 1), "normalZ": (-0.12, -1, 1),
+                                          "upperCells": (9, 1, 24), "lowerCells": (1, 1, 24)}, "Block"),
+    "supplied-image": ("texture", "supplied", {}, ""),
+    "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
+}
+COMMON_PARAMS = {"timeoutSeconds": (600, 5, 7200)}
+
+
+def asset_kind(a: dict, project=None) -> str:
+    return RECIPES[a["recipe"]][0]
+
+
+def params_of(a: dict) -> dict:
+    spec = {**RECIPES[a["recipe"]][2], **COMMON_PARAMS}
+    return {k: v[0] for k, v in spec.items()} | a.get("params", {})
+
+
+def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
+    out = []
+    err = lambda code, msg, f, fix="": out.append(Diagnostic("error", code, msg, f"{where}.{f}", fix))
+    r = a.get("recipe")
+    if r not in RECIPES:
+        near = difflib.get_close_matches(str(r), list(RECIPES), 1)
+        err("unknown-recipe", f"There is no asset recipe '{r}'.", "recipe", f"Did you mean '{near[0]}'?" if near else "Run: flame recipes")
+        return out
+    kind, backend, spec, _ = RECIPES[r]
+    spec = {**spec, **COMMON_PARAMS}
+    for k, v in a.get("params", {}).items():
+        if k not in spec:
+            near = difflib.get_close_matches(k, list(spec), 1)
+            err("unknown-field", f"'{r}' has no parameter '{k}'.", f"params.{k}", f"Did you mean '{near[0]}'?" if near else "It accepts: " + ", ".join(spec))
+        elif isinstance(spec[k][1], list):
+            if v not in spec[k][1]:
+                err("out-of-range", f"Choose one of {', '.join(spec[k][1])}.", f"params.{k}")
+        elif isinstance(v, bool) or not isinstance(v, (int, float)):
+            err("schema", "This parameter must be a number.", f"params.{k}")
+        elif not spec[k][1] <= v <= spec[k][2]:
+            err("out-of-range", f"{v} is outside {spec[k][1]} to {spec[k][2]}.", f"params.{k}")
+    if out:
+        return out
+    for t, q in a.get("quality", {}).items():
+        bad = set(q) - {"resolution", "static"} if isinstance(q, dict) else {"?"}
+        if t not in ("low", "medium", "high", "emergency") or bad:
+            err("unknown-field", "Asset quality takes low/medium/high/emergency with 'resolution' or 'static'.", f"quality.{t}")
+    res = [a.get("resolution", default_resolution(a))] + [q["resolution"] for q in a.get("quality", {}).values() if "resolution" in q]
+    for n in res:
+        if kind != "mesh" and kind != "fracture" and (n & (n - 1) or not 16 <= n <= 2048):
+            err("out-of-range", f"Texture size {n} should be a power of two from 16 to 2048.", "resolution")
+    if kind == "flipbook" and not out:
+        p = params_of(a)
+        if p["grid"] not in atlas.LAYOUTS:
+            err("atlas-grid", "The grid must be 2, 4 or 8 to match a standard Roblox layout.", "params.grid")
+        elif min(res) // p["grid"] - 2 * inset_for(a, min(res)) < 16:
+            err("atlas-inset", "The smallest variant leaves under 16 px of picture per cell.", "params.insetPx")
+    if backend == "supplied":
+        if not a.get("source"):
+            err("missing-field", "A supplied asset needs 'source'.", "source")
+        else:
+            try:
+                p = inside(project.root, a["source"], f"{where}.source")
+                if not p.is_file():
+                    err("missing-file", f"'{a['source']}' is not in the project.", "source")
+            except FlameError as e:
+                out += e.diagnostics
+        if not a.get("license") or not a.get("origin"):
+            out.append(Diagnostic("warning", "provenance", "Record where this file came from and what permits its use.", where, "Fill in 'origin' and 'license'."))
+    return out
+
+
+def default_resolution(a: dict) -> int:
+    return 1024 if RECIPES[a["recipe"]][0] == "flipbook" else 256
+
+
+def resolution_for(a: dict, tier: str) -> int:
+    return a.get("quality", {}).get(tier, {}).get("resolution", a.get("resolution", default_resolution(a)))
+
+
+def inset_for(a: dict, res: int) -> int:
+    """Padding is authored for the full sheet and scales down with smaller variants, never below 2 px."""
+    return max(2, math.ceil(params_of(a)["insetPx"] * res / a.get("resolution", 1024)))
+
+
+class Builder:
+    def __init__(self, project, cache: Cache | None = None, quiet: bool = False):
+        self.project = project
+        self.cache = cache or Cache(project.state / "cache")
+        self.quiet = quiet
+        self.used: list[tuple[str, str, Path]] = []
+
+    def _kept(self, design: str) -> Path:
+        """Outputs committed with the project (`flame bake --keep`), so expensive bakes travel without the tool."""
+        return self.project.root / "baked" / design[:24]
+
+    def _get(self, stage, a, design, tool_version, make):
+        kept = self._kept(design)
+        key = digest(design, tool_version)
+        extra = None
+        if kept.is_dir():
+            m = self.cache.valid(kept)
+            if m and (tool_version is None or m["key"] == key):
+                extra, key = kept, m["key"]
+        if tool_version is None and extra is None:
+            raise FlameError(f"'{a['id']}' needs a tool that is not on this machine.", "missing-tool", status="unsupported")
+        path, info = self.cache.get(key, stage, a["id"], make, extra)
+        self.used.append((stage, design, path))
+        return path, info
+
+    def _progress(self, a, label):
+        return None if self.quiet else (lambda w: tools.say(f"  {a['id']}: {label} {w[0]}/{w[1]}"))
+
+    def _job(self, key: str) -> Path:
+        return self.project.state / "jobs" / key[:16]
+
+    # -- public ---------------------------------------------------------------------------------
+    def build(self, a: dict, seed: int, tier: str) -> dict:
+        """{status, kind, files:{role: path}, info, evidence}. A missing tool gives status 'pending' and keeps the recipe."""
+        kind, backend, _, stand_in = RECIPES[a["recipe"]]
+        base = {"id": a["id"], "kind": kind, "backend": backend, "standIn": stand_in, "recipe": a["recipe"]}
+        try:
+            r = getattr(self, f"_{kind}")(a, seed, tier)
+        except FlameError as e:
+            if e.status != "unsupported":
+                raise
+            tool = "blender" if backend == "blender" else backend
+            return {**base, "status": "pending", "files": {}, "info": {}, "evidence": "not built",
+                    "reason": str(e), "fix": tools.SPEC.get(tool, ("", "", "", ""))[3]}
+        return {**base, "status": "ready", **r}
+
+    def _texture(self, a, seed, tier):
+        res, recipe, p = resolution_for(a, tier), a["recipe"], params_of(a)
+        p.pop("timeoutSeconds")
+        if recipe == "supplied-image":
+            src = inside(self.project.root, a["source"])
+            design = digest("supplied-image", file_digest(src), res, TEXTURE_VERSION)
+
+            def make(d):
+                try:
+                    with Image.open(src) as im:
+                        if im.width * im.height > 64_000_000:
+                            raise FlameError("The image is over 64 megapixels.", "file-too-large", a["source"])
+                        im = im.convert("RGBA")
+                except OSError as e:
+                    raise FlameError(f"Cannot read '{a['source']}' as an image: {e}", "invalid-image", a["source"]) from None
+                side = max(im.size)
+                sq = Image.new("RGBA", (side, side), (255, 255, 255, 0))
+                sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+                atlas._resize_premultiplied(sq, res).save(d / "image.png")
+                return {"measure": textures.inspect(Image.open(d / "image.png")), "sourceHash": file_digest(src)}
+            path, info = self._get("texture", a, design, "cpu", make)
+            evidence = "supplied"
+        elif recipe == "plasma-shader":
+            design = digest("shader-bake", p, seed, a["id"], res, tools.worker_digest("worker.py", "shaders.py"))
+
+            def make(d):
+                rep = tools.blender({"task": "shader-bake", "seed": seed, "params": p, "px": res}, d, self._job(design), 300)
+                m = Image.open(d / "mask.png").convert("L")
+                white = Image.new("RGBA", m.size, (255, 255, 255, 0))
+                white.putalpha(m)
+                white.save(d / "image.png")
+                return {"measure": textures.inspect(white, "uv"), "blender": rep["blender"]}
+            path, info = self._get("shader-bake", a, design, tools.version("blender"), make)
+            evidence = "Blender shader bake"
+        else:
+            tiles = textures.RECIPES[recipe][2]
+            design = digest("texture", recipe, p, seed, a["id"], res, TEXTURE_VERSION)
+
+            def make(d):
+                im = textures.render(recipe, res, p, seed, a["id"])
+                m = textures.inspect(im, tiles)
+                if bad := textures.problems(m, tiles):
+                    raise FlameError(f"'{a['id']}': " + " ".join(bad), "texture-quality", a["id"], "Change the recipe parameters or the seed.")
+                im.save(d / "image.png")
+                textures.proof(im, f"{a['id']}  {recipe}  {res}px").save(d / "proof.png")
+                return {"measure": m, "tiles": tiles}
+            path, info = self._get("texture", a, design, "cpu", make)
+            evidence = "procedural"
+        return {"files": {"image": path / "image.png", **({"proof": path / "proof.png"} if (path / "proof.png").exists() else {})},
+                "info": {**info, "resolution": res, "channels": "rgb = display colour, a = straight opacity"}, "evidence": evidence}
+
+    def _frames(self, a, seed) -> tuple[Path, dict, str]:
+        """Source frames for a flipbook. Simulation, frame render and packing are separate cache stages."""
+        p, r = params_of(a), a["recipe"]
+        count = p["grid"] ** 2
+        if r != "smoke-burst":
+            design = digest("synthetic-frames", r, count, seed if r == "synthetic-puff" else 0, ATLAS_VERSION)
+
+            def make(d):
+                fr = atlas.calibration_frames(count, 240) if r == "calibration-sheet" else atlas.synthetic_puff(count, 240, seed)
+                for i, f in enumerate(fr):
+                    f.save(d / f"frame_{i + 1:02d}.png")
+                return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)]}
+            path, info = self._get("frames", a, design, "cpu", make)
+            return path, info, "synthetic"
+        ver, wd = tools.version("blender"), tools.worker_digest("worker.py", "fluids.py")
+        sim_p = {k: p[k] for k in _SMOKE if k != "gridResolution"} | {"resolution": int(p["gridResolution"])}
+        sim_design = digest("smoke-sim", sim_p, seed, wd)
+        n = int(p["frames"])
+        pick = [round(2 + (n - 2) * i / (count - 1)) for i in range(count)]
+        ren_p = {k: p[k] for k in _SMOKE_RENDER}
+        design = digest("smoke-render", sim_design, ren_p, pick)
+
+        def simulate(d):
+            if not self.quiet:
+                tools.say(f"  {a['id']}: simulating {n} frames at {int(p['gridResolution'])} voxels")
+            return tools.blender({"task": "smoke-sim", "seed": seed, **sim_p}, d, self._job(sim_design), p["timeoutSeconds"])
+
+        def make(d):
+            sim, rep = self._get("simulation", a, sim_design, ver, simulate)
+            r = tools.blender({"task": "smoke-render", "sim": str(sim.resolve()), "px": 240, "frames": pick, **ren_p, "samples": int(ren_p["samples"])},
+                              d, self._job(design), p["timeoutSeconds"], self._progress(a, "frame"))
+            return {"sourceTimes": [round((f - pick[0]) / rep["fps"], 5) for f in pick], "simulation": {k: rep[k] for k in ("solver", "gridVoxelsLongestSide", "cachedFrames", "peakDensity", "domain")},
+                    "render": {k: r[k] for k in ("camera", "film", "viewTransform", "samples")}, "blender": r["blender"]}
+        path, info = self._get("frame-render", a, design, ver, make)
+        return path, info, "simulated"
+
+    def _flipbook(self, a, seed, tier):
+        p, res = params_of(a), resolution_for(a, tier)
+        g = int(p["grid"])
+        frames_dir, finfo, evidence = self._frames(a, seed)
+        inset = inset_for(a, res)
+        files = sorted(frames_dir.glob("frame_*.png"))
+        design = digest("atlas", [file_digest(f) for f in files], res, g, inset, p["lifetimeSeconds"], ATLAS_VERSION)
+
+        def make(d):
+            fr = [Image.open(f).convert("RGBA") for f in files]
+            check = atlas.check_frames(fr)
+            sheet = atlas.pack(fr, res, g, inset)
+            sheet.save(d / "image.png")
+            cov = check["coverage"]
+            still = cov.index(max(cov))
+            atlas._resize_premultiplied(fr[still], max(64, res // 4)).save(d / "still.png")
+            strip = Image.new("RGBA", (g * 100, (g * 100)), (58, 66, 84, 255))
+            from PIL import ImageDraw
+            dr = ImageDraw.Draw(strip)
+            for i, f in enumerate(fr):
+                strip.alpha_composite(f.resize((96, 96), Image.LANCZOS), (i % g * 100 + 2, i // g * 100 + 2))
+                dr.text((i % g * 100 + 5, i // g * 100 + 4), str(i + 1), fill=(255, 226, 150))
+            strip.save(d / "overview.png")
+            m = atlas.manifest(res, g, inset, p["lifetimeSeconds"], finfo["sourceTimes"], evidence)
+            write_json(d / "playback.json", {**m, "stillFrame": still + 1})
+            return {"playback": m, "frameCheck": check}
+        path, info = self._get("atlas", a, design, "cpu", make)
+        return {"files": {"image": path / "image.png", "still": path / "still.png", "overview": path / "overview.png", "playback": path / "playback.json"},
+                "info": {**finfo, **info, "resolution": res}, "evidence": evidence}
+
+    def _mesh(self, a, seed, tier):
+        r, p = a["recipe"], params_of(a)
+        timeout = p.pop("timeoutSeconds")
+        if r == "supplied-mesh":
+            src = inside(self.project.root, a["source"])
+            design = digest("supplied-mesh", file_digest(src), p)
+
+            def make(d):
+                from .glb import load
+                m = load(src)
+                k = p["scale"]
+                for q in m["parts"].values():
+                    q["vertices"] = [[c * k for c in v] for v in q["vertices"]]
+                    for f in ("min", "max", "size"):
+                        q[f] = [c * k for c in q[f]]
+                m["sockets"] = {n: [c * k for c in v] for n, v in m["sockets"].items()}
+                write_text(d / "mesh.json", json.dumps(m, separators=(",", ":")))
+                shutil.copyfile(src, d / "mesh.glb")
+                return {"sockets": m["sockets"], "notes": m["notes"], "topology": {n: q["topology"] for n, q in m["parts"].items()}, "sourceHash": file_digest(src)}
+            path, info = self._get("mesh", a, design, "cpu", make)
+            evidence = "supplied"
+        elif RECIPES[r][1] == "sculta":
+            script = sculta_script(r, p)
+            design = digest("sculta", script)
+
+            def make(d):
+                write_text(d / "source.sculta", script)
+                code = tools.run([str(tools.need("sculta")), "eval", "--strict", "--out", "mesh.glb", "--render", "views-quad.png", "--size", "512", "source.sculta"],
+                                 d, 60, self._job(design) / "log.txt")
+                if code:
+                    raise FlameError(f"Sculta rejected '{a['id']}' (exit {code}): " + (self._job(design) / "log.txt").read_text()[-300:], "worker-failed", a["id"],
+                                     "Strict mode is kept on. Change the parameters or use a Blender recipe.")
+                from .glb import load
+                m = load(d / "mesh.glb")
+                write_text(d / "mesh.json", json.dumps(m, separators=(",", ":")))
+                return {"sockets": m["sockets"], "topology": {n: q["topology"] for n, q in m["parts"].items()}}
+            path, info = self._get("mesh", a, design, tools.version("sculta"), make)
+            evidence = "Sculta strict build"
+        else:
+            design = digest("mesh", r, p, seed, a["id"], tools.worker_digest("worker.py", "meshes.py"))
+
+            def make(d):
+                p2 = {k: int(v) if isinstance(RECIPES[r][2][k][0], int) else v for k, v in p.items()}
+                rep = tools.blender({"task": "mesh", "shape": r, "params": p2, "seed": seed}, d, self._job(design), timeout)
+                return {k: rep[k] for k in ("topology", "sockets", "size", "blender")}
+            path, info = self._get("mesh", a, design, tools.version("blender"), make)
+            evidence = "Blender mesh"
+        return {"files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("views-*.png"))}}, "info": info, "evidence": evidence}
+
+    def _fracture(self, a, seed, tier):
+        p = params_of(a)
+        timeout = p.pop("timeoutSeconds")
+        design = digest("fracture", p, seed, a["id"], tools.worker_digest("worker.py", "meshes.py"))
+
+        def make(d):
+            n = [p["normalX"], -p["normalZ"], p["normalY"]]  # Roblox axes to Blender axes
+            job = {"task": "fracture", "solid": p["solid"], "params": {k: p[k] for k in ("radius", "thickness", "height")}, "planeNormal": n,
+                   "planePoint": [0, 0, 0], "cells": {"upper": int(p["upperCells"]), "lower": int(p["lowerCells"])}, "seed": seed}
+            rep = tools.blender(job, d, self._job(design), timeout)
+            if rep["openEdges"] or rep["volumeError"] > 0.01:
+                raise FlameError(f"The cut left {rep['openEdges']} open edges and {rep['volumeError']:.2%} volume error.", "fracture-quality", a["id"], "Try another seed or fewer cells.")
+            return {k: rep[k] for k in ("pieces", "wholeVolume", "pieceVolume", "volumeError", "openEdges", "smallestPieceShare", "blender")}
+        path, info = self._get("fracture", a, design, tools.version("blender"), make)
+        return {"files": {"fracture": path / "fracture.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("*-*.png"))}}, "info": info, "evidence": "Blender prepared fracture"}
+
+    KEEP = {"frame-render": ("frame_", "report"), "shader-bake": ("image", "mask", "report"), "mesh": ("mesh.", "views-", "source.sculta", "report"),
+            "fracture": ("fracture.json", "mesh.glb", "reassembled-three", "separated-three", "report")}
+
+    def keep(self) -> list[Path]:
+        """Copy the expensive results used by this run into baked/, so a machine without the tool can still build."""
+        out = []
+        for stage, design, d in self.used:
+            if stage not in self.KEEP:
+                continue
+            meta, target = self.cache.valid(d), self._kept(design)
+            if meta is None or d == target:
+                continue
+            files = {k: v for k, v in meta["files"].items() if k.startswith(self.KEEP[stage])}
+            staged = self.project.state / "tmp" / design[:24]
+            shutil.rmtree(staged, ignore_errors=True)
+            for name in files:
+                (staged / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(d / name, staged / name)
+            write_json(staged / "entry.json", {**meta, "files": files})
+            replace_tree(staged, target)
+            out.append(target)
+        return out
+
+
+def sculta_script(recipe: str, p: dict) -> str:
+    """Generated from numbers only. No project text ever reaches the modelling language."""
+    f = lambda x: f"{float(x):.5f}"
+    if recipe == "sculta-shard":
+        k, h, r = int(p["sides"]), p["height"], p["radius"]
+        ring = lambda s, tw: "[" + ", ".join(f"({f(r * s * w * math.cos(2 * math.pi * i / k + tw))}, {f(r * s * w * math.sin(2 * math.pi * i / k + tw))})"
+                                              for i, w in ((i, 0.86 + 0.24 * ((i * 7) % k) / k) for i in range(k))) + "]"
+        return (f"shard = loft([({f(-h / 2)}, {ring(0.12, 0)}), ({f(-h * 0.28)}, {ring(1, 0)}), ({f(h * 0.12)}, {ring(0.92, 0.05)}), ({f(h / 2)}, {ring(0.05, 0.05)})])"
+                ' | mat("crystal", color=(0.55, 0.85, 0.95), roughness=0.15) | flat()\n')
+    if recipe == "sculta-link":
+        L, W, t = p["length"], p["width"], p["rod"]
+        a, b = L / 2 - W / 2, W / 2 - t
+        pts = []
+        for cx, st in ((a, -90), (-a, 90)):
+            pts += [(cx + b * math.cos(math.radians(st + 180 * i / 8)), b * math.sin(math.radians(st + 180 * i / 8))) for i in range(9)]
+        path = ", ".join(f"({f(x)}, {f(y)}, 0)" for x, y in pts)
+        return f'link = sweep(circle2d({f(t)}, segs=8), [{path}], closed=true) | mat("frost", color=(0.72, 0.9, 1.0), roughness=0.2)\n'
+    raise KeyError(recipe)

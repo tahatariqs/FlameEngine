@@ -1,0 +1,59 @@
+{
+  "id": "ember-fall",
+  "about": "Slow warm motes that sink and wink out.",
+  "for": [
+    "burst",
+    "stream"
+  ],
+  "values": {
+    "speed": [
+      2,
+      9
+    ],
+    "spreadDegrees": [
+      180,
+      180
+    ],
+    "drag": 1.6,
+    "acceleration": [
+      0,
+      -7,
+      0
+    ],
+    "size": [
+      [
+        0,
+        0.32
+      ],
+      [
+        0.6,
+        0.24
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "opacity": [
+      [
+        0,
+        0
+      ],
+      [
+        0.08,
+        1
+      ],
+      [
+        0.7,
+        0.8
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "lightEmission": 1,
+    "lightInfluence": 0,
+    "brightness": 4
+  }
+}

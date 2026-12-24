@@ -1,0 +1,251 @@
+"""Turn an authored effect into one resolved plan per quality tier.
+
+The plan is plain data: absolute times, sampled random choices, merged presets and explicit fallbacks. The offline preview
+and the Roblox runtime both read this same plan.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from . import RUNTIME_VERSION, choreo, schema
+from .core import digest
+from .curves import constant, sample, value
+from .project import Effect, compile_tracks, hi, layer_span, merged_layer, rgb
+from .timeline import sort_events
+from .xform import axis_angle, euler_yxz
+
+PLAN_FORMAT = 1
+COMPILER_VERSION = 5
+
+DEFAULT_TRACKS = {
+    "card": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1)},
+    "shape": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0)},
+    "orbit": {"lift": constant(1), "radius": constant(1), "angle": constant(0), "lag": constant(1), "opacity": constant(1)},
+    "debris": {}, "fracture": {"seamColor": constant(1, 0.32, 0.05)},
+    "bolt": {"width": constant(0.25), "color": constant(1, 1, 1), "opacity": constant(1), "reveal": constant(1), "sweep": constant(0)},
+    "ribbon": {"curl": constant(0), "roll": constant(0), "twist": constant(0), "shapePhase": constant(0), "flow": constant(0), "tear": constant(0),
+               "drift": constant(0, 0, 0), "reveal": constant(1), "opacity": constant(1), "color": constant(1, 1, 1)},
+    "chain": {"reveal": constant(1), "slack": constant(0.4), "tighten": constant(1), "scatter": constant(0), "color": constant(0.7, 0.9, 1), "opacity": constant(1)},
+    "light": {"color": constant(1, 1, 1)},
+    "post": {"brightness": constant(0), "contrast": constant(0), "saturation": constant(0), "tint": constant(1, 1, 1)},
+    "camera": {"position": constant(0, 6, 18), "lookAt": constant(0, 4, 0), "fov": constant(70), "weight": constant(1), "shake": constant(0), "roll": constant(0)},
+    "pose": {"weight": constant(1)}, "reach": {"weight": constant(1)}, "path": {},
+}
+LOW_LIMITS = {"particles": 90, "parts": 24, "beams": 40}
+
+
+def _life(v, color=False):
+    conv = rgb if color else float
+    return [[0.0, conv(v)], [1.0, conv(v)]] if not isinstance(v, list) else [[float(t), conv(x)] for t, x in v]
+
+
+def _mat(deg):
+    return [round(float(x), 9) for x in euler_yxz(deg).reshape(-1)]
+
+
+def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
+    kind = layer["kind"]
+    start, stop, end = layer_span(layer, eff)
+    out = {"id": layer["id"], "kind": kind, "binding": layer.get("binding"), "space": layer.get("space", "world" if kind in schema.EMITTERS | schema.BALLISTIC_KINDS else "local"),
+           "offset": layer.get("offset", [0, 0, 0]), "rotation": _mat(layer.get("rotation", [0, 0, 0])), "start": round(start, 9), "stop": round(stop, 9), "finish": round(end, 9),
+           "priority": layer.get("priority", 0), "importance": layer.get("importance", 5), "flash": layer.get("flash", False), "modes": layer.get("modes"), "asset": layer.get("asset")}
+    tr = compile_tracks(layer, kind, start, eff)
+    if kind in DEFAULT_TRACKS:
+        out["tracks"] = {**DEFAULT_TRACKS[kind], **tr}
+    L = lambda k, d=None: layer.get(k, d)
+    if kind in schema.EMITTERS:
+        em = layer.get("emitter")
+        out |= {"count": L("count"), "lifetime": list(choreo.pair(L("lifetimeSeconds"))), "speed": list(choreo.pair(L("speed", 5))), "spread": L("spreadDegrees", [0, 0]),
+                "drag": L("drag", 0), "acceleration": L("acceleration", [0, 0, 0]), "size": _life(L("size", 1)), "opacity": _life(L("opacity", 1)), "squash": _life(L("squash", 0)),
+                "color": _life(L("color", "#FFFFFF"), True), "rotationRange": list(choreo.pair(L("rotationDegrees", 0))), "rotationSpeed": list(choreo.pair(L("rotationSpeed", 0))),
+                "lightEmission": L("lightEmission", 0), "lightInfluence": L("lightInfluence", 1), "brightness": L("brightness", 1), "inherit": L("velocityInheritance", 0),
+                "zOffset": L("zOffset", 0), "orientation": L("orientation", "FacingCamera"),
+                "emitter": {"shape": em["shape"], "size": em["size"], "partial": em.get("partial", 1), "surface": em.get("surface", False), "inward": em.get("inward", False)} if em else None}
+        if kind == "stream":
+            out["tracks"] = tr
+    elif kind == "card":
+        out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0)}
+    elif kind == "shape":
+        out |= {"shape": L("shape", "Ball"), "material": L("material", "SmoothPlastic"), "spinAxis": L("spinAxis", [0, 1, 0]), "castShadow": L("castShadow", False)}
+    elif kind == "orbit":
+        out |= {"pieces": choreo.bake_orbit(layer, seed), "shape": L("shape", "Block"), "material": L("material", "Slate"), "vanish": L("vanishRadius", 0),
+                "tint": [rgb(c) for c in L("tint", ["#FFFFFF"])]}
+        if "color" not in tr:
+            out["tracks"].pop("color", None)
+    elif kind == "debris":
+        out |= {"pieces": choreo.bake_debris(layer, seed), "gravity": -abs(L("gravity", 60)) if L("gravity", 60) >= 0 else L("gravity"), "drag": L("drag", 0.2), "floor": L("floor"), "fade": L("fadeFraction", 0.35),
+                "shape": L("shape", "Block"), "material": L("material", "Slate"), "tint": [rgb(c) for c in L("tint", ["#FFFFFF"])]}
+    elif kind == "fracture":
+        out |= {"gravity": -abs(L("gravity", 20)), "drag": L("drag", 0.15), "floor": L("floor"), "fade": L("fadeFraction", 0.3), "material": L("material", "Basalt"), "scale": L("scale", 1),
+                "keepWhole": L("keepWhole", []), "pieceLimit": L("pieceLimit", 64)}
+    elif kind == "bolt":
+        to = L("to")
+        out |= {"to": to if isinstance(to, str) else None, "toOffset": to if not isinstance(to, str) else None, "fromRadius": L("fromRadius", 0), "variants": choreo.bake_bolt(layer, seed), "strands": L("strands", 1),
+                "strandSpread": L("strandSpread", 360), "restrike": L("restrikeRate", 6), "haloWidth": L("haloWidth", 4), "haloOpacity": L("haloOpacity", 0.35), "jitter": L("jitter", 0.02)}
+        out["tracks"].setdefault("haloColor", out["tracks"]["color"])
+    elif kind == "ribbon":
+        out |= {"path": L("path", "auto"), "length": L("length"), "segments": L("segments", 24), "across": L("across", 4), "tiles": L("tiles", 1), "taper": L("taper", 0.35), "heading": L("heading", [0, 0, 1]),
+                "curlBias": L("curlBias", 0.6), "wave": L("waveDegrees", 14), "waves": L("waves", 1.2), "sway": L("sway", 8), "ripple": L("ripple", 0.12), "ripples": L("ripples", 3), "tearGap": L("tearGap", 1.5),
+                "tearTwist": L("tearTwist", 160), "blend": L("blend", "alpha"), "rimWidth": L("rimWidth", 0), "brightness": L("brightness", 1)}
+        if out["rimWidth"]:
+            out["tracks"].setdefault("rimColor", constant(1, 0.8, 0.42))
+    elif kind == "trail":
+        out |= {"to": L("to"), "color": _life(L("color", "#FFFFFF"), True), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "widthScale": _life(L("widthScale", [[0, 1], [1, 0]])), "trail": L("trailSeconds"),
+                "minLength": L("minLength", 0.1), "blend": L("blend", "additive"), "brightness": L("brightness", 1), "faceCamera": L("faceCamera", False)}
+    elif kind == "chain":
+        out |= {"to": L("to"), "links": L("links"), "linkSize": L("linkSize", [0.35, 0.22, 0.9]), "ringRadius": L("ringRadius", 3), "ringTurns": L("ringTurns", 1.15), "arc": L("arc", 5), "ringShare": L("ringShare", 0.45),
+                "material": L("material", "Ice"), "scatterDirs": choreo.bake_scatter(layer, seed)}
+    elif kind == "camera":
+        out |= {"collide": L("collide", True)}
+    elif kind == "pose":
+        from .motion import compile_clip, load_clip
+        out |= {"clip": compile_clip(load_clip(project.root, L("clip"))), "rate": L("rate", 1), "mask": L("mask"), "additive": L("additive", False)}
+    elif kind == "reach":
+        to = L("to")
+        out |= {"chain": L("chain"), "to": to if isinstance(to, str) else None, "toOffset": to if not isinstance(to, str) else None, "pole": L("pole")}
+    elif kind == "path":
+        out |= {"bank": L("bank", 0), "face": L("face", True)}
+    elif kind == "spring":
+        out |= {"stiffness": L("stiffness", 90), "damping": L("damping", 0.7), "limit": L("limitDegrees", 40), "joints": L("joints")}
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def attach_fracture(plan_layer: dict, layer: dict, data: dict, seed: int) -> None:
+    """Combine prepared pieces with the layer's art direction: heavy halves drift, crumbs follow later."""
+    from .rng import stream
+    rng = stream(seed, layer["id"], "fracture")
+    k = layer.get("scale", 1)
+    n = np.array(data["planeNormal"], float)
+    n /= np.linalg.norm(n)
+    keep, limit = set(layer.get("keepWhole", [])), layer.get("pieceLimit", 64)
+    s0, s1 = choreo.pair(layer.get("speed", [1, 3]))
+    r0, r1 = choreo.pair(layer.get("spin", [10, 60]))
+    l0, l1 = choreo.pair(layer["lifetimeSeconds"])
+    vmax = max(p["volume"] for p in data["pieces"])
+    out = []
+    for i, p in enumerate(data["pieces"][:limit]):
+        half = 1 if p["half"] == "upper" else -1
+        c = np.array(p["center"], float) * k
+        solo = sum(1 for q in data["pieces"] if q["half"] == p["half"]) == 1
+        out_dir = c - n * float(c @ n)
+        away = choreo.unit(out_dir) if np.linalg.norm(out_dir) > 1e-3 else np.zeros(3)
+        crumb = 0 if solo or p["id"] in keep else 1 - (p["volume"] / vmax) ** 0.33
+        v = n * half * layer.get("separate", 2) * (1 - 0.4 * crumb) + away * layer.get("outward", 0.5) * (s0 + (s1 - s0) * rng.random()) * crumb
+        sz = [round(x * k, 4) for x in p["size"]]
+        out.append({"id": p["id"], "o": [round(float(x), 5) for x in c], "v": [round(float(x), 5) for x in v],
+                    "d": round(float(crumb * layer.get("secondaryDelaySeconds", 0) + rng.random() * layer.get("staggerSeconds", 0) * crumb), 5),
+                    "l": round(float(l0 + (l1 - l0) * rng.random()), 5), "a": [round(float(x), 5) for x in choreo.unit(rng.normal(size=3))],
+                    "w": round(math.radians(float(rng.uniform(r0, r1))) * (0.12 if solo else 1), 5), "s": sz, "g": 0.12 if solo else 1.0, "seam": sum(p["slots"]) > 0})
+    plan_layer["pieces"] = out
+
+
+def tier_layers(eff: Effect, tier: str, presets: dict) -> list[dict]:
+    q = eff.data.get("quality", {})
+    derived = tier == "emergency" and "emergency" not in q
+    table = q.get("low" if derived else tier, {})
+    out = [m for raw in eff.data["layers"] if (m := merged_layer(raw, table.get(raw["id"]), presets)).get("enabled", True)]
+    if derived:  # the minimal fallback keeps only what tells the player what happened
+        top = max((l.get("importance", 5) for l in out), default=5)
+        out = [l for l in out if l.get("importance", 5) >= min(7, top)]
+    return out
+
+
+def compile_tier(eff: Effect, tier: str, project, built: dict[str, dict]) -> dict:
+    d, seed = eff.data, eff.data["seed"]
+    layers = []
+    for layer in tier_layers(eff, tier, project.presets()):
+        pl = compile_layer(layer, eff, seed, project)
+        if pl["kind"] == "fracture":
+            b = built.get(layer["asset"], {})
+            if b.get("status") == "ready":
+                from .core import read_json
+                attach_fracture(pl, layer, read_json(b["files"]["fracture"], 64 << 20), seed)
+            else:  # keep the event and a readable two-piece split when the prepared cut has not been baked
+                pl["pieces"] = [{"id": h, "o": [0, s * 0.5, 0], "v": [s * 1.0, s * 2.0, 0], "d": 0, "l": choreo.pair(layer["lifetimeSeconds"])[0], "a": [0, 0, 1], "w": 0.1 * s,
+                                 "s": [4, 1, 4], "g": 0.12, "seam": True} for h, s in (("upper-1", 1), ("lower-1", -1))]
+        layers.append(pl)
+    dur = d["durationSeconds"]
+    events = [{"t": round(t, 9), "k": "marker", "id": m, "p": 0, "x": dur} for m, t in eff.markers.items()]
+    for l in layers:
+        events.append({"t": l["start"], "k": "start", "id": l["id"], "p": l["priority"], "x": l["finish"]})
+        if l["stop"] < l["finish"] and l["stop"] > l["start"]:
+            events.append({"t": l["stop"], "k": "stop", "id": l["id"], "p": l["priority"], "x": l["finish"]})
+        events.append({"t": l["finish"], "k": "end", "id": l["id"], "p": l["priority"], "x": l["finish"]})
+    plan = {"format": PLAN_FORMAT, "id": eff.id, "tier": tier, "duration": dur, "runtime": RUNTIME_VERSION, "seed": seed,
+            "anchor": d.get("anchor") or next((b["id"] for b in d.get("bindings", [])), None),
+            "loop": {"from": eff.markers[d["loop"]["from"]], "to": eff.markers[d["loop"]["to"]]} if "loop" in d else None,
+            "markers": [{"id": m, "t": round(t, 9)} for m, t in sorted(eff.markers.items(), key=lambda x: x[1])],
+            "bindings": [{"id": b["id"], "kind": b["kind"], "required": b.get("required", False), "follow": b.get("follow", "continuous"), "onMissing": b.get("onMissing", "cancel" if b.get("required") else "fade"),
+                          "fallback": b.get("fallback"), "allowDrive": b.get("allowDrive"), "part": b.get("part")} for b in d.get("bindings", [])],
+            "events": sort_events(events), "layers": layers}
+    return {k: v for k, v in plan.items() if v is not None}
+
+
+def budget(plan: dict, built: dict[str, dict]) -> dict:
+    """Static upper estimates. These are planning numbers, not measurements."""
+    dur = plan["duration"]
+    parts = beams = emitters = bursts = lights = tris = 0
+    live = np.zeros(128)
+    ts = np.linspace(0, dur, 128)
+    area = np.zeros(128)
+    dynamic = 0
+    for l in plan["layers"]:
+        k = l["kind"]
+        if k in schema.EMITTERS:
+            emitters += 1
+            life = (l["lifetime"][0] + l["lifetime"][1]) / 2
+            size = float(np.mean([s for _, s in l["size"]]))
+            if k == "burst":
+                bursts += l["count"]
+                n = np.where((ts >= l["start"]) & (ts < l["start"] + l["lifetime"][1]), l["count"], 0)
+            else:
+                rates = np.array([value(l["tracks"]["rate"], t) if l["start"] <= t < l["stop"] else 0 for t in ts])
+                w = max(1, int(life / dur * 128))
+                n = np.convolve(rates, np.ones(w) / w, "full")[:128] * life
+            live += n
+            area += n * size * size * 0.35
+        elif k in ("orbit", "debris", "fracture"):
+            parts += len(l["pieces"])
+        elif k == "shape":
+            parts += 1
+        elif k == "card":
+            beams += 1
+            sizes = [np.prod(sample(l["tracks"]["size"], t)) if l["start"] <= t < l["finish"] else 0 for t in ts]
+            area += np.array(sizes, float)
+        elif k == "bolt":
+            segs = sum(len(x["p"]) // 3 - 1 for x in l["variants"][0]) * l["strands"]
+            beams += segs * (2 if l["haloOpacity"] > 0 else 1)
+        elif k == "ribbon":
+            beams += 2 * min(10, l["segments"] // 2)
+            tris += 4 * l["segments"] * l["across"]
+            dynamic += 1
+        elif k == "chain":
+            parts += l["links"]
+        elif k == "light":
+            lights += 1
+    tex = {}
+    for a, b in built.items():
+        if b["status"] == "ready" and b["kind"] in ("texture", "flipbook") and any(l.get("asset") == a for l in plan["layers"]):
+            tex[a] = b["info"]["resolution"] ** 2 * 4
+        elif b["status"] == "ready" and b["kind"] in ("mesh", "fracture") and any(l.get("asset") == a for l in plan["layers"]):
+            topo = b["info"].get("topology")
+            if topo:
+                tris += sum(t["triangles"] for t in topo.values())
+    return {"burstParticles": int(bursts), "peakParticlesEstimate": int(round(live.max())), "emitters": emitters, "parts": parts, "beams": beams, "lights": lights, "meshTriangles": tris,
+            "textures": len(tex), "textureBytesEstimate": int(sum(tex.values())), "peakTransparentStuds2": int(area.max()), "dynamicSurfaces": dynamic, "basis": "static estimate, not measured"}
+
+
+def compile_key(eff: Effect, tier: str, project, built: dict) -> str:
+    presets = project.presets()
+    used = {l["preset"]: presets[l["preset"]]["values"] for l in eff.data["layers"] if "preset" in l}
+    sig = {a: [b["status"], b["evidence"], b["info"].get("resolution"), str(b["files"].get("fracture") or b["files"].get("mesh") or b["files"].get("image") or "").rsplit("/", 2)[-2:]] for a, b in built.items()}
+    clips = {}
+    for l in eff.data["layers"]:
+        if l["kind"] == "pose":
+            from .motion import load_clip
+            clips[l["clip"]] = load_clip(project.root, l["clip"])
+    keep = {k: v for k, v in eff.data.items() if k in ("id", "seed", "durationSeconds", "bindings", "markers", "layers", "quality", "loop", "anchor")}
+    keep["layers"] = [{k: v for k, v in l.items() if k not in ("label", "note")} for l in keep["layers"]]
+    return digest("compile", COMPILER_VERSION, PLAN_FORMAT, RUNTIME_VERSION, tier, keep, used, sig, clips)

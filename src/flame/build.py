@@ -1,0 +1,177 @@
+"""Validate, make art, compile every tier and commit one atomic build plus an immutable revision."""
+from __future__ import annotations
+
+import base64
+import json
+import shutil
+import time
+import uuid
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from . import RUNTIME_VERSION, __version__, luau
+from .assets import RECIPES, Builder
+from .compile import budget, compile_key, compile_tier
+from .core import Diagnostic, FlameError, digest, file_digest, read_json, replace_tree, write_json, write_text
+from .project import TIERS, Effect, Project, validate
+
+ART_PX = 128  # local, never-uploaded copies used only by the Studio harness
+
+
+def build_assets(project: Project, eff: Effect, tiers, builder: Builder) -> dict[str, dict[str, dict]]:
+    """{tier: {asset: result}}. Tiers that share a resolution share the same cached file."""
+    used = {l.get("asset") for l in eff.data["layers"]} | {o.get("asset") for q in eff.data.get("quality", {}).values() for o in q.values()}
+    used |= {p.get("asset") for p in eff.data.get("preview", {}).get("props", [])}
+    out: dict = {}
+    for t in tiers:
+        out[t] = {a["id"]: builder.build(a, eff.data["seed"], t) for a in eff.data.get("assets", []) if a["id"] in used}
+    return out
+
+
+def load_owner_map(project: Project, owner: str | None) -> dict:
+    """Studio asset IDs live per owner, apart from the art. Another owner's mapping is never used silently."""
+    if not owner:
+        return {}
+    p = project.root / "owners" / (owner.replace(":", "-") + ".json")
+    return read_json(p).get("assets", {}) if p.exists() else {}
+
+
+def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict, list[dict]]:
+    """What the runtime needs per asset: an image ID when one is mapped, otherwise a declared stand-in."""
+    table, report = {}, []
+    by_asset: dict[str, dict] = {}
+    for t, assets in art.items():
+        for aid, r in assets.items():
+            by_asset.setdefault(aid, {})[t] = r
+    for aid, tiers in by_asset.items():
+        first = next(iter(tiers.values()))
+        row: dict = {"kind": first["kind"], "standIn": first["standIn"] or None, "images": {}}
+        for t, r in tiers.items():
+            state = {"asset": aid, "tier": t, "kind": r["kind"], "evidence": r["evidence"], "status": r["status"]}
+            if r["status"] == "ready" and r["kind"] in ("texture", "flipbook"):
+                h = file_digest(r["files"]["image"])
+                m = mapping.get(h)
+                state |= {"hash": h[:16], "resolution": r["info"]["resolution"], "file": str(r["files"]["image"])}
+                if m and m.get("state") == "usable":
+                    row["images"][t] = m["image"]
+                    state["roblox"] = m["image"]
+                else:
+                    state["roblox"] = "awaiting import" if not m else m.get("state", "awaiting import")
+                if r["kind"] == "flipbook":
+                    p = r["info"]["playback"]
+                    row["flipbook"] = {"layout": p["layout"], "mode": p["mode"], "startRandom": p["startRandom"], "frames": p["frames"], "lifetime": p["lifetimeSeconds"]}
+            elif r["status"] == "ready":
+                state |= {"hash": file_digest(r["files"]["glb"])[:16], "file": str(r["files"]["glb"]), "roblox": "built from packaged vertices when EditableMesh allows, else imported template, else primitive"}
+                row["mesh"] = True
+                if r["kind"] == "mesh":
+                    row["sockets"] = r["info"].get("sockets")
+            else:
+                state |= {"reason": r.get("reason"), "fix": r.get("fix"), "roblox": "stand-in"}
+            report.append(state)
+        table[aid] = {k: v for k, v in row.items() if v not in (None, {})}
+    return table, report
+
+
+def mesh_payload(r: dict) -> dict:
+    data = read_json(r["files"].get("mesh") or r["files"]["fracture"], 128 << 20)
+    parts = data["parts"] if "parts" in data else {p["id"]: p for p in data["pieces"]}
+    out = {}
+    for name, p in parts.items():
+        out[name] = {"v": [round(x, 3) for v in p["vertices"] for x in v], "c": [round(x, 3) for c in p["corners"] for x in c],
+                     "t": [i + 1 for t in p["triangles"] for pair in t for i in pair], "s": p["slots"] if any(p["slots"]) else None,
+                     "size": [round(x, 4) for x in p["size"]], "center": [round((a + b) / 2, 4) for a, b in zip(p["min"], p["max"])], "color": p.get("color")}
+    return out
+
+
+def art_payload(path: Path, flipbook: bool) -> dict:
+    """Raw RGBA for EditableImage. Studio-only: it lets custom art show before any upload."""
+    im = Image.open(path).convert("RGBA")
+    n = min(im.width, 256 if flipbook else ART_PX)
+    from .atlas import _resize_premultiplied
+    a = np.asarray(_resize_premultiplied(im, n) if n != im.width else im)
+    return {"width": n, "height": n, "rgba": base64.b64encode(a.tobytes()).decode()}
+
+
+def run(project: Project, eid: str, tiers=TIERS, builder: Builder | None = None, owner: str | None = None, reason: str = "") -> dict:
+    t0 = time.time()
+    eff = project.load(eid)
+    builder = builder or Builder(project)
+    warnings = [d for d in validate(eff, project) if d.severity != "error"]
+    art = build_assets(project, eff, tiers, builder)
+    mapping = load_owner_map(project, owner)
+    out = project.root / "build" / eid
+    stage = project.state / "tmp" / f"build-{uuid.uuid4().hex[:8]}"
+    pkg = stage / "effect"
+    pkg.mkdir(parents=True)
+    head = f"Generated by Flame {__version__} from effects/{eid}/effect.json. Edit the source, not this file."
+    try:
+        plans, budgets, keys = {}, {}, {}
+        for t in tiers:
+            key = compile_key(eff, t, project, art[t])
+            keys[t] = key
+
+            def make(d, t=t):
+                p = compile_tier(eff, t, project, art[t])
+                write_text(d / "plan.json", json.dumps(p, separators=(",", ":")))
+                write_text(d / "plan.luau", luau.module(p, head))
+                return {"budget": budget(p, art[t])}
+            path, info = builder.cache.get(key, "compile", f"{eid}/{t}", make)
+            plans[t] = read_json(path / "plan.json", 64 << 20)
+            budgets[t] = info["budget"]
+            shutil.copyfile(path / "plan.luau", pkg / f"{t}.luau")
+        table, report = asset_module(eff, art, mapping)
+        write_text(pkg / "Assets.luau", luau.module(table, head + "\nImage IDs come from owners/<owner>.json. Entries without one use their stand-in."))
+        top = art[tiers[0] if "high" not in tiers else "high"]
+        for aid, r in top.items():
+            if r["status"] == "ready" and r["kind"] in ("mesh", "fracture"):
+                write_text(pkg / f"Mesh_{aid}.luau", luau.compact_module(mesh_payload(r), head))
+            if r["status"] == "ready" and r["kind"] in ("texture", "flipbook"):
+                write_text(stage / "localart" / f"{aid}.luau", luau.compact_module(art_payload(r["files"]["image"], r["kind"] == "flipbook"), "Studio preview copy. Never ship this folder."))
+        rev_inputs = digest({k: v for k, v in eff.data.items()}, {t: keys[t] for t in tiers})
+        write_text(pkg / "init.luau", _init_source(eff, tiers, head, rev_inputs[:12]))
+        for t, assets in art.items():
+            for aid, r in assets.items():
+                for role, f in r["files"].items():
+                    if f.suffix == ".png":
+                        dst = stage / "art" / (f"{aid}@{r['info'].get('resolution', '')}-{role}.png" if "resolution" in r["info"] else f"{aid}-{role}.png")
+                        if not dst.exists():
+                            dst.parent.mkdir(exist_ok=True)
+                            shutil.copyfile(f, dst)
+                    elif role == "glb" and not (stage / "art" / f"{aid}.glb").exists():
+                        (stage / "art").mkdir(exist_ok=True)
+                        shutil.copyfile(f, stage / "art" / f"{aid}.glb")
+        tool_versions = sorted({r["info"]["blender"] for a in art.values() for r in a.values() if "blender" in r["info"]})
+        manifest = {"schemaVersion": 1, "effect": eid, "flame": __version__, "runtime": RUNTIME_VERSION, "seed": eff.data["seed"], "inputs": rev_inputs, "tiers": list(tiers), "compileKeys": keys,
+                    "budgets": budgets, "assets": report, "markers": plans[tiers[0]]["markers"], "blender": tool_versions, "owner": owner,
+                    "pending": sorted({r["asset"] for r in report if r["status"] == "pending"})}
+        write_json(stage / "manifest.json", manifest)
+        for t, p in plans.items():
+            write_text(stage / "plans" / f"{t}.json", json.dumps(p, separators=(",", ":")))
+        replace_tree(stage, out)
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    from .revisions import commit
+    rev, new = commit(project, eff, manifest, reason)
+    for r in manifest["pending"]:
+        why = next(x for x in report if x["asset"] == r)
+        warnings.append(Diagnostic("warning", "asset-pending", f"'{r}' was not made: {why['reason']} The package uses its stand-in.", f"assets.{r}", why.get("fix") or ""))
+    return {"effect": eff, "plans": plans, "art": art, "manifest": manifest, "out": out, "revision": rev, "newRevision": new, "warnings": warnings,
+            "stages": builder.cache.log, "seconds": round(time.time() - t0, 2), "builder": builder}
+
+
+def _init_source(eff: Effect, tiers, head: str, stamp: str) -> str:
+    rows = "".join(f"\t\t{t} = script.{t},\n" for t in tiers)
+    kinds = sorted({l["kind"] for l in eff.data["layers"]})
+    return (f"--!strict\n-- {head}\nreturn {{\n\tid = {luau.string(eff.id)},\n\tstamp = {luau.string(stamp)},\n\truntime = {luau.string(RUNTIME_VERSION)},\n"
+            f"\tkinds = {luau.value(kinds)},\n\ttiers = {{\n{rows}\t}},\n\tassets = script.Assets,\n\tfolder = script,\n}}\n")
+
+
+def load_build(project: Project, eid: str) -> tuple[dict, dict[str, dict]]:
+    out = project.root / "build" / eid
+    if not (out / "manifest.json").exists():
+        raise FlameError(f"'{eid}' has not been built.", "not-built", fix=f"Run: flame build {eid}")
+    m = read_json(out / "manifest.json")
+    return m, {t: read_json(out / "plans" / f"{t}.json", 64 << 20) for t in m["tiers"]}

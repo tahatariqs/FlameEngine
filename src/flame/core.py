@@ -1,0 +1,177 @@
+"""Shared plumbing: diagnostics, safe paths, hashing and atomic writes."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable
+
+ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
+# A worker or integration that did not run is never reported as a pass.
+NOT_SUCCESS = {"needs_studio", "needs_approval", "unsupported", "failed", "conflict"}
+
+
+@dataclass
+class Diagnostic:
+    severity: str  # error | warning | info
+    code: str
+    message: str
+    path: str = ""
+    fix: str = ""
+
+    def as_dict(self) -> dict:
+        return {k: v for k, v in self.__dict__.items() if v}
+
+    def __str__(self) -> str:
+        where = f" at {self.path}" if self.path else ""
+        fix = f"\n      fix: {self.fix}" if self.fix else ""
+        return f"{self.severity}: [{self.code}]{where}: {self.message}{fix}"
+
+
+class FlameError(Exception):
+    """A failure the caller can act on. Carries every diagnostic, not just the first."""
+
+    def __init__(self, message: str, code: str = "error", path: str = "", fix: str = "",
+                 diagnostics: Iterable[Diagnostic] | None = None, status: str = "failed"):
+        super().__init__(message)
+        self.status = status
+        self.diagnostics = list(diagnostics) if diagnostics else [Diagnostic("error", code, message, path, fix)]
+
+
+@dataclass
+class Result:
+    action: str
+    status: str = "ok"
+    effect: str | None = None
+    data: dict = field(default_factory=dict)
+    outputs: list[str] = field(default_factory=list)
+    diagnostics: list[Diagnostic] = field(default_factory=list)
+    next_action: str = ""
+    elapsed: float = 0.0
+    text: list[str] = field(default_factory=list)  # human-readable body
+
+    @property
+    def ok(self) -> bool:
+        return self.status not in NOT_SUCCESS
+
+    def envelope(self) -> dict:
+        d = {"schemaVersion": 1, "action": self.action, "status": self.status, "effectId": self.effect,
+             "elapsedSeconds": round(self.elapsed, 3), "outputs": self.outputs,
+             "diagnostics": [x.as_dict() for x in self.diagnostics], **self.data}
+        if self.next_action:
+            d["nextAction"] = self.next_action
+        return d
+
+
+def canonical(obj: Any) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
+
+
+def digest(*parts: Any) -> str:
+    h = hashlib.sha256()
+    for p in parts:
+        b = p if isinstance(p, bytes) else canonical(p)
+        h.update(len(b).to_bytes(8, "big"))
+        h.update(b)
+    return h.hexdigest()
+
+
+def file_digest(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def tree_digest(root: Path) -> dict[str, str]:
+    return {p.relative_to(root).as_posix(): file_digest(p) for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def _no_dupes(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise FlameError(f"The key '{k}' appears twice in one object. Only one would take effect.",
+                             "duplicate-key", k, "Delete or rename one of them.")
+        out[k] = v
+    return out
+
+
+def _reject_constant(name: str):
+    raise FlameError(f"{name} is not a finite number.", "non-finite", fix="Use an ordinary decimal number.")
+
+
+def read_json(path: Path, limit: int = 8 << 20) -> Any:
+    try:
+        size = path.stat().st_size
+    except FileNotFoundError:
+        raise FlameError(f"File not found: {path}", "missing-file", str(path)) from None
+    if size > limit:
+        raise FlameError(f"{path.name} is {size} bytes; the limit is {limit}.", "file-too-large", str(path))
+    try:
+        return json.loads(path.read_text("utf-8"), object_pairs_hook=_no_dupes, parse_constant=_reject_constant)
+    except json.JSONDecodeError as e:
+        raise FlameError(f"{path.name} is not valid JSON: {e.msg}.", "invalid-json",
+                         f"{path.name}:{e.lineno}:{e.colno}") from None
+    except UnicodeDecodeError:
+        raise FlameError(f"{path.name} is not UTF-8 text.", "invalid-json", str(path)) from None
+
+
+def write_bytes(path: Path, data: bytes) -> Path:
+    """Write via a sibling temp file so a crash or a full disk never leaves half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".flame-")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return path
+
+
+def write_text(path: Path, text: str) -> Path:
+    return write_bytes(path, text.encode("utf-8"))
+
+
+def write_json(path: Path, obj: Any) -> Path:
+    return write_text(path, json.dumps(obj, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def inside(root: Path, rel: str, field_path: str = "") -> Path:
+    """Resolve a project-relative path and refuse anything that leaves the project."""
+    if not isinstance(rel, str) or not rel or "\0" in rel:
+        raise FlameError("A file path must be a non-empty string.", "invalid-path", field_path)
+    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", rel) or rel.startswith(("/", "\\")):
+        raise FlameError(f"'{rel}' is absolute or remote. Projects only read files they contain.",
+                         "unsafe-path", field_path, "Copy the file into the project and use a relative path.")
+    p = (root / rel.replace("\\", "/")).resolve()
+    if not p.is_relative_to(root.resolve()):
+        raise FlameError(f"'{rel}' points outside the project folder.", "unsafe-path", field_path,
+                         "Copy the file into the project and use a relative path.")
+    return p
+
+
+def replace_tree(staged: Path, target: Path) -> None:
+    """Swap a fully staged folder into place. The old folder survives until the swap succeeds."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    old = target.with_name(f".{target.name}.flame-old")
+    if old.exists():
+        shutil.rmtree(old)
+    if target.exists():
+        os.replace(target, old)
+    try:
+        os.replace(staged, target)
+    except BaseException:
+        if old.exists():
+            os.replace(old, target)
+        raise
+    shutil.rmtree(old, ignore_errors=True)

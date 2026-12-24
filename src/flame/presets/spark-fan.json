@@ -1,0 +1,66 @@
+{
+ "id": "spark-fan",
+ "about": "Hot streaks that leave the surface fast, stretch along their travel, then die quickly.",
+ "for": [
+  "burst",
+  "stream"
+ ],
+ "values": {
+  "speed": [
+   22,
+   46
+  ],
+  "spreadDegrees": [
+   52,
+   52
+  ],
+  "drag": 3.2,
+  "acceleration": [
+   0,
+   -46,
+   0
+  ],
+  "size": [
+   [
+    0,
+    1.7
+   ],
+   [
+    0.25,
+    1.2
+   ],
+   [
+    1,
+    0.12
+   ]
+  ],
+  "opacity": [
+   [
+    0,
+    1
+   ],
+   [
+    0.55,
+    0.9
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "squash": [
+   [
+    0,
+    1.7
+   ],
+   [
+    1,
+    0.6
+   ]
+  ],
+  "orientation": "VelocityParallel",
+  "lightEmission": 0.9,
+  "lightInfluence": 0,
+  "brightness": 3
+ }
+}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "impact-spray",
+  "seed": 742,
+  "durationSeconds": 1.2,
+  "bindings": [
+    {"id": "contact", "kind": "transform", "required": true}
+  ],
+  "assets": [
+    {"id": "streak", "recipe": "tapered-streak", "resolution": 128},
+    {"id": "puff", "recipe": "soft-dust", "resolution": 128}
+  ],
+  "markers": [
+    {"id": "hit", "time": 0.0},
+    {"id": "clear", "time": 1.2}
+  ],
+  "layers": [
+    {
+      "id": "sparks",
+      "kind": "burst",
+      "binding": "contact",
+      "space": "world",
+      "asset": "streak",
+      "startMarker": "hit",
+      "offsetSeconds": 0.0,
+      "lifetimeSeconds": 0.45,
+      "count": 48,
+      "color": "#FFB453"
+    },
+    {
+      "id": "dust",
+      "kind": "burst",
+      "binding": "contact",
+      "space": "world",
+      "asset": "puff",
+      "startMarker": "hit",
+      "offsetSeconds": 0.08,
+      "lifetimeSeconds": 0.9,
+      "count": 12,
+      "color": "#938A80"
+    }
+  ],
+  "quality": {
+    "low": {"sparks": {"count": 14}, "dust": {"count": 4}},
+    "medium": {"sparks": {"count": 28}},
+    "high": {}
+  }
+}
