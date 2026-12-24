@@ -76,6 +76,7 @@ PALETTES = {
     "frost": Palette(("#000000", "#1C58B8", "#66C8FF", "#D4F6FF", "#FFFFFF"), "#B79BFF", ("#FFFFFF", "#D4F6FF", "#B79BFF"), ("#2A3A4E", "#38506A", "#1A2432")),
     "toxic": Palette(("#000000", "#2F6A00", "#9CFF12", "#E4FF8A", "#FFFFFF"), "#B02BFF", ("#FFFFFF", "#E4FF8A", "#C86BFF"), ("#20281A", "#2C3823", "#12180E")),
     "holy": Palette(("#000000", "#B07A10", "#FFDC6A", "#FFF6CC", "#FFFFFF"), "#8ACBFF", ("#FFFFFF", "#FFF0A8", "#A8DCFF"), ("#4A4438", "#5C5546", "#2C2820")),
+    "frost": Palette(("#000000", "#1B5FA8", "#6FD0FF", "#D2F4FF", "#FFFFFF"), "#B9A2FF", ("#FFFFFF", "#D2F4FF", "#9CE4FF"), ("#2A3A52", "#38506E", "#1A2538")),
     "blossom": Palette(("#000000", "#A8145C", "#FF5CA8", "#FFC4E0", "#FFFFFF"), "#8A5CFF", ("#FFFFFF", "#FFC4E0", "#FFE08A"), ("#3A2230", "#4C2D3F", "#22141C")),
 }
 
@@ -211,7 +212,20 @@ def pose(root=(0, 0, 0), down=0.08, forward=0.0, waist=(0, 0, 0), neck=(0, 0, 0)
             "LeftHip": [hips[0], 6, -stance], "LeftKnee": [knees[0], 0, 0], "RightHip": [hips[1], -6, stance], "RightKnee": [knees[1], 0, 0]}
 
 
-POSES = {
+
+class _Named(dict):
+    """A table that says what it has when it is asked for something it lacks."""
+    def __init__(self, what, rows):
+        super().__init__(rows)
+        self.what = what
+
+    def __missing__(self, k):
+        import difflib
+        near = difflib.get_close_matches(str(k), list(self), 1)
+        raise FlameError(f"There is no {self.what} called '{k}'.", f"unknown-{self.what}", fix=(f"Did you mean '{near[0]}'? " if near else "") + "Use one of " + ", ".join(self) + ".")
+
+
+POSES = _Named("pose", {
     "ready": pose(),
     "gather": pose((8, -14, 0), 0.34, waist=(10, -10, 0), neck=(-6, 14, 0), left=(48, 0, 10), left_elbow=72, right=(48, 0, -10), right_elbow=72, hips=(28, -20), knees=(-34, -30)),
     "reach-up": pose((-6, 0, 0), 0.02, waist=(-8, 0, 0), neck=(16, 0, 0), left=(20, 0, -30), left_elbow=26, right=(172, 0, 10), right_elbow=6, hips=(8, -12), knees=(-6, -8)),
@@ -230,7 +244,7 @@ POSES = {
     "recover": pose((6, -6, 0), 0.22, 0.2, (6, -4, 0), (-2, 6, 0), (24, 0, -18), 34, (26, 0, 18), 36, (24, -18), (-26, -22)),
     "limp": pose((10, 0, 4), 0.0, waist=(8, 0, 6), neck=(-26, 10, 8), left=(-18, 0, -34), left_elbow=22, right=(-26, 0, 30), right_elbow=18, hips=(-8, 10), knees=(-26, -40), stance=5),
     "struggle": pose((-16, 12, -8), 0.0, waist=(-14, 10, 0), neck=(20, -16, 0), left=(120, 0, -50), left_elbow=46, right=(80, 0, 64), right_elbow=52, hips=(34, -22), knees=(-60, -34), stance=10),
-}
+})
 
 
 @dataclass
@@ -1623,6 +1637,62 @@ class Scene:
             tilt = lean * (0.55 + 0.75 * q) * r.uniform(0.8, 1.2)
             self.add("shape", t + d, L, (w["binding"], (o[0] + math.sin(a) * D, o[1], o[2] - math.cos(a) * D)), "spike", asset=arts[i % 3], material="Glass", color=mix(p.main, p.dark, (0.40, 0.20, 0.32, 0.05)[i % 4]), rotation=_round((-tilt, -math.degrees(a), r.uniform(-8, 8)), 2),
                      size=[[0, [h * 0.6, 0.05, h * 0.6], "expo-out"], [0.09, [h * 1.05, h * 1.25, h * 1.05]], [0.18, [h, h * 0.93, h]], [0.28, [h, h, h]], [L - 0.35, [h, h, h], "back-in"], [L, [h * 0.3, 0.05, h * 0.3]]], brightness=[[0, 1.8], [0.35, 0.05], [L, 0.02]], edgeGlow=[[0, edge * 5], [0.4, edge * 1.2], [L, edge * 0.6]], edgeColor=p.hot, edgeWidth=round(max(0.03, h * 0.008), 3), importance=7, low=False if i % 2 else None)
+
+    def frost(self, at, seconds, where, size=40, palette="frost", grow=0.35, power=1.3) -> None:
+        """Frost races over the ground: feathers of ice, frozen plates, a torn rim, cold air lying on it."""
+        p, T = self.palette(palette), seconds
+        out = min(0.5, T * 0.3)
+        self.add("card", at, T, _up(where, 0.10), "frost", asset=self.paint("frost", 1024, p, seed=7), size=[[0, [size * 0.08] * 2, "expo-out"], [grow, [size * 1.03] * 2], [grow * 1.5, [size] * 2], [T, [size * 1.02] * 2]], brightness=[[0, power * 3], [grow, power], [T, power * 0.6]], opacity=[[0, 1], [T - out, 0.95], [T, 0]], importance=7)
+        self.ring(at, where, size * 1.15, max(0.35, grow * 1.6), p, power=1.6)
+        self.mist(self.time(at) + grow * 0.4, max(0.5, T - grow * 0.4), _up(where, 0.8), size * 0.45, 5, (size * 0.8, 1, size * 0.8), p, 0.8, 0.30, (0.6, 0.1, 0))
+        self.motes(self.time(at) + grow * 0.5, max(0.3, T - grow * 0.5), _up(where, 2), min(60, size * 0.8), (size * 0.8, 5, size * 0.8), 1.2, (0.8, 1.6), 0.22, [p.core, p.hot])
+
+    def encase(self, who, at, until=None, size=(5.0, 7.6, 4.4), palette="frost", power=1.0, seed=None, shards=26) -> None:
+        """Ice closes round someone and holds them: a clear block with spikes bursting out of it, shooting up from the feet, ringing bright
+        and cooling. Inside, a `victim` stops moving. At `until` it cracks and flies apart; without it, it stays to the end. `who` is a
+        victim, or any place (the middle of a body). Freeze several one after another, 0.05 to 0.1 s apart, and let them all break at once."""
+        from . import ground
+        p, t = self.palette(palette), self.time(at)
+        end = self.time(until) if until is not None else self.seconds
+        T = end - t
+        if T < 0.15:
+            raise FlameError("Ice needs at least 0.15 s between `at` and `until`.", "encase", "until")
+        n = sum(1 for q in self.layers if q["id"].startswith("ice-block")) + 1
+        seed = seed if seed is not None else (n - 1) % 3 + 1  # three different blocks are enough for a crowd
+        w, h, d = size
+        key = f"{self.id}-ice-{seed}" + ("" if tuple(size) == (5.0, 7.6, 4.4) else f"-{round(w * 10)}-{round(h * 10)}-{round(d * 10)}")
+        block, spikes = (self.sculpt(f"{key}-{q}", m) for q, m in zip(("block", "spikes"), ground.ice_block(size, seed)))
+        up = lambda k, late: [[0, [0.5, 0.03, 0.5], "expo-out"], [0.11 + late, [1.06 * k, 1.16 * k, 1.06 * k]], [0.20 + late, [0.98, 0.95, 0.98]], [0.30 + late, [1, 1, 1]], [T, [1, 1, 1]]]
+        rise = [[0, [0, -h * 0.46, 0], "expo-out"], [0.11, [0, h * 0.04, 0]], [0.20, [0, 0, 0]], [T, [0, 0, 0]]]
+        crack = max(0.32, T - 0.16)
+        ring = lambda a, b: [[0, 6 * power], [0.30, a], [crack, b, "ease-in"], [T, 5 * power]]
+        self.add("shape", t, T, who, "ice-block", asset=block, material="Glass", color=mix(p.main, p.hot, 0.35), opacity=[[0, 0.85], [0.3, 0.17], [crack, 0.17], [T, 0.8]], size=up(1, 0), move=rise, brightness=[[0, 2.0 * power], [0.35, 0.10], [crack, 0.10], [T, 1.2]], edgeGlow=ring(1.3, 1.0), edgeColor=p.hot, edgeWidth=round(h * 0.010, 3), importance=9)
+        self.add("shape", t + 0.03, T - 0.03, who, "ice-spikes", asset=spikes, material="Glass", color=mix(p.main, p.dark, 0.25), size=[*up(1.05, 0.04)[:-1], [T - 0.03, [1, 1, 1]]], brightness=[[0, 2.4 * power], [0.35, 0.06], [T - 0.03, 0.3]], edgeGlow=[[0, 7 * power], [0.35, 1.5], [crack, 1.2, "ease-in"], [T - 0.03, 5 * power]], edgeColor=p.core, edgeWidth=round(h * 0.009, 3), importance=8)
+        for a in self.actors:
+            if a.get("binding") == (who if isinstance(who, str) else None):
+                a.setdefault("still", []).append([round(t, 4), round(T, 4)])
+        self.star(t, who, h * 2.4, 0.4, p, power=2.0 * power)
+        self.sparks(t, who, 26, (12, 40), (0.3, 0.8), 0.32, [p.core, p.hot], 18)
+        self.glow(t, min(T, 0.9), who, h * 1.9, p.main, 1.0 * power, 0.8)
+        self.dust(t + 0.02, (who, (0, -h * 0.4, 0)) if isinstance(who, str) else _up(who, -h * 0.4), h * 0.7, 5, (8, 20), 0.9, p, mix(p.hot, "#FFFFFF", 0.3), 0.35)
+        if T > 0.9:  # it glints now and then while it holds
+            for k in range(min(3, int(T / 0.8))):
+                b = (self.rng.uniform(-0.4, 0.4) * w, self.rng.uniform(-0.2, 0.45) * h, d * 0.5)
+                self.star(t + 0.5 + k * 0.75 + self.rng.uniform(0, 0.2), (who, _round(b)) if isinstance(who, str) else _round([x + y for x, y in zip(who, b)]), h * 0.55, 0.32, p, power=1.6, light=False)
+        if until is None or self.seconds - end < 0.25:
+            return
+        L = min(1.7, self.seconds - end - 0.05)
+        for part, col, k in ((block, mix(p.main, p.hot, 0.45), 1.0), (spikes, mix(p.main, p.dark, 0.15), 1.25)):
+            a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7))
+            self.add("fracture", end, None, who, "ice-breaks", asset=a, scale=1, material="Glass", color=col, seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 1.2], [L, 0.3]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05, separate=round(h * 0.25 * power, 3), speed=_round([h * 1.6 * power * k, h * 5.5 * power * k]), outward=1,
+                     crackDirection=_round([0, h * 0.45 * power, 0]), spin=[80, 620], gravity=round(h * 6.0, 2), drag=0.35, lifetimeSeconds=[round(L * 0.55, 3), round(L, 3)], fadeFraction=0.3, edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.35, 1.4], [L, 0.4]], edgeWidth=round(h * 0.009, 3), importance=8)
+        feet = self._where(who).get("offset", [0, 0, 0])[1] - h * 0.5
+        self.debris(end, who, 30, (0.12, 0.7), (h * 2.2, h * 8), 0.75, 55, (0.8, 1.6), None if isinstance(who, str) else feet, w * 0.3, 1.2 * power, [p.core, p.hot, mix(p.main, p.hot, 0.4)], 90, kind="gem")
+        self.sparks(end, who, 40, (18, 70), (0.3, 0.9), 0.36, [p.core, p.hot], 24)
+        self.star(end, who, h * 3.2, 0.42, p, power=2.6 * power)
+        self.glow(end, 0.5, who, h * 2.6, p.hot, 1.5 * power, 0.9, [[0, [h] * 2, "expo-out"], [0.1, [h * 2.7] * 2], [0.5, [h * 3.2] * 2]])
+        self.dust(end, who, h * 1.0, 9, (14, 38), 1.3, p, mix(p.hot, "#FFFFFF", 0.4), 0.45)
+        self.shake(end, 0.5 * power, 0.35)
 
     def nucleus(self, at, seconds, where, size=10, palette=None, rings=3, grow=0.12, out=0.12, spin=900) -> None:
         """A small white-hot sun with thick rings racing round it on crossing planes: a whole move squeezed into one point."""

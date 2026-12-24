@@ -729,7 +729,7 @@ class Cinema(Stage):
             from . import motion
             pose = {j: CF((0, 0, 0), euler_yxz(r)) for j, r in a.get("pose", {}).items()}
             for j, (r, amp, hz, ph) in a.get("idle", {}).items():
-                pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * choreo.own(self.still, t) + ph)))
+                pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * choreo.own(self.still if not a.get("still") else {"hold": sorted([*self.still["hold"], *a["still"]])}, t) + ph)))
             root = self.binding(a["binding"], t) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0)))) if "binding" in a else CF(a.get("position", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
             k = a.get("scale", 1.0)
             P = motion.forward(pose)[1]

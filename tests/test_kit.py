@@ -8,6 +8,7 @@ from conftest import ROOT
 
 from flame import assets, kit, paint
 from flame.cli_eyes import STARTER
+from flame.core import FlameError
 from flame.project import Project, layer_span, validate
 from flame.sculpt import Model
 
@@ -27,7 +28,7 @@ CALLS = {
     "energy_blade": lambda s: s.energy_blade(0, 2), "arc_cut": lambda s: s.arc_cut(1, (-8, 6, -16), (8, 9, -16)), "slash": lambda s: s.slash(1, UP), "cleave": lambda s: s.cleave(UP, 8, cut=0.4, open=0.9, shatter=1.6), "bolts": lambda s: s.bolts(0, 1, UP), "whirl": lambda s: s.whirl(0, 1.5, UP), "feathers": lambda s: s.feathers(1, UP), "floaters": lambda s: s.floaters(0, 1, AT),
     "seal": lambda s: s.seal(0, 1.5, UP, 14, upright=True), "shatter_seal": lambda s: s.shatter_seal(1, UP), "helix": lambda s: s.helix(0, 1.5, AT), "thing": lambda s: s.thing("blade", s.asset("winged-sword"), 0, 2, UP), "crystal": lambda s: s.crystal(0, 2, AT), "crystals": lambda s: s.crystals(1, AT), "nucleus": lambda s: s.nucleus(0, 1, UP),
     "sheet": None, "veil": lambda s: s.veil(0, 2, [(0, s.sheet(UP, 10, 6)), (1.5, s.sheet(UP, 14, 8, billow=3), "ease-in-out")]), "scraps": lambda s: s.scraps(1, UP), "threads": lambda s: s.threads(0, 1, [((0, 5, 0), UP)]), "fireball": lambda s: s.fireball(1, UP), "blast": lambda s: s.blast(1, AT), "black_hole": lambda s: s.black_hole(0, 1.8, UP), "domain": lambda s: s.domain(0, 2),
-    "ray": lambda s: s.ray(1, 0.8, (0, 4, -2), (0, 4, -40), charge=0.6), "aura": lambda s: s.aura(0.5, 1.5), "strike": lambda s: s.strike(1, AT), "chasm": lambda s: s.chasm(1, (0, -6), (3, -40), 8, line="#FFC860"), "meteor": lambda s: s.meteor(1.2, AT), "tornado": lambda s: s.tornado(0, 2, AT), "geyser": lambda s: s.geyser(0.4, AT), "spot": lambda s: s.star(1, s.spot(UP, 1)),
+    "ray": lambda s: s.ray(1, 0.8, (0, 4, -2), (0, 4, -40), charge=0.6), "aura": lambda s: s.aura(0.5, 1.5), "strike": lambda s: s.strike(1, AT), "frost": lambda s: s.frost(1, 1.5, AT), "encase": lambda s: s.encase(s.victim("cold", UP), 0.8, 1.6), "chasm": lambda s: s.chasm(1, (0, -6), (3, -40), 8, line="#FFC860"), "meteor": lambda s: s.meteor(1.2, AT), "tornado": lambda s: s.tornado(0, 2, AT), "geyser": lambda s: s.geyser(0.4, AT), "spot": lambda s: s.star(1, s.spot(UP, 1)),
     "shatter": lambda s: s.shatter(1, s.asset("seal-relief"), UP, turn=(90, 0, 0), since=0.2),
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
     "hydra": None, "roar": None, "sculpt": None, "data": None, "save": None,
@@ -190,3 +191,23 @@ def test_guide_and_painting_example(demo):
     (demo.root / "art/claw.glsl").write_text(code)
     r = demo("paint", "claw", "torn-ring")
     assert (demo.root / "build/paint/claw-torn-ring.png").exists(), r
+
+
+def test_ice_holds_the_body_inside_it(demo):
+    """Someone in the ice stops moving for exactly as long as the ice stands, and the ice is gone when it breaks."""
+    s = kit.Scene("cold", "Cold", 4, root=demo.root)
+    v = s.victim("prey", (0, 4, -20), floats=1)
+    s.encase(v, 0.5, 2.0)
+    d = s.data()
+    assert d["preview"]["bindings"]["prey"] and next(a for a in s.actors if a["binding"] == "prey")["still"] == [[0.5, 1.5]]
+    by = {l["id"]: l for l in d["layers"]}
+    assert by["ice-block"]["durationSeconds"] == 1.5 and sum(l["kind"] == "fracture" for l in d["layers"]) == 2
+    with pytest.raises(Exception, match="0.15"):
+        s.encase(v, 3, 3.05)
+
+
+def test_a_wrong_name_says_which_names_there_are():
+    with pytest.raises(FlameError) as e:
+        kit.POSES["gathr"]
+    assert "gather" in str(e.value.diagnostics[0].fix) and "limp" in str(e.value.diagnostics[0].fix)
+    assert kit.Scene.palette("#FF2E88").main == "#FF2E88" and len(kit.Scene.palette("#FF2E88").ramp) == 5

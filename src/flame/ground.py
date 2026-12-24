@@ -1,6 +1,8 @@
-"""Ground that is torn open along a line: the steps of a chasm and the plates that stand up along its edge. Everything is modelled in
-studs with the tear running along +Z from z = 0, the floor at y = 0."""
+"""Ground that is torn open along a line: the steps of a chasm and the plates that stand up along its edge, and the ice that closes round a
+body. Everything is modelled in studs; a tear runs along +Z from z = 0, with the floor at y = 0."""
 from __future__ import annotations
+
+import math
 
 import numpy as np
 
@@ -78,3 +80,21 @@ def glow_line(long: float, width: float, seed: int = 1) -> Model:
     m.part("line", (1, 1, 1))
     m.sheet(np.array([np.stack([mid * 0.7 - e, 0 * u, u * long], 1), np.stack([mid * 0.7 + e, 0 * u, u * long], 1)]), smooth=False)
     return m
+
+
+def ice_block(size=(5.0, 7.6, 4.4), seed: int = 1, spikes: int = 11) -> tuple[Model, Model]:
+    """Ice round a body that stands at the middle: the clear block, and the spikes that burst out of its foot and shoulders."""
+    w, h, d = size
+    block, burst, r = Model(seed), Model(seed + 40), np.random.default_rng(seed * 13)
+    block.part("block", (1, 1, 1))
+    with block.place((0, 0, 0), (r.uniform(-5, 5), r.uniform(0, 60), r.uniform(-5, 5))):
+        block.gem(h * 1.02, max(w, d) * 0.56, 7, (0, -h * 0.5, 0), 0.55)
+    burst.part("spikes", (1, 1, 1))
+    for i in range(spikes):
+        a = 2 * math.pi * (i + r.uniform(-0.25, 0.25)) / spikes
+        low = i % 3 != 2 or i % 4 == 0
+        long, lean = (h * r.uniform(0.98, 1.38), r.uniform(5, 15)) if i % 4 == 0 else (h * r.uniform(0.45, 0.82), r.uniform(18, 44)) if low else (h * r.uniform(0.30, 0.46), r.uniform(48, 74))
+        at = (math.sin(a) * w * 0.26, -h * 0.47 if low else h * r.uniform(-0.12, 0.16), math.cos(a) * d * 0.26)
+        with burst.place(at if i % 4 else (at[0] * 1.7, at[1], at[2] * 1.7), (lean, math.degrees(a), 0)):
+            burst.gem(long, w * r.uniform(0.09, 0.17), int(r.integers(5, 8)), (0, 0, 0), 0.0)
+    return block, burst

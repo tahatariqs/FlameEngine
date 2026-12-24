@@ -8,7 +8,8 @@
 | sword, slash, cut, dash | `energy_blade`, `slash`, `arc_cut`, `cleave`, `whirl`, `thing`, `feathers` | `crownfall`, `crimson-eclipse` |
 | something huge is cut in half (moon, mountain, gate) | `cleave`, `arc_cut`, `molten-face` painting | `crimson-eclipse` |
 | magic circle, judgement, holy, summon | `seal(metal=True)`, `shatter_seal`, `beam`, `helix`, `bolts` | `solar-decree` |
-| ice, gems, crystal, earth | `crystal`, `crystals`, `nucleus`, `debris(kind="gem")`, `upheaval` | `gilded-verdict` |
+| freeze people, ice, snow | `frost` on the ground, `encase` round each person (all break at the same `until`), `crystals`, palette `"frost"` | `gilded-verdict` |
+| gems, crystal, earth | `crystal`, `crystals`, `nucleus`, `debris(kind="gem")`, `upheaval` | `gilded-verdict` |
 | dragon or serpent that swims, hunts, dives | `creature`, `roar`, `water_body`, `water_drop`, `splash`, `ripple`, `heave`, `shed` | `moonlit-breach` |
 | hydra, several heads, a beast that towers over someone | `hydra` (try `wings=True`), `roar`, `ray` from a head, `s.shot(look=["caster", *heads])` | `moonlit-breach` |
 | water pillar, geyser, waterspout, tidal wall | `geyser` (several in a row, 0.1 s apart), `heave`, `splash`, `ripple` | `moonlit-breach` |
