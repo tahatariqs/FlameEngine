@@ -6,13 +6,8 @@
   "durationSeconds": 1.2,
   "request": {
     "prompt": "A small collision flash for Crash Cars for Cash: hot sparks off the contact, a soft dust puff that stays behind when the vehicle leaves.",
-    "keep": [
-      "Sparks fire on the hit itself",
-      "Dust stays in the world when the car drives on"
-    ],
-    "assumptions": [
-      "The contact's up vector is the surface normal"
-    ],
+    "keep": ["Sparks fire on the hit itself", "Dust stays in the world when the car drives on"],
+    "assumptions": ["The contact's up vector is the surface normal"],
     "hardware": "phones first"
   },
   "scene": {
@@ -25,35 +20,12 @@
     "assets": "Two small procedural textures. Low quality keeps both layers with fewer particles."
   },
   "anchor": "contact",
-  "bindings": [
-    {
-      "id": "contact",
-      "kind": "transform",
-      "required": true
-    }
-  ],
+  "bindings": [{"id": "contact", "kind": "transform", "required": true}],
   "assets": [
-    {
-      "id": "streak",
-      "recipe": "tapered-streak",
-      "resolution": 128
-    },
-    {
-      "id": "puff",
-      "recipe": "soft-dust",
-      "resolution": 128
-    }
+    {"id": "streak", "recipe": "tapered-streak", "resolution": 128},
+    {"id": "puff", "recipe": "soft-dust", "resolution": 128}
   ],
-  "markers": [
-    {
-      "id": "hit",
-      "time": 0.0
-    },
-    {
-      "id": "clear",
-      "time": 1.2
-    }
-  ],
+  "markers": [{"id": "hit", "time": 0.0}, {"id": "clear", "time": 1.2}],
   "layers": [
     {
       "id": "sparks",
@@ -82,115 +54,20 @@
       "preset": "dust-lag"
     }
   ],
-  "quality": {
-    "low": {
-      "sparks": {
-        "count": 14
-      },
-      "dust": {
-        "count": 4
-      }
-    },
-    "medium": {
-      "sparks": {
-        "count": 28
-      }
-    },
-    "high": {}
-  },
+  "quality": {"low": {"sparks": {"count": 14}, "dust": {"count": 4}}, "medium": {"sparks": {"count": 28}}, "high": {}},
   "preview": {
     "stage": "dusk",
     "bindings": {
-      "contact": {
-        "position": [
-          1.7,
-          1.7,
-          0
-        ],
-        "rotation": [
-          0,
-          0,
-          -68
-        ]
-      },
-      "car": {
-        "position": [
-          0,
-          1.3,
-          0
-        ],
-        "velocity": [
-          0,
-          0,
-          -11
-        ]
-      }
+      "contact": {"position": [1.7, 1.7, 0], "rotation": [0, 0, -68]},
+      "car": {"position": [0, 1.3, 0], "velocity": [0, 0, -11]}
     },
     "props": [
-      {
-        "binding": "car",
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "size": [
-          3.2,
-          1.5,
-          7
-        ],
-        "color": [
-          0.55,
-          0.16,
-          0.14
-        ]
-      },
-      {
-        "binding": "car",
-        "offset": [
-          0,
-          1.1,
-          0.4
-        ],
-        "size": [
-          2.7,
-          0.9,
-          3.4
-        ],
-        "color": [
-          0.16,
-          0.18,
-          0.22
-        ]
-      }
+      {"binding": "car", "offset": [0, 0, 0], "size": [3.2, 1.5, 7], "color": [0.55, 0.16, 0.14]},
+      {"binding": "car", "offset": [0, 1.1, 0.4], "size": [2.7, 0.9, 3.4], "color": [0.16, 0.18, 0.22]}
     ],
     "views": {
-      "player": {
-        "eye": [
-          11,
-          6.5,
-          14
-        ],
-        "target": [
-          1.5,
-          1.8,
-          -1
-        ],
-        "fov": 44
-      },
-      "side": {
-        "eye": [
-          2,
-          2.5,
-          18
-        ],
-        "target": [
-          2,
-          2,
-          0
-        ],
-        "fov": 44
-      }
+      "player": {"eye": [11, 6.5, 14], "target": [1.5, 1.8, -1], "fov": 44},
+      "side": {"eye": [2, 2.5, 18], "target": [2, 2, 0], "fov": 44}
     }
   }
 }

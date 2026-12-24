@@ -1,0 +1,63 @@
+-- One solid object: a primitive, or a mesh asset kept as a rigid group.
+local Curve = require(script.Parent.Parent.Core.Curve)
+local Meshes = require(script.Parent.Meshes)
+local Native = require(script.Parent.Parent.Core.Native)
+
+local Shape = {}
+
+function Shape.shape(cast: any, layer: any, live: any)
+	local tr, parts = layer.tracks, {}
+	local mesh = Meshes.get(cast, layer.asset)
+	local folder = cast:folder()
+	local material = (Enum.Material :: any)[layer.material]
+	if mesh then
+		for _, entry in mesh do
+			local p = Meshes.clone(entry, live.scope, folder)
+			table.insert(parts, { part = p, offset = entry.offset, size = entry.size, own = entry.color })
+			p.Material = if layer.material == "Neon" then material else entry.material
+		end
+	else
+		local p = Native.borrow(live.scope, "Part", folder)
+		p.Shape = (Enum.PartType :: any)[layer.shape]
+		p.Material = material
+		-- A cylinder's long axis is X in Roblox; ours is Y like every other shape.
+		parts[1] = {
+			part = p,
+			offset = if layer.shape == "Cylinder" then CFrame.Angles(0, 0, math.rad(90)) else CFrame.identity,
+			turned = layer.shape == "Cylinder",
+		}
+	end
+	local axis = Vector3.new(layer.spinAxis[1], layer.spinAxis[2], layer.spinAxis[3])
+	local painted = layer.material == "Neon"
+	return {
+		update = function(t: number)
+			local pose = cast:frame(layer, live)
+			if not pose then
+				return
+			end
+			local size = Vector3.new(Curve.sample3(tr.size, t))
+			local at = pose * CFrame.new(Curve.sample3(tr.move, t)) * CFrame.fromAxisAngle(axis, math.rad(Curve.value(tr.spin, t)))
+			local opacity = Curve.value(tr.opacity, t) * cast.alpha
+			local color = cast:color(layer, tr.color, t)
+			for _, p in parts do
+				local part = p.part
+				if p.size then
+					part.Size = p.size * size
+					part.CFrame = at * CFrame.new(p.offset.Position * size) * p.offset.Rotation
+					part.Color = if painted then color else p.own
+				else
+					part.Size = Vector3.new(
+						math.max(0.01, if p.turned then size.Y else size.X),
+						math.max(0.01, if p.turned then size.X else size.Y),
+						math.max(0.01, size.Z)
+					)
+					part.CFrame = at * p.offset
+					part.Color = color
+				end
+				part.Transparency = 1 - opacity
+			end
+		end,
+	}
+end
+
+return Shape

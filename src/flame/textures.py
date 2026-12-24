@@ -177,15 +177,17 @@ def crack_web(n, rng, p):
     glow = np.zeros_like(x)
 
     def grow(px, py, ang, length, width, depth):
-        nonlocal a, glow
         steps = max(3, int(length / 0.07))
         for i in range(steps):
             ang += rng.normal(0, 0.33)
             nx, ny = px + math.cos(ang) * length / steps, py + math.sin(ang) * length / steps
             w = width * (1 - i / steps) + 0.003
-            d, _ = segment_distance(x, y, (px, py), (nx, ny))
-            a = np.maximum(a, smoothstep(w * 1.6, w * 0.5, d))
-            glow = np.maximum(glow, np.exp(-d / (w * 3.2)) * 0.5)
+            m = w * 22  # past this the glow rounds to nothing, so only the pixels around the segment are touched
+            cols = slice(max(0, int((min(px, nx) - m + 1) * n / 2)), max(0, int((max(px, nx) + m + 1) * n / 2) + 1))
+            rows = slice(max(0, int((1 - max(py, ny) - m) * n / 2)), max(0, int((1 - min(py, ny) + m) * n / 2) + 1))
+            d, _ = segment_distance(x[rows, cols], y[rows, cols], (px, py), (nx, ny))
+            a[rows, cols] = np.maximum(a[rows, cols], smoothstep(w * 1.6, w * 0.5, d))
+            glow[rows, cols] = np.maximum(glow[rows, cols], np.exp(-d / (w * 3.2)) * 0.5)
             px, py = nx, ny
             if depth and rng.random() < 0.34:
                 grow(px, py, ang + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1), length * (1 - i / steps) * 0.55, w * 0.65, depth - 1)

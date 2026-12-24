@@ -1,0 +1,195 @@
+-- Many solid pieces on authored paths: orbiting matter, loose debris and prepared fractures. They never collide, never
+-- block rays and never touch the real map.
+local Choreo = require(script.Parent.Parent.Core.Choreo)
+local Curve = require(script.Parent.Parent.Core.Curve)
+local Meshes = require(script.Parent.Meshes)
+local Native = require(script.Parent.Parent.Core.Native)
+
+local Pieces = {}
+local HIDDEN = CFrame.new(0, -5000, 0)
+
+local function v3(a: any): Vector3
+	return Vector3.new(a[1], a[2], a[3])
+end
+
+-- Makes one part per piece and returns the list plus an apply(poses) that moves them in a single engine call.
+local function group(cast: any, layer: any, live: any, count: number, dress: (any, number) -> ())
+	local folder, mesh = cast:folder(), Meshes.get(cast, layer.asset)
+	local material = (Enum.Material :: any)[layer.material]
+	local parts, poses = {}, {}
+	for i = 1, count do
+		local p
+		if mesh and layer.kind ~= "fracture" then
+			p = Meshes.clone(mesh[1], live.scope, folder)
+		else
+			p = Native.borrow(live.scope, "Part", folder)
+			if layer.shape then
+				p.Shape = (Enum.PartType :: any)[layer.shape]
+			end
+		end
+		p.Material = material
+		dress(p, i)
+		parts[i], poses[i] = p, HIDDEN
+	end
+	return parts, poses
+end
+
+local function paint(cast: any, layer: any, q: any): Color3
+	local tint = cast:tint(layer)
+	if tint then
+		return tint
+	end
+	local c = layer.tint and layer.tint[q.c + 1]
+	return if c then Color3.new(c[1], c[2], c[3]) else Color3.new(0.5, 0.5, 0.5)
+end
+
+local function amount(cast: any, layer: any): number
+	return math.clamp(math.round(#layer.pieces * math.min(1, cast.intensity)), 1, #layer.pieces)
+end
+
+function Pieces.orbit(cast: any, layer: any, live: any)
+	local count = amount(cast, layer)
+	local r = layer.rotation
+	local plane = CFrame.new(0, 0, 0, r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
+	local flat = plane:Inverse()
+	local tr = layer.tracks
+	-- The same effect cast twice should not look identical, so the whole arrangement turns by the seed.
+	local roll = if cast.options.seed then (cast.options.seed % 360) * math.pi / 180 else 0
+	local parts, poses = group(cast, layer, live, count, function(p, i)
+		p.Color = paint(cast, layer, layer.pieces[i])
+		p.Transparency = 1
+	end)
+	return {
+		update = function(t: number)
+			local pose = cast:frame(layer, live)
+			if not pose then
+				return
+			end
+			local base = pose * flat -- the ground stays level; only the orbit plane tilts
+			local opacity = Curve.value(tr.opacity, t) * cast.alpha
+			local color = if tr.color then cast:color(layer, tr.color, t) else nil
+			for i, p in parts do
+				local q = layer.pieces[i]
+				local at, scale = Choreo.orbit(q, layer, plane, t, roll)
+				if scale * opacity <= 0.02 then
+					poses[i] = HIDDEN
+				else
+					poses[i] = base * at
+					p.Size = v3(q.s) * scale
+					p.Transparency = 1 - opacity
+					if color then
+						p.Color = color
+					end
+				end
+			end
+			workspace:BulkMoveTo(parts, poses, Enum.BulkMoveMode.FireCFrameChanged)
+		end,
+	}
+end
+
+local function ballistic(cast: any, layer: any, live: any, count: number, parts: any, poses: any, early: ((any) -> CFrame)?)
+	local tr = layer.tracks or {}
+	live.base, live.scale = {}, {}
+	return {
+		update = function(t: number)
+			local pose = cast:frame(layer, live)
+			if not pose then
+				return
+			end
+			local age = t - layer.start
+			local color = if tr.color then cast:color(layer, tr.color, t) else nil
+			for i = 1, count do
+				local q, p = layer.pieces[i], parts[i]
+				local at, fade = Choreo.piece(q, layer, age)
+				if not at and early and age < q.d then
+					at, fade = early(q), 1
+				end
+				local k = fade * cast.alpha
+				if not at or k <= 0.02 then
+					poses[i] = HIDDEN
+					live.scale[i] = 0
+				else
+					local offset = live.offsets and live.offsets[i]
+					local world = pose * at
+					live.base[i], live.scale[i] = world, k
+					poses[i] = if offset then world * CFrame.new(offset * k) else world
+					p.Size = (live.sizes and live.sizes[i] or v3(q.s)) * k
+					p.Transparency = 0
+					if color then
+						p.Color = color
+					end
+				end
+			end
+			workspace:BulkMoveTo(parts, poses, Enum.BulkMoveMode.FireCFrameChanged)
+		end,
+	}
+end
+
+function Pieces.debris(cast: any, layer: any, live: any)
+	local count = amount(cast, layer)
+	local parts, poses = group(cast, layer, live, count, function(p, i)
+		p.Color = paint(cast, layer, layer.pieces[i])
+	end)
+	return ballistic(cast, layer, live, count, parts, poses)
+end
+
+-- The pieces were cut ahead of time. Until each one's moment comes it holds its place in the whole, so the swap from
+-- your intact object is invisible. Flame never edits that object: hide or move it from your own code on the marker.
+function Pieces.fracture(cast: any, layer: any, live: any)
+	local prepared = Meshes.get(cast, layer.asset)
+	local by, inside = {}, {}
+	for _, entry in prepared or {} do
+		(if entry.seam then inside else by)[entry.name] = entry
+	end
+	local folder = cast:folder()
+	local material = (Enum.Material :: any)[layer.material]
+	local seam = layer.tracks.seamColor
+	local parts, poses, hot = {}, {}, {}
+	live.sizes, live.offsets = {}, {}
+	for i, q in layer.pieces do
+		local entry, inner = by[q.id], inside[q.id]
+		local p
+		if entry then
+			p = Meshes.clone(entry, live.scope, folder)
+			live.sizes[i] = entry.size * layer.scale
+			-- Prepared pieces are centred on their own bounds; the plan's pose is the piece's centre of mass.
+			live.offsets[i] = entry.offset.Position * layer.scale
+		else
+			p = Native.borrow(live.scope, "Part", folder)
+		end
+		p.Material = material
+		p.Color = Color3.new(0.13, 0.13, 0.16)
+		if q.seam then -- the inside of the cut glows: real cut faces when the mesh is ready, else a thin plate
+			local face, size, offset
+			if inner then
+				face = Meshes.clone(inner, live.scope, folder)
+				size, offset = inner.size * layer.scale, inner.offset.Position * layer.scale
+			else
+				face = Native.borrow(live.scope, "Part", folder)
+				local s = v3(q.s)
+				size = Vector3.new(s.X * 0.96, 0.08, s.Z * 0.96)
+				offset = Vector3.new(0, (if q.o[2] >= 0 then -1 else 1) * s.Y / 2, 0)
+			end
+			face.Material = Enum.Material.Neon
+			table.insert(hot, { part = face, index = i, size = size, offset = offset })
+		end
+		parts[i], poses[i] = p, HIDDEN
+	end
+	local object = ballistic(cast, layer, live, #layer.pieces, parts, poses, function(q: any): CFrame
+		return CFrame.new(q.o[1], q.o[2], q.o[3])
+	end)
+	local move = object.update
+	object.update = function(t: number, dt: number)
+		move(t, dt)
+		local color = cast:color(layer, seam, t)
+		for _, h in hot do
+			local k = live.scale and live.scale[h.index] or 0
+			h.part.Color = color
+			h.part.CFrame = if k > 0 then live.base[h.index] * CFrame.new(h.offset * k) else HIDDEN
+			h.part.Size = h.size * math.max(k, 0.01)
+		end
+	end
+	return object
+end
+
+return Pieces

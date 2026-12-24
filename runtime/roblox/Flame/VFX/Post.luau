@@ -1,0 +1,62 @@
+-- Colour grading shared by every cast. Flame owns one ColorCorrectionEffect, adds up what each cast asks for and
+-- removes it when nobody needs it. The game's own effects are never read or changed.
+local Lighting = game:GetService("Lighting")
+local Curve = require(script.Parent.Parent.Core.Curve)
+
+local Post = {}
+local wanted: { [any]: any } = {}
+local effect: any = nil
+
+local function apply()
+	if next(wanted) == nil then
+		if effect then
+			effect:Destroy()
+			effect = nil
+		end
+		return
+	end
+	if not effect or effect.Parent ~= Lighting then
+		if effect then
+			effect:Destroy()
+		end
+		effect = Instance.new("ColorCorrectionEffect")
+		effect.Name = "FlameColor"
+		effect.Parent = Lighting
+	end
+	local b, c, s, r, g, bl = 0, 0, 0, 1, 1, 1
+	for _, w in wanted do
+		b += w[1]
+		c += w[2]
+		s += w[3]
+		r *= w[4].R
+		g *= w[4].G
+		bl *= w[4].B
+	end
+	effect.Brightness = math.clamp(b, -0.6, 0.6)
+	effect.Contrast = math.clamp(c, -0.6, 0.6)
+	effect.Saturation = math.clamp(s, -1, 1)
+	effect.TintColor = Color3.new(r, g, bl)
+end
+
+function Post.post(cast: any, layer: any, live: any)
+	local tr, key = layer.tracks, live
+	local calm = cast:calm(layer)
+	live.scope:add(function()
+		wanted[key] = nil
+		apply()
+	end)
+	return {
+		update = function(t: number)
+			local k = cast.alpha * calm
+			wanted[key] = {
+				Curve.value(tr.brightness, t) * k,
+				Curve.value(tr.contrast, t) * k,
+				Curve.value(tr.saturation, t) * k,
+				Color3.new(1, 1, 1):Lerp(cast:color(layer, tr.tint, t), cast.alpha),
+			}
+			apply()
+		end,
+	}
+end
+
+return Post

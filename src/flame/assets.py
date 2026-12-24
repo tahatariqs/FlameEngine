@@ -162,6 +162,10 @@ class Builder:
             tool = "blender" if backend == "blender" else backend
             return {**base, "status": "pending", "files": {}, "info": {}, "evidence": "not built",
                     "reason": str(e), "fix": tools.SPEC.get(tool, ("", "", "", ""))[3]}
+        if kind == "flipbook" and a.get("quality", {}).get(tier, {}).get("static"):
+            # One representative frame instead of an animated sheet: cheaper, and safe when flipbooks are dropped.
+            r = {**r, "files": {"image": r["files"]["still"]}, "info": {**{k: v for k, v in r["info"].items() if k != "playback"}, "static": True, "resolution": Image.open(r["files"]["still"]).width}}
+            return {**base, "status": "ready", **r, "kind": "texture"}
         return {**base, "status": "ready", **r}
 
     def _texture(self, a, seed, tier):

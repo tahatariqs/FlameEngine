@@ -1,0 +1,135 @@
+{
+  "id": "cast-brace",
+  "title": "Brace against a pull, then recoil",
+  "rig": "r15",
+  "durationSeconds": 7.8,
+  "keys": [
+    {
+      "t": 0,
+      "label": "rest",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0]
+      }
+    },
+    {
+      "t": 0.5,
+      "label": "raise the hand",
+      "pose": {
+        "Root": {"rot": [0, -12, 0], "move": [0, -0.05, 0]},
+        "Waist": [4, -10, 0],
+        "Neck": [8, 14, 0],
+        "LeftShoulder": [-14, 0, -10],
+        "LeftElbow": [22, 0, 0],
+        "RightShoulder": [104, 0, 14],
+        "RightElbow": [34, 0, 0]
+      }
+    },
+    {
+      "t": 1.4,
+      "label": "brace",
+      "pose": {
+        "Root": {"rot": [-6, -20, 0], "move": [0, -0.42, 0.35]},
+        "Waist": [-6, -12, 0],
+        "Neck": [8, 26, 0],
+        "LeftShoulder": [-34, 0, -26],
+        "LeftElbow": [40, 0, 0],
+        "RightShoulder": [92, 0, 10],
+        "RightElbow": [14, 0, 0],
+        "LeftHip": [34, 14, 0],
+        "LeftKnee": [-40, 0, 0],
+        "RightHip": [-22, -8, 0],
+        "RightKnee": [-30, 0, 0]
+      }
+    },
+    {
+      "t": 4.6,
+      "label": "hold and lean",
+      "pose": {
+        "Root": {"rot": [-10, -20, 0], "move": [0, -0.55, 0.5]},
+        "Waist": [-10, -12, 2],
+        "Neck": [12, 26, 0],
+        "LeftShoulder": [-44, 0, -34],
+        "LeftElbow": [52, 0, 0],
+        "RightShoulder": [96, 0, 8],
+        "RightElbow": [8, 0, 0],
+        "LeftHip": [42, 14, 0],
+        "LeftKnee": [-48, 0, 0],
+        "RightHip": [-26, -8, 0],
+        "RightKnee": [-32, 0, 0]
+      }
+    },
+    {
+      "t": 6.1,
+      "label": "clench",
+      "pose": {
+        "Root": {"rot": [-3, -14, 0], "move": [0, -0.62, 0.25]},
+        "Waist": [10, -8, 0],
+        "RightShoulder": [70, 0, 6],
+        "RightElbow": [74, 0, 0],
+        "LeftShoulder": [-20, 0, -20],
+        "LeftElbow": [70, 0, 0]
+      }
+    },
+    {"t": 6.46, "label": "still", "ease": "expo-out", "pose": {"Waist": [12, -8, 0], "RightElbow": [80, 0, 0]}},
+    {
+      "t": 6.62,
+      "label": "throw",
+      "ease": "smooth",
+      "pose": {
+        "Root": {"rot": [-14, -26, 0], "move": [0, -0.6, 0.65]},
+        "Waist": [-16, -20, 0],
+        "Neck": [14, 30, 0],
+        "RightShoulder": [112, 0, 28],
+        "RightElbow": [4, 0, 0],
+        "LeftShoulder": [-58, 0, -46],
+        "LeftElbow": [20, 0, 0]
+      }
+    },
+    {
+      "t": 7.2,
+      "label": "settle",
+      "pose": {
+        "Root": {"rot": [-2, -10, 0], "move": [0, -0.2, 0.15]},
+        "Waist": [4, -6, 0],
+        "Neck": [4, 10, 0],
+        "RightShoulder": [40, 0, 8],
+        "RightElbow": [24, 0, 0],
+        "LeftShoulder": [-10, 0, -8],
+        "LeftElbow": [18, 0, 0],
+        "LeftHip": [16, 6, 0],
+        "LeftKnee": [-18, 0, 0],
+        "RightHip": [-8, -4, 0],
+        "RightKnee": [-12, 0, 0]
+      }
+    },
+    {
+      "t": 7.8,
+      "label": "rest",
+      "pose": {
+        "Root": {"rot": [0, 0, 0], "move": [0, 0, 0]},
+        "Waist": [0, 0, 0],
+        "Neck": [0, 0, 0],
+        "LeftShoulder": [0, 0, 0],
+        "LeftElbow": [0, 0, 0],
+        "RightShoulder": [0, 0, 0],
+        "RightElbow": [0, 0, 0],
+        "LeftHip": [0, 0, 0],
+        "LeftKnee": [0, 0, 0],
+        "RightHip": [0, 0, 0],
+        "RightKnee": [0, 0, 0]
+      }
+    }
+  ],
+  "markers": [{"id": "release", "time": 6.5}],
+  "contacts": [{"limb": "left-foot", "from": 1.4, "to": 6.9}, {"limb": "right-foot", "from": 1.4, "to": 6.9}]
+}

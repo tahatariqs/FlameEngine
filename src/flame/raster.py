@@ -33,13 +33,13 @@ class Canvas:
     def background(self, floor_y: float | None = 0.0, post=None):
         top, bot, near, far = {"dusk": ((0.05, 0.06, 0.12), (0.16, 0.17, 0.26), (0.17, 0.17, 0.21), (0.13, 0.14, 0.20)),
                                "day": ((0.42, 0.60, 0.82), (0.78, 0.85, 0.92), (0.52, 0.55, 0.50), (0.68, 0.74, 0.76)),
-                               "grey": ((0.45,) * 3, (0.45,) * 3, (0.45,) * 3, (0.45,) * 3),
-                               "dark": ((0.012, 0.014, 0.03), (0.04, 0.045, 0.08), (0.07, 0.07, 0.10), (0.04, 0.045, 0.08))}[self.stage]
+                               "studio": ((0.45,) * 3, (0.45,) * 3, (0.45,) * 3, (0.45,) * 3),
+                               "night": ((0.012, 0.014, 0.03), (0.04, 0.045, 0.08), (0.07, 0.07, 0.10), (0.04, 0.045, 0.08))}[self.stage]
         yy, xx = np.mgrid[0:self.h, 0:self.w].astype(np.float32) + 0.5
         d = np.stack([(xx - self.w / 2) / self.f, (self.h / 2 - yy) / self.f, -np.ones_like(xx)], -1) @ self.cam.r.T.astype(np.float32)
         k = np.clip(d[..., 1] / np.linalg.norm(d, axis=-1) * 2.2, 0, 1)[..., None]
         self.img = np.array(bot, np.float32) * (1 - k) + np.array(top, np.float32) * k
-        if floor_y is None or self.stage == "grey":
+        if floor_y is None or self.stage == "studio":
             return
         with np.errstate(divide="ignore", invalid="ignore"):
             t = (floor_y - self.cam.p[1]) / d[..., 1]
@@ -157,12 +157,33 @@ class Canvas:
             if tex is None:
                 rgb, al = np.ones((len(zz), 3), np.float32), np.ones(len(zz), np.float32)
             else:
-                rgb, al = _sample(tex, U, V)
+                u = np.array([uv[t] for t in tri])
+                texels = _area(u[1] - u[0], u[2] - u[0]) * tex.shape[0] * tex.shape[1]
+                pixels = _area(q[1] - q[0], q[2] - q[0])
+                rgb, al = _sample(self._mip(tex, texels / max(pixels, 1e-6)), U, V)
             al = np.clip(al * opacity, 0, 1)[:, None]
             col = rgb * np.asarray(tint, np.float32)
             im = self.img[box[2]:box[3], box[0]:box[1]]
             im[m] = im[m] * (1 - al * (1 - additive)) + col * al
             self.additive_area += float(al.sum())
+
+    _mips: dict = {}
+
+    def _mip(self, tex, ratio: float):
+        """A smaller copy when many texels share a pixel, as a game engine does. Averages in premultiplied alpha."""
+        level = int(max(0, 0.5 * np.log2(max(ratio, 1e-9)) + 0.25))
+        if level < 1 or min(tex.shape[:2]) < 8:
+            return tex
+        chain = self._mips.get(id(tex))
+        if chain is None or chain[0] is not tex:
+            chain = self._mips[id(tex)] = [tex]
+        while len(chain) <= level and min(chain[-1].shape[:2]) >= 8 and not (chain[-1].shape[0] % 2 or chain[-1].shape[1] % 2):
+            t = chain[-1]
+            pm = np.concatenate([t[..., :3] * t[..., 3:], t[..., 3:]], -1)
+            pm = pm.reshape(t.shape[0] // 2, 2, t.shape[1] // 2, 2, 4).mean((1, 3))
+            rgb = np.where(pm[..., 3:] > 1e-4, pm[..., :3] / np.maximum(pm[..., 3:], 1e-4), t[::2, ::2, :3])
+            chain.append(np.concatenate([rgb, pm[..., 3:]], -1).astype(np.float32))
+        return chain[min(level, len(chain) - 1)]
 
     def finish(self, post=None) -> np.ndarray:
         im = self.img
@@ -171,6 +192,10 @@ class Canvas:
             g = im.mean(-1, keepdims=True)
             im = (g + (im - g) * (1 + post["saturation"])) * np.asarray(post["tint"], np.float32)
         return (np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def _area(a, b) -> float:
+    return abs(float(a[0] * b[1] - a[1] * b[0]))
 
 
 def _sample(tex, U, V):

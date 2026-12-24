@@ -24,10 +24,30 @@ def build_assets(project: Project, eff: Effect, tiers, builder: Builder) -> dict
     """{tier: {asset: result}}. Tiers that share a resolution share the same cached file."""
     used = {l.get("asset") for l in eff.data["layers"]} | {o.get("asset") for q in eff.data.get("quality", {}).values() for o in q.values()}
     used |= {p.get("asset") for p in eff.data.get("preview", {}).get("props", [])}
+    torn = {l["asset"] for l in eff.data["layers"] if l["kind"] == "ribbon" and "asset" in l}
     out: dict = {}
     for t in tiers:
         out[t] = {a["id"]: builder.build(a, eff.data["seed"], t) for a in eff.data.get("assets", []) if a["id"] in used}
+        for aid in torn:
+            r = out[t].get(aid)
+            if r and r["status"] == "ready" and r["kind"] == "texture":
+                for half, box in (("a", 0), ("b", 1)):
+                    out[t][f"{aid}-{half}"] = _half(builder, r, aid, half, box)
     return out
+
+
+def _half(builder: Builder, r: dict, aid: str, half: str, side: int) -> dict:
+    """One lengthwise half of a ribbon's picture. A Beam always shows a whole image across its width, so each strip of a
+    splitting ribbon needs its own half to keep the original picture continuous."""
+    src = r["files"]["image"]
+    design = digest("ribbon-half", file_digest(src), side)
+
+    def make(d):
+        im = Image.open(src).convert("RGBA")
+        im.crop((0, side * im.height // 2, im.width, (side + 1) * im.height // 2)).save(d / "image.png")
+        return {}
+    path, _ = builder.cache.get(design, "texture", f"{aid}-{half}", make)
+    return {**r, "id": f"{aid}-{half}", "files": {"image": path / "image.png"}, "standIn": ""}
 
 
 def load_owner_map(project: Project, owner: str | None) -> dict:
@@ -59,6 +79,8 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
                     state["roblox"] = m["image"]
                 else:
                     state["roblox"] = "awaiting import" if not m else m.get("state", "awaiting import")
+                if r["info"].get("static"):
+                    row.setdefault("still", {})[t] = True
                 if r["kind"] == "flipbook":
                     p = r["info"]["playback"]
                     row["flipbook"] = {"layout": p["layout"], "mode": p["mode"], "startRandom": p["startRandom"], "frames": p["frames"], "lifetime": p["lifetimeSeconds"]}

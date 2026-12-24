@@ -142,8 +142,19 @@ def write_text(path: Path, text: str) -> Path:
     return write_bytes(path, text.encode("utf-8"))
 
 
+def pretty(obj: Any, pad: str = "", width: int = 118) -> str:
+    """JSON that people can scan: anything short stays on one line, so a curve reads as a row and not a column."""
+    flat = json.dumps(obj, ensure_ascii=False, allow_nan=False)
+    if not isinstance(obj, (dict, list)) or not obj or (len(flat) + len(pad) <= width and not (isinstance(obj, dict) and len(pad) < 2)):
+        return flat
+    inner = pad + "  "
+    rows = [f"{json.dumps(k, ensure_ascii=False)}: {pretty(v, inner, width)}" for k, v in obj.items()] if isinstance(obj, dict) else [pretty(v, inner, width) for v in obj]
+    a, b = "{}" if isinstance(obj, dict) else "[]"
+    return a + "\n" + ",\n".join(inner + r for r in rows) + "\n" + pad + b
+
+
 def write_json(path: Path, obj: Any) -> Path:
-    return write_text(path, json.dumps(obj, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
+    return write_text(path, pretty(obj) + "\n")
 
 
 def inside(root: Path, rel: str, field_path: str = "") -> Path:
