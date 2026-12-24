@@ -24,7 +24,7 @@ SPEC = {
     "luau-analyze": ("FLAME_LUAU_ANALYZE", ["luau-analyze"], ["--help"], "Build luau-lang/luau (make config=release luau-analyze)."),
     "ffmpeg": ("FLAME_FFMPEG", ["ffmpeg"], ["-version"], "Install ffmpeg for video previews."),
 }
-_versions: dict[str, str | None] = {}
+_versions: dict[tuple, str | None] = {}
 
 
 def find(name: str) -> Path | None:
@@ -39,9 +39,10 @@ def find(name: str) -> Path | None:
 
 
 def version(name: str) -> str | None:
-    if name in _versions:
-        return _versions[name]
     exe, out = find(name), None
+    key = (name, str(exe), exe.stat().st_mtime_ns if exe else 0)
+    if key in _versions:
+        return _versions[key]
     if exe:
         try:
             r = subprocess.run([str(exe), *SPEC[name][2]], capture_output=True, text=True, timeout=30)
@@ -50,7 +51,7 @@ def version(name: str) -> str | None:
             out = line.strip()[:80] or "unknown"
         except (OSError, subprocess.SubprocessError):
             out = None
-    _versions[name] = out
+    _versions[key] = out
     return out
 
 
@@ -109,7 +110,8 @@ def blender(job: dict, out: Path, work: Path, timeout: float, progress=None) -> 
                 str(resource("workers", "blender", "worker.py")), "--", str(jf)], work, timeout, log, progress)
     report = out / "report.json"
     if code != 0 or not report.exists():
-        tail = [x for x in log.read_text("utf-8", "replace").splitlines() if x.strip()][-6:]
+        lines = [x.strip() for x in log.read_text("utf-8", "replace").splitlines() if x.strip()]
+        tail = [x for x in lines if re.match(r"\w*(Error|Exception)\b.*:", x)][-2:] or lines[-4:]
         raise FlameError(f"Blender job '{job['task']}' failed (exit {code}). " + " | ".join(tail)[:600], "worker-failed", str(log),
                          "Read the log. Nothing was added to the cache.")
     rep = read_json(report)

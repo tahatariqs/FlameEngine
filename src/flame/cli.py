@@ -233,7 +233,7 @@ def _times(s: str | None, plan: dict, count=8, cfg: dict | None = None) -> list[
 
 @command("preview", "draw timed frames, or write the Studio plan", EFFECT, arg("--offline", action="store_true", help="CPU schematic (default)"), arg("--studio", action="store_true", help="write the harness and the steps for your agent's Studio connection"),
          arg("--times", help="seconds or markers, for example 0,hit+0.1,1.2"), arg("--view", default="player"), arg("--quality", default="high"), arg("--mode", default="gameplay", choices=["gameplay", "cinematic"]),
-         arg("--backdrop", choices=["dusk", "night", "day", "studio"]), arg("--size", default="480x270"), arg("--clip", action="store_true", help="also write an mp4 (needs ffmpeg)"), arg("--asset-free", action="store_true", help="draw the native fallback"), arg("--out"))
+         arg("--backdrop", choices=["dusk", "night", "day", "studio"]), arg("--size", default="480x270"), arg("--clip", action="store_true", help="also write an mp4 (needs ffmpeg)"), arg("--span", help="only this part in the clip: two times or markers, for example collapse,cool"), arg("--asset-free", action="store_true", help="draw the native fallback"), arg("--out"))
 def preview_cmd(a):
     p = project(a)
     if a.studio:
@@ -257,7 +257,10 @@ def preview_cmd(a):
     ev = preview.write_evidence(out / "evidence" / name, [{**m, "revision": b["revision"], "quality": t} for m in meta], {"effect": a.effect, "revision": b["revision"]})
     r = Result("preview", effect=a.effect, data={"backend": "offline-schematic", "revision": b["revision"], "quality": t, "view": view, "shots": meta}, diagnostics=b["warnings"])
     if a.clip:
-        c = preview.clip(sa, view, out / f"{name}.mp4")
+        span = _times(a.span, pl) if a.span else None
+        if span and (len(span) != 2 or span[0] >= span[1]):
+            raise FlameError("--span needs a start and a later end.", "usage", "--span")
+        c = preview.clip(sa, view, out / f"{name}.mp4", span=span)
         if c is None:
             r.diagnostics.append(Diagnostic("warning", "missing-tool", "No clip was written: ffmpeg is not here.", fix="Install ffmpeg."))
         elif "error" in c:
@@ -306,7 +309,7 @@ def capture_cmd(a):
                       text=[f"Kept {len(d['shots'])} Studio picture(s) of {', '.join(sorted(rev))}."] + ([f"{len(late)} were taken more than 0.05 s from the time asked for; the real time is recorded."] if late else []), next_action=f"flame review {a.effect} --captures")
     if a.backend == "offline":
         a.studio = a.clip = a.asset_free = False
-        a.out = a.backdrop = None
+        a.out = a.backdrop = a.span = None
         a.size = "480x270"
         r = preview_cmd(a)
         r.action = "capture"
@@ -498,7 +501,7 @@ def _locks(a, fn):
     eff = p.load(a.effect)
     eff.data["locks"] = fn(eff.data.get("locks", []))
     if not a.dry_run:
-        write_json(eff.path, eff.data)
+        write_json(eff.path, {k: v for k, v in eff.data.items() if k != "locks" or v})
     return Result(a.command, effect=a.effect, data={"locks": eff.data["locks"], "dryRun": a.dry_run}, text=["Locked: " + (", ".join(eff.data["locks"]) or "nothing")])
 
 

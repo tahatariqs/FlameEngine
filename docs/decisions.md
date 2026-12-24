@@ -1,0 +1,26 @@
+# Decisions
+
+| Decision | Why | What would change it |
+|---|---|---|
+| One compiled plan per quality tier, read by both the Python preview and the Luau runtime | The picture you approve and the effect that ships come from the same numbers. Shared formulas are held equal by golden data | |
+| Randomness is resolved in Python and shipped as numbers | Same seed, same result, on every client | Plans get too large |
+| Curves and choreography are closed-form functions of time | Any moment can be drawn or joined directly; frame rate and long pauses cannot change the outcome | |
+| CPU texture recipes first; Blender only for shaders, smoke and meshes; Sculta only for hard-surface props | Works on any machine, builds in seconds | |
+| Blender and Sculta run as separate programs, never bundled or imported | Keeps the core small. Sculta is GPL-3 | |
+| Finished bakes are kept in `baked/` and always win over the local Blender | Different Blender versions give different smoke. The approved look must not change by itself | Delete the folder to rebake |
+| Ribbons use Beams by default, EditableMesh is opt-in | EditableMesh needs permissions and memory that must be checked in the target place | A successful test in your place |
+| Black-hole lensing is suggested with bent wisps, stretched detail and occlusion | Roblox gives effects no way to sample and distort the live scene | A documented Roblox feature |
+| Destruction uses pieces cut ahead of time | Predictable cost, real inner faces, map pieces untouched | |
+| Installs own one folder with a receipt of file hashes | Lets Flame update safely and refuse to overwrite anything it didn't write | |
+| Images are uploaded as `Image`, only after approving a code tied to the exact files and owner | No surprise uploads, no wrong owner | |
+| Upload answers that get lost are never retried automatically | A second try could create a duplicate asset | |
+| Reviews compare revisions only when coverage and evidence match; a pin beats any score | A later or narrower review must not quietly win | |
+| Budgets in `flame audit` are provisional targets | No device has been measured | Real phone profiles |
+
+## Where installed behaviour and expectations disagreed
+
+- **Ubuntu's Blender 4.0.2 package** can't bake here: its fluid solver crashes, and outside its own Python path it can't find numpy. The official blender.org 5.3.1 build does all of it. `flame doctor` finds out by running a tiny job.
+- **The pip `bpy` module** crashed in fluid bakes too, so Flame starts the Blender program instead.
+- **Sculta's** `radial()` works on meshes only as an operation after a pipe, not as an `at=` list, and a list of meshes must be wrapped in `union([...])` to export.
+- **Rojo** builds happily when a `$path` doesn't exist, so a successful build is not proof that a mapping is right. Flame checks its own paths.
+- **Which way a flat Beam faces** isn't documented. One constant, `Native.beamRoll`, corrects it, and the test place has a card that shows the answer.

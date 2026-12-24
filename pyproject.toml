@@ -23,7 +23,10 @@ packages = ["src/flame"]
 "runtime/roblox" = "flame/_bundled/runtime/roblox"
 "workers" = "flame/_bundled/workers"
 "studio" = "flame/_bundled/studio"
-"examples" = "flame/_bundled/examples"
+"examples/showcase/flame.json" = "flame/_bundled/examples/showcase/flame.json"
+"examples/showcase/effects" = "flame/_bundled/examples/showcase/effects"
+"examples/showcase/clips" = "flame/_bundled/examples/showcase/clips"
+"examples/showcase/baked" = "flame/_bundled/examples/showcase/baked"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
