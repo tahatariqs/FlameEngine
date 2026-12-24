@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import difflib
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -137,6 +139,16 @@ def _where(prefix: str, err_path) -> str:
 
 
 def _schema_errors(instance, sch, prefix: str) -> list[Diagnostic]:
+    out = _raw_schema_errors(instance, sch, prefix)
+    for i, x in enumerate(out):  # say which layer or asset it is by its name, not only by its number
+        m = re.match(r"(layers|assets|markers|bindings)\[(\d+)\]", x.path) if not prefix else None
+        row = instance[m[1]][int(m[2])] if m else None
+        if isinstance(row, dict) and isinstance(row.get("id"), str):
+            out[i] = dataclasses.replace(x, message=f"{m[1][:-1]} '{row['id']}': {x.message}")
+    return out
+
+
+def _raw_schema_errors(instance, sch, prefix: str) -> list[Diagnostic]:
     out = []
     for e in jsonschema.Draft202012Validator(sch).iter_errors(instance):
         where, msg, fix, code = _where(prefix, e.absolute_path), e.message if len(e.message) < 400 else f"{len(e.instance)} entries is more than the {e.validator_value} allowed here." if e.validator == "maxItems" else e.message[:300] + " ...", "", "schema"
@@ -261,6 +273,8 @@ def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
                 continue
             where = f"quality.{t}.{raw['id']}" if t else f"layers[{i}]"
             for x in _check_layer({**raw, **table.get(raw["id"], {})}, where, eff, bindings, assets, presets, project):
+                if not t and x.path.startswith(where):  # the name helps more than the number
+                    x = dataclasses.replace(x, message=f"layer '{raw['id']}': {x.message}")
                 if (x.path, x.message) not in seen:
                     seen.add((x.path, x.message))
                     out.append(x)

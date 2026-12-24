@@ -212,7 +212,7 @@ def attach_fracture(plan_layer: dict, layer: dict, data: dict, seed: int) -> Non
     s0, s1 = choreo.pair(layer.get("speed", [1, 3]))
     r0, r1 = choreo.pair(layer.get("spin", [10, 60]))
     l0, l1 = choreo.pair(layer["lifetimeSeconds"])
-    vmax = max(p["volume"] for p in data["pieces"])
+    vmax = data.get("volumeScale") or max(p["volume"] for p in data["pieces"])
     plan_layer["normal"] = [round(float(x), 6) for x in n]
     side = np.cross(n, (0, 1, 0)) if abs(n[1]) < 0.95 else np.cross(n, (1, 0, 0))
     if "hingeAxis" in layer:  # the part of the asked-for axis that lies in the cut

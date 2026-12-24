@@ -186,6 +186,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "color": {
                 "anyOf": [
@@ -383,6 +394,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "color": {
                 "anyOf": [
@@ -680,6 +702,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "blend": {"enum": ["additive", "alpha"]},
               "faceCamera": {"type": "boolean"},
@@ -1373,6 +1406,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "opensFloor": {"type": "number", "minimum": 0, "maximum": 500},
               "edgeGlow": {
                 "anyOf": [
@@ -2409,6 +2453,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "edgeGlow": {
                 "anyOf": [
                   {"type": "number", "minimum": 0, "maximum": 20},
@@ -3328,6 +3383,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "edgeGlow": {
                 "anyOf": [
                   {"type": "number", "minimum": 0, "maximum": 20},
@@ -3762,6 +3828,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "edgeGlow": {
                 "anyOf": [
                   {"type": "number", "minimum": 0, "maximum": 20},
@@ -4597,6 +4674,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "to": {
                 "anyOf": [
                   {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
@@ -5270,6 +5358,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "path": {"enum": ["auto", "mesh", "beams"]},
               "length": {"type": "number", "minimum": 0.1, "maximum": 200},
@@ -6559,6 +6658,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "accent": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "path": {"enum": ["auto", "mesh", "beams"]},
@@ -8020,6 +8130,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "skin": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "finSkin": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
@@ -9611,6 +9732,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "color": {
                 "anyOf": [
                   {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
@@ -10053,6 +10185,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "to": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "color": {
@@ -10155,6 +10298,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "to": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "links": {"type": "integer", "minimum": 3, "maximum": 60},
               "linkSize": {
@@ -10827,6 +10981,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "brightness": {
                 "anyOf": [
                   {"type": "number", "minimum": 0, "maximum": 100},
@@ -11168,6 +11333,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "brightness": {
                 "anyOf": [
                   {"type": "number", "minimum": -1, "maximum": 1},
@@ -11913,6 +12089,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "time": {
                 "anyOf": [
@@ -12761,6 +12948,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "shape": {"enum": ["hole", "front"]},
               "radius": {
                 "anyOf": [
@@ -13204,6 +13402,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "position": {
                 "anyOf": [
                   {
@@ -13981,6 +14190,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "clip": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "weight": {
                 "anyOf": [
@@ -14124,6 +14344,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "chain": {"enum": ["left-hand", "right-hand", "left-foot", "right-foot"]},
               "to": {
                 "anyOf": [
@@ -14281,6 +14512,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "keys": {
                 "type": "array",
                 "minItems": 2,
@@ -14659,6 +14901,17 @@
               "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
               "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
               "stiffness": {"type": "number", "minimum": 1, "maximum": 2000},
               "damping": {"type": "number", "minimum": 0.05, "maximum": 4},
               "limitDegrees": {"type": "number", "minimum": 0, "maximum": 120},

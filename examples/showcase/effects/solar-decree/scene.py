@@ -63,7 +63,7 @@ for i, (c, k, o) in enumerate((("#FFF2B0", 120, .9), ("#FFB81E", 200, .85), ("#F
     s.add("card", hit + 0.02 * i, 1.15 + 0.2 * i, (0, 16, Z - 6 - 6 * i), "gold-sky", asset=s.glow_art, faceCamera=True, size=[[0, [k * .3] * 2, "expo-out"], [.16, [k] * 2], [1.1, [k * 1.15] * 2]], opacity=[[0, 0], [.05, o], [.42, o * .8], [1.1, 0]], color=c, brightness=[[0, 2.4], [.5, 1.1], [1.1, .5]], importance=8)
 s.shatter_seal(hit + 0.04, TOP, 92, 40, lens=(-6, 8, 30))
 s.shatter_seal(hit + 0.10, (0, 2, Z), 70, 26)
-s.upheaval(hit + 0.03, FOOT, 110, steps=4, height=8, start=0.5, glow=1.2)
+s.upheaval(hit + 0.03, FOOT, 110, steps=4, height=8, start=0.5, glow=1.2, spare=0)
 for i, (k, T) in enumerate(((100, 1.0), (150, 1.3), (200, 1.7))):
     s.ring(hit + 0.03 + 0.09 * i, FOOT, k, T, art=("dash-ring", "photon-ring", "dash-ring")[i], power=2.6, spin=60 - 60 * i, palette=(sun, cool, sun)[i])
 s.rays(hit, MID, 80, 18, (120, 320), (.2, .5), "#FFE066")

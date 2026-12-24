@@ -1,13 +1,13 @@
 """Finished offline movies: the cinema renderer run over a span of an effect and encoded without duplicating a frame."""
 from __future__ import annotations
 
-import json
 import multiprocessing
 import os
 import re
 import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 import numpy as np
@@ -19,8 +19,22 @@ from .core import FlameError
 _C = None
 
 
+def _leave_with_parent():
+    """A worker must not outlive the command that started it: an interrupted preview would leave gigabytes behind."""
+    boss = multiprocessing.parent_process()
+    if boss is None:
+        return
+    import threading
+
+    def watch():
+        boss.join()
+        os._exit(1)
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def _init(args, threads):
     global _C
+    _leave_with_parent()
     os.environ["LP_NUM_THREADS"] = str(threads)
     from .cinema import Cinema
     _C = Cinema(*args)
@@ -34,12 +48,30 @@ def _draw(job):
 def frames(stage_args, times, size=(1280, 720), view="cinematic", workers=4):
     """Yield frames in order. Each worker owns a renderer; software OpenGL scales better that way than with threads."""
     jobs = [(t, *size, view) for t in times]
-    if len(jobs) < 4 or workers < 2:
+    if workers <= 1 or len(jobs) < 3:
         _init(stage_args, 4)
         yield from map(_draw, jobs)
         return
-    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn"), initializer=_init, initargs=(stage_args, 1)) as ex:
-        yield from ex.map(_draw, jobs, chunksize=2)
+    done, workers = 0, _room(workers)
+    while done < len(jobs):
+        try:
+            with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn"), initializer=_init, initargs=(stage_args, max(1, 4 // workers))) as ex:
+                for im in ex.map(_draw, jobs[done:], chunksize=2):
+                    done += 1
+                    yield im
+        except BrokenProcessPool:  # most often the machine ran out of memory: go on from here with fewer
+            if workers == 1:
+                raise FlameError("Drawing was stopped by the system, most likely because memory ran out.", "out-of-memory", fix="Close other programs, or use a smaller --size, then run it again.") from None
+            workers = max(1, workers // 2)
+
+
+def _room(workers: int) -> int:
+    """How many workers fit: each holds about 1 GB."""
+    try:
+        free = next(int(x.split()[1]) for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable")) / 2**20
+    except (OSError, StopIteration, ValueError):
+        return workers
+    return max(1, min(workers, int(free / 1.1)))
 
 
 def movie(stage_args, path: Path, fps=60, size=(1280, 720), view="cinematic", span=None, crf=17, say=None, workers=4) -> dict:

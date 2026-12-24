@@ -103,11 +103,11 @@ def source_of(a: dict, project) -> tuple[Path, str]:
         if not p.is_file():
             import difflib
             near = difflib.get_close_matches(s[6:], list(catalog()), 1)
-            raise FlameError(f"Flame has no painting called '{s[6:]}'.", "missing-file", "source", f"Did you mean 'flame:{near[0]}'?" if near else "Run: flame paint --list")
+            raise FlameError(f"Flame has no painting called '{s[6:]}'.", "missing-file", "source", f"Did you mean 'flame:{near[0]}'?" if near else "Run: flame paint")
     else:
         p = inside(project.root, s, "source")
         if not p.is_file():
-            raise FlameError(f"'{s}' is not in the project.", "missing-file", "source", "Write the shader file, or use one of: flame paint --list")
+            raise FlameError(f"'{s}' is not in the project.", "missing-file", "source", "Write the shader file, or use one of: flame paint")
     text = p.read_text()
     if len(text) > 200_000:
         raise FlameError("A painting's source is limited to 200 KB.", "file-too-large", "source")

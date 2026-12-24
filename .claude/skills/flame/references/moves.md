@@ -14,6 +14,7 @@
 | energy beam, laser, breath, blast from the hands | `ray(charge=...)`, then `blast` where it lands | `event-horizon` for the camera |
 | lightning, storm, thunder god | `strike`, `tornado`, `bolts`, `aura` | `solar-decree` |
 | time stop, slow the world, freeze enemies | `time_stop`, or `freeze` + `grey` by hand; `hitstop` on a blow | `crownfall` for the hit |
+| something breaks: mask, clock, shield, statue, gate | `shatter` for any mesh of yours, `shatter_seal`, `cleave` for a huge clean cut | `crimson-eclipse` |
 | meteor, sky falling | `meteor`, `crater_pit`, `floaters` | `painted-threads` |
 | cloth, threads, puppets, wind | `veil` + `sheet`, `threads`, `scraps` | `living-silk`, `painted-threads` |
 | fire, explosion, meteor | `fireball`, `blast`, `embers`, `crater_pit`, `debris_storm` | `painted-threads` |
@@ -24,13 +25,17 @@ Missing something? `s.add(kind, at, seconds, where, name, **fields)` places any 
 
 ## Notes that save time
 
-- Places are studs from the caster's feet: X right, Y up, and the scene lies toward −Z. `where` is a point `(x, y, z)`, a named place, or `(name, (offset))`.
+- Places are studs from the ground where the caster stands when the move begins (`Scene(caster=(x, y, z))` only shifts the stand-in body in the preview): X right, Y up, and the scene lies toward −Z. `where` is a point `(x, y, z)`, a named place, or `(name, (offset))`.
 - `s.victim` returns a place. Move people with `s.move(v, at, [(seconds, (x, y, z), ease)], turn=[...])`; they keep floating by themselves.
 - `s.shot(t, eye, look=["caster", *heads])` aims and opens the lens so that all of it is in the picture. `s.spot(heads[1], t)` tells you where something will be at a moment: put victims, splashes and lights exactly there.
 - Creatures take `colors="ember"` (any palette). Give the head keys that overshoot, or let `roar` do it.
 - Splashes: many short, low ones (0.6 to 1 s, a third of the body's height) beat one tall curtain. They must fall again and end in ripples, and never stand between the camera and the head.
+- Dress people: `s.look_of(torso="#241040", wears=[...])` gives the caster hair, armour, a cape or a mask on their joints, `s.victim(..., wears=[...])` does it for the others. Someone in a real costume lifts a scene more than another effect does.
+- A sweep that takes less than 0.15 s needs `arc_cut` or `slash`: they draw the whole curve. A raw `trail` that fast turns into a few straight bits.
+- A block that throws up rock near the caster stays clear of them (`upheaval(spare=...)`, 0 lets it come right up to the feet).
 - `s.shake` strengths add up. `s.dim` darkens the world, not the effect's own glow.
 - `debris_storm(lens=(x, y, z))` with your camera's place makes stones fly past the lens. The strongest cheap trick there is.
 - `water_body` and `water_drop` run a real fluid simulation in Blender: minutes the first time, then cached. Settle the creature's `travel` and `head` keys before you render the water; every change near the splash simulates again.
-- A scene may have 400 layers and 200 pictures or meshes. Finished moves use 100 to 220 layers.
+- A scene may have 400 layers and 200 pictures or meshes. Finished moves use 100 to 220 layers; `flame make` prints how many you have and what uses them.
+- Run `flame audit <id>` once when the picture is right and again before you hand over: it says what is too heavy for a real game while there is still time to thin it out.
 - Build order that works: camera and people → the main shape → the hit → aftermath → everything small. Look after each one.

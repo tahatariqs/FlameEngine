@@ -40,6 +40,10 @@ class _Placed:
 
 
 class Model:
+    """A mesh built from shapes, one call after another; `s.sculpt("name", m)` saves it and gives an asset to use anywhere.
+    m = Model(); m.part("blade", "#8899FF"); m.lathe(...); m.part("glow-edge", "#FFE0A0"); m.spike(...)
+    Up is +Y, forward is -Z, sizes are studs. Every part keeps its own colour; the texture of the layer lies over all of them."""
+
     def __init__(self, seed: int = 1):
         self.parts: dict[str, forms.Part] = {}
         self.sockets: dict[str, list] = {}
@@ -60,6 +64,7 @@ class Model:
         return self
 
     def color(self, color) -> "Model":
+        """The colour of the part being built, "#RRGGBB" or three numbers 0..1."""
         self._color = _rgb(color)
         if self._name in self.parts:
             self.parts[self._name].color = self._color

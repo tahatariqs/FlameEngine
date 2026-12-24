@@ -33,7 +33,7 @@ s.beam(star, 0.26, (0, 0, -31), 17, 11, white, 3)
 s.veins(star, 0.28, (0, 0, -4), 70, white, power=3, accent=False, grow=0.05)
 PIT = (0, 0, -38)
 s.crater_pit(blow, PIT, 48, depth=18)
-s.upheaval(blow + 0.05, PIT, 112, steps=4, height=6, start=0.66)
+s.upheaval(blow + 0.05, PIT, 112, steps=4, height=6, start=0.66, spare=0)
 s.blast(blow, hole, 42, lens=(0, 7, 46), floor=0)
 s.blast(blow + 0.24, (0, 6, -34), 24, ring=False, debris=0.4, star=False, flash=False)  # the second kick, out of the ground
 s.light(blow + 0.8, 2.85, (0, 5, 5), 3.2, 16, "#BFE4FF", [[0, 0], [0.8, 3.2], [2.85, 2.6]])  # keeps the caster readable against the crater

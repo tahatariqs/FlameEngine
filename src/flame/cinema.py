@@ -735,10 +735,13 @@ class Cinema(Stage):
             if not marked or amount < 0.995:
                 self.put("Bevel", cf, s, c, -em, MATERIAL[a.get("material", "SmoothPlastic")])  # lit, plus its own light, so a glowing body keeps its shape
             if marked:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
-                self.put("Bevel", cf, s + 0.02, mark, 2.6, 0, min(amount, 1.0))
+                self.put("Bevel", cf, s + 0.02, mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
         for x in a.get("wears", []):
             part = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0))) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
-            self.put(x.get("shape", "Bevel"), part, np.array(x["size"]) * k, rgb(x["color"]), x.get("glow", 0), MATERIAL[x.get("material", "SmoothPlastic")])
+            size = np.array(x["size"], float) * k
+            self.put(x.get("shape", "Bevel"), part, size, rgb(x["color"]), x.get("glow", 0), MATERIAL[x.get("material", "SmoothPlastic")])
+            if mark is not None and amount > 0.003:
+                self.put(x.get("shape", "Bevel"), part, size + 0.02, mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
 
     def _set(self, c, t):
         if "character" in self.cfg:

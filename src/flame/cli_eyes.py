@@ -53,18 +53,37 @@ def guide_cmd(a):
     return Result("guide", data={"chapter": a.chapter or "start", "text": body}, text=[body + end])
 
 
+TOOLS = ("pose", "mix", "Palette", "Model")
+
+
 @command("kit", "list the building blocks a scene script can use, or explain some", arg("names", nargs="*", help="block names, for example crater splash"))
 def kit_cmd(a):
     from . import kit
+    from .sculpt import Model
     rows = {n: f for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)}
+    if a.names and all(n in TOOLS for n in a.names):
+        text = []
+        for n in a.names:
+            if n == "Model":
+                text += ["from flame.sculpt import Model", "    " + inspect.cleandoc(Model.__doc__ or "").replace("\n", "\n    "), ""]
+                for k, f in vars(Model).items():
+                    if not k.startswith("_") and callable(f):
+                        text += ["m." + k + str(inspect.signature(f)).replace("(self, ", "(").replace("(self)", "()"), "    " + inspect.cleandoc(f.__doc__ or "").replace("\n", "\n    ")]
+            elif n == "Palette":
+                text += ['s.palette("ember")  ->  a Palette, also s.pal for the scene\'s own', "    " + inspect.cleandoc(kit.Palette.__doc__ or "").replace("\n", "\n    "), "    fields: " + ", ".join(kit.Palette.__dataclass_fields__)]
+                text += [f"    {k:10} " + "  ".join(f"{x}={getattr(q, x)}" for x in ("dark", "main", "hot", "core", "accent")) for k, q in kit.PALETTES.items()]
+            else:
+                f = getattr(kit, n)
+                text += [f"from flame.kit import {n}", n + str(inspect.signature(f)).split(" -> ")[0], "    " + inspect.cleandoc(f.__doc__ or "").replace("\n", "\n    "), ""]
+        return Result("kit", data={"names": a.names}, text=text)
     if bad := [n for n in a.names if n not in rows]:
-        raise FlameError(f"There is no block '{bad[0]}'.", "unknown-block", fix="Blocks: " + ", ".join(rows))
+        raise FlameError(f"There is no block '{bad[0]}'.", "unknown-block", fix="Blocks: " + ", ".join(rows) + ". Also: " + ", ".join(TOOLS))
     sig = lambda n, f: "s." + n + str(inspect.signature(getattr(f, "__func__", f))).replace("(self, ", "(").replace("(self)", "()").replace("'", '"').split(" -> ")[0]
     doc = lambda f: inspect.cleandoc(getattr(f, "__func__", f).__doc__ or "").strip()
     data = {n: {"call": sig(n, f), "about": doc(f)} for n, f in rows.items() if not a.names or n in a.names}
     text = [x for n, q in data.items() for x in ([q["call"], "    " + q["about"].replace("\n", "\n    "), ""] if a.names else [f"  {n:14} {q['about'].splitlines()[0] if q['about'] else ''}"])]
     if not a.names:
-        text += ["", "Palettes: " + ", ".join(kit.PALETTES), "Worlds:   " + ", ".join(kit.WORLDS), "Poses:    " + ", ".join(kit.POSES), "", "flame kit <name> ... shows how to call a block."]
+        text += ["", "Palettes: " + ", ".join(kit.PALETTES), "Worlds:   " + ", ".join(kit.WORLDS), "Poses:    " + ", ".join(kit.POSES), "", "flame kit <name> ... shows how to call a block. Also: flame kit " + " ".join(TOOLS)]
     return Result("kit", data={"blocks": data, "palettes": list(kit.PALETTES), "worlds": list(kit.WORLDS), "poses": list(kit.POSES)}, text=text)
 
 
@@ -112,7 +131,11 @@ def make_cmd(a):
         f.write_text(STARTER.replace("ID", a.effect).replace("TITLE", a.effect.replace("-", " ").title()), "utf-8")
         return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a starter scene: {rel(f)}", "Change it into your move, then run this again."], next_action=f"flame make {a.effect}")
     os.utime(f)
-    _run(p, a.effect)
+    made = p.effect_path(a.effect)
+    was = made.stat().st_mtime_ns if made.exists() else 0
+    said = _run(p, a.effect)
+    if not made.exists() or made.stat().st_mtime_ns == was:
+        raise FlameError("scene.py ran, but it did not write the effect.", "scene-script", rel(f), f'End it with s.save(), and give the Scene the same name as its folder: Scene("{a.effect}", ...).')
     eff = p.load(a.effect)
     d = validate(eff, p)
     kinds: dict[str, int] = {}
@@ -120,6 +143,11 @@ def make_cmd(a):
         kinds[l["kind"]] = kinds.get(l["kind"], 0) + 1
     r = Result("make", "failed" if any(x.severity == "error" for x in d) else "ok", a.effect, data={"layers": len(eff.data["layers"]), "kinds": kinds, "markers": eff.markers, "durationSeconds": eff.data["durationSeconds"]}, outputs=[rel(eff.path)], diagnostics=d)
     r.text = [f"{a.effect}: {len(eff.data['layers'])} layers, {eff.data['durationSeconds']:g} s", "  moments  " + "  ".join(f"{m} {t:g}" for m, t in sorted(eff.markers.items(), key=lambda q: q[1]))]
+    from collections import Counter
+    parts = Counter(re.sub(r"(-\d+)+$", "", l["id"]) for l in eff.data["layers"])
+    r.data["blocks"] = dict(parts.most_common())
+    r.text.append(f"  layers   {len(eff.data['layers'])} of 400; most: " + "  ".join(f"{n} {c}" for n, c in parts.most_common(6)))
+    r.text[:0] = [f"  | {x}" for x in said[:60]]  # what the script printed
     r.next_action = f"flame look {a.effect} --times " + ",".join(f"{t:g}" for t in _plan_times(eff.markers, eff.data["durationSeconds"]))
     return r
 
@@ -160,7 +188,7 @@ def watch_cmd(a):
         old.unlink()
     render.movie((eff.data, plan, art, True), out / "draft.mp4", eyes.FPS, (w, h), span=span, say=None if a.json else print)
     f = eyes.decode(out / "draft.mp4", (w, h))
-    m = eyes.measure(f)
+    m = eyes.measure(f, named={k: t - span[0] for k, t in eff.markers.items()})
     files = eyes.strips(f, out, "strip", every=a.every, t0=span[0], title=a.effect)
     ref = None
     text = [f"This effect: {eyes.summary(m)}", "Strong moves: movement 9 to 18, glowing 5 to 25%, lit 30 to 80%, two or more colours, a quiet beat right before the main hit"]

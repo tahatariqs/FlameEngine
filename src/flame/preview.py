@@ -20,6 +20,8 @@ _S = None
 
 def _init(args):
     global _S
+    from .render import _leave_with_parent
+    _leave_with_parent()
     _S = Stage(*args)
 
 

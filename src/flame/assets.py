@@ -42,6 +42,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
                                           "upperCells": (9, 1, 24), "lowerCells": (1, 1, 24)}, "Block"),
     **{k: ("mesh", "cpu", v[1], v[2]) for k, v in forms.RECIPES.items()},
     "split-solid": ("fracture", "cpu", forms.SOLIDS, "Block"),
+    "broken-mesh": ("fracture", "cpu", {"of": ("", None), "cells": (18, 2, 60)}, "Block"),
     "body-splash": ("liquid", "blender", {"layer": ("", None), "x": (0.0, -5000, 5000), "z": (0.0, -5000, 5000), "fromSeconds": (0.0, 0, 60), "seconds": (2.0, 0.2, 10), "width": (60.0, 2, 400), "breadth": (44.0, 2, 400), "height": (40.0, 2, 400),
                               "depth": (11.0, 1, 100), "resolution": (112, 24, 256), "meshScale": (2, 1, 3), "gravity": (80.0, 1, 600), "drag": (0.06, 0, 10), "thickness": (0.5, 0.05, 2), "cell": (0.5, 0.05, 10), "droplets": (40, 0, 400),
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
@@ -104,7 +105,7 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("atlas-inset", "The smallest variant leaves under 16 px of picture per cell.", "params.insetPx")
     if backend == "paint":
         if not a.get("source"):
-            err("missing-field", "A painting needs 'source': a shader file of the project, or one of Flame's own such as 'flame:torn-ring'.", "source", "Run: flame paint --list")
+            err("missing-field", "A painting needs 'source': a shader file of the project, or one of Flame's own such as 'flame:torn-ring'.", "source", "Run: flame paint")
         else:
             out += paint.check(a, where, project)
     elif a.get("palette") or a.get("values"):
@@ -456,6 +457,24 @@ class Builder:
                 return {k: m[k] for k in ("wholeVolume", "pieceVolume", "volumeError")} | {"openEdges": 0, "pieces": len(m["pieces"])}
             path, info = self._get("fracture", a, design, "cpu", cut)
             return {"files": {"fracture": path / "fracture.json", "glb": path / "mesh.glb"}, "info": info, "evidence": "plain-Python prepared cut"}
+        if a["recipe"] == "broken-mesh":
+            from . import breakage
+            from .core import read_json
+            whole = next((x for x in self.effect.data["assets"] if x["id"] == p["of"]), None) if self.effect else None
+            if whole is None or asset_kind(whole) != "mesh":
+                raise FlameError(f"'{a['id']}' needs 'of' to name a mesh of this effect.", "missing-asset", a["id"])
+            r = self.build(whole, self.effect.data["seed"], tier)
+            if r["status"] != "ready":
+                raise FlameError(f"'{p['of']}' is not made, so it cannot be broken.", "missing-asset", a["id"], r.get("fix", ""), status=r["status"])
+            design = digest("broken-mesh", p["cells"], seed, file_digest(r["files"]["mesh"]), breakage.VERSION)
+
+            def smash(d):
+                m = breakage.shatter(read_json(r["files"]["mesh"], 256 << 20)["parts"], int(p["cells"]), seed)
+                write_text(d / "fracture.json", json.dumps(m, separators=(",", ":")))
+                write_glb({q["id"]: q for q in m["pieces"]}, d / "mesh.glb")
+                return {"pieces": len(m["pieces"]), "triangles": sum(len(q["triangles"]) for q in m["pieces"])}
+            path, info = self._get("fracture", a, design, "cpu", smash)
+            return {"files": {"fracture": path / "fracture.json", "glb": path / "mesh.glb"}, "info": info, "evidence": "plain-Python break"}
         design = digest("fracture", p, seed, a["id"], tools.worker_digest("worker.py", "meshes.py"))
 
         def make(d):

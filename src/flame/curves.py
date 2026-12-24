@@ -64,7 +64,7 @@ def compile_curve(keys: list[dict], width: int) -> dict:
     """keys: [{t, v:[...], ease, out:[...], in:[...]}] with strictly increasing times."""
     for a, b in zip(keys, keys[1:]):
         if not b["t"] > a["t"]:
-            raise FlameError(f"Curve keys must move forward in time ({a['t']:g} s then {b['t']:g} s).", "curve-order")
+            raise FlameError(f"Curve keys must move forward in time ({a['t'] - keys[0]['t']:.4g} s then {b['t'] - keys[0]['t']:.4g} s, counted from the first key).", "curve-order", fix="Two keys share a time, or a late one comes before an early one. Often a fade is longer than the layer.")
     kinds = [k["ease"] for k in keys]
     e = [EASES.index("hermite" if k == "monotone" else k) for k in kinds]
     out = {"n": width, "t": [k["t"] for k in keys], "v": [x for k in keys for x in k["v"]], "e": e}

@@ -6,9 +6,10 @@ import numpy as np
 import pytest
 from conftest import ROOT
 
-from flame import kit, paint
+from flame import assets, kit, paint
 from flame.cli_eyes import STARTER
-from flame.project import Project, validate
+from flame.project import Project, layer_span, validate
+from flame.sculpt import Model
 
 AT = (0, 0, -16)
 UP = (0, 8, -16)
@@ -27,6 +28,7 @@ CALLS = {
     "seal": lambda s: s.seal(0, 1.5, UP, 14, upright=True), "shatter_seal": lambda s: s.shatter_seal(1, UP), "helix": lambda s: s.helix(0, 1.5, AT), "thing": lambda s: s.thing("blade", s.asset("winged-sword"), 0, 2, UP), "crystal": lambda s: s.crystal(0, 2, AT), "crystals": lambda s: s.crystals(1, AT), "nucleus": lambda s: s.nucleus(0, 1, UP),
     "sheet": None, "veil": lambda s: s.veil(0, 2, [(0, s.sheet(UP, 10, 6)), (1.5, s.sheet(UP, 14, 8, billow=3), "ease-in-out")]), "scraps": lambda s: s.scraps(1, UP), "threads": lambda s: s.threads(0, 1, [((0, 5, 0), UP)]), "fireball": lambda s: s.fireball(1, UP), "blast": lambda s: s.blast(1, AT), "black_hole": lambda s: s.black_hole(0, 1.8, UP), "domain": lambda s: s.domain(0, 2),
     "ray": lambda s: s.ray(1, 0.8, (0, 4, -2), (0, 4, -40), charge=0.6), "aura": lambda s: s.aura(0.5, 1.5), "strike": lambda s: s.strike(1, AT), "meteor": lambda s: s.meteor(1.2, AT), "tornado": lambda s: s.tornado(0, 2, AT), "spot": lambda s: s.star(1, s.spot(UP, 1)),
+    "shatter": lambda s: s.shatter(1, s.asset("seal-relief"), UP, turn=(90, 0, 0), since=0.2),
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
     "hydra": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
@@ -112,6 +114,44 @@ def test_a_freeze_holds_what_is_in_the_air_and_nothing_else(demo):
     assert y[0] > y[1] == pytest.approx(y[2]) and y[3] < y[2] - 1
     ends = {x["id"]: x["t"] for x in plan["events"] if x["k"] == "end"}
     assert max(ends.values()) <= 4 + 1e-6 and ends[stones] == pytest.approx(choreo.wall(by[stones], by[stones]["finish"]))
+
+
+def test_anything_breaks_into_pieces_that_fit(demo):
+    from flame import breakage, forms
+    m = forms.RECIPES["seal-relief"][0](assets.params_of({"recipe": "seal-relief"}), 3)
+    whole = [q for q in m["parts"].values()]
+    r = breakage.shatter(m["parts"], 12, 4)
+    assert 8 <= len(r["pieces"]) <= 12 and r == breakage.shatter(m["parts"], 12, 4) and r != breakage.shatter(m["parts"], 12, 5)
+    area = lambda q, c=0: sum(np.linalg.norm(np.cross(np.subtract(q["vertices"][t[1][0]], q["vertices"][t[0][0]]), np.subtract(q["vertices"][t[2][0]], q["vertices"][t[0][0]]))) / 2 for t in q["triangles"])
+    assert sum(map(area, r["pieces"])) == pytest.approx(sum(map(area, whole)), rel=1e-3)  # nothing of the surface is lost or doubled
+    pts = np.concatenate([np.array(q["vertices"]) + q["center"] for q in r["pieces"]])
+    assert np.allclose(pts.min(0), np.min([q["min"] for q in whole], 0), atol=1e-3) and np.allclose(pts.max(0), np.max([q["max"] for q in whole], 0), atol=1e-3)
+    s = kit.Scene("trial", "Trial", 4, root=demo.root)
+    m = Model()
+    m.part("face", "#889944")
+    m.box((3, 4, 0.4))
+    s.shatter(2, m, UP, since=1, pieces=8, toward=(0, 5, 14))
+    s.save()
+    p = Project.find(demo.root)
+    e = p.load("trial")
+    assert not [d for d in validate(e, p) if d.severity == "error"]
+    from flame.build import build_assets
+    from flame.compile import compile_tier
+    art = build_assets(p, e, ["high"], assets.Builder(p))["high"]
+    plan = compile_tier(e, "high", p, art)
+    broken = next(l for l in plan["layers"] if l["kind"] == "fracture")
+    assert 6 <= len(broken["pieces"]) <= 8 and broken["start"] == pytest.approx(1)
+
+
+def test_long_lists_and_stray_times_are_caught_early(demo):
+    s = kit.Scene("trial", "Trial", 4, root=demo.root)
+    lid = s.add("card", 3.0, None, UP, "rest", asset=s.asset("radial-glow"), size=np.float64(4))
+    s.debris_storm(3.2, AT, 20, 9)
+    s.save()
+    e = Project.find(demo.root).load("trial")
+    card = next(l for l in e.data["layers"] if l["id"] == lid)
+    assert card["durationSeconds"] == pytest.approx(1, abs=0.01) and card["size"] == 4  # left open, it lasts to the end of the scene
+    assert max(layer_span(l, e)[2] for l in e.data["layers"] if l["kind"] == "debris") <= 4.05
 
 
 def test_the_starter_runs(demo):

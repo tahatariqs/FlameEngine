@@ -76,7 +76,7 @@ s.fireball(boom + .42, (X + 17, 5, Z - 4), 46, 2.3, fire, rise=8, power=.9, rays
 s.fireball(boom + .60, (X - 16, 4, Z - 6), 42, 2.2, fire, rise=8, power=.9, rays=False)
 s.crater_pit(boom + .05, (X, 0, Z), 44, depth=13, layers=4, palette=fire, glow=1.2, colors=["#4A4258", "#4A3436", "#2A1E30", "#381204"])
 s.debris_storm(boom + .10, (X, 2, Z), 72, .62, lens=(-10, 7, 26), glow=1.0)
-s.upheaval(boom + .06, (X, 0, Z), 96, steps=4, height=7, start=.5, colors=silk.rock, glow=1.0)
+s.upheaval(boom + .06, (X, 0, Z), 96, steps=4, height=7, start=.5, colors=silk.rock, glow=1.0, spare=0)
 for i, (y, w) in enumerate(((13, 1.0), (1.2, 1.6))):  # long flat blades of light through the whole picture
     s.add("card", boom + .04, .8 + .3 * i, (X, y, Z + 8), "lens-streak", asset=s.streak_art, faceCamera=True, size=[[0, [20, w * 3], "expo-out"], [.1, [170, w * 1.6]], [.8, [210, w * .3]]], opacity=[[0, 1], [.4, .9], [.8 + .3 * i, 0]], color=[[0, "#FFFFFF"], [.8, "#8C7CFF" if i else "#FFB43C"]], brightness=3.2, importance=6)
 s.ring(boom + .06, (X, 0, Z), 120, 1.1, fire, art="dash-ring", power=2.6); s.ring(boom + .16, (X, 0, Z), 160, 1.5, silk, art="photon-ring", power=2.0)

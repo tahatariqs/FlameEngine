@@ -90,7 +90,7 @@ def packet(p: Project, eff, plan: dict, art, limit: int, reference: Path | None 
     movie = out / "movie.mp4"
     render.movie(sa, movie, eyes.FPS, (640, 360), say=say)
     f = eyes.decode(movie, (640, 360))
-    m = eyes.measure(f)
+    m = eyes.measure(f, named=eff.markers)
     strip = eyes.strips(f, out, "motion", title="every tenth of a second", width=400)
     big = eyes.moments(m)
     stills = []

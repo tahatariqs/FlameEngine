@@ -33,8 +33,9 @@ def decode(path: Path, size=(480, 270), fps: float | None = FPS, span=None) -> n
 
 
 # --- measuring ------------------------------------------------------------------------------------------------------------------------
-def measure(frames: np.ndarray, fps: float = FPS) -> dict:
-    """Per-frame curves and their summary. All values are plain picture facts: share of pixels, or mean change between frames."""
+def measure(frames: np.ndarray, fps: float = FPS, named: dict | None = None) -> dict:
+    """Per-frame curves and their summary. All values are plain picture facts: share of pixels, or mean change between frames.
+    `named` are the moments the author marked: one called hit, impact, boom ... is the main hit, whatever flashes elsewhere."""
     n, h, w = frames.shape[:3]
     f = frames[:, :: max(1, h // 90), :: max(1, w // 160)].astype(np.float32)
     top, low = f.max(3), f.min(3)
@@ -45,7 +46,7 @@ def measure(frames: np.ndarray, fps: float = FPS) -> dict:
     smooth = np.convolve(np.pad(step, 1, mode="edge"), k, "valid") if n > 2 else step
     hits = _hits(step, luma, fps)
     return {"fps": fps, "frames": n, "seconds": round(n / fps, 2), "motion": step, "smooth": smooth, "luma": luma, "bright": (top > 225).mean((1, 2)), "white": (low > 235).mean((1, 2)), "lit": (top > 64).mean((1, 2)),
-            "vivid": ((top - low) > 140).mean((1, 2)), "hues": _hues(f), "hits": hits, "main": _main(step, luma, hits, fps),
+            "vivid": ((top - low) > 140).mean((1, 2)), "hues": _hues(f), "hits": hits, "main": _marked(named, hits, n / fps) or _main(step, luma, hits, fps), "look": _look(f),
             "mean": {"motion": round(float(step[step < 25].mean()) if (step < 25).any() else 0, 2), "bright": round(float((top > 225).mean()) * 100, 1), "lit": round(float((top > 64).mean()) * 100, 1), "vivid": round(float(((top - low) > 140).mean()) * 100, 1), "luma": round(float(luma.mean()), 1)}}
 
 
@@ -62,6 +63,22 @@ def _hits(step, luma, fps) -> list[float]:
         if all(abs(t - q) > 0.5 for q, _ in out):
             out.append((t, float(score[i])))
     return [round(t, 2) for t, _ in sorted(out)]
+
+
+def _marked(named, hits, seconds) -> float | None:
+    """The hit the author named, moved onto the measured one beside it."""
+    for word in ("hit", "impact", "boom", "strike", "slam", "break", "blast", "drop"):
+        for name, t in (named or {}).items():
+            if word in name.lower() and 0 < t < seconds - 0.1:
+                return min((h for h in hits if abs(h - t) < 0.2), key=lambda h: abs(h - t), default=round(float(t), 2))
+    return None
+
+
+def _look(f) -> np.ndarray:
+    """A small colour thumbnail per frame, to find moments that look unlike the others: a frozen grey world, an inverted flash."""
+    n, h, w = f.shape[:3]
+    q = f[:, :h // 3 * 3, :w // 4 * 4].reshape(n, 3, h // 3, 4, w // 4, 3).mean((2, 4))
+    return np.concatenate([q.reshape(n, -1) / 3.5, (q.max(3) - q.min(3)).reshape(n, -1)], 1)
 
 
 def _main(step, luma, hits, fps) -> float | None:
@@ -201,16 +218,26 @@ def pairs(mine: np.ndarray, ref: np.ndarray, out: Path, fps: float = FPS, count=
     return files
 
 
-def moments(m: dict, n: int = 6) -> list[float]:
-    """The times most worth a big still: just before, on and after each hit, the opening and what is left at the end."""
+def moments(m: dict, n: int = 8) -> list[float]:
+    """The times most worth a big still: just before, on and after the main hit, on the next one, the opening, what is left at the end,
+    and then whatever looks least like the ones already chosen, so that a quiet part or another world is judged as well."""
     T = m["seconds"]
     big = [m["main"], *[t for t in m["hits"] if t != m["main"]]][:2] if m["hits"] else []
-    want = [0.08 * T, *[x for t in big for x in (t - 0.12, t + 0.12, t + 0.55)], 0.5 * T, 0.93 * T]
+    want = [0.08 * T, *[x for t in big[:1] for x in (t - 0.12, t + 0.12, t + 0.55)], *[t + 0.12 for t in big[1:]], 0.93 * T]
     out: list[float] = []
     for t in want:
         t = round(min(max(0.0, t), T - 0.05), 2)
         if len(out) < n and all(abs(t - q) > 0.08 for q in out):
             out.append(t)
+    look, fps = m["look"], m["fps"]
+    times = np.arange(len(look)) / fps
+    calm = np.minimum(1, 6 / np.maximum(m["smooth"], 1e-3))  # a still from the middle of a cut or a flash shows nothing
+    while len(out) < n:
+        apart = np.abs(times[:, None] - np.array(out)[None]).min(1)
+        if apart.max() < 0.3:
+            break
+        unlike = np.linalg.norm(look[:, None] - look[[min(len(look) - 1, round(t * fps)) for t in out]][None], axis=2).min(1)
+        out.append(round(float(times[int(((unlike + 40 * apart / T) * calm * (apart >= 0.3)).argmax())]), 2))
     return sorted(out)
 
 

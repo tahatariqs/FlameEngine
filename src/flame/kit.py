@@ -27,9 +27,13 @@ from . import SCHEMA_VERSION
 from .core import FlameError, write_text
 from .glb import write_glb
 from .rng import stream
+from .schema import SELF_TIMED
 
 
 # --- colour -----------------------------------------------------------------------------------------------------------
+JOINTS = ("Neck", "Waist", "Root", *(a + b for a in ("Left", "Right") for b in ("Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle")))
+
+
 @dataclass(frozen=True)
 class Palette:
     """`ramp` runs from nothing to white hot and colours every painting. `accent` is the second hue, `flecks` are the odd bright chips."""
@@ -50,7 +54,13 @@ class Palette:
         return [*self.ramp[:1], mix(a, "#000000", 0.62), a, mix(a, "#FFFFFF", 0.5), "#FFFFFF"]
 
 
+def _turned(turn):
+    from .xform import euler_yxz
+    return euler_yxz([float(x) for x in turn])
+
+
 def mix(a: str, b: str, k: float) -> str:
+    """A colour between two: mix("#FF0000", "#FFFFFF", 0.25) is a quarter of the way to white."""
     p = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(x + (y - x) * k):02X}" for x, y in zip(p(a), p(b)))
 
@@ -136,6 +146,15 @@ def _forward(keys: list) -> list:
     return out
 
 
+def _plain(v):
+    """Numbers and lists as plain Python, whatever library they come from."""
+    if isinstance(v, dict):
+        return {a: _plain(b) for a, b in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    return _plain(v.tolist()) if hasattr(v, "tolist") else v
+
+
 def _is_track(v) -> bool:
     return isinstance(v, list) and len(v) > 0 and all(isinstance(q, list) and len(q) >= 2 and isinstance(q[0], (int, float)) for q in v)
 
@@ -183,7 +202,11 @@ def join(*tracks):
 
 # --- poses: R15 joints in degrees ---------------------------------------------------------------------------------------
 def pose(root=(0, 0, 0), down=0.08, forward=0.0, waist=(0, 0, 0), neck=(0, 0, 0), left=(12, 0, -14), left_elbow=20, right=(12, 0, 14), right_elbow=20, hips=(10, -10), knees=(-10, -10), stance=7) -> dict:
-    """Shoulders: x raises the arm forward (90 level, 180 overhead), z spreads it (left negative, right positive)."""
+    """A body pose of your own for `s.act` and `s.victim`, in degrees.
+    left, right: the shoulders. x raises the arm forward (90 level, 180 overhead), z spreads it (left negative, right positive);
+    left_elbow, right_elbow bend it. hips and knees are (left, right): a hip forward is positive, a knee bends with negative values.
+    root turns the whole body (x leans, y twists), `down` sinks it in studs, `forward` shifts it, waist and neck turn those joints.
+    Ready ones: "ready", "gather", "slam" and more, see `flame kit`."""
     return {"Root": {"rot": list(root), "move": [0, round(-down, 3), forward]}, "Waist": list(waist), "Neck": list(neck), "LeftShoulder": list(left), "LeftElbow": [left_elbow, 0, 0], "RightShoulder": list(right), "RightElbow": [right_elbow, 0, 0],
             "LeftHip": [hips[0], 6, -stance], "LeftKnee": [knees[0], 0, 0], "RightHip": [hips[1], -6, stance], "RightKnee": [knees[1], 0, 0]}
 
@@ -280,7 +303,8 @@ class Scene:
         return base
 
     def mark(self, name: str, time: float) -> float:
-        """Name an important moment, so it can be retimed later from outside: `flame edit` moves everything that hangs on it."""
+        """Name an important moment. Hang the big things on it (`s.blast(hit, ...)`, `s.shot("hit+0.2", ...)`): change this one number later
+        and all of them move with it. The game hears about it too: a script can listen for the marker."""
         self.marks[name] = float(time)
         return float(time)
 
@@ -333,6 +357,18 @@ class Scene:
         l = {"id": self._name(name or kind), "kind": kind, **(self._where(where) if kind not in ("post",) or where is not None else {}), "startMarker": near}
         if abs(t - self.marks[near]) > 1e-6:
             l["offsetSeconds"] = round(t - self.marks[near], 4)
+        if seconds is None and kind not in SELF_TIMED and "endMarker" not in k:
+            seconds = self.seconds - t - 1e-3
+        k = {a: _plain(b) for a, b in k.items()}
+        if kind in ("burst", "stream", "debris", "fracture"):  # what is still in the air when the scene ends would be cut off
+            v = k["lifetimeSeconds"]
+            lo, hi = v if isinstance(v, (list, tuple)) else (v, v)
+            left = self.seconds - t - sum(k.get(a, 0) for a in ("staggerSeconds", "secondaryDelaySeconds", "holdSeconds", "crackSeconds")) - 2e-3
+            if kind == "stream" and seconds + hi > left:
+                seconds = max(min(seconds, 0.12), left - hi)
+                left -= seconds
+            if hi > left > 0.03:
+                k["lifetimeSeconds"] = [round(min(lo, left * lo / hi), 4), round(left, 4)]
         if seconds is not None:
             room = self.seconds - t
             if room <= 0.01:
@@ -386,7 +422,7 @@ class Scene:
         return self.assets[key]["id"]
 
     def paint(self, source: str, size=1024, palette=None, seed=None, **values) -> str:
-        """A texture painted by shader code. `source` is one of Flame's (`flame paint --list`, e.g. "torn-ring"), a file such as
+        """A texture painted by shader code. `source` is one of Flame's (`flame paint`, e.g. "torn-ring"), a file such as
         "art/scales.glsl", or the GLSL text itself. The palette colours it from dark to white hot."""
         pal = self.pal if palette is None else palette
         ramp = pal if isinstance(pal, (list, tuple)) else self.palette(pal).ramp
@@ -634,17 +670,30 @@ class Scene:
         self.add("pose", 0, None, "caster", "act", clip=self._clip["id"], importance=8)
 
     def look_of(self, **colors) -> None:
-        """Colours of the preview caster: head, torso, arms, hands, legs, all; `glow` 0..2; `wears` a list of extra parts."""
+        """What the caster looks like in the preview: colours for head, torso, arms, hands, legs, feet or all; `glow` 0..2; `wears` a list of
+        extra parts for hair, hats, armour and capes, each `dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B")`
+        with, if you like, rotation=(x, y, z), glow=0..3, material="Metal", shape="Bevel" | "Block" | "Ball" | "Wedge" | "Cylinder".
+        Joints: Neck (the head), Waist (the chest), Root (the hips), LeftShoulder, LeftElbow, LeftWrist, LeftHip, LeftKnee, LeftAnkle, and the
+        same for Right. A dark body with one bright accent reads best. In the game it is the player's own avatar."""
+        self._dressed(colors.get("wears"))
         extra = {k: colors.pop(k) for k in ("glow", "wears", "material") if k in colors}
         self.preview["character"] = {**self.preview.get("character", {}), "colors": {**self.preview.get("character", {}).get("colors", {}), **colors}, **extra}
 
-    def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color="#C9CEDA", floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, **look) -> str:
-        """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about."""
+    @staticmethod
+    def _dressed(wears) -> None:
+        for x in wears or []:
+            if not isinstance(x, dict) or not {"joint", "size", "color"} <= set(x) or x["joint"] not in JOINTS:
+                raise FlameError(f"This cannot be worn: {x!r}", "bad-costume", fix='Each entry is dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B"). Joints: ' + ", ".join(JOINTS))
+
+    def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color="#C9CEDA", floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
+        """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about.
+        `floats` is how much they stir: 0 hangs perfectly still. `wears` dresses them, see `look_of`. Stands in for your game's own enemy."""
+        self._dressed(wears)
         T = seconds if seconds is not None else self.seconds - self.time(start)
         self.point(name, at, kind="target", label=f"Target: {name}")
         i = len(self.actors)
-        self.actors.append({"binding": name, "standing": False, "pose": {k: v for k, v in (POSES[pose] if isinstance(pose, str) else pose).items() if k != "Root"}, "colors": {"all": color, **look}, "glow": glow, "scale": scale, "rotation": list(turn), "visible": [self.time(start), self.time(start) + T],
-                            "idle": {"LeftShoulder": [[1, 0, 0.3], 12, 0.42, i], "RightShoulder": [[1, 0, -0.3], 13, 0.36, i * 1.7], "LeftHip": [[1, 0, 0], 9, 0.33, i * 0.6], "RightHip": [[1, 0, 0], 10, 0.29, i + 2], "Neck": [[0.6, 1, 0], 8, 0.25, i * 2.1]}})
+        self.actors.append({"binding": name, "standing": False, "pose": {k: v for k, v in (POSES[pose] if isinstance(pose, str) else pose).items() if k != "Root"}, "colors": {"all": color, **look}, "glow": glow, "scale": scale, "rotation": list(turn), "visible": [self.time(start), self.time(start) + T], **({"wears": [_plain(x) for x in wears]} if wears else {}),
+                            "idle": {} if not floats else {"LeftShoulder": [[1, 0, 0.3], 12, 0.42, i], "RightShoulder": [[1, 0, -0.3], 13, 0.36, i * 1.7], "LeftHip": [[1, 0, 0], 9, 0.33, i * 0.6], "RightHip": [[1, 0, 0], 10, 0.29, i + 2], "Neck": [[0.6, 1, 0], 8, 0.25, i * 2.1]}})
         self._floats = {**getattr(self, "_floats", {}), name: (floats, i)}
         return name
 
@@ -793,13 +842,20 @@ class Scene:
             for kind, k, (a, b), q in (("crag", 10, (0.07, 0.15), 1.25), ("plate", 26, (0.03, 0.09), 1.6), ("stone", 44, (0.012, 0.05), 2.0)):
                 self.add("debris", t + 0.03, None, (w["binding"], _round((o[0], max(o[1], floor or 0) + s * 0.10, o[2]))), "lens-debris", asset=self.asset({"crag": "crag", "plate": "broken-slab", "stone": "boulder"}[kind], **({"thickness": 0.3, "cuts": 8} if kind == "plate" else {"seed": 7})), material="Slate", count=n(k), sizeRange=[s * a, s * b], originRadius=s * 0.10, speed=[far * q * 0.7, far * q], spreadDegrees=17, direction=_round(aim), gravity=far * 0.35, drag=0.1, spin=[60, 420], staggerSeconds=0.12, lifetimeSeconds=[1.0, 1.5], fadeFraction=0.05, tint=list(colors or self.pal.rock), importance=8, edgeGlow=[[0, 3 * glow], [0.6, 1.0 * glow], [1.5, 0.3 * glow]], edgeColor=self.pal.main, edgeWidth=0.08)
 
-    def upheaval(self, at, where, size=60, steps=4, height=6, seconds=0.9, start=0.35, colors=None, glow=2.0) -> None:
-        """A shock wave through the ground itself: ring after ring of floor plates rears up and falls back, running outward."""
+    def upheaval(self, at, where, size=60, steps=4, height=6, seconds=0.9, start=0.35, colors=None, glow=2.0, spare=8) -> None:
+        """A shock wave through the ground itself: ring after ring of floor plates rears up and falls back, running outward. It stops
+        `spare` studs before the caster, so nobody is buried behind stone (0 lets it run through)."""
         colors = self._colours(colors, "rock")
         r, t = stream(self.seed, "upheaval", str(self.time(at))), self.time(at)
+        far, o = None, self._where(where)
+        if spare and self.caster_at is not None and o["binding"] == "root":
+            far = math.hypot(o["offset"][0] - self.caster_at[0], o["offset"][2] - self.caster_at[2]) - spare
+            far = far if far > size * 0.12 else None  # the caster stands in the middle of it: nothing to spare
         for i in range(steps):
             k = start + (1 - start) * i / max(1, steps - 1)
             h, D = height * (1.0 - 0.13 * i), size * k
+            if far is not None and D / 2 > far:
+                D = far * 2 * (1 - 0.07 * (steps - 1 - i))
             a = self.asset("slab-ring", count=int(26 + 7 * i), height=0.10, wide=0.95, leanDegrees=38, chips=3, seed=3 + i % 3)
             T = seconds * (1 + 0.15 * i)
             y = h / 0.10 / D
@@ -1380,6 +1436,55 @@ class Scene:
             far = math.sqrt(sum(x * x for x in d))
             self.add("debris", t + 0.05, None, where, "seal-lens", count=max(6, count // 2), sizeRange=[size * 0.05, size * 0.15], originRadius=size * 0.3, speed=[far * 0.5, far * 1.3], spreadDegrees=20, direction=_round(np_unit((d[0], d[1] + far * 0.15, d[2]))), gravity=far * 0.3, drag=0.1, spin=[120, 500], staggerSeconds=0.2, lifetimeSeconds=[1.4, 2.2], edgeGlow=[[0, 6 * power], [1.0, 2 * power]], importance=7, low=False, **common)
 
+    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken") -> None:
+        """Break any mesh into pieces that fit together: a clock, a mask, a statue, a gate, a shield. `what` is a sculpted `Model`, or what
+        `s.sculpt` or `s.asset` gave you; `where`, `turn` and `scale` are those of the whole thing, so nothing jumps when it breaks.
+        Let your own whole one end exactly at `at`, or give `since`: then this stands whole from that time on, and cracks shine just before.
+        Heavy pieces tip away, small ones spray. `toward` throws them at a place too, for example your camera. Parts named glow-* keep
+        glowing in `glow` (a colour)."""
+        import numpy as np
+        t = self.time(at)
+        if hasattr(what, "finish"):
+            what = self.sculpt(f"{self.id}-{name}", what)
+        whole = next(a for a in self.assets.values() if a["id"] == what)
+        size = self._size(whole) * scale
+        a = self.asset("broken-mesh", of=what, cells=int(pieces))
+        t0 = self.time(since) if since is not None else t
+        hold = max(0.0, t - t0)
+        L = min(seconds, self.seconds - t - 0.05)
+        lo, hi = speed or (min(200, size * 0.35 * power), min(480, size * 1.5 * power))
+        push = [0, size * 0.25 * power, 0]
+        if toward is not None:
+            o = self._where(where).get("offset", [0, 0, 0])
+            d = np.array(toward, float) - o
+            back = (np.array(_turned(turn)).T @ d).tolist()  # the push is given in the frame of the thing itself
+            push = [x / max(L * 0.55, 0.1) for x in back]
+        elif any(turn):
+            push = (np.array(_turned(turn)).T @ np.array(push)).tolist()
+        gl = glow or self.pal.hot
+        self.add("fracture", t0, None, where, name, asset=a, rotation=_round(turn), scale=scale, material=material, skin=skin, color=color, seamColor=gl, seamGlow=[[0, 1.6], [max(0.02, hold), 1.6 if hold < 0.1 else 3.4, "ease-out"], [hold + 0.35, 1.8], [hold + L, 0.4]],
+                 holdSeconds=round(hold, 4), crackSeconds=0, secondaryDelaySeconds=0.03, staggerSeconds=0.10, separate=round(size * 0.22 * power, 3), speed=[round(lo, 3), round(hi, 3)], outward=1, crackDirection=_round(push), spin=[40, 420], gravity=round(gravity if gravity is not None else size * 0.9, 3),
+                 drag=0.35, lifetimeSeconds=[round(L * 0.6, 3), round(L, 3)], fadeFraction=0.3, edgeColor=gl, edgeGlow=[[0, 0], [max(0.02, hold - 0.18), 0.0, "ease-in"], [hold + 0.02, 2.4], [hold + L, 0.3]], edgeWidth=round(size * 0.006, 4), importance=9)
+        self.sparks(t, where, int(90 * power), (min(150, size * 0.6), min(450, size * 2.2)), (0.3, 0.9), size * 0.012)
+        self.rays(t, where, 26, size * 0.5, (min(200, size * 2), min(480, size * 5)))
+        self.glow(t - 0.02, 0.5, where, size * 1.8, gl, 1.6 * power, 0.9, [[0, [size * 0.4] * 2, "expo-out"], [0.08, [size * 2.0] * 2], [0.5, [size * 2.4] * 2]])
+        self.light(t, 0.5, where, 8 * power, 60, gl)
+        self.shake(t, 0.9 * power, 0.5)
+
+    def _size(self, a) -> float:
+        """The longest side of a mesh in studs, before any scale."""
+        import numpy as np
+        if "source" in a and (self.root / a["source"]).is_file():
+            from .glb import load
+            m = load(self.root / a["source"])["parts"].values()
+        else:
+            from . import forms
+            from .assets import params_of
+            if a["recipe"] not in forms.RECIPES:
+                return 4.0
+            m = forms.RECIPES[a["recipe"]][0](params_of(a), 1)["parts"].values()
+        return float((np.max([q["max"] for q in m], 0) - np.min([q["min"] for q in m], 0)).max())
+
     def helix(self, at, seconds, where, radius=6, height=40, turns=3.5, strands=2, palette=None, power=2.0, turn=300, grow=0.7) -> None:
         """Ropes of burning light that wind up round a column, thick and torn, spinning faster as they climb. `where` is the foot."""
         p, T = self.palette(palette or self.pal), seconds
@@ -1871,6 +1976,7 @@ class Scene:
                         l.setdefault("hole", _round([o[0] - q[0], o[2] - q[2], r, d]))
         still = self._held()
         used = json.dumps([self.layers, self.props])
+        used += json.dumps([a["params"]["of"] for a in self.assets.values() if a["recipe"] == "broken-mesh"])
         assets = [a for a in self.assets.values() if f'"{a["id"]}"' in used]
         T = self.seconds
         n = 16
