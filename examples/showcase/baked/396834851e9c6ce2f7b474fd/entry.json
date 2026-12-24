@@ -1,0 +1,30 @@
+{
+  "stage": "mesh",
+  "item": "shard",
+  "key": "56f14bf998683c3757129e8d065c87d6f7e17c456ab49d2b0040f7eafbe024e4",
+  "files": {
+    "mesh.glb": "f87b3fb35080ea38d8e7feeab1c20e1b3133b50ed4dcd4973dff9a2e202c89ef",
+    "mesh.json": "eab08df55177b3323a443ffecf28e0771bd0a920d531817c8644cb66858cbb04",
+    "report.json": "f4f055d0a0da9b91623036d1274a514d69a397481eca6deea6403425fedf9228",
+    "views-front.png": "5f13204c4244064e00bcb158b1d3317a6daeb1dfcb7537527ab0dcaf2d1759a2",
+    "views-side.png": "b37a923028d476ca57c70de8345a88cb98a28869aabefaebb0b1a9551275e870",
+    "views-three-quarter.png": "82eff959f8690aa7471634bbc0eeb200b284d960811ffc642a0b831a81a63856"
+  },
+  "info": {
+    "topology": {
+      "Crystal": {
+        "triangles": 36,
+        "vertices": 20,
+        "openEdges": 0,
+        "reversedEdges": 0,
+        "shells": 1,
+        "degenerateTriangles": 0,
+        "volume": 0.17674
+      }
+    },
+    "sockets": {"root": [0.0, 0.0, -0.0], "tip": [0.0, 0.7, -0.0]},
+    "size": {"Crystal": [0.61529, 1.4, 0.53937]},
+    "blender": "5.3.1"
+  },
+  "seconds": 9.295
+}

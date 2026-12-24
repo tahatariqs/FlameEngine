@@ -103,7 +103,8 @@ def run(cmd: list[str], cwd: Path, timeout: float, log: Path, progress=None) -> 
 
 
 def worker_digest(*files: str) -> str:
-    return digest(*[resource("workers", "blender", f).read_bytes() for f in files])[:16]
+    """What a worker's art depends on. In worker.py that is the shared helpers; its list of jobs may grow without outdating a bake."""
+    return digest(*[resource("workers", "blender", f).read_bytes().replace(b"\r\n", b"\n").split(b"\ndef main(")[0] for f in files])[:16]
 
 
 def blender(job: dict, out: Path, work: Path, timeout: float, progress=None) -> dict:

@@ -1,0 +1,105 @@
+{
+  "topology": {
+    "Blade": {
+      "triangles": 452,
+      "vertices": 228,
+      "openEdges": 0,
+      "reversedEdges": 0,
+      "shells": 1,
+      "degenerateTriangles": 0,
+      "volume": 10.217831
+    },
+    "Guard": {
+      "triangles": 204,
+      "vertices": 104,
+      "openEdges": 0,
+      "reversedEdges": 0,
+      "shells": 1,
+      "degenerateTriangles": 0,
+      "volume": 0.431809
+    },
+    "Grip": {
+      "triangles": 296,
+      "vertices": 150,
+      "openEdges": 0,
+      "reversedEdges": 0,
+      "shells": 1,
+      "degenerateTriangles": 0,
+      "volume": 0.109378
+    },
+    "Pommel": {
+      "triangles": 20,
+      "vertices": 12,
+      "openEdges": 0,
+      "reversedEdges": 0,
+      "shells": 1,
+      "degenerateTriangles": 0,
+      "volume": 0.020668
+    }
+  },
+  "sockets": {
+    "root": [
+      0.0,
+      -3.3,
+      -0.0
+    ],
+    "grip": [
+      0.0,
+      -1.7,
+      -0.0
+    ],
+    "guard": [
+      0.0,
+      -0.1,
+      -0.0
+    ],
+    "blade-base": [
+      0.0,
+      0.05,
+      -0.0
+    ],
+    "edge": [
+      1.2,
+      6.5,
+      -0.0
+    ],
+    "tip": [
+      0.0,
+      13.0,
+      -0.0
+    ]
+  },
+  "size": {
+    "Blade": [
+      2.408,
+      13.0,
+      0.706
+    ],
+    "Guard": [
+      6.5,
+      0.57154,
+      0.36956
+    ],
+    "Grip": [
+      0.2953,
+      3.0,
+      0.20758
+    ],
+    "Pommel": [
+      0.37566,
+      0.462,
+      0.28582
+    ]
+  },
+  "task": "mesh",
+  "blender": "5.3.1",
+  "seconds": 5.45,
+  "files": [
+    "mesh.glb",
+    "mesh.json",
+    "source.blend",
+    "views-front.png",
+    "views-side.png",
+    "views-three-quarter.png"
+  ]
+}
