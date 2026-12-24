@@ -64,6 +64,11 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     if kind in DEFAULT_TRACKS:
         out["tracks"] = {**DEFAULT_TRACKS[kind], **tr}
     L = lambda k, d=None: layer.get(k, d)
+    if L("sunken"):  # below the floor. Where the floor cannot be opened, the game shows the crater standing a quarter as high above it
+        d = -out["offset"][1]
+        out["raise"] = [round(d + max(0.0, L("sunken") - d) * 0.25, 4), 0.25]
+    if L("opensFloor"):
+        out["opens"] = L("opensFloor")
     if "edgeGlow" in tr:
         out["edgeWidth"] = L("edgeWidth", 0.12)
         out["tracks"].setdefault("edgeColor", constant(1, 1, 1))

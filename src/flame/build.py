@@ -100,12 +100,42 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
                 state |= {"hash": file_digest(r["files"]["glb"])[:16], "file": str(r["files"]["glb"]), "roblox": "built from packaged vertices when EditableMesh allows, else imported template, else primitive"}
                 row["mesh"] = True
                 if r["kind"] == "mesh":
-                    row["sockets"] = r["info"].get("sockets")
+                    row["sockets"], row["times"] = r["info"].get("sockets"), r["info"].get("times")
             else:
                 state |= {"reason": r.get("reason"), "fix": r.get("fix"), "roblox": "stand-in"}
             report.append(state)
         table[aid] = {k: v for k, v in row.items() if v not in (None, {})}
     return table, report
+
+
+def native_meshes(plan: dict, art: dict[str, dict], cache) -> dict[str, dict]:
+    """Extra meshes that carry a renderer look into the game: strips along glowing edges, and simulated water as a run of meshes."""
+    from . import native
+    from .forms import write_glb
+    out = {}
+    ready = {a: r for a, r in art.items() if r["status"] == "ready"}
+    used = {a for l in plan["layers"] if "edgeGlow" in l.get("tracks", {}) for a in [l.get("asset"), *(l.get("variants") or [])] if a in ready and ready[a]["kind"] in ("mesh", "fracture")}
+    data = {a: read_json(ready[a]["files"].get("mesh") or ready[a]["files"]["fracture"], 128 << 20) for a in used}
+    for a, width in native.edge_widths(plan, data).items():
+        def make(d, a=a, width=width):
+            parts = native.edge_mesh(data[a], width)
+            write_json(d / "mesh.json", {"parts": parts})
+            if parts:
+                write_glb(parts, d / "mesh.glb")
+            return {"triangles": sum(len(p["triangles"]) for p in parts.values())}
+        path, info = cache.get(digest("edge-strips", native.SOURCE, file_digest(ready[a]["files"].get("mesh") or ready[a]["files"]["fracture"]), round(width, 4)), "edge-strips", a, make)
+        if info["triangles"]:
+            out[a + "-edges"] = {"kind": "mesh", "status": "ready", "standIn": "", "evidence": f"glowing edges cut from '{a}'", "files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb"}, "info": {**info, "of": a}}
+    for a, r in ready.items():
+        if r["kind"] == "liquid":
+            def make(d, r=r):
+                w = native.water_meshes(r["files"]["liquid"])
+                write_json(d / "mesh.json", w)
+                write_glb(w["parts"], d / "mesh.glb")
+                return {"times": w["times"], "triangles": sum(len(p["triangles"]) for p in w["parts"].values())}
+            path, info = cache.get(digest("water-meshes", native.SOURCE, file_digest(r["files"]["liquid"])), "water-meshes", a, make)
+            out[a + "-frames"] = {"kind": "mesh", "status": "ready", "standIn": "", "evidence": f"'{a}' as a run of meshes", "files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb"}, "info": {**info, "of": a}}
+    return out
 
 
 def mesh_payload(r: dict) -> dict:
@@ -155,11 +185,14 @@ def run(project: Project, eid: str, tiers=TIERS, builder: Builder | None = None,
             plans[t] = read_json(path / "plan.json", 64 << 20)
             budgets[t] = info["budget"]
             shutil.copyfile(path / "plan.luau", pkg / f"{t}.luau")
+        extra = native_meshes(plans["high" if "high" in tiers else tiers[0]], art["high" if "high" in tiers else tiers[0]], builder.cache)
+        for t in tiers:
+            art[t] = {**art[t], **extra}
         table, report = asset_module(eff, art, mapping)
         write_text(pkg / "Assets.luau", luau.module(table, head + "\nImage IDs come from owners/<owner>.json. Entries without one use their stand-in."))
         top = art[tiers[0] if "high" not in tiers else "high"]
         for aid, r in top.items():
-            if r["status"] == "ready" and r["kind"] in ("mesh", "fracture"):
+            if r["status"] == "ready" and r["kind"] in ("mesh", "fracture") and "times" not in r["info"]:  # water is too heavy for a script: it comes as an imported mesh
                 write_text(pkg / f"Mesh_{aid}.luau", luau.compact_module(mesh_payload(r), head))
             if r["status"] == "ready" and r["kind"] in ("texture", "flipbook"):
                 write_text(stage / "localart" / f"{aid}.luau", luau.compact_module(art_payload(r["files"]["image"], r["kind"] == "flipbook"), "Studio preview copy. Never ship this folder."))

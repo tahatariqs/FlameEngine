@@ -122,6 +122,19 @@ def flicker(T, rate=14, low=0.35, seed=1, top=1.0):
     return [*k, [T, 0]]
 
 
+def _forward(keys: list) -> list:
+    """A block squeezed into little time can put an early key after a late one. The late ones belong to the big moments, so the early one goes."""
+    out: list = []
+    for q in keys:
+        while len(out) > 1 and out[-1][0] >= q[0]:
+            out.pop()
+        if out and out[-1][0] >= q[0]:
+            out.pop()
+            q = [max(0.0, q[0]), *q[1:]]
+        out.append(q)
+    return out
+
+
 def _is_track(v) -> bool:
     return isinstance(v, list) and len(v) > 0 and all(isinstance(q, list) and len(q) >= 2 and isinstance(q[0], (int, float)) for q in v)
 
@@ -292,6 +305,8 @@ class Scene:
                 k = {a: [[round(x[0] * q, 4), *x[1:]] for x in b] if a in timed and _is_track(b) else b for a, b in k.items()}
                 seconds = room - 1e-4
             l["durationSeconds"] = round(float(seconds), 4)
+        if kind not in ("burst", "trail"):
+            k = {a: _forward(b) if _is_track(b) else b for a, b in k.items()}
         l.update({a: b for a, b in k.items() if b is not None})
         if kind in ("debris", "orbit") and "asset" in l:
             l.setdefault("keepShape", True)
@@ -595,7 +610,7 @@ class Scene:
         D = depth if depth is not None else size * 0.30
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
-        rock = p.rock
+        rock, before = p.rock, len(self.layers)
         cs = colors or [mix(rock[0], "#8A90A8", 0.55), mix(mix(rock[0], "#7A5A4E", 0.62), p.main, 0.06), mix(rock[-1], "#4A4458", 0.45), mix(p.dark, "#000000", 0.62), mix(p.dark, "#000000", 0.4), mix(p.dark, "#000000", 0.2)]
         wide = [1.0, 0.78, 0.55, 0.34, 0.22, 0.14][:layers]
         low_y = [0.0, 0.22, 0.48, 0.75, 0.88, 0.95][:layers]
@@ -627,6 +642,10 @@ class Scene:
             self.light(t, T, (w["binding"], (o[0], o[1] - D * 0.55, o[2])), 8, min(60, size * 1.1), p.main, [[0, 14 * glow, "ease-out"], [0.5, 7 * glow], [T * 0.7, 4.5 * glow], [T, 2 * glow]])
             self.embers(t + open, max(0.3, T - open - 0.05), (w["binding"], (o[0], o[1] - D * 0.6, o[2])), 70, (size * 0.5, 2, size * 0.5), max(0.25, size * 0.008), None, size * 0.35)
             self.mist(t + open * 0.5, max(0.4, T - open * 0.5 - 0.05), (w["binding"], (o[0], o[1] + size * 0.05, o[2])), size * 0.42, 7, (size * 0.7, 1, size * 0.7), p, 0.7, 0.35, (0, 1, 0))
+        for l in self.layers[before:]:  # in a game whose floor cannot be opened, these are lifted above it
+            if l["kind"] in ("shape", "card", "light", "stream", "burst") and l.get("offset", [0, 0, 0])[1] < o[1] - 0.1:
+                l["sunken"] = round(D, 3)
+        self.layers[before]["opensFloor"], self.layers[before]["sunken"] = round(size * 0.535, 3), round(D, 3)
         if crumble and T > 1.2:  # the edge is not finished falling
             for i in range(3):
                 a = self.rng.uniform(0, 2 * math.pi)
@@ -1248,11 +1267,12 @@ class Scene:
         assets = [a for a in self.assets.values() if f'"{a["id"]}"' in used]
         T = self.seconds
         n = 16
+        medium = {l["id"]: {"count": max(5, round(l["count"] * 0.55))} for l in self.layers if l["kind"] in ("debris", "orbit") and l["count"] > 8}  # loose stones are the dearest part of a move
         character = None
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},
-             "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {"low": self.low} if self.low else {},
+             "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {**({"low": self.low} if self.low else {}), **({"medium": medium} if medium else {})},
              "preview": {"stage": "dusk", "in": 0, "out": round(T, 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
                          "views": {"player": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "side": {"eye": [48, 12, -18], "target": [0, 8, -20], "fov": 55}, "phone": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "three-quarter": {"eye": [28, 16, 12], "target": [0, 7, -18], "fov": 58}}, **self.preview}}
         if not e["quality"]:

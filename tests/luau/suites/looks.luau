@@ -1,0 +1,109 @@
+-- Glowing edges ride their stones, a crater opens the floor it was given and gives it back, burning cloth goes away.
+local roblox = require("@lune/roblox")
+local Host = require("../host")
+local U = require("../util")
+local CF, V3 = roblox.CFrame, roblox.Vector3
+
+return function(o)
+	local function play(options, extra)
+		local h = Host.new(options)
+		local F = h.install(o.runtime, o.effects)
+		local root = h.game:GetService("ReplicatedStorage").Flame
+		local plan = h.require(h.effects.looks[(extra or {}).quality or "high"])
+		F.Preload({ "looks" })
+		local given = { bindings = U.bindings(h, plan, h.require(root.Motion.Rig)), quality = "high" }
+		for k, v in extra or {} do
+			given[k] = v
+		end
+		local cast = F.Prepare("looks", given)
+		return h, F, cast, plan, root
+	end
+	local function find(plan, test)
+		for _, l in plan.layers do
+			if test(l) then
+				return l
+			end
+		end
+		return nil
+	end
+
+	-- 1. Strips exist, sit on the part they belong to, and are gone at the end.
+	local h, F, cast, plan = play({ editable = true })
+	cast:Start(0)
+	h.run(0.8, 30)
+	local neon, lit = 0, 0
+	for _, d in cast.root:GetDescendants() do
+		if d:IsA("MeshPart") and d.Material == roblox.Enum.Material.Neon then
+			neon += 1
+			if d.Transparency < 1 then
+				lit += 1
+			end
+			U.check(d.CFrame.X == d.CFrame.X and d.Size.X >= 0, "a strip has a bad place or size")
+		end
+	end
+	U.check(neon >= 8 and lit >= 4, `strips: {neon} made, {lit} lit`)
+	U.check(not cast.opened, "the floor was opened without being asked")
+	local top = find(plan, function(l)
+		return l.opens
+	end)
+	local raised = cast:frame(top, {})
+	U.near(
+		raised.Y - cast.bindings:get(top.binding).Y,
+		top.offset[2] + top.raise[1],
+		1e-3,
+		"a crater without a floor stands above the ground"
+	)
+	h.run(3, 30)
+	U.check(#cast.Warnings == 0, `warned: {cast.Warnings[1]}`)
+	U.clean(h, F, "looks")
+	U.check(h.meshes >= 0, "editable meshes were destroyed twice")
+
+	-- 2. With a floor: a copy with the hole is shown, the original only hidden here, and everything comes back.
+	h, F, cast, plan = play({ editable = true })
+	local floor = roblox.Instance.new("Part")
+	floor.Size, floor.CFrame, floor.Name = V3.new(200, 4, 200), CF.new(0, -2, 0), "Floor"
+	floor.LocalTransparencyModifier = 0 -- the simulated host has no default for it
+	floor.Parent = h.workspace
+	cast.options.ground = floor
+	cast:Start(0)
+	h.run(0.3, 30)
+	U.check(floor.LocalTransparencyModifier == 0, "the floor vanished before the hit")
+	h.run(0.4, 30)
+	U.check(cast.opened and floor.LocalTransparencyModifier == 1, "the floor did not open")
+	U.check(#h.cuts == 1 and h.cuts[1].part == floor and floor.Parent == h.workspace, "the original floor was touched")
+	U.near(
+		cast:frame(top, {}).Y - cast.bindings:get(top.binding).Y,
+		top.offset[2],
+		1e-3,
+		"in an open floor the crater lies where it was drawn"
+	)
+	cast:Cancel()
+	U.check(floor.LocalTransparencyModifier == 0 and floor.Parent == h.workspace, "the floor was not given back")
+	floor.Parent = nil
+	U.clean(h, F, "opened floor")
+
+	-- 3. A floor that cannot be cut leaves the raised crater and says so.
+	h, F, cast = play({ editable = true, cut = false })
+	floor.Parent = h.workspace
+	cast.options.ground = { floor }
+	cast:Start(0)
+	h.run(3, 30)
+	U.check(cast.Reason == "completed" and #cast.Warnings == 1 and floor.LocalTransparencyModifier == 0, "a floor that cannot be cut")
+	floor.Parent = nil
+
+	-- 4. Burning cloth: whole at first, gone behind the front.
+	local h2 = Host.new()
+	h2.install(o.runtime, o.effects)
+	local Sheet = h2.require(h2.game:GetService("ReplicatedStorage").Flame.VFX.Sheet)
+	local whole = Sheet.burnt({ burnFrom = { 0.5, 0.5 } }, 0, 0.5, 0.5, 1)
+	local gone = Sheet.burnt({ burnFrom = { 0.5, 0.5 } }, 2, 0.1, 0.9, 1)
+	local near = Sheet.burnt({ burnFrom = { 0.5, 0.5 } }, 0.6, 0.5, 0.5, 1)
+	local far = Sheet.burnt({ burnFrom = { 0.5, 0.5 } }, 0.6, 0, 0, 1)
+	U.check(whole == 1 and gone == 0 and near < far, "the fire front does not run outward")
+
+	-- 5. Calm picture and low quality still play without strips.
+	h, F, cast = play({ editable = true }, { quality = "low" })
+	cast:Start(0)
+	h.run(3, 30)
+	U.check(cast.Reason == "completed" and #cast.Warnings == 0, `low: {cast.Warnings[1]}`)
+end

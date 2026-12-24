@@ -1,0 +1,142 @@
+"""What the measuring commands see, and the critic loop: rounds, answers, saved versions and bringing the best one back."""
+import json
+import os
+import time
+
+import numpy as np
+import pytest
+
+from flame import cache, eyes, textures
+
+N, W, H = 80, 160, 90
+
+
+def film(fn):
+    y, x = np.mgrid[0:H, 0:W]
+    return np.clip(np.stack([fn(i / eyes.FPS, x, y) for i in range(N)]), 0, 255).astype(np.uint8)
+
+
+def test_a_dead_picture_is_called_dead():
+    f = film(lambda t, x, y: np.repeat(((x - 80) ** 2 + (y - 45) ** 2 < 60)[..., None] * 120.0, 3, 2))
+    said = " ".join(n["what"] for n in eyes.notes(eyes.measure(f)))
+    assert "nothing moves" in said and "nothing lands" in said and "fills little" in said
+
+
+def test_a_hit_with_a_quiet_beat_is_found():
+    def fn(t, x, y):
+        rng = np.random.default_rng(int(t * 20))
+        if 1.6 <= t < 2.0:
+            return np.zeros((H, W, 3))
+        if 2.0 <= t < 2.1:
+            return np.full((H, W, 3), 250.0)
+        return rng.uniform(0, 1, (9, 16, 3)).repeat(10, 0).repeat(10, 1) * (90 if t < 1.6 else 200) * (1.0, 0.5, 0.1)
+    m = eyes.measure(film(fn))
+    assert m["main"] == pytest.approx(2.0, abs=0.1)
+    assert not any("no quiet" in n["what"] for n in eyes.notes(m))
+
+
+def test_strips_show_every_moment(tmp_path):
+    f = film(lambda t, x, y: np.full((H, W, 3), t * 50))
+    files = eyes.strips(f, tmp_path, "s", every=0.1)
+    assert len(files) == 2 and all(x.exists() for x in files)
+    assert len(eyes.pairs(f, f[:40], tmp_path, match=[(2.0, 1.0)])) == 2
+
+
+def test_light_that_runs_off_a_painting_is_faded():
+    from PIL import Image
+    im = textures.fade_border(Image.new("RGBA", (64, 64), (255, 255, 255, 255)))
+    a = np.asarray(im)[..., 3]
+    assert a[0].max() == 0 and a[:, -1].max() == 0 and a[32, 32] == 255
+
+
+def test_only_one_process_makes_an_entry(tmp_path):
+    c, made = cache.Cache(tmp_path), []
+
+    def make(d):
+        made.append(1)
+        (d / "a.txt").write_text("x")
+    key = "ab" * 32
+    lock = tmp_path / "staging" / f"{key[:32]}.lock"
+    lock.parent.mkdir(parents=True)
+    lock.write_text("999999999")  # an owner that is long gone must not block anybody
+    t = time.time()
+    c.get(key, "s", "l", make)
+    c.get(key, "s", "l", make)
+    assert made == [1] and time.time() - t < 5 and not lock.exists()
+    assert cache.alive(os.getpid()) and not cache.alive(999999999)
+
+
+@pytest.fixture
+def critic(demo, monkeypatch):
+    """The loop without the slow part: pictures are stand-ins, everything else is real."""
+    import flame.cli_eyes as cli_eyes
+    from flame import critic, render
+    demo("new", "hit", "--template", "impact")
+
+    def movie(sa, out, fps, size, say=None, span=None):
+        out.write_bytes(b"movie")
+    monkeypatch.setattr(render, "movie", movie)
+    monkeypatch.setattr(render, "frames", lambda sa, ts, size: [np.zeros((90, 160, 3), np.uint8)] * len(ts))
+    monkeypatch.setattr(eyes, "decode", lambda *a, **k: film(lambda t, x, y: np.full((H, W, 3), 128 + 100 * np.sin(t * 9))))
+    monkeypatch.setattr(cli_eyes, "_stage", lambda p, eid, quiet=False: (p.load(eid), {"duration": 1.0}, {}))
+    return demo, critic
+
+
+def answer(demo, r, share, who="independent"):
+    from flame.critic import POINTS
+    f = demo.root / "build/critic/hit" / f"round-{r['round']}" / "answer.json"
+    a = json.loads(f.read_text())
+    assert all(v["points"] is None for v in a["scores"].values())
+    a |= {"reviewer": who, "scores": {k: {"points": p * share, "why": "test"} for k, p in POINTS.items()}, "fixes": [{"at": "1 s", "see": "small", "change": "bigger"}]}
+    f.write_text(json.dumps(a))
+    return demo("critic", "hit", "--answer", f)
+
+
+def test_three_rounds_and_the_best_comes_back(critic):
+    demo, _ = critic
+    seeds = []
+    for i, share in enumerate((0.5, 0.8, 0.6)):
+        seeds.append(100 + i)
+        demo.edit("hit", lambda d, i=i: d.update(seed=100 + i))
+        r = demo("critic", "hit")
+        brief = (demo.root / f"build/critic/hit/round-{i + 1}/BRIEF.md").read_text()
+        assert "open only the files in this folder" in brief and "scene.py" not in brief and "effect.json" not in brief
+        last = answer(demo, r, share)
+        assert last["rounds"][-1]["score"] == share * 100
+    assert last["best"] == 2 and last["restored"] == 2
+    assert json.loads((demo.root / "effects/hit/effect.json").read_text())["seed"] == 101
+    demo("critic", "hit", "--restore", "after-last-round")
+    assert json.loads((demo.root / "effects/hit/effect.json").read_text())["seed"] == 102
+    assert demo("critic", "hit", ok=False)["diagnostics"][0]["code"] == "rounds-used"
+    assert demo("critic", "hit", "--new")["round"] == 1
+
+
+def test_scores_are_never_made_up(critic):
+    demo, _ = critic
+    r = demo("critic", "hit")
+    f = demo.root / "build/critic/hit/round-1/answer.json"
+    assert demo("critic", "hit", "--answer", f, ok=False)["diagnostics"][0]["code"] == "critic-format"  # an empty answer records nothing
+    assert demo("critic", "hit")["round"] == 1  # an unanswered round is replaced, not counted
+    again = demo("critic", "hit")
+    answer(demo, again, 0.5)
+    a = json.loads(f.read_text())
+    a["packet"] = r["token"]
+    f.write_text(json.dumps(a))
+    assert demo("critic", "hit", "--answer", f, ok=False)["diagnostics"][0]["code"] == "unknown-packet"
+
+
+def test_a_pinned_version_is_not_replaced(critic):
+    demo, _ = critic
+    from flame import revisions
+    from flame.project import Project
+    real = revisions.index
+    demo.pinned = True
+    revisions.index = lambda p, eid: {**real(p, eid), "pins": {"user": "r1"}}
+    try:
+        for share in (0.9, 0.4, 0.3):
+            last = answer(demo, demo("critic", "hit"), share)
+            demo.edit("hit", lambda d: d.update(seed=d["seed"] + 1))
+    finally:
+        revisions.index = real
+    assert "restored" not in last
+    assert Project.find(demo.root)

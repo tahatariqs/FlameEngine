@@ -162,7 +162,7 @@ def watch_cmd(a):
     m = eyes.measure(f)
     files = eyes.strips(f, out, "strip", every=a.every, t0=span[0], title=a.effect)
     ref = None
-    text = [f"This effect: {eyes.summary(m)}"]
+    text = [f"This effect: {eyes.summary(m)}", "Strong moves: movement 9 to 18, glowing 5 to 25%, lit 30 to 80%, two or more colours, a quiet beat right before the main hit"]
     if a.reference:
         g = eyes.decode(Path(a.reference), (w, h))
         ref = eyes.measure(g)
@@ -171,7 +171,7 @@ def watch_cmd(a):
         text.append(f"Reference:   {eyes.summary(ref)}")
     ns = eyes.notes(m, ref) if not a.span else []
     text += ["Look at " + ", ".join(rel(x) for x in files), ""]
-    text += [f"  {n['at'][0]:g}-{n['at'][1]:g} s  {n['what']}\n{'':12}{n['try']}" for n in ns] if ns else ([] if a.span else ["  The measurements find nothing obviously weak. Your eyes decide the rest."])
+    text += [f"  {n['at'][0]:g}-{n['at'][1]:g} s  {n['what']}\n{'':12}{n['try']}" for n in ns] if ns else ([] if a.span else ["  Nothing is measurably off. That only means the basics are there; your eyes decide whether it is any good."])
     keep = {k: v for k, v in m.items() if k in ("seconds", "hits", "main", "mean", "hues")}
     return Result("watch", effect=a.effect, data={"measured": keep, "reference": {k: v for k, v in ref.items() if k in keep} if ref else None, "notes": ns}, outputs=[rel(x) for x in [*files, out / "draft.mp4"]], text=text, next_action=f"flame critic {a.effect}")
 

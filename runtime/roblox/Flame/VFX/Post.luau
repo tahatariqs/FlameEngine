@@ -25,7 +25,7 @@ local function apply()
 	end
 	local b, c, s, r, g, bl = 0, 0, 0, 1, 1, 1
 	for _, w in wanted do
-		b += w[1]
+		b += w[1] + math.clamp(math.log(math.max(w[5], 0.05), 2) * 0.09, -0.3, 0.3) -- exposure in stops, as far as this effect can carry it
 		c += w[2]
 		s += w[3]
 		r *= w[4].R
@@ -53,10 +53,17 @@ function Post.post(cast: any, layer: any, live: any)
 				Curve.value(tr.contrast, t) * k,
 				Curve.value(tr.saturation, t) * k,
 				Color3.new(1, 1, 1):Lerp(cast:color(layer, tr.tint, t), cast.alpha),
+				1 + (Curve.value(tr.exposure, t) - 1) * k,
 			}
 			apply()
 		end,
 	}
+end
+
+-- Bending the picture round a hole needs a screen shader, which Roblox does not offer. The layer is accepted and shows
+-- nothing: rims, storms and streaks are separate layers and carry the look.
+function Post.lens(): any
+	return {}
 end
 
 return Post

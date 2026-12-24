@@ -110,8 +110,8 @@ def notes(m: dict, ref: dict | None = None) -> list[dict]:
     still = [q for q in _spans(sm < (0.9 if not ref else max(0.6, 0.12 * bar["motion"])), fps, 0.55)]
     for a, b in still[:4]:
         say([a, b], f"Almost nothing moves for {b - a:.1f} s.", "Keep something alive: a slow camera drift, a pose that breathes, sparks, a ring that keeps turning. A quiet beat before a hit should last 0.2 to 0.4 s, not longer.")
-    if m["mean"]["motion"] < 0.62 * bar["motion"]:
-        say([0, T], f"There is much less movement than in {'the reference' if ref else 'strong effects'} ({m['mean']['motion']:g} against {bar['motion']:g}).", "Move the camera with the action, add shake and punch at hits, let shapes overshoot, whip and spin, and throw more debris.")
+    if m["mean"]["motion"] < 0.8 * bar["motion"]:
+        say([0, T], f"There is less movement than in {'the reference' if ref else 'strong effects'} ({m['mean']['motion']:g} against {bar['motion']:g}).", "Move the camera with the action, add shake and punch at hits, let shapes overshoot, whip and spin, and throw more debris.")
     if not m["hits"]:
         say([0, T], "There is no moment when the whole picture changes: nothing lands.", "Give the move one big hit: a quiet dark beat, s.impact_frame, then flash, rays, feathers or a fireball, rings, a debris storm and shake together.")
     big = m["main"]
@@ -129,8 +129,8 @@ def notes(m: dict, ref: dict | None = None) -> list[dict]:
         say([a, b], f"The picture is burnt out to white for {b - a:.2f} s, so nothing can be seen.", "Shorten the flash to 2 to 4 frames, or lower its power and let shapes show through it.")
     if m["mean"]["lit"] < 0.55 * bar["lit"]:
         say([0, T], f"The effect fills little of the picture ({m['mean']['lit']:g}% is lit; {'the reference has' if ref else 'strong effects have'} {bar['lit']:g}%).", "Make it bigger, 5 to 10 times the caster, bring the camera closer or lower, and light the floor and the fog around it.")
-    if m["mean"]["bright"] < 0.4 * bar["bright"]:
-        say([0, T], f"There is hardly any real light in it ({m['mean']['bright']:g}% of the picture glows; {'the reference has' if ref else 'strong effects have'} {bar['bright']:g}%).", "Raise power on the hottest shapes, add s.glow and s.star behind them, and put white-hot cores inside coloured edges.")
+    if m["mean"]["bright"] < 0.6 * bar["bright"]:
+        say([0, T], f"There is not much real light in it ({m['mean']['bright']:g}% of the picture glows; {'the reference has' if ref else 'strong effects have'} {bar['bright']:g}%).", "Raise power on the hottest shapes, add s.glow and s.star behind them, and put white-hot cores inside coloured edges.")
     if m["hues"] and m["hues"][0][1] > 0.93:
         say([0, T], f"Everything is {m['hues'][0][0]}.", "Give a second colour one job: the floor, the aftermath, or the edge of each stroke. Fire against blue, gold against violet, red against teal.")
     edges = [0.0, *m["hits"], T]

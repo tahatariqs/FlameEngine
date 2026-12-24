@@ -2,6 +2,7 @@
 -- block rays and never touch the real map.
 local Choreo = require(script.Parent.Parent.Core.Choreo)
 local Curve = require(script.Parent.Parent.Core.Curve)
+local Edges = require(script.Parent.Edges)
 local Meshes = require(script.Parent.Meshes)
 local Native = require(script.Parent.Parent.Core.Native)
 
@@ -37,7 +38,12 @@ local function group(cast: any, layer: any, live: any, count: number, dress: (an
 		dress(p, i)
 		parts[i], poses[i] = p, HIDDEN
 	end
-	return parts, poses
+	local owners = {}
+	local list = { layer.asset, table.unpack(layer.variants or {}) }
+	for i, p in parts do
+		owners[i] = { part = p, asset = list[(i - 1) % math.max(1, #list) + 1] }
+	end
+	return parts, poses, if #list > 0 then Edges.attach(cast, layer, live, owners) else nil
 end
 
 local function paint(cast: any, layer: any, q: any): Color3
@@ -61,7 +67,7 @@ function Pieces.orbit(cast: any, layer: any, live: any)
 	local tr = layer.tracks
 	-- The same effect cast twice should not look identical, so the whole arrangement turns by the seed.
 	local roll = if cast.options.seed then (cast.options.seed % 360) * math.pi / 180 else 0
-	local parts, poses = group(cast, layer, live, count, function(p, i)
+	local parts, poses, edges = group(cast, layer, live, count, function(p, i)
 		p.Color = paint(cast, layer, layer.pieces[i])
 		p.Transparency = 1
 	end)
@@ -89,11 +95,14 @@ function Pieces.orbit(cast: any, layer: any, live: any)
 				end
 			end
 			workspace:BulkMoveTo(parts, poses, Enum.BulkMoveMode.FireCFrameChanged)
+			if edges then
+				edges(t, opacity)
+			end
 		end,
 	}
 end
 
-local function ballistic(cast: any, layer: any, live: any, count: number, parts: any, poses: any, early: ((any) -> CFrame)?)
+local function ballistic(cast: any, layer: any, live: any, count: number, parts: any, poses: any, early: ((any) -> CFrame)?, edges: any?)
 	local tr = layer.tracks or {}
 	live.base, live.scale = {}, {}
 	return {
@@ -127,16 +136,19 @@ local function ballistic(cast: any, layer: any, live: any, count: number, parts:
 				end
 			end
 			workspace:BulkMoveTo(parts, poses, Enum.BulkMoveMode.FireCFrameChanged)
+			if edges then
+				edges(t, cast.alpha)
+			end
 		end,
 	}
 end
 
 function Pieces.debris(cast: any, layer: any, live: any)
 	local count = amount(cast, layer)
-	local parts, poses = group(cast, layer, live, count, function(p, i)
+	local parts, poses, edges = group(cast, layer, live, count, function(p, i)
 		p.Color = paint(cast, layer, layer.pieces[i])
 	end)
-	return ballistic(cast, layer, live, count, parts, poses)
+	return ballistic(cast, layer, live, count, parts, poses, nil, edges)
 end
 
 -- The pieces were cut ahead of time. Until each one's moment comes it holds its place in the whole, so the swap from
@@ -187,9 +199,13 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 		end
 		parts[i], poses[i] = p, HIDDEN
 	end
+	local owners = {}
+	for i, q in layer.pieces do
+		owners[i] = { part = parts[i], asset = layer.asset, name = q.id }
+	end
 	local object = ballistic(cast, layer, live, #layer.pieces, parts, poses, function(q: any): CFrame
 		return CFrame.new(q.o[1], q.o[2], q.o[3])
-	end)
+	end, Edges.attach(cast, layer, live, owners))
 	local move = object.update
 	object.update = function(t: number, dt: number)
 		move(t, dt)

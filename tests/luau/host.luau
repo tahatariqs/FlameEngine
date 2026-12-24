@@ -228,6 +228,14 @@ local function implement()
 	M("AssetService", "CreateSurfaceAppearanceAsync", function()
 		return Instance.new("SurfaceAppearance")
 	end)
+	M("GeometryService", "SubtractAsync", function(_, part, cutters)
+		if not current.cut then
+			error("this floor cannot be cut")
+		end
+		assert(part.Parent and #cutters > 0, "nothing to cut")
+		table.insert(current.cuts, { part = part, cutter = cutters[1].CFrame })
+		return { part:Clone() }
+	end)
 	M("AssetService", "CreateEditableImage", function(_, o)
 		return {
 			size = o.Size,
@@ -287,6 +295,8 @@ function Host.new(options)
 		delayed = {},
 		meshes = 0,
 		editable = options.editable == true,
+		cut = options.cut ~= false,
+		cuts = {},
 		players = {},
 		preload = function() end,
 	}

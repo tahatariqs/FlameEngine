@@ -214,8 +214,7 @@ function Spine.spine(cast: any, layer: any, live: any)
 	local hinge = CFrame.new(s[1], s[2], s[3])
 	local feelers = {}
 	for i, q in layer.whiskers or {} do
-		local from, to =
-			Native.borrow(live.scope, "Attachment", workspace.Terrain), Native.borrow(live.scope, "Attachment", workspace.Terrain)
+		local from, to = Native.borrow(live.scope, "Attachment", cast:anchor()), Native.borrow(live.scope, "Attachment", cast:anchor())
 		local beam = Native.borrow(live.scope, "Beam", folder)
 		beam.Attachment0, beam.Attachment1 = from, to
 		beam.Width0, beam.Width1, beam.Segments = q.width * 1.6, q.width * 0.3, 16

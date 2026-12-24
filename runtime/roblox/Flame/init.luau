@@ -17,6 +17,7 @@ export type Options = {
 	quality: ("auto" | "high" | "medium" | "low" | "emergency")?,
 	intensity: number?, -- 0 to 2; scales counts, light and shake
 	colors: { [string]: Color3 }?, -- per-layer tint
+	ground: any?, -- the floor part (or a list) that craters may open on this screen; without it they rise above the ground
 	priority: number?,
 	limit: { key: string, seconds: number }?, -- ignore repeats that arrive too fast
 	startServerTime: number?,
@@ -56,6 +57,8 @@ local KINDS = {
 	spine = "VFX.Spine",
 	highlight = "VFX.Highlight",
 	trail = "VFX.Trail",
+	liquid = "VFX.Liquid",
+	lens = "VFX.Post",
 	chain = "VFX.Chain",
 	light = "VFX.Light",
 	post = "VFX.Post",
@@ -111,6 +114,9 @@ local deps = {
 	settings = settings,
 	kinds = kinds,
 	art = image,
+	ground = function(): any
+		return require(script.VFX.Ground)
+	end,
 	reducedFlash = reducedFlash,
 	reducedMotion = function()
 		return if settings.reducedMotion ~= nil then settings.reducedMotion else Host.reducedMotion()

@@ -1,4 +1,6 @@
 -- Small helpers for making and reusing Roblox instances.
+local AssetService = game:GetService("AssetService")
+
 local Native = {}
 
 -- A Beam that does not face the camera is flat in its attachments' X/Z plane. Roblox does not document which side is
@@ -82,6 +84,46 @@ function Native.skin(part: any, image: any)
 		part.TextureContent = image.content
 	else
 		part.TextureID = image.id
+	end
+end
+
+-- A painting whose own transparency counts, and that can shine: used for painted bands, rings and sheets on meshes.
+-- Making it takes a moment, so the plain skin is shown first. Returns a function that sets how strongly it shines.
+local appearances: { [string]: any } = {}
+function Native.painted(part: any, image: any, scope: any): (number, Color3) -> ()
+	local made: any = nil
+	Native.skin(part, image)
+	if image and part:IsA("MeshPart") then
+		task.spawn(function()
+			local key = image.id
+			local source = if key then appearances[key] else nil
+			if not source then
+				local ok, result = pcall(function()
+					local content = image.content or Content.fromUri(image.id)
+					local a = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = content, EmissiveMask = content })
+					a.AlphaMode = Enum.AlphaMode.Transparency
+					return a
+				end)
+				if not ok then
+					return
+				end
+				source = result
+				if key then
+					appearances[key] = source
+				end
+			end
+			if scope.dead then
+				return
+			end
+			made = scope:add(source:Clone())
+			made.Parent = part
+		end)
+	end
+	return function(shine: number, color: Color3)
+		if made then
+			made.Color, made.EmissiveTint = color, color
+			made.EmissiveStrength = math.max(0, shine)
+		end
 	end
 end
 

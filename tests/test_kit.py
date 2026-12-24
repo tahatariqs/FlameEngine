@@ -1,0 +1,93 @@
+"""The authoring kit: every block works with its simplest call, explains itself, and the guide shows calls that are real."""
+import json
+import re
+
+import pytest
+from conftest import ROOT
+
+from flame import kit, paint
+from flame.cli_eyes import STARTER
+from flame.project import Project, validate
+
+AT = (0, 0, -16)
+UP = (0, 8, -16)
+# The simplest useful call of every block. A block that is missing here fails the test below, so none stays untried.
+CALLS = {
+    "world": lambda s: s.world("night-arena", fog={"near": 40}), "mark": lambda s: s.mark("extra", 1), "time": lambda s: s.time("hit+0.1"), "point": lambda s: s.point("spot", UP), "hand": lambda s: s.hand("left"),
+    "add": lambda s: s.add("light", 0, 1, UP, "raw", brightness=2, range=20, color="#FFFFFF"), "asset": lambda s: s.add("card", 0, 1, UP, "own", asset=s.asset("radial-glow"), size=4),
+    "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
+    "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),
+    "act": lambda s: s.act([(0, "ready"), (1, "slam", "expo-out")]), "look_of": lambda s: s.look_of(torso="#101010", glow=1), "victim": lambda s: s.victim("someone", UP), "move": lambda s: s.move(s.victim("thrown", UP), 1, [(0, (0, 0, 0)), (0.5, (6, 4, 0), "expo-out")]),
+    "prop": lambda s: s.prop(at=(0, 1, -20), scale=2),
+    "light": lambda s: s.light(0, 1, UP), "glow": lambda s: s.glow(0, 1, UP), "star": lambda s: s.star(0, UP), "sparks": lambda s: s.sparks(1, UP), "motes": lambda s: s.motes(0, 1, UP), "pull": lambda s: s.pull(0, 1, UP), "beam": lambda s: s.beam(0, 1, AT), "embers": lambda s: s.embers(1, 1, AT), "scar": lambda s: s.scar(1, 1, AT),
+    "rays": lambda s: s.rays(1, UP), "mist": lambda s: s.mist(0, 2, UP), "pool": lambda s: s.pool(0, 2, AT), "veins": lambda s: s.veins(1, 1, AT), "ring": lambda s: s.ring(1, AT), "debris": lambda s: s.debris(1, AT), "debris_storm": lambda s: s.debris_storm(1, AT), "upheaval": lambda s: s.upheaval(1, AT), "crater_pit": lambda s: s.crater_pit(1, AT, 20),
+    "dust": lambda s: s.dust(1, AT), "crater": lambda s: s.crater(1, AT), "ripple": lambda s: s.ripple(1, AT), "heave": lambda s: (s.world("moonlit-sea"), s.heave(0.5, AT)), "splash": lambda s: s.splash(1, AT), "shed": None, "water_body": None, "water_drop": lambda s: s.water_drop(1, AT), "creature": None, "along": None,
+    "energy_blade": lambda s: s.energy_blade(0, 2), "arc_cut": lambda s: s.arc_cut(1, (-8, 6, -16), (8, 9, -16)), "slash": lambda s: s.slash(1, UP), "cleave": lambda s: s.cleave(UP, 8, cut=0.4, open=0.9, shatter=1.6), "bolts": lambda s: s.bolts(0, 1, UP), "whirl": lambda s: s.whirl(0, 1.5, UP), "feathers": lambda s: s.feathers(1, UP), "floaters": lambda s: s.floaters(0, 1, AT),
+    "seal": lambda s: s.seal(0, 1.5, UP, 14, upright=True), "shatter_seal": lambda s: s.shatter_seal(1, UP), "helix": lambda s: s.helix(0, 1.5, AT), "thing": lambda s: s.thing("blade", s.asset("winged-sword"), 0, 2, UP), "crystal": lambda s: s.crystal(0, 2, AT), "crystals": lambda s: s.crystals(1, AT), "nucleus": lambda s: s.nucleus(0, 1, UP),
+    "sheet": None, "veil": lambda s: s.veil(0, 2, [(0, s.sheet(UP, 10, 6)), (1.5, s.sheet(UP, 14, 8, billow=3), "ease-in-out")]), "scraps": lambda s: s.scraps(1, UP), "threads": lambda s: s.threads(0, 1, [((0, 5, 0), UP)]), "fireball": lambda s: s.fireball(1, UP), "blast": lambda s: s.blast(1, AT), "black_hole": lambda s: s.black_hole(0, 1.8, UP), "domain": lambda s: s.domain(0, 2),
+    "sculpt": None, "data": None, "save": None,
+}
+BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
+
+
+def scene(root):
+    s = kit.Scene("trial", "Trial", 2.4, palette="ember", world="night-arena", root=root)
+    s.mark("hit", 1.0)
+    s.shot(0, (0, 5, 14), (0, 5, -14), 60)
+    return s
+
+
+def test_every_block_is_tried_and_explained():
+    assert sorted(BLOCKS) == sorted(CALLS)
+    for n in BLOCKS:
+        assert (getattr(vars(kit.Scene)[n], "__func__", vars(kit.Scene)[n]).__doc__ or "").strip(), f"{n} does not say what it is for"
+
+
+@pytest.mark.parametrize("name", [n for n, f in CALLS.items() if f])
+def test_block_makes_a_valid_effect(name, demo):
+    s = scene(demo.root)
+    CALLS[name](s)
+    if not s.layers:
+        s.light(0, 1, UP)
+    s.save()
+    p = Project.find(demo.root)
+    bad = [d for d in validate(p.load("trial"), p) if d.severity == "error"]
+    assert not bad, bad
+
+
+def test_the_starter_runs(demo):
+    demo("make", "first-move")
+    r = demo("make", "first-move")
+    assert r["status"] == "ok" and r["layers"] > 50 and list(r["markers"])
+
+
+def test_a_broken_script_names_the_line(demo):
+    demo("make", "oops")
+    f = demo.root / "effects/oops/scene.py"
+    f.write_text(f.read_text().replace("s.star(gather", "s.stars(gather"))
+    r = demo("make", "oops", ok=False)
+    assert "stars" in json.dumps(r) and "scene.py" in json.dumps(r) and "line" in json.dumps(r)
+
+
+def test_the_guide_names_real_things():
+    root = ROOT / ".claude/skills/flame"
+    text = "\n".join(p.read_text() for p in [root / "SKILL.md", *sorted((root / "references").glob("*.md"))])
+    for name in re.findall(r"\bs\.([a-z_]+)\(", text):
+        assert name in BLOCKS, name
+    table = (root / "references/moves.md").read_text()
+    for name in re.findall(r"`([a-z_]+)(?:\([^`]*\))?`", table.split("## Notes")[0]):
+        if "_" in name or name in BLOCKS:
+            assert name in BLOCKS, name
+    for eid in re.findall(r"`([a-z]+-[a-z]+)`", table.split("## Notes")[0]):
+        assert (ROOT / "examples/showcase/effects" / eid / "scene.py").exists() or (paint.LIBRARY / f"{eid}.glsl").exists(), eid
+    assert "ID" not in STARTER.replace('"ID"', "").replace(" ID`", "`").replace("scene.py", "")
+
+
+def test_guide_and_painting_example(demo):
+    pytest.importorskip("moderngl")
+    assert "Making a move" in demo("guide")["text"] and "sculpt" in demo("guide", "painting")["text"]
+    code = re.search(r"```glsl\n(.*?)```", (ROOT / ".claude/skills/flame/references/painting.md").read_text(), re.S).group(1)
+    (demo.root / "art").mkdir(exist_ok=True)
+    (demo.root / "art/claw.glsl").write_text(code)
+    r = demo("paint", "claw", "torn-ring")
+    assert (demo.root / "build/paint/claw-torn-ring.png").exists(), r

@@ -19,6 +19,19 @@ local function owner(layer: any, u: number, v: number): number?
 	return if #layer.patches > 0 then 1 else nil
 end
 
+-- How much of a burning sheet is left at a place, and how hot it is there. A front of fire runs outward from `burnFrom`.
+local function burnt(layer: any, burn: number, u: number, v: number, seed: number): (number, number)
+	if burn <= 0 then
+		return 1, 0
+	end
+	local at = layer.burnFrom or { 0.5, 0.5 }
+	local ragged = math.sin(seed * 12.9898) * 43758.5453 % 1
+	local far = math.sqrt(((u - at[1]) * 1.25) ^ 2 + ((v - at[2]) * 0.8) ^ 2)
+	local b = burn * 1.35 - far * 0.95 - (0.18 + 0.26 * ragged) + 0.1
+	return 1 - math.clamp(b / 0.35, 0, 1), math.exp(-math.abs(b) / 0.12)
+end
+Sheet.burnt = burnt
+
 -- Beams: every cell owns its two ends, so neighbours that belong to different pieces part cleanly.
 local function beams(cast: any, layer: any, live: any): any
 	local count = math.clamp(layer.segments // 5, 4, 12)
@@ -49,7 +62,8 @@ local function beams(cast: any, layer: any, live: any): any
 			end
 			local a0, a1 = Native.borrow(live.scope, "Attachment", anchor), Native.borrow(live.scope, "Attachment", anchor)
 			local cell = { first = first, a0 = a0, a1 = a1, patch = patch, at = (i - 1) / count }
-			cell.paint = beam(a0, a1, paint[b], 1, 0)
+			cell.u, cell.v = (i - 0.5) / count, (b - 0.5) / BANDS
+			cell.paint = beam(a0, a1, paint[b], 1, 0.75 * (layer.glass or 0)) -- glass lets the world through and glows by itself
 			cell.paint:SetTextureOffset(cell.at)
 			if gold[b] then
 				cell.gold = beam(a0, a1, gold[b], layer.accentTiles[1], 1)
@@ -64,7 +78,9 @@ local function beams(cast: any, layer: any, live: any): any
 		Choreo.surface(layer, t, sheet, out)
 		local color, accent = ColorSequence.new(cast:color(layer, tr.color, t)), ColorSequence.new(cast:color(layer, tr.accentColor, t))
 		local flow, shine = Curve.value(tr.flow, t), Curve.value(tr.accentBrightness, t)
-		for _, c in cells do
+		local burn = if tr.burn then Curve.value(tr.burn, t) else 0
+		local fire = if burn > 0 then cast:color(layer, tr.burnColor, t) else nil
+		for k, c in cells do
 			local p1, p2, p3, p4 = out[c.first + 1], out[c.first + 2], out[c.first + 3], out[c.first + 4]
 			local a, b = (p1 + p2) / 2, (p3 + p4) / 2
 			local along = b - a
@@ -79,9 +95,14 @@ local function beams(cast: any, layer: any, live: any): any
 				local _, left = Choreo.wear(layer.patches[c.patch], t)
 				shown *= left
 			end
+			local whole, heat = burnt(layer, burn, c.u, c.v, k)
+			shown *= whole
 			for _, beam_ in { c.paint, c.gold } do
 				beam_.Width0, beam_.Width1 = (p2 - p1).Magnitude, (p4 - p3).Magnitude
-				beam_.Color = if beam_ == c.paint then color else accent
+				beam_.Color = if beam_ ~= c.paint
+					then accent
+					elseif fire and heat > 0.05 then ColorSequence.new(color.Keypoints[1].Value:Lerp(fire, heat))
+					else color
 				beam_.Transparency = Native.clear(if beam_ == c.paint then shown else shown * math.min(1, shine))
 			end
 			if c.gold then
@@ -181,8 +202,22 @@ local function mesh(cast: any, layer: any, live: any): any
 				end
 			end
 		end
+		local burn = if tr.burn then Curve.value(tr.burn, t) else 0
+		if burn > 0 then -- burnt cloth shrinks into its own threads until nothing is left
+			for k, p in points do
+				local whole = burnt(layer, burn, p[1], p[2], k // 7)
+				if whole < 1 then
+					local n = points[if k > 1 then k - 1 else 2]
+					local near = out[if k > 1 then k - 1 else 2]
+					if n[3] == p[3] then
+						out[k] = near + (out[k] - near) * math.max(whole, 1e-3)
+					end
+				end
+			end
+		end
 		Surfaces.move(base, out)
-		base.part.CFrame, base.part.Transparency, base.part.Color = pose, 1 - opacity, cast:color(layer, tr.color, t)
+		base.part.CFrame, base.part.Color = pose, cast:color(layer, tr.color, t)
+		base.part.Transparency = 1 - opacity * (1 - 0.25 * (layer.glass or 0))
 		if accent then
 			for i, p in out do
 				over[i] = p + Vector3.yAxis * LIFT

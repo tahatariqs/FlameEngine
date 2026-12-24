@@ -96,6 +96,9 @@ function Cast:Start(at: number?)
 		local far = (camera.CFrame.Position - home.Position).Magnitude
 		self.detail = math.clamp(1.25 - far / 400, 0.35, 1)
 	end
+	if self.options.ground and self.deps.ground then
+		self.deps.ground().prepare(self)
+	end
 	self:run(function(emit)
 		self.clock:begin(at or 0, emit)
 	end)
@@ -166,7 +169,8 @@ function Cast:frame(layer: any, live: any): CFrame?
 		return nil
 	end
 	local r, o = layer.rotation, layer.offset
-	local pose = base * CFrame.new(o[1], o[2], o[3], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
+	local lift = if layer.raise and not self.opened then layer.raise[1] else 0 -- no real hole in this floor: the crater stands above it
+	local pose = base * CFrame.new(o[1], o[2] + lift, o[3], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
 	live.fixed = live.fixed or pose
 	return pose
 end
@@ -182,6 +186,9 @@ function Cast:open(layer: any)
 		return
 	end
 	local late = self.clock.time - layer.start
+	if layer.opens and self.deps.ground then
+		self.deps.ground().open(self, layer)
+	end
 	self:carry()
 	local old = self.active[layer.id]
 	if old then -- a loop came round again: let the previous pass finish its tail

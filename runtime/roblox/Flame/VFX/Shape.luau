@@ -1,5 +1,6 @@
 -- One solid object: a primitive, or a mesh asset kept as a rigid group.
 local Curve = require(script.Parent.Parent.Core.Curve)
+local Edges = require(script.Parent.Edges)
 local Meshes = require(script.Parent.Meshes)
 local Native = require(script.Parent.Parent.Core.Native)
 
@@ -13,8 +14,8 @@ function Shape.shape(cast: any, layer: any, live: any)
 	if mesh then
 		for _, entry in mesh do
 			local p = Meshes.clone(entry, live.scope, folder)
-			table.insert(parts, { part = p, offset = entry.offset, size = entry.size, own = entry.color })
-			p.Material = if layer.material == "Neon" then material else entry.material
+			table.insert(parts, { part = p, name = entry.name, offset = entry.offset, size = entry.size, own = entry.color })
+			p.Material = if layer.material == "Neon" or string.sub(entry.name, 1, 4) == "glow" then Enum.Material.Neon else material
 		end
 	else
 		local p = Native.borrow(live.scope, "Part", folder)
@@ -37,19 +38,34 @@ function Shape.shape(cast: any, layer: any, live: any)
 	local axis = Vector3.new(layer.spinAxis[1], layer.spinAxis[2], layer.spinAxis[3])
 	local painted = layer.material == "Neon"
 	local skin = cast:image(layer.skin)
-	for _, p in parts do
-		Native.skin(p.part, skin)
+	local light = layer.blend == "additive" and skin -- a painted band of light: its own transparency counts and it shines
+	local shines, owners = {}, {}
+	for i, p in parts do
+		if light then
+			p.part.Material = Enum.Material.SmoothPlastic
+			shines[i] = Native.painted(p.part, skin, live.scope)
+		else
+			Native.skin(p.part, skin)
+		end
+		owners[i] = { part = p.part, asset = layer.asset, name = p.name }
 	end
+	local edges = if mesh then Edges.attach(cast, layer, live, owners) else nil
+	local calm = cast:calm(layer)
 	return {
 		update = function(t: number)
 			local pose = cast:frame(layer, live)
 			if not pose then
 				return
 			end
-			local size = Vector3.new(Curve.sample3(tr.size, t))
-			local at = pose * CFrame.new(Curve.sample3(tr.move, t)) * CFrame.fromAxisAngle(axis, math.rad(Curve.value(tr.spin, t)))
-			local opacity = Curve.value(tr.opacity, t) * cast.alpha
+			local size, move = Vector3.new(Curve.sample3(tr.size, t)), Vector3.new(Curve.sample3(tr.move, t))
+			if layer.raise and not cast.opened then
+				size *= Vector3.new(1, layer.raise[2], 1)
+				move *= Vector3.new(1, layer.raise[2], 1)
+			end
+			local at = pose * CFrame.new(move) * CFrame.fromAxisAngle(axis, math.rad(Curve.value(tr.spin, t)))
+			local opacity = Curve.value(tr.opacity, t) * cast.alpha * calm
 			local color = cast:color(layer, tr.color, t)
+			local shine = Curve.value(tr.brightness, t)
 			for _, p in parts do
 				local part = p.part
 				if p.size then
@@ -66,6 +82,17 @@ function Shape.shape(cast: any, layer: any, live: any)
 					part.Color = color
 				end
 				part.Transparency = 1 - opacity
+			end
+			for _, set in shines do -- 0.02 clear asks the engine for its soft blending
+				set(shine, color)
+			end
+			if light then
+				for _, p in parts do
+					p.part.Transparency = math.max(0.02, 1 - opacity)
+				end
+			end
+			if edges then
+				edges(t, opacity)
 			end
 		end,
 	}
