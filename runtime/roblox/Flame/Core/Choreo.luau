@@ -31,11 +31,23 @@ function Choreo.piece(p: any, layer: any, age: number): (CFrame?, number)
 		return nil, 0
 	end
 	local pos = v3(p.o) + Choreo.ballistic(v3(p.v), Vector3.new(0, layer.gravity * (p.g or 1), 0), layer.drag, t)
-	if layer.floor and pos.Y < layer.floor then
+	local angle, b = p.w * t, p.b
+	if b and t >= b[1][1] then -- hops and rest after the first landing, worked out at compile time
+		local s = b[1]
+		for i = #b, 1, -1 do
+			if b[i][1] <= t then
+				s = b[i]
+				break
+			end
+		end
+		local u = t - s[1]
+		pos = Vector3.new(s[2] + s[5] * u, s[3] + s[6] * u + 0.5 * layer.gravity * s[10] * u * u, s[4] + s[7] * u)
+		angle = s[8] + s[9] * u
+	elseif layer.floor and pos.Y < layer.floor then
 		pos = Vector3.new(pos.X, layer.floor, pos.Z)
 	end
 	local f = layer.fade * p.l
-	return CFrame.fromAxisAngle(v3(p.a), p.w * t) + pos, if f > 0 then math.min(1, (p.l - t) / f) else 1
+	return CFrame.fromAxisAngle(v3(p.a), angle) + pos, if f > 0 then math.min(1, (p.l - t) / f) else 1
 end
 
 -- Lift from the ground, orbit in the tilted plane, fall inward. `plane` is the disk's tilt.

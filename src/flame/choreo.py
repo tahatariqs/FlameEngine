@@ -58,6 +58,65 @@ def bake_debris(layer: dict, seed: int) -> list[dict]:
     return out
 
 
+def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> list:
+    """What a thrown stone does after it meets the ground: a few shorter and shorter hops, then rest. Worked out once at compile time;
+    each entry is [time, x, y, z, vx, vy, vz, angle, spin, gravity on or off] and starts a plain arc. `hole` is [x, z, radius, depth]: a
+    stone that comes down there drops in and lands on the bottom."""
+    if gravity >= -1e-3:
+        return []
+    lift = 0.32 * min(p.get("s", [0, 0, 0]))
+    g = np.array([0.0, gravity, 0.0])
+    lively = 0.70 + 0.55 * abs(p["a"][0])
+    k = drag * LN2
+
+    def ground(x, z):
+        if hole is not None:
+            q = math.hypot(x - hole[0], z - hole[1]) / max(hole[2], 1e-6)
+            if q < 1:
+                return floor + lift - hole[3] * min(1.0, (1 - q) * 2.6)
+        return floor + lift
+
+    out, t, life = [], 0.0, p["l"]
+    P, V, angle, spin = np.asarray(p["o"], float), np.asarray(p["v"], float), 0.0, p["w"]
+    first, was_above = True, False
+    for _ in range(5):
+        def at(u):
+            return P + (ballistic(V, g, drag, u) if first else V * u + g * (0.5 * u * u))
+        u, step, hit = 0.0, 1 / 60, None
+        while t + u < life:
+            q = at(u)
+            above = q[1] >= ground(q[0], q[2])
+            if above:
+                was_above = True
+            elif was_above and u > 0:
+                a, b = u - step, u
+                for _ in range(14):
+                    m = (a + b) / 2
+                    q = at(m)
+                    a, b = (m, b) if q[1] >= ground(q[0], q[2]) else (a, m)
+                hit = a
+                break
+            u += step
+        if hit is None:
+            break
+        q = at(hit)
+        if first:
+            e = math.exp(-k * hit)
+            W = V * e + (g * ((1 - e) / k) if k > 1e-6 else g * hit)
+        else:
+            W = V + g * hit
+        t, angle = t + hit, angle + spin * hit
+        up = -W[1] * 0.40 * lively
+        P = np.array([q[0], max(q[1], ground(q[0], q[2])), q[2]])
+        first, was_above = False, True
+        if up < -gravity * 0.045 or len(out) == 3:
+            out.append([R(t), *(R(x) for x in P), 0, 0, 0, R(angle), 0, 0])
+            break
+        V, spin = np.array([W[0] * 0.55, up, W[2] * 0.55]), spin * 0.62
+        out.append([R(t), *(R(x) for x in P), *(R(x) for x in V), R(angle), R(spin), 1])
+    return out
+
+
 def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray, float] | None:
     """Local position, rotation and fade 0..1 of one ballistic piece. None while waiting or finished."""
     t = age - p["d"]
@@ -65,7 +124,13 @@ def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray,
         return None
     pos = np.asarray(p["o"], float) + ballistic(p["v"], (0, plan["gravity"], 0), plan["drag"], t)
     spin = p["w"] * t
-    if plan.get("floor") is not None and pos[1] < plan["floor"]:
+    b = p.get("b")
+    if b and t >= b[0][0]:
+        s = next(s for s in reversed(b) if s[0] <= t)
+        u = t - s[0]
+        pos = np.array(s[1:4]) + np.array(s[4:7]) * u + np.array([0, 0.5 * plan["gravity"] * s[9] * u * u, 0])
+        spin = s[7] + s[8] * u
+    elif plan.get("floor") is not None and pos[1] < plan["floor"]:
         pos[1] = plan["floor"]  # cheap ground response: rest on the plane, no collision query
     f = plan["fade"] * p["l"]
     return pos, axis_angle(p["a"], spin), min(1.0, (p["l"] - t) / f) if f > 0 else 1.0

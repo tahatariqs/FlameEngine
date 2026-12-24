@@ -89,6 +89,11 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "debris":
         out |= {"pieces": choreo.bake_debris(layer, seed), "gravity": -abs(L("gravity", 60)) if L("gravity", 60) >= 0 else L("gravity"), "drag": L("drag", 0.2), "floor": L("floor"), "fade": L("fadeFraction", 0.35), "skin": L("skin"), "variants": L("variants"),
                 "shape": L("shape", "Block"), "material": L("material", "Slate"), "tint": [rgb(c) for c in L("tint", ["#FFFFFF"])]}
+        if out["floor"] is not None:
+            for q in out["pieces"]:
+                b = choreo.settle(q, out["gravity"], out["drag"], out["floor"], L("hole"))
+                if b:
+                    q["b"] = b
     elif kind == "fracture":
         out |= {"gravity": -abs(L("gravity", 20)), "drag": L("drag", 0.15), "floor": L("floor"), "fade": L("fadeFraction", 0.3), "material": L("material", "Basalt"), "scale": L("scale", 1),
                 "keepWhole": L("keepWhole", []), "pieceLimit": L("pieceLimit", 64), "skin": L("skin"), "seamSkin": L("seamSkin"), "molten": L("molten", False)}

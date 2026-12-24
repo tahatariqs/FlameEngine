@@ -885,7 +885,84 @@ def cliff_ring(p, seed):
     return finish({"cliff": q})
 
 
+def crag(p, seed):
+    """A big torn-out rock: several stones grown into one, with sheared faces and chips. For the largest pieces, which people look at."""
+    rng = stream(seed, "crag")
+    q = Part((0.42, 0.42, 0.47))
+    add_faces(q, boulder_faces((0.86, 0.86 * p["tall"], 0.74), 22, rng))
+    for i in range(int(p["lumps"])):
+        a, e = 2.39996 * i + rng.uniform(-0.4, 0.4), rng.uniform(-0.8, 0.8)
+        k = rng.uniform(0.22, 0.52)
+        M = axis_angle(unit(rng.normal(size=3)), rng.uniform(0, 6.28))
+        at = np.array([math.cos(a) * math.cos(e) * 0.36, math.sin(e) * 0.36 * p["tall"], math.sin(a) * math.cos(e) * 0.32])
+        for P, Q, s, _ in boulder_faces((k, k * rng.uniform(0.5, 1.3), k * 0.8), 12, rng):
+            q.poly(P @ M.T + at, Q, s)
+    return finish({"crag": q})
+
+
+def pit_layer(p, seed):
+    """One step of a hole in the ground: a ledge of broken stone and the ragged wall under it. The opening is one unit across and the
+    ledge lies at y = 0, so a deep hole is a stack of these, each smaller and lower, each with its own stone."""
+    rng = stream(seed, "pit")
+    q = Part((0.40, 0.39, 0.42))
+    n = int(p["points"])
+    a = (np.arange(n) + rng.uniform(-0.32, 0.32, n)) * 2 * math.pi / n
+    big = sum(rng.uniform(0.3, 1) * np.sin(k * a + rng.uniform(0, 6.28)) for k in (2, 3, 5)) / 3
+    rim = 0.5 * (1 + p["jag"] * (big + rng.uniform(-0.75, 0.75, n)))
+    flat = p["drop"] * 0.10
+    ring = lambda r, y: np.stack([np.cos(a) * r, np.broadcast_to(y, (n,)), np.sin(a) * r], 1)
+    j = lambda k: 1 + rng.uniform(-k, k, n)
+    rows = [ring(0.5 * p["ledge"] * j(0.05), rng.uniform(-flat, 0, n)), ring(rim * (1 + (p["ledge"] - 1) * 0.45) * j(0.03), rng.uniform(-flat * 0.4, flat, n)), ring(rim, rng.uniform(-flat, flat * 0.6, n)),
+            ring(rim * (1 - p["slope"] * 0.25) * j(0.035), -p["drop"] * (0.34 + rng.uniform(-0.12, 0.12, n))), ring(rim * (1 - p["slope"] * 0.55) * j(0.045), -p["drop"] * (0.68 + rng.uniform(-0.12, 0.12, n))), ring(rim * (1 - p["slope"]) * j(0.03), -p["drop"] * 1.12)]
+    tri = np.array([(0.02, 0.98), (0.98, 0.98), (0.5, 0.02)])
+    for i, (A, B) in enumerate(zip(rows, rows[1:])):
+        for k in range(n):
+            l = (k + 1) % n
+            for f in (((A[k], A[l], B[k]), (A[l], B[l], B[k])) if (k + i) % 2 else ((A[k], A[l], B[l]), (A[k], B[l], B[k]))):
+                m = np.cross(f[1] - f[0], f[2] - f[0])
+                c = (f[0] + f[1] + f[2]) / 3
+                q.poly(f if m @ np.array([-c[0], 0.35, -c[2]]) > 0 else f[::-1], tri, 0)
+    for k in range(int(p["rubble"])):  # loose stones sitting on the ledge and half out over the edge
+        t = rng.uniform(0, 2 * math.pi)
+        r = 0.5 * rng.uniform(0.97, 1 + (p["ledge"] - 1) * 0.6)
+        w = rng.uniform(0.025, 0.085)
+        M = axis_angle(unit(rng.normal(size=3)), rng.uniform(0, 6.28))
+        for P, Q, s, _ in boulder_faces((w, w * rng.uniform(0.5, 1), w * 0.8), 8, rng):
+            q.poly(P @ M.T + (math.cos(t) * r, w * 0.2, math.sin(t) * r), Q, s)
+    return finish({"pit": q})
+
+
+def slab_ring(p, seed):
+    """A ring of broken floor plates thrown up at an angle, one unit across: the lip of a crater, or one step of a shock wave that lifts the ground."""
+    rng = stream(seed, "slab-ring")
+    q = Part((0.44, 0.44, 0.48))
+    n = int(p["count"])
+    for i in range(n):
+        t = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / n
+        w = math.pi / n * rng.uniform(0.7, 1.35) * p["wide"]
+        h = p["height"] * rng.uniform(0.45, 1.25)
+        thick = min(w, h) * rng.uniform(0.18, 0.34)
+        f = box((0, h * 0.40, 0), (w, h, thick))
+        for k in range(6):  # chip the corners so no plate is a clean box
+            b = 2 * math.pi * (k + rng.uniform(-0.35, 0.35)) / 6
+            m = unit([math.cos(b), math.sin(b), rng.uniform(-0.35, 0.35)])
+            f = clip(f, m, float(m @ (0, h * 0.40, 0)) + (abs(m[0]) * w / 2 + abs(m[1]) * h / 2) * rng.uniform(0.66, 0.95), 0, lambda v: (0.5 + v[0] * 3, 0.5 + v[1] * 3))
+        M = axis_angle((0, 1, 0), -t + math.pi / 2 + rng.uniform(-0.35, 0.35)) @ axis_angle((1, 0, 0), math.radians(p["leanDegrees"] + rng.uniform(-16, 16))) @ axis_angle((0, 0, 1), rng.uniform(-0.30, 0.30))
+        r = 0.5 * rng.uniform(0.95, 1.10)
+        for P, Q, s, _ in f:
+            q.poly(P @ M.T + (math.cos(t) * r, 0, math.sin(t) * r), Q, s)
+        for _ in range(int(p["chips"])):
+            z = w * rng.uniform(0.12, 0.34)
+            u, v = t + rng.uniform(-1, 1) * math.pi / n, 0.5 * rng.uniform(0.92, 1.30)
+            for P, Q, s, _ in boulder_faces((z, z * 0.7, z), 7, rng):
+                q.poly(P + (math.cos(u) * v, z * 0.2, math.sin(u) * v), Q, s)
+    return finish({"slabs": q})
+
+
 RECIPES = {
+    "crag": (crag, {"lumps": (7, 0, 16), "tall": (0.9, 0.3, 3)}, "Block"),
+    "pit-layer": (pit_layer, {"ledge": (1.45, 1.02, 4), "drop": (0.16, 0.01, 2), "slope": (0.12, -0.2, 0.8), "jag": (0.10, 0, 0.4), "points": (44, 8, 120), "rubble": (26, 0, 80)}, "Block"),
+    "slab-ring": (slab_ring, {"count": (22, 4, 60), "height": (0.13, 0.01, 1), "wide": (1.5, 0.3, 4), "leanDegrees": (32, -80, 80), "chips": (3, 0, 8)}, "Block"),
     "disk-band": (disk_band, {"inner": (0.36, 0.02, 0.98), "wave": (0.05, 0, 1), "uneven": (0.05, 0, 0.5), "cup": (0.0, -1, 1), "tiles": (3, 1, 24), "around": (96, 12, 160)}, "Block"),
     "dome": (dome, {"below": (8.0, 0, 90), "tiles": (2, 1, 12)}, "Ball"),
     "boulder": (boulder, {"planes": (16, 6, 60), "tall": (0.85, 0.2, 4)}, "Block"),

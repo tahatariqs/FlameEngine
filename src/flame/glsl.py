@@ -83,7 +83,8 @@ uniform vec4 u_edgeCol; uniform float u_edgeW; uniform vec3 u_hot;
 uniform sampler2D u_skin; uniform int u_hasSkin; uniform vec2 u_scroll; uniform vec4 u_pulse; uniform vec3 u_pulseCol; uniform float u_pulseOn;
 float tri(vec3 p,vec3 n,float k){vec3 a=abs(n);a/=a.x+a.y+a.z;return fbm(p.yz*k+5.)*a.x+fbm(p.xz*k+11.)*a.y+fbm(p.xy*k)*a.z;}
 vec3 burn(vec3 c,float k){float m=max(c.r,max(c.g,c.b))+1e-4;return pow(c/m,vec3(1./(1.+k)))*m;} // hotter keeps its hue but walks toward white
-vec3 edges(){ if(u_edgeCol.a<=0.)return vec3(0); float e=min(ed.x,min(ed.y,ed.z)); float w=u_edgeW; return burn(u_edgeCol.rgb,1.2)*u_edgeCol.a*(1.5*smoothstep(w,w*.25,e))+u_edgeCol.rgb*u_edgeCol.a*(.42*exp(-e/(w*3.2))+.05); }
+vec3 ignite(vec3 c){float m=min(c.r,min(c.g,c.b));return c*(1.+2.6*m*m);} // painted white is the hottest part of glowing art, so it blooms first
+vec3 edges(){ if(u_edgeCol.a<=0.)return vec3(0); float e=max(min(ed.x,min(ed.y,ed.z)),0.); float w=max(u_edgeW,1e-4),px=length(vec2(dFdx(e),dFdy(e)))+1e-5; float thin=clamp(w/px,0.,1.); /* a line thinner than a pixel dims, it does not sparkle */ return burn(u_edgeCol.rgb,1.2)*u_edgeCol.a*(1.5*thin*smoothstep(max(w,px),max(w,px)*.25,e))+u_edgeCol.rgb*u_edgeCol.a*thin*(.42*exp(-e/(w*3.2))+.012); }
 // a lit stone you can look into: folded planes at two depths, bright veins where they meet, light gathering at the rims
 vec4 crystal(vec3 N,vec3 V,vec3 tint,float seed){
   float nv=abs(dot(N,V)),fr=pow(1.-nv,2.6); vec3 T=refract(-V,N,.60); float sh=0.,ve=0.;
@@ -96,14 +97,14 @@ void main(){
   vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N; int mat=int(par.y+.5); float seed=par.z;
   vec4 tx=u_hasSkin==1?texture(u_skin,uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
   if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
-  if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=base*(par.x<.002?1.:par.x);
+  if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=ignite(base)*(par.x<.002?1.:par.x);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }
   if(u_hasSkin==1)base*=lin(tx.rgb);
   if(mat==7){ // molten: a crust that splits over something white hot
     float n=tri(lp*.9+seed*7.,ln,1.),n2=tri(lp*.9+seed*3.+vec3(0,-u_time*.12,0),ln,2.7),n3=tri(lp+seed,ln,6.5); float ridge=1.-abs(n2*2.-1.); float crack=smoothstep(.80,.97,ridge+.18*(n3-.5));
-    float e=min(ed.x,min(ed.y,ed.z)); float rim=exp(-e/max(u_edgeW*2.5,.05)); float heat=abs(par.x)*(.10+.75*smoothstep(.38,.72,n)*n3*1.6+1.5*crack+1.9*rim); Lit L=light(wp,N,V,.2,.2);
+    float e=max(min(ed.x,min(ed.y,ed.z)),0.); float rim=exp(-e/max(u_edgeW*2.5,.05)); float heat=abs(par.x)*(.10+.75*smoothstep(.38,.72,n)*n3*1.6+1.5*crack+1.9*rim); Lit L=light(wp,N,V,.2,.2);
     c=base*L.d*.35+u_hot*heat; c=burn(c,clamp(heat*.35-.25,0.,1.6)); }
-  else if(par.x>0.){ c=base*par.x; float f=pow(1.-clamp(dot(N,V),0.,1.),2.); c*=mix(1.,.72,f); }
+  else if(par.x>0.){ c=(u_hasSkin==1?ignite(base):base)*par.x; float f=pow(1.-clamp(dot(N,V),0.,1.),2.); c*=mix(1.,.72,f); }
   else if(mat==6){ // inked: light falls in flat steps, edges go dark, and the moonlit side keeps a bright rim
     float sh=shade(wp+N*.05),nl=dot(N,u_keyDir); float q=(smoothstep(-.10,-.04,nl)*.40+smoothstep(.30,.36,nl)*.35+smoothstep(.70,.75,nl)*.35)*mix(.3,1.,sh);
     c=base*(mix(u_fillDown,u_fillUp,N.y*.5+.5)+u_keyCol*q);
@@ -127,7 +128,7 @@ void main(){
     } else { c=base*L.d+L.s*(mat==3?base*1.6:u_hasSkin==1?base*.6:vec3(.35)); vec3 R=reflect(-V,N); if(mat==3)c+=base*.16+base*(.25+.75*fr)*(u_env*(smoothstep(.2,.9,R.y)*.9+.35*smoothstep(.7,.95,dot(R,normalize(vec3(-.6,.2,.7)))))+sky(R,0.)*.5); else c+=sky(R,0.)*fr*gloss*.5; }
   }
   if(par.x<0.)c+=base*-par.x; // lit, with a little of its own light
-  c+=edges();
+  c+=edges()*(mat==1?.08+1.6*smoothstep(.50,.70,tri(lp*.8+seed*5.,ln,1.)):1.); // broken stone glows in places, a cut gem all along its edges
   if(u_pulseOn>.5){ float at=rest; float g=exp(-pow((at-u_pulse.x)/u_pulse.y,2.)); c+=u_pulseCol*g*u_pulse.z*(.05+2.3*dot(base,vec3(.3,.4,.3))); }
   o=vec4(fogged(c,wp)*a,a);
 }
@@ -178,7 +179,7 @@ def sprite_fs(units: int) -> str:
 in vec2 uv; in vec4 col; flat in vec2 par; in vec3 wp; in float vd; out vec4 o; uniform sampler2D u_depth; uniform vec2 u_res; uniform vec2 u_nf; uniform float u_soft;
 void main(){ if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec2 dx=dFdx(uv),dy=dFdy(uv); vec4 t; switch(int(par.x+.5)){""" + cases + """default:t=vec4(1);}
   float a=max(0.,t.a-.012)*1.0122*col.a; a=mix(a,pow(a,1.6),par.y); if(a<.0005)discard; /* added light is judged on screen, as the engine does, so faint edges stay faint */ if(u_soft>0.){float z=texture(u_depth,gl_FragCoord.xy/u_res).r*2.-1.;float d=2.*u_nf.x*u_nf.y/(u_nf.y+u_nf.x-z*(u_nf.y-u_nf.x));a*=clamp((d-vd)/u_soft+.15,0.,1.);}
-  vec3 c=lin(t.rgb)*col.rgb; float f=exp(-length(wp-u_eye)*u_fog); c=mix(u_fogCol*(1.-par.y),c,f); a*=mix(1.,f,par.y); o=vec4(c*a,a*(1.-par.y)); }
+  vec3 c=lin(t.rgb)*col.rgb; float f=exp(-length(wp-u_eye)*u_fog); c=mix(u_fogCol*(1.-par.y),c,f); a*=mix(1.,f,par.y); if(!(a>=0.&&a<=1.01&&dot(c,vec3(1))<4e3))discard; /* a sliver of a triangle can interpolate to nonsense */ o=vec4(c*a,a*(1.-par.y)); }
 """
 
 
@@ -189,9 +190,10 @@ SKY_FS = COMMON + NOISE + SKY + "in vec2 uv; out vec4 o; uniform mat4 u_ivp; voi
 GROUND_VS = COMMON + "in vec2 in_p; uniform float u_y,u_ext; out vec3 wp; void main(){wp=vec3(u_eye.x,0,u_eye.z)+vec3(in_p.x,0,in_p.y)*u_ext;wp.y=u_y;gl_Position=u_vp*vec4(wp,1);}"
 
 GROUND_FS = COMMON + NOISE + SKY + LIGHT + """
-in vec3 wp; out vec4 o; uniform sampler2D u_mirror; uniform vec2 u_res; uniform int u_kind; uniform vec3 u_a,u_b; uniform float u_tile,u_reflect,u_gloss,u_blur,u_spill;
+in vec3 wp; out vec4 o; uniform sampler2D u_mirror; uniform vec2 u_res; uniform int u_kind; uniform vec3 u_a,u_b; uniform float u_tile,u_reflect,u_gloss,u_blur,u_spill; uniform vec3 u_hole[4];
 float groovy(vec3 p){return .5+fbm3(p.xz*.7);}
 void main(){
+  for(int i=0;i<4;i++)if(length(wp.xz-u_hole[i].xy)<u_hole[i].z)discard; // the ground is really open here
   vec3 V=normalize(u_eye-wp),N=vec3(0,1,0); vec3 base=lin(u_a); float d=length(wp-u_eye),gl=u_gloss,rough=0.;
   if(u_kind==1){ vec2 q=wp.xz/u_tile; float row=floor(q.y); q.x+=.5*mod(row,2.); vec2 i=vec2(floor(q.x),row),f=fract(q); float r=h2(i),r2=h2(i+19.); vec2 e=min(f,1.-f)*u_tile; float g=min(e.x,e.y);
     float w=fwidth(g)+.02; float groove=smoothstep(.05+.05*r,.05+.05*r+w,g+(fbm3(wp.xz*1.4)-.5)*.09); float wear=fbm(wp.xz*.55+r*3.);

@@ -510,7 +510,7 @@ class Cinema(Stage):
                     key = (l["asset"], q["id"], slot)
                     if self.vao(key):
                         if slot == 0:
-                            self.put(key, cf, s, body, 0, mat, 1, 0, l.get("skin"), **rim)
+                            self.put(key, cf, s, body, -1.0 if l["material"] == "Neon" else 0, mat, 1, 0, l.get("skin"), **rim)
                         elif l.get("molten"):
                             self.put(key, cf, s, np.array(seam) * 0.25, max(0.02, hot * (1 if slot == 1 else 0.6)), 7, 1, 0, None, i * 0.37, **(rim or {"edge": [*[round(float(x), 4) for x in lin(seam)], 0.0, l.get("edgeWidth") or 0.3]}), hot=[round(float(x), 4) for x in lin(seam)])
                         else:
@@ -723,7 +723,7 @@ class Cinema(Stage):
             em = keyed(glow, t) if not isinstance(glow, dict) else keyed(glow.get(hand, 0), t)
             marked = mark is not None and amount > 0.003
             if not marked or amount < 0.995:
-                self.put("Bevel", cf, s, c, em, MATERIAL[a.get("material", "SmoothPlastic")])
+                self.put("Bevel", cf, s, c, -em, MATERIAL[a.get("material", "SmoothPlastic")])  # lit, plus its own light, so a glowing body keeps its shape
             if marked:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
                 self.put("Bevel", cf, s + 0.02, mark, 2.6, 0, min(amount, 1.0))
         for x in a.get("wears", []):
@@ -975,7 +975,7 @@ class Cinema(Stage):
             self.grids["sea"].render()
         elif floor and floor.get("kind") != "none":
             p = self.common("ground", vp)
-            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0)
+            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4])
             self.vg.render()
 
     def _swells(self, water, t) -> list:
