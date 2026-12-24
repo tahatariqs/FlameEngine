@@ -1,0 +1,148 @@
+{
+  "stage": "mesh",
+  "item": "beast",
+  "key": "b1e1b9fb7ae18c8c14529e0446da1e30a4b4620a08a9a9e523b00dddc8079ad0",
+  "files": {
+    "mesh.glb": "e7e3d54384944ec22a38419f58efda5f2d34e53508d4a7288a61a14936ccea1f",
+    "mesh.json": "2dd85f4f4ef49ac5a0ecbb44bac8ff7eb48590dca7f5f94ea21a1fb026820700"
+  },
+  "info": {
+    "sockets": {
+      "jaw": [0.0, -1.8, -3.36],
+      "throat": [0.0, -0.96, -3.84],
+      "mouth": [0.0, -1.44, -13.2],
+      "eye": [5.28, 3.84, -7.68]
+    },
+    "topology": {
+      "head-hide": {
+        "triangles": 1740,
+        "vertices": 943,
+        "openEdges": 144,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -880.619612
+      },
+      "head-brow": {
+        "triangles": 96,
+        "vertices": 64,
+        "openEdges": 32,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 23.68016
+      },
+      "head-palate": {
+        "triangles": 696,
+        "vertices": 390,
+        "openEdges": 82,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -40.825526
+      },
+      "head-teeth": {
+        "triangles": 528,
+        "vertices": 396,
+        "openEdges": 264,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.851276
+      },
+      "head-horn": {
+        "triangles": 256,
+        "vertices": 164,
+        "openEdges": 72,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 119.047646
+      },
+      "head-fin": {
+        "triangles": 2040,
+        "vertices": 640,
+        "openEdges": 930,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.026597
+      },
+      "glow-head-eye": {
+        "triangles": 96,
+        "vertices": 64,
+        "openEdges": 32,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 2.692339
+      },
+      "glow-head-mark": {
+        "triangles": 620,
+        "vertices": 350,
+        "openEdges": 80,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 3.807869
+      },
+      "jaw-hide": {
+        "triangles": 1296,
+        "vertices": 700,
+        "openEdges": 102,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -466.085977
+      },
+      "jaw-inner": {
+        "triangles": 600,
+        "vertices": 338,
+        "openEdges": 74,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 169.312499
+      },
+      "jaw-teeth": {
+        "triangles": 432,
+        "vertices": 324,
+        "openEdges": 216,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -6.643777
+      },
+      "body-back": {
+        "triangles": 8788,
+        "vertices": 4590,
+        "openEdges": 390,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 8497.63637
+      },
+      "body-belly": {
+        "triangles": 4732,
+        "vertices": 2550,
+        "openEdges": 366,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 5519.953631
+      },
+      "body-fin": {
+        "triangles": 2856,
+        "vertices": 896,
+        "openEdges": 1302,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.046028
+      },
+      "glow-body-line": {
+        "triangles": 2704,
+        "vertices": 1360,
+        "openEdges": 16,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 46.766901
+      },
+      "body-tail": {
+        "triangles": 648,
+        "vertices": 198,
+        "openEdges": 296,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.0
+      }
+    }
+  },
+  "seconds": 2.034
+}

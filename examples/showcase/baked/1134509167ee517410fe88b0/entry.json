@@ -1,0 +1,11 @@
+{
+  "stage": "fracture",
+  "item": "figure-solid",
+  "key": "69a43e273dd6836f66cc26575d9d2600e271ae1741d745309cd1ffacfd7d59fc",
+  "files": {
+    "fracture.json": "99f743c226fae04119483599c8f5257fd36cf81596c657a08f1fc88388edc802",
+    "mesh.glb": "caa2bebfd4f8e68d822773c0d532ac02f3e5985bf75735ffd68fe4bf4f07f9f0"
+  },
+  "info": {"wholeVolume": 13.34369, "pieceVolume": 13.34369, "volumeError": 0.0, "openEdges": 0, "pieces": 2},
+  "seconds": 0.016
+}

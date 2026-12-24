@@ -71,7 +71,7 @@ Flame.Play("hit", { bindings = { contact = CFrame.new(0, 3, -10) } })
 
 ## Examples
 
-`examples/showcase` holds fifteen effects. Build any of them from that folder, for example `flame preview black-hole --mode cinematic`.
+`examples/showcase` holds twenty-four effects. Build any of them from that folder, for example `flame preview black-hole --mode cinematic`.
 
 | Effect | Shows |
 |---|---|
@@ -82,6 +82,7 @@ Flame.Play("hit", { bindings = { contact = CFrame.new(0, 3, -10) } })
 | `painted-ribbon` | A moving surface that tears into strips |
 | `frost-chain`, `ember-aura` | A chain that wraps a target; a looping weapon aura |
 | `leviathan-breach`, `downhill-crash` | A breaching creature; a vehicle crash |
+| `moonlit-breach`, `crimson-eclipse`, `solar-decree`, `gilded-verdict`, `crownfall`, `painted-threads`, `living-silk`, `black-hole-dusk` | Eight directed scenes, with `silk-proof` for the cloth itself. `flame render living-silk` draws one as a finished movie; see [docs/scenes.md](docs/scenes.md) |
 | `heavy-lift`, `tool-reach`, `ramp-landing`, `npc-entrance` | Motion: body clips, reaching, vehicle and camera paths |
 
 ## Where things are

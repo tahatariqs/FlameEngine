@@ -1,0 +1,11 @@
+{
+  "stage": "fracture",
+  "item": "moon-solid",
+  "key": "de84eb30a266ea06b2ef7efa3759c2b7210998b705d96e85dbc7b92c46892b62",
+  "files": {
+    "fracture.json": "666f8a6c3e504d16a9035a3e6164ffc13c62a8cda8f1ea78ffce0eb6d38d889e",
+    "mesh.glb": "6078358e8a80808fadd8bf80c8940aefa1f3bf01c20e5f5057c62e0c7bff11b2"
+  },
+  "info": {"wholeVolume": 228231.84973, "pieceVolume": 228231.84978, "volumeError": 0.0, "openEdges": 0, "pieces": 52},
+  "seconds": 1.761
+}

@@ -202,7 +202,7 @@ function Sheet.surface(cast: any, layer: any, live: any)
 	local draw = nil
 	if layer.path == "mesh" or (layer.path == "auto" and cast.deps.settings.dynamicSurfaces) then
 		draw = mesh(cast, layer, live)
-		if not draw and layer.path == "mesh" then
+		if not draw then
 			cast:warn(`surface '{layer.id}' is using beams: {Surfaces.lastError or "no surface was free"}`)
 		end
 	end

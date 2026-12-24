@@ -1,0 +1,39 @@
+{
+  "stage": "mesh",
+  "item": "relief-in",
+  "key": "1ebc371087d5a5c4e3787d3c7dddf8071f3c5f68e5a7566d7846993a0427727a",
+  "files": {
+    "mesh.glb": "340e7e1c3b046572b8dde4d04e6b10bcdb12aebbed8ef8f9019ca73b3e88e1ad",
+    "mesh.json": "9a9333ff448e70399b60e832136278ad02e99f53101779c557266cb69dbdde8a"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "band": {
+        "triangles": 1848,
+        "vertices": 1056,
+        "openEdges": 240,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.000397
+      },
+      "marks": {
+        "triangles": 152,
+        "vertices": 120,
+        "openEdges": 48,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.000368
+      },
+      "glow": {
+        "triangles": 984,
+        "vertices": 576,
+        "openEdges": 144,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 4.4e-05
+      }
+    }
+  },
+  "seconds": 0.214
+}

@@ -119,10 +119,12 @@ def check_slab(a, b):
     free = lambda W: round(float(ts[np.argmax(np.linalg.norm(W - W[0], axis=1) > 2.5)]), 3)
     dust = next(l for l in b[1]["layers"] if l["id"] == "drawn-dust")
     stones = next(l for l in b[1]["layers"] if l["id"] == "stones")
+    # they lie on the floor from the first frame; what counts is when they have clearly left it
+    up = next(round(float(t), 3) for t in np.arange(0, 6, 1 / 60) if value(stones["tracks"]["lift"], t) > 0.05)
     same = [x["id"] for x, y in zip(a[1]["layers"], b[1]["layers"]) if x != y]
-    r = {"freeOfItsPlace": [free(A), free(B)], "dustStarts": dust["start"], "stonesStart": stones["start"], "fastestStepStuds": [round(float(np.linalg.norm(np.diff(W, axis=0), axis=1).max()), 3) for W in (A, B)],
+    r = {"freeOfItsPlace": [free(A), free(B)], "dustStarts": dust["start"], "stonesLift": up, "fastestStepStuds": [round(float(np.linalg.norm(np.diff(W, axis=0), axis=1).max()), 3) for W in (A, B)],
          "distanceToCoreAt6.19": round(float(np.linalg.norm(B[-1] - c)), 3), "release": m["release"], "layersThatDiffer": same}
-    return r, r["freeOfItsPlace"][1] > r["freeOfItsPlace"][0] + 0.4 and dust["start"] < stones["start"] < r["freeOfItsPlace"][1] and r["fastestStepStuds"][1] < 1.5 and m["release"] == 6.5 and same == ["slab-path"]
+    return r, r["freeOfItsPlace"][1] > r["freeOfItsPlace"][0] + 0.4 and dust["start"] < up < r["freeOfItsPlace"][0] and r["fastestStepStuds"][1] < 1.5 and m["release"] == 6.5 and same == ["slab-path"]
 
 
 TESTS = {
@@ -140,12 +142,34 @@ def run(project, name):
     return {"scene": eid, "note": note, "passed": bool(ok), "measured": r}, a, b, times
 
 
+def landmarks(project, eid):
+    """Where the painted gold fork, its dot and each piece's middle sit on the whole cloth and on the torn piece, at the break."""
+    d, plan, _ = plan_of(project, eid)
+    l = next(x for x in plan["layers"] if x["id"] == "silk")
+    k = next(a for a in d["assets"] if a["id"] == l["asset"])["params"]
+    fork = k.get("forkU", 0.665), k.get("forkV", 0.55)
+    size, aspect = k.get("forkSize", 0.05), k.get("aspect", 2.2)
+    dot = (fork[0] + 0.95 * size / aspect, fork[1] - 0.10 * size)
+    at = lambda t, uv, i=None: [round(float(x), 5) for x in choreo.eval_surface(l, t, [uv[0]], [uv[1]], i)[0][0, 0]]
+    owner = int(np.argmax(np.asarray(choreo.seam_distance(l, np.array([fork[0]]), np.array([fork[1]]))).reshape(len(l["patches"]), -1)[:, 0]))
+    rows = []
+    for i, p in enumerate(l["patches"]):
+        places = {"middle": tuple(p["at"]), **({"goldFork": fork, "goldDot": dot} if i == owner else {})}
+        for name, uv in places.items():
+            t = p["release"]
+            whole, piece = at(t, uv), at(t, uv, i)
+            rows.append({"piece": p["id"], "landmark": name, "restUV": [round(float(x), 4) for x in uv], "breaksAt": t, "onTheCloth": whole, "onThePiece": piece,
+                         "gapStuds": round(float(np.linalg.norm(np.subtract(whole, piece))), 6), "pieceQuarterSecondLater": at(t + 0.25, uv, i)})
+    return rows
+
+
 if __name__ == "__main__":
     from flame.project import Project
     from flame.render import sheet
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     p = Project(ROOT / "examples/showcase")
+    (out / "silk-landmarks.json").write_text(json.dumps({e: landmarks(p, e) for e in ("living-silk", "silk-proof")}, indent=1) + "\n")
     for name in sys.argv[2:] or TESTS:
         r, a, b, times = run(p, name)
         (out / f"{name}.json").write_text(json.dumps(r, indent=1) + "\n")

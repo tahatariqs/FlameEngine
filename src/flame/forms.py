@@ -374,7 +374,8 @@ def helix_band(p, seed):
 
 
 def seal_relief(p, seed):
-    """Raised metalwork for a drawn seal: an interrupted band with stepped diamonds and spear points. One unit across."""
+    """Raised metalwork for a drawn seal: an interrupted band with stepped diamonds and spear points. One unit across.
+    `portion` below 1 keeps only that share of the ring, starting at +X, so a seal can break into its own sections."""
     band, marks, glow = Part((1.0, 0.55, 0.10)), Part((1.0, 0.62, 0.14)), Part((1.0, 0.86, 0.42))
     n, r, w, h = int(p["marks"]), 0.5 * p["inner"], p["band"], p["relief"]
 
@@ -385,7 +386,7 @@ def seal_relief(p, seed):
         for x, y in ((D, C), (C, B), (A, D), (B, A)):
             for i in range(k - 1):
                 part.poly([x[i], x[i + 1], y[i + 1], y[i]], [(0, 0), (1, 0), (1, 1), (0, 1)])
-    for i in range(n):
+    for i in range(max(1, round(n * p["portion"]))):
         a = 2 * math.pi * i / n
         s = 2 * math.pi / n
         arc(band, r, r + w, a + 0.20 * s, a + 0.80 * s, 0, h)
@@ -552,7 +553,7 @@ def leviathan(p, seed):
     loft(parts["head-palate"], pal, 12, (3, 1), (200, 340), flip=True)
     # lower jaw: hinged at the back corner of the mouth
     hinge = np.array([0, -0.75, -1.4]) * k
-    lo = S([(0.3, 1.75, -0.05, -1.75, .1), (-1.6, 1.88, 0.02, -1.62, .15), (-4.0, 1.55, 0.05, -1.38, .25), (-6.6, 1.16, 0.10, -1.12, .3), (-8.6, 0.86, 0.26, -0.78, .3), (-9.8, 0.10, 0.42, -0.05, 0)], 28)
+    lo = S([(0.15, 0.95, -0.55, -1.15, .05), (-0.75, 1.72, -0.12, -1.62, .1), (-1.9, 1.86, 0.02, -1.62, .15), (-4.0, 1.55, 0.05, -1.38, .25), (-6.6, 1.16, 0.10, -1.12, .3), (-8.6, 0.86, 0.26, -0.78, .3), (-9.8, 0.10, 0.42, -0.05, 0)], 28)
     lo = [(z, w, t + hinge[1], b + hinge[1], q) for z, w, t, b, q in lo]
     loft(parts["jaw-hide"], lo, 24, (2, 1), (166, 374), flip=True)
     inn = [(z, w * 0.9, t - 0.02 * k, t - 0.42 * k * math.sin(math.pi * min(1, 0.15 + 0.8 * (-z / (10 * k)))) - 0.05, q) for z, w, t, b, q in lo[2:]]
@@ -632,7 +633,7 @@ RECIPES = {
     "broken-slab": (slab, {"thickness": (0.35, 0.05, 2), "length": (1.2, 0.2, 5), "cuts": (7, 3, 16)}, "Block"),
     "flare-ring": (flare, {"around": (64, 12, 128), "base": (0.55, 0, 1), "curve": (1.6, 0.3, 5), "uneven": (0.45, 0, 1), "tiles": (5, 1, 24), "arcDegrees": (360, 20, 360)}, "Block"),
     "fan-blade": (fan, {"bow": (0.5, -2, 2), "width": (0.7, 0.05, 3)}, "Block"),
-    "seal-relief": (seal_relief, {"marks": (18, 6, 48), "inner": (0.80, 0.2, 0.95), "band": (0.022, 0.004, 0.1), "relief": (0.010, 0.001, 0.1)}, "Block"),
+    "seal-relief": (seal_relief, {"marks": (18, 6, 48), "portion": (1.0, 0.03, 1), "inner": (0.80, 0.2, 0.95), "band": (0.022, 0.004, 0.1), "relief": (0.010, 0.001, 0.1)}, "Block"),
     "helix-band": (helix_band, {"turns": (2.2, 0.1, 12), "rise": (1.0, 0, 4), "width": (0.12, 0.005, 1), "taper": (0.0, -0.9, 0.9), "uneven": (1.0, 0, 3), "leanDegrees": (0, -90, 90), "tiles": (1, 1, 24)}, "Block"),
     "winged-sword": (winged_sword, {"length": (11.0, 1, 80), "width": (0.72, 0.1, 10), "guard": (3.8, 0.4, 40)}, "Block"),
     "ruined-arch": (arch, {"width": (10.0, 1, 80), "height": (13.0, 1, 100), "depth": (2.2, 0.2, 20), "cornice": (0.7, 0, 1)}, "Block"),

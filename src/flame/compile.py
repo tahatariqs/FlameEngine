@@ -296,6 +296,7 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             dynamic += 1
         elif k == "surface":
             tris += 4 * l["segments"] * l["across"]
+            beams += 4 * min(12, max(4, l["segments"] // 5)) * (2 if l.get("accent") else 1)  # the default path; the triangles are the live-mesh path
             dynamic += 1 + len(l["patches"])
         elif k == "spine":
             parts += l["segments"]

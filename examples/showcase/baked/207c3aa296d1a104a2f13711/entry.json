@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "sweep-b",
+  "key": "2a0a20668819db729450befd7f351580a87524d3016dc3f2083c56afac40af68",
+  "files": {
+    "mesh.glb": "ff1822f634a6779f01084d7a77e74a6cd77bd874b97ed494a5a69c25f9367080",
+    "mesh.json": "660e5e63bdb35d430282261f02ac60046937ed9c7a0389d49c5b6fe4a79f981b"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "fan": {
+        "triangles": 168,
+        "vertices": 105,
+        "openEdges": 40,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.089517
+      }
+    }
+  },
+  "seconds": 0.014
+}

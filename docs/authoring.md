@@ -48,14 +48,31 @@ Particle fields such as `size`, `color` and `opacity` on `burst` and `stream` ru
 | `orbit`, `debris` | Directed pieces around a centre; thrown pieces |
 | `fracture` | Pieces cut ahead of time, with inner faces |
 | `bolt` | Lightning, with branches, strands and reveal |
-| `ribbon`, `trail`, `chain` | Moving surface that can tear; streak behind a moving edge; linked chain |
+| `ribbon`, `trail`, `chain` | Strip that can tear; streak behind a moving edge; linked chain |
+| `surface` | A wide painted sheet. Torn pieces keep their own part of the picture and the speed they had |
+| `spine` | One long bending body with a head and jaw, driven along a path |
+| `highlight` | Colour and outline over a character or part |
 | `light`, `post` | A light; brief local colour grading |
 | `camera` | Directed camera or shake. Used only when the game asks for it |
 | `pose`, `reach`, `path`, `spring` | Body clip, limb target, object path, follow-through |
 
+### Sheets that tear
+
+A `surface` is shaped by `rails` and `folds` and painted with `asset`; `accent` is a second picture that can flow over it at its own speed (`flow`, `accentTiles`). `patches` are the torn pieces: each has a `release` time and its own drift and turn. Until its release a piece *is* the sheet, so nothing jumps at the break. Key the drift to a marker before the tear, not to the end of the effect, or lengthening a later hold will slow the tear too.
+
+### Places that ride on something
+
+A binding with `parent` is not supplied by the game. It follows another binding, a `spine` (`offset` is measured from the head, with +Z running back along the body) or a `surface`, so sparks can stay on a blade tip and targets can stay in a mouth. Bindings that follow each other in a circle are refused.
+
+### Things that split, then shatter
+
+A `fracture` with `open` and `hinge` first separates into two solid halves along its cut, holds, and only breaks into pieces after `holdSeconds`. `skin` and `seamSkin` paint the outside and the cut faces.
+
 ## Art
 
 - Two dozen recipes. Small procedural textures need only Python. Shader bakes, smoke and meshes need Blender; two hard-surface props use Sculta.
+- `radial-glow` is a pinpoint; give it `spread` (about 0.5) for lit air behind a subject.
+- `cut-marble` with `rind` keeps a pale edge round a cut face; `seal-relief` with `portion` below 1 makes one section of a ring, for a seal that comes apart.
 - Results are cached by content, so a changed colour never re-bakes smoke.
 - `flame bake <id>` makes only the art. Anything under `baked/` is used in place of a new bake, so an effect builds the same on a machine without Blender. Delete the folder for that asset to bake it again.
 - Pictures you supply are never altered; Flame records where they came from.

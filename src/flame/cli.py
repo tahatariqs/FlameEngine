@@ -272,6 +272,42 @@ def preview_cmd(a):
     return r
 
 
+@command("render", "draw finished frames, or a clean movie, outside Roblox", EFFECT, arg("--times", help="draw a sheet of these seconds or markers instead of a movie"), arg("--span", help="only this part: two times or markers"), arg("--view", default="cinematic"), arg("--quality", default="high"),
+         arg("--size", default="1280x720"), arg("--fps", type=int, default=60, choices=[24, 30, 60]), arg("--out", help="the .mp4 or .png to write"))
+def render_cmd(a):
+    import importlib.util
+    if not importlib.util.find_spec("moderngl"):
+        raise FlameError("Finished renders need the moderngl package.", "missing-tool", status="unsupported", fix='Install it inside this project\'s environment: pip install "flame-engine[render]". flame preview --offline works without it.')
+    from . import render
+    p = project(a)
+    b = _build(a, p, a.effect)
+    t = tiers(a)[0]
+    pl, eff = b["plans"][t], b["effect"]
+    w, h = (int(x) for x in a.size.lower().split("x"))
+    if not (64 <= w <= 1920 and 64 <= h <= 1080) or w % 2 or h % 2:
+        raise FlameError("Render size must be even and from 64x64 to 1920x1080.", "out-of-range", "--size")
+    cfg = eff.data.get("preview", {})
+    sa = (eff.data, pl, b["art"][t], True)
+    base = p.root / "build" / "renders"
+    note = "Rendered from Flame data outside Roblox. Studio verification is still pending."
+    if a.times:
+        out = Path(a.out) if a.out else base / f"{a.effect}-{t}-{a.view}.png"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        times = _times(a.times, pl)
+        render.sheet(sa, times, (w, h), a.view, title=f"{a.effect}  {b['revision']}").save(out)
+        return Result("render", effect=a.effect, data={"backend": "offline-render", "revision": b["revision"], "quality": t, "view": a.view, "times": times}, outputs=[rel(out)], diagnostics=b["warnings"], text=[f"Wrote {rel(out)}", note])
+    span = _times(a.span, pl) if a.span else [cfg.get("in", 0.0), cfg.get("out", pl["duration"])]
+    if len(span) != 2 or span[0] >= span[1]:
+        raise FlameError("--span needs a start and a later end.", "usage", "--span")
+    out = Path(a.out) if a.out else base / f"{a.effect}_OFFLINE.mp4"
+    m = render.movie(sa, out, a.fps, (w, h), a.view, span, say=None if a.json else print)
+    m["check"] = render.check_movie(out, a.fps, m["frames"])
+    c = m["check"]
+    r = Result("render", effect=a.effect, data={**m, "revision": b["revision"], "quality": t}, outputs=[rel(out)], diagnostics=b["warnings"])
+    r.text = [f"Wrote {rel(out)}: {c['frames']} frames, {c['seconds']} s at {a.fps} fps, longest still {c['longestStill']['frames']} frames", note]
+    return r
+
+
 # --- checking -------------------------------------------------------------------------------------------------------
 @command("audit", "look for technical problems and cost", EFFECT, arg("--report", action="store_true", help="also write build/<effect>/audit.json"), arg("--fast", action="store_true", help="skip the frame checks"))
 def audit_cmd(a):

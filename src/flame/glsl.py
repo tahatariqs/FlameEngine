@@ -92,10 +92,10 @@ void main(){
     Lit L=light(wp,N,V,gloss,mat==0?.25:.08); float fr=pow(1.-max(dot(N,V),0.),4.);
     if(mat==2){ // cut stone: painted depth behind a hard polished skin
       vec3 T=refract(-V,N,.62); vec2 off=vec2(dot(T,normalize(cross(N,vec3(.2,1,.1)))),dot(T,vec3(0,1,0)))*.28;
-      vec3 deep=u_hasSkin==1?lin(texture(u_skin,uv*.72+off+vec2(h1(floor(dot(N,vec3(7,13,29))*9.)),h1(floor(dot(N,vec3(17,3,11))*9.)))).rgb):vec3(.4);
+      vec3 deep=u_hasSkin==1?lin(texture(u_skin,uv*.72+off+vec2(h1(floor(dot(ln,vec3(7,13,29))*9.+.5)),h1(floor(dot(ln,vec3(17,3,11))*9.+.5)))).rgb):vec3(.4);
       vec3 R=reflect(-V,N); float key=smoothstep(.55,.98,dot(R,normalize(vec3(.35,.75,.45))))+.7*smoothstep(.80,.97,dot(R,normalize(vec3(-.7,.35,.5))))+.5*smoothstep(.86,.99,dot(R,normalize(vec3(.1,-.4,.9))));
       float facet=.45+.55*h1(floor(dot(ln,vec3(31,57,13))*21.)+seed);
-      c=lin(col.rgb)*deep*(.35+1.5*facet)*(.55+L.d*.75)+base*(.10+.55*pow(max(tx.r+tx.g-.9,0.),1.5))*(.5+L.d)+mix(lin(col.rgb)*1.6,vec3(1),.28)*key*u_env*(.35+1.1*dot(deep,vec3(.33)))+L.s*.35+sky(R,0.)*fr*.6;
+      c=lin(col.rgb)*deep*(.45+2.3*facet)*(.65+L.d*.75)+base*(.10+.55*pow(max(tx.r+tx.g-.9,0.),1.5))*(.5+L.d)+mix(lin(col.rgb)*1.6,vec3(1),.28)*key*u_env*(.35+1.1*dot(deep,vec3(.33)))+L.s*.35+sky(R,0.)*fr*.6;
     } else { c=base*L.d+L.s*(mat==3?base*1.6:u_hasSkin==1?base*.6:vec3(.35)); vec3 R=reflect(-V,N); if(mat==3)c+=base*.16+base*(.25+.75*fr)*(u_env*(smoothstep(.2,.9,R.y)*.9+.35*smoothstep(.7,.95,dot(R,normalize(vec3(-.6,.2,.7)))))+sky(R,0.)*.5); else c+=sky(R,0.)*fr*gloss*.5; }
   }
   if(par.x<0.)c+=base*-par.x; // lit, with a little of its own light
@@ -197,9 +197,9 @@ void main(){
   c+=u_moonCol*sp*.75*(.10+.90*smoothstep(.47,.62,gl)); c+=u_moonCol*col*smoothstep(.55,.70,gl)*.42*pow(1.-clamp(V.y,0.,1.),2.)*smoothstep(8.,40.,dist)*clamp(.35+dot(N,H),0.,1.);
   Lit L=light(wp,N,V,.8,.4); for(int i=0;i<u_nl;i++){vec3 Q=u_lp[i].xyz-wp;float d=length(Q),r=u_lp[i].w;if(d<r){float a=1.-d/r;c+=u_lc[i].rgb*a*a*(.10+.55*smoothstep(.45,.7,n))*.55;}}
   c+=L.s*.10; if(u_reflect>0.){vec2 s=gl_FragCoord.xy/u_res+N.xz*vec2(.05,.13);vec3 m=vec3(0);for(int i=0;i<5;i++)m+=texture(u_mirror,s+vec2((h1(float(i))-.5)*.01,(float(i)-2.)*.012)).rgb;c+=m/5.*u_reflect*(.22+.78*fr);}
-  float foam=0.; for(int i=0;i<u_nr;i++){vec4 r=u_ring[i],k=u_ring2[i];vec2 q=(rest-r.xy)*vec2(1.,k.w);float d=length(q);float ang=atan(q.y,q.x);float rag=fbm3(vec2(ang*2.3+float(i),d*.35-u_waveT*.25))*2.-1.;float ring=exp(-pow((d-r.z+rag*k.y)/k.y,2.));float fill=smoothstep(r.z+rag*k.y,r.z*.45,d)*k.z;foam+=(ring+fill)*r.w;}
+  float foam=0.,arcs=0.; for(int i=0;i<u_nr;i++){vec4 r=u_ring[i],k=u_ring2[i];vec2 q=(rest-r.xy)*vec2(1.,k.w);float d=length(q);float ang=atan(q.y,q.x);float rag=fbm3(vec2(ang*2.3+float(i),d*.35-u_waveT*.25))*2.-1.;float ring=exp(-pow((d-r.z+rag*k.y)/k.y,2.));float fill=smoothstep(r.z+rag*k.y,r.z*.45,d)*k.z;float m=(ring+fill)*r.w; foam+=m; if(m>.02)arcs+=m*fbm(vec2(ang*1.6+float(i)*3.1,d*.85-u_waveT*.5)+warp*.6);}
   vec2 fw=rest*.42; float cells=1.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=floor(fw+warp*1.4)+vec2(x,y);vec2 of=vec2(h2(g),h2(g+31.));cells=min(cells,length(g+of-fw-warp*1.4));}
-  float lace=smoothstep(.26,.75,cells+.35*(fbm(rest*.9+warp)-.5)); float fm=clamp(foam,0.,1.6); float a=smoothstep(.0,.55,fm*(.30+1.05*lace)-.24)*clamp(fm*1.6,0.,1.); c=mix(c,u_foamCol*(.55+.6*n+L.d*.35),clamp(a,0.,1.)); c+=u_foamCol*fm*.05;
+  float ridge=1.-abs(arcs/max(foam,.02)*2.-1.); float lace=smoothstep(.70,1.0,ridge+.55*(fbm(rest*1.3-warp)-.5)+.10*cells); float fm=clamp(foam,0.,1.6); float a=smoothstep(.0,.55,fm*(.10+.95*lace)-.12)*clamp(fm*1.6,0.,1.); c=mix(c,u_foamCol*(.55+.6*n+L.d*.35),clamp(a,0.,1.)); c+=u_foamCol*fm*.05;
   o=vec4(fogged(c,wp),1);
 }
 """

@@ -171,6 +171,9 @@ function Spine.spine(cast: any, layer: any, live: any)
 		end
 	end
 	local body = if cast.deps.settings.dynamicSurfaces and data then bent(cast, layer, live, data) else nil
+	if not body and data and cast.deps.settings.dynamicSurfaces then
+		cast:warn(`body '{layer.id}' is using rigid pieces: {Surfaces.lastError or "no surface was free"}`)
+	end
 	if live.scope.dead then
 		return nil
 	end

@@ -1,0 +1,23 @@
+{
+  "stage": "mesh",
+  "item": "hoop-b",
+  "key": "72fb92a87742b04aebc95718c9f830ba24155e91d67cb6c9301df11f901061d0",
+  "files": {
+    "mesh.glb": "ce750be990e333b72b73917973922e0ba035971af63af1f1d5b3f4ba3c463d95",
+    "mesh.json": "81a1e6ecf790b12e55cfecbdc25d6eb79e08c17ccef66de7da00fe1086788cec"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "band": {
+        "triangles": 192,
+        "vertices": 125,
+        "openEdges": 56,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": -0.078124
+      }
+    }
+  },
+  "seconds": 0.015
+}

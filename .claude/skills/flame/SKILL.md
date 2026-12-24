@@ -21,7 +21,7 @@ You are the director. Flame does the repeatable work. Run it with `--json` when 
 - Use the person's sword, car or picture as supplied, unchanged. Never copy another game's art.
 - Damage, hitboxes, cooldowns and character movement belong to the game.
 
-Loop: `flame validate`, `flame build --reason "..."`, `flame preview --times ...`, **open the picture and look**, `flame audit`. Check `low` with `--view phone`, and `--clip` when the timing is in doubt.
+Loop: `flame validate`, `flame build --reason "..."`, `flame preview --times ...`, **open the picture and look**, `flame audit`. Check `low` with `--view phone`, and `--clip` when the timing is in doubt. For finished frames or a clean movie use `flame render <id>` (`--times 0.5,hit` for a sheet); look at the build, the hit, the held frame after it and the last second.
 
 ## Change it
 
@@ -29,7 +29,7 @@ Lock what must stay, change only the layers the note is about, rebuild, and comp
 
 ## Say what is true
 
-- An offline preview is a schematic. Only pictures taken in Studio, with their reported scene time, are Roblox evidence.
+- An offline preview is a schematic. `flame render` is closer but still not Roblox; name such files `_OFFLINE`. Only pictures taken in Studio, with their reported scene time, are Roblox evidence.
 - `needs_studio`, `needs_approval`, `unsupported` and `failed` are not success. Report them as they are.
 - Your own opinion is an author check. A review is independent only if a fresh session or a person got just the packet folder from `flame review`. Never fill in scores for someone else.
 

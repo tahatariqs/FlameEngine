@@ -1,0 +1,18 @@
+{
+ "scene": "living-silk",
+ "note": "Let the gold current travel twice as fast. Keep the cloth, camera, fixed paint and tear frame.",
+ "passed": true,
+ "measured": {
+  "clothMovedStuds": 0.0,
+  "goldForkMovedStuds": 0.0,
+  "cameraMovedStuds": 0.0,
+  "tearFrame": [
+   4.15,
+   4.15
+  ],
+  "currentSpeedRatio": 2.0,
+  "layersThatDiffer": [
+   "silk"
+  ]
+ }
+}

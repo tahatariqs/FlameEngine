@@ -1,0 +1,22 @@
+{
+ "scene": "black-hole-dusk",
+ "note": "Let heavy slabs resist longer before accelerating. Keep core, pose, camera and the 6.50 s release.",
+ "passed": true,
+ "measured": {
+  "freeOfItsPlace": [
+   3.133,
+   3.95
+  ],
+  "dustStarts": 0.0,
+  "stonesLift": 1.633,
+  "fastestStepStuds": [
+   0.578,
+   0.941
+  ],
+  "distanceToCoreAt6.19": 3.858,
+  "release": 6.5,
+  "layersThatDiffer": [
+   "slab-path"
+  ]
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "scene": "crownfall",
+ "note": "Move the target four studs to the right. Keep the impact time.",
+ "passed": true,
+ "measured": {
+  "strike": [
+   2.45,
+   2.45
+  ],
+  "tipToTargetStuds": 0.2164,
+  "movedWithTarget": 84,
+  "moveAmounts": [
+   4.0
+  ],
+  "stayed": [
+   "tracer"
+  ],
+  "aimedAt": {
+   "tracer": "spark",
+   "tracer-tail": "spark-low",
+   "wake-1": "wing-ai",
+   "wake-2": "wing-bi",
+   "wake-3": "tip-in",
+   "wake-4": "wing-a",
+   "arcs-inside": "tip",
+   "arcs-guard": "wing-bi",
+   "arcs-cross": "tip-in"
+  },
+  "cameraMovedStuds": 0.0
+ }
+}

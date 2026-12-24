@@ -35,6 +35,19 @@ Other options: `seed`, `intensity`, `colors`, `priority`, `quality`, `limit = { 
 
 `Flame.Settings.quality` is `"auto"` by default and steps between high, medium, low and emergency with hysteresis, so it doesn't flicker between tiers. The main shape and impact stay in every tier. Reduced motion follows the player's Roblox setting; `reducedMotion` and `reducedFlash` can be forced. `dynamicSurfaces` (EditableMesh ribbons) is off until you have tested it in your place; ribbons use beams otherwise.
 
+## Sheets, long bodies and highlights
+
+| Kind | Default | With `dynamicSurfaces` | Only in the offline render |
+|---|---|---|---|
+| `surface` | Four lengthwise bands of beams. Torn pieces separate along those cells, so their edges are blocky | One live mesh cut along the torn outline | Per-pixel edge glow and wear |
+| `spine` | Rigid head mesh and a chain of stretched spheres | A live bent body mesh behind the same head | Scrolling skins, the pulse's soft edge |
+| `highlight` | A native `Highlight` | Same | |
+| `fracture` halves | Mesh parts | Same | Skins brighter than 1 |
+
+If a live mesh can't be made, the cast uses the default and says so in `cast.Warnings`. A live mesh needs EditableMesh permission in your place. None of this has been run in Studio yet.
+
+The sky, sea, arches and extra figures in an effect's `preview` are a stage for offline pictures. They are not installed. Your map and characters take their place.
+
 ## Multiplayer
 
 Your server decides, clients draw. `Flame.Net` is optional.

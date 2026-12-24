@@ -1,0 +1,27 @@
+{
+ "scene": "painted-threads",
+ "note": "Hold the bright dummy 0.30 s longer, then the same ignition and cooling relative to its new start.",
+ "passed": true,
+ "measured": {
+  "markerShift": {
+   "threads": 0.0,
+   "gather": 0.0,
+   "open": 0.0,
+   "full": 0.0,
+   "migrate": 0.0,
+   "tear": 0.0,
+   "whip": 0.0,
+   "alone": 0.0,
+   "dark": 0.3,
+   "ignite": 0.3,
+   "flash": 0.3,
+   "spread": 0.3,
+   "cool": 0.3,
+   "quiet": 0.3,
+   "clear": 0.3
+  },
+  "tearChangedStuds": 0.0,
+  "layersAfterIgnition": 39,
+  "worstDifferenceAfterShift": 0.0
+ }
+}

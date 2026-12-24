@@ -396,8 +396,8 @@ def painted_silk(n, rng, p):
     violet = p["palette"] == "violet"
     base = 0.5 + 0.5 * np.sin(2 * np.pi * (vw * p["bands"] + 0.8 * fbm(uw % 1, vw % 1, (2, 5), rng, 4)))
     if violet:
-        rgb = ramp(base, [(0, (0.035, 0.012, 0.13)), (0.45, (0.12, 0.045, 0.42)), (0.8, (0.27, 0.12, 0.74)), (1, (0.42, 0.22, 0.90))])
-        cols = [((0.50, 0.28, 0.98), 46, 0.010), ((0.16, 0.10, 0.62), 40, 0.013), ((0.02, 0.01, 0.07), 70, 0.0045)]
+        rgb = ramp(base, [(0, (0.012, 0.008, 0.09)), (0.45, (0.06, 0.03, 0.36)), (0.8, (0.17, 0.09, 0.70)), (1, (0.34, 0.18, 0.88))])
+        cols = [((0.46, 0.24, 0.98), 30, 0.009), ((0.10, 0.07, 0.58), 44, 0.013), ((0.02, 0.01, 0.07), 70, 0.0045)]
     else:
         rgb = ramp(base, [(0, (0.012, 0.018, 0.15)), (0.4, (0.045, 0.07, 0.42)), (0.75, (0.10, 0.17, 0.72)), (1, (0.16, 0.32, 0.88))])
         cols = [((0.10, 0.52, 0.92), 34, 0.022), ((0.38, 0.86, 1.0), 26, 0.012), ((0.24, 0.16, 0.78), 24, 0.024), ((0.008, 0.012, 0.10), 60, 0.006), ((0.80, 0.94, 1.0), 24, 0.0038)]
@@ -407,10 +407,10 @@ def painted_silk(n, rng, p):
         rgb = rgb * (1 - cov) + np.array(c) * cov
     if violet:  # broad warm bands that follow the length, each made of separate threads
         gold = np.zeros_like(u)
-        for c, w in ((0.30, 0.092), (0.62, 0.052), (0.82, 0.026), (0.10, 0.018)):
+        for c, w in ((0.32, 0.105), (0.66, 0.048), (0.86, 0.022), (0.09, 0.016)):
             c = c + 0.05 * np.sin(6.283 * (1.3 * u + rng.random())) + 0.02 * np.sin(6.283 * (3.1 * u + rng.random()))
             d = (vw - c) / (w * (0.55 + 0.55 * np.sin(6.283 * (1.1 * u + rng.random())) ** 2))
-            thread = 0.58 + 0.42 * np.sin(d * 13 + 3 * fbm(uw % 1, vw % 1, (4, 3), rng, 3))
+            thread = 0.72 + 0.28 * np.sin(d * 13 + 3 * fbm(uw % 1, vw % 1, (4, 3), rng, 3))
             gold = np.maximum(gold, np.exp(-d * d) * np.clip(thread, 0.12, 1))
         tint = ramp(gold, [(0, (0.72, 0.22, 0.16)), (0.45, (0.95, 0.52, 0.10)), (1, (1.0, 0.86, 0.42))])
         k = smoothstep(0.12, 0.55, gold)[..., None]
@@ -480,7 +480,8 @@ def crater_map(n, rng, p):
     D = np.stack([np.cos(lat) * np.cos(lon), np.sin(lat), np.cos(lat) * np.sin(lon)], -1)
     broad, mid = fbm(u, v, (3, 3), rng, 5), fbm(u, v, (9, 6), rng, 5, ridged=True)
     streak = fbm((u * 1.0 + 0.35 * v) % 1, v, (2, 11), rng, 5)
-    h = 0.50 + 0.42 * broad + 0.24 * streak + 0.12 * mid
+    pock = fbm(u, v, (34, 20), rng, 4, ridged=True)
+    h = 0.54 + 0.42 * broad + 0.26 * streak + 0.16 * mid - 0.10 * smoothstep(0.62, 0.95, pock)
     k = int(p["craters"])
     for i in range(k):
         c = rng.normal(size=3)
@@ -497,7 +498,7 @@ def crater_map(n, rng, p):
         q = d[near]
         h[m] += np.where(q < 1, -0.24 + 0.10 * q**2 - 0.30 * side * smoothstep(0.45, 1.0, q), 0) + 0.34 * np.exp(-(((q - 1.03) / 0.09) ** 2)) * (0.55 + 0.6 * np.clip(side, -0.6, 1)) - 0.05 * np.exp(-(((q - 1.3) / 0.2) ** 2))
     scar = np.zeros_like(u)
-    for _ in range(9):  # long thin cracks
+    for _ in range(26):  # long thin cracks
         a, b = rng.normal(size=3), rng.normal(size=3)
         a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
         nn = np.cross(a, b)
@@ -518,35 +519,40 @@ def cut_marble(n, rng, p):
     grain = fbm((u + 0.2 * v) % 1, v, (9, 3), rng, 6)
     vein = fbm(u, v, (5, 5), rng, 5, ridged=True)
     fine = fbm(u, v, (17, 17), rng, 4, ridged=True)
-    val = 0.06 + 0.42 * grain + 0.24 * w + 0.52 * smoothstep(0.52, 1.0, r + 0.22 * (w - 0.5))  # deep red heart, pale toward the rind
+    drag = fbm((0.5 + 0.5 * x * 0.8 + 0.3 * y) % 1, (0.5 - 0.15 * x + 0.4 * y) % 1, (14, 3), rng, 5)  # the direction the cut was pulled
+    edge = p["rind"]
+    val = 0.40 + 0.36 * grain + 0.30 * w + 0.42 * (drag - 0.4) + edge * 0.30 * smoothstep(0.62, 1.0, r + 0.30 * (w - 0.5)) + (1 - edge) * 0.62
     rgb = ramp(np.clip(val, 0, 1), [(0, (0.26, 0.0, 0.05)), (0.35, (0.66, 0.02, 0.13)), (0.62, (0.95, 0.16, 0.34)), (0.85, (1.0, 0.52, 0.70)), (1, (1.0, 0.86, 0.92))])
     crack = np.clip(smoothstep(0.62, 0.86, vein) + 0.45 * smoothstep(0.60, 0.85, fine), 0, 1)[..., None]
     rgb = rgb * (1 - 0.72 * crack) + np.array((0.42, 0.0, 0.12)) * 0.72 * crack
     pit = smoothstep(0.34, 0.5, fbm(u, v, (26, 26), rng, 3))[..., None]
     rgb = rgb + (1 - rgb) * 0.16 * pit
-    rim = smoothstep(0.86 + 0.05 * w, 0.985, r)[..., None]
+    rim = edge * smoothstep(0.93 + 0.07 * (fine - 0.5) + 0.07 * (w - 0.5), 0.975, r)[..., None]
     rgb = rgb * (1 - rim) + np.array((1.0, 0.74, 0.88)) * rim
     return np.clip(rgb, 0, 1), np.ones_like(u)
 
 
 def gem_facet(n, rng, p):
-    """One cut face: near-black depth, slanted inner planes, hairline growth lines and a bright broken bevel."""
+    """One cut face: a fan of inner planes that each run from dark to bright, hairline joins and a thin broken bevel."""
     u, v = _uv(n)
     y = 0.98 - v
     d = np.minimum(np.minimum(y / 0.96, ((u - 0.02) * 2 - y) / 2.24), ((0.98 - u) * 2 - y) / 2.24)
     w = fbm(u, v, (5, 5), rng, 4)
-    val = 0.20 + 0.22 * w
-    for _ in range(int(p["planes"])):
-        a, c = rng.uniform(0, np.pi), rng.uniform(-0.35, 0.35)
-        s = (u - 0.5) * math.cos(a) + (v - 0.55) * math.sin(a) - c
-        val = val + np.where(s > 0, rng.uniform(-0.10, 0.17), 0) + 0.42 * np.exp(-(s / 0.0035) ** 2) * rng.uniform(0.2, 1)
-    for _ in range(16):
-        a, c = 1.1 + rng.uniform(-0.12, 0.12), rng.uniform(-0.5, 0.5)
-        s = (u - 0.5) * math.cos(a) + (v - 0.5) * math.sin(a) - c
-        val = val + 0.18 * np.exp(-(s / 0.0018) ** 2) * smoothstep(0.0, 0.5, fbm(u, v, (6, 6), rng, 2) + 0.2)
-    bevel = smoothstep(0.034 + 0.016 * w, 0.010, d) * smoothstep(-0.02, 0.0, d + 0.02) * (0.5 + 0.7 * smoothstep(-0.4, 0.4, fbm(u, v, (9, 9), rng, 3)))
+    cell, line = np.zeros_like(u), np.zeros_like(u)
+    for k in range(int(p["planes"])):  # planes meet near a few inner points, so the pieces read as triangles and not stripes
+        cx, cy = 0.5 + 0.20 * math.cos(2.4 * (k % 3)), 0.6 + 0.20 * math.sin(2.4 * (k % 3))
+        a = math.pi * (k * 0.381966 + rng.uniform(-0.04, 0.04))
+        s = (u - cx) * math.cos(a) + (v - cy) * math.sin(a) - rng.uniform(-0.05, 0.05)
+        cell = cell * 2.13 + (s > 0)
+        line = np.maximum(line, np.exp(-(s / 0.0028) ** 2) * rng.uniform(0.15, 0.8) * smoothstep(-0.25, 0.2, fbm(u, v, (5, 5), rng, 2)))
+    h1 = np.modf(np.abs(np.sin(cell * 12.9898 + 4.1) * 43758.5453))[0]
+    h2 = np.modf(np.abs(np.sin(cell * 78.233 + 1.7) * 24634.6345))[0]
+    ramp_ = 0.5 + 0.9 * ((u - 0.5) * np.cos(6.283 * h2) + (v - 0.6) * np.sin(6.283 * h2))
+    val = 0.04 + (0.16 + 0.74 * h1 ** 1.5) * np.clip(ramp_, 0, 1) ** 1.6 + 0.07 * (w - 0.5)
+    val = np.maximum(val, 0.72 * line)
+    bevel = smoothstep(0.013 + 0.007 * w, 0.004, d) * smoothstep(-0.012, 0.0, d + 0.012) * (0.45 + 0.6 * smoothstep(-0.4, 0.4, fbm(u, v, (9, 9), rng, 3)))
     x = np.clip(val, 0, 1) * (1 - bevel) + bevel
-    return ramp(x, [(0, (0.02, 0.05, 0.03)), (0.28, (0.14, 0.24, 0.17)), (0.55, (0.42, 0.58, 0.46)), (0.8, (0.80, 0.94, 0.82)), (1, (1, 1, 1))]), np.ones_like(u)
+    return ramp(x, [(0, (0.015, 0.04, 0.025)), (0.28, (0.13, 0.26, 0.18)), (0.55, (0.42, 0.62, 0.48)), (0.8, (0.80, 0.96, 0.84)), (1, (1, 1, 1))]), np.ones_like(u)
 
 
 def hide_scales(n, rng, p):
@@ -812,7 +818,7 @@ RECIPES = {
                                     "aspect": (2.4, 0.3, 8), "ragged": (1.0, 0, 3)}, "solid", ""),
     "flow-light": (flow_light, {"lines": (26, 0, 120), "sparks": (40, 0, 200)}, "u", ""),
     "crater-map": (crater_map, {"craters": (150, 0, 400)}, "solid", ""),
-    "cut-marble": (cut_marble, {}, "solid", ""),
+    "cut-marble": (cut_marble, {"rind": (1.0, 0, 1)}, "solid", ""),
     "gem-facet": (gem_facet, {"planes": (9, 0, 30)}, "solid", ""),
     "hide-scales": (hide_scales, {"rows": (18, 2, 60), "columns": (16, 2, 60)}, "solid-u", ""),
     "splash-sheet": (splash_sheet, {"crests": (19, 2, 60)}, "u", ""),
@@ -839,7 +845,7 @@ def reduce(rgb, a, factor: int):
     return np.clip(out, 0, 1) ** (1 / 2.2), aa
 
 
-REVISIONS = {"cut-marble": (3,), "splash-sheet": (5,), "hide-scales": (2,)}  # one recipe's output changed: bump it here and only that art is made again
+REVISIONS = {"gem-facet": (2,), "painted-silk": (3,), "cut-marble": (6,), "crater-map": (4,), "splash-sheet": (5,), "hide-scales": (2,)}  # one recipe's output changed: bump it here and only that art is made again
 
 
 def render(recipe: str, resolution: int, params: dict, seed: int, asset_id: str) -> Image.Image:

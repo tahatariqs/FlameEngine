@@ -1,0 +1,456 @@
+{
+ "living-silk": [
+  {
+   "piece": "near-peel",
+   "landmark": "middle",
+   "restUV": [
+    0.74,
+    0.2
+   ],
+   "breaksAt": 4.15,
+   "onTheCloth": [
+    6.30838,
+    2.86846,
+    2.19664
+   ],
+   "onThePiece": [
+    6.30838,
+    2.86846,
+    2.19664
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    6.66129,
+    3.32604,
+    2.8369
+   ]
+  },
+  {
+   "piece": "crest-back",
+   "landmark": "middle",
+   "restUV": [
+    0.36,
+    0.84
+   ],
+   "breaksAt": 4.55,
+   "onTheCloth": [
+    -2.75431,
+    12.04752,
+    -4.44948
+   ],
+   "onThePiece": [
+    -2.75431,
+    12.04752,
+    -4.44948
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    -3.39062,
+    12.70012,
+    -4.57468
+   ]
+  },
+  {
+   "piece": "fork",
+   "landmark": "middle",
+   "restUV": [
+    0.63,
+    0.54
+   ],
+   "breaksAt": 4.77,
+   "onTheCloth": [
+    4.24965,
+    3.3283,
+    -5.97558
+   ],
+   "onThePiece": [
+    4.24965,
+    3.3283,
+    -5.97558
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    4.91561,
+    2.78136,
+    -6.52646
+   ]
+  },
+  {
+   "piece": "fork",
+   "landmark": "goldFork",
+   "restUV": [
+    0.665,
+    0.55
+   ],
+   "breaksAt": 4.77,
+   "onTheCloth": [
+    5.34607,
+    4.3363,
+    -5.55805
+   ],
+   "onThePiece": [
+    5.34607,
+    4.3363,
+    -5.55805
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    6.1059,
+    3.53908,
+    -6.2643
+   ]
+  },
+  {
+   "piece": "fork",
+   "landmark": "goldDot",
+   "restUV": [
+    0.7012,
+    0.542
+   ],
+   "breaksAt": 4.77,
+   "onTheCloth": [
+    6.25343,
+    4.79372,
+    -5.18669
+   ],
+   "onThePiece": [
+    6.25343,
+    4.79372,
+    -5.18669
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    7.30746,
+    4.25212,
+    -5.65479
+   ]
+  },
+  {
+   "piece": "left",
+   "landmark": "middle",
+   "restUV": [
+    0.12,
+    0.5
+   ],
+   "breaksAt": 4.67,
+   "onTheCloth": [
+    -9.25684,
+    5.08007,
+    -4.64149
+   ],
+   "onThePiece": [
+    -9.25684,
+    5.08007,
+    -4.64149
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    -10.90911,
+    5.64035,
+    -4.04059
+   ]
+  },
+  {
+   "piece": "right",
+   "landmark": "middle",
+   "restUV": [
+    0.93,
+    0.56
+   ],
+   "breaksAt": 4.73,
+   "onTheCloth": [
+    10.94929,
+    5.70435,
+    -4.93199
+   ],
+   "onThePiece": [
+    10.94929,
+    5.70435,
+    -4.93199
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    12.81839,
+    5.89854,
+    -4.74803
+   ]
+  },
+  {
+   "piece": "lip-left",
+   "landmark": "middle",
+   "restUV": [
+    0.3,
+    0.16
+   ],
+   "breaksAt": 4.85,
+   "onTheCloth": [
+    -5.08638,
+    0.82013,
+    1.11995
+   ],
+   "onThePiece": [
+    -5.08638,
+    0.82013,
+    1.11995
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    -5.90653,
+    0.48905,
+    1.15543
+   ]
+  },
+  {
+   "piece": "crest-right",
+   "landmark": "middle",
+   "restUV": [
+    0.78,
+    0.88
+   ],
+   "breaksAt": 4.81,
+   "onTheCloth": [
+    7.96655,
+    9.095,
+    -3.50694
+   ],
+   "onThePiece": [
+    7.96655,
+    9.095,
+    -3.50694
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    9.17389,
+    9.84815,
+    -2.96436
+   ]
+  }
+ ],
+ "silk-proof": [
+  {
+   "piece": "near-peel",
+   "landmark": "middle",
+   "restUV": [
+    0.74,
+    0.2
+   ],
+   "breaksAt": 10.0,
+   "onTheCloth": [
+    6.29098,
+    2.94761,
+    2.07743
+   ],
+   "onThePiece": [
+    6.29098,
+    2.94761,
+    2.07743
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    6.29407,
+    3.03441,
+    2.17523
+   ]
+  },
+  {
+   "piece": "crest-back",
+   "landmark": "middle",
+   "restUV": [
+    0.36,
+    0.84
+   ],
+   "breaksAt": 10.96,
+   "onTheCloth": [
+    -2.48099,
+    11.75189,
+    -4.46442
+   ],
+   "onThePiece": [
+    -2.48099,
+    11.75189,
+    -4.46442
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    -2.44479,
+    11.7917,
+    -4.42272
+   ]
+  },
+  {
+   "piece": "fork",
+   "landmark": "middle",
+   "restUV": [
+    0.63,
+    0.54
+   ],
+   "breaksAt": 11.49,
+   "onTheCloth": [
+    4.01373,
+    4.44656,
+    -4.58773
+   ],
+   "onThePiece": [
+    4.01373,
+    4.44656,
+    -4.58773
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    4.10879,
+    4.2329,
+    -4.84377
+   ]
+  },
+  {
+   "piece": "fork",
+   "landmark": "goldFork",
+   "restUV": [
+    0.665,
+    0.55
+   ],
+   "breaksAt": 11.49,
+   "onTheCloth": [
+    4.84309,
+    5.57264,
+    -3.8801
+   ],
+   "onThePiece": [
+    4.84309,
+    5.57264,
+    -3.8801
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    4.90329,
+    5.37761,
+    -4.11013
+   ]
+  },
+  {
+   "piece": "fork",
+   "landmark": "goldDot",
+   "restUV": [
+    0.7012,
+    0.542
+   ],
+   "breaksAt": 11.49,
+   "onTheCloth": [
+    5.69005,
+    6.03455,
+    -3.46658
+   ],
+   "onThePiece": [
+    5.69005,
+    6.03455,
+    -3.46658
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    5.67783,
+    5.99723,
+    -3.55367
+   ]
+  },
+  {
+   "piece": "left",
+   "landmark": "middle",
+   "restUV": [
+    0.12,
+    0.5
+   ],
+   "breaksAt": 11.25,
+   "onTheCloth": [
+    -7.87939,
+    4.92621,
+    -4.60921
+   ],
+   "onThePiece": [
+    -7.87939,
+    4.92621,
+    -4.60921
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    -7.96016,
+    5.02028,
+    -4.59957
+   ]
+  },
+  {
+   "piece": "right",
+   "landmark": "middle",
+   "restUV": [
+    0.93,
+    0.56
+   ],
+   "breaksAt": 11.39,
+   "onTheCloth": [
+    9.27979,
+    5.41513,
+    -5.61405
+   ],
+   "onThePiece": [
+    9.27979,
+    5.41513,
+    -5.61405
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    9.35335,
+    5.58294,
+    -5.46464
+   ]
+  },
+  {
+   "piece": "lip-left",
+   "landmark": "middle",
+   "restUV": [
+    0.3,
+    0.16
+   ],
+   "breaksAt": 11.68,
+   "onTheCloth": [
+    -3.82863,
+    1.60175,
+    1.70622
+   ],
+   "onThePiece": [
+    -3.82863,
+    1.60175,
+    1.70622
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    -3.89823,
+    1.44695,
+    1.54493
+   ]
+  },
+  {
+   "piece": "crest-right",
+   "landmark": "middle",
+   "restUV": [
+    0.78,
+    0.88
+   ],
+   "breaksAt": 11.58,
+   "onTheCloth": [
+    6.41053,
+    7.81161,
+    -5.19538
+   ],
+   "onThePiece": [
+    6.41053,
+    7.81161,
+    -5.19538
+   ],
+   "gapStuds": 0.0,
+   "pieceQuarterSecondLater": [
+    6.4563,
+    8.00764,
+    -5.01898
+   ]
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+  "stage": "mesh",
+  "item": "arc",
+  "key": "ba1d4dc706d79a330d0532d51bee7c2deace89a7d197a793e789e9ed4e6409fa",
+  "files": {
+    "mesh.glb": "cb6cff6726656b7d84ed10cc0d49c24954ab084b22ea1ec2394237ef8f290361",
+    "mesh.json": "e6bccb48583673a598ed93498f73d0c654b2f244741072f96c7910568109f7c0"
+  },
+  "info": {
+    "sockets": {},
+    "topology": {
+      "band": {
+        "triangles": 462,
+        "vertices": 264,
+        "openEdges": 60,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.000115
+      },
+      "marks": {
+        "triangles": 38,
+        "vertices": 30,
+        "openEdges": 12,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 0.000138
+      },
+      "glow": {
+        "triangles": 246,
+        "vertices": 144,
+        "openEdges": 36,
+        "reversedEdges": 0,
+        "degenerateTriangles": 0,
+        "volume": 1.5e-05
+      }
+    }
+  },
+  "seconds": 0.053
+}
