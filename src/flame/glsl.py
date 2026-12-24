@@ -280,7 +280,7 @@ void main(){ vec3 p=in_pos+in_vel*u_dt; wp=p; nr=in_nrm; ve=in_vel; fo=in_foam; 
 """
 
 LIQUID_FS = COMMON + NOISE + SKY + LIGHT + """
-in vec3 wp; in vec3 nr; in vec3 ve; in float fo; out vec4 o; uniform vec3 u_deep,u_mid,u_light,u_foamCol,u_glowCol; uniform float u_glow,u_foam,u_op,u_level,u_lt; uniform vec4 u_box; uniform float u_phase[2];
+in vec3 wp; in vec3 nr; in vec3 ve; in float fo; out vec4 o; uniform vec3 u_deep,u_mid,u_light,u_foamCol,u_glowCol; uniform float u_glow,u_foam,u_op,u_level,u_lt; uniform vec4 u_box; uniform float u_phase[2]; uniform vec4 u_face; uniform float u_tear;
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1,57,113));return mix(mix(mix(h1(n),h1(n+1.),f.x),mix(h1(n+57.),h1(n+58.),f.x),f.y),mix(mix(h1(n+113.),h1(n+114.),f.x),mix(h1(n+170.),h1(n+171.),f.x),f.y),f.z);}
 float f3(vec3 p){return n3(p)*.5+n3(p*2.1+3.)*.27+n3(p*4.3+9.)*.15+n3(p*8.9+1.)*.08;}
 float torn(vec3 p,vec3 d,float s){ vec3 q=p-d*dot(p,d)*.80; return f3(q*s); } // stretched along the flow
@@ -291,12 +291,14 @@ void main(){
   float a=fract(u_lt/T),b=fract(u_lt/T+.5); float w=abs(a*2.-1.); // the pattern travels with the water and is renewed before it smears
   float n=mix(torn(wp-ve*(a-.5)*T*.8+u_phase[0],d,.26),torn(wp-ve*(b-.5)*T*.8+u_phase[1],d,.26),w), m=mix(torn(wp-ve*(a-.5)*T*.8+7.,d,.74),torn(wp-ve*(b-.5)*T*.8+31.,d,.74),w);
   if(side*u_op<n*1.35-.12)discard; // it ends in torn shapes, never in a straight wall or in dots
+  float lip=0.; if(u_tear>0.){ vec3 way=u_face.xyz-u_eye; float far=length(way); way/=far; float along=dot(wp-u_eye,way); // a hole torn in the curtain between the eye and a creature's face
+    if(along<far+u_face.w*.3){ float k=length(wp-u_eye-way*along)*far/max(along,1.)/u_face.w+(n-.5)*1.5+(m-.5)*.5; if(k<u_tear)discard; lip=smoothstep(.16,.03,k-u_tear); } }
   float sh=shade(wp+N*.05),nl=dot(N,u_keyDir),nv=clamp(dot(N,V),0.,1.); float thin=pow(1.-nv,1.6); float back=pow(max(dot(-V,u_keyDir),0.),2.);
   float tone=.50*nl*sh+.34*N.y+1.3*(n-.5)+.35*thin+.16; float q=smoothstep(.10,.13,tone)*.34+smoothstep(.34,.37,tone)*.33+smoothstep(.60,.63,tone)*.33;
   vec3 c=mix(u_deep,u_mid,smoothstep(0.,.5,q)); c=mix(c,u_light,smoothstep(.5,1.,q)); vec3 lit=u_keyCol*.55+mix(u_fillDown,u_fillUp,N.y*.5+.5)*.8+.25; c*=lit;
   float h=smoothstep(u_level,u_level+9.,wp.y); c+=u_glowCol*u_glow*((.16+.95*thin*thin)*(.35+.65*smoothstep(.40,.62,n))+.45*back+.30*(1.-h)*smoothstep(.35,.6,m));
   // foam lives in streaks along the flow and on torn edges; fast water stays water: blue, lit from inside
-  float f=min(fo*u_foam,.55)*.62+.12*h+.10*smoothstep(20.,90.,sp)+1.55*(m-.5)+1.75*(n-.5)+.16*N.y+.30*thin; float white=smoothstep(.56,.585,f); float mist=smoothstep(.36,.56,f)*.30;
+  float f=min(fo*u_foam,.55)*.62+.12*h+.10*smoothstep(20.,90.,sp)+1.55*(m-.5)+1.75*(n-.5)+.16*N.y+.30*thin+.5*lip; float white=smoothstep(.56,.585,f); float mist=smoothstep(.36,.56,f)*.30;
   c+=u_glowCol*u_glow*.55*smoothstep(.30,.50,f)*(1.-white); // a lit band just inside every crest
   c=mix(c,mix(u_foamCol,u_light,.25)*(lit*.50+.42),mist); c=mix(c,u_foamCol*(lit*.62+.50),white); c=mix(c,mix(u_light,u_foamCol,.35)*(lit*.45+.30)+u_glowCol*u_glow*.18,white*(1.-smoothstep(.66,.70,f+.20*nl))*.75);
   float rim=smoothstep(.62,.70,1.-nv); c+=u_rimCol*rim*smoothstep(-.1,.4,dot(N,u_rimDir))*.35; c*=1.-.55*smoothstep(.80,.92,1.-nv)*(1.-white)*(1.-smoothstep(-.1,.4,dot(N,u_rimDir)));

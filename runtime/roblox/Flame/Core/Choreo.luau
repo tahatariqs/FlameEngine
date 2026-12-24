@@ -518,15 +518,16 @@ function Choreo.handheld(t: number, amp: number): (number, number, number)
 		amp * (0.50 * math.sin(TAU * 0.19 * t + 4.0) + 0.20 * math.sin(TAU * 0.57 * t + 1.1))
 end
 
--- Position on a drive path, facing travel and banking into turns.
-function Choreo.path(layer: any, t: number): CFrame
-	local c, h = layer.tracks.keys, 1 / 60
+-- Position on a drive path, facing travel and banking into turns. When the path is done its end stays, but someone who hovers
+-- keeps hovering.
+function Choreo.path(layer: any, now: number): CFrame
+	local c, h, t = layer.tracks.keys, 1 / 60, math.min(now, layer.finish)
 	local function at(x: number): Vector3
 		return Vector3.new(sample3(c, x))
 	end
 	local p = at(t)
 	local v = at(t + h) - at(t - h)
-	local drift = if layer.hover then Choreo.hover(layer.hover, t, value(layer.tracks.hoverAmount, t)) else CFrame.identity
+	local drift = if layer.hover then Choreo.hover(layer.hover, now, value(layer.tracks.hoverAmount, t)) else CFrame.identity
 	local turn = Choreo.turn(layer.tracks.turn, t) * drift.Rotation
 	if not layer.face or v.Magnitude < 1e-5 then
 		return CFrame.new(p + drift.Position) * turn

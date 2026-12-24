@@ -261,7 +261,7 @@ function Layers.path(cast: any, layer: any, live: any)
 		return home * Choreo.path(layer, t)
 	end
 	cast.bindings.drive[id] = function()
-		return at(math.min((Choreo.own(layer, cast.clock.time)), layer.finish))
+		return at((Choreo.own(layer, cast.clock.time)))
 	end
 	cast.bindings.pose[id] = at(layer.start)
 	return {

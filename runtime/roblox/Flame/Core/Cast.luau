@@ -52,7 +52,7 @@ function Cast.new(def: any, plan: any, tier: string, options: any, deps: any)
 		local spec = layer.kind == "path" and self.bindings.specs[layer.binding]
 		if spec and spec.parent then
 			self.bindings.drive[layer.binding] = function(pose: CFrame, t: number?): CFrame
-				return pose * Choreo.path(layer, math.clamp((Choreo.own(layer, t or self.clock.time)), layer.start, layer.finish))
+				return pose * Choreo.path(layer, math.max((Choreo.own(layer, t or self.clock.time)), layer.start))
 			end
 		end
 	end

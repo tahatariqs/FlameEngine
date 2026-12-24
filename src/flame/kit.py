@@ -1814,6 +1814,45 @@ class Scene:
             self.upheaval(t + 0.04, b, size * 4.0)
             self.embers(t + 0.5, max(0.5, self.seconds - t - 0.55), b, 60, (size * 5, 1, size * 5))
 
+    def geyser(self, at, where, height=60, width=12, seconds=2.4, power=1.0, palette=None, tint="#E4F7FF") -> None:
+        """A pillar of water that shoots up out of the sea or the ground, stands there roaring and twisting, opens at the top into a torn
+        crown and comes down again as heavy rain. For waterspouts, water walls (several side by side), a water punch, a burst pipe."""
+        p, t, T = self.palette(palette or self.pal), self.time(at), min(seconds, self.seconds - self.time(at) - 0.02)
+        up, hold = min(0.26, T * 0.16), T * 0.62
+        turn = self.rng.uniform(0, 360)
+        self.splash(t, where, width * 3.0, height * 0.17, min(1.2, T * 0.6), power, sheets=2, drops=50, tint=tint)
+        rise = lambda w, h: [[0, [w * 0.45, h * 0.05, w * 0.45], "expo-out"], [up, [w * 1.18, h * 2.10, w * 1.18], "ease-in-out"], [up + 0.16, [w * 0.90, h * 1.92, w * 0.90], "ease-in-out"], *[[round(up + 0.16 + (hold - up - 0.16) * i / 4, 3), [w * k, h * j, w * k], "ease-in-out"] for i, k, j in ((1, 1.06, 2.02), (2, 0.95, 1.95), (3, 1.04, 2.00))],
+                             [hold, [w * 0.98, h * 1.94, w * 0.98], "ease-in"], [T, [w * 2.3, h * 0.10, w * 2.3]]]
+        for i, (k, tall, twist, speed) in enumerate(((0.92, 1.0, 1.0, 210), (0.62, 1.10, -1.0, -260))):  # an outer wall with gaps and a second one seen through them
+            self.add("shape", t + 0.02 * i, T - 0.02 * i, _up(where, -0.6), "geyser", asset=self.asset("flare-ring", base=(0.62, 0.8)[i], curve=2.2, uneven=(0.30, 0.45)[i], tiles=1, around=72), skin=self.paint("water-rush", 1024, seed=5 + 6 * i, torn=(0.62, 0.15)[i], twist=twist), blend="alpha", material="Neon", color=tint, rotation=[0, round(turn + 90 * i, 1), 0],
+                     size=[[min(q[0], T - 0.02 * i), *q[1:]] for q in rise(width * k, height * tall)], spin=[[0, 0, "linear"], [T - 0.02 * i, round(speed * T)]], scroll=[[0, [0, 0], "linear"], [T - 0.02 * i, [0, round(1.5 * T, 3)]]], opacity=[[0, 1], [T * 0.92, 1], [T - 0.02 * i, 0]], brightness=1.05 * power, importance=8 - i, low=None if i == 0 else False)
+        gusts = max(2, min(6, round((hold - up) / 0.36)))
+        for i in range(gusts):  # bursts of water racing up the outside, one after another: this is what makes it roar
+            d, L, k = up * 0.4 + (hold - up * 0.4) * i / gusts, 0.62 + 0.05 * (i % 3), 1 + 0.16 * (i % 2)
+            L = min(L, T - d - 0.05)
+            self.add("shape", t + d, L, _up(where, -0.6), "gust", asset=self.asset("flare-ring", base=(0.72, 0.58)[i % 2], curve=1.6, uneven=0.9, tiles=1, around=72), skin=self.paint("water-gust", 1024, seed=3 + 4 * (i % 2), jag=0.9, torn=0.6), blend="alpha", material="Neon", color=tint, rotation=[self.rng.uniform(-6, 6), round(turn + 137 * i, 1), self.rng.uniform(-6, 6)],
+                     size=[[0, [width * 1.15 * k, height * 0.16, width * 1.15 * k], "ease-out"], [L * 0.35, [width * 1.22 * k, height * 0.62, width * 1.22 * k], "ease-out"], [L, [width * 1.75 * k, height * 0.40, width * 1.75 * k]]], move=[[0, [0, 0, 0], "ease-out"], [L, [0, height * (0.70 + 0.05 * (i % 2)), 0]]], spin=[[0, 0, "linear"], [L, 150 if i % 2 else -170]], opacity=[[0, 0], [0.05, 1], [L * 0.7, 0.95], [L, 0]], brightness=power, importance=5, low=False)
+        top = lambda y: _up(where, height * y)
+        for i, (w, h, y) in enumerate(((2.9, 0.40, 0.70), (1.8, 0.52, 0.80))):  # the head of the pillar breaks open and falls over
+            d = up * 0.55 + 0.05 * i
+            L = T * 0.94 - d
+            self.add("shape", t + d, L, top(y), "plume", asset=self.asset("flare-ring", base=0.24, curve=(1.5, 1.9)[i], uneven=0.9, tiles=(2, 1)[i], around=72), skin=self.paint("water-gust", 1024, seed=3 + 4 * i, jag=0.8), blend="alpha", material="Neon", color=tint, rotation=[self.rng.uniform(-7, 7), round(turn + 200 * i, 1), self.rng.uniform(-7, 7)],
+                     size=[[0, [width * 0.7, height * 0.05, width * 0.7], "expo-out"], [0.20, [width * w * 0.86, height * h * 2.1, width * w * 0.86], "ease-out"], [hold * 0.6, [width * w * 1.05, height * h * 1.75, width * w * 1.05], "ease-in-out"], [hold, [width * w * 1.18, height * h * 1.6, width * w * 1.18], "ease-in"], [L, [width * w * 1.7, height * h * 0.5, width * w * 1.7]]],
+                     move=[[0, [0, -height * 0.45, 0], "expo-out"], [0.20, [0, height * 0.05, 0], "ease-in-out"], [hold, [0, 0, 0], "ease-in"], [L, [0, -height * 0.66, 0]]], spin=[[0, 0, "linear"], [L, (70, -90)[i]]], opacity=[[0, 1], [L * 0.9, 0.95], [L, 0]], brightness=power, importance=7 - i, low=False if i else None)
+        for name, rate, big, thin, sp in (("rain", 46, 0.15 * width, 2.0, (0.35, 0.95)), ("fine-rain", 130, 0.065 * width, 3.0, (0.5, 1.4))):
+            self.add("stream", t + up * 0.7, T * 0.80, top(0.86), name, asset=self.streak_art, rate=[[0, rate * 2.2], [T * 0.15, rate], [T * 0.6, rate], [T * 0.80, rate * 0.3]], lifetimeSeconds=[0.9, 1.5], speed=[round(height * q, 1) for q in sp], spreadDegrees=[62, 62], drag=0.9, acceleration=[0, -height * 1.9, 0], size=[[0, 0.5 * big], [0.3, 1.15 * big], [1, 0.3 * big]], squash=thin, orientation="VelocityParallel",
+                     opacity=[[0, 1], [0.75, 0.85], [1, 0]], color=[[0, "#FFFFFF"], [0.5, p.hot], [1, p.main]], brightness=1.7 * power, lightEmission=0.8, lightInfluence=0.1, emitter={"shape": "Cylinder", "size": [width * 0.9, 1, width * 0.9]}, importance=5)
+        fog = self.paint("torn-fog", 512, ["#000000", "#3FA8DC", "#B4EEFF", "#FFFFFF"], seed=31, cover=0.5)
+        for name, y, k, push in (("foot-spray", 0.03, 2.2, 1.0), ("head-spray", 0.86, 1.6, 0.6)):
+            self.add("stream", t + up * 0.5, T * 0.8, top(y), name, asset=fog, rate=[[0, 26], [T * 0.2, 13], [T * 0.8, 5]], lifetimeSeconds=[0.7, 1.3], speed=[width * 0.6 * push, width * 2.0 * push], spreadDegrees=[80, 80], drag=1.6, acceleration=[0, -height * 0.10, 0], size=[[0, width * 0.3], [0.4, width * 0.8 * k], [1, width * 1.15 * k]], rotationDegrees=[-180, 180], rotationSpeed=[-40, 40], opacity=[[0, 0], [0.12, 0.42], [0.5, 0.24], [1, 0]], color="#FFFFFF", lightEmission=0.8, lightInfluence=0, brightness=1.15 * power, importance=4)
+        self.glow(t, T, top(0.45), width * 3, p.main, 0.55 * power, 0.5, [[0, [width] * 2, "expo-out"], [up, [width * 4.5, height * 1.5]], [hold, [width * 4.7, height * 1.5]], [T, [width * 6, height * 0.4]]], behind=5)
+        self.light(t, T, top(0.12), 6, height * 1.1, p.hot, [[0, 0], [up, 5 * power], [hold, 4 * power], [T, 0]])
+        self.ripple(t + 0.1, where, width * 8, max(1.2, T), min(2.0, height * 0.02), 3, p)
+        if self.seconds - t - T * 0.86 > 0.5:  # it comes down as one heavy slap
+            self.splash(t + T * 0.86, where, width * 3.6, height * 0.13, min(1.3, self.seconds - t - T * 0.86 - 0.03), power, sheets=1, drops=40, tint=tint)
+        self.shake(t, 0.8 * power, 0.5)
+        self.shake(t + 0.4, 0.25 * power, hold)
+
     def tornado(self, at, seconds, where, height=70, radius=22, palette=None, power=1.0, rocks=60, path=None) -> None:
         """A roaring funnel: torn sheets of wind stacked from a narrow foot to a wide mouth, each turning at its own speed while the whole
         thing bends and staggers, with stones caught in it, lightning inside and a skirt of dust. `path` moves it: [(seconds, (x, y, z), ease)]."""

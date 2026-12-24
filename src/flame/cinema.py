@@ -1061,7 +1061,28 @@ class Cinema(Stage):
         C = lambda n: lin(sample(tr[n], t))
         self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6), u_shadowOn=0.0)
         p["u_phase"].write(np.array([3.7, 19.1], "f4").tobytes())
+        face, tear = self._face(l, D, t)
+        self.uni(p, u_face=(*(face[0] - at), face[1]), u_tear=tear)
         self.meshes_gl[k][0].render()
+
+    def _face(self, l, D, t):
+        """Where the face is that this water must not hide, how big it is, and how far the water has torn open in front of it."""
+        host = self.layers.get(l.get("around"))
+        m = self.mesh(host["asset"]) if host and host["kind"] == "spine" else None
+        if not m or not l.get("tear") or not host["start"] <= t < host["finish"]:
+            return (np.zeros(3), 1.0), 0.0
+        long = m.get("face")
+        if long is None:
+            long = m["face"] = max((-float(q["P"][:, 2].min()) for n, q in m["parts"].items() if n.startswith("head") and len(q["P"])), default=0.0)
+        if "leap" not in D:
+            D["leap"] = next((i / D["fps"] for i, f in enumerate(D["frames"]) if f[0][:, 1].max() > 1.5), 0.0)
+        x = choreo.own(host, t)
+        p, F = choreo.eval_spine(host, x, [0.0])
+        head = self.placed(host, t) * CF(p[0], F[0] @ euler_yxz(sample(host["tracks"]["headTurn"], x)))
+        at = (head * CF((0, -0.12 * long, -0.5 * long))).p
+        since, up = value(l["tracks"]["time"], t) - D["leap"], (at[1] - self.placed(l, t).p[1]) / max(1.0, long)
+        s = lambda q: (lambda k: k * k * (3 - 2 * k))(min(1.0, max(0.0, q)))
+        return (at, 0.62 * long), l["tear"] * s((since - 0.14) / 0.22) * s((up - 0.05) / 0.35)
 
     def _lens(self, c, l, t, glow):
         tr = l["tracks"]

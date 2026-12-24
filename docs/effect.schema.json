@@ -12101,6 +12101,7 @@
                 "maxItems": 12
               },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "tear": {"type": "number", "minimum": 0, "maximum": 2},
               "time": {
                 "anyOf": [
                   {"type": "number", "minimum": 0, "maximum": 60},

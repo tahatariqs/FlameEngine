@@ -135,7 +135,10 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
             out["tracks"]["shape"] = compile_curve(keys, len(names))
             out["table"] = out["tables"][0]
     elif kind == "liquid":
-        out["foam"] = L("foam", 1.0)
+        out["foam"], out["tear"] = L("foam", 1.0), L("tear", 1.0)
+        beast = next((a.get("params", {}).get("layer") for a in eff.data.get("assets", []) if a["id"] == L("asset")), None)
+        if beast:  # the creature it was simulated around: the water tears open in front of its face
+            out["around"] = beast
         if "time" not in tr:  # plays at the speed it was simulated
             from .curves import compile_curve
             out["tracks"]["time"] = compile_curve([{"t": start, "v": [0.0], "ease": "linear"}, {"t": start + 60.0, "v": [60.0], "ease": "linear"}], 1)

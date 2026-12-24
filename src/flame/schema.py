@@ -158,7 +158,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
               ["brightness", "range", "durationSeconds|endMarker"]),
     "post": ({"brightness": track(num(-1, 1)), "contrast": track(num(-1, 1)), "saturation": track(num(-1, 1)),
               "tint": COLOR_T, "zoom": track(num(0, 1)), "split": track(num(0, 0.2)), "exposure": track(num(0, 8))}, ["durationSeconds|endMarker"]),
-    "liquid": ({"asset": ID, "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
+    "liquid": ({"asset": ID, "tear": num(0, 2), "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
                ["asset", "durationSeconds|endMarker"]),
     "lens": ({"shape": {"enum": ["hole", "front"]}, "radius": track(num(0, 500)), "strength": track(num(-3, 3)), "width": track(num(0.01, 100)), "twist": track(num(-20, 20))}, ["radius", "strength", "durationSeconds|endMarker"]),
     "camera": ({"position": track(VEC3), "lookAt": track(VEC3), "fov": track(num(10, 110)), "weight": track(N01),

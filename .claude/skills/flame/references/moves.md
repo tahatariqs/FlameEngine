@@ -10,7 +10,8 @@
 | magic circle, judgement, holy, summon | `seal(metal=True)`, `shatter_seal`, `beam`, `helix`, `bolts` | `solar-decree` |
 | ice, gems, crystal, earth | `crystal`, `crystals`, `nucleus`, `debris(kind="gem")`, `upheaval` | `gilded-verdict` |
 | dragon or serpent that swims, hunts, dives | `creature`, `roar`, `water_body`, `water_drop`, `splash`, `ripple`, `heave`, `shed` | `moonlit-breach` |
-| hydra, several heads, a beast that towers over someone | `hydra`, `roar`, `ray` from a head, `s.shot(look=["caster", *heads])` | `moonlit-breach` |
+| hydra, several heads, a beast that towers over someone | `hydra` (try `wings=True`), `roar`, `ray` from a head, `s.shot(look=["caster", *heads])` | `moonlit-breach` |
+| water pillar, geyser, waterspout, tidal wall | `geyser` (several in a row, 0.1 s apart), `heave`, `splash`, `ripple` | `moonlit-breach` |
 | energy beam, laser, breath, blast from the hands | `ray(charge=...)`, then `blast` where it lands | `event-horizon` for the camera |
 | lightning, storm, thunder god | `strike`, `tornado`, `bolts`, `aura` | `solar-decree` |
 | time stop, slow the world, freeze enemies | `time_stop`, or `freeze` + `grey` by hand; `hitstop` on a blow | `crownfall` for the hit |

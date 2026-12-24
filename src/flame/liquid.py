@@ -109,9 +109,17 @@ def load(path) -> dict:
     mid = np.array([low[0] + size[0] / 2, level, low[2] + size[2] / 2])
     P = z["points"].astype(np.float32) / 65535 * size.astype(np.float32) + (low - mid).astype(np.float32)
     U, W, T = z["speeds"].astype(np.float32) / 100, z["foam"].astype(np.float32) / 255, z["triangles"].astype(np.int64)
-    out = []
-    for a, b, c, d in zip(z["pointStart"], z["pointStart"][1:], z["triangleStart"], z["triangleStart"][1:]):
+    out, fps, leap = [], float(z["fps"]), None
+    for i, (a, b, c, d) in enumerate(zip(z["pointStart"], z["pointStart"][1:], z["triangleStart"], z["triangleStart"][1:])):
         p, t = P[a:b], T[c:d]
+        if leap is None and len(p) and p[:, 1].max() > 1.5:
+            leap = i
+        if leap is not None and i < leap + 0.30 * fps:  # the solver lifts a whole block of water at once; it grows out of the surface instead, ragged
+            late = 0.035 * (2 + np.sin(p[:, 0] * 0.83 + 1.7 * np.sin(p[:, 2] * 0.61)) + np.sin(p[:, 2] * 1.13 + 2.1 * np.sin(p[:, 0] * 0.47 + 1.0)))
+            q = np.clip(((i - leap + 0.5) / fps - late) / 0.13, 0, 1)
+            grown, pace, high = 1 - (1 - q) ** 2, 2 * (1 - q) * (q > 0) / 0.13, np.maximum(p[:, 1], 0)
+            p[:, 1] += high * (grown - 1)
+            U[a:b, 1] = np.where(high > 0, U[a:b, 1] * grown + high * pace, U[a:b, 1])
         if not len(t):
             out.append((np.zeros((3, 10), np.float32), np.zeros((1, 3), int)))
             continue

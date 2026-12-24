@@ -170,3 +170,18 @@ def test_a_film_goes_on_where_it_stopped_and_redraws_only_what_changed(demo, tmp
     shoot("c.mp4", None)
     b, c = eyes.decode(tmp_path / "b.mp4", (160, 90)), eyes.decode(tmp_path / "c.mp4", (160, 90))
     assert len(b) == len(c) == round(3 * eyes.FPS) and np.abs(b.astype(int) - c).max() <= 2
+
+
+def test_simulated_water_grows_out_of_the_surface(tmp_path):
+    """A solver lifts a whole block of water in one step; on screen it must come up ragged, not pop in as a box."""
+    from flame import liquid
+    x, z = (q.ravel() for q in np.meshgrid(np.linspace(0, 1, 40), np.linspace(0, 1, 40)))
+    calm, box = np.stack([x, 0 * x + 0.2, z], 1), np.stack([x, 0 * x + 0.9, z], 1)
+    P = np.concatenate([calm] * 2 + [box] * 10)
+    n, k = len(x), 12
+    np.savez(tmp_path / "w.npz", points=np.round(P * 65535).astype(np.uint16), speeds=np.zeros_like(P, np.int16), foam=np.zeros(len(P), np.uint8), triangles=np.concatenate([np.array([[0, 1, 40], [1, 41, 40]])] * k), pointStart=np.arange(k + 1) * n, triangleStart=np.arange(k + 1) * 2,
+             drops=np.zeros((0, 9)), low=np.array([0, -8, 0]), size=np.array([40, 40, 40]), level=0.0, fps=30.0, gravity=90.0)
+    high = [f[0][:, 1] for f in liquid.load(tmp_path / "w.npz")["frames"]]
+    assert high[1].max() < 0.01 and 1 < high[2].max() < 10 and high[4].std() > 3  # low at first, then uneven
+    assert [round(float(h.mean()), 2) for h in high] == sorted(round(float(h.mean()), 2) for h in high)
+    assert abs(high[-1].min() - 28) < 0.05

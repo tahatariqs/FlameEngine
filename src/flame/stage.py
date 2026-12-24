@@ -523,13 +523,13 @@ def bolt_start(l, s, t, f: CF, to):
 
 
 def path_pose(l, t) -> CF:
-    """Position along a drive path, facing its travel and banking into turns."""
-    c = l["tracks"]["keys"]
+    """Position along a drive path, facing its travel and banking into turns. Its end stays, but someone who hovers keeps hovering."""
+    c, now, t = l["tracks"]["keys"], t, min(t, l["finish"])
     p, h = np.array(sample(c, t)), 1 / 60
     v = np.array(sample(c, t + h)) - np.array(sample(c, t - h))
     turn = euler_yxz(sample(l["tracks"]["turn"], t))
     if l.get("hover"):
-        o, r = choreo.hover(l["hover"], t)
+        o, r = choreo.hover(l["hover"], now)
         k = value(l["tracks"]["hoverAmount"], t)
         p, turn = p + np.array(o) * k, turn @ euler_yxz([x * k for x in r])
     if not l["face"] or np.linalg.norm(v) < 1e-5:
