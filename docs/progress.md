@@ -23,7 +23,7 @@ An authoring kit, a guide, a critic loop and a renderer that let an AI agent bui
 
 ## Flame Audio
 
-A second module, sold on its own: original sound, synthesized from a short script, checked, mixed and packed for Roblox. What it does and what is proven: [audio.md](audio.md). Eight finished films have a version with sound in [`videos/flame-audio`](../videos/README.md). The owner has listened to the clips and says they sound good; there has been no wider listening test.
+A second module, sold on its own: original sound, synthesized from a short script, checked, mixed and packed for Roblox. What it does and what is proven: [audio.md](audio.md). Eight finished films have a version with sound in [`videos/flame-audio`](../videos/README.md). The owner has listened to the clips and says they sound good; there has been no wider listening test, and nothing has played in Studio.
 
 | From the brief | State |
 |---|---|
