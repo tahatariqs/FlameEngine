@@ -1,6 +1,6 @@
 # What you see, what to call
 
-Look things up here while writing the cue sheet. Everything takes `gain` (dB), `pan` (-1 left to 1 right) and `name`. `flame audio blocks <name>` shows the rest.
+Look things up here while writing the cue sheet. Everything takes `gain` (dB), `pan` (-1 left to 1 right), `name` and `end` (the second at which it is over). `flame audio blocks <name>` shows the rest.
 
 | On screen | Call | Notes |
 |---|---|---|
@@ -22,6 +22,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | time stops | `time_stop(at, seconds)` | |
 | glitter, healing, reward | `sparkle(at, seconds)` | |
 | glass, crystal, ice bursts | `shatter(at, material=, size)` | |
+| one rock, body, crate, trunk lands | `thud(at, size, material, bounces=)` | dull and heavy; `impact` is for blows with force behind them |
 | boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud; an even stream of small pieces is heard as rain |
 | spikes, crystals, pillars shoot up | `spikes(at, seconds, count, size, material=)` | |
 | wall or ground gives way | `crumble(start, seconds, size)` | `debris` for pieces after a blast |
@@ -39,6 +40,10 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | jaws close | `bite(at, size)` | |
 | huge body moves, scales | `body(start, seconds, size)`, `wings` | |
 | people react | `say(at, "woahhh", who="people")` | wow, ahh, ooh, hey, haha, noooo, gasp, scream, grunt, hiyah |
+| somebody speaks under their breath | `whisper(at, "I see you", who=)` | any short line. How well it is understood, a person has to hear |
+| breathing: asleep, scared, running, a thing in the dark | `breathe(start, seconds, pace, who=, scared=)` | pace 0.3 asleep, 1.4 running; `who="monster", wet=0.5` |
+| a door | `door(at, kind, material=)` | open, close, slam, locked, knock, kick; `creak=0` for a new hinge |
+| old floor, rope, ship, hinge | `creak(at, seconds, size)` | one every few seconds is an old house |
 | walking, landing | `footsteps(start, seconds, material=, pace=)`, `land(at)` | |
 | ground shakes | `rumble(start, seconds, size)` | |
 | a car drives | `drive(start, seconds, speed=[[0, 0], [5, 1]])` | revs, gear changes and wind from its speed; `engine(rpm=, load=)` if you want each yourself |
@@ -58,7 +63,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 - **Boss or ultimate:** bed, small signs (a hum, sand moving), charge that tightens, 0.15 to 0.3 s of nothing, everything at once, then one clear layer after another: stones, sparks, wind. The aftermath is half the scene.
 - **Sword move:** draw (ring), footwork, a rising row of slashes from side to side, hush, the last cut late and thin (`slash` + `tear(material="space")`), then the world falls apart half a second after the blade has stopped.
 - **Creature:** the water or ground answers first, then the body, then the voice alone. One big roar beats three. Growl under quiet moments.
-- **Horror:** almost nothing. `ambience("hospital")` at -4, one thing that should not be there every 8 to 15 s, always from the side, and one long silence before the fright. No constant drone.
+- **Horror:** almost nothing. `ambience("hospital")` at -4, one thing that should not be there every 8 to 15 s (a `creak`, a `door(kind="knock")`, a `whisper`), always from the side, `breathe` close by, and one long silence before the fright. No constant drone.
 - **Racing:** one `drive` for the whole clip with its `speed` drawn from what you see; it never holds one speed for long. `skid` and `backfire` where the speed falls, `nitro` as the big moment, `whoosh` for everything that is overtaken, `crash` last. `flame audio library show race-car`.
 - **Menus and simulators:** `space="none"`, under 0.3 s, soft, all from one family and one key (D major). Hover is nearly nothing. Rewards climb in pitch; the rarer, the longer, the brighter, and only the rarest gets a charge, a hush and a hit. In the pack a longer menu sound also plays louder.
 - **Calm places:** a bed at -20, details far apart, different sides, some very far away. Leave holes.

@@ -46,7 +46,13 @@ def spec(layer: dict, d: dict) -> dict:
     lap = round(min(1.0, 0.15 * whole), 4) if d.get("loop") and at < 0.03 and at + secs > whole - 0.03 else 0  # it plays all the way round: a little longer, so its end can melt into its start
     if lap:
         at, secs = 0.0, whole + lap + 0.001
-    return {"round": lap, "name": layer["name"], "source": layer["source"], "params": layer.get("params") or {}, "at": at, "seconds": float(secs), "gain": layer.get("gain", 0), "pan": layer.get("pan", 0), "chain": layer.get("chain") or [],
+    raw = float(secs)
+    if ("seconds" in layer or "end" in layer) and layer["source"] != "recording":  # slowed down it still lasts what was asked for: less of it is made, and stretched
+        for e in layer.get("chain") or []:
+            if e.get("fx") == "speed":
+                r = e.get("rate", 1.0)
+                raw *= float(np.mean(curve(r, samples(secs)))) if isinstance(r, (list, tuple)) else float(r)
+    return {"raw": round(min(raw, 600.0), 4), "round": lap, "name": layer["name"], "source": layer["source"], "params": layer.get("params") or {}, "at": at, "seconds": float(secs), "gain": layer.get("gain", 0), "pan": layer.get("pan", 0), "chain": layer.get("chain") or [],
             "send": layer.get("send", BUSES[bus][0]), "bus": bus, "seed": layer.get("seed", int(digest(d.get("seed", 1), layer["name"])[:8], 16)), "loop": bool(layer.get("loop")), "fade": [0.0, 0.0] if lap else layer.get("fade") or [0.0, 0.0],
             "priority": layer.get("priority", BUSES[bus][1]), "distance": layer.get("distance"), "why": layer.get("why", ""), "mute": bool(layer.get("mute"))}
 
@@ -55,7 +61,7 @@ def stem(l: dict, root: str) -> np.ndarray:
     """One finished layer, in stereo, starting at its own beginning. Its tail may outlast its length."""
     from . import recordings
     recordings.at(Path(root))
-    src, secs = library_sources(), l["seconds"]
+    src, secs = library_sources(), l["raw"]
     natural = src.SOURCES[l["source"]]["length"]
     if l["loop"] and secs > natural * 2:  # a long bed is a few different takes folded into each other, so it never repeats
         out, at, i = np.zeros((samples(secs), 2)), 0.0, 0
@@ -93,7 +99,7 @@ def stem(l: dict, root: str) -> np.ndarray:
     x = dsp.gain(x, l["gain"]) if isinstance(l["gain"], (list, tuple)) else x * db(l["gain"])
     if isinstance(l["pan"], (list, tuple)) or l["pan"]:
         x = dsp.pan(x, l["pan"])
-    return dsp.loop(dsp.stereo(x)[:samples(secs - l["round"] - 0.001) + samples(l["round"])], l["round"]) if l["round"] else dsp.stereo(x)
+    return dsp.loop(dsp.stereo(x)[:samples(l["seconds"] - l["round"] - 0.001) + samples(l["round"])], l["round"]) if l["round"] else dsp.stereo(x)
 
 
 def _job(args):
@@ -181,12 +187,12 @@ def _spread(jobs: list, n: int, say: Callable[[str], None] = lambda text: None) 
 def _version() -> str:
     """Changes whenever the code that makes sound changes, so an upgraded Flame never plays you an old layer."""
     here = Path(__file__).parent
-    return digest(ENGINE, *(file_digest(here / f"{m}.py") for m in ("synth", "dsp", "sources", "nature", "made", "recordings")))
+    return digest(ENGINE, *(file_digest(here / f"{m}.py") for m in ("synth", "dsp", "sources", "nature", "made", "mouth", "recordings")))
 
 
 def key(l: dict, root: Path) -> str:
     """What decides how a layer sounds. Its place in time does not, so sliding a layer costs nothing."""
-    k = {a: l[a] for a in ("source", "params", "seconds", "gain", "pan", "chain", "seed", "loop", "fade", "distance")}
+    k = {a: l[a] for a in ("source", "params", "seconds", "raw", "gain", "pan", "chain", "seed", "loop", "fade", "distance")}
     files = []
     for f in [l["params"].get("file"), *(s.get("file") for s in l["chain"])]:
         if f:
@@ -327,16 +333,32 @@ def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = Fal
     x = dry + wet
     for mo in d.get("moments") or []:
         t = moment(mo.get("at", 0), ev)
+        keep_ = [k for k in placed if any(k == q or k.startswith(q + "/") for q in mo.get("keep") or [])]
+        through = placed.sum(keep_) if keep_ else 0  # what may be heard in the silence goes round it
+        x = x - through
         for lap in (-1, 0, 1) if before and mo["do"] in ("hush", "duck", "muffle") else (0,):
             x = _moment(x, {**mo, "at": t + (before + lap * whole) / RATE}, ev)
-    x = master(x, m)
+        x = x + through
+    peaks = [] if before else [(moment(mo.get("at", 0), ev), mo.get("lead", 4.5)) for mo in d.get("moments") or [] if mo["do"] == "climax"]
+
+    def finish(raw, more: float):
+        y = master(raw, {**m, "loudness": m["loudness"] + more})
+        for at, lead in peaks:  # after the master, because a limiter takes from the biggest hit first
+            y = _ride(y, at, lead)
+        return y
+    raw, more = x, 0.0
+    x = finish(raw, more)
+    if "loudness" in (d.get("master") or {}):  # asked for by number: meet it, even if that costs a little of the ups and downs
+        for _ in range(3):
+            now = meters.loudness(x)
+            if now <= meters.SILENT or m["loudness"] - now < 0.7 or more >= 6:
+                break
+            more = min(6.0, more + m["loudness"] - now)
+            x = finish(raw, more)
     if before:
         x, wet = x[before:before + whole], wet[before:before + whole]
         placed = Stems(whole, {k: (0, y[before:before + whole]) for k, (_, y) in placed.parts.items()}) if keep else placed
     else:
-        for mo in d.get("moments") or []:
-            if mo["do"] == "climax":  # after the master, because a limiter takes from the biggest hit first
-                x = _ride(x, moment(mo.get("at", 0), ev), mo.get("lead", 4.5))
         x = fade(x, 0.0, min(0.25, d["seconds"] * 0.08))
     return {"mix": x, "stems": placed if keep else Stems(whole), "wet": wet if keep else None}
 

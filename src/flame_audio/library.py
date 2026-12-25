@@ -15,7 +15,7 @@ from .core import ID_RE, FlameError, read_json, write_json, write_text
 
 BUILT_IN = Path(__file__).resolve().parent / "data" / "library"
 FIELDS = {"title": "", "category": "mine", "tags": [], "about": "", "use": "", "direction": "", "why": [], "mistakes": [], "change": []}
-SAME = {"hit": "impact slam", "slam": "impact heavy", "boom": "explosion", "blast": "explosion burst", "spell": "magic burst", "freeze": "ice cold", "frost": "ice", "cut": "sword slash", "blade": "sword", "scary": "horror", "spooky": "horror ghost", "click": "button press", "ui": "interface", "menu": "interface", "thunder": "lightning", "zap": "electric lightning",
+SAME = {"hit": "impact slam", "slam": "impact heavy", "boom": "explosion", "blast": "explosion burst", "spell": "magic burst", "freeze": "ice frost", "frost": "ice", "ice": "frost", "snow": "ice frost", "frozen": "ice frost", "cold": "ice frost", "cut": "sword slash", "blade": "sword", "scary": "horror", "spooky": "horror ghost", "click": "button press", "ui": "interface", "menu": "interface", "thunder": "lightning", "zap": "electric lightning",
         "monster": "dragon creature roar", "ocean": "sea water", "splash": "water", "warp": "teleport portal", "blink": "teleport", "coins": "reward coin", "win": "reward", "wall": "stone", "rocks": "stone debris", "window": "glass", "door": "mechanism", "machine": "mechanical mechanism", "epic": "cinematic", "gold": "holy divine", "god": "holy divine"}
 
 

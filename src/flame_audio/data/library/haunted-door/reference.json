@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "haunted-door",
+  "title": "Haunted door",
+  "category": "destruction",
+  "tags": ["door", "creak", "open", "slam", "horror", "hinge", "house", "wood"],
+  "about": "A latch, a hinge that sticks, a long wait, and the slam.",
+  "use": "Horror maps, old houses, a room that should have been empty.",
+  "direction": "The creak is the promise; the slam keeps it when nobody expects it any more.",
+  "why": [
+    "The hinge does not run evenly: it sticks, slips and cries at a new pitch each time.",
+    "Nearly a second of nothing lies between the creak and the slam. Without it, both are just a door.",
+    "The slam is wood on a frame, the wall behind it and the air it pushed, with only a little deep bass: a door is not a bomb."
+  ],
+  "mistakes": ["Slamming at once.", "The same creak at every door in the house: export takes, and give each door its own size."],
+  "change": ["material=\"metal\" for a prison", "creak=0 for a door somebody oils", "kind=\"kick\" for the monster's way in"],
+  "seconds": 5.2,
+  "loop": false,
+  "space": {"kind": "corridor", "size": 1.0, "wet": 1.0},
+  "events": {"slam": 3.6},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "door/latch0",
+      "what": "click",
+      "why": "the latch",
+      "at": 0.3,
+      "seconds": 0.2,
+      "gain": -12.0,
+      "group": "impacts",
+      "settings": {"material": "metal", "size": 2.2, "hard": 0.8},
+      "chain": []
+    },
+    {
+      "name": "door/bolt0",
+      "what": "strike",
+      "why": "the bolt in its plate",
+      "at": 0.328,
+      "seconds": 0.16,
+      "gain": -20.0,
+      "group": "impacts",
+      "settings": {"material": "armor", "size": 0.5, "hard": 0.6, "ring": 0.25},
+      "chain": []
+    },
+    {
+      "name": "door/hinge",
+      "what": "creak",
+      "why": "the hinge sticks and slips",
+      "at": 0.52,
+      "seconds": 1.275,
+      "gain": -6.0,
+      "group": "impacts",
+      "settings": {"material": "wood", "size": 1.5, "squeak": 0.8, "rough": 1.0},
+      "chain": []
+    },
+    {
+      "name": "door/hinge-2",
+      "what": "creak",
+      "why": "it gives a little more",
+      "at": 1.91,
+      "seconds": 0.34,
+      "gain": -12.0,
+      "group": "impacts",
+      "settings": {"material": "wood", "size": 1.7999999999999998, "squeak": 0.4, "rough": 1.0},
+      "chain": []
+    },
+    {
+      "name": "door/air",
+      "what": "whoosh",
+      "why": "a big flat thing pushing air",
+      "at": 0.5,
+      "seconds": 1.7,
+      "gain": -20.0,
+      "group": "movement",
+      "settings": {"size": 4.5, "speed": 0.5, "edge": 0},
+      "chain": []
+    },
+    {
+      "name": "door/leaf2",
+      "what": "strike",
+      "why": "the door against its frame",
+      "at": 2.3,
+      "seconds": 0.6,
+      "gain": -17.0,
+      "group": "impacts",
+      "settings": {"material": "wood", "size": 1.7999999999999998, "hard": 0.2, "ring": 0.35},
+      "chain": []
+    },
+    {
+      "name": "door/frame2",
+      "what": "strike",
+      "why": "the wall behind it",
+      "at": 2.304,
+      "seconds": 0.5,
+      "gain": -18.0,
+      "group": "impacts",
+      "settings": {"material": "dirt", "size": 2.88, "hard": 0.25, "ring": 0.5},
+      "chain": []
+    },
+    {
+      "name": "draught",
+      "what": "wind",
+      "why": "cold air comes through the gap",
+      "at": 0.6,
+      "seconds": 3.0,
+      "gain": [[0, -40], [2.0, -20], [2.95, -38]],
+      "group": "ambience",
+      "settings": {"speed": 0.4, "howl": 0.5},
+      "chain": []
+    },
+    {
+      "name": "door-2/air",
+      "what": "whoosh",
+      "why": "it swings",
+      "at": "slam-0.24",
+      "seconds": 0.3,
+      "gain": -9.0,
+      "group": "movement",
+      "settings": {"size": 5.6, "speed": 2.2, "peak": 0.85, "edge": 0.1},
+      "chain": []
+    },
+    {
+      "name": "door-2/leaf0",
+      "what": "strike",
+      "why": "the door against its frame",
+      "at": "slam",
+      "seconds": 0.6,
+      "gain": 0,
+      "group": "impacts",
+      "settings": {"material": "wood", "size": 5.2, "hard": 0.6, "ring": 0.35},
+      "chain": []
+    },
+    {
+      "name": "door-2/frame0",
+      "what": "strike",
+      "why": "the wall behind it",
+      "at": "slam+0.004",
+      "seconds": 0.5,
+      "gain": -1.0,
+      "group": "impacts",
+      "settings": {"material": "dirt", "size": 8.32, "hard": 0.25, "ring": 0.5},
+      "chain": []
+    },
+    {
+      "name": "door-2/boom",
+      "what": "boom",
+      "why": "the whole room jumps",
+      "at": "slam",
+      "seconds": 0.7,
+      "gain": -9.0,
+      "group": "impacts",
+      "settings": {"size": 2.4, "hard": 0.4, "bright": 0.15},
+      "chain": []
+    },
+    {
+      "name": "door-2/rattle",
+      "what": "rubble",
+      "why": "everything on it shakes",
+      "at": "slam+0.05",
+      "seconds": 0.5,
+      "gain": -17.0,
+      "group": "impacts",
+      "settings": {"material": "wood", "size": 0.4, "rate": [[0, 40], [0.5, 4]], "hard": 0.4},
+      "chain": []
+    },
+    {
+      "name": "door-2/latch0.012",
+      "what": "click",
+      "why": "the latch",
+      "at": "slam+0.012",
+      "seconds": 0.2,
+      "gain": -12.0,
+      "group": "impacts",
+      "settings": {"material": "metal", "size": 2.2, "hard": 0.8},
+      "chain": []
+    },
+    {
+      "name": "door-2/bolt0.012",
+      "what": "strike",
+      "why": "the bolt in its plate",
+      "at": "slam+0.04",
+      "seconds": 0.16,
+      "gain": -20.0,
+      "group": "impacts",
+      "settings": {"material": "armor", "size": 0.5, "hard": 0.6, "ring": 0.25},
+      "chain": []
+    },
+    {
+      "name": "creak/give",
+      "what": "creak",
+      "why": "it sticks and slips",
+      "at": "slam+0.75",
+      "seconds": 0.5,
+      "gain": -18.0,
+      "group": "impacts",
+      "settings": {"material": "wood", "size": 2, "squeak": 0.5},
+      "chain": []
+    }
+  ],
+  "materials": ["armor", "dirt", "metal", "wood"],
+  "moments": [],
+  "master": {},
+  "measured": {
+    "loudness": -16.4,
+    "loudest": -11.5,
+    "range": 25.7,
+    "truePeak": -1.27,
+    "bands": {"sub": -8.9, "bass": -7.3, "low mids": -5.6, "mids": -5.4, "presence": -9.7, "air": -19.7}
+  },
+  "resembles": [
+    ["Explosion", 0.69],
+    ["Whack, thwack", 0.53],
+    ["Boom", 0.49],
+    ["Arrow", 0.45],
+    ["Thump, thud", 0.43],
+    ["Fireworks", 0.36]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

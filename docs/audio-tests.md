@@ -15,6 +15,9 @@ Flame Audio is judged by what a stranger gets out of it. Each tester here was a 
 | 2 | Racing game | 31 sounds, a 37 s demo, a drive script | | | |
 | 3 | The sword again, same words, new stranger | 113 layers | -16.7 | 11.3 | Glass .54, Boom .53 |
 | 3 | The dragon again, same words, new stranger | 122 layers | -15.7 | 17.1 | Glass .97, Speech .63, Roar .58 |
+| 4 | Ice Queen clip, one lazy sentence | 130 layers | -17.1 | 12.2 | Glass .84, Shatter .65 |
+| 4 | Shogun clip, a long and exact order | 98 layers | -18.4 | 19.3 | Boom .86, Gunshot .76 |
+| 4 | Abandoned hospital: every sound a horror game needs, no clip | 33 sounds, a 41 s demo, packed for Roblox | | | |
 
 The dragon is an original voice. Flame ships no recordings, so there is nothing of Minecraft's in it.
 
@@ -34,3 +37,12 @@ The dragon is an original voice. Flame ships no recordings, so there is nothing 
 | Two hundred layers: 13 GB and no sign of life | A third of the memory, half the time, and a line that says how far it is |
 | Loops are 15 % shorter than asked | Exactly as long, folded round their own end |
 | Pictures of the clip only every 0.1 s | `watch --from 2.5 --to 3` shows every frame |
+| "No faults" while a landing stone was a gunshot and a torn sky a rude noise | Every block is also listened to alone, and `mistaken` names it. Stones drag and settle, the sky tears without a tone, and `thud` is one thing landing |
+| Four cuts in a busy film and a passage in black and white were not seen | `watch` finds cuts inside movement and says when a clip loses its colour. Of the four blows in that clip it still misses one |
+| `speed` made a sound longer; a loudness that was missed was not mentioned | A layer lasts what it says. The loudness asked for is met, or the note says how close it got and why |
+| Nothing ends when I want it to; my click dies in my own silence | `end=` on every block, `keep=` in a hush |
+| No door, no creak, no whisper, no breath in a tool for horror | `door`, `creak`, `whisper` (any short line), `breathe`. How well the words are understood, a person has to hear |
+| In the pack a slammed door was quieter than a lamp | A loudness asked for in the script keeps its distance from the others in the pack too |
+| It keeps warning about a monitor that is meant to beep | `s.fine("monitor")` |
+| Thirty sounds made, and the first mistake is told at the end | All scripts are checked first, and each sound is told as soon as it is ready |
+| My finished recording came back at another level | `play(..., even=False)` leaves it as it is |

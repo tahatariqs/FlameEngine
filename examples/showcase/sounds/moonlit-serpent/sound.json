@@ -418,13 +418,13 @@
     {
       "name": "bite/gulp",
       "source": "drops",
-      "at": "bite+0.38",
+      "at": "bite+0.36",
       "bus": "impacts",
       "why": "down it goes",
-      "seconds": 0.8,
-      "gain": -1.0,
-      "chain": [{"fx": "lowpass", "hz": 700}],
-      "params": {"size": 4.5, "rate": 5}
+      "seconds": 0.7,
+      "gain": -4.0,
+      "chain": [{"fx": "speed", "rate": [[0, 1], [0.5, 0.5]]}, {"fx": "lowpass", "hz": 600}],
+      "params": {"size": 3, "rate": 5}
     },
     {
       "name": "bite/sea",

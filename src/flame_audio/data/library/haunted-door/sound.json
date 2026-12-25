@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "haunted-door",
+  "title": "Haunted door",
+  "about": "",
+  "seconds": 5.2,
+  "seed": 1,
+  "events": {"slam": 3.6},
+  "space": {"kind": "corridor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [],
+  "layers": [
+    {
+      "name": "door/latch0",
+      "source": "click",
+      "at": 0.3,
+      "bus": "impacts",
+      "why": "the latch",
+      "seconds": 0.2,
+      "gain": -12.0,
+      "params": {"material": "metal", "size": 2.2, "hard": 0.8}
+    },
+    {
+      "name": "door/bolt0",
+      "source": "strike",
+      "at": 0.328,
+      "bus": "impacts",
+      "why": "the bolt in its plate",
+      "seconds": 0.16,
+      "gain": -20.0,
+      "params": {"material": "armor", "size": 0.5, "hard": 0.6, "ring": 0.25}
+    },
+    {
+      "name": "door/hinge",
+      "source": "creak",
+      "at": 0.52,
+      "bus": "impacts",
+      "why": "the hinge sticks and slips",
+      "seconds": 1.275,
+      "gain": -6.0,
+      "params": {"material": "wood", "size": 1.5, "squeak": 0.8, "rough": 1.0}
+    },
+    {
+      "name": "door/hinge-2",
+      "source": "creak",
+      "at": 1.91,
+      "bus": "impacts",
+      "why": "it gives a little more",
+      "seconds": 0.34,
+      "gain": -12.0,
+      "params": {"material": "wood", "size": 1.7999999999999998, "squeak": 0.4, "rough": 1.0}
+    },
+    {
+      "name": "door/air",
+      "source": "whoosh",
+      "at": 0.5,
+      "bus": "movement",
+      "why": "a big flat thing pushing air",
+      "seconds": 1.7,
+      "gain": -20.0,
+      "params": {"size": 4.5, "speed": 0.5, "edge": 0}
+    },
+    {
+      "name": "door/leaf2",
+      "source": "strike",
+      "at": 2.3,
+      "bus": "impacts",
+      "why": "the door against its frame",
+      "seconds": 0.6,
+      "gain": -17.0,
+      "params": {"material": "wood", "size": 1.7999999999999998, "hard": 0.2, "ring": 0.35}
+    },
+    {
+      "name": "door/frame2",
+      "source": "strike",
+      "at": 2.304,
+      "bus": "impacts",
+      "why": "the wall behind it",
+      "seconds": 0.5,
+      "gain": -18.0,
+      "params": {"material": "dirt", "size": 2.88, "hard": 0.25, "ring": 0.5}
+    },
+    {
+      "name": "draught",
+      "source": "wind",
+      "at": 0.6,
+      "bus": "ambience",
+      "why": "cold air comes through the gap",
+      "seconds": 3.0,
+      "gain": [[0, -40], [2.0, -20], [2.95, -38]],
+      "params": {"speed": 0.4, "howl": 0.5}
+    },
+    {
+      "name": "door-2/air",
+      "source": "whoosh",
+      "at": "slam-0.24",
+      "bus": "movement",
+      "why": "it swings",
+      "seconds": 0.3,
+      "gain": -9.0,
+      "params": {"size": 5.6, "speed": 2.2, "peak": 0.85, "edge": 0.1}
+    },
+    {
+      "name": "door-2/leaf0",
+      "source": "strike",
+      "at": "slam",
+      "bus": "impacts",
+      "why": "the door against its frame",
+      "seconds": 0.6,
+      "params": {"material": "wood", "size": 5.2, "hard": 0.6, "ring": 0.35}
+    },
+    {
+      "name": "door-2/frame0",
+      "source": "strike",
+      "at": "slam+0.004",
+      "bus": "impacts",
+      "why": "the wall behind it",
+      "seconds": 0.5,
+      "gain": -1.0,
+      "params": {"material": "dirt", "size": 8.32, "hard": 0.25, "ring": 0.5}
+    },
+    {
+      "name": "door-2/boom",
+      "source": "boom",
+      "at": "slam",
+      "bus": "impacts",
+      "why": "the whole room jumps",
+      "seconds": 0.7,
+      "gain": -9.0,
+      "params": {"size": 2.4, "hard": 0.4, "bright": 0.15}
+    },
+    {
+      "name": "door-2/rattle",
+      "source": "rubble",
+      "at": "slam+0.05",
+      "bus": "impacts",
+      "why": "everything on it shakes",
+      "seconds": 0.5,
+      "gain": -17.0,
+      "params": {"material": "wood", "size": 0.4, "rate": [[0, 40], [0.5, 4]], "hard": 0.4}
+    },
+    {
+      "name": "door-2/latch0.012",
+      "source": "click",
+      "at": "slam+0.012",
+      "bus": "impacts",
+      "why": "the latch",
+      "seconds": 0.2,
+      "gain": -12.0,
+      "params": {"material": "metal", "size": 2.2, "hard": 0.8}
+    },
+    {
+      "name": "door-2/bolt0.012",
+      "source": "strike",
+      "at": "slam+0.04",
+      "bus": "impacts",
+      "why": "the bolt in its plate",
+      "seconds": 0.16,
+      "gain": -20.0,
+      "params": {"material": "armor", "size": 0.5, "hard": 0.6, "ring": 0.25}
+    },
+    {
+      "name": "creak/give",
+      "source": "creak",
+      "at": "slam+0.75",
+      "bus": "impacts",
+      "why": "it sticks and slips",
+      "seconds": 0.5,
+      "gain": -18.0,
+      "pan": 0.4,
+      "params": {"material": "wood", "size": 2, "squeak": 0.5}
+    }
+  ]
+}

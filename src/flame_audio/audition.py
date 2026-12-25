@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import check, ear, files, library_sources, meters, picture, render
+from . import check, ear, files, library_sources, meters, picture, recipe, render
 from .core import FlameError
 from .kit import BLOCKS, Sound
 from .synth import RATE, db, samples
@@ -75,9 +75,26 @@ def build(text: str, space: str, size: float) -> dict:
     d = s.d
     if not d["layers"]:
         raise FlameError(f"'{text}' makes no sound by itself.", "script", fix="Add a block it can work on: \"roar(); muffle(0.5)\"")
+    wrong = [q for q in recipe.problems(d) if q.severity == "error"]
+    if wrong:
+        raise FlameError(f"'{text}' has {len(wrong)} problem(s).", diagnostics=wrong)
     end = max(l.get("at", 0) + l.get("seconds", 1) for l in d["layers"])
     d["seconds"] = round(min(ROOM, max(1.0, end + 0.5)), 3)
     return d
+
+
+def parts(name: str) -> list[str]:
+    """What a block is made of when it is called with nothing but its moment."""
+    want = [p for p in inspect.signature(getattr(Sound, name)).parameters.values() if p.default is p.empty and p.name in TIMES | {"collapse"} and p.name not in ("at", "start")]
+    d = build(f"{name}(0" + "".join(f", {p.name}=1.5" for p in want) + ")", "outdoor", 1.0) if name not in ("ambience",) else build("ambience('forest', seconds=6)", "outdoor", 1.0)
+
+    def loud(g):
+        return max(p[1] for p in g) if isinstance(g, list) else g
+    rows = []
+    for l in d["layers"]:
+        at = float(l.get("at", 0)) - LEAD if name != "ambience" else 0
+        rows.append(f"{l['name']:22} {l['source']:10} {loud(l.get('gain', 0)):+5.0f} dB  at {at:+.2f} s" + (f" for {l['seconds']:.1f} s" if l.get("seconds") else "") + f"  {l.get('why', '')}")
+    return rows
 
 
 def heard(x: np.ndarray) -> np.ndarray:

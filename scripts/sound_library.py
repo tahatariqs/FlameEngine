@@ -138,6 +138,18 @@ s.shatter(0.05, "glass", size=2.6)
 s.layer("frame", "strike", 0.05, 0.3, -11, material="wood", size=2.2, hard=0.6, why="the frame takes the hit", bus="destruction")
 s.debris(0.5, 1.4, material="glass", size=0.6, gain=-11)
 ''')
+entry("frost-nova", "Frost nova", "abilities", "ice frost freeze frozen cold spikes blast queen mage", "Cold is drawn together, lets go in one crack, and ice shoots up in a ring.", "Ice spells, a freeze, an ice boss striking the ground.",
+      "Hard and dry like stone splitting, with glass only at the edges. It should feel brittle, not pretty.",
+      ["The hit is a crack, not a chime: ice is stone that breaks like glass.", "The spikes come after the blast, one by one, so you hear it spread.", "The ice still ticks two seconds later. That is what makes it cold."],
+      ["Nothing but high bells. That is glitter, not ice.", "A long echo on every spike: they run into one another."], ["bigger=0.6 heavier=0.4 for a boss", "Leave the charge out for a quick cast"], 4.0, "canyon", '''
+blast = s.event("blast", 0.8)
+s.charge(0.0, blast, mood="ice", size=3, gain=-7)
+s.burst(blast, mood="ice", size=5, power=1.2, gain=-3)
+s.impact(blast, size=4, material="ice", debris=False)
+s.spikes(blast + 0.14, seconds=0.7, count=5, size=2.6, material="ice", gain=-4)
+s.shatter(blast + 0.95, "ice", size=2.4, gain=-9, pan=0.3)
+s.layer("settling", "fracture", blast + 1.3, 1.7, -19, material="ice", size=0.7, rate=[[0, 9], [1.6, 2]], why="it goes on ticking as it freezes through", bus="destruction")
+''')
 entry("debris-fall", "Falling debris", "breaking", "rubble rocks stones aftermath pieces", "What a blast threw up, coming down again.", "A second after any explosion, crater or slam.",
       "Big ones first, small ones long after, never in step.", ["It is a separate sound so the game can place it where the pieces land, and when."], ["Playing it together with the blast: nobody hears it."], ["material=\"metal\" for a car", "farther=0.5"], 3.0, "outdoor", '''
 s.debris(0.05, 2.6, material="stone", size=2.4)
@@ -209,6 +221,23 @@ s.button(0.05, "reward")
 s.sparkle(0.45, 1.8, turn=0.5, ring=0.7, gain=-10)
 s.button(0.5, "coin", gain=-7)
 ''')
+entry("haunted-door", "Haunted door", "destruction", "door creak open slam horror hinge house wood", "A latch, a hinge that sticks, a long wait, and the slam.", "Horror maps, old houses, a room that should have been empty.",
+      "The creak is the promise; the slam keeps it when nobody expects it any more.", ["The hinge does not run evenly: it sticks, slips and cries at a new pitch each time.", "Nearly a second of nothing lies between the creak and the slam. Without it, both are just a door.", "The slam is wood on a frame, the wall behind it and the air it pushed, with only a little deep bass: a door is not a bomb."],
+      ["Slamming at once.", "The same creak at every door in the house: export takes, and give each door its own size."], ["material=\"metal\" for a prison", "creak=0 for a door somebody oils", "kind=\"kick\" for the monster's way in"], 5.2, "corridor", '''
+slam = s.event("slam", 3.6)
+s.door(0.3, "open", size=3, creak=1.0, seconds=1.7, gain=-3)
+s.layer("draught", "wind", 0.6, 3.0, [[0, -40], [2.0, -20], [2.95, -38]], speed=0.4, howl=0.5, why="cold air comes through the gap", bus="ambience")
+s.door(slam, "slam", size=4)
+s.creak(slam + 0.75, 0.5, size=2, gain=-14, pan=0.4)
+''')
+entry("whisper-behind-you", "Whisper behind you", "voices", "whisper ghost horror voice creepy breath", "Something breathes out close to your neck and says three words.", "Ghosts, curses, a sword that talks, the moment before a jump scare.",
+      "Quiet, dry and near on one side, while the room stays far away.", ["It comes from one side only, and the second voice from the other, a moment later and lower.", "The breath before it is what makes it a person and not an effect.", "Everything else is held down around it: a whisper gets its strength from what is missing."],
+      ["Reverb all over it. Then it is far away and harmless.", "Whole sentences: three words are enough. Let a person listen whether they are understood."], ["who=\"kid\" for worse dreams", "your own words", "add a hush right after it, then the scare"], 4.0, "corridor", '''
+s.breathe(0.2, 1.3, pace=0.75, who="woman", pan=-0.6, gain=-4)
+s.whisper(1.5, "I see you", who="woman", pan=-0.7)
+s.whisper(1.85, "I see you", who="man", pan=0.75, gain=-9, name="other")
+s.layer("room", "warp", 0.0, 4.0, [[0, -40], [1.4, -27], [3.9, -44]], size=5, why="the room holds its breath", bus="ambience")
+''', loudness=-21)
 entry("horror-ambience", "Abandoned ward", "ambience", "horror hospital scary dark loop tension", "A light that will not die, air in the ducts, something that moves by itself two floors away. It loops.", "Horror maps, abandoned places, the walk before the fright.", "Mostly nothing. Fear lives in the gaps.",
       ["It is very quiet on purpose. The fright needs somewhere to come from.", "The far things come from one side and never at even times."], ["A loud drone all the way. After a minute it is a fridge.", "A scream in the loop: the third time, it is funny."], ["darker=0.6", "Use it as a zone, so the far things never repeat"], 24.0, "corridor", '''
 s.ambience("hospital", 0, 24)

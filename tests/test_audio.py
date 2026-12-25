@@ -255,7 +255,7 @@ def test_blocks_for_things_people_kept_building_by_hand():
     s = Sound("x", 5, space="none")
     s.boulders(0.5, 2, count=6).spin(0, 2, turns=(2, 8)).spikes(3, 0.5, count=4, material="ice").roar(3, 1, who="ender dragon")
     assert not [p for p in s.check() if p.severity == "error"]
-    lands = sorted(l["at"] for l in s.d["layers"] if l["name"].endswith("/thud"))
+    lands = sorted(l["at"] for l in s.d["layers"] if l["name"].startswith("boulders") and l["name"].endswith("/ground"))
     gaps = np.diff(lands)
     assert len(lands) == 6 and gaps.std() > 0.03  # uneven, or it is a drum
     passes = [l["at"] for l in s.d["layers"] if "/pass-" in l["name"]]
@@ -503,3 +503,169 @@ def test_a_part_that_is_not_there_is_explained():
     with pytest.raises(FlameError) as e:
         s.level("impact/bodi", 3)
     assert "impact/body" in e.value.diagnostics[0].fix
+
+
+# --- a sound is what it says it is ---
+def ears(call, tmp_path, *labels):
+    """How sure the machine ear is of any of these, averaged over places in its window."""
+    from flame_audio import audition
+    s = audition.heard(mix(audition.build(call, "outdoor", 1.0), tmp_path)["mix"])
+    return max(float(s[ear.names().index(k)]) for k in labels)
+
+
+HORNS = ("Vehicle horn, car horn, honking", "Telephone", "Violin, fiddle", "Synthesizer", "Air horn, truck horn")
+
+
+@pytest.mark.parametrize("call", ["impact(material='ice')", "impact(material='glass')", "tear(material='metal')", "grind()", "layer('a','strike',material='ice',size=3)", "shatter(material='ice')"])
+def test_brittle_and_metal_things_are_not_horns_or_telephones(call, tmp_path):
+    assert ears(call, tmp_path, *HORNS) < 0.45
+
+
+@pytest.mark.parametrize("call", ["debris()", "boulders()", "thud()"])
+def test_falling_stones_are_not_a_machine_gun(call, tmp_path):
+    assert ears(call, tmp_path, "Machine gun") < 0.5
+
+
+def test_a_tear_in_space_is_not_a_rude_noise(tmp_path):
+    assert ears("tear(material='space')", tmp_path, "Fart") < 0.3
+
+
+@pytest.mark.parametrize("mood", ["dark", "electric", "gravity"])
+def test_a_power_that_hums_is_not_rain(mood, tmp_path):
+    assert ears(f"aura(mood='{mood}')", tmp_path, "Rain", "Rain on surface", "Raindrop") < 0.35
+
+
+def test_a_small_beast_screeches_like_an_animal(tmp_path):
+    assert ears("screech()", tmp_path, "Animal", "Bird", "Wild animals", "Crow") > max(0.5, ears("screech()", tmp_path, "Skidding", "Vehicle"))
+
+
+@pytest.mark.parametrize("block", [n for n, (g, _, _) in BLOCKS.items() if g not in ("mix", "recordings")])
+def test_every_block_takes_every_material_mood_and_creature(block):
+    """Whatever word a person puts in is either made or answered with the choices. It never falls over later."""
+    import inspect
+
+    from flame_audio import audition
+    from flame_audio.kit import KNOWN
+    ps = inspect.signature(getattr(Sound, block)).parameters
+    more = "".join(f", {k}=1.5" for k in ("until", "hit", "collapse") if k in ps and ps[k].default is ps[k].empty)
+    for q in ("material", "mood", "who"):
+        for o in KNOWN[q] if q in ps else ():
+            if block in ("roar", "growl") and o in ("people", "crowd"):
+                continue
+            first = next(k for k in ps if k != "self")
+            assert audition.build(f"{block}({first}=0, {q}='{o}'{more})", "none", 1.0)["layers"]
+
+
+def test_a_block_can_be_told_when_to_be_over(tmp_path):
+    dry = Sound("y", 6, space="none", loudness=-14)
+    dry.explosion(1.0, size=8, end=2.0)
+    y = mix(dry, tmp_path)["mix"]
+    assert np.abs(y[samples(2.05):]).max() < 0.02 < np.abs(y[samples(1.0):samples(1.6)]).max()
+
+
+def test_slowed_down_it_still_lasts_as_long_as_asked(tmp_path):
+    long = {}
+    for rate in (None, 0.5, [[0, 1], [1, 0.4]]):
+        s = Sound("x", 6, space="none").layer("a", "osc", 0, 1.0, chain=[{"fx": "speed", "rate": rate}] if rate else None)
+        long[str(rate)] = len(render.stem(render.spec(s.d["layers"][0], s.d), str(tmp_path))) / RATE
+    assert all(abs(v - 1.0) < 0.03 for v in long.values()), long
+
+
+def test_a_loudness_asked_for_is_met_or_explained(tmp_path):
+    def hits(**k):
+        s = Sound("x", 5, **k)
+        for i, size in enumerate((3, 4, 9)):
+            s.impact(0.6 + 1.3 * i, size=size)
+        s.climax(3.2)
+        return s
+    got = {want: mix(hits(loudness=want), tmp_path)["mix"] for want in (-18, -15, -8)}
+    assert abs(meters.loudness(got[-18]) + 18) < 1.2 and abs(meters.loudness(got[-15]) + 15) < 1.2
+    assert "quieter-than-asked" in [q.code for q in check.sound(got[-8], hits(loudness=-8).d)]
+
+
+def test_a_block_that_sounds_like_something_else_is_named(tmp_path):
+    s = Sound("x", 3, space="none")
+    for i, hz in enumerate((420, 530)):
+        s.layer(f"slab/{i}", "osc", 0.5, 1.6, -3, shape="saw", pitch=hz)
+    r = mix(s, tmp_path, keep=True)
+    q = check.mistaken(s.d, r["layers"], r["stems"])
+    assert not q or q[0].severity == "info" and "slab" in q[0].message
+    t = Sound("y", 3).impact(1, size=5)
+    r = mix(t, tmp_path, keep=True)
+    assert not check.mistaken(t.d, r["layers"], r["stems"])
+
+
+def test_a_cut_in_a_busy_film_is_found():
+    from flame_audio import study
+    n = 120
+    m = {k: np.zeros(n) for k in ("bright", "shift", "vivid", "white")} | {"fps": 30.0, "motion": np.full(n, 0.085), "ratio": np.full(n, 0.95), "like": np.full(n, 0.75), "stays": np.full(n, 0.8), "colour": np.full((n, 3), 1 / 3), "count": n}
+    m["motion"][60], m["ratio"][60], m["like"][60] = 0.185, 2.1, 0.28
+    assert not [e for e in study.events(m) if e["kind"] == "cut"]  # the picture jumps but the place is still the same: a shake
+    m["stays"][60] = 0.1
+    assert [e["at"] for e in study.events(m) if e["kind"] == "cut"] == [2.0]
+
+
+def test_black_and_white_and_quick_blows_are_seen():
+    from flame_audio import study
+    n = 150
+    m = {k: np.zeros(n) for k in ("shift", "white")} | {"fps": 30.0, "bright": np.full(n, 0.2), "vivid": np.full(n, 0.2), "motion": np.full(n, 0.01), "ratio": np.ones(n), "like": np.ones(n), "stays": np.ones(n), "colour": np.full((n, 3), 1 / 3), "count": n}
+    for i in (40, 46, 52):
+        m["motion"][i:i + 2] = 0.09
+    m["vivid"][90:110] = 0.0
+    got = study.events(m)
+    assert len([e for e in got if e["kind"] == "burst"]) == 3
+    assert [(e["at"], e["until"]) for e in got if e["kind"] == "colourless"] == [(3.0, 3.667)]
+
+
+def like(s, tmp_path, *labels):
+    """The surest of these names, for a whole sound heard in a quiet room."""
+    from flame_audio import audition
+    m, names = audition.heard(render.render(s.d, tmp_path, tmp_path / "cache", workers=1)["mix"]), ear.names()
+    return max(float(m[names.index(k)]) for k in labels)
+
+
+def test_breath_and_whispers_are_a_mouth(tmp_path):
+    from flame_audio import mouth
+    assert [p for p, _ in mouth.script("I see you") if p != "_"] == ["AY", "S", "IY", "Y", "UW"] and mouth.sounds("shape") == ["SH", "EY", "P"]
+    assert mouth.length("help me, please") > mouth.length("help me") + 0.3
+    s = Sound("a", 6, space="corridor").breathe(0.5, 5, pace=0.5)
+    assert like(s, tmp_path, "Breathing", "Snort", "Wheeze", "Gasp") > 0.6 and like(s, tmp_path, "Water", "Ocean", "Gunshot, gunfire") < 0.4
+    s = Sound("b", 2.5, space="corridor").whisper(0.6, "I see you")
+    assert like(s, tmp_path, "Speech", "Whispering", "Breathing") > 0.35
+    s = Sound("c", 2, space="corridor").whisper(0.4, "zyx qwrt")  # nonsense is said somehow, not refused
+    assert not [p for p in s.check() if p.severity == "error"]
+
+
+def test_doors_have_kinds(tmp_path):
+    ends = {}
+    for k in ("open", "close", "slam", "locked", "knock", "kick"):
+        s = Sound("d", 4, space="corridor").door(1.2, k)
+        assert not [p for p in s.check() if p.severity == "error"], k
+        ends[k] = {l["name"].split("/")[1] for l in s.d["layers"]}
+    assert "hinge" in ends["open"] and "boom" in ends["slam"] and "splinters" in ends["kick"] and "knock-3" in ends["knock"]
+    assert like(Sound("k", 2.5, space="corridor").door(0.6, "knock"), tmp_path, "Knock", "Door") > 0.4
+    with pytest.raises(FlameError):
+        Sound("d", 4).door(1, "explode")
+
+
+def test_what_a_person_calls_fine_is_not_asked_again(tmp_path):
+    s = Sound("a", 3, space="none")
+    s.layer("beep", "osc", 0.5, 1.0, 0, shape="sine", pitch=880)
+    s.fine("beep", "stray")
+    assert s.d["fine"] == ["beep", "stray"] and not [p for p in s.check() if p.severity == "error"]
+    s.fine("nobody")
+    assert any("nobody" in p.message for p in s.check())
+
+
+def test_a_finished_file_can_keep_its_own_level(tmp_path):
+    from flame_audio import files, recordings, render
+    t = np.arange(RATE) / RATE
+    (tmp_path / "audio").mkdir()
+    files.write(tmp_path / "audio" / "quiet.wav", 0.01 * np.sin(2 * np.pi * 440 * t))
+    got = []
+    for even in (True, False):
+        s = Sound("a", 1.2, space="none", root=tmp_path).play("audio/quiet.wav", 0.05, even=even)
+        recordings.at(tmp_path)
+        r = render.stems(s.d, tmp_path, tmp_path / "cache", 1)
+        got.append(max(float(np.abs(x).max()) for x in r[1].values()))
+    assert got[1] < 0.02 < 5 * got[1] < got[0]

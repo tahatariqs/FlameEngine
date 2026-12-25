@@ -5,7 +5,7 @@ import math
 import re
 
 import numpy as np
-from scipy.signal import sosfilt
+from scipy.signal import lfilter, sosfilt
 
 from .sources import MATERIALS, hit, pieces, soft, source, wide  # noqa: F401
 from .synth import RATE, TAU, biquad, bubbles, curve, cut, folds, noise, place, resonate, ringing, samples, scatter, swell, times, tract, wander
@@ -441,6 +441,27 @@ def birds(n, rng, rate=0.8, pitch=3200):
     return out
 
 
+@source("ground", "something dry gives under a load: a hinge, a floorboard, a ship, a rope", ("Creak", "Squeak", "Door", "Wood", "Cupboard open or close"), 1.4, material=["wood", "metal"], size=(0.2, 8), speed=(0.1, 6), squeak=(0, 1), rough=(0, 1))
+def creak(n, rng, material="wood", size=1.0, speed=1.0, squeak=0.55, rough=0.5):
+    """It sticks and slips. Slowly that is single dry ticks; quicker they run together and the panel cries out, a different length and pitch each time."""
+    s, k_, secs = size ** 0.4, 1.6 if material == "metal" else 1.0, n / RATE
+    ticks = np.maximum(0, np.diff(np.floor(np.cumsum(19 * speed / s ** 0.5 * np.clip(1 + 0.9 * wander(n, rng, 9), 0.1, 4)) / RATE), prepend=0)) * rng.uniform(0.2, 1, n)
+    dry = resonate(lfilter([1], [1, -math.exp(-1 / (0.006 * RATE))], ticks) * (0.2 + 0.8 * rng.standard_normal(n)), 510 * k_ / s * np.array([1, 1.44, 2.31, 3.76, 5.5]), 0.006, [0.9, 0.7, 0.35, 0.3, 0.6])
+    f, a, t = np.zeros(n), np.zeros(n), 0.01
+    while t < secs - 0.05:
+        d = 0.38 * s ** 0.5 / speed ** 0.5 * rng.uniform(0.4, 1.8)
+        i, k = samples(t), min(samples(d), n - samples(t))
+        u = np.linspace(0, 1, k)
+        f[i:i + k] = 417 * k_ / s * 2 ** (0.42 * rng.normal()) * (0.75 + 0.25 * np.sin(math.pi * u ** 1.9)) * 2 ** ((0.36 * wander(k, rng, 20)) if k > 4000 else 0)
+        a[i:i + k] = swell(k, 0.25, 0.9) * rng.uniform(0.25, 1)
+        t += d + rng.exponential(0.004 + 0.12 * rough)
+    slips = np.maximum(0, np.diff(np.floor(np.cumsum(f * (1 + 0.4 * wander(n, rng, 150))) / RATE), prepend=0)) * a
+    modes = 1190 * k_ / s * np.array([1, 1.44, 2.31, 3.1, 3.76, 5.5, 6.9])
+    cry = resonate(slips * (0.92 + 0.08 * rng.standard_normal(n)), np.minimum(modes, 16000), 0.017 * (modes / modes[0]) ** -0.6, [0.9, 0.7, 0.8, 0.5, 0.6, 0.5, 0.3])
+    y = squeak * cry / max(np.abs(cry).max(), 1e-9) + (1 - 0.55 * squeak) * 0.8 * dry / max(np.abs(dry).max(), 1e-9)
+    return soft(y / max(np.abs(y).max(), 1e-9), 1.2)
+
+
 # --- feet and ground -----------------------------------------------------------------------------------------------------------------
 # loose ground: grains a second under the sole, their pitch and its spread in octaves, how much each rings, how long, and the hiss between
 LOOSE = {"gravel": (1500, 900, 0.64, 3.9, 0.0095, 0.3), "snow": (1900, 760, 0.55, 3.6, 0.011, 0.34), "sand": (1700, 1300, 0.5, 1.4, 0.007, 0.5), "dirt": (800, 560, 0.5, 2.2, 0.010, 0.2),
@@ -508,8 +529,13 @@ def scrape(n, rng, material="stone", size=1.0, speed=1.0, rough=0.6):
     grit = np.maximum(0, noise(n, rng, -0.4)) * np.sign(rng.standard_normal(n))
     x = level(cut(grit, "band", np.clip(2500 * edge * (1 + 0.28 * (e - 1)), 150, 14000), 1.3) * e)
     x += 0.85 * level(cut(noise(n, rng, -1), "band", 3300 * edge, 1.8) * e ** 1.5)
-    f = m["hz"] / size ** 0.6 * np.array([1, *m.get("modes", (1, 1.63, 2.24, 3.17, 4.3))[1:5]])
-    body = resonate(grit * e, f, np.minimum(np.full(len(f), 0.12), m["ring"]), 1 / np.arange(1, len(f) + 1))
+    if m["ring"] > 0.2:  # sheet metal, glass, ice: a crowd of tones. With five clean ones it is a horn, not a scrape
+        f = m["hz"] / size ** 0.6 * np.sort(rng.uniform(1, 14, 40))
+        f = f[f < 16000]
+        body = resonate(grit * e, f, np.full(len(f), 0.12), rng.uniform(0.3, 1, len(f)))
+    else:
+        f = m["hz"] / size ** 0.6 * np.array([1, *m.get("modes", (1, 1.63, 2.24, 3.17, 4.3))[1:5]])
+        body = resonate(grit * e, f, np.minimum(np.full(len(f), 0.12), m["ring"]), 1 / np.arange(1, len(f) + 1))
     x += (0.25 + 0.2 * min(size, 6) ** 0.5 * (m["ring"] > 0.05)) * level(body)
     if size > 1.5:  # its weight on the ground
         x += 0.35 * (size / 3) ** 0.4 * level(cut(noise(n, rng, -4), "low", 260 / z) * e)

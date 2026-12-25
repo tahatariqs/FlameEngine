@@ -21,8 +21,8 @@ def where(file: str) -> Path:
     return p if p.is_absolute() else _ROOT[0] / p
 
 
-@source("recordings", "a sound file from your project: put it in with flame audio import, which notes its licence", (), 1.0, file=None, start=(0, 36000), stereo=[True, False])
-def recording(n, rng, file="", start=0.0, stereo=True):
+@source("recordings", "a sound file from your project: put it in with flame audio import, which notes its licence", (), 1.0, file=None, start=(0, 36000), stereo=[True, False], even=[True, False])
+def recording(n, rng, file="", start=0.0, stereo=True, even=True):
     from .files import read
     if not file:
         raise Problem("A recording layer needs a file.", "no-file", fix='Give file="audio/roar.wav".')

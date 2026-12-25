@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "whisper-behind-you",
+  "title": "Whisper behind you",
+  "about": "",
+  "seconds": 4.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "corridor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -21},
+  "moments": [],
+  "layers": [
+    {
+      "name": "breath/in-1",
+      "source": "breath",
+      "at": 0.2,
+      "bus": "voices",
+      "why": "in",
+      "seconds": 0.5145,
+      "gain": -10.62,
+      "pan": -0.6,
+      "params": {"how": "in", "who": "woman", "power": 0.55, "rough": 0.15, "wet": 0.0}
+    },
+    {
+      "name": "breath/out-1",
+      "source": "breath",
+      "at": 0.753,
+      "bus": "voices",
+      "why": "out",
+      "seconds": 0.6431,
+      "gain": -8.62,
+      "pan": -0.6,
+      "params": {"how": "out", "who": "woman", "power": 0.55, "rough": 0.15, "wet": 0.0}
+    },
+    {
+      "name": "whisper/words",
+      "source": "whisper",
+      "at": 1.5,
+      "bus": "voices",
+      "why": "I see you",
+      "seconds": 1.2687,
+      "gain": -5.0,
+      "pan": -0.7,
+      "send": 0.35,
+      "params": {"text": "I see you", "who": "woman"}
+    },
+    {
+      "name": "whisper/lips",
+      "source": "breath",
+      "at": 1.2,
+      "bus": "voices",
+      "why": "the breath before it",
+      "seconds": 0.3,
+      "gain": -28.0,
+      "pan": -0.7,
+      "send": 0.2,
+      "params": {"how": "in", "who": "woman", "power": 0.2}
+    },
+    {
+      "name": "other/words",
+      "source": "whisper",
+      "at": 1.85,
+      "bus": "voices",
+      "why": "I see you",
+      "seconds": 1.2687,
+      "gain": -14.0,
+      "pan": 0.75,
+      "send": 0.35,
+      "params": {"text": "I see you", "who": "man"}
+    },
+    {
+      "name": "other/lips",
+      "source": "breath",
+      "at": 1.55,
+      "bus": "voices",
+      "why": "the breath before it",
+      "seconds": 0.3,
+      "gain": -37.0,
+      "pan": 0.75,
+      "send": 0.2,
+      "params": {"how": "in", "who": "man", "power": 0.2}
+    },
+    {
+      "name": "room",
+      "source": "warp",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "the room holds its breath",
+      "seconds": 4.0,
+      "gain": [[0, -40], [1.4, -27], [3.9, -44]],
+      "params": {"size": 5}
+    }
+  ]
+}

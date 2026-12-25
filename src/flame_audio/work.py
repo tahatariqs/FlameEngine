@@ -78,7 +78,9 @@ class Studio:
         if listen:
             heard = ear.scores(check.in_a_room(x), RATE)
             data["takenFor"] = [(a, round(b, 2), round(t, 1), check.blame(r["stems"], a, t)) for a, b, t in check.taken_for(x, 6, heard)]
-            notes += check.reads(d, r["layers"], r["stems"], x) + check.strays(d, r["layers"], r["stems"], x, heard)
+            strays = check.strays(d, r["layers"], r["stems"], x, heard)
+            notes += check.reads(d, r["layers"], r["stems"], x) + strays
+            notes += check.mistaken(d, r["layers"], r["stems"], {n.path.removeprefix("layers.") for n in strays})
         clip = clip or d.get("clip")
         ev = []
         if clip:
@@ -95,6 +97,9 @@ class Studio:
         data["picture"] = str(picture.save(pic[0], out / f"{sid}.jpg"))
         data["layerPicture"] = str(picture.save(lanes(d, r["stems"], marks), out / f"{sid}-layers.jpg"))
         data["version"] = self.keep(sid, wav)
+        fine = d.get("fine") or []
+        kept = [n for n in notes if n.severity == "error" or not (n.code in fine or any(n.path.removeprefix("layers.").split("/")[0] == f or n.path.removeprefix("layers.") == f for f in fine))]
+        data["calledFine"], notes = len(notes) - len(kept), kept
         data["notes"] = [n.as_dict() for n in notes]
         write_json(out / "report.json", data)
         return data | {"diagnostics": notes, "result": r, "recipe": d}
@@ -118,7 +123,7 @@ class Studio:
         fx = self.root / "effects" / effect / "effect.json" if effect else None
         if effect and not fx.is_file():
             raise FlameError(f"There is no effect called '{effect}' in this project.", "not-found", "effect", "Leave effect out, or give the ID of a Flame FX effect here.")
-        key = digest(3, file_digest(clip), file_digest(fx) if fx else "", step)[:12]
+        key = digest(4, file_digest(clip), file_digest(fx) if fx else "", step)[:12]
         name = Path(clip).stem
         out = self.root / "build" / "audio" / "watch" / f"{name}-{key}"
         if (out / f"{name}.json").is_file():

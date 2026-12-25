@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "whisper-behind-you",
+  "title": "Whisper behind you",
+  "category": "voices",
+  "tags": ["whisper", "ghost", "horror", "voice", "creepy", "breath"],
+  "about": "Something breathes out close to your neck and says three words.",
+  "use": "Ghosts, curses, a sword that talks, the moment before a jump scare.",
+  "direction": "Quiet, dry and near on one side, while the room stays far away.",
+  "why": [
+    "It comes from one side only, and the second voice from the other, a moment later and lower.",
+    "The breath before it is what makes it a person and not an effect.",
+    "Everything else is held down around it: a whisper gets its strength from what is missing."
+  ],
+  "mistakes": [
+    "Reverb all over it. Then it is far away and harmless.",
+    "Whole sentences: three words are enough. Let a person listen whether they are understood."
+  ],
+  "change": ["who=\"kid\" for worse dreams", "your own words", "add a hush right after it, then the scare"],
+  "seconds": 4.0,
+  "loop": false,
+  "space": {"kind": "corridor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "breath/in-1",
+      "what": "breath",
+      "why": "in",
+      "at": 0.2,
+      "seconds": 0.5145,
+      "gain": -10.62,
+      "group": "voices",
+      "settings": {"how": "in", "who": "woman", "power": 0.55, "rough": 0.15, "wet": 0.0},
+      "chain": []
+    },
+    {
+      "name": "breath/out-1",
+      "what": "breath",
+      "why": "out",
+      "at": 0.753,
+      "seconds": 0.6431,
+      "gain": -8.62,
+      "group": "voices",
+      "settings": {"how": "out", "who": "woman", "power": 0.55, "rough": 0.15, "wet": 0.0},
+      "chain": []
+    },
+    {
+      "name": "whisper/words",
+      "what": "whisper",
+      "why": "I see you",
+      "at": 1.5,
+      "seconds": 1.2687,
+      "gain": -5.0,
+      "group": "voices",
+      "settings": {"text": "I see you", "who": "woman"},
+      "chain": []
+    },
+    {
+      "name": "whisper/lips",
+      "what": "breath",
+      "why": "the breath before it",
+      "at": 1.2,
+      "seconds": 0.3,
+      "gain": -28.0,
+      "group": "voices",
+      "settings": {"how": "in", "who": "woman", "power": 0.2},
+      "chain": []
+    },
+    {
+      "name": "other/words",
+      "what": "whisper",
+      "why": "I see you",
+      "at": 1.85,
+      "seconds": 1.2687,
+      "gain": -14.0,
+      "group": "voices",
+      "settings": {"text": "I see you", "who": "man"},
+      "chain": []
+    },
+    {
+      "name": "other/lips",
+      "what": "breath",
+      "why": "the breath before it",
+      "at": 1.55,
+      "seconds": 0.3,
+      "gain": -37.0,
+      "group": "voices",
+      "settings": {"how": "in", "who": "man", "power": 0.2},
+      "chain": []
+    },
+    {
+      "name": "room",
+      "what": "warp",
+      "why": "the room holds its breath",
+      "at": 0.0,
+      "seconds": 4.0,
+      "gain": [[0, -40], [1.4, -27], [3.9, -44]],
+      "group": "ambience",
+      "settings": {"size": 5},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [],
+  "master": {"loudness": -21},
+  "measured": {
+    "loudness": -21.0,
+    "loudest": -17.4,
+    "range": 35.8,
+    "truePeak": -5.29,
+    "bands": {"sub": -39.6, "bass": -31.7, "low mids": -11.7, "mids": -4.7, "presence": -2.7, "air": -12.8}
+  },
+  "resembles": [["Snort", 0.77], ["Gasp", 0.71], ["Breathing", 0.68], ["Cough", 0.59], ["Wheeze", 0.58], ["Speech", 0.54]],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

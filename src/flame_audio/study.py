@@ -29,9 +29,12 @@ def measure(video: Path, fps: float = 30.0) -> dict:
     small = grey[:, ::6, ::6].reshape(len(grey), -1)
     small = small - small.mean(1, keepdims=True)
     like = np.concatenate([[1], (small[1:] * small[:-1]).sum(1) / np.maximum(np.sqrt((small[1:] ** 2).sum(1) * (small[:-1] ** 2).sum(1)), 1e-6)])
+    size, n = np.maximum(np.sqrt((small ** 2).sum(1)), 1e-3), np.arange(len(grey))
+    a, z = np.maximum(n - 2, 0), np.minimum(n + 3, len(n) - 1)
+    stays = (small[a] * small[z]).sum(1) / (size[a] * size[z])  # is it still the same place a moment later? After a cut it is not, after a shake it is
     colour = f.mean((1, 2))
     vivid, white = (f.max(3) - f.min(3)).mean((1, 2)), (f.min(3) > 0.8).mean((1, 2))
-    return {"vivid": vivid, "white": white, "fps": fps, "bright": bright, "motion": diff, "shift": shift, "ratio": diff / around, "like": like, "colour": colour, "count": len(f)}
+    return {"vivid": vivid, "white": white, "fps": fps, "bright": bright, "motion": diff, "shift": shift, "ratio": diff / around, "like": like, "stays": stays, "colour": colour, "count": len(f)}
 
 
 def events(m: dict) -> list[dict]:
@@ -40,10 +43,13 @@ def events(m: dict) -> list[dict]:
 
     def far(i, kinds, gap=0.12):
         return all(abs(e["at"] - i / fps) > gap or e["kind"] not in kinds for e in out)
+    same = median_filter(m["like"], 9, mode="nearest")
     for i in np.argsort(-m["ratio"]):  # cuts
-        if m["ratio"][i] < 3.0 or d[i] < 0.03:
+        if m["ratio"][i] < 1.7:
             break
-        if m["like"][i] < 0.55 and far(i, ("cut",), 0.2):
+        # In a busy film everything moves all the time: there a cut is the one picture that is nothing like the one before it
+        busy = d[i] > 0.08 and m["like"][i] < min(0.4, same[i] - 0.35) and m["stays"][i] < 0.42
+        if (busy or m["ratio"][i] >= 3.0 and d[i] >= 0.03 and m["like"][i] < 0.55) and far(i, ("cut",), 0.2):
             j = min(len(b) - 1, i + 3)
             if not (abs(b[j] - b[max(0, i - 1)]) < 0.35 * abs(b[i] - b[max(0, i - 1)]) and abs(b[i] - b[max(0, i - 1)]) > 0.2):
                 out.append({"at": round(float(i / fps), 3), "kind": "cut", "force": round(float(min(1, d[i] / 0.25)), 2)})
@@ -62,8 +68,16 @@ def events(m: dict) -> list[dict]:
         if sh[i] < 0.3:
             break
         if sh[i] > 2.4 * usual[i] and far(i, ("cut", "flash", "snap"), 0.08):
-            gone = i + 2 < len(v) and v[i:i + 3].max() < 0.03 and v[max(0, i - 4):i].mean() > 0.06
-            out.append({"at": round(float(i / fps), 3), "kind": "colourless" if gone else "snap", "force": round(float(min(1, sh[i])), 2)})
+            out.append({"at": round(float(i / fps), 3), "kind": "snap", "force": round(float(min(1, sh[i])), 2)})
+    k, i = max(2, int(fps * 0.1)), 1
+    while i < len(v):  # black and white for a while: the world holds its breath
+        if v[i] < 0.03 and v[max(0, i - k):i].max() > 0.06 and b[i] > 0.03 and v[i:i + k].max() < 0.03:
+            j = i
+            while j < len(v) and v[j] < 0.03:
+                j += 1
+            out.append({"at": round(float(i / fps), 3), "kind": "colourless", "until": round(float(j / fps), 3), "force": 0.6})
+            i = j
+        i += 1
     k = max(2, int(fps * 0.15))
     grow = np.array([w[min(i + k, len(w) - 1)] - w[max(0, i - 1):i + 1].max() for i in range(len(w))])
     for i in np.argsort(-grow):  # a small white glint, too small to be a flash
@@ -81,12 +95,19 @@ def events(m: dict) -> list[dict]:
             j = max(0, i - k)
             step = np.abs(np.diff(share[j:i + 1], axis=0)).sum(1)
             out.append({"at": round(float((j + 1 + int(np.argmax(step))) / fps), 3), "kind": "hue", "to": hue(m["colour"][i]), "force": round(float(min(1, turn[i] / 0.5)), 2)})
-    s = gaussian_filter1d(d, fps * 0.03)
-    onset = np.maximum(0, s - np.concatenate([np.full(int(fps * 0.12), s[0]), s])[:len(s)])
+    moving = d.copy()
+    for e in out:  # the jump of a cut is not movement
+        if e["kind"] == "cut":
+            i = round(e["at"] * fps)
+            moving[max(0, i):i + 1] = min(moving[max(0, i - 1)], moving[min(len(d) - 1, i + 1)])
+    s = gaussian_filter1d(moving, fps * 0.03)
+    back = max(2, int(fps * 0.12))
+    onset = np.maximum(0, s - np.min([np.concatenate([np.full(k, s[0]), s])[:len(s)] for k in range(1, back + 1)], 0))
+    onset = onset * np.array([far(i, ("flash", "cut"), 0.2) for i in range(len(onset))])
     for i in np.argsort(-onset):
         if onset[i] < max(0.012, 0.22 * onset.max()):
             break
-        if far(i, ("burst", "flash", "cut"), 0.22):
+        if far(i, ("burst",), 0.14):
             out.append({"at": round(float(max(0, i / fps - 0.03)), 3), "kind": "burst", "force": round(float(min(1, onset[i] / 0.15)), 2)})
     calm = gaussian_filter1d(d, fps * 0.15) < 0.3 * np.median(d + 1e-6) + 0.002
     i = 0

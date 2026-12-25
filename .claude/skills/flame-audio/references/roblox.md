@@ -30,4 +30,6 @@ It keeps itself in order: limits per sound and group, nothing played that is too
 
 It uses `Sound` and `SoundGroup`, so it works beside any existing audio code. It has been tested against a simulated client, not in Studio: ask the person to try it and tell you what they hear.
 
+**How loud?** Each group has its level: fights lead, places stay under them. A `loudness=` in a sound's script counts too, so a slam made at -13 stands 13 dB over a hum made at -26, whatever group they are in. `"level": 3` in `game.json` moves one sound, `Audio.volume` a whole group.
+
 **Limits of Roblox:** files up to 7 minutes and 20 MB, mono or stereo, 48 kHz at most. Flame checks these. New accounts can import fewer files a month than ID-verified ones, so pack only what the game uses.

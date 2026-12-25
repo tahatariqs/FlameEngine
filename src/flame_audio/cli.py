@@ -59,7 +59,7 @@ def blocks(a):
     def limits(r):
         return ", ".join(f"{k} {v[0]:g}..{v[1]:g}" if isinstance(v, tuple) else f"{k}: {'|'.join(map(str, v))}" if isinstance(v, list) else k for k, v in r.items())
     if not a.names:
-        text, group = ["What a script can call (s = Sound(...)). `at` is the moment something is seen. Every block also takes gain (dB), pan (-1..1) and name.", ""], ""
+        text, group = ["What a script can call (s = Sound(...)). `at` is the moment something is seen. Every block also takes gain (dB), pan (-1..1), name, and end, the moment by which its tails are gone.", ""], ""
         for n, (g, about, _) in kit.BLOCKS.items():
             if g != group:
                 text.append(f"{g}:")
@@ -94,7 +94,12 @@ def blocks(a):
             text += [f"{n}:"] + [line for k, (g, about, _) in kit.BLOCKS.items() if g == n for line in (f"  {kit.signature(k)}", f"      {about}")]
         elif n in kit.BLOCKS:
             g, about, fn = kit.BLOCKS[n]
+            from . import audition
             text += [f"{kit.signature(n)}", f"  {about}"]
+            if g not in ("mix", "recordings"):
+                text += ["  It is made of these parts. Any of them can be told apart: s.level(\"" + (rows := audition.parts(n))[0].split("/")[0] + "/...\", -6), or s.feel(...):"]
+                text += [f"    {p}" for p in rows]
+                text += ["  Like every block it also takes gain and pan, as numbers or curves [[seconds, value], ...], and end=, the moment by which all its tails have faded out."]
         elif n in src.SOURCES:
             s = src.SOURCES[n]
             text += [f"source {n}: {s['about']}", "  defaults: " + ", ".join(f"{k}={v}" for k, v in src.controls(n).items()), "  limits: " + limits(s["ranges"])]
@@ -151,25 +156,38 @@ def _progress(text: str) -> None:
 
 
 def _several(s: Studio, ids: list[str], a) -> Result:
-    """Many sounds in one go, a line or two for each; one that fails does not stop the rest."""
-    r, failed = Result("audio make", data={"sounds": {}}), []
-    for n, i in enumerate(ids):
-        _progress(f"[{n + 1}/{len(ids)}] {i}")
+    """Many sounds in one go: every script is checked before the first one is made, and each is told as soon as it is ready."""
+    r, failed, ds = Result("audio make", data={"sounds": {}}), [], {}
+
+    def no(i, e):
+        failed.append(i)
+        r.diagnostics.extend(e.diagnostics)
+        for q in e.diagnostics[:3]:
+            _progress(f"  {i}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else ""))
+    for i in ids:
         try:
-            d = s.make(i, clip=a.clip, film=not a.no_film, keep_own=a.keep_own, say=_progress)
+            ds[i] = s.run(i)
         except FlameError as e:
-            failed.append(i)
-            r.diagnostics += e.diagnostics
+            no(i, e)
+    if failed:
+        _progress(f"{len(failed)} of {len(ids)} cannot be made yet; making the others.")
+    for n, i in enumerate(ds):
+        try:
+            d = s.make(i, ds[i], clip=a.clip, film=not a.no_film, keep_own=a.keep_own)
+        except FlameError as e:
+            no(i, e)
             continue
         r.data["sounds"][i] = {k: v for k, v in d.items() if k not in ("diagnostics", "result", "recipe")}
         r.outputs += [rel(Path(d[k])) for k in ("film", "wav", "picture") if k in d]
         p = d["report"]
-        r.text.append(f"{i}: {d['seconds']:g} s, {d['layers']} layers, {p['loudness']} LUFS" + (f"; taken for {_likes(d['takenFor'][:3])}" if d.get("takenFor") else ""))
-        r.text += [f"    {q.code}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else "") for q in d["diagnostics"]]
+        told = [f"{i}: {d['seconds']:g} s, {d['layers']} layers, {p['loudness']} LUFS" + (f"; taken for {_likes(d['takenFor'][:3])}" if d.get("takenFor") else "")]
+        told += [f"    {q.code}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else "") for q in d["diagnostics"]]
+        _progress(f"[{n + 1}/{len(ds)}] " + "\n".join(told))
+        r.text.append(told[0] + (f"  ({len(told) - 1} notes, told above and in its report.json)" if len(told) > 1 else ""))
     if failed:
         r.status = "failed"
         r.text.append(f"Not made: {', '.join(failed)}. The reasons are below.")
-    r.next_action = f"flame audio make {ids[0]}"
+    r.next_action = f"flame audio make {(failed or ids)[0]}"
     return r
 
 

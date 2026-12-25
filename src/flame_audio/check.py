@@ -2,6 +2,7 @@
 Neither has taste: the notes say what to look at, and a person decides."""
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -29,6 +30,10 @@ def sound(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
     if r["loudness"] <= meters.SILENT:
         return [note("silent", "There is nothing to hear.", "Check that the layers start inside the sound and are not muted.", severity="error")]
     b, top = r["bands"], r["truePeak"]
+    asked = ((d or {}).get("master") or {}).get("loudness")
+    if asked is not None and r["loudness"] < asked - 1:
+        out.append(note("quieter-than-asked", f"You asked for {asked:g} LUFS and got {r['loudness']:.1f}. Its loudest moments are already at the ceiling, and pushing on would flatten them.",
+                        "Leave it, that is what makes the big moment big. Or fill the quiet parts, or shorten the silences.", "master.loudness", "info"))
     if top > -0.1:
         out.append(note("clipping", f"Peaks reach {top:+.1f} dB and will crackle on some players.", "Lower it, or let Flame master it (limit to -1 dB)."))
     if r["offset"] > 0.01:
@@ -49,7 +54,8 @@ def sound(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
     if abs(r["leftRight"]) > 6:
         out.append(note("lopsided", f"One side is {abs(r['leftRight']):.0f} dB louder.", "Pan the big layers nearer the middle."))
     if (p := phone(x)) < -11:
-        out.append(note("phone", f"On a phone it loses {-p:.0f} dB: the weight is all below what a phone can play.", "Raise master phones to 1, or add a body between 300 Hz and 2 kHz."))
+        up = "" if float((d.get("master") or {}).get("phones", 0.5)) >= 1 else "Raise master phones to 1, or "
+        out.append(note("phone", f"On a phone it loses {-p:.0f} dB: the weight is all below what a phone can play.", f"{up}{'a' if up else 'A'}dd a body between 300 Hz and 2 kHz{'' if up else '; raising phones alone is not enough here'}."))
     if seconds > 2.5 and r["range"] < 5.5 and not (d or {}).get("loop") and len({l.get("bus") for l in (d or {"layers": []})["layers"]} - {"ambience"}) > 0:
         out.append(note("flat", f"It is equally loud all the way (it moves by {r['range']:.0f} dB), so nothing feels big.", "Lower what plays between the hits, end tails sooner, and put s.hush(hit - 0.2, 0.2) in front of the biggest one."))
     end = x[-samples(0.03):]
@@ -162,6 +168,12 @@ def breaths(x: np.ndarray, d: dict) -> list[Diagnostic]:
             continue
         a = moment_at(mo, d)
         b = a + float(mo.get("seconds", 0.2))
+        lost = sorted({l["name"].split("/")[0] for l in d.get("layers") or [] if not l.get("mute") and a + 0.02 < moment_at(l, d) < b - 0.03 and moment_at(l, d) + float(l.get("seconds") or 9) < b + 0.15
+                       and not any(l["name"] == k or l["name"].startswith(k + "/") for k in mo.get("keep") or [])})
+        if lost and b - a > 0.15:
+            out.append(note("in-a-silence", f"{', '.join(lost[:4])} plays inside the silence at {a:.2f} s, so nobody hears it.", f"If it should be the one thing heard there: s.hush(..., keep={lost[0]!r}).", f"moments.{a:.2f}", severity="info"))
+        a = moment_at(mo, d)
+        b = a + float(mo.get("seconds", 0.2))
         if a < 0.2 or b > len(x) / RATE - 0.25:
             continue
         before, after = x[samples(max(0, a - 0.4)):samples(a)], x[samples(b):samples(b + 0.9)]
@@ -172,9 +184,18 @@ def breaths(x: np.ndarray, d: dict) -> list[Diagnostic]:
 
 def in_a_room(x: np.ndarray) -> np.ndarray:
     """The faintest room tone under it, because in dead silence the machine ear takes every short sound for a shot or a drum."""
-    rng, x = np.random.default_rng(1), dsp.stereo(x)
-    air = dsp.highpass(np.stack([noise(len(x), rng, -3) for _ in (0, 1)], 1), 60)
-    return x + air * (0.0012 / max(air.std(), 1e-9))
+    x = dsp.stereo(x)
+    air = _air()
+    if len(x) > len(air):
+        air = np.tile(air, (len(x) // len(air) + 1, 1))
+    return x + air[:len(x)]
+
+
+@functools.lru_cache(1)
+def _air() -> np.ndarray:
+    rng = np.random.default_rng(1)
+    air = dsp.highpass(np.stack([noise(samples(20), rng, -3) for _ in (0, 1)], 1), 60)
+    return air * (0.0012 / max(air.std(), 1e-9))
 
 
 def busiest(stems: Stems, t: float, most: int = 2) -> list[str]:
@@ -369,6 +390,54 @@ STRAYS = (  # what a pile of layers turns into, which groups or sources would ex
     ("people talking", ("Speech",), {"people", "creatures", "recordings"}, (200, 3500),
      "Something moves like a mouth. Slow its movement down or brighten it."),
 )
+
+
+ALONE = (  # the same for one sound by itself: a thing nobody would want it to be
+    ("a car horn", ("Vehicle horn, car horn, honking", "Air horn, truck horn", "Foghorn", "Toot"), {"machines", "recordings", "interface"},
+     "A few steady notes together are a horn. Another material or size, more roughness, or a crack on top (hard=0.9)."),
+    ("a musical instrument", ("Violin, fiddle", "Guitar", "Piano", "Organ", "Bowed string instrument", "Brass instrument", "Trumpet", "Harmonica", "Accordion", "Synthesizer"), {"energy", "interface", "recordings", "plain", "people", "sparkle"},
+     "It rings too cleanly for a thing. Another size or material, a shorter ring, or put something rough on it."),
+    ("a machine gun", ("Machine gun", "Fusillade"), {"machines", "recordings", "fire", "electric"},
+     "The same knock again and again. Fewer and uneven ones, or something that joins them: s.crumble, s.boulders."),
+    ("a pet dog", ("Dog", "Bark", "Yip", "Bow-wow", "Whimper (dog)"), {"recordings"},
+     "It is too small or too short to be a beast: size=5 or more, longer than 1.2 s, scream=0.6."),
+    ("a rude noise", ("Fart", "Burping, eructation"), {"recordings", "drops"},
+     "A low buzz that wobbles. Make it steadier, higher or quieter."),
+)
+
+
+def mistaken(d: dict, ls: list[dict], stems: Stems, said: set[str] = frozenset(), most: int = 48) -> list[Diagnostic]:
+    """Each block by itself: what is it taken for, if that is something it was never meant to be? A mix can hide this from the meters, not from an ear."""
+    src, names, out, blocks = library_sources().SOURCES, ear.names(), [], {}
+    for l in ls:
+        if l["name"] in stems and not l.get("mute"):
+            blocks.setdefault(l["name"].split("/")[0], []).append(l)
+
+    def power(b):
+        return max((float(np.abs(stems.parts[l["name"]][1]).max(initial=0)) for l in blocks[b]), default=0)
+    top = max(map(power, blocks), default=0)
+    for b in sorted(blocks, key=power, reverse=True)[:most]:
+        if power(b) < 0.06 * top:
+            continue
+        parts = [l["name"] for l in blocks[b]]
+        x = stems.sum(parts, min(stems.parts[p][0] for p in parts), max(stems.parts[p][0] + len(stems.parts[p][1]) for p in parts))
+        on = np.flatnonzero(np.abs(x).max(1) > 1e-4)
+        if len(on) < samples(0.12):
+            continue
+        x = dsp.stereo(x[on[0]:on[-1] + 1][:samples(8)])
+        x = x * min(20.0, 0.5 / np.abs(x).max())
+        s = ear.scores(in_a_room(x), RATE)[1].max(0)
+        there = {k for l in blocks[b] for k in (l["source"], src.get(l["source"], {}).get("group", ""))}
+        there |= {"water"} if any((l.get("params") or {}).get(k) == "water" for l in blocks[b] for k in ("mood", "material")) else set()
+        wrong = [(w, [names.index(n) for n in labels if n in names], fix) for w, labels, fine, *_, fix in (*ALONE, *STRAYS) if not there & fine]
+        if not any(s[k].max() > 0.5 for _, k, _ in wrong):
+            continue
+        s = np.mean([s, *(ear.scores(in_a_room(np.pad(x, ((samples(0.16 * i), 0), (0, 0)))), RATE)[1].max(0) for i in (1, 2, 3))], 0)  # one look can be bad luck
+        want = max((s[names.index(a)] for l in blocks[b] for a in src.get(l["source"], {}).get("like", ()) if a in names), default=0)
+        what, k, fix = max(wrong, key=lambda w: s[w[1]].max())
+        if s[k].max() > max(0.55, want) and b not in said:
+            out.append(note("mistaken", f"By itself, {b} is taken for {what} ({s[k].max():.2f}; what it should be: {want:.2f}).", fix + " Hear others side by side: flame audio try. If the picture makes it clear, leave it.", f"layers.{b}", "info"))
+    return out
 
 
 def strays(d: dict, ls: list[dict], stems: Stems, mix: np.ndarray, heard: tuple | None = None) -> list[Diagnostic]:

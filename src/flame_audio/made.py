@@ -46,7 +46,7 @@ def charge(n, rng, mood="arcane", power=1.0, pitch=None, turn=1.6, rough=None, s
     if r > 0.3:
         out += (0.3 * r * fm(f * 0.5, 1.414, 1 + 6 * rise, n) * rise)[:, None]
     if glow:
-        at = scatter(rng, secs, [[0, 2], [secs, 46 * glow, "in"]])
+        at = scatter(rng, secs, [[0, 2], [secs, 26 * glow, "in"]])  # more, and something is breaking
         g = glints(n, rng, at, 0.12 + 0.4 * (at / secs) ** 2, ring=0.28)
         out += g * glow
     return soft(out * e[:, None] * (0.8 + 0.5 * power), 1.3 + 1.6 * r)
@@ -88,8 +88,8 @@ def beam(n, rng, mood="electric", size=2.0, pitch=None, rough=0.6):
     f = (pitch or 105 / size ** 0.3) * 2 ** (0.03 * wander(n, rng, 9))
     x = chord(n, rng, f, mood, 7) * 0.8
     x += (0.8 * fm(f * 2, 0.501, 3 + 2.5 * wander(n, rng, 5), n))[:, None]
-    x *= (1 - 0.45 * rough * (0.5 + 0.5 * np.sin(TAU * np.cumsum(47 + 8 * wander(n, rng, 3)) / RATE)))[:, None]
-    hiss = wide(lambda: cut(noise(n, rng, -1.5), "band", 3200 * 2 ** (0.5 * wander(n, rng, 6)), 0.6) * (0.7 + 0.3 * wander(n, rng, 50)))
+    x *= (1 - 0.35 * rough * (0.5 + 0.5 * np.sin(TAU * np.cumsum(94 + 10 * wander(n, rng, 3)) / RATE)))[:, None]
+    hiss = wide(lambda: cut(noise(n, rng, -1.5), "band", 3200 * 2 ** (0.5 * wander(n, rng, 6)), 0.6) * (0.85 + 0.15 * wander(n, rng, 9)))
     return soft(cut(x, "low", 6500) + hiss * 0.9 + 0.6 * cut(noise(n, rng, -5), "low", 160)[:, None], 1.6 + 1.6 * rough)
 
 
@@ -205,7 +205,7 @@ def blink(n, rng, mood="arcane", size=1.0, turn=2.2):
 @source("electric", "arcs and sparks crawling over something", ("Crackle", "Static", "Buzz", "Sound effect"), 2.0, True, power=(0, 3), rate=(0, 80), size=(0.2, 6), rough=(0, 1))
 def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
     out, secs, z = np.zeros((n, 2)), n / RATE, size ** 0.3
-    mains = 88 / z * (1 + 0.012 * wander(n, rng, 5))
+    mains = 120 / z ** 0.3 * (1 + 0.002 * wander(n, rng, 5))  # lower, or less steady, and it is a rude noise
     ph = np.cumsum(mains) / RATE
     on = (ph % 1 < 0.1) * 1.0  # the air breaks down again on every swing of the current
     live = np.clip(0.45 + 1.1 * np.abs(wander(n, rng, 20)), 0, 2)

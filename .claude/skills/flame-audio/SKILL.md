@@ -31,7 +31,7 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 
 ## What makes it hit
 
-- **Build, breath, hit, tail.** `s.charge(start, until)` gathers and leaves a breath of silence in *everything*; put the hit at `until`, and give small charges `hush=0`: the whole sound stopping four times is a broken cable. No charge? `s.hush(hit - 0.2, 0.2)`. A hit out of silence is twice as big.
+- **Build, breath, hit, tail.** `s.charge(start, until)` gathers and leaves a breath of silence in *everything*; put the hit at `until`, and give small charges `hush=0`: the whole sound stopping four times is a broken cable. No charge? `s.hush(hit - 0.2, 0.2)`; `keep="click"` lets one small sound through it. A hit out of silence is twice as big.
 - **One climax.** Flame finds your biggest hit and holds the rest back 4 dB for it. If it picked the wrong one, `s.climax(t)`.
 - **At every moment one thing leads.** If a roar and a blast start together, move one 0.2 s. When everything is loud, nothing is.
 - **`at` is when it is seen.** Swings, falls and charges start early by themselves. Within 40 ms the eye and ear agree.
@@ -68,9 +68,12 @@ Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows tw
 | annoying, harsh | `s.feel(name, softer=0.5, darker=0.3)`, shorter, fewer |
 | boring, empty | cue sheet again: what moves without a sound? |
 | sounds fake | wrong material, or no space: check `space=` and `material=` |
+| it goes on too long, or runs into the next thing | `end=` on any block: the second at which it is over |
+| one part of a block is wrong | `flame audio blocks <block>` lists its parts; then `s.level("roar/echo", -6)` |
+| a note complains about something you meant | `s.fine("monitor")`, or the note's own name |
 | it is wrong at 6 seconds | `flame audio check <id> --from 5.5 --to 7`: that part's picture, and what it is taken for moment by moment |
 | exactly when does it hit? | `flame audio watch clip.mp4 --from 2.5 --to 3`: every single picture |
-| use my file | `flame audio import file.wav --licence ...`, then `s.play("audio/file.wav", at)` |
+| use my file | `flame audio import file.wav --licence ...`, then `s.play("audio/file.wav", at)`. It is made as loud as everything else; `even=False` leaves it as it is |
 
 Words for `s.feel`: `flame audio blocks words`. For anything finer, `s.layer(name, source, at, seconds, gain, chain=[...])` reaches every source and processor: `flame audio blocks sources processors`, and [design](references/design.md).
 

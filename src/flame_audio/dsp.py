@@ -290,7 +290,7 @@ def _read(x, pos):
     return x[j] * (1 - u) + x[k] * u
 
 
-@fx("plays faster or slower, pitch and length together; a curve bends it like a tape", rate=(0.05, 16))
+@fx("plays it faster or slower: 0.5 is an octave lower and twice as big, 2 an octave higher and tiny; a curve bends it like a tape. The layer still lasts its seconds", rate=(0.05, 16))
 def speed(x, rate=1.0):
     if isinstance(rate, (list, tuple)):
         r = curve(rate, int(len(x) * 20))

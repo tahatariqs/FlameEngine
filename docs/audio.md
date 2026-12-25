@@ -66,10 +66,11 @@ The script writes `sounds/<id>/sound.json`. Everything after that reads only thi
 | Field | Meaning |
 |---|---|
 | `seconds`, `seed`, `loop` | Length; the same seed always gives the same sound; `loop` makes it go round without a seam, exactly as long as you asked |
+| `fine` | Names of sounds or notes that are meant to be so (`s.fine("monitor")`): Flame stops asking about them |
 | `events` | Named moments: `{"hit": 1.2}`. Any time can be `"hit-0.1"` |
 | `space` | `kind` (room, hall, cathedral, cave, arena, outdoor, canyon, corridor, tunnel, underwater, forest, plate, void, tight, none), `size`, `wet` |
 | `master` | `loudness`, `peak`, `glue`, `width`, `phones`, `tilt`, `duck` |
-| `moments` | `climax`, `hush`, `duck`, `muffle`, `slow`, each `at` a time |
+| `moments` | `climax`, `hush`, `duck`, `muffle`, `slow`, each `at` a time; a `hush` may `keep` named layers |
 | `layers` | The sounds themselves |
 
 A layer:
@@ -94,7 +95,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 **A sound for one action.** No clip: `flame audio library find heavy impact`, `library use heavy-impact slam colder=0.6`, `make slam`.
 
-**Use your own recordings.** `import` them, then `s.play("audio/door.wav", 1.2)` and build on top. Flame refuses to export a file whose licence is unknown or forbids it, and lists the credits you owe.
+**Use your own recordings.** `import` them, then `s.play("audio/door.wav", 1.2)` and build on top. Every sound is brought to the same loudness first, so `gain` means the same everywhere; `even=False` plays a finished file exactly as it is. Flame refuses to export a file whose licence is unknown or forbids it, and lists the credits you owe.
 
 **A whole game.** `flame audio game --add materials interface engines zones`, fill in `sounds/game.json`, then `flame audio export`. You get footsteps, landings, slides and breaks for each material, menu sounds, engines in crossfading layers, places with far-off sounds that never repeat, music with bars and loops, and the runtime that plays them. [How it plays](../.claude/skills/flame-audio/references/roblox.md).
 
@@ -111,6 +112,9 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 | `flat` | Too loud all the way. Lower what plays between hits, and put a hush before the biggest |
 | `phone` | All of it is bass. Give it a body between 300 Hz and 2 kHz |
 | `check --layers` takes a layer for something else | Often fine inside a scene; if not, another material or a shorter, less even one |
+| `mistaken` | One block by itself is taken for something it was never meant to be. The picture may excuse it; a sound in a game has no picture |
+| `quieter-than-asked` | The loudness you asked for would crush the peaks. It says how close it got |
+| `in-a-silence` | A whole sound sits inside a hush, so nobody hears it. Move it, or let it through with `keep=` |
 | `no-licence` on export | Say who owns the file: `flame audio import <file> --licence ...` |
 | Silence in Roblox | The Output window names every sound without an asset ID. A new upload is also silent while Roblox checks it |
 | The first `make` is slow | Every layer is made once. After that only what changed is |
@@ -125,7 +129,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 1. `kit.py`: the blocks a script calls. They write `sound.json` and nothing else.
 2. `recipe.py`: the file format, its checks and moments.
-3. `synth.py`, `sources.py`, `nature.py`, `made.py`: generators. Contacts are modes and bursts, water is bubbles, throats are folds in front of a mouth that opens. Every generator takes a seed and a size.
+3. `synth.py`, `sources.py`, `nature.py`, `made.py`, `mouth.py`: generators. Contacts are modes and bursts, water is bubbles, throats are folds in front of a mouth that opens. Every generator takes a seed and a size.
 4. `dsp.py`: processors, places, limiter.
 5. `render.py`: each layer in its own process, cached by what it depends on; then the mix: groups that give way, room made around voices and glass, spaces, master.
 6. `meters.py`, `check.py`, `ear.py`, `picture.py`: loudness, spectrum, faults, contrast, masking, what a sound is taken for, pictures.

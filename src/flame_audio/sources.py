@@ -123,6 +123,8 @@ def make(name: str, seconds: float, seed: int, params: dict) -> np.ndarray:
     n = samples(seconds)
     x = _moving(name, n, seed, params)
     x = cut(x, "high", 22) if x.ndim == 1 else np.stack([cut(x[:, c], "high", 22) for c in (0, 1)], 1)
+    if params.get("even") is False:  # a finished sound that already has the level it should have
+        return x
     return x * (0.2 / max(loudest(x), 1e-6))
 
 
@@ -143,7 +145,7 @@ MATERIALS = {
     "steel": dict(modes=(1, 2.76, 5.40, 8.93, 13.34, 18.64), hz=620, ring=3.8, damp=0.5, dust=0.08, crowd=10, top=17000),
     "bell": dict(modes=(0.5, 1, 1.19, 1.5, 2, 2.51, 2.66, 3.01, 4.1, 5.33, 6.8), hz=360, ring=7.0, damp=0.75, dust=0.05, crowd=0, top=9000),
     "armor": dict(modes=(1, 1.41, 1.93, 2.45, 3.1, 3.9, 4.7), hz=330, ring=0.55, damp=0.5, dust=0.3, crowd=16, top=9000),
-    "glass": dict(modes=(1, 2.32, 4.25, 6.63, 9.38), hz=3000, ring=0.19, damp=1.15, dust=0.85, crowd=18, top=18000),
+    "glass": dict(modes=(1.7, 2.32, 3.1, 4.25, 5.2, 6.63, 9.38), hz=3000, ring=0.25, damp=0.7, dust=0.85, crowd=24, top=18000),
     "crystal": dict(modes=(1, 2.0, 2.76, 4.07, 5.4, 8.1), hz=1300, ring=2.4, damp=0.6, dust=0.05, crowd=2, top=17000),
     "ice": dict(modes=(1, 1.78, 2.6, 3.9, 5.6, 7.7), hz=950, ring=0.28, damp=0.5, dust=0.4, crowd=8, top=15000),
     "wood": dict(clack=(0.9, 1, 0.7, 0.35), dies=(0.03, 0.028, 0.014, 0.006), hz=430, q=3.5, tone=1.5, ring=0.13, top=6000, damp=0.7, dust=0.25),
@@ -175,9 +177,24 @@ def clack(n: int, rng, m: dict, size: float, hard: float, ring: float) -> np.nda
     return 0.3 * out * np.minimum(1, t / (0.0004 + 0.003 * (1 - hard)))
 
 
+FROST = dict(clack=(0.3, 0.8, 1.2, 1.2), dies=(0.008, 0.012, 0.012, 0.008), hz=1500, q=4.0, tone=1.0, ring=0.06, damp=0.4)
+
+
+def ice(n: int, rng, size: float, hard: float, ring: float) -> np.ndarray:
+    """Ice has no note. It cracks, and chips of it skitter like glass; as clean tones it turns into a car horn, a phone or a violin."""
+    out = clack(n, rng, FROST, size, hard, ring)
+    out /= max(np.abs(out).max(), 1e-9)
+    for i in range(3):
+        x = hit(min(n, samples(0.6)), rng, "glass", rng.uniform(0.4, 1.2) * size ** 0.3, 0.5 + 0.45 * hard, 1.6 * ring)
+        place(out, x / max(np.abs(x).max(), 1e-9), 0 if i == 0 else rng.uniform(0.004, 0.07) * size ** 0.3, rng.uniform(0.3, 0.6))
+    return 0.6 * out
+
+
 def hit(n: int, rng, material: str, size: float = 1.0, hard: float = 0.6, ring: float = 1.0, bend: float = 0.0, loose: bool = False) -> np.ndarray:
     """One contact. The object's pitch falls with its size; a soft contact lasts longer and cannot wake the high resonances."""
     m = MATERIALS[material] | (LOOSE.get(material, {}) if loose else {})
+    if material == "ice" and not loose:
+        return ice(n, rng, size, hard, ring)
     if "clack" in m:
         return clack(n, rng, m, size, hard, ring)
     base = m["hz"] / size ** 0.85 * rng.uniform(0.94, 1.06)
@@ -286,7 +303,7 @@ def shockwave(n, rng, size=3.0, bright=0.4):
 
 # --- breaking ----------------------------------------------------------------------------------------------------------------------------
 LOOSE = {  # broken off, a thing no longer rings on: short, high and dense, or falling crystal is a glockenspiel
-    "crystal": dict(hz=2600, ring=0.3, crowd=16, dust=0.4), "metal": dict(ring=0.35, crowd=20), "steel": dict(ring=0.5, crowd=16), "bell": dict(ring=0.6), "armor": dict(ring=0.3), "ice": dict(hz=2000, ring=0.11, crowd=18, dust=0.8)}
+    "crystal": dict(hz=2600, ring=0.3, crowd=16, dust=0.4), "metal": dict(ring=0.2, crowd=45), "steel": dict(ring=0.3, crowd=40), "bell": dict(ring=0.6), "armor": dict(ring=0.2, crowd=36), "ice": dict(hz=2000, ring=0.11, crowd=18, dust=0.8)}
 
 
 def pieces(rng, material: str, kinds: int, low: float, high: float, hard: float, ring: float = 1.0, secs: float = 0.6) -> list:
@@ -370,7 +387,26 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
     grit, k = np.zeros((n, 2)), samples(0.012)
     for at in scatter(rng, secs, 60 * min(2, s)):
         place(grit, cut(noise(k, rng), "band", rng.uniform(1400, 5200), 1.2) * np.exp(-times(k) / 0.0025), at, rng.uniform(0.2, 1), rng.uniform(-0.9, 0.9))
-    return soft(out + 0.9 * grit * ((e / max(e.max(), 1e-9)) ** 0.7)[:, None], 0.95)
+    e = (e / max(e.max(), 1e-9))[:, None]
+    out += 0.9 * grit * e ** 0.7
+    if material in ("stone", "concrete", "dirt"):  # and the big ones thud
+        thuds, at, k = np.zeros((n, 2)), 0.02, samples(0.45)
+        swing = np.sin(TAU * np.cumsum(62 * (1 + 0.9 * np.exp(-times(k) / 0.05))) / RATE) * np.exp(-times(k) / 0.09)
+        while at < secs - 0.15:
+            d = hit(k, rng, "dirt", rng.uniform(1.7, 5.2) * size, 0.2, 0.5)
+            place(thuds, d / max(np.abs(d).max(), 1e-9) + 0.25 * swing, at, rng.uniform(0.4, 1) * float(dens[min(int(at * RATE), n - 1)] ** 0.5 if rate is not None else 1 - 0.5 * at / secs), rng.uniform(-0.7, 0.7))
+            at += rng.uniform(0.12, 0.5) * s ** 0.5
+        out = _dragged(out, n, rng, 3 + size * 1.3, 0.8) + 0.5 * min(1.0, size / 1.2) * np.minimum(1.2, thuds)
+    return soft(out, 0.95)
+
+
+def _dragged(out, n, rng, size, much):
+    """Stones drag over one another as they go. Without that, bare knocks in the open are gunfire."""
+    from .nature import scrape
+    drag = scrape(n, rng, "stone", size, 0.8, 0.8)
+    drag = drag if drag.ndim == 2 else np.stack([drag, drag], 1)
+    e = np.sqrt(np.maximum(uniform_filter1d((out ** 2).sum(1), samples(0.12)), 0))
+    return 0.7 * out / max(np.abs(out).max(), 1e-9) + much * drag / max(np.abs(drag).max(), 1e-9) * ((e / max(e.max(), 1e-9)) ** 0.7)[:, None]
 
 
 def _tumble(out, rng, bank, at, heavy, secs):
@@ -388,38 +424,66 @@ def _tumble(out, rng, bank, at, heavy, secs):
 def fracture(n, rng, material="stone", size=2.0, rate=None, rough=0.6):
     secs, s, out = n / RATE, size ** 0.5, np.zeros((n, 2))
     rate = rate if rate is not None else [[0, 30], [secs * 0.3, 60], [secs, 3, "exp"]]
+    if material == "wood":  # wood does not run like a crack in stone, it splinters piece by piece and creaks as it lets go
+        often = curve(rate, n) * 1.25
+        out = rubble(n, rng, "wood", size * 0.5, [[float(a / RATE), float(often[a])] for a in np.linspace(0, n - 1, 40).astype(int)], 0.9)
+        f = 75 / s * (1 + 0.5 * wander(n, rng, 5)) * 2 ** (1.4 * wander(n, rng, 2.5))
+        creak = resonate(np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.4, 1, n), np.array([233, 415, 660, 1120, 1900, 2700]) / s ** 0.6, [0.05, 0.04, 0.03, 0.02, 0.012, 0.008], [0.6, 0.9, 1, 0.8, 0.6, 0.4])
+        return soft(out / max(np.abs(out).max(), 1e-9) + 0.5 * rough * (creak / max(np.abs(creak).max(), 1e-9) * swell(n, 0.35, 0.6))[:, None], 1.3)
     bank = [(z, knock(rng, "ice" if material in ("crystal", "glass") and rng.random() < 0.6 else material, z * s ** 0.6 * (0.6 if material in ("stone", "concrete", "wood") else 1), 1.0)) for z in np.clip(0.22 * (1 - rng.random(40)) ** (-1 / 1.6), 0.2, 2.6)]
     walk, last = 0.0, -1.0
     for at in scatter(rng, secs, rate):
         if at - last > 0.004:  # one split runs into the next, and the crack travels
             walk = float(np.clip(walk + rng.normal(0, 0.25), -0.9, 0.9))
         z, x = bank[rng.integers(len(bank))]
-        for j in range(rng.integers(1, 5)):
-            place(out, x, at + j * rng.uniform(0.003, 0.018), (0.25 + 0.5 * z) * rng.uniform(0.3, 1) * 0.7 ** j, walk)
+        for j in range(rng.integers(1, 5)):  # every split a different piece: the same one twice in 10 ms is a note
+            place(out, x, at + j * rng.uniform(0.003, 0.018), (0.25 + 0.5 * z) * rng.uniform(0.3, 1) * 0.7 ** j, walk + rng.uniform(-0.3, 0.3))
+            z, x = bank[rng.integers(len(bank))]
         last = at
+    out /= max(np.abs(out).max(), 1e-9)
+    # splinters: without this fine crackle between the big ones, a running crack is a machine gun
+    brittle, fine = material in ("ice", "glass", "crystal"), np.zeros((n, 2))
+    small = [knock(rng, material, rng.uniform(0.05, 0.16), 1.0) for _ in range(30)]
+    often = curve(rate, n)
+    grid = np.linspace(0, n - 1, 40).astype(int)
+    for at in scatter(rng, secs, [[float(a / RATE), float(often[a]) * (4.3 if brittle else 8.3)] for a in grid]):
+        place(fine, small[rng.integers(30)], at, rng.uniform(0.1, 1) ** 2, rng.uniform(-0.9, 0.9))
+    out += (0.5 if brittle else 1.0) * fine / max(np.abs(fine).max(), 1e-9)
+    if material in ("stone", "concrete"):
+        out = _dragged(out, n, rng, 4 + size, 0.3)
     # slow groan: surfaces stick, then slip, faster and slower
     f = 34 / s * (1 + 0.6 * wander(n, rng, 5)) * 2 ** (1.2 * wander(n, rng, 2))
     groan = resonate(np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.4, 1, n), np.array([140, 233, 415, 660, 1120]) / s ** 0.5, [0.09, 0.07, 0.05, 0.04, 0.02], [1, 0.9, 0.7, 0.5, 0.3])
     groan /= max(np.abs(groan).max(), 1e-9)
-    return soft(out / max(np.abs(out).max(), 1e-9) + rough * 0.1 * (groan * swell(n, 0.4, 0.5))[:, None], 1.7)
+    return soft(out + rough * 0.1 * (groan * swell(n, 0.4, 0.5))[:, None], 1.7)
 
 
 @source("breaking", "cloth, paper or space itself being ripped", ("Tearing", "Zipper (clothing)", "Crumpling, crinkling"), 0.8, material=["cloth", "paper", "space"], size=(0.2, 8), speed=(0.2, 6), rough=(0, 1))
 def tear(n, rng, material="cloth", size=1.0, speed=1.5, rough=0.6):
     """Threads letting go one by one: uneven little snaps, quick at first, over fibres that crackle. Any hiss in between turns it into water."""
     t, u = times(n), np.linspace(0, 1, n)
-    f = {"cloth": 365, "paper": 480, "space": 150}[material] * (speed / 1.5) ** 0.6 / size ** 0.2 * (1 - 0.5 * u) * 2 ** (0.76 * (0.5 + 0.8 * rough) * wander(n, rng, 31))
+    e = np.minimum(1, t / 0.016) * np.minimum(1, (t[-1] - t) / 0.04 + 0.001) * (0.15 + 0.85 * u ** 0.7)
+    if material == "space":  # it splits instead of ripping: tones slide apart, air rushes through the gap, and nothing in it is even. Even snaps this low are a rude noise
+        def seam():
+            snap = (rng.random(n) < (50 * speed * (1 - u) + 17 * speed * u) / size ** 0.2 * np.clip(1 + 0.7 * wander(n, rng, 12), 0.05, 3) / RATE) * rng.uniform(0.15, 1, n) ** 2
+            g = lfilter([1], [1, -math.exp(-1 / (0.002 * RATE))], snap) * rng.standard_normal(n)
+            return cut(g, "band", np.clip(2600 / size ** 0.12 * (0.6 + 0.9 * u), 200, 15000), 1.4) + 0.04 * cut(g, "high", 6000)
+        y = wide(seam)
+        y = y / max(np.abs(y).max(), 1e-9)
+        apart = sum(np.sin(TAU * np.cumsum(hz / size ** 0.3 * 2 ** (d * u ** 1.5)) / RATE + rng.uniform(0, 6)) for hz, d in ((310, 1.2), (327, -1.1), (505, 1.6), (535, -1.4), (820, 0.9), (860, -1.0))) / 6
+        air = wide(lambda: cut(noise(n, rng, -2), "band", 300 + 3400 * u ** 1.6, 1.1))
+        low = cut(noise(n, rng, -4), "low", 130)
+        y += 0.35 * min(1.0, 0.6 / t[-1]) * (apart * (1 - 0.7 * rough * np.abs(wander(n, rng, 40))))[:, None] + 0.6 * air / max(np.abs(air).max(), 1e-9) + (0.5 * low / max(np.abs(low).max(), 1e-9))[:, None]
+        y = y * e[:, None]
+        return soft(y / max(np.abs(y).max(), 1e-9), 1.6)
+    f = {"cloth": 365, "paper": 480}[material] * (speed / 1.5) ** 0.6 / size ** 0.2 * (1 - 0.5 * u) * 2 ** (0.76 * (0.5 + 0.8 * rough) * wander(n, rng, 31))
     ticks = np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.1, 1, n) ** 3.6
-    centre = np.clip({"cloth": 4100, "paper": 5200, "space": 1500}[material] / size ** 0.12 * (1 + 0.6 * u), 200, 15000)
+    centre = np.clip({"cloth": 4100, "paper": 5200}[material] / size ** 0.12 * (1 + 0.6 * u), 200, 15000)
 
     def side():
         g = lfilter([1], [1, -math.exp(-1 / (0.0015 * RATE))], ticks) * rng.standard_normal(n)
         return cut(g, "band", centre, 1.94) + 0.04 * cut(g, "high", 6000)
-    y = wide(side)
-    if material == "space":  # the same rip in something that is not cloth: it groans, and what is behind it leaks through
-        y = y / max(np.abs(y).max(), 1e-9) + (0.5 * cut(noise(n, rng, -4), "band", 160 + 700 * u, 3) + 0.2 * S.fm(110 + 380 * u, 1.414, 5 * rough, n))[:, None]
-    e = np.minimum(1, t / 0.016) * np.minimum(1, (t[-1] - t) / 0.04 + 0.001) * (0.15 + 0.85 * u ** 0.7)
-    y = y * e[:, None]
+    y = wide(side) * e[:, None]
     return soft(y / max(np.abs(y).max(), 1e-9), 1.22)
 
 

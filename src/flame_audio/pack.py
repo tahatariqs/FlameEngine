@@ -47,8 +47,8 @@ def load(s) -> dict:
 
 
 HELP = {
-    "sounds": "each sound of this project that goes into the game. Leave a setting out and Flame decides. takes: variations; group: " + ", ".join(game.GROUPS) + "; near and far: studs; flat: not in the world but in both ears; loop; limit: how many at once; pitch: how much it varies, 0.05 is 5 %; level: dB louder or softer",
-    "materials": "floors and surfaces: {\"grass\": [\"step\", \"land\"], \"stone\": [\"step\", \"land\", \"hit\", \"slide\", \"break\"]}. Can be: " + ", ".join(game.SURFACES) + ". Materials: " + ", ".join(game.FLOORS),
+    "sounds": "each sound of this project that goes into the game. Leave a setting out and Flame decides. takes: variations; group: " + ", ".join(game.GROUPS) + "; near and far: studs; flat: not in the world but in both ears; loop; limit: how many at once; pitch: how much it varies, 0.05 is 5 %; level: dB louder or softer. A sound whose script says loudness= keeps that against the others: -12 is 8 dB over -20",
+    "materials": "floors and surfaces: {\"grass\": [\"step\", \"land\"], \"stone\": [\"step\", \"land\", \"hit\", \"slide\", \"break\"]}, or with how many versions of each: {\"grass\": {\"step\": 4, \"land\": 2}}. Can be: " + ", ".join(game.SURFACES) + ". Materials: " + ", ".join(game.FLOORS),
     "interface": "menu sounds: {\"kinds\": [\"hover\", \"press\"], \"pitch\": 1}. Kinds: " + ", ".join(BUTTONS),
     "engines": "{\"kart\": {\"idle\": 900, \"redline\": 6500, \"cylinders\": 4, \"size\": 1, \"rough\": 0.6, \"turbo\": 0, \"gears\": 5}}. Also wind, road, skid, shift, start, backfire, nitro: true, false, or a sound of your own: \"skid\": \"my-skid\"",
     "zones": "{\"woods\": {\"place\": \"forest\"}, \"boss\": {\"sound\": \"<your loop>\", \"events\": [{\"sound\": \"<id>\", \"every\": 9}]}}",
@@ -110,12 +110,13 @@ def plan(s, d: dict) -> tuple[list[dict], dict]:
         r = s.run(i)
         if o.get("loop") and not r.get("loop"):
             r = {**r, "loop": True}
-        items.append({"id": i, "recipes": [vary.take(r, k, float(o.get("amount", 0.5))) for k in range(takes_for(r, o))], "o": o})
+        items.append({"id": i, "recipes": [vary.take(r, k, float(o.get("amount", 0.5))) for k in range(takes_for(r, o))], "o": o, "own": True})
     for m, acts in (d.get("materials") or {}).items():
         for a in (list(game.SURFACES) if acts == "all" else acts):
             r = game.surface(a, m)
             o = {"group": "Footsteps" if a in ("step", "land", "jump") else "Destruction" if a == "break" else "Combat", "level": {"step": 0, "land": 5, "jump": -1, "hit": -3, "drop": -5, "break": 0}.get(a, -7), "limit": 6 if a == "step" else 4, "far": {"step": 70, "land": 100, "jump": 70}.get(a, 160)}
-            items.append({"id": f"{a}-{m}", "recipes": [vary.take(r, k, 0.8) for k in range(1 if r.get("loop") else 5 if a == "step" else 3)], "o": o})
+            some = 1 if r.get("loop") else int(acts[a]) if isinstance(acts, dict) else 5 if a == "step" else 3
+            items.append({"id": f"{a}-{m}", "recipes": [vary.take(r, k, 0.8) for k in range(some)], "o": o})
             if a in ("step", "land"):
                 more["steps"].setdefault(a, {})[m] = f"{a}-{m}"
     ui = d.get("interface") or {}
@@ -142,6 +143,9 @@ def plan(s, d: dict) -> tuple[list[dict], dict]:
             raise FlameError(f"Two sounds in the pack are called '{i['id']}'.", "same-name", i["id"], "Rename the sound, zone or engine.")
         seen[i["id"]] = 1
     return items, more
+
+
+USUAL = {"Combat": -14, "Abilities": -14, "Cinematic": -14, "Dialogue": -18, "Destruction": -14, "Vehicles": -18, "Interface": -20, "Footsteps": -20, "Environment": -26, "Music": -18}  # LUFS a sound of this group is usually made at
 
 
 def _bake(s, it: dict, out: Path, old: dict) -> tuple[dict, list, dict]:
@@ -182,7 +186,9 @@ def _bake(s, it: dict, out: Path, old: dict) -> tuple[dict, list, dict]:
         if p.stat().st_size > MOST_BYTES or m["seconds"] > MOST_SECONDS:
             notes.append(Diagnostic("error", "too-big", f"{p.name} is {p.stat().st_size / 2 ** 20:.1f} MB and {m['seconds']:.0f} s long; Roblox takes 20 MB and 7 minutes.", it["id"], "Make it shorter, or split it."))
     g, size = game.GROUPS[grp], size_of(first)
-    want = g[4] + float(o.get("level", 0)) + (max(-5.0, min(5.0, 2.2 * math.log2(size / 3))) if grp in ("Combat", "Abilities", "Destruction") and "level" not in o else 0)
+    asked = (first.get("master") or {}).get("loudness")
+    own = max(-18.0, min(18.0, float(asked) - USUAL[grp])) if asked is not None and it.get("own") else 0.0  # louder or softer than such a sound usually is, as its script asks
+    want = g[4] + float(o.get("level", 0)) + own + (max(-5.0, min(5.0, 2.2 * math.log2(size / 3))) if grp in ("Combat", "Abilities", "Destruction") and "level" not in o and asked is None else 0)
     if grp == "Interface" and "level" not in o:  # a long menu sound is a big moment: a legendary find must not be as shy as a click
         want += max(-2.0, min(7.0, 3 * math.log2(max(m["seconds"], 0.1) / 0.5)))
     vol = db(want - m["loudest"])
