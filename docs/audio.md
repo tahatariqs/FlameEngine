@@ -149,7 +149,7 @@ A generator of your own is one function with the `@source` line above it; it app
 
 ## Limits
 
-- Speech is not made: people gasp, shout, laugh and say "woah", they do not talk.
+- People gasp, shout, laugh and say "woah", and `whisper` breathes any short English line. Spoken dialogue is not made. Nobody has checked how well a whispered line is understood.
 - Music is played, looped and mixed, not composed. Bring your own.
 - The machine ear is unsure about very short sounds, and has no name for magic. Trust it on water, fire, animals, crowds, glass and explosions.
 - Reverb of a place is baked into the file. Zones can also switch on Roblox's own.

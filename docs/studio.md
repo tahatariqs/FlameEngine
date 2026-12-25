@@ -27,6 +27,17 @@ A picture counts only with the scene time that Studio reported.
 
 `flame install <id> --studio` writes scripts for an open place, following the same rules, as one undo step. Add `--place <id>` to refuse any other place.
 
+## Sound
+
+Roblox plays a sound only once it is an asset on somebody's account, so this step is yours. Flame never uploads audio.
+
+1. `flame audio export`, then import the OGG files from `build/audio-pack/sounds` in Studio's Asset Manager. Every import costs one of your account's monthly audio imports, so start with three or four files.
+2. Give Flame the numbers Studio shows: `flame audio ids boom-1=<id> ...`, then `flame audio export` again and add the three modules as its `INSTALL.md` says.
+3. Press Play and listen for: a sound at a part that gets quieter as you walk away; `Audio.hit` on two materials; an engine from standstill to full speed without a jump between its layers; `Audio.zone` when you walk in and out; the music stepping back when something big goes off.
+4. The Output window names every sound that has no number yet. A new upload stays silent while Roblox checks it.
+
+What to tell your agent: which of these you heard, and what was too loud or too quiet beside the rest of your game. `"level"` in `sounds/game.json` changes one sound without making it again.
+
 ## Uploading images
 
 Uploading is the only step that sends anything to Roblox.
