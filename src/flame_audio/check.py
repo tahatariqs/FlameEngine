@@ -335,9 +335,9 @@ def strays(d: dict, ls: list[dict], stems: dict, mix: np.ndarray, heard: tuple |
                 e[k] = e.get(k, 0) + float((cut(cut(dsp.mono(x[i:j]), "high", lo), "low", hi) ** 2).sum())
         total = sum(e.values()) or 1
         top = [n for n in sorted(e, key=e.get, reverse=True) if e[n] > 0.08 * total][:4]
-        if any(p[0] == top[:1] and min(b, p[2]) - max(a, p[1]) > 0.5 * (b - a) for p in said):  # rain and running water are one complaint
+        if top and any(top[0] in q for q in said):  # rain and running water from the same place are one complaint
             continue
-        said.append((top[:1], a, b))
+        said.append(top)
         out.append(note("stray", f"From {a:.1f} to {b:.1f} s it is taken for {what} ({hot.max():.2f}), and nothing here is meant to be {what}. It comes from {', '.join(top)}.", fix, f"layers.{top[0]}" if top else "", severity="info"))
     return out
 

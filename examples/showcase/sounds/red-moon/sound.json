@@ -498,16 +498,6 @@
       "params": {"size": 10}
     },
     {
-      "name": "explosion-2/debris",
-      "source": "rubble",
-      "at": "shatter+0.28",
-      "bus": "destruction",
-      "why": "what was thrown up comes down",
-      "seconds": 5.8,
-      "gain": -9.0,
-      "params": {"material": "crystal", "size": 3.5}
-    },
-    {
       "name": "explosion-2/roll",
       "source": "rumble",
       "at": "shatter+0.2",
@@ -615,7 +605,7 @@
       "bus": "movement",
       "why": "air torn aside",
       "seconds": 0.7908,
-      "gain": -9.0,
+      "gain": -4.0,
       "pan": 0.7,
       "params": {"size": 4, "speed": 1.3, "peak": 0.55, "edge": 0.1}
     },
@@ -626,7 +616,7 @@
       "bus": "movement",
       "why": "the bulk behind it",
       "seconds": 0.9885,
-      "gain": -14.0,
+      "gain": -9.0,
       "pan": 0.7,
       "params": {"size": 8, "speed": 0.65, "peak": 0.5, "edge": 0}
     },
@@ -637,7 +627,7 @@
       "bus": "movement",
       "why": "air torn aside",
       "seconds": 0.7908,
-      "gain": -9.0,
+      "gain": -4.0,
       "pan": -0.8,
       "params": {"size": 4, "speed": 1.3, "peak": 0.55, "edge": 0.1}
     },
@@ -648,7 +638,7 @@
       "bus": "movement",
       "why": "the bulk behind it",
       "seconds": 0.9885,
-      "gain": -14.0,
+      "gain": -9.0,
       "pan": -0.8,
       "params": {"size": 8, "speed": 0.65, "peak": 0.5, "edge": 0}
     },
@@ -659,7 +649,7 @@
       "bus": "movement",
       "why": "air torn aside",
       "seconds": 0.7908,
-      "gain": -9.0,
+      "gain": -4.0,
       "pan": 0.8,
       "params": {"size": 4, "speed": 1.3, "peak": 0.55, "edge": 0.1}
     },
@@ -670,7 +660,7 @@
       "bus": "movement",
       "why": "the bulk behind it",
       "seconds": 0.9885,
-      "gain": -14.0,
+      "gain": -9.0,
       "pan": 0.8,
       "params": {"size": 8, "speed": 0.65, "peak": 0.5, "edge": 0}
     },
@@ -681,7 +671,7 @@
       "bus": "movement",
       "why": "air torn aside",
       "seconds": 0.7908,
-      "gain": -9.0,
+      "gain": -4.0,
       "pan": -0.6,
       "params": {"size": 4, "speed": 1.3, "peak": 0.55, "edge": 0.1}
     },
@@ -692,7 +682,7 @@
       "bus": "movement",
       "why": "the bulk behind it",
       "seconds": 0.9885,
-      "gain": -14.0,
+      "gain": -9.0,
       "pan": -0.6,
       "params": {"size": 8, "speed": 0.65, "peak": 0.5, "edge": 0}
     },
@@ -703,7 +693,7 @@
       "bus": "movement",
       "why": "air torn aside",
       "seconds": 0.7908,
-      "gain": -9.0,
+      "gain": -4.0,
       "pan": 0.7,
       "params": {"size": 4, "speed": 1.3, "peak": 0.55, "edge": 0.1}
     },
@@ -714,7 +704,7 @@
       "bus": "movement",
       "why": "the bulk behind it",
       "seconds": 0.9885,
-      "gain": -14.0,
+      "gain": -9.0,
       "pan": 0.7,
       "params": {"size": 8, "speed": 0.65, "peak": 0.5, "edge": 0}
     },
@@ -725,7 +715,7 @@
       "bus": "movement",
       "why": "air torn aside",
       "seconds": 0.7908,
-      "gain": -9.0,
+      "gain": -4.0,
       "pan": -0.8,
       "params": {"size": 4, "speed": 1.3, "peak": 0.55, "edge": 0.1}
     },
@@ -736,9 +726,174 @@
       "bus": "movement",
       "why": "the bulk behind it",
       "seconds": 0.9885,
-      "gain": -14.0,
+      "gain": -9.0,
       "pan": -0.8,
       "params": {"size": 8, "speed": 0.65, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "boulders/thud",
+      "source": "boom",
+      "at": 5.197,
+      "bus": "destruction",
+      "why": "it lands, with its weight",
+      "seconds": 0.95,
+      "gain": -6.7,
+      "pan": 0.57,
+      "params": {"size": 2.25, "hard": 0.35, "bright": 0.25}
+    },
+    {
+      "name": "boulders/knock",
+      "source": "strike",
+      "at": 5.197,
+      "bus": "destruction",
+      "why": "one piece on another",
+      "seconds": 0.5,
+      "gain": -11.7,
+      "pan": 0.57,
+      "params": {"material": "crystal", "size": 7.5, "hard": 0.35, "ring": 0.5}
+    },
+    {
+      "name": "boulders/roll",
+      "source": "rubble",
+      "at": 5.247,
+      "bus": "destruction",
+      "why": "it breaks and settles",
+      "seconds": 0.6,
+      "gain": -14.7,
+      "pan": 0.57,
+      "params": {"material": "crystal", "size": 3.5, "rate": [[0, 24], [0.6, 4]], "hard": 0.4}
+    },
+    {
+      "name": "boulders-2/thud",
+      "source": "boom",
+      "at": 5.419,
+      "bus": "destruction",
+      "why": "it lands, with its weight",
+      "seconds": 0.95,
+      "gain": -7.2,
+      "pan": -0.4,
+      "params": {"size": 2.25, "hard": 0.35, "bright": 0.25}
+    },
+    {
+      "name": "boulders-2/knock",
+      "source": "strike",
+      "at": 5.419,
+      "bus": "destruction",
+      "why": "one piece on another",
+      "seconds": 0.5,
+      "gain": -12.2,
+      "pan": -0.4,
+      "params": {"material": "crystal", "size": 7.5, "hard": 0.35, "ring": 0.5}
+    },
+    {
+      "name": "boulders-2/roll",
+      "source": "rubble",
+      "at": 5.469,
+      "bus": "destruction",
+      "why": "it breaks and settles",
+      "seconds": 0.6,
+      "gain": -15.2,
+      "pan": -0.4,
+      "params": {"material": "crystal", "size": 3.5, "rate": [[0, 24], [0.6, 4]], "hard": 0.4}
+    },
+    {
+      "name": "boulders-3/thud",
+      "source": "boom",
+      "at": 5.62,
+      "bus": "destruction",
+      "why": "it lands, with its weight",
+      "seconds": 0.85,
+      "gain": -8.7,
+      "pan": 0.28,
+      "params": {"size": 1.8, "hard": 0.35, "bright": 0.25}
+    },
+    {
+      "name": "boulders-3/knock",
+      "source": "strike",
+      "at": 5.62,
+      "bus": "destruction",
+      "why": "one piece on another",
+      "seconds": 0.5,
+      "gain": -13.7,
+      "pan": 0.28,
+      "params": {"material": "crystal", "size": 6.0, "hard": 0.35, "ring": 0.5}
+    },
+    {
+      "name": "boulders-3/roll",
+      "source": "rubble",
+      "at": 5.67,
+      "bus": "destruction",
+      "why": "it breaks and settles",
+      "seconds": 0.54,
+      "gain": -16.7,
+      "pan": 0.28,
+      "params": {"material": "crystal", "size": 2.8, "rate": [[0, 24], [0.54, 4]], "hard": 0.4}
+    },
+    {
+      "name": "boulders-4/thud",
+      "source": "boom",
+      "at": 6.008,
+      "bus": "destruction",
+      "why": "it lands, with its weight",
+      "seconds": 1.075,
+      "gain": -7.3,
+      "pan": -0.36,
+      "params": {"size": 2.8125, "hard": 0.35, "bright": 0.25}
+    },
+    {
+      "name": "boulders-4/knock",
+      "source": "strike",
+      "at": 6.008,
+      "bus": "destruction",
+      "why": "one piece on another",
+      "seconds": 0.5,
+      "gain": -12.3,
+      "pan": -0.36,
+      "params": {"material": "crystal", "size": 9.375, "hard": 0.35, "ring": 0.5}
+    },
+    {
+      "name": "boulders-4/roll",
+      "source": "rubble",
+      "at": 6.058,
+      "bus": "destruction",
+      "why": "it breaks and settles",
+      "seconds": 0.675,
+      "gain": -15.3,
+      "pan": -0.36,
+      "params": {"material": "crystal", "size": 4.375, "rate": [[0, 24], [0.675, 4]], "hard": 0.4}
+    },
+    {
+      "name": "boulders-5/thud",
+      "source": "boom",
+      "at": 6.144,
+      "bus": "destruction",
+      "why": "it lands, with its weight",
+      "seconds": 0.75,
+      "gain": -10.9,
+      "pan": 0.31,
+      "params": {"size": 1.35, "hard": 0.35, "bright": 0.25}
+    },
+    {
+      "name": "boulders-5/knock",
+      "source": "strike",
+      "at": 6.144,
+      "bus": "destruction",
+      "why": "one piece on another",
+      "seconds": 0.5,
+      "gain": -15.9,
+      "pan": 0.31,
+      "params": {"material": "crystal", "size": 4.5, "hard": 0.35, "ring": 0.5}
+    },
+    {
+      "name": "boulders-5/roll",
+      "source": "rubble",
+      "at": 6.194,
+      "bus": "destruction",
+      "why": "it breaks and settles",
+      "seconds": 0.48,
+      "gain": -18.9,
+      "pan": 0.31,
+      "params": {"material": "crystal", "size": 2.0999999999999996, "rate": [[0, 24], [0.48, 4]], "hard": 0.4}
     }
   ],
   "clip": "../../videos/flame-fx/02_Red_Moon.mp4",

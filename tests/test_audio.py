@@ -228,7 +228,7 @@ def test_a_pile_of_debris_that_turns_into_rain_is_named():
     wet = wet if wet.ndim == 2 else np.stack([wet, wet], 1)
     pile = [{"name": "stones/chips", "source": "rubble"}]
     found = check.strays({}, pile, {"stones/chips": wet}, wet)
-    assert [x.code for x in found] == ["stray"] and "rain" in found[0].message and "stones/chips" in found[0].message
+    assert [x.code for x in found] == ["stray"] and "rain" in found[0].message and "from stones" in found[0].message
     assert not check.strays({}, [{"name": "weather/rain", "source": "rain"}], {"weather/rain": wet}, wet)  # rain that is meant is fine
 
 

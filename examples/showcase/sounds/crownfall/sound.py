@@ -26,8 +26,8 @@ s.fall(strike, 0.16, size=4, metal=True, gain=-2)
 # it lands
 s.explosion(strike, size=9, mood="electric", debris=None, fire=False, gain=1)
 s.impact(strike, size=8, material="steel", debris=False, gain=-2)
-s.shatter(strike + 0.16, "crystal", size=6, gain=0)
-s.crumble(strike + 0.35, 1.6, size=6, gain=-5)
+s.shatter(strike + 0.16, "crystal", size=6, gain=-3)
+s.crumble(strike + 0.4, 1.6, size=6, gain=0)
 for i, t in enumerate((3.25, 3.55, 3.85, 4.0, 4.25)):
     s.whoosh(t, size=4, speed=1.3, edge=0, pan=(-0.7, 0.5, 0.8, -0.6, 0.6)[i], gain=-1, name="stone-by")
 s.boulders(3.5, 2.0, count=7, size=6, gain=4)
