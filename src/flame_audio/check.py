@@ -78,7 +78,12 @@ def timing(x: np.ndarray, ev: list[dict], ls: list[dict] = ()) -> list[Diagnosti
             a, b = samples(max(0, e["at"] - 0.35)), samples(e["at"] + 0.02)
             before, after = meters.loudest(x[a:b]) if b - a > 200 else -70, meters.loudest(x[b:b + samples(0.35)])
             if after < before + 1.5 and e["kind"] != "marker":
-                there = list(dict.fromkeys(l["name"].split("/")[0] for l in ls if abs(l["at"] - e["at"]) < 0.12))
+                lead = {}
+                for l in ls:  # a block starts when its loudest layer does, not with its breath or its echo
+                    g = l.get("gain") or 0
+                    g = max(q[1] for q in g) if isinstance(g, list) else g
+                    lead.setdefault(l["name"].split("/")[0], []).append((g, l["at"]))
+                there = [b for b, v in lead.items() if abs(max(v, key=lambda q: q[0])[1] - e["at"]) < 0.12]
                 if there:
                     out.append(note("unheard", f"{' and '.join(there[:2])} start(s) with {name} at {e['at']:.2f} s, but nobody hears it start: what is already sounding covers it.", f"s.level({there[0]!r}, 6), or let the sound before it end sooner.", severity="info"))
                 else:
@@ -408,7 +413,10 @@ STRAYS = (  # what a pile of layers turns into, which groups or sources would ex
      "One pure steady note is a ringtone. Bend it, give it neighbours, or make it a real material."),
     ("people talking", ("Speech",), {"people", "creatures", "recordings"}, (200, 3500),
      "Something moves like a mouth. Slow its movement down or brighten it."),
+    ("a gunshot", ("Gunshot, gunfire", "Machine gun", "Fusillade"), {"machines", "recordings"}, (300, 9000),
+     "Several short bright things start together and make one bang. Start them a tenth of a second apart, take the snap or the body down, or let the air and the metal lead."),
 )
+BANGS = {"boom", "strike", "shatter", "fracture", "rubble", "zap", "shockwave", "thunder", "punch", "cheer", "claps"}  # what may well be heard as a shot
 
 
 ALONE = (  # the same for one sound by itself: a thing nobody would want it to be
@@ -471,6 +479,9 @@ def strays(d: dict, ls: list[dict], stems: Stems, mix: np.ndarray, heard: tuple 
         if there & fine:
             continue
         hot = s[:, [names.index(n) for n in labels if n in names]].max(1)
+        if what == "a gunshot":
+            loud = [(l.get("at", 0) - 0.45, l.get("at", 0) + min(l.get("seconds") or 9, 1.0 if l["source"] in ("boom", "strike", "zap") else 9) + 0.45) for l in ls if l["source"] in BANGS and not l.get("mute") and (l["source"] != "boom" or "/" in l["name"])]  # a body somebody put under a swing does not make it a blast
+            hot = np.array([0 if any(a < t < z for a, z in loud) else h for t, h in zip(at, hot)])
         run = best = 0
         for i, h in enumerate(hot):
             run = run + 1 if h > 0.4 else 0

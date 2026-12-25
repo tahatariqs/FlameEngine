@@ -83,6 +83,7 @@ Words for `s.feel`: `flame audio blocks words`. For anything finer, `s.layer(nam
 
 ## Say what is true
 
+- The listening machine learned from everyday videos, so it has no word for magic or electricity. *Buzz, Crackle, Static, Insect* are right for electricity; *Music, Chime, Whoosh, Sound effect* are right for magic. Gunshot for a sword, a car horn, an alarm, a dog or a fart are not right for anything: change those.
 - The listening machine says what a sound *resembles*. It is not a judge of taste, and neither are you unless you heard it.
 - `basis: read` in a critic's answer means nobody listened. Say so when you give the score.
 - Flame uploads nothing. Sounds are silent in a game until the person imports the files and fills in their own asset IDs. Never invent an ID.

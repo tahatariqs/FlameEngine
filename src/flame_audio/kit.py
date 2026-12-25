@@ -158,7 +158,7 @@ SETTINGS = [
     "  space=     the place everything rings in (outdoor); none for menus. space_size= 0.3 small to 3 vast, wet= 0 dry to 2",
     "  loop=      True for a sound that goes round without a seam",
     "  seed=      other dice for everything at once",
-    "  loudness=  LUFS; left out, Flame picks -14 for action, -20 for menus, -26 for places",
+    "  loudness=  LUFS. Left out, Flame aims at -14 for action, -20 for menus, -26 for places, and lands 1 to 4 lower where quiet parts are worth more; a number you give is met",
     "  width=     1; 0 is mono, 1.5 is wide. tilt= -1 dark to 1 bright. glue= 0.3, how much the mix is held together",
     "  phones=    0.5; 0 to 1.5, how much of the deep end is made audible on small speakers",
     "  duck=      12; dB that others step back when a big sound leads, 0 is off",
@@ -383,8 +383,8 @@ class Sound:
             add("low", "whoosh", -secs * 0.6, secs * 1.25, -8, "the bulk behind it", size=size * 2, speed=speed * 0.5, peak=0.5, edge=0)
         return self
 
-    @block("air", "a blade cuts: swing, singing metal and, with `mood`, a tear in the air. cuts=5 makes a flurry")
-    def slash(self, at, size: float = 1.5, mood: str | None = None, cuts: int = 1, gap: float = 0.09, metal: bool = True, gain=0, pan=0, name="slash"):
+    @block("air", "a blade cuts: swing, singing metal and, with `mood`, a tear in the air. cuts=5 makes a flurry; hang=0.8 leaves a glowing slash in the air for that many seconds")
+    def slash(self, at, size: float = 1.5, mood: str | None = None, cuts: int = 1, gap: float = 0.09, metal: bool = True, hang: float = 0.0, gain=0, pan=0, name="slash"):
         for i in range(int(cuts)):
             side = pan if cuts == 1 else (0.55 if i % 2 else -0.55)
             add, w, _ = self._set(name, self.when(at) + i * gap, gain, side, "weapons")
@@ -396,6 +396,12 @@ class Sound:
             if mood:
                 add("tear", "tear", 0, 0.42 + 0.05 * z, -11, "the air ripping open", "abilities", material="space", size=z, speed=2.4)
                 add("magic", "release", 0, 0.9 + 0.1 * z, -10, "light in the wound", "abilities", mood=mood, size=z)
+            if hang:
+                add("hang", "crescent", 0.02, 0.25 + hang, 1, "the cut stays in the air and burns down", "abilities", size=z)
+                if mood in ("electric", "tech"):
+                    add("arcs", "arc", 0.05, hang, [[0, -12], [hang, -26]], "sparks run along it", "abilities", power=1, size=z * 0.5, rate=16)
+                elif mood in ("holy", "ice", "water", "nature"):
+                    add("glints", "sparkle", 0.08, hang + 0.3, -19, "light coming off it", "abilities", ring=0.25, turn=-0.6)
         return self
 
     @block("air", "a blade is drawn or appears: a bright metal ring that hangs in the air")
@@ -490,14 +496,16 @@ class Sound:
     @block("breaking", "spikes shoot up out of the ground one after another: crystal, ice, stone, bone")
     def spikes(self, at, seconds: float = 0.5, count: int = 5, size: float = 3, material: str = "crystal", gain=0, pan=0, name="spikes"):
         """Each one: the ground cracks, it rushes up, and it stops with a ring. The last is the biggest."""
-        t0, glassy = self.when(at), material in ("crystal", "ice", "glass")
+        t0, glassy, clear = self.when(at), material in ("crystal", "ice", "glass"), material in ("crystal", "glass")
         for i in range(count):
             u, z, last = i / max(1, count - 1), size * (0.55 + 0.45 * (i + 1) / count), i == count - 1
             side = float(np.clip(pan + 0.6 * u * (-1) ** i, -1, 1))
             uneven = 0 if i == 0 or last else 0.36 * seconds / max(1, count - 1) * (0, 1, -0.7, 0.5, -1)[i % 5]  # even gaps are a machine gun
             add, w, _ = self._set(name, t0 + round(u ** 0.85 * seconds + uneven, 3), round(gain - 4 + 4 * (i + 1) / count, 1), round(side, 2), "destruction")
             add("rush", "whoosh", -0.12, 0.36, 0, "it shoots up", "movement", size=z * 1.3, speed=2, peak=0.7, edge=0.25)
-            add("ring", "strike", 0.06, 0.5 + 0.15 * z, -6 if glassy else -10, "and stands there, ringing", material=material, size=z * (1.25 - 0.13 * (i % 4)), hard=0.5 if glassy else 0.15, ring=0.8)
+            add("ring", "strike", 0.06, 0.5 + 0.15 * z, -12 if clear else -6 if glassy else -10, "and stands there, ringing", material=material, size=z * (1.25 - 0.13 * (i % 4)), hard=0.8 if clear else 0.5 if glassy else 0.15, ring=0.35 if clear else 0.8)
+            if clear:  # ringing alone is a musical instrument: it has to break something on its way up
+                add("burst", "shatter", 0, 0.5 + 0.1 * z, -3, "it breaks through", material=material, size=z * 0.8, count=int(26 + 8 * z), ring=0.5)
             if last:
                 add("ground", "boom", 0, 1.2, -7, "the biggest one shakes the floor", size=z * 0.75, hard=0.1, bright=0.1)
         add, w, _ = self._set(name, t0, gain, pan, "destruction")  # what holds them together: one tear running through the ground
@@ -774,7 +782,7 @@ class Sound:
         if who == "void":  # three voices that do not agree, and the end of the world answering
             far = {"fx": "space", "kind": "canyon", "wet": 0.35, "dry": 1}
             add("torn", "roar", 0.03, seconds * 0.92, -4, "a scream dragged up and let sink", who="lion", size=3, rough=1.0, scream=1.0, open=1.0,
-                chain=[{"fx": "speed", "rate": [[0, 0.82], [seconds * 0.18, 1.22], [seconds * 0.5, 1.0], [seconds, 0.68]]}, far])
+                chain=[{"fx": "speed", "rate": [[0, 0.82], [seconds * 0.18, 1.22], [seconds * 0.5, 1.0], [seconds, 0.68]]}, {"fx": "eq", "hz": 2500, "gain": 8, "q": 0.7, "kind": "highshelf"}, far])
             add("cry", "screech", seconds * 0.1, seconds * 0.75, -8, "the unearthly part", size=3, rough=0.35, pitch=640, turn=-0.9, chain=[{"fx": "chorus", "depth": 6, "rate": 0.7, "voices": 3, "blend": 0.4}, far])
             add("echo", "roar", min(0.55, seconds * 0.4), seconds, -12, "it comes back from the far end of nowhere", who="void", size=size * 1.3, rough=1.0, scream=0.6,
                 chain=[{"fx": "lowpass", "hz": 1500}, {"fx": "space", "kind": "canyon", "wet": 1, "dry": 0.2}])
@@ -783,9 +791,9 @@ class Sound:
         if who in ("dragon", "wyrm") and (scream is None or scream > 0.3):
             add("shriek", "screech", seconds * 0.08, seconds * 0.8, -13, "a second voice, torn and high, that does not agree with the first", size=min(6, 1 + size * 0.4))
         if size > 2.5:
-            add("under", "roar", 0.05, seconds * 1.12, -14, "a second, deeper throat makes it huge", who=who, size=min(12, size * 2.2), pitch=round(max(48, 165 / size ** 0.4), 1), scream=0, rough=min(1, rough + 0.05))
+            add("under", "roar", 0.05, seconds * 0.9, -14, "a second, deeper throat makes it huge; gone before the voice is, or it drives off like a car", who=who, size=min(12, size * 2.2), pitch=round(max(48, 165 / size ** 0.4), 1), scream=0, rough=min(1, rough + 0.05))
             add("force", "shockwave", 0.1, min(3, seconds), -24, "the push of its breath", size=size * 0.7)
-            add("floor", "rumble", 0.08, seconds * 1.1, -30, "the ground answers", "destruction", size=size, fade=(0.15, 0.8))
+            add("floor", "rumble", 0.08, seconds * 0.7, -34, "the ground answers", "destruction", size=size, fade=(0.15, min(1.2, seconds * 0.5)))
         if wet:
             add("spit", "stream", 0.05, seconds * 0.8, -18 + 6 * wet, "water flung from its jaws", "water", size=1.5, fade=(0.1, 0.5))
         return self
@@ -1230,6 +1238,16 @@ class Sound:
         if not hit:
             self._nobody(name)
         feel(hit, words)
+        return self
+
+    @block("mix", "these blocks no longer step back when something bigger sounds: crystal water that must glitter under a roar")
+    def keep_up(self, *names: str):
+        for name in names:
+            hit = [l for l in self.d["layers"] if l["name"] == name or l["name"].startswith(name + "/")]
+            if not hit:
+                self._nobody(name)
+            for l in hit:
+                l["priority"] = 5
         return self
 
     @block("mix", "turns a block or layer up or down in dB")

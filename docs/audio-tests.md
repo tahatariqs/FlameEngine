@@ -21,8 +21,10 @@ Flame Audio is judged by what a stranger gets out of it. Each tester here was a 
 | 5 | Black hole clip: *"make some cool sounds"* | 124 layers | -18.4 | 10.9 | Glass .96, Shatter .92 |
 | 5 | The Ice Queen again, same words, new stranger | 169 layers | -15.5 | 11.4 | Gunshot .93, Explosion .91, Shatter .85 |
 | 5 | Fishing game with a dragon in the lake, no clip | 15 sounds, a 31 s demo of 186 layers, packed for Roblox | -17.8 | 17.2 | Animal .98, Wind chime .98 |
+| 6 | Red Moon clip: *"make some cool sounds for it"* | 83 layers | -15.5 | 13.3 | Shatter .97, Glass .92 |
+| 6 | The dragon again, nearly the same words, new stranger | 152 layers | -15.5 | 13.8 | Music .93, Groan .80, Speech .77 |
 
-Asked to score their own work, the three of round 5 gave 68, 65 and 65 of 100. That is their judgement from pictures and numbers.
+Asked to score their own work, the three of round 5 gave 68, 65 and 65 of 100, the two of round 6 gave 72 and 70. That is their judgement from pictures and numbers.
 
 The dragon is an original voice. Flame ships no recordings, so there is nothing of Minecraft's in it.
 
@@ -64,3 +66,14 @@ The dragon is an original voice. Flame ships no recordings, so there is nothing 
 | A 31 second dragon catch started as a menu button, because the request said "legendary" | Only short sounds, or ones named after a button, start as a menu |
 | It is slow | The filter that moves was 40 % of a build. It gives the same samples (to 14 decimal places) about five times faster; a 57 layer sound on one core went from 23.7 s to 13.9 s |
 | Falling rubble is taken for rain | `crumble` lets go in rushes with a held breath between them, on a mass that slides. Water .47 before, .31 now. It can still be taken for shots (.44), as it was before |
+| My sword cut was a gunshot in the mix (.83) and nothing warned me | `stray` also listens for gunfire where nothing that bangs is starting |
+| No ready-made energy slash that hangs in the air; held magic tones are a car horn | `slash(..., hang=0.8)`: air and breathy metal, no chord. Heard as Whoosh .60, Arrow .53; the horn is gone |
+| A dark glow is a car | It was: low noise under a deep drone is a road. Dark, gravity and arcane glows stand higher, with glass far above: Vehicle .86 before, Music .96 now |
+| Electricity never sounds like electricity to the checker | It has no word for it. The guide says which of its words are right for electricity and magic, and which are wrong for anything |
+| A camera cut to a brighter picture was called a flash | Brightness is compared within one shot |
+| The void roar is dull and drives off like a car | Its scream is brighter, and the deep second throat stops before the voice does. Short ones: Roar .69 before, .81 now |
+| Crystal spikes are a car horn | They break something on their way up: Shatter .93, before Music .92 |
+| The crystal water vanished under the roars | `s.keep_up("sea")` lets a block stay where it is while others step back |
+| It told me to turn up the very roar that covered the new one | It names the block whose loudest part starts there, not one whose echo happens to |
+| Results of an earlier `try` lie among the new ones; `blocks roar` does not show the void one's parts | Cleared each time; `flame audio blocks "roar(who='void')"` |
+| It said my mix was almost mono | It measured the deep end too, which is in the middle on purpose. Width is now read above 250 Hz |

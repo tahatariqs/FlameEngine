@@ -506,6 +506,25 @@ def whoosh(n, rng, size=1.0, speed=1.5, peak=0.5, edge=0.25, rough=0.2):
     return (x + (low + whistle)[:, None]) * np.stack([np.cos(p), np.sin(p)], 1) * 1.3
 
 
+@source("air", "a cut that stays in the air: an energy slash that hangs, burns down and lets go", ("Whoosh, swoosh, swish", "Arrow", "Sound effect", "Whip"), 1.1, size=(0.3, 12), ring=(0, 3), turn=(-2, 2))
+def crescent(n, rng, size=4.0, ring=1.0, turn=-0.23):
+    """Air that rushes through a gap and falls from bright to dark, with metal in it that is more breath than tone. A chord held this long is a car horn."""
+    t, u, z = times(n), np.linspace(0, 1, n), (size / 4) ** 0.25
+    hold = 0.24 * t[-1]
+    e = np.minimum(1, t / 0.006) * np.where(t < hold, 1, np.exp(-(t - hold) * 5.6 / t[-1])) * np.clip((t[-1] - t) / min(0.08, 0.2 * t[-1]), 0, 1)
+    air = wide(lambda: cut(noise(n, rng, -1), "band", 6556 / z * 0.07 ** (u ** 0.7), 2.48))
+    back = np.arange(n) - 0.000887 * RATE * 3.85 ** u  # the same air a moment later, a moment that grows: it bends as it passes
+    air += 0.585 * np.stack([np.interp(back, np.arange(n), air[:, c], left=0) for c in (0, 1)], 1)
+    f0, s = 637 / z * 2 ** (turn * u) * (1 + 0.004 * wander(n, rng, 7)), np.zeros(n)
+    for r, a in zip((1, 1.51, 2.32, 3.14, 4.21, 5.4), (1, 0.8, 0.7, 0.5, 0.35, 0.25)):
+        f = f0 * r * (1 + 0.003 * rng.standard_normal())
+        s += a * (0.06 * np.sin(TAU * (np.cumsum(f) / RATE + rng.random())) + 5.65 * cut(noise(n, rng), "band", np.minimum(f, 15000), 30))
+    s *= 1 - 0.45 * (0.5 + 0.5 * np.sin(TAU * 34 * t + 2 * wander(n, rng, 3)))
+    low = cut(noise(n, rng, -5), "low", 170 / z)
+    x = air / max(air.std(), 1e-9) + (0.633 * ring * s / max(s.std(), 1e-9) + 1.1 * z * low / max(low.std(), 1e-9))[:, None]
+    return soft(x * e[:, None] * 0.3, 1.2)
+
+
 @source("air", "a blade: the metal sings as it is drawn, swung or stopped", ("Scrape", "Clang", "Chink, clink", "Ding", "Whoosh, swoosh, swish", "Cutlery, silverware", "Tuning fork"), 1.4, size=(0.3, 12), hard=(0, 1), ring=(0.1, 5), speed=(0.2, 6))
 def blade(n, rng, size=1.0, hard=0.7, ring=1.0, speed=1.0):
     k = min(n, samples(0.16 * size ** 0.4 / speed ** 0.5))

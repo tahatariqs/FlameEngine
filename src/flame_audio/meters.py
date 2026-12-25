@@ -6,7 +6,7 @@ import math
 import numpy as np
 from scipy.signal import sosfilt
 
-from .synth import RATE, awake, biquad, samples
+from .synth import RATE, awake, biquad, cut, samples
 
 SILENT = -70.0
 BANDS = {"sub": (20, 60), "bass": (60, 160), "low mids": (160, 500), "mids": (500, 2000), "presence": (2000, 6000), "air": (6000, 18000)}
@@ -99,7 +99,8 @@ def report(x: np.ndarray) -> dict:
     alive = quick[quick > SILENT]
     l, r = st[:, 0], st[:, 1]
     den = math.sqrt(float((l * l).sum() * (r * r).sum()))
-    side = float(((l - r) ** 2).sum() / max(((l + r) ** 2).sum(), 1e-12))
+    up = np.stack([cut(st[:, c], "high", 250) for c in (0, 1)], 1) if len(st) else st  # the deep end is in the middle on purpose and would hide how wide the rest is
+    side = float(((up[:, 0] - up[:, 1]) ** 2).sum() / max(((up[:, 0] + up[:, 1]) ** 2).sum(), 1e-12))
     return {"seconds": round(len(st) / RATE, 3), "loudness": round(loudness(st), 1), "loudest": round(float(quick.max()), 1), "shortTerm": round(float(short.max()), 1),
             "range": round(float(np.percentile(alive, 95) - np.percentile(alive, 10)), 1) if len(alive) > 3 else 0.0, "peak": round(20 * math.log10(max(peak, 1e-7)), 2),
             "truePeak": round(20 * math.log10(max(true_peak(st), 1e-7)), 2), "crest": round(20 * math.log10(max(peak, 1e-7) / max(rms, 1e-9)), 1), "bands": bands(st), "centre": round(centroid(st)),

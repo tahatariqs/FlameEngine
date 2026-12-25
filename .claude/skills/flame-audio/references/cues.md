@@ -8,6 +8,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | explosion, spell blast | `explosion(at, size, mood=, debris=)` | `fire=False` for magic without smoke |
 | punch, kick, combo | `punch(at, power, size)` | a flurry: one each, rising power, the last with `impact` |
 | sword swing, cut | `slash(at, size, mood=, cuts=)` | `cuts=5` is a flurry; add `draw` when the blade appears |
+| energy slash that hangs in the air, a flying cut | `slash(at, size=5, mood=, hang=0.8)` | `hang` is how long it stays. A held chord (`aura`, `beam`) this short is taken for a car horn. When it flies past the camera, a `whoosh(at, pan=[[0, -0.9], [0.4, 0.9]])` |
 | something huge or fast passes, camera rush | `whoosh(at, size, speed)` | `at` is when it is closest; pan it with the movement |
 | something falls from the sky | `fall(at, seconds, size, metal=)` then `impact(at)` | |
 | beam, breath of fire | `beam(start, seconds, mood=)`, `ignite(at)` | |

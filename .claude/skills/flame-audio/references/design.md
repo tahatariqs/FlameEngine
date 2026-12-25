@@ -47,4 +47,4 @@ Any number may be a curve, `[[seconds, value], ...]`, counted from the start of 
 
 ## The mix does by itself
 
-Groups (`bus`) set who leads: impacts, creatures and voices first, then abilities, weapons and vehicles, then water and destruction, footsteps, ambience and music last. When a leader sounds, the others step back, and make room exactly where its voice sits. `duck=0` in `Sound(...)` switches that off, `duck=18` makes it stronger. `s.level(name, db)` moves a whole block. Other master settings: `loudness`, `width`, `tilt` (-1 dark to 1 bright), `glue`, `phones`.
+Groups (`bus`) set who leads: impacts, creatures and voices first, then abilities, weapons and vehicles, then water and destruction, footsteps, ambience and music last. When a leader sounds, the others step back, and make room exactly where its voice sits. `duck=0` in `Sound(...)` switches that off, `duck=18` makes it stronger. `s.level(name, db)` moves a whole block. `s.keep_up("sea", "glints")` lets a block stay where it is while a giant roars; for more, give it a moment of its own before or after. Other master settings: `loudness`, `width`, `tilt` (-1 dark to 1 bright), `glue`, `phones`.

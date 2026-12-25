@@ -68,7 +68,7 @@ def build(text: str, space: str, size: float) -> dict:
         lost = [p.name for p in want if p.default is p.empty and p.kind is p.POSITIONAL_OR_KEYWORD and p.name not in given]
         if lost:
             raise FlameError(f"{name} also needs {' and '.join(lost)}.", "script", fix=f"{name}(0, " + ", ".join(f"{x}=1.5" if x in TIMES else f"{x}=..." for x in lost) + ")")
-        for q in TIMES & set(given):
+        for q in (TIMES | {"end"}) & set(given):
             if isinstance(given[q], (int, float)):
                 given[q] = given[q] + LEAD
         fn(**given)
@@ -83,10 +83,11 @@ def build(text: str, space: str, size: float) -> dict:
     return d
 
 
-def parts(name: str) -> list[str]:
-    """What a block is made of when it is called with nothing but its moment."""
+def parts(call: str) -> list[str]:
+    """What a block is made of when it is called with nothing but its moment, or as somebody wrote it: roar(who='void')."""
+    name, _, given = call.partition("(")
     want = [p for p in inspect.signature(getattr(Sound, name)).parameters.values() if p.default is p.empty and p.name in TIMES | {"collapse"} and p.name not in ("at", "start")]
-    d = build(f"{name}(0" + "".join(f", {p.name}=1.5" for p in want) + ")", "outdoor", 1.0) if name not in ("ambience",) else build("ambience('forest', seconds=6)", "outdoor", 1.0)
+    d = build(call if given else f"{name}(0" + "".join(f", {p.name}=1.5" for p in want) + ")", "outdoor", 1.0) if name != "ambience" or given else build("ambience('forest', seconds=6)", "outdoor", 1.0)
 
     def loud(g):
         return max(p[1] for p in g) if isinstance(g, list) else g
@@ -123,6 +124,8 @@ def go(root: Path, cache: Path, texts: list[str], out: Path, space: str = "outdo
             plans.append(FlameError(f"'{t}' could not be built: {e}", "script", fix="Check its numbers against: flame audio blocks " + t.split("(")[0].strip()))
     if all(isinstance(p, FlameError) for p in plans):
         raise plans[0] if len(plans) == 1 else FlameError("None of these can be played.", "script", diagnostics=[q for p in plans for q in p.diagnostics])
+    for old in [*out.glob("try*.jpg"), *(f for f in out.glob("*.wav") if f.stem.isdigit())]:  # what an earlier try left would sit among the new ones
+        old.unlink()
     for i, (t, d) in enumerate(zip(texts, plans), 1):
         if isinstance(d, FlameError):
             got.append({"n": i, "try": t, "skipped": d.diagnostics[0].message + (" " + d.diagnostics[0].fix if d.diagnostics[0].fix else "")})

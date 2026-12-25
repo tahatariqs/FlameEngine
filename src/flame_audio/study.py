@@ -55,12 +55,22 @@ def events(m: dict) -> list[dict]:
                 out.append({"at": round(float(i / fps), 3), "kind": "cut", "force": round(float(min(1, d[i] / 0.25)), 2)})
     slow = gaussian_filter1d(b, fps * 0.25)
     rise = np.concatenate([[0], np.diff(b)])
-    lift = np.array([b[i:i + max(2, int(fps * 0.1))].max() - b[max(0, i - 2):i + 1].min() for i in range(len(b))])
+    cuts, reach = sorted(round(e["at"] * fps) for e in out), max(2, int(fps * 0.1))
+
+    def lifted(i):
+        """How much brighter it gets, within one shot: that the next shot is brighter is no flash, unless it falls back at once."""
+        if i in cuts:
+            jump = b[i:i + 2].max() - b[max(0, i - 1)]
+            if jump > 0 and b[i:i + 2].max() - b[i:i + int(fps * 0.3)].min() > max(0.06, 0.2 * jump):
+                return jump
+        first, last = max([c for c in cuts if c <= i], default=0), min([c for c in cuts if c > i], default=len(b))
+        return b[i:min(last, i + reach)].max() - b[max(first, i - 2):i + 1].min()
+    lift = np.array([lifted(i) for i in range(len(b))])
     for i in np.argsort(-lift):
         if lift[i] < 0.07:
             break
         if far(i, ("flash",), 0.25):
-            k = i + int(np.argmax(rise[i:i + max(2, int(fps * 0.1))]))
+            k = i + int(np.argmax(b[i:i + 2])) if i in cuts else i + int(np.argmax(rise[i:min([c for c in cuts if c > i], default=len(b))][:reach]))
             out.append({"at": round(float(k / fps), 3), "kind": "flash", "force": round(float(min(1, lift[i] / 0.45)), 2)})
     sh, v, w = m["shift"], m["vivid"], m["white"]
     usual = median_filter(sh, 11, mode="nearest") + 0.01

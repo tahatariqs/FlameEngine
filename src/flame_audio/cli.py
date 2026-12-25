@@ -51,7 +51,7 @@ def start(a):
     return Result("audio start", outputs=[rel(f)], text=[f"Wrote {rel(f)}.", "Turn it into your sound: flame audio blocks lists what there is."], next_action=f"flame audio make {a.id}")
 
 
-@command("audio blocks", "list what a sound script can use, or explain some: blocks, sources, processors, places, words", arg("names", nargs="*", help="for example: roar impact, or: sources, processors, places, words"))
+@command("audio blocks", "list what a sound script can use, or explain some: blocks, sources, processors, places, words", arg("names", nargs="*", help="for example: roar impact \"roar(who='void')\", or: sources, processors, places, words"))
 def blocks(a):
     from . import dsp, feel, kit, library_sources, places
     src = library_sources()
@@ -92,12 +92,13 @@ def blocks(a):
             text += ["bus=, the group a sound is mixed in. When a leading group is loud, the ones under it step back:"] + [f"  {k}: leads {v[1]} of 5" for k, v in sorted(BUSES.items(), key=lambda b: -b[1][1])]
         elif n in {g for g, _, _ in kit.BLOCKS.values()}:
             text += [f"{n}:"] + [line for k, (g, about, _) in kit.BLOCKS.items() if g == n for line in (f"  {kit.signature(k)}", f"      {about}")]
-        elif n in kit.BLOCKS:
+        elif (called := n.partition("(")[0].strip()) in kit.BLOCKS:
+            call, n = n, called
             g, about, fn = kit.BLOCKS[n]
             from . import audition
             text += [f"{kit.signature(n)}", f"  {about}"]
             if g not in ("mix", "recordings"):
-                text += ["  It is made of these parts. Any of them can be told apart: s.level(\"" + (rows := audition.parts(n))[0].split("/")[0] + "/...\", -6), or s.feel(...):"]
+                text += ["  It is made of these parts. Any of them can be told apart: s.level(\"" + (rows := audition.parts(call))[0].split("/")[0] + "/...\", -6), or s.feel(...):"]
                 text += [f"    {p}" for p in rows]
                 text += ["  Like every block it also takes gain and pan, as numbers or curves [[seconds, value], ...], and end=, the moment by which all its tails have faded out."]
         elif n in src.SOURCES:
@@ -325,11 +326,11 @@ def _closely(a, p: Path) -> Result:
     at, sc = ear.scores(check.in_a_room(x), RATE)
     names, rep = ear.names(), meters.report(part)
     lines, seen = [], []
-    for t, row in zip(at, sc):
-        if t0 - 0.5 < t < t1:
-            top = [(names[i], round(float(row[i]), 2)) for i in np.argsort(-row)[:12] if names[i] not in check.DULL][:4]
-            seen.append({"at": round(float(t), 2), "takenFor": top})
-            lines.append(f"  {t:5.1f} s  " + ", ".join(f"{k} {v:.2f}" for k, v in top))
+    inside = [i for i, t in enumerate(at) if t0 <= t <= t1] or [int(np.abs(at - (t0 + t1) / 2).argmin())]  # each look is a second long, around its middle
+    for t, row in zip(at[inside], sc[inside]):
+        top = [(names[i], round(float(row[i]), 2)) for i in np.argsort(-row)[:12] if names[i] not in check.DULL][:4]
+        seen.append({"at": round(float(t), 2), "takenFor": top})
+        lines.append(f"  {max(0, t - 0.48):4.1f} to {t + 0.48:4.1f} s  " + ", ".join(f"{k} {v:.2f}" for k, v in top))
     r = Result("audio check", data={"from": t0, "to": t1, "report": rep, "seen": seen}, outputs=[rel(out)])
     r.text = [f"{name} from {t0:g} to {t1:g} s: {rep['loudness']} LUFS, peak {rep['truePeak']} dB, moves by {rep['range']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in rep["bands"].items()), "  what a listening machine takes it for, second by second:", *lines]
     return r

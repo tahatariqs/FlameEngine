@@ -805,3 +805,57 @@ def test_a_collapse_comes_in_rushes(tmp_path):
     assert len(peaks) >= 3 and peaks[0] > peaks[-1], "several rushes, each weaker"
     assert all(b[0] > a[0] for a, b in zip(fall(1), fall(1)[1:])), "a curve only goes forward"
     assert fall(1) == fall(1) != fall(2), "the same dice, the same fall"
+
+
+def test_a_slash_can_stay_in_the_air(tmp_path):
+    d = Sound("a", 3, space="hall").slash(0.5, size=5, hang=0.8).d
+    hang = next(l for l in d["layers"] if l["name"] == "slash/hang")
+    assert hang["source"] == "crescent" and hang["seconds"] == pytest.approx(1.05)
+    assert "slash/hang" not in {l["name"] for l in Sound("a", 3).slash(0.5).d["layers"]}
+    s = Sound("a", 2.5, space="hall").layer("c", "crescent", 0.4, 1.1, -3, size=5)
+    assert like(s, tmp_path, "Whoosh, swoosh, swish", "Arrow") > 0.4 > like(s, tmp_path, "Vehicle horn, car horn, honking", "Air horn, truck horn", "Alarm")
+
+
+def test_a_dark_glow_is_no_road(tmp_path):
+    s = Sound("a", 4, space="hall").layer("glow", "aura", 0.5, 2.6, -6, mood="dark", size=2)
+    assert like(s, tmp_path, "Music", "Scary music") > like(s, tmp_path, "Vehicle", "Car", "Traffic noise, roadway noise")
+
+
+def test_a_block_can_be_kept_from_stepping_back():
+    s = Sound("a", 3).sea(0, 3).roar(1, 1.5)
+    s.keep_up("sea")
+    assert {l["priority"] for l in s.d["layers"] if l["name"].startswith("sea")} == {5}
+    with pytest.raises(FlameError, match="see"):
+        s.keep_up("see")
+
+
+def test_the_one_who_starts_is_the_one_named():
+    ls = [{"name": "roar/voice", "at": 1.0, "gain": 1}, {"name": "roar/echo", "at": 1.52, "gain": -12}, {"name": "second/breath", "at": 1.1, "gain": -15}, {"name": "second/voice", "at": 1.5, "gain": 1}]
+    x = np.random.default_rng(1).standard_normal((3 * RATE, 2)) * 0.1
+    said = [n for n in check.timing(x, [{"kind": "flash", "at": 1.5, "force": 1.0}], ls) if n.code == "unheard"]
+    assert said and "second start(s)" in said[0].message
+
+
+def test_a_brighter_shot_is_no_flash():
+    from flame_audio import study
+    n = 60
+    b = np.where(np.arange(n) < 30, 0.18, 0.28)
+    b[10:13] = [0.7, 0.5, 0.3]
+    m = {"fps": 30.0, "bright": b, "motion": np.concatenate([np.full(30, 0.002), [0.3], np.full(29, 0.002)]), "shift": np.zeros(n), "ratio": np.where(np.arange(n) == 30, 50.0, 1.0),
+         "like": np.where(np.arange(n) == 30, 0.1, 1.0), "stays": np.where(np.abs(np.arange(n) - 30) < 3, 0.1, 1.0), "vivid": np.full(n, 0.3), "white": np.zeros(n), "colour": np.full((n, 3), 0.3), "count": n}
+    ev = study.events(m)
+    assert [e["at"] for e in ev if e["kind"] == "cut"] == [1.0]
+    assert [round(e["at"], 2) for e in ev if e["kind"] == "flash"] == [0.33]
+
+
+def test_a_swing_that_became_a_gunshot_is_named():
+    from flame_audio import sources
+    n, x = samples(3), 0.002 * np.random.default_rng(1).standard_normal((samples(3), 2))
+    for i, t in enumerate((1.0, 1.12, 1.24, 1.36, 1.48, 1.6)):
+        y = sources.crack(samples(0.3), np.random.default_rng(i), 2, 1.0, 0.9)
+        x[samples(t):samples(t) + len(y)] += y if y.ndim == 2 else y[:, None]
+    air = [{"name": "cut/swing", "source": "whoosh", "at": 1.0, "seconds": 0.8}]
+    said = [q.message for q in check.strays({}, air, render.Stems(n, {"cut/swing": (0, x)}), x)]
+    assert any("a gunshot" in q and "cut" in q for q in said), said
+    blast = [{"name": "blast/front", "source": "boom", "at": 1.0, "seconds": 0.8}]
+    assert not any("a gunshot" in q.message for q in check.strays({}, blast, render.Stems(n, {"blast/front": (0, x)}), x))
