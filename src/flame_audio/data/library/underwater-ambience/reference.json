@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "underwater-ambience",
+  "title": "Under water",
+  "category": "water",
+  "tags": ["deep", "sea", "ocean", "submerged", "loop", "pressure", "bubbles"],
+  "about": "Pressure in the ears, bubbles going up, something very large very far away. It loops.",
+  "use": "Swimming, sunken temples, the moment the camera goes under.",
+  "direction": "Dull and close, with one thing far away.",
+  "why": [
+    "Almost nothing above 900 Hz: that is what makes it wet.",
+    "The call comes once. Twice would be an animal; once is a question."
+  ],
+  "mistakes": ["Splashes. There are none down there."],
+  "change": ["darker=0.5 for the deep"],
+  "seconds": 18.0,
+  "loop": true,
+  "space": {"kind": "underwater", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "underwater/pressure",
+      "what": "underwater",
+      "why": "pressure in the ears",
+      "at": 0.0,
+      "seconds": 18.0,
+      "gain": -7.0,
+      "group": "ambience",
+      "settings": {"size": 3},
+      "chain": []
+    },
+    {
+      "name": "call",
+      "what": "osc",
+      "why": "something very large, very far",
+      "at": 8.0,
+      "seconds": 2.8,
+      "gain": -24.0,
+      "group": "ambience",
+      "settings": {"pitch": [[0, 120], [1.3, 185, "smooth"], [2.8, 80, "smooth"]], "count": 4, "rough": 0.006},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [{"do": "muffle", "at": 0.0, "seconds": 18, "hz": 480}],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -14.0,
+    "loudest": -12.1,
+    "range": 2.8,
+    "truePeak": -1.3,
+    "bands": {"sub": -5.5, "bass": -3.9, "low mids": -5.3, "mids": -29.8, "presence": -90.0, "air": -90.0}
+  },
+  "resembles": [
+    ["Heart murmur", 0.87],
+    ["Whale vocalization", 0.87],
+    ["Heart sounds, heartbeat", 0.86],
+    ["Music", 0.78],
+    ["Whoosh, swoosh, swish", 0.52],
+    ["Sonar", 0.36]
+  ],
+  "variation": {"takes": 1, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

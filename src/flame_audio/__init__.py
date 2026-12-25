@@ -20,6 +20,12 @@ def guide() -> Path:
     raise FileNotFoundError("The Flame Audio guide is missing from this install.")
 
 
+def examples() -> Path:
+    """Finished sounds to read: <name>/sound.py."""
+    here = Path(__file__).resolve().parent
+    return next((p for p in (here.parents[1] / "examples" / "showcase" / "sounds", here / "data" / "examples") if p.is_dir()), here / "data" / "examples")
+
+
 def __getattr__(name):
     if name == "Sound":
         from .kit import Sound

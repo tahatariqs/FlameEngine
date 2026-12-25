@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "menu-press",
+  "title": "Menu press",
+  "about": "",
+  "seconds": 0.3,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "none", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "press/key",
+      "source": "click",
+      "at": 0.02,
+      "bus": "interface",
+      "why": "the finger lands",
+      "seconds": 0.12,
+      "gain": -9.0,
+      "params": {"material": "plastic", "size": 0.7}
+    },
+    {
+      "name": "press/note",
+      "source": "blip",
+      "at": 0.024,
+      "bus": "interface",
+      "why": "it answers",
+      "seconds": 0.2,
+      "gain": -12.0,
+      "params": {"tune": "one", "pitch": 660.0, "ring": 0.12, "material": "soft"}
+    }
+  ]
+}

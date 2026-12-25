@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "menu-press",
+  "title": "Menu press",
+  "category": "interface",
+  "tags": ["ui", "button", "click", "tap", "interface"],
+  "about": "A soft press that answers.",
+  "use": "Every button.",
+  "direction": "Under a fifth of a second. Felt, not noticed.",
+  "why": ["A tick for the finger and a note for the machine. The note is what makes it feel nice."],
+  "mistakes": ["High, loud, long. It will be heard ten thousand times."],
+  "change": ["pitch=1.2 for a smaller button"],
+  "seconds": 0.3,
+  "loop": false,
+  "space": {"kind": "none", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "press/key",
+      "what": "click",
+      "why": "the finger lands",
+      "at": 0.02,
+      "seconds": 0.12,
+      "gain": -9.0,
+      "group": "interface",
+      "settings": {"material": "plastic", "size": 0.7},
+      "chain": []
+    },
+    {
+      "name": "press/note",
+      "what": "blip",
+      "why": "it answers",
+      "at": 0.024,
+      "seconds": 0.2,
+      "gain": -12.0,
+      "group": "interface",
+      "settings": {"tune": "one", "pitch": 660.0, "ring": 0.12, "material": "soft"},
+      "chain": []
+    }
+  ],
+  "materials": ["plastic", "soft"],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -22.7,
+    "loudest": -22.7,
+    "range": 0.0,
+    "truePeak": -1.3,
+    "bands": {"sub": -26.0, "bass": -25.0, "low mids": -11.8, "mids": -0.4, "presence": -16.9, "air": -27.0}
+  },
+  "resembles": [
+    ["Beep, bleep", 0.36],
+    ["Telephone", 0.16],
+    ["Alarm", 0.15],
+    ["Buzzer", 0.13],
+    ["Sound effect", 0.13],
+    ["Telephone bell ringing", 0.12]
+  ],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

@@ -553,8 +553,8 @@
       "bus": "impacts",
       "why": "the first instant: cuts through everything",
       "seconds": 0.35,
-      "gain": -5.0,
-      "params": {"size": 3.0, "bright": 0.65}
+      "gain": -9.0,
+      "params": {"size": 2.5, "bright": 0.65}
     },
     {
       "name": "impact/body",
@@ -562,9 +562,9 @@
       "at": "tear",
       "bus": "impacts",
       "why": "the weight in the middle",
-      "seconds": 3.3,
-      "gain": -1.0,
-      "params": {"size": 6, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+      "seconds": 2.95,
+      "gain": [[0, -5], [0.38, -5], [1.3, -13, "smooth"]],
+      "params": {"size": 5, "hard": 0.8, "bright": 0.45, "rough": 0.45}
     },
     {
       "name": "impact/contact",
@@ -573,8 +573,8 @@
       "bus": "impacts",
       "why": "what was hit: stone",
       "seconds": 1.2,
-      "gain": -9.0,
-      "params": {"material": "stone", "size": 3.0, "hard": 0.75, "ring": 0.8}
+      "gain": -13.0,
+      "params": {"material": "stone", "size": 2.5, "hard": 0.75, "ring": 0.8}
     },
     {
       "name": "impact/sub",
@@ -582,9 +582,9 @@
       "at": "tear+0.004",
       "bus": "impacts",
       "why": "pressure in the chest",
-      "seconds": 1.62,
-      "gain": -4.0,
-      "params": {"size": 6}
+      "seconds": 1.5,
+      "gain": -8.0,
+      "params": {"size": 5}
     },
     {
       "name": "impact/wave",
@@ -592,9 +592,9 @@
       "at": "tear+0.03",
       "bus": "impacts",
       "why": "air pushed outward",
-      "seconds": 2.2,
-      "gain": -10.0,
-      "params": {"size": 6}
+      "seconds": 2.0,
+      "gain": -14.0,
+      "params": {"size": 5}
     },
     {
       "name": "tear/rip",
@@ -603,7 +603,7 @@
       "bus": "destruction",
       "why": "thread after thread giving way",
       "seconds": 0.8,
-      "gain": 1.0,
+      "gain": 4.0,
       "params": {"material": "cloth", "size": 5}
     },
     {
@@ -613,47 +613,47 @@
       "bus": "movement",
       "why": "the two halves swinging free",
       "seconds": 1.04,
-      "gain": -9.0,
+      "gain": -6.0,
       "params": {"size": 5, "speed": 2}
     },
     {
       "name": "shatter/burst",
       "source": "shatter",
-      "at": "tear+0.03",
+      "at": "tear+0.12",
       "bus": "destruction",
       "why": "glass giving way",
       "seconds": 2.6,
-      "gain": -7.0,
+      "gain": -5.0,
       "params": {"material": "glass", "size": 4}
     },
     {
       "name": "shatter/snap",
       "source": "crack",
-      "at": "tear+0.03",
+      "at": "tear+0.12",
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -10.0,
+      "gain": -8.0,
       "params": {"size": 2.0, "bright": 0.85}
     },
     {
       "name": "shatter/body",
       "source": "boom",
-      "at": "tear+0.03",
+      "at": "tear+0.12",
       "bus": "destruction",
       "why": "how much of it there was",
       "seconds": 1.8,
-      "gain": -13.0,
+      "gain": -11.0,
       "params": {"size": 2.8, "bright": 0.4}
     },
     {
       "name": "shatter/dust",
       "source": "sparkle",
-      "at": "tear+0.15",
+      "at": "tear+0.24",
       "bus": "destruction",
       "why": "the last crumbs",
       "seconds": 1.8,
-      "gain": -24.0,
+      "gain": -22.0,
       "params": {"rate": [[0, 60], [1.6, 2]], "ring": 0.18, "bright": 1.0}
     },
     {
@@ -967,7 +967,7 @@
       "bus": "impacts",
       "why": "the weight in the middle",
       "seconds": 2.25,
-      "gain": -4.0,
+      "gain": [[0, -4], [0.34, -4], [1.16, -12, "smooth"]],
       "params": {"size": 3, "hard": 0.8, "bright": 0.45, "rough": 0.45}
     },
     {

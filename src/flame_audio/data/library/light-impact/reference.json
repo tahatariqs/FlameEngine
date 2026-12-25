@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "light-impact",
+  "title": "Light impact",
+  "category": "impacts",
+  "tags": ["hit", "punch", "small", "melee", "combat", "quick"],
+  "about": "A quick clean hit that can be heard a hundred times.",
+  "use": "Basic attacks, light melee, small objects hitting something.",
+  "direction": "Tight and dry. The snap does the talking; the body is over before the next swing.",
+  "why": [
+    "All of it is over in half a second, so a combo stays readable.",
+    "No sub: small hits without deep bass leave room for the heavy one that ends the combo."
+  ],
+  "mistakes": ["Making every light hit as big as the finisher. Then the finisher is nothing.", "One single take. Export four."],
+  "change": ["heavier=0.4 for the third hit of a combo", "mood on the punch for an element"],
+  "seconds": 0.7,
+  "loop": false,
+  "space": {"kind": "tight", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "punch/fist",
+      "what": "punch",
+      "why": "skin, bone and cloth",
+      "at": 0.06,
+      "seconds": 0.45,
+      "gain": 0,
+      "group": "impacts",
+      "settings": {"power": 0.9, "size": 1.0},
+      "chain": []
+    },
+    {
+      "name": "punch/snap",
+      "what": "crack",
+      "why": "makes it sting",
+      "at": 0.06,
+      "seconds": 0.25,
+      "gain": -9.0,
+      "group": "impacts",
+      "settings": {"size": 0.4, "bright": 0.55},
+      "chain": []
+    },
+    {
+      "name": "punch/sub",
+      "what": "sub",
+      "why": "weight behind it",
+      "at": 0.062,
+      "seconds": 0.5,
+      "gain": -8.0,
+      "group": "impacts",
+      "settings": {"size": 0.9},
+      "chain": []
+    },
+    {
+      "name": "punch/arm",
+      "what": "whoosh",
+      "why": "the arm coming in",
+      "at": 0.0,
+      "seconds": 0.14,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"size": 0.7, "speed": 2.2, "peak": 0.75},
+      "chain": []
+    },
+    {
+      "name": "grit",
+      "what": "rubble",
+      "why": "a little dust off the sleeve",
+      "at": 0.08,
+      "seconds": 0.35,
+      "gain": -17.0,
+      "group": "destruction",
+      "settings": {"material": "dirt", "size": 0.3, "rate": [[0, 60], [0.3, 3]]},
+      "chain": []
+    }
+  ],
+  "materials": ["dirt"],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -18.6,
+    "loudest": -15.7,
+    "range": 12.7,
+    "truePeak": -1.26,
+    "bands": {"sub": -1.3, "bass": -7.3, "low mids": -14.8, "mids": -17.7, "presence": -17.8, "air": -25.9}
+  },
+  "resembles": [["Thump, thud", 0.55], ["Thunk", 0.52], ["Arrow", 0.43], ["Door", 0.43], ["Slam", 0.32], ["Sliding door", 0.3]],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

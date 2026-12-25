@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "magical-explosion",
+  "title": "Magical explosion",
+  "category": "explosions",
+  "tags": ["spell", "burst", "holy", "arcane", "mage", "ultimate"],
+  "about": "A blast of light instead of fire: it blooms, rings and falls as glitter.",
+  "use": "The end of a spell, a mage's ultimate, a star bursting.",
+  "direction": "Rising and bright where a real explosion is dark and falling.",
+  "why": [
+    "No smoke, no fire crackle: the body is a chord that opens.",
+    "The glitter starts late, so the blast itself stays clean.",
+    "A real impact, quiet, sits under it. Magic without any weight sounds like a menu."
+  ],
+  "mistakes": ["Too many bells. Past a point it turns into a music box.", "Leaving out the low end altogether."],
+  "change": ["mood=\"dark\" and darker=0.5 for a curse", "mood=\"ice\" for a frost nova"],
+  "seconds": 3.4,
+  "loop": false,
+  "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
+  "events": {"blast": 0.5},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "charge/rise",
+      "what": "charge",
+      "why": "it climbs and quickens",
+      "at": 0.0,
+      "seconds": null,
+      "gain": [[0, -18], [0.38, -8]],
+      "group": "abilities",
+      "settings": {"mood": "arcane", "size": 4, "power": 1.0},
+      "chain": []
+    },
+    {
+      "name": "charge/ground",
+      "what": "rumble",
+      "why": "the floor starts to feel it",
+      "at": 0.0,
+      "seconds": null,
+      "gain": [[0, -34], [0.38, -19]],
+      "group": "destruction",
+      "settings": {"size": 4},
+      "chain": []
+    },
+    {
+      "name": "burst/light",
+      "what": "release",
+      "why": "energy let go",
+      "at": "blast",
+      "seconds": 2.6,
+      "gain": -1.0,
+      "group": "abilities",
+      "settings": {"mood": "arcane", "size": 6, "power": 1.4},
+      "chain": []
+    },
+    {
+      "name": "burst/snap",
+      "what": "crack",
+      "why": "its edge",
+      "at": "blast",
+      "seconds": 0.25,
+      "gain": -11.0,
+      "group": "abilities",
+      "settings": {"size": 1.7999999999999998, "bright": 0.85},
+      "chain": []
+    },
+    {
+      "name": "burst/wave",
+      "what": "shockwave",
+      "why": "the push of it",
+      "at": "blast+0.01",
+      "seconds": 1.9,
+      "gain": -9.0,
+      "group": "abilities",
+      "settings": {"size": 6, "bright": 0.6},
+      "chain": []
+    },
+    {
+      "name": "burst/sub",
+      "what": "sub",
+      "why": "weight under the light",
+      "at": "blast",
+      "seconds": 1.0,
+      "gain": -9.0,
+      "group": "abilities",
+      "settings": {"size": 6},
+      "chain": []
+    },
+    {
+      "name": "burst/dust",
+      "what": "sparkle",
+      "why": "glitter left in the air",
+      "at": "blast+0.08",
+      "seconds": 2.6,
+      "gain": -15.0,
+      "group": "abilities",
+      "settings": {"ring": 0.8, "turn": -0.5},
+      "chain": []
+    },
+    {
+      "name": "impact/snap",
+      "what": "crack",
+      "why": "the first instant: cuts through everything",
+      "at": "blast",
+      "seconds": 0.35,
+      "gain": -12.0,
+      "group": "impacts",
+      "settings": {"size": 2.0, "bright": 0.65},
+      "chain": []
+    },
+    {
+      "name": "impact/body",
+      "what": "boom",
+      "why": "the weight in the middle",
+      "at": "blast",
+      "seconds": 2.6,
+      "gain": [[0, -8], [0.36, -8], [1.23, -16, "smooth"]],
+      "group": "impacts",
+      "settings": {"size": 4, "hard": 0.8, "bright": 0.45, "rough": 0.45},
+      "chain": []
+    },
+    {
+      "name": "impact/contact",
+      "what": "strike",
+      "why": "what was hit: stone",
+      "at": "blast",
+      "seconds": 1.2,
+      "gain": -16.0,
+      "group": "impacts",
+      "settings": {"material": "stone", "size": 2.0, "hard": 0.75, "ring": 0.8},
+      "chain": []
+    },
+    {
+      "name": "impact/sub",
+      "what": "sub",
+      "why": "pressure in the chest",
+      "at": "blast+0.004",
+      "seconds": 1.38,
+      "gain": -11.0,
+      "group": "impacts",
+      "settings": {"size": 4},
+      "chain": []
+    },
+    {
+      "name": "impact/wave",
+      "what": "shockwave",
+      "why": "air pushed outward",
+      "at": "blast+0.03",
+      "seconds": 1.8,
+      "gain": -17.0,
+      "group": "impacts",
+      "settings": {"size": 4},
+      "chain": []
+    },
+    {
+      "name": "whoosh/air",
+      "what": "whoosh",
+      "why": "air torn aside",
+      "at": "blast-0.3988",
+      "seconds": 0.9433,
+      "gain": -12.0,
+      "group": "movement",
+      "settings": {"size": 5, "speed": 1.2, "peak": 0.55, "edge": 0.2},
+      "chain": []
+    },
+    {
+      "name": "whoosh/low",
+      "what": "whoosh",
+      "why": "the bulk behind it",
+      "at": "blast-0.446",
+      "seconds": 1.1792,
+      "gain": -17.0,
+      "group": "movement",
+      "settings": {"size": 10, "speed": 0.6, "peak": 0.5, "edge": 0},
+      "chain": []
+    },
+    {
+      "name": "sparkle/bells",
+      "what": "sparkle",
+      "why": "light, made audible",
+      "at": "blast+0.35",
+      "seconds": 2.0,
+      "gain": -17.0,
+      "group": "abilities",
+      "settings": {"turn": -0.5, "ring": 0.5},
+      "chain": []
+    }
+  ],
+  "materials": ["stone"],
+  "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -34}, {"do": "climax", "at": "blast", "lift": 4}],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -15.9,
+    "loudest": -11.1,
+    "range": 19.0,
+    "truePeak": -1.23,
+    "bands": {"sub": -4.9, "bass": -7.2, "low mids": -8.9, "mids": -6.0, "presence": -10.4, "air": -19.1}
+  },
+  "resembles": [
+    ["Music", 0.63],
+    ["Glass", 0.29],
+    ["Sound effect", 0.17],
+    ["Chink, clink", 0.17],
+    ["Whoosh, swoosh, swish", 0.1],
+    ["Percussion", 0.09]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

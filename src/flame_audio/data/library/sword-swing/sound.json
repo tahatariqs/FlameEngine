@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "sword-swing",
+  "title": "Sword swing",
+  "about": "",
+  "seconds": 0.8,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "slash/swing",
+      "source": "whoosh",
+      "at": 0.05,
+      "bus": "weapons",
+      "why": "the edge coming through",
+      "seconds": 0.3632,
+      "gain": -2.0,
+      "params": {"size": 1.4400000000000002, "speed": 2.6, "peak": 0.55, "edge": 0.55}
+    },
+    {
+      "name": "slash/cut",
+      "source": "crack",
+      "at": 0.22,
+      "bus": "weapons",
+      "why": "the instant it bites",
+      "seconds": 0.22,
+      "gain": -11.0,
+      "params": {"size": 0.504, "bright": 0.95}
+    },
+    {
+      "name": "slash/ring",
+      "source": "blade",
+      "at": 0.19,
+      "bus": "weapons",
+      "why": "the metal singing after",
+      "seconds": 1.188,
+      "gain": -10.0,
+      "params": {"size": 1.4400000000000002, "ring": 0.7, "speed": 2}
+    },
+    {
+      "name": "sleeve",
+      "source": "cloth",
+      "at": 0.12,
+      "bus": "movement",
+      "why": "the arm behind it",
+      "seconds": 0.3,
+      "gain": -18.0,
+      "params": {"size": 0.6, "speed": 2}
+    }
+  ]
+}

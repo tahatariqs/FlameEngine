@@ -110,6 +110,8 @@ def film(video: Path, x: np.ndarray, out: Path, keep: float = 0.0, seconds: floa
     if "video" not in info:
         raise Problem(f"{Path(video).name} has no pictures.", "no-video", str(video), "Give a film: .mp4, .mov or .webm.")
     out = Path(out)
+    if out.exists() and out.samefile(video):
+        raise Problem("That would write over the film itself.", "same-file", str(out), "Give the version with sound a name of its own.")
     out.parent.mkdir(parents=True, exist_ok=True)
     wav, tmp = out.with_suffix(".part.wav"), out.with_suffix(".part.mp4")
     if keep and "codec" in info:

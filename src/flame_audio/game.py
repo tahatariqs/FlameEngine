@@ -107,7 +107,10 @@ def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
             s.layer("cry", "osc", 0, 5, -8, bus="vehicles", why="the cry of it", pitch=760, count=3, shape="triangle", rough=0.02, chain=[{"fx": "tremolo", "rate": 17, "depth": 0.5, "shape": "random", "seed": 2}])
         else:
             s.layer("clunk", "strike", 0.02, 0.4, -3, bus="vehicles", why="the next gear", material="metal", size=1.2, hard=0.5, ring=0.25)
-            s.layer("air", "steam" if o.get("turbo") else "whoosh", 0.03, 0.35, -10, bus="vehicles", why="pressure let go")
+            if o.get("turbo"):
+                s.layer("air", "hiss", 0.03, 0.4, [[0, -4], [0.05, -10], [0.4, -34]], bus="vehicles", why="the turbo lets its pressure go", chain=[{"fx": "highpass", "hz": 1800}])
+            else:
+                s.layer("air", "whoosh", 0.03, 0.35, -10, bus="vehicles", why="pressure let go")
         out.append((q, s.d))
         d[part] = q
     return out, d

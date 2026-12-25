@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "teleport",
+  "title": "Teleport",
+  "category": "abilities",
+  "tags": ["blink", "vanish", "dash", "warp", "disappear"],
+  "about": "Here, a tuck in the air, there.",
+  "use": "Blink, dash with invulnerability, an enemy that vanishes.",
+  "direction": "A sound that folds in on itself and pops out again somewhere else.",
+  "why": [
+    "The vanish runs backwards into the pop, so the ear follows the player across.",
+    "The pop is small. A teleport is about being quick, not strong."
+  ],
+  "mistakes": ["A long portal sound for a 0.1 s move."],
+  "change": ["mood=\"dark\" for a shadow step", "pan from one side to the other"],
+  "seconds": 1.2,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "blink/snap",
+      "what": "blink",
+      "why": "gone, and here",
+      "at": 0.0,
+      "seconds": 0.84,
+      "gain": -1.0,
+      "group": "movement",
+      "settings": {"mood": "arcane", "size": 2},
+      "chain": []
+    },
+    {
+      "name": "blink/air",
+      "what": "crack",
+      "why": "the air closing",
+      "at": 0.3,
+      "seconds": 0.2,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"size": 1.2, "bright": 0.4},
+      "chain": []
+    },
+    {
+      "name": "air",
+      "what": "suck",
+      "why": "the air closes where you were",
+      "at": 0.05,
+      "seconds": 0.25,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"size": 2},
+      "chain": []
+    },
+    {
+      "name": "pop",
+      "what": "punch",
+      "why": "and opens where you are",
+      "at": 0.31,
+      "seconds": 0.2,
+      "gain": -10.0,
+      "group": "movement",
+      "settings": {"size": 0.8, "power": 0.6},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -14.2,
+    "loudest": -12.3,
+    "range": 18.0,
+    "truePeak": -1.3,
+    "bands": {"sub": -12.6, "bass": -11.2, "low mids": -8.4, "mids": -2.9, "presence": -7.7, "air": -13.6}
+  },
+  "resembles": [["Music", 0.65], ["Ding", 0.56], ["Clang", 0.18], ["Sound effect", 0.16], ["Plop", 0.05], ["Ping", 0.04]],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

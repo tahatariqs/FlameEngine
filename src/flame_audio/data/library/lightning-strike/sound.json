@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "lightning-strike",
+  "title": "Lightning strike",
+  "about": "",
+  "seconds": 3.6,
+  "seed": 1,
+  "events": {"strike": 0.2},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [{"do": "climax", "at": "strike", "lift": 4}],
+  "layers": [
+    {
+      "name": "electricity/arcs",
+      "source": "arc",
+      "at": "strike-0.14",
+      "bus": "abilities",
+      "why": "snaps and buzz",
+      "seconds": 0.14,
+      "gain": -14.0,
+      "fade": [0.03, 0.1],
+      "params": {"power": 1.6, "size": 1, "rate": 60}
+    },
+    {
+      "name": "lightning/strike",
+      "source": "zap",
+      "at": "strike",
+      "bus": "impacts",
+      "why": "the bolt",
+      "seconds": 1.4,
+      "params": {"size": 4, "power": 1.2}
+    },
+    {
+      "name": "lightning/sub",
+      "source": "sub",
+      "at": "strike+0.01",
+      "bus": "impacts",
+      "why": "the ground takes it",
+      "seconds": 1.2,
+      "gain": -6.0,
+      "params": {"size": 4}
+    },
+    {
+      "name": "lightning/thunder",
+      "source": "thunder",
+      "at": "strike+0.02",
+      "bus": "impacts",
+      "why": "the sky after it",
+      "seconds": 4.6,
+      "gain": -3.0,
+      "params": {"size": 2.8, "height": 160}
+    },
+    {
+      "name": "debris/pieces",
+      "source": "rubble",
+      "at": "strike+0.2",
+      "bus": "destruction",
+      "why": "landing, bouncing, settling",
+      "seconds": 1.0,
+      "gain": -19.0,
+      "params": {"material": "stone", "size": 0.8}
+    }
+  ]
+}

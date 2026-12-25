@@ -123,9 +123,12 @@ def guide_cmd(a):
     end = "\nChapters: flame guide " + " | ".join(k for k in pages if start != pages[k])
     if "flame" in first and "flame-audio" in first and not a.chapter:
         end = "\nThis move can have sound too: flame guide audio" + end
-    if "flame" in first:
+    if "flame" in first and not (a.chapter or "").startswith("audio"):
         from . import resource
         end += f"\nFinished scenes to read: {resource('examples', 'showcase', 'effects')}{os.sep}<name>{os.sep}scene.py\nMore: {resource('docs', 'authoring.md')}"
+    if "flame-audio" in first and ((a.chapter or "").startswith("audio") or "flame" not in first):
+        import flame_audio
+        end += f"\nFinished sounds to read: {flame_audio.examples()}{os.sep}<name>{os.sep}sound.py"
     return Result("guide", data={"chapter": a.chapter or "start", "text": body}, text=[body + end])
 
 
@@ -191,6 +194,9 @@ def main(argv: list[str] | None = None) -> int:
 
 def run(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["audio"] and not modules.has("flame_audio"):
+        print("Flame Audio is not installed here. It is a module of its own; the rest of Flame works without it.", file=sys.stderr)
+        return 2
     a = parser().parse_args(argv)
     t = time.time()
     try:

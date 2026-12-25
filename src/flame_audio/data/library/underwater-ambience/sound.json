@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "underwater-ambience",
+  "title": "Underwater ambience",
+  "about": "",
+  "seconds": 18.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "underwater", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [{"do": "muffle", "at": 0.0, "seconds": 18, "hz": 480}],
+  "layers": [
+    {
+      "name": "underwater/pressure",
+      "source": "underwater",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "pressure in the ears",
+      "seconds": 18.0,
+      "gain": -7.0,
+      "loop": true,
+      "fade": [0.05, 0.2],
+      "params": {"size": 3}
+    },
+    {
+      "name": "call",
+      "source": "osc",
+      "at": 8.0,
+      "bus": "ambience",
+      "why": "something very large, very far",
+      "seconds": 2.8,
+      "gain": -24.0,
+      "pan": 0.5,
+      "send": 1.3,
+      "fade": [0.8, 1.0],
+      "params": {"pitch": [[0, 120], [1.3, 185, "smooth"], [2.8, 80, "smooth"]], "count": 4, "rough": 0.006}
+    }
+  ],
+  "loop": true
+}

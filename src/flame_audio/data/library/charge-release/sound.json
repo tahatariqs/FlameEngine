@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "charge-release",
+  "title": "Charge release",
+  "about": "",
+  "seconds": 1.8,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "burst/light",
+      "source": "release",
+      "at": 0.05,
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 2.4,
+      "gain": -1.0,
+      "params": {"mood": "electric", "size": 5, "power": 1.5}
+    },
+    {
+      "name": "burst/snap",
+      "source": "crack",
+      "at": 0.05,
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -11.0,
+      "params": {"size": 1.5, "bright": 0.85}
+    },
+    {
+      "name": "burst/wave",
+      "source": "shockwave",
+      "at": 0.06,
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.75,
+      "gain": -9.0,
+      "params": {"size": 5, "bright": 0.6}
+    },
+    {
+      "name": "burst/sub",
+      "source": "sub",
+      "at": 0.05,
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -9.0,
+      "params": {"size": 5}
+    },
+    {
+      "name": "punch/fist",
+      "source": "punch",
+      "at": 0.05,
+      "bus": "impacts",
+      "why": "skin, bone and cloth",
+      "seconds": 0.45,
+      "gain": -3.0,
+      "params": {"power": 1.8, "size": 2.2}
+    },
+    {
+      "name": "punch/snap",
+      "source": "crack",
+      "at": 0.05,
+      "bus": "impacts",
+      "why": "makes it sting",
+      "seconds": 0.25,
+      "gain": -12.0,
+      "params": {"size": 0.8800000000000001, "bright": 0.55}
+    },
+    {
+      "name": "punch/sub",
+      "source": "sub",
+      "at": 0.052,
+      "bus": "impacts",
+      "why": "weight behind it",
+      "seconds": 0.5,
+      "gain": -11.0,
+      "params": {"size": 3.9600000000000004}
+    },
+    {
+      "name": "punch/body",
+      "source": "boom",
+      "at": 0.05,
+      "bus": "impacts",
+      "why": "more than a person could do",
+      "seconds": 1.2,
+      "gain": -10.0,
+      "params": {"size": 3.3000000000000003, "hard": 0.9, "bright": 0.35}
+    },
+    {
+      "name": "punch/arm",
+      "source": "whoosh",
+      "at": 0.0,
+      "bus": "movement",
+      "why": "the arm coming in",
+      "seconds": 0.13,
+      "gain": -16.0,
+      "params": {"size": 1.54, "speed": 2.2, "peak": 0.75}
+    },
+    {
+      "name": "whoosh/air",
+      "source": "whoosh",
+      "at": 0.0,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.4765,
+      "gain": -8.0,
+      "params": {"size": 4, "speed": 2.2, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "whoosh/low",
+      "source": "whoosh",
+      "at": 0.0,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 0.5995,
+      "gain": -13.0,
+      "params": {"size": 8, "speed": 1.1, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "after",
+      "source": "arc",
+      "at": 0.25,
+      "bus": "abilities",
+      "why": "what is left crawls away",
+      "seconds": 0.9,
+      "gain": -15.0,
+      "params": {"rate": [[0, 24], [0.9, 2]], "size": 0.8}
+    }
+  ]
+}

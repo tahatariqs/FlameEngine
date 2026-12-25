@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "electric-field",
+  "title": "Electric field",
+  "about": "",
+  "seconds": 6.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "tight", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "field/hum",
+      "source": "osc",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "it is switched on",
+      "seconds": 6.0,
+      "gain": -19.0,
+      "chain": [{"fx": "bandpass", "hz": 420, "q": 0.7}],
+      "params": {"pitch": 100, "shape": "saw", "count": 3, "rough": 0.004}
+    },
+    {
+      "name": "electricity/arcs",
+      "source": "arc",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "snaps and buzz",
+      "seconds": 6.0,
+      "gain": -9.0,
+      "fade": [0.03, 0.1],
+      "params": {
+        "power": 0.9,
+        "size": 1.0,
+        "rate": [[0, 6], [0.9, 22], [1.4, 3], [2.6, 18], [3.1, 2], [4.2, 26], [4.8, 4], [6, 6]]
+      }
+    }
+  ],
+  "loop": true
+}

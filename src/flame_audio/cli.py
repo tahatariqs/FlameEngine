@@ -315,7 +315,7 @@ def export_cmd(a):
     from . import pack
     s = studio(a)
     d = pack.export(s, Path(a.out) if a.out else None, None if a.json else print, a.force)
-    r = Result("audio export", "needs_studio", data={"files": d["files"], "bytes": d["bytes"], "sounds": d["sounds"], "engines": list(d["more"]["engines"]), "zones": list(d["more"]["zones"]), "music": list(d["more"]["music"]), "withoutId": d["missing"], "changedSinceImport": d["stale"], "madeAgain": d["rebaked"]}, outputs=[rel(d["out"])], diagnostics=d["diagnostics"])
+    r = Result("audio export", data={"files": d["files"], "bytes": d["bytes"], "sounds": d["sounds"], "engines": list(d["more"]["engines"]), "zones": list(d["more"]["zones"]), "music": list(d["more"]["music"]), "withoutId": d["missing"], "changedSinceImport": d["stale"], "madeAgain": d["rebaked"]}, outputs=[rel(d["out"])], diagnostics=d["diagnostics"])
     r.text = [f"{len(d['sounds'])} sounds in {d['files']} files, {d['bytes'] / 2 ** 20:.1f} MB, in {rel(d['out'])}. {d['rebaked']} made new, the rest was still right.", "Nothing was uploaded. The person has to import the files; INSTALL.md says how."]
     if d["missing"]:
         r.text.append(f"{len(d['missing'])} file(s) have no asset ID yet and stay silent in the game.")
@@ -377,14 +377,18 @@ def library_cmd(a):
         f = d["folder"]
         return Result("audio library", data={k: v for k, v in d.items() if k != "folder"}, outputs=[str(f / x) for x in ("preview.ogg", "sound.jpg", "layers.jpg", "sound.py")], text=[*library.tell(d), "", "The script:", "", *["    " + x for x in (f / "sound.py").read_text(encoding="utf-8").splitlines()]] if (f / "sound.py").is_file() else library.tell(d), next_action=f"flame audio library use {d['name']} --as my-{d['name']}")
     if a.do == "use":
-        feel = {}
+        from .feel import WORDS
+        feel, new = {}, a.new
         for w in a.what[1:]:
-            k, _, v = w.partition("=")
+            k, eq, v = w.partition("=")
+            if not eq and k not in WORDS and not new:  # library use heavy-impact my-slam
+                new = k
+                continue
             try:
                 feel[k] = float(v or 0.5)
             except ValueError:
                 raise FlameError(f"'{w}' is not a word with an amount.", "bad-amount", w, "For example colder=0.6") from None
-        new = a.new or f"my-{a.what[0]}"
+        new = new or f"my-{a.what[0]}"
         home = library.use(s, a.what[0], new, feel)
         return Result("audio library", data={"id": new, "from": a.what[0], "changed": feel}, outputs=[rel(home / "sound.py")], text=[f"{a.what[0]} is now sounds/{new}" + (f", {', '.join(f'{k} by {v:g}' for k, v in feel.items())}" if feel else "") + ". Its script is yours to change."], next_action=f"flame audio make {new}")
     notes = {"title": a.title, "about": a.about, "use": a.use, "direction": a.direction, "why": a.why, "mistakes": a.mistake, "change": a.change, "tags": [t.strip() for t in (a.tags or "").split(",") if t.strip()], "category": a.category, "author": a.author, "licence": a.licence}

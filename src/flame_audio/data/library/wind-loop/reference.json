@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "wind-loop",
+  "title": "Wind",
+  "category": "nature",
+  "tags": ["air", "breeze", "ambience", "loop", "mountain"],
+  "about": "Open air that breathes, with a howl far behind it. It loops.",
+  "use": "Cliffs, sky islands, deserts, the quiet before a boss.",
+  "direction": "Slow, uneven, never in front.",
+  "why": ["Gusts are made of two uneven rhythms so the loop is hard to notice."],
+  "mistakes": ["Loud wind. Players mute it."],
+  "change": ["speed=3 angrier=0.3 for a storm", "colder=0.6 for snow"],
+  "seconds": 16.0,
+  "loop": true,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "wind/air",
+      "what": "wind",
+      "why": "gusts",
+      "at": 0.0,
+      "seconds": 16.0,
+      "gain": -11.0,
+      "group": "ambience",
+      "settings": {"speed": 1.4, "howl": 0.35},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -13.8,
+    "loudest": -9.6,
+    "range": 18.9,
+    "truePeak": -1.3,
+    "bands": {"sub": -18.2, "bass": -10.6, "low mids": -4.4, "mids": -3.8, "presence": -10.2, "air": -16.7}
+  },
+  "resembles": [["Ocean", 1.0], ["Water", 0.99], ["Waves, surf", 0.99], ["Waterfall", 0.85], ["Stream", 0.41], ["Wind", 0.41]],
+  "variation": {"takes": 1, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

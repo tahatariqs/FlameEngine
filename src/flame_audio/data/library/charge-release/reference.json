@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "charge-release",
+  "title": "Release",
+  "category": "abilities",
+  "tags": ["release", "fire", "shoot", "let", "go", "energy", "blast"],
+  "about": "The held power let go in one instant.",
+  "use": "The moment after charge-up: a beam fires, a bow lets go, a fist opens.",
+  "direction": "All edge at the front, all air behind.",
+  "why": [
+    "It starts at full strength in under two milliseconds; the charge has already done the building.",
+    "The tail is wide and airy, so whatever it hits still has room."
+  ],
+  "mistakes": ["A swell at the front. The charge was the swell."],
+  "change": ["mood to match the charge", "longer=0.6 for a beam"],
+  "seconds": 1.8,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "burst/light",
+      "what": "release",
+      "why": "energy let go",
+      "at": 0.05,
+      "seconds": 2.4,
+      "gain": -1.0,
+      "group": "abilities",
+      "settings": {"mood": "electric", "size": 5, "power": 1.5},
+      "chain": []
+    },
+    {
+      "name": "burst/snap",
+      "what": "crack",
+      "why": "its edge",
+      "at": 0.05,
+      "seconds": 0.25,
+      "gain": -11.0,
+      "group": "abilities",
+      "settings": {"size": 1.5, "bright": 0.85},
+      "chain": []
+    },
+    {
+      "name": "burst/wave",
+      "what": "shockwave",
+      "why": "the push of it",
+      "at": 0.06,
+      "seconds": 1.75,
+      "gain": -9.0,
+      "group": "abilities",
+      "settings": {"size": 5, "bright": 0.6},
+      "chain": []
+    },
+    {
+      "name": "burst/sub",
+      "what": "sub",
+      "why": "weight under the light",
+      "at": 0.05,
+      "seconds": 1.0,
+      "gain": -9.0,
+      "group": "abilities",
+      "settings": {"size": 5},
+      "chain": []
+    },
+    {
+      "name": "punch/fist",
+      "what": "punch",
+      "why": "skin, bone and cloth",
+      "at": 0.05,
+      "seconds": 0.45,
+      "gain": -3.0,
+      "group": "impacts",
+      "settings": {"power": 1.8, "size": 2.2},
+      "chain": []
+    },
+    {
+      "name": "punch/snap",
+      "what": "crack",
+      "why": "makes it sting",
+      "at": 0.05,
+      "seconds": 0.25,
+      "gain": -12.0,
+      "group": "impacts",
+      "settings": {"size": 0.8800000000000001, "bright": 0.55},
+      "chain": []
+    },
+    {
+      "name": "punch/sub",
+      "what": "sub",
+      "why": "weight behind it",
+      "at": 0.052,
+      "seconds": 0.5,
+      "gain": -11.0,
+      "group": "impacts",
+      "settings": {"size": 3.9600000000000004},
+      "chain": []
+    },
+    {
+      "name": "punch/body",
+      "what": "boom",
+      "why": "more than a person could do",
+      "at": 0.05,
+      "seconds": 1.2,
+      "gain": -10.0,
+      "group": "impacts",
+      "settings": {"size": 3.3000000000000003, "hard": 0.9, "bright": 0.35},
+      "chain": []
+    },
+    {
+      "name": "punch/arm",
+      "what": "whoosh",
+      "why": "the arm coming in",
+      "at": 0.0,
+      "seconds": 0.13,
+      "gain": -16.0,
+      "group": "movement",
+      "settings": {"size": 1.54, "speed": 2.2, "peak": 0.75},
+      "chain": []
+    },
+    {
+      "name": "whoosh/air",
+      "what": "whoosh",
+      "why": "air torn aside",
+      "at": 0.0,
+      "seconds": 0.4765,
+      "gain": -8.0,
+      "group": "movement",
+      "settings": {"size": 4, "speed": 2.2, "peak": 0.55, "edge": 0.2},
+      "chain": []
+    },
+    {
+      "name": "whoosh/low",
+      "what": "whoosh",
+      "why": "the bulk behind it",
+      "at": 0.0,
+      "seconds": 0.5995,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"size": 8, "speed": 1.1, "peak": 0.5, "edge": 0},
+      "chain": []
+    },
+    {
+      "name": "after",
+      "what": "arc",
+      "why": "what is left crawls away",
+      "at": 0.25,
+      "seconds": 0.9,
+      "gain": -15.0,
+      "group": "abilities",
+      "settings": {"rate": [[0, 24], [0.9, 2]], "size": 0.8},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -15.9,
+    "loudest": -11.5,
+    "range": 9.0,
+    "truePeak": -1.21,
+    "bands": {"sub": -9.8, "bass": -2.0, "low mids": -9.2, "mids": -10.3, "presence": -15.2, "air": -19.0}
+  },
+  "resembles": [
+    ["Explosion", 0.76],
+    ["Fusillade", 0.72],
+    ["Gunshot, gunfire", 0.68],
+    ["Vehicle", 0.24],
+    ["Car", 0.19],
+    ["Motor vehicle (road)", 0.18]
+  ],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

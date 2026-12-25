@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "reward",
+  "title": "Reward",
+  "about": "",
+  "seconds": 2.6,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "plate", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "reward/notes",
+      "source": "blip",
+      "at": 0.05,
+      "bus": "interface",
+      "why": "climbing, brighter each step",
+      "seconds": 1.4,
+      "gain": -6.0,
+      "params": {"tune": "reward", "pitch": 523.0, "ring": 0.6, "material": "glass", "bright": 0.7}
+    },
+    {
+      "name": "reward/dust",
+      "source": "sparkle",
+      "at": 0.17,
+      "bus": "interface",
+      "why": "glitter falling after",
+      "seconds": 1.4,
+      "gain": -13.0,
+      "params": {"ring": 0.7, "turn": 0.5}
+    },
+    {
+      "name": "reward/body",
+      "source": "sub",
+      "at": 0.05,
+      "bus": "interface",
+      "why": "worth something",
+      "seconds": 0.5,
+      "gain": -13.0,
+      "params": {"size": 1.0}
+    },
+    {
+      "name": "sparkle/bells",
+      "source": "sparkle",
+      "at": 0.45,
+      "bus": "abilities",
+      "why": "light, made audible",
+      "seconds": 1.8,
+      "gain": -17.0,
+      "params": {"turn": 0.5, "ring": 0.7}
+    },
+    {
+      "name": "coin/coins",
+      "source": "loot",
+      "at": 0.5,
+      "bus": "interface",
+      "why": "coins",
+      "seconds": 0.7,
+      "gain": -13.0,
+      "params": {"count": 4, "size": 0.3}
+    },
+    {
+      "name": "coin/shine",
+      "source": "blip",
+      "at": 0.52,
+      "bus": "interface",
+      "why": "the shine",
+      "seconds": 0.6,
+      "gain": -20.0,
+      "params": {"tune": "open", "pitch": 1318.0, "ring": 0.3, "material": "glass"}
+    }
+  ]
+}

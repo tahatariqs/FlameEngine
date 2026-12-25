@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "crystal-water",
+  "title": "Crystal water",
+  "about": "",
+  "seconds": 2.6,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "splash/water",
+      "source": "splash",
+      "at": 0.06,
+      "bus": "water",
+      "why": "slap, gulp, spray and falling drops",
+      "seconds": 3.6,
+      "params": {"size": 4, "crystal": 0.32}
+    },
+    {
+      "name": "splash/weight",
+      "source": "boom",
+      "at": 0.06,
+      "bus": "water",
+      "why": "how much water moved",
+      "seconds": 1.8,
+      "gain": -9.0,
+      "params": {"size": 3.2, "hard": 0.2, "bright": 0.15, "rough": 0.2}
+    },
+    {
+      "name": "splash/rain",
+      "source": "rain",
+      "at": 0.61,
+      "bus": "water",
+      "why": "it rains back down",
+      "seconds": 2.8,
+      "gain": -18.0,
+      "fade": [0.4, 1.2],
+      "params": {"size": 2, "material": "water"}
+    },
+    {
+      "name": "splash/glass",
+      "source": "sparkle",
+      "at": 0.11,
+      "bus": "water",
+      "why": "drops like little glasses",
+      "seconds": 2.4,
+      "gain": -18.08,
+      "params": {"ring": 0.6, "turn": -0.5, "rate": [[0, 24], [1.2, 9], [2.4000000000000004, 2]]}
+    },
+    {
+      "name": "sparkle/bells",
+      "source": "sparkle",
+      "at": 0.35,
+      "bus": "abilities",
+      "why": "light, made audible",
+      "seconds": 1.5,
+      "gain": -22.0,
+      "params": {"turn": -0.5, "ring": 0.25}
+    },
+    {
+      "name": "glow",
+      "source": "aura",
+      "at": 0.1,
+      "bus": "abilities",
+      "why": "light in the water",
+      "seconds": 2.2,
+      "gain": [[0, -30], [0.3, -20], [2.2, -40]],
+      "params": {"mood": "water", "size": 3}
+    }
+  ]
+}

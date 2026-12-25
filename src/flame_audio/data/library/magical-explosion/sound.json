@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "id": "magical-explosion",
+  "title": "Magical explosion",
+  "about": "",
+  "seconds": 3.4,
+  "seed": 1,
+  "events": {"blast": 0.5},
+  "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -34}, {"do": "climax", "at": "blast", "lift": 4}],
+  "layers": [
+    {
+      "name": "charge/rise",
+      "source": "charge",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "it climbs and quickens",
+      "end": "blast-0.12",
+      "gain": [[0, -18], [0.38, -8]],
+      "params": {"mood": "arcane", "size": 4, "power": 1.0}
+    },
+    {
+      "name": "charge/ground",
+      "source": "rumble",
+      "at": 0.0,
+      "bus": "destruction",
+      "why": "the floor starts to feel it",
+      "end": "blast-0.12",
+      "gain": [[0, -34], [0.38, -19]],
+      "fade": [0.1, 0.02],
+      "params": {"size": 4}
+    },
+    {
+      "name": "burst/light",
+      "source": "release",
+      "at": "blast",
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 2.6,
+      "gain": -1.0,
+      "params": {"mood": "arcane", "size": 6, "power": 1.4}
+    },
+    {
+      "name": "burst/snap",
+      "source": "crack",
+      "at": "blast",
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -11.0,
+      "params": {"size": 1.7999999999999998, "bright": 0.85}
+    },
+    {
+      "name": "burst/wave",
+      "source": "shockwave",
+      "at": "blast+0.01",
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.9,
+      "gain": -9.0,
+      "params": {"size": 6, "bright": 0.6}
+    },
+    {
+      "name": "burst/sub",
+      "source": "sub",
+      "at": "blast",
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -9.0,
+      "params": {"size": 6}
+    },
+    {
+      "name": "burst/dust",
+      "source": "sparkle",
+      "at": "blast+0.08",
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 2.6,
+      "gain": -15.0,
+      "params": {"ring": 0.8, "turn": -0.5}
+    },
+    {
+      "name": "impact/snap",
+      "source": "crack",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -12.0,
+      "params": {"size": 2.0, "bright": 0.65}
+    },
+    {
+      "name": "impact/body",
+      "source": "boom",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 2.6,
+      "gain": [[0, -8], [0.36, -8], [1.23, -16, "smooth"]],
+      "params": {"size": 4, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "impact/contact",
+      "source": "strike",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "what was hit: stone",
+      "seconds": 1.2,
+      "gain": -16.0,
+      "params": {"material": "stone", "size": 2.0, "hard": 0.75, "ring": 0.8}
+    },
+    {
+      "name": "impact/sub",
+      "source": "sub",
+      "at": "blast+0.004",
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.38,
+      "gain": -11.0,
+      "params": {"size": 4}
+    },
+    {
+      "name": "impact/wave",
+      "source": "shockwave",
+      "at": "blast+0.03",
+      "bus": "impacts",
+      "why": "air pushed outward",
+      "seconds": 1.8,
+      "gain": -17.0,
+      "params": {"size": 4}
+    },
+    {
+      "name": "whoosh/air",
+      "source": "whoosh",
+      "at": "blast-0.3988",
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.9433,
+      "gain": -12.0,
+      "params": {"size": 5, "speed": 1.2, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "whoosh/low",
+      "source": "whoosh",
+      "at": "blast-0.446",
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 1.1792,
+      "gain": -17.0,
+      "params": {"size": 10, "speed": 0.6, "peak": 0.5, "edge": 0}
+    },
+    {
+      "name": "sparkle/bells",
+      "source": "sparkle",
+      "at": "blast+0.35",
+      "bus": "abilities",
+      "why": "light, made audible",
+      "seconds": 2.0,
+      "gain": -17.0,
+      "params": {"turn": -0.5, "ring": 0.5}
+    }
+  ]
+}

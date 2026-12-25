@@ -1,12 +1,20 @@
 # Flame Engine
 
-Direct Roblox VFX and motion from a coding agent. You describe a move, maybe with a reference clip; the agent writes a short script out of ready-made blocks; Flame makes the art, compiles the timing, draws it as a movie, says what is weak, lets a critic score it, and packages plain Luau for your game. Players need nothing installed, and Flame makes no AI calls of its own.
+Effects and sound for Roblox games, made by a coding agent. You describe a moment, maybe with a clip; the agent writes a short script out of ready-made blocks; Flame makes everything from nothing, shows and measures it, lets a critic score it, and packages plain Luau for your game. Players need nothing installed, and Flame makes no AI calls of its own.
+
+| Part | What it does |
+|---|---|
+| **Flame Engine** | The base: the `flame` command, projects, tool setup. Comes with every module |
+| **Flame FX** | Effects, creatures, water, destruction, cameras and finished films |
+| **Flame Audio** | Sound design: every sound synthesized, layered, mixed, checked and packed. No recordings, no licences |
+
+Each module works without the other. With both, one project holds a move and its sound, and the sound follows the move's own markers.
 
 ![A black hole that eats the arena, offline render](docs/evidence/vfx-pass-3/01_Black_Hole.jpg)
 
 *Every picture in this repository is an offline drawing of the compiled plan, not a Roblox capture. Nothing here has been run in Roblox Studio yet: see [what is proven and what is not](docs/evidence.md).*
 
-## Ask for a move
+## Ask for a move (Flame FX)
 
 Open your project in an agent such as Claude Code, after `flame init` has put the guide there, and say what you want:
 
@@ -25,9 +33,26 @@ The guide takes it from there: study the clip, write the beats, build, look, wat
 | `flame critic <id>` | Three rounds with a critic who never sees the code; the best version wins |
 | `flame render <id>` | The finished movie |
 
+## Ask for sound (Flame Audio)
+
+> Here is a clip of my boss attack. Make some cool sounds for it.
+
+| Command | Does |
+|---|---|
+| `flame guide audio` | How to turn a moment into sound, start to finish |
+| `flame audio watch clip.mp4` | Every cut, flash and hit, with times and pictures |
+| `flame audio start <id> --clip clip.mp4` | Starts a sound as `sounds/<id>/sound.py` |
+| `flame audio blocks` | Lists the blocks; add a name for how to call one |
+| `flame audio make <id>` | Mixes it, puts it under the clip, draws it and says what is weak |
+| `flame audio critic <id>` | Three rounds with somebody who did not make it |
+| `flame audio library` | Finished sounds that explain themselves |
+| `flame audio export` | Files, modules and instructions for your game: takes, footsteps, engines, zones, mixing |
+
+More in [docs/audio.md](docs/audio.md).
+
 ## Quick start
 
-Python 3.11 or newer.
+Python 3.11 or newer. From this checkout, with every module:
 
 ```bash
 pip install -e ".[dev]"
@@ -37,7 +62,9 @@ pip install -e ".[dev]"
 flame setup
 ```
 
-That last one finds Blender and ffmpeg. What is missing is downloaded once from its official source, checked, and kept in Flame's own folder; nothing is installed for the whole machine. `FLAME_NO_DOWNLOAD=1` turns downloads off, `FLAME_BLENDER` points at a Blender of your own.
+A buyer gets packages instead: `python scripts/wheels.py` builds `flame-engine`, `flame-fx` and `flame-audio`, and pip installs the ones they own.
+
+`flame setup` finds Blender and ffmpeg. What is missing is downloaded once from its official source, checked, and kept in Flame's own folder; nothing is installed for the whole machine. `FLAME_NO_DOWNLOAD=1` turns downloads off, `FLAME_BLENDER` points at a Blender of your own.
 
 Make a project and play with one effect:
 
@@ -116,12 +143,15 @@ Flame.Play("hit", { bindings = { contact = CFrame.new(0, 3, -10) } })
 | [docs/authoring.md](docs/authoring.md) | The effect file underneath |
 | [docs/runtime.md](docs/runtime.md) | The Luau API, multiplayer and quality |
 | [docs/studio.md](docs/studio.md) | First Studio run, captures, installs and uploads |
+| [docs/audio.md](docs/audio.md) | Flame Audio: getting started, recipes, commands, Roblox, trouble |
+| [.claude/skills/flame-audio](.claude/skills/flame-audio/SKILL.md) | The guide for agents that make sound |
+| [videos](videos/README.md) | Every film, silent and with sound |
 | [docs/evidence.md](docs/evidence.md) | What is verified, how, and what is still open |
 | [docs/decisions.md](docs/decisions.md), [docs/research.md](docs/research.md) | Why it is built this way, and the sources |
 | [docs/progress.md](docs/progress.md) | Current state and the exact next step |
 | [docs/BRIEF.md](docs/BRIEF.md) | The original brief |
 
-Code: `src/flame` (toolkit), `runtime/roblox/Flame` (what ships), `workers/blender`, `studio` (installer and test place).
+Code: `src/flame` (the base and Flame FX), `src/flame_audio`, `runtime/roblox` (what ships), `workers/blender`, `studio` (installer and test place).
 
 ## Tests
 

@@ -103,7 +103,7 @@ def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
 
 @source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))
 def sparkle(n, rng, rate=None, notes=None, ring=0.7, turn=0.0, bright=0.6):
-    secs, notes = n / RATE, sorted(notes or GLOW)
+    secs, notes = n / RATE, sorted([notes] if isinstance(notes, (int, float)) else notes or GLOW)
     rate = rate if rate is not None else [[0, 34], [secs * 0.5, 14], [secs, 3]]
     out = np.zeros((n, 2))
     for at in scatter(rng, secs, rate):
@@ -198,21 +198,24 @@ def blink(n, rng, mood="arcane", size=1.0, turn=2.2):
 # --- electricity ------------------------------------------------------------------------------------------------------------------------
 @source("electric", "arcs and sparks crawling over something", ("Crackle", "Static", "Buzz", "Sound effect"), 2.0, True, power=(0, 3), rate=(0, 80), size=(0.2, 6), rough=(0, 1))
 def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
-    out = np.zeros((n, 2))
-    for at in scatter(rng, n / RATE, rate):
-        k = samples(rng.uniform(0.02, 0.17) * size ** 0.3)
-        u = np.linspace(0, 1, k)
-        f = rng.uniform(90, 210) / size ** 0.3 * 2 ** (0.5 * wander(k, rng, 40))
-        gate = (np.cumsum(f) / RATE % 1 < rng.uniform(0.15, 0.45)) * 1.0  # it strikes again on every swing of the current
-        x = noise(k, rng, 0.5) * gate * 1.2 + 0.5 * fm(f * 9, 1.41, 6, k) * gate
-        x = cut(x, "band", rng.uniform(2400, 6500), 0.5) * (1 - u) ** 0.6 * (0.4 + 0.6 * np.abs(wander(k, rng, 90)))
-        g = rng.uniform(0.2, 1) ** 1.5
-        place(out, x, at, g, rng.uniform(-0.9, 0.9))
-        if g > 0.5:
-            place(out, cut(noise(samples(0.02), rng), "high", 1500) * np.exp(-times(samples(0.02)) / 0.0015), at, 1.6 * g, rng.uniform(-0.6, 0.6))
-    buzz = tone(100, n, "saw") * 0.5 + tone(200.7, n, "square") * 0.25
-    bed = cut(buzz + rough * 0.4 * noise(n, rng) * (buzz > 0.2), "band", 2300, 0.4) * (0.5 + 0.5 * wander(n, rng, 13)) * 0.14 * power
-    return soft(out + bed[:, None], 1.5)
+    out, secs, z = np.zeros((n, 2)), n / RATE, size ** 0.3
+    mains = 88 / z * (1 + 0.012 * wander(n, rng, 5))
+    ph = np.cumsum(mains) / RATE
+    on = (ph % 1 < 0.1) * 1.0  # the air breaks down again on every swing of the current
+    live = np.clip(0.45 + 1.1 * np.abs(wander(n, rng, 20)), 0, 2)
+
+    def level(x):
+        return x / max(x.std(), 1e-9)
+    fizz = wide(lambda: level(cut(noise(n, rng), "band", 7000 / z, 1.8) * (0.4 + 0.6 * on) * live))
+    hum = level(cut(ph % 1 - 0.5, "band", 6500 / z ** 0.5, 0.6))  # steady: a buzz that wavers sounds like something else entirely
+    out += (0.004 + 0.012 * rough) * fizz * power ** 0.5 + (0.115 * power ** 0.5 * hum)[:, None]
+    swells = np.clip(1 + 0.6 * wander(n, rng, 1.6), 0.1, 2.5)  # it comes in fits
+    grid, often = np.linspace(0, n - 1, 60).astype(int), curve(rate, n) * 5.5 * swells
+    for at in scatter(rng, secs, [[float(a / RATE), float(often[a])] for a in grid]):  # snaps
+        k = samples(0.035)
+        x = cut(noise(k, rng), "band", 4900 / z * 2 ** rng.normal(0, 0.38), 1.9) * np.exp(-times(k) / (0.006 * rng.uniform(0.4, 2)))
+        place(out, x / max(np.abs(x).max(), 1e-9), at, 0.36 * power ** 0.4 * rng.lognormal(0, 0.8), rng.uniform(-0.85, 0.85))
+    return soft(out, 0.5 + 0.2 * power)
 
 
 @source("electric", "one lightning strike close by: a rip, a crack and a sizzle", ("Thunder", "Crackle", "Explosion", "Whip", "Crack", "Gunshot, gunfire"), 1.4, size=(0.2, 8), power=(0, 3), bright=(0, 1))
@@ -260,11 +263,15 @@ def engine(n, rng, rpm=2400, load=0.5, count=4, size=1.0, rough=0.4):
 
 @source("machines", "an electric motor or servo: robot arm, lift, drone", ("Electric toothbrush", "Mechanical fan", "Hum", "Drill", "Power tool", "Mechanisms", "Vehicle", "Whir", "Sewing machine", "Buzz"), 1.5, True, pitch=(40, 3000), size=(0.2, 6), rough=(0, 1), load=(0, 1))
 def motor(n, rng, pitch=240, size=1.0, rough=0.35, load=0.4):
-    f = curve(pitch, n) / size ** 0.4 * (1 + 0.008 * wander(n, rng, 9))
+    f = curve(pitch, n) / size ** 0.4 * (1 + 0.0025 * wander(n, rng, 18))
     p = np.cumsum(f) / RATE
-    x = sum(g * np.sin(TAU * p * k + a) for k, g, a in ((1, 1, 0), (2, 0.6, 1), (3.01, 0.35, 2), (5.98, 0.3, 0.3), (12.1, 0.16, 1.1)))
-    teeth = cut(noise(n, rng), "band", np.clip(f * 9, 300, 11000), 2.5) * (0.5 + 0.5 * np.sin(TAU * p * 0.5))
-    return soft(x * (1 - 0.35 * rough * np.abs(wander(n, rng, 31))) + (0.35 + 0.8 * rough) * teeth, 1.2 + 2 * load)
+
+    def level(x):
+        return x / max(x.std(), 1e-9)
+    coil = level(sum(g * np.sin(TAU * p * k + a) for k, g, a in ((1, 1, 0), (2, 0.55, 1), (3, 0.38, 2), (4, 0.3, 0.4), (6, 0.22, 0.3), (12, 0.12, 1.1))))
+    # the gears are what makes it a machine: noise at the teeth, chopped by the shaft. The coil alone is a siren.
+    teeth = level(cut(noise(n, rng), "band", np.clip(f * 14.6, 400, 12000), 2.1) * (0.24 + 0.76 * (0.5 + 0.5 * np.sin(TAU * p * 0.25))))
+    return soft((0.05 + 0.04 * (1 - rough) + 0.03 * load) * np.clip((230 / f) ** 1.2, 0.1, 1) * coil + (0.10 + 0.05 * rough + 0.03 * load) * teeth, 0.6 + 1.2 * load)
 
 
 @source("machines", "gears and clockwork: ticks with weight behind them", ("Tick-tock", "Tick", "Clock", "Mechanisms", "Ratchet, pawl", "Gears"), 3.0, True, rate=(0.1, 60), size=(0.2, 8), material=["metal", "steel", "bell", "wood", "stone", "armor"], ring=(0.05, 4))

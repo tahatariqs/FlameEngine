@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "water-impact",
+  "title": "Water impact",
+  "category": "water",
+  "tags": ["splash", "dive", "jump", "sea", "wave"],
+  "about": "Something heavy hits deep water: a slap, a hollow boom, a column that falls back.",
+  "use": "Jumping in, cannonballs, a boss leaving the sea.",
+  "direction": "Water is two events: it opens, and it closes.",
+  "why": [
+    "The column lands half a second later. That gap is how big it was.",
+    "The hollow boom is the air pocket closing. Small splashes do not have it."
+  ],
+  "mistakes": ["A single burst of hiss."],
+  "change": ["crystal=0.3 for magic water", "smaller=0.7 for a person"],
+  "seconds": 3.0,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "splash/water",
+      "what": "splash",
+      "why": "slap, gulp, spray and falling drops",
+      "at": 0.06,
+      "seconds": 4.05,
+      "gain": 0,
+      "group": "water",
+      "settings": {"size": 5, "crystal": 0.0},
+      "chain": []
+    },
+    {
+      "name": "splash/weight",
+      "what": "boom",
+      "why": "how much water moved",
+      "at": 0.06,
+      "seconds": 2.0,
+      "gain": -9.0,
+      "group": "water",
+      "settings": {"size": 4.0, "hard": 0.2, "bright": 0.15, "rough": 0.2},
+      "chain": []
+    },
+    {
+      "name": "splash/rain",
+      "what": "rain",
+      "why": "it rains back down",
+      "at": 0.66,
+      "seconds": 3.15,
+      "gain": -18.0,
+      "group": "water",
+      "settings": {"size": 2, "material": "water"},
+      "chain": []
+    },
+    {
+      "name": "pocket",
+      "what": "sub",
+      "why": "the hollow closes",
+      "at": 0.12,
+      "seconds": 0.7,
+      "gain": -8.0,
+      "group": "water",
+      "settings": {"size": 4, "turn": 0.5},
+      "chain": []
+    },
+    {
+      "name": "lap",
+      "what": "stream",
+      "why": "ripples running out",
+      "at": 0.9,
+      "seconds": 1.9,
+      "gain": [[0, -24], [0.4, -16], [1.9, -34]],
+      "group": "water",
+      "settings": {"size": 1.2},
+      "chain": []
+    }
+  ],
+  "materials": ["water"],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -15.2,
+    "loudest": -10.5,
+    "range": 10.4,
+    "truePeak": -1.29,
+    "bands": {"sub": -2.5, "bass": -12.6, "low mids": -8.9, "mids": -8.0, "presence": -12.1, "air": -16.1}
+  },
+  "resembles": [
+    ["Water", 0.82],
+    ["Stream", 0.8],
+    ["Slosh", 0.66],
+    ["Splash, splatter", 0.59],
+    ["Gurgling", 0.46],
+    ["Waterfall", 0.45]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

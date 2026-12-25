@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "heavy-impact",
+  "title": "Heavy impact",
+  "category": "impacts",
+  "tags": ["hit", "slam", "stone", "ground", "boss", "landing", "weight"],
+  "about": "Stone hit so hard that the floor gives.",
+  "use": "Ground slams, a boss landing, the last hit of a combo.",
+  "direction": "A short breath in, then snap, body and floor in one instant, and stones landing for a second and a half.",
+  "why": [
+    "The air is pulled in for 0.18 s before the hit. The ear leans forward, and the hit seems twice as heavy.",
+    "The body steps back after 0.4 s so the stones can be heard. Weight is what falls afterwards, not how loud the first moment is.",
+    "Three pitch ranges with one job each: snap above 2 kHz, body around 300 Hz, floor under 80 Hz."
+  ],
+  "mistakes": [
+    "Turning up the bass for more weight. On a phone nothing changes; lengthen the tail and add pieces instead.",
+    "No silence before it."
+  ],
+  "change": [
+    "bigger=0.6 heavier=0.4 for a giant",
+    "colder=0.6 sharper=0.5 with material=\"ice\" for a frozen slam",
+    "material=\"metal\" for a hammer on armour"
+  ],
+  "seconds": 2.8,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {"hit": 0.35},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "breath",
+      "what": "suck",
+      "why": "air pulled in before it",
+      "at": "hit-0.2",
+      "seconds": 0.2,
+      "gain": -14.0,
+      "group": "movement",
+      "settings": {"size": 4},
+      "chain": []
+    },
+    {
+      "name": "impact/snap",
+      "what": "crack",
+      "why": "the first instant: cuts through everything",
+      "at": "hit",
+      "seconds": 0.35,
+      "gain": -5.0,
+      "group": "impacts",
+      "settings": {"size": 3.0, "bright": 0.65},
+      "chain": []
+    },
+    {
+      "name": "impact/body",
+      "what": "boom",
+      "why": "the weight in the middle",
+      "at": "hit",
+      "seconds": 3.3,
+      "gain": [[0, -1], [0.4, -1], [1.37, -9, "smooth"]],
+      "group": "impacts",
+      "settings": {"size": 6, "hard": 0.8, "bright": 0.45, "rough": 0.45},
+      "chain": []
+    },
+    {
+      "name": "impact/contact",
+      "what": "strike",
+      "why": "what was hit: stone",
+      "at": "hit",
+      "seconds": 1.2,
+      "gain": -9.0,
+      "group": "impacts",
+      "settings": {"material": "stone", "size": 3.0, "hard": 0.75, "ring": 0.8},
+      "chain": []
+    },
+    {
+      "name": "impact/sub",
+      "what": "sub",
+      "why": "pressure in the chest",
+      "at": "hit+0.004",
+      "seconds": 1.62,
+      "gain": -3.7,
+      "group": "impacts",
+      "settings": {"size": 6},
+      "chain": []
+    },
+    {
+      "name": "impact/wave",
+      "what": "shockwave",
+      "why": "air pushed outward",
+      "at": "hit+0.03",
+      "seconds": 2.2,
+      "gain": -10.0,
+      "group": "impacts",
+      "settings": {"size": 6},
+      "chain": []
+    },
+    {
+      "name": "impact/debris",
+      "what": "rubble",
+      "why": "pieces thrown up, landing and settling",
+      "at": "hit+0.1",
+      "seconds": 3.6,
+      "gain": -12.0,
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 2.3},
+      "chain": []
+    },
+    {
+      "name": "impact/dust",
+      "what": "rumble",
+      "why": "the ground still shaking",
+      "at": "hit+0.12",
+      "seconds": 3.5,
+      "gain": -21.0,
+      "group": "destruction",
+      "settings": {"size": 6},
+      "chain": []
+    },
+    {
+      "name": "crumble/cracks",
+      "what": "fracture",
+      "why": "cracks running",
+      "at": "hit+0.12",
+      "seconds": 1.4,
+      "gain": -13.0,
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 2.5},
+      "chain": []
+    },
+    {
+      "name": "crumble/falling",
+      "what": "rubble",
+      "why": "pieces coming loose",
+      "at": "hit+0.22",
+      "seconds": 1.75,
+      "gain": -16.0,
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 1.55, "rate": [[0, 12], [0.7, 48], [1.75, 3, "exp"]]},
+      "chain": []
+    },
+    {
+      "name": "crumble/ground",
+      "what": "rumble",
+      "why": "the ground moving",
+      "at": "hit+0.12",
+      "seconds": 1.82,
+      "gain": -17.0,
+      "group": "destruction",
+      "settings": {"size": 2.5},
+      "chain": []
+    }
+  ],
+  "materials": ["stone"],
+  "moments": [{"do": "hush", "at": "hit-0.05", "seconds": 0.05, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -17.1,
+    "loudest": -11.2,
+    "range": 14.3,
+    "truePeak": -1.3,
+    "bands": {"sub": -2.0, "bass": -6.8, "low mids": -10.0, "mids": -13.7, "presence": -18.3, "air": -23.8}
+  },
+  "resembles": [["Boom", 0.73], ["Explosion", 0.59], ["Crack", 0.54], ["Rain", 0.54], ["Eruption", 0.39], ["Burst, pop", 0.34]],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

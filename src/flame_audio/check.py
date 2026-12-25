@@ -193,7 +193,13 @@ def moment_at(mo: dict, d: dict) -> float:
 
 
 CLEAR = ("creatures", "voices", "water", "vehicles", "interface", "weapons", "destruction", "impacts")
-PITCHES = ((160, 500), (500, 1200), (1200, 2800), (2800, 7000))
+PITCHES = ((160, 500), (500, 1200), (1200, 2800), (2800, 7000), (7000, 15000))
+
+
+def _frames(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
+    """Energy between two pitches, 25 times a second."""
+    y, k = cut(cut(x, "high", lo), "low", hi) ** 2, samples(0.04)
+    return y[:len(y) // k * k].reshape(-1, k).sum(1)
 
 
 def reads(d: dict, ls: list[dict], stems: dict, mix: np.ndarray, most: int = 8) -> list[Diagnostic]:
@@ -220,15 +226,20 @@ def reads(d: dict, ls: list[dict], stems: dict, mix: np.ndarray, most: int = 8) 
         one, all_ = float(ear.score(x + 1e-9, RATE, *like)), float(ear.score(mix[i:j], RATE, *like))
         if one < 0.35 or all_ > 0.3 * one:
             continue
-        mine = dsp.mono(x)
-        best = (0.0, "", (0, 0))
+        mine, rest = dsp.mono(x), dsp.mono(mix[i:j]) - dsp.mono(x)
+        own = [_frames(mine, *b_) for b_ in PITCHES]
+        there = own / np.maximum([_frames(rest, *b_) for b_ in PITCHES], 1e-12) > 0.8
+        loud = np.sum(own, 0) > 0.02 * np.sum(own, 0).max()
+        if there.any(0)[loud].mean() > 0.4:  # it does stand clear in its own pitches; the machine ear is only busy with the louder thing
+            continue
+        best, share = (0.0, "", (0, 0)), np.sum(own, 1) / max(np.sum(own), 1e-12)
         for other, o in stems.items():
             if other.split("/")[0] == name or not np.abs(o[i:j]).max() > 1e-6:
                 continue
             y = dsp.mono(o[i:j])
-            for lo, hi in PITCHES:
-                over = float((cut(cut(y, "high", lo), "low", hi) ** 2).sum() / ((cut(cut(mine, "high", lo), "low", hi) ** 2).sum() + 1e-9))
-                if over > best[0]:
+            for (lo, hi), part, e in zip(PITCHES, share, own):
+                over = float(_frames(y, lo, hi).sum() / max(e.sum(), 1e-12)) * part
+                if part > 0.15 and over > best[0]:
                     best = (over, other, (lo, hi))
         if best[0] > 0.2:
             out.append(note("masked", f"'{name}' is clearly {like[0].lower()} by itself ({one:.2f}) but gets lost in the mix ({all_:.2f}): '{best[1]}' covers it between {best[2][0]} and {best[2][1]} Hz, {i / RATE:.1f} to {j / RATE:.1f} s.",

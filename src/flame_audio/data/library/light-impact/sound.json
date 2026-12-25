@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "light-impact",
+  "title": "Light impact",
+  "about": "",
+  "seconds": 0.7,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "tight", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "punch/fist",
+      "source": "punch",
+      "at": 0.06,
+      "bus": "impacts",
+      "why": "skin, bone and cloth",
+      "seconds": 0.45,
+      "params": {"power": 0.9, "size": 1.0}
+    },
+    {
+      "name": "punch/snap",
+      "source": "crack",
+      "at": 0.06,
+      "bus": "impacts",
+      "why": "makes it sting",
+      "seconds": 0.25,
+      "gain": -9.0,
+      "params": {"size": 0.4, "bright": 0.55}
+    },
+    {
+      "name": "punch/sub",
+      "source": "sub",
+      "at": 0.062,
+      "bus": "impacts",
+      "why": "weight behind it",
+      "seconds": 0.5,
+      "gain": -8.0,
+      "params": {"size": 0.9}
+    },
+    {
+      "name": "punch/arm",
+      "source": "whoosh",
+      "at": 0.0,
+      "bus": "movement",
+      "why": "the arm coming in",
+      "seconds": 0.14,
+      "gain": -13.0,
+      "params": {"size": 0.7, "speed": 2.2, "peak": 0.75}
+    },
+    {
+      "name": "grit",
+      "source": "rubble",
+      "at": 0.08,
+      "bus": "destruction",
+      "why": "a little dust off the sleeve",
+      "seconds": 0.35,
+      "gain": -17.0,
+      "params": {"material": "dirt", "size": 0.3, "rate": [[0, 60], [0.3, 3]]}
+    }
+  ]
+}

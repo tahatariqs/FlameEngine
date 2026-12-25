@@ -43,7 +43,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | menu | `button(at, kind)` | hover, press, confirm, error, reward, coin, level-up, ... |
 | a place | `ambience(place)` | forest, night, ocean, beach, cave, hospital, city, storm, factory, space, dungeon, room, field, underwater, volcano, magic |
 
-**Moods:** fire, ice, water, holy, dark, blood, electric, gravity, nature, arcane, tech, wind. **Materials:** see `flame audio blocks`.
+**Moods:** fire, ice, water, holy, dark, electric, gravity, nature, arcane, tech (blood is `dark`, wind is `nature`). **Materials:** see `flame audio blocks`.
 
 ## Whole scenes
 

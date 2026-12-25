@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "portal",
+  "title": "Portal",
+  "about": "",
+  "seconds": 5.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "tear/rip",
+      "source": "tear",
+      "at": 0.15,
+      "bus": "destruction",
+      "why": "thread after thread giving way",
+      "seconds": 0.5,
+      "gain": -5.0,
+      "params": {"material": "space", "size": 3}
+    },
+    {
+      "name": "tear/cloth",
+      "source": "cloth",
+      "at": 0.15,
+      "bus": "movement",
+      "why": "the two halves swinging free",
+      "seconds": 0.65,
+      "gain": -15.0,
+      "params": {"size": 3, "speed": 2}
+    },
+    {
+      "name": "tear/low",
+      "source": "sub",
+      "at": 0.15,
+      "bus": "destruction",
+      "why": "the hole behind it",
+      "seconds": 1.2,
+      "gain": -12.0,
+      "params": {"size": 4.5}
+    },
+    {
+      "name": "portal/open",
+      "source": "tear",
+      "at": 0.2,
+      "bus": "abilities",
+      "why": "the hole opens",
+      "seconds": 0.7,
+      "gain": -5.0,
+      "params": {"material": "space", "size": 5, "speed": 1.4}
+    },
+    {
+      "name": "portal/sub",
+      "source": "sub",
+      "at": 0.22,
+      "bus": "abilities",
+      "why": "the drop behind it",
+      "seconds": 1.4,
+      "gain": -7.0,
+      "params": {"size": 5}
+    },
+    {
+      "name": "portal/hum",
+      "source": "aura",
+      "at": 0.3,
+      "bus": "abilities",
+      "why": "the other side",
+      "seconds": 4.1,
+      "gain": -9.0,
+      "fade": [0.3, 0.15],
+      "params": {"mood": "dark", "size": 5}
+    },
+    {
+      "name": "portal/wind",
+      "source": "wind",
+      "at": 0.25,
+      "bus": "ambience",
+      "why": "air pouring through",
+      "seconds": 4.15,
+      "gain": -11.0,
+      "fade": [0.3, 0.1],
+      "params": {"speed": 2.4, "howl": 0.7}
+    },
+    {
+      "name": "portal/pulse",
+      "source": "throb",
+      "at": 0.25,
+      "bus": "abilities",
+      "why": "it breathes",
+      "seconds": 4.15,
+      "gain": -8.0,
+      "fade": [0.2, 0.1],
+      "params": {"mood": "dark", "size": 5, "rate": 2.2, "bright": 0.4}
+    },
+    {
+      "name": "portal/bend",
+      "source": "warp",
+      "at": 0.25,
+      "bus": "abilities",
+      "why": "space bending round it",
+      "seconds": 4.15,
+      "gain": -13.0,
+      "fade": [0.3, 0.1],
+      "params": {"size": 5}
+    },
+    {
+      "name": "portal/shut",
+      "source": "blink",
+      "at": 3.95,
+      "bus": "abilities",
+      "why": "it closes",
+      "seconds": 0.9,
+      "gain": -5.0,
+      "params": {"mood": "dark", "size": 5, "turn": -2}
+    },
+    {
+      "name": "wind/air",
+      "source": "wind",
+      "at": 0.5,
+      "bus": "ambience",
+      "why": "gusts",
+      "seconds": 3.6,
+      "gain": -20.0,
+      "fade": [0.6, 0.6],
+      "params": {"speed": 0.9, "howl": 0.5}
+    }
+  ]
+}

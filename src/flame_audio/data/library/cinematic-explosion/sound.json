@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "id": "cinematic-explosion",
+  "title": "Cinematic explosion",
+  "about": "",
+  "seconds": 5.0,
+  "seed": 1,
+  "events": {"blast": 0.55},
+  "space": {"kind": "canyon", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -40}, {"do": "climax", "at": "blast", "lift": 4}],
+  "layers": [
+    {
+      "name": "breath",
+      "source": "suck",
+      "at": "blast-0.45",
+      "bus": "movement",
+      "why": "the air goes first",
+      "seconds": 0.42,
+      "gain": -13.0,
+      "params": {"size": 6}
+    },
+    {
+      "name": "explosion/front",
+      "source": "crack",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "the pressure front",
+      "seconds": 0.4,
+      "gain": -4.0,
+      "params": {"size": 4.8, "bright": 0.6}
+    },
+    {
+      "name": "explosion/body",
+      "source": "boom",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "the blast",
+      "seconds": 4.8,
+      "gain": [[0, 0], [0.44, 0], [1.51, -8, "smooth"]],
+      "params": {"size": 8, "hard": 0.9, "bright": 0.55, "rough": 0.5}
+    },
+    {
+      "name": "explosion/second",
+      "source": "boom",
+      "at": "blast+0.09",
+      "bus": "impacts",
+      "why": "a bigger, darker blast right behind it",
+      "seconds": 5.0,
+      "gain": [[0, -5], [0.44, -5], [1.51, -13, "smooth"]],
+      "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
+    },
+    {
+      "name": "explosion/sub",
+      "source": "sub",
+      "at": "blast+0.004",
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 2.16,
+      "gain": -4.0,
+      "params": {"size": 9.6, "turn": 1.6}
+    },
+    {
+      "name": "explosion/wave",
+      "source": "shockwave",
+      "at": "blast+0.05",
+      "bus": "impacts",
+      "why": "the wave passing you",
+      "seconds": 3.4,
+      "gain": -8.0,
+      "params": {"size": 8}
+    },
+    {
+      "name": "explosion/fire",
+      "source": "fire",
+      "at": "blast+0.06",
+      "bus": "destruction",
+      "why": "burning air",
+      "seconds": 3.8,
+      "gain": -13.0,
+      "fade": [0.02, 1.2],
+      "params": {"size": 8, "crackle": 0.8}
+    },
+    {
+      "name": "explosion/debris",
+      "source": "rubble",
+      "at": "blast+0.28",
+      "bus": "destruction",
+      "why": "what was thrown up comes down",
+      "seconds": 5.0,
+      "gain": -11.0,
+      "params": {"material": "concrete", "size": 3.0}
+    },
+    {
+      "name": "explosion/roll",
+      "source": "rumble",
+      "at": "blast+0.2",
+      "bus": "destruction",
+      "why": "it rolls away into the distance",
+      "seconds": 5.6,
+      "gain": -17.0,
+      "fade": [0.3, 1.6],
+      "params": {"size": 8}
+    },
+    {
+      "name": "debris/pieces",
+      "source": "rubble",
+      "at": "blast+1",
+      "bus": "destruction",
+      "why": "landing, bouncing, settling",
+      "seconds": 2.0,
+      "gain": -15.0,
+      "pan": 0.4,
+      "params": {"material": "metal", "size": 1.4}
+    },
+    {
+      "name": "last",
+      "source": "rubble",
+      "at": "blast+3",
+      "bus": "destruction",
+      "why": "one stone that took its time",
+      "seconds": 0.9,
+      "gain": -19.0,
+      "pan": -0.5,
+      "params": {"material": "stone", "size": 1.2, "rate": [[0, 9], [0.8, 1]]}
+    }
+  ]
+}

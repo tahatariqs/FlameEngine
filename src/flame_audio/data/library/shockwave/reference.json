@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "shockwave",
+  "title": "Shockwave",
+  "category": "impacts",
+  "tags": ["ring", "wave", "pushback", "air", "force", "ground", "pound"],
+  "about": "A wall of air running outward over the ground.",
+  "use": "Knockbacks, ground pounds, a parry that throws everyone back.",
+  "direction": "It passes you. It is not a hit; it is what a hit does to the air.",
+  "why": [
+    "Dust and small stones ride along behind the wave, a little later on the outside.",
+    "The pitch drops as it goes: it is leaving."
+  ],
+  "mistakes": ["A second big impact inside it. Put it on top of one instead."],
+  "change": ["bigger=0.6 for a boss", "mood on a burst underneath"],
+  "seconds": 2.0,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "wave",
+      "what": "shockwave",
+      "why": "the wall of air",
+      "at": 0.05,
+      "seconds": 1.7,
+      "gain": 0,
+      "group": "impacts",
+      "settings": {"size": 6},
+      "chain": []
+    },
+    {
+      "name": "push",
+      "what": "punch",
+      "why": "where it began",
+      "at": 0.05,
+      "seconds": 0.4,
+      "gain": -5.0,
+      "group": "impacts",
+      "settings": {"size": 3, "power": 1.4},
+      "chain": []
+    },
+    {
+      "name": "whoosh/air",
+      "what": "whoosh",
+      "why": "air torn aside",
+      "at": 0.0,
+      "seconds": 0.732,
+      "gain": -8.0,
+      "group": "movement",
+      "settings": {"size": 6, "speed": 1.4, "peak": 0.55, "edge": 0.2},
+      "chain": []
+    },
+    {
+      "name": "whoosh/low",
+      "what": "whoosh",
+      "why": "the bulk behind it",
+      "at": 0.0,
+      "seconds": 0.924,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"size": 10, "speed": 0.7, "peak": 0.5, "edge": 0},
+      "chain": []
+    },
+    {
+      "name": "dust",
+      "what": "rubble",
+      "why": "what it carries along",
+      "at": 0.25,
+      "seconds": 1.4,
+      "gain": -14.0,
+      "group": "destruction",
+      "settings": {"material": "dirt", "size": 0.5, "rate": [[0, 40], [0.5, 60], [1.4, 3]]},
+      "chain": []
+    }
+  ],
+  "materials": ["dirt"],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -14.5,
+    "loudest": -10.0,
+    "range": 9.9,
+    "truePeak": -1.27,
+    "bands": {"sub": -4.4, "bass": -6.1, "low mids": -5.6, "mids": -10.6, "presence": -19.9, "air": -23.7}
+  },
+  "resembles": [
+    ["Artillery fire", 0.83],
+    ["Explosion", 0.81],
+    ["Gunshot, gunfire", 0.59],
+    ["Boom", 0.52],
+    ["Sound effect", 0.45],
+    ["Burst, pop", 0.45]
+  ],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

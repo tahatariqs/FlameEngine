@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "wind-loop",
+  "title": "Wind loop",
+  "about": "",
+  "seconds": 16.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "wind/air",
+      "source": "wind",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "gusts",
+      "seconds": 16.0,
+      "gain": -11.0,
+      "fade": [0.6, 0.6],
+      "params": {"speed": 1.4, "howl": 0.35}
+    }
+  ],
+  "loop": true
+}

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "charge-up",
+  "title": "Charge up",
+  "about": "",
+  "seconds": 2.0,
+  "seed": 1,
+  "events": {"ready": 1.9},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [{"do": "hush", "at": "ready-0.1", "seconds": 0.1, "depth": -34}],
+  "layers": [
+    {
+      "name": "charge/rise",
+      "source": "charge",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "it climbs and quickens",
+      "end": "ready-0.1",
+      "gain": [[0, -10], [1.7999999999999998, 0]],
+      "params": {"mood": "electric", "size": 5, "power": 1.3}
+    },
+    {
+      "name": "charge/ground",
+      "source": "rumble",
+      "at": 0.0,
+      "bus": "destruction",
+      "why": "the floor starts to feel it",
+      "end": "ready-0.1",
+      "gain": [[0, -26], [1.7999999999999998, -11]],
+      "fade": [0.1, 0.02],
+      "params": {"size": 5}
+    },
+    {
+      "name": "charge/pull",
+      "source": "suck",
+      "at": 0.72,
+      "bus": "abilities",
+      "why": "the air is drawn in",
+      "seconds": 1.08,
+      "gain": -7.0,
+      "params": {"size": 5, "power": 1.3}
+    },
+    {
+      "name": "charge/sparks",
+      "source": "arc",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "it spits as it fills",
+      "end": "ready-0.1",
+      "gain": [[0, -30], [1.7999999999999998, -14]],
+      "params": {"rate": [[0, 4], [1.7999999999999998, 40]], "size": 5, "power": 1.3}
+    },
+    {
+      "name": "electricity/arcs",
+      "source": "arc",
+      "at": 0.8,
+      "bus": "abilities",
+      "why": "snaps and buzz",
+      "seconds": 1.0,
+      "gain": -16.0,
+      "fade": [0.03, 0.1],
+      "params": {"power": 1.2, "size": 1.2, "rate": [[0, 6], [1.0, 34]]}
+    },
+    {
+      "name": "stones",
+      "source": "rubble",
+      "at": 0.9,
+      "bus": "destruction",
+      "why": "pebbles begin to lift",
+      "seconds": 0.95,
+      "gain": [[0, -30], [0.95, -14]],
+      "params": {"material": "stone", "size": 0.5, "rate": [[0, 4], [0.95, 30]]}
+    }
+  ]
+}

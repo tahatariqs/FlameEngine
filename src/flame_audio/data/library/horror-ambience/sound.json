@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "id": "horror-ambience",
+  "title": "Horror ambience",
+  "about": "",
+  "seconds": 24.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "corridor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "ambience/hum",
+      "source": "osc",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "a tube light that never dies",
+      "seconds": 24.0,
+      "gain": -31.0,
+      "chain": [
+        {"fx": "bandpass", "hz": 400, "q": 0.6},
+        {"fx": "tremolo", "rate": 1.3, "depth": 0.35, "shape": "random", "seed": 4}
+      ],
+      "loop": true,
+      "fade": [1.0, 1.0],
+      "params": {"pitch": 100, "shape": "saw", "count": 3, "rough": 0.003}
+    },
+    {
+      "name": "ambience/air",
+      "source": "wind",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "air in empty ducts",
+      "seconds": 24.0,
+      "gain": -30.0,
+      "loop": true,
+      "fade": [1.0, 1.0],
+      "params": {"speed": 0.35, "howl": 0.5, "bright": 0.05}
+    },
+    {
+      "name": "ambience/under",
+      "source": "warp",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "something wrong underneath",
+      "seconds": 24.0,
+      "gain": -31.0,
+      "loop": true,
+      "fade": [1.0, 1.0],
+      "params": {"size": 7, "turn": -0.03, "rough": 0.15}
+    },
+    {
+      "name": "ambience/flicker-1",
+      "source": "arc",
+      "at": 2.555,
+      "bus": "ambience",
+      "why": "the light flickers",
+      "seconds": 0.35,
+      "gain": -27.0,
+      "pan": -0.21,
+      "params": {"rate": 22, "size": 0.4, "power": 0.4}
+    },
+    {
+      "name": "ambience/flicker-2",
+      "source": "arc",
+      "at": 13.261,
+      "bus": "ambience",
+      "why": "the light flickers",
+      "seconds": 0.35,
+      "gain": -27.0,
+      "pan": -0.74,
+      "params": {"rate": 22, "size": 0.4, "power": 0.4}
+    },
+    {
+      "name": "ambience/flicker-3",
+      "source": "arc",
+      "at": 19.884,
+      "bus": "ambience",
+      "why": "the light flickers",
+      "seconds": 0.35,
+      "gain": -27.0,
+      "pan": 0.36,
+      "params": {"rate": 22, "size": 0.4, "power": 0.4}
+    },
+    {
+      "name": "ambience/drip-1",
+      "source": "drops",
+      "at": 2.991,
+      "bus": "ambience",
+      "why": "a tap",
+      "seconds": 0.5,
+      "gain": -25.0,
+      "pan": -0.44,
+      "send": 0.9,
+      "params": {"size": 1.2, "rate": 3}
+    },
+    {
+      "name": "ambience/drip-2",
+      "source": "drops",
+      "at": 11.576,
+      "bus": "ambience",
+      "why": "a tap",
+      "seconds": 0.5,
+      "gain": -25.0,
+      "pan": -0.21,
+      "send": 0.9,
+      "params": {"size": 1.2, "rate": 3}
+    },
+    {
+      "name": "ambience/wheel-1",
+      "source": "scrape",
+      "at": 4.877,
+      "bus": "ambience",
+      "why": "a trolley moves by itself",
+      "seconds": 1.5,
+      "gain": -29.0,
+      "pan": [[0, -0.09], [1.5, 0.09]],
+      "send": 1.0,
+      "fade": [0.5, 0.6],
+      "params": {"material": "metal", "size": 0.7, "speed": 0.4, "rough": 0.3}
+    },
+    {
+      "name": "ambience/breath-2",
+      "source": "voice",
+      "at": 21.057,
+      "bus": "ambience",
+      "why": "breath, close, with nobody there",
+      "seconds": 1.3,
+      "gain": -32.0,
+      "pan": -0.34,
+      "send": 0.7,
+      "params": {"say": "gasp", "who": "woman", "power": 0.1}
+    }
+  ],
+  "loop": true
+}

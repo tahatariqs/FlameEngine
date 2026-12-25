@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "crystal-water",
+  "title": "Crystal water",
+  "category": "water",
+  "tags": ["magic", "water", "splash", "mystical", "glass", "shimmer", "enchanted"],
+  "about": "A splash whose drops ring like glass before they land.",
+  "use": "Water magic, enchanted lakes, a sea dragon that is not quite of this world.",
+  "direction": "Water first, crystal second. If you hear chimes, it is too much.",
+  "why": [
+    "The crystal is under a third: the drops glint, the body stays wet.",
+    "Glints are cut short. Left ringing, they become a melody."
+  ],
+  "mistakes": ["crystal=1. It is a music box in a bathtub."],
+  "change": ["colder=0.4 for frozen spray", "Use s.breach(crystal=0.3) for something rising"],
+  "seconds": 2.6,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "splash/water",
+      "what": "splash",
+      "why": "slap, gulp, spray and falling drops",
+      "at": 0.06,
+      "seconds": 3.6,
+      "gain": 0,
+      "group": "water",
+      "settings": {"size": 4, "crystal": 0.32},
+      "chain": []
+    },
+    {
+      "name": "splash/weight",
+      "what": "boom",
+      "why": "how much water moved",
+      "at": 0.06,
+      "seconds": 1.8,
+      "gain": -9.0,
+      "group": "water",
+      "settings": {"size": 3.2, "hard": 0.2, "bright": 0.15, "rough": 0.2},
+      "chain": []
+    },
+    {
+      "name": "splash/rain",
+      "what": "rain",
+      "why": "it rains back down",
+      "at": 0.61,
+      "seconds": 2.8,
+      "gain": -18.0,
+      "group": "water",
+      "settings": {"size": 2, "material": "water"},
+      "chain": []
+    },
+    {
+      "name": "splash/glass",
+      "what": "sparkle",
+      "why": "drops like little glasses",
+      "at": 0.11,
+      "seconds": 2.4,
+      "gain": -18.08,
+      "group": "water",
+      "settings": {"ring": 0.6, "turn": -0.5, "rate": [[0, 24], [1.2, 9], [2.4000000000000004, 2]]},
+      "chain": []
+    },
+    {
+      "name": "sparkle/bells",
+      "what": "sparkle",
+      "why": "light, made audible",
+      "at": 0.35,
+      "seconds": 1.5,
+      "gain": -22.0,
+      "group": "abilities",
+      "settings": {"turn": -0.5, "ring": 0.25},
+      "chain": []
+    },
+    {
+      "name": "glow",
+      "what": "aura",
+      "why": "light in the water",
+      "at": 0.1,
+      "seconds": 2.2,
+      "gain": [[0, -30], [0.3, -20], [2.2, -40]],
+      "group": "abilities",
+      "settings": {"mood": "water", "size": 3},
+      "chain": []
+    }
+  ],
+  "materials": ["water"],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -14.5,
+    "loudest": -11.0,
+    "range": 8.2,
+    "truePeak": -1.29,
+    "bands": {"sub": -4.5, "bass": -9.3, "low mids": -7.3, "mids": -6.6, "presence": -10.8, "air": -15.5}
+  },
+  "resembles": [
+    ["Liquid", 0.43],
+    ["Water", 0.33],
+    ["Splash, splatter", 0.32],
+    ["Slosh", 0.32],
+    ["Burst, pop", 0.24],
+    ["Drip", 0.22]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

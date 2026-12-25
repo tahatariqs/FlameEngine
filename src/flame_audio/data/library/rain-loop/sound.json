@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "rain-loop",
+  "title": "Rain loop",
+  "about": "",
+  "seconds": 16.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "sheet",
+      "source": "rain",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "rain on everything",
+      "seconds": 16.0,
+      "gain": -4.0,
+      "loop": true,
+      "params": {"size": 1.6}
+    },
+    {
+      "name": "near",
+      "source": "drops",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "drops close to you",
+      "seconds": 16.0,
+      "gain": -13.0,
+      "loop": true,
+      "params": {"size": 0.7, "rate": 7}
+    },
+    {
+      "name": "gutter",
+      "source": "stream",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "water finding its way",
+      "seconds": 16.0,
+      "gain": -19.0,
+      "pan": 0.5,
+      "loop": true,
+      "params": {"size": 0.5}
+    }
+  ],
+  "loop": true
+}

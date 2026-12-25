@@ -159,6 +159,34 @@ def follow(x: np.ndarray) -> np.ndarray:
     return e / max(e.max(), 1e-9)
 
 
+TAILS = {"boom", "rumble", "shockwave", "thunder", "fire", "release"}  # what a big hit leaves in the air
+DETAILS = {"shatter", "rubble", "fracture", "tear", "strike", "blade", "splash", "cloth", "bell", "zap", "bolt", "screech", "voice"}  # what tells you what happened
+
+
+def carve(placed: dict, ls: list[dict], deep: float) -> None:
+    """The tail of a blast fills every pitch for seconds, right when the glass and the stones have something to say. While they speak,
+    the tail makes room between 300 Hz and 9 kHz, only as much as it takes. The first 0.14 s of a hit is never touched."""
+    front = [placed[l["name"]] for l in ls if l["source"] in DETAILS and l["name"] in placed]
+    back = [l for l in ls if l["source"] in TAILS and l["name"] in placed]
+    if not front or not back:
+        return
+
+    def band(x):
+        return dsp.lowpass(dsp.highpass(x, 300), 9000)
+
+    def power(x):
+        return np.sqrt(uniform_filter1d((x ** 2).sum(1), samples(0.03)) + 1e-12)
+    tails = {l["name"]: band(placed[l["name"]]) for l in back}
+    f, b = dsp.follow(power(band(np.sum(front, 0))), 0.012, 0.16), power(np.sum(list(tails.values()), 0))
+    speaks = np.clip((20 * np.log10(f / max(f.max(), 1e-9) + 1e-9) + 26) / 12, 0, 1)  # a detail that has almost died away asks for nothing
+    need = np.clip(20 * np.log10(b / f + 1e-9) + 4, 0, deep) * speaks
+    need = uniform_filter1d(need, samples(0.04))
+    t = np.arange(len(f)) / RATE
+    for l in back:
+        mine = need * np.clip((t - l["at"] - 0.14) / 0.1, 0, 1)
+        placed[l["name"]] = placed[l["name"]] - tails[l["name"]] * (1 - 10 ** (-mine / 20))[:, None]
+
+
 def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = False) -> dict:
     """{"mix": stereo, "stems": {...} when kept}. The stems add up to what goes into the master."""
     n = samples(d["seconds"])
@@ -187,7 +215,12 @@ def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = Fal
         if l["name"] in placed:
             above = [lead[p] * min(1, (p - l["priority"] + 0.5) / 4) for p in lead if p > l["priority"]]
             if above and m["duck"]:
-                placed[l["name"]] *= 10 ** (-m["duck"] * np.minimum(np.max(above, 0), 1.2) / 20)[:, None]
+                x, down = placed[l["name"]], m["duck"] * np.minimum(np.max(above, 0), 1.2)
+                if l["source"] in DETAILS:  # glass and grit live above a blast, not under it: only their lower half has to give way
+                    top = dsp.highpass(x, 1500)
+                    placed[l["name"]] = (x - top) * 10 ** (-down / 20)[:, None] + top * 10 ** (-0.3 * down / 20)[:, None]
+                else:
+                    placed[l["name"]] = x * 10 ** (-down / 20)[:, None]
     if m["duck"]:  # a voice or a roar is only heard if nothing else sits on its pitches: everyone steps aside there, and only there
         for who, over, deep in (("creatures", ("creatures", "voices"), 0.75), ("voices", ("voices",), 0.65)):
             star = [placed[l["name"]] for l in ls if l["bus"] == who and l["name"] in placed]
@@ -200,6 +233,7 @@ def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = Fal
                 if l["bus"] not in over and l["name"] in placed:
                     x = placed[l["name"]]
                     placed[l["name"]] = (x - g * dsp.lowpass(dsp.highpass(x, 230), 5200)) * all_
+        carve(placed, ls, 1.1 * m["duck"])
     dry = np.sum(list(placed.values()), 0) if placed else np.zeros((n, 2))
     wet = np.zeros((n, 2))
     rooms: dict = {}

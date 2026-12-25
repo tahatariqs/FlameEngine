@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "teleport",
+  "title": "Teleport",
+  "about": "",
+  "seconds": 1.2,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "blink/snap",
+      "source": "blink",
+      "at": 0.0,
+      "bus": "movement",
+      "why": "gone, and here",
+      "seconds": 0.84,
+      "gain": -1.0,
+      "params": {"mood": "arcane", "size": 2}
+    },
+    {
+      "name": "blink/air",
+      "source": "crack",
+      "at": 0.3,
+      "bus": "movement",
+      "why": "the air closing",
+      "seconds": 0.2,
+      "gain": -13.0,
+      "params": {"size": 1.2, "bright": 0.4}
+    },
+    {
+      "name": "air",
+      "source": "suck",
+      "at": 0.05,
+      "bus": "movement",
+      "why": "the air closes where you were",
+      "seconds": 0.25,
+      "gain": -13.0,
+      "pan": -0.4,
+      "params": {"size": 2}
+    },
+    {
+      "name": "pop",
+      "source": "punch",
+      "at": 0.31,
+      "bus": "movement",
+      "why": "and opens where you are",
+      "seconds": 0.2,
+      "gain": -10.0,
+      "pan": 0.4,
+      "params": {"size": 0.8, "power": 0.6}
+    }
+  ]
+}

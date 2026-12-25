@@ -425,7 +425,7 @@ function Host.new(options)
 		if cache[module] ~= nil then
 			return cache[module]
 		end
-		local source = sources[module]
+		local source = sources[module] or (module.Source ~= "" and { text = module.Source, path = module.Name }) -- a model file brings its own
 		assert(source, "no source for " .. tostring(module))
 		local e = table.clone(env)
 		e.script, e.require = module, requireModule

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "debris-fall",
+  "title": "Debris fall",
+  "about": "",
+  "seconds": 3.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "debris/pieces",
+      "source": "rubble",
+      "at": 0.05,
+      "bus": "destruction",
+      "why": "landing, bouncing, settling",
+      "seconds": 2.6,
+      "gain": -6.0,
+      "params": {"material": "stone", "size": 2.4}
+    },
+    {
+      "name": "thud",
+      "source": "strike",
+      "at": 0.35,
+      "bus": "destruction",
+      "why": "the big one",
+      "seconds": 0.5,
+      "gain": -8.0,
+      "pan": -0.4,
+      "params": {"material": "stone", "size": 4, "hard": 0.4}
+    },
+    {
+      "name": "thud-2",
+      "source": "strike",
+      "at": 0.95,
+      "bus": "destruction",
+      "why": "another, farther off",
+      "seconds": 0.5,
+      "gain": -12.0,
+      "pan": 0.5,
+      "params": {"material": "stone", "size": 2.6, "hard": 0.4}
+    }
+  ]
+}

@@ -212,15 +212,23 @@ def strike(n, rng, material="metal", size=1.0, hard=0.7, ring=1.0, turn=0.0):
 
 @source("hits", "a fist, a kick, a body: slap, meat and cloth", ("Slap, smack", "Whack, thwack", "Thump, thud", "Smash, crash"), 0.4, power=(0, 3), bright=(0, 1), size=(0.3, 6))
 def punch(n, rng, power=1.0, bright=0.5, size=1.0):
-    t, s = times(n), size ** 0.4
-    slap = cut(cut(noise(n, rng, -2), "low", 1800 + 4500 * bright, order=2), "high", 350) * np.exp(-t / 0.011) * np.minimum(1, t / 0.0006)
-    f = 62 / s + 150 / s * np.exp(-t / 0.018)
-    meat = np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-t / (0.055 * s)) * np.minimum(1, t / 0.002)
-    crunch = np.zeros(n)
-    for at in np.sort(rng.exponential(0.014, int(3 + 5 * power))):
-        place(crunch, hit(samples(0.06), rng, "bone", 0.7, 0.8), at, rng.uniform(0.1, 0.3))
-    rest = cut(noise(n, rng, -3), "band", 900, 0.8) * np.exp(-t / 0.05) * 0.4
-    return soft(slap * 1.6 + meat * (1.2 + 0.5 * power) + crunch * power * 0.7 + rest, 1.4 + 1.3 * power)
+    t, s, x = times(n), size ** 0.3, np.zeros(n)
+
+    def bang(f, q, d, at, g, slope=0, rise=0.0005):
+        k = n - samples(at)
+        if k > 32:
+            tk = times(k)
+            y = cut(noise(k, rng, slope), "band", f, q) * np.exp(-tk / d) * np.minimum(1, tk / rise)
+            place(x, y / max(np.abs(y).max(), 1e-9), at, g)
+    skin = 1300 + 1500 * bright
+    bang(skin / s, 1.95, 0.032 * s, 0, 0.9)  # skin
+    bang(skin * 0.9 / s, 1.95, 0.017 * s, 0.047 * s, 0.22 + 0.1 * power)  # the glove or the cloth folding right after
+    bang(170 / s, 1.0, 0.07 * s, 0.002, 0.12 + 0.12 * power, -2, 0.002)  # the chest it lands on
+    f = 96 / s * (1 + 1.3 * np.exp(-t / 0.021))
+    x += (0.12 + 0.16 * power) * np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-t / (0.032 * s * (1 + 0.3 * power))) * np.minimum(1, t / 0.002)
+    for at in np.sort(rng.exponential(0.016, int(2 + 4 * power))):  # knuckles
+        place(x, hit(samples(0.05), rng, "bone", 0.6, 0.8), at, (0.15 + 0.25 * power) * rng.uniform(0.3, 1))
+    return soft(x / max(np.abs(x).max(), 1e-9), 1.3 + 0.5 * power)
 
 
 @source("hits", "a shockwave rolling outward: a push of air that opens and passes", ("Boom", "Explosion", "Whoosh, swoosh, swish", "Thunder", "Wind"), 2.0, size=(0.2, 10), bright=(0, 1))

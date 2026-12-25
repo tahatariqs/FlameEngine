@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "fire-loop",
+  "title": "Campfire",
+  "category": "nature",
+  "tags": ["flame", "burning", "torch", "crackle", "loop", "warm"],
+  "about": "A fire that crackles close and breathes low. It loops.",
+  "use": "Torches, campfires, burning buildings when bigger.",
+  "direction": "Warm, close, uneven.",
+  "why": ["Crackles come in groups, with a pop now and then."],
+  "mistakes": ["Only hiss: that is a gas leak."],
+  "change": ["bigger=0.8 for a house on fire", "mood through an aura for magic fire"],
+  "seconds": 10.0,
+  "loop": true,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "fire/flames",
+      "what": "fire",
+      "why": "licking and snapping",
+      "at": 0.0,
+      "seconds": 10.0,
+      "gain": -7.0,
+      "group": "ambience",
+      "settings": {"size": 1.4},
+      "chain": []
+    },
+    {
+      "name": "pop",
+      "what": "crack",
+      "why": "a knot in the wood",
+      "at": 3.4,
+      "seconds": 0.12,
+      "gain": -15.0,
+      "group": "ambience",
+      "settings": {"size": 0.3, "bright": 0.4},
+      "chain": []
+    },
+    {
+      "name": "pop-2",
+      "what": "crack",
+      "why": "another",
+      "at": 7.9,
+      "seconds": 0.12,
+      "gain": -18.0,
+      "group": "ambience",
+      "settings": {"size": 0.25, "bright": 0.5},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -15.9,
+    "loudest": -13.4,
+    "range": 3.4,
+    "truePeak": -1.16,
+    "bands": {"sub": -4.8, "bass": -4.3, "low mids": -7.3, "mids": -15.4, "presence": -12.8, "air": -16.7}
+  },
+  "resembles": [
+    ["Rain", 0.86],
+    ["Rustling leaves", 0.75],
+    ["Water", 0.72],
+    ["Thunderstorm", 0.71],
+    ["Wind", 0.69],
+    ["Thunder", 0.64]
+  ],
+  "variation": {"takes": 1, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

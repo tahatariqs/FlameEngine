@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "cinematic-explosion",
+  "title": "Cinematic explosion",
+  "category": "explosions",
+  "tags": ["blast", "fire", "boom", "big", "trailer", "destruction"],
+  "about": "A film explosion: silence, a crack, two bodies of fire, an echo rolling off the hills.",
+  "use": "The one big moment of a scene. Buildings, rockets, final blasts.",
+  "direction": "Everything stops for a moment first. Then a hard white front, a darker second blast behind it, and a long quiet aftermath.",
+  "why": [
+    "The second, deeper blast comes 0.09 s after the first. Two edges read as size; one edge reads as a drum.",
+    "The hush before it costs nothing and does more than 6 dB.",
+    "Stones land after the blast has stepped back, on different sides, one of them late."
+  ],
+  "mistakes": [
+    "Using it for every explosion in the game. It is a climax; use magical-explosion or heavy-impact for the rest.",
+    "Distortion over the whole thing: it gets smaller, not bigger."
+  ],
+  "change": ["farther=0.8 for one behind the hill", "fire=False and a mood for a spell"],
+  "seconds": 5.0,
+  "loop": false,
+  "space": {"kind": "canyon", "size": 1.0, "wet": 1.0},
+  "events": {"blast": 0.55},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "breath",
+      "what": "suck",
+      "why": "the air goes first",
+      "at": "blast-0.45",
+      "seconds": 0.42,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"size": 6},
+      "chain": []
+    },
+    {
+      "name": "explosion/front",
+      "what": "crack",
+      "why": "the pressure front",
+      "at": "blast",
+      "seconds": 0.4,
+      "gain": -4.0,
+      "group": "impacts",
+      "settings": {"size": 4.8, "bright": 0.6},
+      "chain": []
+    },
+    {
+      "name": "explosion/body",
+      "what": "boom",
+      "why": "the blast",
+      "at": "blast",
+      "seconds": 4.8,
+      "gain": [[0, 0], [0.44, 0], [1.51, -8, "smooth"]],
+      "group": "impacts",
+      "settings": {"size": 8, "hard": 0.9, "bright": 0.55, "rough": 0.5},
+      "chain": []
+    },
+    {
+      "name": "explosion/second",
+      "what": "boom",
+      "why": "a bigger, darker blast right behind it",
+      "at": "blast+0.09",
+      "seconds": 5.0,
+      "gain": [[0, -5], [0.44, -5], [1.51, -13, "smooth"]],
+      "group": "impacts",
+      "settings": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4},
+      "chain": []
+    },
+    {
+      "name": "explosion/sub",
+      "what": "sub",
+      "why": "pressure in the chest",
+      "at": "blast+0.004",
+      "seconds": 2.16,
+      "gain": -4.0,
+      "group": "impacts",
+      "settings": {"size": 9.6, "turn": 1.6},
+      "chain": []
+    },
+    {
+      "name": "explosion/wave",
+      "what": "shockwave",
+      "why": "the wave passing you",
+      "at": "blast+0.05",
+      "seconds": 3.4,
+      "gain": -8.0,
+      "group": "impacts",
+      "settings": {"size": 8},
+      "chain": []
+    },
+    {
+      "name": "explosion/fire",
+      "what": "fire",
+      "why": "burning air",
+      "at": "blast+0.06",
+      "seconds": 3.8,
+      "gain": -13.0,
+      "group": "destruction",
+      "settings": {"size": 8, "crackle": 0.8},
+      "chain": []
+    },
+    {
+      "name": "explosion/debris",
+      "what": "rubble",
+      "why": "what was thrown up comes down",
+      "at": "blast+0.28",
+      "seconds": 5.0,
+      "gain": -11.0,
+      "group": "destruction",
+      "settings": {"material": "concrete", "size": 3.0},
+      "chain": []
+    },
+    {
+      "name": "explosion/roll",
+      "what": "rumble",
+      "why": "it rolls away into the distance",
+      "at": "blast+0.2",
+      "seconds": 5.6,
+      "gain": -17.0,
+      "group": "destruction",
+      "settings": {"size": 8},
+      "chain": []
+    },
+    {
+      "name": "debris/pieces",
+      "what": "rubble",
+      "why": "landing, bouncing, settling",
+      "at": "blast+1",
+      "seconds": 2.0,
+      "gain": -15.0,
+      "group": "destruction",
+      "settings": {"material": "metal", "size": 1.4},
+      "chain": []
+    },
+    {
+      "name": "last",
+      "what": "rubble",
+      "why": "one stone that took its time",
+      "at": "blast+3",
+      "seconds": 0.9,
+      "gain": -19.0,
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 1.2, "rate": [[0, 9], [0.8, 1]]},
+      "chain": []
+    }
+  ],
+  "materials": ["concrete", "metal", "stone"],
+  "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -40}, {"do": "climax", "at": "blast", "lift": 4}],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -17.3,
+    "loudest": -10.5,
+    "range": 20.4,
+    "truePeak": -1.29,
+    "bands": {"sub": -3.4, "bass": -5.3, "low mids": -7.9, "mids": -14.1, "presence": -16.0, "air": -20.0}
+  },
+  "resembles": [
+    ["Fusillade", 0.91],
+    ["Gunshot, gunfire", 0.87],
+    ["Explosion", 0.83],
+    ["Boom", 0.82],
+    ["Rain", 0.57],
+    ["Burst, pop", 0.41]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

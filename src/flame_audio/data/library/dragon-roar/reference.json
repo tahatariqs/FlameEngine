@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "dragon-roar",
+  "title": "Dragon roar",
+  "category": "creatures",
+  "tags": ["monster", "beast", "boss", "creature", "growl"],
+  "about": "It draws breath. You have half a second to be afraid.",
+  "use": "A dragon's entrance, a boss changing phase.",
+  "direction": "Breath, chest, throat, shriek, and the hills answering.",
+  "why": [
+    "The breath before it is the best part.",
+    "Throat and shriek are two voices that do not quite agree. One voice would be a lion.",
+    "It falls at the end. A roar that stays up is a siren."
+  ],
+  "mistakes": ["Playing it at every attack. One roar is an event; use growl for the rest."],
+  "change": ["who=\"wyrm\" darker=0.4 for an older one", "smaller=0.7 for a young one"],
+  "seconds": 3.8,
+  "loop": false,
+  "space": {"kind": "canyon", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "roar/breath",
+      "what": "growl",
+      "why": "it draws breath",
+      "at": 0.13,
+      "seconds": 0.5,
+      "gain": -15.0,
+      "group": "creatures",
+      "settings": {"who": "dragon", "size": 8, "breath": 2.0, "rough": 0.6},
+      "chain": []
+    },
+    {
+      "name": "roar/voice",
+      "what": "roar",
+      "why": "the roar",
+      "at": 0.55,
+      "seconds": 2.4,
+      "gain": 1.0,
+      "group": "creatures",
+      "settings": {"who": "dragon", "size": 8, "scream": 0.6, "rough": 0.95},
+      "chain": []
+    },
+    {
+      "name": "roar/under",
+      "what": "roar",
+      "why": "a second, deeper throat makes it huge",
+      "at": 0.6,
+      "seconds": 2.688,
+      "gain": -11.0,
+      "group": "creatures",
+      "settings": {"who": "dragon", "size": 12, "scream": 0, "rough": 1},
+      "chain": []
+    },
+    {
+      "name": "roar/force",
+      "what": "shockwave",
+      "why": "the push of its breath",
+      "at": 0.65,
+      "seconds": 2.4,
+      "gain": -18.0,
+      "group": "creatures",
+      "settings": {"size": 5.6},
+      "chain": []
+    },
+    {
+      "name": "roar/floor",
+      "what": "rumble",
+      "why": "the ground answers",
+      "at": 0.63,
+      "seconds": 2.64,
+      "gain": -24.0,
+      "group": "destruction",
+      "settings": {"size": 8},
+      "chain": []
+    },
+    {
+      "name": "wind",
+      "what": "whoosh",
+      "why": "its breath reaches you",
+      "at": 0.75,
+      "seconds": 1.6,
+      "gain": -13.0,
+      "group": "creatures",
+      "settings": {"size": 8, "speed": 0.7},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [{"do": "climax", "at": 0.55, "lift": 4}],
+  "master": {"loudness": -14.0},
+  "measured": {
+    "loudness": -14.5,
+    "loudest": -11.9,
+    "range": 18.4,
+    "truePeak": -1.3,
+    "bands": {"sub": -2.8, "bass": -7.5, "low mids": -7.7, "mids": -9.3, "presence": -19.4, "air": -36.0}
+  },
+  "resembles": [
+    ["Vehicle", 0.81],
+    ["Explosion", 0.43],
+    ["Sound effect", 0.39],
+    ["Roar", 0.32],
+    ["Boom", 0.3],
+    ["Roaring cats (lions, tigers)", 0.28]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

@@ -80,7 +80,8 @@ def stream(n, rng, size=1.0, crystal=0.0, rough=0.5):
 @source("water", "single drops, dripping", ("Drip", "Water", "Liquid", "Plop"), 2.0, True, size=(0.2, 6), rate=(0, 60), crystal=(0, 1))
 def drops(n, rng, size=1.0, rate=3.0, crystal=0.0):
     out = np.zeros((n, 2))
-    for at in scatter(rng, n / RATE, rate):
+    when = scatter(rng, n / RATE, rate)
+    for at in when if len(when) else [rng.uniform(0, 0.2 * n / RATE)]:  # however short: a drip has at least one drop
         r, p, g = rng.uniform(1.4, 3.6) * size, rng.uniform(-0.8, 0.8), rng.uniform(0.4, 1)
         place(out, cut(noise(samples(0.006), rng), "high", 3000) * np.exp(-times(samples(0.006)) / 0.001), at, 0.12 * g, p)
         for i in range(rng.integers(1, 4)):
@@ -140,15 +141,21 @@ def fire(n, rng, size=1.5, crackle=0.6, rough=0.6):
 
 @source("weather", "wind: gusts, and a howl through gaps", ("Wind", "Howl", "Wind noise (microphone)", "Whistling"), 8.0, True, speed=(0.1, 6), gust=(0, 1), howl=(0, 1), bright=(0, 1))
 def wind(n, rng, speed=1.0, gust=0.6, howl=0.25, bright=0.4):
-    g = np.clip(0.6 + gust * 0.7 * wander(n, rng, 0.35) + gust * 0.25 * wander(n, rng, 1.6), 0.05, 2) * speed ** 0.5
+    # Slow gusts alone read as surf. What says "wind" is the quick, restless flutter of a narrow low band, different in each ear.
+    slow = np.clip(0.9 + gust * 0.55 * wander(n, rng, 0.3) + gust * 0.2 * wander(n, rng, 1.1), 0.12, 2) * speed ** 0.4
+    g = np.clip(slow * (1 + 0.42 * wander(n, rng, 7.5)), 0.04, 2.6)
+
+    def level(x):
+        return x / max(x.std(), 1e-9)
 
     def side():
-        own = g * (1 + 0.15 * wander(n, rng, 2.5))
-        x = cut(noise(n, rng, -4), "band", 190 + 420 * own, 0.5) * own ** 1.6 + (0.12 + 0.3 * bright) * cut(noise(n, rng, -2), "band", 1300 + 1800 * own, 0.6) * own ** 2.2
+        own = np.clip(g * (1 + 0.4 * wander(n, rng, 12)), 0.04, 3)
+        x = level(cut(noise(n, rng, -5.6), "band", 105 + 235 * own, 1.5) * own ** 1.8)
+        x += (0.03 + 0.09 * bright) * level(cut(noise(n, rng, -2), "band", np.minimum(4600 * (0.6 + 0.6 * own), 12000), 0.45) * own ** 2.4)
         for i in range(3):
-            f = (430 + 260 * i) * 2 ** (0.45 * (own - 0.6) + 0.12 * wander(n, rng, 1.2))
-            x = x + howl * 1.6 / (1 + i) * cut(noise(n, rng), "band", f, 26) * np.clip(own - 0.35, 0, 2) ** 2
-        return x
+            f = (330 + 230 * i) * 2 ** (0.35 * (own - 0.9) + 0.08 * wander(n, rng, 1.3))
+            x += howl * 0.55 / (1 + i) * level(cut(noise(n, rng), "band", f, 38) * np.clip(own - 0.35, 0, 2) ** 2)
+        return 0.2 * x * speed ** 0.5
     return wide(side)
 
 
@@ -385,41 +392,78 @@ def birds(n, rng, rate=0.8, pitch=3200):
 
 
 # --- feet and ground -----------------------------------------------------------------------------------------------------------------
-def crunch(n, rng, count, low, high, spread, soften=1.0):
-    out = np.zeros(n)
-    for at in np.sort(np.abs(rng.normal(0.03, spread, count))):
-        k = samples(rng.uniform(0.002, 0.012) * soften)
-        place(out, cut(noise(k * 3, rng), "band", rng.uniform(low, high), 1.0) * np.exp(-np.arange(k * 3) / k), at, rng.uniform(0.1, 1) ** 2)
-    return out
+# loose ground: grains a second under the sole, their pitch and its spread in octaves, how much each rings, how long, and the hiss between
+LOOSE = {"gravel": (1500, 900, 0.64, 3.9, 0.0095, 0.3), "snow": (1900, 760, 0.55, 3.6, 0.011, 0.34), "sand": (1700, 1300, 0.5, 1.4, 0.007, 0.5), "dirt": (800, 560, 0.5, 2.2, 0.010, 0.2),
+         "grass": (900, 1700, 0.6, 1.5, 0.007, 0.34), "leaves": (1200, 2500, 0.7, 2.0, 0.005, 0.26)}
+
+
+def grains(n, rng, gap, many, hz, spread, q, ring, hiss, z=1.0):
+    """Hundreds of small contacts pressed together under heel and ball. A few loud ones would be shots; this many are a crunch."""
+    out, bank = np.zeros(n), []
+    for _ in range(18):
+        k = samples(ring * 7)
+        x = cut(noise(k, rng), "band", np.clip(hz * 2 ** rng.normal(0, spread) / z ** 0.4, 120, 14000), q) * np.exp(-times(k) / (ring * rng.uniform(0.5, 2))) * np.minimum(1, times(k) / 0.0006)
+        bank.append(x / max(np.abs(x).max(), 1e-9))
+    end = min(n / RATE - 0.01, 0.42)
+    at = [[float(u), float(many * (math.exp(-((u - 0.025) / 0.03) ** 2) + 1.4 * math.exp(-((u - gap - 0.01) / (0.045 * z)) ** 2)))] for u in np.linspace(0, end, 40)]
+    for a in scatter(rng, end, at):
+        place(out, bank[rng.integers(18)], a, 0.09 * rng.lognormal(0, 0.6))
+    t = times(n)
+    air = cut(noise(n, rng), "band", 2300 * (hz / 900) ** 0.4, 0.4)
+    e = np.minimum(1, t / 0.012) * np.exp(-t / 0.026) + 0.6 * np.minimum(1, np.maximum(0, t - gap) / 0.012) * np.exp(-np.maximum(0, t - gap) / 0.03)
+    return out + hiss * 0.35 * air / max(air.std() * 3, 1e-9) * e
 
 
 @source("ground", "one footstep: heel, ball and whatever the ground does", ("Walk, footsteps", "Thump, thud", "Tap", "Clip-clop", "Run", "Crunch", "Crushing", "Slosh", "Wood"), 0.45, material=list(MATERIALS) + ["gravel", "water", "leaves"], size=(0.3, 12), speed=(0.3, 3), wet=(0, 1))
 def step(n, rng, material="stone", size=1.0, speed=1.0, wet=0.0):
-    solid = {"gravel": "stone", "water": "mud", "leaves": "dirt"}.get(material, material)
-    out, gap, hard = np.zeros(n), rng.uniform(0.055, 0.085) / speed, min(1, 0.32 + 0.22 * speed)
-    for at, g in ((0.0, 1.0), (gap, rng.uniform(0.45, 0.75))):  # heel, then ball
-        place(out, hit(samples(0.35), rng, solid, 1.4 * size, hard, 0.4), at, g)
+    solid = {"gravel": "stone", "water": "mud", "leaves": "dirt", "metal": "armor", "steel": "armor", "bell": "armor", "crystal": "glass"}.get(material, material)  # a plate under a boot is damped: it clanks, it does not ring
+    soft_ = material in ("snow", "sand", "grass", "leaves", "dirt", "mud", "cloth", "water", "gravel")
+    out, z, w = np.zeros(n), size ** 0.4, rng.uniform(0.9, 1.1)
+    gap = rng.uniform(0.072, 0.092) * z / speed ** 0.5  # heel, then ball
+
+    def bang(at, f, q, d, g, slope=-1, rise=0.009):
+        k = min(n - samples(at), samples(d * 9 + 0.02))
+        if k > 64:
+            tk = times(k)
+            x = cut(noise(k, rng, slope), "band", f, q) * np.exp(-tk / d) * np.minimum(1, tk / rise)
+            place(out, x / max(np.abs(x).max(), 1e-9), at, g)
+    body = {"wood": 330, "metal": 380, "glass": 460, "ice": 460, "plastic": 300, "rubber": 260}.get(material, 420 if not soft_ else 190)
+    for at, g in ((0.0, 1.0), (gap, rng.uniform(0.38, 0.55))):
+        bang(at, body * w / z, 2.5 if not soft_ else 1.2, (0.018 if not soft_ else 0.03) * z, g * (0.76 if not soft_ else 0.6), rise=0.009 / speed ** 0.7)
         m = samples(0.12)
-        place(out, np.sin(TAU * np.cumsum(68 / size ** 0.4 + 60 * np.exp(-times(m) / 0.01)) / RATE) * np.exp(-times(m) / (0.024 * size ** 0.4)), at, g * (0.5 + 0.3 * size))
-    crisp = {"snow": (70, 900, 3200, 0.05, 2.2), "gravel": (60, 1400, 6500, 0.05, 1), "sand": (90, 1200, 5000, 0.05, 1.5), "leaves": (70, 2500, 8500, 0.06, 1), "grass": (45, 1500, 6000, 0.05, 1.3), "dirt": (22, 700, 3000, 0.04, 1.3)}.get(material)
-    if crisp:
-        out += crunch(n, rng, int(crisp[0] * size ** 0.3), *crisp[1:]) * 1.3
-    if material == "water" or wet:
-        w = max(wet, 1.0 if material == "water" else 0)
+        place(out, np.sin(TAU * np.cumsum(66 / z + 40 * np.exp(-times(m) / 0.012)) / RATE) * np.exp(-times(m) / (0.022 * z)) * np.minimum(1, times(m) / 0.004), at, g * min(1.2, 0.12 + 0.2 * size))  # the weight, felt more than heard
+        if not soft_:
+            x = hit(samples(0.3), rng, solid, 1.2 * size, 0.35 + 0.15 * speed, 0.35)
+            place(out, x, at, g * {"wood": 0.16, "metal": 0.22, "glass": 0.3, "ice": 0.3}.get(material, 0.19))
+    t = times(n)
+    scuff = cut(noise(n, rng), "band", (1300 if material == "wood" else 1770 if not soft_ else 2600) * w / z ** 0.5, 1.5) * np.exp(-((t - 1.4 * gap) / (0.32 * gap)) ** 2) * np.clip(1 + 0.85 * wander(n, rng, 40), 0, 3)
+    out += (0.17 + 0.05 * speed) * scuff / max(np.abs(scuff).max(), 1e-9)  # the sole twisting as the weight goes over it
+    if material in LOOSE:
+        out = 0.3 * out + grains(n, rng, gap, *LOOSE[material], z) * (0.6 + 0.2 * min(size, 3))
+    if material in ("water", "mud") or wet:
+        w = max(wet, 1.0 if material == "water" else 0.35 if material == "mud" else 0)
         x = splash(n, rng, 0.25 * size, 0.6, 0.35, 0.2)
         out += w * x.mean(1) / max(np.abs(x).max(), 1e-9) * 1.2
-    return out
+    return soft(out, 0.9)
 
 
 @source("ground", "dragging, scraping or sliding across a surface", ("Scrape", "Scratch", "Rub", "Skidding", "Squeak"), 1.2, True, material=list(MATERIALS), size=(0.2, 10), speed=(0.1, 6), rough=(0, 1))
 def scrape(n, rng, material="stone", size=1.0, speed=1.0, rough=0.6):
-    m = MATERIALS[material]
-    bumps = np.maximum(0, noise(n, rng, -2) - 1.6 + rough * 0.7) ** 1.4
-    drive = cut(bumps + 0.18 * noise(n, rng, -1.5), "low", 1200 + 5200 * speed) * (0.75 + 0.25 * wander(n, rng, 7 * speed))
-    f = m["hz"] / size ** 0.8 * np.array([1, *m.get("modes", (1, 1.63, 2.24, 3.17, 4.3, 5.9))[1:6], 9.1])
-    x = resonate(drive, f, np.minimum(m["ring"], 0.35) * (f / f[0]) ** -0.4, 1 / np.sqrt(f / f[0]))
-    x = x / max(np.abs(x).max(), 1e-9) + 0.35 * cut(drive, "band", 2300, 0.4) / max(np.abs(drive).max(), 1e-9)
-    return x
+    m, z = MATERIALS[material], size ** 0.35
+    e = np.clip(1 + (0.55 + 0.6 * rough) * wander(n, rng, 13 * speed ** 0.6 / z), 0.04, 2.6)  # catching and letting go; without it this is only hiss
+
+    def level(x):
+        return x / max(x.std(), 1e-9)
+    edge = np.clip(m["hz"] / 520, 0.45, 1.6) ** 0.5 * speed ** 0.25 / z  # hard, thin things scrape higher
+    grit = np.maximum(0, noise(n, rng, -0.4)) * np.sign(rng.standard_normal(n))
+    x = level(cut(grit, "band", np.clip(2500 * edge * (1 + 0.28 * (e - 1)), 150, 14000), 1.3) * e)
+    x += 0.85 * level(cut(noise(n, rng, -1), "band", 3300 * edge, 1.8) * e ** 1.5)
+    f = m["hz"] / size ** 0.6 * np.array([1, *m.get("modes", (1, 1.63, 2.24, 3.17, 4.3))[1:5]])
+    body = resonate(grit * e, f, np.minimum(np.full(len(f), 0.12), m["ring"]), 1 / np.arange(1, len(f) + 1))
+    x += (0.25 + 0.2 * min(size, 6) ** 0.5 * (m["ring"] > 0.05)) * level(body)
+    if size > 1.5:  # its weight on the ground
+        x += 0.35 * (size / 3) ** 0.4 * level(cut(noise(n, rng, -4), "low", 260 / z) * e)
+    return soft(0.25 * x, 0.8)
 
 
 @source("ground", "something round rolling", ("Rumble", "Skateboard", "Thump, thud"), 2.0, True, material=list(MATERIALS), size=(0.2, 12), speed=(0.1, 6))

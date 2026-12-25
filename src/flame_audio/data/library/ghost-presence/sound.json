@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "ghost-presence",
+  "title": "Ghost presence",
+  "about": "",
+  "seconds": 4.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "cathedral", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "cold",
+      "source": "wind",
+      "at": 0.1,
+      "bus": "ambience",
+      "why": "cold air that should not move",
+      "seconds": 3.6,
+      "gain": [[0, -30], [1.6, -14], [3.6, -40]],
+      "pan": [[0, -0.8], [3.4, 0.8]],
+      "params": {"speed": 0.6, "howl": 0.9, "bright": 0.6}
+    },
+    {
+      "name": "voice",
+      "source": "voice",
+      "at": 1.1,
+      "bus": "voices",
+      "why": "a breath drawn in, not let out",
+      "seconds": 1.6,
+      "gain": -11.0,
+      "pan": [[0, -0.5], [1.6, 0.5]],
+      "chain": [{"fx": "reverse"}, {"fx": "chorus"}],
+      "send": 1.2,
+      "params": {"say": "ahh", "who": "woman", "power": 0.15}
+    },
+    {
+      "name": "under",
+      "source": "warp",
+      "at": 0.4,
+      "bus": "abilities",
+      "why": "something wrong underneath",
+      "seconds": 3.2,
+      "gain": -17.0,
+      "params": {"size": 6, "turn": -0.05, "rough": 0.15}
+    },
+    {
+      "name": "tick",
+      "source": "strike",
+      "at": 2.9,
+      "bus": "ambience",
+      "why": "a glass moves by itself",
+      "seconds": 0.7,
+      "gain": -21.0,
+      "pan": 0.7,
+      "send": 1.0,
+      "params": {"material": "glass", "size": 0.4, "hard": 0.4}
+    }
+  ]
+}

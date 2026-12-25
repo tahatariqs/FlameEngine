@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "fire-loop",
+  "title": "Fire loop",
+  "about": "",
+  "seconds": 10.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -14.0},
+  "moments": [],
+  "layers": [
+    {
+      "name": "fire/flames",
+      "source": "fire",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "licking and snapping",
+      "seconds": 10.0,
+      "gain": -7.0,
+      "loop": true,
+      "fade": [0.3, 0.8],
+      "params": {"size": 1.4}
+    },
+    {
+      "name": "pop",
+      "source": "crack",
+      "at": 3.4,
+      "bus": "ambience",
+      "why": "a knot in the wood",
+      "seconds": 0.12,
+      "gain": -15.0,
+      "params": {"size": 0.3, "bright": 0.4}
+    },
+    {
+      "name": "pop-2",
+      "source": "crack",
+      "at": 7.9,
+      "bus": "ambience",
+      "why": "another",
+      "seconds": 0.12,
+      "gain": -18.0,
+      "params": {"size": 0.25, "bright": 0.5}
+    }
+  ],
+  "loop": true
+}
