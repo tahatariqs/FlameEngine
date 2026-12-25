@@ -21,13 +21,65 @@
       "params": {"material": "stone", "size": 3, "rate": [[0, 5], [0.6, 60]]}
     },
     {
+      "name": "impact/snap",
+      "source": "crack",
+      "at": "fall",
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -14.0,
+      "params": {"size": 2.5, "bright": 0.65}
+    },
+    {
+      "name": "impact/body",
+      "source": "boom",
+      "at": "fall",
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 2.95,
+      "gain": [[0, -1], [0.38, -1], [1.3, -9, "smooth"]],
+      "params": {"size": 5, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "impact/contact",
+      "source": "strike",
+      "at": "fall",
+      "bus": "impacts",
+      "why": "what was hit: stone",
+      "seconds": 1.2,
+      "gain": -9.0,
+      "params": {"material": "stone", "size": 2.5, "hard": 0.75, "ring": 0.8}
+    },
+    {
+      "name": "impact/sub",
+      "source": "sub",
+      "at": "fall+0.004",
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.5,
+      "gain": -4.0,
+      "params": {"size": 5}
+    },
+    {
+      "name": "impact/wave",
+      "source": "shockwave",
+      "at": "fall+0.03",
+      "bus": "impacts",
+      "why": "air pushed outward",
+      "seconds": 2.0,
+      "gain": -10.0,
+      "params": {"size": 5}
+    },
+    {
       "name": "shatter/burst",
       "source": "shatter",
       "at": "fall",
       "bus": "destruction",
       "why": "stone giving way",
-      "seconds": 3.2,
-      "params": {"material": "stone", "size": 6}
+      "gain": -5.0,
+      "params": {"material": "stone", "size": 5},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.42]
     },
     {
       "name": "shatter/snap",
@@ -36,8 +88,8 @@
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -3.0,
-      "params": {"size": 3.0, "bright": 0.85}
+      "gain": -17.0,
+      "params": {"size": 2.5, "bright": 0.85}
     },
     {
       "name": "shatter/body",
@@ -45,9 +97,10 @@
       "at": "fall",
       "bus": "destruction",
       "why": "how much of it there was",
-      "seconds": 2.2,
-      "gain": -6.0,
-      "params": {"size": 4.199999999999999, "bright": 0.4}
+      "gain": -11.0,
+      "params": {"size": 3.5, "bright": 0.4},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.42]
     },
     {
       "name": "shatter/dust",
@@ -55,32 +108,33 @@
       "at": "fall+0.25",
       "bus": "destruction",
       "why": "the last crumbs",
-      "seconds": 1.4,
-      "gain": -14.0,
-      "params": {"material": "stone", "size": 0.4}
+      "gain": -19.0,
+      "params": {"material": "stone", "size": 0.4},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.27]
     },
     {
       "name": "crumble/cracks",
       "source": "fracture",
-      "at": "fall+0.05",
+      "at": "fall+0.35",
       "bus": "destruction",
       "why": "cracks running ahead of each fall",
-      "seconds": 2.4,
-      "gain": -15.0,
+      "seconds": 2.2,
+      "gain": -16.0,
       "params": {
         "material": "stone",
         "size": 6,
-        "rate": [[0, 16], [0.04, 16], [0.3, 3], [0.571, 16], [0.831, 3], [1.17, 16], [1.43, 3], [1.748, 16], [2.008, 3]]
+        "rate": [[0, 16], [0.04, 16], [0.3, 3], [0.571, 16], [0.831, 3], [1.17, 16], [1.43, 3]]
       }
     },
     {
       "name": "crumble/falling",
       "source": "rubble",
-      "at": "fall+0.1",
+      "at": "fall+0.4",
       "bus": "destruction",
       "why": "pieces coming loose, a rush at a time",
-      "seconds": 3.0,
-      "gain": -9.0,
+      "seconds": 2.75,
+      "gain": -10.0,
       "params": {
         "material": "stone",
         "size": 2.5999999999999996,
@@ -96,47 +150,41 @@
           [1.23, 4],
           [1.3, 29.6],
           [1.506, 4],
-          [1.808, 4],
-          [1.878, 28.6],
-          [2.072, 4],
-          [3.0, 2]
+          [2.75, 2]
         ]
       }
     },
     {
       "name": "crumble/slide",
       "source": "scrape",
-      "at": "fall+0.05",
+      "at": "fall+0.35",
       "bus": "destruction",
       "why": "the mass of it sliding, a lurch at a time",
-      "seconds": 2.4,
+      "seconds": 2.2,
       "gain": [
-        [0, -26],
-        [0.12, -22],
-        [0.22, -7.0, "smooth"],
-        [0.52, -22, "smooth"],
-        [0.651, -23],
-        [0.751, -8.5, "smooth"],
-        [1.051, -23, "smooth"],
-        [1.25, -24],
-        [1.35, -10.0, "smooth"],
-        [1.65, -24, "smooth"],
-        [1.828, -25],
-        [1.928, -11.5, "smooth"],
-        [2.228, -25, "smooth"]
+        [0, -27],
+        [0.12, -23],
+        [0.22, -8.0, "smooth"],
+        [0.52, -23, "smooth"],
+        [0.651, -24],
+        [0.751, -9.5, "smooth"],
+        [1.051, -24, "smooth"],
+        [1.25, -25],
+        [1.35, -11.0, "smooth"],
+        [1.65, -25, "smooth"]
       ],
-      "fade": [0.1, 0.72],
+      "fade": [0.1, 0.66],
       "params": {"material": "stone", "size": 5.4, "speed": 0.7, "rough": 0.9}
     },
     {
       "name": "crumble/ground",
       "source": "rumble",
-      "at": "fall+0.05",
+      "at": "fall+0.35",
       "bus": "destruction",
       "why": "the ground moving",
-      "seconds": 3.12,
-      "gain": -10.0,
-      "fade": [0.4, 1.2],
+      "seconds": 2.86,
+      "gain": -11.0,
+      "fade": [0.4, 1.1],
       "params": {"size": 6}
     },
     {

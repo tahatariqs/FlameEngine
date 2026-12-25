@@ -182,8 +182,18 @@
       "bus": "destruction",
       "why": "and stands there, ringing",
       "seconds": 0.7385,
-      "gain": -12.0,
-      "params": {"material": "crystal", "size": 1.9875, "hard": 0.5, "ring": 0.8}
+      "gain": -18.0,
+      "params": {"material": "crystal", "size": 1.9875, "hard": 0.8, "ring": 0.35}
+    },
+    {
+      "name": "spikes/burst",
+      "source": "shatter",
+      "at": 0.5,
+      "bus": "destruction",
+      "why": "it breaks through",
+      "seconds": 0.659,
+      "gain": -9.0,
+      "params": {"material": "crystal", "size": 1.2720000000000002, "count": 38, "ring": 0.5}
     },
     {
       "name": "spikes-2/rush",
@@ -203,9 +213,20 @@
       "bus": "destruction",
       "why": "and stands there, ringing",
       "seconds": 0.779,
-      "gain": -11.0,
+      "gain": -17.0,
       "pan": -0.2,
-      "params": {"material": "crystal", "size": 2.0832, "hard": 0.5, "ring": 0.8}
+      "params": {"material": "crystal", "size": 2.0832, "hard": 0.8, "ring": 0.35}
+    },
+    {
+      "name": "spikes-2/burst",
+      "source": "shatter",
+      "at": 0.782,
+      "bus": "destruction",
+      "why": "it breaks through",
+      "seconds": 0.686,
+      "gain": -8.0,
+      "pan": -0.2,
+      "params": {"material": "crystal", "size": 1.488, "count": 40, "ring": 0.5}
     },
     {
       "name": "spikes-3/rush",
@@ -225,9 +246,20 @@
       "bus": "destruction",
       "why": "and stands there, ringing",
       "seconds": 0.8195,
-      "gain": -10.0,
+      "gain": -16.0,
       "pan": 0.4,
-      "params": {"material": "crystal", "size": 2.1087, "hard": 0.5, "ring": 0.8}
+      "params": {"material": "crystal", "size": 2.1087, "hard": 0.8, "ring": 0.35}
+    },
+    {
+      "name": "spikes-3/burst",
+      "source": "shatter",
+      "at": 0.843,
+      "bus": "destruction",
+      "why": "it breaks through",
+      "seconds": 0.713,
+      "gain": -7.0,
+      "pan": 0.4,
+      "params": {"material": "crystal", "size": 1.704, "count": 43, "ring": 0.5}
     },
     {
       "name": "spikes-4/rush",
@@ -247,9 +279,20 @@
       "bus": "destruction",
       "why": "and stands there, ringing",
       "seconds": 0.86,
-      "gain": -9.0,
+      "gain": -15.0,
       "pan": -0.6,
-      "params": {"material": "crystal", "size": 2.064, "hard": 0.5, "ring": 0.8}
+      "params": {"material": "crystal", "size": 2.064, "hard": 0.8, "ring": 0.35}
+    },
+    {
+      "name": "spikes-4/burst",
+      "source": "shatter",
+      "at": 1.05,
+      "bus": "destruction",
+      "why": "it breaks through",
+      "seconds": 0.74,
+      "gain": -6.0,
+      "pan": -0.6,
+      "params": {"material": "crystal", "size": 1.92, "count": 45, "ring": 0.5}
     },
     {
       "name": "spikes-4/ground",

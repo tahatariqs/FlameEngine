@@ -65,7 +65,7 @@ The dragon is an original voice. Flame ships no recordings, so there is nothing 
 | I said how far the dragon carries, and it played in both ears everywhere | A sound with `near` or `far` stands somewhere in the world |
 | A 31 second dragon catch started as a menu button, because the request said "legendary" | Only short sounds, or ones named after a button, start as a menu |
 | It is slow | The filter that moves was 40 % of a build. It gives the same samples (to 14 decimal places) about five times faster; a 57 layer sound on one core went from 23.7 s to 13.9 s |
-| Falling rubble is taken for rain | `crumble` lets go in rushes with a held breath between them, on a mass that slides. Water .47 before, .31 now. It can still be taken for shots (.44), as it was before |
+| Falling rubble is taken for rain | `crumble` lets go in rushes with a held breath between them, on a mass that slides. Water was .47 by itself and is no longer among its first six guesses. It can still be taken for shots (.59 at size 4, .44 at size 6) |
 | My sword cut was a gunshot in the mix (.83) and nothing warned me | `stray` also listens for gunfire where nothing that bangs is starting |
 | No ready-made energy slash that hangs in the air; held magic tones are a car horn | `slash(..., hang=0.8)`: air and breathy metal, no chord. Heard as Whoosh .60, Arrow .53; the horn is gone |
 | A dark glow is a car | It was: low noise under a deep drone is a road. Dark, gravity and arcane glows stand higher, with glass far above: Vehicle .86 before, Music .96 now |

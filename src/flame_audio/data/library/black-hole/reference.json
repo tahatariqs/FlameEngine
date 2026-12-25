@@ -292,17 +292,17 @@
   "measured": {
     "loudness": -17.2,
     "loudest": -10.8,
-    "range": 13.8,
+    "range": 13.7,
     "truePeak": -1.23,
-    "bands": {"sub": -3.8, "bass": -4.7, "low mids": -10.0, "mids": -11.8, "presence": -13.3, "air": -14.6}
+    "bands": {"sub": -3.9, "bass": -4.7, "low mids": -10.1, "mids": -11.7, "presence": -13.1, "air": -14.4}
   },
   "resembles": [
     ["Ocean", 0.95],
-    ["Waves, surf", 0.91],
+    ["Waves, surf", 0.92],
     ["Water", 0.89],
     ["Explosion", 0.73],
-    ["Wind noise (microphone)", 0.68],
-    ["Wind", 0.67]
+    ["Wind noise (microphone)", 0.67],
+    ["Wind", 0.66]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

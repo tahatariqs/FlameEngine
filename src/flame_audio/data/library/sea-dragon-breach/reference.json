@@ -200,9 +200,9 @@
     {
       "name": "roar/under",
       "what": "roar",
-      "why": "a second, deeper throat makes it huge",
+      "why": "a second, deeper throat makes it huge; gone before the voice is, or it drives off like a car",
       "at": "up+0.9",
-      "seconds": 2.128,
+      "seconds": 1.71,
       "gain": -9.0,
       "group": "creatures",
       "settings": {"who": "dragon", "size": 12, "pitch": 71.8, "scream": 0, "rough": 1},
@@ -224,8 +224,8 @@
       "what": "rumble",
       "why": "the ground answers",
       "at": "up+0.93",
-      "seconds": 2.09,
-      "gain": -25.0,
+      "seconds": 1.33,
+      "gain": -29.0,
       "group": "destruction",
       "settings": {"size": 8},
       "chain": []
@@ -257,19 +257,19 @@
   "moments": [{"do": "climax", "at": "up+0.85", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.1,
-    "loudest": -8.6,
-    "range": 25.3,
+    "loudness": -14.3,
+    "loudest": -8.8,
+    "range": 25.2,
     "truePeak": -1.29,
-    "bands": {"sub": -16.6, "bass": -8.8, "low mids": -3.1, "mids": -4.8, "presence": -16.9, "air": -23.6}
+    "bands": {"sub": -17.0, "bass": -8.4, "low mids": -3.1, "mids": -4.9, "presence": -17.0, "air": -23.6}
   },
   "resembles": [
-    ["Roaring cats (lions, tigers)", 0.89],
-    ["Animal", 0.83],
-    ["Roar", 0.75],
-    ["Wild animals", 0.74],
-    ["Gunshot, gunfire", 0.51],
-    ["Fusillade", 0.49]
+    ["Roaring cats (lions, tigers)", 0.77],
+    ["Animal", 0.7],
+    ["Roar", 0.62],
+    ["Wild animals", 0.59],
+    ["Gunshot, gunfire", 0.5],
+    ["Fusillade", 0.48]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

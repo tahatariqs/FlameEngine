@@ -181,8 +181,8 @@
       "source": "roar",
       "at": "up+0.9",
       "bus": "creatures",
-      "why": "a second, deeper throat makes it huge",
-      "seconds": 2.128,
+      "why": "a second, deeper throat makes it huge; gone before the voice is, or it drives off like a car",
+      "seconds": 1.71,
       "gain": -9.0,
       "params": {"who": "dragon", "size": 12, "pitch": 71.8, "scream": 0, "rough": 1}
     },
@@ -202,9 +202,9 @@
       "at": "up+0.93",
       "bus": "destruction",
       "why": "the ground answers",
-      "seconds": 2.09,
-      "gain": -25.0,
-      "fade": [0.15, 0.8],
+      "seconds": 1.33,
+      "gain": -29.0,
+      "fade": [0.15, 0.95],
       "params": {"size": 8}
     },
     {

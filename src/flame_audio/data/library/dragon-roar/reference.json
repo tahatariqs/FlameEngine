@@ -57,9 +57,9 @@
     {
       "name": "roar/under",
       "what": "roar",
-      "why": "a second, deeper throat makes it huge",
+      "why": "a second, deeper throat makes it huge; gone before the voice is, or it drives off like a car",
       "at": 0.6,
-      "seconds": 2.688,
+      "seconds": 2.16,
       "gain": -14.0,
       "group": "creatures",
       "settings": {"who": "dragon", "size": 12, "pitch": 71.8, "scream": 0, "rough": 1},
@@ -81,8 +81,8 @@
       "what": "rumble",
       "why": "the ground answers",
       "at": 0.63,
-      "seconds": 2.64,
-      "gain": -30.0,
+      "seconds": 1.68,
+      "gain": -34.0,
       "group": "destruction",
       "settings": {"size": 8},
       "chain": []
@@ -105,17 +105,17 @@
   "measured": {
     "loudness": -14.5,
     "loudest": -10.7,
-    "range": 18.0,
-    "truePeak": -2.41,
-    "bands": {"sub": -17.4, "bass": -9.4, "low mids": -2.9, "mids": -4.8, "presence": -16.9, "air": -24.2}
+    "range": 18.1,
+    "truePeak": -2.49,
+    "bands": {"sub": -17.4, "bass": -9.6, "low mids": -2.9, "mids": -4.8, "presence": -16.8, "air": -24.1}
   },
   "resembles": [
-    ["Animal", 0.98],
-    ["Roaring cats (lions, tigers)", 0.92],
-    ["Roar", 0.89],
-    ["Growling", 0.83],
-    ["Domestic animals, pets", 0.69],
-    ["Vehicle", 0.62]
+    ["Animal", 0.97],
+    ["Roaring cats (lions, tigers)", 0.96],
+    ["Roar", 0.93],
+    ["Growling", 0.85],
+    ["Wild animals", 0.73],
+    ["Domestic animals, pets", 0.68]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

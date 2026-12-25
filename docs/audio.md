@@ -142,6 +142,18 @@ A generator of your own is one function with the `@source` line above it; it app
 
 **Room for later modules.** A recipe's `events` are plain names and seconds, so Flame Motion or Flame 2D can hand over theirs the way Flame FX does. A library entry is a folder with a script, a recipe, a picture, a preview and its reasons, so Flame Library can take it in as it is.
 
+## How long it takes
+
+Measured on 4 x86-64 cores without a graphics card, Python 3.13, middle of three runs, with starting Python, reading the machine ear, checks and pictures. Most memory any one process used: 423 MB. Measure your own with `python scripts/audio_bench.py`.
+
+| Sound | Layers | From nothing | Nothing changed | One block changed |
+|---|---|---|---|---|
+| One impact, 1.5 s | 7 | 5.2 s | 3.8 s | 5.6 s |
+| A roar over a sea, 5 s | 19 | 7.8 s | 5.3 s | 7.2 s |
+| A blast with everything, 8 s | 24 | 9.9 s | 7.3 s | 7.6 s |
+
+These are times on a computer that makes sounds. What the sounds cost inside Roblox has not been measured; that needs Studio and a phone.
+
 ## What is proven
 
 - **Measured offline:** levels, peaks, loops without a seam, timing against the clip, licences, file limits, the same result from the same seed. `tests/test_audio.py`, `tests/test_audio_game.py`.

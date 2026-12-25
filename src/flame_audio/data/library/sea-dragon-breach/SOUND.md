@@ -39,15 +39,15 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 - `roar/breath` at up+0.43, -10.0 dB, growl: it draws breath
 - `roar/voice` at up+0.85, 6.0 dB, roar: the roar
 - `roar/shriek` at up+1.002, -8.0 dB, screech: a second voice, torn and high, that does not agree with the first
-- `roar/under` at up+0.9, -9.0 dB, roar: a second, deeper throat makes it huge
+- `roar/under` at up+0.9, -9.0 dB, roar: a second, deeper throat makes it huge; gone before the voice is, or it drives off like a car
 - `roar/force` at up+0.95, -19.0 dB, shockwave: the push of its breath
-- `roar/floor` at up+0.93, -25.0 dB, rumble: the ground answers
+- `roar/floor` at up+0.93, -29.0 dB, rumble: the ground answers
 - `voice/woah` at up+1.5, -6.0 dB, voice: people: woahhh
 - `rain` at up+2.4, -15.0 dB, drops: the sea falling off it
 
 ## Measured
 
-5.2 s. -14.1 LUFS, moves by 25.3 dB. Balance in dB: sub -16.6, bass -8.8, low mids -3.1, mids -4.8, presence -16.9, air -23.6.
-A listening machine takes it for Roaring cats (lions, tigers) (0.89), Animal (0.83), Roar (0.75), Wild animals (0.74). That says what it resembles, not how good it is.
+5.2 s. -14.3 LUFS, moves by 25.2 dB. Balance in dB: sub -17, bass -8.4, low mids -3.1, mids -4.9, presence -17, air -23.6.
+A listening machine takes it for Roaring cats (lions, tigers) (0.77), Animal (0.70), Roar (0.62), Wild animals (0.59). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

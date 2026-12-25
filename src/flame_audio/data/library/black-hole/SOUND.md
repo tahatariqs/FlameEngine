@@ -51,7 +51,7 @@ Space bends, everything is swallowed, nothing at all for a moment, and then it a
 
 ## Measured
 
-6.4 s. -17.2 LUFS, moves by 13.8 dB. Balance in dB: sub -3.8, bass -4.7, low mids -10, mids -11.8, presence -13.3, air -14.6.
-A listening machine takes it for Ocean (0.95), Waves, surf (0.91), Water (0.89), Explosion (0.73). That says what it resembles, not how good it is.
+6.4 s. -17.2 LUFS, moves by 13.7 dB. Balance in dB: sub -3.9, bass -4.7, low mids -10.1, mids -11.7, presence -13.1, air -14.4.
+A listening machine takes it for Ocean (0.95), Waves, surf (0.92), Water (0.89), Explosion (0.73). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

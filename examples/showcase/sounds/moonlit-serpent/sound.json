@@ -288,8 +288,8 @@
       "source": "roar",
       "at": "rear+0.05",
       "bus": "creatures",
-      "why": "a second, deeper throat makes it huge",
-      "seconds": 0.896,
+      "why": "a second, deeper throat makes it huge; gone before the voice is, or it drives off like a car",
+      "seconds": 0.72,
       "gain": -10.5,
       "params": {"who": "dragon", "size": 12, "pitch": 75.8, "scream": 0, "rough": 1}
     },
@@ -309,9 +309,9 @@
       "at": "rear+0.08",
       "bus": "destruction",
       "why": "the ground answers",
-      "seconds": 0.88,
-      "gain": -26.5,
-      "fade": [0.15, 0.8],
+      "seconds": 0.56,
+      "gain": -30.5,
+      "fade": [0.15, 0.4],
       "params": {"size": 7}
     },
     {
@@ -793,8 +793,8 @@
       "source": "roar",
       "at": 6.2,
       "bus": "creatures",
-      "why": "a second, deeper throat makes it huge",
-      "seconds": 1.12,
+      "why": "a second, deeper throat makes it huge; gone before the voice is, or it drives off like a car",
+      "seconds": 0.9,
       "gain": -22.0,
       "params": {"who": "dragon", "size": 12, "pitch": 68.5, "scream": 0, "rough": 1}
     },
@@ -814,9 +814,9 @@
       "at": 6.23,
       "bus": "destruction",
       "why": "the ground answers",
-      "seconds": 1.1,
-      "gain": -38.0,
-      "fade": [0.15, 0.8],
+      "seconds": 0.7,
+      "gain": -42.0,
+      "fade": [0.15, 0.5],
       "params": {"size": 9}
     }
   ],

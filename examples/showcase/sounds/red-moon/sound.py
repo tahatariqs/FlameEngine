@@ -10,9 +10,8 @@ s.ambience("space", 0, gain=1)
 s.electricity(0, 0.34, power=1.2, size=2, rate=30, gain=-2)
 s.aura(0, 1.1, mood="electric", size=2, gain=-6)
 # the swing
-s.slash(slash, size=5, mood="dark", gain=2)
+s.slash(slash, size=5, mood="dark", hang=0.7, gain=2)
 s.impact(slash + 0.02, size=5, debris=False, gain=-6)
-s.beam(slash + 0.12, 0.72, mood="electric", size=4, gain=-8, name="crescent")
 # nothing. A thin line across the moon, and one high note
 s.hush(cut, 0.1, -40)
 s.layer("line/note", "blade", cut + 0.02, 0.9, -11, size=0.5, ring=2.2, hard=0.2, why="the cut is there before anyone can see it", bus="weapons")
