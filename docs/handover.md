@@ -10,7 +10,7 @@ Written on 25 December 2026, when the work moved from one long chat into a proje
 | Flame Audio 0.1.0 | Finished offline. All eight moves have sound, 37 library sounds, export for Roblox |
 | Tests | 760 passed, none skipped, with every optional tool present ([progress.md](progress.md#tests)) |
 | Roblox Studio, a phone | **Never run.** Only a simulated Roblox |
-| Flame Motion | Clips, reaching, paths and cameras exist inside the base from the first brief. The module for sale is not started |
+| Flame Motion | Clips, reaching, paths and cameras exist inside Flame FX, from the first brief. The module for sale is not started |
 | Flame 2D, the control window (GUI), licence keys, a shop page | Not started, on purpose: the owner said to leave them for now |
 
 Everything is in `main`. Nothing lives only in the old chat, except the owner's own reference clips, which stay out of the repository: ask for them if you need them.
@@ -91,7 +91,7 @@ Run them one after the other, not together: the tour reads the library while it 
 
 ## A new machine
 
-In the project's settings pick the cloud environment called **FlameEngine**, not Default: it allows Blender's download site and installs Flame when a session starts. Whether its setup script works in a brand-new session had not been seen when this was written; if `flame` is missing, run the first command in [CLAUDE.md](../CLAUDE.md).
+In the project's settings pick the cloud environment called **FlameEngine**, not Default: it allows Blender's download site and installs Flame when a session starts. The same steps worked in a fresh copy from GitHub, but had not been seen in a brand-new session when this was written; if `flame` is missing, run the first command in [CLAUDE.md](../CLAUDE.md).
 
 `flame setup` brings Blender and ffmpeg. The other tools only add test coverage, and take a while to compile:
 
