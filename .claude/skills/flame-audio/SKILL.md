@@ -31,7 +31,7 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 
 ## What makes it hit
 
-- **Build, breath, hit, tail.** `s.charge(start, until)` gathers and leaves a breath of silence; put the hit at `until`. No charge? `s.hush(hit - 0.2, 0.2)`. A hit out of silence is twice as big.
+- **Build, breath, hit, tail.** `s.charge(start, until)` gathers and leaves a breath of silence in *everything*; put the hit at `until`, and give small charges `hush=0`: the whole sound stopping four times is a broken cable. No charge? `s.hush(hit - 0.2, 0.2)`. A hit out of silence is twice as big.
 - **One climax.** Flame finds your biggest hit and holds the rest back 4 dB for it. If it picked the wrong one, `s.climax(t)`.
 - **At every moment one thing leads.** If a roar and a blast start together, move one 0.2 s. When everything is loud, nothing is.
 - **`at` is when it is seen.** Swings, falls and charges start early by themselves. Within 40 ms the eye and ear agree.
@@ -60,12 +60,14 @@ Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows tw
 
 | They say | Try |
 |---|---|
+| that roar, scream or splash is wrong | `flame audio takes <id> roar` makes ten and ranks them, then `s.take("roar", 7)`; or another `who=`, `size=` |
 | more punch, harder | a longer hush, `s.climax`, size +2, a `crack` layer; lower everything around it |
 | bigger, heavier | `s.feel(name, bigger=0.6, heavier=0.6)`, a longer tail, a second hit 0.1 s later, never just gain |
 | muddy, I can't hear X | the `masked` note names the culprit: `s.level("culprit", -5)`, or 0.3 s apart |
 | annoying, harsh | `s.feel(name, softer=0.5, darker=0.3)`, shorter, fewer |
 | boring, empty | cue sheet again: what moves without a sound? |
 | sounds fake | wrong material, or no space: check `space=` and `material=` |
+| it is wrong at 6 seconds | `flame audio check <id> --from 5.5 --to 7`: that part's picture, and what it is taken for moment by moment |
 | use my file | `flame audio import file.wav --licence ...`, then `s.play("audio/file.wav", at)` |
 
 Words for `s.feel`: `flame audio blocks words`. For anything finer, `s.layer(name, source, at, seconds, gain, chain=[...])` reaches every source and processor: `flame audio blocks sources processors`, and [design](references/design.md).

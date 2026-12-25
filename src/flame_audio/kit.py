@@ -29,6 +29,7 @@ from .core import Diagnostic, FlameError, digest
 from .feel import apply as feel
 from .dsp import SPACES
 from .made import MOODS
+from .nature import GLOW
 from .recipe import BUSES, VERSION, moment, problems, save
 from .sources import MATERIALS
 from .words import mean
@@ -82,6 +83,11 @@ def block(group: str, about: str):
         BLOCKS[fn.__name__] = (group, about, asked)
         return asked
     return deco
+
+
+def retake(layers: list[dict], seed: int, n: int) -> list[dict]:
+    """The same layers with other dice."""
+    return [l | {"seed": int(digest(seed, l["name"], "take", int(n))[:8], 16)} for l in layers]
 
 
 class Sound:
@@ -599,7 +605,7 @@ class Sound:
         self._weigh(w, size * 1.15)
         if who == "void":  # three voices that do not agree, and the end of the world answering
             far = {"fx": "space", "kind": "canyon", "wet": 0.35, "dry": 1}
-            add("torn", "roar", 0.03, seconds * 0.92, -4, "a scream dragged up and let sink", who="lion", size=3, rough=1.0, scream=1.0, breath=1.2, open=1.0,
+            add("torn", "roar", 0.03, seconds * 0.92, -4, "a scream dragged up and let sink", who="lion", size=3, rough=1.0, scream=1.0, open=1.0,
                 chain=[{"fx": "speed", "rate": [[0, 0.82], [seconds * 0.18, 1.22], [seconds * 0.5, 1.0], [seconds, 0.68]]}, far])
             add("cry", "screech", seconds * 0.1, seconds * 0.75, -8, "the unearthly part", size=3, rough=0.35, pitch=640, turn=-0.9, chain=[{"fx": "chorus", "depth": 6, "rate": 0.7, "voices": 3, "blend": 0.4}, far])
             add("echo", "roar", min(0.55, seconds * 0.4), seconds, -12, "it comes back from the far end of nowhere", who="void", size=size * 1.3, rough=1.0, scream=0.6,
@@ -609,7 +615,7 @@ class Sound:
         if who in ("dragon", "wyrm") and (scream is None or scream > 0.3):
             add("shriek", "screech", seconds * 0.08, seconds * 0.8, -13, "a second voice, torn and high, that does not agree with the first", size=min(6, 1 + size * 0.4))
         if size > 2.5:
-            add("under", "roar", 0.05, seconds * 1.12, -14, "a second, deeper throat makes it huge", who=who, size=min(12, size * 2.2), scream=0, rough=min(1, rough + 0.05))
+            add("under", "roar", 0.05, seconds * 1.12, -14, "a second, deeper throat makes it huge", who=who, size=min(12, size * 2.2), pitch=round(max(48, 165 / size ** 0.4), 1), scream=0, rough=min(1, rough + 0.05))
             add("force", "shockwave", 0.1, min(3, seconds), -24, "the push of its breath", size=size * 0.7)
             add("floor", "rumble", 0.08, seconds * 1.1, -30, "the ground answers", "destruction", size=size, fade=(0.15, 0.8))
         if wet:
@@ -754,6 +760,8 @@ class Sound:
             raise FlameError(f"There is no button sound '{kind}'.", "unknown-button", fix="Kinds: " + ", ".join(BUTTONS))
         add, w, _ = self._set(name or kind, at, gain, pan, "interface")
         for part, source, plus, secs, g, why, kw in BUTTONS[kind]:
+            if pitch != 1 and source == "sparkle":  # the glitter moves with the tune
+                kw = {**kw, "notes": [round(f * pitch, 2) for f in kw.get("notes") or GLOW]}
             add(part, source, plus, secs, g, why, **{k: v * pitch if k == "pitch" else v for k, v in kw.items()})
         return self
 
@@ -807,6 +815,15 @@ class Sound:
         for l in hit:
             g = l.get("gain", 0)
             l["gain"] = [[p[0], p[1] + db, *p[2:]] for p in g] if isinstance(g, list) else round(g + db, 2)
+        return self
+
+    @block("mix", "the same block with other dice: every number is another roar, another splash. flame audio takes <id> <name> makes ten and says which is best")
+    def take(self, name: str, n: int):
+        hit = [l for l in self.d["layers"] if l["name"] == name or l["name"].startswith(name + "/")]
+        if not hit:
+            raise FlameError(f"There is no block or layer called '{name}'.", "unknown-layer", fix="Names: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in self.d["layers"])))
+        for l, new in zip(hit, retake(hit, self.d.get("seed", 1), n)):
+            l["seed"] = new["seed"]
         return self
 
     # --- finishing ---

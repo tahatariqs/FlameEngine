@@ -47,7 +47,8 @@ Every command takes `--json` for agents and `--help` for its options.
 | `flame audio make <id>` | Script, mix, film, pictures, notes. Only what changed is made again |
 | `flame audio validate` | Finds mistakes without rendering |
 | `flame audio feel <id> heavier=0.6` | Changes the character with words |
-| `flame audio check <id or file>` | What a careful ear would complain about, in any sound or film |
+| `flame audio check <id or file>` | What a careful ear would complain about, in any sound or film; `--from 5 --to 7` looks at one part, moment by moment |
+| `flame audio takes <id> <block>` | The same roar or splash ten times with other dice, ranked by how surely it is what it should be |
 | `flame audio critic <id>` | A round with somebody who did not make it; the best version is kept |
 | `flame audio compare a b`, `versions <id>` | Two sounds at equal loudness; every version, and back to one |
 | `flame audio render <id>` | wav, ogg, mp3, flac or m4a; `--takes 4`; `--stems` for every layer |
@@ -77,7 +78,7 @@ A layer:
 | `name`, `why` | A name of its own, `group/part`; what it is there for |
 | `source`, `params` | One of the generators (`flame audio blocks sources`) and its settings, or `recording` for a file |
 | `at`, `seconds`, `fade` | When, how long, fades in and out |
-| `gain`, `pan`, `distance` | dB, side, studs. Each may be a curve: `[[seconds, value], ...]` |
+| `gain`, `pan`, `distance` | dB, side, studs. Each may be a curve, like any number in `params`: `[[seconds, value], ...]` |
 | `chain` | Processors in order: `[{"fx": "lowpass", "hz": 900}]` |
 | `bus`, `send`, `priority` | The group it is mixed in, how much of the space it hears, who gives way |
 | `seed`, `mute`, `loop` | Another roll of the dice; silent; an endless bed |
@@ -112,6 +113,9 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 | `no-licence` on export | Say who owns the file: `flame audio import <file> --licence ...` |
 | Silence in Roblox | The Output window names every sound without an asset ID. A new upload is also silent while Roblox checks it |
 | The first `make` is slow | Every layer is made once. After that only what changed is |
+| `faint` | It shows for a blink and is covered the rest of the time: raise it, or take it out |
+| `many-breaths` | Every charge brings its own silence for the whole mix. Keep the one before the biggest hit: `hush=0` for the others |
+| IDs typed into `FlameSoundIds.luau` | Fine: the next export keeps them in `sounds/ids.json` |
 
 ## How it is built
 

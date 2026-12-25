@@ -25,7 +25,7 @@ def decode(path: Path, size=(480, 270), fps: float | None = FPS, span=None) -> n
         raise FlameError(f"There is no movie at '{path}'.", "missing-file", str(path))
     cut = (["-ss", str(span[0])] if span else []) + ["-i", str(path)] + (["-t", str(span[1] - span[0])] if span else [])
     w, h = size
-    r = subprocess.run([str(exe), "-nostdin", "-v", "error", *cut, "-vf", (f"fps={fps}," if fps else "") + f"scale={w}:{h}:force_original_aspect_ratio=decrease:flags=area,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
+    r = subprocess.run([str(exe), "-nostdin", "-v", "error", *cut, "-vf", (f"fps={fps}:round=up," if fps else "") + f"scale={w}:{h}:force_original_aspect_ratio=decrease:flags=area,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
     f = np.frombuffer(r.stdout, np.uint8)
     if not len(f) or len(f) % (w * h * 3):
         raise FlameError(f"'{Path(path).name}' could not be read as a movie.", "invalid-movie", str(path), r.stderr.decode("utf-8", "replace")[-200:])

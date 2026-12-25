@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -76,7 +77,7 @@ class Studio:
         notes += check.breaths(x, d)
         if listen:
             heard = ear.scores(check.in_a_room(x), RATE)
-            data["takenFor"] = [(a, round(b, 2), round(t, 1)) for a, b, t in check.taken_for(x, 6, heard)]
+            data["takenFor"] = [(a, round(b, 2), round(t, 1), check.busiest(r["stems"], t)) for a, b, t in check.taken_for(x, 6, heard)]
             notes += check.reads(d, r["layers"], r["stems"], x) + check.strays(d, r["layers"], r["stems"], x, heard)
         clip = clip or d.get("clip")
         ev = []
@@ -85,7 +86,7 @@ class Studio:
             if not c.is_file():
                 raise FlameError(f"There is no clip at {clip}.", "missing-file", "clip", "Give a path from the project folder, or a full path.")
             ev = self.watched(c, d.get("effect"))["events"]
-            notes += check.timing(x, ev)
+            notes += check.timing(x, ev, r["layers"])
             if film:
                 data["film"] = str(out / f"{sid}.mp4")
                 files.film(c, x, out / f"{sid}.mp4", keep_own)
@@ -103,7 +104,7 @@ class Studio:
         fx = self.root / "effects" / effect / "effect.json" if effect else None
         if effect and not fx.is_file():
             raise FlameError(f"There is no effect called '{effect}' in this project.", "not-found", "effect", "Leave effect out, or give the ID of a Flame FX effect here.")
-        key = digest(2, file_digest(clip), file_digest(fx) if fx else "", step)[:12]
+        key = digest(3, file_digest(clip), file_digest(fx) if fx else "", step)[:12]
         name = Path(clip).stem
         out = self.root / "build" / "audio" / "watch" / f"{name}-{key}"
         if (out / f"{name}.json").is_file():
@@ -152,10 +153,12 @@ class Studio:
         if clip:
             w = self.watched(self.path(clip), effect)
             seconds, ev = seconds or w["seconds"], w["events"]
-        seconds = seconds or 2.0
+        said = set(re.findall(r"[a-z]+", f"{sid} {title or ''} {ask or ''}".lower()))
+        menu = not clip and next((k for k, w in MENU if said & w), None)
+        seconds = seconds or (1.2 if menu else 2.0)
         lines = ['"""' + (title or sid.replace("-", " ").capitalize()) + f'. Run `flame audio make {sid}` after every change."""', "from flame_audio import Sound", ""]
         extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask)) if v)
-        lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"outdoor\")")
+        lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"{'none' if menu else 'outdoor'}\")")
         if ev:
             lines += ["", "# What the pictures show, in order. Names follow the sound around; delete what needs no sound."]
             n: dict = {}
@@ -166,9 +169,14 @@ class Studio:
                     n[e["kind"]] = n.get(e["kind"], 0) + 1
                     lines.append(f"{e['kind']}{n[e['kind']]} = s.event(\"{e['kind']}{n[e['kind']]}\", {e['at']})  # {'bright' if e['kind'] == 'flash' else 'sudden movement'}, force {e['force']}")
                 elif e["kind"] in SEEN:
-                    lines.append(f"# {e['at']}: {SEEN[e['kind']]}")
+                    lines.append(f"# {e['at']}: {SEEN[e['kind']]}{e.get('to', '')}")
                 elif e["kind"] == "calm":
                     lines.append(f"# calm from {e['at']} to {e['until']}")
+        if menu:
+            lines += ["", "# A menu sound: short, soft and clear, because it is heard a thousand times. No wind, no room.", "# Everything Flame tunes is in D major, so give your own notes from D E F# A B: 587 659 740 880 988 Hz, or half or double.",
+                      f"s.button(0.02, {menu!r})  # others: flame audio blocks button", "", "s.save()", ""]
+            write_text(f, "\n".join(lines))
+            return f
         hits = [e for e in ev if e["kind"] in ("flash", "burst")]
         big = max(hits, key=lambda e: e["force"])["at"] if hits else round(seconds * 0.4, 2)
         lines += ["", "# 1. The place, quiet, under everything.", "s.wind(0, speed=0.8)", "", "# 2. What happens. flame audio blocks lists everything there is.", f"s.impact({big}, size=4, material=\"stone\")", "", "s.save()", ""]
@@ -176,7 +184,9 @@ class Studio:
         return f
 
 
-SEEN = {"cut": "the picture cuts", "snap": "everything changes at once: a camera snap, or a new picture", "colourless": "the colour goes out of the picture", "gleam": "a small bright gleam"}
+MENU = (("level-up", {"level", "levelup", "rank"}), ("coin", {"coin", "coins", "gem", "gems", "cash", "money"}), ("buy", {"buy", "purchase", "shop", "sell"}), ("reward", {"reward", "legendary", "rare", "common", "unlock", "prize", "chest"}),
+        ("error", {"error", "denied", "wrong"}), ("notify", {"notify", "notification", "alert"}), ("hover", {"hover"}), ("open", {"open", "popup"}), ("close", {"close"}), ("press", {"click", "button", "press", "tap", "menu", "ui", "interface"}))
+SEEN = {"cut": "the picture cuts", "snap": "everything changes at once: a camera snap, or a new picture", "colourless": "the colour goes out of the picture", "gleam": "a small bright gleam", "hue": "the light turns "}
 
 
 def lanes(d: dict, stems: dict, marks: dict, width: int = 1400):

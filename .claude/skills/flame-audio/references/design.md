@@ -22,7 +22,11 @@ s.layer("fall/tone", "osc", 1.0, 1.4, gain=[[0, -24], [1.3, -8]], pitch=[[0, 900
         chain=[{"fx": "lowpass", "hz": [[0, 5000], [1.4, 500]]}, {"fx": "chorus"}])
 ```
 
-Numbers may be curves, `[[seconds, value], ...]`, counted from the start of the layer; a third item (`"exp"`, `"smooth"`, `"hold"`) shapes the way there.
+Any number may be a curve, `[[seconds, value], ...]`, counted from the start of the layer; a third item (`"exp"`, `"smooth"`, `"hold"`) shapes the way there.
+
+**One key.** Everything Flame tunes by itself (glows, chimes, bells, menu sounds) is in D major without its fourth and seventh. Take your own `pitch` and `notes` from D E F# A B (587, 659, 740, 880, 988 Hz; halve or double at will) and nothing will clash. Clash on purpose for horror.
+
+**One layer, many takes.** A layer's dice depend on its name and the sound's `seed`; `s.take(name, n)` throws them again.
 
 ## Things that go wrong
 
@@ -30,7 +34,7 @@ Numbers may be curves, `[[seconds, value], ...]`, counted from the start of the 
 |---|---|---|
 | rain or frying instead of rubble | many tiny even clicks | fewer, bigger, in uneven rushes (`rubble` does; keep `rate` low) |
 | a music box instead of magic | tuned bells ringing on | `ring` under 0.3, `crystal` under 0.5, noise mixed in |
-| a car instead of a monster or a force | low steady tone with wobble | move the pitch, add breath and noise, shorten it |
+| a car instead of a monster or a force | a low tone held steady | let pitch, mouth and strength heave together every half second, or shorten it |
 | machine gun | a regular rate | let `rate` be a curve, or place each by hand |
 | hiss | noise as the body of everything | give it a pitch: a band that moves |
 | nothing on a phone | all of it under 200 Hz | body and character at 300 Hz to 2 kHz; `phones=1` in `Sound(...)` (0 to 1.5, normally 0.5) adds overtones a phone can play |

@@ -6,7 +6,7 @@ import math
 import numpy as np
 from scipy.signal import sosfilt
 
-from .synth import RATE, biquad, samples
+from .synth import RATE, awake, biquad, samples
 
 SILENT = -70.0
 BANDS = {"sub": (20, 60), "bass": (60, 160), "low mids": (160, 500), "mids": (500, 2000), "presence": (2000, 6000), "air": (6000, 18000)}
@@ -41,6 +41,10 @@ def loudness(x: np.ndarray) -> float:
 
 def loudest(x: np.ndarray) -> float:
     """The loudest 0.4 seconds."""
+    a, b = awake(x)
+    if not b:
+        return SILENT
+    x = x[max(0, a - samples(0.4)):b + samples(0.4)]
     return float(lufs(power(x, 0.4, 0.05)).max())
 
 

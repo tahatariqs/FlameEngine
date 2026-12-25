@@ -504,6 +504,7 @@
       "bus": "destruction",
       "why": "crystal giving way",
       "seconds": 3.2,
+      "gain": -3.0,
       "params": {"material": "crystal", "size": 6}
     },
     {
@@ -513,7 +514,7 @@
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -3.0,
+      "gain": -6.0,
       "params": {"size": 3.0, "bright": 0.85}
     },
     {
@@ -523,7 +524,7 @@
       "bus": "destruction",
       "why": "how much of it there was",
       "seconds": 2.2,
-      "gain": -6.0,
+      "gain": -9.0,
       "params": {"size": 4.199999999999999, "bright": 0.4}
     },
     {
@@ -533,37 +534,37 @@
       "bus": "destruction",
       "why": "the last crumbs",
       "seconds": 2.2,
-      "gain": -17.0,
+      "gain": -20.0,
       "params": {"rate": [[0, 60], [2.0, 2]], "ring": 0.18, "bright": 1.0}
     },
     {
       "name": "crumble/cracks",
       "source": "fracture",
-      "at": "strike+0.35",
+      "at": "strike+0.4",
       "bus": "destruction",
       "why": "cracks running",
       "seconds": 1.6,
-      "gain": -9.0,
+      "gain": -4.0,
       "params": {"material": "stone", "size": 6}
     },
     {
       "name": "crumble/falling",
       "source": "rubble",
-      "at": "strike+0.45",
+      "at": "strike+0.5",
       "bus": "destruction",
       "why": "pieces coming loose",
       "seconds": 2.0,
-      "gain": -12.0,
+      "gain": -7.0,
       "params": {"material": "stone", "size": 2.5999999999999996, "rate": [[0, 12], [0.8, 48], [2.0, 3, "exp"]]}
     },
     {
       "name": "crumble/ground",
       "source": "rumble",
-      "at": "strike+0.35",
+      "at": "strike+0.4",
       "bus": "destruction",
       "why": "the ground moving",
       "seconds": 2.08,
-      "gain": -13.0,
+      "gain": -8.0,
       "fade": [0.32000000000000006, 0.8],
       "params": {"size": 6}
     },

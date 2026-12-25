@@ -57,7 +57,7 @@ def sound(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
     return out
 
 
-def timing(x: np.ndarray, ev: list[dict]) -> list[Diagnostic]:
+def timing(x: np.ndarray, ev: list[dict], ls: list[dict] = ()) -> list[Diagnostic]:
     """Does something sound when something is seen? `ev` comes from watching the clip."""
     out, hits = [], meters.hits(x, 4.0, 0.06)
     for e in ev:
@@ -69,7 +69,11 @@ def timing(x: np.ndarray, ev: list[dict]) -> list[Diagnostic]:
             a, b = samples(max(0, e["at"] - 0.35)), samples(e["at"] + 0.02)
             before, after = meters.loudest(x[a:b]) if b - a > 200 else -70, meters.loudest(x[b:b + samples(0.35)])
             if after < before + 1.5 and e["kind"] != "marker":
-                out.append(note("unheard", f"There is {name} at {e['at']:.2f} s and nothing new to hear.", "Put a sound there, or decide that it should be quiet.", severity="info"))
+                there = list(dict.fromkeys(l["name"].split("/")[0] for l in ls if abs(l["at"] - e["at"]) < 0.12))
+                if there:
+                    out.append(note("unheard", f"{' and '.join(there[:2])} start(s) with {name} at {e['at']:.2f} s, but nobody hears it start: what is already sounding covers it.", f"s.level({there[0]!r}, 6), or let the sound before it end sooner.", severity="info"))
+                else:
+                    out.append(note("unheard", f"There is {name} at {e['at']:.2f} s and nothing new to hear.", "Put a sound there, or decide that it should be quiet.", severity="info"))
         elif 0.07 < abs(near[0][0]) and e["kind"] == "flash" and e.get("force", 0) > 0.5:
             t = near[0][0]
             out.append(note("off-time", f"{name[0].upper() + name[1:]} at {e['at']:.2f} s is heard {abs(t) * 1000:.0f} ms {'late' if t > 0 else 'early'}.", f"Move that sound by {-t:+.2f} s. Within 40 ms, eye and ear agree.", severity="info"))
@@ -92,16 +96,20 @@ def layers(d: dict, stems: dict, mix: np.ndarray) -> list[Diagnostic]:
         if l["name"] in stems:
             blocks.setdefault(l["name"].split("/")[0], []).append(l["name"])
             bus.setdefault(l["name"].split("/")[0], []).append(BUSES[l.get("bus", "abilities")][1])
-    lost = []
+    lost, faint = [], []
     for name, parts in blocks.items():  # a block is one sound to a listener: its small parts may hide, the whole may not
         x = np.sum([stems[p] for p in parts], 0)
         if np.abs(x).max() > 1e-6:
             g = grid(x)
             live = g.sum(0) > 0.05 * g.sum(0).max()
-            if 10 * np.log10((g / whole)[:, live].max() + 1e-9) >= -13:
+            clear = 10 * np.log10((g / whole)[:, live].max(0) + 1e-9) >= -13
+            if clear.any():
+                if live.sum() >= 12 and clear.mean() < 0.15:  # it lasts a second or more and shows for a blink of it
+                    faint.append(name)
                 continue
-        if max(bus[name]) > 1:
-            lost.append(name)
+        lost.append(name)
+    if faint:
+        out.append(note("faint", f"{', '.join(faint[:6])} can be heard for a moment only; the rest of the time other sounds cover {'it' if len(faint) == 1 else 'them'}.", f"If you want it heard: s.level({faint[0]!r}, 6), or quieten what plays over it. If not, take it out.", severity="info"))
     if lost:
         out.append(note("buried", f"Nobody can hear {', '.join(lost[:8])}{' ...' if len(lost) > 8 else ''} under the rest.", "Raise them, move them away from the louder ones, give them another pitch range, or take them out.", severity="info"))
     seen: dict = {}
@@ -127,8 +135,10 @@ def contrast(x: np.ndarray, events: dict) -> list[Diagnostic]:
 
 
 def breaths(x: np.ndarray, d: dict) -> list[Diagnostic]:
-    """A silence is a promise. One that nothing follows is a hole."""
-    out = []
+    """A silence is a promise. One that nothing follows is a hole, and five of them are a broken cable."""
+    out, all_ = [], sorted(moment_at(m, d) for m in d.get("moments") or [] if m.get("do") == "hush" and m.get("depth", -40) < -20)
+    if len(all_) >= 4 and len(all_) > len(x) / RATE / 2.5:
+        out.append(note("many-breaths", f"The whole sound drops to nothing {len(all_)} times ({', '.join(f'{t:.2f}' for t in all_)} s). It will seem to cut out.", "A silence works once or twice, before the biggest hits. A charge brings its own: hush=0 leaves it out.", severity="info"))
     for mo in d.get("moments") or []:
         if mo.get("do") != "hush":
             continue
@@ -144,9 +154,19 @@ def breaths(x: np.ndarray, d: dict) -> list[Diagnostic]:
 
 def in_a_room(x: np.ndarray) -> np.ndarray:
     """The faintest room tone under it, because in dead silence the machine ear takes every short sound for a shot or a drum."""
-    rng = np.random.default_rng(1)
+    rng, x = np.random.default_rng(1), dsp.stereo(x)
     air = dsp.highpass(np.stack([noise(len(x), rng, -3) for _ in (0, 1)], 1), 60)
     return x + air * (0.0012 / max(air.std(), 1e-9))
+
+
+def busiest(stems: dict, t: float, most: int = 2) -> list[str]:
+    """Which blocks carry the second around `t`, to an ear: the deep end is felt, not recognised."""
+    e: dict[str, float] = {}
+    for n, x in stems.items():
+        a, b = samples(max(0, t - 0.48)) if t > 0.48 else 0, samples(t + 0.48)
+        if len(x) > a and np.abs(x[a:b]).max() > 1e-5:
+            e[n.split("/")[0]] = e.get(n.split("/")[0], 0) + float((cut(dsp.mono(x[a:b]), "high", 350) ** 2).sum())
+    return sorted(e, key=e.get, reverse=True)[:most]
 
 
 def taken_for(x: np.ndarray, top: int = 5, heard: tuple | None = None) -> list[tuple[str, float, float]]:
@@ -369,5 +389,5 @@ def alike(takes: list[np.ndarray]) -> list[Diagnostic]:
     n = min(x.shape[1] for x in s)
     near = [float(np.corrcoef(a[:, :n].ravel(), b[:, :n].ravel())[0, 1]) for i, a in enumerate(s) for b in s[i + 1:]]
     if min(near) > 0.995:
-        return [note("same-takes", f"The takes are all but identical (likeness {min(near):.3f}).", "Ask for more difference: --amount 1.")]
+        return [note("same-takes", f"The takes are all but identical (likeness {min(near):.3f}).", "Ask for more difference (audio render --amount 1, or \"amount\": 1 for this sound in sounds/game.json), or keep one: \"takes\": 1.")]
     return []

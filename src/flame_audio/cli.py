@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
+
 from flame.cli import arg, command, rel
 from flame.core import FlameError, Result
 
@@ -26,11 +28,12 @@ def value(text: str):
 # --- looking and starting ---------------------------------------------------------------------------------------------
 @command("audio watch", "study a clip before scoring it: pictures with times, and every cut, flash and hit", arg("clip", help="a film: .mp4, .mov, .webm"), arg("--effect", help="a Flame FX effect in this project, for its named moments"), arg("--step", type=float, help="seconds between pictures"))
 def watch(a):
+    from . import study
     s = studio(a)
     d = s.watched(s.path(a.clip), a.effect, a.step)
     r = Result("audio watch", data=d, outputs=[rel(Path(p)) for p in d["pages"]])
     r.text = [f"{Path(d['clip']).name}: {d['seconds']} s" + (", has its own sound" if d["hasSound"] else ", silent"), "", "Open these pictures and write down what happens, with times:"] + [f"  {rel(Path(p))}" for p in d["pages"]] + ["", "Measured:"]
-    r.text += [f"  {e['at']:6.2f}  {e.get('name') or e['kind']}" + (f" until {e['until']:.2f}" if "until" in e else f"  force {e['force']:g}" if e["kind"] in ("flash", "burst") else "") for e in d["events"]]
+    r.text += [f"  {e['at']:6.2f}  {study.label(e)}" + (f" until {e['until']:.2f}" if "until" in e else f"  force {e['force']:g}" if e["kind"] in ("flash", "burst") else "") for e in d["events"]]
     r.next_action = f"flame audio start my-sound --clip {a.clip}" + (f" --effect {a.effect}" if a.effect else "")
     return r
 
@@ -38,6 +41,8 @@ def watch(a):
 @command("audio start", "write a starter script for a sound, with a clip's moments already in it", ID, arg("--clip"), arg("--effect"), arg("--seconds", type=float), arg("--title"), arg("--ask", help="what the person asked for, in their own words; a critic is told"))
 def start(a):
     s = studio(a)
+    if a.dry_run:
+        return Result("audio start", data={"dryRun": True}, text=[f"Would write {rel(s.home(a.id) / 'sound.py')}." if not (s.home(a.id) / "sound.py").exists() else f"{rel(s.home(a.id) / 'sound.py')} is already there; nothing would change."])
     f = s.starter(a.id, a.seconds, a.clip, a.effect, a.title, a.ask)
     return Result("audio start", outputs=[rel(f)], text=[f"Wrote {rel(f)}.", "Turn it into your sound: flame audio blocks lists what there is."], next_action=f"flame audio make {a.id}")
 
@@ -93,7 +98,7 @@ def blocks(a):
 
 # --- making -----------------------------------------------------------------------------------------------------------
 def _likes(rows) -> str:
-    return ", ".join(f"{n} {v:.2f} at {t:g} s" for n, v, t in rows)
+    return ", ".join(f"{n} {v:.2f} at {t:g} s" + (f" ({', '.join(who[0])})" if who and who[0] else "") for n, v, t, *who in rows)
 
 
 def _told(s: Studio, r: Result, d: dict) -> Result:
@@ -181,6 +186,8 @@ def feel_cmd(a):
     if not ls:
         raise FlameError(f"There is no layer called '{a.layer}'.", "unknown-layer", fix="Layers: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in d["layers"])))
     script = s.home(a.id) / "sound.py"
+    if a.dry_run:
+        return Result("audio feel", data={"dryRun": True, "words": words, "layers": [l["name"] for l in ls]}, text=[f"Would change {len(ls)} layer(s) of {a.new or a.id}: " + ", ".join(f"{k} {v:g}" for k, v in words.items())])
     if script.is_file() and not a.new:
         call = "".join(f", {k}={v:g}" for k, v in words.items())
         names = [a.layer] if a.layer else list(dict.fromkeys(l["name"].split("/")[0] for l in ls))
@@ -199,14 +206,16 @@ def feel_cmd(a):
 
 
 # --- judging ----------------------------------------------------------------------------------------------------------
-@command("audio check", "what a careful ear would complain about, for a sound here or any sound file or film", arg("what", help="a sound ID or a file"), arg("--layers", action="store_true", help="also say what each layer is taken for by itself"))
+@command("audio check", "what a careful ear would complain about, for a sound here or any sound file or film", arg("what", help="a sound ID or a file"), arg("--layers", action="store_true", help="also say what each layer is taken for by itself"), arg("--from", dest="start", type=float, metavar="S", help="look closely at one part only"), arg("--to", dest="end", type=float, metavar="S"))
 def check_cmd(a):
     from . import check, files, meters, picture, render
     p = Path(a.what)
+    if a.start is not None or a.end is not None:
+        return _closely(a, p)
     if p.is_file():
         x = files.read(p, mono=False)[0]
         notes, rep = check.sound(x), meters.report(x)
-        out = p.with_suffix(".check.jpg") if a.project is None else Path(a.project) / f"{p.stem}.check.jpg"
+        out = _beside(a, p, "check")
         picture.save(picture.draw(x, p.name, 1400), out)
         r = Result("audio check", data={"report": rep, "takenFor": [(n, round(v, 2), round(t, 1)) for n, v, t in check.taken_for(x, 6)]}, outputs=[rel(out)], diagnostics=notes)
         r.text = [f"{p.name}: {rep['seconds']} s, {rep['loudness']} LUFS, peak {rep['truePeak']} dB, moves by {rep['range']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in rep["bands"].items()), "  a listening machine takes it for: " + _likes(r.data["takenFor"])]
@@ -222,6 +231,80 @@ def check_cmd(a):
         left = d["layers"] - len(got)
         r.text += ["", "Each layer by itself: how surely it is what it should be, and what it is taken for" + (f" (the loudest {len(got)}; {left} quieter or nameless ones left out)" if left else "")] + [f"  {n:28} {v['want']:.2f}  " + ", ".join(f"{q} {z:.2f}" for q, z in v["hears"]) for n, v in got.items()]
     _ = render
+    return r
+
+
+def _beside(a, p: Path, what: str) -> Path:
+    """Where a picture of someone's file goes: into the project's build folder, never among the sounds they are about to import."""
+    try:
+        return studio(a).root / "build" / "audio" / "checked" / f"{p.stem}-{what}.jpg"
+    except FlameError:
+        return p.with_name(f"{p.stem}-{what}.jpg")
+
+
+def _closely(a, p: Path) -> Result:
+    """One part of a sound under a magnifying glass: its numbers, its picture, and what it is taken for moment by moment."""
+    from . import check, ear, files, meters, picture, render
+    from .synth import RATE, samples
+    if p.is_file():
+        x, marks, name, out = files.read(p, mono=False)[0], {}, p.name, _beside(a, p, "part")
+    else:
+        s = studio(a)
+        d = s.run(a.what)
+        x, marks, name, out = render.render(d, s.root, s.cache)["mix"], d.get("events") or {}, a.what, s.out(a.what) / f"{a.what}-part.jpg"
+    t0, t1 = max(0.0, a.start or 0.0), min(len(x) / RATE, a.end if a.end is not None else len(x) / RATE)
+    if t1 - t0 < 0.05:
+        raise FlameError(f"There is nothing between {t0:g} and {t1:g} s; the sound lasts {len(x) / RATE:.2f} s.", "order", fix="--from comes before --to, in seconds.")
+    part = x[samples(t0) if t0 else 0:samples(t1)]
+    picture.save(picture.draw(part, f"{name}, {t0:g} to {t1:g} s", 1400, marks=marks, start=t0), out)
+    at, sc = ear.scores(check.in_a_room(x), RATE)
+    names, rep = ear.names(), meters.report(part)
+    lines, seen = [], []
+    for t, row in zip(at, sc):
+        if t0 - 0.5 < t < t1:
+            top = [(names[i], round(float(row[i]), 2)) for i in np.argsort(-row)[:12] if names[i] not in check.DULL][:4]
+            seen.append({"at": round(float(t), 2), "takenFor": top})
+            lines.append(f"  {t:5.1f} s  " + ", ".join(f"{k} {v:.2f}" for k, v in top))
+    r = Result("audio check", data={"from": t0, "to": t1, "report": rep, "seen": seen}, outputs=[rel(out)])
+    r.text = [f"{name} from {t0:g} to {t1:g} s: {rep['loudness']} LUFS, peak {rep['truePeak']} dB, moves by {rep['range']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in rep["bands"].items()), "  what a listening machine takes it for, second by second:", *lines]
+    return r
+
+
+@command("audio takes", "make the same block ten times with other dice and rank them by how surely they are what they should be", ID, arg("name", help="a block or layer in that sound, such as roar"), arg("-n", "--count", type=int, default=10))
+def takes_cmd(a):
+    from . import check, ear, library_sources, recipe, render
+    from .files import write
+    from .kit import retake
+    from .synth import RATE
+    s = studio(a)
+    d = s.run(a.id)
+    mine = [l for l in d["layers"] if l["name"] == a.name or l["name"].startswith(a.name + "/")]
+    if not mine:
+        raise FlameError(f"There is no block or layer called '{a.name}'.", "unknown-layer", fix="Names: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in d["layers"])))
+    src, known, names = library_sources().SOURCES, set(ear.names()), ear.names()
+
+    def height(l):
+        g = l.get("gain", 0)
+        return max(p[1] for p in g) if isinstance(g, list) else g
+    lead = max((l for l in mine if any(k in known for k in src[l["source"]]["like"])), key=height, default=None)
+    want = [k for k in src[lead["source"]]["like"] if k in known] if lead else []
+    fine = {k for l in mine for k in src[l["source"]]["like"]} | check.DULL
+    for f in (("Animal", "Wild animals", "Domestic animals, pets", "Roar", "Bird", "Dog"), ("Water", "Liquid", "Splash, splatter", "Ocean"), ("Music", "Musical instrument", "Bell", "Chime"), ("Vehicle", "Engine"), ("Explosion", "Boom"), ("Human voice", "Speech", "Shout", "Screaming")):
+        fine |= set(f) if fine & set(f[2:] or f) else set()  # a lion that is also heard as an animal is no mistake
+    first = min(recipe.moment(l.get("at", 0), d.get("events") or {}, l["name"]) for l in mine)
+    got = []
+    for i in range(1, a.count + 1):
+        one = {**d, "moments": [], "layers": retake(mine, d.get("seed", 1), i)}
+        x = render.render(one, s.root, s.cache)["mix"]
+        at, sc = ear.scores(check.in_a_room(x), RATE)
+        m = sc[at >= first - 0.7].max(0) if (at >= first - 0.7).any() else sc.max(0)
+        good = max((float(m[names.index(k)]) for k in want), default=0.0)
+        k, wrong = next(((names[j], float(m[j])) for j in np.argsort(-m) if names[j] not in fine), ("nothing", 0.0))
+        got.append({"take": i, "is": round(good, 2), "takenFor": k, "wrong": round(wrong, 2), "file": str(write(s.out(a.id) / "takes" / f"{a.name.replace('/', '-')}-{i}.wav", x))})
+    got.sort(key=lambda g: g["wrong"] - g["is"])
+    r = Result("audio takes", data={"wanted": want, "takes": got}, outputs=[rel(Path(got[0]["file"]).parent)])
+    r.text = [f"{a.name} alone, {len(got)} takes, best first. 'is' says how surely it is heard as {' or '.join(want[:2]) or 'itself'}:"] + [f"  take {g['take']:2}  is {g['is']:.2f}  mistaken for {g['takenFor']} {g['wrong']:.2f}" for g in got]
+    r.text.append(f'Use one: s.take("{a.name}", {got[0]["take"]}) anywhere after the line that adds it. Differences under 0.1 mean nothing.')
     return r
 
 
@@ -296,6 +379,8 @@ def versions(a):
 def import_cmd(a):
     from . import rights
     s = studio(a)
+    if a.dry_run:
+        return Result("audio import", data={"dryRun": True}, text=[f"Would copy {Path(a.file).name} into {rel(s.root / 'audio')} and note its licence: {a.licence}."])
     p, d = rights.bring(s, a.file, a.licence, a.author, a.source, a.note, a.name)
     m = rights.LICENCES[d["licence"]]
     r = Result("audio import", data=d, outputs=[rel(p)])
@@ -309,7 +394,9 @@ def import_cmd(a):
 def game_cmd(a):
     from . import pack
     s = studio(a)
-    f, d, did = pack.start(s, a.add)
+    f, d, did = pack.start(s, a.add, not a.dry_run)
+    if a.dry_run:
+        return Result("audio game", data={"dryRun": True, "adds": did}, text=[f"Would add {', '.join(did)} to {rel(f)}." if did else "Nothing new to add."])
     r = Result("audio game", data={k: v for k, v in d.items() if k != "help"}, outputs=[rel(f)], next_action="flame audio export")
     r.text = [f"Added {', '.join(did)}." if did else "Nothing new to add."] + [f"  {k}: {v}" for k, v in pack.HELP.items()]
     r.text.append("Edit it, then: flame audio export")
@@ -320,6 +407,9 @@ def game_cmd(a):
 def export_cmd(a):
     from . import pack
     s = studio(a)
+    if a.dry_run:
+        items, more = pack.plan(s, pack.load(s))
+        return Result("audio export", data={"dryRun": True, "sounds": [i["id"] for i in items]}, text=[f"Would pack {len(items)} sounds in {sum(len(i['recipes']) for i in items)} files into {rel(Path(a.out) if a.out else s.root / 'build' / 'audio-pack')}: " + ", ".join(i["id"] for i in items)])
     d = pack.export(s, Path(a.out) if a.out else None, None if a.json else print, a.force)
     r = Result("audio export", data={"files": d["files"], "bytes": d["bytes"], "sounds": d["sounds"], "engines": list(d["more"]["engines"]), "zones": list(d["more"]["zones"]), "music": list(d["more"]["music"]), "withoutId": d["missing"], "changedSinceImport": d["stale"], "madeAgain": d["rebaked"]}, outputs=[rel(d["out"])], diagnostics=d["diagnostics"])
     r.text = [f"{len(d['sounds'])} sounds in {d['files']} files, {d['bytes'] / 2 ** 20:.1f} MB, in {rel(d['out'])}. {d['rebaked']} made new, the rest was still right.", "Nothing was uploaded. The person has to import the files; INSTALL.md says how."]
@@ -341,6 +431,8 @@ def ids_cmd(a):
     if not pairs:
         d = pack.ids(s)
         return Result("audio ids", data={k: v["id"] for k, v in d.items()}, text=[f"{k} = {v['id']}" for k, v in d.items()] or ["No IDs yet. flame audio ids name=id ..., or --from a text file."])
+    if a.dry_run:
+        return Result("audio ids", data={"dryRun": True, "set": dict(pairs)}, text=["Would write down: " + ", ".join(f"{k} = {v}" for k, v in pairs)])
     n, notes = pack.set_ids(s, pairs)
     left = [k for k in pack.read_json(s.root / "build" / "audio-pack" / "pack.json")["files"] if k not in pack.ids(s)]
     return Result("audio ids", data={"set": n, "withoutId": left}, diagnostics=notes, outputs=[rel(s.root / "sounds" / "ids.json")], text=[f"{n} ID(s) written. " + (f"{len(left)} file(s) still have none: {', '.join(left[:8])}{' ...' if len(left) > 8 else ''}" if left else "Every file has one."), "FlameSoundIds.luau and FlameAudio.rbxmx in the pack are up to date; put them in the game again."])
@@ -382,6 +474,8 @@ def library_cmd(a):
         d = library.get(s, a.what[0])
         f = d["folder"]
         return Result("audio library", data={k: v for k, v in d.items() if k != "folder"}, outputs=[str(f / x) for x in ("preview.ogg", "sound.jpg", "layers.jpg", "sound.py")], text=[*library.tell(d), "", "The script:", "", *["    " + x for x in (f / "sound.py").read_text(encoding="utf-8").splitlines()]] if (f / "sound.py").is_file() else library.tell(d), next_action=f"flame audio library use {d['name']} --as my-{d['name']}")
+    if a.dry_run:
+        return Result("audio library", data={"dryRun": True}, text=[f"Would {'copy' if a.do == 'use' else 'keep'} {a.what[0]}" + (f" as sounds/{a.new}" if a.do == "use" and a.new else "") + ". Nothing was written."])
     if a.do == "use":
         from .feel import WORDS
         feel, new = {}, a.new

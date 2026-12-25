@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from flame.core import FlameError
-from flame_audio import check, ear, feel, files, library_sources, meters, recipe, render, vary
+from flame_audio import check, dsp, ear, feel, files, library_sources, meters, recipe, render, vary
 from flame_audio.kit import BLOCKS, MOODS, Sound
 from flame_audio.synth import RATE, samples
 
@@ -62,7 +62,7 @@ def test_a_wrong_block_name_gets_a_hint():
     assert "explosion" in e.value.diagnostics[0].fix
 
 
-@pytest.mark.parametrize("name", sorted(set(BLOCKS) - {"feel", "level", "play"}))  # those three need something that is already there
+@pytest.mark.parametrize("name", sorted(set(BLOCKS) - {"feel", "level", "play", "take"}))  # those four need something that is already there
 def test_every_block_writes_a_valid_recipe(name):
     import inspect
     s = Sound("x", 6).impact(5, 1)
@@ -308,3 +308,80 @@ def test_a_clip_is_watched_like_a_sound_designer_would(tmp_path):
     for kind, at in (("flash", 1.5), ("colourless", 70 / 30), ("gleam", 3.5)):
         assert any(abs(t - at) < 0.1 for t in seen.get(kind, [])), (kind, seen)
     assert len(d["pages"]) == 3 and all(Path(p).is_file() for p in d["pages"])  # the graph, and forty pictures a tenth of a second apart
+
+
+def test_any_number_of_a_source_may_be_a_curve():
+    from flame_audio import library_sources
+    src = library_sources()
+    for name, s in src.SOURCES.items():
+        if name == "recording":
+            continue  # it needs a file
+        nums = [k for k, r in s["ranges"].items() if isinstance(r, tuple)]
+        for k in nums[:2] + [k for k in nums[2:] if k == "pitch"]:
+            lo, hi = s["ranges"][k]
+            have = src.controls(name)[k]
+            mid = have if isinstance(have, (int, float)) and not isinstance(have, bool) else (lo + hi) / 2
+            a, b = (float(np.clip(mid * f, lo, hi)) for f in (0.8, 1.2))
+            x = src.make(name, 0.2, 3, {k: [[0, a], [0.2, b]]})
+            assert len(x) == samples(0.2) and np.isfinite(x).all(), (name, k)
+            assert np.abs(x).max() > 1e-4 or np.abs(src.make(name, 0.2, 3, {k: a})).max() < 1e-4, (name, k)  # a bird may not have sung yet
+
+
+def test_a_bent_pitch_really_bends():
+    from flame_audio import sources
+    x = dsp.mono(sources.make("beam", 2.0, 1, {"pitch": [[0, 200], [2, 800]], "mood": "holy", "rough": 0}))
+    n = samples(0.25)
+    f, octaves = np.fft.rfftfreq(n, 1 / RATE), np.arange(6.5, 12.5, 0.02)
+
+    def tones(at):
+        p = np.log(np.abs(np.fft.rfft(x[samples(at):samples(at) + n] * np.hanning(n))) + 1e-3)
+        p = np.interp(2 ** octaves, f, p)
+        return p - np.convolve(p, np.ones(51) / 51, "same")
+    a, b = tones(0.1), tones(1.6)
+    up = max(range(-50, 121), key=lambda k: float(a[50:150] @ b[50 + k:150 + k])) * 0.02
+    assert abs(up - np.log2(717 / 267)) < 0.35, up  # the same chord, as much higher as was asked
+
+
+def test_silence_is_skipped_without_changing_the_sound():
+    from scipy.signal import sosfilt
+    from flame_audio.synth import biquad, cut
+    x = np.zeros(RATE * 4)
+    x[RATE:RATE + 9000] = np.random.default_rng(1).normal(size=9000)
+    for kind, hz, q in (("high", 24, 0.7), ("low", 85, 0.6), ("band", 100, 20), ("band", 3000, 60)):
+        assert np.abs(cut(x, kind, hz, q) - sosfilt(biquad(kind, hz, q), x)).max() < 1e-9
+
+
+def test_another_take_is_other_dice_and_nothing_else():
+    a, b = Sound("x", 2, space="none"), Sound("x", 2, space="none")
+    a.roar(0.5, 1).wind(0)
+    b.roar(0.5, 1).wind(0).take("roar", 3)
+    for p, q in zip(a.d["layers"], b.d["layers"]):
+        assert ("seed" in q) == q["name"].startswith("roar/")
+        assert {k: v for k, v in q.items() if k != "seed"} == p
+
+
+def test_pictures_carry_their_exact_time(tmp_path):
+    n = 120
+    f = np.repeat((np.arange(n) + 20).astype(np.uint8)[:, None], 32 * 32 * 3, 1)  # a film that is its own clock
+    clip = tmp_path / "clock.mp4"
+    subprocess.run([files.ffmpeg(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "32x32", "-r", "60", "-i", "-", "-c:v", "libx264rgb", "-qp", "0", str(clip)], input=f.tobytes(), check=True)
+    for rate in (2, 5, 10, 30):
+        t = (files.frames(clip, rate, 32)[:, 5, 5, 0].astype(float) - 20) / 60
+        assert np.abs(t - np.arange(len(t)) / rate).max() < 0.001, rate
+
+
+def test_a_long_roar_heaves():
+    from flame_audio import sources
+    x = dsp.mono(sources.make("roar", 3.0, 4, {"who": "dragon", "size": 7}))
+    e = np.sqrt(np.convolve(x ** 2, np.ones(4800) / 4800, "same"))[samples(0.4):samples(1.7)]
+    peaks = [i for i in range(2400, len(e) - 2400, 240) if e[i] == e[i - 2400:i + 2400:240].max()]
+    assert len(peaks) >= 2 and e.min() < 0.75 * e.max()  # held steady it is taken for a lorry
+
+
+def test_a_menu_sound_starts_as_a_menu_sound(tmp_path):
+    from flame_audio.work import Studio
+    (tmp_path / "flame.json").write_text(json.dumps({"flameProject": 1, "name": "x", "target": "roblox"}))
+    s = Studio.find(tmp_path)
+    text = s.starter("shop", None, None, None, None, "a click for my menu").read_text()
+    assert "s.button(" in text and "s.wind" not in text and 'space="none"' in text
+    assert "s.wind" in s.starter("meteor", None, None, None, None, "a meteor hits the ground").read_text()

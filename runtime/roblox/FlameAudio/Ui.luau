@@ -6,7 +6,8 @@ local Ui = {}
 local wired: { [GuiButton]: { RBXScriptConnection } } = {}
 local rest: { RBXScriptConnection } = {}
 
--- A button with an attribute Sound = "confirm" uses that instead of the press sound; Sound = "" stays silent.
+-- sounds: { press = "click", hover = "tick" }, any sounds in your pack. Without it: ui-press and ui-hover, if they were packed.
+-- A button with an attribute Sound = "confirm" plays ui-confirm or your own "confirm" instead; Sound = "" stays silent.
 function Ui.button(b: GuiButton, sounds: { hover: string?, press: string? }?)
 	if wired[b] then
 		return
@@ -17,7 +18,7 @@ function Ui.button(b: GuiButton, sounds: { hover: string?, press: string? }?)
 	table.insert(
 		list,
 		b.MouseEnter:Connect(function()
-			if b.Active ~= false then
+			if b.Active ~= false and (s.hover or Voices.has("ui-hover")) then
 				Voices.play(s.hover or "ui-hover")
 			end
 		end)
@@ -26,8 +27,10 @@ function Ui.button(b: GuiButton, sounds: { hover: string?, press: string? }?)
 		list,
 		b.Activated:Connect(function()
 			local own = b:GetAttribute("Sound")
-			if own ~= "" then
-				Voices.play((if type(own) == "string" then "ui-" .. own else nil) or s.press or "ui-press")
+			if type(own) == "string" and own ~= "" then
+				Voices.play(if Voices.has("ui-" .. own) then "ui-" .. own else own)
+			elseif own ~= "" then
+				Voices.play(s.press or "ui-press")
 			end
 		end)
 	)

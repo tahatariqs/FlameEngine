@@ -141,6 +141,23 @@ def test_asset_ids_are_kept_and_go_stale(made):
 
 
 @need("lune")
+def test_ids_typed_into_the_module_are_kept(made):
+    f = pack(made) / "FlameSoundIds.luau"
+    f.write_text(f.read_text().replace('["boom-3"] = 0', '["boom-3"] = 3234567890'))
+    made("audio", "export")
+    assert "3234567890" in f.read_text() and "3234567890" in (made.root / "sounds" / "ids.json").read_text()
+
+
+def test_a_dry_run_writes_nothing(made):
+    def files_now():
+        return {p: p.read_bytes() for p in made.root.rglob("*") if p.is_file() and not {".flame", "__pycache__"} & set(p.parts)}
+    was = files_now()
+    for c in (("start", "new-thing"), ("game", "--add", "zones"), ("ids", "boom-1=5555555555"), ("export",), ("feel", "boom", "bigger=0.5"), ("library", "use", "heavy-impact")):
+        assert made("audio", *c, "--dry-run")["dryRun"]
+    now = files_now()
+    assert set(was) == set(now) and not [p for p in was if was[p] != now[p]]
+
+
 def test_the_pack_plays_in_a_simulated_client(made):
     p = subprocess.run([str(tools.find("lune")), "run", "tests/luau/run.luau", "audiopack", "runtime/roblox/FlameAudio", str(made.root / "effects"), str(pack(made))], cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert p.stdout.strip(), p.stderr[-3000:]

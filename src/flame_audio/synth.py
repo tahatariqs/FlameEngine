@@ -201,15 +201,29 @@ def _moving(x: np.ndarray, hz: np.ndarray, q: float, kind: str) -> np.ndarray:
     return np.array(out[:n])
 
 
+def awake(x: np.ndarray, ring: float = 0.0) -> tuple[int, int]:
+    """Where a sound begins and ends inside its silence, with room for `ring` seconds more. Most layers of a film are silent most of the time."""
+    on = np.flatnonzero(x if x.ndim == 1 else np.abs(x).max(1))
+    return (int(on[0]), min(len(x), int(on[-1]) + 1 + int(ring * RATE))) if len(on) else (0, 0)
+
+
 def cut(x: np.ndarray, kind: str, hz, q: float = 0.7071, order: int = 1) -> np.ndarray:
     """low, high, band or notch. `hz` may be a curve, which sweeps it. `order` repeats it for a steeper edge."""
     x = np.asarray(x, float)
     if x.ndim == 2:
         return np.stack([cut(x[:, i], kind, hz, q, order) for i in range(2)], 1)
-    moving = isinstance(hz, (list, tuple, np.ndarray))
-    for _ in range(order):
-        x = _moving(x, curve(hz, len(x)), q, kind) if moving else sosfilt(biquad(kind, hz, q), x)
-    return x
+    if isinstance(hz, (list, tuple, np.ndarray)):
+        for _ in range(order):
+            x = _moving(x, curve(hz, len(x)), q, kind)
+        return x
+    a, b = awake(x, order * (0.02 + 8 * max(q, 0.5) / max(hz, 10)))  # silence in, silence out: by then it has rung down 200 dB
+    out = np.zeros(len(x))
+    if b > a:
+        y = x[a:b]
+        for _ in range(order):
+            y = sosfilt(biquad(kind, hz, q), y)
+        out[a:b] = y
+    return out
 
 
 # --- things that ring --------------------------------------------------------------------------------------------------

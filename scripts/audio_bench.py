@@ -33,7 +33,7 @@ def main():
         for _ in range(a.rounds):
             home = Path(tempfile.mkdtemp())
             try:
-                (home / "flame.json").write_text(json.dumps({"schema": 1, "name": "bench", "namespace": "bench", "seed": 1}))
+                (home / "flame.json").write_text(json.dumps({"flameProject": 1, "name": "bench", "target": "roblox"}))
                 sound = home / "sounds/x/sound.py"
                 sound.parent.mkdir(parents=True)
                 script = f'from flame_audio import Sound\ns = Sound("x", {secs}, space="outdoor")\n{body}\ns.save()\n'

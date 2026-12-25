@@ -31,7 +31,6 @@ s.hush(blast - 0.07, 0.07, -50)
 # and it lets go
 s.explosion(blast, size=8, mood="nature", debris="crystal", fire=False, gain=2)
 s.shatter(blast + 0.01, "crystal", size=8, gain=-1)
-s.shatter(blast + 0.18, "glass", size=4, gain=-6)
 for i, (t, p) in enumerate(((4.06, -0.8), (4.22, 0.8), (4.4, 0.4), (4.72, -0.5))):
     s.layer(f"giant-{i + 1}/crystal", "strike", t, 1.4, -5 - i, material="crystal", size=5 - i, hard=0.7, ring=0.8, pan=p, why="a crystal the size of a house drives out of the ground", bus="destruction")
 s.debris(4.5, 2.4, material="crystal", size=1.4, gain=-5)

@@ -16,6 +16,11 @@ MOODS = {  # stacked pitch ratios, wave, how rough, brightness, shimmer
     "water": ((1, 1.5, 1.875, 2.25, 3), "triangle", 0.15, 0.45, 0.7), "fire": ((0.5, 1, 1.5, 2.02), "saw", 0.6, 0.5, 0.0), "ice": ((1, 1.5, 2.25, 3, 4.5), "triangle", 0.05, 0.9, 1.0), "tech": ((1, 2, 3, 4.02), "square", 0.3, 0.7, 0.0)}
 
 
+def settle(hz: float) -> float:
+    """The nearest D, G or A. Whatever Flame tunes by itself shares one key, D major, so a glow, a chime and a menu sound never quarrel."""
+    return min((r * 2.0 ** k for r in (36.708, 48.999, 55.0) for k in range(-2, 8)), key=lambda f: abs(math.log(f / hz)))
+
+
 def chord(n, rng, pitch, mood, voices=5):
     ratios, shape, rough, bright, _ = MOODS[mood]
     f, out = curve(pitch, n), np.zeros((n, 2))
@@ -30,7 +35,7 @@ def charge(n, rng, mood="arcane", power=1.0, pitch=None, turn=1.6, rough=None, s
     _, _, r, bright, glow = MOODS[mood]
     r, secs, u = r if rough is None else rough, n / RATE, np.linspace(0, 1, n)
     rise = u ** 1.8
-    f = (pitch or 110 / size ** 0.35) * 2 ** (turn * rise)
+    f = (pitch or settle(110 / size ** 0.35 * 2 ** turn) / 2 ** turn) * 2 ** (turn * rise)  # it arrives in key
     e = 0.04 + 0.96 * u ** 2.1
     x = cut(chord(n, rng, f, mood), "low", 180 + (900 + 9000 * bright) * rise ** 1.4, 1.1)
     rate = np.cumsum(2.5 + 34 * u ** 2.4) / RATE  # the pulse quickens until it is a buzz
@@ -52,7 +57,7 @@ def release(n, rng, mood="arcane", size=2.0, power=1.0, pitch=None):
     _, _, r, bright, glow = MOODS[mood]
     t, s = times(n), size ** 0.45
     e = np.minimum(1, t / 0.002) * (0.75 * np.exp(-t / (0.11 * s)) + 0.25 * np.exp(-t / (0.5 * s)))
-    f = (pitch or 220 / size ** 0.35) * (0.5 + 2.2 * np.exp(-t / (0.05 * s)))
+    f = 2 * (pitch / 2 if pitch else settle(110 / size ** 0.35)) * (0.5 + 2.2 * np.exp(-t / (0.05 * s)))
     x = cut(chord(n, rng, f, mood), "low", 240 + (2500 + 11000 * bright) * np.exp(-t / (0.16 * s)), 1.2) * 0.8
     x += wide(lambda: cut(noise(n, rng, -2), "band", 300 + 6500 * np.exp(-t / (0.12 * s)), 0.7)) * 1.1
     x += (0.5 * fm(f, 2.76, 7 * np.exp(-t / 0.05), n) * np.exp(-t / (0.09 * s)))[:, None]
@@ -66,7 +71,7 @@ def release(n, rng, mood="arcane", size=2.0, power=1.0, pitch=None):
 def aura(n, rng, mood="arcane", pitch=None, rough=None, size=2.0, rate=0.6):
     _, _, r, bright, glow = MOODS[mood]
     r, t = r if rough is None else rough, times(n)
-    f = (pitch or 130 / size ** 0.45) * 2 ** (0.02 * wander(n, rng, 0.5))
+    f = (pitch or settle(130 / size ** 0.45)) * 2 ** (0.02 * wander(n, rng, 0.5))
     x = cut(chord(n, rng, f, mood), "low", (400 + 2600 * bright) * 2 ** (0.9 * np.sin(TAU * rate * t) * 0.5 + 0.4 * wander(n, rng, 0.8)), 1.3)
     x *= (0.75 + 0.25 * np.sin(TAU * rate * 1.31 * t + 1))[:, None]
     x += wide(lambda: cut(noise(n, rng, -2), "band", (900 + 2400 * bright) * 2 ** (0.8 * wander(n, rng, 1.1)), 2.2)) * 0.22
@@ -379,7 +384,8 @@ def loot(n, rng, count=9, size=0.35, material="steel"):
         click_ = cut(noise(k, rng), "high", 4000) * np.exp(-t / 0.002)
         x = x + 0.95 * click_ / max(np.abs(click_).max(), 1e-9) * np.abs(x).max()
         return x / max(np.abs(x).max(), 1e-9)
-    for at in np.sort(rng.beta(1.2, 2.2, int(count))) * secs * 0.75:
+    when = np.sort(rng.beta(1.2, 2.2, int(count))) * secs * 0.75
+    for at in when - when[0]:  # the first one is there at once: a button that answers late feels broken
         x, g, p = coin(), rng.uniform(0.25, 1), rng.uniform(-0.7, 0.7)
         place(out, x, at, 0.4 * g, p)
         gap = rng.uniform(0.02, 0.07)

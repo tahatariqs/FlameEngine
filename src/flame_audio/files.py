@@ -138,7 +138,7 @@ def frames(video: Path, fps: float, width: int, start: float = 0.0, seconds: flo
     if "video" not in info:
         raise Problem(f"{Path(video).name} has no pictures.", "no-video", str(video), "Give a film: .mp4, .mov or .webm.")
     h = max(2, round(info["height"] * width / info["width"] / 2) * 2)
-    cmd = [ffmpeg(), "-nostdin", "-v", "error", "-ss", str(start), "-i", str(video), *(["-t", str(seconds)] if seconds else []), "-vf", f"fps={fps},scale={width}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    cmd = [ffmpeg(), "-nostdin", "-v", "error", "-ss", str(start), "-i", str(video), *(["-t", str(seconds)] if seconds else []), "-vf", f"fps={fps}:round=up,scale={width}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, capture_output=True).stdout
     return np.frombuffer(raw[:len(raw) // (h * width * 3) * h * width * 3], np.uint8).reshape(-1, h, width, 3)
 

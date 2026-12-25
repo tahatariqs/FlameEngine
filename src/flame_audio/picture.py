@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from .synth import RATE, curve  # noqa: F401
+from .meters import moments
+from .synth import RATE
 
 INK, PAPER, DIM, HOT = (232, 234, 240), (17, 18, 24), (96, 100, 116), (255, 196, 92)
 RAMP = np.array([(8, 8, 20), (40, 18, 78), (112, 31, 110), (190, 54, 84), (243, 120, 50), (252, 200, 80), (255, 255, 220)], float)
@@ -53,11 +54,21 @@ def spectrogram(x: np.ndarray, width: int, height: int, low: float = 30, high: f
 
 def draw(x: np.ndarray, title: str = "", width: int = 1200, wave: int = 110, spec: int = 260, marks: dict | None = None, rows: list | None = None, peak: float | None = None, start: float = 0.0) -> Image.Image:
     """One sound: its name, waveform and spectrogram, with labelled moments. `rows` adds text under it."""
-    left, top, gap = 46, 30, 6
-    text = rows or []
-    img = Image.new("RGB", (width, top + wave + gap + spec + 26 + 18 * len(text)), PAPER)
-    d, w = ImageDraw.Draw(img), width - left - 10
-    secs = len(x) / RATE
+    left, gap, how = 46, 6, 64
+    text, w, secs = rows or [], width - left - 10, len(x) / RATE
+    names, ends = [], []  # names of moments that lie close together go under each other instead of over each other
+    for name, at in sorted((marks or {}).items(), key=lambda m: m[1]):
+        if start <= at <= start + secs:
+            xx, name = left + int((at - start) / max(secs, 1e-6) * w), str(name)[:22]
+            wide = font(11).getlength(name) + 8
+            xx_ = min(xx + 3, width - int(wide))
+            row = next((i for i, e in enumerate(ends) if e <= xx_), len(ends))
+            if row < 5:
+                ends[row:row + 1] = [xx_ + wide]
+                names.append((xx, xx_, row, name))
+    top = 30 + 13 * max(len(ends[:5]) - 1, 0)
+    img = Image.new("RGB", (width, top + wave + gap + how + gap + spec + 26 + 18 * len(text)), PAPER)
+    d = ImageDraw.Draw(img)
     d.text((left, 7), title, INK, font(15))
     st = x if x.ndim == 2 else np.stack([x, x], 1)
     p = peak or max(float(np.abs(st).max()), 1e-6)
@@ -73,7 +84,19 @@ def draw(x: np.ndarray, title: str = "", width: int = 1200, wave: int = 110, spe
                 d.line([(left + i, mid - a * half), (left + i, mid - b * half)], (70, 120, 190))
                 d.line([(left + i, mid - r * half), (left + i, mid + r * half)], (140, 200, 255))
         d.text((8, mid - 7), "LR"[c], DIM, font(12))
+    # how loud it is to an ear, from the loudest moment down to 48 dB under it: the shape a listener follows
     y0 = top + wave + gap
+    t, v = moments(st)
+    if len(t):
+        v = np.interp(np.linspace(0, secs, w), t, np.maximum(v, -120))
+        high = float(v.max())
+        for down in (12, 24, 36):
+            d.line([(left, y0 + how * down / 48), (left + w, y0 + how * down / 48)], (38, 40, 52))
+            d.text((4, y0 + how * down / 48 - 7), f"-{down} dB", DIM, font(11))
+        line = [(left + i, y0 + how * min(1, (high - float(u)) / 48)) for i, u in enumerate(v)]
+        d.polygon([(left, y0 + how), *line, (left + w - 1, y0 + how)], (52, 58, 46))
+        d.line(line, (190, 226, 130), 2)
+    y0 += how + gap
     s, _ = spectrogram(x, w, spec)
     img.paste(Image.fromarray(s), (left, y0))
     for hz, name in MARKS:
@@ -85,15 +108,10 @@ def draw(x: np.ndarray, title: str = "", width: int = 1200, wave: int = 110, spe
         xx = left + int(k * step / max(secs, 1e-6) * w)
         d.line([(xx, y0 + spec), (xx, y0 + spec + 4)], DIM)
         d.text((xx + 2, y0 + spec + 5), f"{start + k * step:.2f}".rstrip("0").rstrip("."), DIM, font(11))
-    last = -100
-    for name, at in sorted((marks or {}).items(), key=lambda m: m[1]):
-        if start <= at <= start + secs:
-            xx = left + int((at - start) / max(secs, 1e-6) * w)
-            for yy in range(top, y0 + spec, 6):
-                d.line([(xx, yy), (xx, yy + 2)], HOT)
-            if xx - last > 40:
-                d.text((xx + 3, top - 1), str(name)[:18], HOT, font(11))
-                last = xx
+    for xx, at_, row, name in names:
+        for yy in range(29 + 13 * row, y0 + spec, 6):
+            d.line([(xx, yy), (xx, yy + 2)], HOT)
+        d.text((at_, 28 + 13 * row), name, HOT, font(11))
     for i, t in enumerate(text):
         d.text((left, y0 + spec + 22 + 18 * i), t, INK, font(13))
     return img

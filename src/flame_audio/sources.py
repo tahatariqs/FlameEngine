@@ -77,12 +77,51 @@ def loudest(x: np.ndarray) -> float:
     return (max(over(0.08), 1e-18) * max(over(0.4), 1e-18)) ** 0.25
 
 
+# numbers that a source itself follows from moment to moment. Every other number may be a curve too: _moving() takes care of those
+LIVE = {
+    "rubble": ("rate",), "fracture": ("rate",), "drops": ("rate",), "birds": ("rate",), "sparkle": ("rate",), "throb": ("rate", "bright"), "orbiters": ("rate",), "arc": ("rate",),
+    "mains": ("pitch",), "engine": ("rpm", "load"), "motor": ("pitch",), "clockwork": ("rate",), "osc": ("pitch", "rough"), "bell": ("pitch", "ratio", "index"),
+}
+
+
+def is_curve(v) -> bool:
+    return isinstance(v, (list, tuple)) and bool(v) and isinstance(v[0], (list, tuple))
+
+
+def _moving(name: str, n: int, seed: int, params: dict) -> np.ndarray:
+    """A source whose numbers change while it sounds. A pitch is bent like a tape; for anything else the same take is made at a few
+    settings along the curve and Flame glides between them."""
+    k = next((k for k, v in params.items() if is_curve(v) and k not in LIVE.get(name, ())), None)
+    if k is None:
+        x = np.nan_to_num(np.asarray(find(name)["fn"](n, np.random.default_rng(seed), **params), float))[:n]
+        return np.concatenate([x, np.zeros((n - len(x), *x.shape[1:]))]) if len(x) < n else x
+    c = curve(params[k], n)
+    if k == "pitch":
+        mid = math.exp(float(np.log(np.maximum(c, 1)).mean()))
+        at = np.cumsum(c / mid)
+        at -= at[0]
+        x = _moving(name, int(at[-1]) + 2, seed, params | {k: mid})
+        i = at.astype(int)
+        f = at - i
+        return x[i] * (1 - f) + x[i + 1] * f if x.ndim == 1 else x[i] * (1 - f)[:, None] + x[i + 1] * f[:, None]
+    a, b = float(c.min()), float(c.max())
+    steps = np.linspace(a, b, 1 if b - a < 1e-9 else 4)
+    whole = k == "count"
+    takes = [_moving(name, n, seed, params | {k: round(float(v)) if whole else float(v)}) for v in steps]
+    if len(takes) == 1:
+        return takes[0]
+    takes = [x * (0.2 / max(loudest(x), 1e-6)) for x in takes]
+    u = (c - a) / (b - a) * (len(takes) - 1)
+    out = 0
+    for i, x in enumerate(takes):
+        w = np.sqrt(np.clip(1 - np.abs(u - i), 0, 1))
+        out = out + x * (w if x.ndim == 1 else w[:, None])
+    return out
+
+
 def make(name: str, seconds: float, seed: int, params: dict) -> np.ndarray:
     n = samples(seconds)
-    x = find(name)["fn"](n, np.random.default_rng(seed), **params)
-    x = np.nan_to_num(np.asarray(x, float))[:n]
-    if len(x) < n:
-        x = np.concatenate([x, np.zeros((n - len(x), *x.shape[1:]))])
+    x = _moving(name, n, seed, params)
     x = cut(x, "high", 22) if x.ndim == 1 else np.stack([cut(x[:, c], "high", 22) for c in (0, 1)], 1)
     return x * (0.2 / max(loudest(x), 1e-6))
 

@@ -59,7 +59,7 @@ STARTERS = {
     "engines": {"kart": {"idle": 900, "redline": 6500, "cylinders": 4, "size": 1, "rough": 0.4}}, "zones": {"woods": {"place": "forest"}}}
 
 
-def start(s, add: list[str]) -> tuple[Path, dict, list[str]]:
+def start(s, add: list[str], write: bool = True) -> tuple[Path, dict, list[str]]:
     """Writes game.json, or adds what is new to the one that is there. Nothing in it is ever changed."""
     f = _file(s)
     d = read_json(f) if f.is_file() else {"schemaVersion": 1, "help": HELP, "sounds": {}}
@@ -74,7 +74,8 @@ def start(s, add: list[str]) -> tuple[Path, dict, list[str]]:
         if k not in d:
             d[k] = STARTERS[k]
             did.append(k)
-    write_json(f, d)
+    if write:
+        write_json(f, d)
     return f, d, did
 
 
@@ -95,6 +96,8 @@ def group_of(d: dict) -> str:
 
 
 def takes_for(d: dict, o: dict) -> int:
+    if (o.get("group") or group_of(d)) == "Interface":  # a menu answers the same way every time
+        return int(o.get("takes", 1))
     if o.get("loop") or d.get("loop") or d.get("clip"):
         return int(o.get("takes", 1))
     return int(o.get("takes") or (4 if d["seconds"] <= 2.5 else 3 if d["seconds"] <= 4 else 1))
@@ -174,6 +177,8 @@ def _bake(s, it: dict, out: Path, old: dict) -> tuple[dict, list, dict]:
             notes.append(Diagnostic("error", "too-big", f"{p.name} is {p.stat().st_size / 2 ** 20:.1f} MB and {m['seconds']:.0f} s long; Roblox takes 20 MB and 7 minutes.", it["id"], "Make it shorter, or split it."))
     g, size = game.GROUPS[grp], size_of(first)
     want = g[4] + float(o.get("level", 0)) + (max(-5.0, min(5.0, 2.2 * math.log2(size / 3))) if grp in ("Combat", "Abilities", "Destruction") and "level" not in o else 0)
+    if grp == "Interface" and "level" not in o:  # a long menu sound is a big moment: a legendary find must not be as shy as a click
+        want += max(-2.0, min(7.0, 3 * math.log2(max(m["seconds"], 0.1) / 0.5)))
     vol = db(want - m["loudest"])
     if vol > 4:
         notes.append(Diagnostic("info", "quiet-file", f"{it['id']} is made of very short peaks; its volume in the game is held at 4.", it["id"], "Add a body or a tail if it should be louder."))
@@ -245,6 +250,7 @@ def set_ids(s, pairs: list[tuple[str, str]]) -> tuple[int, list[Diagnostic]]:
     if not m.is_file():
         raise FlameError("There is nothing to give IDs to yet.", "no-pack", fix="Run: flame audio export")
     have = read_json(m)["files"]
+    adopt(s, m.parent, have)
     d, notes = ids(s), []
     for name, v in pairs:
         name = re.sub(r"\.(ogg|mp3|wav|flac)$", "", name.strip().strip('"\','))
@@ -292,6 +298,19 @@ def lua(v, depth=0) -> str:
     return flat if depth and len(flat) < 110 and "\n" not in flat else "{\n" + "".join(f"{pad}{ks[k]} = {lua(x, depth + 1)},\n" for k, x in v.items()) + end + "}"
 
 
+def adopt(s, out: Path, files_then: dict) -> int:
+    """IDs somebody typed straight into FlameSoundIds.luau are kept as if `flame audio ids` had been told."""
+    f, d, n = out / "FlameSoundIds.luau", ids(s), 0
+    if not f.is_file():
+        return 0
+    for name, num in re.findall(r'^\s*\[?"?([\w.-]+?)"?\]?\s*=\s*"?(?:rbxassetid://)?(\d+)', f.read_text(encoding="utf-8"), re.M):
+        if int(num) and d.get(name, {}).get("id") != int(num) and name in files_then:
+            d[name], n = {"id": int(num), "digest": files_then[name]}, n + 1
+    if n:
+        write_json(s.root / "sounds" / "ids.json", d)
+    return n
+
+
 def _write_ids(s, out: Path, have: dict) -> tuple[list, list]:
     """The module with asset IDs. 0 means: not imported yet."""
     known = ids(s)
@@ -333,7 +352,11 @@ def export(s, out: Path | None = None, say=None, force: bool = False) -> dict:
     notes, credit = rights.may_ship(s, sorted(recs))
     if stop := [n for n in notes if n.severity == "error"]:
         raise FlameError(f"{len(stop)} recording(s) may not go into a game yet. Nothing was written.", diagnostics=stop)
-    was = read_json(out / "pack.json") if (out / "pack.json").is_file() and not force else {}
+    was = read_json(out / "pack.json") if (out / "pack.json").is_file() else {}
+    typed = adopt(s, out, was.get("files") or {})
+    if typed:
+        notes.append(Diagnostic("info", "typed-ids", f"Kept {typed} asset ID(s) that were typed into FlameSoundIds.luau.", "sounds/ids.json"))
+    was = {} if force else was
     (out / "sounds").mkdir(parents=True, exist_ok=True)
     sounds, made = {}, {}
     for n, it in enumerate(items):
@@ -372,6 +395,12 @@ def _example(sounds: dict, more: dict) -> str:
     L = ["-- A LocalScript that tries what is in the pack. Put it in StarterPlayerScripts.", "local Players = game:GetService(\"Players\")", "local Audio = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"FlameAudio\"))", "Audio.start()", ""]
     if one:
         L += [f"-- {one}: press G to hear it where you stand", "game:GetService(\"UserInputService\").InputBegan:Connect(function(input, busy)", "\tif not busy and input.KeyCode == Enum.KeyCode.G then", "\t\tlocal c = Players.LocalPlayer.Character", f"\t\tAudio.play(\"{one}\", c and c.PrimaryPart)", "\tend", "end)", ""]
+    ui = [k for k, v in sounds.items() if v["group"] == "Interface" and not v.get("loop")]
+    if ui and "ui-press" not in sounds:
+        L += ["-- Your menu sounds: call one of these where the thing happens", *[f'-- Audio.play("{k}")' + (f"  -- {v:.1f} s" if (v := sounds[k]["seconds"]) >= 1 else "") for k in ui], ""]
+        press = next((k for w in ("click", "press", "button", "tap", "select") for k in ui if w in k), None)
+        if press:
+            L += ["-- Every button in the interface clicks by itself", f'Audio.buttons(Players.LocalPlayer:WaitForChild("PlayerGui"), {{ press = "{press}" }})', ""]
     if more["steps"]:
         L += ["-- Footsteps for everyone, matching the floor", "local function walk(p: Player)", "\tlocal function on(c: Model)", "\t\tAudio.footsteps(c)", "\tend", "\tp.CharacterAdded:Connect(on)", "\tif p.Character then", "\t\ton(p.Character)", "\tend", "end", "Players.PlayerAdded:Connect(walk)", "for _, p in Players:GetPlayers() do", "\twalk(p)", "end", ""]
     if "ui-press" in sounds:
@@ -383,6 +412,11 @@ def _example(sounds: dict, more: dict) -> str:
     for m in list(more["music"])[:1]:
         L += [f"Audio.music(\"{m}\")", ""]
     return "\n".join(L)
+
+
+def _first(sounds: dict) -> str:
+    k, v = next(iter(sounds.items()), ("explosion", {}))
+    return f'Audio.play("{k}")' if v.get("flat") else f'Audio.play("{k}", workspace.SomePart)'
 
 
 def _install(sounds, more, have, gone, stale, size) -> str:
@@ -423,8 +457,10 @@ You can also type them into `FlameSoundIds.luau`.
 
 ```lua
 local Audio = require(game.ReplicatedStorage.FlameAudio)
-Audio.play("{next(iter(sounds), 'explosion')}", workspace.SomePart)
+{_first(sounds)}
 ```
+
+A second value says where: a part, a model, a player or a position. Without one the sound is in both ears, which is right for menus. In a server Script the same line plays it for everybody; `Audio.playFor(player, id)` for one.
 
 ## What is in it
 

@@ -599,46 +599,6 @@
       "params": {"rate": [[0, 60], [2.4000000000000004, 2]], "ring": 0.18, "bright": 1.0}
     },
     {
-      "name": "shatter-3/burst",
-      "source": "shatter",
-      "at": "blast+0.18",
-      "bus": "destruction",
-      "why": "glass giving way",
-      "seconds": 2.6,
-      "gain": -6.0,
-      "params": {"material": "glass", "size": 4}
-    },
-    {
-      "name": "shatter-3/snap",
-      "source": "crack",
-      "at": "blast+0.18",
-      "bus": "destruction",
-      "why": "the break itself",
-      "seconds": 0.3,
-      "gain": -9.0,
-      "params": {"size": 2.0, "bright": 0.85}
-    },
-    {
-      "name": "shatter-3/body",
-      "source": "boom",
-      "at": "blast+0.18",
-      "bus": "destruction",
-      "why": "how much of it there was",
-      "seconds": 1.8,
-      "gain": -12.0,
-      "params": {"size": 2.8, "bright": 0.4}
-    },
-    {
-      "name": "shatter-3/dust",
-      "source": "sparkle",
-      "at": "blast+0.3",
-      "bus": "destruction",
-      "why": "the last crumbs",
-      "seconds": 1.8,
-      "gain": -23.0,
-      "params": {"rate": [[0, 60], [1.6, 2]], "ring": 0.18, "bright": 1.0}
-    },
-    {
       "name": "giant-1/crystal",
       "source": "strike",
       "at": 4.06,

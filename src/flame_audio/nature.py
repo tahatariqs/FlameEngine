@@ -10,7 +10,7 @@ from scipy.signal import sosfilt
 from .sources import MATERIALS, hit, pieces, soft, source, wide  # noqa: F401
 from .synth import RATE, TAU, biquad, bubbles, curve, cut, folds, noise, place, resonate, ringing, samples, scatter, swell, times, tract, wander
 
-GLOW = [523.25, 587.33, 739.99, 880.0, 987.77, 1174.66, 1479.98, 1760.0, 1975.5, 2349.3, 2960.0, 3520.0]  # an open, floating set of pitches
+GLOW = [493.88, 587.33, 739.99, 880.0, 987.77, 1174.66, 1479.98, 1760.0, 1975.5, 2349.3, 2960.0, 3520.0]  # D major without its fourth and seventh: any of them fits any other
 
 
 # --- water ------------------------------------------------------------------------------------------------------------------
@@ -253,20 +253,27 @@ def throat(n, rng, f0, mouth, jaw, rough, breath, press=0.66, narrow=0.17):
 @source("creatures", "a roar: chest, throat and shriek at once, as large as you like", ("Roar", "Roaring cats (lions, tigers)", "Growling", "Bellow"), 2.6, who=list(BEASTS), size=(0.3, 12), rough=(0, 1), scream=(0, 1), breath=(0, 2), open=(0, 1), pitch=(15, 2000))
 def roar(n, rng, who="dragon", size=3.0, rough=0.95, scream=None, breath=None, open=0.9, pitch=None):  # noqa: A002
     base, mouth, sc, rate, br, path = BEASTS[who]
-    sc, br, secs = sc if scream is None else scream, br if breath is None else breath, n / RATE
-    f0 = (pitch or base / size ** 0.2) * curve([[t * secs, v, *h] for t, v, *h in path], n) * 2 ** (0.05 * wander(n, rng, 7))
+    sc, br, secs, raw = sc if scream is None else scream, 0.06 * br if breath is None else 0.5 * breath, n / RATE, 0.55 * rough
+    # A roar is pushed out in heaves, and pitch, mouth and strength all follow each one. Held steady for a second it is a lorry
+    c = max(1, round(secs / 0.62))
+    u = np.cumsum(1 + 0.35 * wander(n, rng, 1.5))
+    u = u / u[-1] * c
+    heave = np.where(u % 1 < 0.22, np.sin(math.pi / 2 * (u % 1) / 0.22) ** 2, np.cos(math.pi / 2 * (u % 1 - 0.22) / 0.78))
+    heave = heave * np.concatenate([[1.0], rng.uniform(0.85, 1, c)])[np.minimum(u.astype(int), c)]
+    f0 = (pitch or (1.76 if who != "bird" else 1) * base / size ** 0.2) * curve([[t * secs, v, *h] for t, v, *h in path], n) * 2 ** (0.05 * wander(n, rng, 7) + 0.6 * (heave - 0.6))
     jaw = curve([[0, 0.35], [secs * 0.16, 1, "smooth"], [secs * 0.6, 0.9], [secs, 0.3, "smooth"]], n) * open + (1 - open) * 0.4
-    e = curve([[0, 0], [min(0.2, secs * 0.12), 1, "smooth"], [secs * 0.55, 0.86], [secs * 0.8, 0.46, "smooth"], [secs, 0, "smooth"]], n) * (1 + 0.2 * wander(n, rng, 6))
-    shake = 1 - 0.3 * rough * np.clip(np.abs(wander(n, rng, rate)), 0, 1)
+    jaw = jaw * (1 - 0.88 * open * (1 - heave))
+    e = curve([[0, 0], [min(0.2, secs * 0.12), 1, "smooth"], [secs * 0.55, 0.86], [secs * 0.8, 0.46, "smooth"], [secs, 0, "smooth"]], n) * (1 + 0.2 * wander(n, rng, 6)) * (1 - 0.42 * (1 - heave))
+    shake = 1 - 0.09 * rough * np.clip(np.abs(wander(n, rng, 0.5 * rate)), 0, 1)
     m = mouth / size ** 0.12
-    main = throat(n, rng, f0, m, jaw, rough, br)
-    other = throat(n, rng, f0 * 2 ** (rng.uniform(1, 3) / 12), m * 1.09, jaw, rough, br)  # a second throat, never quite together
+    main = throat(n, rng, f0, m, jaw, raw, br, 0.57, 0.1)
+    other = throat(n, rng, f0 * 2 ** (rng.uniform(1, 3) / 12), m * 1.09, jaw, raw, br, 0.57, 0.1)  # a second throat, never quite together
     x = np.stack([main + 0.45 * other, 0.45 * np.roll(other, samples(0.009)) + main], 1)
-    if size > 1:  # what makes it huge is a chest an octave below, not a slower lion
-        chest = cut(throat(n, rng, f0 * 0.5, m * 0.62, jaw, min(1, rough * 1.05), br * 0.6), "low", 900)
-        x += (min(0.62, 0.2 * size ** 0.6) * chest)[:, None]
+    if size > 1:  # a trace of chest an octave below; more of it and the ear goes back to the lorry
+        chest = cut(throat(n, rng, f0 * 0.5, m * 0.62, jaw, raw, br * 0.6, 0.57, 0.1), "low", 900)
+        x += (0.05 * chest)[:, None]
     if sc:
-        cry = folds(np.clip(f0 * rng.uniform(4.6, 5.4) * (1 + 0.04 * wander(n, rng, 24)), 60, 5000), rng, 0.25 + 0.2 * rough, 0.9, 0.02) + 0.3 * noise(n, rng, -1) * np.abs(wander(n, rng, 90))
+        cry = folds(np.clip(f0 * rng.uniform(4.6, 5.4) * (1 + 0.04 * wander(n, rng, 24)), 60, 5000), rng, 0.25 + 0.2 * raw, 0.9, 0.02) + 0.3 * noise(n, rng, -1) * np.abs(wander(n, rng, 90))
         k = size ** 0.15
         cry = tract(cry, [[1500 / k * (0.7 + 0.5 * jaw), 420, 0], [2700 / k, 520, -4], [4300 / k, 900, -10]]) * swell(n, 0.32, 1.2)
         x += (sc * 0.4 / max(np.abs(cry).max(), 1e-9)) * np.stack([cry, np.roll(cry, samples(0.007))], 1)

@@ -14,7 +14,8 @@ Audio.play("explosion", position, { size = 1.5 })   -- deeper, louder, farther
 Audio.hit("sword", raycastResult, position)         -- picks sword-metal, sword-wood, ... if packed
 local hum = Audio.loop("shield", part); hum:stop(0.5)
 Audio.footsteps(character)                          -- matches the floor, replaces Roblox's own
-Audio.buttons(playerGui)                            -- every button, also later ones
+Audio.buttons(playerGui)                            -- every button, also later ones; { press = "click" } to use a sound of your own
+Audio.play("coin")                                  -- no place given: in both ears, for menus
 Audio.zone("cave", workspace.CaveZone, 1)           -- walk in, the air changes
 local e = Audio.engine("kart", chassis); e:drive(speed, throttle, topSpeed, slip)   -- every frame
 Audio.music("calm"); Audio.music("fight", { onBeat = true }); Audio.intensity(0.8)

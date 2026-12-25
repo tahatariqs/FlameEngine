@@ -207,6 +207,11 @@ local function room(d: any, id: string, weight: number): boolean
 	return true
 end
 
+-- Is there such a sound in the pack?
+function Voices.has(id: string): boolean
+	return manifest ~= nil and manifest.sounds[id] ~= nil
+end
+
 function Voices.play(id: string, at: any, options: Options?): any
 	local o: any = options or {}
 	local d = manifest.sounds[id]

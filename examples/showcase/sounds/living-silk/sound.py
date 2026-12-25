@@ -29,7 +29,7 @@ s.tear(second, 0.7, material="cloth", size=3, pan=0.4, gain=0)
 s.burst(second, mood="ice", size=3, gain=-5)
 for i, (t, p) in enumerate(((4.35, -0.7), (4.6, 0.7), (4.85, -0.5))):
     s.cloth(t, 0.7, size=2.5, pan=p, gain=-4, name="rag")
-s.sparkle(4.0, 1.4, turn=-0.4, gain=-9)
+s.sparkle(4.4, 1.4, turn=-0.4, gain=-2)
 # the threads come home, each turn faster
 for i, (t, p) in enumerate(((5.2, 0.6), (5.45, -0.6), (5.66, 0.5), (5.83, -0.5), (5.96, 0.3))):
     s.whoosh(t, size=2.8 - 0.3 * i, speed=1.5 + 0.25 * i, edge=0.3, pan=p, gain=-5 + 0.7 * i, name="home")

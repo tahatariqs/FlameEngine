@@ -55,5 +55,5 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 - **Creature:** the water or ground answers first, then the body, then the voice alone. One big roar beats three. Growl under quiet moments.
 - **Horror:** almost nothing. `ambience("hospital")` at -4, one thing that should not be there every 8 to 15 s, always from the side, and one long silence before the fright. No constant drone.
 - **Racing:** `engine` with rpm and load as curves, a dip in load at each gear change, wind growing with speed, tyres (`layer("skid", "scrape", material="rubber")`) in corners.
-- **Menus and simulators:** under 0.3 s, soft, all from one family. Hover is nearly nothing. Rewards climb in pitch; the rarer, the longer the tail.
+- **Menus and simulators:** `space="none"`, under 0.3 s, soft, all from one family and one key (D major). Hover is nearly nothing. Rewards climb in pitch; the rarer, the longer, the brighter, and only the rarest gets a charge, a hush and a hit. In the pack a longer menu sound also plays louder.
 - **Calm places:** a bed at -20, details far apart, different sides, some very far away. Leave holes.

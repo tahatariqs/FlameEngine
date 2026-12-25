@@ -2,6 +2,7 @@
 hits and calm stretches by measuring every picture, and lays the pictures out with their times so they can be read."""
 from __future__ import annotations
 
+import colorsys
 import json
 from pathlib import Path
 
@@ -70,6 +71,16 @@ def events(m: dict) -> list[dict]:
             break
         if grow[i] > 3 * w[max(0, i - 1):i + 1].max() + 0.004 and far(i, ("flash", "cut", "gleam", "snap"), 0.3):
             out.append({"at": round(float((i + k / 3) / fps), 3), "kind": "gleam", "force": round(float(min(1, grow[i] / 0.1)), 2)})
+    share = m["colour"] / np.maximum(m["colour"].sum(1, keepdims=True), 1e-6)
+    k = max(2, int(fps * 0.13))
+    turn = np.concatenate([np.zeros(k), np.abs(share[k:] - share[:-k]).sum(1)]) * np.clip(b / 0.06, 0, 1)
+    for i in np.argsort(-turn):  # the light turns another colour without getting brighter: new magic, a second element
+        if turn[i] < 0.2:
+            break
+        if far(i, ("flash", "cut", "snap", "colourless", "hue"), 0.25) and abs(share[i] - 1 / 3).sum() > 0.12:
+            j = max(0, i - k)
+            step = np.abs(np.diff(share[j:i + 1], axis=0)).sum(1)
+            out.append({"at": round(float((j + 1 + int(np.argmax(step))) / fps), 3), "kind": "hue", "to": hue(m["colour"][i]), "force": round(float(min(1, turn[i] / 0.5)), 2)})
     s = gaussian_filter1d(d, fps * 0.03)
     onset = np.maximum(0, s - np.concatenate([np.full(int(fps * 0.12), s[0]), s])[:len(s)])
     for i in np.argsort(-onset):
@@ -96,6 +107,31 @@ def events(m: dict) -> list[dict]:
     return sorted(out, key=lambda e: e["at"])
 
 
+def hue(c) -> str:
+    h, _, _ = colorsys.rgb_to_hsv(*(float(x) for x in c))
+    return next(n for top, n in ((0.04, "red"), (0.11, "orange"), (0.19, "gold"), (0.44, "green"), (0.54, "cyan"), (0.70, "blue"), (0.80, "violet"), (0.93, "pink"), (1.01, "red")) if h <= top)
+
+
+def label(e: dict) -> str:
+    return e.get("name") or (f"turns {e['to']}" if e["kind"] == "hue" else e["kind"])
+
+
+def sharpen(video: Path, ev: list[dict], fps: float) -> None:
+    """Moments are found at 30 pictures a second. An ear notices half of that, so each is moved to the exact picture where it happens."""
+    if fps < 45:
+        return
+    f = frames(video, fps, 96).astype(np.float32) / 255
+    grey = f @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    rise = np.concatenate([[0], np.diff(grey.mean((1, 2)))])
+    move = np.concatenate([[0], np.abs(np.diff(f, axis=0)).mean((1, 2, 3))])
+    for e in ev:
+        v = rise if e["kind"] == "flash" else move if e["kind"] in ("cut", "snap", "colourless") else None
+        if v is not None:
+            a, b = max(1, round((e["at"] - 0.06) * fps)), min(len(v), round((e["at"] + 0.045) * fps) + 1)
+            if b > a:
+                e["at"] = round(float((a + int(np.argmax(v[a:b]))) / fps), 3)
+
+
 def sheets(video: Path, out: Path, name: str, secs: float, marks: list[dict], step: float = 0.2, columns: int = 5, width: int = 380, rows: int = 6) -> list[Path]:
     """Pages of pictures, `step` seconds apart, each stamped with its time and with anything that was measured there."""
     pics = frames(video, 1 / step, width)
@@ -111,7 +147,7 @@ def sheets(video: Path, out: Path, name: str, secs: float, marks: list[dict], st
             d.text((x + 6, y + 2), f"{t:.2f}", INK, font(15))
             here = [e for e in marks if t - step / 2 <= e["at"] < t + step / 2]
             if here:
-                d.text((x + 60, y + 3), "  ".join(f"{e['name'] if 'name' in e else e['kind']} {e['at']:.2f}" for e in here)[:42], HOT, font(13))
+                d.text((x + 60, y + 3), "  ".join(f"{label(e)} {e['at']:.2f}" for e in here)[:42], HOT, font(13))
         made.append(save(img, out / f"{name}-{p // per + 1}.jpg"))
     return made
 
@@ -132,7 +168,7 @@ def graph(m: dict, marks: list[dict], secs: float, title: str, width: int = 1400
             d.line([(x, 226), (60 + e["until"] / secs * (width - 80), 226)], DIM, 4)
             continue
         d.line([(x, 34), (x, 222)], HOT if e["kind"] != "cut" else DIM, 1)
-        d.text((x + 3, 28 + 13 * (i % 3)), f"{e.get('name') or e['kind']} {e['at']:.2f}", HOT if e["kind"] != "cut" else DIM, font(11))
+        d.text((x + 3, 28 + 13 * (i % 3)), f"{label(e)} {e['at']:.2f}", HOT if e["kind"] != "cut" else DIM, font(11))
     step = next(s for s in (0.25, 0.5, 1, 2, 5, 10) if secs / s <= 24)
     for k in range(int(secs / step) + 1):
         d.text((60 + k * step / secs * (width - 80), 232), f"{k * step:g}", DIM, font(11))
@@ -155,6 +191,8 @@ def study(video: Path, out: Path, name: str, effect: Path | None = None, step: f
     m = measure(video)
     secs = m["count"] / m["fps"]
     ev = events(m)
+    if secs <= 40:
+        sharpen(video, ev, min(60.0, info.get("fps") or 30.0))
     marks = sorted((named(effect) if effect else []) + ev, key=lambda e: e["at"])
     step = step or (0.1 if secs <= 8 else 0.2 if secs <= 16 else 0.5 if secs <= 40 else 1.0)
     pages = [save(graph(m, marks, secs, f"{name}: movement, brightness and what was found"), out / f"{name}-timeline.jpg"), *sheets(video, out, name, secs, marks, step)]
