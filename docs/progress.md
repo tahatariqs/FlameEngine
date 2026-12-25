@@ -54,4 +54,4 @@ Open the `harness.rbxl` it names, press Play, press F, and read the calibration 
 
 ## Tests
 
-`pytest -n 4 --dist loadfile`, with Blender 5.3.1, Sculta 0.5.0, Lune, Rojo and StyLua present: 175 passed, none skipped or failed. The Luau code also passes luau-lsp's type check against real Roblox types.
+`pytest tests -n 4 --dist loadfile` on 25 December 2026, with Blender 5.3.1, Sculta 0.5.0, Lune, Rojo and StyLua present: 760 passed, none skipped or failed. The Luau code also passes luau-lsp's type check against real Roblox types.
