@@ -1,6 +1,6 @@
 # What is proven, and how
 
-Updated 24 December 2026. Four kinds of evidence are kept apart:
+Updated 25 December 2026. Four kinds of evidence are kept apart:
 
 - **Offline**: computed or drawn here by Python.
 - **Simulated Roblox**: the shipped Luau, unmodified, run by Lune against stand-in instances that reject properties Roblox doesn't have. Not Studio.
@@ -20,6 +20,11 @@ Updated 24 December 2026. Four kinds of evidence are kept apart:
 | Install, update, conflict, failure half-way, removal | Verified on test games; Rojo builds the packages | `tests/test_delivery.py` |
 | Upload approval, retries, lost answers, moderation, owner separation | Verified against a local fake of Open Cloud | `tests/test_uploads.py` |
 | Audit and blind review | Verified offline; used twice for real, below | `tests/test_review.py` |
+| Three packages, no file in two of them, each module working without the other | Verified offline | `tests/test_packages.py` |
+| Sound: same seed same result, levels, peaks, seamless loops, timing against the film, licences | Verified offline | `tests/test_audio.py` |
+| Sound: every packed file, engine, zone, track and followed effect plays, stops and leaves nothing | Verified, simulated Roblox | `tests/test_audio_game.py` |
+| How the sound *sounds* | **Nobody has listened yet.** A small network says what it resembles, no more | [audio.md](audio.md#what-is-proven) |
+| Sound in Roblox | **Waiting for Studio** | |
 | Look, brightness and blending in Roblox | **Waiting for Studio** | |
 | Which way flat beams face | **Waiting for Studio** | Calibration card, [studio.md](studio.md) |
 | Studio installer, Undo, harness, captures | **Waiting for Studio** | Scripts tested in simulated Roblox only |

@@ -44,20 +44,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -23.4,
-    "loudest": -23.4,
+    "loudness": -23.6,
+    "loudest": -23.6,
     "range": 0.0,
-    "truePeak": -1.3,
-    "bands": {"sub": -24.8, "bass": -22.2, "low mids": -9.8, "mids": -0.7, "presence": -16.3, "air": -25.0}
+    "truePeak": -1.24,
+    "bands": {"sub": -40.3, "bass": -35.0, "low mids": -20.8, "mids": -0.5, "presence": -15.2, "air": -11.2}
   },
-  "resembles": [
-    ["Beep, bleep", 0.19],
-    ["Plop", 0.13],
-    ["Tick", 0.12],
-    ["Telephone", 0.11],
-    ["Dial tone", 0.09],
-    ["Telephone bell ringing", 0.09]
-  ],
+  "resembles": [["Tick", 0.35], ["Clock", 0.32], ["Tick-tock", 0.25], ["Telephone", 0.09], ["Mechanisms", 0.08], ["Alarm", 0.07]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

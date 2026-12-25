@@ -129,14 +129,14 @@ def underwater(n, rng, size=2.0, rate=14, rough=0.5):
     x = 0.062 * np.stack([level(cut(noise(n, rng, -3.3), "low", 310 / z * 2 ** (0.4 * rough * wander(n, rng, 2)), 1.0) * np.clip(0.7 + 0.4 * wander(n, rng, 0.9), 0.1, 2)) for _ in (0, 1)], 1)
     at, r, g, p = [], [], [], 0.0
     while rate and p < n / RATE:  # air goes up in strings, each bubble a little smaller and higher than the one before
-        a, r0, g0 = p, rng.uniform(2.9, 11.2) * z, rng.uniform(0.2, 1)
+        a, r0, g0 = p, rng.uniform(2.9, 11.2) * z ** 0.3, rng.uniform(0.2, 1)
         for i in range(rng.integers(3, 15)):
             at.append(a), r.append(r0 * rng.uniform(0.6, 1.2) * 0.96 ** i), g.append(0.055 * g0)
             a += rng.exponential(0.25)
         p += rng.exponential(0.25 * 14 / rate) + 0.05
     keep = np.array(at) < n / RATE - 0.05 if at else np.zeros(0, bool)
     if keep.any():
-        x += bubbles(n, rng, np.array(at)[keep], np.array(r)[keep], np.array(g)[keep], 0.26, ring=0.8)
+        x += 1.4 * bubbles(n, rng, np.array(at)[keep], np.array(r)[keep], np.array(g)[keep], 0.26, ring=0.8)
     x = np.stack([cut(x[:, c], "low", 1050 + 500 * rough) for c in (0, 1)], 1)
     f = 48 / z * 2 ** (0.25 * wander(n, rng, 0.8))
     return x + rough * 0.025 * (np.sin(TAU * np.cumsum(f) / RATE) * (0.5 + 0.5 * wander(n, rng, 0.7)))[:, None]

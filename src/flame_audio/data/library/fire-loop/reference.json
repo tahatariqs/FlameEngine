@@ -56,18 +56,18 @@
   "master": {},
   "measured": {
     "loudness": -25.9,
-    "loudest": -23.7,
-    "range": 3.2,
-    "truePeak": -8.35,
-    "bands": {"sub": -15.5, "bass": -16.0, "low mids": -18.4, "mids": -9.1, "presence": -3.7, "air": -4.3}
+    "loudest": -23.6,
+    "range": 3.4,
+    "truePeak": -7.92,
+    "bands": {"sub": -15.3, "bass": -15.8, "low mids": -18.3, "mids": -9.0, "presence": -3.7, "air": -4.4}
   },
   "resembles": [
     ["Fireworks", 0.98],
-    ["Crackle", 0.92],
-    ["Explosion", 0.91],
-    ["Fire", 0.88],
-    ["Crack", 0.76],
-    ["Firecracker", 0.57]
+    ["Explosion", 0.95],
+    ["Crackle", 0.88],
+    ["Fire", 0.83],
+    ["Crack", 0.79],
+    ["Firecracker", 0.59]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

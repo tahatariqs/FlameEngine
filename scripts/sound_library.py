@@ -169,9 +169,9 @@ s.sparkle(0.35, 1.5, turn=-0.5, ring=0.25, gain=-15)
 s.layer("glow", "aura", 0.1, 2.2, [[0, -30], [0.3, -20], [2.2, -40]], mood="water", size=3, why="light in the water")
 ''')
 entry("underwater-ambience", "Under water", "water", "deep sea ocean submerged loop pressure bubbles", "Pressure in the ears, bubbles going up, something very large very far away. It loops.", "Swimming, sunken temples, the moment the camera goes under.", "Dull and close, with one thing far away.",
-      ["Almost nothing above 900 Hz: that is what makes it wet.", "The call comes once. Twice would be an animal; once is a question."], ["Splashes. There are none down there."], ["darker=0.5 for the deep"], 18.0, "underwater", '''
+      ["Almost nothing above 900 Hz: that is what makes it wet.", "The call comes once. Twice would be an animal; once is a question."], ["Splashes. There are none down there."], ["darker=0.5 for the deep"], 18.0, "tight", '''
 s.underwater(0, 18, size=3)
-s.layer("call", "osc", 8.0, 2.8, -24, pitch=[[0, 120], [1.3, 185, "smooth"], [2.8, 80, "smooth"]], count=4, rough=0.006, send=1.3, fade=(0.8, 1.0), pan=0.5, why="something very large, very far", bus="ambience")
+s.layer("call", "osc", 8.0, 2.8, -24, pitch=[[0, 74], [1.3, 118, "smooth"], [2.8, 46, "smooth"]], count=4, rough=0.006, send=1.3, fade=(0.8, 1.0), pan=0.5, why="something very large, very far", bus="ambience")
 ''', loop=True)
 entry("mechanism", "Mechanism", "mechanical", "machine gears door lever clockwork lock", "A lever, gears that catch, a heavy lock falling home.", "Doors, elevators, traps, a vault, a puzzle solved.", "Cause, movement, result.", ["It ends on the heaviest sound. A machine is only satisfying when it arrives."], ["Endless whirring with no end."], ["bigger=0.7 for a gate", "material wood for a mill"], 2.6, "hall", '''
 s.layer("lever", "strike", 0.08, 0.4, -5, material="armor", size=0.8, hard=0.7, ring=0.6, why="somebody pulls it", bus="impacts")

@@ -1016,9 +1016,10 @@
       "bus": "destruction",
       "why": "burning air",
       "seconds": 4.4,
-      "gain": -10.0,
+      "gain": -6.0,
+      "chain": [{"fx": "lowpass", "hz": 1700}],
       "fade": [0.02, 1.2],
-      "params": {"size": 8, "crackle": 0.8}
+      "params": {"size": 8, "crackle": 0.12}
     },
     {
       "name": "explosion/debris",
@@ -1180,9 +1181,10 @@
       "bus": "destruction",
       "why": "burning air",
       "seconds": 2.9,
-      "gain": -19.0,
+      "gain": -15.0,
+      "chain": [{"fx": "lowpass", "hz": 1700}],
       "fade": [0.02, 1.2],
-      "params": {"size": 5, "crackle": 0.8}
+      "params": {"size": 5, "crackle": 0.12}
     },
     {
       "name": "explosion-2/debris",
@@ -1262,9 +1264,10 @@
       "bus": "destruction",
       "why": "burning air",
       "seconds": 3.2,
-      "gain": -19.0,
+      "gain": -15.0,
+      "chain": [{"fx": "lowpass", "hz": 1700}],
       "fade": [0.02, 1.2],
-      "params": {"size": 6, "crackle": 0.8}
+      "params": {"size": 6, "crackle": 0.12}
     },
     {
       "name": "explosion-3/roll",

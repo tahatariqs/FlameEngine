@@ -158,7 +158,7 @@ def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
     if len(m) < samples(0.05):
         return out
     k = samples(0.004)
-    bend = np.abs(np.diff(m, 2, prepend=[0, 0]))
+    bend = np.abs(np.diff(m, 2, prepend=m[-2:] if d.get("loop") else [0, 0]))
     n = len(m) // k
     level = np.sqrt((m[:n * k].reshape(n, k) ** 2).mean(1))
     clicks = []
@@ -252,6 +252,42 @@ def reads(d: dict, ls: list[dict], stems: dict, mix: np.ndarray, most: int = 8) 
         if best[0] > 0.2:
             out.append(note("masked", f"'{name}' is clearly {like[0].lower()} by itself ({one:.2f}) but gets lost in the mix ({all_:.2f}): '{best[1]}' covers it between {best[2][0]} and {best[2][1]} Hz, {i / RATE:.1f} to {j / RATE:.1f} s.",
                             f"s.level(\"{best[1].split('/')[0]}\", -4), or start one of them 0.3 s later, or raise '{name}'.", f"layers.{lead['name']}", severity="info"))
+    return out
+
+
+STRAYS = (  # what a pile of layers turns into, which sources would explain it, where it comes from, what to do
+    ("rain", ("Rain", "Rain on surface", "Raindrop"), {"rain", "stream", "splash", "drops", "waves", "underwater", "fire", "recording"}, (1500, 12000),
+     "Too many small pieces at once stop being pieces. Keep one shower of debris at a time, make it fewer and bigger (size up), and lower or drop the others."),
+    ("traffic", ("Vehicle", "Rail transport", "Train", "Engine", "Truck"), {"engine", "motor", "recording"}, (50, 500),
+     "A long even rumble is a lorry. Lower it, shorten it, or give it a shape: gain=[[0, -6], [1, -16]]."),
+)
+
+
+def strays(d: dict, ls: list[dict], stems: dict, mix: np.ndarray) -> list[Diagnostic]:
+    """What the whole mix is taken for although nothing in it is meant to be that, and which layers do it."""
+    if len(mix) < samples(1.5):
+        return []
+    at, s = ear.scores(mix, RATE)
+    names, out = ear.names(), []
+    for what, labels, fine, (lo, hi), fix in STRAYS:
+        if any(l["source"] in fine and not l.get("mute") for l in ls):
+            continue
+        hot = s[:, [names.index(n) for n in labels]].max(1) > 0.4
+        run = best = 0
+        for i, h in enumerate(hot):
+            run = run + 1 if h else 0
+            if run > best:
+                best, end = run, i
+        if best < 2:
+            continue
+        a, b = max(0.0, at[end - best + 1] - 0.48), min(len(mix) / RATE, at[end] + 0.48)
+        i, j, e = samples(a), samples(b), {}
+        for n, x in stems.items():
+            if np.abs(x[i:j]).max() > 1e-5:
+                e[n] = float((cut(cut(dsp.mono(x[i:j]), "high", lo), "low", hi) ** 2).sum())
+        total = sum(e.values()) or 1
+        top = [n for n in sorted(e, key=e.get, reverse=True) if e[n] > 0.08 * total][:4]
+        out.append(note("stray", f"From {a:.1f} to {b:.1f} s it is taken for {what}, and nothing here is meant to be {what}. It comes from {', '.join(top)}.", fix, f"layers.{top[0]}" if top else "", severity="info"))
     return out
 
 

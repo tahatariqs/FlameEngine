@@ -26,7 +26,7 @@ Pressure in the ears, bubbles going up, something very large very far away. It l
 
 ## Measured
 
-18 s, loops. -26.0 LUFS, moves by 2.9 dB. Balance in dB: sub -5.5, bass -3.9, low mids -5.3, mids -29.8, presence -90, air -90.
-A listening machine takes it for Heart sounds, heartbeat (0.74), White noise (0.71), Throbbing (0.71), Noise (0.64). That says what it resembles, not how good it is.
+18 s, loops. -26.0 LUFS, moves by 3.4 dB. Balance in dB: sub -6, bass -4, low mids -4.8, mids -22.9, presence -90, air -90.
+A listening machine takes it for Animal (0.89), Bird (0.86), Wild animals (0.86), Pigeon, dove (0.77). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

@@ -48,18 +48,18 @@
   "master": {},
   "measured": {
     "loudness": -26.0,
-    "loudest": -24.1,
-    "range": 2.9,
-    "truePeak": -13.23,
-    "bands": {"sub": -5.5, "bass": -3.9, "low mids": -5.3, "mids": -29.8, "presence": -90.0, "air": -90.0}
+    "loudest": -24.0,
+    "range": 3.4,
+    "truePeak": -13.77,
+    "bands": {"sub": -6.0, "bass": -4.0, "low mids": -4.8, "mids": -22.9, "presence": -90.0, "air": -90.0}
   },
   "resembles": [
-    ["Heart sounds, heartbeat", 0.74],
-    ["White noise", 0.71],
-    ["Throbbing", 0.71],
-    ["Noise", 0.64],
-    ["Whale vocalization", 0.64],
-    ["Thunderstorm", 0.62]
+    ["Animal", 0.89],
+    ["Bird", 0.86],
+    ["Wild animals", 0.86],
+    ["Pigeon, dove", 0.77],
+    ["Whale vocalization", 0.6],
+    ["Gurgling", 0.39]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

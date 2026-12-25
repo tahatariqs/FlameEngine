@@ -1,6 +1,6 @@
 # Progress
 
-Updated 24 December 2026. Runtime and toolkit 0.1.0.
+Updated 25 December 2026. Flame FX 0.1.0, Flame Audio 0.1.0.
 
 | Milestone in the brief | State |
 |---|---|
@@ -20,6 +20,20 @@ Eight scenes and one diagnostic, 1280x720 at 60 fps, rendered from Flame data ou
 ## VFX pass 3: the engine itself
 
 An authoring kit, a guide, a critic loop and a renderer that let an AI agent build a move from a short prompt, tested on agents that knew nothing about it. Eight scenes at 1280x720 and 60 fps, rendered outside Roblox. Notes and results: [vfx-pass-3.md](vfx-pass-3.md). Studio playback is open here too.
+
+## Flame Audio
+
+A second module, sold on its own: original sound, synthesized from a short script, checked, mixed and packed for Roblox. What it does and what is proven: [audio.md](audio.md). Eight finished films have a version with sound in [`videos/flame-audio`](../videos/README.md). Nobody has listened on Flame's behalf, and nothing has played in Studio.
+
+| From the brief | State |
+|---|---|
+| Synthesis, processors, layered recipes, seeds and takes, words like *heavier* and *colder* | Done, tested offline |
+| Machine-readable checks, pictures, critic rounds, versions, comparison at equal loudness | Done, tested offline |
+| Reference library with reasons and mistakes to avoid; saving your own | Done |
+| Your own recordings, with licences and credits | Done |
+| Materials, engines, zones, mixing groups, music playback | Done offline and in simulated Roblox; Studio is open |
+| Events from Flame FX, in films and in the game | Done offline and in simulated Roblox; Studio is open |
+| Motion and 2D | A meeting point only, on purpose |
 
 ## Next step
 

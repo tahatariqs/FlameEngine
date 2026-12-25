@@ -48,6 +48,6 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 ## Measured
 
 5.2 s. -15.0 LUFS, moves by 24.3 dB. Balance in dB: sub -6.5, bass -6.6, low mids -5.4, mids -6.3, presence -15.4, air -22.2.
-A listening machine takes it for Gunshot, gunfire (0.90), Explosion (0.86), Fusillade (0.64), Artillery fire (0.58). That says what it resembles, not how good it is.
+A listening machine takes it for Gunshot, gunfire (0.84), Explosion (0.81), Fusillade (0.70), Artillery fire (0.43). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

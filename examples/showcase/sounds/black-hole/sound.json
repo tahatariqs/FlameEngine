@@ -126,7 +126,7 @@
       "bus": "abilities",
       "why": "the hole opens",
       "seconds": 0.7,
-      "gain": -7.0,
+      "gain": -1.0,
       "params": {"material": "space", "size": 8, "speed": 1.4}
     },
     {
@@ -136,7 +136,7 @@
       "bus": "abilities",
       "why": "the drop behind it",
       "seconds": 1.4,
-      "gain": -9.0,
+      "gain": -5.0,
       "params": {"size": 8}
     },
     {
@@ -146,7 +146,7 @@
       "bus": "abilities",
       "why": "the other side",
       "seconds": 2.1,
-      "gain": -11.0,
+      "gain": -15.0,
       "fade": [0.3, 0.15],
       "params": {"mood": "gravity", "size": 8}
     },
@@ -157,7 +157,7 @@
       "bus": "ambience",
       "why": "air pouring through",
       "seconds": 2.15,
-      "gain": -13.0,
+      "gain": -17.0,
       "fade": [0.3, 0.1],
       "params": {"speed": 2.4, "howl": 0.7}
     },
@@ -168,7 +168,7 @@
       "bus": "abilities",
       "why": "it breathes",
       "seconds": 2.15,
-      "gain": -10.0,
+      "gain": -15.0,
       "fade": [0.2, 0.1],
       "params": {"mood": "gravity", "size": 8, "rate": 2.2, "bright": 0.4}
     },
@@ -179,7 +179,7 @@
       "bus": "abilities",
       "why": "space bending round it",
       "seconds": 2.15,
-      "gain": -15.0,
+      "gain": -19.0,
       "fade": [0.3, 0.1],
       "params": {"size": 8}
     },
@@ -190,7 +190,7 @@
       "bus": "abilities",
       "why": "it closes",
       "seconds": 0.9,
-      "gain": -7.0,
+      "gain": -1.0,
       "params": {"mood": "gravity", "size": 8, "turn": -2}
     },
     {

@@ -25,7 +25,7 @@ A soft press that answers.
 
 ## Measured
 
-0.3 s. -23.4 LUFS, moves by 0.0 dB. Balance in dB: sub -24.8, bass -22.2, low mids -9.8, mids -0.7, presence -16.3, air -25.
-A listening machine takes it for Beep, bleep (0.19), Plop (0.13), Tick (0.12), Telephone (0.11). That says what it resembles, not how good it is.
+0.3 s. -23.6 LUFS, moves by 0.0 dB. Balance in dB: sub -40.3, bass -35, low mids -20.8, mids -0.5, presence -15.2, air -11.2.
+A listening machine takes it for Tick (0.35), Clock (0.32), Tick-tock (0.25), Telephone (0.09). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

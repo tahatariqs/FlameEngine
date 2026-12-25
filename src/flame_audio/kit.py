@@ -540,7 +540,7 @@ class Sound:
     def underwater(self, start, seconds: float = 2.0, size: float = 2, gain=0, name="underwater"):
         add, w, _ = self._set(name, start, gain, 0, "ambience")
         add("pressure", "underwater", 0, seconds, -7, "pressure in the ears", size=size, fade=(0.05, 0.2), loop=seconds > 8)
-        self.d["moments"].append({"do": "muffle", "at": w.text(), "seconds": round(seconds, 3), "hz": 480})
+        self.d["moments"].append({"do": "muffle", "at": w.text(), "seconds": round(seconds, 3), "hz": 1500})
         return self
 
     # --- creatures and people ---
