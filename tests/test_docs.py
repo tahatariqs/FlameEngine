@@ -8,7 +8,9 @@ from contextlib import chdir
 import pytest
 from conftest import ROOT
 
-from flame import cli
+from flame import cli, modules
+
+modules.load()  # the commands arrive with their modules; without this a page checked on its own knows only the base
 
 DOCS = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md")), ROOT / ".claude/skills/flame/SKILL.md", ROOT / ".agents/skills/flame/SKILL.md"]
 
