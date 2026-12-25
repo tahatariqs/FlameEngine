@@ -6,9 +6,9 @@
   "seconds": 18.0,
   "seed": 1,
   "events": {},
-  "space": {"kind": "underwater", "size": 1.0, "wet": 1.0},
+  "space": {"kind": "tight", "size": 1.0, "wet": 1.0},
   "master": {},
-  "moments": [{"do": "muffle", "at": 0.0, "seconds": 18, "hz": 480}],
+  "moments": [{"do": "muffle", "at": 0.0, "seconds": 18, "hz": 1500}],
   "layers": [
     {
       "name": "underwater/pressure",
@@ -33,7 +33,7 @@
       "pan": 0.5,
       "send": 1.3,
       "fade": [0.8, 1.0],
-      "params": {"pitch": [[0, 120], [1.3, 185, "smooth"], [2.8, 80, "smooth"]], "count": 4, "rough": 0.006}
+      "params": {"pitch": [[0, 74], [1.3, 118, "smooth"], [2.8, 46, "smooth"]], "count": 4, "rough": 0.006}
     }
   ],
   "loop": true

@@ -90,6 +90,7 @@ class Sound:
                   "master": ({} if loudness is None else {"loudness": loudness}) | master, "moments": [], "layers": []}
         self.d |= {k: v for k, v in (("clip", clip), ("effect", effect), ("loop", loop), ("tags", tags)) if v}
         self.seconds, self.root, self._big = float(seconds), Path(root) if root else None, []
+        self._told = False  # has the script named the climax itself?
         self.now_and_then: dict = {}
 
     def __getattr__(self, name):
@@ -544,10 +545,17 @@ class Sound:
         return self
 
     # --- creatures and people ---
-    @block("creatures", "a roar: it draws breath, then chest, throat and shriek together. who: dragon, wyrm, lion, bear, demon, bird")
+    @block("creatures", "a roar: it draws breath, then chest, throat and shriek together. who: dragon, wyrm, lion, bear, demon, bird, or void: torn, echoing, not of this world")
     def roar(self, at, seconds: float = 2.4, who: str = "dragon", size: float = 6, scream: float | None = None, rough: float = 0.95, wet: float = 0.0, gain=0, pan=0, name="roar", distance=None):
         add, w, _ = self._set(name, at, gain, pan, "creatures", distance)
         self._weigh(w, size * 1.15)
+        if who == "void":  # three voices that do not agree, and the end of the world answering
+            who, far = "dragon", {"fx": "space", "kind": "canyon", "wet": 0.35, "dry": 1}
+            add("torn", "roar", 0.03, seconds * 0.92, -4, "a scream dragged up and let sink", who="lion", size=3, rough=1.0, scream=1.0, breath=1.2, open=1.0,
+                chain=[{"fx": "speed", "rate": [[0, 0.82], [seconds * 0.18, 1.22], [seconds * 0.5, 1.0], [seconds, 0.68]]}, far])
+            add("cry", "screech", seconds * 0.1, seconds * 0.75, -8, "the unearthly part", size=3, rough=0.35, pitch=640, turn=-0.9, chain=[{"fx": "chorus", "depth": 6, "rate": 0.7, "voices": 3, "blend": 0.4}, far])
+            add("echo", "roar", min(0.55, seconds * 0.4), seconds, -12, "it comes back from the far end of nowhere", who="dragon", size=size * 1.3, rough=1.0, scream=0.6,
+                chain=[{"fx": "lowpass", "hz": 1500}, {"fx": "space", "kind": "canyon", "wet": 1, "dry": 0.2}])
         add("breath", "growl", -0.42, 0.5, -15, "it draws breath", who=who, size=size, breath=2.0, rough=0.6)
         add("voice", "roar", 0, seconds, 1, "the roar", who=who, size=size, scream=scream, rough=rough)
         if who in ("dragon", "wyrm") and (scream is None or scream > 0.3):
@@ -720,7 +728,7 @@ class Sound:
     @block("mix", "the one moment everything serves: the rest is held back so that this hits `lift` dB harder. Flame picks the biggest hit by itself; use this to choose another, or s.climax(None) for none")
     def climax(self, at, lift: float = 4):
         self.d["moments"] = [m for m in self.d["moments"] if m["do"] != "climax"]
-        self._big = None
+        self._told = True
         if at is not None:
             self.d["moments"].append({"do": "climax", "at": self.when(at).text(), "lift": lift})
         return self
@@ -758,7 +766,7 @@ class Sound:
         return problems(self.d)
 
     def save(self, path: Path | None = None) -> Path:
-        if self._big and self.seconds >= 2.5 and not self.d.get("loop"):
+        if self._big and not self._told and self.seconds >= 2.5 and not self.d.get("loop"):
             top = max(self._big, key=lambda b: (b[0], float(b[1])))
             self.d["moments"] = [m for m in self.d["moments"] if m["do"] != "climax"] + [{"do": "climax", "at": top[1].text(), "lift": 4}]
         bad = [p for p in self.check() if p.severity == "error"]

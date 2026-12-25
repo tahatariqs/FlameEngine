@@ -166,9 +166,11 @@ def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
         j = i * k + int(bend[i * k:(i + 1) * k].argmax())
         near = np.r_[bend[max(0, j - 60):max(0, j - 5)], bend[j + 6:j + 61]]
         if len(near) and bend[j] > 5 * near.max():
-            clicks.append(j / RATE)
+            lone = np.partition(bend[max(0, j - 60):j + 61], -4)[-4]
+            back = abs(m[min(j + 3, len(m) - 1)] - m[max(j - 4, 0)]) < 0.25 * bend[j]
+            clicks.append((j / RATE, back and bend[j] > 6 * lone))  # a broken sample is gone at once, a spark rings on
     snaps = [(moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9)) for l in d.get("layers") or [] if l.get("source") in SNAPS and not l.get("mute")]
-    clicks = [c for c in clicks if not any(a - 0.02 < c < b + 0.3 for a, b in snaps)]  # sparks and embers are meant to snap
+    clicks = [c for c, lone in clicks if lone or not any(a - 0.02 < c < b + 0.3 for a, b in snaps)]  # sparks and embers are meant to snap
     if clicks:
         out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s.", "A layer starts or stops mid-wave: give it fade=(0.005, 0.02)."))
     quiet = np.array([level[i:i + 12].max() for i in range(0, max(1, n - 12), 6)]) < max(level.max() * 10 ** (-55 / 20), 1e-5)

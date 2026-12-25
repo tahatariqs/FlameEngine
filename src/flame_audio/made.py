@@ -218,6 +218,16 @@ def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
     return soft(out, 0.5 + 0.2 * power)
 
 
+@source("electric", "the hum of electricity: a tube light, a transformer, a neon sign, a machine left on", ("Mains hum", "Hum", "Buzz", "Static"), 4.0, True, pitch=(40, 400), rough=(0, 1), bright=(0, 1))
+def mains(n, rng, pitch=100, rough=0.5, bright=0.5):
+    """The current pushes twice a cycle; what you hear is thin metal rattling along with it, so the harmonics carry it and not the note."""
+    ph = np.cumsum(curve(pitch, n) * (1 + 0.0002 * wander(n, rng, 0.5))) / RATE % 1
+    push = np.exp(-ph / 0.254)
+    lo, hi = 10 + 1230 * bright, 3000 * 3.9 ** bright
+    x = np.stack([cut(cut(0.37 * (push - push.mean()) + 0.05 * 5.3 ** rough * noise(n, rng) * push, "high", lo), "low", hi) for _ in (0, 1)], 1)
+    return 0.1 * x / max(x.std(), 1e-9) * (1 + 0.12 * wander(n, rng, 0.7))[:, None]
+
+
 @source("electric", "one lightning strike close by: a rip, a crack and a sizzle", ("Thunder", "Crackle", "Explosion", "Whip", "Crack", "Gunshot, gunfire"), 1.4, size=(0.2, 8), power=(0, 3), bright=(0, 1))
 def zap(n, rng, size=2.0, power=1.0, bright=0.7):
     from .sources import crack

@@ -26,7 +26,7 @@ Pressure in the ears, bubbles going up, something very large very far away. It l
 
 ## Measured
 
-18 s, loops. -26.0 LUFS, moves by 3.4 dB. Balance in dB: sub -6, bass -4, low mids -4.8, mids -22.9, presence -90, air -90.
-A listening machine takes it for Animal (0.89), Bird (0.86), Wild animals (0.86), Pigeon, dove (0.77). That says what it resembles, not how good it is.
+18 s, loops. -26.0 LUFS, moves by 3.3 dB. Balance in dB: sub -6.6, bass -4.9, low mids -4.5, mids -10.6, presence -62.1, air -90.
+A listening machine takes it for Whale vocalization (0.85), Turkey (0.73), Gurgling (0.70), Stomach rumble (0.67). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

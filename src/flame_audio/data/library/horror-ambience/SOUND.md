@@ -23,9 +23,9 @@ A light that will not die, air in the ducts, something that moves by itself two 
 
 ## Layers
 
-- `ambience/hum` at 0.0, -31.0 dB, osc: a tube light that never dies
-- `ambience/air` at 0.0, -30.0 dB, wind: air in empty ducts
-- `ambience/under` at 0.0, -31.0 dB, warp: something wrong underneath
+- `ambience/hum` at 0.0, -31.0 dB, mains: a tube light that never dies
+- `ambience/air` at 0.0, -27.0 dB, wind: air in empty ducts
+- `ambience/under` at 8.4, -33.0 dB, growl: something wrong, far below
 - `ambience/flicker-1` at 2.555, -27.0 dB, arc: the light flickers
 - `ambience/flicker-2` at 13.261, -27.0 dB, arc: the light flickers
 - `ambience/flicker-3` at 19.884, -27.0 dB, arc: the light flickers
@@ -36,7 +36,7 @@ A light that will not die, air in the ducts, something that moves by itself two 
 
 ## Measured
 
-24 s, loops. -26.0 LUFS, moves by 3.2 dB. Balance in dB: sub -6.4, bass -3, low mids -8.9, mids -12.3, presence -12, air -20.2.
-A listening machine takes it for Music (0.89), Crow (0.86), Vehicle (0.77), Caw (0.71). That says what it resembles, not how good it is.
+24 s, loops. -26.0 LUFS, moves by 4.9 dB. Balance in dB: sub -21.4, bass -14.6, low mids -7.2, mids -3.7, presence -5.3, air -13.4.
+A listening machine takes it for Music (0.87), Noise (0.75), Static (0.61), Vehicle (0.60). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

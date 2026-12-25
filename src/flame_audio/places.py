@@ -58,9 +58,9 @@ def cave(s, add, w, secs):
 
 
 def hospital(s, add, w, secs):
-    _bed(add, secs, "hum", "osc", -31, "a tube light that never dies", pitch=100, shape="saw", count=3, rough=0.003, chain=[{"fx": "bandpass", "hz": 400, "q": 0.6}, {"fx": "tremolo", "rate": 1.3, "depth": 0.35, "shape": "random", "seed": 4}])
-    _bed(add, secs, "air", "wind", -30, "air in empty ducts", speed=0.35, howl=0.5, bright=0.05)
-    _bed(add, secs, "under", "warp", -31, "something wrong underneath", size=7, turn=-0.03, rough=0.15)
+    _bed(add, secs, "hum", "mains", -31, "a tube light that never dies", chain=[{"fx": "tremolo", "rate": 1.3, "depth": 0.3, "shape": "random", "seed": 4}])
+    _bed(add, secs, "air", "wind", -27, "air in empty ducts", speed=0.35, howl=0.15, bright=0.1)
+    add("under", "growl", secs * 0.35, min(5.0, secs * 0.4), -33, "something wrong, far below", who="wyrm", size=11, breath=0.3, fade=(1.5, 2.0) if secs > 6 else (0.3, 0.4), send=1.4, chain=[{"fx": "speed", "rate": 0.4}, {"fx": "lowpass", "hz": 500}])
     _now_and_then(s, w, secs, 7, "flicker", lambda i, t, p, r: add(f"flicker-{i}", "arc", t, 0.35, -27, "the light flickers", rate=22, size=0.4, power=0.4, pan_=p), 2)
     _now_and_then(s, w, secs, 10, "drip", lambda i, t, p, r: add(f"drip-{i}", "drops", t, 0.5, -25, "a tap", size=1.2, rate=3, pan_=p, send=0.9), 3)
     _now_and_then(s, w, secs, 13, "far", lambda i, t, p, r: [

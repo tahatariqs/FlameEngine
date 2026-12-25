@@ -25,14 +25,14 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | wall or ground gives way | `crumble(start, seconds, size)` | `debris` for pieces after a blast |
 | cloth, silk, cape | `cloth(at, seconds, size, magic=)`, `tear(at)` | `threads` for strings pulled tight |
 | lightning | `lightning(at, size, height)` | `height=3500` is far thunder |
-| electricity crawling | `electricity(start, seconds)` | |
+| electricity crawling | `electricity(start, seconds)` | a lamp or machine left on: `layer("hum", "mains", 0, secs, -28)` |
 | fire | `fire(start, seconds, size)` | |
 | splash | `splash(at, size, crystal=)` | |
 | something comes out of the water | `breach(at, size)` | leave 0.4 s before the roar |
 | it goes back under | `dive(at, size)` | |
 | sea, shore | `sea(start, seconds, size)` | |
 | camera under water | `underwater(start, seconds)` | |
-| dragon, monster | `roar(at, seconds, who=, size)`, `growl`, `screech` | who: dragon, wyrm, lion, bear, demon, bird |
+| dragon, monster | `roar(at, seconds, who=, size)`, `growl`, `screech` | who: dragon, wyrm, lion, bear, demon, bird; `void` for a boss from another world (what people mean by "like the ender dragon"): torn, shrieking, echoing |
 | jaws close | `bite(at, size)` | |
 | huge body moves, scales | `body(start, seconds, size)`, `wings` | |
 | people react | `say(at, "woahhh", who="people")` | wow, ahh, ooh, hey, haha, noooo, gasp, scream, grunt, hiyah |

@@ -12,19 +12,15 @@
   "layers": [
     {
       "name": "ambience/hum",
-      "source": "osc",
+      "source": "mains",
       "at": 0.0,
       "bus": "ambience",
       "why": "a tube light that never dies",
       "seconds": 24.0,
       "gain": -31.0,
-      "chain": [
-        {"fx": "bandpass", "hz": 400, "q": 0.6},
-        {"fx": "tremolo", "rate": 1.3, "depth": 0.35, "shape": "random", "seed": 4}
-      ],
+      "chain": [{"fx": "tremolo", "rate": 1.3, "depth": 0.3, "shape": "random", "seed": 4}],
       "loop": true,
-      "fade": [1.0, 1.0],
-      "params": {"pitch": 100, "shape": "saw", "count": 3, "rough": 0.003}
+      "fade": [1.0, 1.0]
     },
     {
       "name": "ambience/air",
@@ -33,22 +29,23 @@
       "bus": "ambience",
       "why": "air in empty ducts",
       "seconds": 24.0,
-      "gain": -30.0,
+      "gain": -27.0,
       "loop": true,
       "fade": [1.0, 1.0],
-      "params": {"speed": 0.35, "howl": 0.5, "bright": 0.05}
+      "params": {"speed": 0.35, "howl": 0.15, "bright": 0.1}
     },
     {
       "name": "ambience/under",
-      "source": "warp",
-      "at": 0.0,
+      "source": "growl",
+      "at": 8.4,
       "bus": "ambience",
-      "why": "something wrong underneath",
-      "seconds": 24.0,
-      "gain": -31.0,
-      "loop": true,
-      "fade": [1.0, 1.0],
-      "params": {"size": 7, "turn": -0.03, "rough": 0.15}
+      "why": "something wrong, far below",
+      "seconds": 5.0,
+      "gain": -33.0,
+      "chain": [{"fx": "speed", "rate": 0.4}, {"fx": "lowpass", "hz": 500}],
+      "send": 1.4,
+      "fade": [1.5, 2.0],
+      "params": {"who": "wyrm", "size": 11, "breath": 0.3}
     },
     {
       "name": "ambience/flicker-1",

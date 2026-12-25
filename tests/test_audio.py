@@ -190,6 +190,25 @@ def test_clicks_are_found_and_not_imagined(blast):
     assert [n for n in check.faults(x, s.d) if n.code == "clicks"]
 
 
+def test_the_climax_can_be_named_before_anything_else(tmp_path):
+    s = Sound("early", 3, space="none")
+    s.climax(1.0)
+    s.impact(1.0, size=3).impact(2.0, size=9)
+    d = json.loads(s.save(tmp_path / "sound.json").read_text())
+    assert [(m["at"], m["lift"]) for m in d["moments"] if m["do"] == "climax"] == [(1.0, 4)]
+
+
+def test_a_pile_of_debris_that_turns_into_rain_is_named():
+    from flame_audio import nature
+    n = samples(4)
+    wet = nature.rain(n, np.random.default_rng(1))
+    wet = wet if wet.ndim == 2 else np.stack([wet, wet], 1)
+    pile = [{"name": "stones/chips", "source": "rubble"}]
+    found = check.strays({}, pile, {"stones/chips": wet}, wet)
+    assert [x.code for x in found] == ["stray"] and "rain" in found[0].message and "stones/chips" in found[0].message
+    assert not check.strays({}, [{"name": "weather/rain", "source": "rain"}], {"weather/rain": wet}, wet)  # rain that is meant is fine
+
+
 def test_a_hit_with_no_punch_is_called_weak(tmp_path):
     s = Sound("weak", 3, space="none")
     s.wind(0, speed=2)
