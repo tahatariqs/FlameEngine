@@ -61,7 +61,14 @@
     "truePeak": -6.59,
     "bands": {"sub": -15.2, "bass": -15.8, "low mids": -18.5, "mids": -9.1, "presence": -3.7, "air": -4.3}
   },
-  "resembles": [["Fireworks", 0.98], ["Explosion", 0.94], ["Crackle", 0.93], ["Fire", 0.88], ["Crack", 0.73], ["Rattle", 0.69]],
+  "resembles": [
+    ["Fireworks", 0.98],
+    ["Explosion", 0.94],
+    ["Crackle", 0.92],
+    ["Fire", 0.86],
+    ["Rattle", 0.71],
+    ["Firecracker", 0.65]
+  ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

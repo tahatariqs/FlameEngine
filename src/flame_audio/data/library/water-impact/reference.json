@@ -91,7 +91,7 @@
     ["Stream", 0.8],
     ["Slosh", 0.73],
     ["Splash, splatter", 0.63],
-    ["Waterfall", 0.44],
+    ["Waterfall", 0.45],
     ["Gurgling", 0.39]
   ],
   "variation": {"takes": 3, "amount": 0.5},

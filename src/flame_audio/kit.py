@@ -432,8 +432,22 @@ class Sound:
     @block("breaking", "ground or a building gives way over time: a running crack, groans, falling stones")
     def crumble(self, start, seconds: float = 2.0, size: float = 4, material: str = "stone", gain=0, pan=0, name="crumble"):
         add, w, _ = self._set(name, start, gain, pan, "destruction")
-        add("cracks", "fracture", 0, seconds, -4, "cracks running", material=material if material in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal") else "stone", size=size)
-        add("falling", "rubble", 0.1, seconds * 1.25, -7, "pieces coming loose", material=material, size=0.8 + size * 0.3, rate=[[0, 12], [seconds * 0.5, 30], [seconds * 1.25, 3, "exp"]])
+        cracked = material if material in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal") else "stone"
+        if seconds < 1.6:  # too short for more than one rush
+            add("cracks", "fracture", 0, seconds, -4, "cracks running", material=cracked, size=size)
+            add("falling", "rubble", 0.1, seconds * 1.25, -7, "pieces coming loose", material=material, size=0.8 + size * 0.3, rate=[[0, 12], [seconds * 0.5, 30], [seconds * 1.25, 3, "exp"]])
+        else:  # it lets go in rushes with a held breath between them, on a mass that slides. Pieces that fall evenly are rain
+            rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, "rushes")[:8], 16))
+            falls, cracks, slides, t, i = [[0, 3]], [[0, 16]], [[0, -24]], 0.1, 0
+            while t < seconds * 0.8:
+                falls += [[round(t, 3), 4], [round(t + 0.07, 3), round(42 * rng.uniform(0.7, 1.1) * 0.86 ** i, 1)], [round(t + rng.uniform(0.24, 0.34), 3), 4]]
+                cracks += [[round(max(0.02, t - 0.06), 3), 16], [round(t + 0.2, 3), 3]]
+                slides += [[round(t + 0.02, 3), -20 - i], [round(t + 0.12, 3), -5 - 1.5 * i, "smooth"], [round(t + 0.42, 3), -20 - i, "smooth"]]
+                t, i = t + rng.uniform(0.5, 0.95), i + 1
+            add("cracks", "fracture", 0, seconds, -13, "cracks running ahead of each fall", material=cracked, size=size, rate=cracks)
+            add("falling", "rubble", 0.05, seconds * 1.25, -7, "pieces coming loose, a rush at a time", material=material, size=0.8 + size * 0.3, hard=0.15, rate=[*falls, [round(max(seconds * 1.25, falls[-1][0] + 0.1), 3), 2]])
+            if material in ("stone", "concrete", "dirt", "sand", "ice"):
+                add("slide", "scrape", 0, seconds, slides, "the mass of it sliding, a lurch at a time", material=material, size=min(10, size * 0.9), speed=0.7, rough=0.9, fade=(0.1, seconds * 0.3))
         add("ground", "rumble", 0, seconds * 1.3, -8, "the ground moving", size=size, fade=(min(0.4, seconds * 0.2), min(1.2, seconds * 0.5)))
         return self
 
@@ -619,9 +633,9 @@ class Sound:
         a, c = self.when(start), self.when(collapse)
         add, w, _ = self._set(name, a, gain, 0, "abilities")
         secs = max(0.4, float(c) - float(a))
-        add("pulse", "throb", 0, None, [[0, -18], [secs * 0.25, -3], [secs, 1]], "gravity breathing, quicker and quicker", until=c, mood="gravity", size=size, rate=[[0, 1.6], [secs * 0.6, 3.6], [secs, 13]], bright=[[0, 0.3], [secs, 0.9]], fade=(0.1, 0.01))
-        add("streaks", "orbiters", secs * 0.05, None, [[0, -20], [secs * 0.3, -5], [secs * 0.95, 1]], "light whipping round it, from ear to ear", until=c, size=size, rate=[[0, 0.45], [secs * 0.7, 1.1], [secs * 0.95, 4.2]], count=8, fade=(0.2, 0.01))
-        add("bend", "warp", 0, None, [[0, -22], [secs * 0.3, -9], [secs, -3]], "pitches sliding down for ever", until=c, size=size, turn=-0.5, rough=0.7, fade=(0.2, 0.02))
+        add("pulse", "throb", 0, None, [[0, -18], [secs * 0.3, -9], [secs * 0.75, -5], [secs, 1]], "gravity breathing, quicker and quicker", until=c, mood="gravity", size=size, rate=[[0, 1.6], [secs * 0.6, 3.6], [secs, 13]], bright=[[0, 0.3], [secs, 0.9]], fade=(0.1, 0.01))
+        add("streaks", "orbiters", secs * 0.05, None, [[0, -20], [secs * 0.3, -11], [secs * 0.75, -6], [secs * 0.95, 1]], "light whipping round it, from ear to ear", until=c, size=size, rate=[[0, 0.45], [secs * 0.7, 1.1], [secs * 0.95, 4.2]], count=8, fade=(0.2, 0.01))
+        add("bend", "warp", 0, None, [[0, -22], [secs * 0.3, -14], [secs * 0.8, -8], [secs, -3]], "pitches sliding down for ever", until=c, size=size, turn=-0.5, rough=0.7, fade=(0.2, 0.02))
         add("hum", "aura", 0, None, [[0, -22], [secs, -7]], "the thing itself", until=c, mood="gravity", size=size, fade=(0.3, 0.02))
         add("ground", "rumble", 0, None, [[0, -26], [secs, -11]], "the arena shaking loose", "destruction", until=c, size=size, rough=0.7)
         add("orbit", "rubble", secs * 0.25, None, [[0, -22], [secs * 0.75, -11]], "stones lifting and circling", "destruction", until=c, material=debris, size=1.6, rate=[[0, 6], [secs * 0.75, 44]], chain=[{"fx": "orbit", "rate": [[0, 0.3], [secs, 1.7]]}])

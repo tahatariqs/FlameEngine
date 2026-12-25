@@ -84,15 +84,15 @@
     "loudest": -8.5,
     "range": 16.1,
     "truePeak": -1.3,
-    "bands": {"sub": -7.1, "bass": -3.8, "low mids": -5.1, "mids": -12.4, "presence": -19.4, "air": -22.7}
+    "bands": {"sub": -7.1, "bass": -3.8, "low mids": -5.1, "mids": -12.3, "presence": -19.5, "air": -22.7}
   },
   "resembles": [
-    ["Explosion", 0.93],
-    ["Boom", 0.83],
-    ["Eruption", 0.76],
-    ["Gunshot, gunfire", 0.63],
-    ["Burst, pop", 0.56],
-    ["Fusillade", 0.5]
+    ["Explosion", 0.89],
+    ["Gunshot, gunfire", 0.82],
+    ["Boom", 0.66],
+    ["Eruption", 0.65],
+    ["Fusillade", 0.56],
+    ["Burst, pop", 0.51]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

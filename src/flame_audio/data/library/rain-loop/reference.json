@@ -64,10 +64,10 @@
   "resembles": [
     ["Water", 0.98],
     ["Stream", 0.98],
-    ["Rain", 0.9],
     ["Splash, splatter", 0.88],
-    ["Liquid", 0.78],
-    ["Rain on surface", 0.75]
+    ["Rain", 0.81],
+    ["Liquid", 0.8],
+    ["Rain on surface", 0.59]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

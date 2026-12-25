@@ -7,7 +7,7 @@
   "tags": ["wall", "collapse", "rubble", "building", "ruin", "debris"],
   "about": "A wall cracks, holds for a moment, and comes down.",
   "use": "Destructible walls, ruins, pillars, a tower that falls.",
-  "direction": "Three acts: a warning, the fall, the dust.",
+  "direction": "Three acts: a warning, the fall, the last stone.",
   "why": [
     "A crack runs through it for half a second first. Players look up in time to see it fall.",
     "The stones come in rushes with gaps. Evenly spread knocks would be rain.",
@@ -79,23 +79,72 @@
     {
       "name": "crumble/cracks",
       "what": "fracture",
-      "why": "cracks running",
+      "why": "cracks running ahead of each fall",
       "at": "fall+0.05",
       "seconds": 2.4,
-      "gain": -6.0,
+      "gain": -15.0,
       "group": "destruction",
-      "settings": {"material": "stone", "size": 6},
+      "settings": {
+        "material": "stone",
+        "size": 6,
+        "rate": [[0, 16], [0.04, 16], [0.3, 3], [0.571, 16], [0.831, 3], [1.17, 16], [1.43, 3], [1.748, 16], [2.008, 3]]
+      },
       "chain": []
     },
     {
       "name": "crumble/falling",
       "what": "rubble",
-      "why": "pieces coming loose",
-      "at": "fall+0.15",
+      "why": "pieces coming loose, a rush at a time",
+      "at": "fall+0.1",
       "seconds": 3.0,
       "gain": -9.0,
       "group": "destruction",
-      "settings": {"material": "stone", "size": 2.5999999999999996, "rate": [[0, 12], [1.2, 48], [3.0, 3, "exp"]]},
+      "settings": {
+        "material": "stone",
+        "size": 2.5999999999999996,
+        "hard": 0.15,
+        "rate": [
+          [0, 3],
+          [0.1, 4],
+          [0.17, 34.0],
+          [0.424, 4],
+          [0.631, 4],
+          [0.701, 36.9],
+          [0.931, 4],
+          [1.23, 4],
+          [1.3, 29.6],
+          [1.506, 4],
+          [1.808, 4],
+          [1.878, 28.6],
+          [2.072, 4],
+          [3.0, 2]
+        ]
+      },
+      "chain": []
+    },
+    {
+      "name": "crumble/slide",
+      "what": "scrape",
+      "why": "the mass of it sliding, a lurch at a time",
+      "at": "fall+0.05",
+      "seconds": 2.4,
+      "gain": [
+        [0, -26],
+        [0.12, -22],
+        [0.22, -7.0, "smooth"],
+        [0.52, -22, "smooth"],
+        [0.651, -23],
+        [0.751, -8.5, "smooth"],
+        [1.051, -23, "smooth"],
+        [1.25, -24],
+        [1.35, -10.0, "smooth"],
+        [1.65, -24, "smooth"],
+        [1.828, -25],
+        [1.928, -11.5, "smooth"],
+        [2.228, -25, "smooth"]
+      ],
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 5.4, "speed": 0.7, "rough": 0.9},
       "chain": []
     },
     {
@@ -107,17 +156,6 @@
       "gain": -10.0,
       "group": "destruction",
       "settings": {"size": 6},
-      "chain": []
-    },
-    {
-      "name": "dust",
-      "what": "hiss",
-      "why": "dust rolling out",
-      "at": "fall+0.3",
-      "seconds": 2.4,
-      "gain": [[0, -26], [0.5, -20], [2.4, -40]],
-      "group": "destruction",
-      "settings": {"slope": -4},
       "chain": []
     },
     {
@@ -136,19 +174,19 @@
   "moments": [{"do": "climax", "at": "fall", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -15.1,
-    "loudest": -10.5,
-    "range": 15.5,
-    "truePeak": -1.18,
-    "bands": {"sub": -4.2, "bass": -7.3, "low mids": -10.6, "mids": -6.9, "presence": -9.8, "air": -14.9}
+    "loudness": -14.9,
+    "loudest": -10.2,
+    "range": 12.8,
+    "truePeak": -1.3,
+    "bands": {"sub": -6.0, "bass": -8.8, "low mids": -8.0, "mids": -7.1, "presence": -6.7, "air": -13.7}
   },
   "resembles": [
-    ["Gunshot, gunfire", 0.94],
-    ["Explosion", 0.93],
-    ["Crack", 0.84],
-    ["Machine gun", 0.82],
-    ["Bird", 0.74],
-    ["Wild animals", 0.73]
+    ["Boat, Water vehicle", 0.49],
+    ["Slosh", 0.48],
+    ["Rain", 0.48],
+    ["Water", 0.47],
+    ["Splash, splatter", 0.47],
+    ["Vehicle", 0.43]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

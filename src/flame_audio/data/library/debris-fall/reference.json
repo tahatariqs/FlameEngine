@@ -55,13 +55,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.3,
-    "loudest": -13.3,
-    "range": 9.7,
-    "truePeak": -1.19,
-    "bands": {"sub": -3.3, "bass": -8.3, "low mids": -9.7, "mids": -7.7, "presence": -10.7, "air": -15.6}
+    "loudness": -14.4,
+    "loudest": -10.9,
+    "range": 10.3,
+    "truePeak": -1.27,
+    "bands": {"sub": -8.0, "bass": -11.5, "low mids": -6.9, "mids": -6.2, "presence": -5.5, "air": -14.1}
   },
-  "resembles": [["Crack", 0.85], ["Breaking", 0.81], ["Fire", 0.44], ["Rain", 0.4], ["Explosion", 0.36], ["Crackle", 0.28]],
+  "resembles": [["Shuffle", 0.46], ["Crackle", 0.32], ["Fire", 0.31], ["Spray", 0.3], ["Music", 0.29], ["Liquid", 0.25]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

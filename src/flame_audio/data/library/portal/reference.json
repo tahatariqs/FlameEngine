@@ -146,19 +146,19 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.0,
-    "loudest": -9.5,
-    "range": 11.2,
-    "truePeak": -1.24,
-    "bands": {"sub": -5.2, "bass": -3.5, "low mids": -8.0, "mids": -10.7, "presence": -20.5, "air": -29.6}
+    "loudness": -15.1,
+    "loudest": -8.8,
+    "range": 12.3,
+    "truePeak": -1.21,
+    "bands": {"sub": -5.0, "bass": -3.5, "low mids": -8.1, "mids": -12.1, "presence": -18.0, "air": -25.7}
   },
   "resembles": [
-    ["Wind", 0.73],
-    ["Wind noise (microphone)", 0.72],
-    ["Speech", 0.32],
+    ["Wind noise (microphone)", 0.66],
+    ["Wind", 0.63],
+    ["Vehicle", 0.28],
     ["Whoosh, swoosh, swish", 0.2],
-    ["Vehicle", 0.17],
-    ["Motorcycle", 0.16]
+    ["Motor vehicle (road)", 0.17],
+    ["Car", 0.16]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

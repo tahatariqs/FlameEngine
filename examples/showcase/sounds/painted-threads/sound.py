@@ -5,7 +5,7 @@ s = Sound("painted-threads", 8.4, title="Painted threads", clip="../../videos/fl
 unfurl, wrap, squeeze, pull = s.event("unfurl", 0.32), s.event("wrap", 1.10), s.event("squeeze", 2.30), s.event("pull", 2.72)
 star, dark, boom = s.event("star", 3.86), s.event("dark", 4.14), s.event("boom", 4.52)
 
-s.ambience("space", 0, 4.1, gain=1)
+s.ambience("space", 0, 4.1, gain=8)
 # threads snap across the dark, one after the other
 s.threads(0.0, 0.9, count=10, size=2, mood="holy", gain=2)
 # silk pours out of them

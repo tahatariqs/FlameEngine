@@ -91,19 +91,19 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -16.3,
+    "loudness": -15.8,
     "loudest": -10.9,
-    "range": 26.8,
-    "truePeak": -1.3,
-    "bands": {"sub": -15.2, "bass": -16.4, "low mids": -19.2, "mids": -8.5, "presence": -3.1, "air": -5.4}
+    "range": 28.7,
+    "truePeak": -1.26,
+    "bands": {"sub": -15.8, "bass": -17.1, "low mids": -20.1, "mids": -14.2, "presence": -4.1, "air": -3.0}
   },
   "resembles": [
-    ["Glass", 0.92],
-    ["Shatter", 0.85],
-    ["Breaking", 0.74],
-    ["Telephone", 0.55],
-    ["Chink, clink", 0.53],
-    ["Crack", 0.4]
+    ["Shatter", 0.94],
+    ["Glass", 0.93],
+    ["Breaking", 0.83],
+    ["Chink, clink", 0.67],
+    ["Ding", 0.19],
+    ["Smash, crash", 0.16]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

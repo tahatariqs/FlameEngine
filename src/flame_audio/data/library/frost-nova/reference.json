@@ -136,10 +136,10 @@
       "what": "strike",
       "why": "what was hit: ice",
       "at": "blast",
-      "seconds": 1.2,
-      "gain": -9.0,
+      "seconds": 1.68,
+      "gain": -5.5,
       "group": "impacts",
-      "settings": {"material": "ice", "size": 2.0, "hard": 0.75, "ring": 0.8},
+      "settings": {"material": "ice", "size": 1.6, "hard": 0.75, "ring": 0.8},
       "chain": []
     },
     {
@@ -367,13 +367,13 @@
   "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -34}, {"do": "climax", "at": "blast", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -16.4,
-    "loudest": -11.1,
-    "range": 20.6,
-    "truePeak": -1.29,
-    "bands": {"sub": -4.3, "bass": -5.5, "low mids": -11.0, "mids": -11.4, "presence": -9.8, "air": -10.9}
+    "loudness": -17.0,
+    "loudest": -11.6,
+    "range": 20.8,
+    "truePeak": -1.14,
+    "bands": {"sub": -4.3, "bass": -5.6, "low mids": -11.0, "mids": -11.2, "presence": -9.7, "air": -10.9}
   },
-  "resembles": [["Shatter", 0.92], ["Glass", 0.88], ["Breaking", 0.72], ["Crackle", 0.58], ["Fire", 0.51], ["Crushing", 0.43]],
+  "resembles": [["Shatter", 0.95], ["Glass", 0.91], ["Breaking", 0.68], ["Crack", 0.62], ["Crushing", 0.59], ["Crackle", 0.53]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

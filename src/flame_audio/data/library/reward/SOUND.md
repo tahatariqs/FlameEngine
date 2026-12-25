@@ -31,7 +31,7 @@ A climb, a shine, glitter coming down.
 
 ## Measured
 
-2.6 s. -14.1 LUFS, moves by 37.5 dB. Balance in dB: sub -23.4, bass -33.2, low mids -18.1, mids -7.5, presence -2.8, air -5.9.
-A listening machine takes it for Music (0.74), Jingle, tinkle (0.58), Ding (0.52), Mallet percussion (0.25). That says what it resembles, not how good it is.
+2.6 s. -14.1 LUFS, moves by 35.7 dB. Balance in dB: sub -23.8, bass -33.6, low mids -18.5, mids -8, presence -5.3, air -3.
+A listening machine takes it for Music (0.65), Chime (0.40), Wind chime (0.34), Bell (0.20). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

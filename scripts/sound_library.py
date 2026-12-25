@@ -114,6 +114,7 @@ hole, collapse, burst = s.event("hole", 0.1), s.event("collapse", 3.6), s.event(
 s.black_hole(hole, collapse, burst, size=9)
 for i, t in enumerate((1.2, 1.9, 2.45, 2.85, 3.15, 3.35)):
     s.whoosh(t, size=2.2 - 0.2 * i, speed=1.4 + 0.3 * i, pan=(-0.7, 0.7)[i % 2], gain=-9 + i, name="rock-by")
+s.climax(burst)
 ''')
 entry("shockwave", "Shockwave", "impacts", "ring wave pushback air force ground pound", "A wall of air running outward over the ground.", "Knockbacks, ground pounds, a parry that throws everyone back.",
       "It passes you. It is not a hit; it is what a hit does to the air.", ["Dust and small stones ride along behind the wave, a little later on the outside.", "The pitch drops as it goes: it is leaving."], ["A second big impact inside it. Put it on top of one instead."], ["bigger=0.6 for a boss", "mood on a burst underneath"], 2.0, "outdoor", '''
@@ -123,13 +124,13 @@ s.whoosh(0.3, size=6, speed=1.4, gain=-5)
 s.layer("dust", "rubble", 0.25, 1.4, -14, material="dirt", size=0.5, rate=[[0, 40], [0.5, 60], [1.4, 3]], why="what it carries along", bus="destruction")
 ''')
 entry("stone-destruction", "Stone destruction", "breaking", "wall collapse rubble building ruin debris", "A wall cracks, holds for a moment, and comes down.", "Destructible walls, ruins, pillars, a tower that falls.",
-      "Three acts: a warning, the fall, the dust.", ["A crack runs through it for half a second first. Players look up in time to see it fall.", "The stones come in rushes with gaps. Evenly spread knocks would be rain.", "One last stone, late and alone, says it is over."],
+      "Three acts: a warning, the fall, the last stone.", ["A crack runs through it for half a second first. Players look up in time to see it fall.", "The stones come in rushes with gaps. Evenly spread knocks would be rain.", "One last stone, late and alone, says it is over."],
       ["Starting with the crash.", "Hundreds of tiny clicks instead of a few big stones."], ["material=\"wood\" for a hut", "bigger=0.6 longer=0.4 for a tower"], 4.2, "outdoor", '''
 s.layer("warning", "fracture", 0.05, 0.6, [[0, -14], [0.6, -5]], material="stone", size=3, rate=[[0, 5], [0.6, 60]], why="a crack runs up the wall", bus="destruction")
 fall = s.event("fall", 0.7)
 s.shatter(fall, "stone", size=6)
 s.crumble(fall + 0.05, 2.4, size=6, gain=-2)
-s.layer("dust", "hiss", fall + 0.3, 2.4, [[0, -26], [0.5, -20], [2.4, -40]], slope=-4, why="dust rolling out", bus="destruction")
+s.climax(fall)
 s.layer("last", "strike", fall + 2.9, 0.4, -17, material="stone", size=1.2, hard=0.5, pan=0.5, why="the last stone", bus="destruction")
 ''')
 entry("glass-break", "Glass break", "breaking", "window shatter crystal bottle fragile", "A pane goes, and the pieces keep falling.", "Windows, vials, crystals, a broken shield.",
@@ -238,6 +239,26 @@ s.whisper(1.5, "I see you", who="woman", pan=-0.7)
 s.whisper(1.85, "I see you", who="man", pan=0.75, gain=-9, name="other")
 s.layer("room", "warp", 0.0, 4.0, [[0, -40], [1.4, -27], [3.9, -44]], size=5, why="the room holds its breath", bus="ambience")
 ''', loudness=-21)
+entry("crowd-goes-wild", "Crowd goes wild", "voices", "cheer applause win victory legendary stadium yeah scream people", "Somebody gasps, half a second of nothing, then the whole server loses it.", "A legendary drop, a win, a boss going down, the end of a round.",
+      "The gasp makes the cheer. Without the held breath it is only noise.", ["A gasp and a short silence first, so the crowd has something to answer.", "Three layers of people: the whole crowd, a few near ones who say real words, and hands that outlast the voices.", "Nobody holds the same note as anybody else: that is what tells a cheer from a choir."],
+      ["Fifty people starting on the same instant: that is a choir.", "Full volume to the last moment. Let the hands carry on alone."], ["size=1.5 for a few friends, 9 for an arena", "kids=1 for a younger server", "say(..., \"woahhh\") instead of the cheer for wonder"], 6.0, "hall", '''
+s.say(0.25, "gasp", who="people", gain=-3)
+win = s.event("win", 1.1)
+s.hush(win - 0.22, 0.22)
+s.cheer(win, 3.6, size=5, power=0.8)
+s.say(win + 0.05, "yeahhh", who="people", power=0.9, gain=-2)
+s.say(win + 0.9, "woohoo", who="woman", power=0.8, pan=0.5, gain=-7, name="woo")
+s.applause(win + 0.7, 4.0, count=60, gain=-5)
+''')
+entry("finger-snap", "Finger snap", "magic", "snap fingers click magic trigger vanish", "One dry snap, a breath of nothing, and the world answers.", "A character who does the impossible without trying: teleports, freezes, wipes a map.",
+      "The smaller the gesture, the bigger what follows. Keep the snap dry and near.", ["The snap is bone dry and close, everything after it is wide and far.", "A third of a second of silence between the two. That gap is the whole joke."],
+      ["A boom on the snap itself: then nothing is left for the answer.", "Reverb on the fingers."], ["power=1 for an ordinary snap", "put your own effect after the hush"], 3.6, "canyon", '''
+s.snap(0.5, power=1.6)
+s.hush(0.62, 0.3)
+s.burst(0.95, mood="arcane", size=6)
+s.sparkle(1.1, 2.0, gain=-8)
+s.climax(0.95)
+''')
 entry("horror-ambience", "Abandoned ward", "ambience", "horror hospital scary dark loop tension", "A light that will not die, air in the ducts, something that moves by itself two floors away. It loops.", "Horror maps, abandoned places, the walk before the fright.", "Mostly nothing. Fear lives in the gaps.",
       ["It is very quiet on purpose. The fright needs somewhere to come from.", "The far things come from one side and never at even times."], ["A loud drone all the way. After a minute it is a fridge.", "A scream in the loop: the third time, it is funny."], ["darker=0.6", "Use it as a zone, so the far things never repeat"], 24.0, "corridor", '''
 s.ambience("hospital", 0, 24)

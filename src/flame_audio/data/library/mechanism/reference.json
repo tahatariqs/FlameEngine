@@ -88,10 +88,10 @@
       "what": "strike",
       "why": "what was hit: armor",
       "at": 1.88,
-      "seconds": 1.2,
-      "gain": -9.0,
+      "seconds": 1.5,
+      "gain": -5.5,
       "group": "impacts",
-      "settings": {"material": "armor", "size": 1.25, "hard": 0.75, "ring": 0.8},
+      "settings": {"material": "armor", "size": 1.0, "hard": 0.75, "ring": 0.8},
       "chain": []
     },
     {
@@ -121,19 +121,19 @@
   "moments": [{"do": "climax", "at": 1.88, "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -16.9,
+    "loudness": -17.0,
     "loudest": -11.6,
-    "range": 10.4,
+    "range": 10.6,
     "truePeak": -1.3,
-    "bands": {"sub": -6.4, "bass": -4.9, "low mids": -11.4, "mids": -10.3, "presence": -6.4, "air": -13.0}
+    "bands": {"sub": -6.3, "bass": -4.9, "low mids": -11.0, "mids": -10.3, "presence": -6.4, "air": -13.4}
   },
   "resembles": [
-    ["Music", 0.44],
-    ["Vehicle", 0.26],
-    ["Tools", 0.18],
-    ["Motor vehicle (road)", 0.13],
-    ["Power tool", 0.12],
-    ["Car", 0.1]
+    ["Vehicle", 0.27],
+    ["Music", 0.24],
+    ["Tools", 0.15],
+    ["Gurgling", 0.14],
+    ["Motorboat, speedboat", 0.13],
+    ["Water", 0.13]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

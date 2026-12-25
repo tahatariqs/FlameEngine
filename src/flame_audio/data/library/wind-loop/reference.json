@@ -41,11 +41,11 @@
   },
   "resembles": [
     ["Ocean", 0.96],
-    ["Waves, surf", 0.94],
-    ["Water", 0.92],
-    ["Wind", 0.84],
+    ["Waves, surf", 0.93],
+    ["Water", 0.91],
+    ["Wind", 0.86],
     ["Wind noise (microphone)", 0.76],
-    ["Whoosh, swoosh, swish", 0.7]
+    ["Whoosh, swoosh, swish", 0.66]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

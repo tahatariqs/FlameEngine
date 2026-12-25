@@ -17,7 +17,7 @@
     "spout": 5.62
   },
   "space": {"kind": "outdoor", "size": 0.7, "wet": 1.0},
-  "master": {},
+  "master": {"loudness": -16.5},
   "moments": [{"do": "hush", "at": "bite-0.24", "seconds": 0.24, "depth": -40}, {"do": "climax", "at": "rear", "lift": 4}],
   "layers": [
     {
@@ -61,7 +61,7 @@
       "bus": "ambience",
       "why": "cool still air",
       "seconds": 7.2,
-      "gain": -26.0,
+      "gain": -14.0,
       "fade": [1.0, 1.0],
       "params": {"speed": 0.4, "howl": 0.1, "bright": 0.3}
     },
@@ -72,7 +72,7 @@
       "bus": "ambience",
       "why": "crickets near and far",
       "seconds": 7.2,
-      "gain": -20.0,
+      "gain": -8.0,
       "fade": [1.0, 1.0],
       "params": {"count": 7}
     },
@@ -83,7 +83,7 @@
       "bus": "ambience",
       "why": "far away",
       "seconds": 0.6,
-      "gain": -26.0,
+      "gain": -14.0,
       "pan": 0.77,
       "send": 0.8,
       "params": {"size": 3, "pitch": 420, "rough": 0.05, "turn": 0.1}
@@ -320,9 +320,10 @@
       "at": 0.7,
       "bus": "voices",
       "why": "people: scream",
-      "seconds": 1.2,
       "gain": -8.0,
-      "params": {"say": "scream", "who": "people", "power": 0.6}
+      "params": {"say": "scream", "who": "people", "power": 0.6},
+      "end": "bite-0.22",
+      "fade": [0.0, 0.42]
     },
     {
       "name": "voice-2/no",
@@ -330,10 +331,11 @@
       "at": 0.95,
       "bus": "voices",
       "why": "man: noooo",
-      "seconds": 1.08,
       "gain": -14.0,
       "pan": -0.4,
-      "params": {"say": "no", "who": "man", "power": 0.6}
+      "params": {"say": "no", "who": "man", "power": 0.6},
+      "end": "bite-0.22",
+      "fade": [0.0, 0.27]
     },
     {
       "name": "lunge/air",

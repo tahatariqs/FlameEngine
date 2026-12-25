@@ -93,17 +93,17 @@
   "measured": {
     "loudness": -14.0,
     "loudest": -10.7,
-    "range": 20.0,
-    "truePeak": -1.45,
-    "bands": {"sub": -4.5, "bass": -3.7, "low mids": -10.3, "mids": -13.4, "presence": -12.4, "air": -17.4}
+    "range": 20.1,
+    "truePeak": -1.5,
+    "bands": {"sub": -4.4, "bass": -3.7, "low mids": -10.2, "mids": -13.7, "presence": -12.5, "air": -16.4}
   },
   "resembles": [
-    ["Music", 0.36],
-    ["Crackle", 0.13],
-    ["Fire", 0.12],
-    ["Electronic music", 0.09],
-    ["White noise", 0.09],
-    ["Rattle", 0.08]
+    ["Music", 0.6],
+    ["White noise", 0.16],
+    ["Electronic music", 0.1],
+    ["Pink noise", 0.09],
+    ["Electronic dance music", 0.08],
+    ["Water", 0.08]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

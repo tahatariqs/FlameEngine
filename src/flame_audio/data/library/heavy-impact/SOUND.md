@@ -39,7 +39,7 @@ Stone hit so hard that the floor gives.
 
 ## Measured
 
-2.8 s. -16.6 LUFS, moves by 13.8 dB. Balance in dB: sub -2.1, bass -6.9, low mids -10.1, mids -13.7, presence -15.1, air -19.9.
-A listening machine takes it for Explosion (0.75), Gunshot, gunfire (0.72), Fusillade (0.69), Crack (0.49). That says what it resembles, not how good it is.
+2.8 s. -17.1 LUFS, moves by 15.0 dB. Balance in dB: sub -2.3, bass -7.2, low mids -10, mids -13.6, presence -12.1, air -18.
+A listening machine takes it for Whip (0.72), Explosion (0.63), Boat, Water vehicle (0.53), Vehicle (0.49). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

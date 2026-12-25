@@ -111,11 +111,11 @@
   },
   "resembles": [
     ["Animal", 0.98],
-    ["Roaring cats (lions, tigers)", 0.91],
+    ["Roaring cats (lions, tigers)", 0.92],
     ["Roar", 0.89],
-    ["Growling", 0.86],
-    ["Vehicle", 0.63],
-    ["Domestic animals, pets", 0.58]
+    ["Growling", 0.83],
+    ["Domestic animals, pets", 0.69],
+    ["Vehicle", 0.62]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

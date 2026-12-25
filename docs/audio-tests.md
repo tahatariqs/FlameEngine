@@ -62,3 +62,5 @@ The dragon is an original voice. Flame ships no recordings, so there is nothing 
 | `end=` works on blocks but not on my own layers; `watch --step` is ignored for a part of a clip | Both do what they say |
 | I said how far the dragon carries, and it played in both ears everywhere | A sound with `near` or `far` stands somewhere in the world |
 | A 31 second dragon catch started as a menu button, because the request said "legendary" | Only short sounds, or ones named after a button, start as a menu |
+| It is slow | The filter that moves was 40 % of a build. It gives the same samples (to 14 decimal places) about five times faster; a 57 layer sound on one core went from 23.7 s to 13.9 s |
+| Falling rubble is taken for rain | `crumble` lets go in rushes with a held breath between them, on a mass that slides. Water .47 before, .31 now. It can still be taken for shots (.44), as it was before |

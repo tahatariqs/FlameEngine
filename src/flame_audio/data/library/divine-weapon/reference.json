@@ -192,18 +192,18 @@
   "master": {},
   "measured": {
     "loudness": -16.8,
-    "loudest": -10.9,
+    "loudest": -10.8,
     "range": 15.1,
     "truePeak": -1.25,
-    "bands": {"sub": -2.4, "bass": -5.8, "low mids": -10.7, "mids": -14.8, "presence": -16.4, "air": -16.8}
+    "bands": {"sub": -2.5, "bass": -5.8, "low mids": -10.8, "mids": -14.7, "presence": -15.7, "air": -17.1}
   },
   "resembles": [
-    ["Explosion", 0.79],
-    ["Boom", 0.75],
-    ["Gunshot, gunfire", 0.52],
-    ["Music", 0.44],
-    ["Burst, pop", 0.38],
-    ["Artillery fire", 0.32]
+    ["Explosion", 0.74],
+    ["Boom", 0.54],
+    ["Burst, pop", 0.4],
+    ["Gunshot, gunfire", 0.39],
+    ["Thump, thud", 0.31],
+    ["Artillery fire", 0.28]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "id": "crowd-goes-wild",
+  "title": "Crowd goes wild",
+  "about": "",
+  "seconds": 6.0,
+  "seed": 1,
+  "events": {"win": 1.1},
+  "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [{"do": "hush", "at": "win-0.22", "seconds": 0.22, "depth": -40}],
+  "layers": [
+    {
+      "name": "voice/gasp",
+      "source": "voice",
+      "at": 0.25,
+      "bus": "voices",
+      "why": "people: gasp",
+      "seconds": 0.5,
+      "gain": -6.0,
+      "params": {"say": "gasp", "who": "people", "power": 0.6}
+    },
+    {
+      "name": "cheer/front",
+      "source": "cheer",
+      "at": "win",
+      "bus": "voices",
+      "why": "people you could point at",
+      "seconds": 3.6,
+      "gain": -4.0,
+      "send": 0.12,
+      "params": {"size": 5, "power": 0.8, "kids": 0.85, "whistles": 0.6, "clapping": 0.3}
+    },
+    {
+      "name": "cheer/behind",
+      "source": "cheer",
+      "at": "win+0.12",
+      "bus": "voices",
+      "why": "everybody behind them",
+      "seconds": 3.6,
+      "gain": -13.0,
+      "chain": [{"fx": "lowpass", "hz": 2600}],
+      "send": 0.3,
+      "params": {"size": 5, "power": 0.6000000000000001, "kids": 0.85, "whistles": 0.2, "clapping": 0.3}
+    },
+    {
+      "name": "voice-2/yeah",
+      "source": "voice",
+      "at": "win+0.05",
+      "bus": "voices",
+      "why": "people: yeahhh",
+      "seconds": 1.02,
+      "gain": -5.0,
+      "params": {"say": "yeah", "who": "people", "power": 0.9}
+    },
+    {
+      "name": "woo/woo",
+      "source": "voice",
+      "at": "win+0.9",
+      "bus": "voices",
+      "why": "woman: woohoo",
+      "seconds": 1.28,
+      "gain": -12.0,
+      "pan": 0.5,
+      "params": {"say": "woo", "who": "woman", "power": 0.8}
+    },
+    {
+      "name": "applause/hands",
+      "source": "claps",
+      "at": "win+0.7",
+      "bus": "voices",
+      "why": "hands",
+      "seconds": 4.0,
+      "gain": -11.0,
+      "send": 0.12,
+      "fade": [0.25, 1.2],
+      "params": {"count": 60, "pace": 4.4, "together": 0.0}
+    }
+  ]
+}

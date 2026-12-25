@@ -31,7 +31,7 @@ A quick clean hit that can be heard a hundred times.
 
 ## Measured
 
-0.7 s. -19.0 LUFS, moves by 21.5 dB. Balance in dB: sub -16.1, bass -5.8, low mids -5.8, mids -7.1, presence -6.6, air -14.6.
-A listening machine takes it for Door (0.71), Slam (0.57), Arrow (0.54), Knock (0.42). That says what it resembles, not how good it is.
+0.7 s. -19.1 LUFS, moves by 22.9 dB. Balance in dB: sub -20.1, bass -5.9, low mids -5.9, mids -7.5, presence -5.9, air -14.
+A listening machine takes it for Door (0.30), Arrow (0.28), Sliding door (0.14), Whack, thwack (0.12). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

@@ -109,7 +109,7 @@
       "why": "pieces coming loose",
       "seconds": 1.75,
       "gain": -16.0,
-      "params": {"material": "stone", "size": 1.55, "rate": [[0, 12], [0.7, 48], [1.75, 3, "exp"]]}
+      "params": {"material": "stone", "size": 1.55, "rate": [[0, 12], [0.7, 30], [1.75, 3, "exp"]]}
     },
     {
       "name": "crumble/ground",

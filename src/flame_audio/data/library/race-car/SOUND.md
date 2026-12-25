@@ -80,6 +80,6 @@ Off the line, up through the gears, a drift, a bang from the exhaust, then the n
 ## Measured
 
 8 s. -15.5 LUFS, moves by 10.0 dB. Balance in dB: sub -11.7, bass -5.6, low mids -3.6, mids -7.6, presence -14.8, air -19.8.
-A listening machine takes it for Vehicle (0.95), Car (0.87), Motor vehicle (road) (0.84), Tire squeal (0.44). That says what it resembles, not how good it is.
+A listening machine takes it for Vehicle (0.96), Car (0.87), Motor vehicle (road) (0.84), Tire squeal (0.43). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

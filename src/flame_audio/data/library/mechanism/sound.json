@@ -76,9 +76,9 @@
       "at": 1.88,
       "bus": "impacts",
       "why": "what was hit: armor",
-      "seconds": 1.2,
-      "gain": -9.0,
-      "params": {"material": "armor", "size": 1.25, "hard": 0.75, "ring": 0.8}
+      "seconds": 1.5,
+      "gain": -5.5,
+      "params": {"material": "armor", "size": 1.0, "hard": 0.75, "ring": 0.8}
     },
     {
       "name": "lock/sub",

@@ -135,7 +135,7 @@
       "seconds": 1.75,
       "gain": -16.0,
       "group": "destruction",
-      "settings": {"material": "stone", "size": 1.55, "rate": [[0, 12], [0.7, 48], [1.75, 3, "exp"]]},
+      "settings": {"material": "stone", "size": 1.55, "rate": [[0, 12], [0.7, 30], [1.75, 3, "exp"]]},
       "chain": []
     },
     {
@@ -154,19 +154,19 @@
   "moments": [{"do": "hush", "at": "hit-0.05", "seconds": 0.05, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -16.6,
-    "loudest": -11.0,
-    "range": 13.8,
+    "loudness": -17.1,
+    "loudest": -11.7,
+    "range": 15.0,
     "truePeak": -1.29,
-    "bands": {"sub": -2.1, "bass": -6.9, "low mids": -10.1, "mids": -13.7, "presence": -15.1, "air": -19.9}
+    "bands": {"sub": -2.3, "bass": -7.2, "low mids": -10.0, "mids": -13.6, "presence": -12.1, "air": -18.0}
   },
   "resembles": [
-    ["Explosion", 0.75],
-    ["Gunshot, gunfire", 0.72],
-    ["Fusillade", 0.69],
-    ["Crack", 0.49],
-    ["Fire", 0.37],
-    ["Boom", 0.32]
+    ["Whip", 0.72],
+    ["Explosion", 0.63],
+    ["Boat, Water vehicle", 0.53],
+    ["Vehicle", 0.49],
+    ["Burst, pop", 0.47],
+    ["Breaking", 0.34]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

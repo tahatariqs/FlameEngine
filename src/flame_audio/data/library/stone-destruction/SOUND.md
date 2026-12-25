@@ -4,7 +4,7 @@ A wall cracks, holds for a moment, and comes down.
 
 **Use it for:** Destructible walls, ruins, pillars, a tower that falls.
 
-**Direction:** Three acts: a warning, the fall, the dust.
+**Direction:** Three acts: a warning, the fall, the last stone.
 
 ## Why it is built this way
 
@@ -29,15 +29,15 @@ A wall cracks, holds for a moment, and comes down.
 - `shatter/snap` at fall, -3.0 dB, crack: the break itself
 - `shatter/body` at fall, -6.0 dB, boom: how much of it there was
 - `shatter/dust` at fall+0.25, -14.0 dB, rubble: the last crumbs
-- `crumble/cracks` at fall+0.05, -6.0 dB, fracture: cracks running
-- `crumble/falling` at fall+0.15, -9.0 dB, rubble: pieces coming loose
+- `crumble/cracks` at fall+0.05, -15.0 dB, fracture: cracks running ahead of each fall
+- `crumble/falling` at fall+0.1, -9.0 dB, rubble: pieces coming loose, a rush at a time
+- `crumble/slide` at fall+0.05, moving level, scrape: the mass of it sliding, a lurch at a time
 - `crumble/ground` at fall+0.05, -10.0 dB, rumble: the ground moving
-- `dust` at fall+0.3, moving level, hiss: dust rolling out
 - `last` at fall+2.9, -17.0 dB, strike: the last stone
 
 ## Measured
 
-4.2 s. -15.1 LUFS, moves by 15.5 dB. Balance in dB: sub -4.2, bass -7.3, low mids -10.6, mids -6.9, presence -9.8, air -14.9.
-A listening machine takes it for Gunshot, gunfire (0.94), Explosion (0.93), Crack (0.84), Machine gun (0.82). That says what it resembles, not how good it is.
+4.2 s. -14.9 LUFS, moves by 12.8 dB. Balance in dB: sub -6, bass -8.8, low mids -8, mids -7.1, presence -6.7, air -13.7.
+A listening machine takes it for Boat, Water vehicle (0.49), Slosh (0.48), Rain (0.48), Water (0.47). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

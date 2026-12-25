@@ -52,12 +52,19 @@
   "master": {},
   "measured": {
     "loudness": -14.2,
-    "loudest": -11.3,
-    "range": 4.9,
-    "truePeak": -1.15,
-    "bands": {"sub": -50.6, "bass": -16.4, "low mids": -12.8, "mids": -10.4, "presence": -2.8, "air": -5.1}
+    "loudest": -11.2,
+    "range": 5.3,
+    "truePeak": -1.16,
+    "bands": {"sub": -51.5, "bass": -16.9, "low mids": -13.0, "mids": -12.6, "presence": -2.7, "air": -4.7}
   },
-  "resembles": [["Pump (liquid)", 0.75], ["Buzz", 0.66], ["Spray", 0.56], ["Liquid", 0.56], ["Gush", 0.44], ["Insect", 0.4]],
+  "resembles": [
+    ["Insect", 0.9],
+    ["Buzz", 0.89],
+    ["Cricket", 0.77],
+    ["Music", 0.72],
+    ["Wild animals", 0.71],
+    ["Fly, housefly", 0.62]
+  ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

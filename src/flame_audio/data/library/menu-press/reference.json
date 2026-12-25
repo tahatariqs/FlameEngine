@@ -50,7 +50,14 @@
     "truePeak": -1.24,
     "bands": {"sub": -40.3, "bass": -35.0, "low mids": -20.8, "mids": -0.5, "presence": -15.2, "air": -11.2}
   },
-  "resembles": [["Tick", 0.35], ["Clock", 0.32], ["Tick-tock", 0.25], ["Telephone", 0.09], ["Mechanisms", 0.08], ["Alarm", 0.07]],
+  "resembles": [
+    ["Clock", 0.44],
+    ["Tick", 0.44],
+    ["Tick-tock", 0.35],
+    ["Mechanisms", 0.13],
+    ["Telephone", 0.09],
+    ["Beep, bleep", 0.07]
+  ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

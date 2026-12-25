@@ -47,7 +47,7 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 
 ## Measured
 
-5.2 s. -14.1 LUFS, moves by 25.2 dB. Balance in dB: sub -16.6, bass -8.8, low mids -3.1, mids -4.8, presence -16.9, air -23.6.
-A listening machine takes it for Roaring cats (lions, tigers) (0.94), Roar (0.87), Animal (0.85), Wild animals (0.75). That says what it resembles, not how good it is.
+5.2 s. -14.1 LUFS, moves by 25.3 dB. Balance in dB: sub -16.6, bass -8.8, low mids -3.1, mids -4.8, presence -16.9, air -23.6.
+A listening machine takes it for Roaring cats (lions, tigers) (0.89), Animal (0.83), Roar (0.75), Wild animals (0.74). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

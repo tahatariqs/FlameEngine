@@ -117,9 +117,9 @@
       "at": "blast",
       "bus": "impacts",
       "why": "what was hit: ice",
-      "seconds": 1.2,
-      "gain": -9.0,
-      "params": {"material": "ice", "size": 2.0, "hard": 0.75, "ring": 0.8}
+      "seconds": 1.68,
+      "gain": -5.5,
+      "params": {"material": "ice", "size": 1.6, "hard": 0.75, "ring": 0.8}
     },
     {
       "name": "impact/sub",

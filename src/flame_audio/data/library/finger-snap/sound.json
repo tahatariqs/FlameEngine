@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "id": "finger-snap",
+  "title": "Finger snap",
+  "about": "",
+  "seconds": 3.6,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "canyon", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [{"do": "hush", "at": 0.62, "seconds": 0.3, "depth": -40}, {"do": "climax", "at": 0.95, "lift": 4}],
+  "layers": [
+    {
+      "name": "snap/fingers",
+      "source": "fingers",
+      "at": 0.5,
+      "bus": "voices",
+      "why": "finger off thumb into the palm",
+      "seconds": 0.4,
+      "send": 0.1,
+      "params": {"hard": 0.98}
+    },
+    {
+      "name": "snap/weight",
+      "source": "sub",
+      "at": 0.504,
+      "bus": "voices",
+      "why": "it means something",
+      "seconds": 0.5,
+      "gain": -12.0,
+      "params": {"size": 2.6, "pitch": 75}
+    },
+    {
+      "name": "snap/air",
+      "source": "shockwave",
+      "at": 0.51,
+      "bus": "voices",
+      "why": "the air moves",
+      "seconds": 0.7,
+      "gain": -18.0,
+      "params": {"size": 2.6}
+    },
+    {
+      "name": "burst/light",
+      "source": "release",
+      "at": 0.95,
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 2.6,
+      "gain": -1.0,
+      "params": {"mood": "arcane", "size": 6, "power": 1.0}
+    },
+    {
+      "name": "burst/snap",
+      "source": "crack",
+      "at": 0.95,
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -11.0,
+      "params": {"size": 1.7999999999999998, "bright": 0.85}
+    },
+    {
+      "name": "burst/wave",
+      "source": "shockwave",
+      "at": 0.96,
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.9,
+      "gain": -9.0,
+      "params": {"size": 6, "bright": 0.6}
+    },
+    {
+      "name": "burst/sub",
+      "source": "sub",
+      "at": 0.95,
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -9.0,
+      "params": {"size": 6}
+    },
+    {
+      "name": "burst/dust",
+      "source": "sparkle",
+      "at": 1.03,
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 2.6,
+      "gain": -15.0,
+      "params": {"ring": 0.8, "turn": -0.5}
+    },
+    {
+      "name": "sparkle/bells",
+      "source": "sparkle",
+      "at": 1.1,
+      "bus": "abilities",
+      "why": "light, made audible",
+      "seconds": 2.0,
+      "gain": -15.0,
+      "params": {"turn": 0.4, "ring": 0.8}
+    }
+  ]
+}

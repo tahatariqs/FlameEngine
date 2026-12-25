@@ -27,7 +27,7 @@
       "why": "gravity breathing, quicker and quicker",
       "at": "hole",
       "seconds": null,
-      "gain": [[0, -18], [0.875, -3], [3.5, 1]],
+      "gain": [[0, -18], [1.05, -9], [2.625, -5], [3.5, 1]],
       "group": "abilities",
       "settings": {"mood": "gravity", "size": 9, "rate": [[0, 1.6], [2.1, 3.6], [3.5, 13]], "bright": [[0, 0.3], [3.5, 0.9]]},
       "chain": []
@@ -38,7 +38,7 @@
       "why": "light whipping round it, from ear to ear",
       "at": "hole+0.175",
       "seconds": null,
-      "gain": [[0, -20], [1.05, -5], [3.3249999999999997, 1]],
+      "gain": [[0, -20], [1.05, -11], [2.625, -6], [3.3249999999999997, 1]],
       "group": "abilities",
       "settings": {"size": 9, "rate": [[0, 0.45], [2.4499999999999997, 1.1], [3.3249999999999997, 4.2]], "count": 8},
       "chain": []
@@ -49,7 +49,7 @@
       "why": "pitches sliding down for ever",
       "at": "hole",
       "seconds": null,
-      "gain": [[0, -22], [1.05, -9], [3.5, -3]],
+      "gain": [[0, -22], [1.05, -14], [2.8000000000000003, -8], [3.5, -3]],
       "group": "abilities",
       "settings": {"size": 9, "turn": -0.5, "rough": 0.7},
       "chain": []
@@ -290,19 +290,19 @@
   "moments": [{"do": "hush", "at": "burst-0.18", "seconds": 0.18, "depth": -60}, {"do": "climax", "at": "burst", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -16.3,
+    "loudness": -17.2,
     "loudest": -10.8,
-    "range": 11.3,
+    "range": 13.8,
     "truePeak": -1.23,
-    "bands": {"sub": -4.2, "bass": -4.6, "low mids": -9.9, "mids": -11.1, "presence": -12.9, "air": -14.0}
+    "bands": {"sub": -3.8, "bass": -4.7, "low mids": -10.0, "mids": -11.8, "presence": -13.3, "air": -14.6}
   },
   "resembles": [
-    ["Explosion", 0.77],
-    ["Boom", 0.67],
-    ["Burst, pop", 0.64],
-    ["Gunshot, gunfire", 0.61],
-    ["Rain", 0.57],
-    ["Eruption", 0.56]
+    ["Ocean", 0.95],
+    ["Waves, surf", 0.91],
+    ["Water", 0.89],
+    ["Explosion", 0.73],
+    ["Wind noise (microphone)", 0.68],
+    ["Wind", 0.67]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

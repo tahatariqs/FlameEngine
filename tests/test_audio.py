@@ -797,3 +797,11 @@ def test_a_moving_filter_gives_what_one_sample_after_another_would():
                 want[kind].append(y)
         for kind, y in want.items():
             assert np.allclose(_moving(x, hz, q, kind), y, atol=1e-9), (n, kind)
+
+
+def test_a_collapse_comes_in_rushes(tmp_path):
+    fall = lambda x: next(l for l in Sound("a", 5, seed=x).crumble(0.2, 3, size=6).d["layers"] if l["source"] == "rubble")["params"]["rate"]
+    peaks = [v for _, v, *_ in fall(1) if v > 15]
+    assert len(peaks) >= 3 and peaks[0] > peaks[-1], "several rushes, each weaker"
+    assert all(b[0] > a[0] for a, b in zip(fall(1), fall(1)[1:])), "a curve only goes forward"
+    assert fall(1) == fall(1) != fall(2), "the same dice, the same fall"

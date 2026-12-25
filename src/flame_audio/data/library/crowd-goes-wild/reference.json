@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "crowd-goes-wild",
+  "title": "Crowd goes wild",
+  "category": "voices",
+  "tags": ["cheer", "applause", "win", "victory", "legendary", "stadium", "yeah", "scream", "people"],
+  "about": "Somebody gasps, half a second of nothing, then the whole server loses it.",
+  "use": "A legendary drop, a win, a boss going down, the end of a round.",
+  "direction": "The gasp makes the cheer. Without the held breath it is only noise.",
+  "why": [
+    "A gasp and a short silence first, so the crowd has something to answer.",
+    "Three layers of people: the whole crowd, a few near ones who say real words, and hands that outlast the voices.",
+    "Nobody holds the same note as anybody else: that is what tells a cheer from a choir."
+  ],
+  "mistakes": [
+    "Fifty people starting on the same instant: that is a choir.",
+    "Full volume to the last moment. Let the hands carry on alone."
+  ],
+  "change": [
+    "size=1.5 for a few friends, 9 for an arena",
+    "kids=1 for a younger server",
+    "say(..., \"woahhh\") instead of the cheer for wonder"
+  ],
+  "seconds": 6.0,
+  "loop": false,
+  "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
+  "events": {"win": 1.1},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "voice/gasp",
+      "what": "voice",
+      "why": "people: gasp",
+      "at": 0.25,
+      "seconds": 0.5,
+      "gain": -6.0,
+      "group": "voices",
+      "settings": {"say": "gasp", "who": "people", "power": 0.6},
+      "chain": []
+    },
+    {
+      "name": "cheer/front",
+      "what": "cheer",
+      "why": "people you could point at",
+      "at": "win",
+      "seconds": 3.6,
+      "gain": -4.0,
+      "group": "voices",
+      "settings": {"size": 5, "power": 0.8, "kids": 0.85, "whistles": 0.6, "clapping": 0.3},
+      "chain": []
+    },
+    {
+      "name": "cheer/behind",
+      "what": "cheer",
+      "why": "everybody behind them",
+      "at": "win+0.12",
+      "seconds": 3.6,
+      "gain": -13.0,
+      "group": "voices",
+      "settings": {"size": 5, "power": 0.6000000000000001, "kids": 0.85, "whistles": 0.2, "clapping": 0.3},
+      "chain": [{"fx": "lowpass", "hz": 2600}]
+    },
+    {
+      "name": "voice-2/yeah",
+      "what": "voice",
+      "why": "people: yeahhh",
+      "at": "win+0.05",
+      "seconds": 1.02,
+      "gain": -5.0,
+      "group": "voices",
+      "settings": {"say": "yeah", "who": "people", "power": 0.9},
+      "chain": []
+    },
+    {
+      "name": "woo/woo",
+      "what": "voice",
+      "why": "woman: woohoo",
+      "at": "win+0.9",
+      "seconds": 1.28,
+      "gain": -12.0,
+      "group": "voices",
+      "settings": {"say": "woo", "who": "woman", "power": 0.8},
+      "chain": []
+    },
+    {
+      "name": "applause/hands",
+      "what": "claps",
+      "why": "hands",
+      "at": "win+0.7",
+      "seconds": 4.0,
+      "gain": -11.0,
+      "group": "voices",
+      "settings": {"count": 60, "pace": 4.4, "together": 0.0},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [{"do": "hush", "at": "win-0.22", "seconds": 0.22, "depth": -40}],
+  "master": {},
+  "measured": {
+    "loudness": -14.0,
+    "loudest": -9.9,
+    "range": 18.8,
+    "truePeak": -1.81,
+    "bands": {"sub": -56.6, "bass": -43.9, "low mids": -21.7, "mids": -2.8, "presence": -5.3, "air": -9.4}
+  },
+  "resembles": [["Applause", 0.58], ["Clapping", 0.57], ["Hands", 0.55], ["Cheering", 0.36], ["Crowd", 0.36], ["Whip", 0.32]],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

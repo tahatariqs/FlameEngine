@@ -5,7 +5,7 @@ s = Sound("golden-seals", 7.0, title="Golden seals", clip="../../videos/flame-fx
 pillar, tower, fist = s.event("pillar", 0.0), s.event("tower", 0.83), s.event("fist", 2.30)
 point, star, blast, again = s.event("point", 2.64), s.event("star", 2.95), s.event("blast", 3.46), s.event("again", 3.92)
 
-s.ambience("magic", 0, 3.3, gain=0)
+s.ambience("magic", 0, 3.3, gain=9)
 # we arrive in the middle of it: a pillar of light with a body falling through it, lightning beside it
 s.beam(0, 0.82, mood="holy", size=6, gain=-1, name="pillar")
 s.lightning(0.06, size=2, height=60, gain=-6)

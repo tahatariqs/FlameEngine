@@ -34,7 +34,7 @@ Cold is drawn together, lets go in one crack, and ice shoots up in a ring.
 - `burst/dust` at blast+0.08, -18.0 dB, sparkle: glitter left in the air
 - `impact/snap` at blast, -5.0 dB, crack: the first instant: cuts through everything
 - `impact/body` at blast, moving level, boom: the weight in the middle
-- `impact/contact` at blast, -9.0 dB, strike: what was hit: ice
+- `impact/contact` at blast, -5.5 dB, strike: what was hit: ice
 - `impact/sub` at blast+0.004, -4.0 dB, sub: pressure in the chest
 - `impact/wave` at blast+0.03, -10.0 dB, shockwave: air pushed outward
 - `spikes/rush` at blast+0.02, -7.2 dB, whoosh: it shoots up
@@ -58,7 +58,7 @@ Cold is drawn together, lets go in one crack, and ice shoots up in a ring.
 
 ## Measured
 
-4 s. -16.4 LUFS, moves by 20.6 dB. Balance in dB: sub -4.3, bass -5.5, low mids -11, mids -11.4, presence -9.8, air -10.9.
-A listening machine takes it for Shatter (0.92), Glass (0.88), Breaking (0.72), Crackle (0.58). That says what it resembles, not how good it is.
+4 s. -17.0 LUFS, moves by 20.8 dB. Balance in dB: sub -4.3, bass -5.6, low mids -11, mids -11.2, presence -9.7, air -10.9.
+A listening machine takes it for Shatter (0.95), Glass (0.91), Breaking (0.68), Crack (0.62). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

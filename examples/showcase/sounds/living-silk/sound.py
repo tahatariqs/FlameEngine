@@ -11,7 +11,7 @@ s.layer("hook-1/ting", "strike", hook, 1.0, -7, material="gold", size=0.7, hard=
 s.layer("hook-2/ting", "strike", hook + 0.09, 1.0, -8, material="gold", size=0.55, hard=0.7, ring=1.3, pan=0.4, why="the second one answers higher", bus="weapons")
 # the sheet pours out and fills the sky
 s.cloth(0.8, 1.0, size=4, magic="water", gain=2)
-s.cloth(1.15, 1.6, size=7, magic="ice", gain=2, name="sky")
+s.cloth(1.15, 1.6, size=6, magic="ice", gain=[[0, 3], [0.4, 0], [1.6, -12]], name="sky")
 s.sparkle(0.7, 1.5, turn=0.5, gain=-10)
 s.aura(0.6, 3.1, mood="water", size=5, gain=-5)
 s.cloth(wide + 0.3, 1.0, size=5, gain=-3, name="ripple")

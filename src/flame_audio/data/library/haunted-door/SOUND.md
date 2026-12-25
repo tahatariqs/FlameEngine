@@ -45,6 +45,6 @@ A latch, a hinge that sticks, a long wait, and the slam.
 ## Measured
 
 5.2 s. -16.4 LUFS, moves by 25.7 dB. Balance in dB: sub -8.9, bass -7.3, low mids -5.6, mids -5.4, presence -9.7, air -19.7.
-A listening machine takes it for Explosion (0.69), Whack, thwack (0.53), Boom (0.49), Arrow (0.45). That says what it resembles, not how good it is.
+A listening machine takes it for Explosion (0.84), Boom (0.57), Whack, thwack (0.52), Fireworks (0.41). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

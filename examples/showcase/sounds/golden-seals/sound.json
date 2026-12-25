@@ -21,7 +21,7 @@
       "bus": "ambience",
       "why": "the place hums",
       "seconds": 3.3,
-      "gain": -18.0,
+      "gain": -9.0,
       "fade": [0.66, 0.66],
       "params": {"mood": "holy", "size": 3, "rate": 0.2}
     },
@@ -32,7 +32,7 @@
       "bus": "ambience",
       "why": "still air",
       "seconds": 3.3,
-      "gain": -28.0,
+      "gain": -19.0,
       "fade": [0.66, 0.66],
       "params": {"speed": 0.4, "howl": 0.1}
     },
@@ -43,7 +43,7 @@
       "bus": "ambience",
       "why": "motes of light",
       "seconds": 1.4,
-      "gain": -24.0,
+      "gain": -15.0,
       "pan": -0.25,
       "send": 0.8,
       "params": {"rate": 9, "ring": 1.0}
