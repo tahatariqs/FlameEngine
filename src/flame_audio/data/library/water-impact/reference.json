@@ -92,7 +92,7 @@
     ["Slosh", 0.73],
     ["Splash, splatter", 0.63],
     ["Waterfall", 0.44],
-    ["Gurgling", 0.4]
+    ["Gurgling", 0.39]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

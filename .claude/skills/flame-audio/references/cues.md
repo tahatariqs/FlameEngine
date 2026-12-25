@@ -41,7 +41,12 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | people react | `say(at, "woahhh", who="people")` | wow, ahh, ooh, hey, haha, noooo, gasp, scream, grunt, hiyah |
 | walking, landing | `footsteps(start, seconds, material=, pace=)`, `land(at)` | |
 | ground shakes | `rumble(start, seconds, size)` | |
-| car, engine | `engine(start, seconds, rpm=[[0, 900], [2, 6500]], load=)` | |
+| a car drives | `drive(start, seconds, speed=[[0, 0], [5, 1]])` | revs, gear changes and wind from its speed; `engine(rpm=, load=)` if you want each yourself |
+| tyres scream: drift, braking | `skid(start, seconds)` | the driver is off the gas then: let `speed` fall, add `backfire` |
+| nitro, booster, rocket | `nitro(at, seconds)` | |
+| crash, wreck | `crash(at, size, glass=)` | `skid` just before it, `grind` along the wall after it |
+| engine started | `start_engine(at)` | |
+| metal dragged along metal or stone | `grind(start, seconds)` | |
 | clockwork, gears | `clock(start, seconds, rate)` | |
 | menu | `button(at, kind)` | hover, press, confirm, error, reward, coin, level-up, ... |
 | a place | `ambience(place)` | forest, night, ocean, beach, cave, hospital, city, storm, factory, space, dungeon, room, field, underwater, volcano, magic |
@@ -54,6 +59,6 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 - **Sword move:** draw (ring), footwork, a rising row of slashes from side to side, hush, the last cut late and thin (`slash` + `tear(material="space")`), then the world falls apart half a second after the blade has stopped.
 - **Creature:** the water or ground answers first, then the body, then the voice alone. One big roar beats three. Growl under quiet moments.
 - **Horror:** almost nothing. `ambience("hospital")` at -4, one thing that should not be there every 8 to 15 s, always from the side, and one long silence before the fright. No constant drone.
-- **Racing:** `engine` with rpm and load as curves, a dip in load at each gear change, wind growing with speed, tyres (`layer("skid", "scrape", material="rubber")`) in corners.
+- **Racing:** one `drive` for the whole clip with its `speed` drawn from what you see; it never holds one speed for long. `skid` and `backfire` where the speed falls, `nitro` as the big moment, `whoosh` for everything that is overtaken, `crash` last. `flame audio library show race-car`.
 - **Menus and simulators:** `space="none"`, under 0.3 s, soft, all from one family and one key (D major). Hover is nearly nothing. Rewards climb in pitch; the rarer, the longer, the brighter, and only the rarest gets a charge, a hush and a hit. In the pack a longer menu sound also plays louder.
 - **Calm places:** a bed at -20, details far apart, different sides, some very far away. Leave holes.

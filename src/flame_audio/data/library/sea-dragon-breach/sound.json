@@ -121,7 +121,7 @@
       "bus": "water",
       "why": "water streaming off it",
       "seconds": 3.2,
-      "gain": -17.0,
+      "gain": -15.0,
       "fade": [0.3, 1.2],
       "params": {"size": 3.5, "material": "water"}
     },
@@ -132,7 +132,7 @@
       "bus": "water",
       "why": "gushing back into the sea",
       "seconds": 2.6,
-      "gain": -21.0,
+      "gain": -18.0,
       "fade": [0.3, 1.0],
       "params": {"size": 4, "crystal": 0.3}
     },
@@ -143,8 +143,8 @@
       "bus": "water",
       "why": "every drop rings",
       "seconds": 3.2,
-      "gain": -20.9,
-      "params": {"ring": 0.6, "turn": -0.3, "rate": [[0, 26], [2.6, 5]]}
+      "gain": -18.5,
+      "params": {"ring": 0.9, "turn": -0.3, "rate": [[0, 12], [2.6, 3]]}
     },
     {
       "name": "roar/breath",
@@ -184,7 +184,7 @@
       "why": "a second, deeper throat makes it huge",
       "seconds": 2.128,
       "gain": -9.0,
-      "params": {"who": "dragon", "size": 12, "scream": 0, "rough": 1}
+      "params": {"who": "dragon", "size": 12, "pitch": 71.8, "scream": 0, "rough": 1}
     },
     {
       "name": "roar/force",

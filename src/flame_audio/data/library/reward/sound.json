@@ -15,19 +15,19 @@
       "source": "blip",
       "at": 0.05,
       "bus": "interface",
-      "why": "climbing, brighter each step",
-      "seconds": 1.4,
+      "why": "a hand over a harp, every string rings on",
+      "seconds": 1.7,
       "gain": -6.0,
-      "params": {"tune": "reward", "pitch": 523.0, "ring": 0.6, "material": "glass", "bright": 0.7}
+      "params": {"tune": "run", "pitch": 293.66, "ring": 1.2, "material": "soft", "bright": 0.45}
     },
     {
       "name": "reward/dust",
       "source": "sparkle",
-      "at": 0.17,
+      "at": 0.4,
       "bus": "interface",
       "why": "glitter falling after",
       "seconds": 1.4,
-      "gain": -13.0,
+      "gain": -14.0,
       "params": {"ring": 0.7, "turn": 0.5}
     },
     {
@@ -62,13 +62,13 @@
     },
     {
       "name": "coin/shine",
-      "source": "blip",
-      "at": 0.52,
+      "source": "sparkle",
+      "at": 0.53,
       "bus": "interface",
       "why": "the shine",
-      "seconds": 0.6,
-      "gain": -20.0,
-      "params": {"tune": "open", "pitch": 1318.0, "ring": 0.3, "material": "glass"}
+      "seconds": 0.7,
+      "gain": -22.0,
+      "params": {"ring": 0.5, "turn": 0.6}
     }
   ]
 }

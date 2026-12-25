@@ -82,6 +82,26 @@ def test_takes_and_layers_can_be_written(demo):
 
 
 # --- who owns what ---
+def test_dice_are_ranked_alone_and_in_the_mix(demo):
+    script(demo, "duo")
+    with open(demo.root / "sounds/duo/sound.py", "a") as f:
+        f.write("\ns.roar(0.1, 0.8, size=6)\ns.save()\n")
+    r = demo("audio", "takes", "duo", "roar", "-n", "3")
+    assert len(r["takes"]) == 3 and all({"is", "inTheMix", "wrong"} <= set(t) for t in r["takes"])
+
+
+def test_help_answers_for_everything_a_script_can_say(demo):
+    for n in ("Sound", "layer", "bus", "mix", "sources", "processors", "roar", "strike", "lowpass"):
+        demo("audio", "blocks", n)
+
+
+def test_several_sounds_in_one_go(demo):
+    script(demo, "one", 1)
+    script(demo, "two", 1)
+    demo("audio", "make", "one", "two", "--no-film")
+    assert all((demo.root / f"build/audio/{i}/{i}.wav").is_file() for i in ("one", "two"))
+
+
 def test_nothing_without_a_licence_gets_into_a_game(demo):
     x = np.random.default_rng(1).standard_normal((RATE, 2)) * 0.1
     files.write(demo.root / "found.wav", x)
@@ -192,7 +212,7 @@ def test_an_engine_covers_its_range():
     rows, d = game.engine("v8", {"idle": 700, "redline": 7000, "cylinders": 8, "turbo": True})
     assert d["rpm"][0] == 700 and d["rpm"][-1] == 7000 and len(d["pull"]) == len(d["coast"]) == len(d["rpm"]) >= 5
     assert max(b / a for a, b in zip(d["rpm"], d["rpm"][1:])) < 1.7  # close enough to blend
-    assert {q for q, _ in rows} == {*d["pull"], *d["coast"], d["wind"], d["road"], d["skid"], d["shift"]}
+    assert {q for q, _ in rows} == {*d["pull"], *d["coast"], d["wind"], d["road"], d["skid"], d["shift"], d["start"], d["backfire"]}
 
 
 # --- music somebody else made ---

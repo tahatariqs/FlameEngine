@@ -22,16 +22,16 @@ A climb, a shine, glitter coming down.
 
 ## Layers
 
-- `reward/notes` at 0.05, -6.0 dB, blip: climbing, brighter each step
-- `reward/dust` at 0.17, -13.0 dB, sparkle: glitter falling after
+- `reward/notes` at 0.05, -6.0 dB, blip: a hand over a harp, every string rings on
+- `reward/dust` at 0.4, -14.0 dB, sparkle: glitter falling after
 - `reward/body` at 0.05, -13.0 dB, sub: worth something
 - `sparkle/bells` at 0.45, -17.0 dB, sparkle: light, made audible
 - `coin/coins` at 0.5, -13.0 dB, loot: coins
-- `coin/shine` at 0.52, -20.0 dB, blip: the shine
+- `coin/shine` at 0.53, -22.0 dB, sparkle: the shine
 
 ## Measured
 
-2.6 s. -14.1 LUFS, moves by 26.4 dB. Balance in dB: sub -25, bass -35, low mids -40, mids -2.9, presence -3.5, air -14.6.
-A listening machine takes it for Ringtone (0.99), Telephone (0.99), Alarm (0.97), Music (0.67). That says what it resembles, not how good it is.
+2.6 s. -14.1 LUFS, moves by 37.5 dB. Balance in dB: sub -23.4, bass -33.2, low mids -18.1, mids -7.5, presence -2.8, air -5.9.
+A listening machine takes it for Music (0.74), Jingle, tinkle (0.58), Ding (0.52), Mallet percussion (0.25). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

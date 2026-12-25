@@ -65,19 +65,19 @@ class Studio:
         return recipe.load(f)
 
     # --- making it ---
-    def make(self, sid: str, d: dict | None = None, clip: str | None = None, film: bool = True, keep_own: float = 0.0, listen: bool = True) -> dict:
+    def make(self, sid: str, d: dict | None = None, clip: str | None = None, film: bool = True, keep_own: float = 0.0, listen: bool = True, say=lambda text: None) -> dict:
         d = d or self.run(sid)
         out = self.out(sid)
         out.mkdir(parents=True, exist_ok=True)
-        r = render.render(d, self.root, self.cache, keep=True)
+        r = render.render(d, self.root, self.cache, keep=True, say=say)
         x = r["mix"]
         wav = files.write(out / f"{sid}.wav", x)
         data = {"id": sid, "wav": str(wav), "seconds": d["seconds"], "layers": len([l for l in d["layers"] if not l.get("mute")]), "cache": r["cache"], "report": meters.report(x)}
         notes = check.faults(x, d) + check.sound(x, d) + check.contrast(x, d.get("events") or {}) + check.growth(d, r["layers"], r["stems"]) + check.layers(d, r["stems"], x)
-        notes += check.breaths(x, d)
+        notes += check.breaths(x, d) + check.rivals(x, d, r["stems"])
         if listen:
             heard = ear.scores(check.in_a_room(x), RATE)
-            data["takenFor"] = [(a, round(b, 2), round(t, 1), check.busiest(r["stems"], t)) for a, b, t in check.taken_for(x, 6, heard)]
+            data["takenFor"] = [(a, round(b, 2), round(t, 1), check.blame(r["stems"], a, t)) for a, b, t in check.taken_for(x, 6, heard)]
             notes += check.reads(d, r["layers"], r["stems"], x) + check.strays(d, r["layers"], r["stems"], x, heard)
         clip = clip or d.get("clip")
         ev = []
@@ -98,6 +98,20 @@ class Studio:
         data["notes"] = [n.as_dict() for n in notes]
         write_json(out / "report.json", data)
         return data | {"diagnostics": notes, "result": r, "recipe": d}
+
+    def closer(self, clip: Path, start: float, end: float) -> dict:
+        """Every picture of one short part of a clip, up to 60."""
+        info = files.about(clip)
+        a, b = max(0.0, start), min(end, info["seconds"] or end)
+        if not a < b:
+            raise FlameError("That part is empty.", "bad-range", "from", f"The clip is {info['seconds']:.2f} s long.")
+        fps = float(info.get("fps") or 30)
+        i, j = int(np.ceil(a * fps - 1e-3)), int(np.floor(b * fps + 1e-3))
+        every = max(1, int(np.ceil((j - i + 1) / 60)))
+        a, step = i / fps, every / fps
+        ev = [e for e in self.watched(clip)["events"] if a - step <= e["at"] <= b + step]
+        pages = study.sheets(clip, self.root / "build" / "audio" / "watch", f"{Path(clip).stem}-{a:.2f}-{b:.2f}", b - a, ev, step, start=a, numbers=(i, j, every))
+        return {"clip": str(clip), "seconds": info["seconds"], "from": a, "to": b, "step": round(step, 4), "events": ev, "pages": [str(p) for p in pages], "hasSound": "codec" in info}
 
     def watched(self, clip: Path, effect: str | None = None, step: float | None = None) -> dict:
         """The study of a clip, done once per version of the file."""
@@ -189,11 +203,15 @@ MENU = (("level-up", {"level", "levelup", "rank"}), ("coin", {"coin", "coins", "
 SEEN = {"cut": "the picture cuts", "snap": "everything changes at once: a camera snap, or a new picture", "colourless": "the colour goes out of the picture", "gleam": "a small bright gleam", "hue": "the light turns "}
 
 
-def lanes(d: dict, stems: dict, marks: dict, width: int = 1400):
+def lanes(d: dict, stems: render.Stems, marks: dict, width: int = 1400):
     """Every layer on its own line, grouped as in the script: what plays when, and how loud. Pale means the rest covers it."""
     from PIL import Image, ImageDraw
-    rows = [l for l in d["layers"] if l["name"] in stems]
-    h, left = 20, 230
+    rows, many = [l for l in d["layers"] if l["name"] in stems], {}
+    for l in rows:
+        many.setdefault(l["name"].split("/")[0], []).append(l)
+    if len(rows) > 45:  # too many to read: one line for each block, as one sound
+        rows = [{**b[0], "name": k, "of": [l["name"] for l in b]} for k, b in many.items()]
+    h, left = 26 if len(rows) < 30 else 20, 230
     img = Image.new("RGB", (width, 44 + h * len(rows) + 20), picture.PAPER)
     g = ImageDraw.Draw(img)
     g.text((10, 8), f"{d['title']}: layers", picture.INK, picture.font(15))
@@ -201,14 +219,16 @@ def lanes(d: dict, stems: dict, marks: dict, width: int = 1400):
     colours = {"impacts": (255, 150, 110), "creatures": (170, 230, 120), "voices": (255, 214, 140), "abilities": (190, 160, 255), "weapons": (230, 230, 240), "destruction": (205, 170, 130), "movement": (140, 200, 255), "water": (90, 190, 255), "ambience": (120, 140, 150)}
     edges = np.linspace(0, n, w + 1).astype(int)
 
-    def level(x):
-        return np.sqrt(np.maximum(np.add.reduceat((x[:n] ** 2).sum(1), np.minimum(edges[:-1], len(x[:n]) - 1)) / np.maximum(np.diff(edges), 1), 1e-12))
-    whole = level(np.sum(list(stems.values()), 0)) if stems else np.ones(w)
+    def level(x, at=0):  # loudness in each column of the picture
+        c = np.concatenate([[0], np.cumsum((x[:n - at] ** 2).sum(1))])
+        on = c[np.clip(edges - at, 0, len(c) - 1)]
+        return np.sqrt(np.maximum(np.diff(on) / np.maximum(np.diff(edges), 1), 1e-12))
+    whole = level(stems.sum()) if stems else np.ones(w)
     for i, l in enumerate(rows):
-        y, e = 36 + i * h, level(stems[l["name"]])
+        y, e = 36 + i * h, level(stems.sum(l["of"])) if "of" in l else level(stems.parts[l["name"]][1], stems.parts[l["name"]][0])
         v = np.clip((20 * np.log10(e / max(whole.max(), 1e-9)) + 42) / 40, 0, 1) ** 1.3 * (h / 2 - 1)  # 40 dB from a hair to a full bar
         c = colours.get(l.get("bus", "abilities"), (190, 160, 255))
-        g.text((8, y + 3), l["name"][:30], picture.DIM, picture.font(12))
+        g.text((8, y + h / 2 - 7), l["name"][:28] + (f"  ({len(l['of'])})" if len(l.get("of") or []) > 1 else ""), picture.DIM, picture.font(12))
         for k in np.flatnonzero(v > 0.2):
             pale = e[k] < 0.11 * whole[k]
             g.line([(left + k, y + h / 2 - v[k]), (left + k, y + h / 2 + v[k])], tuple(int(q * 0.42) for q in c) if pale else c)

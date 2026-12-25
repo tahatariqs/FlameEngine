@@ -136,8 +136,9 @@ function Voice.stop(v: any, fade: number?)
 		v.done = true
 	end
 end
+-- 1 is as loud as Flame measured it to be right for its group, like the volume you give to play.
 function Voice.setVolume(v: any, x: number)
-	v.volume = x
+	v.volume = x * v.base
 end
 function Voice.setPitch(v: any, x: number)
 	v.pitch = x
@@ -239,11 +240,12 @@ function Voices.play(id: string, at: any, options: Options?): any
 	if where and distance > far * 1.02 and not loop then
 		return no()
 	end
-	if clock - mark.at < (d.gap or 0.03) and clock > mark.at then
+	if not o.held and clock - mark.at < (d.gap or 0.03) and clock > mark.at then
 		return no() -- the same thing twice in one blink is only louder, not better
 	end
-	mark.stack = if clock - mark.at < 0.12 then mark.stack + 1 else 0
-	local volume = (o.volume or 1) * d.volume * size ^ 0.4 * 0.75 ^ mark.stack
+	mark.stack = if not o.held and clock - mark.at < 0.12 then mark.stack + 1 else 0 -- eight karts on one grid are eight engines
+	local base = d.volume * size ^ 0.4 * 0.75 ^ mark.stack
+	local volume = (o.volume or 1) * base
 	local weight = (o.priority or d.priority) * 10 + heard(d, volume, distance)
 	if not o.held and not room(d, id, weight) then
 		return no()
@@ -284,6 +286,7 @@ function Voices.play(id: string, at: any, options: Options?): any
 		group = d.group,
 		weight = weight,
 		volume = volume,
+		base = base,
 		speed = pitch / (o.pitch or 1),
 		pitch = o.pitch or 1,
 		started = clock + wait_,

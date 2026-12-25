@@ -93,17 +93,17 @@
   "measured": {
     "loudness": -14.5,
     "loudest": -11.0,
-    "range": 8.3,
+    "range": 8.0,
     "truePeak": -1.29,
-    "bands": {"sub": -4.5, "bass": -9.3, "low mids": -7.3, "mids": -6.6, "presence": -10.6, "air": -15.3}
+    "bands": {"sub": -4.5, "bass": -9.2, "low mids": -7.3, "mids": -7.4, "presence": -10.0, "air": -13.1}
   },
   "resembles": [
-    ["Burst, pop", 0.48],
-    ["Breaking", 0.44],
-    ["Glass", 0.41],
-    ["Liquid", 0.38],
-    ["Shatter", 0.38],
-    ["Splash, splatter", 0.36]
+    ["Glass", 0.64],
+    ["Breaking", 0.47],
+    ["Shatter", 0.35],
+    ["Burst, pop", 0.34],
+    ["Explosion", 0.32],
+    ["Animal", 0.21]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

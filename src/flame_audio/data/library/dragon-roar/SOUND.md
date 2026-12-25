@@ -33,7 +33,7 @@ It draws breath. You have half a second to be afraid.
 
 ## Measured
 
-3.8 s. -14.6 LUFS, moves by 17.9 dB. Balance in dB: sub -7, bass -5.6, low mids -5.7, mids -6.7, presence -14.9, air -23.3.
-A listening machine takes it for Vehicle (0.82), Animal (0.75), Growling (0.56), Domestic animals, pets (0.54). That says what it resembles, not how good it is.
+3.8 s. -14.5 LUFS, moves by 18.0 dB. Balance in dB: sub -17.4, bass -9.4, low mids -2.9, mids -4.8, presence -16.9, air -24.2.
+A listening machine takes it for Animal (0.98), Roaring cats (lions, tigers) (0.91), Roar (0.89), Growling (0.86). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

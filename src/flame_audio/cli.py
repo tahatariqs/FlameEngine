@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -26,10 +27,13 @@ def value(text: str):
 
 
 # --- looking and starting ---------------------------------------------------------------------------------------------
-@command("audio watch", "study a clip before scoring it: pictures with times, and every cut, flash and hit", arg("clip", help="a film: .mp4, .mov, .webm"), arg("--effect", help="a Flame FX effect in this project, for its named moments"), arg("--step", type=float, help="seconds between pictures"))
+@command("audio watch", "study a clip before scoring it: pictures with times, and every cut, flash and hit", arg("clip", help="a film: .mp4, .mov, .webm"), arg("--effect", help="a Flame FX effect in this project, for its named moments"), arg("--step", type=float, help="seconds between pictures"), arg("--from", dest="start", type=float, metavar="S", help="only this part, picture by picture: for the exact moment of a hit"), arg("--to", dest="end", type=float, metavar="S"))
 def watch(a):
     from . import study
     s = studio(a)
+    if a.start is not None or a.end is not None:
+        d = s.closer(s.path(a.clip), a.start or 0.0, a.end if a.end is not None else (a.start or 0.0) + 1.0)
+        return Result("audio watch", data=d, outputs=[rel(Path(p)) for p in d["pages"]], text=[f"{Path(d['clip']).name}, {d['from']:.2f} to {d['to']:.2f} s, a picture every {d['step']:.3f} s:"] + [f"  {rel(Path(p))}" for p in d["pages"]] + [f"  {e['at']:6.3f}  {study.label(e)}" for e in d["events"]])
     d = s.watched(s.path(a.clip), a.effect, a.step)
     r = Result("audio watch", data=d, outputs=[rel(Path(p)) for p in d["pages"]])
     r.text = [f"{Path(d['clip']).name}: {d['seconds']} s" + (", has its own sound" if d["hasSound"] else ", silent"), "", "Open these pictures and write down what happens, with times:"] + [f"  {rel(Path(p))}" for p in d["pages"]] + ["", "Measured:"]
@@ -61,7 +65,7 @@ def blocks(a):
                 text.append(f"{g}:")
                 group = g
             text.append(f"  {kit.signature(n)}\n      {about}")
-        text += ["", kit.SIZES, "mood: " + ", ".join(__import__("flame_audio.made", fromlist=["MOODS"]).MOODS), "material: " + ", ".join(src.MATERIALS), "space (the place everything happens in): " + ", ".join(dsp.SPACES),
+        text += ["", kit.SIZES, "mood: " + ", ".join(__import__("flame_audio.made", fromlist=["MOODS"]).MOODS), "material: " + ", ".join(src.MATERIALS), "Sound(...) itself: flame audio blocks Sound", "space (the place everything happens in): " + ", ".join(dsp.SPACES),
                  "", "s.event(name, seconds) names a moment. s.layer(name, source, at, seconds, gain=, chain=[...]) adds one raw source: flame audio blocks sources."]
         return Result("audio blocks", data={"blocks": {n: {"group": g, "about": ab, "call": kit.signature(n)} for n, (g, ab, _) in kit.BLOCKS.items()}, "places": list(places.PLACES), "spaces": list(dsp.SPACES), "words": list(feel.WORDS)}, text=text)
     text, data = [], {}
@@ -79,6 +83,15 @@ def blocks(a):
             text += ["space=, the room everything rings in: " + ", ".join(dsp.SPACES), "", "s.ambience(place), the air of it:"] + [f"  {k}: {v[0]}" for k, v in places.PLACES.items()]
         elif n in ("words", "feel"):
             text += ["s.feel(name, word=0..1):  " + ", ".join(feel.WORDS)]
+        elif n.lower() in ("sound", "settings", "master"):
+            text += kit.SETTINGS
+        elif n == "layer":
+            text += kit.LAYER
+        elif n in ("bus", "buses", "groups"):
+            from .recipe import BUSES
+            text += ["bus=, the group a sound is mixed in. When a leading group is loud, the ones under it step back:"] + [f"  {k}: leads {v[1]} of 5" for k, v in sorted(BUSES.items(), key=lambda b: -b[1][1])]
+        elif n in {g for g, _, _ in kit.BLOCKS.values()}:
+            text += [f"{n}:"] + [line for k, (g, about, _) in kit.BLOCKS.items() if g == n for line in (f"  {kit.signature(k)}", f"      {about}")]
         elif n in kit.BLOCKS:
             g, about, fn = kit.BLOCKS[n]
             text += [f"{kit.signature(n)}", f"  {about}"]
@@ -90,7 +103,7 @@ def blocks(a):
             text += [f"processor {n}: {e[1]}", "  defaults: " + ", ".join(f"{k}={v}" for k, v in dsp.controls(n).items()), "  limits: " + limits(e[2])]
         else:
             import difflib
-            near = difflib.get_close_matches(n, [*kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
+            near = difflib.get_close_matches(n, ["sources", "processors", "places", "words", "Sound", "layer", "bus", *{g for g, _, _ in kit.BLOCKS.values()}, *kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
             raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=("Did you mean " + ", ".join(near) + "?") if near else "flame audio blocks lists everything.")
         text.append("")
     return Result("audio blocks", data=data, text=text)
@@ -113,16 +126,50 @@ def _told(s: Studio, r: Result, d: dict) -> Result:
     return r
 
 
-@command("audio make", "run a sound's script, render it, put it under its clip and say what could be better", ID, arg("--clip", help="a film to put it under, instead of the one in the script"), arg("--no-film", action="store_true"), arg("--keep-own", type=float, default=0.0, metavar="LEVEL", help="mix in the clip's own sound, 0 to 1"))
+@command("audio make", "run a sound's script, render it, put it under its clip and say what could be better", arg("ids", nargs="*", help="one sound ID or several"), arg("--all", action="store_true", help="every sound of the project"), arg("--clip", help="a film to put it under, instead of the one in the script"), arg("--no-film", action="store_true"), arg("--keep-own", type=float, default=0.0, metavar="LEVEL", help="mix in the clip's own sound, 0 to 1"))
 def make(a):
     s = studio(a)
+    ids = s.ids() if a.all else list(dict.fromkeys(a.ids))
+    if not ids:
+        raise FlameError("Say which sound to make.", "missing", "ids", "You have: " + ", ".join(s.ids()) if s.ids() else "Start one: flame audio start <id>")
     if a.dry_run:
-        d = s.run(a.id)
-        return Result("audio make", data={"layers": len(d["layers"])}, text=[f"{a.id} is valid: {len(d['layers'])} layers, {d['seconds']:g} s. Nothing was rendered."])
-    d = s.make(a.id, clip=a.clip, film=not a.no_film, keep_own=a.keep_own)
+        ds = {i: s.run(i) for i in ids}
+        return Result("audio make", data={"layers": len(ds[ids[0]]["layers"])} if len(ids) == 1 else {"sounds": {i: {"layers": len(d["layers"])} for i, d in ds.items()}}, text=[f"{i} is valid: {len(d['layers'])} layers, {d['seconds']:g} s. Nothing was rendered." for i, d in ds.items()])
+    if len(ids) > 1:
+        return _several(s, ids, a)
+    d = s.make(ids[0], clip=a.clip, film=not a.no_film, keep_own=a.keep_own, say=_progress)
     r = _told(s, Result("audio make"), d)
     r.text.append(f"Look at {rel(Path(d['picture']))} and {rel(Path(d['layerPicture']))}: hits should stand up from what is around them.")
-    r.next_action = f"flame audio critic {a.id}" if not d["diagnostics"] else f"flame audio make {a.id}"
+    if d["diagnostics"] and all(q.severity == "info" for q in d["diagnostics"]):
+        r.text.append("No faults. The info lines below are questions, not orders: act on one only if the clip agrees with it.")
+    r.next_action = f"flame audio critic {ids[0]}" if not any(q.severity != "info" for q in d["diagnostics"]) else f"flame audio make {ids[0]}"
+    return r
+
+
+def _progress(text: str) -> None:
+    print(text, file=sys.stderr, flush=True)
+
+
+def _several(s: Studio, ids: list[str], a) -> Result:
+    """Many sounds in one go, a line or two for each; one that fails does not stop the rest."""
+    r, failed = Result("audio make", data={"sounds": {}}), []
+    for n, i in enumerate(ids):
+        _progress(f"[{n + 1}/{len(ids)}] {i}")
+        try:
+            d = s.make(i, clip=a.clip, film=not a.no_film, keep_own=a.keep_own, say=_progress)
+        except FlameError as e:
+            failed.append(i)
+            r.diagnostics += e.diagnostics
+            continue
+        r.data["sounds"][i] = {k: v for k, v in d.items() if k not in ("diagnostics", "result", "recipe")}
+        r.outputs += [rel(Path(d[k])) for k in ("film", "wav", "picture") if k in d]
+        p = d["report"]
+        r.text.append(f"{i}: {d['seconds']:g} s, {d['layers']} layers, {p['loudness']} LUFS" + (f"; taken for {_likes(d['takenFor'][:3])}" if d.get("takenFor") else ""))
+        r.text += [f"    {q.code}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else "") for q in d["diagnostics"]]
+    if failed:
+        r.status = "failed"
+        r.text.append(f"Not made: {', '.join(failed)}. The reasons are below.")
+    r.next_action = f"flame audio make {ids[0]}"
     return r
 
 
@@ -270,7 +317,7 @@ def _closely(a, p: Path) -> Result:
     return r
 
 
-@command("audio takes", "make the same block ten times with other dice and rank them by how surely they are what they should be", ID, arg("name", help="a block or layer in that sound, such as roar"), arg("-n", "--count", type=int, default=10))
+@command("audio takes", "make the same block ten times with other dice and rank them by how surely they are heard as what they should be, alone and in the mix", ID, arg("name", help="a block or layer in that sound, such as roar"), arg("-n", "--count", type=int, default=10))
 def takes_cmd(a):
     from . import check, ear, library_sources, recipe, render
     from .files import write
@@ -291,19 +338,26 @@ def takes_cmd(a):
     fine = {k for l in mine for k in src[l["source"]]["like"]} | check.DULL
     for f in (("Animal", "Wild animals", "Domestic animals, pets", "Roar", "Bird", "Dog"), ("Water", "Liquid", "Splash, splatter", "Ocean"), ("Music", "Musical instrument", "Bell", "Chime"), ("Vehicle", "Engine"), ("Explosion", "Boom"), ("Human voice", "Speech", "Shout", "Screaming")):
         fine |= set(f) if fine & set(f[2:] or f) else set()  # a lion that is also heard as an animal is no mistake
+    rest = render.render({**d, "moments": [], "layers": [l for l in d["layers"] if l not in mine]}, s.root, s.cache, keep=True)["stems"] if len(mine) < len(d["layers"]) else None
     first = min(recipe.moment(l.get("at", 0), d.get("events") or {}, l["name"]) for l in mine)
     got = []
     for i in range(1, a.count + 1):
         one = {**d, "moments": [], "layers": retake(mine, d.get("seed", 1), i)}
-        x = render.render(one, s.root, s.cache)["mix"]
-        at, sc = ear.scores(check.in_a_room(x), RATE)
-        m = sc[at >= first - 0.7].max(0) if (at >= first - 0.7).any() else sc.max(0)
-        good = max((float(m[names.index(k)]) for k in want), default=0.0)
+        done = render.render(one, s.root, s.cache, keep=True)
+        x, last = done["mix"], max(at + len(y) for at, y in done["stems"].parts.values()) / RATE
+
+        def heard(y):
+            at, sc = ear.scores(check.in_a_room(y), RATE)
+            now = (at >= first - 0.7) & (at <= last + 0.5)
+            m = sc[now].max(0) if now.any() else sc.max(0)
+            return m, max((float(m[names.index(k)]) for k in want), default=0.0)
+        m, good = heard(x)
+        among = heard(done["stems"].sum() + rest.sum())[1] if rest else good  # a take that is sure of itself alone may still drown in this scene
         k, wrong = next(((names[j], float(m[j])) for j in np.argsort(-m) if names[j] not in fine), ("nothing", 0.0))
-        got.append({"take": i, "is": round(good, 2), "takenFor": k, "wrong": round(wrong, 2), "file": str(write(s.out(a.id) / "takes" / f"{a.name.replace('/', '-')}-{i}.wav", x))})
-    got.sort(key=lambda g: g["wrong"] - g["is"])
+        got.append({"take": i, "is": round(good, 2), "inTheMix": round(among, 2), "takenFor": k, "wrong": round(wrong, 2), "file": str(write(s.out(a.id) / "takes" / f"{a.name.replace('/', '-')}-{i}.wav", x))})
+    got.sort(key=lambda g: g["wrong"] - g["is"] - 1.5 * g["inTheMix"])
     r = Result("audio takes", data={"wanted": want, "takes": got}, outputs=[rel(Path(got[0]["file"]).parent)])
-    r.text = [f"{a.name} alone, {len(got)} takes, best first. 'is' says how surely it is heard as {' or '.join(want[:2]) or 'itself'}:"] + [f"  take {g['take']:2}  is {g['is']:.2f}  mistaken for {g['takenFor']} {g['wrong']:.2f}" for g in got]
+    r.text = [f"{a.name}, {len(got)} takes, best first. How surely it is heard as {' or '.join(want[:2]) or 'itself'}:"] + [f"  take {g['take']:2}  alone {g['is']:.2f}  in the mix {g['inTheMix']:.2f}  mistaken for {g['takenFor']} {g['wrong']:.2f}" for g in got]
     r.text.append(f'Use one: s.take("{a.name}", {got[0]["take"]}) anywhere after the line that adds it. Differences under 0.1 mean nothing.')
     return r
 

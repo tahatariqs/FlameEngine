@@ -132,9 +132,10 @@ def sharpen(video: Path, ev: list[dict], fps: float) -> None:
                 e["at"] = round(float((a + int(np.argmax(v[a:b]))) / fps), 3)
 
 
-def sheets(video: Path, out: Path, name: str, secs: float, marks: list[dict], step: float = 0.2, columns: int = 5, width: int = 380, rows: int = 6) -> list[Path]:
+def sheets(video: Path, out: Path, name: str, secs: float, marks: list[dict], step: float = 0.2, columns: int = 5, width: int = 380, rows: int = 6, start: float = 0.0, numbers: tuple[int, int, int] | None = None) -> list[Path]:
     """Pages of pictures, `step` seconds apart, each stamped with its time and with anything that was measured there."""
-    pics = frames(video, 1 / step, width)
+    pics = frames(video, 1 / step, width, numbers=numbers)
+    digits = 3 if step < 0.04 else 2
     made, per = [], columns * rows
     for p in range(0, len(pics), per):
         part = pics[p:p + per]
@@ -142,9 +143,9 @@ def sheets(video: Path, out: Path, name: str, secs: float, marks: list[dict], st
         img = Image.new("RGB", (columns * width, ((len(part) - 1) // columns + 1) * (h + 22)), PAPER)
         d = ImageDraw.Draw(img)
         for i, f in enumerate(part):
-            x, y, t = (i % columns) * width, (i // columns) * (h + 22), (p + i) * step
+            x, y, t = (i % columns) * width, (i // columns) * (h + 22), start + (p + i) * step
             img.paste(Image.fromarray(f), (x, y + 22))
-            d.text((x + 6, y + 2), f"{t:.2f}", INK, font(15))
+            d.text((x + 6, y + 2), f"{t:.{digits}f}", INK, font(15))
             here = [e for e in marks if t - step / 2 <= e["at"] < t + step / 2]
             if here:
                 d.text((x + 60, y + 3), "  ".join(f"{label(e)} {e['at']:.2f}" for e in here)[:42], HOT, font(13))

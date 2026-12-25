@@ -17,11 +17,14 @@ Audio.footsteps(character)                          -- matches the floor, replac
 Audio.buttons(playerGui)                            -- every button, also later ones; { press = "click" } to use a sound of your own
 Audio.play("coin")                                  -- no place given: in both ears, for menus
 Audio.zone("cave", workspace.CaveZone, 1)           -- walk in, the air changes
-local e = Audio.engine("kart", chassis); e:drive(speed, throttle, topSpeed, slip)   -- every frame
+local e = Audio.engine("kart", chassis); e:start(); e:drive(speed, throttle, topSpeed, slip)   -- drive: every frame; start: turns the key
+e:nitro(true); e:nitro(false)                       -- with "nitro": true for that engine in game.json
 Audio.music("calm"); Audio.music("fight", { onBeat = true }); Audio.intensity(0.8)
 Audio.volume("Music", 0.4)                          -- for an options menu
 Audio.follow(Flame.Play("sea-dragon", { bindings = { origin = cf } }), "sea-dragon", cf)  -- a Flame FX cast with its sound
 ```
+
+**Engines** in `game.json` make themselves: `{"kart": {"idle": 900, "redline": 7500, "cylinders": 4, "turbo": 0.8, "nitro": true}}` gives loops for every speed, wind, road, tyres, gear changes, a start and backfires. Any part can be a sound of your own instead: `"skid": "my-skid"`.
 
 It keeps itself in order: limits per sound and group, nothing played that is too far to hear, far blasts arrive late and dull, big sounds push small ones down, the same take never twice in a row. Existing sounds in the game are not touched. `Audio.start({ occlusion = true })` also muffles what is behind walls.
 

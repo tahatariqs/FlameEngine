@@ -41,14 +41,14 @@ Every command takes `--json` for agents and `--help` for its options.
 
 | Command | Does |
 |---|---|
-| `flame audio watch <clip>` | Pictures with times, and every cut, flash and hit in it |
+| `flame audio watch <clip>` | Pictures with times, and every cut, flash and hit in it; `--from 2.5 --to 3` shows every single frame |
 | `flame audio start <id>` | A starter script; `--clip`, `--effect` (a Flame FX move), `--seconds` |
 | `flame audio blocks [names]` | What a script can call: blocks, `sources`, `processors`, `places`, `words` |
-| `flame audio make <id>` | Script, mix, film, pictures, notes. Only what changed is made again |
+| `flame audio make <id> ...` | Script, mix, film, pictures, notes. Only what changed is made again. Several IDs or `--all` in one go |
 | `flame audio validate` | Finds mistakes without rendering |
 | `flame audio feel <id> heavier=0.6` | Changes the character with words |
 | `flame audio check <id or file>` | What a careful ear would complain about, in any sound or film; `--from 5 --to 7` looks at one part, moment by moment |
-| `flame audio takes <id> <block>` | The same roar or splash ten times with other dice, ranked by how surely it is what it should be |
+| `flame audio takes <id> <block>` | The same roar or splash ten times with other dice, ranked by how surely it is heard as what it should be, alone and in the mix |
 | `flame audio critic <id>` | A round with somebody who did not make it; the best version is kept |
 | `flame audio compare a b`, `versions <id>` | Two sounds at equal loudness; every version, and back to one |
 | `flame audio render <id>` | wav, ogg, mp3, flac or m4a; `--takes 4`; `--stems` for every layer |
@@ -64,7 +64,7 @@ The script writes `sounds/<id>/sound.json`. Everything after that reads only thi
 
 | Field | Meaning |
 |---|---|
-| `seconds`, `seed`, `loop` | Length; the same seed always gives the same sound; `loop` folds the end into the start |
+| `seconds`, `seed`, `loop` | Length; the same seed always gives the same sound; `loop` makes it go round without a seam, exactly as long as you asked |
 | `events` | Named moments: `{"hit": 1.2}`. Any time can be `"hit-0.1"` |
 | `space` | `kind` (room, hall, cathedral, cave, arena, outdoor, canyon, corridor, tunnel, underwater, forest, plate, void, tight, none), `size`, `wet` |
 | `master` | `loudness`, `peak`, `glue`, `width`, `phones`, `tilt`, `duck` |
@@ -78,7 +78,7 @@ A layer:
 | `name`, `why` | A name of its own, `group/part`; what it is there for |
 | `source`, `params` | One of the generators (`flame audio blocks sources`) and its settings, or `recording` for a file |
 | `at`, `seconds`, `fade` | When, how long, fades in and out |
-| `gain`, `pan`, `distance` | dB, side, studs. Each may be a curve, like any number in `params`: `[[seconds, value], ...]` |
+| `gain`, `pan`, `distance` | dB, side, studs. Each may be a curve, like any number in `params`: `[[seconds, value], ...]`. In a script a whole block takes `gain` and `pan` curves too |
 | `chain` | Processors in order: `[{"fx": "lowpass", "hz": 900}]` |
 | `bus`, `send`, `priority` | The group it is mixed in, how much of the space it hears, who gives way |
 | `seed`, `mute`, `loop` | Another roll of the dice; silent; an endless bed |
@@ -87,7 +87,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 ## Workflows
 
-**Put sound on a film.** `start --clip`, then `make` until the notes are empty, then `critic`. The guide's [cue tables](../.claude/skills/flame-audio/references/cues.md) say which block fits what you see.
+**Put sound on a film.** `start --clip`, then `make` until no warning is left (info lines are questions; the clip answers them), then `critic`. The guide's [cue tables](../.claude/skills/flame-audio/references/cues.md) say which block fits what you see.
 
 **Follow a Flame FX move.** `flame audio start dragon --effect dragon --clip build/dragon.mp4`. The move's markers become the sound's events. In the game, `Audio.follow(handle, "dragon", origin)` starts the sound with the cast and stops it if the cast is cancelled. Neither module needs the other.
 
@@ -113,6 +113,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 | `no-licence` on export | Say who owns the file: `flame audio import <file> --licence ...` |
 | Silence in Roblox | The Output window names every sound without an asset ID. A new upload is also silent while Roblox checks it |
 | The first `make` is slow | Every layer is made once. After that only what changed is |
+| `rival` | Something is as loud as the climax. Lower it, or give the climax more: `s.climax(hit, lift=6, lead=6)` |
 | `faint` | It shows for a blink and is covered the rest of the time: raise it, or take it out |
 | `many-breaths` | Every charge brings its own silence for the whole mix. Keep the one before the biggest hit: `hush=0` for the others |
 | IDs typed into `FlameSoundIds.luau` | Fine: the next export keeps them in `sounds/ids.json` |

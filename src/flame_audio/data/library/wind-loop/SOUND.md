@@ -25,7 +25,7 @@ Open air that breathes, with a howl far behind it. It loops.
 
 ## Measured
 
-16 s, loops. -26.1 LUFS, moves by 9.7 dB. Balance in dB: sub -17.4, bass -10.5, low mids -2.5, mids -4.9, presence -23.3, air -25.2.
-A listening machine takes it for Wind (0.88), Wind noise (microphone) (0.79), Ocean (0.78), Waves, surf (0.72). That says what it resembles, not how good it is.
+16 s, loops. -26.0 LUFS, moves by 9.3 dB. Balance in dB: sub -17.2, bass -10.4, low mids -2.5, mids -5, presence -23.3, air -25.1.
+A listening machine takes it for Ocean (0.96), Waves, surf (0.94), Water (0.92), Wind (0.84). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

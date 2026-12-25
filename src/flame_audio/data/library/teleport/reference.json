@@ -69,13 +69,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -14.2,
+    "loudness": -14.1,
     "loudest": -12.3,
-    "range": 18.0,
+    "range": 16.8,
     "truePeak": -1.3,
-    "bands": {"sub": -12.6, "bass": -11.2, "low mids": -8.4, "mids": -2.9, "presence": -7.7, "air": -13.6}
+    "bands": {"sub": -12.3, "bass": -11.0, "low mids": -8.4, "mids": -6.8, "presence": -6.0, "air": -6.2}
   },
-  "resembles": [["Music", 0.68], ["Ding", 0.4], ["Clang", 0.17], ["Sound effect", 0.12], ["Ping", 0.05], ["Whack, thwack", 0.04]],
+  "resembles": [["Ding", 0.46], ["Thunk", 0.37], ["Shatter", 0.33], ["Clang", 0.32], ["Whack, thwack", 0.29], ["Glass", 0.25]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

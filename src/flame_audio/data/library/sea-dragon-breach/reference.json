@@ -137,7 +137,7 @@
       "why": "water streaming off it",
       "at": "up+0.3",
       "seconds": 3.2,
-      "gain": -17.0,
+      "gain": -15.0,
       "group": "water",
       "settings": {"size": 3.5, "material": "water"},
       "chain": []
@@ -148,7 +148,7 @@
       "why": "gushing back into the sea",
       "at": "up+0.4",
       "seconds": 2.6,
-      "gain": -21.0,
+      "gain": -18.0,
       "group": "water",
       "settings": {"size": 4, "crystal": 0.3},
       "chain": []
@@ -159,9 +159,9 @@
       "why": "every drop rings",
       "at": "up+0.05",
       "seconds": 3.2,
-      "gain": -20.9,
+      "gain": -18.5,
       "group": "water",
-      "settings": {"ring": 0.6, "turn": -0.3, "rate": [[0, 26], [2.6, 5]]},
+      "settings": {"ring": 0.9, "turn": -0.3, "rate": [[0, 12], [2.6, 3]]},
       "chain": []
     },
     {
@@ -205,7 +205,7 @@
       "seconds": 2.128,
       "gain": -9.0,
       "group": "creatures",
-      "settings": {"who": "dragon", "size": 12, "scream": 0, "rough": 1},
+      "settings": {"who": "dragon", "size": 12, "pitch": 71.8, "scream": 0, "rough": 1},
       "chain": []
     },
     {
@@ -257,19 +257,19 @@
   "moments": [{"do": "climax", "at": "up+0.85", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -15.0,
-    "loudest": -10.4,
-    "range": 24.3,
-    "truePeak": -1.28,
-    "bands": {"sub": -6.5, "bass": -6.6, "low mids": -5.4, "mids": -6.3, "presence": -15.4, "air": -22.2}
+    "loudness": -14.1,
+    "loudest": -8.6,
+    "range": 25.2,
+    "truePeak": -1.29,
+    "bands": {"sub": -16.6, "bass": -8.8, "low mids": -3.1, "mids": -4.8, "presence": -16.9, "air": -23.6}
   },
   "resembles": [
-    ["Gunshot, gunfire", 0.48],
-    ["Explosion", 0.47],
-    ["Vehicle", 0.41],
-    ["Fusillade", 0.41],
-    ["Liquid", 0.39],
-    ["Water", 0.29]
+    ["Roaring cats (lions, tigers)", 0.94],
+    ["Roar", 0.87],
+    ["Animal", 0.85],
+    ["Wild animals", 0.75],
+    ["Vehicle", 0.46],
+    ["Gunshot, gunfire", 0.45]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

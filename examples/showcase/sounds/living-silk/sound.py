@@ -5,7 +5,7 @@ s = Sound("living-silk", 7.3, title="Living silk", clip="../../videos/flame-fx/0
 hook, unfurl, wide = s.event("hook", 0.16), s.event("unfurl", 0.42), s.event("wide", 1.70)
 strain, tear, second, gather, last = s.event("strain", 3.10), s.event("tear", 3.72), s.event("second", 4.14), s.event("gather", 5.05), s.event("last", 6.12)
 
-s.ambience("space", 0, gain=-9)
+s.ambience("space", 0, gain=0)
 # two hooks catch
 s.layer("hook-1/ting", "strike", hook, 1.0, -7, material="gold", size=0.7, hard=0.7, ring=1.3, pan=-0.4, why="the first hook catches", bus="weapons")
 s.layer("hook-2/ting", "strike", hook + 0.09, 1.0, -8, material="gold", size=0.55, hard=0.7, ring=1.3, pan=0.4, why="the second one answers higher", bus="weapons")

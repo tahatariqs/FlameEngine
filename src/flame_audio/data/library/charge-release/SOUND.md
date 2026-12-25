@@ -37,7 +37,7 @@ The held power let go in one instant.
 
 ## Measured
 
-1.8 s. -15.9 LUFS, moves by 9.0 dB. Balance in dB: sub -9.8, bass -2, low mids -9.2, mids -10.3, presence -14.5, air -18.9.
-A listening machine takes it for Fusillade (0.44), Explosion (0.42), Gunshot, gunfire (0.34), Sound effect (0.14). That says what it resembles, not how good it is.
+1.8 s. -16.1 LUFS, moves by 10.7 dB. Balance in dB: sub -2.5, bass -8.9, low mids -8.8, mids -9.5, presence -13.8, air -18.1.
+A listening machine takes it for Explosion (0.33), Gunshot, gunfire (0.29), Fusillade (0.28), Boom (0.14). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

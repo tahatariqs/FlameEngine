@@ -73,44 +73,69 @@ def surface(what: str, material: str, size: float = 1.0) -> dict:
     return s.d
 
 
+PARTS = {"wind": True, "road": True, "skid": True, "shift": True, "start": True, "backfire": None, "nitro": False}  # what an engine brings besides its loops, and whether it does unless told otherwise
+ENGINE = {"idle", "redline", "cylinders", "size", "rough", "turbo", "gears", "fast", "seed", "rpm", "pull", "coast", *PARTS}
+
+
 def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
-    """Steady loops of one engine at several speeds, pulling and coasting; the game blends the two nearest."""
-    idle, red = float(o.get("idle", 900)), float(o.get("redline", 6500))
+    """Steady loops of one engine at several speeds, pulling and coasting; the game blends the two nearest. Any part may be the ID of a
+    sound of your own instead: {"skid": "my-skid"}, or the engine itself: {"rpm": [900, 3000, 7000], "pull": ["a", "b", "c"], "coast": [...]}."""
+    where = f"engines.{name}"
+    if odd := sorted(set(o) - ENGINE):
+        raise FlameError(f"The engine '{name}' has no setting called {', '.join(odd)}.", "unknown-setting", where, "It can have: " + ", ".join(sorted(ENGINE)))
+    idle, red, turbo = float(o.get("idle", 900)), float(o.get("redline", 6500)), float(o.get("turbo") or 0)
     if not 60 <= idle < red <= 20000:
-        raise FlameError(f"The engine '{name}' cannot idle at {idle:g} and end at {red:g}.", "engine", f"engines.{name}", "Give idle and redline in turns a minute, idle first.")
-    n = max(3, math.ceil(math.log(red / idle) / math.log(1.6)) + 1)
-    rpm = [round(idle * (red / idle) ** (i / (n - 1))) for i in range(n)]
-    out, d = [], {"rpm": rpm, "pull": [], "coast": [], "gears": int(o.get("gears", 5)), "fast": float(o.get("fast", 120))}
-    for i, r in enumerate(rpm):
-        turn = 120 / r  # every cylinder has fired once
-        secs = turn * round(2.6 / turn)
-        for kind, load in (("pull", 1.0), ("coast", 0.08)):
-            q = f"{name}-{kind}-{i + 1}"
-            s = Sound(q, secs / 0.85, space="none", loop=True, seed=int(o.get("seed", 7)), about=f"{name} at {r} turns a minute, {'pulling' if load > 0.5 else 'coasting'}")
-            s.layer("engine", "engine", 0, s.seconds, -3, bus="vehicles", why="firing order and exhaust", rpm=r, load=load, count=int(o.get("cylinders", 4)), size=float(o.get("size", 1)), rough=float(o.get("rough", 0.4)))
-            if o.get("turbo") and load > 0.5 and i:
-                s.layer("turbo", "motor", 0, s.seconds, -22 + 2 * i, bus="vehicles", why="the turbo spools", pitch=min(3000, 700 + 420 * i), size=0.3, rough=0.1)
-            out.append((q, s.d))
-            d[kind].append(q)
-    for part, on in (("wind", o.get("wind", True)), ("road", o.get("road", True)), ("skid", o.get("skid", True)), ("shift", o.get("shift", True))):
+        raise FlameError(f"The engine '{name}' cannot idle at {idle:g} and end at {red:g}.", "engine", where, "Give idle and redline in turns a minute, idle first.")
+    make = {"cylinders": int(o.get("cylinders", 4)), "size": float(o.get("size", 1)), "rough": float(o.get("rough", 0.6))}
+    out, d = [], {"rpm": [], "pull": [], "coast": [], "gears": int(o.get("gears", 5)), "fast": float(o.get("fast", 120))}
+    if o.get("pull"):
+        d |= {"rpm": [float(r) for r in o.get("rpm") or []], "pull": list(o["pull"]), "coast": list(o.get("coast") or o["pull"])}
+        if not len(d["rpm"]) == len(d["pull"]) == len(d["coast"]) or d["rpm"] != sorted(set(d["rpm"])) or len(d["rpm"]) < 2:
+            raise FlameError(f"The engine '{name}' needs one speed for each of its loops, slowest first.", "engine", where, 'For example "rpm": [900, 2500, 7000], "pull": ["car-1", "car-2", "car-3"], "coast": ["calm-1", "calm-2", "calm-3"].')
+    else:
+        n = max(3, math.ceil(math.log(red / idle) / math.log(1.6)) + 1)
+        d["rpm"] = [round(idle * (red / idle) ** (i / (n - 1))) for i in range(n)]
+        for i, r in enumerate(d["rpm"]):
+            turn = 120 / r  # every cylinder has fired once
+            for kind, load in (("pull", 1.0), ("coast", 0.08)):
+                q = f"{name}-{kind}-{i + 1}"
+                s = Sound(q, round(turn * round(2.6 / turn), 5), space="none", loop=True, seed=int(o.get("seed", 7)), about=f"{name} at {r} turns a minute, {'pulling' if load > 0.5 else 'coasting'}")
+                s.engine(0, s.seconds, rpm=r, load=load, turbo=turbo if load > 0.5 else 0, top=red, **make)
+                out.append((q, s.d))
+                d[kind].append(q)
+    for part, usual in PARTS.items():
+        on = o.get(part, turbo > 0 if usual is None else usual)
         if not on:
             continue
-        q = f"{name}-{part}"
-        s = Sound(q, 0.5 if part == "shift" else 5.0, space="none", loop=part != "shift", about=f"{name}: {part}")
+        if isinstance(on, str):
+            d[part] = on
+            continue
+        q, loop = f"{name}-{part}", part in ("wind", "road", "skid")
+        s = Sound(q, {"shift": 0.7, "start": 3.2, "backfire": 0.8, "nitro": 1.6}.get(part, 5.0), space="none", loop=loop, about=f"{name}: {part}")
         if part == "wind":
             s.layer("air", "wind", 0, 5, -4, bus="vehicles", why="air over the body", speed=2.2, gust=0.25, howl=0.12, bright=0.7)
         elif part == "road":
             s.layer("tyres", "rumble", 0, 5, -5, bus="vehicles", why="tyres on the road", size=1.0, rough=0.8, rate=9)
             s.layer("grain", "hiss", 0, 5, -12, bus="vehicles", why="the grain of the road")
         elif part == "skid":
-            s.layer("rubber", "scrape", 0, 5, -2, bus="vehicles", why="rubber letting go", material="rubber", size=0.7, speed=3, rough=0.25)
-            s.layer("cry", "osc", 0, 5, -8, bus="vehicles", why="the cry of it", pitch=760, count=3, shape="triangle", rough=0.02, chain=[{"fx": "tremolo", "rate": 17, "depth": 0.5, "shape": "random", "seed": 2}])
+            s.skid(0, 5, size=make["size"])
+        elif part == "shift":
+            s.gear_change(0.01, turbo=turbo, size=make["size"])
+        elif part == "start":
+            s.start_engine(0.01, idle=idle, turbo=turbo, seconds=3.1, cylinders=make["cylinders"], size=make["size"])
+        elif part == "backfire":
+            s.backfire(0.01, 3, size=make["size"])
         else:
-            s.layer("clunk", "strike", 0.02, 0.4, -3, bus="vehicles", why="the next gear", material="metal", size=1.2, hard=0.5, ring=0.25)
-            if o.get("turbo"):
-                s.layer("air", "hiss", 0.03, 0.4, [[0, -4], [0.05, -10], [0.4, -34]], bus="vehicles", why="the turbo lets its pressure go", chain=[{"fx": "highpass", "hz": 1800}])
-            else:
-                s.layer("air", "whoosh", 0.03, 0.35, -10, bus="vehicles", why="pressure let go")
+            s.nitro(0.22, 1.35, size=make["size"])
+            roar = Sound(f"{q}-loop", 3.0, space="none", loop=True, about=f"{name}: nitro, held")
+            roar.nitro(0, 3.0, size=make["size"])
+            roar.d["layers"] = [{**l, "at": 0} for l in roar.d["layers"] if l["name"].split("/")[1] in ("flame", "rush", "howl")]
+            for l in roar.d["layers"]:  # the climb is over; this is what it climbs to
+                l["params"] = {k: v[-1][1] if isinstance(v, list) else v for k, v in l["params"].items()}
+                l["chain"] = [{k: v[-1][1] if isinstance(v, list) else v for k, v in c.items()} for c in l["chain"]]
+            roar.d["moments"] = []
+            out.append((f"{q}-loop", roar.d))
+            d["nitroLoop"] = f"{q}-loop"
         out.append((q, s.d))
         d[part] = q
     return out, d

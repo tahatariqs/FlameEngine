@@ -62,7 +62,7 @@
       "seconds": 2.688,
       "gain": -14.0,
       "group": "creatures",
-      "settings": {"who": "dragon", "size": 12, "scream": 0, "rough": 1},
+      "settings": {"who": "dragon", "size": 12, "pitch": 71.8, "scream": 0, "rough": 1},
       "chain": []
     },
     {
@@ -103,19 +103,19 @@
   "moments": [{"do": "climax", "at": 0.55, "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.6,
-    "loudest": -11.9,
-    "range": 17.9,
-    "truePeak": -1.29,
-    "bands": {"sub": -7.0, "bass": -5.6, "low mids": -5.7, "mids": -6.7, "presence": -14.9, "air": -23.3}
+    "loudness": -14.5,
+    "loudest": -10.7,
+    "range": 18.0,
+    "truePeak": -2.41,
+    "bands": {"sub": -17.4, "bass": -9.4, "low mids": -2.9, "mids": -4.8, "presence": -16.9, "air": -24.2}
   },
   "resembles": [
-    ["Vehicle", 0.82],
-    ["Animal", 0.75],
-    ["Growling", 0.56],
-    ["Domestic animals, pets", 0.54],
-    ["Sound effect", 0.45],
-    ["Dog", 0.35]
+    ["Animal", 0.98],
+    ["Roaring cats (lions, tigers)", 0.91],
+    ["Roar", 0.89],
+    ["Growling", 0.86],
+    ["Vehicle", 0.63],
+    ["Domestic animals, pets", 0.58]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

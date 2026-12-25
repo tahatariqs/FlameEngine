@@ -165,7 +165,7 @@
     ["Gunshot, gunfire", 0.72],
     ["Fusillade", 0.69],
     ["Crack", 0.49],
-    ["Fire", 0.38],
+    ["Fire", 0.37],
     ["Boom", 0.32]
   ],
   "variation": {"takes": 3, "amount": 0.5},

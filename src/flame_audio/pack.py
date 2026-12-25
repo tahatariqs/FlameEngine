@@ -15,7 +15,7 @@ from .core import Diagnostic, FlameError, digest, file_digest, read_json, write_
 from .places import BUTTONS
 from .synth import RATE, db
 
-FORMAT = 3  # goes up when the same recipe would give another file
+FORMAT = 4  # goes up when the same recipe would give another file
 MOST_BYTES, MOST_SECONDS = 20 * 2 ** 20, 7 * 60
 RUNTIME = "0.1.0"
 SOUND = {"takes", "group", "near", "far", "flat", "loop", "limit", "pitch", "level", "amount", "gap", "priority", "travel"}
@@ -50,13 +50,13 @@ HELP = {
     "sounds": "each sound of this project that goes into the game. Leave a setting out and Flame decides. takes: variations; group: " + ", ".join(game.GROUPS) + "; near and far: studs; flat: not in the world but in both ears; loop; limit: how many at once; pitch: how much it varies, 0.05 is 5 %; level: dB louder or softer",
     "materials": "floors and surfaces: {\"grass\": [\"step\", \"land\"], \"stone\": [\"step\", \"land\", \"hit\", \"slide\", \"break\"]}. Can be: " + ", ".join(game.SURFACES) + ". Materials: " + ", ".join(game.FLOORS),
     "interface": "menu sounds: {\"kinds\": [\"hover\", \"press\"], \"pitch\": 1}. Kinds: " + ", ".join(BUTTONS),
-    "engines": "{\"kart\": {\"idle\": 900, \"redline\": 6500, \"cylinders\": 4, \"size\": 1, \"rough\": 0.4, \"turbo\": false, \"gears\": 5}}",
+    "engines": "{\"kart\": {\"idle\": 900, \"redline\": 6500, \"cylinders\": 4, \"size\": 1, \"rough\": 0.6, \"turbo\": 0, \"gears\": 5}}. Also wind, road, skid, shift, start, backfire, nitro: true, false, or a sound of your own: \"skid\": \"my-skid\"",
     "zones": "{\"woods\": {\"place\": \"forest\"}, \"boss\": {\"sound\": \"<your loop>\", \"events\": [{\"sound\": \"<id>\", \"every\": 9}]}}",
     "music": "tracks you bring: {\"calm\": {\"file\": \"audio/calm.ogg\"}, \"fight\": {\"stems\": [{\"file\": \"audio/fight.ogg\"}, {\"file\": \"audio/drums.ogg\", \"from\": 0.5}]}}. from: the intensity at which a stem joins",
     "groups": "{\"Combat\": {\"volume\": 1, \"duck\": 0}}: change a group's level, or how many dB it steps back when something bigger sounds"}
 STARTERS = {
     "materials": {m: ["step", "land"] for m in ("grass", "stone", "wood", "metal", "sand")}, "interface": {"kinds": ["hover", "press", "confirm", "error", "open", "close", "reward", "coin"]},
-    "engines": {"kart": {"idle": 900, "redline": 6500, "cylinders": 4, "size": 1, "rough": 0.4}}, "zones": {"woods": {"place": "forest"}}}
+    "engines": {"kart": {"idle": 900, "redline": 6500, "cylinders": 4, "size": 1, "rough": 0.6}}, "zones": {"woods": {"place": "forest"}}}
 
 
 def start(s, add: list[str], write: bool = True) -> tuple[Path, dict, list[str]]:
@@ -125,7 +125,13 @@ def plan(s, d: dict) -> tuple[list[dict], dict]:
         rs, more["engines"][k] = game.engine(k, o)
         for q, r in rs:
             part = q[len(k) + 1:]
-            items.append({"id": q, "recipes": [r], "o": {"group": "Vehicles", "near": 14, "far": 320, "limit": 8, "level": {"wind": -7, "road": -7, "skid": -2, "shift": -4}.get(part, 0)}})
+            items.append({"id": q, "recipes": [r], "o": {"group": "Vehicles", "near": 14, "far": 320, "limit": 8, "level": {"wind": -7, "road": -7, "skid": -2, "shift": -4, "start": 1, "backfire": 2, "nitro": 5, "nitro-loop": 2}.get(part, 0)}})
+        m, have = more["engines"][k], {i["id"] for i in items}
+        for part, q in [*((p, m[p]) for p in game.PARTS if p in m), *(("loop", x) for x in [*m["pull"], *m["coast"]])]:
+            if q not in have:  # a sound of the person's own, used as a part of the engine
+                r = s.run(q)
+                items.append({"id": q, "recipes": [{**r, "loop": True} if part in ("wind", "road", "skid", "loop") else r], "o": {"group": "Vehicles", "near": 14, "far": 320, "limit": 8}})
+                have.add(q)
     taken = {i["id"] for i in items}
     for k, o in (d.get("zones") or {}).items():
         rs, more["zones"][k] = game.zone(k, o, taken)

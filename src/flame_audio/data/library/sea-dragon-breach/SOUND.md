@@ -33,9 +33,9 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 - `breach/weight` at up, -8.0 dB, boom: tons of water thrown aside
 - `breach/sub` at up+0.01, -10.0 dB, sub: you feel it in the boat
 - `breach/body` at up-0.05, -11.0 dB, whoosh: its body rising past you
-- `breach/pouring` at up+0.3, -17.0 dB, rain: water streaming off it
-- `breach/streams` at up+0.4, -21.0 dB, stream: gushing back into the sea
-- `breach/glass` at up+0.05, -20.9 dB, sparkle: every drop rings
+- `breach/pouring` at up+0.3, -15.0 dB, rain: water streaming off it
+- `breach/streams` at up+0.4, -18.0 dB, stream: gushing back into the sea
+- `breach/glass` at up+0.05, -18.5 dB, sparkle: every drop rings
 - `roar/breath` at up+0.43, -10.0 dB, growl: it draws breath
 - `roar/voice` at up+0.85, 6.0 dB, roar: the roar
 - `roar/shriek` at up+1.002, -8.0 dB, screech: a second voice, torn and high, that does not agree with the first
@@ -47,7 +47,7 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 
 ## Measured
 
-5.2 s. -15.0 LUFS, moves by 24.3 dB. Balance in dB: sub -6.5, bass -6.6, low mids -5.4, mids -6.3, presence -15.4, air -22.2.
-A listening machine takes it for Gunshot, gunfire (0.48), Explosion (0.47), Vehicle (0.41), Fusillade (0.41). That says what it resembles, not how good it is.
+5.2 s. -14.1 LUFS, moves by 25.2 dB. Balance in dB: sub -16.6, bass -8.8, low mids -3.1, mids -4.8, presence -16.9, air -23.6.
+A listening machine takes it for Roaring cats (lions, tigers) (0.94), Roar (0.87), Animal (0.85), Wild animals (0.75). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

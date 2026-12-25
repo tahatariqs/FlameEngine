@@ -21,7 +21,7 @@
       "bus": "ambience",
       "why": "gusts",
       "seconds": 6.2,
-      "gain": -17.0,
+      "gain": -9.0,
       "fade": [0.6, 0.6],
       "params": {"speed": 0.5, "howl": 0.4}
     },

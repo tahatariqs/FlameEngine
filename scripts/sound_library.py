@@ -180,6 +180,27 @@ s.layer("motor", "motor", 0.3, 1.5, -15, pitch=[[0, 80], [0.4, 190], [1.5, 150]]
 s.layer("bolt", "scrape", 1.72, 0.16, -8, material="metal", size=1.5, speed=3, why="the bolt runs home", bus="impacts")
 s.impact(1.88, size=2.5, material="armor", debris=False, name="lock")
 ''')
+entry("race-car", "Race car", "vehicles", "racing engine kart drive drift skid nitro speed turbo exhaust", "Off the line, up through the gears, a drift, a bang from the exhaust, then the nitro lights.", "Racing games and car clips; take single lines out of it for single sounds.", "The engine tells the story and never stands still. Everything else happens in the gaps it leaves.",
+      ["Each gear change is a hole of a tenth of a second. Without it the car is a siren.", "The tyres scream only while the driver is off the gas, so both can be heard.", "The nitro is the one big moment. The exhaust bangs before it are small on purpose."],
+      ["Holding one speed for seconds. Anything steady turns into a lorry, or a boat.", "Tyres all the time."], ["cylinders=8, size=1.8 for a muscle car", "redline=12000, size=0.4, turbo=0 for a motorbike", "In a game use an engine in sounds/game.json instead: it follows the real car"], 8.0, "outdoor", '''
+drift, nitro = s.event("drift", 3.9), s.event("nitro", 5.6)
+s.drive(0, 8, speed=[[0, 0.02], [1.3, 0.34], [2.6, 0.62], [3.8, 0.84], [4.9, 0.5], [5.55, 0.62], [7.2, 0.97], [8, 1]], turbo=0.9, gain=[[0, -9], [1.2, -5], [3.8, -3], [5.5, -5], [5.8, 0], [8, 0]])
+s.climax(nitro, lead=3)
+s.skid(drift, 1.2, gain=-3, pan=[[0, -0.5], [1.2, 0.5]])
+s.backfire(drift + 0.05, 3, gain=-5)
+s.nitro(nitro, 2.3, gain=3)
+s.whoosh(7.2, size=4, speed=2.4, gain=-3, pan=0.7)
+''')
+entry("car-crash", "Car crash", "vehicles", "racing smash wreck metal glass accident collision tyres", "Tyres scream, two tons stop, sheet metal folds, the windows go, and one hubcap takes its time.", "Crashes, wrecks, something heavy made of metal and glass that breaks.", "The scream before it is half of the crash. Then everything at once, then small parts, further and further apart.",
+      ["The metal folds twice, 0.13 s apart. One bang is a drum, two are an accident.", "Nothing in the sheet metal is allowed to ring; only the frame does, quietly.", "The last part rolls out alone. That is when it gets quiet enough to be shocking."],
+      ["An explosion in every crash. Keep fire for the total wreck.", "No tyres before it: then it comes from nowhere."], ["size=5 and s.explosion half a second later for a wreck", "glass=False, size=1 for a bump"], 4.2, "outdoor", '''
+hit = s.event("crash", 1.0)
+s.skid(0.15, 0.84, gain=-4)
+s.crash(hit, size=3.2)
+s.grind(hit + 0.35, 0.6, gain=-10, pan=0.3)
+s.layer("hubcap", "strike", hit + 1.5, 0.5, -17, material="steel", size=0.9, hard=0.5, ring=0.35, pan=-0.6, why="a hubcap lands", bus="destruction")
+s.layer("hubcap/rolls", "roll", hit + 1.65, 1.3, [[0, -20], [1.3, -34]], material="metal", size=0.8, speed=1.6, pan=[[0, -0.6], [1.3, -0.9]], why="and rolls away", bus="destruction")
+''')
 entry("menu-press", "Menu press", "interface", "ui button click tap interface", "A soft press that answers.", "Every button.", "Under a fifth of a second. Felt, not noticed.", ["A tick for the finger and a note for the machine. The note is what makes it feel nice."], ["High, loud, long. It will be heard ten thousand times."], ["pitch=1.2 for a smaller button"], 0.3, "none", '''
 s.button(0.02, "press")
 ''')

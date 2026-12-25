@@ -37,7 +37,7 @@ A wall cracks, holds for a moment, and comes down.
 
 ## Measured
 
-4.2 s. -15.0 LUFS, moves by 15.6 dB. Balance in dB: sub -4.2, bass -7.3, low mids -10.5, mids -6.9, presence -9.8, air -15.
-A listening machine takes it for Gunshot, gunfire (0.94), Explosion (0.92), Crack (0.84), Machine gun (0.80). That says what it resembles, not how good it is.
+4.2 s. -15.1 LUFS, moves by 15.5 dB. Balance in dB: sub -4.2, bass -7.3, low mids -10.6, mids -6.9, presence -9.8, air -14.9.
+A listening machine takes it for Gunshot, gunfire (0.94), Explosion (0.93), Crack (0.84), Machine gun (0.82). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

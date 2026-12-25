@@ -31,7 +31,7 @@ A pane goes, and the pieces keep falling.
 
 ## Measured
 
-2.4 s. -16.2 LUFS, moves by 26.8 dB. Balance in dB: sub -15.6, bass -16.9, low mids -19.5, mids -6.3, presence -3.4, air -6.4.
-A listening machine takes it for Shatter (0.89), Glass (0.85), Breaking (0.72), Telephone (0.48). That says what it resembles, not how good it is.
+2.4 s. -16.3 LUFS, moves by 26.8 dB. Balance in dB: sub -15.2, bass -16.4, low mids -19.2, mids -8.5, presence -3.1, air -5.4.
+A listening machine takes it for Glass (0.92), Shatter (0.85), Breaking (0.74), Telephone (0.55). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

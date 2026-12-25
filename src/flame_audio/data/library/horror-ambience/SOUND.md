@@ -36,7 +36,7 @@ A light that will not die, air in the ducts, something that moves by itself two 
 
 ## Measured
 
-24 s, loops. -26.0 LUFS, moves by 4.9 dB. Balance in dB: sub -21.4, bass -14.6, low mids -7.2, mids -3.7, presence -5.3, air -13.4.
-A listening machine takes it for Music (0.87), Noise (0.75), Static (0.61), Vehicle (0.60). That says what it resembles, not how good it is.
+24 s, loops. -25.8 LUFS, moves by 4.8 dB. Balance in dB: sub -21.4, bass -14.6, low mids -7.2, mids -3.7, presence -5.3, air -13.4.
+A listening machine takes it for Music (0.72), Vehicle (0.61), Hum (0.60), Static (0.59). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

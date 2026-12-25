@@ -553,6 +553,10 @@ def loop(x, seconds=0.5):
     k = min(samples(seconds), len(x) // 3)
     u = np.linspace(0, math.pi / 2, k)
     a, b = np.sin(u), np.cos(u)
+    p, q = mono(x[:k]), mono(x[-k:])
+    same = float(np.clip((p * q).sum() / max(math.sqrt((p ** 2).sum() * (q ** 2).sum()), 1e-12), -0.6, 1))
+    fit = 1 / np.sqrt(1 + 2 * same * a * b)  # two waves in step add up to more than two that are not
+    a, b = a * fit, b * fit
     y = x[:-k].copy()
     y[:k] = x[:k] * env_like(a, x) + x[-k:] * env_like(b, x)
     return y

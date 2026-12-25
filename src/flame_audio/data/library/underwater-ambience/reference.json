@@ -47,19 +47,19 @@
   "moments": [{"do": "muffle", "at": 0.0, "seconds": 18, "hz": 1500}],
   "master": {},
   "measured": {
-    "loudness": -26.0,
-    "loudest": -24.0,
-    "range": 3.3,
-    "truePeak": -12.94,
-    "bands": {"sub": -6.6, "bass": -4.9, "low mids": -4.5, "mids": -10.6, "presence": -62.1, "air": -90.0}
+    "loudness": -25.9,
+    "loudest": -23.9,
+    "range": 3.2,
+    "truePeak": -12.81,
+    "bands": {"sub": -6.6, "bass": -4.9, "low mids": -4.5, "mids": -10.5, "presence": -62.2, "air": -90.0}
   },
   "resembles": [
-    ["Whale vocalization", 0.85],
-    ["Turkey", 0.73],
-    ["Gurgling", 0.7],
-    ["Stomach rumble", 0.67],
-    ["Gobble", 0.61],
-    ["Animal", 0.57]
+    ["Whale vocalization", 0.78],
+    ["Gurgling", 0.74],
+    ["Stomach rumble", 0.63],
+    ["Synthesizer", 0.48],
+    ["Turkey", 0.46],
+    ["Animal", 0.4]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

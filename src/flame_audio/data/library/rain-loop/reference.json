@@ -56,18 +56,18 @@
   "master": {},
   "measured": {
     "loudness": -26.0,
-    "loudest": -25.4,
+    "loudest": -25.3,
     "range": 0.9,
-    "truePeak": -14.05,
-    "bands": {"sub": -51.7, "bass": -41.7, "low mids": -21.7, "mids": -7.2, "presence": -3.5, "air": -4.6}
+    "truePeak": -14.56,
+    "bands": {"sub": -51.0, "bass": -41.6, "low mids": -21.8, "mids": -7.2, "presence": -3.5, "air": -4.5}
   },
   "resembles": [
-    ["Water", 0.99],
+    ["Water", 0.98],
     ["Stream", 0.98],
-    ["Splash, splatter", 0.72],
-    ["Liquid", 0.58],
-    ["Gurgling", 0.39],
-    ["Trickle, dribble", 0.32]
+    ["Rain", 0.9],
+    ["Splash, splatter", 0.88],
+    ["Liquid", 0.78],
+    ["Rain on surface", 0.75]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

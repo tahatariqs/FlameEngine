@@ -132,13 +132,14 @@ def film(video: Path, x: np.ndarray, out: Path, keep: float = 0.0, seconds: floa
     return about(out)
 
 
-def frames(video: Path, fps: float, width: int, start: float = 0.0, seconds: float | None = None) -> np.ndarray:
-    """Pictures from a film, count x height x width x 3."""
+def frames(video: Path, fps: float, width: int, start: float = 0.0, seconds: float | None = None, numbers: tuple[int, int, int] | None = None) -> np.ndarray:
+    """Pictures from a film, count x height x width x 3. `numbers`, (first, last, every), picks them by their place in the film instead."""
     info = about(video)
     if "video" not in info:
         raise Problem(f"{Path(video).name} has no pictures.", "no-video", str(video), "Give a film: .mp4, .mov or .webm.")
     h = max(2, round(info["height"] * width / info["width"] / 2) * 2)
-    cmd = [ffmpeg(), "-nostdin", "-v", "error", "-ss", str(start), "-i", str(video), *(["-t", str(seconds)] if seconds else []), "-vf", f"fps={fps}:round=up,scale={width}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    pick = f"fps={fps}:round=up" if numbers is None else "select='between(n,{0},{1})*not(mod(n-{0},{2}))'".format(*numbers)
+    cmd = [ffmpeg(), "-nostdin", "-v", "error", "-ss", str(start), "-i", str(video), *(["-t", str(seconds)] if seconds else []), *(["-fps_mode", "passthrough"] if numbers else []), "-vf", f"{pick},scale={width}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, capture_output=True).stdout
     return np.frombuffer(raw[:len(raw) // (h * width * 3) * h * width * 3], np.uint8).reshape(-1, h, width, 3)
 

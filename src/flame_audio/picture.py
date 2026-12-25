@@ -66,7 +66,7 @@ def draw(x: np.ndarray, title: str = "", width: int = 1200, wave: int = 110, spe
             if row < 5:
                 ends[row:row + 1] = [xx_ + wide]
                 names.append((xx, xx_, row, name))
-    top = 30 + 13 * max(len(ends[:5]) - 1, 0)
+    top = 30 + (13 * (len(ends) - 1) + 6 if len(ends) > 1 else 0)
     img = Image.new("RGB", (width, top + wave + gap + how + gap + spec + 26 + 18 * len(text)), PAPER)
     d = ImageDraw.Draw(img)
     d.text((left, 7), title, INK, font(15))

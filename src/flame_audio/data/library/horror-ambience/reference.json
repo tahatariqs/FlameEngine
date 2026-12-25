@@ -135,13 +135,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -26.0,
+    "loudness": -25.8,
     "loudest": -21.6,
-    "range": 4.9,
-    "truePeak": -8.24,
+    "range": 4.8,
+    "truePeak": -7.06,
     "bands": {"sub": -21.4, "bass": -14.6, "low mids": -7.2, "mids": -3.7, "presence": -5.3, "air": -13.4}
   },
-  "resembles": [["Music", 0.87], ["Noise", 0.75], ["Static", 0.61], ["Vehicle", 0.6], ["Hum", 0.6], ["Mains hum", 0.57]],
+  "resembles": [["Music", 0.72], ["Vehicle", 0.61], ["Hum", 0.6], ["Static", 0.59], ["White noise", 0.53], ["Explosion", 0.44]],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

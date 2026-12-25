@@ -22,7 +22,7 @@
       "bus": "ambience",
       "why": "endless and slow",
       "seconds": 7.0,
-      "gain": -26.0,
+      "gain": -17.0,
       "fade": [1.0, 1.0],
       "params": {"size": 6, "turn": -0.05, "rough": 0.15}
     },
@@ -33,7 +33,7 @@
       "bus": "ambience",
       "why": "far light",
       "seconds": 7.0,
-      "gain": -34.0,
+      "gain": -25.0,
       "fade": [1.0, 1.0],
       "params": {"mood": "ice", "size": 4, "rate": 0.12}
     },
@@ -44,7 +44,7 @@
       "bus": "ambience",
       "why": "something glints",
       "seconds": 1.6,
-      "gain": -35.0,
+      "gain": -26.0,
       "pan": 0.82,
       "send": 1.2,
       "params": {"rate": 4, "ring": 1.8}
@@ -56,7 +56,7 @@
       "bus": "ambience",
       "why": "something glints",
       "seconds": 1.6,
-      "gain": -35.0,
+      "gain": -26.0,
       "pan": 0.43,
       "send": 1.2,
       "params": {"rate": 4, "ring": 1.8}

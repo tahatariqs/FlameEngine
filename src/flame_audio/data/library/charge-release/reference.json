@@ -157,19 +157,19 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.9,
-    "loudest": -11.5,
-    "range": 9.0,
-    "truePeak": -1.21,
-    "bands": {"sub": -9.8, "bass": -2.0, "low mids": -9.2, "mids": -10.3, "presence": -14.5, "air": -18.9}
+    "loudness": -16.1,
+    "loudest": -11.4,
+    "range": 10.7,
+    "truePeak": -1.24,
+    "bands": {"sub": -2.5, "bass": -8.9, "low mids": -8.8, "mids": -9.5, "presence": -13.8, "air": -18.1}
   },
   "resembles": [
-    ["Fusillade", 0.44],
-    ["Explosion", 0.42],
-    ["Gunshot, gunfire", 0.34],
-    ["Sound effect", 0.14],
-    ["Vehicle", 0.11],
-    ["Car", 0.1]
+    ["Explosion", 0.33],
+    ["Gunshot, gunfire", 0.29],
+    ["Fusillade", 0.28],
+    ["Boom", 0.14],
+    ["Vehicle", 0.13],
+    ["Car passing by", 0.08]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

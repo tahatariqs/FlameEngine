@@ -136,19 +136,19 @@
   "moments": [{"do": "climax", "at": "fall", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -15.0,
+    "loudness": -15.1,
     "loudest": -10.5,
-    "range": 15.6,
+    "range": 15.5,
     "truePeak": -1.18,
-    "bands": {"sub": -4.2, "bass": -7.3, "low mids": -10.5, "mids": -6.9, "presence": -9.8, "air": -15.0}
+    "bands": {"sub": -4.2, "bass": -7.3, "low mids": -10.6, "mids": -6.9, "presence": -9.8, "air": -14.9}
   },
   "resembles": [
     ["Gunshot, gunfire", 0.94],
-    ["Explosion", 0.92],
+    ["Explosion", 0.93],
     ["Crack", 0.84],
-    ["Machine gun", 0.8],
-    ["Pigeon, dove", 0.66],
-    ["Bird", 0.59]
+    ["Machine gun", 0.82],
+    ["Bird", 0.74],
+    ["Wild animals", 0.73]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

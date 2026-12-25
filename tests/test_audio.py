@@ -107,7 +107,7 @@ def test_stems_add_up_to_the_mix_before_the_master(blast):
     for mo in s.d["moments"]:
         x = render._moment(x, mo, s.d["events"])
     assert len(r["stems"]) == len(s.d["layers"])
-    got = render.master(x, {**recipe_master(), **s.d["master"]})
+    got = render._ride(render.master(x, {**recipe_master(), **s.d["master"]}), 1.2, 4.5)
     k = samples(2.5)
     assert np.allclose(got[:k], r["mix"][:k], atol=1e-6)
 
@@ -153,6 +153,58 @@ def test_a_loop_has_no_seam(tmp_path):
     step = np.percentile(np.abs(np.diff(x[:, 0])), 99.9)
     assert abs(x[0, 0] - x[-1, 0]) < 3 * step
     assert not [n for n in check.faults(x, s.d) if n.code.startswith("loop")]
+
+
+def test_a_loop_is_exactly_as_long_as_asked_and_goes_round(tmp_path):
+    """What rings over the end is heard at the beginning, and nothing is lost for a crossfade."""
+    s = Sound("round", 4, loop=True, space="none")
+    s.layer("bell", "strike", 3.7, 1.5, -6, material="bell", size=1, why="over the edge")
+    r = mix(s, tmp_path)
+    assert len(r["mix"]) == samples(4)
+    assert meters.lufs(meters.power(r["mix"][:samples(0.3)], 0.1, 0.05)).max() > -40
+
+
+def test_parts_of_the_mix_are_kept_small_and_add_up():
+    one, two = np.ones((10, 2)), np.full((5, 2), 2.0)
+    st = render.Stems(30, {"a": (3, one), "b": (10, two)})
+    whole = np.zeros((30, 2))
+    whole[3:13] += 1
+    whole[10:15] += 2
+    assert np.array_equal(st.sum(), whole) and np.array_equal(st.sum(None, 8, 12), whole[8:12])
+    assert np.array_equal(st["a"], st.sum(["a"])) and st.cut("b", 0, 9) is None
+
+
+def test_the_climax_really_is_the_biggest_moment(tmp_path):
+    s = Sound("two", 5, space="none")
+    s.explosion(0.6, 7)
+    s.punch(3.5, 0.6)
+    s.climax(3.5)
+    r = mix(s, tmp_path, keep=True)
+    x, big = r["mix"], meters.loudest(r["mix"][samples(3.5):samples(4.2)])
+    assert big - meters.loudest(x[:samples(2.5)]) > 3.5
+    assert not check.rivals(x, s.d, r["stems"])
+    loud = x.copy()
+    loud[:samples(2.5)] *= 3
+    (n,) = check.rivals(loud, s.d, r["stems"])
+    assert n.code == "rival" and "explosion" in n.message
+
+
+def test_the_block_that_sounds_wrong_is_named(tmp_path):
+    s = Sound("odd", 3, space="none")
+    s.wind(0, speed=0.7)
+    s.roar(1.0, 1.4, who="dragon", size=7)
+    s.sparkle(1.0, 1.0, gain=-14)
+    r = mix(s, tmp_path, keep=True)
+    assert check.blame(r["stems"], "Roar", 1.6)[0] == "roar"
+
+
+def test_a_loop_that_pulses_is_told_from_one_that_breathes():
+    n = samples(6)
+    hum = np.random.default_rng(1).normal(size=(n, 2)) * 0.05
+    ramp = hum * (10 ** (np.linspace(0, 12, n) / 20))[:, None]
+    assert "loop-step" in [q.code for q in check.faults(ramp, {"loop": True})]
+    waves = hum * (10 ** (8 * np.sin(2 * np.pi * np.arange(n) / n * 3) / 20))[:, None]
+    assert "loop-step" not in [q.code for q in check.faults(waves, {"loop": True})]
 
 
 # --- words and takes ---
@@ -227,9 +279,9 @@ def test_a_pile_of_debris_that_turns_into_rain_is_named():
     wet = nature.rain(n, np.random.default_rng(1))
     wet = wet if wet.ndim == 2 else np.stack([wet, wet], 1)
     pile = [{"name": "stones/chips", "source": "rubble"}]
-    found = check.strays({}, pile, {"stones/chips": wet}, wet)
+    found = check.strays({}, pile, render.Stems(n, {"stones/chips": (0, wet)}), wet)
     assert [x.code for x in found] == ["stray"] and "rain" in found[0].message and "from stones" in found[0].message
-    assert not check.strays({}, [{"name": "weather/rain", "source": "rain"}], {"weather/rain": wet}, wet)  # rain that is meant is fine
+    assert not check.strays({}, [{"name": "weather/rain", "source": "rain"}], render.Stems(n, {"weather/rain": (0, wet)}), wet)  # rain that is meant is fine
 
 
 def test_a_hit_with_no_punch_is_called_weak(tmp_path):
@@ -385,3 +437,69 @@ def test_a_menu_sound_starts_as_a_menu_sound(tmp_path):
     text = s.starter("shop", None, None, None, None, "a click for my menu").read_text()
     assert "s.button(" in text and "s.wind" not in text and 'space="none"' in text
     assert "s.wind" in s.starter("meteor", None, None, None, None, "a meteor hits the ground").read_text()
+
+
+def test_one_part_of_a_clip_can_be_seen_picture_by_picture(tmp_path):
+    n = 120
+    f = np.repeat((np.arange(n) + 20).astype(np.uint8)[:, None], 32 * 32 * 3, 1)
+    film = tmp_path / "count.mp4"
+    subprocess.run([files.ffmpeg(), "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "32x32", "-r", "60", "-i", "-", "-c:v", "libx264rgb", "-qp", "0", str(film)], input=f.tobytes(), check=True)
+    assert list(files.frames(film, 60, 32, numbers=(54, 60, 1))[:, 5, 5, 0] - 20) == list(range(54, 61))
+    from flame_audio.work import Studio
+    (tmp_path / "flame.json").write_text("{}")
+    d = Studio(tmp_path).closer(film, 0.9, 1.0)
+    assert d["from"] == 0.9 and d["step"] == round(1 / 60, 4) and Path(d["pages"][0]).is_file()
+    with pytest.raises(FlameError, match="empty"):
+        Studio(tmp_path).closer(film, 5, 6)
+
+
+def test_a_car_changes_gear_and_a_crash_breaks(tmp_path):
+    s = Sound("car", 7, space="none")
+    s.drive(0, 5, speed=[[0, 0], [5, 1]], gears=4)
+    assert sum("gear" in l["name"] or "shift" in l["name"] for l in s.d["layers"]) >= 3
+    revs = next(l["params"]["rpm"] for l in s.d["layers"] if l["source"] == "engine")
+    v = [b for _, b in revs]
+    assert sum(b < a * 0.85 for a, b in zip(v, v[1:])) >= 3  # they fall at every change
+    s.crash(5.2, size=3)
+    x = mix(s, tmp_path)["mix"]
+    assert ear.score(x[:samples(5)], RATE, "Vehicle", "Car", "Race car, auto racing") > 0.4
+
+
+def test_a_whole_block_can_swell_and_cross_the_stage():
+    s = Sound("x", 6)
+    hit = s.event("hit", 1.0)
+    s.explosion(hit, 4, gain=[[0, -12], [2, 0]], pan=[[0, -1], [2, 1]])
+    ls = {l["name"]: l for l in s.d["layers"]}
+    late = recipe.moment(ls["explosion/debris"]["at"], s.d["events"]) - 1.0
+    assert abs(ls["explosion/debris"]["pan"][0][1] - (-1 + late)) < 0.01  # the curve counts from the block, not from each part
+    assert ls["explosion/sub"]["gain"][-1][1] - ls["explosion/sub"]["gain"][0][1] == pytest.approx(12, abs=0.1)
+    assert not [q for q in recipe.problems(s.d) if q.severity == "error"]
+
+
+@pytest.mark.parametrize("make", ["sparkle", "reward", "level-up", "coin"])
+def test_magic_and_menus_are_not_a_telephone(make, tmp_path):
+    """Small tuned bells one after another are what a phone does. Averaged over places in the window, one reading means little."""
+    phone = [ear.names().index(k) for k in ("Ringtone", "Telephone", "Alarm")]
+    got = []
+    for i in range(4):
+        s = Sound("x", 3, space="none")
+        s.sparkle(0.4 + 0.16 * i, 1.8) if make == "sparkle" else s.button(0.4 + 0.16 * i, make)
+        got.append(ear.scores(check.in_a_room(mix(s, tmp_path)["mix"]), RATE)[1].max(0)[phone].max())
+    assert np.mean(got) < 0.4
+
+
+def test_lightning_under_a_roar_is_on_time(tmp_path):
+    s = Sound("x", 5)
+    s.roar(1.0, 3.0, who="void", size=8, gain=4)
+    s.lightning(2.4, size=3, gain=2)
+    x = mix(s, tmp_path)["mix"]
+    assert not check.timing(x, [{"at": 2.4, "kind": "flash", "force": 0.9}])
+    hum = np.random.default_rng(1).normal(size=(samples(5), 2)) * 0.02
+    assert [q.code for q in check.timing(hum, [{"at": 2.4, "kind": "flash", "force": 0.9}])] == ["unheard"]
+
+
+def test_a_part_that_is_not_there_is_explained():
+    s = Sound("x", 3).impact(1)
+    with pytest.raises(FlameError) as e:
+        s.level("impact/bodi", 3)
+    assert "impact/body" in e.value.diagnostics[0].fix

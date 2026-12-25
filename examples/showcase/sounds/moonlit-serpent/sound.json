@@ -27,7 +27,7 @@
       "bus": "ambience",
       "why": "swells building and breaking",
       "seconds": 7.2,
-      "gain": -15.0,
+      "gain": -8.0,
       "fade": [0.6, 0.6],
       "params": {"size": 2.2, "crystal": 0.25}
     },
@@ -38,7 +38,7 @@
       "bus": "ambience",
       "why": "air over the water",
       "seconds": 7.2,
-      "gain": -22.0,
+      "gain": -15.0,
       "fade": [0.6, 0.6],
       "params": {"speed": 1.3, "howl": 0.15}
     },
@@ -49,7 +49,7 @@
       "bus": "ambience",
       "why": "small water close by",
       "seconds": 7.2,
-      "gain": -27.0,
+      "gain": -20.0,
       "loop": true,
       "fade": [0.6, 0.6],
       "params": {"size": 0.6, "crystal": 0.25}
@@ -61,7 +61,7 @@
       "bus": "ambience",
       "why": "cool still air",
       "seconds": 7.2,
-      "gain": -39.0,
+      "gain": -30.0,
       "fade": [1.0, 1.0],
       "params": {"speed": 0.4, "howl": 0.1, "bright": 0.3}
     },
@@ -72,7 +72,7 @@
       "bus": "ambience",
       "why": "crickets near and far",
       "seconds": 7.2,
-      "gain": -33.0,
+      "gain": -24.0,
       "fade": [1.0, 1.0],
       "params": {"count": 7}
     },
@@ -83,7 +83,7 @@
       "bus": "ambience",
       "why": "far away",
       "seconds": 0.6,
-      "gain": -39.0,
+      "gain": -30.0,
       "pan": 0.77,
       "send": 0.8,
       "params": {"size": 3, "pitch": 420, "rough": 0.05, "turn": 0.1}
@@ -291,7 +291,7 @@
       "why": "a second, deeper throat makes it huge",
       "seconds": 1.064,
       "gain": -10.5,
-      "params": {"who": "dragon", "size": 12, "scream": 0, "rough": 1}
+      "params": {"who": "dragon", "size": 12, "pitch": 75.8, "scream": 0, "rough": 1}
     },
     {
       "name": "roar/force",
@@ -794,7 +794,7 @@
       "why": "a second, deeper throat makes it huge",
       "seconds": 1.12,
       "gain": -22.0,
-      "params": {"who": "dragon", "size": 12, "scream": 0, "rough": 1}
+      "params": {"who": "dragon", "size": 12, "pitch": 68.5, "scream": 0, "rough": 1}
     },
     {
       "name": "far-roar/force",

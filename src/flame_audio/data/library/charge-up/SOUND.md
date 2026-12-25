@@ -32,7 +32,7 @@ Power being pulled together until it can hardly be held.
 
 ## Measured
 
-2 s. -14.0 LUFS, moves by 20.5 dB. Balance in dB: sub -4.1, bass -3.8, low mids -10.5, mids -13.8, presence -12.9, air -17.7.
-A listening machine takes it for Buzz (0.47), Music (0.34), Insect (0.30), Crackle (0.27). That says what it resembles, not how good it is.
+2 s. -14.0 LUFS, moves by 20.0 dB. Balance in dB: sub -4.5, bass -3.7, low mids -10.3, mids -13.4, presence -12.4, air -17.4.
+A listening machine takes it for Music (0.36), Crackle (0.13), Fire (0.12), Electronic music (0.09). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

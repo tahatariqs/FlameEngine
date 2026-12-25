@@ -6,7 +6,7 @@ star, opens, orbit = s.event("star", 0.22), s.event("opens", 0.82), s.event("orb
 inside, back = s.event("inside", 2.9), s.event("back", 4.83)
 collapse, burst = s.event("collapse", 5.5), s.event("burst", 5.93)
 
-s.ambience("space", 0, gain=-4)
+s.ambience("space", 0, gain=3)
 # a star lights in the hand and the floor cracks with light
 s.burst(star, mood="ice", size=2, gain=-6)
 s.electricity(0.28, 0.6, power=0.6, size=2, rate=16, gain=-8)

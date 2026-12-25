@@ -5,7 +5,7 @@ s = Sound("red-moon", 6.4, title="Red moon", clip="../../videos/flame-fx/02_Red_
 slash, cut, opens = s.event("slash", 0.30), s.event("line", 1.10), s.event("open", 1.92)
 near, shatter = s.event("near", 3.68), s.event("shatter", 4.52)
 
-s.ambience("space", 0, gain=-7)
+s.ambience("space", 0, gain=1)
 # lightning crawls on the blade
 s.electricity(0, 0.34, power=1.2, size=2, rate=30, gain=-2)
 s.aura(0, 1.1, mood="electric", size=2, gain=-6)

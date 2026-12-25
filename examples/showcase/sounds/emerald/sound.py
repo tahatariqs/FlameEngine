@@ -5,7 +5,7 @@ s = Sound("emerald", 7.0, title="Emerald", clip="../../videos/flame-fx/05_Emeral
 grow, ribbons, hand, sun = s.event("grow", 0.34), s.event("ribbons", 0.82), s.event("hand", 2.12), s.event("sun", 2.62)
 jewel, blast, after = s.event("jewel", 3.40), s.event("blast", 3.93), s.event("after", 4.6)
 
-s.ambience("space", 0, gain=-9)
+s.ambience("space", 0, gain=0)
 # inside the crystal, then it stands there
 s.layer("glint/note", "strike", 0.05, 1.0, -9, material="crystal", size=0.45, hard=0.7, ring=1.3, why="light runs over a facet", bus="abilities")
 s.impact(grow, size=5, material="crystal", debris=False, gain=-1)

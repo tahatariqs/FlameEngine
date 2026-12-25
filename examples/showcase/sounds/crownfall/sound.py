@@ -6,7 +6,7 @@ mark, form = s.event("mark", 0.36), s.event("form", 0.53)
 swallow, hang, drop = s.event("swallow", 2.14), s.event("hang", 2.36), s.event("drop", 2.58)
 strike, glint = s.event("strike", 2.72), s.event("glint", 5.58)
 
-s.wind(0, speed=0.5, howl=0.4, gain=-6)
+s.wind(0, speed=0.5, howl=0.4, gain=2)
 # a golden thread cracks out of the hand and curls to the floor
 s.whoosh(0.05, size=0.6, speed=3, edge=0.6, gain=-6)
 s.sparkle(0.0, 0.7, turn=1.0, gain=-6)

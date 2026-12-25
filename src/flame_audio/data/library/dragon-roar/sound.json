@@ -48,7 +48,7 @@
       "why": "a second, deeper throat makes it huge",
       "seconds": 2.688,
       "gain": -14.0,
-      "params": {"who": "dragon", "size": 12, "scream": 0, "rough": 1}
+      "params": {"who": "dragon", "size": 12, "pitch": 71.8, "scream": 0, "rough": 1}
     },
     {
       "name": "roar/force",

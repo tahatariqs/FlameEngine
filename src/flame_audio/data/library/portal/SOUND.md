@@ -36,7 +36,7 @@ A rift tears open, turns, and snaps shut.
 
 ## Measured
 
-5 s. -15.0 LUFS, moves by 11.1 dB. Balance in dB: sub -6.9, bass -2.6, low mids -8.2, mids -10.8, presence -20.6, air -29.8.
-A listening machine takes it for Wind (0.76), Wind noise (microphone) (0.75), Whoosh, swoosh, swish (0.43), Vehicle (0.29). That says what it resembles, not how good it is.
+5 s. -15.0 LUFS, moves by 11.2 dB. Balance in dB: sub -5.2, bass -3.5, low mids -8, mids -10.7, presence -20.5, air -29.6.
+A listening machine takes it for Wind (0.73), Wind noise (microphone) (0.72), Speech (0.32), Whoosh, swoosh, swish (0.20). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

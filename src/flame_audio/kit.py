@@ -29,7 +29,7 @@ from .core import Diagnostic, FlameError, digest
 from .feel import apply as feel
 from .dsp import SPACES
 from .made import MOODS
-from .nature import GLOW
+from .nature import CHIMES
 from .recipe import BUSES, VERSION, moment, problems, save
 from .sources import MATERIALS
 from .words import mean
@@ -64,6 +64,33 @@ def _clear(g: float, size: float) -> list:
     return [[0, g], [round(a, 3), g], [round(b, 3), g - 8, "smooth"]]
 
 
+def _join(f, *curves):
+    """f of one or two settings that may be numbers or curves: a number, or a curve with a point wherever one of them has one."""
+    if not any(isinstance(c, (list, tuple)) for c in curves):
+        return round(f(*curves), 3)
+    if len(curves) == 1:
+        return [[p[0], round(f(p[1]), 3), *p[2:]] for p in curves[0]]
+    ts = sorted({p[0] for c in curves if isinstance(c, (list, tuple)) for p in c})
+    vals = [np.interp(ts, [p[0] for p in c], [p[1] for p in c]) if isinstance(c, (list, tuple)) else np.full(len(ts), float(c)) for c in curves]
+    return [[t, round(float(f(*v)), 3)] for t, v in zip(ts, zip(*vals))]
+
+
+def _since(points: list, t: float) -> list:
+    """A curve seen from `t` seconds later."""
+    now = float(np.interp(t, [p[0] for p in points], [p[1] for p in points]))
+    return [[0, now], *([round(p[0] - t, 4), *p[1:]] for p in points if p[0] > t + 1e-4)]
+
+
+def _thin(points: list) -> list:
+    """The same curve without the points a straight line passes through anyway."""
+    out = points[:1]
+    for a, b in zip(points[1:], points[2:]):
+        t0, v0 = out[-1]
+        if abs(a[1] - (v0 + (b[1] - v0) * (a[0] - t0) / max(b[0] - t0, 1e-6))) > 0.002 * max(abs(a[1]), 1):
+            out.append(a)
+    return out + points[-1:] if len(points) > 1 else out
+
+
 BLOCKS: dict[str, tuple] = {}
 KNOWN = {"material": (*MATERIALS, "space"), "mood": tuple(MOODS), "who": ("dragon", "wyrm", "lion", "bear", "demon", "bird", "void", "man", "woman", "kid", "elder", "giant", "people", "crowd")}
 
@@ -79,7 +106,20 @@ def block(group: str, about: str):
                     near = difflib.get_close_matches(q, known, 1)
                     self._stop(f"s.{fn.__name__} has no option '{q}'.", (f"Did you mean {near[0]}? " if near else "") + "It has: " + ", ".join(known))
             a = [mean(known[i], v, KNOWN.get(known[i])) if i < len(known) and known[i] in KNOWN else v for i, v in enumerate(a)]
-            return fn(self, *a, **{q: mean(q, v, KNOWN[q]) if q in KNOWN else v for q, v in k.items()})
+            k = {q: mean(q, v, KNOWN[q]) if q in KNOWN else v for q, v in k.items()}
+            given = dict(zip(known, a)) | k
+            curves = {q: given[q] for q in ("gain", "pan") if isinstance(given.get(q), (list, tuple))}
+            if not curves:
+                return fn(self, *a, **k)
+            n = len(self.d["layers"])  # a whole block can swell or cross the stage: seconds count from its start, whatever its parts do
+            out = fn(self, **given | dict.fromkeys(curves, 0))
+            start = float(self.when(given.get(known[0], 0)))
+            for l in self.d["layers"][n:]:
+                late = float(self.when(l.get("at", 0))) - start
+                for q, c in curves.items():
+                    lim = (lambda x: min(1.0, max(-1.0, x))) if q == "pan" else (lambda x: x)
+                    l[q] = _join(lambda x, y: lim(x + y), _since(c, late), l.get(q, 0))
+            return out
         BLOCKS[fn.__name__] = (group, about, asked)
         return asked
     return deco
@@ -88,6 +128,33 @@ def block(group: str, about: str):
 def retake(layers: list[dict], seed: int, n: int) -> list[dict]:
     """The same layers with other dice."""
     return [l | {"seed": int(digest(seed, l["name"], "take", int(n))[:8], 16)} for l in layers]
+
+
+SETTINGS = [
+    'Sound("id", seconds, ...) and what it can be told:',
+    "  clip=      the film it belongs to, a path from the project folder. effect= a Flame FX effect whose moments become events",
+    "  space=     the place everything rings in (outdoor); none for menus. space_size= 0.3 small to 3 vast, wet= 0 dry to 2",
+    "  loop=      True for a sound that goes round without a seam",
+    "  seed=      other dice for everything at once",
+    "  loudness=  LUFS; left out, Flame picks -14 for action, -20 for menus, -26 for places",
+    "  width=     1; 0 is mono, 1.5 is wide. tilt= -1 dark to 1 bright. glue= 0.3, how much the mix is held together",
+    "  phones=    0.5; 0 to 1.5, how much of the deep end is made audible on small speakers",
+    "  duck=      12; dB that others step back when a big sound leads, 0 is off",
+    "  title=, about=, tags= for you and for the library; about= is what a critic is told was wanted",
+]
+
+
+LAYER = [
+    's.layer(name, source, at=0, seconds=None, gain=0, pan=0, why="", chain=None, bus="abilities", ...) adds one raw sound:',
+    '  name=      your own; "claw/ring" belongs to the block "claw", so s.level("claw", -3) moves both',
+    "  source=    flame audio blocks sources lists them; everything a source can be told goes in as size=4, material=\"stone\", rate=[[0, 5], [2, 30]]",
+    "  at=, seconds=  when and how long; at may be an event or hit + 0.2. until= another moment instead of seconds",
+    "  gain=, pan=  dB and side, each a number or a curve: [[seconds from its start, value], ...]",
+    "  chain=     processors in order: flame audio blocks processors",
+    "  bus=       its group: flame audio blocks bus",
+    "  fade=(0.01, 0.3)  in and out. send= 0 to 1, how much of the place it hears. distance= studs. loop=True for a bed",
+    "  priority=  1 to 5, who leads. seed= other dice. why= one line for whoever reads it next",
+]
 
 
 class Sound:
@@ -114,6 +181,15 @@ class Sound:
             print(f"line {line}: {message} {fix}", file=sys.stderr)
             raise SystemExit(3)
         raise FlameError(message, "script", fix=fix)
+
+    def _nobody(self, name: str):
+        """A name that is not there: show the nearest, or the parts of the block it was meant to be in."""
+        every = [l["name"] for l in self.d["layers"]]
+        blocks = list(dict.fromkeys(n.split("/")[0] for n in every))
+        block, _, part = name.partition("/")
+        inside = [n for n in every if part and n.startswith(block + "/")]
+        near = difflib.get_close_matches(name, every + blocks, 2)
+        self._stop(f"There is no block or layer called '{name}' so far.", (f"In '{block}' there are: " + ", ".join(inside) if inside else (f"Did you mean {' or '.join(near)}? " if near else "") + "There are: " + ", ".join(blocks)) + ".")
 
     # --- time and names ---
     def event(self, name: str, at: float) -> When:
@@ -340,17 +416,19 @@ class Sound:
     @block("breaking", "spikes shoot up out of the ground one after another: crystal, ice, stone, bone")
     def spikes(self, at, seconds: float = 0.5, count: int = 5, size: float = 3, material: str = "crystal", gain=0, pan=0, name="spikes"):
         """Each one: the ground cracks, it rushes up, and it stops with a ring. The last is the biggest."""
-        t0 = self.when(at)
+        t0, glassy = self.when(at), material in ("crystal", "ice", "glass")
         for i in range(count):
-            u, z = i / max(1, count - 1), size * (0.55 + 0.45 * (i + 1) / count)
+            u, z, last = i / max(1, count - 1), size * (0.55 + 0.45 * (i + 1) / count), i == count - 1
             side = float(np.clip(pan + 0.6 * u * (-1) ** i, -1, 1))
-            add, w, _ = self._set(name, t0 + round(u ** 0.85 * seconds, 3), round(gain - 4 + 4 * (i + 1) / count, 1), round(side, 2), "destruction")
-            add("crack", "crack", 0, 0.25, -7, "the ground lets it through", size=z * 0.5, bright=0.55)
-            add("rush", "whoosh", -0.05, 0.22, -8, "it shoots up", "movement", size=z, speed=3, peak=0.75, edge=0.4)
-            add("ring", "strike", 0.05, 0.4 + 0.12 * z, -7, "and stands there, ringing", material=material, size=z, hard=0.85, ring=0.7)
-            add("ground", "boom", 0, 0.5 + 0.1 * z, -7, "the floor jumps", size=z * 0.5, hard=0.5, bright=0.3)
-        add, w, _ = self._set(name, t0, gain, pan, "destruction")
-        add("splinters", "shatter" if material in ("crystal", "ice", "glass") else "rubble", 0.05, seconds + 0.7, -13, "splinters falling off them", material=material, size=max(0.5, size * 0.5))
+            uneven = 0 if i == 0 or last else 0.36 * seconds / max(1, count - 1) * (0, 1, -0.7, 0.5, -1)[i % 5]  # even gaps are a machine gun
+            add, w, _ = self._set(name, t0 + round(u ** 0.85 * seconds + uneven, 3), round(gain - 4 + 4 * (i + 1) / count, 1), round(side, 2), "destruction")
+            add("rush", "whoosh", -0.12, 0.36, 0, "it shoots up", "movement", size=z * 1.3, speed=2, peak=0.7, edge=0.25)
+            add("ring", "strike", 0.06, 0.5 + 0.15 * z, -6 if glassy else -10, "and stands there, ringing", material=material, size=z * (1.25 - 0.13 * (i % 4)), hard=0.5 if glassy else 0.15, ring=0.8)
+            if last:
+                add("ground", "boom", 0, 1.2, -7, "the biggest one shakes the floor", size=z * 0.75, hard=0.1, bright=0.1)
+        add, w, _ = self._set(name, t0, gain, pan, "destruction")  # what holds them together: one tear running through the ground
+        add("below", "rumble", -0.25, seconds + 0.9, -3, "it works its way under the floor", size=size * 0.75, rate=16, rough=0.8, fade=(0.15, 0.5))
+        add("splinters", "rubble", -0.1, seconds + 0.8, -8, "the floor breaks up around them", material="crystal" if glassy else "dirt" if material == "stone" else material, size=max(0.3, size * 0.3), rate=[[0, 60], [seconds, 220], [seconds + 0.8, 20]], fade=(0.15, 0.4))
         return self
 
     @block("breaking", "cloth or silk or space being ripped")
@@ -562,10 +640,10 @@ class Sound:
         add("weight", "boom", 0, 1.8 + 0.2 * size, -5, "tons of water thrown aside", "impacts", size=size, hard=0.3, bright=0.2, rough=0.3)
         add("sub", "sub", 0.01, 1.4, -7, "you feel it in the boat", "impacts", size=size)
         add("body", "whoosh", -0.05, 1.3, -8, "its body rising past you", "movement", size=size * 1.2, speed=1, peak=0.35)
-        add("pouring", "rain", 0.3, seconds + 0.6, -14, "water streaming off it", size=3.5, material="water", fade=(0.3, 1.2))
-        add("streams", "stream", 0.4, seconds, -18, "gushing back into the sea", size=4, crystal=crystal, fade=(0.3, 1.0))
+        add("pouring", "rain", 0.3, seconds + 0.6, -12, "water streaming off it", size=3.5, material="water", fade=(0.3, 1.2))
+        add("streams", "stream", 0.4, seconds, -15, "gushing back into the sea", size=4, crystal=crystal, fade=(0.3, 1.0))
         if crystal > 0.2:
-            add("glass", "sparkle", 0.05, seconds + 0.6, -20 + 7 * crystal, "every drop rings", ring=0.6, turn=-0.3, rate=[[0, 26], [seconds, 5]])
+            add("glass", "sparkle", 0.05, seconds + 0.6, -17 + 5 * crystal, "every drop rings", ring=0.9, turn=-0.3, rate=[[0, 12], [seconds, 3]])
         return self
 
     @block("water", "a big body goes back under: slap, a deep closing gulp, bubbles")
@@ -697,9 +775,151 @@ class Sound:
         return self
 
     @block("machines", "an engine. rpm and load can be curves: [[0, 900], [2, 6500], [2.1, 4200]] is a pull and a gear change")
-    def engine(self, start, seconds: float = 4.0, rpm=2400, load=0.5, cylinders: int = 4, size: float = 1.0, rough: float = 0.4, gain=0, pan=0, name="engine"):
+    def engine(self, start, seconds: float = 4.0, rpm=2400, load=0.5, cylinders: int = 4, size: float = 1.0, rough: float = 0.6, turbo: float = 0, top: float | None = None, gain=0, pan=0, name="engine"):
         add, w, _ = self._set(name, start, gain, pan, "vehicles")
-        add("engine", "engine", 0, seconds, -3, "firing order and exhaust", rpm=rpm, load=load, count=cylinders, size=size, rough=rough, fade=(0.03, 0.1))
+        top = float(top or max(8000, max(p[1] for p in rpm) if isinstance(rpm, list) else rpm))
+
+        def quiet(r):  # an engine turning slowly has strokes, not a note
+            return -26 * max(0, 1 - r / (0.35 * top))
+        add("body", "engine", 0, seconds, -3, "firing order, exhaust and intake", rpm=rpm, load=load, count=cylinders, size=size, rough=rough if isinstance(rpm, list) else min(1.0, rough + 0.3 * max(0, 1 - rpm / (0.3 * top))), fade=(0.03, 0.1),
+            chain=[{"fx": "saturate", "drive": 8, "bias": 0.2, "blend": 0.8}, {"fx": "eq", "hz": 1400, "gain": 3, "q": 0.7}, {"fx": "eq", "hz": 3500, "gain": 3, "kind": "highshelf"}])
+        add("note", "osc", 0, seconds, _join(lambda r, x: -23 + 7 * x + quiet(r), rpm, load), "the note of the exhaust, clear on a phone", shape="saw", pitch=_join(lambda r: max(10, r / 120 * cylinders), rpm), count=3, rough=0.02, fade=(0.03, 0.1),
+            chain=[{"fx": "saturate", "drive": 16, "bias": 0.15}, {"fx": "tremolo", "rate": _join(lambda r: max(0.1, r / 120), rpm), "depth": 0.8, "shape": "sine"}, {"fx": "highpass", "hz": 240}, {"fx": "eq", "hz": 900, "gain": 6, "q": 1.2},
+                   {"fx": "eq", "hz": 2300, "gain": 7, "q": 1.4}, {"fx": "lowpass", "hz": _join(lambda x: 2000 + 4500 * x, load), "order": 2}])
+        add("growl", "osc", 0, seconds, _join(lambda r, x: -18 + 3 * x + quiet(r), rpm, load), "the uneven half beat that makes it angry", shape="saw", pitch=_join(lambda r: max(10, r / 240 * cylinders), rpm), count=2, rough=0.01, fade=(0.03, 0.1),
+            chain=[{"fx": "distort", "drive": 14, "blend": 0.7, "tone": 3000}, {"fx": "highpass", "hz": 90}, {"fx": "lowpass", "hz": _join(lambda x: 1200 + 700 * x, load)}])
+        if turbo:
+            add("turbo", "osc", 0, seconds, _join(lambda r, x: -52 + 30 * x * turbo + 0.5 * quiet(r), rpm, load), "the turbo whistles under load", pitch=_join(lambda r: 2600 + 4600 * r / top, rpm), shape="sine", count=2, rough=0.004)
+        return self
+
+    @block("machines", "a whole car driving, gear changes and all, from its speed: 0 stands, 1 is flat out. speed=[[0, 0], [5, 1], [6, 0.6]] pulls away, then brakes")
+    def drive(self, start, seconds: float = 6.0, speed=None, gears: int = 5, idle: float = 950, redline: float = 7600, cylinders: int = 4, size: float = 1.0, turbo: float = 0.8, gain=0, pan=0, name="car"):
+        speed = speed or [[0, 0], [seconds * 0.8, 0.95], [seconds, 1]]
+        ts, vs = [p[0] for p in speed], [min(1.0, max(0.0, float(p[1]))) for p in speed]
+        first = [(g / gears) ** 1.25 for g in range(gears + 1)]
+        rpm, load, gear, t, shifts = [], [], 0, 0.0, []
+        while t <= seconds + 1e-6:
+            u = float(np.interp(t, ts, vs))
+            push = float(np.interp(t + 0.1, ts, vs)) - float(np.interp(t, ts, vs))
+            was = gear
+            if gear < gears - 1 and u > first[gear + 1] + 0.012:
+                gear += 1
+            elif gear and u < first[gear] - 0.03:
+                gear -= 1
+            low = 0 if gear == 0 else 0.42
+            r = idle + (redline - idle) * min(1.0, max(0.0, low + (1 - low) * (u - first[gear]) / (first[gear + 1] - first[gear])))
+            x = 1.0 if push > 0.0005 else 0.12 if u < 0.01 or push < -0.0005 else 0.45
+            if gear != was and rpm:  # the throttle closes while the next gear goes in
+                shifts.append((t, gear > was))
+                rpm += [[round(t, 3), rpm[-1][1]], [round(t + 0.12, 3), round(r)]]
+                load += [[round(t, 3), 0.0], [round(t + 0.1, 3), 0.0]]
+                t += 0.16
+                continue
+            rpm.append([round(t, 3), round(r)])
+            load.append([round(t, 3), x])
+            t = round(t + 0.1, 3)
+        base = self.when(start)
+        self.engine(start, seconds, rpm=_thin(rpm), load=_thin(load), cylinders=cylinders, size=size, turbo=turbo, top=redline, gain=gain, pan=pan, name=f"{name}-engine")
+        for t, up in shifts:
+            self.gear_change(base + t, gain=gain - (4 if up else 8), pan=pan, turbo=turbo if up else 0, name=f"{name}-gear")
+        if max(vs) > 0.4:
+            self.layer(self._name(f"{name}-air") + "/rush", "wind", base, seconds, [[a, round(gain - 40 + 30 * v ** 0.7, 1)] for a, v in zip(ts, vs)], pan, "air over the body", bus="vehicles", speed=5.0, gust=0.06, howl=0.0, bright=0.7)
+        return self
+
+    @block("machines", "a gear change: the lever, the gears, and with a turbo its breath let go")
+    def gear_change(self, at, turbo: float = 0.8, size: float = 1.0, gain=0, pan=0, name="gear"):
+        add, w, _ = self._set(name, at, gain, pan, "vehicles")
+        add("lever", "strike", 0, 0.1, -15, "the lever", material="steel", size=1.1 * size, hard=0.6, ring=0.05)
+        add("teeth", "strike", 0.035, 0.2, -11, "the gears meet", material="armor", size=2.4 * size, hard=0.5, ring=0.08)
+        add("thump", "punch", 0.03, 0.2, -10, "the push in the back", power=0.8, size=1.6 * size)
+        if turbo:
+            n = 0.25 + 0.3 * turbo
+            add("breath", "hiss", 0.05, n, [[0, -8], [0.12, -9], [n, -26]], "the turbo lets its pressure go: psshh-tu-tu-tu", slope=-1, fade=(0.008, 0.08),
+                chain=[{"fx": "bandpass", "hz": [[0, 5200], [n, 2100, "exp"]], "q": 1.3}, {"fx": "tremolo", "rate": [[0, 34], [n, 17]], "depth": 0.75, "shape": "sine"}])
+        return self
+
+    @block("machines", "bangs out of the exhaust when the driver lifts off")
+    def backfire(self, at, count: int = 3, size: float = 1.0, gain=0, pan=0, name="backfire"):
+        add, w, _ = self._set(name, at, gain, pan, "vehicles")
+        t = 0.0
+        for i in range(int(count)):
+            z, g = size * (1.15 - 0.18 * (i % 4)), -3 * (i % 4)
+            add(f"crack-{i + 1}", "crack", t, 0.12, g - 5, "burning fuel in the pipe", size=0.7 * z, hard=0.8, bright=0.6)
+            add(f"bang-{i + 1}", "boom", t, 0.35, g - 6, "burning fuel in the pipe", size=0.55 * z, hard=1.0, bright=0.7, rough=0.7, chain=[{"fx": "highpass", "hz": 70}, {"fx": "saturate", "drive": 12}, {"fx": "eq", "hz": 900, "gain": 5, "q": 0.8}])
+            add(f"pipe-{i + 1}", "strike", t, 0.25, g - 14, "the pipe rings", material="steel", size=1.6 * z, hard=0.7, ring=0.12)
+            t += (0.09, 0.14, 0.07, 0.21)[i % 4]
+        return self
+
+    @block("machines", "tyres letting go: a drift, hard braking, a burnout")
+    def skid(self, start, seconds: float = 1.5, size: float = 1.0, gain=0, pan=0, name="skid"):
+        add, w, _ = self._set(name, start, gain, pan, "vehicles")
+        n, hz = seconds, 900 / size ** 0.4
+        bend = [[0, 1.18], [0.1 * n, 0.95, "smooth"], [0.27 * n, 1.07, "smooth"], [0.45 * n, 0.92, "smooth"], [0.7 * n, 1.05, "smooth"], [n, 0.86, "smooth"]]
+        fade = (min(0.04, n / 5), min(0.2, n / 4))
+        for part, ratio, q, g, drive, side in (("squeal", 1.0, 13, -10, 22, 0.0), ("left", 1.31, 15, -13, 20, -0.15), ("right", 2.07, 11, -15, 16, 0.18)):
+            add(part, "hiss", 0, n, g, "a narrow scream pushed into overload, so it tears like rubber instead of singing", pan_=max(-1, min(1, pan + side)) if not isinstance(pan, (list, tuple)) else None, slope=0, fade=fade,
+                chain=[{"fx": "bandpass", "hz": [[p[0], round(p[1] * hz * ratio, 1), *p[2:]] for p in bend], "q": q, "order": 2}, {"fx": "gain", "db": 18}, {"fx": "saturate", "drive": drive, "bias": 0.2}, {"fx": "highpass", "hz": 400}, {"fx": "lowpass", "hz": 7000}])
+        add("tear", "hiss", 0, n, -11, "smoke and grit", slope=-3, fade=fade, chain=[{"fx": "bandpass", "hz": 2300, "q": 0.6}, {"fx": "tremolo", "rate": 30, "depth": 0.6, "shape": "random"}])
+        add("rubber", "scrape", 0, n, -14, "tread dragging", material="rubber", size=2 * size, speed=2.5, rough=0.8, fade=fade)
+        return self
+
+    @block("machines", "nitro, a booster, a rocket motor: a gulp of air, the kick, then burning gas that climbs")
+    def nitro(self, at, seconds: float = 2.0, size: float = 1.0, gain=0, pan=0, name="nitro"):
+        add, w, _ = self._set(name, at, gain, pan, "vehicles")
+        self._weigh(w, 1.5 * size)
+        n = min(0.45, 0.4 * seconds)
+
+        def climb(a, b):
+            return [[0, a], [n, b, "exp"], [seconds, round(b * 1.12, 1)]]
+        fade = (0.02, min(0.3, seconds / 4))
+        add("gulp", "suck", -0.22, 0.22, -9, "the pipe draws in", size=2 * size, power=1.6, bright=0.7)
+        add("kick", "boom", 0, 0.7, -2, "it lights", size=2.2 * size, hard=0.9, bright=0.7, rough=0.8, chain=[{"fx": "saturate", "drive": 8}])
+        add("snap", "crack", 0, 0.15, -7, "the first spark", size=1.4 * size, hard=0.9, bright=0.7)
+        add("weight", "sub", 0, 0.8, -6, "pushed into the seat", size=2.5 * size, pitch=72, turn=1.0)
+        add("flame", "fire", 0, seconds, -13, "the flame", size=3 * size, crackle=0.0, rough=1.0, fade=fade,
+            chain=[{"fx": "compress", "above": -30, "ratio": 6, "attack": 0.003, "release": 0.04, "makeup": 6}, {"fx": "saturate", "drive": 16}, {"fx": "highpass", "hz": 70}, {"fx": "eq", "hz": 700, "gain": 6, "q": 0.7}, {"fx": "lowpass", "hz": 4500}])
+        add("rush", "hiss", 0, seconds, -6, "gas rushing out", slope=-2, fade=fade, chain=[{"fx": "bandpass", "hz": climb(800, 2600), "q": 0.5}, {"fx": "flanger", "depth": 2, "rate": 0.35, "feedback": 0.4, "blend": 0.3}])
+        add("howl", "osc", 0, seconds, -10, "the climb you feel in the stomach", shape="saw", count=2, rough=0.02, pitch=climb(85, 205), fade=fade, chain=[{"fx": "distort", "drive": 16, "blend": 0.6, "tone": 5000}, {"fx": "bandpass", "hz": climb(500, 1500), "q": 0.7}])
+        return self
+
+    @block("machines", "a vehicle crashes: snap, weight, sheet metal folding in jerks, glass, then the parts")
+    def crash(self, at, size: float = 2.0, glass: bool = True, gain=0, pan=0, name="crash", distance=None):
+        add, w, _ = self._set(name, at, gain, pan, "impacts", distance)
+        self._weigh(w, 1.5 * size)
+        add("snap", "crack", 0, 0.15, -4, "the first instant", size=1.2 * size, hard=1.0, bright=0.6)
+        add("body", "boom", 0, 0.7, -5, "two tons stop", size=1.5 * size, hard=1.0, bright=0.4, rough=0.6)
+        add("weight", "sub", 0, 0.6, -7, "in the chest", size=1.6 * size, pitch=64, turn=0.8)
+        add("ring", "strike", 0, 1.2, -10, "the frame", material="metal", size=2 * size, hard=0.9, ring=0.5)
+        for k, (t, z, g, side) in enumerate(((0.0, size, 1, 0.0), (0.13, 0.7 * size, -2, -0.3))):  # nothing in the sheet metal may ring, or it turns into a drum kit
+            n = 0.22 + 0.2 * z
+            add(f"panel-{k + 1}", "strike", t, 0.3, g - 4, "a panel takes the hit", pan_=pan + side, material="armor", size=1.3 * z, hard=0.9, ring=0.07, chain=[{"fx": "saturate", "drive": 14}])
+            add(f"crumple-{k + 1}", "hiss", t, n, [[0, g + 3], [round(n * 0.35, 3), g - 1], [round(n, 3), g - 22]], "and folds in jerks", pan_=pan + side, slope=-4, fade=(0.002, 0.05),
+                chain=[{"fx": "tremolo", "rate": [[0, 60], [n, 22]], "depth": 0.95, "shape": "random"}, {"fx": "saturate", "drive": 14}, {"fx": "highpass", "hz": 160}, {"fx": "eq", "hz": 1500, "gain": 7, "q": 0.7}])
+        if glass:
+            add("glass", "shatter", 0.04, 1.4 + 0.2 * size, 0, "the windows", "destruction", pan_=min(1, pan + 0.15), material="glass", size=0.9 * size, hard=0.9)
+        add("parts", "rubble", 0.22, 1.2 + 0.2 * size, -7, "parts on the road", "destruction", pan_=max(-1, pan - 0.2), material="armor", size=0.3 * size, rate=[[0, 34], [1.4, 3]], hard=0.8)
+        return self
+
+    @block("machines", "metal dragged along something hard: a car on a barrier, a blade down a wall. Grinding, a shriek, sparks")
+    def grind(self, start, seconds: float = 1.2, size: float = 1.0, gain=0, pan=0, name="grind"):
+        add, w, _ = self._set(name, start, gain, pan, "impacts")
+        fade = (min(0.03, seconds / 6), min(0.12, seconds / 4))
+        add("metal", "scrape", 0, seconds, -5, "metal giving way", material="metal", size=2.5 * size, speed=3, rough=0.7, fade=fade, chain=[{"fx": "compress", "above": -24, "ratio": 4, "attack": 0.005, "release": 0.05, "makeup": 6}, {"fx": "saturate", "drive": 12}, {"fx": "highpass", "hz": 180}])
+        add("shriek", "hiss", 0, seconds, -9, "its cry", slope=0, fade=fade, chain=[{"fx": "bandpass", "hz": 1730, "q": 30, "order": 2}, {"fx": "gain", "db": 18}, {"fx": "saturate", "drive": 18, "bias": 0.3}, {"fx": "tremolo", "rate": 16, "depth": 0.5, "shape": "random"}, {"fx": "highpass", "hz": 900}])
+        add("sparks", "arc", 0, seconds, -14, "sparks", power=1.4, rate=22, size=0.6, rough=0.8, fade=fade)
+        add("rattle", "rubble", 0, seconds, -14, "everything loose", "destruction", material="steel", size=1.0 * size, rate=16, hard=0.6, fade=fade)
+        return self
+
+    @block("machines", "an engine started: key, starter motor, it coughs, catches and settles")
+    def start_engine(self, at, idle: float = 950, cylinders: int = 4, size: float = 1.0, turbo: float = 0.6, seconds: float = 3.0, gain=0, pan=0, name="start"):
+        add, w, base = self._set(name, at, gain, pan, "vehicles")
+        add("key", "strike", 0, 0.08, -16, "the key", material="steel", size=0.4, hard=0.8, ring=0.06)
+        labour = [[0, 7], [0.72, 12]]  # it slows at every compression; a clean whine here would be a tune
+        add("starter", "hiss", 0.08, 0.72, -10, "the starter motor labours", slope=0, fade=(0.02, 0.05), chain=[{"fx": "bandpass", "hz": [[0, 1400], [0.72, 2300]], "q": 2}, {"fx": "tremolo", "rate": labour, "depth": 0.85, "shape": "sine"}, {"fx": "saturate", "drive": 10}])
+        add("turnover", "engine", 0.1, 0.72, -4, "it turns over", rpm=[[0, 300], [0.72, 430]], load=0.9, count=cylinders, size=1.2 * size, rough=1.0)
+        n = max(1.4, seconds - 0.8)
+        self.engine(w + 0.8, n, rpm=[[0, 500], [0.16, 4300], [0.3, 4600], [0.95, idle + 350], [1.15, idle], [n, idle]], load=[[0, 1], [0.24, 1], [0.32, 0.05], [0.95, 0.1], [n, 0.14]], cylinders=cylinders, size=size, rough=0.8, turbo=turbo, gain=gain, pan=pan, name=f"{name}-engine")
+        self.backfire(w + 0.82, 1, 0.8, gain=gain - 11, pan=pan, name=f"{name}-catch")
         return self
 
     @block("cloth", "silk, a cape or a banner unfolding or sweeping by; `at` is its fullest moment")
@@ -761,7 +981,7 @@ class Sound:
         add, w, _ = self._set(name or kind, at, gain, pan, "interface")
         for part, source, plus, secs, g, why, kw in BUTTONS[kind]:
             if pitch != 1 and source == "sparkle":  # the glitter moves with the tune
-                kw = {**kw, "notes": [round(f * pitch, 2) for f in kw.get("notes") or GLOW]}
+                kw = {**kw, "notes": [round(f * pitch, 2) for f in kw.get("notes") or CHIMES]}
             add(part, source, plus, secs, g, why, **{k: v * pitch if k == "pitch" else v for k, v in kw.items()})
         return self
 
@@ -782,11 +1002,11 @@ class Sound:
         return self
 
     @block("mix", "the one moment everything serves: the rest is held back so that this hits `lift` dB harder. Flame picks the biggest hit by itself; use this to choose another, or s.climax(None) for none")
-    def climax(self, at, lift: float = 4):
+    def climax(self, at, lift: float = 4, lead: float = 4.5):
         self.d["moments"] = [m for m in self.d["moments"] if m["do"] != "climax"]
         self._told = True
         if at is not None:
-            self.d["moments"].append({"do": "climax", "at": self.when(at).text(), "lift": lift})
+            self.d["moments"].append({"do": "climax", "at": self.when(at).text(), "lift": lift} | ({} if lead == 4.5 else {"lead": lead}))
         return self
 
     @block("mix", "the world goes dull for a while: a shock, being under water, slow motion")
@@ -803,7 +1023,7 @@ class Sound:
     def feel(self, name: str, **words):
         hit = [l for l in self.d["layers"] if name == "all" or l["name"] == name or l["name"].startswith(name + "/")]
         if not hit:
-            raise FlameError(f"There is no block or layer called '{name}'.", "unknown-layer", fix="Names: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in self.d["layers"])))
+            self._nobody(name)
         feel(hit, words)
         return self
 
@@ -811,7 +1031,7 @@ class Sound:
     def level(self, name: str, db: float):
         hit = [l for l in self.d["layers"] if name == "all" or l["name"] == name or l["name"].startswith(name + "/")]
         if not hit:
-            raise FlameError(f"There is no block or layer called '{name}'.", "unknown-layer", fix="Names: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in self.d["layers"])))
+            self._nobody(name)
         for l in hit:
             g = l.get("gain", 0)
             l["gain"] = [[p[0], p[1] + db, *p[2:]] for p in g] if isinstance(g, list) else round(g + db, 2)
@@ -821,7 +1041,7 @@ class Sound:
     def take(self, name: str, n: int):
         hit = [l for l in self.d["layers"] if l["name"] == name or l["name"].startswith(name + "/")]
         if not hit:
-            raise FlameError(f"There is no block or layer called '{name}'.", "unknown-layer", fix="Names: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in self.d["layers"])))
+            self._nobody(name)
         for l, new in zip(hit, retake(hit, self.d.get("seed", 1), n)):
             l["seed"] = new["seed"]
         return self

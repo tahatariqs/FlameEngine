@@ -5,8 +5,8 @@ s = Sound("moonlit-serpent", 7.2, title="Moonlit serpent", clip="../../videos/fl
 call, breach, rear, lunge = s.event("call", 0.1), s.event("breach", 0.24), s.event("rear", 0.56), s.event("lunge", 1.16)
 bite, dive, tail, under, spout = s.event("bite", 1.62), s.event("dive", 3.08), s.event("tail", 4.36), s.event("under", 5.35), s.event("spout", 5.62)
 
-s.sea(0, 7.2, size=2.2, crystal=0.25, wind=0.5, gain=-4)
-s.ambience("night", 0, gain=-14)
+s.sea(0, 7.2, size=2.2, crystal=0.25, wind=0.5, gain=3)
+s.ambience("night", 0, gain=-5)
 s.threads(0, 0.3, count=2, size=2, mood="water", gain=-4)
 # the sea bursts and he is there
 s.breach(breach, size=8, crystal=0.35, seconds=2.2, gain=0)

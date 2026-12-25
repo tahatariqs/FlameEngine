@@ -51,20 +51,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -14.7,
-    "loudest": -11.7,
-    "range": 5.2,
-    "truePeak": -1.17,
-    "bands": {"sub": -49.6, "bass": -13.9, "low mids": -10.1, "mids": -8.8, "presence": -3.2, "air": -6.0}
+    "loudness": -14.2,
+    "loudest": -11.3,
+    "range": 4.9,
+    "truePeak": -1.15,
+    "bands": {"sub": -50.6, "bass": -16.4, "low mids": -12.8, "mids": -10.4, "presence": -2.8, "air": -5.1}
   },
-  "resembles": [
-    ["Buzz", 0.82],
-    ["Toothbrush", 0.78],
-    ["Electric toothbrush", 0.74],
-    ["Insect", 0.59],
-    ["Music", 0.48],
-    ["Fly, housefly", 0.43]
-  ],
+  "resembles": [["Pump (liquid)", 0.75], ["Buzz", 0.66], ["Spray", 0.56], ["Liquid", 0.56], ["Gush", 0.44], ["Insect", 0.4]],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

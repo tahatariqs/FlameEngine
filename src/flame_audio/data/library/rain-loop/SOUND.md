@@ -27,7 +27,7 @@ Steady rain close by, more of it farther off, water running somewhere.
 
 ## Measured
 
-16 s, loops. -26.0 LUFS, moves by 0.9 dB. Balance in dB: sub -51.7, bass -41.7, low mids -21.7, mids -7.2, presence -3.5, air -4.6.
-A listening machine takes it for Water (0.99), Stream (0.98), Splash, splatter (0.72), Liquid (0.58). That says what it resembles, not how good it is.
+16 s, loops. -26.0 LUFS, moves by 0.9 dB. Balance in dB: sub -51, bass -41.6, low mids -21.8, mids -7.2, presence -3.5, air -4.5.
+A listening machine takes it for Water (0.98), Stream (0.98), Rain (0.90), Splash, splatter (0.88). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

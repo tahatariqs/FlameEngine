@@ -20,6 +20,8 @@ function Engine.new(def: any, at: any): any
 		voices = {},
 		volume = 1,
 		cut = 0,
+		sleep = 0,
+		cool = 0,
 	}, Engine)
 	for i, id in def.pull do
 		self.voices[i] = {
@@ -30,6 +32,8 @@ function Engine.new(def: any, at: any): any
 	self.wind = def.wind and Voices.play(def.wind, at, { loop = true, volume = 0, held = true })
 	self.road = def.road and Voices.play(def.road, at, { loop = true, volume = 0, held = true })
 	self.skid = def.skid and Voices.play(def.skid, at, { loop = true, volume = 0, held = true })
+	self.boost = def.nitroLoop and Voices.play(def.nitroLoop, at, { loop = true, volume = 0, held = true })
+	self.push = 0
 	running[self] = true
 	return self
 end
@@ -70,6 +74,22 @@ function Engine.shift(self: any, up: boolean?)
 	end
 end
 
+-- Turns the key: the starter motor, then the engine is there. Without it the engine simply runs.
+function Engine.start(self: any)
+	if self.def.start then
+		local v = Voices.play(self.def.start, self.at)
+		self.sleep = if v then v.lead.seconds * 0.8 else 0
+	end
+end
+
+-- Call it with true when the nitro starts and with false when it ends.
+function Engine.nitro(self: any, on: boolean)
+	if on and not self.burning and self.def.nitro then
+		Voices.play(self.def.nitro, self.at)
+	end
+	self.burning = on
+end
+
 local function set(v: any, volume: number, pitch: number)
 	if v then
 		v:setVolume(volume)
@@ -82,11 +102,24 @@ function Engine.step(self: any, dt: number)
 	local w = self.want
 	self.cut = math.max(0, self.cut - dt)
 	local load = if self.cut > 0 then 0 else w.load
+	self.sleep, self.cool = math.max(0, self.sleep - dt), math.max(0, self.cool - dt)
 	self.rpm += (w.rpm - self.rpm) * (1 - math.exp(-dt / (if w.rpm > self.rpm then 0.09 else 0.13)))
 	self.load += (load - self.load) * (1 - math.exp(-dt / 0.05))
 	self.speed += (w.speed - self.speed) * (1 - math.exp(-dt / 0.15))
 	self.slip += (w.slip - self.slip) * (1 - math.exp(-dt / 0.06))
 	local rpm = self.def.rpm
+	local awake = 1 - math.clamp(self.sleep / 0.5, 0, 1)
+	if self.load > 0.75 then
+		self.hot = true
+	elseif self.load < 0.2 and self.hot then -- off the throttle at high revs: what is left burns in the pipe
+		self.hot = false
+		if self.def.backfire and self.cut <= 0 and self.cool <= 0 and self.rpm > rpm[#rpm] * 0.62 then
+			self.cool = 1.6
+			Voices.play(self.def.backfire, self.at)
+		end
+	end
+	self.push += ((if self.burning then 1 else 0) - self.push) * (1 - math.exp(-dt / (if self.burning then 0.5 else 0.12)))
+	set(self.boost, self.volume * self.push, 1)
 	local r = math.clamp(self.rpm, rpm[1], rpm[#rpm])
 	for i, pair in self.voices do
 		local g = 0
@@ -97,7 +130,7 @@ function Engine.step(self: any, dt: number)
 		elseif r == rpm[i] then
 			g = 1
 		end
-		g *= self.volume * (0.55 + 0.45 * (r - rpm[1]) / (rpm[#rpm] - rpm[1]))
+		g *= self.volume * awake * (0.55 + 0.45 * (r - rpm[1]) / (rpm[#rpm] - rpm[1]))
 		set(pair[1], g * math.sqrt(self.load), r / rpm[i])
 		set(pair[2], g * math.sqrt(1 - self.load) * 0.8, r / rpm[i])
 	end
@@ -114,7 +147,7 @@ function Engine.stop(self: any, fade: number?)
 			v:stop(fade or 0.3)
 		end
 	end
-	for _, v in { self.wind or false, self.road or false, self.skid or false } do
+	for _, v in { self.wind or false, self.road or false, self.skid or false, self.boost or false } do
 		if v then
 			(v :: any):stop(fade or 0.3)
 		end

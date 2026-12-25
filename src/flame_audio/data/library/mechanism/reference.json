@@ -121,14 +121,14 @@
   "moments": [{"do": "climax", "at": 1.88, "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -16.6,
-    "loudest": -11.3,
-    "range": 10.2,
+    "loudness": -16.9,
+    "loudest": -11.6,
+    "range": 10.4,
     "truePeak": -1.3,
-    "bands": {"sub": -6.7, "bass": -5.2, "low mids": -11.4, "mids": -10.2, "presence": -5.9, "air": -12.7}
+    "bands": {"sub": -6.4, "bass": -4.9, "low mids": -11.4, "mids": -10.3, "presence": -6.4, "air": -13.0}
   },
   "resembles": [
-    ["Music", 0.59],
+    ["Music", 0.44],
     ["Vehicle", 0.26],
     ["Tools", 0.18],
     ["Motor vehicle (road)", 0.13],

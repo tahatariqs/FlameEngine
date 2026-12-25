@@ -46,12 +46,16 @@ local function pack()
 		["hit-wood"] = sound({ "t-2" }, "Combat"),
 		hit = sound({ "t-1" }, "Combat"),
 		shift = sound({ "tick-1" }, "Vehicles"),
+		start = sound({ "leaf-1" }, "Vehicles", { seconds = 2 }),
+		nitro = sound({ "boom-3" }, "Vehicles"),
+		backfire = sound({ "t-1" }, "Vehicles"),
 	}
 	local rpm, pull, coast = { 900, 1500, 2400, 3800, 6000 }, {}, {}
 	for i in rpm do
 		pull[i], coast[i] = "pull-" .. i, "coast-" .. i
 		sounds[pull[i]] = sound({ "boom-1" }, "Vehicles", { loop = true })
 		sounds[coast[i]] = sound({ "boom-2" }, "Vehicles", { loop = true })
+		sounds["soft-" .. i] = sound({ "boom-1" }, "Vehicles", { loop = true, volume = 0.3, near = 400, far = 900 })
 	end
 	local ids = {}
 	for i, f in
@@ -93,7 +97,18 @@ local function pack()
 				forest = { bed = "bed", night = "dark", events = { { sound = "leaf", every = 2 } }, reverb = "Forest" },
 				lake = { bed = "sea", underwater = true },
 			},
-			engines = { kart = { rpm = rpm, pull = pull, coast = coast, shift = "shift", gears = 5 } },
+			engines = {
+				kart = { rpm = rpm, pull = pull, coast = coast, shift = "shift", gears = 5 },
+				quiet = {
+					rpm = rpm,
+					pull = { "soft-1", "soft-2", "soft-3", "soft-4", "soft-5" },
+					coast = { "soft-1", "soft-2", "soft-3", "soft-4", "soft-5" },
+					start = "start",
+					backfire = "backfire",
+					nitro = "nitro",
+					nitroLoop = "soft-1",
+				},
+			},
 			music = {
 				calm = { stems = { { file = "calm" }, { file = "drums", from = 0.5 } }, volume = 0.5, bar = 2 },
 				fight = { stems = { { file = "fight" } }, volume = 0.6, loop = { 4, 60 } },
@@ -281,6 +296,48 @@ return function(o)
 		e:stop(0.2)
 		h.run(1)
 		check(Audio.stats().voices == 0, "and it stops")
+		Audio.stop()
+		check(#h.errors == 0, h.errors[1] or "")
+	end
+
+	do -- an engine as loud as the project says, with a key, nitro and a bang when the foot comes off
+		local h, Audio = fresh()
+		local e = Audio.engine("quiet", part(h, Vector3.new(0, 6, 0)))
+		local function loudest()
+			local top = 0
+			for _, pair in e.voices do
+				for _, v in pair do
+					top = math.max(top, v.sound.Volume)
+				end
+			end
+			return top
+		end
+		e:start()
+		h.run(0.2)
+		check(count(h, "start") == 1 and loudest() < 0.02, `the engine waits for its starter ({loudest()})`)
+		h.run(4)
+		e:set(6000, 1, 80)
+		h.run(1)
+		check(loudest() > 0.15 and loudest() <= 0.31, `never louder than its volume of 0.3 ({loudest()})`)
+		e:nitro(true)
+		h.run(1.5)
+		check(
+			count(h, "nitro") == 1 and e.boost.sound.Volume > 0.25,
+			`nitro lights and burns on ({count(h, "nitro")}, {e.boost.sound.Volume})`
+		)
+		e:nitro(true)
+		check(count(h, "nitro") == 1, "but only once")
+		e:nitro(false)
+		h.run(1)
+		check(e.boost.sound.Volume < 0.01, "and goes out")
+		e:set(6000, 0, 80)
+		h.run(0.5)
+		check(count(h, "backfire") == 1, `off the throttle it bangs ({count(h, "backfire")})`)
+		h.run(1)
+		check(count(h, "backfire") == 1, "once")
+		e:stop(0.1)
+		h.run(1)
+		check(Audio.stats().voices == 0, "and all of it stops")
 		Audio.stop()
 		check(#h.errors == 0, h.errors[1] or "")
 	end

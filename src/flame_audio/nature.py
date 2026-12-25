@@ -11,16 +11,19 @@ from .sources import MATERIALS, hit, pieces, soft, source, wide  # noqa: F401
 from .synth import RATE, TAU, biquad, bubbles, curve, cut, folds, noise, place, resonate, ringing, samples, scatter, swell, times, tract, wander
 
 GLOW = [493.88, 587.33, 739.99, 880.0, 987.77, 1174.66, 1479.98, 1760.0, 1975.5, 2349.3, 2960.0, 3520.0]  # D major without its fourth and seventh: any of them fits any other
+CHIMES = [round(4 * f, 1) for f in GLOW if 3000 < 4 * f < 9500]  # the same tuning where wind chimes live. Small bells one after another between 1 and 3 kHz are a telephone
+GLASS = [round(4 * f, 1) for f in GLOW if 4 * f < 9500]
 
 
 # --- water ------------------------------------------------------------------------------------------------------------------
-def glints(n, rng, at, gain, notes=GLOW, ring=0.5):
+def glints(n, rng, at, gain, notes=GLASS, ring=0.5):
     """Droplets that ring like tiny glasses."""
     out = np.zeros((n, 2))
     for t, g in zip(at, gain):
-        f = notes[rng.integers(len(notes))] * rng.choice([1, 1, 2])
+        f = notes[rng.integers(len(notes))]
         k = samples(ring * rng.uniform(0.5, 1.5))
-        x = ringing(k, [f, f * 2.76, f * 5.4], [ring, ring * 0.45, ring * 0.2], [1, 0.35, 0.14], rng)
+        parts = [(r, a, b) for r, a, b in ((1, 0.7, 1), (2.76, 1, 0.6), (5.4, 0.7, 0.35)) if f * r < 20000]
+        x = ringing(k, [f * r for r, _, _ in parts], [ring * b for _, _, b in parts], [a for _, a, _ in parts], rng)
         a = samples(0.0015)
         x[:a] *= np.linspace(0, 1, a)
         place(out, x, t, g, rng.uniform(-0.9, 0.9))
@@ -58,8 +61,8 @@ def splash(n, rng, size=2.0, height=None, hard=0.6, foam=0.5, crystal=0.0):
         fz = np.minimum(1, t / (0.4 * s)) * np.exp(-t / (0.9 * s + 0.2 * fall))
         out += wide(lambda: cut(noise(n, rng, -1), "high", 2600) * np.abs(noise(n, rng, -1.5)) ** 1.5 * fz) * 0.13 * foam
     if crystal:
-        g = scatter(rng, n / RATE, [[0, 26], [fall * 0.5, 60], [fall * 1.4, 26], [fall * 3, 2]])
-        out += glints(n, rng, g, rng.uniform(0.05, 0.4, len(g)) ** 1.4, ring=0.13 + 0.12 * crystal) * crystal * 0.5  # short: ringing on turns water into a xylophone
+        g = scatter(rng, n / RATE, [[0, 9], [fall * 0.5, 20], [fall * 1.4, 9], [fall * 3, 1]])
+        out += glints(n, rng, g, rng.uniform(0.05, 0.4, len(g)) ** 1.4, ring=0.2 + 0.4 * crystal) * crystal * 0.6  # few: many at once are a window breaking
     return soft(out * 0.9, 1.3)
 
 
@@ -83,17 +86,18 @@ def drops(n, rng, size=1.0, rate=3.0, crystal=0.0):
     when = scatter(rng, n / RATE, rate)
     for at in when if len(when) else [rng.uniform(0, 0.2 * n / RATE)]:  # however short: a drip has at least one drop
         p, g = rng.uniform(-0.8, 0.8), rng.uniform(0.4, 1)
-        for i in range(1 + (rng.random() < 0.3)):  # a tick where it lands, then the bubble it leaves, rising as it closes
+        for i in range(1 + (rng.random() < 0.6)):  # a tick where it lands, then the bubble it leaves, rising as it closes
             k = samples(0.2)
-            tk, d = times(k), 0.022 * size ** 0.5 * rng.uniform(0.6, 1.6)
-            f = 850 * 2 ** rng.normal(0, 0.38) / size ** 0.7
-            x = np.sin(TAU * np.cumsum(f * (1 + 0.2 * np.minimum(tk / d, 3))) / RATE) * np.exp(-tk / d) * np.minimum(1, tk / 0.0012)
+            tk, d = times(k), 0.012 * size ** 0.5 * rng.uniform(0.6, 1.6)  # over at once: a drop that rings on is a telephone
+            f = 950 * 2 ** rng.normal(0, 0.2) / size ** 0.7
+            x = np.sin(TAU * np.cumsum(f * (1 + 0.29 * np.minimum(tk / d, 3))) / RATE) * np.exp(-tk / d) * np.minimum(1, tk / 0.0012)
             tick = cut(noise(k, rng), "band", 4300 / size ** 0.2, 0.7) * np.exp(-tk / 0.0006)
-            spit = scatter(rng, 0.07, 160)  # and the spray it throws: a dozen bubbles too small to have a note
-            x = 0.75 * x + 0.5 * tick / max(np.abs(tick).max(), 1e-9) + bubbles(k, rng, spit, rng.uniform(0.5, 1.6, len(spit)) * size ** 0.4, 0.22 * rng.uniform(0.1, 1, len(spit)) ** 1.5, 0.05).mean(1)
+            spit = scatter(rng, 0.08, 160)  # and the spray it throws: a dozen bubbles too small to have a note
+            spray = bubbles(k, rng, spit, rng.uniform(0.5, 3, len(spit)) * size ** 0.4, 0.22 * rng.uniform(0.1, 1, len(spit)) ** 1.5, 0.05).mean(1)
+            x = 0.75 * x + 0.25 * tick / max(np.abs(tick).max(), 1e-9) + 0.33 * spray / max(np.abs(spray).max(), 1e-9)
             place(out, x * 0.7, at + i * rng.uniform(0.04, 0.12), g * 0.5 ** i, p)
         if crystal:
-            place(out, glints(samples(1.4), rng, [0.0], [1.0], ring=0.9), at + 0.012, 0.5 * crystal * g, p)
+            place(out, glints(samples(1.4), rng, [0.0], [1.0], ring=0.6), at + 0.012, 0.4 * crystal * g, p)
     return out
 
 
@@ -116,7 +120,7 @@ def waves(n, rng, size=1.5, rate=None, foam=0.6, crystal=0.0):
     out = wide(side)
     if crystal:
         h = scatter(rng, n / RATE, 5)
-        out += glints(n, rng, h, rng.uniform(0.04, 0.2, len(h)), ring=0.7) * crystal * 0.8
+        out += glints(n, rng, h, rng.uniform(0.04, 0.2, len(h)), ring=0.7) * crystal * 0.5
     return out
 
 

@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from .nature import GLOW, glints
+from .nature import CHIMES, glints
 from .sources import hit, soft, source, wide
 from .synth import RATE, TAU, choir_of, curve, cut, fm, noise, place, resonate, ringing, samples, scatter, swell, times, tone, wander
 
@@ -108,15 +108,16 @@ def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
 
 @source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))
 def sparkle(n, rng, rate=None, notes=None, ring=0.7, turn=0.0, bright=0.6):
-    secs, notes = n / RATE, sorted([notes] if isinstance(notes, (int, float)) else notes or GLOW)
+    secs, notes = n / RATE, sorted([notes] if isinstance(notes, (int, float)) else notes or CHIMES)
     rate = rate if rate is not None else [[0, 34], [secs * 0.5, 14], [secs, 3]]
     out = np.zeros((n, 2))
     for at in scatter(rng, secs, rate):
         u = at / secs
         k = (rng.random() if not turn else np.clip(u if turn > 0 else 1 - u, 0, 1) * abs(turn) + rng.random() * (1 - abs(turn) * 0.75)) * len(notes)
-        f = notes[int(np.clip(k, 0, len(notes) - 1))] * (2 if rng.random() < 0.35 * bright else 1)
-        d = ring * rng.uniform(0.5, 1.6)
-        x = ringing(samples(d * 1.2), [f, f * 2.0, f * 2.76, f * 5.4, f * 8.9], [d, d * 0.6, d * 0.45, d * 0.2, d * 0.1], [1, 0.2, 0.35, 0.22 * bright, 0.12 * bright], rng)
+        f = notes[int(np.clip(k, 0, len(notes) - 1))] 
+        d = ring * rng.uniform(0.5, 1.6) * min(1.3, (2500 / f) ** 0.3)
+        parts = [(r, a, b) for r, a, b in ((1, 1, 1), (2.76, 0.8, 0.45), (5.4, 0.9 * bright, 0.2), (8.9, 0.4 * bright, 0.1)) if f * r < 20000]  # a free bar has no octaves in it
+        x = ringing(samples(d * 1.2), [f * r for r, _, _ in parts], [d * b for _, _, b in parts], [a for _, a, _ in parts], rng)
         a = samples(0.0008)
         x[:a] *= np.linspace(0, 1, a)
         place(out, x, at, rng.uniform(0.15, 1) ** 1.5, rng.uniform(-0.9, 0.9))
@@ -327,7 +328,8 @@ def hatch(n, rng, size=2.0, power=1.0, bright=0.5):
 
 
 # --- interface --------------------------------------------------------------------------------------------------------------------------------
-STEPS = {"up": (0, 7, 12), "down": (7, 0), "yes": (0, 5, 12), "no": (3, -3), "reward": (0, 4, 7, 12, 16), "one": (0,), "open": (0, 12), "close": (12, 0), "level": (0, 4, 7, 11, 14, 19)}
+STEPS = {"up": (0, 7, 12), "down": (7, 0), "yes": (0, 5, 12), "no": (3, -3), "reward": (0, 4, 7, 12, 16), "one": (0,), "open": (0, 12), "close": (12, 0), "level": (0, 4, 7, 11, 14, 19), "run": (0, 4, 7, 12, 16, 19, 24), "far": (0, 7, 12, 16, 19, 24, 28, 31, 36)}
+STRUM = ("run", "far")  # a hand over a harp: every string rings on. The same notes cut short, one after another, are a telephone
 
 
 @source("interface", "a small tuned blip for buttons and menus: `tune` says what it means", ("Beep, bleep", "Ding", "Chime", "Bell", "Ping", "Glockenspiel", "Music", "Marimba, xylophone", "Sine wave"), 0.5, tune=list(STEPS), pitch=(100, 6000), bright=(0, 1), ring=(0.03, 3), speed=(0.3, 5), material=["glass", "wood", "metal", "soft", "digital"])
@@ -337,14 +339,14 @@ def blip(n, rng, tune="one", pitch=880, bright=0.5, ring=0.35, speed=1.0, materi
     for i, st in enumerate(STEPS[tune]):
         f = pitch * 2 ** (st / 12)
         last = i == len(STEPS[tune]) - 1
-        d = ring * (1.4 if last else 0.6) * (0.4 if material == "wood" else 1)
+        d = ring * (1.4 if last or tune in STRUM else 0.6) * (0.4 if material == "wood" else 1)
         k = samples(d * 1.4 + 0.02)
         x = ringing(k, [f * r for r in parts[0]], [d / r ** 0.5 for r in parts[0]], [a * (0.4 + 1.2 * bright) if j else a for j, a in enumerate(parts[1])], None)
         a = samples(0.0015)
         x[:a] *= np.linspace(0, 1, a)
         tick = cut(noise(samples(0.004), rng), "band", 3000 + 5000 * bright, 0.7) * np.exp(-np.arange(samples(0.004)) / 40)
         place(x, tick, 0, 0.25)
-        place(out, x, i * 0.068 / speed, 0.8 + 0.2 * last)
+        place(out, x, i * (0.05 if tune in STRUM else 0.068) / speed, 0.5 + 0.5 * i / (len(STEPS[tune]) - 1) if tune in STRUM else 0.8 + 0.2 * last)
     return out
 
 
@@ -370,28 +372,29 @@ def click(n, rng, material="plastic", size=0.6, hard=0.7, bright=0.5):
 @source("interface", "coins, gems, loot pouring out", ("Coin (dropping)", "Jingle, tinkle", "Chink, clink", "Glass", "Wind chime", "Jingle bell"), 1.0, count=(1, 200), size=(0.2, 4), material=["metal", "steel", "glass", "crystal"])
 def loot(n, rng, count=9, size=0.35, material="steel"):
     out, secs = np.zeros((n, 2)), n / RATE
-    f0, ring = {"glass": (3100, 0.05), "crystal": (2900, 0.16), "metal": (1900, 0.06)}.get(material, (2430, 0.07))
+    f0, ring = {"glass": (4300, 0.02), "crystal": (3900, 0.05), "metal": (2900, 0.03)}.get(material, (3570, 0.024))
     f0, ring = f0 * (0.35 / size) ** 0.5, ring * (size / 0.35) ** 0.4
 
-    def coin():  # one struck edge: a click, and a disc whose upper tones are over before you notice them
+    def coin():  # one struck edge: a click, a disc of clashing tones that are over before you notice them, and the table under it
         k = samples(min(6 * ring, 0.9))
-        t, f = times(k), f0 * 2 ** rng.normal(0, 0.07)
+        t, f = times(k), f0 * 2 ** rng.normal(0, 0.2)  # no two are alike: a handful at one pitch is a telephone
         x = np.zeros(k)
-        for i, m in enumerate((1, 1.52, 2.35, 2.76, 3.42, 4.61, 5.4)):  # struck off centre, so each tone is two that nearly agree; one clean tone would be a telephone
-            for q, g in ((1, 1), (rng.uniform(1.012, 1.04), 0.8)):
+        for i, m in enumerate((1, 1.73, 2.33, 3.91, 4.11, 6.3)):
+            for q, g in ((1, 1), (rng.uniform(1.03, 1.1), 0.8)):
                 if f * m * q < 20000:
-                    x += g * 0.72 ** i * rng.uniform(0.4, 1) * np.sin(TAU * f * m * q * t + rng.uniform(0, 6)) * np.exp(-t * (1 + 0.5 * i) / (ring * rng.uniform(0.4, 1.2)))
-        click_ = cut(noise(k, rng), "high", 4000) * np.exp(-t / 0.002)
-        x = x + 0.95 * click_ / max(np.abs(click_).max(), 1e-9) * np.abs(x).max()
-        return x / max(np.abs(x).max(), 1e-9)
+                    x += g * 0.96 ** i * rng.uniform(0.4, 1) * np.sin(TAU * f * m * q * t + rng.uniform(0, 6)) * np.exp(-t * (1 + 0.5 * i) / (ring * rng.uniform(0.4, 1.2)))
+        for g, y in ((np.abs(x).max(), cut(noise(k, rng), "high", 4000) * np.exp(-t / 0.002)), (0.65, cut(noise(k, rng), "band", 700 * (0.35 / size) ** 0.3, 1) * np.exp(-t / 0.012))):
+            x = x + g * y / max(np.abs(y).max(), 1e-9)
+            x /= max(np.abs(x).max(), 1e-9)
+        return x
     when = np.sort(rng.beta(1.2, 2.2, int(count))) * secs * 0.75
     for at in when - when[0]:  # the first one is there at once: a button that answers late feels broken
         x, g, p = coin(), rng.uniform(0.25, 1), rng.uniform(-0.7, 0.7)
         place(out, x, at, 0.4 * g, p)
-        gap = rng.uniform(0.02, 0.07)
-        for b in range(rng.integers(0, 4)):  # it bounces, sooner each time
-            at += gap * 0.7 ** b
-            place(out, x, at, 0.4 * g * 0.5 ** (b + 1), p)
+        gap = rng.uniform(0.02, 0.075)
+        for b in range(rng.integers(1, 6)):  # it bounces, sooner each time
+            at += gap * 0.75 ** b
+            place(out, x, at, 0.4 * g * 0.6 ** (b + 1), p)
     return out
 
 

@@ -33,7 +33,7 @@ A lever, gears that catch, a heavy lock falling home.
 
 ## Measured
 
-2.6 s. -16.6 LUFS, moves by 10.2 dB. Balance in dB: sub -6.7, bass -5.2, low mids -11.4, mids -10.2, presence -5.9, air -12.7.
-A listening machine takes it for Music (0.59), Vehicle (0.26), Tools (0.18), Motor vehicle (road) (0.13). That says what it resembles, not how good it is.
+2.6 s. -16.9 LUFS, moves by 10.4 dB. Balance in dB: sub -6.4, bass -4.9, low mids -11.4, mids -10.3, presence -6.4, air -13.
+A listening machine takes it for Music (0.44), Vehicle (0.26), Tools (0.18), Motor vehicle (road) (0.13). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
