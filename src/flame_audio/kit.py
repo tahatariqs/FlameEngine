@@ -536,9 +536,9 @@ class Sound:
     def aura(self, start, seconds: float = 3.0, mood: str = "arcane", size: float = 2, gain=0, pan=0, name="aura"):
         add, w, _ = self._set(name, start, gain, pan, "abilities")
         f = min(0.5, seconds * 0.25)
-        add("hum", "aura", 0, seconds, -9, "it hums to itself", mood=mood, size=size, fade=(f, f), loop=seconds > 8)
+        add("hum", "aura", 0, seconds, -20 if mood == "electric" else -9, "it hums to itself", mood=mood, size=size, fade=(f, f), loop=seconds > 8)
         if mood == "electric":
-            add("sparks", "arc", 0, seconds, -14, "the current in it, and stray sparks", rate=3, size=size, fade=(f, f), loop=seconds > 4)
+            add("sparks", "arc", 0, seconds, -9, "the current in it, and stray sparks", rate=8, power=0.5, rough=1.0, size=size, fade=(f, f), loop=seconds > 4)
         if mood in ("dark", "gravity"):  # sparks here are rain on a roof. The dark breathes
             add("breath", "warp", 0, seconds, -15, "it bends whatever is near", size=size * 1.5, turn=-0.12, rough=0.6, fade=(f, f), loop=seconds > 4)
         return self

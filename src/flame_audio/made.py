@@ -214,7 +214,7 @@ def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
         return x / max(x.std(), 1e-9)
     fizz = wide(lambda: level(cut(noise(n, rng), "band", 7000 / z, 1.8) * (0.4 + 0.6 * on) * live))
     hum = level(cut(ph % 1 - 0.5, "band", 6500 / z ** 0.5, 0.6))  # steady: a buzz that wavers sounds like something else entirely
-    out += (0.004 + 0.012 * rough) * fizz * power ** 0.5 + (0.115 * power ** 0.5 * hum)[:, None]
+    out += (0.009 + 0.026 * rough) * fizz * power ** 0.5 + (0.058 * power ** 0.5 * hum)[:, None]
     swells = np.clip(1 + 0.6 * wander(n, rng, 1.6), 0.1, 2.5)  # it comes in fits
     grid, often = np.linspace(0, n - 1, 60).astype(int), curve(rate, n) * 5.5 * swells
     for at in scatter(rng, secs, [[float(a / RATE), float(often[a])] for a in grid]):  # snaps
