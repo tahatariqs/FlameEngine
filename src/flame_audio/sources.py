@@ -431,16 +431,22 @@ def flap(n, rng, size=2.0, rate=None):
 
 @source("air", "cloth moving: rustle, sleeves, silk unfolding", ("Rustle", "Rustling leaves", "Whoosh, swoosh, swish", "Crumpling, crinkling"), 1.0, size=(0.2, 6), speed=(0.2, 6), peak=(0.05, 0.95), bright=(0, 1))
 def cloth(n, rng, size=1.0, speed=1.0, peak=0.4, bright=0.5):
-    """Fibre over fibre, in slow handfuls, with the air it pushes underneath and a few folds slapping over."""
-    e, secs = swell(n, peak, 1.3), n / RATE
+    """Fibre over fibre: a thousand tiny brushes a second, thickest when the sheet is fullest, over the soft push of the air under it."""
+    secs, t = n / RATE, np.arange(n) / n
+    e = np.exp(-((t - peak) / (0.225 / speed ** 0.25)) ** 2)
+    brush = []
+    for _ in range(24):
+        k = samples(0.0265 * rng.uniform(0.4, 2.5))
+        u = np.arange(k) / k
+        brush.append(cut(noise(k, rng), "band", min(15000, (4400 + 5100 * bright) / size ** 0.12 * 2 ** rng.normal(0, 0.14)), 2.2) * np.minimum(1, u / 0.14) * np.exp(-3 * u))
 
     def side():
-        air = cut(noise(n, rng, -3), "band", 850 / size ** 0.5 * (1 + 0.35 * e), 0.6) * (0.8 + 0.25 * wander(n, rng, 5 * speed))
-        rub = cut(noise(n, rng), "band", (1900 + 3600 * bright) / size ** 0.15 * (1 + 0.5 * wander(n, rng, 6)), 1.66) * np.maximum(0, wander(n, rng, 8 * speed) - 0.1)
-        x = (0.6 * air + 4.5 * rub) * e
-        for at in scatter(rng, secs, [[0, 0], [secs * peak, 16 * speed / max(1, size)], [secs, 0]]):
-            k = samples(0.05)
-            place(x, cut(noise(k, rng, -1), "band", 3200 / size ** 0.3 * rng.uniform(0.6, 1.6), 1.1) * np.exp(-times(k) / 0.008) * np.minimum(1, times(k) / 0.002), at, 1.6 * rng.uniform(0.2, 1))
-        return x
+        air = cut(noise(n, rng, -3), "band", 150 / size ** 0.2 * (1 + 0.83 * e), 0.6) * e * (0.84 + 0.16 * wander(n, rng, 9.5 * speed))
+        many = np.linspace(0, secs, 60)
+        thick = e[np.minimum((many * RATE).astype(int), n - 1)] * np.clip(1 + 0.17 * wander(60, rng, RATE / 10), 0.2, 2)
+        x = np.zeros(n)
+        for at in scatter(rng, secs, [[float(a), float(1300 * b)] for a, b in zip(many, thick)]):
+            place(x, brush[rng.integers(24)], at, rng.lognormal(0, 0.12))
+        return 3.0 * air + 0.37 * x / max(np.abs(x).std() * 6, 1e-9)
     y = wide(side)
-    return soft(y / max(np.abs(y).max(), 1e-9), 0.8)
+    return soft(y / max(np.abs(y).max(), 1e-9), 0.96)

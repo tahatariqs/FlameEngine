@@ -1,0 +1,244 @@
+"""Builds the sounds that come with Flame Audio: python scripts/sound_library.py [names]. Each entry is a script a person could have
+written with the same blocks they have, with the reasons behind it; the previews, pictures and numbers come out of the engine."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+# name: (title, category, tags, what it is, use it for, direction, decisions, mistakes, try, seconds, space, script)
+E = {}
+
+
+def entry(name, title, category, tags, about, use, direction, why, mistakes, change, seconds, space, script, **more):
+    E[name] = dict(name=name, title=title, category=category, tags=tags.split(), about=about, use=use, direction=direction, why=why, mistakes=mistakes, change=change, seconds=seconds, space=space, script=script.strip("\n"), more=more)
+
+
+entry("light-impact", "Light impact", "impacts", "hit punch small melee combat quick", "A quick clean hit that can be heard a hundred times.", "Basic attacks, light melee, small objects hitting something.",
+      "Tight and dry. The snap does the talking; the body is over before the next swing.", ["All of it is over in half a second, so a combo stays readable.", "No sub: small hits without deep bass leave room for the heavy one that ends the combo."],
+      ["Making every light hit as big as the finisher. Then the finisher is nothing.", "One single take. Export four."], ["heavier=0.4 for the third hit of a combo", "mood on the punch for an element"], 0.7, "tight", '''
+s.punch(0.06, power=0.9, size=1.0)
+s.layer("grit", "rubble", 0.08, 0.35, -17, material="dirt", size=0.3, rate=[[0, 60], [0.3, 3]], why="a little dust off the sleeve", bus="destruction")
+''')
+entry("heavy-impact", "Heavy impact", "impacts", "hit slam stone ground boss landing weight", "Stone hit so hard that the floor gives.", "Ground slams, a boss landing, the last hit of a combo.",
+      "A short breath in, then snap, body and floor in one instant, and stones landing for a second and a half.",
+      ["The air is pulled in for 0.18 s before the hit. The ear leans forward, and the hit seems twice as heavy.", "The body steps back after 0.4 s so the stones can be heard. Weight is what falls afterwards, not how loud the first moment is.", "Three pitch ranges with one job each: snap above 2 kHz, body around 300 Hz, floor under 80 Hz."],
+      ["Turning up the bass for more weight. On a phone nothing changes; lengthen the tail and add pieces instead.", "No silence before it."], ["bigger=0.6 heavier=0.4 for a giant", "colder=0.6 sharper=0.5 with material=\"ice\" for a frozen slam", "material=\"metal\" for a hammer on armour"], 2.8, "outdoor", '''
+hit = s.event("hit", 0.35)
+s.layer("breath", "suck", hit - 0.2, 0.2, -14, size=4, why="air pulled in before it", bus="movement")
+s.hush(hit - 0.05, 0.05)
+s.impact(hit, size=6, material="stone", power=1.3)
+s.crumble(hit + 0.12, 1.4, size=2.5, gain=-9)
+''')
+entry("cinematic-explosion", "Cinematic explosion", "explosions", "blast fire boom big trailer destruction", "A film explosion: silence, a crack, two bodies of fire, an echo rolling off the hills.", "The one big moment of a scene. Buildings, rockets, final blasts.",
+      "Everything stops for a moment first. Then a hard white front, a darker second blast behind it, and a long quiet aftermath.",
+      ["The second, deeper blast comes 0.09 s after the first. Two edges read as size; one edge reads as a drum.", "The hush before it costs nothing and does more than 6 dB.", "Stones land after the blast has stepped back, on different sides, one of them late."],
+      ["Using it for every explosion in the game. It is a climax; use magical-explosion or heavy-impact for the rest.", "Distortion over the whole thing: it gets smaller, not bigger."], ["farther=0.8 for one behind the hill", "fire=False and a mood for a spell"], 5.0, "canyon", '''
+blast = s.event("blast", 0.55)
+s.layer("breath", "suck", blast - 0.45, 0.42, -13, size=6, why="the air goes first", bus="movement")
+s.hush(blast - 0.12, 0.12)
+s.explosion(blast, size=8, debris="concrete")
+s.debris(blast + 1.0, 2.0, material="metal", size=1.4, gain=-9, pan=0.4)
+s.layer("last", "rubble", blast + 3.0, 0.9, -19, material="stone", size=1.2, rate=[[0, 9], [0.8, 1]], pan=-0.5, why="one stone that took its time", bus="destruction")
+''')
+entry("magical-explosion", "Magical explosion", "explosions", "spell burst holy arcane mage ultimate", "A blast of light instead of fire: it blooms, rings and falls as glitter.", "The end of a spell, a mage's ultimate, a star bursting.",
+      "Rising and bright where a real explosion is dark and falling.", ["No smoke, no fire crackle: the body is a chord that opens.", "The glitter starts late, so the blast itself stays clean.", "A real impact, quiet, sits under it. Magic without any weight sounds like a menu."],
+      ["Too many bells. Past a point it turns into a music box.", "Leaving out the low end altogether."], ["mood=\"dark\" and darker=0.5 for a curse", "mood=\"ice\" for a frost nova"], 3.4, "hall", '''
+blast = s.event("blast", 0.5)
+s.charge(0.0, blast, mood="arcane", size=4, gain=-8)
+s.burst(blast, mood="arcane", size=6, power=1.4)
+s.impact(blast, size=4, debris=False, gain=-7)
+s.whoosh(blast + 0.12, size=5, speed=1.2, gain=-9)
+s.sparkle(blast + 0.35, 2.0, turn=-0.5, ring=0.5, gain=-10)
+''')
+entry("charge-up", "Charge up", "abilities", "charging windup gather power build tension", "Power being pulled together until it can hardly be held.", "Held abilities, a beam warming up, a boss about to do something terrible.",
+      "It must never stand still: pitch, speed and brightness all climb, each a little faster than before.", ["It ends in silence. What you play at 1.9 s is what this was for.", "Sparks and stones join only in the second half, so there is somewhere to go."],
+      ["Full strength from the first moment. Then nothing builds.", "Letting it run into the hit without the gap."], ["mood=\"holy\" brighter=0.4", "Play charge-release right at the event called ready"], 2.0, "outdoor", '''
+ready = s.event("ready", 1.9)
+s.charge(0.0, ready, mood="electric", size=5, power=1.3, hush=0.1)
+s.electricity(0.8, 1.0, power=1.2, size=1.2, rate=[[0, 6], [1.0, 34]], gain=-10)
+s.layer("stones", "rubble", 0.9, 0.95, [[0, -30], [0.95, -14]], material="stone", size=0.5, rate=[[0, 4], [0.95, 30]], why="pebbles begin to lift", bus="destruction")
+''')
+entry("charge-release", "Release", "abilities", "release fire shoot let go energy blast", "The held power let go in one instant.", "The moment after charge-up: a beam fires, a bow lets go, a fist opens.",
+      "All edge at the front, all air behind.", ["It starts at full strength in under two milliseconds; the charge has already done the building.", "The tail is wide and airy, so whatever it hits still has room."], ["A swell at the front. The charge was the swell."], ["mood to match the charge", "longer=0.6 for a beam"], 1.8, "outdoor", '''
+s.burst(0.05, mood="electric", size=5, power=1.5)
+s.punch(0.05, power=1.8, size=2.2, gain=-3)
+s.whoosh(0.2, size=4, speed=2.2, gain=-5)
+s.layer("after", "arc", 0.25, 0.9, -15, rate=[[0, 24], [0.9, 2]], size=0.8, why="what is left crawls away")
+''')
+entry("sword-swing", "Sword swing", "weapons", "blade slash cut katana swoosh", "A real blade through air: the swing, a thin ring, a clean end.", "Sword attacks that miss, or the first half of ones that land.",
+      "Fast in the middle, quiet at both ends. The metal is a hint, not a bell.", ["The ring sits 12 dB under the air. Swords do not ring when they swing; players just want to know it is steel."], ["A loud metallic shing on every swing. By the tenth it hurts."], ["size=3 heavier=0.4 for a greatsword", "cuts=4 for a flurry"], 0.8, "outdoor", '''
+s.slash(0.22, size=1.6)
+s.layer("sleeve", "cloth", 0.12, 0.3, -18, size=0.6, speed=2, why="the arm behind it", bus="movement")
+''')
+entry("divine-weapon", "Divine weapon impact", "weapons", "holy sword spear judgement crownfall gold heaven bell", "A weapon the size of a tower falls out of heaven and the ground rings with it.", "A summoned blade landing, a judgement skill, a boss's opening strike.",
+      "Holy is a chord, heavy is a floor. Both land in the same instant, then the chord stays and the floor falls away.", ["It is heard falling for a second. Fear needs time.", "The bell is tuned to the chord of the blast, so the ring sounds like part of the hit.", "Gold needs highs: glitter falls long after the stones have stopped."],
+      ["A church bell alone. Without the crack and the floor it is a clock.", "Choir pads: they turn a hit into music."], ["mood=\"dark\" for a cursed blade", "bigger=0.5 longer=0.4"], 4.6, "cathedral", '''
+land = s.event("land", 1.3)
+s.fall(land, 1.2, size=6, metal=True, mood="holy", gain=-3)
+s.hush(land - 0.1, 0.1)
+s.impact(land, size=8, material="stone", mood="holy", power=1.4)
+s.layer("land/bell", "strike", land + 0.01, 3.0, -9, material="bell", size=7, hard=0.6, ring=1.6, why="the weapon rings with the ground", bus="weapons")
+s.sparkle(land + 0.7, 2.6, turn=-0.4, gain=-12)
+''')
+entry("lightning-strike", "Lightning strike", "electric", "thunder bolt storm shock zap", "A near strike: a rip, a crack, the sky rolling away.", "Storm spells, weather, a god losing patience.",
+      "The rip before the crack is what makes it near.", ["The leader sizzles for 60 ms before the crack. It reads as the bolt finding its way down.", "The thunder comes from other sides than the crack; the sky is wide."], ["Only a crack: it becomes a whip.", "Only a rumble: it becomes a truck."], ["height=2500 for a far one", "size=5 mood on top for a divine bolt"], 3.6, "outdoor", '''
+strike = s.event("strike", 0.2)
+s.electricity(strike - 0.14, 0.14, power=1.6, size=1, rate=60, gain=-8)
+s.lightning(strike, size=4, height=160)
+s.debris(strike + 0.2, 1.0, material="stone", size=0.8, gain=-13)
+''')
+entry("electric-field", "Electric field", "electric", "electricity crackle loop shield tesla", "Current crawling over something, uneven and alive. It loops.", "Tesla coils, electric shields, a stunned enemy, a broken machine.",
+      "A low hum that says it is on, sparks that say do not touch.", ["The sparks come in clusters with pauses. An even rate sounds like a machine gun.", "The hum is quiet; loud it would tire the player in ten seconds."], ["A steady buzz as the main part."], ["calmer=0.6 for something idle", "angrier=0.7 when it is about to blow"], 6.0, "tight", '''
+s.layer("field/hum", "osc", 0, 6.0, -19, pitch=100, shape="saw", count=3, rough=0.004, chain=[{"fx": "bandpass", "hz": 420, "q": 0.7}], why="it is switched on")
+s.electricity(0, 6.0, power=0.9, size=1.0, rate=[[0, 6], [0.9, 22], [1.4, 3], [2.6, 18], [3.1, 2], [4.2, 26], [4.8, 4], [6, 6]], gain=-3)
+''', loop=True)
+entry("teleport", "Teleport", "abilities", "blink vanish dash warp disappear", "Here, a tuck in the air, there.", "Blink, dash with invulnerability, an enemy that vanishes.",
+      "A sound that folds in on itself and pops out again somewhere else.", ["The vanish runs backwards into the pop, so the ear follows the player across.", "The pop is small. A teleport is about being quick, not strong."], ["A long portal sound for a 0.1 s move."], ["mood=\"dark\" for a shadow step", "pan from one side to the other"], 1.2, "outdoor", '''
+s.blink(0.3, mood="arcane", size=2)
+s.layer("air", "suck", 0.05, 0.25, -13, size=2, pan=-0.4, why="the air closes where you were", bus="movement")
+s.layer("pop", "punch", 0.31, 0.2, -10, size=0.8, power=0.6, pan=0.4, why="and opens where you are", bus="movement")
+''')
+entry("portal", "Portal", "abilities", "gate rift dimension open loop gateway", "A rift tears open, turns, and snaps shut.", "Portals, summoning gates, a rift that lets something in.",
+      "Opening is an event, staying is a presence, closing is a relief.", ["While it is open it turns slowly, and never quite repeats.", "The snap at the end is dry and short: the world is whole again."], ["Making the middle as loud as the opening. Players stand next to it."], ["mood=\"holy\" warmer=0.4 for a friendly one", "stranger=0.7"], 5.0, "hall", '''
+s.tear(0.15, 0.5, material="space", size=3, gain=-3)
+s.portal(0.2, 4.2, mood="dark", size=5)
+s.wind(0.5, 3.6, speed=0.9, howl=0.5, gain=-9)
+''')
+entry("black-hole", "Black hole", "cosmic", "gravity singularity space collapse event horizon ultimate", "Space bends, everything is swallowed, nothing at all for a moment, and then it all comes back.", "A gravity ultimate, a singularity, the end of a world.",
+      "The loudest thing in it is the silence.", ["It pulls downward in pitch the whole time. Falling in sounds like falling.", "Stones pass on both sides, faster each time, and are cut off: they went in.", "The silence lasts 0.4 s. It feels like a mistake, and then the blast answers."],
+      ["A constant deep hum. That is a car engine.", "Filling the silence with an echo."], ["No burst: leave it out and it stays closed", "bigger=0.5"], 6.4, "void", '''
+hole, collapse, burst = s.event("hole", 0.1), s.event("collapse", 3.6), s.event("burst", 4.05)
+s.black_hole(hole, collapse, burst, size=9)
+for i, t in enumerate((1.2, 1.9, 2.45, 2.85, 3.15, 3.35)):
+    s.whoosh(t, size=2.2 - 0.2 * i, speed=1.4 + 0.3 * i, pan=(-0.7, 0.7)[i % 2], gain=-9 + i, name="rock-by")
+''')
+entry("shockwave", "Shockwave", "impacts", "ring wave pushback air force ground pound", "A wall of air running outward over the ground.", "Knockbacks, ground pounds, a parry that throws everyone back.",
+      "It passes you. It is not a hit; it is what a hit does to the air.", ["Dust and small stones ride along behind the wave, a little later on the outside.", "The pitch drops as it goes: it is leaving."], ["A second big impact inside it. Put it on top of one instead."], ["bigger=0.6 for a boss", "mood on a burst underneath"], 2.0, "outdoor", '''
+s.layer("wave", "shockwave", 0.05, 1.7, 0, size=6, why="the wall of air", bus="impacts")
+s.layer("push", "punch", 0.05, 0.4, -5, size=3, power=1.4, why="where it began", bus="impacts")
+s.whoosh(0.3, size=6, speed=1.4, gain=-5)
+s.layer("dust", "rubble", 0.25, 1.4, -14, material="dirt", size=0.5, rate=[[0, 40], [0.5, 60], [1.4, 3]], why="what it carries along", bus="destruction")
+''')
+entry("stone-destruction", "Stone destruction", "breaking", "wall collapse rubble building ruin debris", "A wall cracks, holds for a moment, and comes down.", "Destructible walls, ruins, pillars, a tower that falls.",
+      "Three acts: a warning, the fall, the dust.", ["A crack runs through it for half a second first. Players look up in time to see it fall.", "The stones come in rushes with gaps. Evenly spread knocks would be rain.", "One last stone, late and alone, says it is over."],
+      ["Starting with the crash.", "Hundreds of tiny clicks instead of a few big stones."], ["material=\"wood\" for a hut", "bigger=0.6 longer=0.4 for a tower"], 4.2, "outdoor", '''
+s.layer("warning", "fracture", 0.05, 0.6, [[0, -14], [0.6, -5]], material="stone", size=3, rate=[[0, 5], [0.6, 60]], why="a crack runs up the wall", bus="destruction")
+fall = s.event("fall", 0.7)
+s.shatter(fall, "stone", size=6)
+s.crumble(fall + 0.05, 2.4, size=6, gain=-2)
+s.layer("dust", "hiss", fall + 0.3, 2.4, [[0, -26], [0.5, -20], [2.4, -40]], slope=-4, why="dust rolling out", bus="destruction")
+s.layer("last", "strike", fall + 2.9, 0.4, -17, material="stone", size=1.2, hard=0.5, pan=0.5, why="the last stone", bus="destruction")
+''')
+entry("glass-break", "Glass break", "breaking", "window shatter crystal bottle fragile", "A pane goes, and the pieces keep falling.", "Windows, vials, crystals, a broken shield.",
+      "Sharp for one instant, pretty for a second.", ["There is a dull thump under the crack: the frame. Without it glass has no size.", "The pieces get smaller and rarer toward the end."], ["Ringing pieces. Broken glass does not sing; that is a wind chime."], ["material=\"crystal\" for a magic shield", "smaller=0.6 for a bottle"], 2.4, "room", '''
+s.shatter(0.05, "glass", size=2.6)
+s.layer("frame", "strike", 0.05, 0.3, -11, material="wood", size=2.2, hard=0.6, why="the frame takes the hit", bus="destruction")
+s.debris(0.5, 1.4, material="glass", size=0.6, gain=-11)
+''')
+entry("debris-fall", "Falling debris", "breaking", "rubble rocks stones aftermath pieces", "What a blast threw up, coming down again.", "A second after any explosion, crater or slam.",
+      "Big ones first, small ones long after, never in step.", ["It is a separate sound so the game can place it where the pieces land, and when."], ["Playing it together with the blast: nobody hears it."], ["material=\"metal\" for a car", "farther=0.5"], 3.0, "outdoor", '''
+s.debris(0.05, 2.6, material="stone", size=2.4)
+s.layer("thud", "strike", 0.35, 0.5, -8, material="stone", size=4, hard=0.4, pan=-0.4, why="the big one", bus="destruction")
+s.layer("thud-2", "strike", 0.95, 0.5, -12, material="stone", size=2.6, hard=0.4, pan=0.5, why="another, farther off", bus="destruction")
+''')
+entry("wind-loop", "Wind", "nature", "air breeze ambience loop mountain", "Open air that breathes, with a howl far behind it. It loops.", "Cliffs, sky islands, deserts, the quiet before a boss.", "Slow, uneven, never in front.", ["Gusts are made of two uneven rhythms so the loop is hard to notice."], ["Loud wind. Players mute it."], ["speed=3 angrier=0.3 for a storm", "colder=0.6 for snow"], 16.0, "outdoor", '''
+s.wind(0, 16, speed=1.4, howl=0.35)
+''', loop=True)
+entry("rain-loop", "Rain", "nature", "weather storm water ambience loop", "Steady rain close by, more of it farther off, water running somewhere.", "Rainy maps, sad endings, a city at night.", "Three distances: drops near you, a sheet behind them, a gutter.", ["Single near drops keep it from being noise."], ["One flat hiss for everything."], ["heavier=0.4 for a downpour", "Add far lightning from the storm block"], 16.0, "outdoor", '''
+s.layer("sheet", "rain", 0, 16, -4, size=1.6, loop=True, why="rain on everything", bus="ambience")
+s.layer("near", "drops", 0, 16, -13, size=0.7, rate=7, loop=True, why="drops close to you", bus="ambience")
+s.layer("gutter", "stream", 0, 16, -19, size=0.5, loop=True, pan=0.5, why="water finding its way", bus="ambience")
+''', loop=True)
+entry("fire-loop", "Campfire", "nature", "flame burning torch crackle loop warm", "A fire that crackles close and breathes low. It loops.", "Torches, campfires, burning buildings when bigger.", "Warm, close, uneven.", ["Crackles come in groups, with a pop now and then."], ["Only hiss: that is a gas leak."], ["bigger=0.8 for a house on fire", "mood through an aura for magic fire"], 10.0, "outdoor", '''
+s.fire(0, 10, size=1.4)
+s.layer("pop", "crack", 3.4, 0.12, -15, size=0.3, bright=0.4, why="a knot in the wood", bus="ambience")
+s.layer("pop-2", "crack", 7.9, 0.12, -18, size=0.25, bright=0.5, why="another", bus="ambience")
+''', loop=True)
+entry("water-impact", "Water impact", "water", "splash dive jump sea wave", "Something heavy hits deep water: a slap, a hollow boom, a column that falls back.", "Jumping in, cannonballs, a boss leaving the sea.", "Water is two events: it opens, and it closes.", ["The column lands half a second later. That gap is how big it was.", "The hollow boom is the air pocket closing. Small splashes do not have it."], ["A single burst of hiss."], ["crystal=0.3 for magic water", "smaller=0.7 for a person"], 3.0, "outdoor", '''
+s.splash(0.06, size=5)
+s.layer("pocket", "sub", 0.12, 0.7, -8, size=4, turn=0.5, why="the hollow closes", bus="water")
+s.layer("lap", "stream", 0.9, 1.9, [[0, -24], [0.4, -16], [1.9, -34]], size=1.2, why="ripples running out", bus="water")
+''')
+entry("crystal-water", "Crystal water", "water", "magic water splash mystical glass shimmer enchanted", "A splash whose drops ring like glass before they land.", "Water magic, enchanted lakes, a sea dragon that is not quite of this world.", "Water first, crystal second. If you hear chimes, it is too much.",
+      ["The crystal is under a third: the drops glint, the body stays wet.", "Glints are cut short. Left ringing, they become a melody."], ["crystal=1. It is a music box in a bathtub."], ["colder=0.4 for frozen spray", "Use s.breach(crystal=0.3) for something rising"], 2.6, "outdoor", '''
+s.splash(0.06, size=4, crystal=0.32)
+s.sparkle(0.35, 1.5, turn=-0.5, ring=0.25, gain=-15)
+s.layer("glow", "aura", 0.1, 2.2, [[0, -30], [0.3, -20], [2.2, -40]], mood="water", size=3, why="light in the water")
+''')
+entry("underwater-ambience", "Under water", "water", "deep sea ocean submerged loop pressure bubbles", "Pressure in the ears, bubbles going up, something very large very far away. It loops.", "Swimming, sunken temples, the moment the camera goes under.", "Dull and close, with one thing far away.",
+      ["Almost nothing above 900 Hz: that is what makes it wet.", "The call comes once. Twice would be an animal; once is a question."], ["Splashes. There are none down there."], ["darker=0.5 for the deep"], 18.0, "underwater", '''
+s.underwater(0, 18, size=3)
+s.layer("call", "osc", 8.0, 2.8, -24, pitch=[[0, 120], [1.3, 185, "smooth"], [2.8, 80, "smooth"]], count=4, rough=0.006, send=1.3, fade=(0.8, 1.0), pan=0.5, why="something very large, very far", bus="ambience")
+''', loop=True)
+entry("mechanism", "Mechanism", "mechanical", "machine gears door lever clockwork lock", "A lever, gears that catch, a heavy lock falling home.", "Doors, elevators, traps, a vault, a puzzle solved.", "Cause, movement, result.", ["It ends on the heaviest sound. A machine is only satisfying when it arrives."], ["Endless whirring with no end."], ["bigger=0.7 for a gate", "material wood for a mill"], 2.6, "hall", '''
+s.layer("lever", "strike", 0.08, 0.4, -7, material="metal", size=0.9, hard=0.6, ring=0.35, why="somebody pulls it", bus="impacts")
+s.clock(0.3, 1.5, rate=7, size=2, gain=-5)
+s.layer("motor", "motor", 0.3, 1.5, -15, pitch=[[0, 80], [0.4, 190], [1.5, 150]], size=1.5, why="something heavy turns", bus="impacts")
+s.impact(1.86, size=2.5, material="metal", debris=False, gain=-2, name="lock")
+''')
+entry("menu-press", "Menu press", "interface", "ui button click tap interface", "A soft press that answers.", "Every button.", "Under a fifth of a second. Felt, not noticed.", ["A tick for the finger and a note for the machine. The note is what makes it feel nice."], ["High, loud, long. It will be heard ten thousand times."], ["pitch=1.2 for a smaller button"], 0.3, "none", '''
+s.button(0.02, "press")
+''')
+entry("reward", "Reward", "interface", "win coins level loot prize simulator success", "A climb, a shine, glitter coming down.", "Rewards, chests, rare drops, a goal reached.", "Up, bright, and generous at the end.", ["The notes climb a chord, each brighter than the last. The ear knows it is good before it knows why.", "A soft low note under the last one gives it a floor."], ["Making the common reward this big. Keep this for the rare one."], ["shorter=0.5 for a common one", "Several pitches for several rarities"], 2.6, "plate", '''
+s.button(0.05, "reward")
+s.sparkle(0.45, 1.8, turn=0.5, ring=0.7, gain=-10)
+s.button(0.5, "coin", gain=-7)
+''')
+entry("horror-ambience", "Abandoned ward", "ambience", "horror hospital scary dark loop tension", "A light that will not die, air in the ducts, something that moves by itself two floors away. It loops.", "Horror maps, abandoned places, the walk before the fright.", "Mostly nothing. Fear lives in the gaps.",
+      ["It is very quiet on purpose. The fright needs somewhere to come from.", "The far things come from one side and never at even times."], ["A loud drone all the way. After a minute it is a fridge.", "A scream in the loop: the third time, it is funny."], ["darker=0.6", "Use it as a zone, so the far things never repeat"], 24.0, "corridor", '''
+s.ambience("hospital", 0, 24)
+''', loop=True)
+entry("dragon-roar", "Dragon roar", "creatures", "monster beast boss creature growl", "It draws breath. You have half a second to be afraid.", "A dragon's entrance, a boss changing phase.", "Breath, chest, throat, shriek, and the hills answering.",
+      ["The breath before it is the best part.", "Throat and shriek are two voices that do not quite agree. One voice would be a lion.", "It falls at the end. A roar that stays up is a siren."], ["Playing it at every attack. One roar is an event; use growl for the rest."], ["who=\"wyrm\" darker=0.4 for an older one", "smaller=0.7 for a young one"], 3.8, "canyon", '''
+s.roar(0.55, 2.4, who="dragon", size=8, scream=0.6)
+s.layer("wind", "whoosh", 0.75, 1.6, -13, size=8, speed=0.7, why="its breath reaches you", bus="creatures")
+''')
+entry("ghost-presence", "Something is here", "supernatural", "ghost spirit curse whisper haunted", "A cold breath, a voice with no words, and it is gone.", "Ghosts, curses, a cursed item picked up, the first sign of a boss.", "Close, thin, wrong.", ["It comes from one side and leaves by the other, through you.", "The voice breathes in, not out. People notice without knowing what."], ["A loud wail."], ["farther=0.7 as a warning", "angrier=0.6 when it attacks"], 4.0, "cathedral", '''
+s.layer("cold", "wind", 0.1, 3.6, [[0, -30], [1.6, -14], [3.6, -40]], speed=0.6, howl=0.9, bright=0.6, pan=[[0, -0.8], [3.4, 0.8]], why="cold air that should not move", bus="ambience")
+s.layer("voice", "voice", 1.1, 1.6, -11, say="ahh", who="woman", power=0.15, pan=[[0, -0.5], [1.6, 0.5]], send=1.2, chain=[{"fx": "reverse"}, {"fx": "chorus"}], why="a breath drawn in, not let out", bus="voices")
+s.layer("under", "warp", 0.4, 3.2, -17, size=6, turn=-0.05, rough=0.15, why="something wrong underneath")
+s.layer("tick", "strike", 2.9, 0.7, -21, material="glass", size=0.4, hard=0.4, pan=0.7, send=1.0, why="a glass moves by itself", bus="ambience")
+''')
+entry("sea-dragon-breach", "Sea dragon rises", "creatures", "water dragon serpent leviathan breach boss roar crowd scene", "The sea bursts, something enormous comes out of it, it roars, and people lose their nerve.", "A whole moment to take apart: a boss arriving out of water.", "One thing leads at a time: water, then voice, then people.",
+      ["The roar waits until the splash has stepped back. Both at once would be noise.", "The people come last. They tell the player how big it is.", "Crystal 0.3 in the water makes it a creature of legend and not a whale."], ["Everything in the first half second."], ["who=\"wyrm\"", "Take the breach out for a dragon of the sky"], 5.2, "outdoor", '''
+up = s.event("up", 0.5)
+s.sea(0, 5.2, size=2, crystal=0.2, gain=-3)
+s.breach(up, size=8, crystal=0.3, gain=-2)
+s.roar(up + 0.75, 1.9, who="dragon", size=8, scream=0.5, gain=2)
+s.say(up + 1.5, "woahhh", who="people", gain=-3)
+s.layer("rain", "drops", up + 2.4, 2.0, -15, size=1.4, rate=[[0, 26], [2, 3]], why="the sea falling off it", bus="water")
+''')
+
+
+def main(only):
+    import json
+    import shutil
+    import tempfile
+
+    from flame_audio import dsp, files, library, meters, picture
+    from flame_audio.work import Studio
+    home = ROOT / "src" / "flame_audio" / "data" / "library"
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        (t / "flame.json").write_text("{}")
+        s = Studio(t)
+        for n, e in E.items():
+            if only and n not in only:
+                continue
+            f = s.home(n) / "sound.py"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            more = "".join(f", {k}={v!r}" for k, v in e["more"].items())
+            f.write_text(f'"""{e["title"]}: {e["about"]}"""\nfrom flame_audio import Sound\n\ns = Sound("{n}", {e["seconds"]}, space="{e["space"]}"{more})\n{e["script"]}\ns.save()\n')
+            d = s.make(n, film=False)
+            out = home / n
+            if out.exists():
+                shutil.rmtree(out)
+            notes = {k: e[k] for k in ("title", "category", "tags", "about", "use", "direction", "why", "mistakes", "change")}
+            library.write(s, n, out, d, notes, author="Flame Audio", licence="Made from nothing by Flame Audio. Use it in anything you make.")
+            print(f"{n:22} {d['report']['loudness']:6} LUFS  range {d['report']['range']:5}  heard as {', '.join(f'{a} {b:.2f}' for a, b in d['takenFor'][:4])}  notes: {'; '.join(q['code'] + (':' + q['message'][:80] if q['severity'] != 'info' else '') for q in d['notes'])}", flush=True)
+    _ = (json, dsp, files, meters, picture)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -149,12 +149,12 @@ def blender(job: dict, out: Path, work: Path, timeout: float, progress=None) -> 
     return rep
 
 
-def probe(state: Path, refresh: bool = False) -> dict:
+def probe(state: Path, refresh: bool = False, only=None) -> dict:
     """Exercise expensive integrations with tiny jobs. Results are cached per tool version."""
     cache = state / "probe.json"
     known = json.loads(cache.read_text()) if cache.exists() else {}
     out = {}
-    for name in SPEC:
+    for name in only or SPEC:
         v = version(name)
         if not v:
             out[name] = {"state": "missing", "fix": SPEC[name][3]}
@@ -177,7 +177,7 @@ def probe(state: Path, refresh: bool = False) -> dict:
             shutil.rmtree(work, ignore_errors=True)
         entry["probeSeconds"] = round(time.time() - t, 2)
         out[name] = entry
-    write_json(cache, out)
+    write_json(cache, known | out)
     return out
 
 

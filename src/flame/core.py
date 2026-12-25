@@ -213,3 +213,27 @@ def replace_tree(staged: Path, target: Path) -> None:
             os.replace(old, target)
         raise
     shutil.rmtree(old, ignore_errors=True)
+
+
+def find_root(start: Path) -> Path:
+    """The Flame project `start` is in: the nearest folder above it with a flame.json."""
+    start = Path(start).resolve()
+    for p in (start, *start.parents):
+        if (p / "flame.json").is_file():
+            if read_json(p / "flame.json").get("flameProject", 1) > 1:
+                raise FlameError("This project was made by a newer Flame.", "future-schema", "flame.json", "Update Flame.")
+            return p
+    raise FlameError(f"No Flame project at {start} or above it.", "no-project", fix="Run: flame init --project ./demo")
+
+
+def make_root(root: Path, folders: Iterable[str]) -> bool:
+    """Makes `root` a Flame project. False if it already was one; then only missing folders are added."""
+    new = not (root / "flame.json").exists()
+    if new:
+        root.mkdir(parents=True, exist_ok=True)
+        write_json(root / "flame.json", {"flameProject": 1, "name": root.resolve().name, "target": "roblox"})
+        if not (root / ".gitignore").exists():
+            write_text(root / ".gitignore", ".flame/cache/\n.flame/tmp/\n.flame/jobs/\nbuild/\ndist/\n")
+    for d in folders:
+        (root / d).mkdir(exist_ok=True)
+    return new

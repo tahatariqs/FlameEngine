@@ -201,7 +201,7 @@ def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
     out = np.zeros((n, 2))
     for at in scatter(rng, n / RATE, rate):
         k = samples(rng.uniform(0.02, 0.17) * size ** 0.3)
-        t, u = times(k), np.linspace(0, 1, k)
+        u = np.linspace(0, 1, k)
         f = rng.uniform(90, 210) / size ** 0.3 * 2 ** (0.5 * wander(k, rng, 40))
         gate = (np.cumsum(f) / RATE % 1 < rng.uniform(0.15, 0.45)) * 1.0  # it strikes again on every swing of the current
         x = noise(k, rng, 0.5) * gate * 1.2 + 0.5 * fm(f * 9, 1.41, 6, k) * gate
@@ -283,7 +283,7 @@ def clockwork(n, rng, rate=2.0, size=1.0, material="metal", ring=0.35):
 
 @source("machines", "a door, hatch or piston: hiss, slide and lock", ("Sliding door", "Door", "Steam", "Hiss", "Mechanisms", "Air brake", "Slam"), 1.2, size=(0.2, 8), power=(0, 3), bright=(0, 1))
 def hatch(n, rng, size=2.0, power=1.0, bright=0.5):
-    t, u, end = times(n), np.linspace(0, 1, n), n / RATE * 0.78
+    t, end = times(n), n / RATE * 0.78
     hiss = wide(lambda: cut(noise(n, rng, -0.5), "band", 2600 + 3600 * bright, 0.5)) * (np.minimum(1, t / 0.01) * (np.exp(-t / 0.16) + 0.25 * (t < end)))[:, None]
     slide = motor(n, rng, [[0, 70], [end * 0.4, 190], [end, 120]], size, 0.6) * np.clip(np.sin(math.pi * np.clip(t / end, 0, 1)), 0, 1) ** 0.6 * 0.5
     out = hiss + slide[:, None]

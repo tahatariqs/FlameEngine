@@ -30,7 +30,7 @@ s.charge(4.05, shatter, mood="dark", size=6, power=1.3, hush=0.13, gain=-3)
 # and the moon goes
 s.explosion(shatter, size=10, mood="dark", debris="crystal", fire=False, gain=2)
 s.shatter(shatter + 0.02, "crystal", size=8, gain=-2)
-s.shatter(shatter + 0.22, "glass", size=5, gain=-6)
+s.shatter(shatter + 0.3, "glass", size=5, gain=-2)
 for i, (t, p) in enumerate(((4.8, 0.7), (5.0, -0.8), (5.2, 0.8), (5.42, -0.6), (5.65, 0.7), (5.9, -0.8))):
     s.whoosh(t, size=4, speed=1.3, edge=0.1, pan=p, gain=-6, name="shard-by")
 s.save()

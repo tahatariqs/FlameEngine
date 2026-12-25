@@ -467,6 +467,38 @@
    "Character",
    "Last"
   ],
+  "ReverbType": [
+   "Cave",
+   "Auditorium",
+   "PaddedCell",
+   "City",
+   "Room",
+   "ConcertHall",
+   "Forest",
+   "Bathroom",
+   "StoneCorridor",
+   "Quarry",
+   "Hallway",
+   "UnderWater",
+   "Alley",
+   "GenericReverb",
+   "Hangar",
+   "Plain",
+   "Mountains",
+   "SewerPipe",
+   "StoneRoom",
+   "CarpettedHallway",
+   "Arena",
+   "LivingRoom",
+   "NoReverb",
+   "ParkingLot"
+  ],
+  "RollOffMode": [
+   "Inverse",
+   "InverseTapered",
+   "Linear",
+   "LinearSquare"
+  ],
   "SurfaceType": [
    "Smooth",
    "Glue",

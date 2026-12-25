@@ -8,8 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .cli import EFFECT, _times, arg, command, project, rel
-from . import resource
+from .cli import arg, command, rel
+from .cli_fx import EFFECT, _times, project
 from .core import FlameError, Result
 from .project import Project, validate
 
@@ -41,16 +41,6 @@ def _run(p: Project, eid: str) -> list[str]:
         where = next((x.strip() for x in reversed(lines) if str(f.name) in x), "")
         raise FlameError(f"scene.py stopped: {lines[-1] if lines else 'no message'}", "scene-script", rel(f), where or "Run it directly to see the whole message.")
     return r.stdout.strip().splitlines()
-
-
-@command("guide", "how to make a move, for an agent that has only this command", arg("chapter", nargs="?", choices=["directing", "moves", "painting", "roblox"]))
-def guide_cmd(a):
-    root = resource(".claude", "skills", "flame")
-    body = (root / "references" / f"{a.chapter}.md" if a.chapter else root / "SKILL.md").read_text("utf-8")
-    if body.startswith("---"):
-        body = body.split("---", 2)[2].lstrip()
-    end = f"\nChapters: flame guide directing | moves | painting | roblox\nFinished scenes to read: {resource('examples', 'showcase', 'effects')}{os.sep}<name>{os.sep}scene.py\nMore: {resource('docs', 'authoring.md')}"
-    return Result("guide", data={"chapter": a.chapter or "start", "text": body}, text=[body + end])
 
 
 TOOLS = ("pose", "mix", "Palette", "Model")

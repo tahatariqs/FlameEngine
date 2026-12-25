@@ -1,7 +1,6 @@
 """Everything that touches a project folder: where sounds live, running their scripts, finished files, kept versions."""
 from __future__ import annotations
 
-import json
 import os
 import shutil
 import subprocess
@@ -11,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from . import check, files, meters, picture, recipe, render, study
-from .core import Diagnostic, FlameError, digest, file_digest, read_json, write_json, write_text
+from .core import Diagnostic, FlameError, digest, file_digest, find_root, read_json, write_json, write_text
 
 ID = __import__("re").compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
@@ -23,11 +22,7 @@ class Studio:
 
     @classmethod
     def find(cls, start: Path) -> "Studio":
-        start = Path(start).resolve()
-        for p in (start, *start.parents):
-            if (p / "flame.json").is_file():
-                return cls(p)
-        raise FlameError(f"No Flame project at {start} or above it.", "no-project", fix="Run: flame init --project ./my-game-fx")
+        return cls(find_root(start))
 
     def home(self, sid: str) -> Path:
         if not ID.match(sid):
@@ -205,5 +200,3 @@ def lanes(d: dict, stems: dict, marks: dict, width: int = 1400):
         g.text((left + k * step / d["seconds"] * w, 38 + h * len(rows)), f"{k * step:g}", picture.DIM, picture.font(11))
     return img
 
-
-_ = json

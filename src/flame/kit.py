@@ -73,7 +73,6 @@ PALETTES = {
     "sea": Palette(("#000000", "#05489E", "#12B8E8", "#8CF4FF", "#FFFFFF"), "#1FFFB0", ("#FFFFFF", "#8CF4FF", "#5CFFC4"), ("#16283A", "#1E3650", "#0D1826")),
     "violet": Palette(("#000000", "#3A0AA8", "#8E3BFF", "#D9A6FF", "#FFFFFF"), "#FF3BD0", ("#FFFFFF", "#FF8AF0", "#FFD23A"), ("#241A3A", "#302350", "#160F26")),
     "ember": Palette(("#000000", "#A01800", "#FF5A0A", "#FFC04A", "#FFFFFF"), "#FFD23A", ("#FFFFFF", "#FFC04A", "#FF7A2A"), ("#2C211E", "#3A2B26", "#1A1311")),
-    "frost": Palette(("#000000", "#1C58B8", "#66C8FF", "#D4F6FF", "#FFFFFF"), "#B79BFF", ("#FFFFFF", "#D4F6FF", "#B79BFF"), ("#2A3A4E", "#38506A", "#1A2432")),
     "toxic": Palette(("#000000", "#2F6A00", "#9CFF12", "#E4FF8A", "#FFFFFF"), "#B02BFF", ("#FFFFFF", "#E4FF8A", "#C86BFF"), ("#20281A", "#2C3823", "#12180E")),
     "holy": Palette(("#000000", "#B07A10", "#FFDC6A", "#FFF6CC", "#FFFFFF"), "#8ACBFF", ("#FFFFFF", "#FFF0A8", "#A8DCFF"), ("#4A4438", "#5C5546", "#2C2820")),
     "frost": Palette(("#000000", "#1B5FA8", "#6FD0FF", "#D2F4FF", "#FFFFFF"), "#B9A2FF", ("#FFFFFF", "#D2F4FF", "#9CE4FF"), ("#2A3A52", "#38506E", "#1A2538")),

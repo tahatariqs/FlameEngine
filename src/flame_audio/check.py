@@ -154,9 +154,13 @@ def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
     k = samples(0.004)
     bend = np.abs(np.diff(m, 2, prepend=[0, 0]))
     n = len(m) // k
-    top, usual = bend[:n * k].reshape(n, k).max(1), np.sqrt((bend[:n * k].reshape(n, k) ** 2).mean(1)) + 1e-9
     level = np.sqrt((m[:n * k].reshape(n, k) ** 2).mean(1))
-    clicks = [i * k / RATE for i in range(2, n - 2) if top[i] > 0.12 and top[i] > 9 * max(usual[i - 1], usual[i + 1]) and level[i + 1] < 1.6 * level[i - 1] + 1e-4]
+    clicks = []
+    for i in np.flatnonzero(bend[:n * k].reshape(n, k).max(1) > 0.06):  # a real tap rings on for a while; a fault is over within a few samples
+        j = i * k + int(bend[i * k:(i + 1) * k].argmax())
+        near = np.r_[bend[max(0, j - 60):max(0, j - 5)], bend[j + 6:j + 61]]
+        if len(near) and bend[j] > 5 * near.max():
+            clicks.append(j / RATE)
     if clicks:
         out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s.", "A layer starts or stops mid-wave: give it fade=(0.005, 0.02)."))
     quiet = np.array([level[i:i + 12].max() for i in range(0, max(1, n - 12), 6)]) < max(level.max() * 10 ** (-55 / 20), 1e-5)

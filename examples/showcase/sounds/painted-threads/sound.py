@@ -16,11 +16,11 @@ s.aura(unfurl, 2.4, mood="water", size=4, gain=-6)
 for i, (t, p) in enumerate(((1.35, -0.6), (1.62, 0.6), (1.86, -0.5), (2.06, 0.5), (2.22, -0.3))):
     s.cloth(t, 0.42, size=2.6 - 0.3 * i, pan=p, gain=-3 + i * 0.5, name="wrap")
 s.threads(squeeze - 0.3, 0.72, count=5, size=3, mood="holy", gain=1, name="strain")
-s.say(2.36, "grunt", who="man", gain=-6)
+s.say(2.36, "grunt", who="man", gain=-3)
 s.charge(squeeze - 0.5, pull, mood="fire", size=3, hush=0.05, gain=-5)
 # the yank: silk burns to gold
 s.impact(pull, size=4, material="stone", debris=False, mood="fire", gain=0)
-s.tear(pull + 0.02, 0.6, material="cloth", size=3, gain=0)
+s.tear(pull + 0.12, 0.6, material="cloth", size=3, gain=0)
 s.ignite(pull, 1.1, size=3, gain=-2)
 for i, (t, p) in enumerate(((3.05, -0.7), (3.28, 0.7), (3.48, -0.6), (3.64, 0.6), (3.77, -0.4), (3.87, 0.3))):
     s.whoosh(t, size=2.6 - 0.2 * i, speed=1.6 + 0.2 * i, edge=0.3, pan=p, gain=-6 + 0.6 * i, name="gold-ring")

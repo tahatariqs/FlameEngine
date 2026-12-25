@@ -22,9 +22,9 @@ s.charge(2.6, tear, mood="water", size=5, power=1.2, hush=0.07, gain=-2)
 s.layer("strain/fibres", "fracture", strain, 0.58, [[0, -24], [0.58, -9]], material="wood", size=0.7, why="single fibres giving way, faster and faster", bus="destruction", rate=[[0, 6], [0.58, 80]])
 # it rips
 s.burst(tear, mood="water", size=7, power=1.3, gain=2)
-s.impact(tear, size=6, debris=False, gain=0)
-s.tear(tear, 0.8, material="cloth", size=5, gain=3)
-s.shatter(tear + 0.03, "glass", size=4, gain=-7)
+s.impact(tear, size=5, debris=False, gain=-4)
+s.tear(tear, 0.8, material="cloth", size=5, gain=6)
+s.shatter(tear + 0.12, "glass", size=4, gain=-5)
 s.tear(second, 0.7, material="cloth", size=3, pan=0.4, gain=0)
 s.burst(second, mood="ice", size=3, gain=-5)
 for i, (t, p) in enumerate(((4.35, -0.7), (4.6, 0.7), (4.85, -0.5))):

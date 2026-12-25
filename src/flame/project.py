@@ -12,7 +12,7 @@ from pathlib import Path
 import jsonschema
 
 from . import SCHEMA_VERSION, schema
-from .core import ID_RE, Diagnostic, FlameError, read_json, write_json, write_text
+from .core import ID_RE, Diagnostic, FlameError, find_root, make_root, read_json
 from .timeline import resolve_markers, time_at
 
 TIERS = ("low", "medium", "high", "emergency")
@@ -75,28 +75,12 @@ class Project:
 
     @classmethod
     def find(cls, start: Path) -> "Project":
-        start = start.resolve()
-        for p in (start, *start.parents):
-            if (p / "flame.json").is_file():
-                proj = cls(p)
-                cfg = read_json(p / "flame.json")
-                if cfg.get("flameProject", 1) > 1:
-                    raise FlameError("This project was made by a newer Flame.", "future-schema", "flame.json", "Update Flame.")
-                return proj
-        raise FlameError(f"No Flame project at {start} or above it.", "no-project", fix="Run: flame init --project ./demo")
+        return cls(find_root(start))
 
     @classmethod
     def init(cls, root: Path) -> tuple["Project", bool]:
-        if (root / "flame.json").exists():
-            return cls(root), False
-        root.mkdir(parents=True, exist_ok=True)
-        write_json(root / "flame.json", {"flameProject": 1, "name": root.resolve().name, "target": "roblox"})
-        gi = root / ".gitignore"
-        if not gi.exists():
-            write_text(gi, ".flame/cache/\n.flame/tmp/\n.flame/jobs/\nbuild/\ndist/\n")
-        for d in ("effects", "presets", "art"):
-            (root / d).mkdir(exist_ok=True)
-        return cls(root), True
+        new = make_root(root, ("effects", "presets", "art"))
+        return cls(root), new
 
     def effect_ids(self) -> list[str]:
         d = self.root / "effects"

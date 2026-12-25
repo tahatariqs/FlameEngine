@@ -19,7 +19,8 @@
   "master": {"loudness": -14.0},
   "moments": [
     {"do": "hush", "at": "tear-0.07", "seconds": 0.07, "depth": -34},
-    {"do": "hush", "at": "last-0.06", "seconds": 0.06, "depth": -34}
+    {"do": "hush", "at": "last-0.06", "seconds": 0.06, "depth": -34},
+    {"do": "climax", "at": "tear", "lift": 4}
   ],
   "layers": [
     {
@@ -632,7 +633,7 @@
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -14.0,
+      "gain": -10.0,
       "params": {"size": 2.0, "bright": 0.85}
     },
     {
@@ -642,7 +643,7 @@
       "bus": "destruction",
       "why": "how much of it there was",
       "seconds": 1.8,
-      "gain": -16.0,
+      "gain": -13.0,
       "params": {"size": 2.8, "bright": 0.4}
     },
     {

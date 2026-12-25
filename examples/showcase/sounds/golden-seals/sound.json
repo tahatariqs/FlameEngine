@@ -10,7 +10,8 @@
   "master": {"loudness": -14.0},
   "moments": [
     {"do": "hush", "at": "fist-0.05", "seconds": 0.05, "depth": -34},
-    {"do": "hush", "at": 3.12, "seconds": 0.33, "depth": -34}
+    {"do": "hush", "at": 3.12, "seconds": 0.33, "depth": -34},
+    {"do": "climax", "at": "blast", "lift": 4}
   ],
   "layers": [
     {
@@ -191,58 +192,523 @@
       "params": {"ring": 0.9, "turn": 0.6}
     },
     {
-      "name": "ring-1/bell",
+      "name": "lock/snap",
+      "source": "crack",
+      "at": 1.12,
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -12.0,
+      "pan": -0.5,
+      "params": {"size": 1.2, "bright": 0.65}
+    },
+    {
+      "name": "lock/body",
+      "source": "boom",
+      "at": 1.12,
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 2.04,
+      "gain": [[0, -8.0], [0.328, -8.0], [1.118, -16.0, "smooth"]],
+      "pan": -0.5,
+      "params": {"size": 2.4, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "lock/contact",
       "source": "strike",
       "at": 1.12,
-      "bus": "abilities",
-      "why": "another ring locks into the tower",
+      "bus": "impacts",
+      "why": "what was hit: metal",
       "seconds": 1.2,
-      "gain": -9.0,
+      "gain": -16.0,
       "pan": -0.5,
-      "params": {"material": "steel", "size": 2.4, "hard": 0.35, "ring": 1.6}
+      "params": {"material": "metal", "size": 1.2, "hard": 0.75, "ring": 0.8}
     },
     {
-      "name": "ring-2/bell",
+      "name": "lock/sub",
+      "source": "sub",
+      "at": 1.124,
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.188,
+      "gain": -11.0,
+      "pan": -0.5,
+      "params": {"size": 2.4}
+    },
+    {
+      "name": "lock/wave",
+      "source": "shockwave",
+      "at": 1.15,
+      "bus": "impacts",
+      "why": "air pushed outward",
+      "seconds": 1.48,
+      "gain": -17.0,
+      "pan": -0.5,
+      "params": {"size": 2.4}
+    },
+    {
+      "name": "lock-light/light",
+      "source": "release",
+      "at": 1.12,
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 1.8,
+      "gain": -13.0,
+      "pan": -0.5,
+      "params": {"mood": "holy", "size": 2.0, "power": 1.0}
+    },
+    {
+      "name": "lock-light/snap",
+      "source": "crack",
+      "at": 1.12,
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -23.0,
+      "pan": -0.5,
+      "params": {"size": 0.6, "bright": 0.85}
+    },
+    {
+      "name": "lock-light/wave",
+      "source": "shockwave",
+      "at": 1.13,
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.3,
+      "gain": -21.0,
+      "pan": -0.5,
+      "params": {"size": 2.0, "bright": 0.6}
+    },
+    {
+      "name": "lock-light/sub",
+      "source": "sub",
+      "at": 1.12,
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -21.0,
+      "pan": -0.5,
+      "params": {"size": 2.0}
+    },
+    {
+      "name": "lock-light/dust",
+      "source": "sparkle",
+      "at": 1.2,
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 1.8,
+      "gain": -27.0,
+      "pan": -0.5,
+      "params": {"ring": 0.8, "turn": -0.5}
+    },
+    {
+      "name": "lock-2/snap",
+      "source": "crack",
+      "at": 1.38,
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -11.2,
+      "pan": 0.5,
+      "params": {"size": 1.0999999999999999, "bright": 0.65}
+    },
+    {
+      "name": "lock-2/body",
+      "source": "boom",
+      "at": 1.38,
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 1.97,
+      "gain": [[0, -7.2], [0.324, -7.2], [1.104, -15.2, "smooth"]],
+      "pan": 0.5,
+      "params": {"size": 2.1999999999999997, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "lock-2/contact",
       "source": "strike",
       "at": 1.38,
-      "bus": "abilities",
-      "why": "another ring locks into the tower",
+      "bus": "impacts",
+      "why": "what was hit: metal",
       "seconds": 1.2,
-      "gain": -8.4,
+      "gain": -15.2,
       "pan": 0.5,
-      "params": {"material": "steel", "size": 1.97, "hard": 0.35, "ring": 1.6}
+      "params": {"material": "metal", "size": 1.0999999999999999, "hard": 0.75, "ring": 0.8}
     },
     {
-      "name": "ring-3/bell",
+      "name": "lock-2/sub",
+      "source": "sub",
+      "at": 1.384,
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.164,
+      "gain": -10.2,
+      "pan": 0.5,
+      "params": {"size": 2.1999999999999997}
+    },
+    {
+      "name": "lock-2/wave",
+      "source": "shockwave",
+      "at": 1.41,
+      "bus": "impacts",
+      "why": "air pushed outward",
+      "seconds": 1.44,
+      "gain": -16.2,
+      "pan": 0.5,
+      "params": {"size": 2.1999999999999997}
+    },
+    {
+      "name": "lock-light-2/light",
+      "source": "release",
+      "at": 1.38,
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 1.77,
+      "gain": -12.0,
+      "pan": 0.5,
+      "params": {"mood": "holy", "size": 1.85, "power": 1.0}
+    },
+    {
+      "name": "lock-light-2/snap",
+      "source": "crack",
+      "at": 1.38,
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -22.0,
+      "pan": 0.5,
+      "params": {"size": 0.555, "bright": 0.85}
+    },
+    {
+      "name": "lock-light-2/wave",
+      "source": "shockwave",
+      "at": 1.39,
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.2775,
+      "gain": -20.0,
+      "pan": 0.5,
+      "params": {"size": 1.85, "bright": 0.6}
+    },
+    {
+      "name": "lock-light-2/sub",
+      "source": "sub",
+      "at": 1.38,
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -20.0,
+      "pan": 0.5,
+      "params": {"size": 1.85}
+    },
+    {
+      "name": "lock-light-2/dust",
+      "source": "sparkle",
+      "at": 1.46,
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 1.77,
+      "gain": -26.0,
+      "pan": 0.5,
+      "params": {"ring": 0.8, "turn": -0.5}
+    },
+    {
+      "name": "lock-3/snap",
+      "source": "crack",
+      "at": 1.62,
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -10.4,
+      "pan": -0.3,
+      "params": {"size": 1.0, "bright": 0.65}
+    },
+    {
+      "name": "lock-3/body",
+      "source": "boom",
+      "at": 1.62,
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 1.9,
+      "gain": [[0, -6.4], [0.32, -6.4], [1.09, -14.4, "smooth"]],
+      "pan": -0.3,
+      "params": {"size": 2.0, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "lock-3/contact",
       "source": "strike",
       "at": 1.62,
-      "bus": "abilities",
-      "why": "another ring locks into the tower",
+      "bus": "impacts",
+      "why": "what was hit: metal",
       "seconds": 1.2,
-      "gain": -7.8,
+      "gain": -14.4,
       "pan": -0.3,
-      "params": {"material": "steel", "size": 1.67, "hard": 0.35, "ring": 1.6}
+      "params": {"material": "metal", "size": 1.0, "hard": 0.75, "ring": 0.8}
     },
     {
-      "name": "ring-4/bell",
+      "name": "lock-3/sub",
+      "source": "sub",
+      "at": 1.624,
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.14,
+      "gain": -9.4,
+      "pan": -0.3,
+      "params": {"size": 2.0}
+    },
+    {
+      "name": "lock-3/wave",
+      "source": "shockwave",
+      "at": 1.65,
+      "bus": "impacts",
+      "why": "air pushed outward",
+      "seconds": 1.4,
+      "gain": -15.4,
+      "pan": -0.3,
+      "params": {"size": 2.0}
+    },
+    {
+      "name": "lock-light-3/light",
+      "source": "release",
+      "at": 1.62,
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 1.74,
+      "gain": -11.0,
+      "pan": -0.3,
+      "params": {"mood": "holy", "size": 1.7, "power": 1.0}
+    },
+    {
+      "name": "lock-light-3/snap",
+      "source": "crack",
+      "at": 1.62,
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -21.0,
+      "pan": -0.3,
+      "params": {"size": 0.51, "bright": 0.85}
+    },
+    {
+      "name": "lock-light-3/wave",
+      "source": "shockwave",
+      "at": 1.63,
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.255,
+      "gain": -19.0,
+      "pan": -0.3,
+      "params": {"size": 1.7, "bright": 0.6}
+    },
+    {
+      "name": "lock-light-3/sub",
+      "source": "sub",
+      "at": 1.62,
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -19.0,
+      "pan": -0.3,
+      "params": {"size": 1.7}
+    },
+    {
+      "name": "lock-light-3/dust",
+      "source": "sparkle",
+      "at": 1.7,
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 1.74,
+      "gain": -25.0,
+      "pan": -0.3,
+      "params": {"ring": 0.8, "turn": -0.5}
+    },
+    {
+      "name": "lock-4/snap",
+      "source": "crack",
+      "at": 1.84,
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -9.6,
+      "pan": 0.4,
+      "params": {"size": 0.8999999999999999, "bright": 0.65}
+    },
+    {
+      "name": "lock-4/body",
+      "source": "boom",
+      "at": 1.84,
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 1.83,
+      "gain": [[0, -5.6], [0.316, -5.6], [1.076, -13.6, "smooth"]],
+      "pan": 0.4,
+      "params": {"size": 1.7999999999999998, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "lock-4/contact",
       "source": "strike",
       "at": 1.84,
-      "bus": "abilities",
-      "why": "another ring locks into the tower",
+      "bus": "impacts",
+      "why": "what was hit: metal",
       "seconds": 1.2,
-      "gain": -7.2,
+      "gain": -13.6,
       "pan": 0.4,
-      "params": {"material": "steel", "size": 1.45, "hard": 0.35, "ring": 1.6}
+      "params": {"material": "metal", "size": 0.8999999999999999, "hard": 0.75, "ring": 0.8}
     },
     {
-      "name": "ring-5/bell",
+      "name": "lock-4/sub",
+      "source": "sub",
+      "at": 1.844,
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.116,
+      "gain": -8.6,
+      "pan": 0.4,
+      "params": {"size": 1.7999999999999998}
+    },
+    {
+      "name": "lock-light-4/light",
+      "source": "release",
+      "at": 1.84,
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 1.71,
+      "gain": -10.0,
+      "pan": 0.4,
+      "params": {"mood": "holy", "size": 1.55, "power": 1.0}
+    },
+    {
+      "name": "lock-light-4/snap",
+      "source": "crack",
+      "at": 1.84,
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -20.0,
+      "pan": 0.4,
+      "params": {"size": 0.46499999999999997, "bright": 0.85}
+    },
+    {
+      "name": "lock-light-4/wave",
+      "source": "shockwave",
+      "at": 1.85,
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.2325,
+      "gain": -18.0,
+      "pan": 0.4,
+      "params": {"size": 1.55, "bright": 0.6}
+    },
+    {
+      "name": "lock-light-4/sub",
+      "source": "sub",
+      "at": 1.84,
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -18.0,
+      "pan": 0.4,
+      "params": {"size": 1.55}
+    },
+    {
+      "name": "lock-light-4/dust",
+      "source": "sparkle",
+      "at": 1.92,
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 1.71,
+      "gain": -24.0,
+      "pan": 0.4,
+      "params": {"ring": 0.8, "turn": -0.5}
+    },
+    {
+      "name": "lock-5/snap",
+      "source": "crack",
+      "at": 2.02,
+      "bus": "impacts",
+      "why": "the first instant: cuts through everything",
+      "seconds": 0.35,
+      "gain": -8.8,
+      "params": {"size": 0.7999999999999999, "bright": 0.65}
+    },
+    {
+      "name": "lock-5/body",
+      "source": "boom",
+      "at": 2.02,
+      "bus": "impacts",
+      "why": "the weight in the middle",
+      "seconds": 1.76,
+      "gain": [[0, -4.8], [0.312, -4.8], [1.062, -12.8, "smooth"]],
+      "params": {"size": 1.5999999999999999, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+    },
+    {
+      "name": "lock-5/contact",
       "source": "strike",
       "at": 2.02,
-      "bus": "abilities",
-      "why": "another ring locks into the tower",
+      "bus": "impacts",
+      "why": "what was hit: metal",
       "seconds": 1.2,
-      "gain": -6.6,
-      "params": {"material": "steel", "size": 1.28, "hard": 0.35, "ring": 1.6}
+      "gain": -12.8,
+      "params": {"material": "metal", "size": 0.7999999999999999, "hard": 0.75, "ring": 0.8}
+    },
+    {
+      "name": "lock-5/sub",
+      "source": "sub",
+      "at": 2.024,
+      "bus": "impacts",
+      "why": "pressure in the chest",
+      "seconds": 1.092,
+      "gain": -7.8,
+      "params": {"size": 1.5999999999999999}
+    },
+    {
+      "name": "lock-light-5/light",
+      "source": "release",
+      "at": 2.02,
+      "bus": "abilities",
+      "why": "energy let go",
+      "seconds": 1.68,
+      "gain": -9.0,
+      "params": {"mood": "holy", "size": 1.4, "power": 1.0}
+    },
+    {
+      "name": "lock-light-5/snap",
+      "source": "crack",
+      "at": 2.02,
+      "bus": "abilities",
+      "why": "its edge",
+      "seconds": 0.25,
+      "gain": -19.0,
+      "params": {"size": 0.42, "bright": 0.85}
+    },
+    {
+      "name": "lock-light-5/wave",
+      "source": "shockwave",
+      "at": 2.03,
+      "bus": "abilities",
+      "why": "the push of it",
+      "seconds": 1.21,
+      "gain": -17.0,
+      "params": {"size": 1.4, "bright": 0.6}
+    },
+    {
+      "name": "lock-light-5/sub",
+      "source": "sub",
+      "at": 2.02,
+      "bus": "abilities",
+      "why": "weight under the light",
+      "seconds": 1.0,
+      "gain": -17.0,
+      "params": {"size": 1.4}
+    },
+    {
+      "name": "lock-light-5/dust",
+      "source": "sparkle",
+      "at": 2.1,
+      "bus": "abilities",
+      "why": "glitter left in the air",
+      "seconds": 1.68,
+      "gain": -23.0,
+      "params": {"ring": 0.8, "turn": -0.5}
     },
     {
       "name": "aura/hum",
@@ -314,7 +780,7 @@
       "bus": "impacts",
       "why": "the weight in the middle",
       "seconds": 2.6,
-      "gain": -3.0,
+      "gain": [[0, -3], [0.36, -3], [1.23, -11, "smooth"]],
       "params": {"size": 4, "hard": 0.8, "bright": 0.45, "rough": 0.45}
     },
     {
@@ -454,7 +920,7 @@
       "bus": "impacts",
       "why": "the blast",
       "seconds": 5.15,
-      "gain": 2.0,
+      "gain": [[0, 2], [0.46, 2], [1.58, -6, "smooth"]],
       "params": {"size": 9, "hard": 0.9, "bright": 0.55, "rough": 0.5}
     },
     {
@@ -464,7 +930,7 @@
       "bus": "impacts",
       "why": "a bigger, darker blast right behind it",
       "seconds": 5.35,
-      "gain": -3.0,
+      "gain": [[0, -3], [0.46, -3], [1.58, -11, "smooth"]],
       "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
     },
     {
@@ -577,7 +1043,7 @@
       "bus": "impacts",
       "why": "the blast",
       "seconds": 4.1,
-      "gain": -4.0,
+      "gain": [[0, -4], [0.4, -4], [1.37, -12, "smooth"]],
       "params": {"size": 6, "hard": 0.9, "bright": 0.55, "rough": 0.5}
     },
     {
@@ -587,7 +1053,7 @@
       "bus": "impacts",
       "why": "a bigger, darker blast right behind it",
       "seconds": 4.3,
-      "gain": -9.0,
+      "gain": [[0, -9], [0.4, -9], [1.37, -17, "smooth"]],
       "params": {"size": 9.600000000000001, "hard": 0.3, "bright": 0.25, "rough": 0.4}
     },
     {
@@ -669,7 +1135,7 @@
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -16.0,
+      "gain": -12.0,
       "params": {"size": 2.0, "bright": 0.85}
     },
     {
@@ -679,7 +1145,7 @@
       "bus": "destruction",
       "why": "how much of it there was",
       "seconds": 1.8,
-      "gain": -18.0,
+      "gain": -15.0,
       "params": {"size": 2.8, "bright": 0.4}
     },
     {

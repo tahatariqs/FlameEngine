@@ -135,10 +135,16 @@ def test_anything_breaks_into_pieces_that_fit(demo):
     whole = [q for q in m["parts"].values()]
     r = breakage.shatter(m["parts"], 12, 4)
     assert 8 <= len(r["pieces"]) <= 12 and r == breakage.shatter(m["parts"], 12, 4) and r != breakage.shatter(m["parts"], 12, 5)
-    area = lambda q, c=0: sum(np.linalg.norm(np.cross(np.subtract(q["vertices"][t[1][0]], q["vertices"][t[0][0]]), np.subtract(q["vertices"][t[2][0]], q["vertices"][t[0][0]]))) / 2 for t in q["triangles"])
+    for q in r["pieces"]:  # closed bodies: Roblox does not draw the inside of a hollow shell
+        assert q["topology"]["openEdges"] == q["topology"]["reversedEdges"] == q["topology"]["degenerateTriangles"] == 0 and q["topology"]["volume"] > 0
+    area = lambda q, c=0: sum(np.linalg.norm(np.cross(np.subtract(q["vertices"][t[1][0]], q["vertices"][t[0][0]]), np.subtract(q["vertices"][t[2][0]], q["vertices"][t[0][0]]))) / 2 for t in q["triangles"][:q.get("skin")])
     assert sum(map(area, r["pieces"])) == pytest.approx(sum(map(area, whole)), rel=1e-3)  # nothing of the surface is lost or doubled
+    lo, hi = np.min([q["min"] for q in whole], 0), np.max([q["max"] for q in whole], 0)
+    skin = np.concatenate([np.array(q["vertices"])[np.array(q["triangles"])[:q["skin"], :, 0].ravel()] + q["center"] for q in r["pieces"]])
+    assert np.allclose(skin.min(0), lo, atol=1e-3) and np.allclose(skin.max(0), hi, atol=1e-3)
     pts = np.concatenate([np.array(q["vertices"]) + q["center"] for q in r["pieces"]])
-    assert np.allclose(pts.min(0), np.min([q["min"] for q in whole], 0), atol=1e-3) and np.allclose(pts.max(0), np.max([q["max"] for q in whole], 0), atol=1e-3)
+    back = 0.3 * (hi - lo).min() + 1e-3  # the backs may stick out behind a thin plate, by no more than they are thick
+    assert (pts > lo - back).all() and (pts < hi + back).all()
     s = kit.Scene("trial", "Trial", 4, root=demo.root)
     m = Model()
     m.part("face", "#889944")

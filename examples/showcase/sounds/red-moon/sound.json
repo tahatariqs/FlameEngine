@@ -11,7 +11,8 @@
   "moments": [
     {"do": "hush", "at": "line", "seconds": 0.1, "depth": -40},
     {"do": "hush", "at": "open-0.09", "seconds": 0.09, "depth": -50},
-    {"do": "hush", "at": "shatter-0.13", "seconds": 0.13, "depth": -34}
+    {"do": "hush", "at": "shatter-0.13", "seconds": 0.13, "depth": -34},
+    {"do": "climax", "at": "shatter", "lift": 4}
   ],
   "layers": [
     {
@@ -147,7 +148,7 @@
       "bus": "impacts",
       "why": "the weight in the middle",
       "seconds": 2.95,
-      "gain": -7.0,
+      "gain": [[0, -7], [0.38, -7], [1.3, -15, "smooth"]],
       "params": {"size": 5, "hard": 0.8, "bright": 0.45, "rough": 0.45}
     },
     {
@@ -269,6 +270,7 @@
       "bus": "impacts",
       "why": "the blast",
       "seconds": 4.8,
+      "gain": [[0, 0], [0.44, 0], [1.51, -8, "smooth"]],
       "params": {"size": 8, "hard": 0.9, "bright": 0.55, "rough": 0.5}
     },
     {
@@ -278,7 +280,7 @@
       "bus": "impacts",
       "why": "a bigger, darker blast right behind it",
       "seconds": 5.0,
-      "gain": -5.0,
+      "gain": [[0, -5], [0.44, -5], [1.51, -13, "smooth"]],
       "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
     },
     {
@@ -462,7 +464,7 @@
       "bus": "impacts",
       "why": "the blast",
       "seconds": 5.5,
-      "gain": 2.0,
+      "gain": [[0, 2], [0.48, 2], [1.65, -6, "smooth"]],
       "params": {"size": 10, "hard": 0.9, "bright": 0.55, "rough": 0.5}
     },
     {
@@ -472,7 +474,7 @@
       "bus": "impacts",
       "why": "a bigger, darker blast right behind it",
       "seconds": 5.7,
-      "gain": -3.0,
+      "gain": [[0, -3], [0.48, -3], [1.65, -11, "smooth"]],
       "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
     },
     {
@@ -543,7 +545,7 @@
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -9.0,
+      "gain": -5.0,
       "params": {"size": 4.0, "bright": 0.85}
     },
     {
@@ -553,7 +555,7 @@
       "bus": "destruction",
       "why": "how much of it there was",
       "seconds": 2.6,
-      "gain": -11.0,
+      "gain": -8.0,
       "params": {"size": 5.6, "bright": 0.4}
     },
     {
@@ -569,41 +571,41 @@
     {
       "name": "shatter-2/burst",
       "source": "shatter",
-      "at": "shatter+0.22",
+      "at": "shatter+0.3",
       "bus": "destruction",
       "why": "glass giving way",
       "seconds": 2.9,
-      "gain": -6.0,
+      "gain": -2.0,
       "params": {"material": "glass", "size": 5}
     },
     {
       "name": "shatter-2/snap",
       "source": "crack",
-      "at": "shatter+0.22",
+      "at": "shatter+0.3",
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -13.0,
+      "gain": -5.0,
       "params": {"size": 2.5, "bright": 0.85}
     },
     {
       "name": "shatter-2/body",
       "source": "boom",
-      "at": "shatter+0.22",
+      "at": "shatter+0.3",
       "bus": "destruction",
       "why": "how much of it there was",
       "seconds": 2.0,
-      "gain": -15.0,
+      "gain": -8.0,
       "params": {"size": 3.5, "bright": 0.4}
     },
     {
       "name": "shatter-2/dust",
       "source": "sparkle",
-      "at": "shatter+0.34",
+      "at": "shatter+0.42",
       "bus": "destruction",
       "why": "the last crumbs",
       "seconds": 2.0,
-      "gain": -23.0,
+      "gain": -19.0,
       "params": {"rate": [[0, 60], [1.8, 2]], "ring": 0.18, "bright": 1.0}
     },
     {

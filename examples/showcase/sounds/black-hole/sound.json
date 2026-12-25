@@ -8,7 +8,7 @@
   "events": {"star": 0.22, "opens": 0.82, "orbit": 2.5, "inside": 2.9, "back": 4.83, "collapse": 5.5, "burst": 5.93},
   "space": {"kind": "void", "size": 0.55, "wet": 0.8},
   "master": {"loudness": -14.0},
-  "moments": [{"do": "hush", "at": "burst-0.172", "seconds": 0.172, "depth": -60}],
+  "moments": [{"do": "hush", "at": "burst-0.172", "seconds": 0.172, "depth": -60}, {"do": "climax", "at": "burst", "lift": 4}],
   "layers": [
     {
       "name": "ambience/void",
@@ -210,7 +210,7 @@
       "bus": "impacts",
       "why": "the weight in the middle",
       "seconds": 3.65,
-      "gain": -5.0,
+      "gain": [[0, -5], [0.42, -5], [1.44, -13, "smooth"]],
       "params": {"size": 7, "hard": 0.8, "bright": 0.45, "rough": 0.45}
     },
     {
@@ -366,7 +366,7 @@
       "bus": "impacts",
       "why": "the blast",
       "seconds": 5.15,
-      "gain": 1.0,
+      "gain": [[0, 1], [0.46, 1], [1.58, -7, "smooth"]],
       "params": {"size": 9, "hard": 0.9, "bright": 0.55, "rough": 0.5}
     },
     {
@@ -376,7 +376,7 @@
       "bus": "impacts",
       "why": "a bigger, darker blast right behind it",
       "seconds": 5.35,
-      "gain": -4.0,
+      "gain": [[0, -4], [0.46, -4], [1.58, -12, "smooth"]],
       "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
     },
     {
@@ -728,7 +728,7 @@
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -14.0,
+      "gain": -10.0,
       "params": {"size": 2.5, "bright": 0.85}
     },
     {
@@ -738,7 +738,7 @@
       "bus": "destruction",
       "why": "how much of it there was",
       "seconds": 2.0,
-      "gain": -16.0,
+      "gain": -13.0,
       "params": {"size": 3.5, "bright": 0.4}
     },
     {

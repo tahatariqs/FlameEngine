@@ -284,3 +284,113 @@ def versions(a):
         return Result("audio versions", data={"restored": a.restore}, text=[f"Version {a.restore} of {a.id} is back. Newer ones are kept."], next_action=f"flame audio make {a.id}")
     v = s.versions(a.id)
     return Result("audio versions", data={"versions": v}, text=[f"{x['n']}: {rel(s.out(a.id) / 'versions' / str(x['n']))}" for x in v] or ["None yet."])
+
+
+@command("audio import", "bring a sound file into the project with a note about who owns it", arg("file"), arg("--licence", "--license", dest="licence", default="unknown", help="own, cc0, cc-by, cc-by-sa, cc-by-nc, royalty-free, roblox, permission or unknown"), arg("--author", default=""), arg("--source", default="", help="where it came from"), arg("--note", default=""), arg("--name"))
+def import_cmd(a):
+    from . import rights
+    s = studio(a)
+    p, d = rights.bring(s, a.file, a.licence, a.author, a.source, a.note, a.name)
+    m = rights.LICENCES[d["licence"]]
+    r = Result("audio import", data=d, outputs=[rel(p)])
+    r.text = [f"{rel(p)}: {d['seconds']:g} s, {'mono' if d['channels'] == 1 else 'stereo'}, {d['licence']} ({m[0]}).", f"In a game: {'yes' if m[1] else 'no'}. Passing the file itself on: {'yes' if m[2] else 'no'}." + (" It needs a credit line; export writes it." if m[3] else ""), f'Use it: s.play("audio/{p.name}", 1.0)   or in game.json under music.']
+    if not m[1]:
+        r.text.append("Export will refuse it until the licence is known and allows it.")
+    return r
+
+
+@command("audio game", "write or extend sounds/game.json: everything the game should play", arg("--add", nargs="+", default=[], metavar="PART", help="starters: materials, interface, engines, zones"))
+def game_cmd(a):
+    from . import pack
+    s = studio(a)
+    f, d, did = pack.start(s, a.add)
+    r = Result("audio game", data={k: v for k, v in d.items() if k != "help"}, outputs=[rel(f)], next_action="flame audio export")
+    r.text = [f"Added {', '.join(did)}." if did else "Nothing new to add."] + [f"  {k}: {v}" for k, v in pack.HELP.items()]
+    r.text.append("Edit it, then: flame audio export")
+    return r
+
+
+@command("audio export", "bake everything in sounds/game.json into files, modules and instructions for Roblox", arg("--out", help="folder; build/audio-pack if left out"), arg("--force", action="store_true", help="make every file again"))
+def export_cmd(a):
+    from . import pack
+    s = studio(a)
+    d = pack.export(s, Path(a.out) if a.out else None, None if a.json else print, a.force)
+    r = Result("audio export", "needs_studio", data={"files": d["files"], "bytes": d["bytes"], "sounds": d["sounds"], "engines": list(d["more"]["engines"]), "zones": list(d["more"]["zones"]), "music": list(d["more"]["music"]), "withoutId": d["missing"], "changedSinceImport": d["stale"], "madeAgain": d["rebaked"]}, outputs=[rel(d["out"])], diagnostics=d["diagnostics"])
+    r.text = [f"{len(d['sounds'])} sounds in {d['files']} files, {d['bytes'] / 2 ** 20:.1f} MB, in {rel(d['out'])}. {d['rebaked']} made new, the rest was still right.", "Nothing was uploaded. The person has to import the files; INSTALL.md says how."]
+    if d["missing"]:
+        r.text.append(f"{len(d['missing'])} file(s) have no asset ID yet and stay silent in the game.")
+        r.next_action = "flame audio ids --from <list of names and IDs>"
+    return r
+
+
+@command("audio ids", "write down the asset IDs Roblox gave the imported files", arg("pairs", nargs="*", metavar="name=id"), arg("--from", dest="src", help="a text file with one name and ID per line"))
+def ids_cmd(a):
+    from . import pack
+    s = studio(a)
+    pairs = [tuple(p.split("=", 1)) for p in a.pairs if "=" in p]
+    if len(pairs) != len(a.pairs):
+        raise FlameError("Write each one as name=id.", "bad-id", fix="For example: flame audio ids boom-1=1234567890")
+    if a.src:
+        pairs += pack.parse_ids(Path(a.src).read_text(encoding="utf-8"))
+    if not pairs:
+        d = pack.ids(s)
+        return Result("audio ids", data={k: v["id"] for k, v in d.items()}, text=[f"{k} = {v['id']}" for k, v in d.items()] or ["No IDs yet. flame audio ids name=id ..., or --from a text file."])
+    n, notes = pack.set_ids(s, pairs)
+    left = [k for k in pack.read_json(s.root / "build" / "audio-pack" / "pack.json")["files"] if k not in pack.ids(s)]
+    return Result("audio ids", data={"set": n, "withoutId": left}, diagnostics=notes, outputs=[rel(s.root / "sounds" / "ids.json")], text=[f"{n} ID(s) written. " + (f"{len(left)} file(s) still have none: {', '.join(left[:8])}{' ...' if len(left) > 8 else ''}" if left else "Every file has one."), "FlameSoundIds.luau and FlameAudio.rbxmx in the pack are up to date; put them in the game again."])
+
+
+@command("audio music", "study a music file: tempo, bars and where it can loop without a seam", arg("file"))
+def music_cmd(a):
+    from . import files, music
+    s = studio(a)
+    q = music.study(files.read(s.path(a.file))[0])
+    r = Result("audio music", data=q)
+    r.text = [f"Tempo {q['bpm']:g}, first beat at {q['firstBeat']:.2f} s (sure: {q['sure']:.2f} of 1)" if q["bpm"] else "No steady beat."] + [f"  loops from {l['start']:.2f} to {l['end']:.2f} s, alike {l['likeness']:.2f}" for l in q["loops"][:4]] + ['In game.json: "music": {"calm": {"file": "' + str(a.file) + '"}}. The best loop is used unless you give "loop": [start, end].']
+    return r
+
+
+@command("audio library", "finished sounds that explain themselves: list, find <words>, show <name>, use <name>, save <id>", arg("do", nargs="?", default="list", choices=["list", "find", "show", "use", "save"]), arg("what", nargs="*", help="words to look for, a name, or a name and changes like colder=0.6"),
+         arg("--as", dest="new", help="use: the ID of the new sound"), arg("--name", help="save: name of the reference"), arg("--title"), arg("--about"), arg("--use", help="save: what it is for"), arg("--direction", help="save: the idea behind it"), arg("--why", action="append", help="save: a decision and its reason; can be repeated"),
+         arg("--mistake", action="append", help="save: what to avoid; can be repeated"), arg("--try", dest="change", action="append", help="save: a change worth trying; can be repeated"), arg("--tags", help="save: words to find it by, separated by commas"), arg("--category"), arg("--author", default=""), arg("--licence", default=""),
+         arg("--to", choices=["project", "shared"], default="project", help="save: only this project, or every project on this computer"), arg("--replace", action="store_true"))
+def library_cmd(a):
+    from . import library
+    s = studio(a)
+    if a.do in ("list", "find"):
+        got = [d for _, d in library.find(s, " ".join(a.what))] if a.do == "find" or a.what else library.every(s)
+        r = Result("audio library", data={"references": [{k: d[k] for k in ("name", "title", "category", "tags", "about", "use", "seconds", "loop", "where")} for d in got]})
+        last = None
+        for d in got[:12] if a.do == "find" else got:
+            if a.do == "list" and d["category"] != last:
+                last = d["category"]
+                r.text.append(f"{last}:")
+            r.text.append(f"  {d['name']:<22} {d['about']}" + ("" if d["where"] == "flame" else f"  ({d['where']})"))
+        r.text = r.text or ["Nothing like that. flame audio library lists everything."]
+        if got:
+            r.next_action = f"flame audio library show {got[0]['name']}"
+        return r
+    if not a.what:
+        raise FlameError(f"Say which one: flame audio library {a.do} <name>.", "missing", "what")
+    if a.do == "show":
+        d = library.get(s, a.what[0])
+        f = d["folder"]
+        return Result("audio library", data={k: v for k, v in d.items() if k != "folder"}, outputs=[str(f / x) for x in ("preview.ogg", "sound.jpg", "layers.jpg", "sound.py")], text=[*library.tell(d), "", "The script:", "", *["    " + x for x in (f / "sound.py").read_text(encoding="utf-8").splitlines()]] if (f / "sound.py").is_file() else library.tell(d), next_action=f"flame audio library use {d['name']} --as my-{d['name']}")
+    if a.do == "use":
+        feel = {}
+        for w in a.what[1:]:
+            k, _, v = w.partition("=")
+            try:
+                feel[k] = float(v or 0.5)
+            except ValueError:
+                raise FlameError(f"'{w}' is not a word with an amount.", "bad-amount", w, "For example colder=0.6") from None
+        new = a.new or f"my-{a.what[0]}"
+        home = library.use(s, a.what[0], new, feel)
+        return Result("audio library", data={"id": new, "from": a.what[0], "changed": feel}, outputs=[rel(home / "sound.py")], text=[f"{a.what[0]} is now sounds/{new}" + (f", {', '.join(f'{k} by {v:g}' for k, v in feel.items())}" if feel else "") + ". Its script is yours to change."], next_action=f"flame audio make {new}")
+    notes = {"title": a.title, "about": a.about, "use": a.use, "direction": a.direction, "why": a.why, "mistakes": a.mistake, "change": a.change, "tags": [t.strip() for t in (a.tags or "").split(",") if t.strip()], "category": a.category, "author": a.author, "licence": a.licence}
+    d = library.save(s, a.what[0], {k: v for k, v in notes.items() if v}, a.name, a.to, a.replace)
+    r = Result("audio library", data={k: v for k, v in d.items() if k != "folder"}, outputs=[rel(d["folder"])], text=[f"Kept as '{d['name']}'. Find it again with: flame audio library find {' '.join(library.words(d['title'])[:2])}"])
+    empty = [k for k, v in (("--use", d["use"]), ("--why", d["why"]), ("--mistake", d["mistakes"])) if not v]
+    if empty:
+        r.text.append("It would teach more with " + ", ".join(empty) + ". Save it again with --replace.")
+    return r

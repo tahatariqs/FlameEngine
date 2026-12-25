@@ -55,6 +55,12 @@ class When(float):
         return self.name + (f"{p:+g}" if p else "")
 
 
+def _clear(g: float, size: float) -> list:
+    """A blast at full strength that then steps back, so that what it broke can be heard falling."""
+    a, b = 0.28 + 0.02 * size, 0.95 + 0.07 * size
+    return [[0, g], [round(a, 3), g], [round(b, 3), g - 8, "smooth"]]
+
+
 BLOCKS: dict[str, tuple] = {}
 KNOWN = {"material": (*MATERIALS, "space"), "mood": tuple(MOODS), "who": ("dragon", "wyrm", "lion", "bear", "demon", "bird", "man", "woman", "kid", "elder", "giant", "people", "crowd")}
 
@@ -165,7 +171,7 @@ class Sound:
             for q, r in library_sources().find(source)["ranges"].items():  # a block never asks for more than its sounds can do
                 if q in kw and isinstance(r, tuple) and isinstance(kw[q], (int, float)) and not isinstance(kw[q], bool):
                     kw[q] = min(max(kw[q], r[0]), r[1])
-            self.layer(f"{base}/{part}", source, w + plus, seconds, [[t, v + gain] for t, v in g] if isinstance(g, (list, tuple)) else g + gain, pan if pan_ is None else pan_, why, k, bus_ or bus, distance=distance, **kw)
+            self.layer(f"{base}/{part}", source, w + plus, seconds, [[q[0], q[1] + gain, *q[2:]] for q in g] if isinstance(g, (list, tuple)) else g + gain, pan if pan_ is None else pan_, why, k, bus_ or bus, distance=distance, **kw)
         return add, w, base
 
     def _weigh(self, at, weight: float):
@@ -178,7 +184,7 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "impacts", distance)
         self._weigh(w, size * (0.7 + 0.3 * power))
         add("snap", "crack", 0, 0.35, -5, "the first instant: cuts through everything", size=size * 0.5, bright=0.65)
-        add("body", "boom", 0, 1.2 + 0.35 * size, -1, "the weight in the middle", size=size, hard=0.8, bright=0.45, rough=0.45)
+        add("body", "boom", 0, 1.2 + 0.35 * size, _clear(-1, size), "the weight in the middle", size=size, hard=0.8, bright=0.45, rough=0.45)
         add("contact", "strike", 0, 1.2, -9, f"what was hit: {material}", material=material, size=max(0.6, size * 0.5), hard=0.75, ring=0.8)
         add("sub", "sub", 0.004, 0.9 + 0.12 * size, -5 + min(power, 2), "pressure in the chest", size=size)
         if size >= 2:
@@ -195,8 +201,8 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "impacts", distance)
         self._weigh(w, size * 1.3)
         add("front", "crack", 0, 0.4, -4, "the pressure front", size=size * 0.6, bright=0.6)
-        add("body", "boom", 0, 2.0 + 0.35 * size, 0, "the blast", size=size, hard=0.9, bright=0.55, rough=0.5)
-        add("second", "boom", 0.09, 2.2 + 0.35 * size, -5, "a bigger, darker blast right behind it", size=min(10, size * 1.6), hard=0.3, bright=0.25, rough=0.4)
+        add("body", "boom", 0, 2.0 + 0.35 * size, _clear(0, size), "the blast", size=size, hard=0.9, bright=0.55, rough=0.5)
+        add("second", "boom", 0.09, 2.2 + 0.35 * size, _clear(-5, size), "a bigger, darker blast right behind it", size=min(10, size * 1.6), hard=0.3, bright=0.25, rough=0.4)
         add("sub", "sub", 0.004, 1.2 + 0.12 * size, -4, "pressure in the chest", size=min(10, size * 1.2), turn=1.6)
         add("wave", "shockwave", 0.05, 1.4 + 0.25 * size, -8, "the wave passing you", size=size)
         if fire:
@@ -272,9 +278,9 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "destruction")
         self._weigh(w, size * 0.5)
         add("burst", "shatter", 0, 1.4 + 0.3 * size, 0, f"{material} giving way", material=material if material in ("glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic") else "glass", size=size)
-        add("snap", "crack", 0, 0.3, -7, "the break itself", size=0.5 * size, bright=0.85)
+        add("snap", "crack", 0, 0.3, -3, "the break itself", size=0.5 * size, bright=0.85)
         if size > 2:
-            add("body", "boom", 0, 1.0 + 0.2 * size, -9, "how much of it there was", size=size * 0.7, bright=0.4)
+            add("body", "boom", 0, 1.0 + 0.2 * size, -6, "how much of it there was", size=size * 0.7, bright=0.4)
         add("dust", "sparkle", 0.12, 1.0 + 0.2 * size, -17, "the last crumbs", rate=[[0, 60], [0.8 + 0.2 * size, 2]], ring=0.18, bright=1.0) if material in ("glass", "crystal", "ice") else add("dust", "rubble", 0.25, 1.4, -14, "the last crumbs", material="stone", size=0.4)
         return self
 
@@ -729,7 +735,7 @@ class Sound:
 
     @block("mix", "changes the character of a block after adding it, by its name: s.feel(\"impact\", heavier=0.6, darker=0.3). Words: bigger smaller heavier lighter sharper softer brighter darker rougher cleaner longer shorter closer farther colder warmer angrier calmer stranger metallic; 0 to 1")
     def feel(self, name: str, **words):
-        hit = [l for l in self.d["layers"] if l["name"] == name or l["name"].startswith(name + "/")]
+        hit = [l for l in self.d["layers"] if name == "all" or l["name"] == name or l["name"].startswith(name + "/")]
         if not hit:
             raise FlameError(f"There is no block or layer called '{name}'.", "unknown-layer", fix="Names: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in self.d["layers"])))
         feel(hit, words)
@@ -737,7 +743,7 @@ class Sound:
 
     @block("mix", "turns a block or layer up or down in dB")
     def level(self, name: str, db: float):
-        hit = [l for l in self.d["layers"] if l["name"] == name or l["name"].startswith(name + "/")]
+        hit = [l for l in self.d["layers"] if name == "all" or l["name"] == name or l["name"].startswith(name + "/")]
         if not hit:
             raise FlameError(f"There is no block or layer called '{name}'.", "unknown-layer", fix="Names: " + ", ".join(dict.fromkeys(l["name"].split("/")[0] for l in self.d["layers"])))
         for l in hit:
@@ -769,7 +775,7 @@ class Sound:
 
 def signature(name: str) -> str:
     p = [x for x in inspect.signature(BLOCKS[name][2]).parameters.values() if x.name != "self"]
-    return f"s.{name}(" + ", ".join(x.name + ("" if x.default is x.empty else f"={x.default!r}") for x in p if x.name not in ("name", "gain", "pan", "distance")) + ")"
+    return f"s.{name}(" + ", ".join(x.name + ("" if x.default is x.empty else f"={x.default!r}") for i, x in enumerate(p) if i == 0 or x.name not in ("name", "gain", "pan", "distance")) + ")"
 
 
 _ = (library_sources, BUSES)

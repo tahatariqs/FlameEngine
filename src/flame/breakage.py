@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from .glb import weld
+from .glb import topology, weld
 from .rng import stream
 
-VERSION = "1"
+VERSION = "2"
 
 
 def _corners(part: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -28,6 +28,56 @@ def _finer(D: np.ndarray, S: np.ndarray, edge: float, limit: int = 90_000) -> tu
         D = np.concatenate([D[~far], np.stack([a, m, c], 1), np.stack([m, b, c], 1)])
         S = np.concatenate([S[~far], S[far], S[far]])
     return D, S
+
+
+def solid(q: dict, thick: float) -> dict:
+    """Gives a torn-off piece of skin a back and a rim, so that it is a closed body and not a hollow shell seen from behind.
+    `skin` counts the triangles that were there before; they come first."""
+    P, C, T = np.asarray(q["vertices"], float), np.asarray(q["corners"], float), np.asarray(q["triangles"], int)
+    F, n = T[..., 0], len(T)
+    every = np.arange(3 * n)
+    nxt = every // 3 * 3 + (every + 1) % 3
+    ends, far = F.ravel(), F.ravel()[nxt]  # half-edge i runs from corner i of the flat list to the next one of its triangle
+    lo, hi = np.minimum(ends, far), np.maximum(ends, far)
+    order = np.lexsort((hi, lo))
+    starts = np.flatnonzero(np.r_[True, (lo[order][1:] != lo[order][:-1]) | (hi[order][1:] != hi[order][:-1])])
+    count = np.diff(np.r_[starts, len(order)])
+    pair, two = np.full(3 * n, -1), starts[count == 2]
+    a, b = order[two], order[two + 1]
+    ok = ends[a] != ends[b]  # the two faces run the shared edge in opposite directions, as neighbours on one skin do
+    pair[a[ok]], pair[b[ok]] = b[ok], a[ok]
+    if (pair >= 0).all():
+        return {**q, "skin": n}
+    # Faces that hang together around a point share it; where skins only touch in a point, each gets its own.
+    own, a = every, np.flatnonzero(pair >= 0)
+    x, y = np.r_[a, nxt[a]], np.r_[nxt[pair[a]], pair[a]]
+    while True:
+        m, new = np.minimum(own[x], own[y]), own.copy()
+        np.minimum.at(new, x, m)
+        np.minimum.at(new, y, m)
+        new = new[new]
+        if (new == own).all():
+            break
+        own = new
+    ids, V = np.unique(own, return_inverse=True)
+    pos, tri = P[ends[ids]], V.reshape(n, 3)
+    face, N = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]]), np.zeros_like(pos)
+    for k in range(3):
+        np.add.at(N, tri[:, k], face)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    m, c, back, edge = len(pos), len(C), C.copy(), np.flatnonzero(pair < 0)
+    back[:, :3] *= -1
+    e0, e1 = V[edge], V[nxt[edge]]
+    side = np.cross(pos[e1] - pos[e0], N[e0] + N[e1])
+    side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-12)
+    uv, k = C[T.reshape(-1, 2)[:, 1]][:, 3:], len(edge)
+    r0, r1 = 2 * c + np.arange(k), 2 * c + k + np.arange(k)
+    tris = np.concatenate([np.stack([tri, T[..., 1]], 2), np.stack([tri[:, ::-1] + m, T[:, ::-1, 1] + c], 2),
+                           np.stack([np.c_[e1, r1], np.c_[e0, r0], np.c_[e0 + m, r0]], 1), np.stack([np.c_[e1, r1], np.c_[e0 + m, r0], np.c_[e1 + m, r1]], 1)]).tolist()
+    P2 = np.round(np.concatenate([pos, pos - N * thick]), 5)
+    lo, hi = P2.min(0), P2.max(0)
+    corners = np.round(np.concatenate([C, back, np.c_[side, uv[edge]], np.c_[side, uv[nxt[edge]]]]), 4)
+    return {**q, "skin": n, "vertices": P2.tolist(), "corners": corners.tolist(), "triangles": tris, "slots": [*q["slots"], *[0] * (n + 2 * k)], "min": lo.tolist(), "max": hi.tolist(), "size": np.round(hi - lo, 5).tolist(), "topology": topology(P2, tris)}
 
 
 def shatter(parts: dict, cells: int, seed: int) -> dict:
@@ -64,6 +114,7 @@ def shatter(parts: dict, cells: int, seed: int) -> dict:
         c = (a + b) / 2
         V = d[..., :3].reshape(-1, 3) - c
         q = weld(V, d[..., 3:].reshape(-1, d.shape[2] - 3), np.arange(len(V)).reshape(-1, 3), s)
+        q = solid(q, min(0.16 * float(np.sqrt(area / cells)), 0.3 * float(size[flat])))
         half = "upper" if len(out) % 2 else "lower"
         out.append({**q, "color": colour or [0.7, 0.7, 0.72], "id": f"{half}-{i + 1}", "half": half, "center": [round(float(x), 5) for x in c], "volume": round(float(np.prod(np.maximum(b - a, 0.05 * size.max()))), 5)})
     n = [0.0, 0.0, 0.0]
