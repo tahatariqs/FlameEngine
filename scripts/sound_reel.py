@@ -36,8 +36,8 @@ def card(chapter, title, note, x):
     img = Image.new("RGB", (W, H), picture.PAPER)
     d = ImageDraw.Draw(img)
     d.text((46, 22), chapter.upper(), picture.HOT, picture.font(17))
-    d.text((44, 44), title, picture.INK, picture.font(40))
-    d.text((46, 98), note, (170, 174, 190), picture.font(19))
+    d.text((44, 40), title, picture.INK, picture.font(38))
+    d.text((46, 92), note, (170, 174, 190), picture.font(18))
     img.paste(picture.draw(x, "", 1240, wave=110, spec=330), (0, 118))
     return np.asarray(img)
 
