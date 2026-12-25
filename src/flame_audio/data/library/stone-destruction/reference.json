@@ -134,7 +134,7 @@
   ],
   "materials": ["stone"],
   "moments": [{"do": "climax", "at": "fall", "lift": 4}],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -15.0,
     "loudest": -10.5,
@@ -143,12 +143,12 @@
     "bands": {"sub": -4.2, "bass": -7.3, "low mids": -10.5, "mids": -6.9, "presence": -9.8, "air": -15.0}
   },
   "resembles": [
+    ["Gunshot, gunfire", 0.94],
     ["Explosion", 0.92],
-    ["Gunshot, gunfire", 0.91],
-    ["Crack", 0.83],
-    ["Machine gun", 0.81],
-    ["Pigeon, dove", 0.67],
-    ["Bird", 0.6]
+    ["Crack", 0.84],
+    ["Machine gun", 0.8],
+    ["Pigeon, dove", 0.66],
+    ["Bird", 0.59]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

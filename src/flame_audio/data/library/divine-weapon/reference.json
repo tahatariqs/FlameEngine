@@ -189,21 +189,21 @@
   ],
   "materials": ["bell", "stone"],
   "moments": [{"do": "hush", "at": "land-0.1", "seconds": 0.1, "depth": -40}, {"do": "climax", "at": "land", "lift": 4}],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -16.9,
     "loudest": -11.0,
     "range": 14.9,
     "truePeak": -1.24,
-    "bands": {"sub": -2.3, "bass": -5.9, "low mids": -10.8, "mids": -13.9, "presence": -17.2, "air": -21.3}
+    "bands": {"sub": -2.3, "bass": -5.9, "low mids": -10.8, "mids": -14.0, "presence": -16.3, "air": -20.5}
   },
   "resembles": [
-    ["Music", 0.94],
-    ["Smash, crash", 0.35],
-    ["Vehicle", 0.18],
-    ["Sound effect", 0.16],
-    ["Air brake", 0.14],
-    ["Motor vehicle (road)", 0.13]
+    ["Music", 0.91],
+    ["Fusillade", 0.77],
+    ["Boom", 0.75],
+    ["Explosion", 0.75],
+    ["Gunshot, gunfire", 0.73],
+    ["Crack", 0.28]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

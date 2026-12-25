@@ -31,7 +31,7 @@ A climb, a shine, glitter coming down.
 
 ## Measured
 
-2.6 s. -14.0 LUFS, moves by 26.5 dB. Balance in dB: sub -25.1, bass -35.1, low mids -40, mids -3, presence -3.4, air -14.2.
-A listening machine takes it for Music (0.90), Ringtone (0.43), Music for children (0.42), Telephone (0.33). That says what it resembles, not how good it is.
+2.6 s. -14.1 LUFS, moves by 26.4 dB. Balance in dB: sub -25, bass -35, low mids -40, mids -2.9, presence -3.5, air -14.6.
+A listening machine takes it for Ringtone (0.99), Telephone (0.99), Alarm (0.97), Music (0.67). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

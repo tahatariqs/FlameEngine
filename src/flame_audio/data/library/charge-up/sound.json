@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"ready": 1.9},
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "hush", "at": "ready-0.1", "seconds": 0.1, "depth": -34}],
   "layers": [
     {

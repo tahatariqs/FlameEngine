@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"fall": 0.7},
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "climax", "at": "fall", "lift": 4}],
   "layers": [
     {

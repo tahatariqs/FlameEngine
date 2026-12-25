@@ -122,27 +122,48 @@ def waves(n, rng, size=1.5, rate=None, foam=0.6, crystal=0.0):
 
 @source("water", "heard from below: pressure, slow churning, rising bubbles", ("Gurgling", "Water", "Boiling", "Rumble"), 4.0, True, size=(0.2, 8), rate=(0, 200), rough=(0, 1))
 def underwater(n, rng, size=2.0, rate=14, rough=0.5):
-    x = wide(lambda: cut(noise(n, rng, -5), "low", 240 * 2 ** wander(n, rng, 0.7, 0.6), 1.2) * (0.7 + 0.3 * wander(n, rng, 0.9)))
-    at = scatter(rng, n / RATE, rate)
-    r = rng.uniform(3, 14, len(at)) * size ** 0.4
-    x += cut(bubbles(n, rng, at, r, rng.uniform(0.1, 0.6, len(at)), 0.5, ring=1.5), "low", 1500) * 0.8
-    f = 48 / size ** 0.3 * 2 ** (0.25 * wander(n, rng, 0.8))
-    return x + rough * 0.35 * (np.sin(TAU * np.cumsum(f) / RATE) * (0.5 + 0.5 * wander(n, rng, 0.7)))[:, None]
+    z = (size / 2) ** 0.35
+
+    def level(x):
+        return x / max(x.std(), 1e-9)
+    x = 0.062 * np.stack([level(cut(noise(n, rng, -3.3), "low", 310 / z * 2 ** (0.4 * rough * wander(n, rng, 2)), 1.0) * np.clip(0.7 + 0.4 * wander(n, rng, 0.9), 0.1, 2)) for _ in (0, 1)], 1)
+    at, r, g, p = [], [], [], 0.0
+    while rate and p < n / RATE:  # air goes up in strings, each bubble a little smaller and higher than the one before
+        a, r0, g0 = p, rng.uniform(2.9, 11.2) * z, rng.uniform(0.2, 1)
+        for i in range(rng.integers(3, 15)):
+            at.append(a), r.append(r0 * rng.uniform(0.6, 1.2) * 0.96 ** i), g.append(0.055 * g0)
+            a += rng.exponential(0.25)
+        p += rng.exponential(0.25 * 14 / rate) + 0.05
+    keep = np.array(at) < n / RATE - 0.05 if at else np.zeros(0, bool)
+    if keep.any():
+        x += bubbles(n, rng, np.array(at)[keep], np.array(r)[keep], np.array(g)[keep], 0.26, ring=0.8)
+    x = np.stack([cut(x[:, c], "low", 1050 + 500 * rough) for c in (0, 1)], 1)
+    f = 48 / z * 2 ** (0.25 * wander(n, rng, 0.8))
+    return x + rough * 0.025 * (np.sin(TAU * np.cumsum(f) / RATE) * (0.5 + 0.5 * wander(n, rng, 0.7)))[:, None]
 
 
 # --- fire and weather ----------------------------------------------------------------------------------------------------------
 @source("fire", "flames: licking air, hiss and snapping wood", ("Fire", "Crackle", "Wood"), 4.0, True, size=(0.2, 8), crackle=(0, 1), rough=(0, 1))
 def fire(n, rng, size=1.5, crackle=0.6, rough=0.6):
-    lick = lambda: (cut(noise(n, rng, -4.5), "low", 380 * 2 ** (rough * wander(n, rng, 5))) * (0.55 + 0.45 * wander(n, rng, 7)) * size ** 0.4  # noqa: E731
-                    + 0.16 * cut(noise(n, rng, -1), "band", 3400, 0.4) * (0.6 + 0.4 * wander(n, rng, 11)))
+    z = size ** 0.4
+
+    def level(x):
+        return x / max(x.std(), 1e-9)
+
+    def lick():  # the flames themselves: a low flutter and a faint hiss. Loud, they are a waterfall; fire is recognised by its wood
+        low = cut(noise(n, rng, -4.1), "low", 210 / z * 2 ** ((0.4 + rough) * wander(n, rng, 11 / z))) * (0.75 + 0.35 * wander(n, rng, 3))
+        return 0.016 * z ** 2.4 * level(low) + 0.02 / z ** 0.5 * level(cut(noise(n, rng, -1), "band", 4400 / z, 0.4) * (0.7 + 0.3 * wander(n, rng, 11)))
     out = wide(lick)
-    for at in scatter(rng, n / RATE, 26 * crackle * size ** 0.4):
-        k, z = samples(0.05), min(rng.pareto(1.4) * 0.35 + 0.1, 2.5)
-        x = noise(k, rng) * np.exp(-times(k) / (0.0006 + 0.0016 * z))
-        x = cut(x, "band", rng.uniform(1200, 6800) / (0.6 + z) ** 0.5, 1.2) * 2.5
-        for i in range(1 + (rng.random() < 0.3) * rng.integers(1, 5)):
-            place(out, x, at + i * rng.uniform(0.004, 0.03), 0.9 * z * 0.7 ** i, rng.uniform(-0.8, 0.8))
-    return out
+    bank = []
+    for _ in range(24):  # wood giving way: mostly small, now and then a proper pop
+        k, g = samples(0.09), min(rng.pareto(2.6) * 0.35 + 0.1, 3)
+        x = cut(noise(k, rng), "band", min(12000, 3200 * rng.uniform(0.8, 1.25) / (0.6 + g) ** 0.5 / z ** 0.3), 0.4) * np.exp(-times(k) / (0.0011 + 0.006 * g))
+        bank.append(x / max(np.abs(x).max(), 1e-9) * g)
+    lull = np.clip(1 + 0.55 * wander(n, rng, 1.6), 0.15, 2)
+    grid = np.linspace(0, n - 1, 60).astype(int)
+    for at in scatter(rng, n / RATE, [[float(i / RATE), float(150 * crackle * min(z, 1.15) * lull[i])] for i in grid]) if crackle else []:
+        place(out, bank[rng.integers(24)], at, 0.42 * rng.uniform(0.4, 1), rng.uniform(-0.8, 0.8))
+    return soft(out, 1)
 
 
 @source("weather", "wind: gusts, and a howl through gaps", ("Wind", "Howl", "Wind noise (microphone)", "Whistling"), 8.0, True, speed=(0.1, 6), gust=(0, 1), howl=(0, 1), bright=(0, 1))

@@ -53,21 +53,21 @@
   ],
   "materials": [],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
-    "loudness": -14.0,
-    "loudest": -13.3,
+    "loudness": -26.0,
+    "loudest": -25.4,
     "range": 0.9,
-    "truePeak": -2.27,
-    "bands": {"sub": -50.0, "bass": -40.9, "low mids": -21.8, "mids": -7.7, "presence": -3.3, "air": -4.6}
+    "truePeak": -14.05,
+    "bands": {"sub": -51.7, "bass": -41.7, "low mids": -21.7, "mids": -7.2, "presence": -3.5, "air": -4.6}
   },
   "resembles": [
     ["Water", 0.99],
     ["Stream", 0.98],
-    ["Rain", 0.89],
-    ["Splash, splatter", 0.73],
-    ["Rain on surface", 0.7],
-    ["Raindrop", 0.61]
+    ["Splash, splatter", 0.72],
+    ["Liquid", 0.58],
+    ["Gurgling", 0.39],
+    ["Trickle, dribble", 0.32]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

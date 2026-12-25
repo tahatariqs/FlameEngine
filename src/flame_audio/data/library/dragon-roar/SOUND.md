@@ -25,14 +25,15 @@ It draws breath. You have half a second to be afraid.
 
 - `roar/breath` at 0.13, -15.0 dB, growl: it draws breath
 - `roar/voice` at 0.55, 1.0 dB, roar: the roar
-- `roar/under` at 0.6, -11.0 dB, roar: a second, deeper throat makes it huge
-- `roar/force` at 0.65, -18.0 dB, shockwave: the push of its breath
-- `roar/floor` at 0.63, -24.0 dB, rumble: the ground answers
-- `wind` at 0.75, -13.0 dB, whoosh: its breath reaches you
+- `roar/shriek` at 0.742, -13.0 dB, screech: a second voice, torn and high, that does not agree with the first
+- `roar/under` at 0.6, -14.0 dB, roar: a second, deeper throat makes it huge
+- `roar/force` at 0.65, -24.0 dB, shockwave: the push of its breath
+- `roar/floor` at 0.63, -30.0 dB, rumble: the ground answers
+- `wind/air` at 0.0, -27.0 dB, wind: gusts
 
 ## Measured
 
-3.8 s. -14.5 LUFS, moves by 18.4 dB. Balance in dB: sub -2.8, bass -7.5, low mids -7.7, mids -9.3, presence -19.4, air -36.
-A listening machine takes it for Vehicle (0.81), Explosion (0.43), Sound effect (0.39), Roar (0.32). That says what it resembles, not how good it is.
+3.8 s. -14.6 LUFS, moves by 17.9 dB. Balance in dB: sub -7, bass -5.6, low mids -5.7, mids -6.7, presence -14.9, air -23.3.
+A listening machine takes it for Vehicle (0.82), Animal (0.75), Growling (0.56), Domestic animals, pets (0.54). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

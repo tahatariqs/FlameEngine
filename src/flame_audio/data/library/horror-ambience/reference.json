@@ -136,22 +136,15 @@
   ],
   "materials": ["metal"],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
-    "loudness": -14.2,
-    "loudest": -11.5,
-    "range": 2.6,
-    "truePeak": -1.06,
-    "bands": {"sub": -6.3, "bass": -2.9, "low mids": -8.9, "mids": -12.5, "presence": -12.0, "air": -21.0}
+    "loudness": -26.0,
+    "loudest": -22.5,
+    "range": 3.2,
+    "truePeak": -8.28,
+    "bands": {"sub": -6.4, "bass": -3.0, "low mids": -8.9, "mids": -12.3, "presence": -12.0, "air": -20.2}
   },
-  "resembles": [
-    ["Music", 0.94],
-    ["Vehicle", 0.81],
-    ["Boing", 0.78],
-    ["Synthesizer", 0.73],
-    ["Keyboard (musical)", 0.59],
-    ["Sampler", 0.48]
-  ],
+  "resembles": [["Music", 0.89], ["Crow", 0.86], ["Vehicle", 0.77], ["Caw", 0.71], ["Wild animals", 0.68], ["Animal", 0.65]],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

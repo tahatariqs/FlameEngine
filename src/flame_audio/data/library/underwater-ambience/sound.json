@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {},
   "space": {"kind": "underwater", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "muffle", "at": 0.0, "seconds": 18, "hz": 480}],
   "layers": [
     {

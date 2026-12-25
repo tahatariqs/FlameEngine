@@ -9,14 +9,14 @@ s.sea(0, 7.2, size=2.2, crystal=0.25, wind=0.5, gain=-4)
 s.ambience("night", 0, gain=-14)
 s.threads(0, 0.3, count=2, size=2, mood="water", gain=-4)
 # the sea bursts and he is there
-s.breach(breach, size=8, crystal=0.35, seconds=2.2, gain=-3)
-s.roar(rear, 1.05, who="dragon", size=7, scream=0.7, gain=4)
+s.breach(breach, size=8, crystal=0.35, seconds=2.2, gain=0)
+s.roar(rear, 0.95, who="dragon", size=7, scream=0.7, gain=3.5)
 s.say(0.7, "scream", who="people", gain=-5)
 s.say(0.95, "noooo", who="man", gain=-9, pan=-0.4)
 # the lunge and the bite
 s.whoosh(lunge + 0.2, size=6, speed=2.0, gain=0, name="lunge")
-s.hush(bite - 0.14, 0.14, -36)
-s.bite(bite, size=7, gain=6)
+s.hush(bite - 0.18, 0.18, -36)
+s.bite(bite, size=7, gain=9)
 s.layer("bite/sea", "splash", bite + 0.08, 1.2, -9, size=3, why="water thrown up by the jaw", bus="environment")
 s.growl(1.95, 1.0, who="dragon", size=7, gain=-2)
 # up over the moon, scales sliding, water pouring off him

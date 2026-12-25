@@ -30,7 +30,7 @@ A wall of air running outward over the ground.
 
 ## Measured
 
-2 s. -14.5 LUFS, moves by 9.9 dB. Balance in dB: sub -4.4, bass -6.1, low mids -5.6, mids -10.6, presence -19.9, air -23.7.
-A listening machine takes it for Artillery fire (0.83), Explosion (0.81), Gunshot, gunfire (0.59), Boom (0.52). That says what it resembles, not how good it is.
+2 s. -14.5 LUFS, moves by 9.9 dB. Balance in dB: sub -4.4, bass -6.1, low mids -5.7, mids -10.6, presence -18.2, air -22.4.
+A listening machine takes it for Explosion (0.62), Artillery fire (0.35), Sound effect (0.34), Gunshot, gunfire (0.34). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

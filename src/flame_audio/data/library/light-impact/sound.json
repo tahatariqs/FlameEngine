@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {},
   "space": {"kind": "tight", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [],
   "layers": [
     {
@@ -17,27 +17,7 @@
       "bus": "impacts",
       "why": "skin, bone and cloth",
       "seconds": 0.45,
-      "params": {"power": 0.9, "size": 1.0}
-    },
-    {
-      "name": "punch/snap",
-      "source": "crack",
-      "at": 0.06,
-      "bus": "impacts",
-      "why": "makes it sting",
-      "seconds": 0.25,
-      "gain": -9.0,
-      "params": {"size": 0.4, "bright": 0.55}
-    },
-    {
-      "name": "punch/sub",
-      "source": "sub",
-      "at": 0.062,
-      "bus": "impacts",
-      "why": "weight behind it",
-      "seconds": 0.5,
-      "gain": -8.0,
-      "params": {"size": 0.9}
+      "params": {"power": 0.75, "size": 1.0}
     },
     {
       "name": "punch/arm",
@@ -48,6 +28,26 @@
       "seconds": 0.14,
       "gain": -13.0,
       "params": {"size": 0.7, "speed": 2.2, "peak": 0.75}
+    },
+    {
+      "name": "snap",
+      "source": "crack",
+      "at": 0.06,
+      "bus": "impacts",
+      "why": "the edge of it, so it is heard on a phone",
+      "seconds": 0.12,
+      "gain": -9.0,
+      "params": {"size": 0.35, "bright": 0.85}
+    },
+    {
+      "name": "sleeve",
+      "source": "cloth",
+      "at": 0.0,
+      "bus": "movement",
+      "why": "the arm",
+      "seconds": 0.3,
+      "gain": -16.0,
+      "params": {"size": 0.5, "speed": 2.5, "peak": 0.35}
     },
     {
       "name": "grit",

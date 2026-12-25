@@ -19,7 +19,7 @@ You write one Python file, `effects/<id>/scene.py`, out of ready-made blocks. Fl
 6. **`flame look <id> --times 0.4,hit+0.1,...`** and open the picture. Fix composition, size and light first.
 7. **`flame watch <id> [--reference clip.mp4]`** and open every strip. This is where stiff, small, dark and empty show. It also prints what is measurably weak and what to try. Fix, watch again. Expect 5 to 15 rounds of look and watch; the first version is never the one. Flame remembers every second of film it has drawn: after a change only the seconds it touches are drawn again, `critic` uses the same film, and a run that was cut off goes on where it stopped when you repeat the command.
 8. **`flame critic <id> [--reference clip.mp4]`** prepares a round. Start a fresh agent with exactly the sentence it prints (it must not see the code or this conversation), then `flame critic <id> --answer ...`. Fix what it found. Three rounds; the best-scoring version is brought back by itself.
-9. **Hand it over:** `flame render <id>` for the movie, then [roblox](references/roblox.md) for the game.
+9. **Hand it over:** `flame render <id>` for the movie, then [roblox](references/roblox.md) for the game. The movie is silent. If `flame audio` works here, the person also has Flame Audio: give the move its sound too, `flame audio start <id> --effect <id> --clip <the movie>`, and follow that module's guide (`flame guide audio`). If it does not, say that the film has no sound.
 
 No agents available for step 8? Score it yourself with `"reviewer": "author"` and say so. Never fill in an answer for someone else, and never report a score nobody gave.
 

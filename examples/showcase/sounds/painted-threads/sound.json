@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"unfurl": 0.32, "wrap": 1.1, "squeeze": 2.3, "pull": 2.72, "star": 3.86, "dark": 4.14, "boom": 4.52},
   "space": {"kind": "void", "size": 0.5, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [
     {"do": "hush", "at": "pull-0.05", "seconds": 0.05, "depth": -34},
     {"do": "hush", "at": "dark", "seconds": 0.375, "depth": -60},

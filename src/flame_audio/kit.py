@@ -206,7 +206,7 @@ class Sound:
         add("sub", "sub", 0.004, 1.2 + 0.12 * size, -4, "pressure in the chest", size=min(10, size * 1.2), turn=1.6)
         add("wave", "shockwave", 0.05, 1.4 + 0.25 * size, -8, "the wave passing you", size=size)
         if fire:
-            add("fire", "fire", 0.06, 1.4 + 0.3 * size, -13, "burning air", "destruction", fade=(0.02, 1.2), size=min(8, size), crackle=0.8)
+            add("fire", "fire", 0.06, 1.4 + 0.3 * size, -9, "burning air", "destruction", fade=(0.02, 1.2), size=min(8, size), crackle=0.12, chain=[{"fx": "lowpass", "hz": 1700}])
         if debris:
             add("debris", "rubble", 0.28, 1.8 + 0.4 * size, -11, "what was thrown up comes down", "destruction", material=debris, size=1 + size * 0.25)
         add("roll", "rumble", 0.2, 2.0 + 0.45 * size, -17, "it rolls away into the distance", "destruction", size=size, fade=(0.3, 1.6))
@@ -389,13 +389,13 @@ class Sound:
     @block("magic", "a portal or rift opens and stays open; it snaps shut at the end")
     def portal(self, start, seconds: float = 3.0, mood: str = "dark", size: float = 4, gain=0, pan=0, name="portal"):
         add, w, _ = self._set(name, start, gain, pan, "abilities")
-        add("open", "tear", 0, 0.7, -5, "the hole opens", material="space", size=size, speed=1.4)
-        add("sub", "sub", 0.02, 1.4, -7, "the drop behind it", size=size)
-        add("hum", "aura", 0.1, seconds - 0.1, -9, "the other side", mood=mood, size=size, fade=(0.3, 0.15))
-        add("wind", "wind", 0.05, seconds - 0.05, -11, "air pouring through", "ambience", speed=2.4, howl=0.7, fade=(0.3, 0.1))
-        add("pulse", "throb", 0.05, seconds - 0.05, -8, "it breathes", mood=mood, size=size, rate=2.2, bright=0.4, fade=(0.2, 0.1))
-        add("bend", "warp", 0.05, seconds - 0.05, -13, "space bending round it", size=size, fade=(0.3, 0.1))
-        add("shut", "blink", seconds - 0.45, 0.9, -5, "it closes", mood=mood, size=size, turn=-2)
+        add("open", "tear", 0, 0.7, 1, "the hole opens", material="space", size=size, speed=1.4)
+        add("sub", "sub", 0.02, 1.4, -3, "the drop behind it", size=size)
+        add("hum", "aura", 0.1, seconds - 0.1, -13, "the other side", mood=mood, size=size, fade=(0.3, 0.15))
+        add("wind", "wind", 0.05, seconds - 0.05, -15, "air pouring through", "ambience", speed=2.4, howl=0.7, fade=(0.3, 0.1))
+        add("pulse", "throb", 0.05, seconds - 0.05, -13, "it breathes", mood=mood, size=size, rate=2.2, bright=0.4, fade=(0.2, 0.1))
+        add("bend", "warp", 0.05, seconds - 0.05, -17, "space bending round it", size=size, fade=(0.3, 0.1))
+        add("shut", "blink", seconds - 0.45, 0.9, 1, "it closes", mood=mood, size=size, turn=-2)
         return self
 
     @block("magic", "a teleport, a dodge, a vanish")

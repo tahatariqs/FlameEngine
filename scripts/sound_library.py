@@ -17,7 +17,9 @@ def entry(name, title, category, tags, about, use, direction, why, mistakes, cha
 entry("light-impact", "Light impact", "impacts", "hit punch small melee combat quick", "A quick clean hit that can be heard a hundred times.", "Basic attacks, light melee, small objects hitting something.",
       "Tight and dry. The snap does the talking; the body is over before the next swing.", ["All of it is over in half a second, so a combo stays readable.", "No sub: small hits without deep bass leave room for the heavy one that ends the combo."],
       ["Making every light hit as big as the finisher. Then the finisher is nothing.", "One single take. Export four."], ["heavier=0.4 for the third hit of a combo", "mood on the punch for an element"], 0.7, "tight", '''
-s.punch(0.06, power=0.9, size=1.0)
+s.punch(0.06, power=0.75, size=1.0)
+s.layer("snap", "crack", 0.06, 0.12, -9, size=0.35, bright=0.85, why="the edge of it, so it is heard on a phone", bus="impacts")
+s.layer("sleeve", "cloth", 0.0, 0.3, -16, size=0.5, speed=2.5, peak=0.35, why="the arm", bus="movement")
 s.layer("grit", "rubble", 0.08, 0.35, -17, material="dirt", size=0.3, rate=[[0, 60], [0.3, 3]], why="a little dust off the sleeve", bus="destruction")
 ''')
 entry("heavy-impact", "Heavy impact", "impacts", "hit slam stone ground boss landing weight", "Stone hit so hard that the floor gives.", "Ground slams, a boss landing, the last hit of a combo.",
@@ -172,10 +174,11 @@ s.underwater(0, 18, size=3)
 s.layer("call", "osc", 8.0, 2.8, -24, pitch=[[0, 120], [1.3, 185, "smooth"], [2.8, 80, "smooth"]], count=4, rough=0.006, send=1.3, fade=(0.8, 1.0), pan=0.5, why="something very large, very far", bus="ambience")
 ''', loop=True)
 entry("mechanism", "Mechanism", "mechanical", "machine gears door lever clockwork lock", "A lever, gears that catch, a heavy lock falling home.", "Doors, elevators, traps, a vault, a puzzle solved.", "Cause, movement, result.", ["It ends on the heaviest sound. A machine is only satisfying when it arrives."], ["Endless whirring with no end."], ["bigger=0.7 for a gate", "material wood for a mill"], 2.6, "hall", '''
-s.layer("lever", "strike", 0.08, 0.4, -7, material="metal", size=0.9, hard=0.6, ring=0.35, why="somebody pulls it", bus="impacts")
+s.layer("lever", "strike", 0.08, 0.4, -5, material="armor", size=0.8, hard=0.7, ring=0.6, why="somebody pulls it", bus="impacts")
 s.clock(0.3, 1.5, rate=7, size=2, gain=-5)
 s.layer("motor", "motor", 0.3, 1.5, -15, pitch=[[0, 80], [0.4, 190], [1.5, 150]], size=1.5, why="something heavy turns", bus="impacts")
-s.impact(1.86, size=2.5, material="metal", debris=False, gain=-2, name="lock")
+s.layer("bolt", "scrape", 1.72, 0.16, -8, material="metal", size=1.5, speed=3, why="the bolt runs home", bus="impacts")
+s.impact(1.88, size=2.5, material="armor", debris=False, name="lock")
 ''')
 entry("menu-press", "Menu press", "interface", "ui button click tap interface", "A soft press that answers.", "Every button.", "Under a fifth of a second. Felt, not noticed.", ["A tick for the finger and a note for the machine. The note is what makes it feel nice."], ["High, loud, long. It will be heard ten thousand times."], ["pitch=1.2 for a smaller button"], 0.3, "none", '''
 s.button(0.02, "press")
@@ -192,7 +195,7 @@ s.ambience("hospital", 0, 24)
 entry("dragon-roar", "Dragon roar", "creatures", "monster beast boss creature growl", "It draws breath. You have half a second to be afraid.", "A dragon's entrance, a boss changing phase.", "Breath, chest, throat, shriek, and the hills answering.",
       ["The breath before it is the best part.", "Throat and shriek are two voices that do not quite agree. One voice would be a lion.", "It falls at the end. A roar that stays up is a siren."], ["Playing it at every attack. One roar is an event; use growl for the rest."], ["who=\"wyrm\" darker=0.4 for an older one", "smaller=0.7 for a young one"], 3.8, "canyon", '''
 s.roar(0.55, 2.4, who="dragon", size=8, scream=0.6)
-s.layer("wind", "whoosh", 0.75, 1.6, -13, size=8, speed=0.7, why="its breath reaches you", bus="creatures")
+s.wind(0, 3.8, speed=0.4, gain=-16)
 ''')
 entry("ghost-presence", "Something is here", "supernatural", "ghost spirit curse whisper haunted", "A cold breath, a voice with no words, and it is gone.", "Ghosts, curses, a cursed item picked up, the first sign of a boss.", "Close, thin, wrong.", ["It comes from one side and leaves by the other, through you.", "The voice breathes in, not out. People notice without knowing what."], ["A loud wail."], ["farther=0.7 as a warning", "angrier=0.6 when it attacks"], 4.0, "cathedral", '''
 s.layer("cold", "wind", 0.1, 3.6, [[0, -30], [1.6, -14], [3.6, -40]], speed=0.6, howl=0.9, bright=0.6, pan=[[0, -0.8], [3.4, 0.8]], why="cold air that should not move", bus="ambience")
@@ -204,8 +207,8 @@ entry("sea-dragon-breach", "Sea dragon rises", "creatures", "water dragon serpen
       ["The roar waits until the splash has stepped back. Both at once would be noise.", "The people come last. They tell the player how big it is.", "Crystal 0.3 in the water makes it a creature of legend and not a whale."], ["Everything in the first half second."], ["who=\"wyrm\"", "Take the breach out for a dragon of the sky"], 5.2, "outdoor", '''
 up = s.event("up", 0.5)
 s.sea(0, 5.2, size=2, crystal=0.2, gain=-3)
-s.breach(up, size=8, crystal=0.3, gain=-2)
-s.roar(up + 0.75, 1.9, who="dragon", size=8, scream=0.5, gain=2)
+s.breach(up, size=8, crystal=0.3, gain=-3)
+s.roar(up + 0.85, 1.9, who="dragon", size=8, scream=0.7, gain=5)
 s.say(up + 1.5, "woahhh", who="people", gain=-3)
 s.layer("rain", "drops", up + 2.4, 2.0, -15, size=1.4, rate=[[0, 26], [2, 3]], why="the sea falling off it", bus="water")
 ''')

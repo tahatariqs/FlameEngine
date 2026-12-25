@@ -96,10 +96,10 @@
       "why": "burning air",
       "at": "blast+0.06",
       "seconds": 3.8,
-      "gain": -13.0,
+      "gain": -9.0,
       "group": "destruction",
-      "settings": {"size": 8, "crackle": 0.8},
-      "chain": []
+      "settings": {"size": 8, "crackle": 0.12},
+      "chain": [{"fx": "lowpass", "hz": 1700}]
     },
     {
       "name": "explosion/debris",
@@ -148,21 +148,21 @@
   ],
   "materials": ["concrete", "metal", "stone"],
   "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -40}, {"do": "climax", "at": "blast", "lift": 4}],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -17.3,
     "loudest": -10.5,
-    "range": 20.4,
+    "range": 20.5,
     "truePeak": -1.29,
-    "bands": {"sub": -3.4, "bass": -5.3, "low mids": -7.9, "mids": -14.1, "presence": -16.0, "air": -20.0}
+    "bands": {"sub": -3.3, "bass": -5.0, "low mids": -8.7, "mids": -14.3, "presence": -15.6, "air": -19.9}
   },
   "resembles": [
-    ["Fusillade", 0.91],
-    ["Gunshot, gunfire", 0.87],
-    ["Explosion", 0.83],
-    ["Boom", 0.82],
-    ["Rain", 0.57],
-    ["Burst, pop", 0.41]
+    ["Boom", 0.95],
+    ["Explosion", 0.88],
+    ["Gunshot, gunfire", 0.72],
+    ["Fusillade", 0.48],
+    ["Eruption", 0.43],
+    ["Fire", 0.38]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

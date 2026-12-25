@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"blast": 0.5},
   "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -34}, {"do": "climax", "at": "blast", "lift": 4}],
   "layers": [
     {

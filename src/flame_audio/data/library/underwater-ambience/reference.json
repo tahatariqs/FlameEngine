@@ -45,21 +45,21 @@
   ],
   "materials": [],
   "moments": [{"do": "muffle", "at": 0.0, "seconds": 18, "hz": 480}],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
-    "loudness": -14.0,
-    "loudest": -12.1,
-    "range": 2.8,
-    "truePeak": -1.3,
+    "loudness": -26.0,
+    "loudest": -24.1,
+    "range": 2.9,
+    "truePeak": -13.23,
     "bands": {"sub": -5.5, "bass": -3.9, "low mids": -5.3, "mids": -29.8, "presence": -90.0, "air": -90.0}
   },
   "resembles": [
-    ["Heart murmur", 0.87],
-    ["Whale vocalization", 0.87],
-    ["Heart sounds, heartbeat", 0.86],
-    ["Music", 0.78],
-    ["Whoosh, swoosh, swish", 0.52],
-    ["Sonar", 0.36]
+    ["Heart sounds, heartbeat", 0.74],
+    ["White noise", 0.71],
+    ["Throbbing", 0.71],
+    ["Noise", 0.64],
+    ["Whale vocalization", 0.64],
+    ["Thunderstorm", 0.62]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

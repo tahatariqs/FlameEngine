@@ -64,7 +64,7 @@
   ],
   "materials": [],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -14.3,
     "loudest": -13.0,
@@ -73,12 +73,12 @@
     "bands": {"sub": -9.0, "bass": -13.2, "low mids": -14.9, "mids": -5.4, "presence": -4.7, "air": -8.1}
   },
   "resembles": [
-    ["Sound effect", 0.37],
-    ["Burst, pop", 0.24],
-    ["Whoosh, swoosh, swish", 0.21],
-    ["Bang", 0.1],
-    ["Glass", 0.07],
-    ["Arrow", 0.07]
+    ["Whoosh, swoosh, swish", 0.38],
+    ["Sound effect", 0.29],
+    ["Burst, pop", 0.2],
+    ["Arrow", 0.14],
+    ["Bang", 0.13],
+    ["Ding", 0.09]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

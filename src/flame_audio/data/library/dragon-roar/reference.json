@@ -44,12 +44,23 @@
       "chain": []
     },
     {
+      "name": "roar/shriek",
+      "what": "screech",
+      "why": "a second voice, torn and high, that does not agree with the first",
+      "at": 0.742,
+      "seconds": 1.92,
+      "gain": -13.0,
+      "group": "creatures",
+      "settings": {"size": 4.2},
+      "chain": []
+    },
+    {
       "name": "roar/under",
       "what": "roar",
       "why": "a second, deeper throat makes it huge",
       "at": 0.6,
       "seconds": 2.688,
-      "gain": -11.0,
+      "gain": -14.0,
       "group": "creatures",
       "settings": {"who": "dragon", "size": 12, "scream": 0, "rough": 1},
       "chain": []
@@ -60,7 +71,7 @@
       "why": "the push of its breath",
       "at": 0.65,
       "seconds": 2.4,
-      "gain": -18.0,
+      "gain": -24.0,
       "group": "creatures",
       "settings": {"size": 5.6},
       "chain": []
@@ -71,40 +82,40 @@
       "why": "the ground answers",
       "at": 0.63,
       "seconds": 2.64,
-      "gain": -24.0,
+      "gain": -30.0,
       "group": "destruction",
       "settings": {"size": 8},
       "chain": []
     },
     {
-      "name": "wind",
-      "what": "whoosh",
-      "why": "its breath reaches you",
-      "at": 0.75,
-      "seconds": 1.6,
-      "gain": -13.0,
-      "group": "creatures",
-      "settings": {"size": 8, "speed": 0.7},
+      "name": "wind/air",
+      "what": "wind",
+      "why": "gusts",
+      "at": 0.0,
+      "seconds": 3.8,
+      "gain": -27.0,
+      "group": "ambience",
+      "settings": {"speed": 0.4, "howl": 0.3},
       "chain": []
     }
   ],
   "materials": [],
   "moments": [{"do": "climax", "at": 0.55, "lift": 4}],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
-    "loudness": -14.5,
+    "loudness": -14.6,
     "loudest": -11.9,
-    "range": 18.4,
-    "truePeak": -1.3,
-    "bands": {"sub": -2.8, "bass": -7.5, "low mids": -7.7, "mids": -9.3, "presence": -19.4, "air": -36.0}
+    "range": 17.9,
+    "truePeak": -1.29,
+    "bands": {"sub": -7.0, "bass": -5.6, "low mids": -5.7, "mids": -6.7, "presence": -14.9, "air": -23.3}
   },
   "resembles": [
-    ["Vehicle", 0.81],
-    ["Explosion", 0.43],
-    ["Sound effect", 0.39],
-    ["Roar", 0.32],
-    ["Boom", 0.3],
-    ["Roaring cats (lions, tigers)", 0.28]
+    ["Vehicle", 0.82],
+    ["Animal", 0.75],
+    ["Growling", 0.56],
+    ["Domestic animals, pets", 0.54],
+    ["Sound effect", 0.45],
+    ["Dog", 0.35]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

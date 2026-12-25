@@ -28,25 +28,26 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 - `sea/lapping` at 0.0, -26.0 dB, stream: small water close by
 - `breach/below` at 0.0, moving level, underwater: something is coming
 - `breach/push` at 0.0, moving level, rumble: the sea bed shakes
-- `breach/burst` at up, -1.0 dB, splash: the surface breaks
-- `breach/second` at up+0.16, -6.0 dB, splash: the rest of it follows
-- `breach/weight` at up, -7.0 dB, boom: tons of water thrown aside
-- `breach/sub` at up+0.01, -9.0 dB, sub: you feel it in the boat
-- `breach/body` at up-0.05, -10.0 dB, whoosh: its body rising past you
-- `breach/pouring` at up+0.3, -16.0 dB, rain: water streaming off it
-- `breach/streams` at up+0.4, -20.0 dB, stream: gushing back into the sea
-- `breach/glass` at up+0.05, -19.9 dB, sparkle: every drop rings
-- `roar/breath` at up+0.33, -13.0 dB, growl: it draws breath
-- `roar/voice` at up+0.75, 3.0 dB, roar: the roar
-- `roar/under` at up+0.8, -9.0 dB, roar: a second, deeper throat makes it huge
-- `roar/force` at up+0.85, -16.0 dB, shockwave: the push of its breath
-- `roar/floor` at up+0.83, -22.0 dB, rumble: the ground answers
+- `breach/burst` at up, -2.0 dB, splash: the surface breaks
+- `breach/second` at up+0.16, -7.0 dB, splash: the rest of it follows
+- `breach/weight` at up, -8.0 dB, boom: tons of water thrown aside
+- `breach/sub` at up+0.01, -10.0 dB, sub: you feel it in the boat
+- `breach/body` at up-0.05, -11.0 dB, whoosh: its body rising past you
+- `breach/pouring` at up+0.3, -17.0 dB, rain: water streaming off it
+- `breach/streams` at up+0.4, -21.0 dB, stream: gushing back into the sea
+- `breach/glass` at up+0.05, -20.9 dB, sparkle: every drop rings
+- `roar/breath` at up+0.43, -10.0 dB, growl: it draws breath
+- `roar/voice` at up+0.85, 6.0 dB, roar: the roar
+- `roar/shriek` at up+1.002, -8.0 dB, screech: a second voice, torn and high, that does not agree with the first
+- `roar/under` at up+0.9, -9.0 dB, roar: a second, deeper throat makes it huge
+- `roar/force` at up+0.95, -19.0 dB, shockwave: the push of its breath
+- `roar/floor` at up+0.93, -25.0 dB, rumble: the ground answers
 - `voice/woah` at up+1.5, -6.0 dB, voice: people: woahhh
 - `rain` at up+2.4, -15.0 dB, drops: the sea falling off it
 
 ## Measured
 
-5.2 s. -14.8 LUFS, moves by 22.3 dB. Balance in dB: sub -2.9, bass -8.5, low mids -7.3, mids -8.1, presence -19.9, air -31.
-A listening machine takes it for Gunshot, gunfire (0.66), Explosion (0.64), Vehicle (0.51), Fusillade (0.44). That says what it resembles, not how good it is.
+5.2 s. -15.0 LUFS, moves by 24.3 dB. Balance in dB: sub -6.5, bass -6.6, low mids -5.4, mids -6.3, presence -15.4, air -22.2.
+A listening machine takes it for Gunshot, gunfire (0.90), Explosion (0.86), Fusillade (0.64), Artillery fire (0.58). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

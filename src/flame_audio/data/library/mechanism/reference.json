@@ -23,9 +23,9 @@
       "why": "somebody pulls it",
       "at": 0.08,
       "seconds": 0.4,
-      "gain": -7.0,
+      "gain": -5.0,
       "group": "impacts",
-      "settings": {"material": "metal", "size": 0.9, "hard": 0.6, "ring": 0.35},
+      "settings": {"material": "armor", "size": 0.8, "hard": 0.7, "ring": 0.6},
       "chain": []
     },
     {
@@ -51,12 +51,23 @@
       "chain": []
     },
     {
+      "name": "bolt",
+      "what": "scrape",
+      "why": "the bolt runs home",
+      "at": 1.72,
+      "seconds": 0.16,
+      "gain": -8.0,
+      "group": "impacts",
+      "settings": {"material": "metal", "size": 1.5, "speed": 3},
+      "chain": []
+    },
+    {
       "name": "lock/snap",
       "what": "crack",
       "why": "the first instant: cuts through everything",
-      "at": 1.86,
+      "at": 1.88,
       "seconds": 0.35,
-      "gain": -7.0,
+      "gain": -5.0,
       "group": "impacts",
       "settings": {"size": 1.25, "bright": 0.65},
       "chain": []
@@ -65,9 +76,9 @@
       "name": "lock/body",
       "what": "boom",
       "why": "the weight in the middle",
-      "at": 1.86,
+      "at": 1.88,
       "seconds": 2.075,
-      "gain": [[0, -3], [0.33, -3], [1.125, -11, "smooth"]],
+      "gain": [[0, -1], [0.33, -1], [1.125, -9, "smooth"]],
       "group": "impacts",
       "settings": {"size": 2.5, "hard": 0.8, "bright": 0.45, "rough": 0.45},
       "chain": []
@@ -75,21 +86,21 @@
     {
       "name": "lock/contact",
       "what": "strike",
-      "why": "what was hit: metal",
-      "at": 1.86,
+      "why": "what was hit: armor",
+      "at": 1.88,
       "seconds": 1.2,
-      "gain": -11.0,
+      "gain": -9.0,
       "group": "impacts",
-      "settings": {"material": "metal", "size": 1.25, "hard": 0.75, "ring": 0.8},
+      "settings": {"material": "armor", "size": 1.25, "hard": 0.75, "ring": 0.8},
       "chain": []
     },
     {
       "name": "lock/sub",
       "what": "sub",
       "why": "pressure in the chest",
-      "at": 1.864,
+      "at": 1.884,
       "seconds": 1.2,
-      "gain": -6.0,
+      "gain": -4.0,
       "group": "impacts",
       "settings": {"size": 2.5},
       "chain": []
@@ -98,30 +109,30 @@
       "name": "lock/wave",
       "what": "shockwave",
       "why": "air pushed outward",
-      "at": 1.89,
+      "at": 1.91,
       "seconds": 1.5,
-      "gain": -12.0,
+      "gain": -10.0,
       "group": "impacts",
       "settings": {"size": 2.5},
       "chain": []
     }
   ],
-  "materials": ["metal"],
-  "moments": [{"do": "climax", "at": 1.86, "lift": 4}],
-  "master": {"loudness": -14.0},
+  "materials": ["armor", "metal"],
+  "moments": [{"do": "climax", "at": 1.88, "lift": 4}],
+  "master": {},
   "measured": {
-    "loudness": -16.5,
+    "loudness": -16.6,
     "loudest": -11.3,
-    "range": 9.0,
-    "truePeak": -1.27,
-    "bands": {"sub": -6.9, "bass": -5.0, "low mids": -8.5, "mids": -8.1, "presence": -8.1, "air": -15.5}
+    "range": 10.2,
+    "truePeak": -1.3,
+    "bands": {"sub": -6.7, "bass": -5.2, "low mids": -11.4, "mids": -10.2, "presence": -5.9, "air": -12.7}
   },
   "resembles": [
-    ["Music", 0.97],
-    ["Vehicle", 0.17],
-    ["Static", 0.17],
+    ["Music", 0.59],
+    ["Vehicle", 0.26],
+    ["Tools", 0.18],
     ["Motor vehicle (road)", 0.13],
-    ["Electronic music", 0.1],
+    ["Power tool", 0.12],
     ["Car", 0.1]
   ],
   "variation": {"takes": 3, "amount": 0.5},

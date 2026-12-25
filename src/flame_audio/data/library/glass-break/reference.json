@@ -89,7 +89,7 @@
   ],
   "materials": ["glass", "wood"],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -16.2,
     "loudest": -10.9,
@@ -98,12 +98,12 @@
     "bands": {"sub": -15.6, "bass": -16.9, "low mids": -19.5, "mids": -6.3, "presence": -3.4, "air": -6.4}
   },
   "resembles": [
-    ["Shatter", 0.83],
-    ["Glass", 0.83],
-    ["Breaking", 0.73],
-    ["Chink, clink", 0.51],
-    ["Cowbell", 0.42],
-    ["Bicycle bell", 0.39]
+    ["Shatter", 0.89],
+    ["Glass", 0.85],
+    ["Breaking", 0.72],
+    ["Telephone", 0.48],
+    ["Cowbell", 0.46],
+    ["Chink, clink", 0.44]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

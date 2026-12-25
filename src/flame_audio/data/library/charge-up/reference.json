@@ -89,7 +89,7 @@
   ],
   "materials": ["stone"],
   "moments": [{"do": "hush", "at": "ready-0.1", "seconds": 0.1, "depth": -34}],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -14.0,
     "loudest": -10.7,
@@ -97,14 +97,7 @@
     "truePeak": -1.61,
     "bands": {"sub": -4.1, "bass": -3.8, "low mids": -10.5, "mids": -13.8, "presence": -12.9, "air": -17.7}
   },
-  "resembles": [
-    ["Buzz", 0.43],
-    ["Boat, Water vehicle", 0.31],
-    ["Snake", 0.25],
-    ["Insect", 0.25],
-    ["Vehicle", 0.24],
-    ["Wild animals", 0.23]
-  ],
+  "resembles": [["Buzz", 0.47], ["Music", 0.34], ["Insect", 0.3], ["Crackle", 0.27], ["Snake", 0.26], ["Wild animals", 0.26]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

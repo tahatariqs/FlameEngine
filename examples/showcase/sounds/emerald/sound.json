@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"grow": 0.34, "ribbons": 0.82, "hand": 2.12, "sun": 2.62, "jewel": 3.4, "blast": 3.93, "after": 4.6},
   "space": {"kind": "cathedral", "size": 0.6, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [
     {"do": "hush", "at": "sun-0.04", "seconds": 0.04, "depth": -34},
     {"do": "hush", "at": "jewel-0.04", "seconds": 0.05, "depth": -40},

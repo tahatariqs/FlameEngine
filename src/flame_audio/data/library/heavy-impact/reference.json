@@ -152,15 +152,22 @@
   ],
   "materials": ["stone"],
   "moments": [{"do": "hush", "at": "hit-0.05", "seconds": 0.05, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
-    "loudness": -17.1,
-    "loudest": -11.2,
-    "range": 14.3,
-    "truePeak": -1.3,
-    "bands": {"sub": -2.0, "bass": -6.8, "low mids": -10.0, "mids": -13.7, "presence": -18.3, "air": -23.8}
+    "loudness": -16.6,
+    "loudest": -11.0,
+    "range": 13.8,
+    "truePeak": -1.29,
+    "bands": {"sub": -2.1, "bass": -6.9, "low mids": -10.1, "mids": -13.7, "presence": -15.1, "air": -19.9}
   },
-  "resembles": [["Boom", 0.73], ["Explosion", 0.59], ["Crack", 0.54], ["Rain", 0.54], ["Eruption", 0.39], ["Burst, pop", 0.34]],
+  "resembles": [
+    ["Explosion", 0.75],
+    ["Gunshot, gunfire", 0.72],
+    ["Fusillade", 0.69],
+    ["Crack", 0.49],
+    ["Fire", 0.38],
+    ["Boom", 0.32]
+  ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

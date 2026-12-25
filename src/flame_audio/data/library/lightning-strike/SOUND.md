@@ -32,6 +32,6 @@ A near strike: a rip, a crack, the sky rolling away.
 ## Measured
 
 3.6 s. -14.6 LUFS, moves by 16.1 dB. Balance in dB: sub -7.1, bass -3.8, low mids -5.1, mids -12.4, presence -19.4, air -22.7.
-A listening machine takes it for Explosion (0.92), Boom (0.83), Eruption (0.73), Gunshot, gunfire (0.56). That says what it resembles, not how good it is.
+A listening machine takes it for Explosion (0.93), Boom (0.83), Eruption (0.76), Gunshot, gunfire (0.63). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

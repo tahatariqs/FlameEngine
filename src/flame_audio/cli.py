@@ -131,23 +131,24 @@ def validate(a):
 @command("audio render", "write finished files: other formats, takes that differ a little, or every layer on its own", ID, arg("--format", default="wav", help="wav, ogg, mp3, flac or m4a"), arg("--takes", type=int, default=0, help="this many variations, so a repeated sound never repeats exactly"),
          arg("--amount", type=float, default=0.5, help="how different the takes are, 0 to 1"), arg("--stems", action="store_true", help="every layer as its own file"), arg("--mono", action="store_true"), arg("--out", help="folder"))
 def render_cmd(a):
-    from . import render, vary
+    from . import check, render, vary
     from .dsp import mono
     from .files import write
     s = studio(a)
     d = s.run(a.id)
     out = Path(a.out) if a.out else s.out(a.id) / ("takes" if a.takes else "stems" if a.stems else "files")
-    done, end = [], "." + a.format.lstrip(".")
+    done, notes, end = [], [], "." + a.format.lstrip(".")
     shape = mono if a.mono else (lambda x: x)
     if a.stems:
         r = render.render(d, s.root, s.cache, keep=True)
         done = [write(out / f"{n.replace('/', '-')}{end}", shape(x)) for n, x in r["stems"].items()]
         done.append(write(out / f"place{end}", shape(r["wet"])))
     elif a.takes:
-        done = [write(out / f"{a.id}-{i + 1}{end}", shape(render.render(vary.take(d, i, a.amount), s.root, s.cache)["mix"])) for i in range(a.takes)]
+        xs = [render.render(vary.take(d, i, a.amount), s.root, s.cache)["mix"] for i in range(a.takes)]
+        done, notes = [write(out / f"{a.id}-{i + 1}{end}", shape(x)) for i, x in enumerate(xs)], check.alike(xs)
     else:
         done.append(write(out / f"{a.id}{end}", shape(render.render(d, s.root, s.cache)["mix"])))
-    return Result("audio render", outputs=[rel(p) for p in done], text=[f"Wrote {len(done)} file(s) to {rel(out)}."])
+    return Result("audio render", outputs=[rel(p) for p in done], text=[f"Wrote {len(done)} file(s) to {rel(out)}."], diagnostics=notes)
 
 
 @command("audio film", "put any sound file under any film; the pictures are copied untouched", arg("clip"), arg("sound", help="a sound ID here, or a sound file"), arg("--out", required=True), arg("--keep-own", type=float, default=0.0))

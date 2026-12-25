@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"slash": 0.3, "line": 1.1, "open": 1.92, "near": 3.68, "shatter": 4.52},
   "space": {"kind": "void", "size": 0.5, "wet": 0.8},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [
     {"do": "hush", "at": "line", "seconds": 0.1, "depth": -40},
     {"do": "hush", "at": "open-0.09", "seconds": 0.09, "depth": -50},

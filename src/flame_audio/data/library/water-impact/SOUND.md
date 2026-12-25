@@ -31,6 +31,6 @@ Something heavy hits deep water: a slap, a hollow boom, a column that falls back
 ## Measured
 
 3 s. -15.2 LUFS, moves by 10.4 dB. Balance in dB: sub -2.5, bass -12.6, low mids -8.9, mids -8, presence -12.1, air -16.1.
-A listening machine takes it for Water (0.82), Stream (0.80), Slosh (0.66), Splash, splatter (0.59). That says what it resembles, not how good it is.
+A listening machine takes it for Water (0.82), Stream (0.80), Slosh (0.73), Splash, splatter (0.63). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

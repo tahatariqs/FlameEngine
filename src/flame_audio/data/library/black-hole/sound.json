@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"hole": 0.1, "collapse": 3.6, "burst": 4.05},
   "space": {"kind": "void", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "hush", "at": "burst-0.18", "seconds": 0.18, "depth": -60}, {"do": "climax", "at": "burst", "lift": 4}],
   "layers": [
     {

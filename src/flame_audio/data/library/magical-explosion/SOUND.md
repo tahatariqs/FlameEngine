@@ -43,6 +43,6 @@ A blast of light instead of fire: it blooms, rings and falls as glitter.
 ## Measured
 
 3.4 s. -15.9 LUFS, moves by 19.0 dB. Balance in dB: sub -4.9, bass -7.2, low mids -8.9, mids -6, presence -10.4, air -19.1.
-A listening machine takes it for Music (0.63), Glass (0.29), Sound effect (0.17), Chink, clink (0.17). That says what it resembles, not how good it is.
+A listening machine takes it for Music (0.63), Whoosh, swoosh, swish (0.34), Arrow (0.29), Glass (0.28). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

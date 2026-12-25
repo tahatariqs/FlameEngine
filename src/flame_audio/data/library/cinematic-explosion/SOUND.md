@@ -30,7 +30,7 @@ A film explosion: silence, a crack, two bodies of fire, an echo rolling off the 
 - `explosion/second` at blast+0.09, moving level, boom: a bigger, darker blast right behind it
 - `explosion/sub` at blast+0.004, -4.0 dB, sub: pressure in the chest
 - `explosion/wave` at blast+0.05, -8.0 dB, shockwave: the wave passing you
-- `explosion/fire` at blast+0.06, -13.0 dB, fire: burning air
+- `explosion/fire` at blast+0.06, -9.0 dB, fire: burning air
 - `explosion/debris` at blast+0.28, -11.0 dB, rubble: what was thrown up comes down
 - `explosion/roll` at blast+0.2, -17.0 dB, rumble: it rolls away into the distance
 - `debris/pieces` at blast+1, -15.0 dB, rubble: landing, bouncing, settling
@@ -38,7 +38,7 @@ A film explosion: silence, a crack, two bodies of fire, an echo rolling off the 
 
 ## Measured
 
-5 s. -17.3 LUFS, moves by 20.4 dB. Balance in dB: sub -3.4, bass -5.3, low mids -7.9, mids -14.1, presence -16, air -20.
-A listening machine takes it for Fusillade (0.91), Gunshot, gunfire (0.87), Explosion (0.83), Boom (0.82). That says what it resembles, not how good it is.
+5 s. -17.3 LUFS, moves by 20.5 dB. Balance in dB: sub -3.3, bass -5, low mids -8.7, mids -14.3, presence -15.6, air -19.9.
+A listening machine takes it for Boom (0.95), Explosion (0.88), Gunshot, gunfire (0.72), Fusillade (0.48). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

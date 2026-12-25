@@ -31,7 +31,7 @@ A splash whose drops ring like glass before they land.
 
 ## Measured
 
-2.6 s. -14.5 LUFS, moves by 8.2 dB. Balance in dB: sub -4.5, bass -9.3, low mids -7.3, mids -6.6, presence -10.8, air -15.5.
-A listening machine takes it for Liquid (0.43), Water (0.33), Splash, splatter (0.32), Slosh (0.32). That says what it resembles, not how good it is.
+2.6 s. -14.5 LUFS, moves by 8.3 dB. Balance in dB: sub -4.5, bass -9.3, low mids -7.3, mids -6.6, presence -10.6, air -15.3.
+A listening machine takes it for Burst, pop (0.48), Breaking (0.44), Glass (0.41), Liquid (0.38). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {},
   "space": {"kind": "corridor", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [],
   "layers": [
     {

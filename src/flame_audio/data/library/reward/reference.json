@@ -89,21 +89,21 @@
   ],
   "materials": ["glass"],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
-    "loudness": -14.0,
-    "loudest": -10.6,
-    "range": 26.5,
+    "loudness": -14.1,
+    "loudest": -10.5,
+    "range": 26.4,
     "truePeak": -1.3,
-    "bands": {"sub": -25.1, "bass": -35.1, "low mids": -40.0, "mids": -3.0, "presence": -3.4, "air": -14.2}
+    "bands": {"sub": -25.0, "bass": -35.0, "low mids": -40.0, "mids": -2.9, "presence": -3.5, "air": -14.6}
   },
   "resembles": [
-    ["Music", 0.9],
-    ["Ringtone", 0.43],
-    ["Music for children", 0.42],
-    ["Telephone", 0.33],
-    ["Glockenspiel", 0.3],
-    ["Alarm", 0.21]
+    ["Ringtone", 0.99],
+    ["Telephone", 0.99],
+    ["Alarm", 0.97],
+    ["Music", 0.67],
+    ["Music for children", 0.22],
+    ["Jingle, tinkle", 0.17]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

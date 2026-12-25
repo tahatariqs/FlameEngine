@@ -21,18 +21,19 @@ A lever, gears that catch, a heavy lock falling home.
 
 ## Layers
 
-- `lever` at 0.08, -7.0 dB, strike: somebody pulls it
+- `lever` at 0.08, -5.0 dB, strike: somebody pulls it
 - `clock/ticks` at 0.3, -12.0 dB, clockwork: wheel after wheel
 - `motor` at 0.3, -15.0 dB, motor: something heavy turns
-- `lock/snap` at 1.86, -7.0 dB, crack: the first instant: cuts through everything
-- `lock/body` at 1.86, moving level, boom: the weight in the middle
-- `lock/contact` at 1.86, -11.0 dB, strike: what was hit: metal
-- `lock/sub` at 1.864, -6.0 dB, sub: pressure in the chest
-- `lock/wave` at 1.89, -12.0 dB, shockwave: air pushed outward
+- `bolt` at 1.72, -8.0 dB, scrape: the bolt runs home
+- `lock/snap` at 1.88, -5.0 dB, crack: the first instant: cuts through everything
+- `lock/body` at 1.88, moving level, boom: the weight in the middle
+- `lock/contact` at 1.88, -9.0 dB, strike: what was hit: armor
+- `lock/sub` at 1.884, -4.0 dB, sub: pressure in the chest
+- `lock/wave` at 1.91, -10.0 dB, shockwave: air pushed outward
 
 ## Measured
 
-2.6 s. -16.5 LUFS, moves by 9.0 dB. Balance in dB: sub -6.9, bass -5, low mids -8.5, mids -8.1, presence -8.1, air -15.5.
-A listening machine takes it for Music (0.97), Vehicle (0.17), Static (0.17), Motor vehicle (road) (0.13). That says what it resembles, not how good it is.
+2.6 s. -16.6 LUFS, moves by 10.2 dB. Balance in dB: sub -6.7, bass -5.2, low mids -11.4, mids -10.2, presence -5.9, air -12.7.
+A listening machine takes it for Music (0.59), Vehicle (0.26), Tools (0.18), Motor vehicle (road) (0.13). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

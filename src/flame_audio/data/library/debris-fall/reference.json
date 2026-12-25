@@ -53,7 +53,7 @@
   ],
   "materials": ["stone"],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -15.3,
     "loudest": -13.3,
@@ -61,7 +61,7 @@
     "truePeak": -1.19,
     "bands": {"sub": -3.3, "bass": -8.3, "low mids": -9.7, "mids": -7.7, "presence": -10.7, "air": -15.6}
   },
-  "resembles": [["Crack", 0.61], ["Explosion", 0.44], ["Fire", 0.42], ["Rain", 0.4], ["Breaking", 0.4], ["Gunshot, gunfire", 0.36]],
+  "resembles": [["Crack", 0.85], ["Breaking", 0.81], ["Fire", 0.44], ["Rain", 0.4], ["Explosion", 0.36], ["Crackle", 0.28]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

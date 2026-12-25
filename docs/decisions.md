@@ -21,9 +21,18 @@
 
 ## Where this is going
 
-Flame Engine is the base. Modules plug into it, are sold on their own, and each one comes with the engine included. The engine itself is not given away: you get it by buying any module. This repository is the engine plus the first module, **Flame FX**. Not started, on purpose: **Flame Motion** (animation), **Flame 2D** (interfaces, 2D effects, anime frames), **Flame Audio**, a graphical installer beside the command line, licence keys, and **Flame Library** (finished moves with film, stills and a frame-by-frame breakdown, where people can add their own).
+Flame Engine is the base. Modules plug into it, are sold on their own, and each one comes with the engine included. The engine itself is not given away: you get it by buying any module. This repository holds the engine and two modules, **Flame FX** and **Flame Audio**, and `scripts/wheels.py` builds one package for each. Not started, on purpose: **Flame Motion** (animation), **Flame 2D** (interfaces, 2D effects, anime frames), a graphical installer beside the command line, licence keys, and **Flame Library** (finished moves with film, stills and a frame-by-frame breakdown, where people can add their own).
 
 What that means for work done today: the person using Flame is an AI agent acting for a developer, often with one short sentence to go on, so good defaults matter more than more options. Installing must fetch every tool by itself. Modules will call each other, so keep blocks independent, name moments with markers other modules can hang on, and keep film, stills and strips next to each effect in a form a library could take in.
+
+## Flame Audio: why it is built this way
+
+- **Everything is synthesized.** Recordings bring licences, downloads and other people's games' sounds. A generator brings a seed, a size and a material, so "the same, but bigger and colder" is a number and not a search. Your own files can still be mixed in.
+- **Sounds are made ahead and shipped as files.** Roblox plays files well and synthesizes nothing. Variations, footsteps for each floor and engine layers are baked; the game only picks and crossfades.
+- **A machine ear, kept in its place.** An agent cannot hear, and without any check it would hand over a "roar" that sounds like a truck. A small open network that names sounds catches exactly that. It judges likeness, never beauty, and every score that nobody listened for says so.
+- **Generators were tuned by search against that ear,** in a faint room tone, because in dead silence it takes every short sound for a gunshot. The settings that came out are written into the generators with a reason beside them.
+- **Silence and order are built in.** Agents pile things up. The mix holds everything back before the biggest hit, lets one group lead at a time, and makes room where a voice or falling glass sits.
+- **`Sound` and `SoundGroup`, not the newer audio graph,** because they work beside whatever audio code a game already has.
 
 ## Where installed behaviour and expectations disagreed
 

@@ -27,7 +27,7 @@ A fire that crackles close and breathes low. It loops.
 
 ## Measured
 
-10 s, loops. -15.9 LUFS, moves by 3.4 dB. Balance in dB: sub -4.8, bass -4.3, low mids -7.3, mids -15.4, presence -12.8, air -16.7.
-A listening machine takes it for Rain (0.86), Rustling leaves (0.75), Water (0.72), Thunderstorm (0.71). That says what it resembles, not how good it is.
+10 s, loops. -25.9 LUFS, moves by 3.2 dB. Balance in dB: sub -15.5, bass -16, low mids -18.4, mids -9.1, presence -3.7, air -4.3.
+A listening machine takes it for Fireworks (0.98), Crackle (0.92), Explosion (0.91), Fire (0.88). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

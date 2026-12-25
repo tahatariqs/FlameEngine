@@ -31,21 +31,21 @@
   ],
   "materials": [],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
-    "loudness": -14.6,
-    "loudest": -9.6,
-    "range": 8.8,
-    "truePeak": -1.27,
-    "bands": {"sub": -17.0, "bass": -10.2, "low mids": -2.3, "mids": -5.4, "presence": -23.6, "air": -25.6}
+    "loudness": -26.1,
+    "loudest": -20.2,
+    "range": 9.7,
+    "truePeak": -8.62,
+    "bands": {"sub": -17.4, "bass": -10.5, "low mids": -2.5, "mids": -4.9, "presence": -23.3, "air": -25.2}
   },
   "resembles": [
-    ["Wind", 0.93],
-    ["Wind noise (microphone)", 0.88],
-    ["Ocean", 0.83],
-    ["Waves, surf", 0.77],
-    ["Water", 0.66],
-    ["Arrow", 0.65]
+    ["Wind", 0.88],
+    ["Wind noise (microphone)", 0.79],
+    ["Ocean", 0.78],
+    ["Waves, surf", 0.72],
+    ["Water", 0.63],
+    ["Rustling leaves", 0.6]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

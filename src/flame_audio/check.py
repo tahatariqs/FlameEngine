@@ -8,7 +8,7 @@ import numpy as np
 
 from . import dsp, ear, library_sources, meters
 from .core import Diagnostic
-from .synth import RATE, cut, samples
+from .synth import RATE, cut, noise, samples
 
 RANGES = ((20, 60), (60, 160), (160, 500), (500, 2000), (2000, 6000), (6000, 18000))
 
@@ -122,7 +122,10 @@ def contrast(x: np.ndarray, events: dict) -> list[Diagnostic]:
 
 
 def taken_for(x: np.ndarray, top: int = 5) -> list[tuple[str, float]]:
-    return ear.hears(x, RATE, top)
+    """In the faintest room tone, because in dead silence that ear takes every short sound for a shot or a drum."""
+    rng = np.random.default_rng(1)
+    air = dsp.highpass(np.stack([noise(len(x), rng, -3) for _ in (0, 1)], 1), 60)
+    return ear.hears(x + air * (0.0012 / max(air.std(), 1e-9)), RATE, top)
 
 
 def recognised(d: dict, stems: dict, wet=lambda x: x, limit: int = 40) -> dict[str, dict]:
@@ -256,7 +259,8 @@ def growth(d: dict, ls: list[dict], stems: dict) -> list[Diagnostic]:
     """A charge that does not grow is a hum."""
     out = []
     for l in ls:
-        if l["source"] in ("charge", "throb") and l["seconds"] > 0.8 and l["name"] in stems:
+        climbs = l["source"] == "charge" or l["source"] == "throb" and isinstance(q := l["params"].get("rate"), list) and q[-1][1] > 1.3 * q[0][1]
+        if climbs and l["seconds"] > 0.8 and l["name"] in stems:
             i, k = samples(max(l["at"], 0)) if l["at"] > 0 else 0, samples(l["seconds"] / 3)
             x = stems[l["name"]]
             a, b = x[i:i + k], x[i + 2 * k:i + 3 * k]

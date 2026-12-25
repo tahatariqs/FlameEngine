@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"star": 0.22, "opens": 0.82, "orbit": 2.5, "inside": 2.9, "back": 4.83, "collapse": 5.5, "burst": 5.93},
   "space": {"kind": "void", "size": 0.55, "wet": 0.8},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "hush", "at": "burst-0.172", "seconds": 0.172, "depth": -60}, {"do": "climax", "at": "burst", "lift": 4}],
   "layers": [
     {

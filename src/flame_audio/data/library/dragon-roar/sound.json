@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {},
   "space": {"kind": "canyon", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "climax", "at": 0.55, "lift": 4}],
   "layers": [
     {
@@ -31,13 +31,23 @@
       "params": {"who": "dragon", "size": 8, "scream": 0.6, "rough": 0.95}
     },
     {
+      "name": "roar/shriek",
+      "source": "screech",
+      "at": 0.742,
+      "bus": "creatures",
+      "why": "a second voice, torn and high, that does not agree with the first",
+      "seconds": 1.92,
+      "gain": -13.0,
+      "params": {"size": 4.2}
+    },
+    {
       "name": "roar/under",
       "source": "roar",
       "at": 0.6,
       "bus": "creatures",
       "why": "a second, deeper throat makes it huge",
       "seconds": 2.688,
-      "gain": -11.0,
+      "gain": -14.0,
       "params": {"who": "dragon", "size": 12, "scream": 0, "rough": 1}
     },
     {
@@ -47,7 +57,7 @@
       "bus": "creatures",
       "why": "the push of its breath",
       "seconds": 2.4,
-      "gain": -18.0,
+      "gain": -24.0,
       "params": {"size": 5.6}
     },
     {
@@ -57,19 +67,20 @@
       "bus": "destruction",
       "why": "the ground answers",
       "seconds": 2.64,
-      "gain": -24.0,
+      "gain": -30.0,
       "fade": [0.15, 0.8],
       "params": {"size": 8}
     },
     {
-      "name": "wind",
-      "source": "whoosh",
-      "at": 0.75,
-      "bus": "creatures",
-      "why": "its breath reaches you",
-      "seconds": 1.6,
-      "gain": -13.0,
-      "params": {"size": 8, "speed": 0.7}
+      "name": "wind/air",
+      "source": "wind",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "gusts",
+      "seconds": 3.8,
+      "gain": -27.0,
+      "fade": [0.6, 0.6],
+      "params": {"speed": 0.4, "howl": 0.3}
     }
   ]
 }

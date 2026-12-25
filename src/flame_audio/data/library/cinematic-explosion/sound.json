@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {"blast": 0.55},
   "space": {"kind": "canyon", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -40}, {"do": "climax", "at": "blast", "lift": 4}],
   "layers": [
     {
@@ -77,9 +77,10 @@
       "bus": "destruction",
       "why": "burning air",
       "seconds": 3.8,
-      "gain": -13.0,
+      "gain": -9.0,
+      "chain": [{"fx": "lowpass", "hz": 1700}],
       "fade": [0.02, 1.2],
-      "params": {"size": 8, "crackle": 0.8}
+      "params": {"size": 8, "crackle": 0.12}
     },
     {
       "name": "explosion/debris",

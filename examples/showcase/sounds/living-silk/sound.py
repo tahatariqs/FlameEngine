@@ -22,9 +22,9 @@ s.charge(2.6, tear, mood="water", size=5, power=1.2, hush=0.07, gain=-2)
 s.layer("strain/fibres", "fracture", strain, 0.58, [[0, -24], [0.58, -9]], material="wood", size=0.7, why="single fibres giving way, faster and faster", bus="destruction", rate=[[0, 6], [0.58, 80]])
 # it rips
 s.burst(tear, mood="water", size=7, power=1.3, gain=2)
-s.impact(tear, size=5, debris=False, gain=-4)
+s.impact(tear, size=5, debris=False, gain=-7)
 s.tear(tear, 0.8, material="cloth", size=5, gain=6)
-s.shatter(tear + 0.12, "glass", size=4, gain=-5)
+s.shatter(tear + 0.3, "glass", size=4, gain=0)
 s.tear(second, 0.7, material="cloth", size=3, pan=0.4, gain=0)
 s.burst(second, mood="ice", size=3, gain=-5)
 for i, (t, p) in enumerate(((4.35, -0.7), (4.6, 0.7), (4.85, -0.5))):
@@ -33,7 +33,7 @@ s.sparkle(4.0, 1.4, turn=-0.4, gain=-9)
 # the threads come home, each turn faster
 for i, (t, p) in enumerate(((5.2, 0.6), (5.45, -0.6), (5.66, 0.5), (5.83, -0.5), (5.96, 0.3))):
     s.whoosh(t, size=2.8 - 0.3 * i, speed=1.5 + 0.25 * i, edge=0.3, pan=p, gain=-5 + 0.7 * i, name="home")
-s.charge(gather, last, mood="holy", size=4, hush=0.06, gain=-1, name="gather")
+s.charge(gather, last, mood="holy", size=4, hush=0.06, gain=-5, name="gather")
 s.burst(last, mood="holy", size=5, gain=1)
 s.impact(last, size=3, debris=False, gain=-3)
 s.layer("last/ting", "strike", last + 0.02, 1.2, -8, material="gold", size=0.6, hard=0.5, ring=1.7, why="the hook from the first second, one last time", bus="weapons")

@@ -7,7 +7,7 @@
   "seed": 1,
   "events": {},
   "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
+  "master": {},
   "moments": [],
   "layers": [
     {
@@ -47,7 +47,7 @@
       "bus": "abilities",
       "why": "the hole opens",
       "seconds": 0.7,
-      "gain": -5.0,
+      "gain": 1.0,
       "params": {"material": "space", "size": 5, "speed": 1.4}
     },
     {
@@ -57,7 +57,7 @@
       "bus": "abilities",
       "why": "the drop behind it",
       "seconds": 1.4,
-      "gain": -7.0,
+      "gain": -3.0,
       "params": {"size": 5}
     },
     {
@@ -67,7 +67,7 @@
       "bus": "abilities",
       "why": "the other side",
       "seconds": 4.1,
-      "gain": -9.0,
+      "gain": -13.0,
       "fade": [0.3, 0.15],
       "params": {"mood": "dark", "size": 5}
     },
@@ -78,7 +78,7 @@
       "bus": "ambience",
       "why": "air pouring through",
       "seconds": 4.15,
-      "gain": -11.0,
+      "gain": -15.0,
       "fade": [0.3, 0.1],
       "params": {"speed": 2.4, "howl": 0.7}
     },
@@ -89,7 +89,7 @@
       "bus": "abilities",
       "why": "it breathes",
       "seconds": 4.15,
-      "gain": -8.0,
+      "gain": -13.0,
       "fade": [0.2, 0.1],
       "params": {"mood": "dark", "size": 5, "rate": 2.2, "bright": 0.4}
     },
@@ -100,7 +100,7 @@
       "bus": "abilities",
       "why": "space bending round it",
       "seconds": 4.15,
-      "gain": -13.0,
+      "gain": -17.0,
       "fade": [0.3, 0.1],
       "params": {"size": 5}
     },
@@ -111,7 +111,7 @@
       "bus": "abilities",
       "why": "it closes",
       "seconds": 0.9,
-      "gain": -5.0,
+      "gain": 1.0,
       "params": {"mood": "dark", "size": 5, "turn": -2}
     },
     {

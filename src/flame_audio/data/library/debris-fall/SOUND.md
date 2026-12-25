@@ -28,6 +28,6 @@ What a blast threw up, coming down again.
 ## Measured
 
 3 s. -15.3 LUFS, moves by 9.7 dB. Balance in dB: sub -3.3, bass -8.3, low mids -9.7, mids -7.7, presence -10.7, air -15.6.
-A listening machine takes it for Crack (0.61), Explosion (0.44), Fire (0.42), Rain (0.40). That says what it resembles, not how good it is.
+A listening machine takes it for Crack (0.85), Breaking (0.81), Fire (0.44), Rain (0.40). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

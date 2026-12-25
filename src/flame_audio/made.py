@@ -277,14 +277,24 @@ def motor(n, rng, pitch=240, size=1.0, rough=0.35, load=0.4):
 @source("machines", "gears and clockwork: ticks with weight behind them", ("Tick-tock", "Tick", "Clock", "Mechanisms", "Ratchet, pawl", "Gears"), 3.0, True, rate=(0.1, 60), size=(0.2, 8), material=["metal", "steel", "bell", "wood", "stone", "armor"], ring=(0.05, 4))
 def clockwork(n, rng, rate=2.0, size=1.0, material="metal", ring=0.35):
     r, out = curve(rate, n), np.zeros((n, 2))
-    k = np.flatnonzero(np.diff(np.floor(np.cumsum(r) / RATE), prepend=-1) > 0)
-    a, b = (hit(samples(min(0.5 * ring + 0.1, 1.5)), rng, material, z * size, 0.85, 0.25 * ring) for z in (0.5, 0.62))
-    for i, j in enumerate(k):
-        x = (a, b)[i % 2]
-        place(out, x, j / RATE, rng.uniform(0.85, 1), 0.15 * (-1) ** i)
-        place(out, x, j / RATE + 0.018 * size ** 0.3, 0.35, -0.15 * (-1) ** i)  # the wheel lands after the catch lets go
-        m = samples(0.05)
-        place(out, np.sin(TAU * 130 / size ** 0.5 * times(m)) * np.exp(-times(m) / 0.012), j / RATE, 0.35 * size ** 0.5)
+    beats = np.flatnonzero(np.diff(np.floor(np.cumsum(r) / RATE), prepend=-1) > 0)
+    low, sing, last = {"wood": (0.32, 0.0, 1.6), "stone": (0.4, 0.0, 1.3), "armor": (0.6, 0.5, 1.0), "bell": (0.7, 1.6, 1.0), "steel": (1.1, 1.2, 1.0)}.get(material, (1.0, 1.0, 1.0))
+    z, gap = size ** 0.45, 0.019 * size ** 0.4
+
+    def tick(f, body):  # a tooth caught by a pawl: a very short bright knock, and a breath of the plate it sits on
+        k = samples(min(0.12 + 0.5 * ring * z, 1.2))
+        t = times(k)
+        x = cut(noise(k, rng), "band", min(f, 14000), 5) * np.exp(-t / (0.005 * z * last))
+        y = sum(g * np.sin(TAU * p * t + rng.uniform(0, 6)) * np.exp(-t / (0.13 * ring * z / d)) for p, g, d in ((f * 1.32, 1, 1), (f * 3.06, 0.6, 1.8), (body * low / z, 0.36, 2.6)) if p < 21000)
+        return x / max(np.abs(x).max(), 1e-9) + 0.25 * sing * y / max(np.abs(y).max(), 1e-9)
+    a, b = 3680 * low / z, 6000 * low / z
+    kinds = [[tick(f * rng.uniform(0.99, 1.01), c) for _ in range(3)] for f, c in ((a, 19900), (b, 15500), (a * 1.42, 19800), (b * 1.42, 2030))]
+    for i, j in enumerate(beats):
+        g, side = rng.uniform(0.85, 1), 0.15 * (-1) ** i
+        place(out, kinds[i % 2][rng.integers(3)], j / RATE, 0.4 * g, side)
+        place(out, kinds[2 + i % 2][rng.integers(3)], j / RATE + gap, 0.27 * g, -side)  # the wheel lands after the catch lets go
+        m = samples(0.16)  # and it all pushes a little against the case it hangs in
+        place(out, np.sin(TAU * 100 / size ** 0.5 * times(m)) * np.exp(-times(m) / (0.01 * z ** 1.5)) * np.minimum(1, times(m) / 0.002), j / RATE, 0.03 * size)
     return out
 
 
@@ -325,24 +335,47 @@ def blip(n, rng, tune="one", pitch=880, bright=0.5, ring=0.35, speed=1.0, materi
 
 @source("interface", "the feel of a key or a switch: a tiny contact and its body", ("Tick", "Tap", "Typing", "Computer keyboard", "Mouse", "Clicking", "Finger snapping"), 0.15, material=["plastic", "wood", "metal", "glass", "stone", "rubber"], size=(0.1, 5), hard=(0, 1), bright=(0, 1))
 def click(n, rng, material="plastic", size=0.6, hard=0.7, bright=0.5):
-    out = hit(n, rng, material, size, hard, 0.6)
-    k = min(n, samples(0.012))
-    out[:k] += cut(noise(k, rng), "band", 1800 + 5200 * bright, 0.8) * np.exp(-np.arange(k) / 60) * 0.8
-    place(out, hit(samples(0.06), rng, material, size * 0.8, hard * 0.8, 0.5), 0.028, 0.3)
-    t = times(n)
-    return out + np.sin(TAU * 190 / size ** 0.3 * t) * np.exp(-t / 0.008) * 0.5
+    # tuned by ear on what a listener calls a key: a dry high tap, a little box under it, and the way back up
+    hz, box, d, thump = {"plastic": (7400, 1120, 1.0, 0.05), "wood": (2600, 620, 1.3, 0.16), "metal": (8600, 2300, 1.6, 0.03), "glass": (9400, 3100, 1.2, 0.02), "stone": (4200, 900, 0.8, 0.08), "rubber": (1300, 340, 1.8, 0.2)}[material]
+    z, out = (size / 0.6) ** 0.45, np.zeros(n)
+    k = min(n, samples(0.09 * z))
+    t = times(k)
+
+    def level(x):
+        return x / max(np.abs(x).max(), 1e-9)
+    for at, g in ((0, 1.0), (0.11 * z ** 0.5, 0.27)):
+        if at + 0.01 > n / RATE:
+            break
+        x = level(cut(noise(k, rng), "band", min(14000, hz * 2 ** (1.2 * (bright - 0.5)) / z * rng.uniform(0.96, 1.04)), 4 - 2 * hard) * np.exp(-t / (0.0041 * d)))
+        x += 0.12 * (0.4 + hard) * level(cut(noise(k, rng), "band", box / z, 2.7) * np.exp(-t / (0.0136 * d))) + thump * np.sin(TAU * 200 / z * t) * np.exp(-t / 0.015)
+        place(out, x, at, g * 0.7)
+    return out
 
 
 @source("interface", "coins, gems, loot pouring out", ("Coin (dropping)", "Jingle, tinkle", "Chink, clink", "Glass", "Wind chime", "Jingle bell"), 1.0, count=(1, 200), size=(0.2, 4), material=["metal", "steel", "glass", "crystal"])
 def loot(n, rng, count=9, size=0.35, material="steel"):
     out, secs = np.zeros((n, 2)), n / RATE
-    for at in np.sort(rng.uniform(0, 1, int(count)) ** 1.4 * secs * 0.55):
-        z = size * rng.uniform(0.45, 0.8)
-        x = hit(samples(0.5), rng, material, z, 0.95, 0.22)
-        g, t, gap, p = rng.uniform(0.4, 1), at, rng.uniform(0.03, 0.09), rng.uniform(-0.7, 0.7)
-        for _ in range(rng.integers(2, 5)):
-            place(out, x, t, g, p)
-            g, t, gap = g * 0.55, t + gap, gap * 0.7
+    f0, ring = {"glass": (3100, 0.05), "crystal": (2900, 0.16), "metal": (1900, 0.06)}.get(material, (2430, 0.07))
+    f0, ring = f0 * (0.35 / size) ** 0.5, ring * (size / 0.35) ** 0.4
+
+    def coin():  # one struck edge: a click, and a disc whose upper tones are over before you notice them
+        k = samples(min(6 * ring, 0.9))
+        t, f = times(k), f0 * 2 ** rng.normal(0, 0.07)
+        x = np.zeros(k)
+        for i, m in enumerate((1, 1.52, 2.35, 2.76, 3.42, 4.61, 5.4)):  # struck off centre, so each tone is two that nearly agree; one clean tone would be a telephone
+            for q, g in ((1, 1), (rng.uniform(1.012, 1.04), 0.8)):
+                if f * m * q < 20000:
+                    x += g * 0.72 ** i * rng.uniform(0.4, 1) * np.sin(TAU * f * m * q * t + rng.uniform(0, 6)) * np.exp(-t * (1 + 0.5 * i) / (ring * rng.uniform(0.4, 1.2)))
+        click_ = cut(noise(k, rng), "high", 4000) * np.exp(-t / 0.002)
+        x = x + 0.95 * click_ / max(np.abs(click_).max(), 1e-9) * np.abs(x).max()
+        return x / max(np.abs(x).max(), 1e-9)
+    for at in np.sort(rng.beta(1.2, 2.2, int(count))) * secs * 0.75:
+        x, g, p = coin(), rng.uniform(0.25, 1), rng.uniform(-0.7, 0.7)
+        place(out, x, at, 0.4 * g, p)
+        gap = rng.uniform(0.02, 0.07)
+        for b in range(rng.integers(0, 4)):  # it bounces, sooner each time
+            at += gap * 0.7 ** b
+            place(out, x, at, 0.4 * g * 0.5 ** (b + 1), p)
     return out
 
 

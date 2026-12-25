@@ -49,20 +49,20 @@
   ],
   "materials": [],
   "moments": [],
-  "master": {"loudness": -14.0},
+  "master": {},
   "measured": {
     "loudness": -14.7,
     "loudest": -11.7,
     "range": 5.2,
-    "truePeak": 0.57,
+    "truePeak": -1.17,
     "bands": {"sub": -49.6, "bass": -13.9, "low mids": -10.1, "mids": -8.8, "presence": -3.2, "air": -6.0}
   },
   "resembles": [
-    ["Buzz", 0.83],
-    ["Toothbrush", 0.79],
+    ["Buzz", 0.82],
+    ["Toothbrush", 0.78],
     ["Electric toothbrush", 0.74],
     ["Insect", 0.59],
-    ["Music", 0.47],
+    ["Music", 0.48],
     ["Fly, housefly", 0.43]
   ],
   "variation": {"takes": 1, "amount": 0.5},

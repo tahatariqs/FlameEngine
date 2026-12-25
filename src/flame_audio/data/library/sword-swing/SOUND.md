@@ -29,6 +29,6 @@ A real blade through air: the swing, a thin ring, a clean end.
 ## Measured
 
 0.8 s. -14.3 LUFS, moves by 12.4 dB. Balance in dB: sub -9, bass -13.2, low mids -14.9, mids -5.4, presence -4.7, air -8.1.
-A listening machine takes it for Sound effect (0.37), Burst, pop (0.24), Whoosh, swoosh, swish (0.21), Bang (0.10). That says what it resembles, not how good it is.
+A listening machine takes it for Whoosh, swoosh, swish (0.38), Sound effect (0.29), Burst, pop (0.20), Arrow (0.14). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

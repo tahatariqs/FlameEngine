@@ -14,7 +14,7 @@ s.electricity(0.1, 0.7, power=1.1, size=3, rate=20, gain=-5)
 s.seal(tower, mood="holy", size=6, gain=1)
 for i, t in enumerate((1.12, 1.38, 1.62, 1.84, 2.02)):
     s.impact(t, size=2.4 - 0.2 * i, material="metal", debris=False, gain=-7 + 0.8 * i, pan=(-0.5, 0.5, -0.3, 0.4, 0)[i], name="lock")
-    s.burst(t, mood="holy", size=2 - 0.15 * i, gain=-12 + i, pan=(-0.5, 0.5, -0.3, 0.4, 0)[i], name="lock-light")
+    s.burst(t, mood="holy", size=2 - 0.15 * i, gain=-7 + i, pan=(-0.5, 0.5, -0.3, 0.4, 0)[i], name="lock-light")
 s.aura(tower, 2.5, mood="holy", size=5, gain=-5)
 s.rumble(1.1, 2.3, size=7, gain=-9)
 # the fist closes on it
@@ -27,9 +27,9 @@ s.hush(3.12, 0.33, -34)
 s.layer("star/note", "strike", star, 0.9, -8, material="crystal", size=0.5, hard=0.5, ring=1.7, why="one cold star against all that gold", bus="abilities")
 # and it all goes up, twice
 s.explosion(blast, size=9, mood="holy", debris="stone", gain=2)
-s.crumble(blast + 0.1, 2.2, size=8, gain=-3)
+s.crumble(blast + 0.35, 2.0, size=8, gain=-6)
 s.explosion(again, size=6, mood="fire", debris="stone", gain=-4)
-s.shatter(again + 0.05, "metal", size=4, gain=-9)
+s.shatter(again + 0.3, "metal", size=4, gain=-3)
 for i, (t, p) in enumerate(((3.98, -0.8), (4.18, 0.8), (4.45, 0.6), (4.75, -0.6), (5.02, 0.4))):
     s.whoosh(t, size=5, speed=1.2, edge=0, pan=p, gain=-6, name="slab-by")
 s.debris(4.6, 2.2, size=2.2, gain=-3)

@@ -7,8 +7,8 @@
   "seed": 1,
   "events": {},
   "space": {"kind": "hall", "size": 1.0, "wet": 1.0},
-  "master": {"loudness": -14.0},
-  "moments": [{"do": "climax", "at": 1.86, "lift": 4}],
+  "master": {},
+  "moments": [{"do": "climax", "at": 1.88, "lift": 4}],
   "layers": [
     {
       "name": "lever",
@@ -17,8 +17,8 @@
       "bus": "impacts",
       "why": "somebody pulls it",
       "seconds": 0.4,
-      "gain": -7.0,
-      "params": {"material": "metal", "size": 0.9, "hard": 0.6, "ring": 0.35}
+      "gain": -5.0,
+      "params": {"material": "armor", "size": 0.8, "hard": 0.7, "ring": 0.6}
     },
     {
       "name": "clock/ticks",
@@ -41,53 +41,63 @@
       "params": {"pitch": [[0, 80], [0.4, 190], [1.5, 150]], "size": 1.5}
     },
     {
+      "name": "bolt",
+      "source": "scrape",
+      "at": 1.72,
+      "bus": "impacts",
+      "why": "the bolt runs home",
+      "seconds": 0.16,
+      "gain": -8.0,
+      "params": {"material": "metal", "size": 1.5, "speed": 3}
+    },
+    {
       "name": "lock/snap",
       "source": "crack",
-      "at": 1.86,
+      "at": 1.88,
       "bus": "impacts",
       "why": "the first instant: cuts through everything",
       "seconds": 0.35,
-      "gain": -7.0,
+      "gain": -5.0,
       "params": {"size": 1.25, "bright": 0.65}
     },
     {
       "name": "lock/body",
       "source": "boom",
-      "at": 1.86,
+      "at": 1.88,
       "bus": "impacts",
       "why": "the weight in the middle",
       "seconds": 2.075,
-      "gain": [[0, -3], [0.33, -3], [1.125, -11, "smooth"]],
+      "gain": [[0, -1], [0.33, -1], [1.125, -9, "smooth"]],
       "params": {"size": 2.5, "hard": 0.8, "bright": 0.45, "rough": 0.45}
     },
     {
       "name": "lock/contact",
       "source": "strike",
-      "at": 1.86,
+      "at": 1.88,
       "bus": "impacts",
-      "why": "what was hit: metal",
+      "why": "what was hit: armor",
       "seconds": 1.2,
-      "gain": -11.0,
-      "params": {"material": "metal", "size": 1.25, "hard": 0.75, "ring": 0.8}
+      "gain": -9.0,
+      "params": {"material": "armor", "size": 1.25, "hard": 0.75, "ring": 0.8}
     },
     {
       "name": "lock/sub",
       "source": "sub",
-      "at": 1.864,
+      "at": 1.884,
       "bus": "impacts",
       "why": "pressure in the chest",
       "seconds": 1.2,
-      "gain": -6.0,
+      "gain": -4.0,
       "params": {"size": 2.5}
     },
     {
       "name": "lock/wave",
       "source": "shockwave",
-      "at": 1.89,
+      "at": 1.91,
       "bus": "impacts",
       "why": "air pushed outward",
       "seconds": 1.5,
-      "gain": -12.0,
+      "gain": -10.0,
       "params": {"size": 2.5}
     }
   ]
