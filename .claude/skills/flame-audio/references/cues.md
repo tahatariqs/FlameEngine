@@ -39,7 +39,10 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | dragon, monster | `roar(at, seconds, who=, size)`, `growl`, `screech` | who: dragon, wyrm, lion, bear, demon, bird; `void` for a boss from another world (what people mean by "like the ender dragon"): torn, shrieking, echoing |
 | jaws close | `bite(at, size)` | |
 | huge body moves, scales | `body(start, seconds, size)`, `wings` | |
-| people react | `say(at, "woahhh", who="people")` | wow, ahh, ooh, hey, haha, noooo, gasp, scream, grunt, hiyah |
+| people react | `say(at, "woahhh", who="people")` | wow, ahh, ooh, hey, yeah, woohoo, yay, boo, haha, noooo, gasp, scream, grunt, hiyah. `power` 0 to 1 |
+| a crowd goes wild | `cheer(start, seconds, size)` | size 1 some friends, 4 a busy server, 10 a stadium; `kids=` for young voices |
+| clapping | `applause(start, seconds, count=)` | `count=1` is one pair of hands, `together=1` one beat |
+| fingers snap | `snap(at)` | `power=2` when the snap is the spell |
 | somebody speaks under their breath | `whisper(at, "I see you", who=)` | any short line. How well it is understood, a person has to hear |
 | breathing: asleep, scared, running, a thing in the dark | `breathe(start, seconds, pace, who=, scared=)` | pace 0.3 asleep, 1.4 running; `who="monster", wet=0.5` |
 | a door | `door(at, kind, material=)` | open, close, slam, locked, knock, kick; `creak=0` for a new hinge |

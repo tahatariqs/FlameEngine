@@ -351,7 +351,7 @@ def blip(n, rng, tune="one", pitch=880, bright=0.5, ring=0.35, speed=1.0, materi
 
 
 @source("interface", "the feel of a key or a switch: a tiny contact and its body", ("Tick", "Tap", "Typing", "Computer keyboard", "Mouse", "Clicking", "Finger snapping"), 0.15, material=["plastic", "wood", "metal", "glass", "stone", "rubber"], size=(0.1, 5), hard=(0, 1), bright=(0, 1))
-def click(n, rng, material="plastic", size=0.6, hard=0.7, bright=0.5):
+def click(n, rng, material="plastic", size=0.6, hard=0.7, bright=0.5, back=0.0):
     # tuned by ear on what a listener calls a key: a dry high tap, a little box under it, and the way back up
     hz, box, d, thump = {"plastic": (7400, 1120, 1.0, 0.05), "wood": (2600, 620, 1.3, 0.16), "metal": (8600, 2300, 1.6, 0.03), "glass": (9400, 3100, 1.2, 0.02), "stone": (4200, 900, 0.8, 0.08), "rubber": (1300, 340, 1.8, 0.2)}[material]
     z, out = (size / 0.6) ** 0.45, np.zeros(n)
@@ -360,7 +360,7 @@ def click(n, rng, material="plastic", size=0.6, hard=0.7, bright=0.5):
 
     def level(x):
         return x / max(np.abs(x).max(), 1e-9)
-    for at, g in ((0, 1.0), (0.11 * z ** 0.5, 0.27)):
+    for at, g in ((0, 1.0), (0.11 * z ** 0.5, 0.27 * back)):
         if at + 0.01 > n / RATE:
             break
         x = level(cut(noise(k, rng), "band", min(14000, hz * 2 ** (1.2 * (bright - 0.5)) / z * rng.uniform(0.96, 1.04)), 4 - 2 * hard) * np.exp(-t / (0.0041 * d)))

@@ -113,8 +113,20 @@ def tell(x: np.ndarray) -> dict:
 
 def go(root: Path, cache: Path, texts: list[str], out: Path, space: str = "outdoor", size: float = 1.0, say=lambda text: None) -> list[dict]:
     names, got, pics = ear.names(), [], []
-    plans = [build(t, space, size) for t in texts]  # every mistake first, before anything takes time
+    plans = []  # every mistake first, before anything takes time; one bad candidate does not take the good ones with it
+    for t in texts:
+        try:
+            plans.append(build(t, space, size))
+        except FlameError as e:
+            plans.append(e)
+        except (TypeError, ValueError, ZeroDivisionError, IndexError) as e:
+            plans.append(FlameError(f"'{t}' could not be built: {e}", "script", fix="Check its numbers against: flame audio blocks " + t.split("(")[0].strip()))
+    if all(isinstance(p, FlameError) for p in plans):
+        raise plans[0] if len(plans) == 1 else FlameError("None of these can be played.", "script", diagnostics=[q for p in plans for q in p.diagnostics])
     for i, (t, d) in enumerate(zip(texts, plans), 1):
+        if isinstance(d, FlameError):
+            got.append({"n": i, "try": t, "skipped": d.diagnostics[0].message + (" " + d.diagnostics[0].fix if d.diagnostics[0].fix else "")})
+            continue
         say(f"{i} of {len(texts)}: {t}")
         x = render.render(d, root, cache)["mix"]
         m = heard(x)

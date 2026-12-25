@@ -18,6 +18,11 @@ Flame Audio is judged by what a stranger gets out of it. Each tester here was a 
 | 4 | Ice Queen clip, one lazy sentence | 130 layers | -17.1 | 12.2 | Glass .84, Shatter .65 |
 | 4 | Shogun clip, a long and exact order | 98 layers | -18.4 | 19.3 | Boom .86, Gunshot .76 |
 | 4 | Abandoned hospital: every sound a horror game needs, no clip | 33 sounds, a 41 s demo, packed for Roblox | | | |
+| 5 | Black hole clip: *"make some cool sounds"* | 124 layers | -18.4 | 10.9 | Glass .96, Shatter .92 |
+| 5 | The Ice Queen again, same words, new stranger | 169 layers | -15.5 | 11.4 | Gunshot .93, Explosion .91, Shatter .85 |
+| 5 | Fishing game with a dragon in the lake, no clip | 15 sounds, a 31 s demo of 186 layers, packed for Roblox | -17.8 | 17.2 | Animal .98, Wind chime .98 |
+
+Asked to score their own work, the three of round 5 gave 68, 65 and 65 of 100. That is their judgement from pictures and numbers.
 
 The dragon is an original voice. Flame ships no recordings, so there is nothing of Minecraft's in it.
 
@@ -46,3 +51,14 @@ The dragon is an original voice. Flame ships no recordings, so there is nothing 
 | It keeps warning about a monitor that is meant to beep | `s.fine("monitor")` |
 | Thirty sounds made, and the first mistake is told at the end | All scripts are checked first, and each sound is told as soon as it is ready |
 | My finished recording came back at another level | `play(..., even=False)` leaves it as it is |
+| Screams are a crow, a siren, a dog; `power` does nothing to them | A new scream: a thousand cycles a second, trembling seventy times, as a real one does. Heard as Screaming .83 to .91, before .35 to .50; crow is gone. `power` is heard |
+| No "yeah", no cheering, no clapping, no finger snap | `yeah`, `woohoo`, `yay`, `boo`, `haha`, and `cheer`, `applause`, `snap`. A laugh is still heard as somebody saying "ha ha" |
+| "Version 7 is back", but the film and the sound were still version 10 | An older version comes back whole: script, sound, film and pictures |
+| "No faults" while the build-up was nearly as loud as the blast | `no-room` says so, and by how much |
+| One candidate with a mistake threw away a whole `try`, with a Python error | The bad one is skipped with its reason, the rest are played. A curve where a block wants a number is told in words |
+| `click` clicks twice | Once. `back=1` gives the key coming up again |
+| It says a block is mistaken for something, .67 against .65 | Closer than .1 says nothing, so nothing is said |
+| Footsteps outside echo like shots | Nobody hears their own steps come back across a field: they are nearly dry there |
+| `end=` works on blocks but not on my own layers; `watch --step` is ignored for a part of a clip | Both do what they say |
+| I said how far the dragon carries, and it played in both ears everywhere | A sound with `near` or `far` stands somewhere in the world |
+| A 31 second dragon catch started as a menu button, because the request said "legendary" | Only short sounds, or ones named after a button, start as a menu |

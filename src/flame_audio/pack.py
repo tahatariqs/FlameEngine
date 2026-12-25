@@ -153,7 +153,7 @@ def _bake(s, it: dict, out: Path, old: dict) -> tuple[dict, list, dict]:
     o, first = it["o"], it["recipes"][0]
     grp = o.get("group") or group_of(first)
     loop = bool(first.get("loop"))
-    flat = bool(o.get("flat", grp in ("Cinematic", "Interface")))
+    flat = bool(o.get("flat", grp in ("Cinematic", "Interface") and not {"near", "far"} & set(o)))  # who says how far it carries wants it to stand somewhere
     key = digest(FORMAT, [_own(r, s) for r in it["recipes"]], flat)
     names = [it["id"] if len(it["recipes"]) == 1 else f"{it['id']}-{i + 1}" for i in range(len(it["recipes"]))]
     paths = [out / "sounds" / f"{n}.ogg" for n in names]

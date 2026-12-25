@@ -156,6 +156,11 @@ def rivals(x: np.ndarray, d: dict, stems: Stems) -> list[Diagnostic]:
         at = float(t[away.argmax()])
         who = " and ".join(busiest(stems, at))
         out.append(note("rival", f"The climax at {top:.2f} s is the biggest moment, but {at:.2f} s is {'just as loud' if away.max() < big + 0.5 else f'{away.max() - big:.0f} dB louder'}" + (f": {who}" if who else "") + ".", f"Lower what sounds there by 4 to 6 dB, or raise the climax: s.climax({top:g}, lift=6)."))
+    before = (t > max(0.2, top - 3.0)) & (t < top - 0.3)
+    if before.any() and t[before][-1] - t[before][0] > 1.5 and not out and np.median(v[before]) > big - 6:  # finished films keep 7 to 14
+        who = " and ".join(busiest(stems, float(t[before][np.argmax(v[before])])))
+        out.append(note("no-room", f"The seconds before the biggest hit at {top:.2f} s are nearly as loud as the hit itself, only {big - np.median(v[before]):.0f} dB below it" + (f": {who}." if who else "."),
+                        "A hit is as big as what it stands next to. Hold the build-up back, gain=[[0, -14], [2, -6]], and leave a tenth of a second of near silence in front of the hit: s.hush(hit - 0.15, 0.15).", severity="info"))
     late = (t > top + 1.0) & (t < min(top + 4.5, len(x) / RATE - 0.3))
     more = sum(top + 0.4 < moment_at({"at": v_}, d) < top + 4.5 for v_ in (d.get("events") or {}).values())  # the fight goes on
     if late.any() and t[late][-1] - t[late][0] > 1.8 and not out and more < 2 and np.percentile(v[late], 70) > big - 5.6:
@@ -449,7 +454,7 @@ def mistaken(d: dict, ls: list[dict], stems: Stems, said: set[str] = frozenset()
         s = np.mean([s, *(ear.scores(in_a_room(np.pad(x, ((samples(0.16 * i), 0), (0, 0)))), RATE)[1].max(0) for i in (1, 2, 3))], 0)  # one look can be bad luck
         want = max((s[names.index(a)] for l in blocks[b] for a in src.get(l["source"], {}).get("like", ()) if a in names), default=0)
         what, k, fix = max(wrong, key=lambda w: s[w[1]].max())
-        if s[k].max() > max(0.55, want) and b not in said:
+        if s[k].max() > max(0.55, want + 0.1) and b not in said:  # readings closer than that say nothing
             out.append(note("mistaken", f"By itself, {b} is taken for {what} ({s[k].max():.2f}; what it should be: {want:.2f}).", fix + " Hear others side by side: flame audio try. If the picture makes it clear, leave it.", f"layers.{b}", "info"))
     return out
 

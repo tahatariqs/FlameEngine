@@ -331,6 +331,11 @@ SAYINGS = {  # (mouth shape, share of the time, how voiced, how breathy), and th
     "gasp": ([("uh", 0.35, 0.0, 1.3), ("a", 0.65, 0.0, 1.0)], [[0, 1], [1, 1.2]]),
     "scream": ([("a", 0.15, 1, 0.3), ("a", 0.85, 1, 0.35)], [[0, 1.5], [0.15, 2.5, "smooth"], [0.7, 2.35], [1, 1.6, "in"]]),
     "grunt": ([("uh", 0.6, 1, 0.3), ("m", 0.4, 0.6, 0.5)], [[0, 1.1], [1, 0.7]]),
+    "yeah": ([("y", 0.1, 1, 0.1), ("e", 0.2, 1, 0.12), ("a", 0.5, 1, 0.15), ("ah", 0.2, 0.7, 0.4)], [[0, 1.1], [0.25, 1.65, "smooth"], [0.7, 1.45], [1, 0.95, "smooth"]]),
+    "woo": ([("w", 0.1, 1, 0.1), ("u", 0.75, 1, 0.12), ("u", 0.15, 0.7, 0.3)], [[0, 1.3], [0.25, 2.3, "smooth"], [0.75, 2.2], [1, 1.5, "smooth"]]),
+    "yay": ([("y", 0.12, 1, 0.1), ("e", 0.5, 1, 0.12), ("i", 0.38, 0.9, 0.2)], [[0, 1.2], [0.3, 1.8, "smooth"], [0.7, 1.7], [1, 1.2, "smooth"]]),
+    "boo": ([("m", 0.05, 0.6, 0.1), ("u", 0.8, 1, 0.12), ("u", 0.15, 0.6, 0.3)], [[0, 1], [0.2, 0.92], [1, 0.7, "smooth"]]),
+    "haha": ([], []),
     "hiyah": ([("i", 0.12, 0.2, 1.2), ("i", 0.16, 1, 0.2), ("y", 0.08, 1, 0.1), ("a", 0.64, 1, 0.3)], [[0, 1.3], [0.35, 1.9, "smooth"], [1, 1.2]]),
 }
 PEOPLE = {"man": (118, 1.0), "woman": (208, 1.17), "kid": (290, 1.34), "giant": (62, 0.68), "elder": (105, 0.97)}
@@ -340,19 +345,21 @@ def saying(text: str) -> tuple[str, float]:
     """The word behind a spelling, and how stretched it is: "woaaahhhh" is woah, long."""
     t = re.sub(r"[^a-z]", "", text.lower())
     flat = re.sub(r"(.)\1+", r"\1", t)
-    alias = {"whoa": "woah", "woa": "woah", "wo": "woah", "whoah": "woah", "a": "ah", "ahh": "ah", "o": "ooh", "oh": "ooh", "oo": "ooh", "hah": "ha", "hya": "hiyah", "hiya": "hiyah", "aah": "ah", "argh": "scream", "arg": "scream", "uh": "grunt", "ugh": "grunt", "hm": "grunt"}
+    alias = {"whoa": "woah", "woa": "woah", "wo": "woah", "whoah": "woah", "a": "ah", "ahh": "ah", "o": "ooh", "oh": "ooh", "oo": "ooh", "hah": "ha", "hya": "hiyah", "ya": "yeah", "yea": "yeah", "yes": "yeah", "yah": "yeah", "whoo": "woo", "wu": "woo", "wuhu": "woo", "wohu": "woo", "hurray": "yay", "huray": "yay", "horay": "yay", "yipe": "yay", "bu": "boo", "hahaha": "haha", "hehe": "haha", "laugh": "haha", "laughter": "haha", "lol": "haha", "hiya": "hiyah", "aah": "ah", "argh": "scream", "arg": "scream", "uh": "grunt", "ugh": "grunt", "hm": "grunt"}
+    if re.fullmatch(r"(w+h*o{2,}(h+o+)*)+|bo{2,}", t):  # woooo, woohoo, booo: two o's or more, not the one in whoa
+        return ("boo" if t[0] == "b" else "woo"), len(t) - 3
     word = t if t in SAYINGS else flat if flat in SAYINGS else alias.get(flat, "")
     return word, max(0, len(t) - len(flat))
 
 
-def shriek(n, rng, who):
-    """A real scream: the voice thrown up to three times its pitch, torn by breath, the mouth wide open."""
-    f0, scale = PEOPLE[who]
+@source("creatures", "the cry of something small and wild: a throat torn by its own breath, too rough to be a person", ("Animal", "Wild animals", "Crow", "Bird", "Caw", "Screaming"), 0.9, pitch=(200, 1500), rough=(0, 1))
+def cry(n, rng, pitch=624, rough=1.0):
+    scale = 1.17
     secs, t = n / RATE, times(n)
-    f = float(np.clip(3 * f0, 560, 760)) * rng.uniform(0.95, 1.05) * curve([[0, 0.75], [min(0.15, secs * 0.2), 1, "smooth"], [secs * 0.67, 0.95], [secs, 0.6, "in"]], n)
+    f = pitch * rng.uniform(0.95, 1.05) * curve([[0, 0.75], [min(0.15, secs * 0.2), 1, "smooth"], [secs * 0.67, 0.95], [secs, 0.6, "in"]], n)
     f *= 2 ** (1.26 * (0.3 * wander(n, rng, 7) + 0.2 * wander(n, rng, 23) + 0.25 * np.sin(TAU * 6 * t)) / 12)
-    x = folds(f, rng, 0.12, 0.84, 0.029)
-    x = x + 1.2 * noise(n, rng) * np.abs(cut(np.abs(x), "low", 900))
+    x = folds(f, rng, 0.12 * rough, 0.84, 0.029 * rough)
+    x = x + 1.2 * rough * noise(n, rng) * np.abs(cut(np.abs(x), "low", 900))
     for i, c in enumerate((1120, 1300, 2600, 3500, 4600)):
         c = np.maximum(c * scale, f * 1.02) if i == 0 else np.full(n, c * scale)
         x = cut(x, "low", c, float(np.mean(c)) / ((80, 100, 140, 200, 260)[i] * 1.6))
@@ -363,10 +370,120 @@ def shriek(n, rng, who):
     return x * curve([[0, 0], [min(0.05, secs * 0.1), 1, "smooth"], [secs * 0.67, 0.9], [secs, 0, "smooth"]], n)
 
 
-def speak(n, rng, word, who, effort, breath):
+SHRIEK = {"man": 960, "woman": 1230, "kid": 1210, "giant": 800, "elder": 900}
+
+
+def shriek(n, rng, who, effort=1.0):
+    """A real scream: the voice thrown up to a thousand cycles and more, torn by breath, trembling seventy times a second, the mouth wide open."""
+    scale, secs, t = max(PEOPLE[who][1], 0.85), n / RATE, times(n)
+    f = SHRIEK[who] * (0.72 + 0.3 * effort) * rng.uniform(0.94, 1.06) * curve([[0, 0.7], [min(0.12, secs * 0.2), 1, "smooth"], [secs * 0.67, 0.96], [secs, 0.7, "in"]], n)
+    f *= 2 ** ((0.3 * wander(n, rng, 7) + 0.2 * wander(n, rng, 23) + 0.25 * np.sin(TAU * 6 * t)) / 12)
+    x = folds(f, rng, 0.05, 0.4 + 0.5 * effort, 0.007)
+    x = x * (1 + 0.45 * effort * np.sin(TAU * np.cumsum(70 + 15 * wander(n, rng, 5)) / RATE))
+    x = x + (0.5 + 0.7 * effort) * noise(n, rng) * np.abs(cut(np.abs(x), "low", 900))
+    for i, c in enumerate((1120, 1500, 2800, 3700, 4700)):
+        c = np.maximum(c * scale, f * 1.02) if i == 0 else np.full(n, c * scale)
+        x = cut(x, "low", c, float(np.mean(c)) / ((80, 100, 140, 200, 260)[i] * (1.3 + (1.5 * effort if i == 0 else 0.3))))
+        x = x / max(np.abs(x).max(), 1e-9)
+    for c in range(5500, 12500, 1000):
+        x = cut(x, "low", min(c * scale, 21000), c / 500)
+    x = sosfilt(biquad("highshelf", 1700, 0.6, -5 + 9 * effort), sosfilt(biquad("peak", 2900, 0.8, 3 + 5 * effort), x / max(np.abs(x).max(), 1e-9)))
+    return x * curve([[0, 0], [min(0.05, secs * 0.1), 1, "smooth"], [secs * 0.67, 0.9], [secs, 0, "smooth"]], n)
+
+
+def laugh(n, rng, who, effort, breath):
+    """Puffs of "ha", five a second, each a little lower and weaker than the last, and a breath in between runs."""
+    out, t, f, i = np.zeros(n), 0.0, 1.45 + 0.5 * effort, 0
+    run = int(rng.integers(5, 9))
+    while t < n / RATE - 0.08:
+        k = samples(rng.uniform(0.15, 0.19))
+        place(out, ha(k, rng, who, f * (0.965 ** i) * rng.uniform(0.96, 1.04), effort, breath), t, 0.93 ** i * rng.uniform(0.8, 1))
+        t, i = t + rng.uniform(0.17, 0.215), i + 1
+        if i >= run:
+            t, i, run = t + rng.uniform(0.18, 0.4), 0, int(rng.integers(4, 8))
+    return out
+
+
+def clap(rng, hz=None):
+    """Two hands: a slap with the hollow of the palms in it, over in a few hundredths of a second."""
+    k = samples(0.09)
+    c, t, x = hz or rng.uniform(1300, 2700), times(k), noise(k, rng)
+    x = cut(cut(x, "band", c, 3.0) + 0.1 * cut(x, "band", c * 2.3, 1.6) + 0.3 * cut(x, "high", 4500), "high", 500)
+    x *= np.minimum(1, t / 0.0008) * (np.exp(-t / 0.011) + 0.3 * np.exp(-t / 0.05))
+    return x / max(np.abs(x).max(), 1e-9)
+
+
+@source("people", "somebody snaps their fingers", ("Finger snapping", "Hands", "Clapping"), 0.4, pitch=(1500, 4000), hard=(0, 1))
+def fingers(n, rng, pitch=2300, hard=0.7):
+    """The finger slides off the thumb, then lands in the hollow of the hand, which rings for a moment."""
+    out, k, c = np.zeros(n), min(n, samples(0.14)), pitch * rng.uniform(0.94, 1.06)
+    t = times(k)
+
+    def part(kind, hz, q=0.7):
+        x = cut(noise(k, rng), kind, hz, q)
+        return x / max(np.abs(x).max(), 1e-9)
+    x = (part("band", c, 11) + 0.16 * part("band", c * 2.4, 7)) * (np.exp(-t / 0.004) + 0.44 * np.exp(-t / 0.041))
+    x += (0.05 + 0.3 * hard) * 0.5 * part("high", 6000) * np.exp(-t / 0.002) + 0.42 * part("band", 420, 2) * np.exp(-t / 0.006)
+    out[:k] = x * np.minimum(1, t / 0.0003)
+    return out
+
+
+@source("people", "clapping: one pair of hands, a few people, or a hall full of them", ("Clapping", "Applause", "Hands", "Finger snapping"), 3.0, True, count=(1, 400), pace=(0.5, 9), together=(0, 1))
+def claps(n, rng, count=40, pace=4.4, together=0.0):
+    """Everyone keeps a pace of their own. With together=1 they fall into one beat."""
+    out, crowd = np.zeros((n, 2)), int(count)
+    kit = [clap(rng) for _ in range(min(crowd * 3, 48))]
+    for i in range(min(crowd, 160)):
+        own, mine = rng.uniform(0.8, 1.2) if together < 1 else 1.0, [kit[int(j)] for j in rng.integers(0, len(kit), 3)]
+        beat = 1 / pace * (own * (1 - together) + together)
+        t, g, p = rng.uniform(0, beat) * (1 - together) if crowd > 1 else 0.0, rng.uniform(0.15, 1) ** 2.2 if crowd > 1 else 1.0, rng.uniform(-0.9, 0.9) if crowd > 1 else 0.0
+        while t < n / RATE - 0.02:
+            place(out, mine[int(rng.integers(3))], max(0, t + rng.normal(0, 0.012)), g * rng.uniform(0.7, 1), p)
+            t += beat * rng.uniform(0.93, 1.07) if together < 1 else beat
+    return out
+
+
+@source("people", "a crowd going wild: shouts, woos, screams and whistles over a roar of voices", ("Cheering", "Crowd", "Applause", "Shout", "Whoop", "Screaming", "Children shouting", "Yell"), 4.0, size=(1, 10), power=(0, 1), kids=(0, 1), whistles=(0, 1), clapping=(0, 1))
+def cheer(n, rng, size=4.0, power=0.6, kids=0.85, whistles=0.6, clapping=0.3):
+    """Nobody starts or stops with anybody else, and no two hold the same note: that is what tells a cheer from a choir."""
+    out, secs = np.zeros((n, 2)), n / RATE
+    long = min(1.0, 0.35 + 0.17 * size)  # a handful of high voices holding on is an alarm: few people shout short and low, a stadium holds
+    words, share = ["scream", "woo", "yeah", "yay", "ah", "hey"], np.array([0.3 + 1.2 * power, 2.6, 1.6, 1.9, 2.3, 0.8])
+    for i in range(int(secs * (4.4 + 1.15 * size)) + 2):
+        t = rng.uniform(0, 0.25) if i < 8 else rng.uniform(0, max(0.1, secs - 0.5))
+        last = min(rng.uniform(0.75, 1.8) * long, secs - t)
+        p, w = "kid" if rng.uniform() < kids * long else ("man", "woman")[int(rng.integers(2))], words[int(rng.choice(6, p=share / share.sum()))]
+        if last > 0.2:
+            f0 = PEOPLE[p][0] * rng.uniform(0.9, 1.53) * (1 if p == "kid" else 0.9 + 0.6 * long)
+            x = speak(samples(last), rng, w, p, float(np.clip(power + rng.normal(0.1, 0.2), 0, 1)), 0.35, f0)
+            far = rng.uniform() ** 0.76  # most of a crowd stands behind the front row
+            place(out, cut(x, "low", 9000 - 6000 * far), t, (1 - 0.8 * far) * rng.uniform(0.5, 1), rng.uniform(-0.9, 0.9))
+    out /= max(np.abs(out).max(), 1e-9)
+    for side in range(2):  # the thousands behind them: throats without words
+        x = noise(n, rng)
+        x = cut(x, "band", 1288 + 120 * wander(n, rng, 0.7), 1.74) + 0.55 * cut(x, "band", 3350, 1.4) + 0.3 * cut(x, "band", 644, 1.2)
+        out[:, side] += 0.3 * min(1.0, size / 4) ** 2 * x / max(np.abs(x).max(), 1e-9) * (1 + 0.25 * wander(n, rng, 2.5))
+    for _ in range(int(rng.poisson(whistles * (0.6 + secs)))):  # two fingers in the mouth
+        k = samples(rng.uniform(0.3, 0.7))
+        hz = rng.uniform(1900, 2900) * np.interp(np.linspace(0, 1, k), [0, 0.18, 0.4, 0.62, 1], [0.62, 1, 0.72, 1.12, 0.7])
+        place(out, (np.sin(TAU * np.cumsum(hz) / RATE) + 0.06 * noise(k, rng)) * swell(k, 0.1, 1.2), rng.uniform(0, max(0.05, secs - 0.4)), rng.uniform(0.05, 0.14), rng.uniform(-0.9, 0.9))
+    if clapping:
+        hands = claps(n, rng, int(8 + 8 * size), 4.6)
+        out += 0.4 * clapping * hands / max(np.abs(hands).max(), 1e-9)
+    return out * curve([[0, 0], [min(0.18, secs * 0.2), 1, "smooth"], [secs * 0.6, 0.9], [secs, 0, "smooth"]], n)[:, None]
+
+
+def ha(n, rng, who, tune, effort, breath):
+    return speak(n, rng, "ha", who, effort, breath + 0.2, tune * PEOPLE[who][0])
+
+
+def speak(n, rng, word, who, effort, breath, at=None):
     f0, scale = PEOPLE[who]
+    f0 = at or f0
     if word == "scream":
-        return shriek(n, rng, who)
+        return shriek(n, rng, who, effort)
+    if word == "haha":
+        return laugh(n, rng, who, effort, breath)
     parts, tune = SAYINGS[word]
     secs = n / RATE
     marks = np.concatenate([[0], np.cumsum([p[1] for p in parts])])

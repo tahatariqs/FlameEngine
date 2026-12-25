@@ -51,7 +51,7 @@ Every command takes `--json` for agents and `--help` for its options.
 | `flame audio try "impact(size=7, material='ice')" "..."` | Candidates by themselves, one under the other: what each is taken for, how long it lasts, where it sits. Touches nothing |
 | `flame audio takes <id> <block>` | The same roar or splash ten times with other dice, ranked by how surely it is heard as what it should be, alone and in the mix |
 | `flame audio critic <id>` | A round with somebody who did not make it; the best version is kept |
-| `flame audio compare a b`, `versions <id>` | Two sounds at equal loudness; every version, and back to one |
+| `flame audio compare a b`, `versions <id>` | Two sounds at equal loudness; every version; `--restore 3` brings one back whole, film included |
 | `flame audio render <id>` | wav, ogg, mp3, flac or m4a; `--takes 4`; `--stems` for every layer |
 | `flame audio film <clip> <sound> --out <film>` | Any sound under any film |
 | `flame audio library` | Finished sounds that explain themselves: `find`, `show`, `use`, `save` |
@@ -108,6 +108,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 | `flame audio` says the module is not here | It is sold separately from Flame FX. `flame doctor` lists what is installed |
 | "ffmpeg is missing" | `flame setup` |
 | The note `masked` | Two sounds want the same place at the same time. It names both: move one 0.3 s or lower it |
+| `no-room` | The seconds before the biggest hit are nearly as loud as the hit. Hold them back: `gain=[[0, -14], [2, -6]]`, and a tenth of a second of silence before it |
 | `no-settling` | After the biggest hit everything stays loud, so the hit was not that big. Let the rest fall: `gain=[[0, -2], [2, -10]]` |
 | The note `buried` | A layer nobody can hear. Raise it, move it, or take it out |
 | `flat` | Too loud all the way. Lower what plays between hits, and put a hush before the biggest |
@@ -150,7 +151,7 @@ A generator of your own is one function with the `@source` line above it; it app
 
 ## Limits
 
-- People gasp, shout, laugh and say "woah", and `whisper` breathes any short English line. Spoken dialogue is not made. Nobody has checked how well a whispered line is understood.
+- People gasp, shout, laugh and say "woah", and `whisper` breathes any short English line. Spoken dialogue is not made. Nobody has checked how well a whispered line is understood. A laugh is heard as somebody saying "ha ha"; for a real one, import a recording. `cheer` is heard as a crowd cheering, but less surely (about .4) than screams (.85) or applause (.85).
 - Music is played, looped and mixed, not composed. Bring your own.
 - The machine ear is unsure about very short sounds, and has no name for magic. Trust it on water, fire, animals, crowds, glass and explosions.
 - Reverb of a place is baked into the file. Zones can also switch on Roblox's own.

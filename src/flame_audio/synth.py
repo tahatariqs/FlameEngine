@@ -182,23 +182,41 @@ def biquad(kind: str, hz: float, q: float = 0.7071, gain: float = 0.0) -> np.nda
 
 
 def _moving(x: np.ndarray, hz: np.ndarray, q: float, kind: str) -> np.ndarray:
-    """A state-variable filter whose cutoff moves every 16 samples: stays stable however fast you sweep it."""
-    n, step = len(x), 16
+    """A state-variable filter whose cutoff moves every 16 samples: stays stable however fast you sweep it.
+
+    Between two moves the filter is linear, so all the short stretches run side by side: once from rest, to learn what each one
+    leaves behind, then again from the state it really starts in. Same numbers as one sample after another, a tenth of the time."""
+    n, step, k = len(x), 16, 1 / q
+    if not n:
+        return np.zeros(0)
     g = np.tan(math.pi * np.clip(hz[::step], 10, NYQUIST * 0.96) / RATE)
-    k = 1 / q
-    a1 = 1 / (1 + g * (g + k))
-    a2, a3 = g * a1, g * g * a1
-    src, out, ic1, ic2 = x.tolist(), [], 0.0, 0.0
-    put, pick = out.append, {"low": 0, "band": 1, "high": 2}[kind]
-    for b, (c1, c2, c3) in enumerate(zip(a1.tolist(), a2.tolist(), a3.tolist())):
-        for v in src[b * step:(b + 1) * step]:
-            v3 = v - ic2
-            v1 = c1 * ic1 + c2 * v3
-            v2 = ic2 + c2 * ic1 + c3 * v3
-            ic1 = 2 * v1 - ic1
-            ic2 = 2 * v2 - ic2
-            put(v2 if pick == 0 else k * v1 if pick == 1 else v - k * v1 - v2)
-    return np.array(out[:n])
+    c1 = 1 / (1 + g * (g + k))
+    c2 = g * c1
+    c3 = g * c2
+    v = np.zeros(len(g) * step)
+    v[:n] = x
+    v = v.reshape(-1, step)
+    a, b, d = 2 * c1 - 1, 2 * c2, 1 - 2 * c3  # one sample on: i1 = a i1 - b i2 + b v,  i2 = b i1 + d i2 + 2 c3 v
+    i1, i2 = np.zeros(len(g)), np.zeros(len(g))
+    for j in range(step):
+        u = b * (v[:, j] - i2)
+        i1, i2 = a * i1 + u, b * i1 + d * i2 + 2 * c3 * v[:, j]
+    m = (a, -b, b, d)
+    for _ in range(4):  # sixteen samples on, with nothing coming in
+        m = (m[0] * m[0] + m[1] * m[2], m[1] * (m[0] + m[3]), m[2] * (m[0] + m[3]), m[2] * m[1] + m[3] * m[3])
+    s1, s2, first, second = 0.0, 0.0, [], []
+    for m0, m1, m2, m3, r1, r2 in zip(*(w.tolist() for w in (*m, i1, i2))):
+        first.append(s1)
+        second.append(s2)
+        s1, s2 = m0 * s1 + m1 * s2 + r1, m2 * s1 + m3 * s2 + r2
+    i1, i2, out = np.array(first), np.array(second), np.empty_like(v)
+    for j in range(step):
+        v3 = v[:, j] - i2
+        v1 = c1 * i1 + c2 * v3
+        v2 = i2 + c2 * i1 + c3 * v3
+        i1, i2 = 2 * v1 - i1, 2 * v2 - i2
+        out[:, j] = v2 if kind == "low" else k * v1 if kind == "band" else v[:, j] - k * v1 - v2
+    return out.reshape(-1)[:n]
 
 
 def awake(x: np.ndarray, ring: float = 0.0) -> tuple[int, int]:

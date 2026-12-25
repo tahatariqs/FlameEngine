@@ -123,11 +123,19 @@ def block(group: str, about: str):
             k = {q: mean(q, v, KNOWN[q]) if q in KNOWN else v for q, v in k.items()}
             given = dict(zip(known, a)) | k
             curves = {q: given[q] for q in ("gain", "pan") if isinstance(given.get(q), (list, tuple))}
-            if not curves:
-                return fn(self, *a, **k)
-            n = len(self.d["layers"])  # a whole block can swell or cross the stage: seconds count from its start, whatever its parts do
-            out = fn(self, **given | dict.fromkeys(curves, 0))
-            start = float(self.when(given.get(known[0], 0)))
+            moving = [q for q, v in given.items() if q not in curves and isinstance(v, (list, tuple)) and v and isinstance(v[0], (list, tuple))]
+            n = len(self.d["layers"])
+            try:
+                if not curves:
+                    return fn(self, *a, **k)
+                out = fn(self, **given | dict.fromkeys(curves, 0))
+            except (TypeError, ValueError):
+                if not moving:
+                    raise
+                del self.d["layers"][n:]
+                self._stop(f"s.{fn.__name__} takes one number for {' and '.join(moving)}, not a curve.",
+                           f"gain and pan may be curves in every block. For a {moving[0]} that moves, add the sound yourself: s.layer(name, source, at, seconds, {moving[0]}=[[0, ...], [1, ...]]).")
+            start = float(self.when(given.get(known[0], 0)))  # a whole block can swell or cross the stage: seconds count from its start, whatever its parts do
             for l in self.d["layers"][n:]:
                 late = float(self.when(l.get("at", 0))) - start
                 for q, c in curves.items():
@@ -162,7 +170,7 @@ LAYER = [
     's.layer(name, source, at=0, seconds=None, gain=0, pan=0, why="", chain=None, bus="abilities", ...) adds one raw sound:',
     '  name=      your own; "claw/ring" belongs to the block "claw", so s.level("claw", -3) moves both',
     "  source=    flame audio blocks sources lists them; everything a source can be told goes in as size=4, material=\"stone\", rate=[[0, 5], [2, 30]]",
-    "  at=, seconds=  when and how long; at may be an event or hit + 0.2. until= another moment instead of seconds",
+    "  at=, seconds=  when and how long; at may be an event or hit + 0.2. end= the moment it is over, instead of seconds",
     "  gain=, pan=  dB and side, each a number or a curve: [[seconds from its start, value], ...]",
     "  chain=     processors in order: flame audio blocks processors",
     "  bus=       its group: flame audio blocks bus",
@@ -245,7 +253,7 @@ class Sound:
         return n
 
     # --- one layer ---
-    def layer(self, name: str, source: str, at=0.0, seconds: float | None = None, gain=0.0, pan=0.0, why: str = "", chain: list | None = None, bus: str = "abilities", send: float | None = None, until=None, loop: bool = False,
+    def layer(self, name: str, source: str, at=0.0, seconds: float | None = None, gain=0.0, pan=0.0, why: str = "", chain: list | None = None, bus: str = "abilities", send: float | None = None, until=None, loop: bool = False, end=None,
               fade: tuple | None = None, distance=None, seed: int | None = None, priority: int | None = None, **params) -> "Sound":
         """Adds a single source yourself: `flame audio blocks sources` lists them. gain is dB (0 up front, -12 behind, -24 barely there)
         or a curve [[seconds, dB], ...]; pan runs -1 to 1; chain is a list of processors, [{"fx": "lowpass", "hz": 900}]."""
@@ -259,6 +267,7 @@ class Sound:
         l = {"name": name, "source": source, "at": w.text(), "bus": mean("bus", bus, BUSES)}
         if why:
             l["why"] = why
+        until = until if until is not None else end
         if until is not None:
             l["end"] = self.when(until).text()
         elif seconds:
@@ -778,7 +787,7 @@ class Sound:
     def screech(self, at, seconds: float = 0.9, size: float = 1.2, gain=0, pan=0, name="screech"):
         add, w, _ = self._set(name, at, gain, pan, "creatures")
         rate = 1.5 / max(size, 0.2) ** 0.25  # a throat in it, too small and too fast to be a person. The cry alone is a skidding tyre
-        add("throat", "voice", 0, seconds, -3, "a throat tearing", say="scream", who="woman", power=1.0, chain=[{"fx": "speed", "rate": round(rate, 3)}, {"fx": "distort", "drive": 10}])
+        add("throat", "cry", 0, seconds, -3, "a throat tearing", chain=[{"fx": "speed", "rate": round(rate, 3)}, {"fx": "distort", "drive": 10}])
         add("cry", "screech", 0, seconds, -8 if size <= 2.5 else -17, "high and torn over it", size=min(size, 2.5))
         if size > 2.5:
             add("chest", "roar", 0.02, seconds, -2, "there is a body behind it", who="demon", size=size * 0.5, rough=1.0, scream=0.8)
@@ -811,16 +820,39 @@ class Sound:
         add("beats", "flap", 0, seconds, -4, "leather and air", size=size)
         return self
 
-    @block("people", "a person or crowd reacts: \"woahhh\", \"wow\", \"ahh\", \"ooh\", \"hey\", \"haha\", \"noooo\", \"gasp\", \"scream\", \"grunt\", \"hiyah\". Repeat letters to stretch it. who: man, woman, kid, elder, giant, people, crowd")
+    @block("people", "a person or crowd reacts: \"woahhh\", \"wow\", \"ahh\", \"ooh\", \"hey\", \"haha\", \"yeah\", \"woo\", \"yay\", \"boo\", \"noooo\", \"gasp\", \"scream\", \"grunt\", \"hiyah\". Repeat letters to stretch it. who: man, woman, kid, elder, giant, people, crowd")
     def say(self, at, what: str = "woahhh", who: str = "man", power: float = 0.6, seconds: float | None = None, count: int | None = None, gain=0, pan=0, name="voice", distance=None):
         from .nature import SAYINGS, saying
         word, extra = saying(what)
         if not word:
             raise FlameError(f"Flame cannot say '{what}'.", "unknown-word", fix="It knows " + ", ".join(SAYINGS) + ". For real speech import a recording.")
-        natural = {"woah": 0.75, "wow": 0.6, "ah": 0.6, "ooh": 0.7, "hey": 0.45, "ha": 0.32, "no": 0.6, "gasp": 0.5, "scream": 1.2, "grunt": 0.35, "hiyah": 0.5}[word]
+        natural = {"woah": 0.75, "wow": 0.6, "ah": 0.6, "ooh": 0.7, "hey": 0.45, "ha": 0.32, "no": 0.6, "gasp": 0.5, "scream": 1.2, "grunt": 0.35, "hiyah": 0.5, "yeah": 0.7, "woo": 0.8, "yay": 0.7, "boo": 0.9, "haha": 1.3}[word]
         secs = seconds or min(4.0, natural + 0.16 * extra)
         add, w, _ = self._set(name, at, gain, pan, "voices", distance)
         add(word, "voice", 0, secs, -3 if who in ("crowd", "people") else -5, f"{who}: {what}", say=word, who=who, power=power, count=count)
+        return self
+
+    @block("people", "a crowd goes wild: shouts, woos, screams, whistles and clapping over a roar of voices. size 1 is a few friends, 4 a busy server, 10 a stadium. kids= 0 to 1, how many are children")
+    def cheer(self, start, seconds: float = 4.0, size: float = 4, power: float = 0.6, kids: float = 0.85, whistles: float = 0.6, clapping: float = 0.3, gain=0, pan=0, name="cheer"):
+        add, w, _ = self._set(name, start, gain, pan, "voices")
+        add("front", "cheer", 0, seconds, -4, "people you could point at", size=size, power=power, kids=kids, whistles=whistles, clapping=clapping, send=0.12)
+        if size > 2.5:
+            add("behind", "cheer", 0.12, seconds, -13, "everybody behind them", size=min(5, size), power=max(0, power - 0.2), kids=kids, whistles=0.2, clapping=clapping, send=0.3, chain=[{"fx": "lowpass", "hz": 2600}])
+        return self
+
+    @block("people", "clapping: count=1 is one pair of hands, 40 a room, 200 a hall. together=1 claps in one beat. pace is claps a second")
+    def applause(self, start, seconds: float = 3.0, count: int = 40, pace: float = 4.4, together: float = 0.0, gain=0, pan=0, name="applause"):
+        add, w, _ = self._set(name, start, gain, pan, "voices")
+        add("hands", "claps", 0, seconds, -6, "hands", count=count, pace=pace, together=together, fade=(0.02 if together else 0.25, min(1.2, seconds * 0.4)) if count > 1 else None, send=0.12)
+        return self
+
+    @block("people", "somebody snaps their fingers, crisp and dry. power above 1 gives it the weight of a spell: a ring of air and a low push behind it")
+    def snap(self, at, power: float = 1.0, gain=0, pan=0, name="snap"):
+        add, w, _ = self._set(name, at, gain, pan, "voices")
+        add("fingers", "fingers", 0, 0.4, 0, "finger off thumb into the palm", hard=min(1, 0.5 + 0.3 * power), send=0.1)
+        if power > 1:
+            add("weight", "sub", 0.004, 0.5, -20 + 5 * min(2, power), "it means something", size=1 + power, pitch=75)
+            add("air", "shockwave", 0.01, 0.7, -26 + 5 * min(2, power), "the air moves", size=1 + power)
         return self
 
     @block("people", "whispered words, close and dry: any short line. A comma or full stop is a pause. who: woman, man, kid, elder, giant, monster")
@@ -908,8 +940,9 @@ class Sound:
     @block("ground", "walking or running; pace is steps a second")
     def footsteps(self, start, seconds: float = 2.0, material: str = "stone", pace: float = 2.0, size: float = 1.0, wet: float = 0.0, gain=0, pan=0, name="steps"):
         add, w, _ = self._set(name, start, gain, pan, "footsteps")
+        dry = 0.03 if (self.d.get("space") or {}).get("kind", "outdoor") in ("outdoor", "forest") else None  # nobody hears their own steps come back across a field
         for i in range(max(1, int(seconds * pace))):
-            add(f"{i + 1}", "step", i / pace + 0.018 * ((i * 5) % 3 - 1) / pace, 0.45, -6 - 1.5 * (i % 2) - (i * 7 % 3) * 0.6, "left" if i % 2 == 0 else "right", material=material, size=size * (1 + 0.06 * ((i * 3) % 4 - 1.5)), speed=min(3, pace / 2), wet=wet, pan_=(-0.12 if i % 2 == 0 else 0.12) + (pan if not isinstance(pan, (list, tuple)) else 0))
+            add(f"{i + 1}", "step", i / pace + 0.018 * ((i * 5) % 3 - 1) / pace, 0.45, -6 - 1.5 * (i % 2) - (i * 7 % 3) * 0.6, "left" if i % 2 == 0 else "right", material=material, size=size * (1 + 0.06 * ((i * 3) % 4 - 1.5)), speed=min(3, pace / 2), wet=wet, send=dry, pan_=(-0.12 if i % 2 == 0 else 0.12) + (pan if not isinstance(pan, (list, tuple)) else 0))
         return self
 
     @block("ground", "someone lands from a jump")

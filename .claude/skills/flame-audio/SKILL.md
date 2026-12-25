@@ -56,7 +56,7 @@ s.save()
 
 ## When the person gives a note
 
-Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows two versions at equal loudness; `flame audio versions <id> --restore 3` brings one back.
+Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows two versions at equal loudness; `flame audio versions <id> --restore 3` brings one back whole, sound and film too.
 
 | They say | Try |
 |---|---|

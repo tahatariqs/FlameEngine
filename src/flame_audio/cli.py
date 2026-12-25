@@ -32,7 +32,7 @@ def watch(a):
     from . import study
     s = studio(a)
     if a.start is not None or a.end is not None:
-        d = s.closer(s.path(a.clip), a.start or 0.0, a.end if a.end is not None else (a.start or 0.0) + 1.0)
+        d = s.closer(s.path(a.clip), a.start or 0.0, a.end if a.end is not None else (a.start or 0.0) + 1.0, a.step)
         return Result("audio watch", data=d, outputs=[rel(Path(p)) for p in d["pages"]], text=[f"{Path(d['clip']).name}, {d['from']:.2f} to {d['to']:.2f} s, a picture every {d['step']:.3f} s:"] + [f"  {rel(Path(p))}" for p in d["pages"]] + [f"  {e['at']:6.3f}  {study.label(e)}" for e in d["events"]])
     d = s.watched(s.path(a.clip), a.effect, a.step)
     r = Result("audio watch", data=d, outputs=[rel(Path(p)) for p in d["pages"]])
@@ -346,6 +346,9 @@ def try_cmd(a):
     got = audition.go(s.root, s.cache, a.line, out, space, size, _progress)
     r = Result("audio try", data={"space": space, "tried": got}, outputs=[rel(out / "try.jpg")])
     for g in got:
+        if "skipped" in g:
+            r.text += [f"{g['n']}. {g['try']}", f"     skipped: {g['skipped']}"]
+            continue
         b = g["bands"]
         r.text += [f"{g['n']}. {g['try']}", "     heard as " + ", ".join(f"{n} {v:.2f}" for n, v in g["heardAs"]), f"     lasts {g['lasts']:.2f} s, loudest {g['peakAt']:+.2f} s from its moment, {g['layers']} layer{'s' if g['layers'] > 1 else ''}; " + "  ".join(f"{k} {v:.0f}" for k, v in b.items())]
     r.text.append("Each is brought to the same loudness. The machine ear says what a sound resembles, not whether it is good; differences under 0.1 mean nothing.")
@@ -418,8 +421,9 @@ def critic(a):
         r.text.append(f"Round {top['n']} is still the best with {top['score']:g} (version {top['version']}). Picture of both: {rel(review.side_by_side(s, a.id, top['version'], row['version']))}")
     if done >= a.rounds:
         if top["n"] != row["n"]:
-            s.restore(a.id, top["version"])
-            r.text.append(f"Round {top['n']} scored best, so its version is back. Nothing was deleted.")
+            d = s.bring_back(a.id, top["version"], _progress)
+            r.outputs = [rel(Path(d[k])) for k in ("wav", "film") if d.get(k)]
+            r.text.append(f"Round {top['n']} scored best, so version {top['version']} is back: the script, the sound{' and the film' if d.get('film') else ''}. Nothing was deleted; version {row['version']} is still in flame audio versions {a.id}.")
         r.text.append("That was the last round.")
     else:
         r.text.append(f"Fix these in sounds/{a.id}/sound.py, make it, then ask for the next round.")
@@ -458,8 +462,8 @@ def compare(a):
 def versions(a):
     s = studio(a)
     if a.restore:
-        s.restore(a.id, a.restore)
-        return Result("audio versions", data={"restored": a.restore}, text=[f"Version {a.restore} of {a.id} is back. Newer ones are kept."], next_action=f"flame audio make {a.id}")
+        d = s.bring_back(a.id, a.restore, _progress)
+        return Result("audio versions", data={"restored": a.restore}, outputs=[rel(Path(d[k])) for k in ("wav", "film") if d.get(k)], text=[f"Version {a.restore} of {a.id} is back: the script, the sound{' and the film' if d.get('film') else ''}. Newer ones are kept."])
     v = s.versions(a.id)
     return Result("audio versions", data={"versions": v}, text=[f"{x['n']}: {rel(s.out(a.id) / 'versions' / str(x['n']))}" for x in v] or ["None yet."])
 

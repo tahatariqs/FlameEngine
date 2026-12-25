@@ -690,3 +690,110 @@ def test_muffled_little_by_little(tmp_path):
         x = render.render(s.d, tmp_path, tmp_path / "cache", workers=1)["mix"]
         return float(np.abs(x[samples(0.8):samples(0.9)]).max())
     assert top(1.5) > 3 * top(None)
+
+
+def test_a_scream_is_a_person_and_power_is_heard(tmp_path):
+    for who in ("man", "woman", "kid"):
+        s = Sound("a", 2.5, space="outdoor").say(0.6, "scream", who=who, power=0.9)
+        assert like(s, tmp_path, "Screaming") > 0.5 and like(s, tmp_path, "Crow", "Siren") < 0.35, who
+    s = Sound("b", 2.5, space="outdoor").screech(0.6)
+    assert like(s, tmp_path, "Whistle", "Alarm") < 0.65  # the same throat, pitched up too far, is a referee
+    from flame_audio import sources
+    a, b = (sources.make("voice", 1.0, 5, {"say": "scream", "who": "woman", "power": p}) for p in (0.2, 1.0))
+    assert np.abs(a / np.abs(a).max() - b / np.abs(b).max()).max() > 0.3  # it used to be the same file
+
+
+def test_hands_clap_and_fingers_snap(tmp_path):
+    s = Sound("a", 1.6, space="outdoor").snap(0.6)
+    assert like(s, tmp_path, "Finger snapping", "Hands") > 0.5 and like(s, tmp_path, "Gunshot, gunfire") < 0.4
+    s = Sound("b", 4, space="hall").applause(0.4, 3)
+    assert like(s, tmp_path, "Applause", "Clapping") > 0.5 and like(s, tmp_path, "Rain", "Gunshot, gunfire") < 0.5
+
+
+def test_everything_the_guide_says_people_can_say(tmp_path):
+    from flame_audio.nature import SAYINGS, saying
+    for word in "woahhh wow ahh ooh hey haha noooo gasp scream grunt hiyah yeah yessss woohoo yay boo".split():
+        assert saying(word)[0] in SAYINGS, word
+        assert Sound("a", 5, space="none").say(0.1, word, who="people").d["layers"]
+
+
+def test_a_click_is_one_click():
+    from flame_audio import sources
+    x = np.abs(sources.make("click", 0.4, 3, {"material": "plastic"}))
+    x = x if x.ndim == 1 else x.max(1)
+    assert x[samples(0.06):].max() < 0.05 * x.max()
+
+
+def test_any_layer_may_say_when_it_ends():
+    s = Sound("a", 4)
+    hit = s.event("hit", 2.0)
+    s.layer("air", "hiss", 0.5, end=hit, gain=-10)
+    assert s.d["layers"][0]["end"] == "hit" and not s.check()
+
+
+def test_a_curve_where_a_block_wants_a_number_is_told_in_words():
+    s = Sound("a", 3)
+    with pytest.raises(FlameError) as e:
+        s.impact(0.5, size=[[0, 2], [1, 6]])
+    assert "size" in str(e.value) and "layer" in e.value.diagnostics[0].fix and not s.d["layers"]
+
+
+def test_one_bad_candidate_does_not_spoil_the_rest(tmp_path):
+    from flame_audio import audition
+    got = audition.go(tmp_path, tmp_path / "cache", ["snap(0)", "boop(0)", "impact(0, size=[[0, 1], [1, 3]])"], tmp_path / "out")
+    assert "heardAs" in got[0] and "boop" in got[1]["skipped"] and "size" in got[2]["skipped"]
+    with pytest.raises(FlameError):
+        audition.go(tmp_path, tmp_path / "cache", ["boop(0)"], tmp_path / "out")
+
+
+def test_an_older_version_comes_back_whole(tmp_path):
+    from flame_audio.work import Studio
+    s, home = Studio(tmp_path), tmp_path / "sounds" / "a"
+    home.mkdir(parents=True)
+    script = "from flame_audio import Sound\ns = Sound('a', 1.0, space='none')\ns.{}\ns.save()\n"
+    (home / "sound.py").write_text(script.format("snap(0.2)"))
+    first = files.read(Path(s.make("a", listen=False)["wav"]), mono=False)[0]
+    (home / "sound.py").write_text(script.format("applause(0.1, 0.8)"))
+    assert s.make("a", listen=False)["version"] == 2
+    d = s.bring_back("a", 1)
+    assert d["version"] == 1 and "snap" in (home / "sound.py").read_text() and [v["n"] for v in s.versions("a")] == [1, 2]
+    assert np.allclose(files.read(Path(d["wav"]), mono=False)[0], first, atol=1e-4)
+
+
+def test_a_story_with_the_word_legendary_is_not_a_menu(tmp_path):
+    from flame_audio.work import Studio
+    s = Studio(tmp_path)
+    assert "button" not in s.starter("dragon-catch", 31.0, None, None, None, "a dragon jumps out of the water, LEGENDARY").read_text()
+    assert "button" in s.starter("buy", None, None, None, None, None).read_text()
+
+
+def test_a_hit_needs_room_in_front_of_it(tmp_path):
+    def before(gain):
+        s = Sound("a", 7, space="outdoor").fire(0.2, 4.2, size=6, gain=gain).wind(0.2, 4.2, speed=5, gain=gain).explosion(4.6, size=4)
+        s.climax(4.6)
+        r = render.render(s.d, tmp_path, tmp_path / "cache", workers=1)
+        return [n.code for n in check.rivals(r["mix"], s.d, r["stems"])]
+    assert "no-room" not in before(-8) and set(before(22)) & {"no-room", "rival"}
+
+
+def test_a_cheer_is_a_crowd(tmp_path):
+    s = Sound("a", 5, space="outdoor").cheer(0.5, 4)
+    assert like(s, tmp_path, "Crowd", "Cheering") > 0.3 and like(s, tmp_path, "Water", "Choir", "Rain") < 0.3
+
+
+def test_a_moving_filter_gives_what_one_sample_after_another_would():
+    from flame_audio.synth import NYQUIST, _moving
+    rng = np.random.default_rng(3)
+    for n in (1, 16, 17, 700):
+        x, hz, q = rng.standard_normal(n), 200 + 9000 * np.abs(np.sin(np.arange(n) / 40)), 5.0
+        want, i1, i2 = {"low": [], "band": [], "high": []}, 0.0, 0.0
+        for j, v in enumerate(x):
+            g = np.tan(np.pi * np.clip(hz[j // 16 * 16], 10, NYQUIST * 0.96) / RATE)
+            c1 = 1 / (1 + g * (g + 1 / q))
+            v1 = c1 * i1 + g * c1 * (v - i2)
+            v2 = i2 + g * c1 * i1 + g * g * c1 * (v - i2)
+            i1, i2 = 2 * v1 - i1, 2 * v2 - i2
+            for kind, y in (("low", v2), ("band", v1 / q), ("high", v - v1 / q - v2)):
+                want[kind].append(y)
+        for kind, y in want.items():
+            assert np.allclose(_moving(x, hz, q, kind), y, atol=1e-9), (n, kind)

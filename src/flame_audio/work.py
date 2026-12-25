@@ -104,15 +104,15 @@ class Studio:
         write_json(out / "report.json", data)
         return data | {"diagnostics": notes, "result": r, "recipe": d}
 
-    def closer(self, clip: Path, start: float, end: float) -> dict:
-        """Every picture of one short part of a clip, up to 60."""
+    def closer(self, clip: Path, start: float, end: float, step: float | None = None) -> dict:
+        """Every picture of one short part of a clip, up to 60, or one every `step` seconds."""
         info = files.about(clip)
         a, b = max(0.0, start), min(end, info["seconds"] or end)
         if not a < b:
             raise FlameError("That part is empty.", "bad-range", "from", f"The clip is {info['seconds']:.2f} s long.")
         fps = float(info.get("fps") or 30)
         i, j = int(np.ceil(a * fps - 1e-3)), int(np.floor(b * fps + 1e-3))
-        every = max(1, int(np.ceil((j - i + 1) / 60)))
+        every = max(1, int(np.ceil((j - i + 1) / 60)), int(round((step or 0) * fps)))
         a, step = i / fps, every / fps
         ev = [e for e in self.watched(clip)["events"] if a - step <= e["at"] <= b + step]
         pages = study.sheets(clip, self.root / "build" / "audio" / "watch", f"{Path(clip).stem}-{a:.2f}-{b:.2f}", b - a, ev, step, start=a, numbers=(i, j, every))
@@ -138,9 +138,10 @@ class Studio:
         home, root = self.home(sid), self.out(sid) / "versions"
         now = digest(file_digest(home / "sound.json"), file_digest(home / "sound.py") if (home / "sound.py").is_file() else "")
         old = self.versions(sid)
-        if old and old[-1]["digest"] == now:
-            shutil.copy2(wav, root / str(old[-1]["n"]) / wav.name)
-            return old[-1]["n"]
+        same = next((v["n"] for v in reversed(old) if v["digest"] == now), None)
+        if same:  # nothing changed, or an older version came back
+            shutil.copy2(wav, root / str(same) / wav.name)
+            return same
         n = (old[-1]["n"] if old else 0) + 1
         to = root / str(n)
         to.mkdir(parents=True, exist_ok=True)
@@ -163,6 +164,11 @@ class Studio:
             if (src / f).is_file():
                 shutil.copy2(src / f, self.home(sid) / f)
 
+    def bring_back(self, sid: str, n: int, say=lambda text: None) -> dict:
+        """An older version, whole: its script, and the sound, film and pictures made from it again."""
+        self.restore(sid, n)
+        return self.make(sid, say=say)
+
     def starter(self, sid: str, seconds: float | None, clip: str | None, effect: str | None, title: str | None, ask: str | None = None) -> Path:
         home = self.home(sid)
         f = home / "sound.py"
@@ -172,8 +178,9 @@ class Studio:
         if clip:
             w = self.watched(self.path(clip), effect)
             seconds, ev = seconds or w["seconds"], w["events"]
-        said = set(re.findall(r"[a-z]+", f"{sid} {title or ''} {ask or ''}".lower()))
-        menu = not clip and next((k for k, w in MENU if said & w), None)
+        named, asked = (set(re.findall(r"[a-z]+", q.lower())) for q in (f"{sid} {title or ''}", ask or ""))
+        small = not clip and not effect and (seconds or 0) <= 3  # "legendary" in the story of a dragon is not a menu
+        menu = next((k for k, w in MENU if named & w), None) or (next((k for k, w in MENU if asked & w), None) if len(asked) <= 14 else None) if small else None
         seconds = seconds or (1.2 if menu else 2.0)
         lines = ['"""' + (title or sid.replace("-", " ").capitalize()) + f'. Run `flame audio make {sid}` after every change."""', "from flame_audio import Sound", ""]
         extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask)) if v)

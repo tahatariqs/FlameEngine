@@ -12,6 +12,7 @@ Updated 25 December 2026. Four kinds of evidence are kept apart:
 | Project files, validation, migration, locks, revisions, restore | Verified offline | `tests/test_project.py`, `tests/test_timeline.py` |
 | CPU textures, atlases, supplied images and meshes | Verified offline | `tests/test_assets.py` |
 | Blender shader, smoke, mesh and fracture jobs | Verified with Blender 5.3.1 | Finished bakes in `examples/showcase/baked` |
+| `flame setup` fetching Blender by itself | Verified on Linux: 387 MB from download.blender.org, checked against the published checksum, unpacked and running in 41 s, with no Blender on the machine and none installed for it. Windows and macOS: open | A clean customer install, then a mesh built with the downloaded copy |
 | Sculta props | Verified with 0.5.0 | Benchmark below |
 | Rebuilds redo only what changed | Verified offline | `tests/test_incremental.py` |
 | Python and Luau compute the same curves and paths | Verified, simulated Roblox | Shared golden data; a deliberate error is caught |
