@@ -149,7 +149,9 @@ Flame.Play("hit", { bindings = { contact = CFrame.new(0, 3, -10) } })
 | [docs/evidence.md](docs/evidence.md) | What is verified, how, and what is still open |
 | [docs/decisions.md](docs/decisions.md), [docs/research.md](docs/research.md) | Why it is built this way, and the sources |
 | [docs/progress.md](docs/progress.md) | Current state and the exact next step |
-| [docs/BRIEF.md](docs/BRIEF.md) | The original brief |
+| [docs/handover.md](docs/handover.md) | For whoever continues: state, taste, traps, what comes next |
+| [docs/BRIEF.md](docs/BRIEF.md), [docs/briefs](docs/briefs) | The original briefs, word for word |
+| [docs/blind](docs/blind/prompts.md) | What the blind testers were told, and the sound scripts they wrote |
 
 Code: `src/flame` (the base and Flame FX), `src/flame_audio`, `runtime/roblox` (what ships), `workers/blender`, `studio` (installer and test place).
 

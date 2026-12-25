@@ -1,0 +1,2012 @@
+Okay so im going to sleep RIGHT now so like yeah do what ur doing after its done we will start working on Flame Audio the next module okay again do what ur doing rn finish it once ur done then move on to flame audio okay i dont wana interupt you?  yk when implet flame audio obv do everyting all phases everything but once ur doing with making it yk u remebr the stuff we made with vfx the new ones that i said are a 9/10 to 10/10 yeah those ones implemt audio with that and give me the mp4 when i wake up ill see it and also uhm make sure to do some blind agetn testing rounds like uh give the agetns the clip and ask them to make audo when ur like doing it ur self or with the agents rmeer improve it always okay? rmeber the beinner rule the agetns blind agents should bebale to make it even with a crappy prompt like for the flame audio eve na simeple " make some cool sounds " should do it perfect but als t hsol takaem ore detialed "the water should sound mistycales like crysticals  and the person showud say woahhhh and then the draog soud shoud be a crazy roir similar to the minecraft ender drageon)
+
+kinda like that also before u work on flame audio remer to merge whatever u done in to main and also any video u gerate like the stuff u made make sure to save that in the repo on a folder or smth
+
+also heres the prompt gpt made for flame audio remeber what i said above tkae it over the prompt if anyhting contradicts rmeed finsih what ur doing then move on i dont wan interupt you
+also try ur hardest u can wrok as long as u need no time limit i wont be mad if i wake up and find u still working or i wont be mad if u burened thru all my usage cause yeah u make good stuff just make good stuff
+
+heres the promtp gpt astra mde below rmebr if u find anthing contradits in the prompt what i said to u at the top just go for what i said at the top
+
+gpt prompt: 
+
+```
+Tonight I want you to begin developing the next major module of Flame Engine.
+
+INTRODUCING FLAME AUDIO.
+
+I am going to sleep, meaning you have an extended uninterrupted development session. I want you to work autonomously, make intelligent engineering decisions, experiment, evaluate your own work, identify weaknesses, improve them and continue developing without requiring me to constantly supervise you.
+
+I want a serious implementation. Take your time. Quality matters considerably more than completing an arbitrary checklist.
+
+Before writing any code, thoroughly investigate the existing Flame Engine repository, its architecture, module installation system, dependency management, Flame Library, Flame FX, rendering pipeline, CLI, documentation, agent instructions, testing infrastructure and everything else relevant to developing another module.
+
+Understand what Flame Engine is trying to accomplish as a product.
+
+Do not assume you understand the architecture based on filenames alone. Read the actual implementations, understand the decisions behind them and preserve compatibility with everything that currently works.
+
+============================================================
+1. THE VISION
+============================================================
+
+Flame Audio is a professional AI-assisted sound design, procedural sound effects generation, audio processing and game audio implementation module for Flame Engine.
+
+Flame Audio should dramatically increase what an AI coding agent can accomplish when developing audio for a game.
+
+The experience I ultimately want is extremely simple.
+
+Imagine a completely new customer who purchased Flame Audio.
+
+They install Flame Engine, mount Flame Audio, open their existing game project using Claude Code, Codex or another compatible coding agent and type something as simple as:
+
+"Make my sword ability sound like a divine weapon falling from heaven."
+
+Or:
+
+"Make the forest in my game sound alive."
+
+Or:
+
+"Give my car realistic engine sounds that respond to acceleration."
+
+Or:
+
+"Make this button feel satisfying when I click it."
+
+Or:
+
+"Make this giant sea dragon roar at the player."
+
+The customer should not need to understand audio engineering, digital signal processing, frequency ranges, sound layering, acoustic simulation, audio editing, synthesizers, compression, spatialization or audio implementation.
+
+The AI agent should be able to use Flame Audio to understand the request, make intelligent creative decisions, create or source appropriate sound effects, process them, layer them, evaluate the result and implement everything inside the customer's game.
+
+The customer should be able to provide extremely simple instructions and receive sophisticated results.
+
+Flame Audio should supply the technical capabilities, reusable systems, knowledge, examples, creative guidance and evaluation tools necessary to make that possible.
+
+The AI agent provides creative direction and reasoning.
+
+Flame Audio provides the actual engineering capabilities.
+
+This distinction is extremely important.
+
+I am building a product that other developers and their AI agents can use independently.
+
+When you finish developing this module, the AI agent using it in another project will know absolutely nothing about our conversation, your development process or your internal reasoning.
+
+Everything necessary for that agent to produce exceptional results must exist within the installed product.
+
+============================================================
+2. FLAME ENGINE ARCHITECTURE
+============================================================
+
+Remember our existing product structure.
+
+Flame Engine is the main application, installation environment and command-line interface.
+
+Flame Library is included with Flame Engine.
+
+Flame FX is a separate mountable module.
+
+Flame Audio will be another separate mountable module.
+
+Future modules include Flame Motion and Flame 2D.
+
+Flame Audio must respect the existing architecture.
+
+Requirements:
+
+- Flame Audio must function independently of Flame FX.
+- Installing Flame Audio must not require purchasing or installing Flame FX.
+- When Flame FX is available, Flame Audio should integrate with it intelligently.
+- Flame FX must continue functioning normally when Flame Audio is absent.
+- Future integration with Flame Motion and Flame 2D must be possible without major architectural rewrites.
+- Use the existing module mounting and discovery system.
+- Use the existing CLI conventions.
+- Integrate with Flame Library.
+- Respect existing dependency management conventions.
+- Support clean installation and removal.
+- Avoid unnecessary architectural layers.
+- Avoid duplicating functionality already supplied by Flame Engine.
+- Do not introduce another application called Flame Core or anything similar.
+- Do not build the graphical interface yet.
+- Do not build license-key infrastructure yet.
+
+The eventual graphical interface will be developed separately.
+
+For now, focus on the actual capabilities of Flame Audio and its usability through coding agents and the CLI.
+
+============================================================
+3. RESEARCH AND ENGINEERING
+============================================================
+
+Before committing to an implementation, investigate how professional sound designers and game audio engineers approach the following areas:
+
+- Procedural audio synthesis.
+- Digital signal processing.
+- Game audio middleware.
+- Sound effect layering.
+- Physical sound modeling.
+- Material-dependent audio.
+- Environmental acoustics.
+- Dynamic audio.
+- Spatial sound.
+- Adaptive sound systems.
+- Sound variation.
+- Sound effect authoring.
+- Audio synchronization with animation and VFX.
+- Audio quality analysis.
+- Professional game audio production pipelines.
+
+Study publicly available technical documentation, research, algorithms and established engineering practices where accessible.
+
+Investigate suitable open-source libraries and existing dependencies.
+
+Consider the capabilities of professional software such as dedicated audio workstations, game audio middleware and procedural sound design tools as inspiration for the kinds of capabilities we should provide.
+
+Do not copy proprietary implementations or protected assets.
+
+Do not blindly introduce dependencies.
+
+Evaluate:
+
+- Audio quality.
+- Performance.
+- Installation complexity.
+- Cross-platform compatibility.
+- Commercial distribution compatibility.
+- Licensing.
+- Maintainability.
+- Offline operation.
+- CPU and memory consumption.
+- Compatibility with Flame Engine.
+
+Choose the most appropriate implementation based on the actual repository.
+
+Use optimized native processing where it provides meaningful benefits. Use existing language infrastructure where it makes sense.
+
+Do not rewrite unrelated parts of Flame Engine merely because you prefer a different technology.
+
+Document significant architectural decisions and why you made them.
+
+============================================================
+4. PROCEDURAL SOUND EFFECT SYNTHESIS
+============================================================
+
+This is one of the most important features of Flame Audio.
+
+Flame FX can procedurally create textures, surfaces, geometry and visual effects.
+
+I want Flame Audio to have an equivalent capability for nonmusical sound effects.
+
+It should be capable of producing original sound effects through mathematical and procedural audio synthesis without requiring an internet connection, external generation service, paid API or existing sound recording.
+
+Build a genuine procedural sound effects synthesis system.
+
+Investigate and implement appropriate techniques including:
+
+- Oscillators.
+- Sine, triangle, square and sawtooth waveforms.
+- Band-limited waveform generation.
+- White noise.
+- Pink noise.
+- Brown noise.
+- Filtered noise.
+- Frequency modulation.
+- Amplitude modulation.
+- Ring modulation.
+- Phase modulation.
+- Additive synthesis.
+- Subtractive synthesis.
+- Wavetable processing for sound effects.
+- Granular processing.
+- Transient generation.
+- Resonance.
+- Harmonic and inharmonic structures.
+- Frequency sweeps.
+- Pitch envelopes.
+- Amplitude envelopes.
+- ADSR and custom envelopes.
+- Multistage envelopes.
+- Low-frequency modulation.
+- Randomized modulation.
+- Physical sound modeling.
+- Modal synthesis.
+- Impulse-based sound generation.
+- Turbulence modeling.
+- Procedural variation.
+- Seeded randomness.
+
+Implement the useful techniques properly.
+
+A collection of basic oscillators with random parameters is insufficient.
+
+The important part is how these systems combine to create convincing, detailed and artistically intentional sounds.
+
+Create reusable synthesis components that can be combined into sophisticated sound effects.
+
+A coding agent should be able to describe the desired acoustic characteristics of an effect and have enough control to construct it.
+
+The system must support reproducible generation.
+
+The same recipe and seed should produce the same sound within documented platform tolerances.
+
+Different seeds should produce recognizable variations that preserve the identity of the original effect.
+
+Develop procedural capabilities for categories such as:
+
+MAGICAL EFFECTS
+
+- Magical charging.
+- Energy accumulation.
+- Arcane pulses.
+- Magical projectiles.
+- Energy shields.
+- Teleportation.
+- Dimensional portals.
+- Dark energy.
+- Divine energy.
+- Magical explosions.
+- Supernatural impacts.
+- Energy beams.
+- Power transformations.
+
+COMBAT EFFECTS
+
+- Sword swings.
+- Heavy weapon swings.
+- Fast air displacement.
+- Metallic impacts.
+- Armor impacts.
+- Punches.
+- Heavy punches.
+- Ground impacts.
+- Shockwaves.
+- Magical weapon strikes.
+- Weapon charging.
+- Energy clashes.
+
+DESTRUCTION EFFECTS
+
+- Explosions.
+- Small explosions.
+- Massive cinematic impacts.
+- Crumbling stone.
+- Falling debris.
+- Ground fractures.
+- Glass-like shattering.
+- Structural collapse.
+- Distant destruction.
+- Low-frequency shockwaves.
+
+SCIENCE FICTION EFFECTS
+
+- Laser discharges.
+- Plasma impacts.
+- Energy weapons.
+- Electrical surges.
+- Machinery.
+- Mechanical movement.
+- Futuristic doors.
+- Electronic interfaces.
+- Artificial energy fields.
+- Gravity distortion.
+- Black hole formation and collapse.
+
+ENVIRONMENTAL EFFECTS
+
+- Wind.
+- Wind gusts.
+- Rain.
+- Thunder.
+- Fire.
+- Crackling.
+- Electrical sparks.
+- Water droplets.
+- Water splashes.
+- Underwater turbulence.
+- Atmospheric rumbling.
+
+INTERFACE EFFECTS
+
+- Button hover.
+- Button press.
+- Button release.
+- Menu opening.
+- Menu closing.
+- Inventory interaction.
+- Item selection.
+- Confirmation.
+- Error feedback.
+- Reward feedback.
+- Notifications.
+- Interface transitions.
+
+These are capability targets. Prioritize achieving genuinely useful, high-quality results over implementing dozens of shallow presets.
+
+Where procedural synthesis alone produces inferior results, use the hybrid system described below.
+
+Do not describe basic synthetic approximations as realistic recordings.
+
+============================================================
+5. HYBRID SOUND DESIGN
+============================================================
+
+Flame Audio should intelligently combine three sound design approaches.
+
+1. Native procedural sound effect synthesis.
+2. Existing user-authorized or appropriately licensed sound recordings.
+3. Hybrid sound design combining recordings and procedural synthesis.
+
+The AI agent should be able to determine which approach is appropriate for each requested sound.
+
+For example, a futuristic interface interaction might be entirely procedural.
+
+A realistic creature roar might use authorized animal recordings combined with pitch processing, granular processing, distortion, resonances, procedural low-frequency layers and spatial processing.
+
+A massive explosion might combine procedural transients, synthesized pressure waves, recorded debris, filtered noise, environmental reflections and distant rumbling.
+
+An ocean environment might combine an authorized ocean recording with procedurally generated wind, individual water droplets, randomized splashes and spatialized environmental details.
+
+Do not force every sound through the same generation method.
+
+Build an architecture where these approaches can coexist naturally and produce a unified result.
+
+Provide a way for agents to determine:
+
+- Which layers are procedural.
+- Which layers use recordings.
+- Where each recording originated.
+- Which processing was applied.
+- Which layers can be regenerated.
+- Which layers can be replaced.
+- Which assets are missing.
+- Which licensing restrictions apply.
+
+All ordinary procedural functionality must work offline.
+
+============================================================
+6. SOUND RECORDING DISCOVERY AND IMPORTING
+============================================================
+
+Flame Audio should support discovering, organizing and importing existing nonmusical sound effects when appropriate.
+
+Investigate legitimate sound effect libraries and public-domain or permissively licensed recording sources.
+
+Build a provider-based system where appropriate.
+
+Prioritize sources that permit the intended commercial usage and distribution.
+
+Support:
+
+- Local file importing.
+- Local directory indexing.
+- User-owned sound libraries.
+- Authorized connected libraries.
+- Metadata extraction.
+- File format detection.
+- Sample rate detection.
+- Channel detection.
+- Duration detection.
+- Duplicate detection.
+- Search by tags.
+- Search by descriptive characteristics.
+- Audio preview.
+- Local caching.
+- Source attribution.
+- License tracking.
+
+The system should be able to rank suitable sound effects based on characteristics such as:
+
+- Relevance.
+- Recording quality.
+- Background noise.
+- Dynamic range.
+- Clipping.
+- Duration.
+- Frequency distribution.
+- Transient characteristics.
+- Suitability for layering.
+- License compatibility.
+
+Do not automatically assume that a freely downloadable recording can be redistributed inside a paid product.
+
+There is a distinction between permission to use a recording in a game and permission to redistribute the original recording inside a commercial development tool.
+
+Preserve that distinction in the asset metadata.
+
+Do not scrape unauthorized websites, download protected game assets or assume unknown licensing is acceptable.
+
+Never silently download assets that require payment, credentials or additional permissions.
+
+Where online access is unavailable, complete the local infrastructure and document which integrations remain unverified.
+
+Flame Audio must remain useful without internet access.
+
+============================================================
+7. PROFESSIONAL AUDIO PROCESSING ENGINE
+============================================================
+
+Build a high-quality audio processing toolkit.
+
+The system should allow both direct CLI usage and composition through reusable audio recipes.
+
+Implement appropriate support for:
+
+FREQUENCY PROCESSING
+
+- Parametric equalization.
+- Low-pass filtering.
+- High-pass filtering.
+- Band-pass filtering.
+- Band-stop filtering.
+- Resonant filtering.
+- Frequency shelving.
+- Dynamic filtering.
+- Filter automation.
+- Frequency-dependent processing.
+
+DYNAMICS
+
+- Compression.
+- Multiband compression where justified.
+- Limiting.
+- Expansion.
+- Noise gating.
+- Transient shaping.
+- Sidechain compression.
+- Automatic gain control.
+- Loudness normalization.
+- Peak management.
+
+TIME AND PITCH
+
+- Pitch shifting.
+- Time stretching.
+- Independent pitch and duration processing where practical.
+- Reversing.
+- Speed adjustment.
+- Granular manipulation.
+- Doppler-style effects.
+- Pitch automation.
+
+SPATIAL AND ENVIRONMENTAL PROCESSING
+
+- Stereo panning.
+- Stereo width.
+- Reverb.
+- Algorithmic reverb.
+- Convolution reverb with suitable impulse responses.
+- Early reflections.
+- Echo.
+- Delay.
+- Distance-dependent filtering.
+- Underwater processing.
+- Occlusion approximation.
+
+CREATIVE PROCESSING
+
+- Saturation.
+- Soft clipping.
+- Distortion.
+- Bit reduction.
+- Frequency modulation.
+- Ring modulation.
+- Phaser.
+- Flanger.
+- Chorus.
+- Spectral processing where useful.
+- Procedural degradation.
+- Resonance enhancement.
+
+UTILITY PROCESSING
+
+- Trimming.
+- Silence detection.
+- Fade in.
+- Fade out.
+- Crossfading.
+- Seamless loop creation.
+- Loop point detection.
+- Sample rate conversion.
+- Mono and stereo conversion.
+- Channel management.
+- Format conversion.
+- Audio slicing.
+- Audio concatenation.
+- Batch processing.
+- Export optimization.
+
+Use floating-point processing internally where appropriate.
+
+Avoid unnecessary repeated lossy encoding.
+
+Handle invalid input safely.
+
+Prevent numerical instability, NaN values, infinite samples, accidental clipping, abrupt discontinuities and excessive output levels.
+
+Test the actual behavior of the processors.
+
+Do not consider an effect successfully implemented simply because applying it changes the waveform.
+
+Verify that filters affect the intended frequencies, compressors respond correctly, limiters respect their targets, delays have the expected timing and processing operations preserve expected durations.
+
+============================================================
+8. MULTILAYER SOUND DESIGN
+============================================================
+
+Build a reusable multilayer sound design system.
+
+This is essential.
+
+Professional sound effects are frequently assembled from multiple carefully designed layers.
+
+Flame Audio should make constructing these effects straightforward for an AI agent.
+
+Each sound effect should support individual layers with properties such as:
+
+- Name.
+- Purpose.
+- Source.
+- Start time.
+- Duration.
+- Volume.
+- Pitch.
+- Playback speed.
+- Pan.
+- Spatial position.
+- Envelope.
+- Processing chain.
+- Automation.
+- Random variation.
+- Seed.
+- Loop behavior.
+- Fade behavior.
+- Priority.
+- Mixing group.
+- Trigger conditions.
+- Synchronization markers.
+- Material information.
+
+Allow layers to be grouped, nested, muted, replaced, regenerated, individually exported and combined into a final rendered effect.
+
+Support reusable sub-recipes.
+
+Support automation curves and event-driven parameter changes.
+
+For example, an enormous cinematic ground impact might contain:
+
+- Initial sharp transient.
+- Heavy midrange impact.
+- Low-frequency pressure wave.
+- Air displacement.
+- Ground fracture.
+- Large rocks.
+- Medium debris.
+- Small debris.
+- Dust-like granular detail.
+- Secondary impacts.
+- Environmental reflection.
+- Distant rumble.
+- Decaying atmosphere.
+
+Each layer should have a deliberate purpose.
+
+Avoid excessive layering that merely increases loudness or makes the result muddy.
+
+The agent should be able to control the intensity, scale, weight, aggression, brightness, darkness, distance and stylization of an effect through understandable parameters.
+
+These parameters must meaningfully influence the underlying sound design.
+
+============================================================
+9. HIGH-LEVEL SOUND DESIGN CONTROLS
+============================================================
+
+I want Flame Audio to support artist-friendly semantic controls.
+
+Examples include:
+
+- Scale.
+- Weight.
+- Intensity.
+- Aggression.
+- Energy.
+- Brightness.
+- Darkness.
+- Sharpness.
+- Warmth.
+- Roughness.
+- Metallic character.
+- Organic character.
+- Impact strength.
+- Turbulence.
+- Distance.
+- Density.
+- Duration.
+- Environmental size.
+- Realism.
+- Stylization.
+- Variation.
+
+An AI agent should be able to request a heavier, more aggressive version of an existing effect without manually rebuilding every layer.
+
+A heavier version should intelligently adjust relevant characteristics such as the transient, frequency balance, resonances, duration, secondary impacts and perceived scale.
+
+A larger explosion should have meaningful differences in temporal structure, acoustic character and environmental response.
+
+Simply increasing the volume is not an acceptable implementation.
+
+Develop appropriate parameter mappings, presets and editable controls.
+
+Provide ways to inspect the underlying settings.
+
+Avoid hiding all creative control behind a small set of rigid presets.
+
+============================================================
+10. MATERIAL-DEPENDENT AUDIO SYSTEM
+============================================================
+
+Build a reusable material audio system for game development.
+
+The system should understand common materials such as:
+
+- Concrete.
+- Stone.
+- Grass.
+- Dirt.
+- Sand.
+- Wood.
+- Metal.
+- Glass.
+- Ice.
+- Snow.
+- Water.
+- Fabric.
+- Plastic.
+- Rubber.
+- Mud.
+
+Investigate how material properties affect perceived sound.
+
+Support relevant parameters including:
+
+- Mass.
+- Velocity.
+- Impact angle.
+- Object size.
+- Hardness.
+- Surface roughness.
+- Resonance.
+- Elasticity.
+- Impact energy.
+- Contact duration.
+- Distance.
+
+Develop reusable recipes or models for interactions such as:
+
+- Footsteps.
+- Landing.
+- Jumping.
+- Sliding.
+- Scraping.
+- Collisions.
+- Rolling.
+- Breaking.
+- Debris impacts.
+- Object dropping.
+- Object dragging.
+
+A small stone falling onto wooden flooring should sound different from a massive boulder crashing into concrete.
+
+Footsteps on wet grass should differ from footsteps on metal.
+
+Repeated footsteps should include controlled variation to prevent obvious repetition.
+
+The eventual runtime implementation should be able to select appropriate baked variations based on game information.
+
+Do not require a complex audio synthesis engine to execute continuously inside every Roblox client.
+
+============================================================
+11. DYNAMIC GAME AUDIO
+============================================================
+
+Flame Audio should support sound effects that respond dynamically to gameplay.
+
+Investigate and develop appropriate reusable systems for:
+
+- Vehicle engine audio.
+- Vehicle acceleration.
+- RPM-dependent audio.
+- Gear transitions.
+- Tire sliding.
+- Surface-dependent vehicle sounds.
+- Wind intensity based on speed.
+- Mechanical loops.
+- Rotating machinery.
+- Dynamic fire.
+- Weather systems.
+- Charging abilities.
+- Power transformations.
+- Energy beams.
+- Distance-dependent explosions.
+- Dynamic footsteps.
+- Character landing.
+- Environmental transitions.
+- Proximity-based sound effects.
+
+For vehicle audio, consider systems involving:
+
+- Idle layers.
+- Low RPM layers.
+- Medium RPM layers.
+- High RPM layers.
+- Acceleration layers.
+- Deceleration layers.
+- Gear transition sounds.
+- Mechanical texture.
+- Exhaust characteristics.
+- Speed-dependent wind.
+- Tire and road interaction.
+
+Use existing authorized recordings when realistic source material is necessary.
+
+Support seamless crossfading and parameter-driven playback.
+
+Avoid simplistic implementations where a single recording is pitched across an excessive range.
+
+Build these systems as reusable components that an AI coding agent can configure for different games.
+
+============================================================
+12. ENVIRONMENTAL AND SPATIAL AUDIO
+============================================================
+
+Flame Audio should also be extremely useful in games that have little or no combat.
+
+A developer working on a horror game, fishing simulator, racing game, open-world sandbox or exploration game should be able to benefit from this module.
+
+Build systems for environmental sound design.
+
+Examples include:
+
+- Forests.
+- Oceans.
+- Beaches.
+- Caves.
+- Cities.
+- Abandoned buildings.
+- Underground tunnels.
+- Industrial environments.
+- Open fields.
+- Rainstorms.
+- Underwater environments.
+- Interior rooms.
+- Large enclosed spaces.
+
+Support:
+
+- Environmental sound zones.
+- Smooth transitions between zones.
+- Randomized ambient events.
+- Spatialized sound emitters.
+- Distance attenuation.
+- Occlusion approximations.
+- Line-of-sight checks where appropriate.
+- Indoor and outdoor transitions.
+- Underwater filtering.
+- Environmental reverb.
+- Background ambience layers.
+- Weather-dependent audio.
+- Time-of-day variation.
+- Directional sound.
+- Randomized playback intervals.
+- Loop variation.
+- Listener-relative audio.
+
+An AI agent should be able to receive a prompt such as:
+
+"Make this abandoned hospital sound unsettling."
+
+And use Flame Audio to construct an intentional environment with appropriate layers, spatial placement, silence, distant events, subtle details and environmental responses.
+
+Avoid filling every second with unnecessary noise.
+
+Silence, anticipation and contrast are important parts of sound design.
+
+============================================================
+13. AUTOMATIC MIXING
+============================================================
+
+Develop an intelligent mixing system.
+
+Game audio can become extremely unpleasant when multiple sounds compete at the same time.
+
+Flame Audio should assist with balancing these sounds.
+
+Support mixing groups such as:
+
+- Master.
+- Combat.
+- Abilities.
+- Environment.
+- Interface.
+- Footsteps.
+- Vehicles.
+- Destruction.
+- Dialogue.
+- Music.
+- Cinematic effects.
+
+Support:
+
+- Group volume control.
+- Sound priorities.
+- Ducking.
+- Sidechain behavior.
+- Voice limiting.
+- Concurrent sound limits.
+- Distance-based culling.
+- Repeated sound suppression.
+- Dynamic range management.
+- Automatic headroom.
+- Optional limiting.
+- Frequency masking analysis.
+- Overlapping transient detection.
+- Priority-based mixing.
+- Per-category settings.
+
+A massive explosion should be able to momentarily reduce less important environmental audio.
+
+Important gameplay cues should remain understandable during chaotic sequences.
+
+Multiple identical sounds should not automatically stack into an excessively loud output.
+
+Preserve dynamics and impact while preventing uncontrolled loudness.
+
+Provide useful defaults and allow developers to override them.
+
+============================================================
+14. EXISTING MUSIC MANAGEMENT
+============================================================
+
+Flame Audio should support organizing and implementing existing music supplied or authorized by the developer.
+
+Focus on playback, editing, synchronization and management of existing material.
+
+Capabilities may include:
+
+- Music importing.
+- Existing track analysis.
+- Loop point detection.
+- Seamless looping.
+- Crossfading.
+- Adaptive track transitions.
+- Existing stem management.
+- Intensity-based playback using available stems.
+- Music ducking.
+- Volume automation.
+- Synchronization markers.
+- Existing beat and onset detection.
+- Synchronizing visual effects to existing audio.
+- Area-dependent music transitions.
+- Combat and exploration music transitions.
+- Pause and resume behavior.
+- Playlist management.
+
+Do not implement an original music composition system as part of this development session.
+
+Do not fetch protected music from external sources.
+
+Use only developer-supplied or explicitly authorized music and preserve its existing material.
+
+Keep the procedural synthesis system focused on nonmusical sound effects.
+
+============================================================
+15. FLAME FX INTEGRATION
+============================================================
+
+This is one of the most exciting aspects of Flame Audio.
+
+Flame Audio should work independently, but when combined with Flame FX, the two modules should become considerably more powerful.
+
+Investigate the existing Flame FX architecture thoroughly.
+
+Understand how its effects are structured, how timing works, how events are represented, how different components interact and how effects are rendered.
+
+Develop a shared event and synchronization mechanism that allows Flame Audio to understand relevant information from Flame FX.
+
+Potential events include:
+
+- Cast beginning.
+- Charging beginning.
+- Charging intensity.
+- Charging completion.
+- Projectile launch.
+- Projectile movement.
+- Impact.
+- Explosion.
+- Shockwave.
+- Surface fracture.
+- Mesh destruction.
+- Debris creation.
+- Debris collision.
+- Lightning.
+- Fire ignition.
+- Water displacement.
+- Water impact.
+- Dynamic surface movement.
+- Dynamic surface tearing.
+- Energy accumulation.
+- Energy release.
+- Effect collapse.
+- Effect disappearance.
+- Aftermath.
+
+Flame Audio should support attaching sound recipes to these events.
+
+Where possible, allow audio parameters to derive information from the visual effect.
+
+Examples:
+
+- Explosion size influences the perceived size of its sound.
+- Debris material influences its impact sound.
+- Energy intensity influences the charging sound.
+- Projectile velocity influences its movement sound.
+- Water displacement influences the scale of splashes.
+- Distance influences the sound's delay and frequency response.
+- Multiple destruction events produce appropriately distributed secondary sounds.
+
+The synchronization system should remain accurate when the visual timeline changes.
+
+If an agent changes the duration of a charging sequence, the associated audio should be capable of adapting intelligently.
+
+Avoid hardcoding audio timestamps unnecessarily when semantic events are available.
+
+Support both absolute timestamps and event-relative timing.
+
+============================================================
+16. USE OUR EXISTING FLAME FX SHOWCASES
+============================================================
+
+Once the foundational systems are functional, use our existing Flame FX showcases as development and evaluation material.
+
+Inspect the latest versions of the actual effects.
+
+Do not assume previous versions are current.
+
+Do not destroy or overwrite existing successful visual work.
+
+Create separate audio recipes and combined previews where possible.
+
+EVENT HORIZON
+
+Develop an enormous cinematic gravity-based sound effect.
+
+Consider:
+
+- A mysterious initial energy point.
+- Gradual energy accumulation.
+- Gravitational distortion.
+- Increasing pressure.
+- Air movement.
+- Floating debris.
+- Environmental rumbling.
+- Spatial movement.
+- An intense collapse.
+- A deliberately controlled moment of silence.
+- A powerful detonation.
+- An expanding shockwave.
+- Ground destruction.
+- Secondary debris impacts.
+- A lingering aftermath.
+
+The collapse and release should feel massive.
+
+CROWNFALL
+
+Develop the sound of a divine celestial weapon.
+
+Consider:
+
+- Magical activation.
+- Mechanical or clock-like details.
+- Rotating energy.
+- Metallic resonance.
+- Air displacement around the blade.
+- Energy concentration.
+- A brief moment of anticipation.
+- Rapid descent.
+- A sharp initial strike.
+- A heavy ground impact.
+- A massive magical shockwave.
+- Stone fracture.
+- Secondary destruction.
+- Lingering energy.
+
+CRIMSON ECLIPSE
+
+Develop a supernatural cutting and destruction sequence.
+
+Consider:
+
+- Electrical activity around the blade.
+- Weapon movement.
+- A sharp supernatural slash.
+- A distant cutting sensation.
+- Delayed tension.
+- Fracturing.
+- Massive separation.
+- Shattering.
+- Fragments moving past the listener.
+- Fading environmental energy.
+
+MOONLIT BREACH
+
+Develop convincing ocean and creature-related audio.
+
+Consider:
+
+- Ocean ambience.
+- Wind.
+- Distant water movement.
+- Underwater pressure.
+- A massive surface breach.
+- Large water displacement.
+- Creature movement.
+- A supernatural creature roar where appropriate source material is available.
+- Individual splashes.
+- Water falling from the creature.
+- Re-entry into the ocean.
+- Waves and aftermath.
+
+LIVING SILK
+
+Develop delicate, supernatural fabric and energy sounds.
+
+Consider:
+
+- Thread movement.
+- Tension.
+- Fabric unfolding.
+- Air displacement.
+- Magical flowing energy.
+- Surface tension.
+- Fabric tearing.
+- Multiple individual fragments.
+- Fading energy.
+
+Also investigate the other existing showcases and use them where appropriate.
+
+These showcases should help us identify weaknesses in our audio capabilities.
+
+They are development examples.
+
+Do not build a collection of hardcoded functions that only know how to produce audio for these specific showcases.
+
+Every improvement made while working on them should ideally improve the reusable engine and its capabilities.
+
+============================================================
+17. FUTURE MODULE INTEGRATION
+============================================================
+
+Prepare sensible integration points for future modules.
+
+FLAME MOTION
+
+Eventually Flame Motion will provide character animation, movement, procedural animation, inverse kinematics, cinematic camera systems and related functionality.
+
+Flame Audio should eventually be able to synchronize with events such as:
+
+- Foot contact.
+- Jumping.
+- Landing.
+- Weapon movement.
+- Character acceleration.
+- Clothing movement.
+- Impacts.
+- Animation markers.
+- Camera movement.
+- Cinematic transitions.
+- Slow motion.
+- Time scaling.
+
+FLAME 2D
+
+Eventually Flame 2D will cover interface design, animated UI, world-space UI, stylized screen effects, anime impact frames and related visual presentation.
+
+Flame Audio should eventually integrate with:
+
+- Hover.
+- Press.
+- Release.
+- Selection.
+- Inventory interaction.
+- Screen transitions.
+- Reward animations.
+- Notifications.
+- Impact frames.
+- Stylized freeze frames.
+- Screen-space energy effects.
+
+Do not implement Flame Motion or Flame 2D tonight.
+
+Provide clean extension points without creating unnecessary complexity or speculative frameworks.
+
+============================================================
+18. FLAME LIBRARY INTEGRATION
+============================================================
+
+Remember the intended purpose of Flame Library.
+
+Flame Library is much more than an ordinary collection of reusable assets.
+
+It should provide structured references that AI agents can study, understand, modify and learn from within the context of their current task.
+
+Flame Audio must integrate with this philosophy.
+
+A saved sound design reference should be able to include:
+
+- Name.
+- Description.
+- Intended use.
+- Artistic direction.
+- Audio preview.
+- Source recordings.
+- Procedural source recipes.
+- Individual layers.
+- Layer purposes.
+- Processing chains.
+- Automation curves.
+- Timing information.
+- Event bindings.
+- Waveform visualization.
+- Spectrogram visualization.
+- Frequency analysis.
+- Loudness information.
+- Dynamic range information.
+- Variation parameters.
+- Seed information.
+- Material properties.
+- Export settings.
+- Source attribution.
+- Licensing information.
+- Creative decisions.
+- Explanation of why the sound was designed this way.
+- Common mistakes.
+- Suggested modifications.
+
+Allow both human-readable and machine-readable representations.
+
+An agent should be able to save a sound into Flame Library and produce a detailed reference explaining how it works.
+
+For example, if the developer likes the impact of a particular attack, they should be able to say:
+
+"Save this impact style to my Flame Library so we can use it for other heavy abilities."
+
+The system should preserve the reusable design characteristics of the sound.
+
+Later the developer might say:
+
+"Use that heavy impact style on my new ice ability, but make it colder and sharper."
+
+The agent should be able to retrieve the reference, understand its relevant characteristics, adapt them and create an appropriate result.
+
+Support retrieving related references based on relevant metadata and descriptive characteristics.
+
+Do not require model fine-tuning for this functionality.
+
+The reference information should be useful directly within an AI agent's working context.
+
+============================================================
+19. BUILT-IN REFERENCE LIBRARY
+============================================================
+
+Create a high-quality initial collection of sound design references for Flame Audio.
+
+The purpose of the included library is to demonstrate professional sound design techniques, provide reusable starting points and teach agents how to accomplish complicated tasks.
+
+Potential categories include:
+
+- Light impact.
+- Heavy impact.
+- Cinematic explosion.
+- Magical explosion.
+- Energy charge.
+- Energy release.
+- Sword swing.
+- Divine weapon impact.
+- Lightning.
+- Electricity.
+- Teleportation.
+- Portal.
+- Black hole.
+- Shockwave.
+- Stone destruction.
+- Glass shattering.
+- Debris.
+- Wind.
+- Rain.
+- Fire.
+- Water impact.
+- Underwater ambience.
+- Mechanical movement.
+- Interface interaction.
+- Reward feedback.
+- Horror ambience.
+- Supernatural atmosphere.
+
+Do not create fifty low-effort presets just to increase the number of included examples.
+
+Start with a smaller number of excellent, substantially different, thoroughly explained and genuinely reusable sound designs.
+
+Include variations where appropriate.
+
+Make the references useful for customers with no prior audio knowledge.
+
+The AI should understand why a particular sound works, which properties contribute to its identity and how to adapt the techniques to unfamiliar requests.
+
+============================================================
+20. AUDIO ANALYSIS AND AUTOMATIC QUALITY CONTROL
+============================================================
+
+Build a serious audio analysis system.
+
+Flame Audio should be able to evaluate rendered sounds automatically.
+
+Investigate and implement appropriate analysis for:
+
+- Sample peaks.
+- True peaks where supported.
+- RMS levels.
+- Integrated loudness where applicable.
+- Short-term loudness.
+- Dynamic range.
+- Crest factor.
+- Frequency distribution.
+- Spectral centroid.
+- Spectral bandwidth.
+- Frequency masking.
+- Excessive low-frequency energy.
+- Excessive high-frequency energy.
+- Clipping.
+- DC offset.
+- Silence.
+- Unexpected gaps.
+- Clicks.
+- Discontinuities.
+- Loop boundaries.
+- Phase correlation.
+- Mono compatibility.
+- Stereo balance.
+- Transient detection.
+- Duration.
+- Synchronization.
+- Repetition.
+- Invalid samples.
+
+Generate actionable reports.
+
+For example:
+
+"The impact layer is competing with the rumble layer between these frequencies."
+
+"The sound reaches its maximum intensity too early relative to the visual impact."
+
+"The ambient loop contains an audible discontinuity at its boundary."
+
+"The final output has excessive peak levels."
+
+"The tail is cut off before the reverb has decayed."
+
+"The variation system is producing nearly identical outputs."
+
+"The charging effect has insufficient dynamic progression."
+
+Design the analysis to distinguish measurable technical problems from subjective artistic judgments.
+
+A quiet horror ambience should not be judged by the same loudness expectations as a massive explosion.
+
+Dynamic cinematic audio should not automatically be compressed until everything has the same intensity.
+
+The goal is quality, intentionality and control.
+
+============================================================
+21. AUTOMATIC REVIEW AND REFINEMENT
+============================================================
+
+Where appropriate, implement a review and refinement workflow similar to the visual evaluation workflows used in Flame FX.
+
+A possible workflow:
+
+1. The agent understands the requested sound.
+2. It creates a sound design plan.
+3. It constructs a recipe.
+4. Flame Audio renders the sound.
+5. Flame Audio performs technical analysis.
+6. The agent examines the results.
+7. A separate critic evaluates the output when genuine audio understanding is available.
+8. The agent identifies specific weaknesses.
+9. It modifies the recipe.
+10. It renders and evaluates the improved version.
+11. It preserves the best result.
+
+Support configurable refinement rounds.
+
+Preserve previous versions.
+
+Avoid blindly accepting the most recent version.
+
+Where possible, compare versions under matched playback loudness so that louder sounds are not automatically mistaken for better sounds.
+
+Evaluate relevant qualities such as:
+
+- Clarity.
+- Impact.
+- Character.
+- Weight.
+- Texture.
+- Perceived scale.
+- Dynamics.
+- Timing.
+- Realism where intended.
+- Stylization where intended.
+- Repetition.
+- Environmental integration.
+- Synchronization with visuals.
+
+IMPORTANT:
+
+Do not pretend to have listened to audio if your environment cannot actually provide audio perception.
+
+Waveform analysis and spectrograms are useful, but they cannot independently prove that a sound is artistically excellent.
+
+If genuine audio evaluation is unavailable, perform all available technical evaluation, produce clearly labeled listening examples and explicitly identify what still requires human listening.
+
+Do not fabricate subjective evaluation scores.
+
+============================================================
+22. ROBLOX COMPATIBILITY
+============================================================
+
+Roblox is our primary target platform.
+
+Investigate the actual current Roblox audio APIs, supported audio features, supported formats, asset restrictions, playback capabilities, spatial audio systems and runtime limitations using official documentation where accessible.
+
+Do not rely on outdated assumptions.
+
+Develop an export pipeline that converts Flame Audio designs into usable game assets and runtime logic.
+
+The intended workflow is:
+
+- Expensive procedural generation happens during development.
+- Expensive processing happens during development.
+- Complex sound design can be baked into optimized audio files.
+- Runtime variability is preserved through appropriate variations, layers and scripts.
+- Roblox receives compatible assets and runtime implementations.
+- Players install nothing.
+
+Support appropriate functionality for:
+
+- Asset manifests.
+- Exported audio files.
+- Asset ID mapping.
+- Audio import instructions.
+- Luau runtime modules.
+- Triggering sounds.
+- Attaching sounds to characters.
+- Attaching sounds to moving objects.
+- Spatial playback.
+- Environmental zones.
+- Dynamic mixing.
+- Runtime parameter changes.
+- Material detection.
+- Event synchronization.
+- Audio cleanup.
+- Resource pooling.
+- Concurrent sound limits.
+- Distance culling.
+- Mobile performance.
+
+Do not hardcode fake Roblox asset IDs.
+
+Do not claim an audio asset has been uploaded when it has not.
+
+Do not publish assets, spend Robux or make external account changes during this session.
+
+Separate asset preparation from any actions requiring the developer's Roblox account.
+
+Where direct Roblox Studio testing is unavailable, build appropriate automated tests, runtime simulations, validation tools and integration examples.
+
+Clearly distinguish between:
+
+- Successfully tested offline functionality.
+- Simulated runtime behavior.
+- Functionality verified inside Roblox Studio.
+- Functionality requiring future verification.
+
+The goal is genuine Roblox compatibility.
+
+============================================================
+23. PERFORMANCE AND HARDWARE
+============================================================
+
+You are currently working in a limited cloud environment.
+
+Inspect the actual available CPU, memory, storage and available system capabilities before designing resource-intensive operations.
+
+Do not assume dedicated GPU access.
+
+Audio processing should generally be designed to work efficiently on ordinary CPUs.
+
+Implement appropriate optimizations such as:
+
+- Vectorized processing.
+- Efficient buffer management.
+- Chunked processing.
+- Streaming for longer audio.
+- Cached intermediate results.
+- Reusable rendered layers.
+- Avoiding unnecessary resampling.
+- Avoiding unnecessary re-encoding.
+- Controlled concurrency.
+- Incremental rendering.
+- Dependency-aware cache invalidation.
+- Efficient parameter automation.
+- Memory-conscious batch processing.
+
+Provide quality settings where appropriate.
+
+Possible settings:
+
+- Quick preview.
+- Standard.
+- High quality.
+- Final production render.
+
+Changing the preview quality should not accidentally remove critical sound layers or invalidate the intended timing.
+
+Benchmark representative workloads.
+
+Measure actual processing time, memory use, render speed and output size.
+
+Avoid inventing performance numbers.
+
+Do not sacrifice the quality of the underlying architecture simply because the current development machine has limited resources.
+
+The engine should also take advantage of stronger hardware when available.
+
+============================================================
+24. CLI AND AI AGENT EXPERIENCE
+============================================================
+
+Develop an intuitive CLI integrated with Flame Engine.
+
+Follow the project's existing command conventions.
+
+Illustrative examples of the kinds of operations that should be easy to perform:
+
+flame audio create
+flame audio generate
+flame audio render
+flame audio preview
+flame audio analyze
+flame audio inspect
+flame audio process
+flame audio mix
+flame audio layer
+flame audio variation
+flame audio batch
+flame audio import
+flame audio search
+flame audio export
+flame audio validate
+flame audio doctor
+flame audio library
+flame audio attach
+flame audio sync
+
+These are examples, not mandatory command names.
+
+Design the actual commands based on the existing CLI.
+
+Support:
+
+- Useful help output.
+- Actionable errors.
+- Machine-readable output.
+- Predictable file locations.
+- Reproducible commands.
+- Recipe validation.
+- Dry-run behavior where appropriate.
+- Clear dependency reporting.
+- Clear missing asset reporting.
+- Safe handling of existing files.
+- Reasonable defaults.
+- Versioned recipe formats.
+- Inspectable intermediate results.
+
+A fresh AI agent should be able to discover how to use Flame Audio without reading the entire source code.
+
+Provide a concise getting-started guide, command reference, recipe reference, troubleshooting guide and example workflows.
+
+Create appropriate instructions for compatible AI coding agents.
+
+Teach the agent how to choose sound design techniques based on the request.
+
+Teach the agent how to avoid common problems.
+
+Teach the agent how to evaluate generated output.
+
+Teach the agent how to work with an existing game project.
+
+Teach the agent how to preserve the developer's existing audio when making changes.
+
+Do not overwhelm agents with massive irrelevant documentation for simple tasks.
+
+Organize information so that the agent can retrieve deeper technical details when necessary.
+
+============================================================
+25. BLIND AGENT TESTING
+============================================================
+
+THIS IS ONE OF THE MOST IMPORTANT PARTS OF THE ENTIRE PROJECT.
+
+Once Flame Audio reaches a functional state, test it from the perspective of an ordinary customer.
+
+Use genuinely fresh agents with isolated contexts where your environment supports this.
+
+Each blind agent should receive only:
+
+- A description of the game they are developing.
+- A simple customer request.
+- Access to the installed Flame Engine and Flame Audio product.
+- The ordinary documentation and resources a paying customer would receive.
+
+Do not give the agents our development conversation.
+
+Do not give them hidden implementation advice.
+
+Do not tell them which command sequence to use.
+
+Do not provide the correct sound design solution.
+
+Do not give them your evaluation criteria in advance.
+
+Do not provide specially prepared recipes for their exact request.
+
+Do not allow the agents to secretly modify the engine to accomplish their assigned task.
+
+They should be working as customers of the product.
+
+Create at least five substantially different blind testing scenarios if resources permit.
+
+Examples:
+
+TEST 1 — FISHING GAME
+
+"We're making a fishing game. Make the giant three-headed sea dragon sound terrifying when it comes out of the ocean and roars at the player."
+
+TEST 2 — ANIME BATTLEGROUNDS
+
+"We're making a battlegrounds game. Make my ultimate ability sound like a massive sword falling from the sky and destroying the ground."
+
+TEST 3 — HORROR GAME
+
+"We're making a horror game set in an abandoned hospital. Make the place sound creepy."
+
+TEST 4 — RACING GAME
+
+"We're making a racing game. Make the car sounds respond naturally when I accelerate and brake."
+
+TEST 5 — SIMULATOR GAME
+
+"We're making a simulator. Make the menus, buttons, inventory and rewards sound satisfying."
+
+Additional tests should explore unfamiliar creative requests that are not closely related to the built-in reference examples.
+
+Keep the prompts extremely simple.
+
+The imagined customer might be a beginner who knows absolutely nothing about professional sound design.
+
+Measure:
+
+- Whether the agent discovers the correct tools.
+- Whether the agent understands the documentation.
+- Whether it successfully creates a working result.
+- Whether the result matches the request.
+- Whether the result is technically valid.
+- How long the task takes.
+- How much manual intervention is required.
+- Whether any dependencies are missing.
+- Whether the agent encounters confusing errors.
+- Whether it can export the result.
+- Whether it can integrate the result into the game.
+- Whether it requires unauthorized or unavailable assets.
+- Whether the engine supports sufficient creative variety.
+
+Preserve the first attempt from every agent before refinement.
+
+I want to understand the difference between first-attempt quality and refined quality.
+
+If a blind agent fails, investigate the root cause.
+
+Was the documentation unclear?
+
+Was an important capability missing?
+
+Was the CLI confusing?
+
+Was the synthesis quality insufficient?
+
+Was the reference library inadequate?
+
+Was the recipe system too complicated?
+
+Was the agent forced to implement functionality that should already exist inside Flame Audio?
+
+Improve the reusable engine and documentation based on those findings.
+
+Then use another genuinely fresh agent to repeat the test.
+
+Do not simply repair the previous agent's specific output and call the engine improved.
+
+Use additional unseen prompts to determine whether the improvements generalize.
+
+If genuine isolated agents are unavailable, prepare reproducible clean-environment evaluation scenarios and clearly label their limitations.
+
+Do not fabricate successful blind tests.
+
+============================================================
+26. AUTOMATED TESTING AND REGRESSION PREVENTION
+============================================================
+
+Build comprehensive automated testing.
+
+Include appropriate tests for:
+
+- Procedural synthesis.
+- Deterministic seeds.
+- Variation generation.
+- Audio processing.
+- Filter accuracy.
+- Envelope timing.
+- Mixing.
+- Layer synchronization.
+- Event-relative synchronization.
+- Resampling.
+- Channel conversion.
+- Exported files.
+- Recipe serialization.
+- Recipe validation.
+- Missing assets.
+- Invalid parameters.
+- Numerical stability.
+- Silence handling.
+- Clipping prevention.
+- Long audio files.
+- Empty files.
+- Corrupted files.
+- Unsupported formats.
+- Cache invalidation.
+- Module installation.
+- Module removal.
+- Dependency management.
+- Flame Library integration.
+- Flame FX integration.
+- Independent operation without Flame FX.
+- Runtime asset manifests.
+- Performance regression.
+- CLI behavior.
+
+Run the existing Flame Engine and Flame FX test suites.
+
+Do not break previously working functionality.
+
+Investigate real failures instead of disabling tests.
+
+Do not weaken validation merely to make a failing implementation appear successful.
+
+Verify clean installation using an isolated environment if practical.
+
+Make sure the generated assets can actually be decoded and used by the intended tools.
+
+============================================================
+27. ARTISTIC DIRECTION
+============================================================
+
+I want you to understand my personal preference for game effects.
+
+I love exaggerated, cinematic, dense, aggressive, powerful and highly stylized effects.
+
+Our latest Flame FX examples should give you a good understanding of the kind of presentation I enjoy.
+
+For appropriate combat and cinematic effects, I want audio that communicates:
+
+- Enormous weight.
+- Scale.
+- Destruction.
+- Energy.
+- Speed.
+- Power.
+- Anticipation.
+- Sudden release.
+- Physical presence.
+- Environmental consequences.
+- Detailed aftermath.
+
+I want powerful attacks to feel powerful.
+
+I want a black hole collapsing to feel like an enormous release of energy.
+
+I want a divine sword falling from the sky to feel like something extraordinary has happened.
+
+I want a sea dragon emerging from the ocean to sound enormous relative to the player.
+
+However, excessive loudness is not a substitute for powerful sound design.
+
+Use contrast, timing, silence, frequency balance, transients, layering, environmental interaction and dynamics.
+
+Preserve clarity.
+
+Do not make every effect sound like the same bass-heavy explosion.
+
+Interface sounds should be satisfying without becoming irritating after hundreds of interactions.
+
+Horror ambience should be capable of subtlety.
+
+Realistic environments should be believable.
+
+Different games require different artistic directions.
+
+Flame Audio needs to support those differences.
+
+============================================================
+28. DEVELOPMENT PRIORITIES
+============================================================
+
+Organize the work into sensible milestones.
+
+Suggested priority order:
+
+PHASE 1
+
+- Repository investigation.
+- Architecture planning.
+- Dependency evaluation.
+- Module foundation.
+- Audio file representation.
+- Recipe system.
+- Basic CLI.
+- Rendering pipeline.
+
+PHASE 2
+
+- Procedural sound effect synthesis.
+- DSP processing.
+- Envelopes.
+- Layering.
+- Automation.
+- Mixing.
+- Variation generation.
+- Offline rendering.
+
+PHASE 3
+
+- Audio analysis.
+- Technical validation.
+- Quality reports.
+- Reference library.
+- Sound importing.
+- Hybrid sound design.
+- Local caching.
+
+PHASE 4
+
+- Material audio.
+- Dynamic audio.
+- Environmental audio.
+- Spatial audio.
+- Runtime behavior.
+- Mixing groups.
+- Existing music management.
+
+PHASE 5
+
+- Flame FX integration.
+- Event synchronization.
+- Existing showcase sound design.
+- Combined audio and visual previews.
+- Roblox export.
+- Runtime integration.
+
+PHASE 6
+
+- Agent documentation.
+- Clean installation testing.
+- Blind agent evaluations.
+- Weakness identification.
+- Engine improvements.
+- Additional fresh agent evaluations.
+- Performance optimization.
+- Regression testing.
+- Final documentation.
+
+You may reorganize these phases based on actual technical dependencies.
+
+Do not attempt to implement everything simultaneously.
+
+Build working vertical slices.
+
+Get a real sound effect generated, processed, layered, analyzed, exported and reproduced through the installed product early in development.
+
+Then expand the capabilities.
+
+============================================================
+29. AUTONOMOUS OVERNIGHT DEVELOPMENT RULES
+============================================================
+
+I am going to sleep.
+
+You are authorized to make reasonable implementation decisions within the scope of this project.
+
+Do not constantly stop to ask me routine questions.
+
+If multiple approaches are possible, investigate them and choose the best approach based on quality, maintainability, compatibility and performance.
+
+If something fails, diagnose it and attempt another legitimate solution.
+
+If one feature is blocked by unavailable hardware, internet access or unavailable software, document the blocker and continue working on independent features.
+
+Do not stop the entire development session because a single optional feature is unavailable.
+
+Use parallel agents where genuinely beneficial and supported.
+
+Avoid creating unnecessary resource contention on limited cloud hardware.
+
+Maintain a persistent development log, milestone checklist and handoff document so that progress survives context compaction or session interruption.
+
+Save meaningful progress regularly.
+
+Preserve existing work.
+
+Do not delete unrelated files.
+
+Do not expose credentials.
+
+Do not purchase anything.
+
+Do not publish assets or software externally.
+
+Do not push changes to remote repositories unless separately authorized.
+
+Do not introduce paid API requirements.
+
+Do not introduce mandatory external AI services.
+
+Do not fabricate test results.
+
+Do not use placeholder implementations and describe them as complete.
+
+Do not create fake examples that bypass the actual engine.
+
+Do not artificially inflate feature counts.
+
+Do not consume time deliberately or perform unnecessary work.
+
+Continue while there is meaningful work available and the session remains active.
+
+If you reach a genuine session or resource limitation, preserve the current state and leave a precise continuation plan.
+
+============================================================
+30. WHAT I EXPECT WHEN I WAKE UP
+============================================================
+
+When I return, I want to see actual working software.
+
+Provide:
+
+1. A clear summary of what was implemented.
+
+2. A list of genuinely working capabilities.
+
+3. A list of incomplete or partially implemented capabilities.
+
+4. Installation and mounting instructions.
+
+5. CLI examples.
+
+6. Architecture documentation.
+
+7. Several downloadable sound effect demonstrations generated through Flame Audio.
+
+8. Individual audio layers for selected demonstrations.
+
+9. Before-and-after processing examples.
+
+10. Multiple variations of selected sound effects.
+
+11. Waveform and spectrogram visualizations where useful.
+
+12. Existing Flame FX showcase videos with synchronized sound effects where completed.
+
+13. Blind agent outputs.
+
+14. Honest blind agent evaluation reports.
+
+15. Actual automated test results.
+
+16. Performance benchmarks.
+
+17. Roblox compatibility status.
+
+18. Known limitations.
+
+19. Important engineering decisions.
+
+20. Recommendations for the next development session.
+
+Keep the demonstrations organized so I can easily listen to them.
+
+Where practical, provide individual audio files and combined video previews rather than requiring me to execute commands simply to hear the results.
+
+Preserve original visual showcases and place new combined versions separately.
+
+Do not give me a massive collection of nearly identical files.
+
+Curate the strongest demonstrations while retaining the underlying development artifacts.
+
+============================================================
+31. THE MOST IMPORTANT REQUIREMENT
+============================================================
+
+I want you to repeatedly remind yourself of the following throughout development.
+
+WE ARE BUILDING AN ENGINE.
+
+We are building a reusable product that allows completely independent AI agents to produce exceptional game audio for customers.
+
+You have access to extensive development context. Our future customers' AI agents will not.
+
+You might be able to spend hours manually crafting an incredible sound effect using custom code.
+
+That ability only becomes valuable to Flame Audio when the capabilities responsible for that result are available through the actual installed product.
+
+Whenever you discover a useful technique, consider whether it should become:
+
+- A reusable processor.
+- A synthesis component.
+- A parameter.
+- A recipe.
+- A library reference.
+- An intelligent default.
+- An analysis tool.
+- A documented workflow.
+- A runtime capability.
+- A reusable integration.
+
+Every successful demonstration should contribute to the engine's general capabilities.
+
+Every failed demonstration should teach us something about the engine's weaknesses.
+
+Every blind agent failure should help improve the customer experience.
+
+The ultimate benchmark is whether an ordinary developer can install Flame Audio, open a completely unrelated game project, provide a simple natural-language request and receive impressive, appropriate, technically functional sound design with minimal intervention.
+
+That is the product.
+
+Take this seriously.
+
+Be ambitious, experimental and technically rigorous.
+
+Prioritize genuine quality, reusable engineering and actual results.
+
+You have the rest of this development session to make as much meaningful progress as possible.
+
+Begin by inspecting the repository and the available environment, establish your development plan, and immediately proceed into implementation.
+
+Do not stop after presenting the plan.
+
+Start developing Flame Audio.
+```
+
+anyways going to sleep peace!
+[Later message, 22:11] remeber do the blind agents test wones ur doing with adding the sounds to the clips 9 to 10 and makign the stuff okay? just give the blind agent a clip and make it make the audio and rate it and fix it peace going to sleep fr this time

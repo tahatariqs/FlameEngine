@@ -1,0 +1,290 @@
+FLAME ENGINE  /  VFX IMPROVEMENT PASS
+Motive Studios • Follow-up for the Claude Code session that built Flame
+
+Continue from the Flame Engine project you already built in this chat. Read this through once, find the actual repo and footage, then work in that project. Keep this as a separate set of revision notes. Leave my original master prompt alone.
+
+I want you to improve the existing engine where the footage exposes a weakness, use the improved engine to recreate ALL SIX attached moving references as closely as possible, and give me each new performance as its own playable video. I also want a second, much more ambitious painted-silk showcase and a complete revised black hole. That makes eight main MP4s. I am reviewing on my phone and can't run Studio on my PC right now. Take responsibility for looking at the results yourself, fixing what is weak and delivering actual files. A plan, test counts, contact sheet, source code, single highlight, or combined reel alone will leave this task unfinished.
+
+Keep what already works. I care most about dynamic surfaces, readable choreography, custom artwork, the sense of size, and how the world and characters react. Keep Flame usable for future effects. Spend the time on the shots. Avoid a rewrite, a second engine, a UI project or an unrelated Motion expansion. Use the previous brief's constraints and existing permissions. These new notes take priority for this pass.
+
+A  /  The problem to investigate
+
+I liked the angled blue disk, negative space of the black center, violet accents, and the way the collapse changes direction into a release. Keep that identity. In the short black-hole video I saw, the core is already active at the start, the view contains a lot of dark grid, some almost invisible debris, and a character partly cropped at the lower right. The core shrinks to a point, then the release turns mainly into a white star and two clean expanding outlines. The impact disappears without giving me much time to feel what moved or how heavy anything was. The issue is visible at phone size.
+
+The file I have as a baseline is 1000008183.mp4, about 1.67 seconds at 24 fps. Treat it as an excerpt until you inspect the timeline, capture range and speed. It is evidence about what I received. It cannot tell us which of your internal systems worked. Check why I saw so little of the planned eight-second cast. Look for a selected preview range, a speed mismatch, skipped cues, missed frames, the wrong camera or a demo that uses a simplified rendering path. Keep useful short previews as optional extras.
+
+The earlier r003 sheets were explicitly labeled offline schematics. The painted-ribbon sheet showed an interesting narrow curl and split, and the breach sheet showed a water disturbance. At the delivered scale I could barely read the material or the creature. Find out if geometry, animation or art was missing from those scenes, if the offline preview discarded it, or if the camera hid it. A schematic can pass a timing test while failing an art review. Do not rip out a working runtime to solve a preview problem.
+
+Make cause and effect easy to follow. Who started this? Where did the force travel? What visibly changed when it arrived? What remains after the light dies? Use the environment, the pose and the duration of the aftermath to answer. More bloom, a larger ring and a higher particle count alone will make the weak parts harder to see.
+
+B  /  Inspect the material before editing
+
+- Find the old build, test scenes, generated assets, original recipes, compiler, runtime, capture scripts and last renders. Read project instructions. Preserve my changes. Save a recoverable baseline of the parts you will touch, with seeds, settings and version identifiers. No history reset, destructive cleanup, external uploads, publishing, paid services or live-game changes for this pass.
+- Read the six original animated WebPs if present. Match by content if the filenames changed or have copy suffixes. Each one starts partway through an effect. Honor the opening frame, shot changes, holds and final frame. Do not insert a standard idle, windup, logo or fade into those six edits.
+- Many chat viewers show frame zero only. Decode with a working animation-aware reader such as Pillow with WebP animation support. Seek and load the composited frames sequentially. Accumulate each frame's own duration in milliseconds. Keep the full canvas, offsets, blend and disposal behavior. Verify motion by viewing multiple separated samples. A decoder returning one still for every file is a warning. Try another supported decoder or inspect the timestamped PDF if supplied. If only stills are available, use this shot list and state the limit. Keep working.
+- The optional Flame-Reference-Frames.pdf contains selected source frames, the silk screenshot and the previous black-hole excerpt. Use it to see composition and check timing if attachments have been flattened. It contains reference material only. The attached clips take precedence for motion. The four phone screenshots add direction on live surfaces, review, asset making and integration. They are not four extra cast videos.
+- The blue-white folded silk screenshot is a higher-detail goal than the flatter purple moving reference. Deliver both looks separately. Do not fuse the two assignments or assume a screenshot establishes a timeline.
+- Extract a compact local reference index. For each clip identify the caster, target, stage, near/middle/far layers, tracked objects, screen direction, rough silhouette coverage, camera cuts, brightest moment, hold, first physical consequence and last residual. Check routinely at about 0.20 s spacing and every source frame around a cut, snap, split or impact. Watch at natural speed too. Use the exact supplied frames for analysis and comparison. Build the recreated shots with your own geometry, textures, animation and effects in Flame. Never place the reference movie on a plane, trace a whole frame into a texture, reuse the source clips in the new masters, or render an unrelated video to stand in for Flame.
+- Give me one brief initial status with the real build path, capture capability, and two or three visible causes worth testing. Continue to implementation in the same run. If a feature is already working, show that it is wired into the final shot. Do not add a competing implementation just to tick a box.
+
+C  /  Delivery list and priorities
+
+Use these stable output stems. The first six durations and counts come from the supplied files. Counts describe the SOURCES. Render Flame at its own steady frame rate. Times below are seconds from the beginning of each reference edit.
+
+  01_Moonlit_Breach      1000008129.webp    960 x 540   120 frames   6.00 s
+  02_Crimson_Eclipse     1000008130.webp    640 x 360   128 frames   6.40 s
+  03_Solar_Decree        1000008131.webp    640 x 360   118 frames   5.90 s
+  04_Gilded_Verdict      1000008132.webp    640 x 360    92 frames   4.60 s
+  05_Crownfall           1000008133.webp    640 x 360    78 frames   3.90 s
+  06_Painted_Threads     1000008134.webp    640 x 360   161 frames   8.20 s
+  07_Living_Silk         silk screenshot    original choreography    6.00 s
+  08_Black_Hole          earlier Flame demo full revised cast        8.00 s
+
+Sources 01-06 add up to 35.00 seconds. All use 50 ms frames except one 200 ms hold beginning at 5.05 in 06. Keep that timing. Do not derive the sixth duration from 161 divided by 20. The first six running times remain fixed even if your playable versions have a pre-roll or a longer cleanup. Reproduce the visible portion using explicit in/out markers. Let the simulation warm up before recording when the source starts in motion. Do not cut off a source's intentional ending.
+
+Suggested working order
+1. Prove that one compiled Flame cast reaches the best available renderer with the correct materials, lighting, actors, camera and duration. Find the cause of any missing layers.
+2. Get 06 and 07 moving first. Watch the tear close up. Start the creature asset for 01 early since it needs modeling, rigging and a water interaction test.
+3. Use 05 to test the same surface system on a rigid moving weapon in a real environment. Use 02 and 04 to prove different kinds of fragmentation. Use 03 to prove staged lighting and multi-camera direction. Finish 01 and apply the lessons to 08.
+4. Keep a playable work-in-progress version of every required scene and a tiny progress manifest. Finish each shot, review and export it as you go. Protect time for the hard shots. If an output path fails, recover it without abandoning the others. No substitution of the black hole for any of the six.
+
+D  /  Improve the narrowest part of Flame that fixes each visible issue
+
+Inspect a representative frame in this order. Check the authored pose and assets, the compiled data, what the runtime actually instantiates, the lighting and camera, then what survives encoding. Compare the same shot time and seed. If the bake contains painted detail and the preview displays a solid color, fix the importer, sampler, material mapping or renderer before commissioning more textures. Categorize issues as asset, cue timing, runtime, capture or art direction, and keep the changes tied to a visible test.
+
+D1. Shared timeline and Motion
+Use the existing sequencer. Add only missing support for pre-roll, independently keyed tracks, one-shot events, hold markers, shot cuts and deterministic replay. Express tracks in seconds or integer ticks. Fire crossed markers once, including when a frame spans a short cue. Evaluate continuously moving objects at elapsed time. Preserve world state across camera cuts. Splitting an edit must not reset particles, simulation, cloth, debris or the target pose. Support scrubbing by rebuilding from a seed and pre-roll if direct seeking is unreliable.
+
+Tie a hand, weapon socket, impact point, target and actor reactions to the same event times. Animate a specific anticipation, forceful change of pose, follow-through and settling pose when visible. Keep planted feet grounded. Let a wrist lead a thread, a sword tip make contact, a jaw close around real positions, and heavy pieces trail light ones. Use Motion as it exists or add focused pose tracks to the demonstration rigs. Keep damage, inventory, hit detection, live character state and movement authority outside these cosmetic demos.
+
+D2. Staging and camera
+Author a small stage for each family. A black backdrop is deliberate for the red moon, the silk and parts of the crystal. There it needs selective reflections, light and silhouettes. The courtyard needs arches and visible floor tiles. The ocean needs a moon, layered clouds, specular wave bands and a horizon. Keep the diagnostic grid out of delivery shots. Choose the distance, lens, foreground scale, hero placement and horizon by comparing still frames before adding detail.
+
+Give shots visible depth through overlap, parallax, a few foreground passes, cast light and contact. Preserve space where force travels. Aim the camera at the change that matters. Avoid perpetual camera orbit, generic screen shake or random changes in field of view. Follow the hard cuts in the supplied edits. Keep a separate ordinary player camera mode. Avoid forced cinematics on other clients. On skip or stop, release only the camera and lighting changes Flame owns.
+
+D3. Material and light
+For each dominant asset make a clear silhouette, medium forms and fine material marks that survive downsampling. Use a designed value range. Dark painted body, colored midtones, narrow white cores, thin irregular edges, a few glints. Let bright streaks illuminate nearby faces of a rig, splashes or rubble, then decay with distance and time. Use gaps and occlusion so the front and back are distinguishable. Strong localized peaks are part of the references. Preserve their energy while keeping edge detail outside the peak. Avoid a uniform neon fill.
+
+Use Blender or the working asset tools already installed for creature forms, rigs, textured cross-sections, original seals, facets and weapons. Use Sculta or another already-supported authoring path where it earns its keep. Reuse good assets. Bake shader art, flow maps or simulations offline when useful. Translate the look to tested Roblox materials and textures. Keep an accurate record of which parts are simulated, baked, rigged, procedurally animated or approximated. A beautiful desktop material that disappears in the game needs a portable version.
+
+D4. Contacts, fragments and atmosphere
+At a real contact, schedule related consequences with distinct envelopes. Start with a short contact shape, allow a larger irregular mass to expand, then let debris, spray, rolling smoke or embers finish on their own clocks. Align them in world space. Let heavy pieces tumble on varied arcs with believable initial directions, gravity and drag. Use only a few large shapes at the lens. Add thin directional streaks and small secondary particles for speed. Floor illumination and shadow or reflection cues should move with the event. Match the reference's restrained moments too. Never give every cast the same shockwave template.
+
+Use pre-cut pieces with matching shell textures, lit interior faces and separate pivots for the moon and the gem. A prepared fracture is fine. Use a measured group of reusable, varied solid meshes where a large count would be wasteful. Keep the rim distinct from the fill. Use tapered, attached, branching lightning that retains a coherent main path across frames. Keep it near the blade, seam or disk that drives it.
+
+For fluid-looking bursts, use a suitable baked Blender sequence if the cache and render pipeline work, or original animated noise, painted flipbooks and well-shaped meshes. Save transparent frames, margins around atlas cells, frame timing, a stable pivot and a static fallback. Test the actual first and last cells in the target runtime. Offset the start, rotation, scale and drift of a few complementary plumes. Avoid obvious rectangles, synchronized copies and three overlapping white disks. Keep 3D splash crests and large masses in geometry when they must turn in depth. Never make a fluid solver a prerequisite for delivering a shot that can work with baked art.
+
+E  /  The dynamic surface must carry the shot
+
+Use the earlier painted-ribbon work as the starting point. Find out whether its visible width, depth and paint are truly there. The moving purple reference gives you the rhythm. The blue-white silk screenshot gives you the quality bar for the second take. I want to see a broad sheet turn, buckle, fold over itself, move its painted highlights independently, tear and retain its design. Several parallel lines that always face the camera will fail the second take.
+
+Give me three controls that can be paused independently.
+
+SHAPE. Build the cloth over a real width as well as a length. Use a supported rigged grid, bounded editable mesh, or existing equivalent. A centerline with a rigid cross-section can turn like a road but will struggle to cup like fabric. Test several samples across the width. Pin selected points, leave other edges loose. Keep orientation continuous through sharp bends. Use one large traveling fold, a secondary offset curl across the width, and a slower loose edge with small trailing ripples. Displace across the width so that the far corner can lag and turn over while the near one is still pulling. Design separate near and far contours. Leave dark spaces under the crests. Tune the result in a three-quarter view, including the back face.
+
+PAINT. Preserve a stable rest coordinate on each point. Paint a deep indigo or ultramarine base with broad blue and cyan brushwork, a few gold veins, broken pale edges and sparse star-like points. Give the cloth recognizable landmarks, such as one gold fork with a small dot beside it. Keep those attached as the mesh bends. Move a secondary stream of fine light along the folds at an independent rate. The landmark must stay recognizable while the moving light overtakes it. Use animated UVs where verified, or use a pinned textured skin plus animated accents following the same posed surface. Check for floating lines, edge clipping, tiled seams, texture swimming and transparent sorting from both sides. Keep the brightest part narrow enough to see the painted body.
+
+SEPARATION. Use prepared irregular seams first. Define child patches in the original rest coordinates. At release, evaluate both sides of each shared seam from the same parent pose, surface phase, edge orientation and local velocity. Each child inherits its portion of the original artwork. Avoid a full copy of the parent texture on each piece. Peek at the frame before, the split frame and the next two frames. There should be no teleport, visible rest-pose flash, abrupt pattern reset or one-frame doubled opacity. Then let the tears propagate asynchronously. Curl the edges with different inertia, draw out thin threads, peel away tapering fragments, and leave gold sparks where the tension breaks.
+
+As a practical check, if the parent spans u from 0 to 1 and a piece occupies 0.30 to 0.55, a painted marker at 0.40 must stay on that piece at the same position at the split. A mask at 0.75 belongs elsewhere. Do this for both dimensions of irregular pieces. Use a shared sample frame at the break, then use the prior samples or analytic motion for initial velocity. For a prepared tear, describe it as prepared. No need for a new cloth physics engine or arbitrary real-time cutting.
+
+Keep the high path bounded. Reuse topology, cache references and avoid rebuilding collision on cosmetic deformation. Verify support, permissions, allocation failure, returned IDs and fallbacks in the environment actually available. If a dynamic path cannot run, prefer a genuinely deforming authored rig with coordinated accents and prepared tear pieces. A cheaper beam or strip fallback is useful for lower settings. Identify what each fallback preserves and loses. An offline-only surface must be identified as such.
+
+Deliver a short extra diagnostic video called Silk_Proof.mp4. Use the same asset, seed, motion and target as 07. Hold the shape and move the paint. Hold paint phase and deform the sheet. Enable both, arc about 60 degrees to the side and show front/back overlap. Slow the split around one distinctive painted fork, then hold the separated pieces briefly. Make it possible to tell where the fork went. Keep diagnostic text, slow motion and debug overlays out of the main movies. Save the parent and child landmark positions at the break to catch popping. Stage a second short internal test with a moving hand attachment and no camera cut.
+
+F  /  Shot direction for each supplied reference
+
+These are observations about the pictures and editable directions for matching them. Times are based on decoded frame starts, with some motion grouped approximately. Check against your actual copies. Names identify the references. Use original Flame assets for each reconstruction. The pass condition for each shot includes both the motion and the visual read at normal speed.
+
+TAKE 01    MOONLIT BREACH    6.00 seconds    1000008129.webp
+
+First impression. The moon anchors the upper left, the caster is small at lower left, and a diagonal line of FIVE dark blocky dummies hangs against the night sky. The jaws enter from the right. This shot depends on the silhouette of a designed creature, an actual swallow and the ocean reacting at several places.
+
+0.00-0.35   Establish the bright moon, cool clouds, wind-streaked blue sea, caster's green hand and faint trails on the five figures. Send a short green arc toward the disturbance to the right. Keep this relatively quiet.
+0.35-0.80   Split the water on the right. First show a dark head ridge and cresting white foam. Open a hinged jaw as the head climbs up and left. Let broad sheets of water rise beside it and separate from it.
+0.80-1.65   Fill the middle and right with the open jaws. At about 1.15, all five figures should be readable inside the negative space of the mouth. They draw inward toward a cyan then green throat. Keep the caster visible for scale. Offset the upper and lower teeth and aim the luminous eye.
+1.65-1.80   Snap shut around 1.70-1.75. The last targets pass behind the jaw before disappearing. Carry a short pulse of green from throat to underbelly. This is a fast punctuation inside a broad arc.
+1.80-3.20   Pull back and follow the head. Expose the long segmented ivory belly, ridged dark back, swept blue fins, horns and trailing feelers. Carry the spine up and over. The hero should become much smaller relative to the beast.
+3.20-4.60   The head dives on the left while the rear body is still emerging on the right. A moving arch of body bridges two contact zones. The crest travels down the spine. Shed narrow curtains of droplets underneath. Keep both water contacts alive.
+4.60-6.00   A two-lobed tail lifts, whips and slips under to the left. Let a final splash break into foam and widening ripples. End looking more toward the caster and disturbed water. Leave the sea moving.
+
+Build an original head with readable upper and lower jaw, mouth interior, tooth rows, fins, eye, crest and contrasting belly plates. Use the head and a short body section to test the open-mouth frame before detailing the whole model. Drive the spine along a path with distance-based offsets so the body follows through the water without stretching. Give fins and whiskers delayed motion. Sample the animated water level near crossing points, emit spray only where it makes sense, leave wakes behind and let the foam drift. Reuse the surface work for crest sheets or fins. A turquoise capsule passing through a circular emitter misses the main event.
+
+Check 1.15, 1.75, 3.55 and 5.00. I should be able to count the targets before closure, read the bite without a flash, follow a continuous body from entry to exit, and recognize a tail before it sinks.
+
+TAKE 02    CRIMSON ECLIPSE    6.40 seconds    1000008130.webp
+
+First impression. A small electrified swing makes a cut on an impossibly large body. Let me see the delay between drawing the line, separating the halves, and breaking them apart.
+
+0.00-0.25   Tight on a pale block rig and a red-pink energized blade. Jagged branching arcs hug the blade. Red fragments and a faint floor reflection frame the pose. Keep the visible wind-through fast.
+0.25-1.15   Cut wide. Reveal the enormous cratered red moon, dark sky, foreground caster and smaller dummy. Draw a sweeping white-hot crescent from low left toward upper right, with a magenta lip and irregular forks at its edge. Grow it across the face, then let it pass.
+1.15-1.95   Let the crescent clear. Leave one fine diagonal incision across the still-intact moon. Preserve the quiet interval long enough to register the damage.
+1.95-2.60   Pulse the seam, then open two matching luminous interior faces along the cut normal. A black gap must grow between solid halves. Match that same plane on the demonstration dummy.
+2.60-3.65   Give the separated halves screen time. Let the artistically shaded cut faces and the scarred outer texture tell different stories. Keep a continuous low red floor reflection and drifting dust.
+3.65-4.25   Cut close on the block dummy divided diagonally with clean matching caps. Place the split moon behind it. Preserve the direction of the cut and the spacing of the pieces across the edit.
+4.25-5.55   Return wide. Start cracks and fragments near the exposed faces around 4.5. Break the halves into large dark red shell pieces, light pink interior chunks and small fast shards. Strong near-camera passes around 5.0-5.4 reveal depth.
+5.55-6.40   Let the largest pieces clear the view. Frame the surviving caster against red embers and a quiet black sky.
+
+Use an authored crater map with broad value changes plus pits and rim accents. Precompute closed halves with cap UVs and fitted fragments. Keep the split pieces aligned until their release, including on the block prop. Separate the outer surface, the cut plane and later fracture surfaces in the material design. A thin beam over a sphere followed by a particle puff skips the most convincing part of this shot.
+
+Check 0.95, 1.55, 2.65, 3.80 and 5.15. The slash, seam, two solid halves, matching cut close-up and surrounding rubble must each read as distinct states.
+
+TAKE 03    SOLAR DECREE    5.90 seconds    1000008131.webp
+
+First impression. The camera lets us feel the height of an architectural beam and the scale of its detonation. Preserve the switch from close physical detail to a wide view of the entire system.
+
+0.00-0.70   Start at ground level beside a silver-white block rig already caught near the gold pillar. Lift and rotate it as streaks pass. Show patterned floor geometry, sparks, lit edges on dark blocks and a cool dark blue horizon.
+0.70-2.30   Cut wide and low. Establish aligned upper and lower magic seals joined by a narrow blazing column. A winding gold filament climbs it as outlined stones rise. Leave enough dark space to read the thin structures.
+2.30-3.15   Cut close to an upraised arm. Make a small bright angular sigil near the hand and let elements of the large geometry cross the background. The arm cue motivates the release.
+3.15-3.55   Cut wide into a compact cool white pulse, a squeeze toward the base, then a rapid increase in power. Keep the distant edge of the lower seal legible.
+3.55-4.55   Explode into a broad gold-white mass with a hot center, amber edges and bands of rays. Dark debris rises in silhouette. The floor lights up across its surface. Protect the edges and gaps between runes during the hottest frames.
+4.55-5.00   Bring one or two large dark fragments past the foreground and let parts of the ornate ring tilt away. Give the bright mass time to dissipate before the last cut.
+5.00-5.90   Return behind a standing figure among floating gold remnants. Cool the scene back to blue, with a handful of bright star glints and a residual reflection.
+
+Author a modular seal with a few strong radial motifs, diamond-shaped marks, spokes, interrupted rings, gaps, and an inner pattern. Change relative phase and speed across rings. Add height to a few ornaments so the low camera has relief. Bake high-frequency line detail where geometry would shimmer. A solid yellow disk and a cylinder will fail even if they light the whole frame.
+
+Check 0.35, 1.25, 2.60, 3.20, 4.60 and 5.45. The cut sequence and recovery matter as much as the peak. A deliberately hot center is fine. Prevent sustained full-screen clipping.
+
+TAKE 04    GILDED VERDICT    4.60 seconds    1000008132.webp
+
+First impression. Deep emerald facets and moving warm ribbons are the identity. The sudden reduction to a tiny gold point sets up the much bigger release.
+
+0.00-0.15   Open extremely close inside a cluster of cut green stones around a small pale dummy. Show different orientations, highlights, dark interior bands, and angular reflections. This opening is only a few frames.
+0.15-1.95   Cut to a giant pointed emerald rising out of a cluster of smaller crystals on a gold base. Gold loops orbit at different heights and cross behind the green silhouette. Keep the tiny player at lower left and a cool dark reflective floor. Make highlights travel as the rings move.
+1.95-2.30   Pull the visual mass rapidly into the distance or compress it down to a tiny bright point. Match the changing size relationship between it and the player. Keep a tiny reflection and room around the point.
+2.30-2.90   Reframe around the small gold-white nucleus. Spin a few fine ellipses around different axes, then bring the nucleus toward the lens. The player remains a scale cue at the lower edge.
+2.90-3.20   Snap back to a compact green form with a hot white-green core, a narrow gold ring at its base and sharp surrounding facets. Push close as the shell loosens.
+3.20-4.05   Separate into many emerald solids with varied size and tumbling motion. Expand the gold and thin teal rings underneath. Around 3.4-3.8 a few larger gems should cross the foreground while a cloud of smaller ones travels farther away.
+4.05-4.60   Clear the center and let suspended chips drift over concentric rings. Hold the green afterglow and the gold floor bands through the end of the clip.
+
+Make the crystal feel cut through deliberate face normals, dark green values, internal painted striations and bright broken bevels. Keep glints attached to corners. Use a tested stylized approximation for depth or reflection where necessary. Give the orbiting ribbons thickness, trailing wisps and true front/back occlusion. Avoid a transparent green blob, constant sparkle noise or every shard rotating in phase.
+
+Check 0.05, 1.35, 2.25, 2.80, 3.40 and 4.45. The cut facets, tiny point, reappearance and solid fragments should still be recognizable with bloom low.
+
+TAKE 05    CROWNFALL    3.90 seconds    1000008133.webp
+
+First impression. A thin warm tracer designates a spot. A large blue-and-gold rotating form resolves into an unmistakable point-down weapon and hits that exact spot. Follow the pixels, even if the reference title suggests only a crown. The gold wing-like guard, central blade and ring of points behind it matter.
+
+0.00-0.40   Over the shoulder of a dark-robed caster with gold trim in a dim blue courtyard. Send a thin yellow stroke from the casting side, curl it toward a ground mark and leave a small pool of light. Keep the arches quiet and still enough to anchor the shot.
+0.40-1.05   Bring a large vertical gold dial with sparse spikes into the upper frame. Reveal the cyan blade and bright electrical filaments inside it. Curve a broad cyan wake around the rotating form, with a second gold accent at a different phase.
+1.05-2.10   Let the hero tumble with clear changes of orientation. Give the ribbons a leading edge, thickness changes, texture and lag. The solid silhouette should repeatedly emerge through open space. Draw rubble up from the marked patch. Keep the player in the lower left.
+2.10-2.45   Strip away the swirl, pivot the blade tip down and plunge. The caster leans forward. Around 2.40 the gold guard reads cleanly across the blue blade, the point reaches the floor, and a wedge of light hits the tiles.
+2.45-2.85   Let the contact trigger a sharp bright spike, wide turquoise fans, short straight gold rays and a broken expanding floor wave. Peak near 2.65. The burst rapidly separates into streaks, fast fragments and darker chunks.
+2.85-3.35   Hold the planted blade and gold guard amid dark raised stone slabs. Carry a few blue and amber strokes past it while the rubble falls and dust starts to take over.
+3.35-3.90   Clear the hero form, let suspended gold wisps decay, preserve the dusty impact site and settling fragments. The caster comes out of the brace.
+
+Animate the rigid weapon once and sample its leading and trailing sockets for the surrounding cloth-like wakes. Let it be recognizable edge-on, front-on and at contact. Anchor every secondary effect to the same ground point even if the caster moves. Test with the ribbons temporarily disabled. If the spinning weapon or point of contact disappears, fix its geometry, motion or framing.
+
+Check 0.20, 0.75, 1.80, 2.40, 2.65, 3.20 and 3.75. The energy should briefly obscure the weapon then reveal it again. Keep the court and caster visually stable.
+
+TAKE 06    PAINTED THREADS    8.20 seconds    1000008134.webp
+
+This is the direct moving reference for the purple-and-gold first pass. Prioritize matching its sequence, timing, framing and late burst. Preserve the contrast between thin lines, a very wide sheet, and the extreme reduction to a single target. The additional 07 is where the wider, deeper painted-silk screenshot comes to life.
+
+0.00-0.35   A gold block caster lifts both hands in a sparse black space. Several extremely fine diagonal threads of different intensities cross near a smaller suspended dummy. Keep a few strands traceable all the way to the hands.
+0.35-0.85   Tiny star glints travel along an upper line. Purple and gold fibers gather from a filament into a strip spanning most of the view. Pull back just enough to see the hands, target and growing width.
+0.85-1.60   Open into a broad irregular violet sheet. A pronounced crest rises on the left. A lower fold forms on the right. Long warm brush lines follow the folds across the material. Let the target appear in silhouette against the paint.
+1.60-3.15   Sustain a moving broad shape. Let peaks migrate, troughs compress, the surface turn and a brighter strand race over it. Vary the spacing between bands. The silhouette spans roughly three quarters to nine tenths of the frame width in representative broad shots. Avoid a small centered coil with unused space around it.
+3.15-3.75   White-gold glints catch along the stressed section. Irregular openings form. Break the sheet into progressively narrower strips that inherit the parent flow. Preserve large gaps of black between some fragments.
+3.75-4.45   Scatter and pull the pieces toward the target. One final strip kicks steeply upwards around 4.20. Reduce the image back to a thin tether and one glowing suspended figure.
+4.45-5.05   Hold the bright target, with the caster still pointing. Lower the light rapidly at the end. The restraint here is crucial. Do not fill the pause with idle particles.
+5.05-5.25   Preserve the 200 ms near-black hold. At 5.25 a small ignition appears. By 5.30 a concentrated flash and thin crossing streaks initiate the release.
+5.30-6.05   Expand a bank of hot white, orange and red fire with blue-violet outer lobes behind the caster. The flood of light makes the figure briefly pale. Show volumes opening at slightly different times and places. Break up the silhouette so it never reads as a single sphere.
+6.05-6.80   Separate the mass into rising orange cores, cooler blue plumes and bright individual flecks. Darker negative spaces grow between the flames. Allow the caster to reappear in front.
+6.80-8.20   Let the remaining blue-violet streaks rise, isolate a few specks and fade almost to black. Keep the quiet tail. The source's floating target label is a debug detail and can be left out of the clean delivery.
+
+Check 0.20, 0.60, 1.55, 2.55, 3.60, 4.20, 4.60, 5.05, 5.30, 5.85, 6.35 and 7.15. Watch in real time to ensure the anticipation works. The sheet, tear, isolation, pause, ignition, burst and cooling are all mandatory. A ribbon ending at the tear would omit nearly half the movie.
+
+G  /  Two additional performances
+
+TAKE 07    LIVING SILK    6.00 seconds    screenshot-directed new choreography
+
+Use the supplied image of a huge crumpled blue-white painted sheet, with two gold threads entering from below, and a dark block figure partly enclosed. This is an additional creative study. There is no measured motion for that still. The timing below is my desired new direction. Use the same surface feature as 06 with substantially different shaping, paint and camera.
+
+0.00-0.75   Low left foreground caster. Two taut gold filaments hook into separate points. Pull a line of luminous blue ink into a wide floating surface. Keep a target near the middle and black around the silhouette.
+0.75-1.80   Unfurl in depth. Lift a rear crest high behind the target. Roll a lower, nearer edge toward us. The far right trails. Light and dark faces should overlap in a way that changes as the camera drifts.
+1.80-3.30   Make the screenshot-quality pose last long enough to study. Aim for a sheet filling roughly four fifths of the width with at least two distinct depths and one folded-over section. A bright near lip passes in front of the lower body while a higher indigo section rises behind the head. Frame a pocket of black near the figure, with gold flecks on the wider facets. Let the brush texture flow past identifiable shapes while the big fold moves slowly.
+3.30-4.15   A hand pulls tighter. A diagonal tension wave runs from a gold anchor to the opposite corner. A white seam brightens and kinks across the fabric. The broad fold briefly resists. Show the near lip changing what it occludes.
+4.15-5.30   Tear along an irregular path in two stages. Let one large patch peel toward the camera and a second curl behind. Narrow filaments unwind off the torn edges. Keep each patch's original paint and direction of motion. Make the target readable through the widening gap.
+5.30-6.00   Draw the last painted threads taut, release them into a handful of warm flecks and settle the actor. End without a giant explosion. The fabric is the payoff.
+
+Failure cases include a flat rotating banner, parallel sine waves, a centerline with no cross-width fold, a ribbon too small to inspect, a camera-facing sprite that vanishes from the side, or a split hidden by an overexposed flare. Fix the first failing cause. The diagnostic Silk_Proof.mp4 is additional evidence, never a replacement for this clean shot.
+
+TAKE 08    BLACK HOLE    8.00 seconds    revise the existing Flame example
+
+Keep the blue/violet identity and the good tilted-ring read. Use the original longer timeline. Recover the original pose and camera track if they exist. First correct export mistakes. If the cropped character and dead space really belong to the camera track, make a separate revised shot with the caster framed at the side and enough ground visible to feel the pull. Use an authored dusk stage with broken tiles, distant scale references and a selective rim light. Keep the cast visually distinct from the six references.
+
+0.00-0.80   Show the hand cue, fine dust reversing direction, a loose stone tipping and the caster bracing. Give the viewer a before state.
+0.80-1.50   A dark crescent forms ahead of the hand. Narrow purple fissures and pinched wisps point to a single position in space.
+1.50-2.50   Grow the black silhouette and a tilted cyan disk. Let the back edge disappear behind the core and a near band pass in front. Keep sections dim and broken. Preserve an actual black center against the lit sky.
+2.50-4.50   Give the orbit time. Pull in dust first, then distinct stones on offset paths, finally a heavier lifted slab. Let a few debris silhouettes cross the disk. Use a painted, deformed band with long streaks and a curled edge to show shear. Move the bright streams at a different speed from the band.
+4.50-5.50   Accelerate a thin inner layer, draw sparse branching forks toward the rim and dim the local environment selectively. Keep the avatar and debris readable. Give a single large fragment one last recognizable pass.
+5.50-6.20   Pull the outer band inward with tangential motion. Compress bright detail and swallow debris at the core boundary. Leave a last brief violet fork before the release. Preserve the recognizable contraction from the excerpt.
+6.20-6.50   Hang on the tiny point. Let motion drain from the scene. Keep the background visible enough to see what is about to move.
+6.50-7.20   Reverse the force. Start with a narrow broken front and sharp directional light. Follow with arcing pieces, a deformed sheet of displaced dust, cracks reacting as the front reaches them, then heavier debris. Use irregular gaps, thickness changes and visible ground contact. Preserve a trace of the old tilted ring as one layer. Keep the original impact time. Let the caster absorb the force.
+7.20-8.00   Dust rolls outward and thins. Chips fall. Cracks cool and local illumination recovers. Return camera control smoothly. Verify cleanup after the recorded end too.
+
+Also compare the old excerpt to the corresponding interval of the new take by aligning the release moment. Do not stretch 1.67 seconds into eight or pretend the old file shows the whole move. Hold seed and camera constant for one internal comparison if feasible. Preserve a normal gameplay trigger through the existing interface and confirm the effect reads outside the cinematic angle.
+
+H  /  Prove the improvement is reusable
+
+The deliverables must be actual Flame effects. Each scene should have an editable recipe or the project's equivalent, source art or reproducible generation inputs, compiled assets, timing markers, quality settings and replay entry point. Keep bespoke choreography in the scenes. Put reusable fixes in Flame. A small shared change proven by two shots is more useful than a framework invented for future projects.
+
+Run these directing tests on copies. Retain the original approved edits as the eight masters. Save the affected frames and checks in the work folder. No need for a separate full movie for every note.
+
+- “On Living Silk, let the gold current travel twice as fast. Keep the body of the cloth, the camera, the fixed paint and the tear frame identical.” Compare the pose and the painted landmark at the same times. Only moving accents should change.
+- “On Painted Threads, hold the bright dummy 0.30 seconds longer, then keep the exact same ignition and cooling choreography relative to its new start.” Prove the linked events move together without changing the earlier tear. Restore the 8.20 s reference edit for delivery.
+- “On Crownfall, move the target four studs to the right in the courtyard. Keep the impact time.” The tracer, marker, weapon, cast light, rubble and dust must agree on the new contact. Preserve the original master.
+- “On the black hole, let heavy slabs resist longer before accelerating. Keep the core size, pose, camera and 6.50 s release.” Confirm light dust still leads and no frame teleports a slab into the center.
+
+For runtime testing, use the repo's existing controls, including F or its existing equivalent in the demo. Check playback, alternate angle, replay with a fixed seed, interruption at different phases, rapid re-cast, removal of the target and restoration of camera and light. Verify no orphaned effects, stale event callbacks, assets left in unrelated places or lingering collision. Check a lower-quality configuration. Preserve the main fold, bite, weapon silhouette, split faces and contact even when cheapening wisps and distant fragments. Keep the reduced-flash and reduced-shake options functional. Record measured costs separately from estimates. Playing the MP4 on a phone proves only that I can review it. It says nothing about Roblox frame time on an actual phone.
+
+I  /  Render, critique, change, render again
+
+Use up to three focused correction rounds per shot as the default, with the most attention on 06, 07 and the creature. Save an initial candidate for each shot and a recoverable best version with its matching inputs, camera and seed. Avoid spending the whole run rerendering a single scene. Review drafts first, then inspect the actual encoded final at normal speed and phone size.
+
+If an independent visual reviewer is available within the existing setup, give it the source, anonymous candidate footage, timing goals and my notes. Keep code, test totals, version order, effort and prior scores out of its context. A different pass in the same context is self-review. Label that honestly when it is the available option. Use no paid API or external sharing. My specific creative notes override a score.
+
+Ask the reviewer to name the first visibly wrong time, describe the mismatch, choose one cause to investigate, and say what the next render should prove. For each take compare opening, build, signature action, consequence and ending at matched times. Review camera cuts at normal speed. Check the frame before and after the bite, split, ground strike or tear. Confirm that video encoding preserved narrow gold lines, dark folds and quiet gradients.
+
+Suggested visual rubric, 100 points in total
+  25   Recognizable reference poses, camera, proportions, composition and scale
+  20   Rhythm, cause and effect, holds, impact and recovery
+  20   Signature event, such as the jaw snap, caps, plunge or tear
+  15   Material detail, texture motion, lighting and color separation
+  10   Contact, occlusion, depth and actor response
+  10   Phone readability, stability and clean playback
+
+For 07 and 08 use the screenshot or earlier clip plus the new direction. A score is a review aid. A missing signature event, fake capture, omitted movie, broken import or frozen playback cannot pass on points. If a candidate regresses, restore the stronger complete version and keep its evidence. Do not invent a critic, iteration, score, runtime test or performance measurement.
+
+Useful review notes sound like these
+
+“06 at 3.60 s. The right strip shows another copy of the same gold fork. Preserve the parent UV region on the detached strip, then compare the split with the camera frozen.”
+
+“01 at 1.15 s. The throat is bright enough, but I can count only two targets. Move the far three above the lower jaw line and delay the snap until they have crossed into the mouth.”
+
+“05 at 2.40 s. The fan of light has started before the blade touches the tiles. Derive the burst from the tip-contact marker, leave one readable sword pose and check the sequence frame by frame.”
+
+These examples illustrate the specificity I expect. Diagnose the actual renders yourself.
+
+J  /  Capture honestly and deliver the files
+
+Use an isolated local test place and a real Roblox Studio play session when accessible. Confirm the live connection, actual asset loading, elapsed timing and ability to record the viewport. Inspect the final recording. A successful build command or Studio connection alone does not prove playback. Do not touch a published place, enable account settings, upload assets externally or require my PC to be online to finish independent work.
+
+If Studio is unavailable in this environment, keep going. Use the highest-fidelity working offline preview path driven by the same compiled Flame assets, animation, seeded events, scene transforms, art and camera tracks. Fix missing material or motion support in that path if necessary. Reuse the existing Blender or other rendering tools where useful. Keep the Roblox-ready project and reproducible launch steps alongside it. Clearly identify unsupported runtime features and any visual substitutions. No unrelated offline animation, source-video composite or schematic grid presented as a finished Roblox result. If you only have a schematic for a scene, deliver it as a clearly labeled draft, keep that scene open, and explain the specific missing piece.
+
+For each video, use one of these evidence labels in the filename suffix and delivery list. Keep labels outside the clean picture.
+
+  STUDIO           Recorded from a verified Studio play session
+  OFFLINE          Rendered from Flame data outside Roblox, Studio verification pending
+  DRAFT            Incomplete or schematic, with the missing feature named
+
+Export eight separate clean 16:9 MP4 videos, plus the short Silk_Proof.mp4 diagnostic with the appropriate evidence suffix. Prefer H.264, yuv420p, fast-start metadata and 1280 x 720 or better if native. Use a steady 60 fps when available or an honest 30 fps if that performs better. Do not double frames to imply a higher live rate or upscale a tiny draft as proof of higher quality. At 60 fps the eight target frame counts are 360, 384, 354, 276, 234, 492, 360 and 480. At 30 fps halve those counts. Aim within one output frame of each total length and within about 0.05 s of the key source edits, allowing for genuinely measured capture variation. Keep the variable hold in 06. No added music, unrelated audio, code panes, cursor, UI clutter, editor overlays, title cards, side-by-side panels or diagnostic text in the eight clean videos.
+
+Use the existing encoder or FFmpeg. Verify resolution, duration, timestamps and decodability of every file. Reopen all nine, verify they are different and inspect early, middle, peak and late frames. Check for black or frozen sections outside intentional holds, missing textures, clipped camera, dropped shots, a swapped filename, flashes that erase the subject, and incorrect final frames. Do not let a full-length file hide a one-second animation followed by a freeze.
+
+Give me the individual clickable or attached files first, through this chat's available private delivery mechanism. I need to open the files on my phone without access to the machine that rendered them. If chat attachment limits interfere, provide smaller playable copies or private downloadable batches in the current workspace. Include a single ZIP of the videos and a compact index if supported. No public uploads. A highlight reel is optional after the individual videos. Do not include my source references in the output reel.
+
+Then give me a very short summary with what improved in Flame, what was only a shot change, one honest remaining weakness per scene, actual capture method, and any Studio verification still pending. Keep a path to each effect recipe, the exact tested replay commands and the revision evidence in the project. If delivery is partially blocked, list exactly which files exist, provide all available ones, and name the specific blocker. Never call untested work verified.
+
+Start now. Inspect the footage and existing project, patch the real bottlenecks, build the performances inside Flame, watch what you made, revise them and return the videos. I want to judge them in motion.

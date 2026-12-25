@@ -41,7 +41,7 @@ def test_no_file_is_in_two_packages(parts):
 
 def test_nothing_private_goes_into_a_package(parts):
     for f in parts.rglob("*"):
-        assert f.suffix != ".pyc" and f.name not in (".env", "BRIEF.md", "progress.md"), f
+        assert f.suffix != ".pyc" and f.name not in (".env", "BRIEF.md", "progress.md", "handover.md", "CLAUDE.md", "prompts.md"), f
 
 
 @pytest.mark.parametrize("owned, there, gone", [(("flame-engine", "flame-audio"), "audio", "look"), (("flame-engine", "flame-fx"), "look", None)])
