@@ -13,10 +13,10 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 
 1. **Watch first.** With a clip: `flame audio watch clip.mp4` (add `--effect <id>` if Flame FX made it), then open every picture it writes. No clip? Write the seconds yourself.
 2. **Write a cue sheet** before any code: every single thing that happens, with its second, what it is made of, how big it is beside a person, how far away. Look again for the small things: a cape, a coin, water dripping off, people reacting, a camera move. What you do not list, nobody will hear.
-3. `flame audio start <id> --clip clip.mp4` writes `sounds/<id>/sound.py` with the clip's moments already named. `flame audio blocks` lists everything you can call. [cues](references/cues.md) says which block fits what you see.
+3. `flame audio start <id> --clip clip.mp4 --ask "their exact words"` writes `sounds/<id>/sound.py` with the clip's moments already named, and keeps the words for the critic. `flame audio blocks` lists everything you can call. [cues](references/cues.md) says which block fits what you see.
 4. **Write the script**, then `flame audio make <id>`. It renders, puts the sound under the clip, and tells you what is wrong and how to fix it. Open both pictures it writes.
-5. **Fix and make again**, 3 to 8 times. Only changed layers are made again, so it is quick. Go on until there is no warning and every line of your cue sheet is in the layer picture at the right second.
-6. `flame audio critic <id>` prepares a round for a fresh agent who has not seen your work. Fix what it finds. Three rounds; the best one is kept.
+5. **Fix and make again**, 3 to 8 times. In the layer picture a bar's height is its real loudness, and pale means covered: a line you cannot see is a sound nobody hears. Only changed layers are made again, so it is quick. Go on until there is no warning and every line of your cue sheet is in the layer picture at the right second.
+6. `flame audio critic <id>` prepares a round for a fresh agent who has not seen your work. Fix what it finds. Three rounds; the best one is kept. No agent to start? Answer it yourself with `"reviewer": "author"`, and say so.
 7. **Hand over** `build/audio/<id>/<id>.mp4` (the clip with sound) or the `.wav`. For the game: `flame audio export`, see [roblox](references/roblox.md).
 
 ## One short sentence is a full commission

@@ -29,7 +29,8 @@ def measure(video: Path, fps: float = 30.0) -> dict:
     small = small - small.mean(1, keepdims=True)
     like = np.concatenate([[1], (small[1:] * small[:-1]).sum(1) / np.maximum(np.sqrt((small[1:] ** 2).sum(1) * (small[:-1] ** 2).sum(1)), 1e-6)])
     colour = f.mean((1, 2))
-    return {"fps": fps, "bright": bright, "motion": diff, "shift": shift, "ratio": diff / around, "like": like, "colour": colour, "count": len(f)}
+    vivid, white = (f.max(3) - f.min(3)).mean((1, 2)), (f.min(3) > 0.8).mean((1, 2))
+    return {"vivid": vivid, "white": white, "fps": fps, "bright": bright, "motion": diff, "shift": shift, "ratio": diff / around, "like": like, "colour": colour, "count": len(f)}
 
 
 def events(m: dict) -> list[dict]:
@@ -54,6 +55,21 @@ def events(m: dict) -> list[dict]:
         if far(i, ("flash",), 0.25):
             k = i + int(np.argmax(rise[i:i + max(2, int(fps * 0.1))]))
             out.append({"at": round(float(k / fps), 3), "kind": "flash", "force": round(float(min(1, lift[i] / 0.45)), 2)})
+    sh, v, w = m["shift"], m["vivid"], m["white"]
+    usual = median_filter(sh, 11, mode="nearest") + 0.01
+    for i in np.argsort(-sh):  # everything different from one picture to the next, though it is no cut: a camera snap, an effect that ends
+        if sh[i] < 0.3:
+            break
+        if sh[i] > 2.4 * usual[i] and far(i, ("cut", "flash", "snap"), 0.08):
+            gone = i + 2 < len(v) and v[i:i + 3].max() < 0.03 and v[max(0, i - 4):i].mean() > 0.06
+            out.append({"at": round(float(i / fps), 3), "kind": "colourless" if gone else "snap", "force": round(float(min(1, sh[i])), 2)})
+    k = max(2, int(fps * 0.15))
+    grow = np.array([w[min(i + k, len(w) - 1)] - w[max(0, i - 1):i + 1].max() for i in range(len(w))])
+    for i in np.argsort(-grow):  # a small white glint, too small to be a flash
+        if grow[i] < 0.012:
+            break
+        if grow[i] > 3 * w[max(0, i - 1):i + 1].max() + 0.004 and far(i, ("flash", "cut", "gleam", "snap"), 0.3):
+            out.append({"at": round(float((i + k / 3) / fps), 3), "kind": "gleam", "force": round(float(min(1, grow[i] / 0.1)), 2)})
     s = gaussian_filter1d(d, fps * 0.03)
     onset = np.maximum(0, s - np.concatenate([np.full(int(fps * 0.12), s[0]), s])[:len(s)])
     for i in np.argsort(-onset):
@@ -140,7 +156,7 @@ def study(video: Path, out: Path, name: str, effect: Path | None = None, step: f
     secs = m["count"] / m["fps"]
     ev = events(m)
     marks = sorted((named(effect) if effect else []) + ev, key=lambda e: e["at"])
-    step = step or (0.2 if secs <= 12 else 0.5 if secs <= 40 else 1.0)
+    step = step or (0.1 if secs <= 8 else 0.2 if secs <= 16 else 0.5 if secs <= 40 else 1.0)
     pages = [save(graph(m, marks, secs, f"{name}: movement, brightness and what was found"), out / f"{name}-timeline.jpg"), *sheets(video, out, name, secs, marks, step)]
     data = {"clip": str(video), "seconds": round(info["seconds"] or secs, 3), "fps": info.get("fps"), "size": [info.get("width"), info.get("height")], "hasSound": "codec" in info, "events": marks, "pages": [str(p) for p in pages]}
     (out / f"{name}.json").write_text(json.dumps(data, indent=1), encoding="utf-8")

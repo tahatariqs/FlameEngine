@@ -9,8 +9,9 @@ from pathlib import Path
 
 import numpy as np
 
-from . import check, files, meters, picture, recipe, render, study
+from . import check, ear, files, meters, picture, recipe, render, study
 from .core import Diagnostic, FlameError, digest, file_digest, find_root, read_json, write_json, write_text
+from .synth import RATE
 
 ID = __import__("re").compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
@@ -72,8 +73,11 @@ class Studio:
         wav = files.write(out / f"{sid}.wav", x)
         data = {"id": sid, "wav": str(wav), "seconds": d["seconds"], "layers": len([l for l in d["layers"] if not l.get("mute")]), "cache": r["cache"], "report": meters.report(x)}
         notes = check.faults(x, d) + check.sound(x, d) + check.contrast(x, d.get("events") or {}) + check.growth(d, r["layers"], r["stems"]) + check.layers(d, r["stems"], x)
+        notes += check.breaths(x, d)
         if listen:
-            notes += check.reads(d, r["layers"], r["stems"], x) + check.strays(d, r["layers"], r["stems"], x)
+            heard = ear.scores(check.in_a_room(x), RATE)
+            data["takenFor"] = [(a, round(b, 2), round(t, 1)) for a, b, t in check.taken_for(x, 6, heard)]
+            notes += check.reads(d, r["layers"], r["stems"], x) + check.strays(d, r["layers"], r["stems"], x, heard)
         clip = clip or d.get("clip")
         ev = []
         if clip:
@@ -89,8 +93,6 @@ class Studio:
         pic = [picture.draw(x, f"{d['title']}: the whole mix", 1400, marks=marks)]
         data["picture"] = str(picture.save(pic[0], out / f"{sid}.jpg"))
         data["layerPicture"] = str(picture.save(lanes(d, r["stems"], marks), out / f"{sid}-layers.jpg"))
-        if listen:
-            data["takenFor"] = [(a, round(float(b), 2)) for a, b in check.taken_for(x, 6)]
         data["version"] = self.keep(sid, wav)
         data["notes"] = [n.as_dict() for n in notes]
         write_json(out / "report.json", data)
@@ -101,7 +103,7 @@ class Studio:
         fx = self.root / "effects" / effect / "effect.json" if effect else None
         if effect and not fx.is_file():
             raise FlameError(f"There is no effect called '{effect}' in this project.", "not-found", "effect", "Leave effect out, or give the ID of a Flame FX effect here.")
-        key = digest(1, file_digest(clip), file_digest(fx) if fx else "", step)[:12]
+        key = digest(2, file_digest(clip), file_digest(fx) if fx else "", step)[:12]
         name = Path(clip).stem
         out = self.root / "build" / "audio" / "watch" / f"{name}-{key}"
         if (out / f"{name}.json").is_file():
@@ -141,7 +143,7 @@ class Studio:
             if (src / f).is_file():
                 shutil.copy2(src / f, self.home(sid) / f)
 
-    def starter(self, sid: str, seconds: float | None, clip: str | None, effect: str | None, title: str | None) -> Path:
+    def starter(self, sid: str, seconds: float | None, clip: str | None, effect: str | None, title: str | None, ask: str | None = None) -> Path:
         home = self.home(sid)
         f = home / "sound.py"
         if f.exists():
@@ -152,7 +154,7 @@ class Studio:
             seconds, ev = seconds or w["seconds"], w["events"]
         seconds = seconds or 2.0
         lines = ['"""' + (title or sid.replace("-", " ").capitalize()) + f'. Run `flame audio make {sid}` after every change."""', "from flame_audio import Sound", ""]
-        extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect)) if v)
+        extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask)) if v)
         lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"outdoor\")")
         if ev:
             lines += ["", "# What the pictures show, in order. Names follow the sound around; delete what needs no sound."]
@@ -163,17 +165,22 @@ class Studio:
                 elif e["kind"] in ("flash", "burst") and not any(o["kind"] == "marker" and abs(o["at"] - e["at"]) < 0.12 for o in ev):
                     n[e["kind"]] = n.get(e["kind"], 0) + 1
                     lines.append(f"{e['kind']}{n[e['kind']]} = s.event(\"{e['kind']}{n[e['kind']]}\", {e['at']})  # {'bright' if e['kind'] == 'flash' else 'sudden movement'}, force {e['force']}")
-                elif e["kind"] == "cut":
-                    lines.append(f"# cut at {e['at']}")
+                elif e["kind"] in SEEN:
+                    lines.append(f"# {e['at']}: {SEEN[e['kind']]}")
                 elif e["kind"] == "calm":
                     lines.append(f"# calm from {e['at']} to {e['until']}")
-        lines += ["", "# 1. The place, quiet, under everything.", "s.wind(0, speed=0.8)", "", "# 2. What happens. flame audio blocks lists everything there is.", f"s.impact({round(seconds * 0.4, 2)}, size=4, material=\"stone\")", "", "s.save()", ""]
+        hits = [e for e in ev if e["kind"] in ("flash", "burst")]
+        big = max(hits, key=lambda e: e["force"])["at"] if hits else round(seconds * 0.4, 2)
+        lines += ["", "# 1. The place, quiet, under everything.", "s.wind(0, speed=0.8)", "", "# 2. What happens. flame audio blocks lists everything there is.", f"s.impact({big}, size=4, material=\"stone\")", "", "s.save()", ""]
         write_text(f, "\n".join(lines))
         return f
 
 
+SEEN = {"cut": "the picture cuts", "snap": "everything changes at once: a camera snap, or a new picture", "colourless": "the colour goes out of the picture", "gleam": "a small bright gleam"}
+
+
 def lanes(d: dict, stems: dict, marks: dict, width: int = 1400):
-    """Every layer on its own line, grouped as in the script: what plays when, and how loud."""
+    """Every layer on its own line, grouped as in the script: what plays when, and how loud. Pale means the rest covers it."""
     from PIL import Image, ImageDraw
     rows = [l for l in d["layers"] if l["name"] in stems]
     h, left = 20, 230
@@ -183,18 +190,26 @@ def lanes(d: dict, stems: dict, marks: dict, width: int = 1400):
     n, w = max(1, int(d["seconds"] * 48000)), width - left - 12
     colours = {"impacts": (255, 150, 110), "creatures": (170, 230, 120), "voices": (255, 214, 140), "abilities": (190, 160, 255), "weapons": (230, 230, 240), "destruction": (205, 170, 130), "movement": (140, 200, 255), "water": (90, 190, 255), "ambience": (120, 140, 150)}
     edges = np.linspace(0, n, w + 1).astype(int)
+
+    def level(x):
+        return np.sqrt(np.maximum(np.add.reduceat((x[:n] ** 2).sum(1), np.minimum(edges[:-1], len(x[:n]) - 1)) / np.maximum(np.diff(edges), 1), 1e-12))
+    whole = level(np.sum(list(stems.values()), 0)) if stems else np.ones(w)
     for i, l in enumerate(rows):
-        y, x = 36 + i * h, stems[l["name"]]
-        e = np.sqrt(np.maximum(np.add.reduceat((x[:n] ** 2).sum(1), np.minimum(edges[:-1], len(x[:n]) - 1)) / np.maximum(np.diff(edges), 1), 1e-12))
-        v = np.clip((20 * np.log10(e) + 52) / 42, 0, 1) * (h / 2 - 1)
+        y, e = 36 + i * h, level(stems[l["name"]])
+        v = np.clip((20 * np.log10(e / max(whole.max(), 1e-9)) + 42) / 40, 0, 1) ** 1.3 * (h / 2 - 1)  # 40 dB from a hair to a full bar
         c = colours.get(l.get("bus", "abilities"), (190, 160, 255))
         g.text((8, y + 3), l["name"][:30], picture.DIM, picture.font(12))
         for k in np.flatnonzero(v > 0.2):
-            g.line([(left + k, y + h / 2 - v[k]), (left + k, y + h / 2 + v[k])], c)
-    for name, at in marks.items():
-        xx = left + at / d["seconds"] * w
+            pale = e[k] < 0.11 * whole[k]
+            g.line([(left + k, y + h / 2 - v[k]), (left + k, y + h / 2 + v[k])], tuple(int(q * 0.42) for q in c) if pale else c)
+    free = [-1.0] * 2
+    for name, at in sorted(marks.items(), key=lambda m: m[1]):
+        xx, text = left + at / d["seconds"] * w, str(name)[:14]
         g.line([(xx, 32), (xx, 36 + h * len(rows))], (120, 90, 50))
-        g.text((xx + 2, 24), str(name)[:12], picture.HOT, picture.font(11))
+        row = next((r for r in (1, 0) if xx > free[r]), None)
+        if row is not None:
+            g.text((xx + 2, 12 + 12 * row), text, picture.HOT, picture.font(11))
+            free[row] = xx + 8 + 6 * len(text)
     step = next(s for s in (0.1, 0.25, 0.5, 1, 2, 5, 10, 30) if d["seconds"] / s <= 24)
     for k in range(int(d["seconds"] / step) + 1):
         g.text((left + k * step / d["seconds"] * w, 38 + h * len(rows)), f"{k * step:g}", picture.DIM, picture.font(11))

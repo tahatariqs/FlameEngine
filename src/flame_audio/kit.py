@@ -22,8 +22,10 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from . import library_sources
-from .core import Diagnostic, FlameError
+from .core import Diagnostic, FlameError, digest
 from .feel import apply as feel
 from .dsp import SPACES
 from .made import MOODS
@@ -62,7 +64,7 @@ def _clear(g: float, size: float) -> list:
 
 
 BLOCKS: dict[str, tuple] = {}
-KNOWN = {"material": (*MATERIALS, "space"), "mood": tuple(MOODS), "who": ("dragon", "wyrm", "lion", "bear", "demon", "bird", "man", "woman", "kid", "elder", "giant", "people", "crowd")}
+KNOWN = {"material": (*MATERIALS, "space"), "mood": tuple(MOODS), "who": ("dragon", "wyrm", "lion", "bear", "demon", "bird", "void", "man", "woman", "kid", "elder", "giant", "people", "crowd")}
 
 
 def block(group: str, about: str):
@@ -230,6 +232,24 @@ class Sound:
         return self
 
     # --- blades and air ---
+    @block("air", "a weapon, a wheel of blades or a vortex spins faster and faster: it passes left, right, left, and the passes close up")
+    def spin(self, start, seconds: float = 1.5, size: float = 3, turns: tuple = (2, 8), blade: bool = True, mood: str | None = None, gain=0, pan=0, name="spin"):
+        """turns: how many times a second it goes round, at the start and at the end."""
+        a, b = (turns, turns) if isinstance(turns, (int, float)) else (float(turns[0]), float(turns[-1]))
+        t0, t, i = self.when(start), 0.0, 0
+        add, w, _ = self._set(name, t0, gain, pan, "movement")
+        rate = [[0, max(0.3, a)], [seconds, max(0.3, b)]]
+        add("wall", "beam" if mood else "wind", 0, seconds, [[0, -24], [seconds * 0.6, -14], [seconds, -9]], "the passes melt into one wall of air", "abilities" if mood else None, fade=(0.1, 0.05),
+            chain=[{"fx": "tremolo", "rate": rate, "depth": 0.6}], **({"mood": mood, "size": size} if mood else {"speed": 2.5, "howl": 0.3}))
+        while t < seconds and i < 40:
+            u, r = t / seconds, a + (b - a) * t / seconds
+            g, side = -13 + 9 * u - (3 if r > 9 else 0), round(float(np.clip(pan + 0.65 * (-1) ** i, -1, 1)), 2)
+            add(f"pass-{i + 1}", "whoosh", t, min(0.42, 1.3 / r + 0.06), g, "it comes round", pan_=side, size=size * (0.7 + 0.4 * u), speed=1.6 + 1.6 * u, peak=0.5, edge=0.45 if blade else 0.1)
+            if blade and (r < 7 or i % 2 == 0):
+                add(f"edge-{i + 1}", "blade", max(0.0, t - 0.03), 0.36, g - 4, "and sings", "weapons", pan_=side, size=size * 0.6, hard=0.6, ring=0.35, speed=2.4)
+            t, i = t + 1 / max(r, 0.5), i + 1
+        return self
+
     @block("air", "something big or fast passes: a swing, a dash, a throw. `at` is when it is closest")
     def whoosh(self, at, size: float = 1.5, speed: float = 1.5, seconds: float | None = None, edge: float = 0.2, gain=0, pan=0, name="whoosh"):
         secs = seconds or 0.36 + 0.14 * size / max(speed, 0.4)
@@ -297,6 +317,34 @@ class Sound:
     def debris(self, at, seconds: float = 2.0, material: str = "stone", size: float = 1.5, gain=0, pan=0, name="debris"):
         add, w, _ = self._set(name, at, gain, pan, "destruction")
         add("pieces", "rubble", 0, seconds, -6, "landing, bouncing, settling", material=material, size=size)
+        return self
+
+    @block("breaking", "big pieces landing one after another, each with its own weight, from every side: boulders, slabs, crates, chunks of ice")
+    def boulders(self, at, seconds: float = 2.0, count: int = 6, size: float = 4, material: str = "stone", gain=0, pan=0, name="boulders"):
+        """Uneven on purpose: an even stream of pieces is taken for rain, single landings are taken for stones."""
+        rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16))
+        for i, u in enumerate(np.sort(np.clip((np.arange(count) + rng.uniform(0.1, 0.9, count)) / count, 0, 1))):
+            z, side = size * float(rng.choice([0.45, 0.6, 0.8, 1.0, 1.25]) if count > 2 else 1.0), float(np.clip(pan + rng.uniform(0.25, 0.75) * (-1) ** i, -1, 1))
+            add, w, _ = self._set(name, self.when(at) + round(float(u) * seconds, 3), round(gain - 9 + 5 * (z / size - 0.45) - 3 * float(u), 1), round(side, 2), "destruction")
+            add("thud", "boom", 0, 0.45 + 0.1 * z, -1, "it lands, with its weight", size=z * 0.45, hard=0.35, bright=0.25)
+            add("knock", "strike", 0, 0.5, -6, "one piece on another", material="concrete" if material == "stone" else material, size=z * 1.5, hard=0.35, ring=0.5)
+            add("roll", "rubble", 0.05, 0.3 + 0.06 * z, -9, "it breaks and settles", material=material, size=max(0.3, z * 0.7), rate=[[0, 24], [0.3 + 0.06 * z, 4]], hard=0.4)
+        return self
+
+    @block("breaking", "spikes shoot up out of the ground one after another: crystal, ice, stone, bone")
+    def spikes(self, at, seconds: float = 0.5, count: int = 5, size: float = 3, material: str = "crystal", gain=0, pan=0, name="spikes"):
+        """Each one: the ground cracks, it rushes up, and it stops with a ring. The last is the biggest."""
+        t0 = self.when(at)
+        for i in range(count):
+            u, z = i / max(1, count - 1), size * (0.55 + 0.45 * (i + 1) / count)
+            side = float(np.clip(pan + 0.6 * u * (-1) ** i, -1, 1))
+            add, w, _ = self._set(name, t0 + round(u ** 0.85 * seconds, 3), round(gain - 4 + 4 * (i + 1) / count, 1), round(side, 2), "destruction")
+            add("crack", "crack", 0, 0.25, -7, "the ground lets it through", size=z * 0.5, bright=0.55)
+            add("rush", "whoosh", -0.05, 0.22, -8, "it shoots up", "movement", size=z, speed=3, peak=0.75, edge=0.4)
+            add("ring", "strike", 0.05, 0.4 + 0.12 * z, -7, "and stands there, ringing", material=material, size=z, hard=0.85, ring=0.7)
+            add("ground", "boom", 0, 0.5 + 0.1 * z, -7, "the floor jumps", size=z * 0.5, hard=0.5, bright=0.3)
+        add, w, _ = self._set(name, t0, gain, pan, "destruction")
+        add("splinters", "shatter" if material in ("crystal", "ice", "glass") else "rubble", 0.05, seconds + 0.7, -13, "splinters falling off them", material=material, size=max(0.5, size * 0.5))
         return self
 
     @block("breaking", "cloth or silk or space being ripped")
@@ -550,11 +598,11 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "creatures", distance)
         self._weigh(w, size * 1.15)
         if who == "void":  # three voices that do not agree, and the end of the world answering
-            who, far = "dragon", {"fx": "space", "kind": "canyon", "wet": 0.35, "dry": 1}
+            far = {"fx": "space", "kind": "canyon", "wet": 0.35, "dry": 1}
             add("torn", "roar", 0.03, seconds * 0.92, -4, "a scream dragged up and let sink", who="lion", size=3, rough=1.0, scream=1.0, breath=1.2, open=1.0,
                 chain=[{"fx": "speed", "rate": [[0, 0.82], [seconds * 0.18, 1.22], [seconds * 0.5, 1.0], [seconds, 0.68]]}, far])
             add("cry", "screech", seconds * 0.1, seconds * 0.75, -8, "the unearthly part", size=3, rough=0.35, pitch=640, turn=-0.9, chain=[{"fx": "chorus", "depth": 6, "rate": 0.7, "voices": 3, "blend": 0.4}, far])
-            add("echo", "roar", min(0.55, seconds * 0.4), seconds, -12, "it comes back from the far end of nowhere", who="dragon", size=size * 1.3, rough=1.0, scream=0.6,
+            add("echo", "roar", min(0.55, seconds * 0.4), seconds, -12, "it comes back from the far end of nowhere", who="void", size=size * 1.3, rough=1.0, scream=0.6,
                 chain=[{"fx": "lowpass", "hz": 1500}, {"fx": "space", "kind": "canyon", "wet": 1, "dry": 0.2}])
         add("breath", "growl", -0.42, 0.5, -15, "it draws breath", who=who, size=size, breath=2.0, rough=0.6)
         add("voice", "roar", 0, seconds, 1, "the roar", who=who, size=size, scream=scream, rough=rough)

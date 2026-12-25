@@ -21,7 +21,7 @@ SAME = {
         "movement": "whoosh air cloth", "water": "sea splash", "vehicles": "vehicle car engine", "footsteps": "steps feet foley", "interface": "ui menu button buttons", "ambience": "environment ambient ambiance background weather", "music": "score song"},
     "who": {
         "man": "guy male boy-adult dude player person hero", "woman": "girl female lady", "kid": "child boy baby", "elder": "old wizard grandpa", "giant": "titan ogre troll", "crowd": "audience fans", "people": "everyone group villagers them",
-        "dragon": "ender-dragon enderdragon hydra drake", "wyrm": "serpent snake sea-dragon leviathan worm sea-monster", "lion": "tiger cat panther beast dinosaur", "bear": "gorilla monster", "demon": "devil ghoul zombie oni", "bird": "eagle phoenix griffin hawk"},
+        "dragon": "hydra drake", "void": "ender ender-dragon enderdragon void-dragon alien otherworldly eldritch cosmic boss-dragon", "wyrm": "serpent snake sea-dragon leviathan worm sea-monster", "lion": "tiger cat panther beast dinosaur", "bear": "gorilla monster", "demon": "devil ghoul zombie oni", "bird": "eagle phoenix griffin hawk"},
 }
 TURNED = {k: {w: to for to, words in v.items() for w in words.split()} for k, v in SAME.items()}
 

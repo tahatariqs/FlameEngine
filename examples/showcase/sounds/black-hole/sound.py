@@ -25,7 +25,7 @@ s.layer("spark/note", "strike", collapse + 0.06, 0.9, -13, material="crystal", s
 s.shatter(burst + 0.05, "crystal", size=5, gain=-7)
 s.crumble(burst + 0.4, 2.2, size=6, gain=-6)
 for i, (t, p) in enumerate(((6.35, 0.6), (6.7, -0.7), (7.05, 0.8), (7.5, -0.5))):
-    s.whoosh(t, size=4, speed=1.0, edge=0, pan=p, gain=-8, name="rock-out")
-s.debris(6.9, 2.4, size=2.4, gain=-4)
+    s.whoosh(t, size=4, speed=1.0, edge=0, pan=p, gain=-2, name="rock-out")
+s.boulders(6.75, 2.4, count=8, size=6, gain=3)
 s.aura(7.0, 2.6, mood="ice", size=4, gain=-6)
 s.save()

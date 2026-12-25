@@ -35,10 +35,10 @@ def watch(a):
     return r
 
 
-@command("audio start", "write a starter script for a sound, with a clip's moments already in it", ID, arg("--clip"), arg("--effect"), arg("--seconds", type=float), arg("--title"))
+@command("audio start", "write a starter script for a sound, with a clip's moments already in it", ID, arg("--clip"), arg("--effect"), arg("--seconds", type=float), arg("--title"), arg("--ask", help="what the person asked for, in their own words; a critic is told"))
 def start(a):
     s = studio(a)
-    f = s.starter(a.id, a.seconds, a.clip, a.effect, a.title)
+    f = s.starter(a.id, a.seconds, a.clip, a.effect, a.title, a.ask)
     return Result("audio start", outputs=[rel(f)], text=[f"Wrote {rel(f)}.", "Turn it into your sound: flame audio blocks lists what there is."], next_action=f"flame audio make {a.id}")
 
 
@@ -92,6 +92,10 @@ def blocks(a):
 
 
 # --- making -----------------------------------------------------------------------------------------------------------
+def _likes(rows) -> str:
+    return ", ".join(f"{n} {v:.2f} at {t:g} s" for n, v, t in rows)
+
+
 def _told(s: Studio, r: Result, d: dict) -> Result:
     p, b = d["report"], d["report"]["bands"]
     r.data |= {k: v for k, v in d.items() if k not in ("diagnostics", "result", "recipe")}
@@ -99,7 +103,7 @@ def _told(s: Studio, r: Result, d: dict) -> Result:
     r.text += [f"{d['id']}: {d['seconds']:g} s, {d['layers']} layers ({d['cache']['made']} made, {d['cache']['reused']} unchanged), version {d['version']}",
                f"  loudness {p['loudness']} LUFS, loudest moment {p['loudest']}, moves by {p['range']} dB, peak {p['truePeak']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in b.items())]
     if d.get("takenFor"):
-        r.text.append("  a listening machine takes it for: " + ", ".join(f"{x} {y:.2f}" for x, y in d["takenFor"]) + "  (what it resembles, not how good it is)")
+        r.text.append("  a listening machine takes it for: " + _likes(d["takenFor"]) + "  (what it resembles, not how good it is)")
     r.diagnostics += d["diagnostics"]
     return r
 
@@ -204,8 +208,8 @@ def check_cmd(a):
         notes, rep = check.sound(x), meters.report(x)
         out = p.with_suffix(".check.jpg") if a.project is None else Path(a.project) / f"{p.stem}.check.jpg"
         picture.save(picture.draw(x, p.name, 1400), out)
-        r = Result("audio check", data={"report": rep, "takenFor": [(n, round(float(v), 2)) for n, v in check.taken_for(x, 6)]}, outputs=[rel(out)], diagnostics=notes)
-        r.text = [f"{p.name}: {rep['seconds']} s, {rep['loudness']} LUFS, peak {rep['truePeak']} dB, moves by {rep['range']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in rep["bands"].items()), "  a listening machine takes it for: " + ", ".join(f"{n} {v:.2f}" for n, v in r.data["takenFor"])]
+        r = Result("audio check", data={"report": rep, "takenFor": [(n, round(v, 2), round(t, 1)) for n, v, t in check.taken_for(x, 6)]}, outputs=[rel(out)], diagnostics=notes)
+        r.text = [f"{p.name}: {rep['seconds']} s, {rep['loudness']} LUFS, peak {rep['truePeak']} dB, moves by {rep['range']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in rep["bands"].items()), "  a listening machine takes it for: " + _likes(r.data["takenFor"])]
         return r
     s = studio(a)
     d = s.make(a.what, film=False)
@@ -215,7 +219,8 @@ def check_cmd(a):
         from .dsp import space
         got = check.recognised(d["recipe"], d["result"]["stems"], (lambda y: y) if sp.get("kind") == "none" else lambda y: space(y, sp.get("kind", "outdoor"), sp.get("size", 1.0), wet=0.3))
         r.data["layersTakenFor"] = got
-        r.text += ["", "Each layer by itself:"] + [f"  {n:28} {v['want']:.2f}  " + ", ".join(f"{q} {z:.2f}" for q, z in v["hears"]) for n, v in got.items()]
+        left = d["layers"] - len(got)
+        r.text += ["", "Each layer by itself: how surely it is what it should be, and what it is taken for" + (f" (the loudest {len(got)}; {left} quieter or nameless ones left out)" if left else "")] + [f"  {n:28} {v['want']:.2f}  " + ", ".join(f"{q} {z:.2f}" for q, z in v["hears"]) for n, v in got.items()]
     _ = render
     return r
 

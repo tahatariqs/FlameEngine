@@ -64,7 +64,7 @@ Never write that something sounds good or bad if you did not hear it.
 
 ## What was asked for
 
-{d['recipe'].get('about') or d['recipe'].get('title') or sid}
+{d['recipe'].get('about') or f"Nobody wrote it down (about= in the script). The sound is called \"{d['recipe'].get('title') or sid}\"; judge it against what the film shows."}
 
 ## The moments
 
@@ -78,7 +78,7 @@ Never write that something sounds good or bad if you did not hear it.
 
 - loudness {r['loudness']} LUFS, loudest moment {r['loudest']}, moves by {r['range']} dB, true peak {r['truePeak']} dB
 - balance in dB under the whole: {", ".join(f"{k} {v:g}" for k, v in r['bands'].items())}
-- a listening machine takes the mix for: {", ".join(f"{a} {b:.2f}" for a, b in d.get('takenFor') or [])}
+- a listening machine takes the mix for: {", ".join(f"{a} {b:.2f} at {t:g} s" for a, b, t in d.get('takenFor') or [])}
 {chr(10).join(f"- {q['message']}" for q in d['notes']) or "- the checks found nothing to complain about"}
 
 ## Answer

@@ -33,7 +33,7 @@ Numbers may be curves, `[[seconds, value], ...]`, counted from the start of the 
 | a car instead of a monster or a force | low steady tone with wobble | move the pitch, add breath and noise, shorten it |
 | machine gun | a regular rate | let `rate` be a curve, or place each by hand |
 | hiss | noise as the body of everything | give it a pitch: a band that moves |
-| nothing on a phone | all of it under 200 Hz | body and character at 300 Hz to 2 kHz; `phones=1` in `Sound(...)` |
+| nothing on a phone | all of it under 200 Hz | body and character at 300 Hz to 2 kHz; `phones=1` in `Sound(...)` (0 to 1.5, normally 0.5) adds overtones a phone can play |
 | cheap, dry | no place | `space=`, and `send=` for one layer |
 | same every time | one take | `flame audio render <id> --takes 4` |
 

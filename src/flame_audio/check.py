@@ -87,18 +87,23 @@ def layers(d: dict, stems: dict, mix: np.ndarray) -> list[Diagnostic]:
         k = n // h
         return np.stack([(cut(cut(m, "high", a), "low", b)[:k * h] ** 2).reshape(k, h).mean(1) for a, b in RANGES])
     whole = grid(total) + 1e-12
-    share = {}
-    for name, x in stems.items():
-        if not np.abs(x).max() > 1e-6:
-            share[name] = -90.0
-            continue
-        g = grid(x)
-        live = g.sum(0) > 0.05 * g.sum(0).max()
-        share[name] = float(10 * np.log10((g / whole)[:, live].max() + 1e-9))
-    bus = {l["name"]: l.get("bus", "abilities") for l in d["layers"]}
-    lost = [k for k, v in share.items() if v < -13 and BUSES[bus[k]][1] > 1]
+    bus, blocks = {}, {}
+    for l in d["layers"]:
+        if l["name"] in stems:
+            blocks.setdefault(l["name"].split("/")[0], []).append(l["name"])
+            bus.setdefault(l["name"].split("/")[0], []).append(BUSES[l.get("bus", "abilities")][1])
+    lost = []
+    for name, parts in blocks.items():  # a block is one sound to a listener: its small parts may hide, the whole may not
+        x = np.sum([stems[p] for p in parts], 0)
+        if np.abs(x).max() > 1e-6:
+            g = grid(x)
+            live = g.sum(0) > 0.05 * g.sum(0).max()
+            if 10 * np.log10((g / whole)[:, live].max() + 1e-9) >= -13:
+                continue
+        if max(bus[name]) > 1:
+            lost.append(name)
     if lost:
-        out.append(note("buried", f"{len(lost)} layer(s) cannot be heard under the rest: " + ", ".join(lost[:8]) + (" ..." if len(lost) > 8 else ""), "Raise them, move them away from the louder ones, give them another pitch range, or take them out.", severity="info"))
+        out.append(note("buried", f"Nobody can hear {', '.join(lost[:8])}{' ...' if len(lost) > 8 else ''} under the rest.", "Raise them, move them away from the louder ones, give them another pitch range, or take them out.", severity="info"))
     seen: dict = {}
     for l in d["layers"]:
         if l.get("seed") is not None:
@@ -121,28 +126,53 @@ def contrast(x: np.ndarray, events: dict) -> list[Diagnostic]:
     return out
 
 
-def taken_for(x: np.ndarray, top: int = 5) -> list[tuple[str, float]]:
-    """In the faintest room tone, because in dead silence that ear takes every short sound for a shot or a drum."""
+def breaths(x: np.ndarray, d: dict) -> list[Diagnostic]:
+    """A silence is a promise. One that nothing follows is a hole."""
+    out = []
+    for mo in d.get("moments") or []:
+        if mo.get("do") != "hush":
+            continue
+        a = moment_at(mo, d)
+        b = a + float(mo.get("seconds", 0.2))
+        if a < 0.2 or b > len(x) / RATE - 0.25:
+            continue
+        before, after = x[samples(max(0, a - 0.4)):samples(a)], x[samples(b):samples(b + 0.9)]
+        if len(before) and len(after) and meters.loudest(after) < meters.loudest(before) + 0.5:
+            out.append(note("empty-breath", f"The silence at {a:.2f} s leads to nothing bigger: what follows is no louder than what came before.", "Put the hit at its end, or take the silence out (hush=0 in a charge).", f"moments.{a:.2f}", severity="info"))
+    return out
+
+
+def in_a_room(x: np.ndarray) -> np.ndarray:
+    """The faintest room tone under it, because in dead silence the machine ear takes every short sound for a shot or a drum."""
     rng = np.random.default_rng(1)
     air = dsp.highpass(np.stack([noise(len(x), rng, -3) for _ in (0, 1)], 1), 60)
-    return ear.hears(x + air * (0.0012 / max(air.std(), 1e-9)), RATE, top)
+    return x + air * (0.0012 / max(air.std(), 1e-9))
+
+
+def taken_for(x: np.ndarray, top: int = 5, heard: tuple | None = None) -> list[tuple[str, float, float]]:
+    """(name, how sure, the second it is surest) for what the whole sound resembles most."""
+    at, s = heard or ear.scores(in_a_room(x), RATE)
+    names, best = ear.names(), s.max(0)
+    return [(names[i], float(best[i]), float(at[s[:, i].argmax()])) for i in np.argsort(-best) if names[i] not in DULL][:top]
+
+
+DULL = {"Silence", "Sound effect", "Noise", "Inside, small room", "Inside, large room or hall", "Inside, public space", "Outside, urban or manmade", "Outside, rural or natural"}
 
 
 def recognised(d: dict, stems: dict, wet=lambda x: x, limit: int = 40) -> dict[str, dict]:
-    """What the machine ear takes each main layer for by itself, in its place."""
+    """What the machine ear takes each main layer for by itself, in its place: the loudest `limit` of them."""
     src, out = library_sources().SOURCES, {}
     known = set(ear.names())
-    for l in d["layers"][:limit]:
+    todo = [l for l in d["layers"] if l["name"] in stems and any(a in known for a in src[l["source"]]["like"])]
+    for l in sorted(todo, key=lambda l: -float(np.abs(stems[l["name"]]).max()))[:limit]:
         s = src[l["source"]]
         like = [a for a in s["like"] if a in known]
-        if l["name"] not in stems or not like:
-            continue
         x = stems[l["name"]]
         on = np.flatnonzero(np.abs(x).max(1) > 1e-5)
         if not len(on):
             continue
         y = wet(x[on[0]:on[-1] + 1])
-        out[l["name"]] = {"want": round(float(ear.score(y, RATE, *like)), 2), "hears": [(a, round(float(b), 2)) for a, b in ear.hears(y, RATE, 3)]}
+        out[l["name"]] = {"want": round(float(ear.score(y, RATE, *like)), 2), "hears": [(a, round(float(b), 2)) for a, b in ear.hears(y, RATE, 12) if a not in DULL][:3]}
     return out
 
 
@@ -252,44 +282,63 @@ def reads(d: dict, ls: list[dict], stems: dict, mix: np.ndarray, most: int = 8) 
                 if part > 0.15 and over > best[0]:
                     best = (over, other, (lo, hi))
         if best[0] > 0.2:
+            big = next((moment_at(m, d) for m in d.get("moments") or [] if m.get("do") == "climax"), -9)
+            leads = any(l["name"].split("/")[0] == best[1].split("/")[0] and abs(l["at"] - big) < 0.06 for l in ls)  # the climax gives way to nobody
+            how = f"Start '{name}' about 0.3 s after it, where it can be heard, or leave it out: that one is the climax." if leads else f"s.level(\"{best[1].split('/')[0]}\", -4), or start one of them 0.3 s later, or raise '{name}'."
             out.append(note("masked", f"'{name}' is clearly {like[0].lower()} by itself ({one:.2f}) but gets lost in the mix ({all_:.2f}): '{best[1]}' covers it between {best[2][0]} and {best[2][1]} Hz, {i / RATE:.1f} to {j / RATE:.1f} s.",
-                            f"s.level(\"{best[1].split('/')[0]}\", -4), or start one of them 0.3 s later, or raise '{name}'.", f"layers.{lead['name']}", severity="info"))
+                            how, f"layers.{lead['name']}", severity="info"))
     return out
 
 
-STRAYS = (  # what a pile of layers turns into, which sources would explain it, where it comes from, what to do
-    ("rain", ("Rain", "Rain on surface", "Raindrop"), {"rain", "stream", "splash", "drops", "waves", "underwater", "fire", "recording"}, (1500, 12000),
-     "Too many small pieces at once stop being pieces. Keep one shower of debris at a time, make it fewer and bigger (size up), and lower or drop the others."),
-    ("traffic", ("Vehicle", "Rail transport", "Train", "Engine", "Truck"), {"engine", "motor", "recording"}, (50, 500),
+STRAYS = (  # what a pile of layers turns into, which groups or sources would explain it, where it comes from, what to do
+    ("rain", ("Rain", "Rain on surface", "Raindrop"), {"water", "weather", "fire", "recordings"}, (1500, 12000),
+     "Too many small pieces at once stop being pieces. Keep one shower of debris at a time, make it fewer and bigger, or use s.boulders."),
+    ("running water", ("Water", "Pour", "Stream", "Liquid", "Trickle, dribble", "Waterfall", "Splash, splatter", "Slosh", "Gurgling", "Fill (with liquid)"), {"water", "weather", "recordings"}, (400, 9000),
+     "Many soft notes sliding at once are a tap running. Fewer of them, a harder material, or a steadier pitch."),
+    ("traffic", ("Vehicle", "Rail transport", "Train", "Truck", "Motorcycle", "Aircraft", "Helicopter"), {"machines", "recordings"}, (50, 500),
      "A long even rumble is a lorry. Lower it, shorten it, or give it a shape: gain=[[0, -6], [1, -16]]."),
+    ("typing", ("Typing", "Computer keyboard", "Typewriter"), {"interface", "click", "clockwork", "recordings"}, (1200, 12000),
+     "Single dry knocks are keys. Put weight under each (s.boulders does), or let them ring and bounce."),
+    ("a telephone or an alarm", ("Telephone", "Telephone bell ringing", "Ringtone", "Alarm", "Alarm clock", "Beep, bleep"), {"interface", "recordings"}, (600, 9000),
+     "One pure steady note is a ringtone. Bend it, give it neighbours, or make it a real material."),
+    ("people talking", ("Speech",), {"people", "creatures", "recordings"}, (200, 3500),
+     "Something moves like a mouth. Slow its movement down or brighten it."),
 )
 
 
-def strays(d: dict, ls: list[dict], stems: dict, mix: np.ndarray) -> list[Diagnostic]:
-    """What the whole mix is taken for although nothing in it is meant to be that, and which layers do it."""
+def strays(d: dict, ls: list[dict], stems: dict, mix: np.ndarray, heard: tuple | None = None) -> list[Diagnostic]:
+    """What the whole mix is taken for although nothing in it is meant to be that: when, and which layers do it."""
     if len(mix) < samples(1.5):
         return []
-    at, s = ear.scores(mix, RATE)
-    names, out = ear.names(), []
+    at, s = heard or ear.scores(mix, RATE)
+    names, src, out, said = ear.names(), library_sources().SOURCES, [], []
+    there = {k for l in ls if not l.get("mute") for k in (l["source"], src.get(l["source"], {}).get("group", ""))}
+    there |= {"water"} if any((l.get("params") or {}).get(k) == "water" for l in ls for k in ("mood", "material")) else set()
     for what, labels, fine, (lo, hi), fix in STRAYS:
-        if any(l["source"] in fine and not l.get("mute") for l in ls):
+        if there & fine:
             continue
-        hot = s[:, [names.index(n) for n in labels]].max(1) > 0.4
+        hot = s[:, [names.index(n) for n in labels if n in names]].max(1)
         run = best = 0
         for i, h in enumerate(hot):
-            run = run + 1 if h else 0
+            run = run + 1 if h > 0.4 else 0
             if run > best:
                 best, end = run, i
         if best < 2:
-            continue
+            if hot.max() < 0.7:
+                continue
+            best, end = 1, int(hot.argmax())
         a, b = max(0.0, at[end - best + 1] - 0.48), min(len(mix) / RATE, at[end] + 0.48)
         i, j, e = samples(a), samples(b), {}
         for n, x in stems.items():
-            if np.abs(x[i:j]).max() > 1e-5:
-                e[n] = float((cut(cut(dsp.mono(x[i:j]), "high", lo), "low", hi) ** 2).sum())
+            if len(x) > i and np.abs(x[i:j]).max() > 1e-5:
+                k = n.split("/")[0]
+                e[k] = e.get(k, 0) + float((cut(cut(dsp.mono(x[i:j]), "high", lo), "low", hi) ** 2).sum())
         total = sum(e.values()) or 1
         top = [n for n in sorted(e, key=e.get, reverse=True) if e[n] > 0.08 * total][:4]
-        out.append(note("stray", f"From {a:.1f} to {b:.1f} s it is taken for {what}, and nothing here is meant to be {what}. It comes from {', '.join(top)}.", fix, f"layers.{top[0]}" if top else "", severity="info"))
+        if any(p[0] == top[:1] and min(b, p[2]) - max(a, p[1]) > 0.5 * (b - a) for p in said):  # rain and running water are one complaint
+            continue
+        said.append((top[:1], a, b))
+        out.append(note("stray", f"From {a:.1f} to {b:.1f} s it is taken for {what} ({hot.max():.2f}), and nothing here is meant to be {what}. It comes from {', '.join(top)}.", fix, f"layers.{top[0]}" if top else "", severity="info"))
     return out
 
 

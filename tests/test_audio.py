@@ -2,6 +2,7 @@
 import copy
 import json
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -198,6 +199,28 @@ def test_the_climax_can_be_named_before_anything_else(tmp_path):
     assert [(m["at"], m["lift"]) for m in d["moments"] if m["do"] == "climax"] == [(1.0, 4)]
 
 
+def test_blocks_for_things_people_kept_building_by_hand():
+    s = Sound("x", 5, space="none")
+    s.boulders(0.5, 2, count=6).spin(0, 2, turns=(2, 8)).spikes(3, 0.5, count=4, material="ice").roar(3, 1, who="ender dragon")
+    assert not [p for p in s.check() if p.severity == "error"]
+    lands = sorted(l["at"] for l in s.d["layers"] if l["name"].endswith("/thud"))
+    gaps = np.diff(lands)
+    assert len(lands) == 6 and gaps.std() > 0.03  # uneven, or it is a drum
+    passes = [l["at"] for l in s.d["layers"] if "/pass-" in l["name"]]
+    assert np.diff(passes)[0] > 2.5 * np.diff(passes)[-2]  # it speeds up
+    assert {l["params"]["who"] for l in s.d["layers"] if l["name"] == "roar/voice"} == {"void"}
+    assert any(l["name"] == "roar/echo" for l in s.d["layers"])
+
+
+def test_a_silence_that_leads_nowhere_is_pointed_out():
+    x = np.random.default_rng(1).normal(0, 0.1, (RATE * 3, 2))
+    d = {"moments": [{"do": "hush", "at": 1.0, "seconds": 0.2}], "events": {}}
+    x[RATE:int(1.2 * RATE)] = 0
+    assert [n.code for n in check.breaths(x, d)] == ["empty-breath"]
+    x[int(1.2 * RATE):int(1.6 * RATE)] *= 4
+    assert not check.breaths(x, d)
+
+
 def test_a_pile_of_debris_that_turns_into_rain_is_named():
     from flame_audio import nature
     n = samples(4)
@@ -258,3 +281,30 @@ def test_moods_and_materials_all_work(tmp_path):
 def test_the_recipe_is_plain_json():
     d = Sound("x", 2).roar(0.3, size=4, who="dragon").d
     assert json.loads(json.dumps(d)) == d
+
+
+def test_a_clip_is_watched_like_a_sound_designer_would(tmp_path):
+    fps, w, h = 30, 160, 90
+    rng, f = np.random.default_rng(1), []
+    texture = rng.integers(60, 120, (h, w * 3, 3), np.uint8)
+    for i in range(fps * 4):
+        g = texture[:, i:i + w].copy()  # a slow pan
+        g[..., 2] //= 3
+        if 45 <= i < 48:
+            g[:] = 245  # a flash
+        if 70 <= i < 84:
+            g[:] = g.mean(2, keepdims=True).astype(np.uint8) // 3  # the colour goes
+        if i >= 105:
+            r = min(9, 2 * (i - 104))
+            g[40 - r:40 + r, 80 - r:80 + r] = 255  # a small gleam
+        f.append(g)
+    clip = tmp_path / "clip.mp4"
+    subprocess.run([files.ffmpeg(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-pix_fmt", "yuv444p", "-crf", "8", str(clip)], input=np.stack(f).tobytes(), check=True)
+    from flame_audio import study
+    d = study.study(clip, tmp_path / "out", "clip")
+    seen = {}
+    for e in d["events"]:
+        seen.setdefault(e["kind"], []).append(e["at"])
+    for kind, at in (("flash", 1.5), ("colourless", 70 / 30), ("gleam", 3.5)):
+        assert any(abs(t - at) < 0.1 for t in seen.get(kind, [])), (kind, seen)
+    assert len(d["pages"]) == 3 and all(Path(p).is_file() for p in d["pages"])  # the graph, and forty pictures a tenth of a second apart

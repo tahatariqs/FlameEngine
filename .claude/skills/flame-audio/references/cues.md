@@ -22,7 +22,10 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | time stops | `time_stop(at, seconds)` | |
 | glitter, healing, reward | `sparkle(at, seconds)` | |
 | glass, crystal, ice bursts | `shatter(at, material=, size)` | |
+| boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud; an even stream of small pieces is heard as rain |
+| spikes, crystals, pillars shoot up | `spikes(at, seconds, count, size, material=)` | |
 | wall or ground gives way | `crumble(start, seconds, size)` | `debris` for pieces after a blast |
+| a weapon, wheel or vortex spins up | `spin(start, seconds, size, turns=(2, 8), mood=)` | end it on a hit or a hush |
 | cloth, silk, cape | `cloth(at, seconds, size, magic=)`, `tear(at)` | `threads` for strings pulled tight |
 | lightning | `lightning(at, size, height)` | `height=3500` is far thunder |
 | electricity crawling | `electricity(start, seconds)` | a lamp or machine left on: `layer("hum", "mains", 0, secs, -28)` |

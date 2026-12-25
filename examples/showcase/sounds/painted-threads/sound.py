@@ -29,13 +29,13 @@ s.burst(star, mood="holy", size=2, gain=-4)
 # nothing at all
 s.hush(dark, boom - dark - 0.005, -60)
 # and then all of it
-s.explosion(boom, size=10, mood="fire", debris="stone", gain=3)
+s.explosion(boom, size=10, mood="fire", debris=None, gain=3)
 s.crumble(boom + 0.1, 2.4, size=9, gain=-3)
 s.ignite(boom + 0.12, 2.6, size=8, gain=0)
-s.explosion(4.98, size=5, mood=None, debris="stone", gain=-6)
+s.explosion(4.98, size=5, mood=None, debris=None, gain=-6)
 s.explosion(5.45, size=6, mood=None, debris=None, gain=-6)
 for i, (t, p) in enumerate(((4.72, 0.8), (4.95, -0.8), (5.2, 0.7), (5.42, -0.6), (5.62, 0.6))):
-    s.whoosh(t, size=5, speed=1.3, edge=0, pan=p, gain=-6, name="slab-by")
+    s.whoosh(t, size=5, speed=1.3, edge=0, pan=p, gain=-1, name="slab-by")
 s.fire(5.2, 3.2, size=6, gain=-1)
-s.debris(6.0, 2.4, size=2, gain=-5)
+s.boulders(5.9, 2.2, count=7, size=6, gain=2)
 s.save()

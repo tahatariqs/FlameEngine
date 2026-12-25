@@ -264,12 +264,12 @@
     "bands": {"sub": -6.5, "bass": -6.6, "low mids": -5.4, "mids": -6.3, "presence": -15.4, "air": -22.2}
   },
   "resembles": [
-    ["Gunshot, gunfire", 0.84],
-    ["Explosion", 0.81],
-    ["Fusillade", 0.7],
-    ["Artillery fire", 0.43],
+    ["Gunshot, gunfire", 0.48],
+    ["Explosion", 0.47],
     ["Vehicle", 0.41],
-    ["Machine gun", 0.39]
+    ["Fusillade", 0.41],
+    ["Liquid", 0.39],
+    ["Water", 0.29]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
