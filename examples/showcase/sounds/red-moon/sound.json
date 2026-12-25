@@ -747,7 +747,7 @@
       "bus": "destruction",
       "why": "the ground takes it",
       "seconds": 0.5,
-      "gain": -0.5,
+      "gain": -2.7,
       "pan": 0.35,
       "params": {"material": "dirt", "size": 7.5, "hard": 0.2, "ring": 0.5}
     },
@@ -758,7 +758,7 @@
       "bus": "destruction",
       "why": "its own voice",
       "seconds": 0.5,
-      "gain": -13.5,
+      "gain": -15.7,
       "pan": 0.35,
       "params": {"material": "crystal", "size": 7.5, "hard": 0.3, "ring": 0.4}
     },
@@ -769,7 +769,7 @@
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.4,
-      "gain": -8.5,
+      "gain": -10.7,
       "pan": 0.35,
       "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
@@ -780,7 +780,7 @@
       "bus": "destruction",
       "why": "the push of it",
       "seconds": 0.5,
-      "gain": -17.5,
+      "gain": -19.7,
       "pan": 0.35,
       "params": {"size": 2.25, "hard": 0.1, "bright": 0.05}
     },
@@ -791,7 +791,7 @@
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.35,
-      "gain": -11.5,
+      "gain": -13.7,
       "pan": 0.35,
       "params": {"material": "crystal", "size": 1.0, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
     },
@@ -802,7 +802,7 @@
       "bus": "destruction",
       "why": "the ground takes it",
       "seconds": 0.5,
-      "gain": -3.2,
+      "gain": -5.8,
       "pan": -0.28,
       "params": {"material": "dirt", "size": 4.5, "hard": 0.2, "ring": 0.5}
     },
@@ -813,7 +813,7 @@
       "bus": "destruction",
       "why": "its own voice",
       "seconds": 0.5,
-      "gain": -16.2,
+      "gain": -18.8,
       "pan": -0.28,
       "params": {"material": "crystal", "size": 4.5, "hard": 0.3, "ring": 0.4}
     },
@@ -824,7 +824,7 @@
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.4,
-      "gain": -11.2,
+      "gain": -13.8,
       "pan": -0.28,
       "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
@@ -835,7 +835,7 @@
       "bus": "destruction",
       "why": "the push of it",
       "seconds": 0.5,
-      "gain": -20.2,
+      "gain": -22.8,
       "pan": -0.28,
       "params": {"size": 1.35, "hard": 0.1, "bright": 0.05}
     },
@@ -846,7 +846,7 @@
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.35,
-      "gain": -14.2,
+      "gain": -16.8,
       "pan": -0.28,
       "params": {"material": "crystal", "size": 0.6000000000000001, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
     },
@@ -857,7 +857,7 @@
       "bus": "destruction",
       "why": "the ground takes it",
       "seconds": 0.5,
-      "gain": -1.6,
+      "gain": -4.6,
       "pan": 0.27,
       "params": {"material": "dirt", "size": 7.5, "hard": 0.2, "ring": 0.5}
     },
@@ -868,7 +868,7 @@
       "bus": "destruction",
       "why": "its own voice",
       "seconds": 0.5,
-      "gain": -14.6,
+      "gain": -17.6,
       "pan": 0.27,
       "params": {"material": "crystal", "size": 7.5, "hard": 0.3, "ring": 0.4}
     },
@@ -879,7 +879,7 @@
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.4,
-      "gain": -9.6,
+      "gain": -12.6,
       "pan": 0.27,
       "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
@@ -890,7 +890,7 @@
       "bus": "destruction",
       "why": "the push of it",
       "seconds": 0.5,
-      "gain": -18.6,
+      "gain": -21.6,
       "pan": 0.27,
       "params": {"size": 2.25, "hard": 0.1, "bright": 0.05}
     },
@@ -901,7 +901,7 @@
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.35,
-      "gain": -12.6,
+      "gain": -15.6,
       "pan": 0.27,
       "params": {"material": "crystal", "size": 1.0, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
     },
@@ -912,7 +912,7 @@
       "bus": "destruction",
       "why": "the ground takes it",
       "seconds": 0.5,
-      "gain": -1.2,
+      "gain": -4.6,
       "pan": -0.55,
       "params": {"material": "dirt", "size": 9.375, "hard": 0.2, "ring": 0.5}
     },
@@ -923,7 +923,7 @@
       "bus": "destruction",
       "why": "its own voice",
       "seconds": 0.5,
-      "gain": -14.2,
+      "gain": -17.6,
       "pan": -0.55,
       "params": {"material": "crystal", "size": 9.375, "hard": 0.3, "ring": 0.4}
     },
@@ -934,7 +934,7 @@
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.4,
-      "gain": -9.2,
+      "gain": -12.6,
       "pan": -0.55,
       "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
@@ -945,7 +945,7 @@
       "bus": "destruction",
       "why": "the push of it",
       "seconds": 0.5,
-      "gain": -18.2,
+      "gain": -21.6,
       "pan": -0.55,
       "params": {"size": 2.8125, "hard": 0.1, "bright": 0.05}
     },
@@ -956,7 +956,7 @@
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.35,
-      "gain": -12.2,
+      "gain": -15.6,
       "pan": -0.55,
       "params": {"material": "crystal", "size": 1.25, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
     },
@@ -967,7 +967,7 @@
       "bus": "destruction",
       "why": "the ground takes it",
       "seconds": 0.5,
-      "gain": -3.9,
+      "gain": -7.7,
       "pan": 0.47,
       "params": {"material": "dirt", "size": 6.0, "hard": 0.2, "ring": 0.5}
     },
@@ -978,7 +978,7 @@
       "bus": "destruction",
       "why": "its own voice",
       "seconds": 0.5,
-      "gain": -16.9,
+      "gain": -20.7,
       "pan": 0.47,
       "params": {"material": "crystal", "size": 6.0, "hard": 0.3, "ring": 0.4}
     },
@@ -989,7 +989,7 @@
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.4,
-      "gain": -11.9,
+      "gain": -15.7,
       "pan": 0.47,
       "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
@@ -1000,7 +1000,7 @@
       "bus": "destruction",
       "why": "the push of it",
       "seconds": 0.5,
-      "gain": -20.9,
+      "gain": -24.7,
       "pan": 0.47,
       "params": {"size": 1.8, "hard": 0.1, "bright": 0.05}
     },
@@ -1011,7 +1011,7 @@
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.35,
-      "gain": -14.9,
+      "gain": -18.7,
       "pan": 0.47,
       "params": {"material": "crystal", "size": 0.8, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
     }

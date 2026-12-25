@@ -157,7 +157,8 @@ def rivals(x: np.ndarray, d: dict, stems: Stems) -> list[Diagnostic]:
         who = " and ".join(busiest(stems, at))
         out.append(note("rival", f"The climax at {top:.2f} s is the biggest moment, but {at:.2f} s is {'just as loud' if away.max() < big + 0.5 else f'{away.max() - big:.0f} dB louder'}" + (f": {who}" if who else "") + ".", f"Lower what sounds there by 4 to 6 dB, or raise the climax: s.climax({top:g}, lift=6)."))
     late = (t > top + 1.0) & (t < min(top + 4.5, len(x) / RATE - 0.3))
-    if late.any() and t[late][-1] - t[late][0] > 1.8 and not out and np.percentile(v[late], 70) > big - 5.6:
+    more = sum(top + 0.4 < moment_at({"at": v_}, d) < top + 4.5 for v_ in (d.get("events") or {}).values())  # the fight goes on
+    if late.any() and t[late][-1] - t[late][0] > 1.8 and not out and more < 2 and np.percentile(v[late], 70) > big - 5.6:
         a, b = samples(top + 1.0), samples(float(t[late][-1]))
         e = {}
         for n in stems:

@@ -8,10 +8,9 @@ jewel, blast, after = s.event("jewel", 3.40), s.event("blast", 3.93), s.event("a
 s.ambience("space", 0, gain=0)
 # inside the crystal, then it stands there
 s.layer("glint/note", "strike", 0.05, 1.0, -9, material="crystal", size=0.45, hard=0.7, ring=1.3, why="light runs over a facet", bus="abilities")
-s.impact(grow, size=5, material="crystal", debris=False, gain=-1)
+s.impact(grow, size=5, material="crystal", debris=False, gain=-1, end=grow + 1.1)
 s.shatter(grow + 0.02, "crystal", size=3, gain=-6)
-for i, (t, p) in enumerate(((0.52, -0.5), (0.64, 0.5), (0.8, -0.3), (0.98, 0.4))):
-    s.layer(f"spike-{i + 1}/crystal", "strike", t, 0.9, -9 - i, material="crystal", size=2.2 - 0.35 * i, hard=0.8, ring=0.8, pan=p, why="another crystal pushes out of the floor", bus="destruction")
+s.spikes(0.5, 0.55, count=4, size=2.4, material="crystal", gain=-3)      # more of them push out of the floor
 # ribbons of light wind round it
 for i, (t, p) in enumerate(((0.95, 0.6), (1.35, -0.6), (1.72, 0.7), (2.05, -0.6))):
     s.whoosh(t, size=3, speed=1.0, edge=0, pan=p, gain=-8, name="ribbon")
