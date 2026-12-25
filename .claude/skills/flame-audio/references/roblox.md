@@ -1,0 +1,29 @@
+# Into the game
+
+Everything expensive happens here, on the developer's machine. The game only plays small files.
+
+1. `flame audio game` writes `sounds/game.json`: which sounds go in, how many takes, footsteps by material, menu sounds, engines, zones, music. Fill in what the game needs and delete the rest. It explains itself.
+2. `flame audio export` renders all of it into `build/audio-pack/`: OGG files, the runtime `FlameAudio`, a list `FlameSounds`, an empty list of asset IDs `FlameSoundIds`, and `INSTALL.md` for the person.
+3. The person imports the OGG files in Studio (Asset Manager, bulk import) and gets one ID per file. **Only they can do this; it uses their account.** Put the IDs in with `flame audio ids boom-1=123456 ...` or `flame audio ids --from list.txt`, then export again. Until then the sounds are silent and the game says which are missing. Never write a made-up ID.
+4. Put the three modules in ReplicatedStorage, with Rojo or by hand.
+
+```lua
+local Audio = require(game.ReplicatedStorage.FlameAudio)
+Audio.play("explosion", part)                       -- LocalScript: here. Server Script: for everyone
+Audio.play("explosion", position, { size = 1.5 })   -- deeper, louder, farther
+Audio.hit("sword", raycastResult, position)         -- picks sword-metal, sword-wood, ... if packed
+local hum = Audio.loop("shield", part); hum:stop(0.5)
+Audio.footsteps(character)                          -- matches the floor, replaces Roblox's own
+Audio.buttons(playerGui)                            -- every button, also later ones
+Audio.zone("cave", workspace.CaveZone, 1)           -- walk in, the air changes
+local e = Audio.engine("kart", chassis); e:drive(speed, throttle, topSpeed, slip)   -- every frame
+Audio.music("calm"); Audio.music("fight", { onBeat = true }); Audio.intensity(0.8)
+Audio.volume("Music", 0.4)                          -- for an options menu
+Audio.follow(Flame.Play("sea-dragon", { bindings = { origin = cf } }), "sea-dragon", cf)  -- a Flame FX cast with its sound
+```
+
+It keeps itself in order: limits per sound and group, nothing played that is too far to hear, far blasts arrive late and dull, big sounds push small ones down, the same take never twice in a row. Existing sounds in the game are not touched. `Audio.start({ occlusion = true })` also muffles what is behind walls.
+
+It uses `Sound` and `SoundGroup`, so it works beside any existing audio code. It has been tested against a simulated client, not in Studio: ask the person to try it and tell you what they hear.
+
+**Limits of Roblox:** files up to 7 minutes and 20 MB, mono or stereo, 48 kHz at most. Flame checks these. New accounts can import fewer files a month than ID-verified ones, so pack only what the game uses.

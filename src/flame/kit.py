@@ -624,7 +624,14 @@ class Scene:
         from types import SimpleNamespace
 
         from .project import layer_span
-        eff = SimpleNamespace(markers=self.marks)
+        eff = SimpleNamespace(markers=self.marks, path=self.root / "effects" / self.id / "effect.json")
+
+        def span(l):
+            if l["kind"] == "pose" and self._clip and l.get("clip") == self._clip["id"]:  # s.act's clip is not on disk yet
+                a = eff.markers.get(l.get("startMarker"), 0.0) + l.get("offsetSeconds", 0.0)
+                b = a + l.get("durationSeconds", self._clip["durationSeconds"] / l.get("rate", 1.0))
+                return a, b, b
+            return layer_span(l, eff)
         carried = {b["id"]: b.get("parent") for b in self.bindings}
 
         def chain(l):
@@ -640,13 +647,13 @@ class Scene:
                 names = chain(l)
                 if any(q == b or q.startswith(b + "-") for b in but if b != "caster" for q in names):
                     continue
-                start, _, end = layer_span(l, eff)
+                start, _, end = span(l)
                 before = sum(h[1] for h in l.get("hold", []))
                 if start < t - 1e-4 and end + before > t + 1e-4:
                     l.setdefault("hold", []).append([round(t - start, 4), round(d, 4)])
         for l in self.layers:  # what was held must still be over when the scene is
             if "hold" in l:
-                start, stop, end = layer_span(l, eff)
+                start, stop, end = span(l)
                 over = end + sum(h[1] for h in l["hold"]) - self.seconds
                 if over > 0:
                     self._sooner(l, l["hold"][0][0], end - start, max(0.03, end - start - over - 1e-3))

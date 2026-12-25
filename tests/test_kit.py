@@ -89,6 +89,18 @@ def test_a_hydra_rises_roars_and_stays_in_the_picture(world, more, demo):
         assert v @ z > 0 and abs(v @ np.cross(right, z)) / (v @ z) < tall and abs(v @ right) / (v @ z) < tall * 16 / 9, (q, shot.fov)
 
 
+def test_a_hitstop_also_stops_the_one_who_hit(demo):
+    s = scene(demo.root)
+    s.act([(0, "ready"), (1, "slam", "expo-out"), (2, "ready")])
+    s.debris(1, AT)
+    s.hitstop(1, 0.1)
+    s.save()
+    p = Project.find(demo.root)
+    assert not [d for d in validate(p.load("trial"), p) if d.severity == "error"]
+    pose = next(l for l in p.load("trial").data["layers"] if l["kind"] == "pose")
+    assert pose["hold"] == [[1.035, 0.1]]
+
+
 def test_a_freeze_holds_what_is_in_the_air_and_nothing_else(demo):
     from flame import choreo
     from flame.compile import compile_tier

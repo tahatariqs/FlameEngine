@@ -1,0 +1,42 @@
+# Building a sound from layers
+
+Blocks are made of these; use them when no block fits. `flame audio blocks sources` lists the sources with limits, `processors` the treatments.
+
+## A strong sound has parts with jobs
+
+| Part | When | Where in pitch | Source |
+|---|---|---|---|
+| snap | first 5 ms | 2 to 8 kHz | `crack`, `strike` hard |
+| body | 0 to 0.3 s | 150 to 900 Hz | `boom`, `punch`, `strike` |
+| weight | 0 to 0.8 s | 35 to 90 Hz | `sub` |
+| character | what makes it *this* thing | anywhere free | `strike` with the material, `release` with the mood, `roar`, `splash` |
+| pieces | from 0.1 s | above 1 kHz | `rubble`, `shatter`, `sparkle` |
+| tail | up to several seconds | falling | `rumble`, `warp`, the space |
+
+Leave out the parts the thing does not have: a magic burst has no debris, a menu tick has no weight. Two parts in the same place cancel out; give each its own octave or its own moment.
+
+```python
+s.layer("hit/ring", "strike", "hit", 1.5, gain=-8, material="metal", size=3, hard=0.9, why="the plate rings")
+s.layer("hit/swell", "suck", "hit-0.6", 0.6, gain=-10, size=5, why="air pulled in before it")
+s.layer("fall/tone", "osc", 1.0, 1.4, gain=[[0, -24], [1.3, -8]], pitch=[[0, 900], [1.4, 180, "exp"]], shape="saw",
+        chain=[{"fx": "lowpass", "hz": [[0, 5000], [1.4, 500]]}, {"fx": "chorus"}])
+```
+
+Numbers may be curves, `[[seconds, value], ...]`, counted from the start of the layer; a third item (`"exp"`, `"smooth"`, `"hold"`) shapes the way there.
+
+## Things that go wrong
+
+| You get | Because | Do |
+|---|---|---|
+| rain or frying instead of rubble | many tiny even clicks | fewer, bigger, in uneven rushes (`rubble` does; keep `rate` low) |
+| a music box instead of magic | tuned bells ringing on | `ring` under 0.3, `crystal` under 0.5, noise mixed in |
+| a car instead of a monster or a force | low steady tone with wobble | move the pitch, add breath and noise, shorten it |
+| machine gun | a regular rate | let `rate` be a curve, or place each by hand |
+| hiss | noise as the body of everything | give it a pitch: a band that moves |
+| nothing on a phone | all of it under 200 Hz | body and character at 300 Hz to 2 kHz; `phones=1` in `Sound(...)` |
+| cheap, dry | no place | `space=`, and `send=` for one layer |
+| same every time | one take | `flame audio render <id> --takes 4` |
+
+## The mix does by itself
+
+Groups (`bus`) set who leads: impacts, creatures and voices first, then abilities, weapons and vehicles, then water and destruction, footsteps, ambience and music last. When a leader sounds, the others step back, and make room exactly where its voice sits. `duck=0` in `Sound(...)` switches that off, `duck=18` makes it stronger. `s.level(name, db)` moves a whole block. Other master settings: `loudness`, `width`, `tilt` (-1 dark to 1 bright), `glue`, `phones`.

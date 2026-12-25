@@ -219,6 +219,36 @@ def check_cmd(a):
     return r
 
 
+@command("audio critic", "one round with a critic who did not make the sound; the best version wins", ID, arg("--answer", help="the filled-in answer.json"), arg("--rounds", type=int, default=3))
+def critic(a):
+    from . import review
+    s = studio(a)
+    if not a.answer:
+        d = review.packet(s, a.id, a.rounds)
+        r = Result("audio critic", data={k: v for k, v in d.items() if k != "diagnostics"}, outputs=[rel(Path(d["packet"]))])
+        r.text = [f"Round {d['round']} of {d['limit']} is ready. Start a fresh agent that has not seen this conversation, with exactly this sentence:", "", f"  Read {Path(d['packet']).resolve()}/BRIEF.md and do what it says. Look only at the files in that folder.", "", "No agent available? Fill in answer.json yourself with \"reviewer\": \"author\", and say so to the person."]
+        r.next_action = f"flame audio critic {a.id} --answer {rel(Path(d['packet']) / 'answer.json')}"
+        return r
+    st = review.record(s, Path(a.answer))
+    row, top = st["row"], review.best(st)
+    who = {"independent": "an independent critic", "author": "the author", "person": "a person"}[row["reviewer"]]
+    r = Result("audio critic", data={"rounds": st["rounds"], "best": top["n"]})
+    r.text = [f"Round {row['n']}: {row['score']:g} of 100 from {who}, who {'listened' if row['basis'] == 'listened' else 'read pictures and numbers and did not listen'}", "  " + "  ".join(f"{k} {v:g}/{review.POINTS[k]}" for k, v in row["scores"].items())]
+    r.text += [f"  {q.get('at', '')} s: {q['problem']} Instead: {q.get('instead', '')}" for q in row["fix"]]
+    done = len([q for q in st["rounds"] if q.get("score") is not None])
+    if top["n"] != row["n"]:
+        r.text.append(f"Round {top['n']} is still the best with {top['score']:g} (version {top['version']}). Picture of both: {rel(review.side_by_side(s, a.id, top['version'], row['version']))}")
+    if done >= a.rounds:
+        if top["n"] != row["n"]:
+            s.restore(a.id, top["version"])
+            r.text.append(f"Round {top['n']} scored best, so its version is back. Nothing was deleted.")
+        r.text.append("That was the last round.")
+    else:
+        r.text.append(f"Fix these in sounds/{a.id}/sound.py, make it, then ask for the next round.")
+        r.next_action = f"flame audio critic {a.id}"
+    return r
+
+
 @command("audio compare", "two sounds side by side: pictures and numbers at equal loudness", arg("a"), arg("b"), arg("--out", default="build/audio/compare.jpg"))
 def compare(a):
     from . import files, meters, picture

@@ -1,0 +1,82 @@
+---
+name: flame-audio
+description: Create, change, mix, check and pack sound for Roblox games and clips with Flame Audio. Use for requests about sound effects, impacts, explosions, magic, creature roars, voices, water, weapons, footsteps, engines, ambience, menu sounds, putting sound on a video, mixing, ducking, or music playback in a game.
+---
+
+# Making sound with Flame Audio
+
+Someone shows you a clip or describes a moment. You give back sound that makes it feel ten times bigger. Flame makes every sound from nothing: no downloads, no licences, no asset hunting. You write one short Python script out of finished blocks; Flame plays, mixes, checks and packs it.
+
+You probably cannot hear. That is fine as long as you are honest about it: Flame shows you pictures of the sound, measures it, and has a small listening machine that says what a sound will be *taken for*. Never say that something "sounds great". Say what you built, what was measured, and ask the person to listen.
+
+## The way there
+
+1. **Watch first.** With a clip: `flame audio watch clip.mp4` (add `--effect <id>` if Flame FX made it), then open every picture it writes. No clip? Write the seconds yourself.
+2. **Write a cue sheet** before any code: every single thing that happens, with its second, what it is made of, how big it is beside a person, how far away. Look again for the small things: a cape, a coin, water dripping off, people reacting, a camera move. What you do not list, nobody will hear.
+3. `flame audio start <id> --clip clip.mp4` writes `sounds/<id>/sound.py` with the clip's moments already named. `flame audio blocks` lists everything you can call. [cues](references/cues.md) says which block fits what you see.
+4. **Write the script**, then `flame audio make <id>`. It renders, puts the sound under the clip, and tells you what is wrong and how to fix it. Open both pictures it writes.
+5. **Fix and make again**, 3 to 8 times. Only changed layers are made again, so it is quick. Go on until there is no warning and every line of your cue sheet is in the layer picture at the right second.
+6. `flame audio critic <id>` prepares a round for a fresh agent who has not seen your work. Fix what it finds. Three rounds; the best one is kept.
+7. **Hand over** `build/audio/<id>/<id>.mp4` (the clip with sound) or the `.wav`. For the game: `flame audio export`, see [roblox](references/roblox.md).
+
+## One short sentence is a full commission
+
+"Make some cool sounds for this" is not a small order. The person hears a trailer in their head and cannot tell you what is missing. So you are the sound director:
+
+- **Everything on screen gets its own sound**, and the star gets the best one. A dragon roars, growls, breathes and drips. A crowd gasps. A crystal sword hums before it falls.
+- **Match the look.** Crystal water rings a little (`crystal=0.3`), a holy sword sings, a cursed eye whispers. Magic beats realism: a real splash is a start, not the goal.
+- **Never leave a scene dry or empty.** Set `space=` to the place, put one quiet bed under everything (`s.ambience`, `s.sea`, `s.wind`).
+- **Do what they name, exactly.** "The people should go woahhh" is `s.say(t, "woahhhh", who="people")`. Go through their words before you finish; a missed one is the first thing they notice.
+- When they name another game's sound, make your own with the same feeling. Never copy the original.
+
+## What makes it hit
+
+- **Build, breath, hit, tail.** `s.charge(start, until)` gathers and leaves a breath of silence; put the hit at `until`. No charge? `s.hush(hit - 0.2, 0.2)`. A hit out of silence is twice as big.
+- **One climax.** Flame finds your biggest hit and holds the rest back 4 dB for it. If it picked the wrong one, `s.climax(t)`.
+- **At every moment one thing leads.** If a roar and a blast start together, move one 0.2 s. When everything is loud, nothing is.
+- **`at` is when it is seen.** Swings, falls and charges start early by themselves. Within 40 ms the eye and ear agree.
+- **Size by what it is:** 1 a person, 3 a car, 6 a house, 10 a mountain. Bigger is deeper, slower and longer, not just louder.
+- **Repeat with difference.** Five hits in a row: change size, side (`pan`) and level, and let the last be the biggest.
+- **Then the small things.** After a blast: stones landing, dust, a last shimmer, the place breathing again. Leave room to hear them.
+
+```python
+from flame_audio import Sound
+s = Sound("sea-dragon", 7.2, clip="clips/dragon.mp4", space="outdoor")
+up, bite = s.event("up", 0.6), s.event("bite", 1.9)       # named moments: move one and its sounds follow
+s.sea(0, size=2, crystal=0.25)                              # the bed
+s.breach(up, size=7, crystal=0.35, gain=-3)                 # it comes out of the water
+s.roar(up + 0.45, 1.3, who="dragon", size=8)                # the star, out of the way of the splash
+s.say(up + 0.9, "woahhhh", who="people", gain=-2)
+s.hush(bite - 0.12, 0.12)
+s.bite(bite, size=6)
+s.dive(3.1, size=6)
+s.feel("roar", darker=0.2, rougher=0.3)                     # change a character with words
+s.save()
+```
+
+## When the person gives a note
+
+Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows two versions at equal loudness; `flame audio versions <id> --restore 3` brings one back.
+
+| They say | Try |
+|---|---|
+| more punch, harder | a longer hush, `s.climax`, size +2, a `crack` layer; lower everything around it |
+| bigger, heavier | `s.feel(name, bigger=0.6, heavier=0.6)`, a longer tail, a second hit 0.1 s later, never just gain |
+| muddy, I can't hear X | the `masked` note names the culprit: `s.level("culprit", -5)`, or 0.3 s apart |
+| annoying, harsh | `s.feel(name, softer=0.5, darker=0.3)`, shorter, fewer |
+| boring, empty | cue sheet again: what moves without a sound? |
+| sounds fake | wrong material, or no space: check `space=` and `material=` |
+| use my file | `flame audio import file.wav --licence ...`, then `s.play("audio/file.wav", at)` |
+
+Words for `s.feel`: `flame audio blocks words`. For anything finer, `s.layer(name, source, at, seconds, gain, chain=[...])` reaches every source and processor: `flame audio blocks sources processors`, and [design](references/design.md).
+
+## Learn from finished sounds, and keep good ones
+
+`flame audio library` lists references with recipe, reasons and mistakes to avoid. `flame audio library show <name>` explains one, `use <name>` puts it in your project to adapt. When the person likes something: `flame audio library save <id> --why "..."`, so "that heavy impact, but colder" works next month.
+
+## Say what is true
+
+- The listening machine says what a sound *resembles*. It is not a judge of taste, and neither are you unless you heard it.
+- `basis: read` in a critic's answer means nobody listened. Say so when you give the score.
+- Flame uploads nothing. Sounds are silent in a game until the person imports the files and fills in their own asset IDs. Never invent an ID.
+- Only import files the person owns or whose licence allows it. Never fetch another game's audio.

@@ -1,0 +1,56 @@
+# What you see, what to call
+
+Look things up here while writing the cue sheet. Everything takes `gain` (dB), `pan` (-1 left to 1 right) and `name`. `flame audio blocks <name>` shows the rest.
+
+| On screen | Call | Notes |
+|---|---|---|
+| slam, landing, giant fist, sword into the ground | `impact(at, size, material=)` | `mood="holy"` adds the spell in the hit |
+| explosion, spell blast | `explosion(at, size, mood=, debris=)` | `fire=False` for magic without smoke |
+| punch, kick, combo | `punch(at, power, size)` | a flurry: one each, rising power, the last with `impact` |
+| sword swing, cut | `slash(at, size, mood=, cuts=)` | `cuts=5` is a flurry; add `draw` when the blade appears |
+| something huge or fast passes, camera rush | `whoosh(at, size, speed)` | `at` is when it is closest; pan it with the movement |
+| something falls from the sky | `fall(at, seconds, size, metal=)` then `impact(at)` | |
+| beam, breath of fire | `beam(start, seconds, mood=)`, `ignite(at)` | |
+| projectile | `flight(start, hit, mood=)` then a hit | |
+| power gathering | `charge(start, until, mood=, size)` | the release goes at `until` |
+| spell goes off without smoke | `burst(at, mood=, size)` | |
+| glowing blade, shield, aura, crystal | `aura(start, seconds, mood=)` | very quiet, always there |
+| magic circle, seal, rune stamps in | `seal(at, mood=, size)` | |
+| portal, rift | `portal(start, seconds, mood=, size)` | |
+| teleport, vanish | `blink(at)` | |
+| black hole | `black_hole(start, collapse, burst, size)` | brings its own silence and blast |
+| time stops | `time_stop(at, seconds)` | |
+| glitter, healing, reward | `sparkle(at, seconds)` | |
+| glass, crystal, ice bursts | `shatter(at, material=, size)` | |
+| wall or ground gives way | `crumble(start, seconds, size)` | `debris` for pieces after a blast |
+| cloth, silk, cape | `cloth(at, seconds, size, magic=)`, `tear(at)` | `threads` for strings pulled tight |
+| lightning | `lightning(at, size, height)` | `height=3500` is far thunder |
+| electricity crawling | `electricity(start, seconds)` | |
+| fire | `fire(start, seconds, size)` | |
+| splash | `splash(at, size, crystal=)` | |
+| something comes out of the water | `breach(at, size)` | leave 0.4 s before the roar |
+| it goes back under | `dive(at, size)` | |
+| sea, shore | `sea(start, seconds, size)` | |
+| camera under water | `underwater(start, seconds)` | |
+| dragon, monster | `roar(at, seconds, who=, size)`, `growl`, `screech` | who: dragon, wyrm, lion, bear, demon, bird |
+| jaws close | `bite(at, size)` | |
+| huge body moves, scales | `body(start, seconds, size)`, `wings` | |
+| people react | `say(at, "woahhh", who="people")` | wow, ahh, ooh, hey, haha, noooo, gasp, scream, grunt, hiyah |
+| walking, landing | `footsteps(start, seconds, material=, pace=)`, `land(at)` | |
+| ground shakes | `rumble(start, seconds, size)` | |
+| car, engine | `engine(start, seconds, rpm=[[0, 900], [2, 6500]], load=)` | |
+| clockwork, gears | `clock(start, seconds, rate)` | |
+| menu | `button(at, kind)` | hover, press, confirm, error, reward, coin, level-up, ... |
+| a place | `ambience(place)` | forest, night, ocean, beach, cave, hospital, city, storm, factory, space, dungeon, room, field, underwater, volcano, magic |
+
+**Moods:** fire, ice, water, holy, dark, blood, electric, gravity, nature, arcane, tech, wind. **Materials:** see `flame audio blocks`.
+
+## Whole scenes
+
+- **Boss or ultimate:** bed, small signs (a hum, sand moving), charge that tightens, 0.15 to 0.3 s of nothing, everything at once, then one clear layer after another: stones, sparks, wind. The aftermath is half the scene.
+- **Sword move:** draw (ring), footwork, a rising row of slashes from side to side, hush, the last cut late and thin (`slash` + `tear(material="space")`), then the world falls apart half a second after the blade has stopped.
+- **Creature:** the water or ground answers first, then the body, then the voice alone. One big roar beats three. Growl under quiet moments.
+- **Horror:** almost nothing. `ambience("hospital")` at -4, one thing that should not be there every 8 to 15 s, always from the side, and one long silence before the fright. No constant drone.
+- **Racing:** `engine` with rpm and load as curves, a dip in load at each gear change, wind growing with speed, tyres (`layer("skid", "scrape", material="rubber")`) in corners.
+- **Menus and simulators:** under 0.3 s, soft, all from one family. Hover is nearly nothing. Rewards climb in pitch; the rarer, the longer the tail.
+- **Calm places:** a bed at -20, details far apart, different sides, some very far away. Leave holes.

@@ -11,8 +11,11 @@ def _now_and_then(s, w, secs, every, name, make, first=1.0):
     """Calls make(i, seconds, side) at uneven intervals of about `every` seconds."""
     rng = np.random.default_rng(int(digest(s.d["id"], s.d["seed"], name)[:8], 16))
     t, i = first * rng.uniform(0.5, 1.3), 1
+    log = s.now_and_then.setdefault(name, {"every": every, "takes": []})  # a game plays these at its own uneven times
     while t < secs - 0.3:
+        have = len(s.d["layers"])
         make(i, float(round(t, 3)), float(round(rng.uniform(-0.85, 0.85), 2)), rng)
+        log["takes"].append([l["name"] for l in s.d["layers"][have:]])
         t += every * rng.uniform(0.55, 1.6)
         i += 1
 
@@ -78,7 +81,9 @@ def windy(s, add, w, secs):
 
 
 def storm(s, add, w, secs):
-    s.storm(w, secs)
+    _bed(add, secs, "rain", "rain", -9, "rain on everything", size=2.0)
+    _bed(add, secs, "wind", "wind", -11, "wind leaning on it", speed=2.5, howl=0.45)
+    _now_and_then(s, w, secs, 7, "thunder", lambda i, t, p, r: add(f"thunder-{i}", "thunder", t, 5, -12, "far off", size=3, height=float(r.choice([1500, 2600, 3800])), bright=0.4, pan_=p), 1.5)
 
 
 def factory(s, add, w, secs):

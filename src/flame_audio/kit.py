@@ -84,6 +84,7 @@ class Sound:
                   "master": {"loudness": loudness, **master}, "moments": [], "layers": []}
         self.d |= {k: v for k, v in (("clip", clip), ("effect", effect), ("loop", loop), ("tags", tags)) if v}
         self.seconds, self.root, self._big = float(seconds), Path(root) if root else None, []
+        self.now_and_then: dict = {}
 
     def __getattr__(self, name):
         if name.startswith("_"):
