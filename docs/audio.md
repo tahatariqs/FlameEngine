@@ -1,0 +1,145 @@
+# Flame Audio
+
+Sound design for Roblox games and clips, made by a coding agent. Every sound is synthesized here, on your computer, from a short script. No recordings come with it, nothing is downloaded, and it makes no AI calls of its own.
+
+*What has been checked, and what has not: [below](#what-is-proven).*
+
+## Start
+
+```bash
+flame init
+```
+
+```bash
+flame audio start boss --clip clips/boss.mp4
+```
+
+The first puts the guide where your agent finds it. The second watches the clip and writes `sounds/boss/sound.py` with the clip's moments already named. Then say what you want, or write it yourself:
+
+```python
+from flame_audio import Sound
+
+s = Sound("boss", 6.0, clip="clips/boss.mp4", space="canyon")
+land = s.event("land", 1.8)
+s.wind(0, 6, speed=0.6)
+s.fall(land, 1.2, size=6)
+s.hush(land - 0.12, 0.12)
+s.impact(land, size=8, material="stone")
+s.roar(land + 0.9, 2.0, who="dragon", size=8)
+s.save()
+```
+
+```bash
+flame audio make boss
+```
+
+You get `build/audio/boss/boss.mp4` (your clip with sound, its pictures copied untouched), the `.wav`, a picture of the mix, a picture of every layer, and a list of what is weak with a fix for each.
+
+## Commands
+
+Every command takes `--json` for agents and `--help` for its options.
+
+| Command | Does |
+|---|---|
+| `flame audio watch <clip>` | Pictures with times, and every cut, flash and hit in it |
+| `flame audio start <id>` | A starter script; `--clip`, `--effect` (a Flame FX move), `--seconds` |
+| `flame audio blocks [names]` | What a script can call: blocks, `sources`, `processors`, `places`, `words` |
+| `flame audio make <id>` | Script, mix, film, pictures, notes. Only what changed is made again |
+| `flame audio validate` | Finds mistakes without rendering |
+| `flame audio feel <id> heavier=0.6` | Changes the character with words |
+| `flame audio check <id or file>` | What a careful ear would complain about, in any sound or film |
+| `flame audio critic <id>` | A round with somebody who did not make it; the best version is kept |
+| `flame audio compare a b`, `versions <id>` | Two sounds at equal loudness; every version, and back to one |
+| `flame audio render <id>` | wav, ogg, mp3, flac or m4a; `--takes 4`; `--stems` for every layer |
+| `flame audio film <clip> <sound> --out <film>` | Any sound under any film |
+| `flame audio library` | Finished sounds that explain themselves: `find`, `show`, `use`, `save` |
+| `flame audio import <file> --licence own` | Brings in a file of yours, with a note about who owns it |
+| `flame audio music <file>` | Tempo, bars, and where a track loops without a seam |
+| `flame audio game`, `export`, `ids` | Everything your game plays, packed for Roblox |
+
+## The recipe
+
+The script writes `sounds/<id>/sound.json`. Everything after that reads only this file, so an agent can also write or edit it directly.
+
+| Field | Meaning |
+|---|---|
+| `seconds`, `seed`, `loop` | Length; the same seed always gives the same sound; `loop` folds the end into the start |
+| `events` | Named moments: `{"hit": 1.2}`. Any time can be `"hit-0.1"` |
+| `space` | `kind` (room, hall, cathedral, cave, arena, outdoor, canyon, corridor, tunnel, underwater, forest, plate, void, tight, none), `size`, `wet` |
+| `master` | `loudness`, `peak`, `glue`, `width`, `phones`, `tilt`, `duck` |
+| `moments` | `climax`, `hush`, `duck`, `muffle`, `slow`, each `at` a time |
+| `layers` | The sounds themselves |
+
+A layer:
+
+| Field | Meaning |
+|---|---|
+| `name`, `why` | A name of its own, `group/part`; what it is there for |
+| `source`, `params` | One of the generators (`flame audio blocks sources`) and its settings, or `recording` for a file |
+| `at`, `seconds`, `fade` | When, how long, fades in and out |
+| `gain`, `pan`, `distance` | dB, side, studs. Each may be a curve: `[[seconds, value], ...]` |
+| `chain` | Processors in order: `[{"fx": "lowpass", "hz": 900}]` |
+| `bus`, `send`, `priority` | The group it is mixed in, how much of the space it hears, who gives way |
+| `seed`, `mute`, `loop` | Another roll of the dice; silent; an endless bed |
+
+A mistake is answered with the field, the reason and the fix; nothing is guessed.
+
+## Workflows
+
+**Put sound on a film.** `start --clip`, then `make` until the notes are empty, then `critic`. The guide's [cue tables](../.claude/skills/flame-audio/references/cues.md) say which block fits what you see.
+
+**Follow a Flame FX move.** `flame audio start dragon --effect dragon --clip build/dragon.mp4`. The move's markers become the sound's events. In the game, `Audio.follow(handle, "dragon", origin)` starts the sound with the cast and stops it if the cast is cancelled. Neither module needs the other.
+
+**A sound for one action.** No clip: `flame audio library find heavy impact`, `library use heavy-impact slam colder=0.6`, `make slam`.
+
+**Use your own recordings.** `import` them, then `s.play("audio/door.wav", 1.2)` and build on top. Flame refuses to export a file whose licence is unknown or forbids it, and lists the credits you owe.
+
+**A whole game.** `flame audio game --add materials interface engines zones`, fill in `sounds/game.json`, then `flame audio export`. You get footsteps, landings, slides and breaks for each material, menu sounds, engines in crossfading layers, places with far-off sounds that never repeat, music with bars and loops, and the runtime that plays them. [How it plays](../.claude/skills/flame-audio/references/roblox.md).
+
+**Keep what already works.** Flame writes only into `sounds/`, `build/` and, on export, its own pack. It never edits your game's own sounds.
+
+## When something is wrong
+
+| You see or hear | Do |
+|---|---|
+| `flame audio` says the module is not here | It is sold separately from Flame FX. `flame doctor` lists what is installed |
+| "ffmpeg is missing" | `flame setup` |
+| The note `masked` | Two sounds want the same place at the same time. It names both: move one 0.3 s or lower it |
+| The note `buried` | A layer nobody can hear. Raise it, move it, or take it out |
+| `flat` | Too loud all the way. Lower what plays between hits, and put a hush before the biggest |
+| `phone` | All of it is bass. Give it a body between 300 Hz and 2 kHz |
+| `check --layers` takes a layer for something else | Often fine inside a scene; if not, another material or a shorter, less even one |
+| `no-licence` on export | Say who owns the file: `flame audio import <file> --licence ...` |
+| Silence in Roblox | The Output window names every sound without an asset ID. A new upload is also silent while Roblox checks it |
+| The first `make` is slow | Every layer is made once. After that only what changed is |
+
+## How it is built
+
+`src/flame_audio`, one direction, no step skipped:
+
+1. `kit.py`: the blocks a script calls. They write `sound.json` and nothing else.
+2. `recipe.py`: the file format, its checks and moments.
+3. `synth.py`, `sources.py`, `nature.py`, `made.py`: generators. Contacts are modes and bursts, water is bubbles, throats are folds in front of a mouth that opens. Every generator takes a seed and a size.
+4. `dsp.py`: processors, places, limiter.
+5. `render.py`: each layer in its own process, cached by what it depends on; then the mix: groups that give way, room made around voices and glass, spaces, master.
+6. `meters.py`, `check.py`, `ear.py`, `picture.py`: loudness, spectrum, faults, contrast, masking, what a sound is taken for, pictures.
+7. `study.py`, `review.py`, `library.py`, `work.py`: clips, critic rounds, references, versions.
+8. `game.py`, `places.py`, `pack.py`, `rights.py`, `music.py` and `runtime/roblox/FlameAudio`: the game.
+
+A generator of your own is one function with the `@source` line above it; it appears in `blocks` and in the checks by itself.
+
+**Room for later modules.** A recipe's `events` are plain names and seconds, so Flame Motion or Flame 2D can hand over theirs the way Flame FX does. A library entry is a folder with a script, a recipe, a picture, a preview and its reasons, so Flame Library can take it in as it is.
+
+## What is proven
+
+- **Measured offline:** levels, peaks, loops without a seam, timing against the clip, licences, file limits, the same result from the same seed. `tests/test_audio.py`, `tests/test_audio_game.py`.
+- **Simulated Roblox:** the shipped Luau plays every packed sound, engine, zone and track against stand-in instances. Not Studio.
+- **Listening:** the "ear" is a small network, [YAMNet](../src/flame_audio/data/NOTICE.md), that says what a sound resembles. It has no taste. Nobody has listened on behalf of Flame, and Flame never claims so.
+- **Roblox Studio, a phone: open.**
+
+## Limits
+
+- Speech is not made: people gasp, shout, laugh and say "woah", they do not talk.
+- Music is played, looped and mixed, not composed. Bring your own.
+- The machine ear is unsure about very short sounds, and has no name for magic. Trust it on water, fire, animals, crowds, glass and explosions.
+- Reverb of a place is baked into the file. Zones can also switch on Roblox's own.

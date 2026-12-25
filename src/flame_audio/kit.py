@@ -84,10 +84,10 @@ def block(group: str, about: str):
 
 class Sound:
     def __init__(self, id: str, seconds: float, title: str = "", clip: str | None = None, effect: str | None = None, space: str = "outdoor", space_size: float = 1.0, wet: float = 1.0,  # noqa: A002
-                 loudness: float = -14.0, seed: int = 1, about: str = "", loop: bool = False, tags: list | None = None, root: Path | None = None, **master):
+                 loudness: float | None = None, seed: int = 1, about: str = "", loop: bool = False, tags: list | None = None, root: Path | None = None, **master):
         space = mean("space", space, (*SPACES, "none"))
         self.d = {"schemaVersion": VERSION, "id": id, "title": title or id.replace("-", " ").capitalize(), "about": about, "seconds": float(seconds), "seed": seed, "events": {}, "space": {"kind": space, "size": space_size, "wet": wet},
-                  "master": {"loudness": loudness, **master}, "moments": [], "layers": []}
+                  "master": ({} if loudness is None else {"loudness": loudness}) | master, "moments": [], "layers": []}
         self.d |= {k: v for k, v in (("clip", clip), ("effect", effect), ("loop", loop), ("tags", tags)) if v}
         self.seconds, self.root, self._big = float(seconds), Path(root) if root else None, []
         self.now_and_then: dict = {}
@@ -550,10 +550,12 @@ class Sound:
         self._weigh(w, size * 1.15)
         add("breath", "growl", -0.42, 0.5, -15, "it draws breath", who=who, size=size, breath=2.0, rough=0.6)
         add("voice", "roar", 0, seconds, 1, "the roar", who=who, size=size, scream=scream, rough=rough)
+        if who in ("dragon", "wyrm") and (scream is None or scream > 0.3):
+            add("shriek", "screech", seconds * 0.08, seconds * 0.8, -13, "a second voice, torn and high, that does not agree with the first", size=min(6, 1 + size * 0.4))
         if size > 2.5:
-            add("under", "roar", 0.05, seconds * 1.12, -11, "a second, deeper throat makes it huge", who=who, size=min(12, size * 2.2), scream=0, rough=min(1, rough + 0.05))
-            add("force", "shockwave", 0.1, min(3, seconds), -18, "the push of its breath", size=size * 0.7)
-            add("floor", "rumble", 0.08, seconds * 1.1, -24, "the ground answers", "destruction", size=size, fade=(0.15, 0.8))
+            add("under", "roar", 0.05, seconds * 1.12, -14, "a second, deeper throat makes it huge", who=who, size=min(12, size * 2.2), scream=0, rough=min(1, rough + 0.05))
+            add("force", "shockwave", 0.1, min(3, seconds), -24, "the push of its breath", size=size * 0.7)
+            add("floor", "rumble", 0.08, seconds * 1.1, -30, "the ground answers", "destruction", size=size, fade=(0.15, 0.8))
         if wet:
             add("spit", "stream", 0.05, seconds * 0.8, -18 + 6 * wet, "water flung from its jaws", "water", size=1.5, fade=(0.1, 0.5))
         return self

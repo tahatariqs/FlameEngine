@@ -139,18 +139,18 @@
   "master": {"loudness": -14.0},
   "measured": {
     "loudness": -14.2,
-    "loudest": -11.7,
-    "range": 2.2,
-    "truePeak": -1.29,
-    "bands": {"sub": -6.4, "bass": -2.9, "low mids": -8.7, "mids": -9.4, "presence": -22.6, "air": -26.2}
+    "loudest": -11.5,
+    "range": 2.6,
+    "truePeak": -1.06,
+    "bands": {"sub": -6.3, "bass": -2.9, "low mids": -8.9, "mids": -12.5, "presence": -12.0, "air": -21.0}
   },
   "resembles": [
-    ["Music", 0.97],
-    ["Vehicle", 0.82],
-    ["Ocean", 0.78],
-    ["Speech", 0.73],
-    ["Waves, surf", 0.71],
-    ["Synthesizer", 0.62]
+    ["Music", 0.94],
+    ["Vehicle", 0.81],
+    ["Boing", 0.78],
+    ["Synthesizer", 0.73],
+    ["Keyboard (musical)", 0.59],
+    ["Sampler", 0.48]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

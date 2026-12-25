@@ -77,7 +77,7 @@
     ["Burst, pop", 0.24],
     ["Whoosh, swoosh, swish", 0.21],
     ["Bang", 0.1],
-    ["Glass", 0.08],
+    ["Glass", 0.07],
     ["Arrow", 0.07]
   ],
   "variation": {"takes": 4, "amount": 0.5},

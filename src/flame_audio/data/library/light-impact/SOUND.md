@@ -31,7 +31,7 @@ A quick clean hit that can be heard a hundred times.
 
 ## Measured
 
-0.7 s. -18.6 LUFS, moves by 12.7 dB. Balance in dB: sub -1.3, bass -7.3, low mids -14.8, mids -17.7, presence -17.8, air -25.9.
-A listening machine takes it for Thump, thud (0.55), Thunk (0.52), Arrow (0.43), Door (0.43). That says what it resembles, not how good it is.
+0.7 s. -18.6 LUFS, moves by 12.6 dB. Balance in dB: sub -1.3, bass -7.3, low mids -14.8, mids -17.7, presence -17.4, air -25.4.
+A listening machine takes it for Thump, thud (0.68), Thunk (0.64), Arrow (0.57), Slam (0.41). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

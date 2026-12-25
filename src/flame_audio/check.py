@@ -143,6 +143,9 @@ def recognised(d: dict, stems: dict, wet=lambda x: x, limit: int = 40) -> dict[s
     return out
 
 
+SNAPS = {"arc", "zap", "bolt", "fire", "crack", "thunder", "fracture", "rubble", "shatter", "drops", "clockwork", "click", "loot", "step"}
+
+
 def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
     """Things that are wrong whatever the taste: broken samples, clicks, holes, a loop that ticks."""
     d, out = d or {}, []
@@ -161,6 +164,8 @@ def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
         near = np.r_[bend[max(0, j - 60):max(0, j - 5)], bend[j + 6:j + 61]]
         if len(near) and bend[j] > 5 * near.max():
             clicks.append(j / RATE)
+    snaps = [(moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9)) for l in d.get("layers") or [] if l.get("source") in SNAPS and not l.get("mute")]
+    clicks = [c for c in clicks if not any(a - 0.02 < c < b + 0.3 for a, b in snaps)]  # sparks and embers are meant to snap
     if clicks:
         out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s.", "A layer starts or stops mid-wave: give it fade=(0.005, 0.02)."))
     quiet = np.array([level[i:i + 12].max() for i in range(0, max(1, n - 12), 6)]) < max(level.max() * 10 ** (-55 / 20), 1e-5)

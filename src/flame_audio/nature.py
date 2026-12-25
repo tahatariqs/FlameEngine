@@ -82,10 +82,16 @@ def drops(n, rng, size=1.0, rate=3.0, crystal=0.0):
     out = np.zeros((n, 2))
     when = scatter(rng, n / RATE, rate)
     for at in when if len(when) else [rng.uniform(0, 0.2 * n / RATE)]:  # however short: a drip has at least one drop
-        r, p, g = rng.uniform(1.4, 3.6) * size, rng.uniform(-0.8, 0.8), rng.uniform(0.4, 1)
-        place(out, cut(noise(samples(0.006), rng), "high", 3000) * np.exp(-times(samples(0.006)) / 0.001), at, 0.12 * g, p)
-        for i in range(rng.integers(1, 4)):
-            place(out, bubbles(samples(0.3), rng, np.array([0.0]), np.array([r * rng.uniform(0.6, 1.1)]), np.array([1.0]), 0.5, False, ring=1.8), at + 0.012 + 0.03 * i * rng.uniform(0.5, 2), g * 0.7 ** i, p)
+        p, g = rng.uniform(-0.8, 0.8), rng.uniform(0.4, 1)
+        for i in range(1 + (rng.random() < 0.3)):  # a tick where it lands, then the bubble it leaves, rising as it closes
+            k = samples(0.2)
+            tk, d = times(k), 0.022 * size ** 0.5 * rng.uniform(0.6, 1.6)
+            f = 850 * 2 ** rng.normal(0, 0.38) / size ** 0.7
+            x = np.sin(TAU * np.cumsum(f * (1 + 0.2 * np.minimum(tk / d, 3))) / RATE) * np.exp(-tk / d) * np.minimum(1, tk / 0.0012)
+            tick = cut(noise(k, rng), "band", 4300 / size ** 0.2, 0.7) * np.exp(-tk / 0.0006)
+            spit = scatter(rng, 0.07, 160)  # and the spray it throws: a dozen bubbles too small to have a note
+            x = 0.75 * x + 0.5 * tick / max(np.abs(tick).max(), 1e-9) + bubbles(k, rng, spit, rng.uniform(0.5, 1.6, len(spit)) * size ** 0.4, 0.22 * rng.uniform(0.1, 1, len(spit)) ** 1.5, 0.05).mean(1)
+            place(out, x * 0.7, at + i * rng.uniform(0.04, 0.12), g * 0.5 ** i, p)
         if crystal:
             place(out, glints(samples(1.4), rng, [0.0], [1.0], ring=0.9), at + 0.012, 0.5 * crystal * g, p)
     return out
@@ -175,21 +181,29 @@ def rain(n, rng, size=1.0, material="stone"):
 @source("weather", "thunder: a rip and a crack when close, then claps rolling in from farther and farther up", ("Thunder", "Thunderstorm", "Explosion", "Boom", "Rumble", "Eruption"), 5.0, size=(0.3, 6), bright=(0, 1), height=(20, 8000))
 def thunder(n, rng, size=2.0, bright=0.7, height=600):
     from .sources import blast
-    t, out, end = times(n), np.zeros((n, 2)), n / RATE
-    far, at, i, s = min(max(height * 0.28, 8) / 500, 1.0), 0.0, 0, size ** 0.4
-    if far < 0.5:  # the channel tearing open, before the crack
+    t, out = times(n), np.zeros((n, 2))
+    far, s = min(max(height * 0.28, 8) / 500, 1.0), size ** 0.4
+    start = 0.0
+    if far < 0.5:  # the channel tearing open, then the crack
         for a in scatter(rng, 0.3, [[0, 60], [0.3, 190]]):
             k = samples(0.02)
             place(out, noise(k, rng) * np.exp(-times(k) / 0.0014), a, rng.uniform(0.1, 0.5) * (a / 0.3 + 0.2) * (1 - 2 * far) * bright, rng.uniform(-0.7, 0.7))
-        at = 0.22
-    while at < end * 0.7:  # each clap is a stretch of the channel whose parts arrive together
-        dull = 1 / (1 + at * 0.9 + far * 2)
-        k = min(n, samples(2.6 * s))
-        x = wide(lambda: blast(k, rng, s * rng.uniform(0.7, 1.3), bright * dull, 0.02 + 0.09 * far + 0.02 * min(i, 3)))
-        place(out, x, at, 1 if i == 0 else rng.uniform(0.3, 0.95) * math.exp(-at / (1.5 * s)), rng.uniform(-0.6, 0.6))
-        at, i = at + 0.08 + rng.exponential(0.42) * size ** 0.3, i + 1
-    roll = wide(lambda: cut(noise(n, rng, -4.6), "low", 700 * np.exp(-t / (1.8 * s)) + 160) * np.clip(0.4 + 0.7 * wander(n, rng, 2.6), 0, 1.2))
-    return out / max(np.abs(out).max(), 1e-9) + roll * (np.minimum(1, t / 0.4) * np.exp(-t / (1.6 * s)))[:, None] * 0.3
+        start = 0.22
+        k = min(n, samples(1.6 * s))
+        for at, g in ((start, 1.0), (start + rng.uniform(0.12, 0.2), 0.55)):
+            place(out, wide(lambda: blast(k, rng, s, bright, 0.02)), at, g, rng.uniform(-0.4, 0.4))
+        out /= max(np.abs(out).max(), 1e-9)
+
+    def side():  # the rest of the channel arrives over seconds, piece by piece: overlapping swells, each softer and duller
+        m = np.zeros(n)
+        for a in np.sort(start + rng.exponential(0.95 * s / 1.32, 4 + int(5 * s))):
+            i = samples(a)
+            if i < n:
+                u = t[:n - i]
+                m[i:] += rng.lognormal(0, 0.55) * np.minimum(1, u / (0.03 + 0.05 * far)) * np.exp(-u / (0.3 * s)) * math.exp(-a / (3.2 * s))
+        x = cut(noise(n, rng, -3), "low", (260 + 900 * bright * (1 - far)) * np.exp(-t / (1.2 * s)) + 180) * m
+        return x / max(np.abs(x).max(), 1e-9)
+    return soft(out + wide(side) * (0.95 if far >= 0.5 else 0.62), 1.3)
 
 
 # --- creatures -------------------------------------------------------------------------------------------------------------------
@@ -237,9 +251,12 @@ def roar(n, rng, who="dragon", size=3.0, rough=0.95, scream=None, breath=None, o
     x = x / np.abs(x).max()
     if who == "demon":  # torn on purpose, and beating against itself
         x = soft(x * (0.75 + 0.25 * np.sin(TAU * np.cumsum(f0 * 0.33) / RATE))[:, None], 3.1)
-    y = cut(x * (e * shake)[:, None], "low", 5200)
+    y = cut(x * (e * shake)[:, None], "low", 9000)
+    folds_ = np.abs(cut(np.abs(x.mean(1)), "low", 160))
+    rasp = wide(lambda: cut(noise(n, rng), "band", 3600 * (0.7 + 0.5 * jaw), 0.7)) * (e * folds_ / max(folds_.max(), 1e-9))[:, None]  # breath torn to shreds on the way out: what makes it close
+    y += 0.10 * (0.6 + sc) * rasp / max(np.abs(rasp).max(), 1e-9)
     under = np.sin(TAU * np.cumsum(f0 * 0.25) / RATE) * e * (1 + 0.5 * wander(n, rng, 14))
-    return y + (0.05 * min(size, 6) * under)[:, None]
+    return y + (0.02 * min(size, 6) * under)[:, None]  # felt in the floor; more than this only eats the room the voice needs
 
 
 @source("creatures", "low breathing growl of something big and close", ("Growling", "Roar", "Roaring cats (lions, tigers)", "Snoring", "Purr", "Breathing"), 2.5, who=list(BEASTS), size=(0.3, 12), rough=(0, 1), breath=(0, 2))
@@ -468,11 +485,20 @@ def scrape(n, rng, material="stone", size=1.0, speed=1.0, rough=0.6):
 
 @source("ground", "something round rolling", ("Rumble", "Skateboard", "Thump, thud"), 2.0, True, material=list(MATERIALS), size=(0.2, 12), speed=(0.1, 6))
 def roll(n, rng, material="stone", size=2.0, speed=1.0):
-    turn = 1.7 * speed / size ** 0.5
-    p = np.cumsum(np.full(n, turn) * (1 + 0.1 * wander(n, rng, 1))) / RATE
-    bump = 0.5 + 0.5 * np.sin(TAU * p) * np.sin(TAU * p * 2.3 + 1)
-    x = scrape(n, rng, material, size, speed * 0.6, 0.9) * bump
-    return x + cut(noise(n, rng, -5), "low", 150 / size ** 0.3) * (0.4 + 0.6 * bump) * 0.6
+    z, turn = size ** 0.35, 1.9 * speed / size ** 0.5
+    p = np.cumsum(np.full(n, turn) * np.clip(1 + 0.12 * wander(n, rng, 1), 0.3, 2)) / RATE
+    shape = 0.5 + 0.5 * np.sin(TAU * p) * np.sin(TAU * p * 2.3 + 1)  # nothing that rolls is quite round
+
+    def level(x):
+        return x / max(x.std(), 1e-9)
+    x = level(cut(noise(n, rng, -4), "low", 420 / z) * (0.35 + 0.65 * shape ** 1.4) * np.clip(1 + 0.45 * wander(n, rng, 14 * speed ** 0.5), 0.1, 2.5))
+    x += 0.4 * level(cut(noise(n, rng, -2), "band", MATERIALS[material]["hz"] / z, 0.9) * shape ** 2 * np.clip(wander(n, rng, 26), 0, 2) ** 1.5)
+    x *= 0.22
+    solid = {"metal": "armor", "steel": "armor", "bell": "armor", "crystal": "glass"}.get(material, material)  # in contact all the time, so it never rings free
+    flat = [hit(samples(0.22), rng, solid, size * rng.uniform(0.5, 0.9), 0.5, 0.5) for _ in range(4)]
+    for i in np.flatnonzero(np.diff(np.floor(p * 2.3)) > 0):  # its corners meet the ground
+        place(x, flat[rng.integers(4)], i / RATE + rng.normal(0, 0.012), rng.uniform(0.1, 0.3))
+    return soft(x, 1.1)
 
 
 @source("ground", "deep rumbling: an earthquake, something huge moving below", ("Rumble", "Thunder", ), 4.0, True, size=(0.3, 10), rough=(0, 1), rate=(0.2, 20))

@@ -23,6 +23,12 @@ TRIM = {"impacts": 3.0, "ambience": -2.0, "destruction": 3.0, "movement": 1.5, "
 MASTER = {"loudness": -14.0, "peak": -1.0, "glue": 0.3, "width": 1.0, "phones": 0.5, "tilt": 0.0, "duck": 12.0}
 
 
+def meant(d: dict) -> float:
+    """How loud a sound should be when nobody said: a hit fills the room, a place is only there, a menu is close and small."""
+    on = {l.get("bus") for l in d.get("layers") or [] if not l.get("mute")}
+    return -26.0 if on == {"ambience"} else -20.0 if on == {"interface"} else MASTER["loudness"]
+
+
 def spec(layer: dict, d: dict) -> dict:
     """A layer with every default filled in and its times worked out."""
     ev, src = d.get("events") or {}, library_sources()
@@ -190,7 +196,7 @@ def carve(placed: dict, ls: list[dict], deep: float) -> None:
 def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = False) -> dict:
     """{"mix": stereo, "stems": {...} when kept}. The stems add up to what goes into the master."""
     n = samples(d["seconds"])
-    ev, m = d.get("events") or {}, {**MASTER, **(d.get("master") or {})}
+    ev, m = d.get("events") or {}, {**MASTER, "loudness": meant(d), **(d.get("master") or {})}
     sp = {"kind": "outdoor", "size": 1.0, "wet": 1.0, **(d.get("space") or {})}
     placed: dict[str, np.ndarray] = {}
     for l in ls:
@@ -251,6 +257,8 @@ def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = Fal
     x = fade(x, 0.0, 0 if d.get("loop") else min(0.25, d["seconds"] * 0.08))
     if d.get("loop"):
         x = dsp.loop(x, min(1.0, d["seconds"] * 0.15))
+        k = min(len(x), samples(0.5))  # folding the end into the start can add up to more than either: hold the peaks again, across the seam
+        x = dsp.limit(np.concatenate([x[-k:], x, x[:k]]), m["peak"] - 0.3)[k:k + len(x)]
     return {"mix": x, "stems": placed if keep else {}, "wet": wet if keep else None}
 
 

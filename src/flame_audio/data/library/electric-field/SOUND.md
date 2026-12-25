@@ -27,7 +27,7 @@ Current crawling over something, uneven and alive. It loops.
 
 ## Measured
 
-6 s, loops. -15.0 LUFS, moves by 6.3 dB. Balance in dB: sub -47.2, bass -15, low mids -12.2, mids -11.6, presence -4.7, air -3.4.
-A listening machine takes it for Music (0.92), Pulse (0.70), Hum (0.14), Noise (0.13). That says what it resembles, not how good it is.
+6 s, loops. -14.7 LUFS, moves by 5.2 dB. Balance in dB: sub -49.6, bass -13.9, low mids -10.1, mids -8.8, presence -3.2, air -6.
+A listening machine takes it for Buzz (0.83), Toothbrush (0.79), Electric toothbrush (0.74), Insect (0.59). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.

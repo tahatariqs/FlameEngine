@@ -425,14 +425,19 @@ def blade(n, rng, size=1.0, hard=0.7, ring=1.0, speed=1.0):
 
 @source("air", "wings beating, a cape or a flag", ("Flap", "Bird flight, flapping wings", "Whoosh, swoosh, swish", "Wind"), 2.0, size=(0.3, 10), rate=(0.2, 30))
 def flap(n, rng, size=2.0, rate=None):
-    out, rate = np.zeros((n, 2)), rate or 3.2 / size ** 0.6
+    out, rate, z = np.zeros((n, 2)), rate or 3.2 / size ** 0.6, (size / 2) ** 0.35
     t = 0.0
     while t < n / RATE:
-        k = samples(min(0.75 / rate, 1.2))
+        k = samples(min(0.72 / rate, 1.5))
         u = np.linspace(0, 1, k)
-        e = np.where(u < 0.35, (u / 0.35) ** 2, np.exp(-(u - 0.35) * 6))
-        x = cut(noise(k, rng, -3.5), "band", (240 + 700 * e) / size ** 0.4, 0.6) * e + 0.35 * cut(noise(k, rng, -2), "band", 1500 / size ** 0.2, 0.8) * e ** 2 * (0.4 + 0.6 * np.abs(wander(k, rng, 60)))
-        place(out, x, t, rng.uniform(0.8, 1), rng.uniform(-0.3, 0.3))
+        e = np.where(u < 0.6, (u / 0.6) ** 2, np.exp(-(u - 0.6) * 15 / z ** 1.5))  # it gathers air on the way down and lets go at once
+        torn = np.clip(1 + 0.3 * wander(k, rng, 100 / z), 0, 2.5)  # skin and feathers shake in what they push
+
+        def level(x):
+            return x / max(np.abs(x).max(), 1e-9)
+        x = level(cut(noise(k, rng, -4.5), "band", (150 + 160 * e) / z, 0.55) * e) * (0.4 + 0.6 * torn)
+        x += level(cut(noise(k, rng, -1), "band", 5000 / z ** 0.5, 1.6) * e ** 1.5 * torn)
+        place(out, x, t, 0.6 * rng.uniform(0.8, 1), rng.uniform(-0.3, 0.3))
         t += rng.uniform(0.93, 1.07) / rate
     return out
 

@@ -33,13 +33,20 @@
   "moments": [],
   "master": {"loudness": -14.0},
   "measured": {
-    "loudness": -13.8,
+    "loudness": -14.6,
     "loudest": -9.6,
-    "range": 18.9,
-    "truePeak": -1.3,
-    "bands": {"sub": -18.2, "bass": -10.6, "low mids": -4.4, "mids": -3.8, "presence": -10.2, "air": -16.7}
+    "range": 8.8,
+    "truePeak": -1.27,
+    "bands": {"sub": -17.0, "bass": -10.2, "low mids": -2.3, "mids": -5.4, "presence": -23.6, "air": -25.6}
   },
-  "resembles": [["Ocean", 1.0], ["Water", 0.99], ["Waves, surf", 0.99], ["Waterfall", 0.85], ["Stream", 0.41], ["Wind", 0.41]],
+  "resembles": [
+    ["Wind", 0.93],
+    ["Wind noise (microphone)", 0.88],
+    ["Ocean", 0.83],
+    ["Waves, surf", 0.77],
+    ["Water", 0.66],
+    ["Arrow", 0.65]
+  ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

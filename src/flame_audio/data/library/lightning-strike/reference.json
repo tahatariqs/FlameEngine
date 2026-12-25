@@ -80,18 +80,18 @@
   "moments": [{"do": "climax", "at": "strike", "lift": 4}],
   "master": {"loudness": -14.0},
   "measured": {
-    "loudness": -15.8,
-    "loudest": -8.6,
-    "range": 16.6,
-    "truePeak": -1.23,
-    "bands": {"sub": -4.8, "bass": -4.7, "low mids": -6.7, "mids": -12.0, "presence": -15.9, "air": -17.7}
+    "loudness": -14.6,
+    "loudest": -8.5,
+    "range": 16.1,
+    "truePeak": -1.3,
+    "bands": {"sub": -7.1, "bass": -3.8, "low mids": -5.1, "mids": -12.4, "presence": -19.4, "air": -22.7}
   },
   "resembles": [
-    ["Explosion", 0.95],
-    ["Gunshot, gunfire", 0.92],
-    ["Eruption", 0.78],
-    ["Artillery fire", 0.66],
-    ["Fusillade", 0.66],
+    ["Explosion", 0.92],
+    ["Boom", 0.83],
+    ["Eruption", 0.73],
+    ["Gunshot, gunfire", 0.56],
+    ["Fusillade", 0.4],
     ["Burst, pop", 0.36]
   ],
   "variation": {"takes": 3, "amount": 0.5},

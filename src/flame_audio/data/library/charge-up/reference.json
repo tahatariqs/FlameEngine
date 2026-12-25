@@ -92,18 +92,18 @@
   "master": {"loudness": -14.0},
   "measured": {
     "loudness": -14.0,
-    "loudest": -10.6,
-    "range": 20.9,
-    "truePeak": -1.3,
-    "bands": {"sub": -4.1, "bass": -3.8, "low mids": -10.5, "mids": -13.9, "presence": -14.1, "air": -17.2}
+    "loudest": -10.7,
+    "range": 20.5,
+    "truePeak": -1.61,
+    "bands": {"sub": -4.1, "bass": -3.8, "low mids": -10.5, "mids": -13.8, "presence": -12.9, "air": -17.7}
   },
   "resembles": [
-    ["Boat, Water vehicle", 0.48],
-    ["Vehicle", 0.34],
-    ["Music", 0.26],
-    ["Motorboat, speedboat", 0.25],
-    ["Insect", 0.18],
-    ["Sailboat, sailing ship", 0.17]
+    ["Buzz", 0.43],
+    ["Boat, Water vehicle", 0.31],
+    ["Snake", 0.25],
+    ["Insect", 0.25],
+    ["Vehicle", 0.24],
+    ["Wild animals", 0.23]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

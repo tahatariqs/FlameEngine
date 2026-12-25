@@ -150,15 +150,15 @@
     "loudest": -10.8,
     "range": 5.4,
     "truePeak": -1.26,
-    "bands": {"sub": -6.9, "bass": -2.4, "low mids": -8.2, "mids": -11.9, "presence": -24.3, "air": -34.7}
+    "bands": {"sub": -6.9, "bass": -2.4, "low mids": -8.1, "mids": -12.1, "presence": -24.8, "air": -36.1}
   },
   "resembles": [
-    ["Wind", 0.87],
+    ["Wind", 0.85],
     ["Wind noise (microphone)", 0.83],
-    ["Boat, Water vehicle", 0.51],
-    ["Vehicle", 0.45],
-    ["Sailboat, sailing ship", 0.43],
-    ["Speech", 0.33]
+    ["Whoosh, swoosh, swish", 0.35],
+    ["Speech", 0.28],
+    ["Arrow", 0.25],
+    ["Vehicle", 0.24]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

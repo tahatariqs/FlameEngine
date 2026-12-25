@@ -46,7 +46,7 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 
 ## Measured
 
-5.2 s. -14.8 LUFS, moves by 21.9 dB. Balance in dB: sub -2.9, bass -8.5, low mids -7.3, mids -8.1, presence -20, air -32.9.
-A listening machine takes it for Turkey (0.65), Animal (0.62), Vehicle (0.58), Gurgling (0.51). That says what it resembles, not how good it is.
+5.2 s. -14.8 LUFS, moves by 22.3 dB. Balance in dB: sub -2.9, bass -8.5, low mids -7.3, mids -8.1, presence -19.9, air -31.
+A listening machine takes it for Gunshot, gunfire (0.66), Explosion (0.64), Vehicle (0.51), Fusillade (0.44). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
