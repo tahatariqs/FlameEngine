@@ -37,5 +37,5 @@ s.explosion(5.45, size=6, mood=None, debris=None, gain=-6)
 for i, (t, p) in enumerate(((4.72, 0.8), (4.95, -0.8), (5.2, 0.7), (5.42, -0.6), (5.62, 0.6))):
     s.whoosh(t, size=5, speed=1.3, edge=0, pan=p, gain=-1, name="slab-by")
 s.fire(5.2, 3.2, size=6, gain=-1)
-s.boulders(5.9, 2.2, count=7, size=6, gain=2)
+s.boulders(5.9, 2.2, count=7, size=6, gain=1)
 s.save()

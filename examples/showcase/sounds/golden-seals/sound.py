@@ -32,7 +32,7 @@ s.explosion(again, size=6, mood="fire", debris=None, gain=-4)
 s.shatter(again + 0.3, "metal", size=4, gain=-6)
 for i, (t, p) in enumerate(((3.98, -0.8), (4.18, 0.8), (4.45, 0.6), (4.75, -0.6), (5.02, 0.4))):
     s.whoosh(t, size=5, speed=1.2, edge=0, pan=p, gain=-1, name="slab-by")
-s.boulders(4.7, 2.1, count=7, size=7, gain=3)
+s.boulders(4.7, 2.1, count=7, size=7, gain=1)
 s.fire(5.0, 2.0, size=3, gain=0)
 s.sparkle(5.3, 1.6, turn=0.2, gain=-14)
 s.save()

@@ -302,7 +302,8 @@ class Sound:
         self._weigh(w, size * (0.7 + 0.3 * power))
         add("snap", "crack", 0, 0.35, -5, "the first instant: cuts through everything", size=size * 0.5, bright=0.65)
         add("body", "boom", 0, 1.2 + 0.35 * size, _clear(-1, size), "the weight in the middle", size=size, hard=0.8, bright=0.45, rough=0.45)
-        add("contact", "strike", 0, 1.2, -9, f"what was hit: {material}", material=material, size=max(0.6, size * 0.5), hard=0.75, ring=0.8)
+        rings = material in ("metal", "steel", "bell", "crystal", "glass", "ice", "armor")  # these must be heard through the blow, or every slam is the same slam
+        add("contact", "strike", 0, 1.2 + (0.12 * size if rings else 0), -5.5 if rings else -9, f"what was hit: {material}", material=material, size=max(0.6, size * (0.4 if rings else 0.5)), hard=0.75, ring=0.8)
         add("sub", "sub", 0.004, 0.9 + 0.12 * size, -5 + min(power, 2), "pressure in the chest", size=size)
         if size >= 2:
             add("wave", "shockwave", 0.03, 1.0 + 0.2 * size, -10, "air pushed outward", size=size)
@@ -459,7 +460,7 @@ class Sound:
         rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16))
         for i, u in enumerate(np.sort(np.clip((np.arange(count) + rng.uniform(0.1, 0.9, count)) / count, 0, 1))):
             z, side = size * float(rng.choice([0.45, 0.6, 0.8, 1.0, 1.25]) if count > 2 else 1.0), float(np.clip(pan + rng.uniform(0.25, 0.75) * (-1) ** i, -1, 1))
-            add, w, _ = self._set(name, self.when(at) + round(float(u) * seconds, 3), round(gain - 6 + 5 * (z / size - 0.45) - 3 * float(u), 1), round(side, 2), "destruction")
+            add, w, _ = self._set(name, self.when(at) + round(float(u) * seconds, 3), round(gain - 8 + 5 * (z / size - 0.45) - 5 * float(u), 1), round(side, 2), "destruction")
             self._lands(add, 0, z, material, 0)
         return self
 
@@ -1166,9 +1167,9 @@ class Sound:
             self.d["moments"].append({"do": "climax", "at": self.when(at).text(), "lift": lift} | ({} if lead == 4.5 else {"lead": lead}))
         return self
 
-    @block("mix", "the world goes dull for a while: a shock, being under water, slow motion")
-    def muffle(self, at, seconds: float = 1.0, hz: float = 420):
-        self.d["moments"].append({"do": "muffle", "at": self.when(at).text(), "seconds": round(float(seconds), 3), "hz": hz})
+    @block("mix", "the world goes dull for a while: a shock, being under water, slow motion, falling into something. ease: seconds it takes to go dull")
+    def muffle(self, at, seconds: float = 1.0, hz: float = 420, ease: float = 0.03):
+        self.d["moments"].append({"do": "muffle", "at": self.when(at).text(), "seconds": round(float(seconds), 3), "hz": hz} | ({"ease": ease} if ease != 0.03 else {}))
         return self
 
     @block("mix", "everything sags in pitch and time, like a tape grabbed by hand")

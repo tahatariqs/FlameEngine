@@ -14,18 +14,19 @@ s.electricity(0.28, 0.6, power=0.6, size=2, rate=16, gain=-8)
 s.portal(opens, 2.2, mood="gravity", size=8, gain=-2, name="opening")
 s.impact(opens, size=7, debris=False, mood="gravity", gain=-4)
 # and feeds: everything is pulled round it, faster and faster
-s.black_hole(opens + 0.2, collapse, burst, size=9)
+s.black_hole(opens + 0.2, collapse, burst, size=9, gain=[[0, 0], [1.9, 0], [2.7, -6], [3.5, -6], [3.9, 0]])
 for i, (t, p) in enumerate(((1.75, 0.5), (2.12, 0.8), (2.45, -0.8), (3.3, -0.5), (3.75, 0.7), (4.2, 0.8), (4.55, -0.7), (4.95, -0.8), (5.2, 0.8), (5.38, -0.6))):
     s.whoosh(t, size=4.5, speed=1.1 + 0.08 * i, edge=0.1, pan=p, gain=-7 + 0.4 * i, name="rock-by")
 s.whoosh(inside, size=6, speed=1.2, gain=-3, name="plunge")      # the camera dives in
+s.muffle(3.35, 1.3, hz=520, ease=0.7)                          # nothing gets out of it, not even sound
 s.whoosh(back, size=6, speed=1.6, gain=-3, name="pull-out")
 # the white spark in the black: one thin note, held
 s.layer("spark/note", "strike", collapse + 0.06, 0.9, -13, material="crystal", size=0.6, hard=0.4, ring=1.5, why="the only thing left in the world", bus="abilities")
 # after: a crater, stones raining down, light humming in the pit
 s.shatter(burst + 0.05, "crystal", size=5, gain=-7)
-s.crumble(burst + 0.4, 2.2, size=6, gain=-6)
+s.crumble(burst + 0.4, 2.2, size=6, gain=-8)
 for i, (t, p) in enumerate(((6.35, 0.6), (6.7, -0.7), (7.05, 0.8), (7.5, -0.5))):
     s.whoosh(t, size=4, speed=1.0, edge=0, pan=p, gain=-2, name="rock-out")
-s.boulders(6.75, 2.4, count=8, size=6, gain=3)
+s.boulders(6.75, 2.4, count=7, size=6, gain=-2)
 s.aura(7.0, 2.6, mood="ice", size=4, gain=-6)
 s.save()

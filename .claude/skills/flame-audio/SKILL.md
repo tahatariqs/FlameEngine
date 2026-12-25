@@ -37,7 +37,7 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 - **`at` is when it is seen.** Swings, falls and charges start early by themselves. Within 40 ms the eye and ear agree.
 - **Size by what it is:** 1 a person, 3 a car, 6 a house, 10 a mountain. Bigger is deeper, slower and longer, not just louder.
 - **Repeat with difference.** Five hits in a row: change size, side (`pan`) and level, and let the last be the biggest.
-- **Then the small things.** After a blast: stones landing, dust, a last shimmer, the place breathing again. Leave room to hear them.
+- **Then the small things, and falling.** After a blast: stones landing, dust, a last shimmer, the place breathing again. Each quieter than the one before; an aftermath that stays loud makes the hit small.
 
 ```python
 from flame_audio import Sound

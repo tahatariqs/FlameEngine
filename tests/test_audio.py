@@ -669,3 +669,24 @@ def test_a_finished_file_can_keep_its_own_level(tmp_path):
         r = render.stems(s.d, tmp_path, tmp_path / "cache", 1)
         got.append(max(float(np.abs(x).max()) for x in r[1].values()))
     assert got[1] < 0.02 < 5 * got[1] < got[0]
+
+
+def test_what_follows_the_biggest_hit_should_fall_away(tmp_path):
+    def after(gain):
+        s = Sound("a", 7, space="outdoor").explosion(1.0, size=6)
+        s.wind(1.5, 5.4, speed=5, gain=gain).fire(1.5, 5.4, size=6, gain=gain)
+        s.climax(1.0)
+        r = render.render(s.d, tmp_path, tmp_path / "cache", workers=1)
+        return [n.code for n in check.rivals(r["mix"], s.d, r["stems"])]
+    assert after(14) == ["no-settling"]
+    assert after(-18) == []
+
+
+def test_muffled_little_by_little(tmp_path):
+    def top(ease):
+        s = Sound("a", 3, space="none")
+        s.layer("hiss", "osc", 0.0, 3.0, 0, shape="saw", pitch=3000)
+        s.muffle(0.5, 2.0, hz=300, **({"ease": ease} if ease else {}))
+        x = render.render(s.d, tmp_path, tmp_path / "cache", workers=1)["mix"]
+        return float(np.abs(x[samples(0.8):samples(0.9)]).max())
+    assert top(1.5) > 3 * top(None)

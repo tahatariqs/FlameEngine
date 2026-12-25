@@ -15,7 +15,7 @@ BUSES = {  # how much of the shared space each hears, who gives way to whom (5 l
     "impacts": (0.30, 5, 6), "creatures": (0.34, 5, 3), "voices": (0.22, 5, 4), "abilities": (0.26, 4, 8), "weapons": (0.22, 4, 6), "destruction": (0.30, 3, 8), "movement": (0.18, 3, 6),
     "water": (0.24, 3, 6), "vehicles": (0.10, 3, 4), "footsteps": (0.14, 2, 6), "interface": (0.0, 4, 4), "ambience": (0.12, 1, 4), "music": (0.0, 1, 2)}
 TOP = {"schemaVersion", "id", "title", "about", "seconds", "seed", "clip", "effect", "events", "space", "master", "moments", "layers", "loop", "tags", "fine"}
-NOTES = {"boomy", "buried", "chopped", "copies", "dull", "empty-breath", "faint", "flat", "harsh", "hole", "in-a-silence", "lopsided", "many-breaths", "masked", "mistaken", "muddy", "no-build", "off-time", "phase",
+NOTES = {"boomy", "buried", "chopped", "copies", "dull", "empty-breath", "faint", "flat", "harsh", "hole", "in-a-silence", "lopsided", "many-breaths", "masked", "mistaken", "muddy", "no-build", "no-settling", "off-time", "phase",
          "phone", "quieter-than-asked", "rival", "same-takes", "stray", "unheard", "weak-hit"}  # what a person may call fine; real faults stay faults
 LAYER = {"name", "why", "source", "params", "at", "seconds", "gain", "pan", "chain", "send", "bus", "seed", "mute", "loop", "fade", "priority", "distance", "end"}
 MASTER = {"loudness": (-40, -6), "peak": (-12, 0), "glue": (0, 1), "width": (0, 2), "phones": (0, 1.5), "tilt": (-1, 1), "duck": (0, 24)}

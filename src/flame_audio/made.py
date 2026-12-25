@@ -205,7 +205,7 @@ def blink(n, rng, mood="arcane", size=1.0, turn=2.2):
 @source("electric", "arcs and sparks crawling over something", ("Crackle", "Static", "Buzz", "Sound effect"), 2.0, True, power=(0, 3), rate=(0, 80), size=(0.2, 6), rough=(0, 1))
 def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
     out, secs, z = np.zeros((n, 2)), n / RATE, size ** 0.3
-    mains = 120 / z ** 0.3 * (1 + 0.002 * wander(n, rng, 5))  # lower, or less steady, and it is a rude noise
+    mains = 180 / z ** 0.3 * (1 + 0.002 * wander(n, rng, 5))  # lower, or less steady, and it is a rude noise
     ph = np.cumsum(mains) / RATE
     on = (ph % 1 < 0.1) * 1.0  # the air breaks down again on every swing of the current
     live = np.clip(0.45 + 1.1 * np.abs(wander(n, rng, 20)), 0, 2)
@@ -214,7 +214,7 @@ def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
         return x / max(x.std(), 1e-9)
     fizz = wide(lambda: level(cut(noise(n, rng), "band", 7000 / z, 1.8) * (0.4 + 0.6 * on) * live))
     hum = level(cut(ph % 1 - 0.5, "band", 6500 / z ** 0.5, 0.6))  # steady: a buzz that wavers sounds like something else entirely
-    out += (0.009 + 0.026 * rough) * fizz * power ** 0.5 + (0.058 * power ** 0.5 * hum)[:, None]
+    out += (0.009 + 0.026 * rough) * fizz * power ** 0.5 + (0.05 * power ** 0.5 * hum)[:, None]
     swells = np.clip(1 + 0.6 * wander(n, rng, 1.6), 0.1, 2.5)  # it comes in fits
     grid, often = np.linspace(0, n - 1, 60).astype(int), curve(rate, n) * 5.5 * swells
     for at in scatter(rng, secs, [[float(a / RATE), float(often[a])] for a in grid]):  # snaps

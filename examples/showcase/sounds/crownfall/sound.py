@@ -27,10 +27,10 @@ s.fall(strike, 0.16, size=4, metal=True, gain=-2)
 s.explosion(strike, size=9, mood="electric", debris=None, fire=False, gain=1)
 s.impact(strike, size=8, material="steel", debris=False, gain=-2)
 s.shatter(strike + 0.16, "crystal", size=6, gain=-3)
-s.crumble(strike + 0.4, 1.6, size=6, gain=0)
+s.crumble(strike + 0.4, 1.6, size=6, gain=-3)
 for i, t in enumerate((3.25, 3.55, 3.85, 4.0, 4.25)):
     s.whoosh(t, size=4, speed=1.3, edge=0, pan=(-0.7, 0.5, 0.8, -0.6, 0.6)[i], gain=-1, name="stone-by")
-s.boulders(3.5, 2.0, count=7, size=6, gain=4)
+s.boulders(3.5, 2.0, count=7, size=6, gain=1)
 # what is left: embers, a pit of light, and the blade
 s.fire(3.9, 2.3, size=3, gain=1)
 s.aura(4.0, 2.2, mood="holy", size=3, gain=-7)

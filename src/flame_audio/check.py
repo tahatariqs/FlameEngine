@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import math
+import re
 
 import numpy as np
 
@@ -155,6 +156,18 @@ def rivals(x: np.ndarray, d: dict, stems: Stems) -> list[Diagnostic]:
         at = float(t[away.argmax()])
         who = " and ".join(busiest(stems, at))
         out.append(note("rival", f"The climax at {top:.2f} s is the biggest moment, but {at:.2f} s is {'just as loud' if away.max() < big + 0.5 else f'{away.max() - big:.0f} dB louder'}" + (f": {who}" if who else "") + ".", f"Lower what sounds there by 4 to 6 dB, or raise the climax: s.climax({top:g}, lift=6)."))
+    late = (t > top + 1.0) & (t < min(top + 4.5, len(x) / RATE - 0.3))
+    if late.any() and t[late][-1] - t[late][0] > 1.8 and not out and np.percentile(v[late], 70) > big - 5.6:
+        a, b = samples(top + 1.0), samples(float(t[late][-1]))
+        e = {}
+        for n in stems:
+            y = stems.cut(n, a, b)
+            if y is not None:
+                k = re.sub(r"-\d+$", "", n.split("/")[0])
+                e[k] = e.get(k, 0) + float((cut(dsp.mono(y), "high", 150) ** 2).sum())
+        who = " and ".join(sorted(e, key=e.get, reverse=True)[:3])
+        out.append(note("no-settling", f"After the biggest hit at {top:.2f} s it stays almost as loud, only {big - np.percentile(v[late], 70):.0f} dB below it, for {t[late][-1] - top:.1f} s: {who}.",
+                        "A hit is as big as the quiet after it. Let what follows fall away: gain=[[0, -2], [2, -10]], fewer pieces, farther apart. If the fight goes on there, leave it.", severity="info"))
     return out
 
 

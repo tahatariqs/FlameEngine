@@ -375,7 +375,7 @@ def _moment(x, mo, ev):
         g = np.interp(t, [0, max(0, at - 1.2), at - 0.004, at, at + 0.8, at + 3.0], [-up * 0.8, -up * 0.8, -up, 0, 0, -up * 0.6]) if at > 0.01 else np.interp(t, [0, 0.8, 3.0], [0, 0, -up * 0.6])
         return x * (10 ** (g / 20))[:, None]
     if mo["do"] == "muffle":
-        a = np.interp(t, [at - 0.03, at, at + secs, at + secs + 0.4], [0, 1, 1, 0])[:, None]
+        a = np.interp(t, [at - 0.03, at - 0.03 + mo.get("ease", 0.03), max(at + secs, at + mo.get("ease", 0.03)), max(at + secs, at + mo.get("ease", 0.03)) + 0.4], [0, 1, 1, 0])[:, None]
         return x * (1 - a) + dsp.lowpass(x, mo.get("hz", 420), order=2) * a * 1.25
     i, k = samples(at) if at > 0 else 0, samples(secs)  # slow: like a tape grabbed by hand
     part = x[i:i + k]

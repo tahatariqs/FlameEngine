@@ -108,6 +108,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 | `flame audio` says the module is not here | It is sold separately from Flame FX. `flame doctor` lists what is installed |
 | "ffmpeg is missing" | `flame setup` |
 | The note `masked` | Two sounds want the same place at the same time. It names both: move one 0.3 s or lower it |
+| `no-settling` | After the biggest hit everything stays loud, so the hit was not that big. Let the rest fall: `gain=[[0, -2], [2, -10]]` |
 | The note `buried` | A layer nobody can hear. Raise it, move it, or take it out |
 | `flat` | Too loud all the way. Lower what plays between hits, and put a hush before the biggest |
 | `phone` | All of it is bass. Give it a body between 300 Hz and 2 kHz |

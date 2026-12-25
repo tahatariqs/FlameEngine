@@ -473,9 +473,9 @@
       "at": "strike",
       "bus": "impacts",
       "why": "what was hit: steel",
-      "seconds": 1.2,
-      "gain": -11.0,
-      "params": {"material": "steel", "size": 4.0, "hard": 0.75, "ring": 0.8}
+      "seconds": 2.16,
+      "gain": -7.5,
+      "params": {"material": "steel", "size": 3.2, "hard": 0.75, "ring": 0.8}
     },
     {
       "name": "impact/sub",
@@ -544,7 +544,7 @@
       "bus": "destruction",
       "why": "cracks running",
       "seconds": 1.6,
-      "gain": -4.0,
+      "gain": -7.0,
       "params": {"material": "stone", "size": 6}
     },
     {
@@ -554,8 +554,8 @@
       "bus": "destruction",
       "why": "pieces coming loose",
       "seconds": 2.0,
-      "gain": -7.0,
-      "params": {"material": "stone", "size": 2.5999999999999996, "rate": [[0, 12], [0.8, 48], [2.0, 3, "exp"]]}
+      "gain": -10.0,
+      "params": {"material": "stone", "size": 2.5999999999999996, "rate": [[0, 12], [0.8, 30], [2.0, 3, "exp"]]}
     },
     {
       "name": "crumble/ground",
@@ -564,7 +564,7 @@
       "bus": "destruction",
       "why": "the ground moving",
       "seconds": 2.08,
-      "gain": -8.0,
+      "gain": -11.0,
       "fade": [0.32000000000000006, 0.8],
       "params": {"size": 6}
     },
@@ -679,235 +679,389 @@
       "params": {"size": 8, "speed": 0.65, "peak": 0.5, "edge": 0}
     },
     {
-      "name": "boulders/thud",
-      "source": "boom",
+      "name": "boulders/ground",
+      "source": "strike",
       "at": 3.745,
       "bus": "destruction",
-      "why": "it lands, with its weight",
-      "seconds": 0.81,
-      "gain": -5.6,
+      "why": "the ground takes it",
+      "seconds": 0.5,
+      "gain": -4.9,
       "pan": 0.32,
-      "params": {"size": 1.6199999999999999, "hard": 0.35, "bright": 0.25}
+      "params": {"material": "dirt", "size": 5.3999999999999995, "hard": 0.2, "ring": 0.5}
     },
     {
       "name": "boulders/knock",
       "source": "strike",
       "at": 3.745,
       "bus": "destruction",
-      "why": "one piece on another",
+      "why": "its own voice",
       "seconds": 0.5,
-      "gain": -10.6,
+      "gain": -17.9,
       "pan": 0.32,
-      "params": {"material": "concrete", "size": 5.3999999999999995, "hard": 0.35, "ring": 0.5}
+      "params": {"material": "stone", "size": 5.3999999999999995, "hard": 0.3, "ring": 0.4}
     },
     {
-      "name": "boulders/roll",
-      "source": "rubble",
-      "at": 3.795,
+      "name": "boulders/weight",
+      "source": "sub",
+      "at": 3.745,
       "bus": "destruction",
-      "why": "it breaks and settles",
-      "seconds": 0.516,
-      "gain": -13.6,
+      "why": "weight",
+      "seconds": 0.4,
+      "gain": -12.9,
       "pan": 0.32,
-      "params": {"material": "stone", "size": 2.5199999999999996, "rate": [[0, 24], [0.516, 4]], "hard": 0.4}
+      "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
     {
-      "name": "boulders-2/thud",
+      "name": "boulders/body",
       "source": "boom",
+      "at": 3.745,
+      "bus": "destruction",
+      "why": "the push of it",
+      "seconds": 0.5,
+      "gain": -21.9,
+      "pan": 0.32,
+      "params": {"size": 1.6199999999999999, "hard": 0.1, "bright": 0.05}
+    },
+    {
+      "name": "boulders/grit",
+      "source": "rubble",
+      "at": 3.765,
+      "bus": "destruction",
+      "why": "what it knocks loose",
+      "seconds": 0.35,
+      "gain": -15.9,
+      "pan": 0.32,
+      "params": {"material": "dirt", "size": 0.72, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
+    },
+    {
+      "name": "boulders-2/ground",
+      "source": "strike",
       "at": 3.916,
       "bus": "destruction",
-      "why": "it lands, with its weight",
-      "seconds": 0.93,
-      "gain": -4.9,
+      "why": "the ground takes it",
+      "seconds": 0.5,
+      "gain": -4.3,
       "pan": -0.32,
-      "params": {"size": 2.1600000000000006, "hard": 0.35, "bright": 0.25}
+      "params": {"material": "dirt", "size": 7.200000000000001, "hard": 0.2, "ring": 0.5}
     },
     {
       "name": "boulders-2/knock",
       "source": "strike",
       "at": 3.916,
       "bus": "destruction",
-      "why": "one piece on another",
+      "why": "its own voice",
       "seconds": 0.5,
-      "gain": -9.9,
+      "gain": -17.3,
       "pan": -0.32,
-      "params": {"material": "concrete", "size": 7.200000000000001, "hard": 0.35, "ring": 0.5}
+      "params": {"material": "stone", "size": 7.200000000000001, "hard": 0.3, "ring": 0.4}
     },
     {
-      "name": "boulders-2/roll",
-      "source": "rubble",
-      "at": 3.966,
+      "name": "boulders-2/weight",
+      "source": "sub",
+      "at": 3.916,
       "bus": "destruction",
-      "why": "it breaks and settles",
-      "seconds": 0.588,
-      "gain": -12.9,
+      "why": "weight",
+      "seconds": 0.4,
+      "gain": -12.3,
       "pan": -0.32,
-      "params": {"material": "stone", "size": 3.3600000000000003, "rate": [[0, 24], [0.5880000000000001, 4]], "hard": 0.4}
+      "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
     {
-      "name": "boulders-3/thud",
+      "name": "boulders-2/body",
       "source": "boom",
+      "at": 3.916,
+      "bus": "destruction",
+      "why": "the push of it",
+      "seconds": 0.5,
+      "gain": -21.3,
+      "pan": -0.32,
+      "params": {"size": 2.1600000000000006, "hard": 0.1, "bright": 0.05}
+    },
+    {
+      "name": "boulders-2/grit",
+      "source": "rubble",
+      "at": 3.936,
+      "bus": "destruction",
+      "why": "what it knocks loose",
+      "seconds": 0.35,
+      "gain": -15.3,
+      "pan": -0.32,
+      "params": {"material": "dirt", "size": 0.9600000000000002, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
+    },
+    {
+      "name": "boulders-3/ground",
+      "source": "strike",
       "at": 4.239,
       "bus": "destruction",
-      "why": "it lands, with its weight",
-      "seconds": 0.93,
-      "gain": -5.4,
+      "why": "the ground takes it",
+      "seconds": 0.5,
+      "gain": -5.1,
       "pan": 0.36,
-      "params": {"size": 2.1600000000000006, "hard": 0.35, "bright": 0.25}
+      "params": {"material": "dirt", "size": 7.200000000000001, "hard": 0.2, "ring": 0.5}
     },
     {
       "name": "boulders-3/knock",
       "source": "strike",
       "at": 4.239,
       "bus": "destruction",
-      "why": "one piece on another",
+      "why": "its own voice",
       "seconds": 0.5,
-      "gain": -10.4,
+      "gain": -18.1,
       "pan": 0.36,
-      "params": {"material": "concrete", "size": 7.200000000000001, "hard": 0.35, "ring": 0.5}
+      "params": {"material": "stone", "size": 7.200000000000001, "hard": 0.3, "ring": 0.4}
     },
     {
-      "name": "boulders-3/roll",
-      "source": "rubble",
-      "at": 4.289,
+      "name": "boulders-3/weight",
+      "source": "sub",
+      "at": 4.239,
       "bus": "destruction",
-      "why": "it breaks and settles",
-      "seconds": 0.588,
-      "gain": -13.4,
+      "why": "weight",
+      "seconds": 0.4,
+      "gain": -13.1,
       "pan": 0.36,
-      "params": {"material": "stone", "size": 3.3600000000000003, "rate": [[0, 24], [0.5880000000000001, 4]], "hard": 0.4}
+      "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
     {
-      "name": "boulders-4/thud",
+      "name": "boulders-3/body",
       "source": "boom",
+      "at": 4.239,
+      "bus": "destruction",
+      "why": "the push of it",
+      "seconds": 0.5,
+      "gain": -22.1,
+      "pan": 0.36,
+      "params": {"size": 2.1600000000000006, "hard": 0.1, "bright": 0.05}
+    },
+    {
+      "name": "boulders-3/grit",
+      "source": "rubble",
+      "at": 4.259,
+      "bus": "destruction",
+      "why": "what it knocks loose",
+      "seconds": 0.35,
+      "gain": -16.1,
+      "pan": 0.36,
+      "params": {"material": "dirt", "size": 0.9600000000000002, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
+    },
+    {
+      "name": "boulders-4/ground",
+      "source": "strike",
       "at": 4.501,
       "bus": "destruction",
-      "why": "it lands, with its weight",
-      "seconds": 0.81,
+      "why": "the ground takes it",
+      "seconds": 0.5,
       "gain": -6.8,
       "pan": -0.39,
-      "params": {"size": 1.6199999999999999, "hard": 0.35, "bright": 0.25}
+      "params": {"material": "dirt", "size": 5.3999999999999995, "hard": 0.2, "ring": 0.5}
     },
     {
       "name": "boulders-4/knock",
       "source": "strike",
       "at": 4.501,
       "bus": "destruction",
-      "why": "one piece on another",
+      "why": "its own voice",
       "seconds": 0.5,
-      "gain": -11.8,
+      "gain": -19.8,
       "pan": -0.39,
-      "params": {"material": "concrete", "size": 5.3999999999999995, "hard": 0.35, "ring": 0.5}
+      "params": {"material": "stone", "size": 5.3999999999999995, "hard": 0.3, "ring": 0.4}
     },
     {
-      "name": "boulders-4/roll",
-      "source": "rubble",
-      "at": 4.551,
+      "name": "boulders-4/weight",
+      "source": "sub",
+      "at": 4.501,
       "bus": "destruction",
-      "why": "it breaks and settles",
-      "seconds": 0.516,
+      "why": "weight",
+      "seconds": 0.4,
       "gain": -14.8,
       "pan": -0.39,
-      "params": {"material": "stone", "size": 2.5199999999999996, "rate": [[0, 24], [0.516, 4]], "hard": 0.4}
+      "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
     {
-      "name": "boulders-5/thud",
+      "name": "boulders-4/body",
       "source": "boom",
+      "at": 4.501,
+      "bus": "destruction",
+      "why": "the push of it",
+      "seconds": 0.5,
+      "gain": -23.8,
+      "pan": -0.39,
+      "params": {"size": 1.6199999999999999, "hard": 0.1, "bright": 0.05}
+    },
+    {
+      "name": "boulders-4/grit",
+      "source": "rubble",
+      "at": 4.521,
+      "bus": "destruction",
+      "why": "what it knocks loose",
+      "seconds": 0.35,
+      "gain": -17.8,
+      "pan": -0.39,
+      "params": {"material": "dirt", "size": 0.72, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
+    },
+    {
+      "name": "boulders-5/ground",
+      "source": "strike",
       "at": 4.799,
       "bus": "destruction",
-      "why": "it lands, with its weight",
-      "seconds": 0.81,
-      "gain": -7.2,
+      "why": "the ground takes it",
+      "seconds": 0.5,
+      "gain": -7.5,
       "pan": 0.61,
-      "params": {"size": 1.6199999999999999, "hard": 0.35, "bright": 0.25}
+      "params": {"material": "dirt", "size": 5.3999999999999995, "hard": 0.2, "ring": 0.5}
     },
     {
       "name": "boulders-5/knock",
       "source": "strike",
       "at": 4.799,
       "bus": "destruction",
-      "why": "one piece on another",
+      "why": "its own voice",
       "seconds": 0.5,
-      "gain": -12.2,
+      "gain": -20.5,
       "pan": 0.61,
-      "params": {"material": "concrete", "size": 5.3999999999999995, "hard": 0.35, "ring": 0.5}
+      "params": {"material": "stone", "size": 5.3999999999999995, "hard": 0.3, "ring": 0.4}
     },
     {
-      "name": "boulders-5/roll",
-      "source": "rubble",
-      "at": 4.849,
+      "name": "boulders-5/weight",
+      "source": "sub",
+      "at": 4.799,
       "bus": "destruction",
-      "why": "it breaks and settles",
-      "seconds": 0.516,
-      "gain": -15.2,
+      "why": "weight",
+      "seconds": 0.4,
+      "gain": -15.5,
       "pan": 0.61,
-      "params": {"material": "stone", "size": 2.5199999999999996, "rate": [[0, 24], [0.516, 4]], "hard": 0.4}
+      "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
     {
-      "name": "boulders-6/thud",
+      "name": "boulders-5/body",
       "source": "boom",
+      "at": 4.799,
+      "bus": "destruction",
+      "why": "the push of it",
+      "seconds": 0.5,
+      "gain": -24.5,
+      "pan": 0.61,
+      "params": {"size": 1.6199999999999999, "hard": 0.1, "bright": 0.05}
+    },
+    {
+      "name": "boulders-5/grit",
+      "source": "rubble",
+      "at": 4.819,
+      "bus": "destruction",
+      "why": "what it knocks loose",
+      "seconds": 0.35,
+      "gain": -18.5,
+      "pan": 0.61,
+      "params": {"material": "dirt", "size": 0.72, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
+    },
+    {
+      "name": "boulders-6/ground",
+      "source": "strike",
       "at": 5.031,
       "bus": "destruction",
-      "why": "it lands, with its weight",
-      "seconds": 0.93,
-      "gain": -6.5,
+      "why": "the ground takes it",
+      "seconds": 0.5,
+      "gain": -7.1,
       "pan": -0.66,
-      "params": {"size": 2.1600000000000006, "hard": 0.35, "bright": 0.25}
+      "params": {"material": "dirt", "size": 7.200000000000001, "hard": 0.2, "ring": 0.5}
     },
     {
       "name": "boulders-6/knock",
       "source": "strike",
       "at": 5.031,
       "bus": "destruction",
-      "why": "one piece on another",
+      "why": "its own voice",
       "seconds": 0.5,
-      "gain": -11.5,
+      "gain": -20.1,
       "pan": -0.66,
-      "params": {"material": "concrete", "size": 7.200000000000001, "hard": 0.35, "ring": 0.5}
+      "params": {"material": "stone", "size": 7.200000000000001, "hard": 0.3, "ring": 0.4}
     },
     {
-      "name": "boulders-6/roll",
-      "source": "rubble",
-      "at": 5.081,
+      "name": "boulders-6/weight",
+      "source": "sub",
+      "at": 5.031,
       "bus": "destruction",
-      "why": "it breaks and settles",
-      "seconds": 0.588,
-      "gain": -14.5,
+      "why": "weight",
+      "seconds": 0.4,
+      "gain": -15.1,
       "pan": -0.66,
-      "params": {"material": "stone", "size": 3.3600000000000003, "rate": [[0, 24], [0.5880000000000001, 4]], "hard": 0.4}
+      "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
     },
     {
-      "name": "boulders-7/thud",
+      "name": "boulders-6/body",
       "source": "boom",
+      "at": 5.031,
+      "bus": "destruction",
+      "why": "the push of it",
+      "seconds": 0.5,
+      "gain": -24.1,
+      "pan": -0.66,
+      "params": {"size": 2.1600000000000006, "hard": 0.1, "bright": 0.05}
+    },
+    {
+      "name": "boulders-6/grit",
+      "source": "rubble",
+      "at": 5.051,
+      "bus": "destruction",
+      "why": "what it knocks loose",
+      "seconds": 0.35,
+      "gain": -18.1,
+      "pan": -0.66,
+      "params": {"material": "dirt", "size": 0.9600000000000002, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
+    },
+    {
+      "name": "boulders-7/ground",
+      "source": "strike",
       "at": 5.327,
       "bus": "destruction",
-      "why": "it lands, with its weight",
-      "seconds": 0.93,
-      "gain": -7.0,
+      "why": "the ground takes it",
+      "seconds": 0.5,
+      "gain": -7.8,
       "pan": 0.47,
-      "params": {"size": 2.1600000000000006, "hard": 0.35, "bright": 0.25}
+      "params": {"material": "dirt", "size": 7.200000000000001, "hard": 0.2, "ring": 0.5}
     },
     {
       "name": "boulders-7/knock",
       "source": "strike",
       "at": 5.327,
       "bus": "destruction",
-      "why": "one piece on another",
+      "why": "its own voice",
       "seconds": 0.5,
-      "gain": -12.0,
+      "gain": -20.8,
       "pan": 0.47,
-      "params": {"material": "concrete", "size": 7.200000000000001, "hard": 0.35, "ring": 0.5}
+      "params": {"material": "stone", "size": 7.200000000000001, "hard": 0.3, "ring": 0.4}
     },
     {
-      "name": "boulders-7/roll",
-      "source": "rubble",
-      "at": 5.377,
+      "name": "boulders-7/weight",
+      "source": "sub",
+      "at": 5.327,
       "bus": "destruction",
-      "why": "it breaks and settles",
-      "seconds": 0.588,
-      "gain": -15.0,
+      "why": "weight",
+      "seconds": 0.4,
+      "gain": -15.8,
       "pan": 0.47,
-      "params": {"material": "stone", "size": 3.3600000000000003, "rate": [[0, 24], [0.5880000000000001, 4]], "hard": 0.4}
+      "params": {"size": 2, "pitch": 62, "turn": 0.9, "rough": 0.5}
+    },
+    {
+      "name": "boulders-7/body",
+      "source": "boom",
+      "at": 5.327,
+      "bus": "destruction",
+      "why": "the push of it",
+      "seconds": 0.5,
+      "gain": -24.8,
+      "pan": 0.47,
+      "params": {"size": 2.1600000000000006, "hard": 0.1, "bright": 0.05}
+    },
+    {
+      "name": "boulders-7/grit",
+      "source": "rubble",
+      "at": 5.347,
+      "bus": "destruction",
+      "why": "what it knocks loose",
+      "seconds": 0.35,
+      "gain": -18.8,
+      "pan": 0.47,
+      "params": {"material": "dirt", "size": 0.9600000000000002, "rate": [[0, 60], [0.25, 4]], "hard": 0.2}
     },
     {
       "name": "fire/flames",
