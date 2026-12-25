@@ -48,6 +48,7 @@ Every command takes `--json` for agents and `--help` for its options.
 | `flame audio validate` | Finds mistakes without rendering |
 | `flame audio feel <id> heavier=0.6` | Changes the character with words |
 | `flame audio check <id or file>` | What a careful ear would complain about, in any sound or film; `--from 5 --to 7` looks at one part, moment by moment |
+| `flame audio try "impact(size=7, material='ice')" "..."` | Candidates by themselves, one under the other: what each is taken for, how long it lasts, where it sits. Touches nothing |
 | `flame audio takes <id> <block>` | The same roar or splash ten times with other dice, ranked by how surely it is heard as what it should be, alone and in the mix |
 | `flame audio critic <id>` | A round with somebody who did not make it; the best version is kept |
 | `flame audio compare a b`, `versions <id>` | Two sounds at equal loudness; every version, and back to one |

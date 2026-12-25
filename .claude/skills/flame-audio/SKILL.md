@@ -60,6 +60,7 @@ Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows tw
 
 | They say | Try |
 |---|---|
+| you wonder which of three would fit | `flame audio try "impact(size=7, material='ice')" "shatter(material='crystal')" "say('hiyah', who='crowd')"` plays each alone and says what it is taken for. No test sound needed |
 | that roar, scream or splash is wrong | `flame audio takes <id> roar` makes ten and ranks them, then `s.take("roar", 7)`; or another `who=`, `size=` |
 | more punch, harder | a longer hush, `s.climax`, size +2, a `crack` layer; lower everything around it |
 | bigger, heavier | `s.feel(name, bigger=0.6, heavier=0.6)`, a longer tail, a second hit 0.1 s later, never just gain |

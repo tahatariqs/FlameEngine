@@ -16,7 +16,7 @@ if str(ROOT / "src") not in sys.path:
 
 from flame import choreo  # noqa: E402
 from flame.compile import compile_tier  # noqa: E402
-from flame.curves import sample, value  # noqa: E402
+from flame.curves import value  # noqa: E402
 from flame.stage import Stage  # noqa: E402
 
 layer = lambda d, i: next(l for l in d["layers"] if l["id"] == i)

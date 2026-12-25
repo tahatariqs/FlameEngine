@@ -36,15 +36,15 @@ def spectrogram(x: np.ndarray, width: int, height: int, low: float = 30, high: f
     hi = np.abs(np.fft.rfft(np.stack([m[i:i + n] for i in at]) * short, axis=1)) ** 2
     cl, ch = (np.concatenate([np.zeros((len(at), 1)), np.cumsum(p, 1)], 1) for p in (lo, hi))
     out = np.empty((height, len(at)))
+    def band(c, power, a, b, i, j):
+        if j - i < 1:
+            return power[:, min(max(i, 1), len(f) - 1)] * (b - a) / f[1]
+        return c[:, j] - c[:, i]
     for r in range(height):
         a, b = rows[r + 1], rows[r]
         i, j = np.searchsorted(f, [a, b])
-        c = ch if a > 700 else cl
-        if j - i < 1:
-            k = min(max(i, 1), len(f) - 1)
-            out[r] = lo[:, k] * (b - a) / f[1]
-        else:
-            out[r] = c[:, j] - c[:, i]
+        short_ = np.clip(np.log2(a / 450) / 1.6, 0, 1)  # from the long window to the short one between 450 and 1400 Hz, without a seam
+        out[r] = (0 if short_ == 1 else (1 - short_) * band(cl, lo, a, b, i, j)) + (0 if short_ == 0 else short_ * band(ch, hi, a, b, i, j))
     d = 10 * np.log10(out + 1e-9)
     top = d.max() if top is None else top
     u = np.clip((d - top + span) / span, 0, 1) * (len(RAMP) - 1)

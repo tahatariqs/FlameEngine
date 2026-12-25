@@ -1,15 +1,15 @@
 """Flame Audio in a project and in a game: commands, versions, licences, the library, the critic and the Roblox pack. No Studio here."""
 import json
 import re
-import shutil
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
 from conftest import ROOT, Flame, need
 
 from flame import tools
-from flame_audio import files, game, meters
+from flame_audio import files, game
 from flame_audio.synth import RATE
 
 HIT = '''from flame_audio import Sound
@@ -93,6 +93,21 @@ def test_dice_are_ranked_alone_and_in_the_mix(demo):
 def test_help_answers_for_everything_a_script_can_say(demo):
     for n in ("Sound", "layer", "bus", "mix", "sources", "processors", "roar", "strike", "lowpass"):
         demo("audio", "blocks", n)
+
+
+def test_candidates_can_be_tried_without_a_sound_of_their_own(demo):
+    r = demo("audio", "try", "impact(size=3, material='ice')", "strike material=steel size=0.4", "charge(0, 0.8, mood='dark'); burst(0.8)", "say('hey', who='man')")
+    assert [t["n"] for t in r["tried"]] == [1, 2, 3, 4] and all(t["heardAs"] and Path(t["file"]).is_file() for t in r["tried"])
+    assert abs(r["tried"][0]["peakAt"]) < 0.15 and r["tried"][2]["peakAt"] > 0.6
+    assert (demo.root / "build/audio/try/try.jpg").is_file() and not (demo.root / "sounds/try").exists()
+    assert "impact" in json.dumps(demo("audio", "try", "impcat(size=3)", ok=False)["diagnostics"])
+    assert "until" in json.dumps(demo("audio", "try", "charge()", ok=False)["diagnostics"])
+
+
+def test_the_same_sound_is_the_same_file(tmp_path):
+    x = np.random.default_rng(1).standard_normal((RATE // 2, 2)) * 0.1
+    for e in (".ogg", ".mp3", ".m4a"):
+        assert files.write(tmp_path / f"a{e}", x).read_bytes() == files.write(tmp_path / f"b{e}", x).read_bytes()
 
 
 def test_several_sounds_in_one_go(demo):

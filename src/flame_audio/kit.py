@@ -451,8 +451,10 @@ class Sound:
         add("ground", "rumble", 0, None, [[0, -26], [secs, -11]], "the floor starts to feel it", "destruction", size=size, until=end, fade=(0.1, 0.02))
         if secs > 0.5:
             add("pull", "suck", secs - min(1.3, secs * 0.6), min(1.3, secs * 0.6), -7, "the air is drawn in", size=size, power=power)
-        if mood in ("electric", "arcane", "dark", "gravity") and secs > 0.4:
-            add("sparks", "arc", 0, None, [[0, -30], [secs, -14]], "it spits as it fills", until=end, rate=[[0, 4], [secs, 40]], size=min(6, size), power=power)
+        if mood in ("electric", "arcane") and secs > 0.4:
+            add("sparks", "arc", 0, None, [[0, -30], [secs, -14 if mood == "electric" else -20]], "it spits as it fills", until=end, rate=[[0, 4], [secs, 40]], size=min(6, size), power=power)
+        if mood in ("dark", "gravity") and secs > 0.4:  # the dark does not spit. It groans, and leans on you
+            add("groan", "warp", 0, None, [[0, -24], [secs, -8]], "something under it bends", until=end, size=size, turn=0.5, rough=0.7, fade=(0.1, 0.02))
         if hush:
             self.hush(end, hush, -34)
         return self

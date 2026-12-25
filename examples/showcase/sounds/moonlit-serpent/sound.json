@@ -18,7 +18,7 @@
   },
   "space": {"kind": "outdoor", "size": 0.7, "wet": 1.0},
   "master": {},
-  "moments": [{"do": "hush", "at": "bite-0.18", "seconds": 0.18, "depth": -36}, {"do": "climax", "at": "rear", "lift": 4}],
+  "moments": [{"do": "hush", "at": "bite-0.24", "seconds": 0.24, "depth": -40}, {"do": "climax", "at": "rear", "lift": 4}],
   "layers": [
     {
       "name": "sea/waves",
@@ -61,7 +61,7 @@
       "bus": "ambience",
       "why": "cool still air",
       "seconds": 7.2,
-      "gain": -30.0,
+      "gain": -26.0,
       "fade": [1.0, 1.0],
       "params": {"speed": 0.4, "howl": 0.1, "bright": 0.3}
     },
@@ -72,7 +72,7 @@
       "bus": "ambience",
       "why": "crickets near and far",
       "seconds": 7.2,
-      "gain": -24.0,
+      "gain": -20.0,
       "fade": [1.0, 1.0],
       "params": {"count": 7}
     },
@@ -83,7 +83,7 @@
       "bus": "ambience",
       "why": "far away",
       "seconds": 0.6,
-      "gain": -30.0,
+      "gain": -26.0,
       "pan": 0.77,
       "send": 0.8,
       "params": {"size": 3, "pitch": 420, "rough": 0.05, "turn": 0.1}
@@ -228,7 +228,7 @@
       "bus": "water",
       "why": "water streaming off it",
       "seconds": 2.8,
-      "gain": -14.0,
+      "gain": -12.0,
       "fade": [0.3, 1.2],
       "params": {"size": 3.5, "material": "water"}
     },
@@ -239,7 +239,7 @@
       "bus": "water",
       "why": "gushing back into the sea",
       "seconds": 2.2,
-      "gain": -18.0,
+      "gain": -15.0,
       "fade": [0.3, 1.0],
       "params": {"size": 4, "crystal": 0.35}
     },
@@ -250,8 +250,8 @@
       "bus": "water",
       "why": "every drop rings",
       "seconds": 2.8,
-      "gain": -17.55,
-      "params": {"ring": 0.6, "turn": -0.3, "rate": [[0, 26], [2.2, 5]]}
+      "gain": -15.25,
+      "params": {"ring": 0.9, "turn": -0.3, "rate": [[0, 12], [2.2, 3]]}
     },
     {
       "name": "roar/breath",
@@ -269,17 +269,17 @@
       "at": "rear",
       "bus": "creatures",
       "why": "the roar",
-      "seconds": 0.95,
+      "seconds": 0.8,
       "gain": 4.5,
       "params": {"who": "dragon", "size": 7, "scream": 0.7, "rough": 0.95}
     },
     {
       "name": "roar/shriek",
       "source": "screech",
-      "at": "rear+0.076",
+      "at": "rear+0.064",
       "bus": "creatures",
       "why": "a second voice, torn and high, that does not agree with the first",
-      "seconds": 0.76,
+      "seconds": 0.64,
       "gain": -9.5,
       "params": {"size": 3.8000000000000003}
     },
@@ -289,7 +289,7 @@
       "at": "rear+0.05",
       "bus": "creatures",
       "why": "a second, deeper throat makes it huge",
-      "seconds": 1.064,
+      "seconds": 0.896,
       "gain": -10.5,
       "params": {"who": "dragon", "size": 12, "pitch": 75.8, "scream": 0, "rough": 1}
     },
@@ -299,7 +299,7 @@
       "at": "rear+0.1",
       "bus": "creatures",
       "why": "the push of its breath",
-      "seconds": 0.95,
+      "seconds": 0.8,
       "gain": -20.5,
       "params": {"size": 4.8999999999999995}
     },
@@ -309,7 +309,7 @@
       "at": "rear+0.08",
       "bus": "destruction",
       "why": "the ground answers",
-      "seconds": 1.045,
+      "seconds": 0.88,
       "gain": -26.5,
       "fade": [0.15, 0.8],
       "params": {"size": 7}

@@ -10,7 +10,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import files, meters, picture, rights
+from . import files, picture, rights
 from .core import ID_RE, FlameError, read_json, write_json, write_text
 
 BUILT_IN = Path(__file__).resolve().parent / "data" / "library"

@@ -426,7 +426,9 @@ def _first(sounds: dict) -> str:
 
 
 def _install(sounds, more, have, gone, stale, size) -> str:
-    rows = "\n".join(f"| `{k}` | {v['group']} | {len(v['files'])} | {v['seconds']:.1f} s{' loop' if v['loop'] else ''} | {'both ears' if v.get('flat') else f'{v['far']:g} studs'} |" for k, v in sounds.items())
+    def far(v):
+        return "both ears" if v.get("flat") else f"{v['far']:g} studs"
+    rows = "\n".join(f"| `{k}` | {v['group']} | {len(v['files'])} | {v['seconds']:.1f} s{' loop' if v['loop'] else ''} | {far(v)} |" for k, v in sounds.items())
     todo = [*gone, *stale]
     return f"""# Putting the sounds in your game
 

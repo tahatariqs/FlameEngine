@@ -1,6 +1,7 @@
 """What a buyer installs: three packages out of one tree, each module working without the other."""
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -53,3 +54,14 @@ def test_each_module_works_without_the_other(parts, owned, there, gone):
     else:
         q = flame(parts, *owned, args=["audio"])
         assert q.returncode == 2 and "Flame Audio" in q.stdout + q.stderr
+
+
+@pytest.mark.parametrize("version", ["3.11", "3.12"])
+def test_every_promised_python_can_read_it(version):
+    """The packages say 3.11 and up; newer spellings slip in unnoticed on a newer Python."""
+    exe = shutil.which(f"python{version}")
+    if not exe:
+        pytest.skip(f"no Python {version} here")
+    code = "import pathlib, sys\nfor r in sys.argv[1:]:\n    for p in pathlib.Path(r).rglob('*.py'):\n        compile(p.read_text(encoding='utf-8'), str(p), 'exec')"
+    r = subprocess.run([exe, "-c", code, *(str(ROOT / d) for d in ("src", "examples", "scripts"))], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-600:]

@@ -317,6 +317,23 @@ def _closely(a, p: Path) -> Result:
     return r
 
 
+@command("audio try", "play a few candidates by themselves, one next to the other: what each is taken for, how long it lasts, where its sound sits. Nothing in your project changes", arg("line", nargs="+", help="as in a script: \"impact(size=7, material='ice')\" \"say('hiyah', who='crowd')\". The moment can be left out. A generator works too: \"strike(material='steel', size=0.3)\". ';' puts several into one candidate"), arg("--like", help="try them in the space of this sound"), arg("--space", help="or in this one: hall, cave, outdoor, none ..."))
+def try_cmd(a):
+    from . import audition
+    s, space, size = studio(a), a.space or "outdoor", 1.0
+    if a.like:
+        d = s.run(a.like).get("space") or {}
+        space, size = a.space or d.get("kind", "outdoor"), d.get("size", 1.0)
+    out = s.root / "build" / "audio" / "try"
+    got = audition.go(s.root, s.cache, a.line, out, space, size, _progress)
+    r = Result("audio try", data={"space": space, "tried": got}, outputs=[rel(out / "try.jpg")])
+    for g in got:
+        b = g["bands"]
+        r.text += [f"{g['n']}. {g['try']}", "     heard as " + ", ".join(f"{n} {v:.2f}" for n, v in g["heardAs"]), f"     lasts {g['lasts']:.2f} s, loudest {g['peakAt']:+.2f} s from its moment, {g['layers']} layer{'s' if g['layers'] > 1 else ''}; " + "  ".join(f"{k} {v:.0f}" for k, v in b.items())]
+    r.text.append("Each is brought to the same loudness. The machine ear says what a sound resembles, not whether it is good; differences under 0.1 mean nothing.")
+    return r
+
+
 @command("audio takes", "make the same block ten times with other dice and rank them by how surely they are heard as what they should be, alone and in the mix", ID, arg("name", help="a block or layer in that sound, such as roar"), arg("-n", "--count", type=int, default=10))
 def takes_cmd(a):
     from . import check, ear, library_sources, recipe, render

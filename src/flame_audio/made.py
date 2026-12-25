@@ -40,7 +40,7 @@ def charge(n, rng, mood="arcane", power=1.0, pitch=None, turn=1.6, rough=None, s
     x = cut(chord(n, rng, f, mood), "low", 180 + (900 + 9000 * bright) * rise ** 1.4, 1.1)
     rate = np.cumsum(2.5 + 34 * u ** 2.4) / RATE  # the pulse quickens until it is a buzz
     x *= (1 - (0.35 + 0.3 * r) * (0.5 + 0.5 * np.cos(TAU * rate)))[:, None]
-    air = wide(lambda: cut(noise(n, rng, -1.5), "band", 260 + 7200 * rise ** 1.3, 1.6))
+    air = wide(lambda: cut(noise(n, rng, -1.5), "band", 260 + (900 + 9500 * bright) * rise ** 1.3, 1.6))  # a dark power stays down there; bright ones reach the top
     low = np.sin(TAU * np.cumsum(38 + 34 * rise) / RATE) * 0.8 * power
     out = x * 0.55 + air * (0.5 + 0.5 * r) * rise[:, None] * 0.9 + (low * u ** 1.4)[:, None]
     if r > 0.3:

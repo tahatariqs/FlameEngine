@@ -96,7 +96,7 @@ def write(path: Path, x: np.ndarray, rate: int = RATE) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     x = np.clip(np.nan_to_num(np.asarray(x, "<f4")), -1, 1)
     tmp = path.with_name(path.stem + ".part" + path.suffix)
-    r = subprocess.run([ffmpeg(), "-y", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac", str(1 if x.ndim == 1 else 2), "-i", "-", "-ar", str(rate), *CODECS[path.suffix], str(tmp)], input=x.tobytes(), capture_output=True)
+    r = subprocess.run([ffmpeg(), "-y", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac", str(1 if x.ndim == 1 else 2), "-i", "-", "-ar", str(rate), *CODECS[path.suffix], "-fflags", "+bitexact", "-flags:a", "+bitexact", str(tmp)], input=x.tobytes(), capture_output=True)
     if r.returncode or not tmp.exists():
         tmp.unlink(missing_ok=True)
         raise Problem(f"Could not write {path.name}.", "encode", str(path), r.stderr.decode(errors="replace").strip()[:200])
@@ -138,7 +138,7 @@ def frames(video: Path, fps: float, width: int, start: float = 0.0, seconds: flo
     if "video" not in info:
         raise Problem(f"{Path(video).name} has no pictures.", "no-video", str(video), "Give a film: .mp4, .mov or .webm.")
     h = max(2, round(info["height"] * width / info["width"] / 2) * 2)
-    pick = f"fps={fps}:round=up" if numbers is None else "select='between(n,{0},{1})*not(mod(n-{0},{2}))'".format(*numbers)
+    pick = f"setpts=PTS-0.002/TB,fps={fps}:round=up" if numbers is None else "select='between(n,{0},{1})*not(mod(n-{0},{2}))'".format(*numbers)
     cmd = [ffmpeg(), "-nostdin", "-v", "error", "-ss", str(start), "-i", str(video), *(["-t", str(seconds)] if seconds else []), *(["-fps_mode", "passthrough"] if numbers else []), "-vf", f"{pick},scale={width}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, capture_output=True).stdout
     return np.frombuffer(raw[:len(raw) // (h * width * 3) * h * width * 3], np.uint8).reshape(-1, h, width, 3)

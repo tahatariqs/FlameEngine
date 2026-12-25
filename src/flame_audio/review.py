@@ -52,6 +52,7 @@ def packet(s, sid: str, limit: int = 3) -> dict:
     lines = {}
     for l in d["recipe"]["layers"]:
         lines.setdefault(l["name"].split("/")[0], []).append((moment(l.get("at", 0), ev), l.get("why", "")))
+    asked = d["recipe"].get("about") or f"Nobody wrote it down (about= in the script). The sound is called '{d['recipe'].get('title') or sid}'; judge it against what the film shows."
     text = f"""# Be the critic of a {d['seconds']:g}-second sound design
 
 You did not make this. Be hard to please: this is sold to people who will close the game if it sounds cheap.
@@ -64,7 +65,7 @@ Never write that something sounds good or bad if you did not hear it.
 
 ## What was asked for
 
-{d['recipe'].get('about') or f"Nobody wrote it down (about= in the script). The sound is called \"{d['recipe'].get('title') or sid}\"; judge it against what the film shows."}
+{asked}
 
 ## The moments
 

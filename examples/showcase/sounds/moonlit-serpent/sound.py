@@ -6,16 +6,16 @@ call, breach, rear, lunge = s.event("call", 0.1), s.event("breach", 0.24), s.eve
 bite, dive, tail, under, spout = s.event("bite", 1.62), s.event("dive", 3.08), s.event("tail", 4.36), s.event("under", 5.35), s.event("spout", 5.62)
 
 s.sea(0, 7.2, size=2.2, crystal=0.25, wind=0.5, gain=3)
-s.ambience("night", 0, gain=-5)
+s.ambience("night", 0, gain=-1)
 s.threads(0, 0.3, count=2, size=2, mood="water", gain=-4)
 # the sea bursts and he is there
 s.breach(breach, size=8, crystal=0.35, seconds=2.2, gain=0)
-s.roar(rear, 0.95, who="dragon", size=7, scream=0.7, gain=3.5)
+s.roar(rear, 0.8, who="dragon", size=7, scream=0.7, gain=3.5)
 s.say(0.7, "scream", who="people", gain=-5)
 s.say(0.95, "noooo", who="man", gain=-9, pan=-0.4)
 # the lunge and the bite
 s.whoosh(lunge + 0.2, size=6, speed=2.0, gain=0, name="lunge")
-s.hush(bite - 0.18, 0.18, -36)
+s.hush(bite - 0.24, 0.24, -40)
 s.bite(bite, size=7, gain=9)
 s.layer("bite/sea", "splash", bite + 0.08, 1.2, -9, size=3, why="water thrown up by the jaw", bus="environment")
 s.growl(1.95, 1.0, who="dragon", size=7, gain=-2)
