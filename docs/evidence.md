@@ -24,7 +24,7 @@ Updated 25 December 2026. Four kinds of evidence are kept apart:
 | Three packages, no file in two of them, each module working without the other | Verified offline | `tests/test_packages.py` |
 | Sound: same seed same result, levels, peaks, seamless loops, timing against the film, licences | Verified offline | `tests/test_audio.py` |
 | Sound: every packed file, engine, zone, track and followed effect plays, stops and leaves nothing | Verified, simulated Roblox | `tests/test_audio_game.py` |
-| How the sound *sounds* | **Nobody has listened yet.** A small network says what it resembles, no more | [audio.md](audio.md#what-is-proven) |
+| How the sound *sounds* | The owner of Flame says the clips sound good (25 December 2026): one person, no scores. Otherwise a small network says what a sound resembles, no more | [audio.md](audio.md#what-is-proven) |
 | Sound in Roblox | **Waiting for Studio** | |
 | Look, brightness and blending in Roblox | **Waiting for Studio** | |
 | Which way flat beams face | **Waiting for Studio** | Calibration card, [studio.md](studio.md) |

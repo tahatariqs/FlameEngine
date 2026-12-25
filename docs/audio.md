@@ -158,7 +158,7 @@ These are times on a computer that makes sounds. What the sounds cost inside Rob
 
 - **Measured offline:** levels, peaks, loops without a seam, timing against the clip, licences, file limits, the same result from the same seed. `tests/test_audio.py`, `tests/test_audio_game.py`.
 - **Simulated Roblox:** the shipped Luau plays every packed sound, engine, zone and track against stand-in instances. Not Studio.
-- **Listening:** the "ear" is a small network, [YAMNet](../src/flame_audio/data/NOTICE.md), that says what a sound resembles. It has no taste. Nobody has listened on behalf of Flame, and Flame never claims so.
+- **Listening:** the "ear" is a small network, [YAMNet](../src/flame_audio/data/NOTICE.md), that says what a sound resembles. It has no taste, and Flame never claims to have listened. One person has: the owner of Flame says the clips sound good (25 December 2026). No scores, no listening test.
 - **Roblox Studio, a phone: open.**
 
 ## Limits
