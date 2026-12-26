@@ -233,10 +233,24 @@ class Studio:
         s, clip = Sounds(self.root), film.resolve().relative_to(self.root).as_posix() if film.resolve().is_relative_to(self.root) else str(film)
         if not (s.home(mid) / "sound.py").is_file():
             s.starter(mid, None, clip, None, title)
+        else:
+            self._as_long(s.home(mid) / "sound.py", mid, film, say)
         say("Putting sound on it...")
         return s.make(mid, clip=clip, say=say)["film"]
 
-    def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480, fx: bool = False) -> Path:
+    def _as_long(self, script: Path, mid: str, film: Path, say) -> None:
+        """The fight has been cut since its sound was written: the one number that says how long the sound is goes along with it."""
+        told = film.with_suffix(".moments.json")
+        text = script.read_text(encoding="utf-8")
+        m = re.search(r"\bSound\(\s*(['\"])" + re.escape(mid) + r"\1\s*,\s*(?:seconds\s*=\s*)?(\d+(?:\.\d+)?)", text)
+        if not m or not told.is_file():
+            return
+        now = round(float(read_json(told)["seconds"]), 3)
+        if abs(float(m[2]) - now) > 0.02:
+            write_text(script, text[:m.start(2)] + f"{now:g}" + text[m.end(2):])
+            say(f"The film is {now:g} s long now, so sounds/{mid}/sound.py is too (it said {m[2]}).")
+
+    def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480, fx: bool = False) -> list[Path]:
         """Drawings of some shots as the film's camera sees them, and with `side` from beside as well. Times count from the start of the
         fight, or of the shot when one shot is asked for."""
         from . import fight, room
@@ -256,7 +270,7 @@ class Studio:
                     want[-1][1].append(f.shots[k].to_shot(t - f.shots[k].start))
                 else:
                     want.append((k, [f.shots[k].to_shot(t - f.shots[k].start)]))
-        return room.board(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side, fx=fx)
+        return room.boards(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side, fx=fx)
 
     def export(self, mid: str, fps: int = 30) -> Path:
         """An .rbxmx for the Animation Editor, for games that play animations by their own asset ID."""

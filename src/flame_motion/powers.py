@@ -591,7 +591,7 @@ def _low(X: Act, L: Lens, seconds: float | None = None) -> None:
 def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     color = color or _color(f, b)
     out = []
-    hands, wide = ((1.5, 6.3), (1.9, 2.7)), (-0.4, 0.6)  # one high on the far side, one low on the camera's: the threads stand upright and taut between the two faces, and both are seen
+    hands, wide = ((1.8, 6.4), (2.0, 2.2)), (-0.4, 0.5)  # one high on the far side, one low on the camera's: the threads stand upright and taut between the two faces, and both are seen
     s = f.shot(2.3, "it does not go through")
     A, B = _pair(f, s, a, b, 16.0, stance=(None, "loose"))
     L = Lens(s, A, B)
@@ -628,7 +628,7 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     s.tune(10, 6)
     out.append(s)
     s = f.shot(1.3, "driven back")
-    A, B = _pair(f, s, a, b, 4.8, stance=(None, "loose"))
+    A, B = _pair(f, s, a, b, 6.0, stance=(None, "loose"))
     L = Lens(s, A, B)
     _burns(A, 0.0, 0.9)
     _taut(s, L, A, B, 0.0, 1.3, hands, color, cut=(0.30, 0.60, 0.92, None), share=0.60, side=wide, n=4, thick=0.10)
@@ -649,10 +649,10 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     B.mood("wide", 0.92)
     s.light((0, 0.95), (1.3, 0.95))
     z = float(L.along @ (np.array(B.at(0.0)) - L.p))
-    L.cam((0, (9.0, 1.6, z - 5.6), (0, 3.2, z - 1.4), 42, 6), (1.3, (7.6, 1.5, z + 4.6), (0, 3.1, z + 8.6), 42, -5, "even"))  # from the side, a little slower than they are
+    L.cam((0, (6.6, 3.3, z - 8.0), (0, 3.4, z - 1.9), 42, 6), (1.3, (5.8, 2.6, z + 2.4), (0, 3.3, z + 8.4), 42, -5, "even"))  # from the side, a little slower than they are
     out.append(s)
     s = f.shot(1.5, "and through")
-    A, B = _pair(f, s, a, b, 4.8, stance=(None, "loose"))
+    A, B = _pair(f, s, a, b, 6.0, stance=(None, "loose"))
     L = Lens(s, A, B)
     _burns(A, 0.0, 1.5)
     _taut(s, L, A, B, 0.0, 0.42, hands, color, cut=0.42, share=0.60, n=1, thick=0.12, off=0.04, side=wide)
@@ -693,7 +693,7 @@ def _against(A: Act, at: float, seconds: float, landed: bool = False) -> None:
     drive = {"y": -0.9, "lean": 26, "bend": 10, "nod": -4, "turn": 10, "twist": 26, "fwd": 0.3, "w_plane": 6, "w_angle": 34, "w_lag": 24, "w_reach": 1.3, "w_high": -0.1, "l_raise": 70, "l_out": -10, "l_elbow": 40}
     if not landed:
         A.keys([(t - 0.24, "stop", {"y": -0.8, "lean": 10, "bend": 0, "turn": -30, "twist": -44, "w_hold": 1, "w_plane": 10, "w_angle": 130, "w_lag": 50, "w_reach": 1.1, "w_high": 0.2, "l_raise": 60, "l_out": 10, "l_elbow": 50})], back=None)
-    drive |= {"w_plane": 58, "w_angle": 30, "w_lag": 10}  # across the threads, its point up beside the head of the other one
+    drive |= {"w_plane": 80, "w_angle": 30, "w_lag": 40}  # across the threads, its point up beside the head of the other one
     n = max(1, round(seconds / 0.36))
     rows = [(t + (0.0 if landed else 0.03), "stop" if landed else "hit", drive)]
     for i in range(1, n + 1):

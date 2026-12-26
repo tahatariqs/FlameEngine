@@ -247,6 +247,8 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
             s.layer(s._name("impact-low"), "sub", t, 0.7, g - 5, 0, "everything stands still for a moment", size=2.4, turn=1.2, bus="impacts")
         elif kind == "swing":
             continue
+        elif p >= 0.9:  # a moment of somebody's own that has a force: a weight comes down, whatever it is called
+            s.impact(t, size=1.6 + 1.4 * p, material=floor, gain=g - 4, pan=pan, name="own-" + "".join(c if c.isalnum() else "-" for c in kind.lower()).strip("-"))
         else:
             s.layer(s._name(f"{kind}-cloth".replace(" ", "-")), "cloth", s.when(t) - 0.05, 0.5, g - 9, pan, kind, size=1.4, speed=3, bus="movement")
         tell(kind)

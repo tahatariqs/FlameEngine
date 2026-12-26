@@ -359,10 +359,14 @@ def forest(f, way=(-20.0, 140.0), wide=(-24.0, 20.0), seed: int = 7, trees: int 
         s = r.uniform(0.25, 0.7) if abs(x + 1) < 8 else r.uniform(0.6, 2.6)
         if abs(x + 1) < 3.2:
             continue
-        f.pieces.append((rock(n % 6), CF(spot((x, s * 0.25, z)), euler_yxz((r.uniform(-15, 15), r.uniform(0, 360), r.uniform(-15, 15)))), (s, s * 0.72, s * 0.9), r.choice(("#6A746F", "#59635F", "#7A7F78")), "stone", 0.0, None))
+        if s > 0.6:  # what the camera could end up in goes out of its way by its tag, like a trunk
+            f.ball((x, s * 0.25, z), (s * 2, s * 1.44, s * 1.8), "#6F7478", tag=f"r{n}", made="stone", drawn=False)
+        f.pieces.append((rock(n % 6), CF(spot((x, s * 0.25, z)), euler_yxz((r.uniform(-15, 15), r.uniform(0, 360), r.uniform(-15, 15)))), (s, s * 0.72, s * 0.9), r.choice(("#6A746F", "#59635F", "#7A7F78")), "stone", 0.0, f"r{n}" if s > 0.6 else None))
     for x, z, turn in ((-15, a + 34, 62), (14.5, a + 96, 118), (-17, a + 128, 80)):  # fallen trunks
         f.pieces.append((trunk(3), CF(spot((x, 0.9, z)), euler_yxz((0, turn, 0)) @ axis_angle((0, 0, 1), math.radians(88))), (1.05, 0.36, 1.05), "#54463C", "bark", 0.0, None))
     f.sky = {"moon": spot(moon) if moon else None}
+    if not f.staged:  # it is a place of the night, unless the script says otherwise
+        f.stage = "moon"
     f.middle, f.length = (-1.0, (a + b) / 2), b - a
 
 

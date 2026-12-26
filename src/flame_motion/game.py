@@ -19,7 +19,7 @@ from flame.motion import PART, R15
 from flame.xform import CF, euler_of, euler_yxz, look_at
 
 from . import solid
-from .camera import blind
+from .camera import blind, buried
 from .fight import SPOTS, Act, Fight, Shot
 from .kit import WEAPONS
 from .look import GRIP, thing_shapes
@@ -38,7 +38,7 @@ def slug(s: str) -> str:
 # --- one shot ------------------------------------------------------------------------------------------------------------------
 def piece(f: Fight, s: Shot) -> dict:
     """What a game needs of a solved shot. Seconds count from the cut."""
-    out: dict = {"who": {}, "camera": _camera(f, s), "shakes": list(s.shakes), "lines": [], "things": [], "lights": sorted(s.lights), "problems": [], "short": [], "through": _through(s), "blind": [(round(t, 2), what) for t, what, _ in blind(s)]}
+    out: dict = {"who": {}, "camera": _camera(f, s), "shakes": list(s.shakes), "lines": [], "things": [], "lights": sorted(s.lights), "problems": [], "short": [], "through": _through(s), "buried": buried(s), "blind": [(round(t, 2), what) for t, what, _ in blind(s)]}
     for id, a in s.acts.items():
         poses, road = [], []
         for i, t in enumerate(s.ts):
@@ -395,22 +395,32 @@ def set_model(f: Fight) -> str:
 
 
 def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
-    """What does not fit together, shot by shot."""
-    out = []
+    """What does not fit together, shot by shot. In a shot out of a finished piece only what is big enough to be seen is said: its hands reach half
+    way on purpose and its blades graze, and a dozen such remarks would hide the one that matters."""
+    out, small = [], 0
     for i, (s, p) in enumerate(zip(f.shots, P)):
-        def say(code, what, fix, severity="warning"):
-            out.append(Diagnostic(severity, code, what, f"shot {i + 1}, {s.name}", fix))
+        def say(code, what, fix, severity="warning", big=False):
+            nonlocal small
+            if s.piece and not big and code in ("too-far", "goes-through", "not-seen", "cut-off"):
+                small += 1
+            else:
+                out.append(Diagnostic(severity, code, what, f"shot {i + 1}, {s.name}", fix))
         for who, (code, what, fix) in p["problems"]:
             say(code, f"{who}: {what}", fix)
         for who, limb, at, miss in p["short"]:
             say("too-far", f"At {at:g} s the {limb} of {who} stays {miss:g} studs short of what it reaches for.", "Stand them closer, or let one of them step in first.")
         for a, b, deep, at in p["through"]:
-            say("goes-through", f"At {at:g} s {_limb(a)} is {deep:g} studs deep in {_limb(b)}.", "Give it another way (another block, hand or side), or more room between them.")
+            say("goes-through", f"At {at:g} s {_limb(a)} is {deep:g} studs deep in {_limb(b)}.", "Give it another way (another block, hand or side), or more room between them.", big=deep > 0.6)
         if p["outside"]:
             say("out-of-picture", "The camera is not looking when it happens: " + ", ".join(" ".join(x for x in (who, kind) if x) + f" at {at:g} s" for at, kind, who in p["outside"]) + ".",
                 f"Take them along: s.follow({max(0.0, p['outside'][0][0] - 0.5):g}, {p['outside'][-1][0] + 0.2:g}, who=...), or a second s.film where it happens, or a new shot that shows it.")
+        if p["buried"]:
+            say("camera-inside", f"From {p['buried'][0][0]:g} to {p['buried'][-1][0]:g} s the camera is inside a part of the set: {p['buried'][0][1]}. The picture is dark there.",
+                'Give that part a tag, f.box(..., tag="rock"), and it is left out when it is in the way, or move the camera: s.film(..., high=...) or another angle.', "error")
         if p["blind"]:
             say("not-seen", "The camera does not see " + ", ".join(f"{_limb(what)} at {at:g} s" for at, what in p["blind"]) + ", where something is touched.", "Another angle= or high= in s.film, or another side, if it matters.", "info")
+    if small:
+        out.append(Diagnostic("info", "small-things", f"{small} small remarks about the finished pieces are left out: a hand that is half a stud short, a sleeve that is touched.", "", ""))
     return out
 
 

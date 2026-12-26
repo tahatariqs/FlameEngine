@@ -4,6 +4,7 @@ the two, so that nobody seems to swap places. Put a dozen of them after each oth
 """
 from __future__ import annotations
 
+import functools
 import inspect
 import itertools
 import math
@@ -20,7 +21,14 @@ BEATS: dict[str, tuple] = {}
 
 
 def beat(about: str):
-    def keep(fn):
+    def keep(piece):
+        @functools.wraps(piece)
+        def fn(f, *a, **k):
+            n = len(f.shots)
+            made = piece(f, *a, **k)
+            for s in f.shots[n:]:
+                s.piece = s.piece or piece.__name__
+            return made
         BEATS[fn.__name__] = (about, fn)
         fn.__doc__ = about + ("\n\n" + fn.__doc__ if fn.__doc__ else "")
         setattr(Fight, fn.__name__, fn)

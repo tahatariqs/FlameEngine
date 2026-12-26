@@ -313,6 +313,12 @@ def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side
 def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270, per: int = 4, side: bool = False, most: int = 16, fx: bool = False) -> Path:
     """Pictures of shots on one sheet, as the film's camera sees them. want = [(shot number from 0, [seconds] or None), ...]. Without effects and plainly lit unless `fx`:
     then they are what the film will be, which takes longer."""
+    return boards(script, out, want, w, h, per, side, most, fx, lines=None)[0]
+
+
+def boards(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270, per: int = 4, side: bool = False, most: int = 16, fx: bool = False, lines: int | None = 5) -> list[Path]:
+    """The same on as many sheets as it takes: a sheet has at most so many lines, because a very tall picture is shown so small that nobody can judge it.
+    One sheet is called `out`, more are called out-1, out-2 and so on. Every picture says its second of the shot and its second of the film."""
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
 
@@ -324,17 +330,26 @@ def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270
         jobs = [(k, pool.submit(_stills, str(script), k, ts, w - 3, h - 3, side, most, fx)) for k, ts in want]
         rows = [(k, *q) for k, j in jobs for q in j.result()]
     per, H = min(per, len(rows)), h * (2 if side else 1)
-    im = Image.new("RGB", (per * w, math.ceil(len(rows) / per) * H), (16, 17, 22))
-    d = ImageDraw.Draw(im)
-    for i, (k, t, a, b) in enumerate(rows):
-        x, y = i % per * w, i // per * H
-        im.paste(Image.fromarray(np.ascontiguousarray(a)), (x, y))
-        if b is not None:
-            im.paste(Image.fromarray(b), (x, y + h))
-        d.text((x + 7, y + 5), f"{k + 1}  {f.shots[k].name}  {t:.2f}", fill=(255, 226, 140), font=look._font(14), stroke_width=2, stroke_fill=(16, 17, 22))
+    many = len(rows) if lines is None else per * max(1, lines // (2 if side else 1))
+    sheets = [rows[i:i + many] for i in range(0, len(rows), many)]
     out.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out, quality=88)
-    return out
+    for old in out.parent.glob(f"{out.stem}-*{out.suffix}"):  # sheets of an earlier look
+        if old.stem.removeprefix(out.stem + "-").isdigit():
+            old.unlink()
+    made = []
+    for n, part in enumerate(sheets):
+        im = Image.new("RGB", (per * w, math.ceil(len(part) / per) * H), (16, 17, 22))
+        d = ImageDraw.Draw(im)
+        for i, (k, t, a, b) in enumerate(part):
+            x, y, s = i % per * w, i // per * H, f.shots[k]
+            im.paste(Image.fromarray(np.ascontiguousarray(a)), (x, y))
+            if b is not None:
+                im.paste(Image.fromarray(b), (x, y + h))
+            d.text((x + 7, y + 5), f"{k + 1}  {s.name}  {t:.2f}", fill=(255, 226, 140), font=look._font(14), stroke_width=2, stroke_fill=(16, 17, 22))
+            d.text((x + 7, y + 23), f"film {s.start + s.to_film(t):.2f}", fill=(190, 198, 214), font=look._font(12), stroke_width=2, stroke_fill=(16, 17, 22))
+        made.append(out if len(sheets) == 1 else out.with_name(f"{out.stem}-{n + 1}{out.suffix}"))
+        im.save(made[-1], quality=88)
+    return made
 
 
 def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None) -> Path:

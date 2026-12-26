@@ -361,6 +361,7 @@ class Shot:
         self.hits: list[dict] = []
         self.own: list[dict] = []  # what blocks know will happen; a mark of the script for the same thing goes first
         self.without: set[str] = set()
+        self.piece: str | None = None  # the finished piece this shot comes from (`flame motion beats`)
         self.free: tuple | None = (30.0, 14.0)  # how far the camera may be turned (sideways, up) until the faces and the blows can be seen
         self.broken: list[tuple] = []  # (seconds, tag): parts of the set that are gone from then on
         self.nudge = (0.0, 0.0, 0.0)  # and how far it was, and how much further away it went
@@ -417,6 +418,7 @@ class Shot:
         self.stops = [q for q in self.stops if abs(q[0] - at) > 0.12] + [(at, max([seconds, *(s for t, s in self.stops if abs(t - at) <= 0.12)]))]
 
     def shake(self, at: float, power: float, seconds: float = 0.35) -> None:
+        """The camera shakes from a moment on: power 0.3 is a step nearby, 1 a heavy blow, 2 a wall that breaks."""
         self.shakes.append((at, power, seconds))
 
     def rate(self, at: float, until: float, on: float = 24) -> "Shot":
@@ -609,7 +611,7 @@ class Shot:
         """What tore in a shot before hangs down from both its ends in this one."""
         rows = []
         for q in self.lines:
-            was = self.fight.strung[q["strung"]] if q.get("strung") is not None else None
+            was = q.get("strung")
             if not was or was["torn"] is None or was["torn"][0] >= self.fight.shots.index(self):
                 rows.append(q)
                 continue
@@ -738,8 +740,8 @@ class Shot:
                         u = float(np.clip((P[j].p - a) @ d / max(1e-9, d @ d), 0, 1))
                         if np.linalg.norm(a + d * u - P[j].p) < r:
                             q["cut"], q["share"] = t, min(0.92, max(0.08, u))
-                            if q.get("strung") is not None and self.fight.strung[q["strung"]]["torn"] is None:
-                                self.fight.strung[q["strung"]]["torn"] = (self.fight.shots.index(self), q["share"])
+                            if q.get("strung") is not None and q["strung"]["torn"] is None:
+                                q["strung"]["torn"] = (self.fight.shots.index(self), q["share"])
                             break
                     if q["cut"] is not None:
                         break
@@ -899,8 +901,8 @@ def load(script: Path) -> "Fight":
 class Fight:
     """A scene for two or more: fighters, a set, shots one after the other."""
 
-    def __init__(self, id: str, title: str | None = None, about: str = "", on: float = 12, stage: str = "dusk"):
-        self.id, self.title, self.about, self.on, self.stage = id, title or id.replace("-", " ").capitalize(), about, on, stage
+    def __init__(self, id: str, title: str | None = None, about: str = "", on: float = 12, stage: str | None = None):
+        self.id, self.title, self.about, self.on, self.stage, self.staged = id, title or id.replace("-", " ").capitalize(), about, on, stage or "dusk", stage is not None  # day, dusk, moon, night; a place brings its own
         self.fighters: dict[str, Fighter] = {}
         self.shots: list[Shot] = []
         self.props: list[dict] = []
@@ -990,12 +992,12 @@ class Fight:
         self.shots.append(s)
         for n, q in enumerate(self.strung):
             s.line(q["a"], q["b"], color=q["color"], thick=q["thick"], fire=0.02 if self.embers and n % 3 == len(self.shots) % 3 else None, burns=max(1.6, seconds * 1.4), by=self.embers if isinstance(self.embers, str) else None)
-            s.lines[-1]["strung"] = n
+            s.lines[-1]["strung"] = q  # the thread itself: `f.strung.clear()` takes them down for the shots after
         return s
 
     def hang(self, a, b, color: str = "#C8203A", thick: float = 0.11) -> None:
         """A thread, a rope or a chain that hangs in the place from the next shot to the end of the fight, between two places (right, up, forward). Whoever runs into it tears it,
-        and what is left of it goes on hanging from both ends. After `f.embers = True` they burn, some in every shot."""
+        and what is left of it goes on hanging from both ends. After `f.embers = True` they burn, some in every shot. `f.strung.clear()` takes all of them down for the shots that come after."""
         self.strung.append({"a": tuple(map(float, a)), "b": tuple(map(float, b)), "color": color, "thick": thick, "torn": None})
 
     @staticmethod
