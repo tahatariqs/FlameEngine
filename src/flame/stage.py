@@ -587,7 +587,7 @@ def path_pose(l, t) -> CF:
 
 def directed_camera(l, t, frame: CF, base: CF, base_fov: float, shake_scale=1.0) -> tuple[CF, float]:
     tr = l["tracks"]
-    w = value(tr["weight"], t)
+    w = value(tr["weight"], min(t, l["finish"] - 0.26))  # in a game the last quarter second gives the camera back to the player; a picture stays in the shot
     cam = look_at(frame.at(sample(tr["position"], t)), frame.at(sample(tr["lookAt"], t)))
     dx, dy, roll = choreo.shake_offset(t, value(tr["shake"], t) * shake_scale)
     pitch, yaw = choreo.shake_turn(t, value(tr["shakeTurn"], t) * shake_scale)

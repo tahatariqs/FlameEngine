@@ -393,8 +393,8 @@ class Scene(Strands, Powers):
         if seconds is None and kind not in SELF_TIMED and "endMarker" not in k:
             seconds = self.seconds - t - 1e-3
         k = {a: _plain(b) for a, b in k.items()}
-        for a, lo, hi in (("speed", 0, 500), ("sizeRange", 0.02, 50)):  # very big or very small moves still fit what a layer may hold
-            if isinstance(k.get(a), (list, tuple)) and all(isinstance(x, (int, float)) for x in k[a]):
+        for a, lo, hi in (("speed", 0 if kind in ("debris", "fracture") else -500, 500), ("sizeRange", 0.02, 50)):  # very big or very small moves still fit what a layer may hold
+            if isinstance(k.get(a), (list, tuple)) and all(isinstance(x, (int, float)) for x in k[a]) and not all(lo <= x <= hi for x in k[a]):
                 k[a] = [round(min(hi, max(lo, x)), 4) for x in k[a]]
         if kind in ("burst", "stream", "debris", "fracture"):  # what is still in the air when the scene ends would be cut off
             v = k["lifetimeSeconds"]

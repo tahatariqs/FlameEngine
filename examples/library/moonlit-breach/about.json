@@ -1,0 +1,121 @@
+{
+ "title": "Moonlit Serpent",
+ "scene": "moonlit-breach",
+ "words": [
+  "water",
+  "sea",
+  "ocean",
+  "dragon",
+  "serpent",
+  "beast",
+  "monster",
+  "moon",
+  "wave",
+  "bite",
+  "creature",
+  "leviathan"
+ ],
+ "idea": "Moonlit sea. A caster calls, and a huge inked sea dragon bursts out of the water, bites through the people on their threads, arches over the moon and dives again.",
+ "made": [
+  "creature",
+  "water_body",
+  "splash",
+  "shed",
+  "ripple",
+  "heave",
+  "victim",
+  "light"
+ ],
+ "how": [
+  "The dragon is s.creature: one body with several shapes (rear, main, …) that it bends between, a jaw, a head that turns, fins that lag behind.",
+  "The splash at the breach is truly simulated water, baked to meshes (s.water_body), not particles.",
+  "The world \"moonlit-sea\" has a moving sea and a sky of drawn clouds with the moon in the middle of the arch.",
+  "Green is kept for the call, the markings of the beast and the bite.",
+  "After the dive the tail follows, then a column of water, then rings on the surface."
+ ],
+ "why": [
+  "The picture is composed: the body makes a bridge, the moon stands inside it, the caster stands under it.",
+  "The body needs time to pass. We see head, neck, belly and tail in this order.",
+  "Drawn lines and flat colours on a moving 3D shape: it looks like an illustration that woke up.",
+  "Water reacts at every place where the beast touches it, going out and going in."
+ ],
+ "frames": [
+  {
+   "t": 0.15,
+   "name": "The call",
+   "what": "A green light in a hand; people hang on threads.",
+   "how": "s.victim in a loop, a light on the hand.",
+   "why": "The bait."
+  },
+  {
+   "t": 0.55,
+   "name": "Breach",
+   "what": "The head breaks out of the sea in a tower of water.",
+   "how": "s.creature with the shape \"rear\", s.water_body.",
+   "why": "A quarter of a second from nothing to huge."
+  },
+  {
+   "t": 1.05,
+   "name": "Open jaws",
+   "what": "It rears over them, water runs off it.",
+   "how": "`jaw` keys, `head` keys.",
+   "why": "Teeth and an eye: a face."
+  },
+  {
+   "t": 1.62,
+   "name": "The bite",
+   "what": "The jaws shut, green light bursts between the teeth.",
+   "how": "mark \"bite\": light, sparks and shake at the same time.",
+   "why": "One accent colour at one moment."
+  },
+  {
+   "t": 2.3,
+   "name": "It rises",
+   "what": "The neck stretches in front of the moon.",
+   "how": "The shape bends from \"rear\" to \"main\".",
+   "why": "After the bite, slowness: it is not in a hurry."
+  },
+  {
+   "t": 3.1,
+   "name": "It turns down",
+   "what": "The head bows over the caster.",
+   "how": "`head` keys.",
+   "why": "He is as big as one of its teeth."
+  },
+  {
+   "t": 3.5,
+   "name": "The dive",
+   "what": "It goes in on the other side; two crowns of water.",
+   "how": "s.splash where it touches the sea.",
+   "why": "The arch: this is the picture of the film."
+  },
+  {
+   "t": 4.5,
+   "name": "The body follows",
+   "what": "Its back slides over the sky.",
+   "how": "`travel` along the path.",
+   "why": "It has length. You feel it."
+  },
+  {
+   "t": 5.1,
+   "name": "The tail",
+   "what": "The fin stands against the moon and sinks.",
+   "how": "The end of the same body.",
+   "why": "The signature at the end."
+  },
+  {
+   "t": 5.8,
+   "name": "Water",
+   "what": "A column rises where it went down, rings run out.",
+   "how": "s.splash, s.ripple.",
+   "why": "The sea has the last word."
+  },
+  {
+   "t": 6.9,
+   "name": "Quiet",
+   "what": "A small figure in a wide sea.",
+   "how": "A last, slow shot.",
+   "why": "Back to the beginning, and nothing is as before."
+  }
+ ]
+}

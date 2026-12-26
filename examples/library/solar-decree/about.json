@@ -1,0 +1,124 @@
+{
+ "title": "Golden Seals",
+ "scene": "solar-decree",
+ "words": [
+  "gold",
+  "golden",
+  "sun",
+  "holy",
+  "light",
+  "seal",
+  "magic",
+  "circle",
+  "judgement",
+  "divine",
+  "heaven",
+  "pillar",
+  "rune"
+ ],
+ "idea": "An enemy hangs in a pillar of light between two enormous seals. The caster closes one hand, and all of it goes into a single point and comes back as a sun.",
+ "made": [
+  "beam",
+  "seal",
+  "helix",
+  "victim",
+  "pull",
+  "star",
+  "shatter_seal",
+  "crater_pit",
+  "upheaval",
+  "blast"
+ ],
+ "how": [
+  "s.seal draws magic circles that are truly built: rings, stars, runes and tooth wheels that turn against each other. Two of 74 and 92 studs, one on the floor, one in the sky.",
+  "s.helix winds ropes of burning light between them, s.beam is the pillar.",
+  "The hand is a scene of its own: a small seal, a star, sparks pulled into the palm. Then the fist closes and everything obeys.",
+  "At the end the seals break like glass: s.shatter_seal throws their pieces past the camera.",
+  "The crater is s.crater_pit with four rings and molten light in the middle."
+ ],
+ "why": [
+  "Order first, chaos after. Exact circles make the explosion wilder.",
+  "Big things are linked to one small gesture. That is power.",
+  "A single white frame with everything drawn in black lines tells you it is over before the bang.",
+  "Gold on deep blue: the oldest strong pair of colours."
+ ],
+ "frames": [
+  {
+   "t": 0.2,
+   "name": "Caught",
+   "what": "A dark body in a golden pillar, blue lightning.",
+   "how": "s.victim, s.beam, s.bolts.",
+   "why": "It starts in the middle of the action."
+  },
+  {
+   "t": 0.95,
+   "name": "The two seals",
+   "what": "A seal opens above and one below.",
+   "how": "s.cut(wide), s.seal twice.",
+   "why": "From a person to a cathedral in one cut."
+  },
+  {
+   "t": 1.6,
+   "name": "Ropes",
+   "what": "Burning ropes wind up between them.",
+   "how": "s.helix.",
+   "why": "They connect the two and show which way it goes."
+  },
+  {
+   "t": 2.3,
+   "name": "The hand",
+   "what": "Close behind him: a small seal turns in his palm.",
+   "how": "s.cut(hand), s.seal(upright=True) on s.hand(\"right\").",
+   "why": "The same shape small and near."
+  },
+  {
+   "t": 2.9,
+   "name": "He closes it",
+   "what": "The pillar folds into a point.",
+   "how": "s.pull(close, …) and all the ends placed at the same mark.",
+   "why": "One gesture, everything reacts."
+  },
+  {
+   "t": 3.42,
+   "name": "The drawn frame",
+   "what": "Black and white: lines of a seal, one star.",
+   "how": "s.impact_frame, s.dim, s.star with the cool palette.",
+   "why": "The last moment of order."
+  },
+  {
+   "t": 3.7,
+   "name": "A sun",
+   "what": "A ring of fire, slabs thrown up, rays.",
+   "how": "s.blast, s.feathers, s.upheaval, three rings.",
+   "why": "Biggest shape of the film."
+  },
+  {
+   "t": 4.2,
+   "name": "At the lens",
+   "what": "Black rocks with golden cracks fly past us.",
+   "how": "s.blast(lens=…), debris with glow.",
+   "why": "We are inside it."
+  },
+  {
+   "t": 4.9,
+   "name": "Broken seals",
+   "what": "Pieces of golden runes rain down.",
+   "how": "s.shatter_seal.",
+   "why": "You recognise what it was made of."
+  },
+  {
+   "t": 5.6,
+   "name": "The crater",
+   "what": "The camera rises over a burning hole.",
+   "how": "s.shot(5.6), s.veins, s.scar.",
+   "why": "Slow again."
+  },
+  {
+   "t": 6.7,
+   "name": "It cools",
+   "what": "Four rings of rock, gold in the middle.",
+   "how": "s.crater_pit.",
+   "why": "The quiet proof."
+  }
+ ]
+}

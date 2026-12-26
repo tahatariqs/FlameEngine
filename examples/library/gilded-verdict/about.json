@@ -1,0 +1,127 @@
+{
+ "title": "Emerald",
+ "scene": "gilded-verdict",
+ "words": [
+  "emerald",
+  "green",
+  "crystal",
+  "gem",
+  "jewel",
+  "gold",
+  "prison",
+  "stone",
+  "trap",
+  "glass"
+ ],
+ "idea": "Somebody is trapped inside a giant emerald. A fist closes, the stone falls into one point, a green heart beats three times, and a forest of crystals bursts out.",
+ "made": [
+  "crystal",
+  "crystals",
+  "helix",
+  "nucleus",
+  "star",
+  "feathers",
+  "debris",
+  "rings",
+  "crater_pit"
+ ],
+ "how": [
+  "The stones are meshes with facets, bright edges and painted depth (s.crystal, s.crystals), not pictures of crystals.",
+  "It opens INSIDE the stone: five huge facets close to the lens and a dark body behind them. Then one cut shows what it was.",
+  "s.helix winds molten gold round it. Gold is the second colour in every moment.",
+  "Three heartbeats in the dark: the same stone at 5, 7.4 and 10.6 times its size, each sooner than the last.",
+  "The burst throws gems of three sizes and leaves a ring of leaning crystals, with ripples of gold running out."
+ ],
+ "why": [
+  "Beginning inside is a riddle, and the answer comes after a third of a second.",
+  "The heartbeat: shrink, dark, beat, beat, beat. A pulse is a rhythm that everybody has in the body.",
+  "Hard edges everywhere. Nothing in it is a soft cloud, so it has a character of its own.",
+  "Reflections in a black floor double the green."
+ ],
+ "frames": [
+  {
+   "t": 0.15,
+   "name": "Inside",
+   "what": "Green faces fill the picture, a body struggles.",
+   "how": "Five \"gem\" shapes right before the camera.",
+   "why": "You do not know yet what you see."
+  },
+  {
+   "t": 0.55,
+   "name": "The tower",
+   "what": "It breaks out of the floor with a crown of smaller stones.",
+   "how": "s.cut(tower), s.crystal, s.crystals.",
+   "why": "Grows past its height and settles: weight."
+  },
+  {
+   "t": 1.2,
+   "name": "Gold",
+   "what": "Ropes of molten gold wind round it.",
+   "how": "s.helix twice, against each other.",
+   "why": "A soft line against hard faces."
+  },
+  {
+   "t": 2.0,
+   "name": "It beats",
+   "what": "Rings run out over the floor, the camera sinks.",
+   "how": "s.ring at 0.9, 1.35 and 1.8 s.",
+   "why": "First hint of the pulse."
+  },
+  {
+   "t": 2.5,
+   "name": "The fist",
+   "what": "The stone shrinks into the ropes.",
+   "how": "s.pull(fist), the \"out\" of s.crystal.",
+   "why": "The hand did it."
+  },
+  {
+   "t": 2.9,
+   "name": "One point",
+   "what": "A white core with golden rings racing round it.",
+   "how": "s.nucleus.",
+   "why": "All that size in something as big as a ball."
+  },
+  {
+   "t": 3.45,
+   "name": "The heart",
+   "what": "Dark. A small green stone lights up.",
+   "how": "s.dim and a gem that is scaled up with \"back-out\".",
+   "why": "Quiet."
+  },
+  {
+   "t": 3.75,
+   "name": "Again, bigger",
+   "what": "The third beat fills a quarter of the picture.",
+   "how": "0.22, 0.17 and 0.19 s apart.",
+   "why": "You start to count along. Then it goes off."
+  },
+  {
+   "t": 4.1,
+   "name": "The forest",
+   "what": "Crystals of twenty studs shoot out, gold feathers behind them.",
+   "how": "s.crystals(burst, …, 124), s.feathers, s.blast.",
+   "why": "Sharp shapes in all directions from one point."
+  },
+  {
+   "t": 4.9,
+   "name": "Gems",
+   "what": "Gems tumble past the lens.",
+   "how": "s.debris(kind=\"gem\") in three sizes.",
+   "why": "Material you want to touch."
+  },
+  {
+   "t": 5.9,
+   "name": "The ring",
+   "what": "From the side: a crown of crystals round a glowing hole.",
+   "how": "Six rings of gold, 0.30 s apart.",
+   "why": "It has order again."
+  },
+  {
+   "t": 6.8,
+   "name": "What is left",
+   "what": "A dark crater with gold in it.",
+   "how": "s.crater_pit, s.veins.",
+   "why": "Rest."
+  }
+ ]
+}

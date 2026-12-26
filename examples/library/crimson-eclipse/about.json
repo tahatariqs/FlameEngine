@@ -1,0 +1,114 @@
+{
+ "title": "Red Moon",
+ "scene": "crimson-eclipse",
+ "words": [
+  "red",
+  "moon",
+  "cut",
+  "sword",
+  "slash",
+  "blood",
+  "eclipse",
+  "blade",
+  "light",
+  "split",
+  "crimson",
+  "planet"
+ ],
+ "idea": "A swordsman of light cuts through somebody and through the enormous red moon behind them. One thin line, a breath, and both slide apart.",
+ "made": [
+  "energy_blade",
+  "arc_cut",
+  "cleave",
+  "ring",
+  "star",
+  "punch",
+  "debris",
+  "motes"
+ ],
+ "how": [
+  "s.cleave is the trick: a painted ball that is already two halves. It shows a line first, opens the halves on their own glowing cut faces, holds, and shatters them.",
+  "The place of the camera is given to s.cleave, so the cut runs through the figure and through the moon in the same straight line as seen from there.",
+  "s.arc_cut grows out of the small figure and hangs across the whole moon.",
+  "The figure is cut by the same plane (split-solid) and slides apart at the same moment.",
+  "Five rings race over a mirror floor, one for each beat."
+ ],
+ "why": [
+  "The delay. He cuts at 0.30 s, the line shows at 1.10 s, it opens at 1.92 s. The two waits are what people remember.",
+  "The size: a man, and a moon as wide as the picture, cut by the same stroke.",
+  "Two colours only, red and white, and a black that is really black.",
+  "The mirror floor doubles every shape for free."
+ ],
+ "frames": [
+  {
+   "t": 0.12,
+   "name": "He draws",
+   "what": "A white figure swings a blade in pink lightning.",
+   "how": "s.energy_blade with its torn trail.",
+   "why": "Close first: the man."
+  },
+  {
+   "t": 0.45,
+   "name": "The stroke",
+   "what": "The cut hangs across the moon, as big as the moon.",
+   "how": "s.cut(wide), s.arc_cut.",
+   "why": "From close to enormous in one cut."
+  },
+  {
+   "t": 1.25,
+   "name": "A line",
+   "what": "Everything is quiet. A hair-thin white line runs through both.",
+   "how": "The first stage of s.cleave.",
+   "why": "The most confident second in the film: nothing happens."
+  },
+  {
+   "t": 2.1,
+   "name": "It opens",
+   "what": "The two halves slide apart along the line.",
+   "how": "`opened`, with s.punch, s.flash and s.star.",
+   "why": "Slow and heavy. Big things move slowly."
+  },
+  {
+   "t": 3.0,
+   "name": "Held",
+   "what": "The halves hang there, small lightning jumps between them.",
+   "how": "gap=0.24 and hold.",
+   "why": "You have time to see the inside: a painted cut face with a burning edge."
+  },
+  {
+   "t": 3.8,
+   "name": "The figure too",
+   "what": "From close: the body slides apart in the same way.",
+   "how": "s.cut(close) to the split-solid figure.",
+   "why": "The same event, small and near. It explains the big one."
+  },
+  {
+   "t": 4.35,
+   "name": "Trembling",
+   "what": "Back wide, the halves shake.",
+   "how": "s.cut(back).",
+   "why": "A warning, a quarter of a second long."
+  },
+  {
+   "t": 4.7,
+   "name": "It shatters",
+   "what": "Both halves break into slabs that fly at us.",
+   "how": "`shatter` of s.cleave, s.ring 150 studs wide.",
+   "why": "The pieces keep the painting of the moon, so you know what they are."
+  },
+  {
+   "t": 5.3,
+   "name": "Through the pieces",
+   "what": "He stands still between tumbling slabs.",
+   "how": "A slow shot towards him.",
+   "why": "Calm person, falling world."
+  },
+  {
+   "t": 6.1,
+   "name": "Alone",
+   "what": "One figure on a black mirror.",
+   "how": "The last shot ends on him.",
+   "why": "Who did it."
+  }
+ ]
+}
