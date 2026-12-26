@@ -7,7 +7,7 @@ from flame.core import FlameError
 
 from .body import Spot
 from .fight import Act, Shot
-from .kit import STANCES, _pick, arm, other
+from .kit import STANCES, WEAPONS, _pick, arm, other
 
 PAIRS: dict[str, tuple] = {}
 
@@ -23,7 +23,7 @@ def pair(about: str):
 
 # way: (hand or leg, the place it goes for, distance between the two when it lands, how high it comes)
 BLOWS = {
-    "straight": ("hand", "chin", 3.9), "jab": ("hand", "face", 3.9), "hook": ("hand", "cheek", 3.4), "uppercut": ("hand", "chin", 3.0), "hammer": ("hand", "top", 3.3), "palm": ("hand", "chest", 3.7), "gut": ("hand", "belly", 3.6),
+    "straight": ("hand", "chin", 3.9), "jab": ("hand", "face", 3.9), "hook": ("hand", "cheek", 3.4), "uppercut": ("hand", "chin", 3.0), "hammer": ("hand", "top", 3.3), "palm": ("hand", "chest", 3.7), "lunge": ("hand", "chest", 4.6), "gut": ("hand", "belly", 3.6),
     "front": ("leg", "belly", 3.9), "round": ("leg", "cheek", 3.7), "low": ("leg", "shin", 3.4), "side": ("leg", "chest", 4.2), "spin": ("leg", "chest", 4.2),
 }
 ANSWERS = "take, slap, cross, duck, lean, slip, hop, miss"
@@ -31,6 +31,9 @@ ANSWERS = "take, slap, cross, duck, lean, slip, hop, miss"
 
 def _strike(a: Act, t: float, way: str, hand: str, power: float, charge: float) -> str:
     kind = BLOWS[way][0]
+    if way == "lunge":
+        a.lunge(t, hand, power=power)
+        return hand
     if kind == "hand":
         a.punch(t, hand, way={"palm": "straight", "gut": "straight"}.get(way, way), power=power, charge=charge)
         return hand
@@ -38,7 +41,7 @@ def _strike(a: Act, t: float, way: str, hand: str, power: float, charge: float) 
     return hand + "-foot"
 
 
-@pair("a blow and what the other one does about it. way = straight, jab, hook, uppercut, hammer, palm, gut, front, round, low, side, spin; answer = " + ANSWERS)
+@pair("a blow and what the other one does about it. way = straight, jab, hook, uppercut, hammer, palm, gut, lunge, front, round, low, side, spin; answer = " + ANSWERS)
 def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="right", power=1.0, charge=0.0, gap=None, step=0.3, side=0.0) -> str:
     """`at` is the contact. The one who strikes steps to the right distance first (step=0 leaves the feet alone)."""
     t = a.time(at)
@@ -78,6 +81,9 @@ def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="righ
         s.mark("blocked", t, who=a.who.id, on=b.who.id, power=power, way=way)
     elif answer == "duck":
         b.dodge(t, "duck")
+        if spot in ("chin", "face", "top", "left-cheek", "right-cheek"):  # it goes through the place where the head has just been
+            head = b.ground(t).at((0, 4.55, -0.1))
+            a.touch(limb, t, (float(head[0]), float(head[1]), float(-head[2])), hold=0.03, ease_in=0.09, ease_out=0.16, assist=0.4)
         s.mark("whoosh", t, who=a.who.id, power=power, way=way)
     elif answer == "lean":
         b.dodge(t, "back", far=0.0)
@@ -109,8 +115,9 @@ def _floor(x: float, f: float, yaw=0.0, pitch=0.0, y=0.0) -> Spot:
 
 
 @pair("strength against strength: the one drives a blade or both fists at the other's face, who holds both wrists. Nobody moves, both shake")
-def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, gap=2.55, sway=0.35) -> None:
-    """`a` pushes, `b` holds. `sway` is how far they give way, now to one side, now to the other."""
+def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, sway=0.35) -> None:
+    """`a` pushes, `b` holds. `sway` is how far they give way, now to one side, now to the other. The armed hand is held high, the other
+    one low, so that from b's right side both faces can be seen with the blade between them. Stand about 4 studs apart."""
     t, T = a.time(at), seconds
     push = {"y": -0.62, "lean": 20, "bend": 14, "nod": -8, "turn": 0, "twist": 0, "fwd": 0.3, "l_raise": 84, "r_raise": 88, "l_out": -10, "r_out": -14, "l_roll": 30, "r_roll": 30, "l_elbow": 38, "r_elbow": 34, "w_hold": 0}
     hold = {"y": -0.72, "lean": -10, "bend": 6, "nod": -4, "turn": 0, "twist": 0, "fwd": -0.1, "l_raise": 78, "r_raise": 78, "l_out": 24, "r_out": 24, "l_roll": 10, "r_roll": 10, "l_elbow": 66, "r_elbow": 66, "w_hold": 0}
@@ -124,8 +131,8 @@ def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, gap=2.55, sw
         who.foot("left", max(0.0, t - 0.2), 0.18, _floor(-0.75, 0.95 if k > 0 else 0.85, 4))
         who.foot("right", max(0.0, t - 0.1), 0.18, _floor(0.75, -0.95, -34))
         who.tremble(t + 0.05, T, 1.5 * power)
-    a.touch("right", t, (b, "face", (0.12, -0.05, 0.95)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0.5)
-    a.touch("left", t, (a, "right-hand", (0, 0, 0)), hold=T, ease_in=0.12, ease_out=0.1, gap=0.55, assist=0)
+    a.touch("right", t, (b, "face", (-0.45, -0.1, 1.15)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0.5)
+    a.touch("left", t, (b, "belly", (0.75, -0.25, 1.1)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0)
     b.touch("left", t, (a, "right-wrist"), hold=T, ease_in=0.12, ease_out=0.1, gap=0.5, assist=0.3)
     b.touch("right", t, (a, "left-wrist"), hold=T, ease_in=0.12, ease_out=0.1, gap=0.5, assist=0.3)
     s.mark("clinch", t, who=a.who.id, on=b.who.id, power=power)
@@ -237,11 +244,15 @@ def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power
     for who, way in zip((a, b), ways):
         who.slash(t, way, power=power)
         if seconds:
-            lock = {"y": -0.7, "lean": 20, "bend": 12, "nod": -4, "turn": -8, "twist": -8, "fwd": 0.45, "w_plane": 78, "w_angle": 28, "w_lag": 40, "w_reach": 1.12, "w_high": 0.1, **arm("ahead", "left", elbow=70, out=-10)}
+            lock = {"y": -0.7, "lean": 17, "bend": 10, "nod": -4, "turn": -14, "twist": -10, "fwd": 0.3, "w_plane": 84, "w_angle": -6, "w_lag": 52, "w_reach": 1.36, "w_high": 0.0, **arm("back", "left", elbow=50, out=34)}
             n = max(2, round(seconds / 0.4))
-            rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 20 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.45 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": 0.1 + 0.1 * (i % 2), "twist": -8 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
+            rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 17 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.3 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": 0.1 * (i % 2), "twist": -10 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
             who.act("lock", rows, back=0.25, moment=t + 0.05, start=t + 0.03)
             who.tremble(t + 0.1, seconds, 1.2 * power)
+    if seconds:  # the second blade stays on the first one, wherever that is pushed
+        from .fight import blade
+        la, lb = (min(2.4, max(q[1] for q in WEAPONS[x.weapon][0])) for x in (a, b))
+        b.touch("right", t + 0.084, lambda i: blade(a, s.frames(a, i)).at((0, 0, -la)) + blade(b, s.frames(b, i)).r[:, 2] * lb, hold=seconds - 0.08, ease_in=0.1, ease_out=0.2, assist=0.4, gap=0)
     s.mark("clash", t, who=a.who.id, on=b.who.id, power=power)
 
 

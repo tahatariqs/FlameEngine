@@ -207,6 +207,24 @@ def skid(m: Move, at, back=5.0, seconds=0.6, hand="left", down=False):
     m.mark("skid", t)
 
 
+@block("fight", "out of a crouch straight through somebody: coils low, then the whole body is one line behind one open hand")
+def lunge(m: Move, at, hand="right", power=1.0):
+    t, h, o = m.time(at), hand[0], other(hand)
+    s = 1 if hand == "right" else -1
+    begin, top = m.room(t, t - 0.3, t - 0.085)
+    coil = {"y": -1.25, "lean": 36, "bend": 22, "nod": -14, "turn": -34 * s, "twist": -30 * s, "fwd": -0.3, f"{h}_raise": -16, f"{h}_out": 16, f"{h}_roll": 0, f"{h}_elbow": 118, f"{h}_wrist": 40, **arm("ahead", o, out=18, elbow=40)}
+    line = {"y": -0.62, "lean": 38 + 5 * power, "bend": 6, "nod": -10, "turn": 24 * s, "twist": 26 * s, "fwd": 1.0 + 0.25 * power, "x": 0.1 * s, f"{h}_raise": 92, f"{h}_out": -4, f"{h}_roll": 0, f"{h}_elbow": 0, f"{h}_wrist": 72, **arm("back", o, out=34, elbow=16)}
+    m.act("lunge", [(top, "stop", coil), (t, "hit", line), (t + 0.12, "stop", {**line, "fwd": line["fwd"] + 0.25, "lean": line["lean"] + 3}), (t + 0.3 + 0.08 * power, "stop", {**line, "fwd": line["fwd"] + 0.2})], back=0.34, moment=t, start=begin)
+    front, back_ = ("left", "right") if s > 0 else ("right", "left")
+    m.foot(front, top, t - top, Spot(-0.55 * s, 1.75, yaw=-4 * s), 0.16, "in")
+    m.foot(back_, top + 0.02, t - top, Spot(0.5 * s, -1.5, yaw=-30 * s, pitch=-34), 0.06, "in")
+    for f in (front, back_):
+        m.foot(f, t + 0.36 + 0.08 * power, 0.26, None, 0.16)
+    m.pause(t, 0.06 * power)
+    m.shake(t, 0.7 * power)
+    m.mark("hit", t)
+
+
 @block("fight", "struck so hard that it flies: thrown back through the air for some studs; land = feet, back, wall; turn over = whole turns in the air")
 def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, power=1.5):
     t, A = m.time(at), air
@@ -336,8 +354,8 @@ def hurt(m: Move, at, where="head", power=1.0, side="front"):
         a = {"lean": -10 * p, "bend": -22 * p, "nod": -34 * p, "look": 46 * s * p, "twist": 26 * s * p, "side": 14 * s, "fwd": -0.3 * p, "y": -0.16, **arm("open", out=34 + 12 * p, elbow=54)}
         b = {"lean": 4, "bend": 14 * p, "nod": 22, "look": 14 * s, "twist": 12 * s, "fwd": -0.35 * p, "y": -0.36, **arm("open", out=20, elbow=70)}
     elif where == "body":
-        a = {"lean": 22 * p, "bend": 34 * p, "nod": 26 * p, "twist": 18 * s, "fwd": -0.55 * p, "y": -0.34, **arm("open", out=20, elbow=40), "l_raise": 62, "r_raise": 62}
-        b = {"lean": 20 * p, "bend": 36 * p, "nod": 36, "fwd": -0.5 * p, "y": -0.52, **arm("fold", elbow=118)}
+        a = {"lean": 13 * p, "bend": 30 * p, "nod": 24 * p, "twist": 18 * s, "fwd": -0.55 * p, "y": -0.34, **arm("open", out=20, elbow=40), "l_raise": 62, "r_raise": 62}
+        b = {"lean": 14 * p, "bend": 32 * p, "nod": 30, "fwd": -0.5 * p, "y": -0.52, **arm("fold", elbow=118)}
     else:
         _pick({"head": 1, "body": 1, "back": 1}, where, "place")
         a = {"lean": 6, "bend": -30 * p, "nod": -30, "fwd": 0.5 * p, "y": -0.2, **arm("back", out=52)}
@@ -464,8 +482,8 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True):
     m.mark("hit", t)
 
 
-@block("weapon", "a thrust with the point first")
-def stab(m: Move, at, power=1.0, charge=0.0):
+@block("weapon", "a thrust with the point first; hold keeps it out, for a point that is stuck")
+def stab(m: Move, at, power=1.0, charge=0.0, hold=0.14):
     two, W = _armed(m, "stab")
     t = m.time(at)
     w, r = m.wind(0.17 + 0.08 * power), m.rush(0.07 + 0.03 * power)
@@ -475,11 +493,11 @@ def stab(m: Move, at, power=1.0, charge=0.0):
     P0 |= {"w_lag": 4}
     P1 = {"turn": 8, "twist": 8, "lean": 18, "bend": 12, "fwd": 0.75, "y": -0.62, "w_plane": 0, "w_angle": -6 if not two else 0, "w_lag": -6, "w_reach": 1.66 if not two else 1.42, "w_high": 0.0, **off("back", out=34)}
     rows = [(top - charge, "stop", P0)] if charge else []
-    rows += [(top, "stop", P0), (t, "snap", P1), (t + 0.14, "stop", {**P1, "fwd": 0.8, "lean": 20})]
+    rows += [(top, "stop", P0), (t, "snap", P1), (t + 0.14, "stop", {**P1, "fwd": 0.8, "lean": 20}), *([(t + hold, "stop", {**P1, "fwd": 0.84, "lean": 21})] if hold > 0.2 else [])]
     m.act("stab", rows, back=m.rest(0.4), moment=t, start=begin)
     s = STANCES[m._stance_at(t)][1]
     m.foot("left", top - 0.03, t - top + 0.03, Spot(s.x, s.fwd + 0.8 * power, yaw=s.yaw), 0.26, "in")
-    m.foot("left", t + 0.3, 0.26, None, 0.14)
+    m.foot("left", t + 0.16 + hold, 0.26, None, 0.14)
     m.pause(t, 0.05 * power * W)
     m.shake(t, 0.4 * power * W)
     m.mark("hit", t)

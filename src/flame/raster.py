@@ -105,6 +105,7 @@ class Canvas:
 
     def mesh(self, P, T, C, E=None):
         """Many triangles at once: points, triangles, a colour for every point that already has its light (see `lit`)."""
+        P, T, C = self._ahead(np.asarray(P, float), np.asarray(T), np.asarray(C))
         s = self.project(P)
         q = s[T]
         x0, x1 = np.floor(q[..., 0].min(1)), np.ceil(q[..., 0].max(1))
@@ -141,6 +142,30 @@ class Canvas:
             k, px, py, w, z = k[o], px[o], py[o], w[o], z[o]
             self.img[py, px] = ((w * z[:, None])[..., None] * C[T[k]]).sum(1)
             self.z[py, px] = z
+
+    def _ahead(self, P, T, C, near=0.12):
+        """Cuts off what lies behind the camera."""
+        z = (self.cam.p - P) @ self.cam.r[:, 2]
+        back = z[T] < near
+        n = back.sum(1)
+        if not n.any():
+            return P, T, C
+        new, col, tri = [], [], []
+        for t, b in zip(T[(n == 1) | (n == 2)], back[(n == 1) | (n == 2)]):
+            out = []
+            for i in range(3):
+                a, c = t[i], t[(i + 1) % 3]
+                if not b[i]:
+                    out.append((P[a], C[a]))
+                if b[i] != b[(i + 1) % 3]:
+                    k = (near * 1.01 - z[a]) / (z[c] - z[a])
+                    out.append((P[a] + (P[c] - P[a]) * k, C[a] + (C[c] - C[a]) * k))
+            m = len(P) + len(new)
+            new += [p for p, _ in out]
+            col += [c for _, c in out]
+            tri += [(m, m + i, m + i + 1) for i in range(1, len(out) - 1)]
+        T = T[n == 0]
+        return (np.concatenate([P, new]), np.concatenate([T, tri]), np.concatenate([C, col])) if new else (P, T, C)
 
     def lit(self, N, color, glow=0.0) -> np.ndarray:
         """The colour of points that face N in this canvas' light."""

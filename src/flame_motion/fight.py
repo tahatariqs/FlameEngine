@@ -139,6 +139,13 @@ class Act(Move):
         far = float(np.hypot(d[0], d[2]))
         if far < 0.25 and turned < 12:
             return
+        if far > 1.6 and far / seconds > 7 and far < 5 and not run:  # a dash: both feet leave the floor, the front one lands first
+            front, rear = ("left", "right") if S0(self, t0)[1].fwd >= S0(self, t0)[2].fwd else ("right", "left")
+            if d[2] > 0:
+                front, rear = rear, front
+            self.foot(front, t0, seconds * 0.8, None, 0.3, "smooth", 30, when=t0 + seconds)
+            self.foot(rear, t0 + seconds * 0.16, seconds * 0.84, None, 0.26, "smooth", 60, when=t0 + seconds)
+            return
         n = max(2, math.ceil(max(far / (3.4 if run else 2.3), turned / 80)))
         S = STANCES[self._stance_at(t0)]
         ahead = "left" if S[1].fwd >= S[2].fwd else "right"
@@ -238,6 +245,10 @@ class Act(Move):
 
 GAITS = {  # stride, how far ahead a foot lands, share of the time it stands, lift, heel, arms, elbows, chest, bob, lean, how wide
     "stroll": (2.3, 0.75, 0.62, 0.26, 36, 15, 14, 7, 0.05, -2, 0.36), "walk": (2.5, 0.85, 0.60, 0.3, 40, 26, 24, 12, 0.06, 4, 0.38), "run": (4.4, 0.85, 0.42, 0.7, 76, 54, 88, 24, 0.14, 18, 0.3), "sprint": (5.8, 0.95, 0.36, 0.95, 88, 72, 84, 30, 0.2, 30, 0.24)}
+
+
+def S0(a, t: float):
+    return STANCES[a._stance_at(t)]
 
 
 def _near(d: float) -> float:

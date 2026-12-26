@@ -425,7 +425,8 @@ def snapshot(f, shot, t: float, w=480, h=270, cam=None, props=True, stage=None, 
 
 def strip(f, shot, out: Path, times=None, n: int = 12, w=384, h=216, per=4, side=False) -> Path:
     """A shot as a sheet of pictures through its own camera, and with `side` from a still one beside it."""
-    ts = times or [shot.ts[min(len(shot.ts) - 1, round(k * (len(shot.ts) - 1) / max(1, n - 1)))] for k in range(min(n, len(shot.ts)))]
+    n = min(n, len(shot.ts))
+    ts = times or [shot.ts[round(k * (len(shot.ts) - 1) / max(1, n - 1))] for k in range(n)]
     rows = math.ceil(len(ts) / per)
     H = h * (2 if side else 1)
     im = Image.new("RGB", (per * w, rows * H), (16, 17, 22))
