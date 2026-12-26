@@ -48,6 +48,7 @@ def layer_rows(l: dict) -> list:
             a, b = FRAME.p, FRAME.at((2, -9, 4))
             row["to"], row["runs"] = F(b), [{x: F(r[x]) for x in ("p", "u", "w", "o")} for r in choreo.eval_strand(l, t, a, b)]
         elif k == "river":
+            row["step"] = round(choreo.river_step(l), 6)
             row["drift"] = [F(choreo.river_drift(l, i, (t - l["start"]) * i / 4)) for i in range(5)]
             row["tip"] = [round(float(choreo.river_tip(l, l["start"] + (l["stop"] - l["start"]) * i / 4)), 6) for i in range(5)]
         elif k == "ribbon":

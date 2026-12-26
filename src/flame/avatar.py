@@ -276,26 +276,41 @@ def _brows(roll, y=0.3, w=0.24, x=0.22, h=0.055, bend=0.0):
         yield _blob(_bar(s * x, y, w, h, roll * s, bend), INK)
 
 
+def _lids(h=0.27, y=0.1, tilt=0.0, cut=0.0, x=0.215, **_):
+    for s in (-1, 1):
+        yield _blob(_bar(s * x, y - 0.05, 0.19, 0.05, tilt * s, -0.03 if tilt < 8 else 0.0), INK)
+
+
 @lru_cache(None)
 def face(mood: str = "calm", ink: str = INK) -> tuple:
-    """((mesh, colour), …) of a face. calm, focus, angry, grin, shout, hurt, closed, wide."""
-    out = []
+    """((mesh, colour), …) of a face. calm, focus, angry, grin, shout, hurt, pain, closed, wide, weary. "angry-blink" = the same face for the moment its eyes are
+    shut: brows and mouth stay, so that nobody looks happy in the middle of a blow."""
+    mood, _, blink = mood.partition("-")
+    out, eyes = [], _lids if blink else _eyes
     if mood == "calm":
-        out += [*_eyes(ink=ink), _blob(_bar(0, -0.2, 0.3, 0.045, 0, 0.05 * -1), INK)]
+        out += [*eyes(ink=ink), _blob(_bar(0, -0.2, 0.3, 0.045, 0, 0.05 * -1), INK)]
     elif mood == "focus":
-        out += [*_eyes(h=0.24, cut=0.3, tilt=14, ink=ink), *_brows(13, 0.235), _blob(_bar(0, -0.22, 0.2, 0.042), INK)]
+        out += [*eyes(h=0.24, cut=0.3, tilt=14, ink=ink), *_brows(13, 0.235), _blob(_bar(0, -0.22, 0.2, 0.042), INK)]
     elif mood == "angry":
-        out += [*_eyes(h=0.25, cut=0.38, tilt=24, ink=ink), *_brows(24, 0.24, h=0.075), _blob(_bar(0, -0.24, 0.32, 0.14, 0, 0.02), INK), _lift(_blob(_bar(0, -0.24, 0.27, 0.085, 0, 0.01), WHITE))]
+        out += [*eyes(h=0.25, cut=0.38, tilt=24, ink=ink), *_brows(24, 0.24, h=0.075), _blob(_bar(0, -0.24, 0.32, 0.14, 0, 0.02), INK), _lift(_blob(_bar(0, -0.24, 0.27, 0.085, 0, 0.01), WHITE))]
     elif mood == "grin":
-        out += [*_eyes(h=0.22, cut=0.28, tilt=10, ink=ink), *_brows(9, 0.25), _blob(np.array([(-0.24, -0.13), (0, -0.17), (0.24, -0.13), (0.2, -0.24), (0.1, -0.31), (0, -0.33), (-0.1, -0.31), (-0.2, -0.24)]), INK), _lift(_blob(np.array([(-0.2, -0.155), (0, -0.19), (0.2, -0.155), (0.165, -0.235), (0.08, -0.28), (0, -0.295), (-0.08, -0.28), (-0.165, -0.235)]), WHITE))]
+        out += [*eyes(h=0.22, cut=0.28, tilt=10, ink=ink), *_brows(9, 0.25), _blob(np.array([(-0.24, -0.13), (0, -0.17), (0.24, -0.13), (0.2, -0.24), (0.1, -0.31), (0, -0.33), (-0.1, -0.31), (-0.2, -0.24)]), INK), _lift(_blob(np.array([(-0.2, -0.155), (0, -0.19), (0.2, -0.155), (0.165, -0.235), (0.08, -0.28), (0, -0.295), (-0.08, -0.28), (-0.165, -0.235)]), WHITE))]
     elif mood == "shout":
-        out += [*_eyes(h=0.24, cut=0.32, tilt=20, ink=ink), *_brows(20, 0.27, h=0.07), _blob(_oval(0, -0.27, 0.34, 0.36), INK), _lift(_blob(_oval(0, -0.28, 0.27, 0.27), MOUTH)), _lift(_blob(_bar(0, -0.155, 0.24, 0.06, 0, 0.02), WHITE), 0.014), _lift(_blob(_oval(0, -0.36, 0.17, 0.09), TONGUE), 0.014)]
+        # a yell, not a laugh: narrow slanted eyes under heavy brows, the mouth torn open wider below than above, teeth on both sides
+        yell = lambda w, v, h, y: np.array([(-w, y + h), (-w * 0.5, y + h * 1.1), (0, y + h * 1.12), (w * 0.5, y + h * 1.1), (w, y + h), (v, y - h * 0.8), (v * 0.55, y - h), (-v * 0.55, y - h), (-v, y - h * 0.8)])
+        out += [*eyes(h=0.23, cut=0.42, tilt=28, y=0.085, ink=ink), *_brows(27, 0.225, h=0.085), _blob(yell(0.15, 0.2, 0.165, -0.29), INK), _lift(_blob(yell(0.115, 0.16, 0.125, -0.29), MOUTH)), _lift(_blob(_bar(0, -0.19, 0.23, 0.05, 0, 0.0), WHITE), 0.014), _lift(_blob(_bar(0, -0.405, 0.24, 0.04, 0, 0.0), WHITE), 0.014), _lift(_blob(_oval(0, -0.345, 0.17, 0.07), TONGUE), 0.014)]
     elif mood == "hurt":
         for s in (-1, 1):
             out += [_blob(_bar(s * 0.21, 0.13, 0.2, 0.05, -24 * s), INK), _blob(_bar(s * 0.21, 0.05, 0.2, 0.05, 24 * s), INK)]
         out += [_blob(_oval(0, -0.25, 0.26, 0.2), INK), _lift(_blob(_oval(0, -0.255, 0.19, 0.13), MOUTH))]
+    elif mood == "pain":  # eyes pressed shut, teeth clenched, the corners of the mouth down: somebody who holds out
+        for k in (-1, 1):
+            out += [_blob(_bar(k * 0.21, 0.12, 0.2, 0.05, -24 * k), INK), _blob(_bar(k * 0.21, 0.04, 0.2, 0.05, 24 * k), INK)]
+        out += [*_brows(20, 0.25, h=0.07), _blob(_bar(0, -0.25, 0.32, 0.15, 0, 0.09), INK), _lift(_blob(_bar(0, -0.25, 0.265, 0.095, 0, 0.07), WHITE)), _lift(_blob(_bar(0, -0.245, 0.27, 0.014, 0, 0.07), INK), 0.014)]
+    elif mood == "weary":  # after the fight: the lids half down, the brows let go, the mouth a little open
+        out += [*eyes(h=0.2, cut=0.55, tilt=-6, ink=ink), *_brows(-9, 0.25, h=0.055), _blob(_oval(0, -0.24, 0.13, 0.08), INK)]
     elif mood == "closed":
-        out += [_blob(_bar(s * 0.21, 0.07, 0.19, 0.045, 0, 0.05), INK) for s in (-1, 1)] + [_blob(_bar(0, -0.22, 0.2, 0.04), INK)]
+        out += [_blob(_bar(s * 0.21, 0.06, 0.19, 0.045, 0, -0.045), INK) for s in (-1, 1)] + [_blob(_bar(0, -0.22, 0.2, 0.04), INK)]
     elif mood == "wide":
         for s in (-1, 1):
             out += [_blob(_oval(s * 0.21, 0.1, 0.24, 0.32), INK), _lift(_blob(_oval(s * 0.21, 0.1, 0.19, 0.265), WHITE)), _lift(_blob(_oval(s * 0.21, 0.09, 0.08, 0.12, 8), ink), 0.014)]
@@ -305,7 +320,7 @@ def face(mood: str = "calm", ink: str = INK) -> tuple:
     return tuple(out)
 
 
-MOODS = ("calm", "focus", "angry", "grin", "shout", "hurt", "closed", "wide")
+MOODS = ("calm", "focus", "angry", "grin", "shout", "hurt", "pain", "closed", "wide", "weary")
 
 
 def lock(points, width, thick=0.09, tip=0.25) -> tuple:

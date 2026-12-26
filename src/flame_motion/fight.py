@@ -57,6 +57,8 @@ class Fighter:
     def __init__(self, fight: "Fight", id: str, stance: str, weapon: str | None, look: dict):
         self.fight, self.id, self.stance, self.weapon, self.look = fight, id, stance, weapon, look
         self.last: Act | None = None
+        self.alight: float | None = None  # how strongly the weapon (or the fists) burn from now on, in every shot, until it goes out
+        self.carried: list[tuple] = []  # weapons that can be seen on the back or at the hip until they are drawn: (weapon, number of the shot, second)
 
 
 class Act(Move):
@@ -79,6 +81,8 @@ class Act(Move):
         self.lost: list[tuple] = []  # clothes that have come off
         self.holds: list[tuple] = [(-1.0, weapon)]  # what is in the hand from when on
         self.unfolds: tuple | None = None
+        self.before = who.last  # what this one did in the shot before
+        self.carry = 0.17  # seconds in which the pose of the last shot goes over into this one, so that a cut does not swallow half of a movement
 
     # --- time ---
     def time(self, at) -> float:
@@ -255,6 +259,14 @@ class Act(Move):
         """Not on screen between two times."""
         self.gone.append((self.time(at), until))
 
+    def draw_from(self, weapon: str, at) -> None:
+        """The hand takes a weapon from the back or the hip at a time. It hangs there from the first shot of the fight on, so that it does not come out of thin air."""
+        n, t = self.shot.fight.shots.index(self.shot), self.time(at)
+        if not any(w == weapon for w, *_ in self.who.carried):
+            self.who.carried.append((weapon, n, t))
+        self.wield(None, -1)
+        self.wield(weapon, t)
+
     def wield(self, weapon: str | None, at=0.0) -> None:
         """What the hand holds from now on, for the pictures: taking something up, or letting it go (None)."""
         self.holds.append((self.time(at), weapon))
@@ -318,12 +330,13 @@ class Shot:
         self.hits: list[dict] = []
         self.own: list[dict] = []  # what blocks know will happen; a mark of the script for the same thing goes first
         self.without: set[str] = set()
-        self.free: tuple | None = None  # how far the camera may be turned (sideways, up) until the faces and the blows can be seen
+        self.free: tuple | None = (30.0, 14.0)  # how far the camera may be turned (sideways, up) until the faces and the blows can be seen
         self.broken: list[tuple] = []  # (seconds, tag): parts of the set that are gone from then on
         self.nudge = (0.0, 0.0, 0.0)  # and how far it was, and how much further away it went
         self.slows: list[tuple] = []  # stretches in slow motion
         self.rates: list[tuple] = []  # stretches with more or fewer drawings than the rest
         self.open = 36.0  # degrees that heads turn towards the camera when it sees them from the side (0 = not at all)
+        self.clear = True  # arms are led out of the way of heads
         self.solid = True  # bodies and weapons are kept out of each other
         self.hidden: list = []  # tagged parts of the set that stand in the way, drawing by drawing
 
@@ -418,10 +431,10 @@ class Shot:
         self.keys.append({"t": t, "eye": None, "at": None, "fov": float(fov), "roll": float(roll if roll is not None else (self.keys[-1]["roll"] if self.keys else 0)), "how": how, "film": film_key(size, who, angle, high, fill, shift)})
         return self
 
-    def tune(self, wide: float = 30.0, high: float = 9.0) -> "Shot":
-        """The camera of this shot may be turned round what it looks at, so far to either side and up or down, until faces and blows can be seen.
-        All its places turn together, so that its way stays what it was."""
-        self.free = (wide, high)
+    def tune(self, wide: float = 30.0, high: float = 14.0) -> "Shot":
+        """The camera of a shot is turned round what it looks at, so far to either side and up or down, until faces and blows can be seen and no sleeve is in
+        front of them. All its places turn together, so that its way stays what it was. `s.tune(0, 0)` keeps it exactly where you put it."""
+        self.free = (wide, high) if wide or high else None
         return self
 
     def follow(self, at, until, size: str = "full", every: float = 0.16, how: str = "even", **k) -> "Shot":
@@ -446,11 +459,12 @@ class Shot:
         if box.get("stays"):  # it lies there in the shots that follow too
             self.fight.wreck.append((len(self.fight.shots), {**q, "keys": [(0.0, *keys[-1][1:]), (1e3, *keys[-1][1:])]}))
 
-    def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0, fire=None, burns: float = 0.4) -> None:
+    def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0, fire=None, burns: float = 0.4, tears: bool = True) -> None:
         """Something taut between two ends: a thread, a rope, a chain. An end is a place, or (act, "right-hand"). `drawn` = seconds in which it
         shoots out from a to b. At `cut` it parts, at that share of its length, and both halves whip back to their ends.
-        At `fire` it catches fire at a and burns away towards b within `burns` seconds."""
-        self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn, "fire": fire, "burns": burns})
+        At `fire` it catches fire at a and burns away towards b within `burns` seconds. Whoever runs into one tears it, at the place and the moment
+        they touch it, unless `tears` is off or it is tied to them."""
+        self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn, "fire": fire, "burns": burns, "tears": tears})
 
     def stroke(self, at, points, seconds: float = 1.2, drawn: float = 0.2, wide: float = 2.4, burning: bool = True, power: float = 1.0, who: Act | None = None) -> None:
         """A sweep that stays in the air after the blow: `points` = places (right, up, forward) a soft line goes through, painted within `drawn`
@@ -552,8 +566,27 @@ class Shot:
                 out.append(t)
         return out
 
+    def _frayed(self) -> None:
+        """What tore in a shot before hangs down from both its ends in this one."""
+        rows = []
+        for q in self.lines:
+            was = self.fight.strung[q["strung"]] if q.get("strung") is not None else None
+            if not was or was["torn"] is None or was["torn"][0] >= self.fight.shots.index(self):
+                rows.append(q)
+                continue
+            a, b, u = np.array(was["a"]), np.array(was["b"]), was["torn"][1]
+            for end, other, share in ((a, b, u), (b, a, 1 - u)):
+                long = min(float(end[1]) - 0.15, share * float(np.linalg.norm(b - a)))
+                if long > 0.8:
+                    d = (other - end) * [1, 0, 1]
+                    tip = end + 0.9 * d / (float(np.linalg.norm(d)) or 1.0) - [0, long, 0]
+                    rows.append({**q, "a": tuple(end), "b": tuple(tip), "tears": False, "strung": None})
+        self.lines = rows
+
     def solve(self) -> None:
+        from . import stage
         self.leftovers()
+        self._frayed()
         ts, warp = self.drawings(), self.warp()
         self.ts = ts
         for a in self.acts.values():
@@ -573,43 +606,72 @@ class Shot:
                 a.roots.append(a.place * CF((r.p[0], STAND, r.p[2]), r.r))
             a.world = [None] * len(ts)
             a.body_made = b
+            stage.carry_on(a)
         if self.open:
-            self._open_faces()
+            stage.open_faces(self)
         for k in range(3):  # each one's hands move the other, so go round until it has settled
             for a in self.acts.values():
                 for q in a.touches:
                     self._meet(a, q, ts, first=k == 0)
+        if self.clear:
+            from .camera import settle
+            settle(self)
+            stage.clear_faces(self)
         if self.solid:
             from .solid import part
             part(self)
+        self._aim()
+        self._tear()
         from .camera import settle
         settle(self)
 
-    def _open_faces(self) -> None:
-        """Seen from the side a block head is a blank wall: the face is only on its front. So heads turn a little towards the camera, as actors do on a stage."""
-        from .camera import settle
-        settle(self)
+    def _aim(self) -> None:
+        """A blade that is held against something keeps its line, whatever the arm had to do since: no edge that beats up and down like a wiper."""
         for a in self.acts.values():
-            turn = np.zeros(len(self.ts))
-            for i, t in enumerate(self.ts):
-                head = self.frames(a, i)["Neck"]
-                eye, ahead = self.fight.camera(self, t)[0].p - head.p, head.r @ np.array([0, 0, -1.0])
-                off = (math.degrees(math.atan2(-eye[0], -eye[2]) - math.atan2(-ahead[0], -ahead[2])) + 180) % 360 - 180
-                far = abs(off)
-                k = _smooth((far - 20) / 60) * _smooth((158 - far) / 44) * _smooth((head.r[1, 1] - 0.35) / 0.4)
-                turn[i] = math.copysign(self.open * k, off)
-            n = min(3, (len(turn) - 1) // 2)
-            w = np.hanning(2 * n + 3)[1:-1]
-            turn = np.convolve(np.pad(turn, n, mode="edge"), w / w.sum(), "valid")
-            for i, d in enumerate(turn):
-                if abs(d) > 0.5:
+            for q in a.touches:
+                if q["aim"] is None or q["hold"] < 0.25 or not a.weapon:
+                    continue
+                at = [i for i, t in enumerate(self.ts) if q["at"] - 1e-6 <= t <= q["at"] + q["hold"] + 1e-6]
+                e = CHAINS[q["chain"]][2]
+                b = CHAINS[q["chain"]][1]
+                want = {i: unit(np.asarray(self.where(q["aim"], i), float) - self.frames(a, i)[e].p) for i in at}
+                for i in at:
                     P = self.frames(a, i)
-                    neck = P["Waist"].r.T @ axis_angle((0, 1, 0), math.radians(d)) @ P["Neck"].r
-                    far = math.degrees(math.acos(max(-1, min(1, (np.trace(neck) - 1) / 2))))
-                    was = a.rows[i].get("Neck", CF())
-                    if far > 74:
-                        neck = slerp_matrix(was.r, neck, 0.4)
-                    a.rows[i], a.world[i] = {**a.rows[i], "Neck": CF(was.p, neck)}, None
+                    to = unit(sum(want[k] * (1.0 - 0.28 * abs(k - i)) for k in range(i - 3, i + 4) if k in want))
+                    now = P[e].r @ GRIP @ np.array([0, 0, -1.0])
+                    axis = np.cross(now, to)
+                    n = float(np.linalg.norm(axis))
+                    if n > 1e-6:
+                        a.rows[i] = {**a.rows[i], e: CF(a.rows[i][e].p if e in a.rows[i] else (0, 0, 0), P[b].r.T @ axis_angle(axis / n, math.atan2(n, float(now @ to))) @ P[e].r)}
+                for i in at:
+                    a.world[i] = None
+
+    def _tear(self) -> None:
+        """Nobody runs through a taut thread as if it were air: it parts where the body meets it."""
+        joints = (("Neck", 0.85), ("Waist", 1.0), ("Root", 0.9), ("LeftKnee", 0.5), ("RightKnee", 0.5))
+        for q in self.lines:
+            if not q["tears"] or q["cut"] is not None or q["fire"] is not None:
+                continue
+            tied = [e[0] for e in (q["a"], q["b"]) if isinstance(e, tuple) and isinstance(e[0], Act)]
+            for i, t in enumerate(self.ts):
+                if not q["at"] + q["drawn"] <= t < q["until"] or q["cut"] is not None:
+                    continue
+                a, b = (np.asarray(self.where(q[k], i), float) for k in "ab")
+                d = b - a
+                for who in self.acts.values():
+                    if who in tied or any(x <= t < y for x, y in who.gone):
+                        continue
+                    P = self.frames(who, i)
+                    for j, r in joints:
+                        u = float(np.clip((P[j].p - a) @ d / max(1e-9, d @ d), 0, 1))
+                        if np.linalg.norm(a + d * u - P[j].p) < r:
+                            q["cut"], q["share"] = t, min(0.92, max(0.08, u))
+                            if q.get("strung") is not None and self.fight.strung[q["strung"]]["torn"] is None:
+                                self.fight.strung[q["strung"]]["torn"] = (self.fight.shots.index(self), q["share"])
+                            break
+                    if q["cut"] is not None:
+                        break
+        self.lines = [q for q in self.lines if q["cut"] is None or q["cut"] > q["at"] + 1e-6 or not q["tears"]]  # one that would hang through somebody from the start is not there
 
     def drawing(self, t: float) -> int:
         """Which drawing is on screen at a time."""
@@ -781,6 +843,8 @@ class Fight:
         self.middle, self.way, self.length = (0.0, 0.0), np.array([0.0, 1.0]), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
         self.doors: list[dict] = []  # doors of the place that somebody can break out of
         self.gone: set[str] = set()  # tagged parts that are broken for good
+        self.strung: list[dict] = []  # threads that hang in the place from a shot on, see `hang`
+        self.embers = False  # they burn
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
@@ -843,7 +907,15 @@ class Fight:
         if self.shots and (was := self.shots[-1].sun(1e9)) < 1.0:  # a tunnel goes on after the cut
             s.day((0.0, was))
         self.shots.append(s)
+        for n, q in enumerate(self.strung):
+            s.line(q["a"], q["b"], color=q["color"], thick=q["thick"], fire=0.02 if self.embers and n % 3 == len(self.shots) % 3 else None, burns=max(1.6, seconds * 1.4))
+            s.lines[-1]["strung"] = n
         return s
+
+    def hang(self, a, b, color: str = "#C8203A", thick: float = 0.11) -> None:
+        """A thread, a rope or a chain that hangs in the place from the next shot to the end of the fight, between two places (right, up, forward). Whoever runs into it tears it,
+        and what is left of it goes on hanging from both ends. After `f.embers = True` they burn, some in every shot."""
+        self.strung.append({"a": tuple(map(float, a)), "b": tuple(map(float, b)), "color": color, "thick": thick, "torn": None})
 
     @staticmethod
     def spot(right: float, forward: float, up: float = 0.0, yaw: float = 0.0, pitch: float = 0.0, air: bool = False) -> B.Spot:

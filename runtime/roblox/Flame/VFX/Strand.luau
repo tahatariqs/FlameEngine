@@ -131,7 +131,9 @@ function Strand.river(cast: any, layer: any, live: any)
 		arts[i] = cast:image(name)
 	end
 	local c = chain(cast, layer, live, n + 2, arts[1])
-	local step = layer.life / n
+	local step = Choreo.riverStep(layer)
+	local even = step * n / layer.life -- neighbours sway together, however close they lie
+	local was: Vector3?, wasAge = nil, 0 -- where it was a frame ago: places in between are on the way
 	local laid: { any } = {} -- { place, distance, number }, oldest first
 	local count, tint, worn = 0, cast:tint(layer), {}
 	local p, w, s, o, hue = {}, {}, {}, {}, {}
@@ -142,10 +144,14 @@ function Strand.river(cast: any, layer: any, live: any)
 			local age0 = math.min(t, layer.stop) - layer.start
 			if pose and not stopped then
 				while count * step <= age0 + 1e-6 do -- places are laid at fixed moments, so the picture stays where it was laid
-					local last = laid[#laid]
-					table.insert(laid, { pose.Position, if last then last[2] + (pose.Position - last[1]).Magnitude else 0, count })
+					local last, here = laid[#laid], pose.Position
+					if was and age0 > wasAge then
+						here = was:Lerp(here, math.clamp((count * step - wasAge) / (age0 - wasAge), 0, 1))
+					end
+					table.insert(laid, { here, if last then last[2] + (here - last[1]).Magnitude else 0, count })
 					count += 1
 				end
+				was, wasAge = pose.Position, age0
 			end
 			while laid[1] and t - layer.start - laid[1][3] * step > layer.life do
 				table.remove(laid, 1)
@@ -155,7 +161,7 @@ function Strand.river(cast: any, layer: any, live: any)
 				local age = t - born
 				local q = math.clamp(age / layer.life, 0, 1)
 				m += 1
-				p[m] = place + Choreo.riverDrift(layer, k, age)
+				p[m] = place + Choreo.riverDrift(layer, k * even, age)
 				w[m] = wide
 					* at(layer.widthScale, q)
 					* (0.08 + 0.92 * math.clamp(far / math.max(1.2 * wide, 1e-6), 0, 1))

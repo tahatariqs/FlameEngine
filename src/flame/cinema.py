@@ -590,7 +590,7 @@ class Cinema(Stage):
 
     def _river(self, c, l, t, glow):
         """What something that moves leaves behind, laid into the world: places at fixed moments, so the picture stays where it was laid."""
-        step, stop = l["life"] / l["pieces"], min(t, l["stop"])
+        step, stop = choreo.river_step(l), min(t, l["stop"])
         if stop - l["start"] < 1e-3:
             return
         k = ("laid", l["id"])
@@ -612,7 +612,8 @@ class Cinema(Stage):
         if len(P) < 2:
             return
         age = t - np.array(ts)
-        P = np.array([p + choreo.river_drift(l, i, a) for p, i, a in zip(P, ids, age)])
+        even = step * l["pieces"] / l["life"]  # neighbours sway together, however close they lie
+        P = np.array([p + choreo.river_drift(l, i * even, a) for p, i, a in zip(P, ids, age)])
         q = np.clip(age / l["life"], 0, 1)
         P, S, q, age = choreo.through(P, S, q, age)
         C = np.column_stack([lin(life(l["color"], q)) * l["brightness"], life(l["opacity"], q)])
@@ -624,7 +625,7 @@ class Cinema(Stage):
             for j in np.split(np.flatnonzero(worn == a), np.flatnonzero(np.diff(np.flatnonzero(worn == a)) > 1) + 1):
                 if len(j):
                     r = slice(j[0], j[-1] + 2)
-                    self._band(l, P[r], W[r], C[r], U[r], l["wear"][a])
+                    self._band(l, P[r], W[r], C[r], U[r], l["wear"][a], 6)  # finer across: a bend is a fan, and a coarse one shows its seams as a comb
 
     def _swarm(self, c, l, t, glow):
         """Thousands of small neon parts, longer the faster they fly."""

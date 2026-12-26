@@ -222,7 +222,7 @@ def test_the_effect_holds_all_of_it(duel):
     L = {l["id"]: l for l in e["layers"]}
     assert {"red-way", "red-body", "blue-way", "blue-body", "camera"} <= set(L) and sum(l["kind"] == "camera" for l in e["layers"]) == 1
     assert L["red-way"]["from"] == "root" and L["red-body"]["clip"] == "duel-red"
-    assert any(l["binding"] == "red-grip" for l in e["layers"] if l["kind"] == "shape") and any(l["kind"] == "bolt" for l in e["layers"])
+    assert any(l["binding"] == "red-grip" for l in e["layers"] if l["kind"] == "shape") and sum(l["kind"] == "strand" for l in e["layers"]) >= 6 and not any(l["kind"] == "bolt" for l in e["layers"])  # Flame FX spins the threads, nothing draws them twice
     away = [k for k in L["blue-way"]["keys"] if k[1][1] < -50]
     assert away and away[0][0] == pytest.approx(1.0, abs=0.01)  # blue is not in the second shot
     clip = read_json(duel.root / "clips/duel-red.json")

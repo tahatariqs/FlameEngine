@@ -143,6 +143,9 @@ return function(o)
 						same(u, want.u, 1e-4, `{at} thread {k} u`)
 					end
 				end
+				if row.step then
+					same({ Choreo.riverStep(l) }, { row.step }, 1e-5, `{at} step`)
+				end
 				if row.drift then
 					for i, want in row.drift do
 						local d = Choreo.riverDrift(l, i - 1, (t - l.start) * (i - 1) / 4)

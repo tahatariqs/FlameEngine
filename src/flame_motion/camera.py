@@ -245,7 +245,7 @@ def settle(shot) -> None:
 
 
 def clear_view(shot) -> None:
-    """Takes the tagged parts of the set away for as long as they stand between the camera and whoever it films."""
+    """Takes the tagged parts of the set out of a shot in which they stand between the camera and whoever it films."""
     ps, C, R, H = props_of(shot)
     tagged = [k for k, p in enumerate(ps) if p.get("tag")]
     shot.hidden = [frozenset()] * len(shot.ts)
@@ -258,6 +258,8 @@ def clear_view(shot) -> None:
         for q in (t, (t + (shot.ts[i + 1] if i + 1 < len(shot.ts) else shot.seconds)) / 2):
             X |= hit_by(shot.fight.camera(shot, q)[0].p, pts, C, R, H * 1.02).any(axis=0)
         shot.hidden[i] = frozenset(g for g, x in zip(tags, X) if x)
+    away = frozenset().union(*shot.hidden)  # for the whole shot: a tree that goes in the middle of a picture is worse than one that was never there
+    shot.hidden = [away] * len(shot.ts)
 
 
 def blind(shot) -> list[tuple[float, str, float]]:
