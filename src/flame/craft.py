@@ -329,6 +329,8 @@ def starter(id: str, title: str, ask: str) -> str:
         pass
     elif falls:
         L.append('power.sever("target", hit, 0.75, 24, eye=(X + 12.5, 3.4, Z + 1), lasts=1.8)   # the line is in them at the hit, for three quarters of a second nobody knows it, then they slide apart')
+        if wet and "web" in blocks:
+            L.append(f'{"other" if len(names) > 1 and wet == names[1] else "power"}.pour(hit + 0.72, (X, 4.5, Z), "burst", 17)   # and then it all comes out of them: real 3D liquid')
     elif "unmake" in blocks:
         L.append('power.unmake("target", hit + 0.5, 2.0, 1.4)   # they come apart into it, bit by bit')
     elif "dissolve" in blocks:

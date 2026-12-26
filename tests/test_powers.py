@@ -29,7 +29,7 @@ CALLS = {
     "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
     "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "cut_body": lambda s: s.cut_body(s.victim("prey", C, outfit="demon"), 0.8, 0.4), "portrait": lambda s: s.portrait(0, 1),
     "cocoon": lambda s: s.cocoon(s.victim("prey", C), 0.4, 1.8, crush=1.4),
-    "liquid": lambda s: s.liquid(0.5, G, "crown", 12),
+    "liquid": lambda s: s.liquid(0.5, G, "crown", 12), "puddle": lambda s: s.puddle(0.5, 1.5, G, 9),
     "lamp": lambda s: s.smoke(0.3, 1, G, lamps=[s.lamp(C, (0, -1, 0))]), "fog": lambda s: s.fog(0, 3, G, lamps=[s.lamp(C)]), "light_beam": lambda s: s.light_beam(0.2, 2, C, bars=6), "god_rays": lambda s: s.god_rays(0.2, 2.6, G),
     "stand_in_car": lambda s: s.burnout(0.3, 1.5, s.stand_in_car(where=G)), "headlights": lambda s: s.headlights(0.2, 2, s.stand_in_car(where=G)), "burnout": lambda s: s.burnout(0.3, 1.5, s.point("mine", G), ((-2, 0.3, 4), (2, 0.3, 4))),
     "skid": lambda s: (s.move(s.point("heel", G), 0.2, [(0, (0, 0, 0)), (1, (9, 0, 0))]), s.skid(0.2, 1, "heel")),

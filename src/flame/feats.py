@@ -104,7 +104,7 @@ class Feats:
             q["thick"] = round(thick, 1)
         T = min(seconds or span, self.seconds - t - 0.02)
         pace = span / (seconds or span)
-        deep = [mix(p.dark, "#000000", 0.62), mix(p.dark, p.main, 0.36 if thick else 0.42), mix(p.main, p.hot, 0.05 if thick else 0.25), mix(p.hot, "#FFFFFF", 0.15 if thick else 0.6)]
+        deep = [mix(p.dark, "#000000", 0.62), mix(p.dark, p.main, 0.36 if thick else 0.42), mix(p.main, p.hot, 0.05 if thick else 0.25), mix(p.main, p.hot, 0.4) if thick else mix(p.hot, "#FFFFFF", 0.6)]
         a = self.asset("liquid-flow", tint=",".join(deep), **q)
         shine = glow if glow is not None else 0.10 if thick else 0.24
         id = self.add("liquid", t, T, (round(x, 3), round(ground, 3), round(z, 3)), f"{kind}-liquid", asset=a, size=round(S, 3), rotation=[0, round(yaw, 1), 0], time=[[0, 0, "linear"], [T, round(T * pace, 3)]], deepColor=deep[0], midColor=deep[1], lightColor=deep[2], foamColor=deep[3], glow=shine, glowColor=p.main, foam=0.55 if thick else 1.0,

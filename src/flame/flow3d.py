@@ -23,7 +23,7 @@ from scipy import ndimage, sparse
 
 from .rng import stream
 
-VERSION, FPS = 1, 30
+VERSION, FPS = 2, 30
 #          seconds, pull downward, half width, height, half breadth of the space, when it is let go
 KINDS = {"burst": (1.6, 3.4, 1.15, 1.30, 1.15, 0.0), "crown": (1.5, 3.4, 1.05, 1.35, 1.05, 0.0), "pillar": (2.1, 3.2, 0.95, 2.10, 0.95, 0.8), "jet": (1.5, 2.2, 0.80, 0.95, 1.90, 0.9),
          "pour": (1.8, 3.2, 1.05, 1.45, 1.05, 0.9), "orb": (2.4, 3.0, 1.10, 1.70, 1.10, 1.5), "whirl": (2.4, 3.0, 1.05, 1.55, 1.05, 1.6), "wave": (2.0, 2.6, 1.35, 1.10, 1.70, 0.0), "slash": (1.1, 1.8, 1.25, 1.35, 1.40, 0.0)}
@@ -39,6 +39,9 @@ class Tank:
         self.n = np.maximum(8, np.ceil(np.array([2 * half[0], half[1], 2 * half[2]]) / self.h).astype(int))
         self.low, self.rng = np.array([-half[0], 0.0, -half[2]]), rng
         self.P, self.V, self.age = np.zeros((0, 3), np.float32), np.zeros((0, 3), np.float32), np.zeros(0, np.float32)
+        self.W, self.tear = np.zeros(0, np.float32), 0.85  # how much skin a drop gives: uneven, so that what is pulled out thin tears into holes and threads instead of ending as a smooth tongue
+        self.waves = rng.normal(0, 1, (14, 3)), rng.uniform(0, 2 * math.pi, 14)
+        self.free = 0.0  # when it is let go: from then on it breaks up in the air
         self.floor = True
         self.body = None  # an upright capsule nothing can enter: (x, z, radius, height)
         self.mist: list = []
@@ -46,11 +49,15 @@ class Tank:
 
     # --- where drops come from; all in units of the liquid's size ---
     def add(self, P, V) -> None:
+        Q = np.asarray(P, float) - np.asarray(V, float) * self.t  # a stream carries its unevenness along
+        k, f = self.waves
+        W = np.exp(self.tear * 0.55 * sum(np.sin(Q @ (d / np.linalg.norm(d) * w) + q) for d, q, w in zip(k, f, np.geomspace(14, 95, len(k)))) / 1.9)
         P = (np.asarray(P, np.float32) - self.low) / self.h
         ok = ((P > 0.05) & (P < self.n - 1.05)).all(1)
         self.P = np.vstack([self.P, P[ok].astype(np.float32)])
         self.V = np.vstack([self.V, (np.asarray(V, np.float32)[ok] / self.h).astype(np.float32)])
         self.age = np.concatenate([self.age, np.zeros(int(ok.sum()), np.float32)])
+        self.W = np.concatenate([self.W, np.clip(W[ok], 0.12, 2.6).astype(np.float32)])
 
     def fill(self, inside, speed, box, crowd=8) -> None:
         """Drops everywhere in `box` (low, high) where `inside(points)` holds."""
@@ -172,7 +179,7 @@ class Tank:
                 self.V[inside, 2] -= into * w[:, 1]
         ok = ((self.P > (-0.5, -0.5, -0.5)) & (self.P < self.n + (-0.5, 0, -0.5))).all(1)
         if not ok.all():
-            self.P, self.V, self.age = self.P[ok], self.V[ok], self.age[ok]
+            self.P, self.V, self.age, self.W = self.P[ok], self.V[ok], self.age[ok], self.W[ok]
 
     def _press(self, G, wet, solid, count):
         """Take out of the flow what would squeeze the liquid; crowded places push apart a little."""
@@ -242,16 +249,16 @@ def _start(kind, T: Tank, rng, power, lean, loose, high, aim):
     fall = lambda P, V: np.broadcast_to(down, P.shape)
     radius = lambda P, c=(0, 0, 0): np.linalg.norm(P - np.array(c), axis=1)
     if kind == "burst":
-        c, lumps = np.array([0, high, 0]), rng.normal(0, 1, (44, 3)) + (0, 0.35, 0)
+        c, lumps = np.array([0, high, 0]), rng.normal(0, 1, (110, 3)) + (0, 0.35, 0)
         lumps /= np.linalg.norm(lumps, axis=1, keepdims=True)
-        force_ = rng.uniform(0.15, 1.3, 44)
+        force_ = 0.12 + 1.35 * rng.random(110) ** 1.7
 
         def speed(P):
             q = P - c
             d = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-3)
-            k = (np.exp((d @ lumps.T - 1) * 26) * force_).max(1)  # it flies in fingers with thin skin between them
+            k = (np.exp((d @ lumps.T - 1) * 75) * force_).max(1)  # it flies in many fingers with thin skin between them
             return d * (0.85 + 3.3 * k)[:, None] * power + (0.55 * lean, 0.8, 0)
-        T.fill(lambda P: radius(P, c) < 0.25, speed, (c - 0.26, c + 0.26), 10)
+        T.fill(lambda P: np.abs(radius(P, c) - 0.19) < 0.065, speed, (c - 0.26, c + 0.26), 10)  # hollow: a full ball would swell up like jelly
         return None, fall
     if kind == "crown":
         r1 = _rough(rng, 0.17)
@@ -429,6 +436,8 @@ def _skin(T: Tank, fine: float, thin: float):
     P, V = T.P * fine + 3, T.V * T.h
     streak = np.clip(np.linalg.norm(T.V, axis=1) * 0.010, 0, 0.9)[:, None] * T.V / np.maximum(np.linalg.norm(T.V, axis=1, keepdims=True), 1e-3) * fine  # stretched along the way they fly, so that sheets hold together
     dim, size = tuple(n), int(np.prod(n))
+    flown = np.clip((np.minimum(T.age, T.t - T.free) - 0.22) / 0.55, 0, 1) * (T.P[:, 1] * T.h > 0.07)
+    W = T.W * (1 - 0.62 * T.tear * flown)  # in the air it frays: lumps become strings, strings become beads
     D, S = np.zeros(size, np.float32), [np.zeros(size, np.float32) for _ in range(3)]
     for k, w in ((-1, 0.3), (0, 0.4), (1, 0.3)):
         q = P + streak * k
@@ -439,7 +448,7 @@ def _skin(T: Tank, fine: float, thin: float):
             m = w * np.prod([f[:, a] if o[a] else 1 - f[:, a] for a in range(3)], 0)
             j = [np.clip(i[:, a] + o[a], 0, n[a] - 1) for a in range(3)]
             j = (j[0] * n[1] + j[1]) * n[2] + j[2]
-            D += np.bincount(j, m, size).astype(np.float32)
+            D += np.bincount(j, m * W, size).astype(np.float32)
             if k == 0:
                 for a in range(3):
                     S[a] += np.bincount(j, m * V[:, a], size).astype(np.float32)
@@ -493,7 +502,7 @@ def simulate(kind: str, seed: int, out, resolution=64, seconds=0.0, power=1.0, l
     span, loose = seconds or span + max(0.0, loose - free) * (loose > 0), loose or free
     rng = stream(seed, "flow3d", kind)
     T = Tank((X, Y, Z), resolution, rng)
-    T.floor, T.body = bool(floor), tuple(body) if body else None
+    T.floor, T.body, T.tear, T.free = bool(floor), tuple(body) if body else None, 0.85 - 0.45 * thick, loose if kind in ("orb", "whirl") else 0.0
     every, force = _start(kind, T, rng, power, lean, loose, high or HIGH[kind], aim or HIGH[kind])
     pad, F = 1.0, round(span * FPS)
     low, size = np.array([-X - pad, -0.2, -Z - pad]), np.array([2 * X + 2 * pad, Y + 0.6, 2 * Z + 2 * pad])
@@ -501,6 +510,8 @@ def simulate(kind: str, seed: int, out, resolution=64, seconds=0.0, power=1.0, l
     for fr in range(F):
         left = (F - fr) / (FPS * min(0.45, span * 0.3))  # at the end it soaks away: lower and lower, and beads instead of a sheet
         p, t, u, w, lone = _mesh(T, level=0.17 + 0.16 * max(0.0, 1 - left)) if len(T.P) > 20 else (np.zeros((0, 3)), np.zeros((0, 3), int), np.zeros((0, 3)), np.zeros(0), np.zeros(len(T.P), bool))
+        if len(p) and T.floor:
+            p[:, 1] = np.where((p[:, 1] < 0.16) & (p[:, 1] > 0), p[:, 1] * (0.45 + 0.55 * p[:, 1] / 0.16), p[:, 1])  # what lies on the floor lies flat
         if left < 1 and len(p):
             p[:, 1] = np.where(p[:, 1] < 0.4, p[:, 1] * (0.25 + 0.75 * left), p[:, 1])
         if len(T.P):
@@ -508,9 +519,9 @@ def simulate(kind: str, seed: int, out, resolution=64, seconds=0.0, power=1.0, l
             for i in np.flatnonzero(gone):
                 x, v = T.P[i] * T.h + T.low, T.V[i] * T.h
                 if rng.random() < 0.30 * spray and x[1] > 0.04:
-                    drops.append([fr / FPS, min(0.9, span - fr / FPS), *x, *v, T.h * rng.uniform(0.10, 0.34)])
+                    drops.append([fr / FPS, min(0.9, span - fr / FPS), *x, *v, T.h * rng.uniform(0.07, 0.24)])
             if gone.any():
-                T.P, T.V, T.age = T.P[~gone], T.V[~gone], T.age[~gone]
+                T.P, T.V, T.age, T.W = T.P[~gone], T.V[~gone], T.age[~gone], T.W[~gone]
         pts.append(np.round((p - low) / size * 65535).clip(0, 65535).astype(np.uint16))
         spd.append(np.clip(np.round(u * 1000), -32767, 32767).astype(np.int16))
         foam.append((w * 255).astype(np.uint8))
