@@ -7,6 +7,7 @@ other one really is at that drawing. Places in the scene are (right, up, forward
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from pathlib import Path
 
 import numpy as np
@@ -86,6 +87,9 @@ class Act(Move):
 
     def shake(self, at, power: float = 0.6, seconds: float = 0.35) -> None:
         self.shot.shake(self.time(at), power, seconds)
+
+    def flow(self, at, until) -> None:
+        self.shot.rate(self.time(at), self.time(until))
 
     # --- where things are ---
     def ground(self, t: float) -> CF:
@@ -284,6 +288,8 @@ class Shot:
         self.lights: list[tuple] = []
         self.hits: list[dict] = []
         self.without: set[str] = set()
+        self.rates: list[tuple] = []  # stretches with more or fewer drawings than the rest
+        self.solid = True  # bodies and weapons are kept out of each other
         self.hidden: list = []  # tagged parts of the set that stand in the way, drawing by drawing
 
     def put(self, who: Fighter, at=None, face=None, stance: str | None = None, weapon: str | None = "same") -> Act:
@@ -323,6 +329,12 @@ class Shot:
 
     def shake(self, at: float, power: float, seconds: float = 0.35) -> None:
         self.shakes.append((at, power, seconds))
+
+    def rate(self, at: float, until: float, on: float = 24) -> "Shot":
+        """So many drawings a second between two times, whatever the rest of the shot has: 24 makes a turn or a swing one stream, 8 gives
+        something huge its weight. Blows stay on the shot's own few drawings, and that difference is what makes them hit."""
+        self.rates.append((float(at), float(until), on))
+        return self
 
     def cam(self, *keys) -> "Shot":
         """The camera: (seconds, eye, looks at, field of view, roll, how it gets there). Eye and look are places in the scene, or
@@ -390,8 +402,17 @@ class Shot:
 
     # --- working it out ---
     def drawings(self) -> list[float]:
-        n = max(1, round(self.seconds * (self.on or 60)))
-        return [i / (self.on or 60) for i in range(n)]
+        if not self.on or not self.rates:
+            n = max(1, round(self.seconds * (self.on or 60)))
+            return [i / (self.on or 60) for i in range(n)]
+        out, last, since = [], None, 0
+        for i in range(max(1, round(self.seconds * 24))):  # on the pictures of a film
+            on = max((r for a, z, r in self.rates if a - 1e-6 <= i / 24 < z - 1e-6), default=self.on)
+            if on != last:
+                last, since = on, i if on < self.on else 0
+            if (i - since) % max(1, round(24 / on)) == 0 or i == 0:
+                out.append(i / 24)
+        return out
 
     def solve(self) -> None:
         ts, warp = self.drawings(), self.warp()
@@ -417,12 +438,15 @@ class Shot:
             for a in self.acts.values():
                 for q in a.touches:
                     self._meet(a, q, ts, first=k == 0)
+        if self.solid:
+            from .solid import part
+            part(self)
         from .camera import settle
         settle(self)
 
     def drawing(self, t: float) -> int:
         """Which drawing is on screen at a time."""
-        return min(len(self.ts) - 1, max(0, int(t * len(self.ts) / self.seconds + 1e-4)))
+        return max(0, bisect_right(self.ts, t + 1e-4) - 1)
 
     def away(self, i: int) -> frozenset:
         """What is left out of the set at drawing i."""
@@ -581,6 +605,7 @@ class Fight:
         self.set: dict = {}
         if MADE:
             MADE.append(self)
+        self.space: tuple | None = None
         self.done = False
 
     def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, **look) -> Fighter:
@@ -602,6 +627,22 @@ class Fight:
     def post(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
         """An upright round block: a trunk, a pillar, a barrel. size = (width, height, depth)."""
         self.box(at, size, color, turn, shape="post", **more)
+
+    def inside(self, low, high) -> None:
+        """The room the camera never leaves, corner to corner in (right, up, forward): put it a little inside the walls. A camera asked for
+        behind a wall stands in front of it and looks wider, so that it shows the same and no wall has to go."""
+        self.space = np.minimum(spot3(low), spot3(high)), np.maximum(spot3(low), spot3(high))
+
+    def _indoors(self, eye, at, fov: float) -> tuple:
+        if self.space is None:
+            return eye, fov
+        lo, hi = self.space
+        at = np.clip(at, lo + 0.05, hi - 0.05)
+        d = eye - at
+        with np.errstate(divide="ignore", invalid="ignore"):
+            k = np.where(d > 1e-9, (hi - at) / d, np.where(d < -1e-9, (lo - at) / d, 9.0))
+        k = float(min(1.0, np.min(k)))
+        return at + d * k, min(100.0, 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) / max(k, 0.05))))
 
     def shot(self, seconds: float, name: str = "", on: float | None = None) -> Shot:
         """The next shot. `on` is how many drawings a second its bodies get: 12 is anime, 24 for a fast turn, 0 for as many as the screen shows."""
@@ -638,13 +679,15 @@ class Fight:
             near = K[max(0, i - 1):i + 3]
             row = np.array([[*place(q["eye"]), *place(q["at"]), q["roll"], q["fov"]] for q in near])
             v = _glide([q["t"] for q in near], row, t, min(i, 1))
-            c = look_at(v[:3], v[3:6])
-            return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(v[6]))), float(v[7])
+            eye, fov = self._indoors(v[:3], v[3:6], float(v[7]))
+            c = look_at(eye, v[3:6])
+            return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(v[6]))), fov
         x = 0.0 if n is k else HOW[n["how"]](max(0.0, min(1.0, (t - k["t"]) / max(1e-6, n["t"] - k["t"]))))
         mix = lambda a, b: a + (b - a) * x
         eye, at = mix(place(k["eye"]), place(n["eye"])), mix(place(k["at"]), place(n["at"]))
+        eye, fov = self._indoors(eye, at, mix(k["fov"], n["fov"]))
         c = look_at(eye, at)
-        return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(mix(k["roll"], n["roll"])))), mix(k["fov"], n["fov"])
+        return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(mix(k["roll"], n["roll"])))), fov
 
     def at(self, t: float) -> tuple[Shot, float]:
         for s in self.shots:
@@ -676,8 +719,9 @@ def s_follow(s: Shot, v, t: float) -> np.ndarray:
     soft = float(v[2]) if len(v) > 2 else 0.22
     if a.rows:
         ts = s.ts
+        mids = [(x + y) / 2 for x, y in zip(ts, [*ts[1:], s.seconds])]
         def hips(q):
-            i = min(len(ts) - 1, max(0, q * (len(ts) / s.seconds) - 0.5))
+            i = float(np.interp(q, mids, range(len(ts))))
             k = int(i)
             n = min(len(ts) - 1, k + 1)
             return s.frames(a, k)["Root"].p * (1 - (i - k)) + s.frames(a, n)["Root"].p * (i - k)

@@ -17,7 +17,7 @@ from flame.xform import CF, axis_angle, euler_yxz, slerp_matrix, unit
 FPS = 60
 GROUPS = {"at": ("x", "y", "fwd"), "hips": ("lean", "turn", "tilt"), "chest": ("bend", "twist", "side"), "head": ("nod", "look", "cock"),
           "right": ("r_raise", "r_out", "r_roll", "r_elbow", "r_wrist", "r_flick"), "left": ("l_raise", "l_out", "l_roll", "l_elbow", "l_wrist", "l_flick"),
-          "swing": ("w_plane", "w_angle", "w_lag", "w_reach", "w_hold", "w_high", "w_turn")}
+          "swing": ("w_plane", "w_angle", "w_lag", "w_reach", "w_hold", "w_high", "w_turn", "w_ahead", "w_side", "w_free")}
 CHANNELS = [c for g in GROUPS.values() for c in g]
 GROUP_OF = {c: g for g, cs in GROUPS.items() for c in cs}
 LEAD = {"at": 0.055, "hips": 0.06, "chest": 0.035, "head": 0.045, "right": 0.0, "left": 0.0, "swing": 0.0}  # power travels from the floor to the hand
@@ -345,7 +345,7 @@ class Body:
         a, th, lag, w = math.radians(s["w_plane"]), math.radians(s["w_angle"]), math.radians(s["w_lag"]), min(1.0, s["w_hold"])
         e, f = np.array([math.cos(a), math.sin(a), 0]), np.array([0, 0, -1.0])
         way = lambda q: f * math.cos(q) + e * math.sin(q)
-        middle = np.array([0.0 if self.two_hands else 0.42, 0.28 + s["w_high"], -0.12])
+        middle = np.array([(0.0 if self.two_hands else 0.42) + s["w_side"], 0.28 + s["w_high"], -0.12 - s["w_ahead"]])
         grip, d = chest.at(middle) + round_ @ way(th) * s["w_reach"], round_ @ way(th + lag)
         if self.blade and STAND + grip[1] + d[1] * self.blade < 0.06:  # the floor stops a blade
             y = (0.06 - STAND - grip[1]) / self.blade
@@ -362,8 +362,9 @@ class Body:
             Q[Side + "Wrist"] = CF((0, 0, 0), arm.T @ _onto(arm @ BLADE, d) @ arm)
             hand = forward(Q)[1][Side + "Wrist"].p
             off = max(off, float(np.linalg.norm(hand - goal)))
+            k = w * (1 - max(0.0, min(1.0, s["w_free"]))) if side == "left" else w  # the second hand can let go
             for j in ("Shoulder", "Elbow", "Wrist"):
-                P[Side + j] = CF((0, 0, 0), slerp_matrix(P[Side + j].r, Q[Side + j].r, w))
+                P[Side + j] = CF((0, 0, 0), slerp_matrix(P[Side + j].r, Q[Side + j].r, k))
         return P, off
 
 

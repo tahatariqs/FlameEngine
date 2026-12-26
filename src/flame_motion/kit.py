@@ -48,7 +48,7 @@ STANCES = {
     "fight": ({"y": -0.26, "fwd": 0.05, "lean": 7, "bend": 9, "turn": -30, "twist": -12, "nod": 6, **arm("guard", "left"), **arm("chin", "right")}, Spot(-0.55, 0.78, yaw=-8), Spot(0.55, -0.68, yaw=-46), "fists up, left foot in front"),
     "sword": ({"y": -0.24, "lean": 6, "bend": 6, "turn": -20, "twist": -6, "nod": 4, "w_plane": 64, "w_angle": 34, "w_lag": 40, "w_reach": 1.12, "w_hold": 1, "w_high": -0.25, **arm("open", "left", elbow=74, roll=30)}, Spot(-0.55, 0.72, yaw=-4), Spot(0.6, -0.66, yaw=-42), "one-handed weapon ready"),
     "greatsword": ({"y": -0.34, "lean": 9, "bend": 9, "turn": -26, "twist": -10, "nod": 4, "w_plane": 76, "w_angle": 28, "w_lag": 44, "w_reach": 1.08, "w_hold": 1, "w_high": -0.4}, Spot(-0.65, 0.8, yaw=-4), Spot(0.68, -0.74, yaw=-46), "a big weapon in both hands"),
-    "spear": ({"y": -0.42, "lean": 9, "bend": 8, "turn": -46, "twist": -12, "nod": 5, "w_plane": 90, "w_angle": -34, "w_lag": 40, "w_reach": 0.95, "w_hold": 1, "w_high": -0.2}, Spot(-0.55, 1.05, yaw=-4), Spot(0.62, -0.92, yaw=-52), "a long shaft in both hands, the point at the enemy"),
+    "spear": ({"y": -0.36, "lean": 7, "bend": 6, "turn": -34, "twist": -10, "nod": 5, "w_plane": 90, "w_angle": -50, "w_lag": 56, "w_reach": 0.9, "w_hold": 1, "w_high": -0.45, "w_side": 1.15, **arm("open", "left", elbow=70, out=12, roll=24)}, Spot(-0.55, 0.95, yaw=-4), Spot(0.62, -0.85, yaw=-48), "a long shaft under the arm, the point at the enemy, the other hand free"),
     "knife": ({"y": -0.5, "lean": 16, "bend": 14, "turn": -24, "twist": -10, "nod": 2, "w_plane": 60, "w_angle": 6, "w_lag": 20, "w_reach": 1.2, "w_hold": 1, "w_high": -0.35, **arm("cover", "left", out=4)}, Spot(-0.6, 0.95, yaw=-4), Spot(0.62, -0.9, yaw=-46), "low and coiled, the short blade in front"),
     "loose": ({"y": -0.16, "lean": -2, "bend": 3, "turn": -26, "twist": -8, "nod": 2, "l_raise": 34, "l_out": 16, "l_roll": 16, "l_elbow": 34, "l_wrist": 24, "r_raise": 14, "r_out": 14, "r_roll": 30, "r_elbow": 66}, Spot(-0.52, 0.7, yaw=-6), Spot(0.52, -0.62, yaw=-44), "an open hand in front, in no hurry"),
     "mage": ({"y": -0.14, "bend": -3, "turn": -10, **arm("open")}, Spot(-0.56, 0.42, yaw=4), Spot(0.56, -0.38, yaw=-26), "hands open and ready to cast"),
@@ -67,7 +67,7 @@ WEAPONS = {  # (blocks drawn in the picture: size, how far along the blade its m
     "greatsword": ([((0.62, 0.14, 4.8), 3.0, "#C9D3E0"), ((1.5, 0.24, 0.26), 0.55, "#B08636"), ((0.22, 0.22, 1.5), -0.2, "#3B2A22")], 2, "greatsword", 1.45),
     "hammer": ([((0.24, 0.24, 4.2), 1.3, "#6B4A33"), ((2.0, 1.3, 1.2), 3.3, "#8A93A3")], 2, "greatsword", 1.6),
     "axe": ([((0.22, 0.22, 3.6), 1.1, "#6B4A33"), ((1.5, 0.16, 1.1), 2.6, "#B9C4D2")], 2, "greatsword", 1.4),
-    "spear": ([((0.18, 0.18, 6.4), 1.0, "#9C6B43"), ((0.4, 0.1, 1.0), 4.6, "#D7DEE8")], 2, "spear", 1.1),
+    "spear": ([((0.18, 0.18, 5.4), 0.9, "#9C6B43"), ((0.4, 0.1, 1.0), 4.0, "#D7DEE8")], 1, "spear", 1.1),
     "rod": ([((0.2, 0.2, 4.2), 0.9, "#AEB8C6"), ((0.28, 0.28, 0.5), -1.1, "#4C5666"), ((0.28, 0.28, 0.4), 2.95, "#4C5666")], 1, "sword", 0.9),
     "knife": ([((0.2, 0.09, 1.25), 1.0, "#DCE4EE"), ((0.2, 0.2, 0.7), 0.0, "#2A2230")], 1, "knife", 0.7),
     "staff": ([((0.2, 0.2, 5.0), 0.7, "#5B4132"), ((0.6, 0.6, 0.6), 3.3, "#7FD4FF")], 1, "sword", 1.0),
@@ -224,6 +224,10 @@ class Move:
         if seconds > 0:
             self.stops.append((self.time(at), seconds * (1 + 0.8 * self.f["heavier"]) * (1 - 0.6 * self.f["calmer"])))
 
+    def flow(self, at, until) -> None:
+        """This stretch is one unbroken stream: a spin, a roll, a swing. In a scene it gets a new drawing for every picture; a move alone is
+        smooth anyway."""
+
     def shake(self, at, power: float = 0.6, seconds: float = 0.35) -> None:
         """A hit the camera feels, for players who watch through the cinematic camera."""
         self.shakes.append((self.time(at), power, seconds))
@@ -276,7 +280,6 @@ class Move:
         S = STANCES[self.first]
         b = Body(S[0], (S[1], S[2]))
         b.two_hands = bool(self.weapon and WEAPONS[self.weapon][1] == 2)
-        b.grips = (0.5, -0.75) if self.weapon == "spear" else b.grips
         b.blade = max(a + s[2] / 2 for s, a, _ in WEAPONS[self.weapon][0]) if self.weapon else 0.0
         b.breath = self.breath * (1 - 0.5 * self.f["calmer"])
         if self.loop:

@@ -90,6 +90,7 @@ def kick(m: Move, at, leg="right", way="round", power=1.0, charge=0.0):
         over = {**hit, "turn": -s * 268, "tilt": s * 44, "twist": s * 34}
         rows = [(top - w, "stop", {"turn": s * 34, "twist": s * 26, "y": -0.42, **arm("guard")}), (top, "flow", turned), (t, "hit", over), (t + 0.10, "stop", {**over, "tilt": s * 38, "turn": -s * 290}),
                 (t + 0.36, "stop", {"turn": -s * 360 + base}), (t + 0.37, "wrap", {})]
+        m.flow(top - w, t)
         m.act("spin kick", rows, back=0.3, moment=t, start=top - w - 0.26)
         pivot = other(leg)
         q = STANCES[m._stance_at(t)][1 if pivot == "left" else 2]
@@ -261,6 +262,7 @@ def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, 
             m.foot(side, end + 0.12, 0.36, Spot(x * 1.2, 1.5 + 0.2 * s, yaw=-14 * s, pitch=-10), 0.0, "in", when=end + 0.5)
         else:
             m.foot(side, end - 0.05, 0.2, Spot(x * 1.2, 0.0, 0.1, -10 * s, -40, True), 0.0)
+    m.flow(t + 0.08, end)
     m.shake(end, 0.4 * power)
     m.mark("launched", t)
     m.mark("land", end)
@@ -268,13 +270,18 @@ def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, 
 
 @block("weapon", "turn what is held round in the hand; way = front (a wheel before the body), side (a wheel beside it), over (round over the head)")
 def twirl(m: Move, at, seconds=0.8, turns=2, way="front", hand_high=0.0):
+    """The arm is stretched and the other hand lets go, so that nothing of the body is inside the wheel."""
     _armed(m, "twirl")
     t, T = m.time(at), seconds
-    base = _pick({"front": {"w_plane": 90, "w_turn": 80, "w_angle": 40, "w_reach": 0.9, "w_high": 0.1 + hand_high, "turn": -6, "twist": 0}, "side": {"w_plane": 90, "w_turn": -8, "w_angle": 30, "w_reach": 0.95, "w_high": -0.2 + hand_high, "turn": -24, "twist": -14}, "over": {"w_plane": 6, "w_turn": 0, "w_angle": 60, "w_reach": 0.7, "w_high": 1.5 + hand_high, "turn": 0, "twist": 0}}, way, "way to twirl")
-    body = {"y": -0.4, "lean": 4, "bend": 4, "w_hold": 1, **base, **arm("open", "left", out=40)}
+    long = max(along + size[2] / 2 for size, along, _ in WEAPONS[m.weapon][0]) > 3.4
+    base = _pick({"front": {"w_plane": 90, "w_turn": 90, "w_ahead": 2.0, "w_side": 0.7, "w_high": (0.75 if long else 0.15) + hand_high, "turn": -16, "twist": -10, "lean": -5, "bend": -3},
+                  "side": {"w_plane": 90, "w_turn": 0, "w_ahead": 0.9, "w_side": 2.6, "w_high": (0.7 if long else 0.1) + hand_high, "turn": 10, "twist": -14, "lean": 0, "bend": 0, "tilt": 3},
+                  "over": {"w_plane": 0, "w_turn": 0, "w_ahead": 0.3, "w_side": 0.7, "w_high": 2.15 + hand_high, "turn": -8, "twist": -6, "lean": -3, "bend": -5, "nod": -12}}, way, "way to twirl")
+    body = {"y": -0.2 if long else -0.34, "w_hold": 1, "w_reach": 0.0, "w_angle": 0, "w_free": 1, **base, **arm("back", "left", out=46, elbow=36)}
     n = max(3, round(4 * turns))
-    rows = [(t + T * i / n, "stop" if i in (0, n) else "flow", {**body, "w_lag": 360 * turns * i / n, "side": 5 * math.sin(2 * math.pi * i / n), "twist": base["twist"] + 10 * math.sin(4 * math.pi * i / n)}) for i in range(n + 1)]
+    rows = [(t + T * i / n, "stop" if i in (0, n) else "flow", {**body, "w_lag": 360 * turns * i / n, "side": 5 * math.sin(2 * math.pi * i / n), "y": body["y"] - 0.12 * math.sin(math.pi * i / n) ** 2, "twist": base["twist"] + 9 * math.sin(4 * math.pi * i / n)}) for i in range(n + 1)]
     m.act("twirl", rows + [(t + T + 0.005, "wrap", {**body, "w_lag": 0})], back=0.24, moment=t, start=max(0, t - 0.2))
+    m.flow(t - 0.17, t + T + 0.2)
     m.mark("twirl", t)
 
 
@@ -312,6 +319,7 @@ def wall_run(m: Move, at, side="right", out=5.5, height=5.0, seconds=0.45, air=0
     for f, x in (("left", -0.45), ("right", 0.45)):
         m.foot(f, t + T + 0.05, air * 0.4, Spot(x, 0.7, 1.0, 0, 10, True), 0.0)
         m.foot(f, t + T + air * 0.62, air * 0.38, None, 0.0)
+    m.flow(t - 0.1, t + T + air)
     m.mark("wall", t)
     m.mark("land", t + T + air)
 
@@ -456,8 +464,8 @@ def _armed(m: Move, what: str) -> tuple[bool, float]:
     return WEAPONS[m.weapon][1] == 2, m.weight
 
 
-@block("weapon", "a cut: way = down, up, across, back (left to right), over (straight down); step puts a foot into it, charge holds the wind-up")
-def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True):
+@block("weapon", "a cut: way = down, up, across, back (left to right), over (straight down); step puts a foot into it, charge holds the wind-up, high moves the whole cut up or down")
+def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True, high=0.0):
     two, W = _armed(m, "slash")
     t = m.time(at)
     plane, a0, a1, a2, wound, hit, after = _pick(WAYS, way, "cut")
@@ -467,9 +475,10 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True):
     sgn = 1 if a0 > a2 else -1
     off = lambda name, **k: {} if two else arm(name, "left", **k)
     hi = {"over": 0.35, "down": 0.1, "up": -0.3}.get(way, 0.0) - (0.15 if two else 0)
-    P0 = {**wound, "w_plane": plane, "w_angle": a0 if not two else a0 * 0.86, "w_lag": 62 * sgn, "w_reach": 1.12, "w_high": hi, **off("ahead", elbow=24, out=10)}
-    P1 = {**hit, "w_plane": plane, "w_angle": a1, "w_lag": 6 * sgn, "w_reach": out, "w_high": hi * 0.6, **off("open", out=52)}
-    P2 = {**after, "w_plane": plane, "w_angle": a2 if not two else a2 * 0.84, "w_lag": -46 * sgn, "w_reach": 1.16, "w_high": hi * 0.4 - 0.1, **off("back")}
+    wound, hit, after = ({**q, "y": min(0.1, q["y"] + 0.35 * high)} for q in (wound, hit, after))
+    P0 = {**wound, "w_plane": plane, "w_angle": a0 if not two else a0 * 0.86, "w_lag": 62 * sgn, "w_reach": 1.12, "w_high": hi + high * 0.7, **off("ahead", elbow=24, out=10)}
+    P1 = {**hit, "w_plane": plane, "w_angle": a1, "w_lag": 6 * sgn, "w_reach": out, "w_high": hi * 0.6 + high, **off("open", out=52)}
+    P2 = {**after, "w_plane": plane, "w_angle": a2 if not two else a2 * 0.84, "w_lag": -46 * sgn, "w_reach": 1.16, "w_high": hi * 0.4 - 0.1 + high * 0.8, **off("back")}
     base = STANCES[m._stance_at(t)][0]
     rows = [(top - charge, "stop", P0)] if charge else []
     rows += [(top, "stop", _more(P0, base, 1.05) if charge else P0), (t, "hit", P1), (t + r * 1.15, "stop", P2), (t + r * 1.15 + m.rest(0.09 + 0.08 * power), "stop", {**P2, "w_angle": P2["w_angle"] - 9 * sgn, "w_lag": -30 * sgn})]
@@ -478,6 +487,7 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True):
         s = STANCES[m._stance_at(t)][1]
         m.foot("left", top - 0.03, t - top + 0.03, Spot(s.x, s.fwd + 0.55 * power, yaw=s.yaw), 0.3, "in")
         m.foot("left", t + m.rest(0.42), 0.28, None, 0.16)
+    m.flow(top, t + r * 1.15)
     m.pause(t, 0.05 * power * W)
     m.shake(t, 0.4 * power * W)
     m.mark("swing", top + r * 0.3)
@@ -517,6 +527,7 @@ def spin_slash(m: Move, at, turns=1, seconds=None):
     base = STANCES[m._stance_at(z)][0].get("turn", 0)
     m.act("spin slash", [(a, "stop", wind), (a + T * 0.14, "flow", {**blade, "turn": 0, "y": -0.5, "lean": 6}), (z, "flow", {**blade, "turn": d, "w_turn": d, "look": 0, "y": -0.45, "lean": 6}), (z + 0.12, "stop", {**blade, "turn": d + 34, "w_turn": d, "twist": 24, "w_angle": -84, "w_lag": -30, "y": -0.72, "lean": 12, "bend": 10}),
                          (z + 0.3, "stop", {"turn": d + base, "w_turn": d, "y": -0.5}), (z + 0.31, "wrap", {"y": -0.5})], back=0.2, moment=t, start=a - m.wind(0.24))
+    m.flow(a, z)
     # the feet run round under the body
     k = 5 * n  # never half a turn at once: then nobody could say which way round a foot goes
     for i in range(k):
@@ -738,6 +749,7 @@ def roll(m: Move, at, forward=7.0, seconds=0.55):
     rows = [(t, "stop", {"y": -1.1, "lean": 40, "bend": 30, "nod": 26, "fwd": 0.2, **arm("ahead", elbow=20)}), (t + T * 0.3, "flow", {**ball, "lean": 140}), (t + T * 0.7, "flow", {**ball, "lean": 290}), (t + T, "flow", {"lean": 384, "bend": 30, "y": -1.15, **arm("open")}), (t + T + 0.01, "wrap", {"lean": 24, "bend": 30, "y": -1.15, **arm("open")})]
     m.act("roll", rows, back=0.34, moment=t + T * 0.5, start=t - m.wind(0.18))
     m.go(t + 0.02, T + 0.04, forward, ease="smooth")
+    m.flow(t, t + T)
     for side, x in (("left", -0.45), ("right", 0.45)):
         late = 0.03 if x > 0 else 0
         m.foot(side, t + late, T * 0.3, Spot(x, 0.72, 1.02, 0, 20, True), 0.0)

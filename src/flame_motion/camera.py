@@ -31,7 +31,7 @@ def _boxes(shot, i: int, who=None):
 
 
 def _drawing(shot, t: float) -> int:
-    return min(len(shot.ts) - 1, max(0, int(t * len(shot.ts) / shot.seconds + 1e-4)))
+    return shot.drawing(t)
 
 
 def hit_by(eye, points, C, R, H, slack=0.04) -> np.ndarray:
@@ -133,6 +133,7 @@ def best(shot, who, size: str, high: float, fov: float, base: float, around=None
             eye, at = place(pts, base + ang, high, fov, SHOTS[size][1])
             if eye[1] < 0.35:
                 eye[1] = 0.35
+            eye = shot.fight._indoors(eye, at, fov)[0]
             v = seen(shot, i, eye)
             s = 3.0 * np.mean([v.get((a, j), 0) for j in joints])
             s += sum(1.4 * v.get((b, "face"), 0) + 1.6 * np.mean([v.get((b, j), 0) for j in SHOTS[size][0]]) for b in who) / len(who) * 1.5
@@ -201,7 +202,7 @@ def clear_view(shot) -> None:
     for i, t in enumerate(shot.ts):
         pts = np.array([p for a, j, p, r, h in _boxes(shot, i) if j in ("Neck", "Waist", "Root", "RightWrist", "LeftWrist")] or [(0, 3, 0)])
         X = np.zeros(len(tags), bool)
-        for q in (t, t + 0.5 * shot.seconds / len(shot.ts)):
+        for q in (t, (t + (shot.ts[i + 1] if i + 1 < len(shot.ts) else shot.seconds)) / 2):
             X |= hit_by(shot.fight.camera(shot, q)[0].p, pts, C, R, H * 1.02).any(axis=0)
         shot.hidden[i] = frozenset(g for g, x in zip(tags, X) if x)
 

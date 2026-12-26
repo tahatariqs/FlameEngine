@@ -463,7 +463,7 @@ def set_mesh(f, without=()) -> tuple:
 
 def snapshot(f, shot, t: float, w=480, h=270, cam=None, props=True, stage=None, over=1) -> np.ndarray:
     """One picture of a scene, quick and plain: for judging poses, places and cameras."""
-    i = min(len(shot.ts) - 1, max(0, int(t * len(shot.ts) / shot.seconds + 1e-4)))
+    i = shot.drawing(t)
     c, fov = cam or f.camera(shot, t)
     cv = Canvas(w * over, h * over, c, fov, stage or f.stage)
     cv.light, cv.shade = unit(c.r[:, 2] * np.array([1, 0, 1]) + c.r[:, 0] * -0.7 + np.array([0, 1.1, 0])), 0.5  # from over the camera's shoulder, so that faces and fists can be read
@@ -503,7 +503,7 @@ def strip(f, shot, out: Path, times=None, n: int = 12, w=384, h=216, per=4, side
         x, y = k % per * w, k // per * H
         im.paste(Image.fromarray(snapshot(f, shot, t, w - 3, h - 3)), (x, y))
         if side:
-            i = min(len(shot.ts) - 1, int(t * len(shot.ts) / shot.seconds + 1e-4))
+            i = shot.drawing(t)
             ps = [shot.frames(a, i)["Root"].p for a in shot.acts.values()]
             mid = np.mean(ps, axis=0)
             along = ps[-1] - ps[0] if len(ps) > 1 else np.array([0, 0, 1.0])

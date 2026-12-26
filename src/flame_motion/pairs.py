@@ -110,31 +110,43 @@ def face_off(s: Shot, a, b, gap=8.0, at=(0, 0), along=0.0, **k) -> tuple[Act, Ac
     return A, s.put(b, (at[0] + d[0], at[1] + d[1]), along + 180, **k)
 
 
-@pair("a weapon's blow and what the other one does about it. way = down, over, across, back, up or stab; answer = take, duck, hop, back, left, right")
+@pair("a weapon's blow and what the other one does about it. way = down, over, across, back, up or stab; answer = take, duck, hop, back, left, right, side")
 def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=None, step=0.3, spot=None, charge=0.0) -> None:
-    """`at` is the moment the edge or the point arrives. It stops at the body instead of going through it."""
+    """`at` is the moment the edge or the point arrives. It stops at the body instead of going through it, and one that misses misses by a
+    hand: the distance and the height of the cut are worked out from the length of the weapon and from what the other one does.
+    side = out of the way on the side the edge does not go to."""
     from .fight import blade
     t = a.time(at)
     if not a.weapon:
         raise FlameError(f"{a.who.id} holds no weapon to cut with.", "no-weapon", fix='Give one: s.put(fighter, weapon="sword").')
+    _pick(dict.fromkeys(("take", "duck", "hop", "back", "left", "right", "side")), answer, "answer")
     tip = max(along + size[2] / 2 for size, along, _ in WEAPONS[a.weapon][0])
+    two = WEAPONS[a.weapon][1] == 2
+    far = tip + (1.75 if two else 2.2) + (0.4 if way == "stab" else 0.0)  # from the one to where the point gets
+    if answer == "side":  # an edge that comes down from the right goes on to the left
+        answer = "right" if way == "back" else "left"
+    k = 1.0
+    if answer == "back":
+        gap = gap or far - 0.9
+        k = min(1.6, max(0.6, (far + 1.15 - gap) / 1.9))
+    elif answer in ("left", "right"):
+        gap, k = gap or max(3.6, far - 1.6), 1.25
+    elif answer in ("duck", "hop"):
+        gap = gap or max(4.2, far - 1.5)
     if step:
         a.close(t, b, gap or 2.3 + 0.85 * tip, step)
     if way == "stab":
         a.stab(t, power=power, charge=charge)
     else:
-        a.slash(t, way, power=power, step=False, charge=charge)
+        a.slash(t, way, power=power, step=False, charge=charge, high={"duck": 0.55, "hop": -1.5}.get(answer, 0.0) if way in ("across", "back") else 0.0)
     if answer == "take":
         spot = spot or {"stab": "belly", "over": "head", "up": "chin"}.get(way, "chest")
         far = tip * (0.96 if way == "stab" else 0.8)
         a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * far, hold=0.05, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True)
         b.hurt(t, "head" if spot in ("head", "chin", "face") else "body", power, {"across": "left", "back": "right"}.get(way, "front"))
         s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way="thrust" if way == "stab" else "cut")
-    elif answer == "hop":
-        b.hop(t, high=way == "stab")
-        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
     else:
-        b.dodge(t, _pick({k: k for k in ("duck", "back", "left", "right")}, answer, "answer"))
+        b.hop(t, high=way == "stab") if answer == "hop" else b.dodge(t, answer, far=k)
         s.mark("whoosh", t, who=a.who.id, power=power, way=way)
 
 
@@ -250,6 +262,7 @@ def tumble(s: Shot, a: Act, b: Act, at, seconds=0.7, turns=1.0, far=6.0) -> None
         for side, x in (("left", -0.5), ("right", 0.5)):
             who.foot(side, t + 0.01, 0.16, Spot(x, 0.5 if x > 0 else -0.1, 0.4 if x > 0 else 0.15, 0, 30, True), 0.0)
         who.go(t + 0.02, T, far if who is a else -far, ease="out")
+    s.rate(t, t + T)
     s.mark("hit", t, who=a.who.id, on=b.who.id, power=1.0, way="tackle")
 
 
@@ -267,6 +280,7 @@ def flip_over(s: Shot, a: Act, b: Act, at, far=7.0, height=3.2, air=0.55) -> Non
     b.act("thrown over", [(t - 0.02, "stop", {"y": -1.0, "lean": 48, "bend": 24, **arm("ahead", elbow=20)}), (t + air * 0.35, "flow", {"y": height * 0.9, "lean": 130, "bend": 20, "nod": 0, "_slope": {"y": (v * 0.5, v * 0.5)}, **arm("wide", elbow=30)}), (t + air * 0.6, "flow", {"y": height * 0.86, "lean": 220, "bend": 34, **arm("wide", elbow=40)}),
                           (t + air, "flow", {"y": -0.5, "lean": 384, "bend": 24, "_slope": {"y": (-v, -v)}, **arm("wide", out=50)}), (t + air + 0.09, "stop", {"y": -1.3, "lean": 398, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.1, "wrap", {"y": -1.3, "lean": 38, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.4, "stop", {"y": -1.1, "lean": 30, "bend": 20, "nod": -16, **arm("open")})], back=0.3, moment=t + 0.05, start=max(0.0, t - 0.2))
     b.go(t, air, far, ease="even")
+    s.rate(t, t + air)
     for side, x in (("left", -0.5), ("right", 0.5)):
         b.foot(side, t, 0.16, Spot(x, 0.2, 0.5, 0, 40, True), 0.0)
         b.foot(side, t + air * 0.6, air * 0.4, Spot(x * 1.4, 0.7 if x < 0 else -0.6, yaw=-20 * x), 0.0)
