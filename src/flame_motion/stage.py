@@ -328,6 +328,17 @@ def calm(shot, rounds: int = 3) -> None:
                 a.world[i] = None
             if not fixed:
                 break
+        for i in range(1, n - 1):  # whoever lies does not dip into the ground for one drawing
+            low = [_lowest(a, k) for k in (i - 1, i, i + 1)] if a.roots[i].at(a.rows[i].get("Root", CF()).p)[1] < 2.4 else [0, 0, 0]
+            if low[1] < min(low[0], low[2]) - 0.15 and low[1] < -0.12:
+                p, r = a.rows[i - 1], a.rows[i + 1]
+                a.rows[i] = {**a.rows[i], **{j: CF((np.asarray(p.get(j, CF()).p) + np.asarray(r.get(j, CF()).p)) / 2, slerp_matrix(p.get(j, CF()).r, r.get(j, CF()).r, 0.5)) for j in ("Root", "Waist", "Neck")}}
+                a.world[i] = None
+
+
+def _lowest(a, i: int) -> float:
+    W = forward(a.rows[i], root=a.roots[i])[1]
+    return min(float(W[j].p[1] - np.abs(W[j].r[1]) @ (np.array(SIZES[j]) / 2)) for j in ("Neck", "Waist", "Root"))
 
 
 def _back(p, q, r, least: float = 5.0) -> bool:

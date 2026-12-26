@@ -118,7 +118,6 @@ def _faces(a, K: dict) -> list[dict]:
     from flame import avatar
     out, body = [], avatar.usual(a.who.look.get("body"))
     for part in ("Waist", *(q["joint"] for q in K["arms"].values())):
-        f = K["P"][part]
         c, n = K["plane"] if part == "Waist" else next((q["at"], q["n"]) for q in K["arms"].values() if q["joint"] == part)
         c, n = np.asarray(c, float), np.asarray(n, float)
         V, _, T = avatar.part(part, body)[:3]
@@ -316,7 +315,6 @@ def shapes(rows, P: dict, q: dict, K: dict, line: float = 1.0):
     C, R, H = np.array([P[j].p for j in names]), np.array([P[j].r for j in names]), np.array([SIZES[j] for j in names]) / 2
     W, (c, n) = P["Waist"], K["plane"]
     c, n = W.at(c), W.r @ n
-    arm = {names.index(S + j): S for S in K["arms"] for j in ("Shoulder", "Elbow", "Wrist")}
     order = {j: i for i, j in enumerate(names)}
     apart = {S: q["loose"][S] for S in K["arms"]}
     opened = "row" in q  # they have come apart, not only been cut

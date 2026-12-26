@@ -703,10 +703,8 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     A, B = (s.put(a), s.put(b, stance="loose")) if held_back else _pair(f, s, a, b, 6.0, stance=(None, "loose"))
     L = Lens(s, A, B)
     out = L.toward(B)
-    near = "l" if out > 0 else "r"
     _burns(A, 0.0, 1.4)
     cut, opens, up = 0.60, 1.80, 3.5  # the blade is through; she knows; he gets up
-    fist = not A.weapon
     if held_back:  # the last thread goes, and the blade goes on right where it stood
         _taut(s, L, A, B, 0.0, 0.42, ((1.8, 6.4), (2.0, 2.2)), color, cut=0.42, share=0.60, n=1, thick=0.12, off=0.04, side=(-0.4, 0.5))
         _against(A, 0.0, 0.42, landed=True)

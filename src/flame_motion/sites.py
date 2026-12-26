@@ -298,4 +298,5 @@ def street(f, way=(-90.0, 330.0), seed: int = 4, road: float = 22.0, wall=("#6E4
             f.box((x * (w + 3.2), 1.75, z), (2.2, 2.8, 2.0), "#2F6B5A" if kind == "bin" else "#A5824E", made="metal" if kind == "bin" else "wood", tag=tag)
     f.inside((-w - 7.4, 0.4, a + 4), (w + 7.4, 60.0, b - 4))
     f.middle, f.length, f.stage = (0.0, mid), long - 20, "day" if day else "dusk"
-    f.light = {**({} if day else {"lamps": [{"at": spot(p), "range": 26.0, "color": lamp, "strength": 1.1} for p in lamps]}), "fog": {"color": "#A9C8E6" if day else "#5A3550", "density": 0.0026 if day else 0.0042}, **f.light}
+    f.light = {**({} if day else {"lamps": [{"at": spot(p), "range": 26.0, "color": lamp, "strength": 1.1} for p in lamps], "key": {"dir": [0.5, 0.45, -0.7], "color": "#FFC49C", "strength": 1.25, "shadow": True, "lift": 0.15, "least": 0.6, "radius": 34}, "fill": {"sky": "#5D6496", "ground": "#23212E", "strength": 0.95}}),
+               "fog": {"color": "#A9C8E6" if day else "#4A3E62", "density": 0.0026 if day else 0.0030}, **f.light}

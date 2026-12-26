@@ -71,6 +71,17 @@ A place of your own: `f.box((right, up, forward), size, colour, made="stone")`, 
 
 Build one idea to a shot, 0.5 to 2 s each: rest, burst, rest. `flame motion make corridor` without `--fx` films the movement alone and says what misses, goes through something, or happens where the camera is not looking. `flame motion look corridor --shot 3 --side` shows every drawing, and below it the same moment from beside, for distances.
 
+## From shot to shot: nobody jumps, nothing vanishes
+
+A film falls apart when somebody goes up in one picture and comes down in the next one from somewhere else. The engine looks after it, and you help:
+
+- **Leave the place out:** `s.put(hero)` goes on where they stood, in the pose they had. Give a place only when they should really be somewhere else.
+- **Getting there is shown by itself.** When somebody has to be somewhere else after a cut, up from the floor, or a heavy blow would be cut away before anybody saw what it did, Flame puts a short shot between ("on to ..."): they get up, run, leap or turn there while the camera goes along. It counts as a shot, so look at the numbers `make` prints. A real jump in time or place: `f.shot(2, "later", fresh=True)`. This one hard cut and no other: `plain=True`. None at all: `f.flowing = False`.
+- **What breaks stays broken.** Craters, dents, blood, threads, dropped weapons and planks lie there in every later shot, dust and sparks go on over the cut.
+- **One move, one shot.** A spin that turns into a slash is one take: put both into one shot and let the camera travel (`s.follow`, or two `s.film` with another `angle` and `how="glide"`). Never cut between the wind-up and the blow.
+- **After the big one, wait.** 0.8 s or more in the same shot: they lie, they push themselves up, the dust falls.
+- **Not a cut every second.** Between fast cuts put a long take of 2.5 to 5 s in which the camera goes round them: `s.film(0, "full", angle=20).film(1.6, "waist", angle=120, how="glide").film(3.2, "full", angle=200, how="glide")`.
+
 ## What two bodies can do together
 
 | Wish | Block |
@@ -101,8 +112,8 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 | the light of day goes and comes back | `s.day((0.4, 1), (1.0, 0))`: a tunnel, a cloud before the moon |
 | a door breaks | `s.breach(at)`, in a place that has doors |
 | the loser burns away, whole or in two halves, for a fight with fire or magic | `B.ashes(at, seconds=1.1)`: they turn black, holes with glowing rims eat through them, flakes fly off, then nobody is there |
-| cut in two, when a blade goes right through | `B.split(at, opens=0.35, to="right")`: a dark red seam, a pause, then the upper half slips off to that side and lands on its back, the knees of the lower one give way and it falls forward, both cut faces dark flesh, and blood creeps out over the ground. Works on every avatar, because the clip moves the waist joint. Let the camera stand in front of B; `to` = away from the camera shows the cut. `f.finish` with a long blade does it by itself |
-| wounds and blood | every `s.mark("hit", ..., way="cut")` and every `s.cut(...)` that lands leaves a dark red gash that stays, and blood. `f.blood = False` leaves out all of it, and nobody is cut in two by the pieces |
+| cut in two, when a blade goes right through | `B.split(cut, opens=1.0, by=A)`: the cut lies exactly where A's blade is at that second, through the clothes, the chest and both arms if they are in its way. A red line, a pause, then the upper half slides off along the cut, the hands drop, the knees give way. Inside is flesh, gut and a backbone; Flame FX pours simulated blood that runs together into a pool. Let the camera stand in front of B and stay on them until both halves lie. `f.finish` and `f.last_loop` do it by themselves |
+| wounds and blood | every `s.mark("hit", ..., way="cut")` and every `s.cut(...)` that lands leaves a dark red gash that stays, and blood that runs out of it and goes along with the body. `f.blood = False` leaves out all of it, and nobody is cut in two by the pieces |
 | one drawn picture on the cut that decides | `s.mark("sever", at, who="hero", on="rival", where=(B, "throat"), power=2)` |
 | something flies out of a hand to a place you choose | `s.thing("sword", [(1.0, place, turn), (1.3, place, turn)], weapon="sword", stays=True, out_of=A)`: it leaves exactly where his hand had it, and lies there for the rest of the fight. Take it out of the hand in the same moment with `A.wield(None, 1.0)` |
 | threads that hang in the way | `f.hang(a, b)`, tied to trees or walls; `f.strung.clear()` takes all of them down for the shots after. One that would hang right in front of the camera is left out |
@@ -127,7 +138,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - `s.film(...)` and the pieces look for a side where faces are free by themselves. `s.tune(0, 0)` keeps a `s.cam` exactly where you put it.
 - Keep both on the same side of the picture from shot to shot. If red is left in one shot, red is left in the next.
 - Indoors, `f.inside(low, high)` with two corners of the room keeps the camera in it, so walls never vanish.
-- Cut on movement. The camera moves on every picture, the bodies do not: it is the camera that makes 12 drawings feel smooth.
+- A cut is good on the end of a movement, to something new: a face, the wide picture, the other one. It is bad in the middle of a move that goes on as another one. The camera moves on every picture, the bodies do not: it is the camera that makes 12 drawings feel smooth.
 
 ## Sound and effects that fit by themselves
 
@@ -147,6 +158,10 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 | `no-wall` | They fly at a wall that is not there |
 | `cut-off` | Two blocks want the body at once. Often harmless when a kick is meant to be broken off: look |
 | `camera-inside` | The camera stands in a wall, a trunk or a rock at that second: move it, or `s.cut_away(tag)` for a thing with a tag |
+| `cut-jump` | Somebody, or a thing, is somewhere else after the cut. Leave the place out of `s.put`, or `fresh=True` when time has passed |
+| `cut-in-move` | A spin or a swing is cut off and goes on as another move. Put both into one shot |
+| `cut-early` | A heavy blow is cut away before anybody saw what it did: give that shot more seconds |
+| `teleport`, `twitch` | Somebody is suddenly elsewhere inside a shot, or a hand flicks there and back. Look at these drawings; usually two blocks want the same limb at once |
 | `small-things` | Small remarks about the finished pieces, counted together. Leave them |
 | `not-seen` | The place of the contact is covered. Matters for the big ones only |
 
