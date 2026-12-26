@@ -55,7 +55,7 @@ class Stage:
             return self.placed(host, t) * CF(P[0, 0] + y * h, np.column_stack([x, y, np.cross(x, y)]))
         if "parent" in spec:  # carried by another binding, for example a blade's tip
             who = motion.JOINT.get(spec.get("part", ""))
-            here = (self.character(t, spec["parent"])[1][who] if who else self.binding(spec["parent"], t)) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
+            here = (self.character(t, spec["parent"])[1][who] if who else self.binding(spec["parent"], t) * CF((0, motion.STAND if spec.get("part") == "HumanoidRootPart" else 0, 0))) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
             drive = next((l for l in self.plan["layers"] if l["kind"] == "path" and l["binding"] == bid), None)
             return here * path_pose(drive, max(choreo.own(drive, t), drive["start"])) if drive else here
         path = b.get("path")

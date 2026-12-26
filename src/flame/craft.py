@@ -49,6 +49,10 @@ FIGHT = r"\b(?:fights?|fighting|vs\.?|versus|duel\w*|battle\w*|brawl|clash\w*|ag
 STAGE = {"fire": "dusk-arena", "water": "moonlit-sea", "blood": "blood-moon", "lightning": "night-arena", "ice": "night-arena", "shadow": "blood-moon", "wind": "dusk-arena", "light": "dusk-arena", "poison": "night-arena", "blossom": "dusk-arena"}
 
 
+WHO = {"fire": ("swordsman", "demon"), "water": ("monk", "demon"), "blood": ("weaver", "swordsman"), "lightning": ("mage", "demon"), "ice": ("mage", "swordsman"), "shadow": ("demon", "king"), "wind": ("monk", "swordsman"), "light": ("king", "demon"),
+       "poison": ("mage", "swordsman"), "blossom": ("weaver", "demon")}  # who casts it, and at whom
+
+
 # Series people name when they mean a way of drawing. What to take from each is the craft, in general words; its people, names, marks and moves stay with their owners.
 STYLES = [
     (r"demon ?slayer|kimetsu\w*", "inked sword cuts made of one element that streams like a coloured woodblock print; the element is far bigger than the person; stillness, one breath, then a run of cuts that join into one river; flat bright tones with dark outlines"),
@@ -103,9 +107,11 @@ def starter(id: str, title: str, ask: str) -> str:
          "X, Y, Z = C = (6, 7, -30)   # where it lands", f'power = s.element("{e1}")   # knows how to cut, hit, charge, throw, trail and finish in its own moving art']
     if len(names) > 1:
         L.append(f'other = s.element("{names[1]}")')
+    who, foe = WHO.get(e1, ("swordsman", "demon"))
     L += ["", "# 2. People act. The caster winds up and follows through; the target floats, struggles and is thrown.",
+          f's.look_of(outfit="{who}", accent=power.pal.main)   # or "swordsman", "weaver", "mage", "king", "monk", "demon", or your own `wears`',
           's.act([(0, "ready"), (gather, "gather", "back-out"), (grow, "both-up", "ease-in-out"), (quiet, "wind-up", "ease-in-out"), (hit, "slash", "expo-out"), (hit + 1.4, "brace", "ease-in-out")])',
-          's.victim("target", (X, 3, Z), pose="struggle")', "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]
+          f's.victim("target", (X, 3, Z), pose="struggle", outfit="{foe}")', "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]
     if "rift" in blocks:
         L.append('s.rift(gather + 0.3, 7.6 - gather, (4, 34, -80), 95, angle=100, inside="eye")')
     if "black_hole" in blocks:

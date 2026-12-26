@@ -74,10 +74,11 @@ class Powers:
                         spin=angle, brightness=brightness, opacity=opacity or [[0, 1], [T - min(0.05, T * 0.2), 1], [T, 0]], zOffset=front or None, play=None if loops == 1 and not begin else [[0, begin, "linear"], [T, loops]], move=move, **k)
 
     # ==== fluids as blocks ============================================================================================
-    def fire(self, at, seconds, where, size=8, palette="ember", power=1.0, wide=1.0, lean=0.0, steps=0, seed=3) -> None:
+    def fire(self, at, seconds, where, size=8, palette="ember", power=1.0, wide=1.0, lean=0.0, steps=0, seed=3, behind=0.0) -> None:
         """A fire that stands and burns: three simulated flames over each other that never move alike, embers, and light that flickers on
         everything near. `where` is its foot, `size` its height. For a camp fire, a burning house, a torch, a wall of fire (several in a row),
-        fire on somebody's back or blade (give the name of the place)."""
+        fire on somebody's back or blade (give the name of the place). `behind` puts it so many studs further from the camera, wherever that
+        stands: behind the person it belongs to, so that it never covers a face."""
         from .kit import mix
         p, t, T, S = self.palette(palette), self.time(at), seconds, size
         ramp = [mix(p.dark, "#000000", 0.45), p.dark, p.main, mix(p.main, p.hot, 0.55), p.hot, "#FFFFFF"]
@@ -86,8 +87,8 @@ class Powers:
             art = self.fluid("flame", ramp, 1024, 4, 0.8, seed=seed + i % 2, steps=steps)
             H, q = S * k * 1.24, 0.31 * i
             self.add("card", t, T, _up_by(where, (dx * S, H * 0.42, 0)), "fire", asset=art, faceCamera=True, blend=blend, size=[[0, [H * w * wide * 0.8, H * 0.5], "back-out"], [min(0.3, T * 0.4), [H * w * wide, H]], [T, [H * w * wide, H * 0.9]]], spin=-lean * (1 - 0.2 * i), play=[[0, q, "linear"], [T, round(q + T * loops, 3)]],
-                     brightness=br * power, opacity=see if blend == "alpha" else [[a, b * 0.8] for a, b in see], zOffset=round(max(-4, min(4, z * S)), 2), importance=8 - i, low=False if i == 2 else None)
-        self.glow(t, T, _up_by(where, (0, S * 0.45, 0)), S * 2.6 * wide, p.main, 0.7 * power, 0.5, behind=S * 0.2)
+                     brightness=br * power, opacity=see if blend == "alpha" else [[a, b * 0.8] for a, b in see], zOffset=round(max(-20, min(4, z * S - behind)), 2), importance=8 - i, low=False if i == 2 else None)
+        self.glow(t, T, _up_by(where, (0, S * 0.45, 0)), S * 2.6 * wide, p.main, 0.7 * power, 0.5, behind=S * 0.2 + behind)
         self.embers(t, T, where, round(14 + S * 1.5), (S * 0.5 * wide, 0.2, S * 0.4), max(0.08, S * 0.025), [p.hot, p.main], rise=S * 0.9)
         n = max(2, int(T * 7))
         r = stream(self.seed + seed, "fire-light")
@@ -102,13 +103,14 @@ class Powers:
             self.add("stream", at, T, where, "smoke", asset=a, rate=round(5.0 * thick, 2), lifetimeSeconds=[L * 0.8, L], speed=[rise * 0.6, rise], spreadDegrees=[16, 16], drag=0.4, size=[[0, S * 0.35], [0.4, S * 0.85], [1, S * 1.35]], rotationDegrees=[-25, 25], rotationSpeed=[-14, 14], opacity=[[0, 0], [0.12, 0.9], [0.6, 0.65], [1, 0]], color="#FFFFFF", brightness=1.0, lightEmission=0.05,
                      lightInfluence=0.55, importance=5, zOffset=-0.5 * i, low={"rate": 2} if i == 0 else False)
 
-    def ink_cloud(self, at, where, size=16, seconds=1.8, palette="blood", power=1.0, count=2, drift=(0, 1.0, 0), seed=5) -> None:
+    def ink_cloud(self, at, where, size=16, seconds=1.8, palette="blood", power=1.0, count=2, drift=(0, 1.0, 0), seed=5, begin=0.22) -> None:
         """A drop of ink, blood or shadow that blooms in the air as it does in water: threads, mushrooms and curls that keep unrolling. For poison,
-        a curse, blood that hangs in the air, a demon that dissolves."""
+        a curse, blood that hangs in the air, a demon that dissolves. `begin` (0..1) is how
+        far it has unrolled when it appears: 0 shows the drop itself."""
         for i in range(count):
             art = self.fluid("ink", palette, 1024, 4, seconds, seed=seed + i)
             S = size * (1 - 0.18 * i)
-            self.film(self.time(at) + 0.12 * i, seconds, where, art, S, angle=137 * i, brightness=1.25 * power, grow=1.45, front=0.6 * i, opacity=[[0, 0], [0.06, 1], [seconds * 0.7, 0.95], [seconds, 0]], move=[[0, [0, 0, 0], "ease-out"], [seconds, [round(q * (1 + 0.4 * i), 3) for q in drift]]], name="ink-cloud", importance=7 - i)
+            self.film(self.time(at) + 0.12 * i, seconds, where, art, S, angle=137 * i, brightness=1.25 * power, grow=1.45, begin=begin, front=0.6 * i, opacity=[[0, 0], [0.06 + begin, 1], [seconds * 0.7, 0.95], [seconds, 0]], move=[[0, [0, 0, 0], "ease-out"], [seconds, [round(q * (1 + 0.4 * i), 3) for q in drift]]], name="ink-cloud", importance=7 - i)
 
     def whirlpool(self, at, seconds, where, size=24, palette=None, power=1.0, turn=(0, 0, 0), spins=1.0, face=False, seed=6) -> None:
         """Glowing threads that are dragged round and round into a middle, simulated: the mouth of a portal, a charge under somebody's feet, the
@@ -312,17 +314,23 @@ class Powers:
 
     def dissolve(self, at, who="caster", seconds=1.8, way="up", palette=None, count=1300, into=None, power=1.0) -> None:
         """Somebody comes apart into glowing flecks: a body of light stands for a blink where they are, then trickles away. `way` = "up", "burst", or give
-        `into` a shape of a swarm ("sword", "dragon", "words:GONE") they turn into. Let the real body disappear at the same time: end the
-        `victim(..., seconds=...)` there. The other way round is `assemble`."""
+        `into` a shape of a swarm ("sword", "dragon", "words:GONE") they turn into. A `victim` is gone from then on; in the game,
+        hide your real character at that moment. The other way round is `assemble`."""
         from . import points
+        for a in self.actors:
+            if a["binding"] == who:
+                a["visible"][1] = min(a["visible"][1], self.time(at) + 0.10)
         end = into or ("burst" if way == "burst" else points.dust(9.0, -7.0))
         self.swarm(at, seconds, who, [(0, f"body:{who}", {"seconds": 0.02}), (min(0.16, seconds * 0.12), end, {"seconds": round(seconds * (0.5 if way == "burst" else 0.62), 3), "stagger": 0.1 if way == "burst" else 0.65, "order": "rise" if way != "burst" else "random", "stir": 3.0})], count, palette, (0.05, 0.20), 1.3 * power, appear=0.02, vanish=0.5, name="dissolve")
         self.glow(at, min(0.5, seconds), who, 12, self.palette(palette or self.pal).main, 1.6 * power, 0.7)
 
     def assemble(self, at, who="caster", seconds=1.4, start="galaxy", palette=None, count=1300, power=1.0) -> None:
         """Somebody forms out of light: flecks fly in from a shape (`start`: "galaxy", "ring", "funnel", "dust", "burst" ...), wind up into the body and flare.
-        Start the real body when it ends (`victim(..., start=...)`), or let them be there and only charge."""
+        A `victim` is not there before; in the game, show your real character when it ends. The caster is there all along and only charges."""
         t, p = self.time(at), self.palette(palette or self.pal)
+        for a in self.actors:
+            if a["binding"] == who:
+                a["visible"][0] = max(a["visible"][0], t + seconds - 0.05)
         self.swarm(t, seconds + 0.35, who, [(0, start, {"seconds": 0.02}), (0.05, f"body:{who}", {"seconds": round(seconds * 0.8, 3), "stagger": 0.6, "order": "rise", "bundle": 0.5, "ropes": 5, "turns": 1.2, "coil": 2.5})], count, p, (0.05, 0.20), 1.4 * power, appear=0.15, vanish=0.3, name="assemble")
         self.star(t + seconds, who, 18, 0.4, p)
         self.ring(t + seconds, who, 26, 0.45, p)
@@ -420,9 +428,18 @@ class Powers:
         curve = lambda v, n: compile_curve([{"t": k[0], "v": k[1] if isinstance(k[1], list) else [k[1]], "ease": k[2] if len(k) > 2 else "smooth"} for k in (v if isinstance(v, list) and isinstance(v[0], list) else [[0, v]])], n)
         for lid, where, t, share, near in self.__dict__.pop("_views", []):
             l, at = next(q for q in self.layers if q["id"] == lid), self._spot(where)
-            eye, fov = (sample(curve(cam["position"], 3), t), sample(curve(cam["fov"], 1), t)[0]) if cam else ((at[0], at[1] + 3, at[2] + 28), 60)
-            far = math.dist(eye, at) * (near or 1) + (abs(l.get("zOffset", 0)) if near is None else 0)
-            k = 2 * far * math.tan(math.radians(fov) / 2) * share
+            k, long, eye = 0.0, l.get("durationSeconds", 0.1), None
+            for u in (t, t + long * 0.5, t + long * 0.95):  # the camera may cut or turn while it is up: the widest of its views counts
+                eye_, fov = (sample(curve(cam["position"], 3), u), sample(curve(cam["fov"], 1), u)[0]) if cam else ((at[0], at[1] + 3, at[2] + 28), 60)
+                eye = eye or eye_
+                far, high, off = math.dist(eye_, at), math.tan(math.radians(fov) / 2), 0.0
+                if cam and near is None and "lookAt" in cam:  # and whatever is not in the middle of the picture needs a wider sheet
+                    look = [q - e for q, e in zip(sample(curve(cam["lookAt"], 3), u), eye_)]
+                    n = math.sqrt(sum(q * q for q in look)) or 1.0
+                    ahead = sum((p - e) * q / n for p, e, q in zip(at, eye_, look))
+                    side = math.sqrt(max(0.0, far * far - ahead * ahead))
+                    off = min(1.6, side / max(0.1, ahead) / high) if ahead > 0 else 1.6
+                k = max(k, 2 * (far * (near or 1) + (abs(l.get("zOffset", 0)) if near is None else 0)) * high * (share + off))
             l["size"] = [[q[0], [round(x * k, 2) for x in q[1]], *q[2:]] for q in l["size"]]
             if near is not None:
                 l |= {"binding": "root", "offset": [round(a + (b - a) * near, 3) for a, b in zip(eye, at)]}

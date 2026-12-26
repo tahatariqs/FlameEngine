@@ -82,7 +82,12 @@ class Element:
 
     def cloud_art(self, seconds=0.8, seed=3, kind="burst") -> str:
         """Its explosion, simulated."""
-        return self.s.fluid(kind, self._ramp(), 1024, 4, seconds, seed=seed, look=self.kind["look"] if self.kind["look"] != "glow" else "fire", steps=4 if self.kind["look"] != "smoke" else 0, power=1.0)
+        look = "liquid" if self.name in ("shadow", "blood", "poison") and kind == "burst" else self.kind["look"]
+        return self.s.fluid(kind, self._ramp(), 1024, 4, seconds, seed=seed, look=look if look != "glow" else "fire", steps=4 if self.kind["look"] != "smoke" else 0, power=1.0)
+
+    def splat(self, seconds=0.9, seed=3) -> str:
+        """Its liquid flung apart: thick ropes that bead and tear, with a wet light on them."""
+        return self.s.flipbook("liquid-burst", 1024, 4, seconds, self._ramp(), seed=seed)
 
     # -- what it does ----------------------------------------------------------------------------------------------------
     def trail(self, at, path, power=1.0, width=None, lasts=0.5, rise=None) -> None:
@@ -159,7 +164,9 @@ class Element:
         else:
             T = 0.50 + 0.02 * S
             self.jets(t, where, S * 1.25, round(9 + 4 * power), T, floor)
-            if self.name in ("blood", "poison", "shadow"):  # and a cloud that blooms behind them
+            if self.name in ("blood", "poison"):  # and the splash it makes in the air
+                s.film(t, T * 1.45, where, self.splat(0.9, 5), S * 2.3, angle=40, brightness=1.1, grow=1.2, front=-0.8, name=f"{self.name}-splat")
+            elif self.name == "shadow":  # and a cloud that blooms behind them
                 s.film(t + 0.03, T * 1.5, where, self.cloud_art(0.8, 5, "ink"), S * 1.7, angle=40, brightness=1.8 if self.black else 1.0, begin=0.34, grow=1.35, front=-0.8, opacity=[[0, 0], [0.05, 0.9], [T, 0.8], [T * 1.5, 0]], name=f"{self.name}-cloud", importance=6, low=False)
             s.star(t, where, S * 1.25, 0.16, p, power=2.2)
             s.glow(t, T, where, S * 2.0, p.main, 0.7 * power, 0.5, behind=S * 0.3)
@@ -205,10 +212,11 @@ class Element:
         """It gathers round somebody: streams of it wind up around the body, bits of it are drawn in, it turns under their feet and lights them from
         below. For a power-up, a stance before the blow, a transformation."""
         s, p, t, T = self.s, self.pal, self.s.time(at), seconds
-        c = s._spot(who)
-        home = s._where(who)["binding"]
+        home, o = s._where(who)["binding"], list(s._where(who).get("offset", (0, 0, 0)))
         home = home if any(q["id"] == home for q in s.bindings) else "root"
-        o = s._where(who).get("offset", [0, 0, 0])
+        if any(a["binding"] == home for a in s.actors):  # the place of a victim is the middle of their body
+            o[1] -= 3.0
+        near = lambda y, z=0.0: (home, (round(o[0], 3), round(o[1] + y, 3), round(o[2] + z, 3)))
         arts, r = self.stream_art(), stream(s.seed, "charge", str(t))
         glow = self.name in ("lightning", "light")
         for i in range(3):
@@ -225,16 +233,16 @@ class Element:
             w = radius * (0.42 - 0.07 * i) * (1.4 if self.name in ("wind", "blossom", "lightning") else 1)
             life = round(max(0.1, min(0.62, s.seconds - t - T - 0.03)), 3)
             s.add("river", t + 0.1 * i, d, head, f"{self.name}-coil", asset=arts[0], wear=arts[1:], width=[[0, 0], [min(0.3, d * 0.3), round(w, 2)], [d, round(w * 1.15, 2)]], lifeSeconds=life, widthScale=[[0, 0.35], [0.2, 1], [1, 0.45]], opacity=[[0, 1], [0.8, 1], [1, 0]], tile=round(w * 2.6, 2), flow=round(-w * 2, 2), pieces=22, brightness=self.shine * power, blend="additive" if glow else "alpha", importance=9 - i, low=None if i < 2 else False)
-        ground = (c[0], c[1] + 0.08, c[2])
+        ground = near(0.08)
         s.whirlpool(t, T, ground, radius * 4.4, self._ramp() if self.black else p, 0.7 * power)
         s.pool(t, T, ground, radius * 3, p, 1.0 * power, 0.8)
-        s.pull(t, T, _over(c, height * 0.4), radius * 3, 34 * power, p.hot)
-        self.bits(t, T, _over(c, 2.0), radius * 0.8, 1.2 * power, 0.9)
+        s.pull(t, T, near(height * 0.4), radius * 3, 34 * power, p.hot)
+        self.bits(t, T, near(2.0), radius * 0.8, 1.2 * power, 0.9)
         if self.name == "lightning":
-            s.bolts(t, T, _over(c, 3.5), radius * 2.2, 5, p)
+            s.bolts(t, T, near(3.5), radius * 2.2, 5, p)
         if self.name == "fire":
-            s.fire(t, T, _over(c, 0.1, -radius * 0.25), height * 1.15, p, 0.8 * power, wide=1.25)
-        s.light(t, T, _over(c, 2.5, radius * 0.6), 5 * power, min(60, radius * 7), p.main)
+            s.fire(t, T, near(0.1), height * 1.15, p, 0.8 * power, wide=1.25, behind=2.4)  # behind them, whichever side the camera is on
+        s.light(t, T, near(2.5, radius * 0.6), 5 * power, min(60, radius * 7), p.main)
         s.shake(t, 0.25 * power, T)
 
     def throw(self, at, a, b, width=6.0, seconds=0.9, power=1.0) -> None:
@@ -305,7 +313,8 @@ class Element:
             s.splash(t + 0.05, ground, size * 1.5, size * 0.55, 1.4, 1.2 * power, p)
             s.splash(t + 1.5, ground, size * 1.0, size * 0.25, 0.9, 0.8 * power, p)
         elif self.name in ("blood", "poison"):
-            s.film(t, 0.8, where, self.cloud_art(1.0, 3, "burst"), size * 1.5, angle=20, brightness=1.1, begin=0.05, grow=1.5, front=-1.5)
+            s.film(t, 1.05, where, self.splat(1.05, 3), size * 2.1, angle=20, brightness=1.15, grow=1.25, front=-1.5)
+            s.film(t + 0.05, 0.85, where, self.splat(1.05, 8), size * 1.35, angle=-70, brightness=1.0, grow=1.3, front=1.0)
             s.splash(t + 0.03, ground, size * 1.25, size * 0.62, 1.5, power, p, wet=self._ramp())
             for i, a in enumerate((-64, -28, 8, 41, 72)):  # ropes of it that are flung up, hang and fall
                 q = math.radians(a)

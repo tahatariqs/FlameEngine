@@ -205,14 +205,14 @@ def join(*tracks):
 
 
 # --- poses: R15 joints in degrees ---------------------------------------------------------------------------------------
-def pose(root=(0, 0, 0), down=0.08, forward=0.0, waist=(0, 0, 0), neck=(0, 0, 0), left=(12, 0, -14), left_elbow=20, right=(12, 0, 14), right_elbow=20, hips=(10, -10), knees=(-10, -10), stance=7) -> dict:
+def pose(root=(0, 0, 0), down=0.08, forward=0.0, waist=(0, 0, 0), neck=(0, 0, 0), left=(12, 0, -14), left_elbow=20, right=(12, 0, 14), right_elbow=20, hips=(10, -10), knees=(-10, -10), stance=7, wrist=0) -> dict:
     """A body pose of your own for `s.act` and `s.victim`, in degrees.
     left, right: the shoulders. x raises the arm forward (90 level, 180 overhead), z spreads it (left negative, right positive);
     left_elbow, right_elbow bend it. hips and knees are (left, right): a hip forward is positive, a knee bends with negative values.
-    root turns the whole body (x leans, y twists), `down` sinks it in studs, `forward` shifts it, waist and neck turn those joints.
+    root turns the whole body (x leans, y twists), `down` sinks it in studs, `forward` shifts it, waist and neck turn those joints. `wrist` tips the right hand and what it holds: minus is down.
     Ready ones: "ready", "gather", "slam" and more, see `flame kit`."""
     return {"Root": {"rot": list(root), "move": [0, round(-down, 3), forward]}, "Waist": list(waist), "Neck": list(neck), "LeftShoulder": list(left), "LeftElbow": [left_elbow, 0, 0], "RightShoulder": list(right), "RightElbow": [right_elbow, 0, 0],
-            "LeftHip": [hips[0], 6, -stance], "LeftKnee": [knees[0], 0, 0], "RightHip": [hips[1], -6, stance], "RightKnee": [knees[1], 0, 0]}
+            "LeftHip": [hips[0], 6, -stance], "LeftKnee": [knees[0], 0, 0], "RightHip": [hips[1], -6, stance], "RightKnee": [knees[1], 0, 0], **({"RightWrist": [wrist, 0, 0]} if wrist else {})}
 
 
 
@@ -238,9 +238,9 @@ POSES = _Named("pose", {
     "point": pose((4, -22, 0), 0.14, 0.1, (2, -16, 0), (4, 30, 0), (24, 0, -30), 40, (96, 0, 6), 2, (20, -18), (-20, -10)),
     "call": pose((-4, -10, 0), 0.12, waist=(-4, -8, 0), neck=(10, -12, 0), left=(10, 0, -34), left_elbow=30, right=(100, 0, 46), right_elbow=8),
     "wind-up": pose((-8, 34, 0), 0.20, -0.15, (-6, 26, 0), (4, -40, 0), (70, 0, -20), 50, (150, 0, 34), 70, (22, -24), (-22, -20)),
-    "slam": pose((34, -8, 0), 0.80, 0.4, (26, -8, 0), (-20, 8, 0), (58, 0, -18), 20, (74, 0, 4), 4, (74, -30), (-86, -46)),
+    "slam": pose((34, -8, 0), 0.80, 0.4, (26, -8, 0), (-20, 8, 0), (58, 0, -18), 20, (74, 0, 4), 4, (74, -30), (-86, -46), wrist=-48),
     "thrust": pose((16, -34, 0), 0.34, 0.6, (10, -22, 0), (-6, 44, 0), (8, 0, -40), 60, (94, 0, -4), 0, (52, -38), (-52, -8)),
-    "slash": pose((10, -46, 0), 0.30, 0.3, (8, -34, 0), (0, 56, 0), (20, 0, -44), 50, (70, 0, -52), 14, (40, -30), (-40, -16)),
+    "slash": pose((10, -46, 0), 0.30, 0.3, (8, -34, 0), (0, 56, 0), (20, 0, -44), 50, (70, 0, -52), 14, (40, -30), (-40, -16), wrist=-62),
     "brace": pose((16, 6, 0), 0.50, 0.3, (12, 4, 0), (4, -6, 0), (92, 0, 14), 96, (92, 0, -14), 96, (46, -32), (-50, -44)),
     "lean-back": pose((-18, 10, 0), 0.22, -0.3, (-10, 6, 0), (18, -8, 0), (60, 0, -50), 30, (60, 0, 50), 30, (30, -4), (-30, -30)),
     "stand-tall": pose((-3, 0, 0), 0.0, waist=(-4, 0, 0), neck=(4, 0, 0), left=(6, 0, -10), left_elbow=8, right=(6, 0, 10), right_elbow=8, hips=(4, -4), knees=(-2, -2)),
@@ -358,12 +358,19 @@ class Scene(Strands, Powers):
         if not any(b["id"] == "caster" for b in self.bindings):
             self.bindings.append({"id": "caster", "kind": "character", "onMissing": "freeze", "label": "The R15 character who casts"})
 
+    def _feet(self) -> str:
+        """The ground under the caster, wherever they are: what "caster" means as a place."""
+        self._caster()
+        if not any(b["id"] == "caster-ground" for b in self.bindings):
+            self.bindings.append({"id": "caster-ground", "kind": "prop", "parent": "caster", "part": "HumanoidRootPart", "offset": [0, -3, 0]})
+        return "caster-ground"
+
     def _where(self, where) -> dict:
         if where is None:
             return {"binding": "root"}
         name, off = (where, (0, 0, 0)) if isinstance(where, str) else where if len(where) == 2 and isinstance(where[0], str) else (None, None)
         if name == "caster":
-            self._caster()
+            where, name = (self._feet(), off), "caster-ground"
         if name in self._hosts:  # something riding on a creature gets its own place on the body
             key = (name, tuple(_round(off)))
             if key not in self._hosts[name]:
@@ -380,12 +387,15 @@ class Scene(Strands, Powers):
         """Any single layer. `at` and `seconds` are times, `where` a place; keyframe times inside `k` count from the start of the layer."""
         t = self.time(at)
         near = max((m for m in self.marks if self.marks[m] <= t + 1e-6), key=lambda m: self.marks[m])
-        l = {"id": self._name(name or kind), "kind": kind, **(self._where(where) if kind not in ("post",) or where is not None else {}), "startMarker": near}
+        l = {"id": self._name(name or kind), "kind": kind, **({"binding": "caster"} if where == "caster" and kind in ("pose", "path", "highlight", "reach") else self._where(where) if kind not in ("post",) or where is not None else {}), "startMarker": near}
         if abs(t - self.marks[near]) > 1e-6:
             l["offsetSeconds"] = round(t - self.marks[near], 4)
         if seconds is None and kind not in SELF_TIMED and "endMarker" not in k:
             seconds = self.seconds - t - 1e-3
         k = {a: _plain(b) for a, b in k.items()}
+        for a, lo, hi in (("speed", 0, 500), ("sizeRange", 0.02, 50)):  # very big or very small moves still fit what a layer may hold
+            if isinstance(k.get(a), (list, tuple)) and all(isinstance(x, (int, float)) for x in k[a]):
+                k[a] = [round(min(hi, max(lo, x)), 4) for x in k[a]]
         if kind in ("burst", "stream", "debris", "fracture"):  # what is still in the air when the scene ends would be cut off
             v = k["lifetimeSeconds"]
             lo, hi = v if isinstance(v, (list, tuple)) else (v, v)
@@ -693,11 +703,23 @@ class Scene(Strands, Powers):
 
     # ==== people ======================================================================================================
     def act(self, keys, weight=1.0) -> None:
-        """What the caster does: [(time, "pose name" or pose(...), ease)]. The ease says how that pose is reached."""
-        out = []
+        """What the caster does: [(time, "pose name" or pose(...), ease)]. The time is when that pose is reached, the ease says how. The blows,
+        "slash", "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
+        before it, and then the body snaps through, so that the arm and the effect always meet."""
+        out, fixed, blows = [], [], self.__dict__.setdefault("_blows", [])
         for i, k in enumerate(keys):
-            q = POSES[k[1]] if isinstance(k[1], str) else k[1]
-            out.append({"t": round(self.time(k[0]), 3), "label": k[1] if isinstance(k[1], str) else f"key {i + 1}", "pose": q})
+            t, name = round(self.time(k[0]), 3), k[1] if isinstance(k[1], str) else f"key {i + 1}"
+            if name in ("slash", "slam", "thrust", "push") and i:
+                blows.append(t)
+                before, after = out[-1]["t"], round(self.time(keys[i + 1][0]), 3) if i + 1 < len(keys) else self.seconds
+                if t - 0.06 > before + 0.08:  # the pose before goes on loading a little: nothing alive stands quite still
+                    out.append({"t": round(t - 0.06, 3), "label": f"{out[-1]['label']}, loaded", "pose": _deeper(out[-1]["pose"], out[-2]["pose"] if len(out) > 1 else None)})
+                    fixed.append((None, None, "ease-in-out"))
+                    k = (k[0], k[1], "expo-out")
+                t = round(min(t + 0.12, max(t, after - 0.10)), 3)
+            out.append({"t": t, "label": name, "pose": POSES[k[1]] if isinstance(k[1], str) else k[1]})
+            fixed.append(k)
+        keys = fixed
         for a, b in zip(out, keys[1:]):
             a["ease"] = b[2] if len(b) > 2 else "ease-in-out"
         self._clip = {"id": f"{self.id}-act", "title": f"{self.title}: the caster", "rig": "r15", "durationSeconds": self.seconds, "keys": out}
@@ -740,10 +762,21 @@ class Scene(Strands, Powers):
         extra parts for hair, hats, armour and capes, each `dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B")`
         with, if you like, rotation=(x, y, z), glow=0..3, material="Metal", shape="Bevel" | "Block" | "Ball" | "Wedge" | "Cylinder".
         Joints: Neck (the head), Waist (the chest), Root (the hips), LeftShoulder, LeftElbow, LeftWrist, LeftHip, LeftKnee, LeftAnkle, and the
-        same for Right. A dark body with one bright accent reads best. In the game it is the player's own avatar."""
+        same for Right. A dark body with one bright accent reads best. In the game it is the player's own avatar.
+        `outfit` = "swordsman", "weaver", "mage", "king", "monk" or "demon" is a finished costume, in your `color`, `accent` and `hair`."""
+        colors = self._costume(colors)
         self._dressed(colors.get("wears"))
         extra = {k: colors.pop(k) for k in ("glow", "wears", "material") if k in colors}
         self.preview["character"] = {**self.preview.get("character", {}), "colors": {**self.preview.get("character", {}).get("colors", {}), **colors}, **extra}
+
+    @staticmethod
+    def _costume(look: dict) -> dict:
+        if not look.get("outfit"):
+            return {k: v for k, v in look.items() if k != "outfit"}
+        from .outfits import outfit
+        look = dict(look)
+        colors, wears = outfit(look.pop("outfit"), look.pop("color", None), look.pop("accent", None), look.pop("hair", None))
+        return {**colors, **look, "wears": [*wears, *(look.get("wears") or [])]}
 
     @staticmethod
     def _dressed(wears) -> None:
@@ -753,7 +786,10 @@ class Scene(Strands, Powers):
 
     def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color="#C9CEDA", floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
         """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about.
-        `floats` is how much they stir: 0 hangs perfectly still. `wears` dresses them, see `look_of`. Stands in for your game's own enemy."""
+        `floats` is how much they stir: 0 hangs perfectly still. `outfit="demon"` (see `look_of`) or `wears` dresses them. Stands in for your game's own enemy."""
+        if look.get("outfit"):
+            look = self._costume({**look, "wears": wears})
+            wears, color = look.pop("wears"), look.pop("all", color)
         self._dressed(wears)
         T = seconds if seconds is not None else self.seconds - self.time(start)
         self.point(name, at, kind="target", label=f"Target: {name}")
@@ -1580,8 +1616,9 @@ class Scene(Strands, Powers):
         self.add("stream", at, seconds, where, "shed", asset=self.streak_art, rate=[[0, 0], [min(0.2, seconds * 0.2), rate], [seconds, rate * 0.15]], lifetimeSeconds=[0.5, 1.0], speed=[0.5, 2.5], spreadDegrees=[30, 30], acceleration=[0, -34, 0], size=[[0, size * 0.4], [0.3, size], [1, size * 0.3]], squash=2.2, orientation="VelocityParallel", opacity=[[0, 0.9], [0.7, 0.8], [1, 0]], color=[[0, "#FFFFFF"], [0.5, self.pal.hot], [1, self.pal.main]], brightness=1.5, lightEmission=0.8, lightInfluence=0.1, space="world", emitter={"shape": "Box", "size": _round(box)})
 
     # ==== cuts and hits ===============================================================================================
-    def energy_blade(self, at, seconds, hand="right", length=6.5, thick=0.34, palette=None, cage=True, angle=57, trail=0.24, asset=None) -> str:
-        """A blazing blade in the caster's hand inside a cage of lightning. Its swing paints a torn trail by itself. Returns the place of its tip."""
+    def energy_blade(self, at, seconds, hand="right", length=6.5, thick=0.34, palette=None, cage=True, angle=57, trail=0.24, asset=None, wake=None) -> str:
+        """A blazing blade in the caster's hand inside a cage of lightning. Its swing paints a trail by itself: `wake` "torn" (energy, with the cage),
+        "fire" (tongues of flame, for warm colours) or "clean" (one thin sickle of light); nothing chooses. Returns the place of its tip."""
         p, T, h = self.palette(palette or self.pal), seconds, self.hand(hand)
         a = math.radians(angle)
         d = np_unit((0, -math.cos(a), -math.sin(a)))
@@ -1595,7 +1632,14 @@ class Scene(Strands, Powers):
             for i, (r, w) in enumerate(((0.20, 0.17), (0.34, 0.10))):
                 self.add("bolt", at, T, h, f"{n}-cage", to=tip, segments=26, roughness=r, branches=8, branchDepth=1, branchLength=0.13, branchAngleDegrees=70, strands=3, variants=6, restrikeRate=24, width=w, haloWidth=6, haloOpacity=0.6, color=mix(p.accent, "#FFFFFF", 0.4), haloColor=p.accent, opacity=op, importance=6, low=False if i else None)
         if trail:
-            self.add("trail", at, T, tip, f"{n}-trail", to=h, asset=self.paint("torn-ribbon", 512, p, seed=12, cover=0.75, hot=0.9), trailSeconds=trail, color=[[0, "#FFFFFF"], [1, p.main]], opacity=[[0, 1], [1, 0]], widthScale=[[0, 1], [1, 0.7]], blend="additive", brightness=2.4)
+            r, _, b = (int(p.main[i:i + 2], 16) for i in (1, 3, 5))
+            wake = wake or ("torn" if cage else "fire" if r > 1.6 * b else "clean")
+            if wake == "torn":
+                self.add("trail", at, T, tip, f"{n}-trail", to=h, asset=self.paint("torn-ribbon", 512, p, seed=12, cover=0.75, hot=0.9), trailSeconds=trail, color=[[0, "#FFFFFF"], [1, p.main]], opacity=[[0, 1], [1, 0]], widthScale=[[0, 1], [1, 0.7]], blend="additive", brightness=2.4)
+            else:  # drawn for a trail: its old end thins out by itself, so a fast swing never ends in a straight edge
+                art = self.paint("fire-arc", 1024, [mix(p.dark, "#000000", 0.2), mix(p.dark, p.main, 0.7), mix(p.main, p.hot, 0.35), p.hot, "#FFFFFF"], seed=3, tongues=5, torn=0.5) if wake == "fire" else self.paint("speed-arc", 512, p, seed=5)
+                self.add("trail", at, T, h, f"{n}-trail", to=tip, asset=art, trailSeconds=max(trail, 0.3) if wake == "fire" else trail, color="#FFFFFF", opacity=[[0, 1], [0.75, 1], [1, 0]], widthScale=[[0, 1], [1, 0.9]], blend="alpha" if wake == "fire" else "additive", brightness=1.3 if wake == "fire" else 2.0)
+                self.__dict__.setdefault("_wakes", []).append(self.layers[-1]["id"])
         self.light(at, T, h, 4, 24, p.main, [[0, 2.5], [T * 0.5, 4], [T, 0]])
         return tip
 
@@ -2447,11 +2491,23 @@ class Scene(Strands, Powers):
                 fit = lambda w: w if w <= knee else knee + (top - knee) * (w - knee) / (widest - knee)
                 l["size"] = [[k[0], _round([fit(k[1][0]), k[1][1], fit(k[1][2])]), *k[2:]] for k in l["size"]]
 
+    def _cut_wakes(self) -> None:
+        """A blade leaves its trail only while it strikes. Taking it back for the next blow is no blow."""
+        blows = sorted(set(getattr(self, "_blows", [])))
+        for lid in self.__dict__.pop("_wakes", []) if blows else []:
+            i = next(j for j, q in enumerate(self.layers) if q["id"] == lid)
+            l = self.layers.pop(i)
+            t0 = self.time(l["startMarker"]) + l.get("offsetSeconds", 0)
+            stop = t0 + l["durationSeconds"]
+            for n, t in enumerate(b for b in blows if t0 <= b - 0.07 and b + 0.05 < stop):
+                self.layers.insert(i + n, {**l, "id": f"{lid}-{n + 1}" if n else lid, "startMarker": "start", "offsetSeconds": round(t - 0.07, 3), "durationSeconds": round(min(0.22, stop - t + 0.07), 3)})
+
     def data(self) -> dict:
         """The finished effect as plain data."""
         self._camera()
         self._dry_lens()
         self._fit_view()
+        self._cut_wakes()
         for v in getattr(self, "_floats", {}):
             if v not in getattr(self, "_moved", ()):
                 self.move(v, 0, [(0, (0, 0, 0)), (self.seconds, (0, 0, 0))])
@@ -2473,7 +2529,7 @@ class Scene(Strands, Powers):
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},
              "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {**({"low": self.low} if self.low else {}), **({"medium": medium} if medium else {})},
-             "preview": {"stage": "dusk", "in": 0, "out": round(T, 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
+             "preview": {"stage": "dusk", "in": 0, "out": round(T, 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **({"caster": {"position": _round(self.caster_at)}} if self.caster_at and any(b["id"] == "caster-ground" for b in self.bindings) else {}), **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
                          "views": {"player": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "side": {"eye": [48, 12, -18], "target": [0, 8, -20], "fov": 55}, "phone": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "three-quarter": {"eye": [28, 16, 12], "target": [0, 7, -18], "fov": 58}}, **self.preview}}
         if still:
             e["preview"]["still"] = still
@@ -2492,6 +2548,13 @@ class Scene(Strands, Powers):
             c.parent.mkdir(exist_ok=True)
             write_text(c, pretty(self._clip) + "\n")
         return p
+
+
+def _deeper(now, before, more=0.12):
+    """The same pose gone a little further the way it was going."""
+    if not before:
+        return now
+    return {j: _round([a + (a - b) * more for a, b in zip(q, before.get(j, (0, 0, 0)))]) if len(q) == 3 else q for j, q in now.items()}
 
 
 def _euler(M):

@@ -188,7 +188,7 @@ def _smooth(a, b, x):
 
 def colour(heat, dye, ramp, size: int, look: str = "fire", steps: int = 0, light=(-0.45, 0.8)) -> Image.Image:
     """One finished picture. `look`: "fire" (hot inside, smoke outside), "flame" (only what burns), "smoke" (lit from one side), "glow" (only light, for additive layers)
-    or "ink" (flat, with a wet rim). `steps` cuts the tones into that many flat areas, as a painter would."""
+    "ink" (flat, with a wet rim) or "liquid" (thick and glossy, folded like blood or slime). `steps` cuts the tones into that many flat areas, as a painter would."""
     big = size * 2
     up = lambda f: np.clip(ndimage.zoom(f, big / len(f), order=3, mode="nearest", grid_mode=True), 0, None)
     h, d = up(heat), up(dye)
@@ -206,6 +206,14 @@ def colour(heat, dye, ramp, size: int, look: str = "fire", steps: int = 0, light
         rim = np.clip(1 - np.abs(d - 0.26) / 0.13, 0, 1)
         v = 0.16 + 0.42 * _smooth(0.2, 1.0, d) + 0.30 * rim * shade + 0.30 * _smooth(0.55, 0.9, shade) * body
         a = _smooth(0.10, 0.24, d)
+    elif look == "liquid":  # thick and wet: folds with dark creases, and a hard gloss where they face the light
+        r = 0.55 * d + h
+        fine, wide = ndimage.gaussian_filter(r, big / 190), ndimage.gaussian_filter(r, big / 34)
+        gy, gx = np.gradient(fine)
+        slope = 0.5 + 0.5 * np.tanh(s * (-gx * light[0] + gy * light[1]) * 1.5)
+        fold = np.tanh((fine - wide) * 5.5)
+        v = 0.10 + 0.46 * slope * (0.6 + 0.4 * body) + 0.20 * fold + 0.55 * _smooth(0.80, 0.97, slope) * _smooth(-0.2, 0.5, fold)
+        a = _smooth(0.12, 0.24, d)
     elif look == "flame":
         v = 0.10 + 0.95 * _smooth(0.05, 1.0, h * (0.75 + 0.4 * shade)) ** 0.8
         a = _smooth(0.10, 0.34, h)

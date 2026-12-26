@@ -48,7 +48,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
     "shader-paint": ("texture", "paint", {}, ""),
     "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
-    "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
+    "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "liquid", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
