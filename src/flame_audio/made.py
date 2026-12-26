@@ -156,43 +156,65 @@ def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
 
 
 @source("energy", "all of a power leaving at once: one voice made of dozens, tearing downward, snarling and spitting as it goes. The heart of an energy blast", ("Sound effect", "Synthesizer", "Whoosh, swoosh, swish", "Roar", "Zing", "Buzz"), 1.2, mood=list(MOODS), size=(0.2, 10), pitch=(80, 4000), turn=(-5, 3), rough=(0, 1))
-def surge(n, rng, mood="tech", size=3.0, pitch=None, turn=-2.6, rough=0.6):
-    """What says energy, and not wind, is a voice you can follow: it starts high, falls fast and then slower, and is chopped by its own
-    current. The sparks fly on the same beats, so the ear hears one thing and not a tone with noise beside it."""
+def surge(n, rng, mood="tech", size=3.0, pitch=None, turn=-2.8, rough=0.6):
+    """What says energy, and not wind, is a voice you can follow: it starts high, falls fast and then slower. Three voices, not forty: a
+    crowd is fog. Under it a beam with teeth, chopped by its own current, slower and slower. The sparks fly on the same beats, so the ear
+    hears one thing and not a tone with noise beside it."""
     t, s = times(n), size ** 0.4
     ratios, _, r, bright, _ = MOODS[mood]
     secs = t[-1]
-    fall = 1 - np.exp(-t / (0.13 * s))
-    f = (pitch or 1150 / size ** 0.35) * 2 ** (turn * (0.8 * fall + 0.2 * t / secs)) * (1 + 0.05 * rough * wander(n, rng, 26))
-    beat = (22 + 60 * np.exp(-t / (0.25 * s))) * 2 ** (0.45 * wander(n, rng, 9))
-    turns = np.cumsum(beat) / RATE
-    frac = turns % 1
-    chop = 1 - (0.35 + 0.45 * rough) * (1 - np.exp(-3.2 * frac)) * np.minimum(1, (1 - frac) / 0.06)  # every beat strikes and sags
-    voice = even(discharge.swarm(n, rng, np.linspace(0.97, 0.55, 40), f, 40, 1.1, _spread(ratios), 1.6 + 1.4 * rough, 0.7))
-    voice = even(air.steepen(voice, 0.55 + 0.3 * rough))
-    mouth_ = np.clip(f * (3.0 + 2.5 * bright), 300, 9000)
-    voice = 0.55 * voice + 1.0 * even(cut(voice, "band", mouth_, 1.1))
-    on = np.flatnonzero(np.diff(np.floor(turns), prepend=-1) > 0) / RATE
-    keep = on[rng.random(len(on)) < 0.35 + 0.5 * bright]
-    spit = discharge.arcs(n, rng, keep, rng.lognormal(-0.4, 0.6, len(keep)) * np.exp(-keep / (0.22 * secs)), 0.35 * s) if len(keep) else np.zeros((n, 2))
-    body = np.minimum(1, t / 0.0015) * np.exp(-np.maximum(t - 0.07 * s, 0) / (0.24 * secs))
-    # under the cry the beam itself: a low growl with teeth, whose mouth closes. It stays when the cry has gone by, and it is what has size
-    root = 96 / s ** 0.35 * (1 + 0.8 * np.exp(-t / 0.06) - 0.28 * np.clip(t / (1.3 * secs), 0, 1)) * (1 + 0.012 * wander(n, rng, 9))
-    growl = even(air.steepen(even(discharge.swarm(n, rng, np.full(8, 1.0), root, 16, 0.2, (0.5, 1, 1, 1.5, 2, 3, 4, 5), 1.8, 0.15)), 0.6))  # few and close together: teeth, not fog
-    growl = even(cut(growl, "low", np.clip(420 + 5200 * np.exp(-t / (0.12 * s)) + 1500 * np.exp(-t / (0.4 * secs)), 200, 9000), 1.0)) * chop[:, None]
-    hold = np.minimum(1, t / 0.003) * np.exp(-np.maximum(t - 0.16 * s, 0) / (0.2 * secs))
+    top = pitch or 1150 / size ** 0.35
+    low = top * 2.0 ** turn
+
+    def sing(hz):
+        return np.sin(TAU * np.cumsum(hz * np.ones(n)) / RATE + rng.uniform(0, TAU))
+    shiver = 1 + 0.045 * rough * np.sin(TAU * 17 * t + rng.uniform(0, 6)) * np.minimum(1, t / 0.1) + 0.02 * rough * wander(n, rng, 14)
+    f = (low + (top - low) * np.exp(-t / (0.14 * s)) + 2.0 * top * np.exp(-t / (0.022 * s))) * shiver
+    second, third = [q / ratios[0] for q in ratios if q > 1.2 * ratios[0]][:2]
+    voice = np.zeros((n, 2))
+    for off, side, much in ((1, 0, 1), (1.008, -0.9, 0.7), (0.992, 0.9, 0.7), (0.5, 0, 0.8)):
+        bend = sing(f * off * second) * (0.5 + 0.5 * bright + (0.9 + 0.9 * rough) * np.exp(-t / (0.13 * s))) + sing(f * off * (third + 0.01)) * 0.6 * np.exp(-t / (0.08 * s))
+        turn_ = np.sin(TAU * np.cumsum(f * off) / RATE + bend)
+        voice += much * turn_[:, None] * np.array([math.cos((side + 1) * math.pi / 4), math.sin((side + 1) * math.pi / 4)])
+    voice *= (np.minimum(1, t / 0.001) * np.exp(-np.maximum(t - 0.05 * s, 0) / (0.26 * secs)))[:, None]
+    voice = soft(even(voice), 1.6)
+    # the current that chops everything: quick at first, then slower, never quite even
+    beat = np.cumsum((19 + 24 * np.exp(-t / (0.3 * s))) * np.exp(0.1 * wander(n, rng, 12))) / RATE
+    chop = 1 - (0.45 + 0.45 * rough) * (0.5 + 0.5 * np.sin(TAU * beat)) ** 1.5
+    # the beam: a few saws close together, whose mouth closes. It stays when the cry has gone by, and it is what has size
+    root = 118 / s ** 0.42 * (1 + 0.8 * np.exp(-t / 0.06) - 0.28 * np.clip(t / (1.3 * secs), 0, 1)) * (1 + 0.008 * wander(n, rng, 9))
+    growl = np.zeros((n, 2))
+    for step, much in ((0.5, 0.7), (1, 1), (1.5, 0.55), (2, 0.7), (3, 0.35)):
+        for side in (-0.9, -0.3, 0.35, 0.8):
+            hz = root * step * (1 + 0.0065 * side)
+            u = (np.cumsum(hz) / RATE + rng.random()) % 1
+            d = hz / RATE  # the corner of the saw, rounded so that it does not fold back
+            saw = 2 * u - 1 - np.where(u < d, 2 * (u / d) - (u / d) ** 2 - 1, 0) - np.where(u > 1 - d, ((u - 1) / d) ** 2 + 2 * ((u - 1) / d) + 1, 0)
+            growl += much * saw[:, None] * np.array([math.cos((side + 1) * math.pi / 4), math.sin((side + 1) * math.pi / 4)])
+    mouth_ = np.clip(330 + (2600 + 4200 * bright) * np.exp(-t / (0.1 * s)) + 2300 * np.exp(-t / (0.42 * secs)), 200, 12000)
+    hold = np.minimum(1, t / 0.003) * np.exp(-np.maximum(t - 0.17 * s, 0) / (0.24 * secs))
+    growl = even(cut(growl, "low", mouth_, 2.2)) + 0.6 * even(cut(growl, "band", 0.42 * mouth_, 2.5))
+    growl = soft(even(growl * hold[:, None]), 1.8) * chop[:, None]
+    # plasma: noise torn by the same current through a narrow place that sinks, so that it has a pitch as well
+    sink = 600 + 5000 * np.exp(-t / (0.16 * s))
+    tear = wide(lambda: cut(noise(n, rng, -1.5), "band", sink, 3.0) + 0.7 * cut(noise(n, rng, -1.5), "band", np.minimum(2.1 * sink, 14000), 4.0))
+    back = np.arange(n) - (0.0006 + 0.0034 * (1 - np.exp(-t / 0.5))) * RATE
+    tear += 0.8 * np.stack([np.interp(back, np.arange(n), tear[:, c], left=0) for c in (0, 1)], 1)
+    tear *= (np.minimum(1, t / 0.0015) * np.exp(-np.maximum(t - 0.05 * s, 0) / (0.2 * secs)) * (0.25 + 0.75 * chop))[:, None]
+    on = np.flatnonzero(np.diff(np.floor(beat), prepend=-1) > 0) / RATE
+    keep = on[rng.random(len(on)) < 0.25 + 0.5 * bright]
+    spit = discharge.arcs(n, rng, keep, rng.lognormal(-0.4, 0.6, len(keep)) * np.exp(-keep / (0.25 * secs)), 0.35 * s) if len(keep) else np.zeros((n, 2))
     # and now and then a piece of it jumps out and dives: few, each one heard
     dives = np.zeros((n, 2))
-    for u in np.sort(rng.beta(1.0, 2.0, int(6 + 10 * bright * rough))) * 0.75 * secs + 0.04:
-        k = samples(rng.uniform(0.025, 0.09))
+    for u in np.sort(rng.beta(1.0, 1.8, int(8 + 18 * bright * rough))) * 0.75 * secs + 0.05:
+        k = samples(rng.uniform(0.02, 0.08))
         v = np.arange(k) / k
-        hz = rng.uniform(2600, 7000) * rng.uniform(0.1, 0.32) ** v
-        z = np.sin(TAU * np.cumsum(hz) / RATE + 1.2 * np.sin(TAU * np.cumsum(hz * 0.503) / RATE)) + 0.3 * rng.standard_normal(k)
-        z *= np.sin(np.pi * v ** 0.4) ** 1.3 * (0.35 + 0.65 * (np.sin(TAU * rng.uniform(90, 220) * np.arange(k) / RATE) > 0))
-        place(dives, cut(z, "low", 9000), u, rng.uniform(0.3, 1) * np.exp(-u / (0.45 * secs)), rng.uniform(-0.9, 0.9))
-    out = even(voice * chop[:, None]) + 0.55 * even(spit) + (0.5 + 0.5 * rough) * 0.8 * even(dives)
-    x = soft(even(out * body[:, None]) + 1.0 * even(growl * hold[:, None]), 1.0 + rough)
-    return x * np.minimum(1, (secs - t) / (0.25 * secs))[:, None]
+        hz = rng.uniform(3000, 8000) * rng.uniform(0.12, 0.35) ** v
+        z = np.sin(TAU * np.cumsum(hz) / RATE) + 0.3 * rng.standard_normal(k)
+        z *= np.sin(np.pi * v ** 0.35) ** 1.2 * (0.15 + 0.85 * (np.sin(TAU * rng.uniform(90, 240) * np.arange(k) / RATE) > 0.1))
+        place(dives, cut(z, "low", 11000), u, rng.uniform(0.25, 1) * np.exp(-u / (0.55 * secs)), rng.uniform(-0.9, 0.9))
+    out = 0.85 * even(voice) + 1.0 * even(growl) + (0.35 + 0.3 * rough) * even(tear) + (0.2 + 0.3 * r) * even(spit) + (0.3 + 0.5 * rough) * bright * even(dives)
+    return soft(even(out), 1.0 + 0.8 * rough) * np.minimum(1, (secs - t) / (0.25 * secs))[:, None]
 
 
 @source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))

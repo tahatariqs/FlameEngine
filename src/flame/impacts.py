@@ -51,7 +51,7 @@ def _slam(s, m, c):
 
 def _scar(s, m, c):
     up = abs(m["normal"][1]) > 0.5
-    s.ruin(m["at"], m["normal"], size=(8.0 if up else 6.5) + 2.6 * m["power"], color="#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
+    s.ruin(m["at"], m["normal"], size=((8.0 if up else 6.5) + 2.6 * m["power"]) * (0.8 if m.get("burnt") else 1.0), color="#2B2320" if m.get("burnt") else "#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
 
 
 def _breach(s, m, c):
@@ -83,6 +83,32 @@ def _puff(s, m, c):
 def _slide(s, m, c):
     if m["power"] >= 0.7:
         s.scuff(m["t"], m["path"], m["power"], _dust(m, c))
+
+
+def _skid(s, m, c):
+    """Tyres that slide or spin: thick volumetric smoke boils up behind them, stays where it was made and shades itself; black marks lie where they went."""
+    p, path = m["power"], m["path"]
+    t, T = path[0][0], path[-1][0] - path[0][0]
+    if T < 0.12:
+        return s.scuff(m["t"], path, 1.15 * p, "#E6E8EC")
+    tyre = s.point(s._name("tyre"), (0, 0, 0))
+    s.move(tyre, t, [(round(q[0] - t, 4), tuple(round(v, 3) for v in q[1]), "linear") for q in path])
+    s.smoke(t, T, tyre, "tire", 5.5 + 3.5 * p, "#EDEEF1", power=min(1.4, 0.7 + 0.4 * p), count=round(min(110, max(36, 34 * T))), floor=m.get("floor", 0.0))
+    s.skid(t, T, (tyre, (0, 0.05, 0)), 1.1)
+    s.add("stream", t, T, tyre, "rubber", asset=s.fleck_art, rate=22 * p, lifetimeSeconds=[0.3, 0.7], speed=[8, 22], spreadDegrees=[70, 30], acceleration=[0, -60, 0], size=[[0, 0.15], [1, 0.07]], color="#15161A", blend="alpha", lightInfluence=1, importance=3, low=False)
+
+
+def _crash(s, m, c):
+    """Metal into something hard: a burst of glass and paint, sparks, a rolling ring of dust, and smoke that goes on climbing out of the front."""
+    n, p, at = m["normal"], m["power"], m["at"]
+    floor = m.get("floor", 0.0)
+    s.debris(m["t"], at, int(24 * p), (0.06, 0.3), (18, 44 * p), 0.35, 62, (0.8, 1.7), floor - at[1], 2.4, colors=["#DCE8F2", "#A9BACB", "#3A3F4B"], direction=[n[0], 0.5, n[2]], spread=75, low=False)
+    s.rays(m["t"], at, int(20 * p), 2.6, (40, 95), (0.12, 0.3), "#FFC46A", 2.2, (70, 70), n)
+    s.puff(m["t"], at, 3.2 * p, int(6 * p), (10, 26 * p), 0.45, "#8D8A86", 0.5, way=(n[0], 0.3, n[2]), spread=95, reach=1.2)
+    s.smoke(m["t"] + 0.02, None, (at[0] + n[0], floor, at[2] + n[2]), "ring", 17 * p, "#A79F94", count=70, floor=floor)
+    s.light(m["t"], 0.16, [a + b * 3 for a, b in zip(at, n)], 3.2 * p, 24, "#FFE2B0")
+    if s.seconds - m["t"] > 0.5:
+        s.smoke(m["t"] + 0.15, s.seconds - m["t"] - 0.2, (round(at[0] + n[0] * 2.4, 3), round(at[1] + 1.0, 3), round(at[2] + n[2] * 2.4, 3)), "plume", 4.5 + 2 * p, "#C9CCD2", count=70, floor=floor)
 
 
 def _swing(s, m, c):
@@ -230,8 +256,18 @@ def _arc(p, v, seconds: float, floor: float, heavy: float = 44.0, n: int = 9) ->
     return out
 
 
+def _runs(s, m, seconds: float) -> None:
+    """Blood out of wounds that move: `wounds` with places in the scene (see Scene.blood), as Flame Motion works them out."""
+    floor = m.get("floor", 0.0)
+    ground = (round(m["at"][0], 3), floor, round(m["at"][2], 3))
+    rows = [{**w, "p": [[p[0] - ground[0], p[1] - floor, p[2] - ground[2]] for p in w["p"]]} for w in m["wounds"]]
+    s.blood(m["t"], rows, ground, seconds, amount=m.get("amount", 1.0), wide=m.get("wide", 18.0), since=m.get("since", 0.0))
+
+
 def _bleed(s, m, c):
     """An edge that went into somebody: wet ropes of blood thrown out the way the blade went, beads that rain down, dark spots where they land."""
+    if m.get("wounds"):
+        return _runs(s, m, 2.0)
     from .elements import Element
     t, p, k, w, floor = m["t"], m["at"], m["power"], m.get("way") or (1, 0, 0), m.get("floor", 0.0)
     e, r, n = Element(s, "blood"), s.rng, len(s.layers)
@@ -263,6 +299,8 @@ def _split(s, m, c):
         s.star(t, p, 3.0 * k, 0.2, c["hit"], power=2.0, light=False)
         s.sparks(t, p, round(30 * k), (10, 34), (0.3, 0.8), 0.2, ["#FFFFFF", c["hit"]], 60)
         return
+    if m.get("wounds"):
+        return _runs(s, m, 4.0)
     e, r, n = Element(s, "blood"), s.rng, len(s.layers)
     e.bits(t, None, p, 1.9, k, 0.9, burst=int(90 * k), grain=1.4)
     e.bits(t + 0.05, 0.5, p, 1.1, 1.2 * k, 0.8, grain=1.4)
@@ -272,15 +310,41 @@ def _split(s, m, c):
         path = _arc((p[0] + math.cos(a) * 0.7, p[1], p[2] + math.sin(a) * 0.4), (math.cos(a) * go, up, math.sin(a) * go), 0.8, floor)
         if len(path) > 2 and s.seconds - t > path[-1][0] + 0.1:
             e.trail(t + 0.02 * (i % 4), path, 0.7, 0.30 + 0.26 * r.random(), 0.26)
-    left = s.seconds - t - 0.62
+    left = s.seconds - t - 0.5
     if left > 0.3:
-        s.lake(t + 0.6, left, (p[0], floor, p[2]), 6.5, "blood", 0.8, min(1.4, left * 0.6), rings=3)
+        _puddle(s, t + 0.5, left, (p[0], floor, p[2]), 6.0, min(2.2, left * 0.9))
     _unlit(s, n)
 
 
+PUDDLE = """
+// What ran out of somebody and lies on the ground, seen from above: tongues that crept into every dip, a dark thin rim, a thick middle, a broken wet light on it.
+uniform float many; // = 5.0
+vec4 paint(vec2 uv, vec2 p){
+  vec2 w=vec2(fbm(p*1.5+3.),fbm(p*1.5+11.)); vec2 q=p+w*.34; float r=length(q*vec2(1.,1.18)), an=atan(q.y,q.x);
+  float reach=.50+.20*noise(vec2(cos(an),sin(an))*1.5+SEED)+.17*noise(vec2(cos(an),sin(an))*many*.8+SEED*2.); float depth=reach-r;
+  for(int i=0;i<7;i++){ float f=float(i); float a=TAU*hash(f*3.7); vec2 c=vec2(cos(a),sin(a))*(reach*.55+.30+.12*hash(f*5.1)); depth=max(depth,(.022+.05*hash(f*9.3))-length((p-c)*vec2(1.,1.3))); }
+  float thick=smoothstep(0.,.20,depth); float x=mix(.10,.22,thick); x+=.05*fbm(p*4.);
+  float wet=ridged(p*1.6+w,0.,3)+.35*(p.y-p.x); x=mix(x,.36,smoothstep(.98,1.06,wet)*thick); x=mix(x,.62,smoothstep(1.16,1.19,wet)*thick);
+  return vec4(ramp(clamp(x,.02,1.)),smoothstep(0.,.012,depth)*mix(.82,.97,thick)); }
+"""
+
+
+def _puddle(s, t: float, seconds: float, at, size: float, grow: float) -> None:
+    """Blood on the ground: uneven, dark, and it creeps outward for `grow` seconds. It lies there to the end."""
+    for i, (k, x, z, late) in enumerate(((1.0, 0.0, 0.0, 0.0), (0.66, 0.36, 0.20, 0.25), (0.52, -0.34, -0.26, 0.45))):
+        T = seconds - late
+        if T < 0.25:
+            continue
+        w, g = size * k, min(max(grow - late, 0.05), T)
+        s.add("card", t + late, T, (round(at[0] + x * size, 3), round(at[1] + 0.05 + 0.012 * i, 3), round(at[2] + z * size, 3)), "puddle", asset=s.paint(PUDDLE, 1024, "blood", seed=5 + 6 * i), blend="alpha", rotation=[0, 70 * i, 0],
+              size=[[0, [w * 0.10] * 2, "ease-out"], [round(g * 0.4, 3), [w * 0.62] * 2, "ease-out"], [round(g, 3), [w] * 2], [T, [w * 1.02] * 2]] if g > 0.1 else [[0, [w] * 2], [T, [w * 1.05] * 2]], opacity=[[0, 1], [T, 1]], brightness=0.75, importance=7)
+
+
 def _pool(s, m, c):
-    """What ran out of somebody before the cut to this picture: it lies there and still spreads a little."""
-    s.lake(m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], "blood", 0.8, 0.05, rings=3)
+    """What ran out of somebody before the cut to this picture: it goes on where it was."""
+    if m.get("wounds"):
+        return _runs(s, m, 4.0)
+    _puddle(s, m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], 0.05)
 
 
 def _burnt(s, m, c):
@@ -293,18 +357,25 @@ def _burnt(s, m, c):
 
 def _ashes(s, m, c):
     """Somebody who has lost burns away: tongues of fire run up every part of them, then glowing flakes keep the shape of the body for a moment and the
-    wind takes them. `body` = where its parts are; who it is has to be gone from the picture a moment later (Flame Motion does that)."""
-    t, p, k = m["t"], m["at"], m["power"]
+    wind takes them. `body` = where its parts are, `over` = how many seconds it takes until nothing is left of them (Flame Motion lets them char and crumble meanwhile)."""
+    t, p, k, over = m["t"], m["at"], m["power"], m.get("over", 0.0)
     q = s.palette(c["fire"] if m.get("burning") else c["hit"])
     body, art, T = m.get("body") or [p], s._licks(c["fire"] if m.get("burning") else c["hit"], 4, True), min(2.6, max(0.6, s.seconds - t - 0.05))
     n = len(body)
     s.glow(t - 0.04, 0.55, p, 11 * k, q.main, 1.2, 0.8, behind=1.5)
     for i, b in enumerate(body):
-        s.add("burst", t - 0.05, None, tuple(b), "ashes-fire", asset=art, count=max(3, round(42 * k / n)), lifetimeSeconds=[0.22, 0.62], speed=[1, 7], spreadDegrees=[70, 70], acceleration=[0, 16, 0], drag=1.6, space="world", emitter={"shape": "Box", "size": [1.0, 1.1, 1.0]},
-              size=[[0, 0.7 * k], [0.3, 1.5 * k], [1, 0.3 * k]], squash=0.6, rotationDegrees=[-40, 40], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.4, lightEmission=0.4, lightInfluence=0, zOffset=0.6, importance=8)
+        def thrown(at, name, count, **look):  # all at once, or as long as they go on crumbling
+            if over > 0.1 and s.seconds - at > 0.15:
+                L = min(over, s.seconds - at - 0.05)
+                s.add("stream", at, L, tuple(b), name, rate=max(4, round(count / L)), space="world", **look)
+            else:
+                s.add("burst", at, None, tuple(b), name, count=count, space="world", **look)
+        if m.get("burning"):
+            thrown(t - 0.05 - 0.25 * over, "ashes-fire", max(3, round(42 * k / n * (1.6 if over > 0.1 else 1))), asset=art, lifetimeSeconds=[0.22, 0.62], speed=[1, 7], spreadDegrees=[70, 70], acceleration=[0, 16, 0], drag=1.6, emitter={"shape": "Box", "size": [1.0, 1.1, 1.0]},
+                   size=[[0, 0.7 * k], [0.3, 1.5 * k], [1, 0.3 * k]], squash=0.6, rotationDegrees=[-40, 40], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.4, lightEmission=0.4, lightInfluence=0, zOffset=0.6, importance=8)
         for color, many, light, big in (([[0, "#FFFFFF"], [0.15, q.hot], [0.6, q.main], [1, q.dark]], 420, 3.4, 0.34), ([[0, q.main], [0.2, "#4A3A38"], [1, "#1A1416"]], 320, 1.0, 0.42)):
-            s.add("burst", t, None, tuple(b), "ashes-flakes", asset=s.fleck_art, count=max(6, min(110, round(many * k / n))), lifetimeSeconds=[T * 0.45, T], speed=[0.2, 2.6], spreadDegrees=[180, 180], acceleration=[2.4, 3.4, 0.8], drag=0.5, space="world", emitter={"shape": "Box", "size": [1.1, 1.4, 1.0]},
-                  size=[[0, big], [0.7, big * 0.7], [1, 0]], opacity=[[0, 1], [0.8, 0.9], [1, 0]], color=color, brightness=light, lightEmission=1 if light > 1 else 0, lightInfluence=0 if light > 1 else 0.6, importance=8 if light > 1 else 5, rotationDegrees=[0, 360], rotationSpeed=[-160, 160])
+            thrown(t, "ashes-flakes", max(6, min(110, round(many * k / n))), asset=s.fleck_art, lifetimeSeconds=[T * 0.45, T], speed=[0.2, 2.6], spreadDegrees=[180, 180], acceleration=[2.4, 3.4, 0.8], drag=0.5, emitter={"shape": "Box", "size": [1.1, 1.4, 1.0]},
+                   size=[[0, big], [0.7, big * 0.7], [1, 0]], opacity=[[0, 1], [0.8, 0.9], [1, 0]], color=color, brightness=light, lightEmission=1 if light > 1 else 0, lightInfluence=0 if light > 1 else 0.6, importance=8 if light > 1 else 5, rotationDegrees=[0, 360], rotationSpeed=[-160, 160])
     s.light(t, min(T, 1.2), p, 4.5 * k, 24, q.main)
 
 
@@ -356,6 +427,12 @@ def _rift(s, m, c):
 
 
 def _charge(s, m, c):
+    if m.get("small"):  # in one hand: drawn in from all sides, and the hand is the brightest thing there is
+        e, T, p = _of(s, m), m.get("seconds", 0.6), m["power"]
+        s.pull(m["t"], T, m["at"], 5.0 + p, 26 * p, e.pal.hot)
+        s.glow(m["t"], T, m["at"], 2.6 * p, e.pal.hot, 1.6)
+        s.light(m["t"], T, m["at"], 2.6 * p, 12, e.pal.main)
+        return
     at = (m["at"][0], m.get("floor", 0.0) + 3.0, m["at"][2])
     _of(s, m).charge(m["t"], m.get("seconds", 1.0), at, m["power"], 3.6, 7.0)
 
@@ -379,7 +456,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "rift": "the sky or the air tears open and something looks out (inside=\"eye\", \"fire\", \"void\", \"nebula\"; seconds=)", "charge": "the element gathers round somebody (seconds=)", "ring": "a shock ring over the ground",
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
-BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "burnt": _burnt, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "burnt": _burnt, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "split": _split, "pool": _pool, "ignite": _ignite}
 
 
@@ -491,18 +568,29 @@ def scene(id: str, moments: list[dict], seconds: float, tail: float = 0.0, **k) 
     return s if s.layers else None
 
 
+OWN = {"thread", "string", "burn", "impact", "sever", "steam", "swing"}  # belongs to one picture and ends with it
+LASTS = {"wall", "slam", "scar", "split", "pool"}  # is there until the end
+AFTER = 2.4  # seconds in which the rest is over
+
+
 def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prompt: str = "", tail: float = 0.6, view=None, **k) -> Scene:
-    """The effects of a film with cuts as one scene: `shots` = [(start, end, moments with seconds from the start of the film), ...]. At a cut
-    everything that is still in the air is gone, as in a film, and does not burn on in the next picture."""
+    """The effects of a film with cuts as one scene: `shots` = [(start, end, moments with seconds from the start of the film), ...]. What a blow has thrown up goes on
+    after a cut until it is over, and what it has broken or spilled lies there to the end. Only what belongs to a picture itself (threads, a burning blade, an impact frame)
+    ends with it. A fourth value True says that the next shot is another time or place: then nothing goes on in it."""
     total = shots[-1][1]
     s = Scene(id, seconds=total, world="void", caster=None, root=root, palette="#E8E2D8", title=title, prompt=prompt)
     s.view = view
-    for i, (a, _, _) in enumerate(shots):
+    for i, (a, *_) in enumerate(shots):
         s.mark(f"shot-{i + 1}", a)
-    for i, (_, b, moments) in enumerate(shots):
-        n, s.seconds = len(s.layers), min(total, b + tail)
-        answer(s, moments, **k)
-        for l in s.layers[n:] if b < total else ():
-            l["cutMarker"] = f"shot-{i + 2}"
+    for i, (_, b, moments, *more) in enumerate(shots):
+        fresh = bool(more and more[0])
+        for kinds, end, cut in ((lambda q: q in OWN, b + tail, True), (lambda q: q in LASTS, total, False), (lambda q: q not in OWN and q not in LASTS, b + (tail if fresh else AFTER), fresh)):
+            some = [m for m in moments if kinds(m["kind"])]
+            if not some:
+                continue
+            n, s.seconds = len(s.layers), min(total, end)
+            answer(s, some, **k)
+            for l in s.layers[n:] if b < total and cut else ():
+                l["cutMarker"] = f"shot-{i + 2}"
     s.seconds = total
     return s

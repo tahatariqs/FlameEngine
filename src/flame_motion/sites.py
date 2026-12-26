@@ -234,3 +234,69 @@ def rooftop(f, way=(-46.0, 46.0), seed: int = 11, stone="#5A6070", neon=("#FF3D7
             _put(f, "Ball", (x, top + 8.2, z), (0.9, 0.9, 0.9), "#FF4040", glow=3.0)
     f.middle, f.length, f.stage = (0.0, mid), long - 12, "moon"
     f.light = {"fog": {"color": "#1A2650", "density": 0.004}, "lamps": [{"at": spot(p), "range": 30.0, "color": c, "strength": 1.5} for p, c in (((-17, 8, a + 30), neon[0]), ((-17, 8, a + 62), neon[1]), ((-17, 7, a + 86), neon[2]))], **f.light}
+
+
+def street(f, way=(-90.0, 330.0), seed: int = 4, road: float = 22.0, wall=("#6E4A3C", "#8A7A66", "#4E5A6B", "#7C5A4A", "#5B6470"), day: bool = False, lamp="#FFC27A") -> None:
+    """A city street: a road with two lanes and lines, kerbs, pavements, lamps, shops with awnings and houses full of windows on both sides. 22 studs from kerb to kerb and
+    long enough to drive. day=True is noon instead of evening."""
+    r = random.Random(seed)
+    a, b = way
+    mid, long, w = (a + b) / 2, b - a, road / 2
+    f.box((0, -1.5, mid), (2 * w + 1, 3, long), "#4C5260", made="asphalt")
+    for x in (-1, 1):
+        f.box((x * (w + 6), -1.25, mid), (12, 3.2, long), "#8D8F94", made="stone")
+        _put(f, "Bevel", (x * (w + 0.25), 0.2, mid), (0.6, 0.46, long), "#A9ABB0", "stone")
+        _put(f, "Block", (x * (w - 0.9), 0.012, mid), (0.35, 0.02, long), "#D8D4C6", "paint")
+    for i in range(int(long // 14)):
+        _put(f, "Block", (0, 0.012, a + 7 + 14 * i), (0.4, 0.02, 7.0), "#E2B84A", "paint")
+    for i in range(int(long // 7)):
+        for x in (-1, 1):
+            _put(f, "Block", (x * (w + 6), 0.36, a + 3.5 + 7 * i), (11.4, 0.02, 6.86), _shade("#8D8F94", r.uniform(0.86, 1.04)), "stone")
+    for i in range(int(long // 90) + 1):  # where people cross
+        for k in range(7):
+            _put(f, "Block", (-w + 2.4 + k * (2 * w - 4.8) / 6, 0.013, a + 40 + 90 * i), (1.6, 0.02, 7), "#D8D4C6", "paint")
+    lamps, lit = [], 0.12 if day else 0.46
+    for i in range(int(long // 34)):
+        for x in (-1, 1):
+            z = a + 17 + 34 * i + (17 if x > 0 else 0)
+            tag = f"lamp-{x}-{i}"
+            f.post((x * (w + 1.8), 6.2, z), (0.42, 12, 0.42), "#2B2F38", made="metal", tag=tag)
+            _put(f, "Bevel", (x * (w + 0.6), 12.2, z), (3.0, 0.24, 0.3), "#2B2F38", "metal", tag=tag)
+            _put(f, "Bevel", (x * (w - 0.4), 12.02, z), (1.5, 0.16, 0.6), lamp if not day else "#DADDE2", "paint", glow=0.0 if day else 3.2, tag=tag)
+            lamps.append((x * (w - 0.4), 11.4, z))
+    for x in (-1, 1):
+        z, i = a, 0
+        while z < b:
+            d, h, c = r.uniform(20, 32), r.uniform(26, 58), r.choice(wall)
+            m, p, face = z + d / 2, x * (w + 12 + 9), -x
+            f.box((p, h / 2, m), (18, h, d - 0.4), c, made="stone", tag=f"house-{x}-{i}")
+            front = p + face * 9.0
+            _put(f, "Bevel", (front, h + 0.3, m), (1.2, 0.9, d), _shade(c, 1.2), "stone")
+            _put(f, "Bevel", (front, 7.6, m), (0.9, 0.5, d), _shade(c, 1.25), "stone")
+            for k in range(max(2, int(d // 6))):
+                n = max(2, int(d // 6))
+                q = z + (k + 0.5) * d / n
+                for y in range(max(2, int((h - 9) // 7))):
+                    on = r.random() < lit
+                    _put(f, "Block", (front, 12.2 + 7 * y, q), (0.16, 3.6, 2.4), r.choice(("#FFD08A", "#FFE2B8", "#BFE0FF")) if on else "#232C3C", "glass", glow=1.1 if on and not day else 0.0)
+                    _put(f, "Bevel", (front, 10.2 + 7 * y, q), (0.7, 0.3, 3.0), _shade(c, 1.3), "stone")
+                shop = r.choice(("#FFD9A0", "#FFE9C8", "#BFE6FF"))
+                _put(f, "Block", (front, 3.6, q), (0.18, 5.6, d / n - 0.9), shop if k % 2 == 0 and not day else "#2A3444", "glass", glow=0.55 if k % 2 == 0 and not day else 0.0)
+            _put(f, "Wedge", (front + face * 1.4, 6.7, m), (d * 0.82, 1.3, 2.8), r.choice(("#A3243B", "#2F6B5A", "#2C4E9C", "#D9A92E")), "cloth", turn=(0, 90 if x < 0 else -90, 0))
+            z, i = z + d, i + 1
+    for i in range(int(long // 26)):  # what stands on the pavement
+        x, z = r.choice((-1, 1)), a + 9 + 26 * i + r.uniform(0, 8)
+        tag, kind = f"stuff-{i}", r.choice(("bin", "box", "plug", "tree"))
+        if kind == "tree":
+            f.post((x * (w + 3.4), 4.2, z), (0.8, 7.6, 0.8), "#5A4030", made="wood", tag=tag)
+            for k in range(4):
+                _put(f, "Ball", (x * (w + 3.4) + r.uniform(-1.4, 1.4), 9.2 + r.uniform(-1, 1.6), z + r.uniform(-1.4, 1.4)), (r.uniform(3.6, 5.2),) * 3, r.choice(("#4E7A46", "#5E8A4C", "#3F6A40")), "leaves", tag=tag)
+        elif kind == "plug":
+            f.post((x * (w + 2.0), 1.25, z), (0.9, 1.8, 0.9), "#B8322C", made="metal", tag=tag)
+            _put(f, "Ball", (x * (w + 2.0), 2.2, z), (0.95, 0.7, 0.95), "#B8322C", "metal", tag=tag)
+        else:
+            f.box((x * (w + 3.2), 1.75, z), (2.2, 2.8, 2.0), "#2F6B5A" if kind == "bin" else "#A5824E", made="metal" if kind == "bin" else "wood", tag=tag)
+    f.inside((-w - 7.4, 0.4, a + 4), (w + 7.4, 60.0, b - 4))
+    f.middle, f.length, f.stage = (0.0, mid), long - 20, "day" if day else "dusk"
+    f.light = {**({} if day else {"lamps": [{"at": spot(p), "range": 26.0, "color": lamp, "strength": 1.1} for p in lamps], "key": {"dir": [0.5, 0.45, -0.7], "color": "#FFC49C", "strength": 1.25, "shadow": True, "lift": 0.15, "least": 0.6, "radius": 34}, "fill": {"sky": "#5D6496", "ground": "#23212E", "strength": 0.95}}),
+               "fog": {"color": "#A9C8E6" if day else "#4A3E62", "density": 0.0026 if day else 0.0030}, **f.light}

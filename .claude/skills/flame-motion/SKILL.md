@@ -1,6 +1,6 @@
 ---
 name: flame-motion
-description: Create, change, check and pack character animation for Roblox games with Flame Motion. Use for requests about animations, punches, kicks, combos, sword swings, casting poses, walks, runs, idles, emotes, dances, dodges, hit reactions, deaths, entrances, fights between two or more characters, fight choreography, cutscenes, or how a character moves.
+description: Create, change, check and pack character animation for Roblox games with Flame Motion. Use for requests about animations, punches, kicks, combos, sword swings, casting poses, walks, runs, idles, emotes, dances, dodges, hit reactions, deaths, entrances, fights between two or more characters, fight choreography, cutscenes, cars that drive, drift, jump or crash, or how a character or a vehicle moves.
 ---
 
 # Animating with Flame Motion
@@ -19,6 +19,12 @@ You see pictures, not motion. Look at every picture Flame draws, and never say a
 6. **Hand over** `build/motion/<id>/<id>.mp4`. For the game: `flame build <id>`, then `flame install <id> --into <game>`, see [roblox](references/roblox.md).
 
 **A fight, a duel, two or more people in one scene:** this is a `Fight`, not a `Move`. Do not build it from single punches. `flame motion start <id> --ask "their exact words"` writes a whole choreographed fight with dressed people, a place, a camera, powers and an ending; `flame motion make <id> --fx --sound` films it with effects and sound. Then read [fights](references/fights.md) and make it theirs.
+
+**One big move of a battlegrounds game, an ultimate, an ability:** it needs somebody to land on, so it is a small `Fight` too. The same `start --ask` writes it.
+
+**A car, a chase, a drift, a crash:** the same `start --ask`; then read [cars](references/cars.md).
+
+**After `start` and after every `make`, read the lines under "Fits what was asked for and is not used yet".** Flame has far more in the box than you can guess: living threads, bodies that are cut exactly where the blade went, simulated blood and fire, whole places, cars on springs, slow motion, long camera takes. Those lines name what fits these words, with the call. Use it, or have a reason not to.
 
 ## One short sentence is a full commission
 

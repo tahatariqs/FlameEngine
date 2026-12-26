@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from . import avatar, choreo, classic, glsl, people, volume, worn
+from . import avatar, choreo, classic, flesh, glsl, people, volume, worn
 from .core import FlameError
 from .curves import sample, value
 from .stage import Stage, _cross, _dot, bolt_start
@@ -20,7 +20,7 @@ from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
 MATERIAL = {"SmoothPlastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
-            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16}
+            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Wet": 19}
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
     "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},
@@ -277,7 +277,7 @@ class Cinema(Stage):
 
     def gltex(self, aid):
         if aid not in self.tex_gl:
-            a = aid if isinstance(aid, np.ndarray) else worn.picture(*json.loads(aid[5:])) if aid.startswith("worn:") else classic.picture(aid) if aid.startswith(("classic:", "face:")) else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross, "~drop": _drop, "~cloth": people.cloth}[aid]() if str(aid).startswith("~") else None
+            a = aid if isinstance(aid, np.ndarray) else worn.picture(*json.loads(aid[5:])) if aid.startswith("worn:") else flesh.picture(aid) if aid.startswith("flesh:") else classic.picture(aid) if aid.startswith(("classic:", "face:")) else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross, "~drop": _drop, "~cloth": people.cloth}[aid]() if str(aid).startswith("~") else None
             if a is None:
                 self.tex_gl[aid] = None
             else:
@@ -288,8 +288,8 @@ class Cinema(Stage):
                 t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR)
                 t.anisotropy = 8.0
                 tiles = (self.built.get(aid, {}).get("info") or {}).get("tiles", "")
-                t.repeat_x = tiles.endswith("u") or tiles in ("uv", "solid") or aid in ("~cross", "~cloth") or aid.startswith("worn:")
-                t.repeat_y = tiles.endswith("v") or tiles == "solid" or aid == "~cloth" or aid.startswith("worn:")
+                t.repeat_x = tiles.endswith("u") or tiles in ("uv", "solid") or aid in ("~cross", "~cloth") or str(aid).startswith(("worn:", "flesh:gut", "flesh:lump"))
+                t.repeat_y = tiles.endswith("v") or tiles == "solid" or aid == "~cloth" or str(aid).startswith(("worn:", "flesh:gut", "flesh:lump"))
                 self.tex_gl[aid] = t
         return self.tex_gl[aid]
 
@@ -1324,7 +1324,7 @@ class Cinema(Stage):
             age = x / D["fps"] - q[:, 0]
             m = (age > 0) & (age < q[:, 1])
             if m.any():
-                m &= (np.arange(len(q)) * 0.6180339887) % 1 < 0.55  # thinner than the solver's own spray, and of very different sizes
+                m &= bool(D.get("thick")) | ((np.arange(len(q)) * 0.6180339887) % 1 < 0.55)  # thinner than the solver's own spray, and of very different sizes
                 a, q, mixed = age[m][:, None], q[m], ((np.arange(len(q)) * 0.754877666) % 1)[m][:, None]
                 g = np.array([0, -D["gravity"], 0])
                 P, v = at.p + (q[:, 2:5] + q[:, 5:8] * a + g * a * a / 2) * k @ at.r.T, (q[:, 5:8] + g * a) * k @ at.r.T
@@ -1332,7 +1332,9 @@ class Cinema(Stage):
                 d = v / np.maximum(sp, 1e-6)
                 N = np.cross(d, self.cam.p - P)
                 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-                s = q[:, 8:9] * k * (0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
+                s = q[:, 8:9] * k * (1.0 if D.get("thick") else 0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
+                if D.get("thick"):  # one that flies past the camera is not a plate
+                    s = np.minimum(s, 0.005 * np.linalg.norm(self.cam.p - P, axis=1, keepdims=True))
                 L = d * np.minimum(s * 0.9 + sp * 0.008, s * 7)
                 Q = np.stack([P - L - N * s, P - L + N * s, P + L + N * s, P + L - N * s], 1)
                 col = lin(sample(tr["foamColor"], t)) * 0.9 + lin(sample(tr["glowColor"], t)) * 0.25
@@ -1410,7 +1412,7 @@ class Cinema(Stage):
         if "u_lp" in p:
             p["u_lp"].write(lp.astype("f4").tobytes())
         C = lambda n: lin(sample(tr[n], t))
-        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_fine=min(4.0, max(1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0)
+        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_thick=1.0 if D.get("thick") else 0.0, u_fine=min(4.0, max(1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0)
         p["u_phase"].write(np.array([3.7, 19.1], "f4").tobytes())
         face, tear = self._face(l, D, t)
         self.uni(p, u_face=(*(face[0] - at), face[1]), u_tear=tear)

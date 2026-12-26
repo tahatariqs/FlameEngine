@@ -37,7 +37,8 @@ Any number may be a curve, `[[seconds, value], ...]`, counted from the start of 
 | rain or frying instead of rubble | many tiny even clicks | fewer and bigger: `rubble` with `lumps=1` and a low `rate` that thins out |
 | bubbles or drops instead of falling rocks | each stone has one clean short tone, or a soft low blip (`sub`) under it | `crumble`, `boulders`, `drop`: rough knocks. No tuned `strike` and no `sub` under small stones |
 | a punch that is a bang with a rumble | long lows and extra booms laid on top | leave `punch` nearly alone: thick for a tenth of a second, then gone. More `power`, not more layers |
-| an energy blast that is only hiss | noise on noise | the voice and the growl of `energy_blast` lead; no extra `whoosh` or `boom` over them |
+| an energy blast that is only hiss | noise on noise, or a crowd of voices (fog) | the falling voice and the beam of `energy_blast` (its `cry`) lead; no extra `whoosh` or `boom` over them |
+| a sword that is a stick or a gust | air only, or parts that peak at different moments | `slash` nearly alone: its `swing` carries low, middle and edge on one curve, its `ring` is the steel. `s.level("slash/ring", 3)` for more steel; never one or two clean notes |
 | a music box instead of magic | tuned bells ringing on | `ring` under 0.3, `crystal` under 0.5, noise mixed in |
 | a car instead of a monster or a force | a low tone held steady | let pitch, mouth and strength heave together every half second, or shorten it |
 | machine gun | a regular rate | let `rate` be a curve, or place each by hand |

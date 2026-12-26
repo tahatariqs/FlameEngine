@@ -153,7 +153,8 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
     elif answer in ("left", "right"):
         gap, k = gap or max(3.6, far - 1.6), 1.25
     elif answer in ("duck", "hop"):
-        gap = gap or max(4.2, far - 1.5)
+        behind = max(0.0, max(size[2] / 2 - along for size, along, _ in WEAPONS[a.weapon][0]) - 0.6)  # what sticks out behind the hand comes round too
+        gap = gap or max(4.2, far - 1.5) + 0.45 * behind
     if step:
         a.close(t, b, gap or (2.9 + 0.9 * tip if way == "stab" else 2.3 + 0.85 * tip), step)
     if way == "stab":

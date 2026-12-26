@@ -210,6 +210,9 @@ local function implement()
 		function m.SetFaceUVs(_, _, ids)
 			assert(#ids == 3)
 		end
+		function m.SetFaceColors(_, _, ids)
+			assert(#ids == 3)
+		end
 		function m.BatchAdd(self, _, data)
 			local ids = {}
 			for i, v in data do
@@ -273,7 +276,7 @@ local function implement()
 		if not current.cut then
 			error("this floor cannot be cut")
 		end
-		assert(part.Parent and #cutters > 0, "nothing to cut")
+		assert(#cutters > 0, "nothing to cut") -- the part need not be in the scene
 		table.insert(current.cuts, {
 			part = part,
 			cutter = cutters[1].CFrame,

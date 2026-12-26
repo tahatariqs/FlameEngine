@@ -185,10 +185,13 @@ def effects(f, shot, folder: Path, fx: bool = True):
     from flame import impacts, over
     from flame.project import Project
 
-    from .moments import moments, scars
+    from .moments import running
     p = Project.find(folder)
-    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", scars(shot) + moments(shot), shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles, elements=f.elements, view=lambda t: f.view(shot, t)) if fx else None
-    return over.whole(p, s, {**over.STAGES.get(f.stage, over.STAGES["day"]), **f.light})
+    since, found = running(shot) if fx else (0.0, [])
+    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", found, since + shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles, elements=f.elements, view=lambda t: f.view(shot, max(0.0, t - since)), swings=12) if fx else None
+    out = over.whole(p, s, {**over.STAGES.get(f.stage, over.STAGES["day"]), **f.light})
+    out.since = since  # its clock starts that much before the shot
+    return out
 
 
 def standing(f, gone=()) -> list[tuple]:
@@ -205,12 +208,13 @@ def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, 
     c, fov = cam or f.camera(shot, t)
     i = shot.drawing(t)
     gone = shot.away(i)
-    at = [shot.frames(a, i)["Root"].p for a in shot.acts.values()]
+    from . import cars
+    at = [shot.frames(a, i)["Root"].p for a in shot.acts.values()] or cars.middles(shot, t)
     if over is not None:
         if getattr(over, "gone", None) != gone:
             over.gone = set(gone)
             over.stand(standing(f, gone))
-        return over.scene(t, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t), was=(*before, _went(shot, i, t)) if before else None, day=shot.sun(t))
+        return over.scene(t + over.since, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t), was=(*before, _went(shot, i, t)) if before else None, day=shot.sun(t))
     S = set_mesh(f, gone, pieces=True)
     return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
 
@@ -234,6 +238,13 @@ def _went(shot, i: int, t: float, fps: float = 24.0) -> list[tuple]:
             for x in (1.4, 2.6, 3.8):
                 p, o = blade(a, B).at((0, 0, -x)), blade(a, A).at((0, 0, -x))
                 out.append((p, (p - o) * k, 0.45))
+    from . import cars
+    for q in shot.things:  # a car the camera goes along with is sharp, and the street streams past it
+        if q.get("car") and "-body" in q["id"] and q["keys"][0][0] <= t <= q["keys"][-1][0]:
+            a, b = cars.frame_of(q["keys"], t - 1 / fps), cars.frame_of(q["keys"], t)
+            for z in (-5.4, -1.8, 1.8, 5.4):
+                p = b.at((0, 2.2, z))
+                out.append((p, p - a.at((0, 2.2, z)), 3.6))
     return out
 
 
@@ -327,9 +338,9 @@ def _shots(script: str, numbers: list[int], folder: str, notes: str, w: int, h: 
     """One worker: works out some shots, films each into its own piece, and gives back what happens in them. A shot that is as it was before is not
     drawn again: the pieces stay in the folder under a name that says what they depend on, and `notes`/NNNN.txt tells which one a shot is."""
     os.environ["LP_NUM_THREADS"] = "1"
-    from . import fight
+    from . import kept
     from .moments import in_film
-    f = fight.load(Path(script))
+    f = kept.load(script)
     room, out = None, []
     for k in numbers:
         s = f.shots[k]
@@ -353,7 +364,7 @@ def _shots(script: str, numbers: list[int], folder: str, notes: str, w: int, h: 
             if i % 6 == 0:
                 told.write_text(f"{done.name} {i} {n1 - n0} 1")
             t = s.to_shot(i / fps)
-            p.stdin.write(picture(room, f, s, t, cam=cam and cam(t), over=over, size=(w, h), before=cam(s.to_shot((i - 1) / fps)) if cam and i else None).tobytes())
+            p.stdin.write(picture(room, f, s, t, cam=cam and cam(t), over=over, size=(w, h), before=cam(s.to_shot((i - 1) / fps)) if cam and i and not any(s.to_shot((i - 1) / fps) < x <= t for x in s.jumps) else None).tobytes())
         p.stdin.close()
         if p.wait():
             raise FlameError("ffmpeg could not write the film.", "film", str(piece))
@@ -383,7 +394,8 @@ def _forget(folder: Path, keep_mb: int = 900) -> None:
 
 def _beside(shot, t: float):
     """A still camera beside everybody in a shot, for judging distances and heights."""
-    ps = np.array([shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()] or [(0, 3, 0)])
+    from . import cars
+    ps = np.array([shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()] or cars.middles(shot, t) or [(0, 3, 0)])
     along = np.array([1.0, 0, 1.0]) * (ps[-1] - ps[0])
     along = along / np.linalg.norm(along) if np.linalg.norm(along) > 0.3 else np.array([0, 0, 1.0])
     mid = ps.mean(0)
@@ -394,8 +406,8 @@ def _beside(shot, t: float):
 def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side: bool, most: int, fx: bool = False) -> list[tuple]:
     """One worker: (seconds, picture, picture from beside or None) of a shot. Without times: its drawings, evenly, at most so many."""
     os.environ["LP_NUM_THREADS"] = "1"
-    from . import fight, look
-    f = fight.load(Path(script))
+    from . import kept, look
+    f = kept.load(script)
     s = f.shots[k]
     s.solve()
     ts = times or [s.ts[round(i * (len(s.ts) - 1) / max(1, min(most, len(s.ts)) - 1))] for i in range(min(most, len(s.ts)))]
@@ -406,8 +418,8 @@ def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side
         room = None
     out = []
     for t in ts:
-        t = max(0.0, min(s.seconds - 1e-3, t))
-        a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h), before=shaken(f, s)(t - 1 / 24) if over and t > 0.03 else None) if room or over else look.snapshot(f, s, t, w, h)
+        t = max(0.0, min(s.seconds - 1e-3, s.to_shot(round(s.to_film(t) * 24) / 24)))  # a picture that is in the film, not one between two
+        a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h), before=shaken(f, s)(t - 1 / 24) if over and t > 0.03 and not any(t - 1 / 24 < x <= t for x in s.jumps) else None) if room or over else look.snapshot(f, s, t, w, h)
         b = look.snapshot(f, s, t, w, h, cam=_beside(s, t), props=False, stage="day") if side else None
         out.append((t, a, b))
     return out
@@ -416,28 +428,44 @@ def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side
 def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270, per: int = 4, side: bool = False, most: int = 16, fx: bool = False) -> Path:
     """Pictures of shots on one sheet, as the film's camera sees them. want = [(shot number from 0, [seconds] or None), ...]. Without effects and plainly lit unless `fx`:
     then they are what the film will be, which takes longer."""
+    return boards(script, out, want, w, h, per, side, most, fx, lines=None)[0]
+
+
+def boards(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270, per: int = 4, side: bool = False, most: int = 16, fx: bool = False, lines: int | None = 5) -> list[Path]:
+    """The same on as many sheets as it takes: a sheet has at most so many lines, because a very tall picture is shown so small that nobody can judge it.
+    One sheet is called `out`, more are called out-1, out-2 and so on. Every picture says its second of the shot and its second of the film."""
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
 
     from PIL import Image, ImageDraw
 
-    from . import fight, look
+    from . import fight, kept, look
     f = fight.load(Path(script))
     with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2, len(want))), mp_context=multiprocessing.get_context("spawn")) as pool:
+        kept.ready(pool, script, f, [k for k, _ in want])
         jobs = [(k, pool.submit(_stills, str(script), k, ts, w - 3, h - 3, side, most, fx)) for k, ts in want]
         rows = [(k, *q) for k, j in jobs for q in j.result()]
     per, H = min(per, len(rows)), h * (2 if side else 1)
-    im = Image.new("RGB", (per * w, math.ceil(len(rows) / per) * H), (16, 17, 22))
-    d = ImageDraw.Draw(im)
-    for i, (k, t, a, b) in enumerate(rows):
-        x, y = i % per * w, i // per * H
-        im.paste(Image.fromarray(np.ascontiguousarray(a)), (x, y))
-        if b is not None:
-            im.paste(Image.fromarray(b), (x, y + h))
-        d.text((x + 7, y + 5), f"{k + 1}  {f.shots[k].name}  {t:.2f}", fill=(255, 226, 140), font=look._font(14), stroke_width=2, stroke_fill=(16, 17, 22))
+    many = len(rows) if lines is None else per * max(1, lines // (2 if side else 1))
+    sheets = [rows[i:i + many] for i in range(0, len(rows), many)]
     out.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out, quality=88)
-    return out
+    for old in out.parent.glob(f"{out.stem}-*{out.suffix}"):  # sheets of an earlier look
+        if old.stem.removeprefix(out.stem + "-").isdigit():
+            old.unlink()
+    made = []
+    for n, part in enumerate(sheets):
+        im = Image.new("RGB", (per * w, math.ceil(len(part) / per) * H), (16, 17, 22))
+        d = ImageDraw.Draw(im)
+        for i, (k, t, a, b) in enumerate(part):
+            x, y, s = i % per * w, i // per * H, f.shots[k]
+            im.paste(Image.fromarray(np.ascontiguousarray(a)), (x, y))
+            if b is not None:
+                im.paste(Image.fromarray(b), (x, y + h))
+            d.text((x + 7, y + 5), f"{k + 1}  {s.name}  {t:.2f}", fill=(255, 226, 140), font=look._font(14), stroke_width=2, stroke_fill=(16, 17, 22))
+            d.text((x + 7, y + 23), f"film {s.start + s.to_film(t):.2f}", fill=(190, 198, 214), font=look._font(12), stroke_width=2, stroke_fill=(16, 17, 22))
+        made.append(out if len(sheets) == 1 else out.with_name(f"{out.stem}-{n + 1}{out.suffix}"))
+        im.save(made[-1], quality=88)
+    return made
 
 
 def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None, draft: bool = False) -> Path:
@@ -449,7 +477,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
 
     from flame.project import Project
 
-    from . import fight
+    from . import fight, kept
     if not shutil.which("ffmpeg"):
         raise FlameError("ffmpeg is needed to make a film.", "missing-tool", fix="flame setup, or make pictures only: flame motion make ID --no-film")
     f = fight.load(Path(script))
@@ -468,6 +496,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     say(f"Filming {whole} pictures in {len(ks)} shots at {w}x{h}. Shots that did not change since the last film are not drawn again.")
     try:
         with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
+            kept.ready(pool, script, f, ks)
             jobs = [pool.submit(_shots, str(script), [k], str(work), str(notes), w, h, fps, fx, makers, draft) for k in ks]
             left = set(jobs)
             while left:

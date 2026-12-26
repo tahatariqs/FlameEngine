@@ -122,6 +122,7 @@ void made(int mat,float seed,inout vec3 base,inout vec3 N,inout float gloss){
   else if(mat==14){ float s=mix(.5,fbm3(vec2(q.x*7.+seed,q.y*.7)),seen(7.,px)); base*=.62+.75*s; gloss=.45; }
   else if(mat==15){ float n=fbm3(lp.xz*1.6+lp.y*1.1+seed*5.),f=mix(.5,fbm3(lp.xy*4.+lp.z*3.7),seen(4.,px)); base*=.35+.75*n+.55*f; N=normalize(N+(vec3(f,n,1.-f)-.5)*1.1); gloss=.1; }
   else if(mat==17){ base*=(.22+.95*uv.y)*(.75+.5*fbm3(wp.xz*.3)); base+=base*vec3(1.1,1.,.3)*pow(max(dot(-normalize(u_eye-wp),u_keyDir),0.),2.)*uv.y; gloss=.12; }
+  else if(mat==19){ float n=mix(.5,fbm3(q*7.+seed*3.),seen(7.,px)),f=mix(.5,fbm3(q*19.),seen(19.,px)); base*=.78+.44*n; N=bumped(N,(n*.05+f*.012),1.); gloss=.96; } // raw flesh
   else if(mat==16){ float n=fbm3(q*.7+seed*3.),f=mix(.5,fbm3(q*5.),seen(5.,px)); base*=.80+.24*n+.12*f; gloss=.18; }
 }
 // 18, a window: what rushes by behind it. Five ridges at their true distances, so near things race and far ones hardly move
@@ -368,12 +369,18 @@ void main(){ vec3 p=in_pos+in_vel*u_dt; wp=p; nr=in_nrm; ve=in_vel; fo=in_foam; 
 """
 
 LIQUID_FS = COMMON + NOISE + SKY + LIGHT + """
-in vec3 wp; in vec3 nr; in vec3 ve; in float fo; out vec4 o; uniform vec3 u_deep,u_mid,u_light,u_foamCol,u_glowCol; uniform float u_glow,u_foam,u_op,u_level,u_lt,u_fine; uniform vec4 u_box; uniform float u_phase[2]; uniform vec4 u_face; uniform float u_tear;
+in vec3 wp; in vec3 nr; in vec3 ve; in float fo; out vec4 o; uniform vec3 u_deep,u_mid,u_light,u_foamCol,u_glowCol; uniform float u_glow,u_foam,u_op,u_level,u_lt,u_fine; uniform vec4 u_box; uniform float u_phase[2]; uniform vec4 u_face; uniform float u_tear,u_thick;
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1,57,113));return mix(mix(mix(h1(n),h1(n+1.),f.x),mix(h1(n+57.),h1(n+58.),f.x),f.y),mix(mix(h1(n+113.),h1(n+114.),f.x),mix(h1(n+170.),h1(n+171.),f.x),f.y),f.z);}
 float f3(vec3 p){return n3(p)*.5+n3(p*2.1+3.)*.27+n3(p*4.3+9.)*.15+n3(p*8.9+1.)*.08;}
 float torn(vec3 p,vec3 d,float s){ vec3 q=p-d*dot(p,d)*.80; return f3(q*s*u_fine); } // stretched along the flow
 void main(){
   if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N;
+  if(u_thick>.5){ // blood: thick and dark, the colour lives in what is thin, a hard wet light on its back, a dark line where it turns away
+    float film=smoothstep(.5,.9,fo),n=n3(wp*vec3(2.2,1.,2.2))-.5,m=n3(wp*7.)-.5; N=normalize(N+vec3(n3(wp*3.1)-.5,0.,n3(wp*3.1+9.)-.5)*mix(.22,.30,film)); float nv=clamp(dot(N,V),0.,1.),nl=dot(N,u_keyDir),sh=max(g_least,shade(wp+N*lift(N)));
+    float tone=.42*nl*sh+.30*N.y*(1.-film)+.24*n+.10*m+.30; float q=smoothstep(.16,.24,tone)*.5+smoothstep(.52,.60,tone)*.5; vec3 c=mix(u_deep,u_mid,q); c=mix(c,u_deep*.75,film*.55*smoothstep(-.10,.25,n)); vec3 lit=u_keyCol*.45+mix(u_fillDown,u_fillUp,N.y*.5+.5)*.9+.30; c*=lit;
+    vec3 H=normalize(u_keyDir+V),H2=normalize(vec3(-.35,.75,.2)+V); c+=u_light*(smoothstep(.982,.990,dot(N,H))*sh*.75+smoothstep(.988,.994,dot(N,H2))*.40); c+=u_light*.16*pow(1.-nv,3.)*(1.-film); c*=1.-.45*smoothstep(.70,.86,1.-nv)*(1.-film);
+    for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float r=length(L),R=u_lp[i].w;if(r<R){float k=1.-r/R;c+=u_lc[i].rgb*k*k*(max(dot(N,L/r),0.)*.35*u_mid*2.+smoothstep(.95,.98,dot(N,normalize(L/r+V)))*.20);}}
+    o=vec4(fogged(c,wp),1); return; }
   vec2 e=min(wp.xz-u_box.xy,u_box.zw-wp.xz); float side=smoothstep(0.,9.,min(e.x,e.y));
   float sp=length(ve); vec3 d=sp>.5?ve/sp:vec3(0,1,0); d=normalize(d+vec3(0,.35,0)); float T=.35;
   float a=fract(u_lt/T),b=fract(u_lt/T+.5); float w=abs(a*2.-1.); // the pattern travels with the water and is renewed before it smears

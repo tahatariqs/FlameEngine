@@ -20,8 +20,10 @@ PARTS = tuple(SIZES)
 
 
 class Loose(tuple):
-    """A mesh that is good for one picture only, because it has moved: cloth over legs that run. `uv` and `picture`: real cloth with a picture on it (flame.worn)."""
+    """A mesh that is good for one picture only, because it has moved: cloth over legs that run. `uv` and `picture`: real cloth with a picture on it (flame.worn),
+    `tint`: what the picture is multiplied with."""
     uv = picture = None
+    tint = (1.0, 1.0, 1.0)
 
 
 def _soft(x):

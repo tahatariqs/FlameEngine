@@ -13,6 +13,7 @@ from flame.core import Diagnostic, FlameError, digest, find_root, read_json, wri
 from flame.motion import compile_clip, keyframe_sequence, load_clip
 
 from . import check, look
+from . import ask as words_of
 from .ask import draft, is_fight
 from .kit import STANCES, WEAPONS, Move, _pick
 
@@ -121,6 +122,9 @@ def save_fight(f) -> Path:
     if not ID.match(f.id):
         raise FlameError(f"'{f.id}' is not a valid fight ID.", "invalid-id", fix="Use lowercase words joined by dashes.")
     game.ready(f)
+    if f.seconds > 118:  # one effect holds two minutes
+        raise FlameError(f"{f.id} is {f.seconds:.0f} s long. One film holds at most 118 s.", "too-long", fix=f'Make a long fight in reels of 60 to 100 s, each a script of its own: Fight("{f.id}-1"), Fight("{f.id}-2"), with the same fighters and the same place, the next one beginning where the last one ended. '
+                         "In the game play the next one when the last one has finished; the films are put one after the other with ffmpeg.")
     P = game.pieces(f, f.script)
     clips, d = game.assemble(f, P, root)
     for c in clips:
@@ -189,7 +193,7 @@ class Studio:
             at = next((x.strip() for x in reversed(tail) if "move.py" in x), "")
             raise FlameError(f"moves/{mid}/move.py stopped: {tail[-1] if tail else 'no message'}", "script", at, "\n".join(tail[-6:]) if len(tail) > 1 else "")
         if not report.is_file():
-            raise FlameError(f"moves/{mid}/move.py wrote no move called '{mid}'.", "no-move", fix=f'Start it with m = Move("{mid}") and end it with m.save().')
+            raise FlameError(f"moves/{mid}/move.py wrote no move called '{mid}'.", "no-move", fix=f'Start it with m = Move("{mid}") and end it with m.save(). A fight: f = Fight("{mid}") and f.save().')
         return read_json(report)
 
     def is_fight(self, mid: str) -> bool:
@@ -233,10 +237,24 @@ class Studio:
         s, clip = Sounds(self.root), film.resolve().relative_to(self.root).as_posix() if film.resolve().is_relative_to(self.root) else str(film)
         if not (s.home(mid) / "sound.py").is_file():
             s.starter(mid, None, clip, None, title)
+        else:
+            self._as_long(s.home(mid) / "sound.py", mid, film, say)
         say("Putting sound on it...")
         return s.make(mid, clip=clip, say=say)["film"]
 
-    def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480, fx: bool = False) -> Path:
+    def _as_long(self, script: Path, mid: str, film: Path, say) -> None:
+        """The fight has been cut since its sound was written: the one number that says how long the sound is goes along with it."""
+        told = film.with_suffix(".moments.json")
+        text = script.read_text(encoding="utf-8")
+        m = re.search(r"\bSound\(\s*(['\"])" + re.escape(mid) + r"\1\s*,\s*(?:seconds\s*=\s*)?(\d+(?:\.\d+)?)", text)
+        if not m or not told.is_file():
+            return
+        now = round(float(read_json(told)["seconds"]), 3)
+        if abs(float(m[2]) - now) > 0.02:
+            write_text(script, text[:m.start(2)] + f"{now:g}" + text[m.end(2):])
+            say(f"The film is {now:g} s long now, so sounds/{mid}/sound.py is too (it said {m[2]}).")
+
+    def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480, fx: bool = False) -> list[Path]:
         """Drawings of some shots as the film's camera sees them, and with `side` from beside as well. Times count from the start of the
         fight, or of the shot when one shot is asked for."""
         from . import fight, room
@@ -256,7 +274,7 @@ class Studio:
                     want[-1][1].append(f.shots[k].to_shot(t - f.shots[k].start))
                 else:
                     want.append((k, [f.shots[k].to_shot(t - f.shots[k].start)]))
-        return room.board(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side, fx=fx)
+        return room.boards(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side, fx=fx)
 
     def export(self, mid: str, fps: int = 30) -> Path:
         """An .rbxmx for the Animation Editor, for games that play animations by their own asset ID."""
@@ -308,6 +326,11 @@ class Studio:
         weapon = weapon or next((w for w in WEAPONS if w in words or w + "s" in words), None) or ("sword" if words & {"slash", "stab", "blade", "cut", "swordfight"} else None)
         if ask_ := next((t for t in (ask, title, mid.replace("-", " ")) if t and is_fight(t)), None):
             return write_text(f, draft(mid, title, ask or ask_))
+        said = ask or title or mid.replace("-", " ")
+        if words_of.is_drive(said):
+            return write_text(f, words_of.drive_draft(mid, title, ask))
+        if words_of.is_ability(said):
+            return write_text(f, words_of.ability_draft(mid, title, ask))
         lines, st = _first_draft(words, weapon)
         stance = stance or st
         args = [repr(mid)] + ([f"weapon={weapon!r}"] if weapon else []) + ([f"stance={stance!r}"] if stance and not weapon else []) + ([f"title={title!r}"] if title else []) + ([f"about={ask!r}"] if ask else [])

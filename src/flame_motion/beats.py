@@ -4,6 +4,7 @@ the two, so that nobody seems to swap places. Put a dozen of them after each oth
 """
 from __future__ import annotations
 
+import functools
 import inspect
 import itertools
 import math
@@ -20,7 +21,14 @@ BEATS: dict[str, tuple] = {}
 
 
 def beat(about: str):
-    def keep(fn):
+    def keep(piece):
+        @functools.wraps(piece)
+        def fn(f, *a, **k):
+            n = len(f.shots)
+            made = piece(f, *a, **k)
+            for s in f.shots[n:]:
+                s.piece = s.piece or piece.__name__
+            return made
         BEATS[fn.__name__] = (about, fn)
         fn.__doc__ = about + ("\n\n" + fn.__doc__ if fn.__doc__ else "")
         setattr(Fight, fn.__name__, fn)
@@ -328,7 +336,7 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     A.mood("focus")
     A.mood("grin", 0.3)
     A.mood("shout", 0.64)
-    s.mark("charge", 0.1, who=a.id, power=1.0)
+    s.mark("charge", 0.12, who=a.id, where=(A, f"{hand}-hand", (0, 0, 0)), small=True, power=1.0, seconds=0.56)
     L = Lens(s, A, B)
     L.cam((0, (4.6, 2.2, 5.6), (0.1, 3.0, 0.0), 46, 5), (0.72, (3.7, 2.0, 4.6), (0.1, 3.0, -0.2), 44, 10, "in"))
     s2 = f.shot(0.6, "it lands")
@@ -347,7 +355,6 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     B.mood("wide")
     B.mood("hurt", t)
     A.mood("shout")
-    s2.mark("charge", 0.0, who=a.id, power=1.2, seconds=0.5)  # what he gathered is still there when it lands
     s2.impact(t + 0.045, 1.0)
     s2.slow(t + 0.045, t + 0.10, 0.2)
     L = Lens(s2, A, B)
@@ -366,14 +373,13 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     B.mood("hurt")
     s3.mark("fly", 0.0, who=b.id, power=1.5)
     L = Lens(s3, A, B)
-    s3.stroke(0.0, [L.at(0.0, 4.6, float(np.linalg.norm(np.array(B.at(0.0)) - L.p)) + far * 0.8 * x) for x in (-0.35, 0.0, 0.3, 0.6, 0.95)], seconds=0.8, drawn=0.7, wide=1.5, burning=False, power=0.8)
     L.cam((0, (B, 7.6, 3.2, -3.4), (B, 0, 4.4, 0.6), 56, 8), (0.84, (B, 6.8, 2.8, 3.4), (B, 0, 4.0, 0.0), 58, 12, "even"))
     return [s, s2, s3, crash(f, b, a, into)]
 
 
 def crash(f: Fight, b, a, into: str = "floor") -> Shot:
     """How a flight ends. b is the one who flies, and is in the air already in the first picture."""
-    s = f.shot({"wall": 1.75, "floor": 1.6, "feet": 1.5}[into], "crash")
+    s = f.shot({"wall": 1.75, "floor": 1.6, "feet": 1.5}[into], "crash", plain=True)  # flown there since the last picture
     B, A = _pair(f, s, b, a, 26.0, stance=("lying" if into == "floor" else _ready(b), _ready(a)))
     A.hide(0.0)
     if into == "wall":
@@ -607,7 +613,7 @@ def undercut(f: Fight, a, b) -> list[Shot]:
     L = Lens(s, B, A)
     L.track(0, 1.05, (-6, 10), (-5, -2), 48, (-5, -10), fill=0.90)
     s2 = f.shot(1.0, "straight through")
-    B, A = _pair(f, s2, b, a, 4.9, stance=("crouch", _ready(a)))
+    B, A = _pair(f, s2, b, a, 6.0, stance=("crouch", _ready(a)))
     s2.trade(B, A, 0.25, "lunge", "take", _near(B, A), power=1.7, step=0)
     A.skid(0.33, back=9, seconds=0.5)
     A.mood("hurt", 0.25)
@@ -740,7 +746,7 @@ def grapple(f: Fight, a, b, seconds: float = 1.2) -> list[Shot]:
     if any(_armed(x) and max(p[1] for p in WEAPONS[_armed(x)][0]) > 1.4 for x in (a, b)):
         raise FlameError("A long weapon has no room in a grapple.", "too-long", fix="Take f.lock(a, b) when both hold one, or f.assault(a, b). A grapple is for bare hands and knives.")
     s = f.shot(seconds, "a hand's breadth")
-    A, B = _pair(f, s, a, b, 4.8, stance=(None if _armed(a) else "fight", None if _armed(b) else "fight"))
+    A, B = _pair(f, s, a, b, 5.9, stance=(None if _armed(a) else "fight", None if _armed(b) else "fight"))
     s.clinch(A, B, 0.0, seconds=seconds, power=1.3)
     A.mood("angry")
     B.mood("angry")
@@ -907,7 +913,7 @@ def disarm(f: Fight, a, b) -> list[Shot]:
     L = Lens(s, B, A)
     p, face = np.array(B.at(0.0)), heading((0, 0), tuple(-L.along))
     line = lambda side, up, along: _spot(p + L.side * side + L.along * along, up)
-    s.thing(w, [(1.27, line(1.2, 2.9, 2.4), (4, face, 0)), (1.36, line(1.7, 4.4, 1.0), (40, face, 0)), (1.48, line(1.7, 6.4, -1.8), (170, face, 0)), (1.62, line(-1.4, 5.4, -4.6), (300, face, 0)), (1.75, line(-4.4, 2.6, -6.8), (412, face, 0)), (1.8, line(-4.8, 2.2, -7.2), (418, face, 0)), (1.86, line(-4.8, 2.2, -7.2), (411, face, 0)), (2.1, line(-4.8, 2.2, -7.2), (415, face, 0))], weapon=w, stays=True)  # over the shoulder, twice round, point first into the floor, beside the way both still have to run
+    s.thing(w, [(1.27, line(1.2, 2.9, 2.4), (4, face, 0)), (1.36, line(1.7, 4.4, 1.0), (40, face, 0)), (1.48, line(1.7, 6.4, -1.8), (170, face, 0)), (1.62, line(-1.4, 5.4, -4.6), (300, face, 0)), (1.75, line(-4.4, 2.6, -6.8), (412, face, 0)), (1.8, line(-4.8, 2.2, -7.2), (418, face, 0)), (1.86, line(-4.8, 2.2, -7.2), (411, face, 0)), (2.1, line(-4.8, 2.2, -7.2), (415, face, 0))], weapon=w, stays=True, out_of=A)  # over the shoulder, twice round, point first into the floor, beside the way both still have to run
     s.mark("stab", 1.76, where=line(-4.8, 0.05, -7.6), power=0.9)
     s.mark("torn away", 1.33, who=b.id, power=1.0)
     a.last.weapon = None
@@ -924,7 +930,7 @@ def disarm(f: Fight, a, b) -> list[Shot]:
 @beat("somebody on the ropes finds something on the floor, flips it up with the toe and catches it in time to stop the next blow. a picks up, b attacks")
 def snatch(f: Fight, a, b, weapon: str = "rod") -> list[Shot]:
     _pick(WEAPONS, weapon, "weapon")
-    s = f.shot(0.8, "something on the floor")
+    s = f.shot(0.8, "something on the floor", plain=True)
     A, B = _pair(f, s, a, b, 15.0, weapon=(False, None), stance=("tired", _ready(b)))
     L = Lens(s, A, B)
     p = np.array(A.at(0.0))
@@ -968,9 +974,12 @@ def duel(f: Fight, a, b) -> list[Shot]:
     s.clash(A, B, 1.02, ("across", "down"), step=0.2, power=1.2)
     s.cut(A, B, 1.42, "across", "hop", power=1.2, step=0)
     s.cut(A, B, 1.9, "stab", power=1.5, step=0.26)
+    B.keys([(1.66, "stop", {"y": -0.8, "lean": 4, "bend": 0, "twist": -20}), (1.86, "snap", {"y": -0.6, "lean": 16, "bend": -6, "nod": -4, "twist": -34, "r_raise": 158, "r_out": 24, "r_elbow": 70, "l_raise": 60, "l_out": 10, "l_elbow": 40})], back=None, start=1.56)  # he comes with a blow of his own, and runs into the point
+    B.go(1.72, 0.17, 0.9, ease="in")
     B.skid(1.96, back=9.0, seconds=0.5)
     A.mood("angry")
     B.mood("angry")
+    B.mood("shout", 1.66)
     B.mood("hurt", 1.9)
     s.slow(1.88, 1.93, 0.25)
     s.shake(1.9, 1.0)
@@ -1005,7 +1014,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
         b.lost, face = w, heading((0, 0), tuple(L.side))
         go = lambda side, up, along: _spot(p + L.side * side + L.along * along, up)
         B.wield(None, 0.27)
-        s.thing(w, [(0.27, go(-0.6, 3.4, -1.0), (30, face, 0)), (0.42, go(-2.0, 5.2, -0.6), (200, face + 40, 0)), (0.58, go(-3.2, 3.6, 0.0), (330, face + 80, 0)), (0.70, go(-3.9, 0.16, 0.4), (360, face + 100, 0)), (0.78, go(-4.2, 0.5, 0.6), (364, face + 110, 0)), (0.86, go(-4.4, 0.16, 0.7), (360, face + 114, 0))], weapon=w, stays=True)
+        s.thing(w, [(0.27, go(-0.6, 3.4, -1.0), (30, face, 0)), (0.42, go(-2.0, 5.2, -0.6), (200, face + 40, 0)), (0.58, go(-3.2, 3.6, 0.0), (330, face + 80, 0)), (0.70, go(-3.9, 0.16, 0.4), (360, face + 100, 0)), (0.78, go(-4.2, 0.5, 0.6), (364, face + 110, 0)), (0.86, go(-4.4, 0.16, 0.7), (360, face + 114, 0))], weapon=w, stays=True, out_of=B)
         b.last.weapon = None
     s.shake(0.26, 0.5)
     s.shake(0.68, 0.9)
@@ -1023,10 +1032,10 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     A = s2.put(a, tuple(q), heading(tuple(q), tuple(p - u * 4.0)), stance="crouch")
     for foot, x in (("left", -1.35), ("right", 1.35)):
         A.foot(foot, 0.0, 0.02, f.spot(x, -0.9, 0.1, pitch=40), 0.0)
-    over = {"y": -1.35, "lean": 36, "bend": 24, "nod": -24, "fwd": 0.0, "w_hold": 0, "l_raise": 40, "l_out": 34, "l_roll": 10, "l_elbow": 30}
+    over = {"y": -0.75, "lean": 40, "bend": 24, "nod": -24, "fwd": 0.0, "w_hold": 0, "l_raise": 40, "l_out": 34, "l_roll": 10, "l_elbow": 30}
     c = L.toward(B)  # the blade goes in on the far side of the head, the face turns to the camera
     down = lambda up: _spot(p - u * 4.0 - L.side * 1.3, up)
-    A.keys([(0.0, "stop", {**over, "y": -0.9, "lean": 16, "bend": 0, "nod": 6, "r_raise": 168, "r_out": 8, "r_elbow": 40}), (0.14, "stop", {**over, "y": -0.8, "lean": 8, "bend": -10, "nod": 14, "r_raise": 178, "r_out": 8, "r_elbow": 50}), (0.27, "hit", {**over, "r_raise": 70, "r_elbow": 14}), (0.6, "stop", {**over, "lean": 47, "r_raise": 70, "r_elbow": 14}), (1.15, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14})], back=None, start=0.0)
+    A.keys([(0.0, "stop", {**over, "y": -0.6, "lean": 16, "bend": 0, "nod": 6, "r_raise": 168, "r_out": 8, "r_elbow": 40}), (0.14, "stop", {**over, "y": -0.5, "lean": 8, "bend": -10, "nod": 14, "r_raise": 178, "r_out": 8, "r_elbow": 50}), (0.27, "hit", {**over, "r_raise": 70, "r_elbow": 14}), (0.6, "stop", {**over, "lean": 47, "r_raise": 70, "r_elbow": 14}), (1.15, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14})], back=None, start=0.0)
     A.touch("right", 0.27, down(1.5), hold=1.6, ease_in=0.1, assist=0.4, gap=0, aim=down(-0.6))
     n = "l" if c > 0 else "r"  # and the arm on the camera's side lies flat
     flat = {f"{n}_raise": 0, f"{n}_out": 14, f"{n}_elbow": 8}
@@ -1043,20 +1052,20 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     k = L.side
     s2.cam((0, _spot(p + k * 7.4 - u * 5.6, 3.0), _spot(p - u * 2.8, 2.9), 50, 4 * L.k), (0.27, _spot(p + k * 6.4 - u * 5.4, 2.3), _spot(p - u * 3.0, 2.0), 46, 7 * L.k, "even"), (1.15, _spot(p + k * 5.4 - u * 5.2, 2.0), _spot(p - u * 3.1, 1.9), 42, 9 * L.k, "even"))  # low and from beside the head: both faces, and the blade between them
     s2.tune(12, 10)
-    s3 = f.shot(1.25, "over the head he goes")
+    s3 = f.shot(1.45, "over the head he goes")
     B, A = _pair(f, s3, b, a, 3.2, stance=("lying", "crouch"))
     y = heading(B.at(0.0), A.at(0.0))
     p, u = np.array(B.at(0.0)), np.array([-math.sin(math.radians(y)), math.cos(math.radians(y))])
     A = s3.put(a, tuple(p + u * 0.6), y + 180, stance="crouch")
     s3.flip_over(B, A, 0.24, far=9.0, height=3.6, air=0.58)
-    B.stance(0.56, "fight", 0.3)
-    B.kip_up(0.94, seconds=0.42)
+    B.stance(0.80, "fight", 0.3)
+    B.get_up(0.62, 0.86)  # over one side, a hand and a foot down, and up into the guard
     A.mood("wide", 0.2)
     A.mood("pain", 0.8)
     B.mood("shout")
     s3.shake(0.82, 0.8)
     L = Lens(s3, B, A)
-    L.cam((0, (11.0, 1.4, 1.0), (0, 2.4, -1.0), 42, 3), (0.5, (11.4, 1.2, -2.6), (0, 3.8, -3.8), 46, -3, "even"), (1.25, (10.0, 1.6, -4.0), (0, 2.6, -5.6), 46, 0))
+    L.cam((0, (11.0, 1.4, 1.0), (0, 2.4, -1.0), 42, 3), (0.5, (11.4, 1.2, -2.6), (0, 3.8, -3.8), 46, -3, "even"), (0.84, (12.6, 1.8, -3.0), (0, 3.0, -3.0), 52, -2), (1.45, (12.2, 1.9, -2.8), (0, 3.0, -2.9), 51, 0, "even"))
     return [s, s2, s3]
 
 
@@ -1111,7 +1120,7 @@ def breath(f: Fight, a, b, gap: float = 13.0) -> list[Shot]:
 def charge_in(f: Fight, a, b, gap: float = 46.0) -> list[Shot]:
     out = []
     for i, (x, y, seconds) in enumerate(((a, b, 0.62), (b, a, 0.62))):
-        s = f.shot(seconds, "run")
+        s = f.shot(seconds, "run", plain=f.shots[-1].name == "run" if f.shots else False)
         P, Q = _pair(f, s, a, b, gap - 10 * i, stance=(_ready(a), _ready(b)))
         me, to = (P, Q) if x is a else (Q, P)
         p, q = np.array(me.at(0)), np.array(to.at(0))
@@ -1123,7 +1132,7 @@ def charge_in(f: Fight, a, b, gap: float = 46.0) -> list[Shot]:
         else:
             L.cam((0, (me, 3.6, 1.4, 7.6), (me, 0, 2.7, 0.4), 50, -6), (seconds, (me, 2.6, 1.8, 6.2), (me, 0, 2.9, 0.4), 48, -8, "even"))
         out.append(s)
-    s = f.shot(0.7, "the two of them")
+    s = f.shot(0.7, "the two of them", plain=True)
     P, Q = _pair(f, s, a, b, 27.0, stance=(_ready(a), _ready(b)))
     p, q = np.array(P.at(0)), np.array(Q.at(0))
     u = (q - p) / 27.0
@@ -1195,8 +1204,8 @@ def last_clash(f: Fight, a, b, seconds: float = 3.0) -> list[Shot]:
     s.shake(dawn + 0.05, 1.2)
     L = Lens(s, A, B)
     L.both(0, -12, -4, 48, -8, fill=0.92)
-    L.both(0.24, -8, -4, 46, -8, fill=1.0)
-    L.both(dawn, 8, 0, 40, 6, "even", size="waist", fill=1.04)
+    L.track(0.24, dawn - 0.2, (-8, 6), (-4, 0), 44, (-8, 5), every=0.12, fill=0.9)  # with them, however far the one drives the other
+    L.both(dawn, 8, 0, 40, 6, "even", size="waist", fill=0.94)
     L.both(dawn + 0.16, 6, -5, 48, 5, "out", fill=0.98)
     L.both(0.3 + seconds, 2, -7, 50, 1, "even", fill=0.92)
     return [s]
@@ -1206,21 +1215,22 @@ def last_clash(f: Fight, a, b, seconds: float = 3.0) -> list[Shot]:
 def finish(f: Fight, a, b) -> list[Shot]:
     if _armed(a) not in EDGES:
         return _knock_out(f, a, b)
-    s = f.shot(0.75, "the last blow")
-    A, B = _pair(f, s, a, b, 9.0, stance=(_ready(a), _ready(b)))
-    t = 0.3
-    if A.weapon:
+    s = f.shot(1.25, "the last blow")
+    A, B = _pair(f, s, a, b, 11.0, stance=(_ready(a), _ready(b)))
+    t = 0.66
+    if A.weapon:  # low, a breath, and past them on the far side, so that everybody sees the edge come out on this one
+        A.keys([(0.0, "stop", {"y": -0.2}), (0.24, "stop", {"y": -0.75, "lean": 30, "bend": 10})], back=0.3, start=0.0)
         A.slash(t, "across", power=1.8, step=False)
     else:
         A.lunge(t, _near(A, B), power=1.8)
-    A.go(t - 0.16, 0.26, 17.0, 1.3, ease="smooth")
+    A.go(t - 0.34, 0.62, 19.0, 2.5 * Lens(s, A, B).toward(A), ease="smooth")
     A.mood("shout")
     B.mood("shout")
     s.mark("hit", t, who=a.id, on=b.id, spot="chest", power=2.0, way="cut" if A.weapon else "straight")
     s.impact(t, 1.3)
     s.slow(t - 0.03, t + 0.06, 0.16)
     L = Lens(s, A, B)
-    L.track(0, 0.75, (-10, 12), (-4, 0), 46, (8, 3), every=0.1, fill=0.94)
+    L.track(0, 1.25, (-14, 16), (-3, 1), 46, (8, 2), every=0.12, fill=0.86)
     s2 = f.shot(3.1, "silence")
     if s2.sun(0.0) < 0.9:  # out of the tunnel at the moment the cut opens
         s2.day((1.02, s2.sun(0.0)), (1.2, 1.0))
@@ -1241,9 +1251,9 @@ def finish(f: Fight, a, b) -> list[Shot]:
         L = Lens(s2, B, A)
         w, h, away = B.weapon, np.array(B.at(0.0)), -L.side if L.toward(B) > 0 else L.side
         B.wield(None, 1.5)
-        s2.thing(w, [(1.5, _spot(h + away * 1.5 - L.along * 0.8, 2.4), (-10, 20, 0)), (1.66, _spot(h + away * 1.7 - L.along * 1.0, 1.7), (20, 34, 0)), (1.8, _spot(h + away * 1.9 - L.along * 1.2, 0.2), (4, 44, 0)), (1.9, _spot(h + away * 2.0 - L.along * 1.3, 0.55), (-12, 50, 0)), (2.02, _spot(h + away * 2.1 - L.along * 1.4, 0.16), (0, 55, 0))], weapon=w, stays=True)
+        s2.thing(w, [(1.5, _spot(h + away * 1.5 - L.along * 0.8, 2.4), (-10, 20, 0)), (1.66, _spot(h + away * 1.7 - L.along * 1.0, 1.7), (20, 34, 0)), (1.8, _spot(h + away * 1.9 - L.along * 1.2, 0.2), (4, 44, 0)), (1.9, _spot(h + away * 2.0 - L.along * 1.3, 0.55), (-12, 50, 0)), (2.02, _spot(h + away * 2.1 - L.along * 1.4, 0.16), (0, 55, 0))], weapon=w, stays=True, out_of=B)
     A.mood("focus")
-    A.mood("calm", 1.4)
+    A.mood("weary", 1.4)
     B.mood("wide")
     B.mood("hurt", 1.05 if not apart else 1.12)
     B.mood("closed", 1.7 if not apart else 1.95)
@@ -1257,11 +1267,13 @@ def finish(f: Fight, a, b) -> list[Shot]:
 def _knock_out(f: Fight, a, b) -> list[Shot]:
     """The end without an edge: one blow with everything, straight into the body, and it stays there. The other one hangs on it, lets go of what he holds, and goes down."""
     s = f.shot(0.95, "the last blow")
-    A, B = _pair(f, s, a, b, 10.5, stance=(_ready(a), _ready(b)))
+    A, B = _pair(f, s, a, b, 12.3, stance=(_ready(a), _ready(b)))
     t, n = 0.42, _near(A, B)
     k = 1 if n == "right" else -1
     long = max(p[1] + p[0][2] / 2 for p in WEAPONS[A.weapon][0]) if A.weapon else 0.0
-    B.go(0.0, t - 0.02, 2.4, ease="in")  # he runs into it
+    B.go(0.0, t - 0.02, 4.2, ease="in")  # he comes with everything he has left, and runs into it
+    B.steps(0.0, t, run=True)
+    B.keys([(0.0, "stop", {"y": -0.6, "lean": 22, "bend": 8, "nod": -10, "twist": -14, "r_raise": 60, "r_out": 30, "r_elbow": 70}), (t - 0.05, "flow", {"y": -0.45, "lean": 20, "bend": -4, "nod": -8, "twist": -34, "r_raise": 160, "r_out": 24, "r_elbow": 66, "l_raise": 70, "l_out": 8, "l_elbow": 30})], back=None, start=0.0)
     if A.weapon:
         s.cut(A, B, t, "stab", "take", power=2.0, step=0.3, gap=2.9 + long * 0.9)
     else:
@@ -1304,7 +1316,7 @@ def _knock_out(f: Fight, a, b) -> list[Shot]:
     B.tremble(0.1, 0.9, 0.8)
     B.die(1.45, way="knees", seconds=1.4)
     A.mood("focus")
-    A.mood("calm", 1.5)
+    A.mood("weary", 1.5)
     B.mood("pain")
     B.mood("weary", 0.9)
     B.mood("closed", 1.6)

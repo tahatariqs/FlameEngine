@@ -129,7 +129,10 @@ def water_meshes(path, deep=(0.02, 0.16, 0.36), light=(0.42, 0.86, 0.96), foam=(
     from .liquid import load
     w = load(path)
     n = len(w["frames"])
-    pick = sorted({round(i * (n - 1) / max(1, frames - 1)) for i in range(min(frames, n))})
+    even = 1.0
+    if w["thick"]:  # blood: dark, wet, and nearly all of it happens at the beginning
+        deep, light, foam, even = (0.10, 0.004, 0.010), (0.42, 0.016, 0.026), (0.17, 0.006, 0.012), 1.7
+    pick = sorted({round((i / max(1, frames - 1)) ** even * (n - 1)) for i in range(min(frames, n))})
     parts, times = {}, []
     top = max(float(f[0][:, 1].max()) for f in w["frames"]) or 1.0
     for i in pick:

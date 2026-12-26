@@ -441,9 +441,11 @@ def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
             P = {j: CF(f.p + go, f.r) for j, f in P.items()}
         rows = lambda P: dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6}, _wind(shot, a, i, t))
         if i in a.whole:  # cut in two: drawn as if they were whole, then each half where it has got to
-            yield from split.shapes(rows(a.whole[i][0]), *a.whole[i])
+            seen = split.shapes(rows(a.whole[i][0]), *a.whole[i])
         else:
-            yield from rows(P)
+            seen = rows(P)
+        now_ = t if now is None else now
+        yield from split.eaten(seen, min(1.0, (now_ - a.eaten[0]) / a.eaten[1])) if a.eaten and now_ > a.eaten[0] else seen
         for weapon, until, at in a.who.carried:
             if number < until or number == until and t < at - 1e-6:
                 yield from carried_shapes(P, weapon)
@@ -487,8 +489,11 @@ def line_shapes(shot, q: dict, i: int, t: float):
 
 def thing_shapes(q: dict, t: float):
     """Something that moves by itself: a weapon by name, or blocks of its own."""
+    if q.get("eaten") and t > q["eaten"][0]:  # it sits on somebody the fire takes
+        yield from split.eaten(thing_shapes({**q, "eaten": None}, t), min(1.0, (t - q["eaten"][0]) / q["eaten"][1]))
+        return
     K = q["keys"]
-    if not K[0][0] - 1e-6 <= t < K[-1][0] - 1e-6 and not q.get("stays"):
+    if t < K[0][0] - 1e-6 or t >= K[-1][0] - 1e-6 and not q.get("stays"):
         return
     n = next((i for i in range(len(K) - 1, -1, -1) if K[i][0] <= t + 1e-6), 0)
     a, b = K[n], K[min(n + 1, len(K) - 1)]
@@ -501,6 +506,9 @@ def thing_shapes(q: dict, t: float):
             yield f * CF((0, 0, -along)), mesh, rgb(c), 0.0, made
     for size, at, c, *turn in q.get("boxes", []):
         yield f * CF((at[0], at[1], -at[2]), euler_yxz(turn[0]) if turn else None), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0), q.get("made", "wood")
+    if q.get("parts"):  # blocks, wedges, cylinders and balls: a car
+        from . import cars
+        yield from cars.shapes(q["parts"], f)
     if q.get("clothes"):  # something that was worn, on its own now
         yield from worn(dict.fromkeys(R15, f), q["clothes"], avatar.usual())
 
@@ -544,9 +552,10 @@ def set_mesh(f, without=(), pieces: bool = False) -> tuple:
     k = tuple(sorted(without)), len(f.props), pieces
     if k not in keep:
         V, M, C, G = [], [], [], []
-        for (v, _, T, *_), cf, size, color, _, glow, tag in f.pieces if pieces else ():
+        for mesh, cf, size, color, _, glow, tag in f.pieces if pieces else ():
             if tag in without:
                 continue
+            v, _, T, *_ = avatar.block((1.0, 1.0, 1.0)) if isinstance(mesh, str) else mesh  # a plain beam goes by its name
             q = (cf.p + (np.asarray(v, float)[np.asarray(T, int).reshape(-1, 3)] * np.broadcast_to(np.asarray(size, float), (3,))) @ cf.r.T)
             V.append(q[:, (0, 1, 2, 2)])
             m = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])

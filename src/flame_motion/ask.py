@@ -186,3 +186,78 @@ f.whole_fight(hero, rival, seconds={q["seconds"]:g}{more}, seed={q["seed"]})
 
 f.save()
 '''
+
+
+CARS = {"sport": r"cars?|sports? ?car|race ?car|racer|supercar|lambo\w*|ferrari|drift\w*|vehicles?|getaway", "van": r"vans?|bus|ambulance|delivery", "pickup": r"trucks?|pick ?-?ups?|jeep|monster ?truck|suv|4x4|off ?road"}
+MOVES = r"\b(?:battle ?grounds?|tsb|ability|abilities|ultimates?|ult|skills?|special(?: move| attack)?|finisher|m1s?|awakening|move ?set|power ?up attack)\b"
+
+
+def is_drive(text: str) -> bool:
+    """Whether a sentence is about a car and not about people."""
+    t = _clean(text)
+    return bool(re.search(r"\b(?:" + "|".join(CARS.values()) + r"|driv(?:e|es|ing)|(?:car|police|cop|high speed) ?chase|burn ?out)\b", t)) and not is_fight(re.sub(r"\bchas\w+|\bcrash\w*|\bagainst\b", " ", t))
+
+
+def is_ability(text: str) -> bool:
+    """Whether a sentence asks for one big move of a game, which needs somebody to land on."""
+    t = _clean(text)
+    return bool(re.search(MOVES, t)) and not re.search(r"\b(?:idle|walk|run|dance|emote)\b", t)
+
+
+def _script(mid: str, title: str | None, ask: str | None, on: int, how: str, body: str) -> str:
+    args = "".join(f", {k}={v!r}" for k, v in (("title", title), ("about", ask)) if v)
+    return f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} {how}` after every change."""\nfrom flame_motion import Fight\n\nf = Fight({mid!r}{args}, on={on})\n{body}\nf.save()\n'
+
+
+def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
+    """The script of a scene with cars for a sentence: every shot is there to be changed."""
+    t = _clean(f"{ask or ''} {'' if ask else mid.replace('-', ' ')}")
+    has = lambda w: bool(re.search(rf"\b(?:{w})\b", t))
+    kind = next((k for k in ("van", "pickup") if has(CARS[k])), "sport")
+    color = next((COLOR[w] for w in re.findall(r"[a-z]+", t) if w in COLOR), None)
+    two, small = has(r"chas\w+|rac(?:e|es|ing)|police|cops?|two cars|2 cars|versus|vs|escap\w+|getaway"), has(r"simple|small|short|just|quick|basic")
+    day = "" if not has(r"day|daylight|sunny|noon|morning|sun") else ", day=True"
+    out = [f'\n# where: a city street of 420 studs; day=True is noon\nf.place("street"{day})\n\n# the cars: kind = sport, police, van, pickup; they stand where `at` = (right, forward) says until s.drive sends them off\nhero = f.car("hero", kind="{kind}", at=(-4, -60)' + (f', color="{color}"' if color else "") + ")"]
+    if two:
+        cops = has(r"police|cops?|sheriff|escap\w+|getaway")
+        out.append('rival = f.car("rival", kind="police", at=(4, -84))' if cops else f'rival = f.car("rival", kind="{"sport" if kind != "sport" else "pickup"}", at=(4, -84), color="{"#22242C" if color != "#22242C" else "#C4202E"}")')
+    z = -60
+    def shot(seconds, name, *lines):
+        out.append(f'\ns = f.shot({seconds}, "{name}", on=0)\n' + "\n".join(lines))
+    if small:
+        shot(3.2, "off it goes, and round into a stop", f"s.drive(hero, [(0.4, (-4, {z})), (1.3, (-3, {z + 34})), (2.2, (4, {z + 92})), (2.9, (-3, {z + 126}))], drift=0.8, stop=True)", 's.chase(hero, "low", until=1.7)', 's.chase(hero, "corner", at=2.2)')
+        return _script(mid, title, ask, 24, "--fx --sound", "\n".join(out) + "\n")
+    shot(1.5, "the wheels bite", f"s.drive(hero, [(0.5, (-4, {z})), (1.5, (-4, {z + 32}))])", *([f"s.drive(rival, [(0.75, (4, {z - 24})), (1.5, (4, {z - 6}))])"] if two else []), 's.chase(hero, "wheel")')
+    z += 32
+    shot(1.8, "down the street", f"s.drive(hero, [(0, (-4, {z})), (1.8, (0, {z + 118}))])", *([f"s.drive(rival, [(0, (4, {z - 38})), (1.8, (6, {z + 96}))])"] if two else []), f's.chase(hero, "{"front" if two else "behind"}")')
+    z += 118
+    shot(2.0, "sideways through the middle", f"s.drive(hero, [(0, (0, {z})), (0.7, (6, {z + 48})), (1.4, (-6, {z + 88})), (2.0, (-4, {z + 122}))], drift=1.0)", *([f"s.drive(rival, [(0, (6, {z - 22})), (0.8, (4, {z + 30})), (2.0, (5, {z + 106}))], drift=0.4)"] if two else []), 's.chase(hero, "corner", turn=-70)')
+    z += 122
+    if has(r"jump\w*|ramp|fly\w*|flies|air|stunt\w*|crazy|insane|epic"):
+        shot(1.9, "over the ramp", f"s.drive(hero, [(0, (-4, {z})), (1.9, (-4, {z + 118}))], jump=(0.55, 1.25))", 's.chase(hero, "side", near=1.05)', "s.slow(0.8, 1.05, 0.35)")
+        z += 118
+    if has(r"crash\w*|smash\w*|wreck\w*|explo\w+|hit|hits|accident|destroy\w*"):
+        out.insert(1, f'wall = f.car("parked", kind="van", at=(-2, {z + 78}), yaw=78)')
+        shot(2.4, "into the van", f"s.drive(hero, [(0, (-4, {z})), (0.85, (-2, {z + 67}))], crash=0.85)", 's.chase(hero, "side", until=0.8)', 's.chase(hero, "high", at=1.5, near=0.8, turn=-50)')
+    else:
+        shot(2.6, "the handbrake, and it stands", f"s.drive(hero, [(0, (-4, {z})), (0.8, (2, {z + 56})), (1.7, (-1, {z + 84}))], drift=1.0, stop=True)", *([f"s.drive(rival, [(0, (5, {z - 16})), (1.2, (7, {z + 66})), (2.4, (7, {z + 170}))])"] if two else []), 's.chase(hero, "corner", turn=60)')
+    if z > 170:  # the road goes on behind the last shot
+        out[0] = out[0].replace(f'f.place("street"{day})', f'f.place("street", way=(-90, {z + 240}){day})').replace("of 420 studs", f"of {z + 330} studs")
+    return _script(mid, title, ask, 24, "--fx --sound", "\n".join(out) + "\n")
+
+
+def ability_draft(mid: str, title: str | None, ask: str | None) -> str:
+    """One big move of a battlegrounds game, on somebody it lands on: how it starts, the blow, and what is left."""
+    q = heard(f"{ask or ''} {'' if ask else mid.replace('-', ' ')}")
+    a, t = q["a"], _clean(ask or mid)
+    who = {k: a[k] for k in ("weapon", "element", "color") if a[k]}
+    has = lambda w: bool(re.search(rf"\b(?:{w})\w*", t))
+    rows = []
+    if a["element"]:
+        rows.append(("f.kindle(hero, target)", "the power wakes, and stays in every blow after it") if a["element"] == "fire" else ("f.awaken(hero, target)", "the power wakes"))
+    if a["weapon"]:
+        rows += [("f.assault(hero, target, cuts=3)", "cut after cut"), ("f.finish(hero, target)", "through them, silence, and the cut opens late")] if has("finish|ult|execut|kill|slice|half") else [("f.assault(hero, target, cuts=3)", "cut after cut"), ("f.launch(hero, target, into=\"wall\")", "the one with everything behind it")]
+    else:
+        rows += [("f.rush(hero, target)", "in"), ("f.flurry(hero, target, blows=5, turnabout=False)", "a storm of blows"), ("f.launch(hero, target)", "the one with everything behind it"), *([("f.chase(hero, target)", "after them, and down into the ground")] if has("ult|slam|ground|smash|crater|final|finish|awaken") else [])]
+    body = f'\n# who does it, and who it lands on. element= is what the blows are made of\nhero = f.fighter("hero", wear="{a["wear"]}"' + "".join(f', {k}="{v}"' for k, v in who.items()) + ')\ntarget = f.fighter("target", wear="street")\n\n' + f'f.place("{q["place"] if q["place"] != "train" else "rooftop"}")\n\n# the move, piece by piece. In the game, `hero` is the player and `target` whoever they hit\n' + "\n".join(f"{c}  # {w}" for c, w in rows) + "\n"
+    return _script(mid, title, ask, 24, "--fx --sound", body)

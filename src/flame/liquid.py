@@ -113,7 +113,7 @@ def load(path) -> dict:
     out, fps, leap = [], float(z["fps"]), None
     for i, (a, b, c, d) in enumerate(zip(z["pointStart"], z["pointStart"][1:], z["triangleStart"], z["triangleStart"][1:])):
         p, t = P[a:b], T[c:d]
-        if leap is None and not own and len(p) and p[:, 1].max() > 1.5:
+        if leap is None and not own and "thick" not in z and len(p) and p[:, 1].max() > 1.5:
             leap = i
         if leap is not None and i < leap + 0.30 * fps:  # the solver lifts a whole block of water at once; it grows out of the surface instead, ragged
             late = 0.035 * (2 + np.sin(p[:, 0] * 0.83 + 1.7 * np.sin(p[:, 2] * 0.61)) + np.sin(p[:, 2] * 1.13 + 2.1 * np.sin(p[:, 0] * 0.47 + 1.0)))
@@ -131,4 +131,4 @@ def load(path) -> dict:
     q = z["drops"].astype(float)
     if len(q):
         q[:, 2:5] -= mid
-    return {"own": own, "frames": out, "drops": q, "fps": float(z["fps"]), "gravity": float(z["gravity"]), "low": low - mid, "high": low + size - mid}
+    return {"own": own, "thick": "thick" in z, "frames": out, "drops": q, "fps": float(z["fps"]), "gravity": float(z["gravity"]), "low": low - mid, "high": low + size - mid}

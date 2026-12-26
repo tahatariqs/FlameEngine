@@ -221,6 +221,19 @@ def tune(shot) -> None:
     shot.nudge, shot.reads = (wide * at[0], high * at[1], 0.3 * at[2]), tried[at]
 
 
+def _passed(shot, who, i: int) -> int:
+    """1, or -1 when the first two have changed places by running past each other since the cut. Two who circle each other have not."""
+    now, was = 1, None
+    for k in range(i + 1):
+        p, q = (shot.frames(a, k)["Waist"].p for a in who[:2])
+        d = (q - p) * (1, 0, 1)
+        d = d / (float(np.linalg.norm(d)) or 1.0)
+        if was is not None and float(d @ was) < 0:
+            now = -now
+        was = d
+    return now
+
+
 def _side(who, yaw, shot) -> int:
     p, q = (shot.frames(b, 0)["Waist"].p for b in who[:2])
     y = math.radians(yaw)
@@ -238,7 +251,7 @@ def settle(shot) -> None:
             shown = [a for a in who if not any(x <= shot.ts[i] + 1e-6 < y for x, y in a.gone)] or who
             if len(who) > 1:
                 p, n = (shot.frames(b, i)["Waist"].p for b in who[:2])
-                d = n - p
+                d = (n - p) * _passed(shot, who, i)  # whoever runs past the other one does not take the camera round with them
                 base = math.degrees(math.atan2(-d[0], -d[2]))
             else:
                 f = who[0].ground(0.0).r @ np.array([0, 0, -1.0])
@@ -275,10 +288,27 @@ def clear_view(shot) -> None:
         pts = np.array([p for a, j, p, r, h in _boxes(shot, i) if j in ("Neck", "Waist", "Root", "RightWrist", "LeftWrist")] or [(0, 3, 0)])
         X = np.zeros(len(tags), bool)
         for q in (t, (t + (shot.ts[i + 1] if i + 1 < len(shot.ts) else shot.seconds)) / 2):
-            X |= hit_by(shot.fight.camera(shot, q)[0].p, pts, C, R, H * 1.02).any(axis=0)
+            eye = shot.fight.camera(shot, q)[0].p
+            X |= hit_by(eye, pts, C, R, H * 1.02).any(axis=0) | _within(eye, C, R, H + 0.6)
         shot.hidden[i] = frozenset(g for g, x in zip(tags, X) if x)
     away = frozenset().union(*shot.hidden)  # for the whole shot: a tree that goes in the middle of a picture is worse than one that was never there
     shot.hidden = [away] * len(shot.ts)
+
+
+def _within(eye, C, R, H) -> np.ndarray:
+    return (np.abs(np.einsum("kji,kj->ki", R, eye - C)) < H).all(axis=1)
+
+
+def buried(shot) -> list[tuple[float, str]]:
+    """Where the camera stands inside a part of the set that cannot be left out by itself, because it has no tag: the picture is dark there."""
+    ps, C, R, H = props_of(shot)
+    mine = [k for k, p in enumerate(ps) if not p.get("tag") and p.get("drawn") is not False and p.get("made") != "grass"]
+    out = []
+    for t in shot.ts if mine else ():
+        for k in np.nonzero(_within(shot.fight.camera(shot, t)[0].p, C[mine], R[mine], H[mine]))[0]:
+            q = ps[mine[k]]
+            out.append((round(float(t), 2), f"{q.get('shape', 'box')} at ({q['position'][0]:g}, {q['position'][1]:g}, {-q['position'][2]:g})"))
+    return out
 
 
 def blind(shot) -> list[tuple[float, str, float]]:

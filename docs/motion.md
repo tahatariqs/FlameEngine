@@ -4,6 +4,18 @@ Character animation for Roblox games, made by a coding agent. You say what the c
 
 *What has been checked, and what has not: [below](#what-is-proven).*
 
+## Why not just animate it in Studio or Blender
+
+Both can do all of this by hand. Flame Motion is for not having to:
+
+- **One sentence, a whole scene.** "make me a corridor fight", "a car chase through a city", "a battlegrounds slam" each write a script that already films and already plays in a game. What is left is tweaks: longer, closer, another weapon, another place.
+- **Bodies that know about each other.** Fists land on the body that is there, blades slide past heads, nobody stands in anybody, feet stay on the ground. It is solved for every drawing, for every pair of sizes and every distance. By hand that is most of the work.
+- **A scene that goes on over its cuts.** Who jumped is seen landing, who fell is seen getting up, the hole in the wall stays, blood goes on running.
+- **Things a keyframe editor has no word for.** A body that comes apart exactly where the blade went, with what is inside and what pours out. A car on springs that squats, dives, drifts, lands and crumples.
+- **It finds its own mistakes.** Jumps at a cut, a twitch, an arm that goes through somebody, a blow the camera misses: each comes as a line with the fix, before a person has to see it. It also names the features that fit the request and are not used yet, so an agent who meets Flame for the first time does not walk past them.
+- **One file for the film and the game**, with the effects of Flame FX and the sounds of Flame Audio on the same moments.
+- **Fewer tokens.** The agent writes twenty lines instead of ten thousand keyframes, and a change is one line.
+
 ## Start
 
 ```bash
@@ -46,6 +58,20 @@ flame motion make rooftop --fx --sound
 
 films it with the effects of Flame FX and the sound of Flame Audio, where they are installed; without the two words you see the movement alone. Out comes one effect that plays all of it in a game. The two in `examples/showcase/moves` are `corridor-fight` and `ember-and-thread`; the guide is [fights.md](../.claude/skills/flame-motion/references/fights.md).
 
+## A car, one ability
+
+```bash
+flame motion start getaway --ask "a police chase through the city, the red car drifts and crashes"
+```
+
+writes a car film shot by shot: the car follows its way on springs, wheels turn as far as it drives, tyres smoke and leave rubber, a jump lands on the suspension, a crash bends metal. Cars go on over a cut with the speed and the slant they had. The guide is [cars.md](../.claude/skills/flame-motion/references/cars.md).
+
+```bash
+flame motion start ground-slam --ask "a battlegrounds move, he slams them into the ground"
+```
+
+writes one move on one target, with the short camera and the crater such a move has.
+
 ## Commands
 
 | Command | Does |
@@ -74,10 +100,13 @@ For fights:
 - `fight.py`: `Fight`, `Shot`, `Act` (a `Move` that stands in a scene), and the meeting of hands with bodies, solved over the whole arm and body. `pairs.py`: what two do together.
 - `solid.py`: nobody goes through anybody. After every shot is posed, boxes of bodies, weapons and walls are pushed apart, with the hands that must touch held in place. A door that breaks during the shot is no wall in it.
 - `beats.py`: the finished pieces of a fight, one to three shots each, and `whole_fight`, which puts them in order. `powers.py`: the pieces for people with powers and for weavers of threads. A new piece is a function with `@beat` above it; it shows up in `flame motion beats` by itself. `Lens` gives places as the two of them have them, so a piece works whichever way they stand.
-- `ask.py`: reads one sentence and says who fights, with what, in what clothes and where. `flame motion start` writes a whole fight from it.
-- `places.py`, `sites.py`: forest, train, corridor, dojo, rooftop. `wear.py`: the clothes by name, taken from the base (`flame.outfits`, `flame.people`, and `flame.worn` for real clothes out of model files).
+- `ask.py`: reads one sentence and says who fights, with what, in what clothes and where, or that it is about a car or about one ability. `flame motion start` writes the whole script from it.
+- `places.py`, `sites.py`: forest, train, corridor, dojo, rooftop, street. `wear.py`: the clothes by name, taken from the base (`flame.outfits`, `flame.people`, and `flame.worn` for real clothes out of model files).
 - `stage.py`: what every shot gets after its poses are solved: a cut continues the movement before it, arms leave faces free, blades turn in the hand so that they cross no head and stand in no body. Last comes `calm`: a part that jumps out of its movement for one drawing and back again is led onto the way.
-- `split.py`: `Act.split` cuts somebody in two at the waist, `gash` leaves the wound of a sword hit on the body for the rest of the fight. `f.blood = False` leaves out wounds, blood and halves. In the game the clip moves the Waist joint, so it works on every R15 avatar.
+- `cuts.py`: what happens between two shots. `join` puts a short shot between two where somebody would otherwise be somewhere else, and `notes` finds what still jumps, twitches or is cut away too early. `kept.py` keeps solved shots, so that nothing is worked out twice.
+- `split.py`: `Act.split` cuts somebody in two along the plane the blade really sweeps, through the arms too if they are in its way, with flesh inside (`flame.flesh`) and blood out of Flame FX (`flame.blood`). `gash` leaves the wound of a sword hit on the body for the rest of the fight. `f.blood = False` leaves out wounds, blood and halves. For the game `for_game` writes the same cut into the clip, and `runtime/roblox/Flame/Motion/Cut.luau` divides the parts of the character with `GeometryService`; if that fails the clip still opens the Waist joint.
+- `cars.py`: cars: their shapes, the road under them, springs, skids, crashes, and the cameras that follow them.
+- `hints.py`: which features fit the words of a request and are not in the script yet.
 - `camera.py`: frames people by what the picture should show, finds the side that shows the blow, stays inside the room.
 - `moments.py`: everything that happens, found in the movement itself: blows, steps, slides, swings with the road of their tip. `flame.impacts` (FX) and `flame_audio.fight` (Audio) answer these; Motion knows neither.
 - `room.py`: the finished pictures, on the graphics card or by a software driver. `game.py`: the fight as one effect, the set as a model, and the notes.
@@ -94,6 +123,8 @@ The result is an ordinary Flame clip and an ordinary effect file, so everything 
 | The base with Flame Motion alone goes from an empty folder to a Rojo game | Verified offline, `tests/test_packages.py` |
 | Two fights of 44 s, and a small one in the tests: who should be hit is hit, bodies do not stand in each other beyond a quarter stud, effects end at their cut | Verified offline, `tests/test_fight.py` |
 | Fights play from start to end, and at sampled times bodies are where the films have them (within 0.14 stud) and camera and bodies cut together | Verified, simulated Roblox |
+| Somebody cut in two: the pieces of the character lie where those of the film do, clothes and all, and the character is whole again afterwards; also when parts cannot be divided or meshes cannot be made | Verified, simulated Roblox, `tests/luau/suites/cut.luau`. What `GeometryService` makes of a real avatar with real clothing has **never been seen** |
+| Cars keep to the road, land, stop where they should and go on over a cut | Verified offline, `tests/test_cars.py` |
 | The six finished examples start, run, stop and clean up in all four tiers, and Luau reaches the same joints as the pictures | Verified, simulated Roblox |
 | How a move *looks* | An agent looked at pictures of the poses. Nobody has scored it, and no fresh agent has been tested with the guide yet |
 | Roblox Studio, a real avatar, the exported `.rbxmx`, a phone | **Never run** |
@@ -104,6 +135,8 @@ The result is an ordinary Flame clip and an ordinary effect file, so everything 
 - Fast spinning kicks, rolls and hard staggers still let a foot slide a little; the notes say where.
 - Faces are painted for the films only; fingers, swinging cloth and hair, and creatures are not covered.
 - In a fight, hair, clothes and faces belong to the film. The game shows whatever the characters you hand over wear.
+- A film holds at most 118 s. Longer fights are made in reels.
+- Cars are filmed drives made of plain parts, not cars a player steers, and a car model of your own cannot take their place yet.
 - Long fights are for scenes, not for play: nobody can step in while they run.
 - A player's character is not moved through the world by the effect; the game does that. An anchored NPC is.
 - A single move beyond about ten seconds makes a long script; the check asks for two moves instead. Clips of fights are packed smaller and split.

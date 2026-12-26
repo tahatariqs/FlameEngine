@@ -103,7 +103,7 @@ STAGES = {
 STAGES["dusk"] = {**STAGES["moon"], "sky": {"top": "#1A1440", "horizon": "#E0705A", "ground": "#120E1C", "glow": 0.6, "style": "painted", "clouds": {"cover": 0.45, "color": "#3A2350", "light": "#FF9A70", "speed": 0.02, "scale": 1.0}}, "key": {"dir": [0.5, 0.45, -0.7], "color": "#FFB080", "strength": 1.4, "shadow": True, "lift": 0.15, "least": 0.6, "radius": 34},
                   "fill": {"sky": "#4A3A70", "ground": "#1C1424", "strength": 0.9}, "rim": {"dir": [0.1, 0.3, -1.0], "color": "#FF9A60", "strength": 1.3}, "fog": {"color": "#4A2A4A", "density": 0.006}, "beams": {"color": "#FFA070", "power": 0.9, "reach": 90}}
 STAGES["night"] = {**STAGES["moon"], "key": {**STAGES["moon"]["key"], "strength": 0.7}, "beams": None}
-MADE = {"wood": "Wood", "stone": "Slate", "metal": "Metal", "carpet": "Carpet", "cloth": "Fabric", "grass": "Ground", "dirt": "Ground", "bark": "Bark", "leaves": "Leaves", "blades": "Blades", "skin": "Skin", "hair": "Hair", "glass": "Glass", "view": "View", "plaster": "Plaster", "paint": "SmoothPlastic", "steel": "Metal"}
+MADE = {"wood": "Wood", "stone": "Slate", "metal": "Metal", "carpet": "Carpet", "cloth": "Fabric", "grass": "Ground", "dirt": "Ground", "bark": "Bark", "leaves": "Leaves", "blades": "Blades", "skin": "Skin", "hair": "Hair", "glass": "Glass", "view": "View", "plaster": "Plaster", "paint": "SmoothPlastic", "steel": "Metal", "wet": "Wet"}
 
 
 class Whole(Over):
@@ -180,7 +180,7 @@ class Whole(Over):
                 T = np.asarray(mesh[2], int).ravel()
                 if mesh.picture:  # corner by corner already, and it needs no search for its hard edges
                     self.meshes_gl[key] = self._make(np.hstack([mesh[0], mesh[1], mesh.uv, np.zeros((len(T), 1)), np.ones((len(T), 3))]).astype(np.float32))
-                    self.put(key, cf, 1.0, (1, 1, 1), em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0), skin=mesh.picture)
+                    self.put(key, cf, 1.0, mesh.tint, em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0), skin=mesh.picture)
                     continue
                 self.meshes_gl[key] = self._make(np.hstack([mesh[0][T], mesh[1][T], np.zeros((len(T), 2))]).astype(np.float32))
                 self.kept[key] = mesh

@@ -359,10 +359,14 @@ def forest(f, way=(-20.0, 140.0), wide=(-24.0, 20.0), seed: int = 7, trees: int 
         s = r.uniform(0.25, 0.7) if abs(x + 1) < 8 else r.uniform(0.6, 2.6)
         if abs(x + 1) < 3.2:
             continue
-        f.pieces.append((rock(n % 6), CF(spot((x, s * 0.25, z)), euler_yxz((r.uniform(-15, 15), r.uniform(0, 360), r.uniform(-15, 15)))), (s, s * 0.72, s * 0.9), r.choice(("#6A746F", "#59635F", "#7A7F78")), "stone", 0.0, None))
+        if s > 0.6:  # what the camera could end up in goes out of its way by its tag, like a trunk
+            f.ball((x, s * 0.25, z), (s * 2, s * 1.44, s * 1.8), "#6F7478", tag=f"r{n}", made="stone", drawn=False)
+        f.pieces.append((rock(n % 6), CF(spot((x, s * 0.25, z)), euler_yxz((r.uniform(-15, 15), r.uniform(0, 360), r.uniform(-15, 15)))), (s, s * 0.72, s * 0.9), r.choice(("#6A746F", "#59635F", "#7A7F78")), "stone", 0.0, f"r{n}" if s > 0.6 else None))
     for x, z, turn in ((-15, a + 34, 62), (14.5, a + 96, 118), (-17, a + 128, 80)):  # fallen trunks
         f.pieces.append((trunk(3), CF(spot((x, 0.9, z)), euler_yxz((0, turn, 0)) @ axis_angle((0, 0, 1), math.radians(88))), (1.05, 0.36, 1.05), "#54463C", "bark", 0.0, None))
     f.sky = {"moon": spot(moon) if moon else None}
+    if not f.staged:  # it is a place of the night, unless the script says otherwise
+        f.stage = "moon"
     f.middle, f.length = (-1.0, (a + b) / 2), b - a
 
 
@@ -465,7 +469,10 @@ def _compartment(f, x: int, z: float, wall: str, wood: str, brass: str, lamp: st
     w, h = 4.7, 7.9
     f.box((x * 8.3, h / 2, z), (0.3, h, w), _shade(wood, 1.1), made="wood", tag=tag)
     _put(f, frame(3.4, 3.4, 0.26, 0.2), (x * 8.14, 5.5, z), 1.0, brass, "metal", turn=(0, face, 0), tag=tag)
-    _put(f, "Block", (x * 8.12, 5.5, z), (0.05, 3.0, 3.0), lamp, glow=1.0, tag=tag)
+    _put(f, "Block", (x * 8.16, 5.5, z), (0.05, 3.0, 3.0), "#5A3A22", "glass", glow=0.25, tag=tag)  # dull glass, a drawn curtain behind it, two bars
+    _put(f, curtain(3.0, 4.2, -1.0, 7, 1, 2), (x * 8.13, 7.0, z), 1.0, "#8A4A34", "cloth", turn=(0, face, 0), tag=tag)
+    for size in ((0.12, 3.1, 0.12), (0.12, 0.12, 3.1)):
+        _put(f, "Bevel", (x * 8.06, 5.5, z), size, brass, "metal", tag=tag)
     _put(f, frame(3.4, 2.5, 0.26, 0.2), (x * 8.14, 2.0, z), 1.0, trim, "wood", turn=(0, face, 0), tag=tag)
     _put(f, "Ball", (x * 7.9, 3.7, z - 1.95), (0.34, 0.34, 0.34), brass, "metal", tag=tag)
 
@@ -481,7 +488,7 @@ def _more(name: str):
     return make
 
 
-PLACES = {"forest": forest, "train": train, "corridor": _more("corridor"), "dojo": _more("dojo"), "rooftop": _more("rooftop")}
+PLACES = {"forest": forest, "train": train, "corridor": _more("corridor"), "dojo": _more("dojo"), "rooftop": _more("rooftop"), "street": _more("street")}
 
 
 def about(name: str) -> str:

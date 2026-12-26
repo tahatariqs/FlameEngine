@@ -48,6 +48,7 @@ CLIP_SCHEMA = S.obj({
     "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 120)}, ["id", "time"])},
     "contacts": {"type": "array", "maxItems": 40, "items": S.obj({"limb": {"enum": list(CHAINS)}, "from": S.num(0, 60), "to": S.num(0, 60), "flat": S.BOOL}, ["limb", "from", "to"])},
     "travel": {"type": "array", "maxItems": 64, "items": {"type": "array", "prefixItems": [S.num(0, 60), S.num(-400, 400), S.num(-400, 400), S.num(-3600, 3600)], "minItems": 4, "maxItems": 4}},  # where the whole character walks to: seconds, right, forward, degrees to the left
+    "cut": S.obj({"time": S.num(0, 120), "from": S.ID, "hips": S.VEC3, "parts": {"type": "array", "maxItems": 15}, "faces": {"type": "array", "maxItems": 24}, "roads": {"type": "object"}}, ["time", "from", "hips", "parts", "roads"]),  # cut in two: flame_motion.split.for_game
 }, ["id", "rig", "durationSeconds", "keys"])
 
 
@@ -92,7 +93,7 @@ def compile_clip(c: dict) -> dict:
     joints = _packed(joints)
     out = {"id": c["id"], "duration": c["durationSeconds"], "loop": c.get("loop", False), "joints": joints,
            "move": compile_curve(move or [{"t": 0, "v": [0, 0, 0], "ease": "linear"}], 3),
-           "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": []}
+           "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": [], **({"cut": c["cut"]} if "cut" in c else {})}
     for k in c.get("contacts", []):  # where the limb is when it lands, in the root part's rest frame
         pose = pose_at(out, k["from"])
         end = CHAINS[k["limb"]][2]

@@ -17,6 +17,12 @@ def studio(a) -> Studio:
     return Studio.find(Path(a.project or "."))
 
 
+def _also(f: Path, words: str) -> list[str]:
+    from .hints import fitting
+    rows = fitting(f.read_text(encoding="utf-8"), words) if f.is_file() else []
+    return ["Fits what was asked for and is not used yet:", *(f"  {x}" for x in rows)] if rows else []
+
+
 @command("motion start", "write a starter script for a move, with a first draft of what you ask for", ID, arg("--ask", help="what the person asked for, in their own words"), arg("--weapon", help="sword, dagger, greatsword, hammer, axe, spear, staff"), arg("--stance", help="how the body stands before and after"), arg("--title"))
 def start(a):
     s = studio(a)
@@ -24,9 +30,12 @@ def start(a):
     if a.dry_run:
         return Result("motion start", data={"dryRun": True}, text=[f"{rel(f)} is already there; nothing would change." if f.exists() else f"Would write {rel(f)}."])
     f = s.starter(a.id, a.ask, a.weapon, a.stance, a.title)
+    more = _also(f, " ".join(x for x in (a.ask, a.title, a.id.replace("-", " ")) if x))
     if s.is_fight(a.id):
-        return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places."], next_action=f"flame motion make {a.id} --fx --sound")
-    return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}, a first draft. Turn it into your move: flame motion blocks lists what there is."], next_action=f"flame motion make {a.id}")
+        if ".car(" in f.read_text(encoding="utf-8"):
+            return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: every shot of the drive, with the street, the cars and the camera. It can be filmed as it is. Then make it your own: change the places and times a car goes through; flame motion blocks car lists all of it.", *more], next_action=f"flame motion make {a.id} --fx --sound")
+        return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places.", *more], next_action=f"flame motion make {a.id} --fx --sound")
+    return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}, a first draft. Turn it into your move: flame motion blocks lists what there is.", *more], next_action=f"flame motion make {a.id}")
 
 
 @command("motion blocks", "list what a move script can use, or explain some: blocks, stances, weapons, channels, feel, arms", arg("names", nargs="*", help="for example: punch slash, or: stances, weapons, channels, feel, moves, or a group such as fight"))
@@ -43,7 +52,7 @@ def blocks(a):
         for g in groups:
             text += [f"{g}:"] + [x for n, (q, _, _) in B.items() if q == g for x in lines(n)]
         text += ["", "Move(id, seconds=None, stance=None, weapon=None, title=None, about=''): seconds are worked out when left out", "the whole move: m.feel(bigger=0.5, heavier=0.3), m.pause(at, seconds) a hit stop, m.shake(at, power), m.camera([...]), m.mark(name, at), m.only_upper(), m.stay()",
-                 "more: flame motion blocks stances | weapons | channels | feel | arms | Move. For fights: flame motion beats, flame motion blocks wear | places"]
+                 "more: flame motion blocks stances | weapons | channels | feel | arms | Move. For fights: flame motion beats, flame motion blocks Fight | Shot | Act | camera | light | wear | places"]
         return Result("motion blocks", data={"blocks": {n: {"group": g, "about": ab, "call": kit.signature(n)} for n, (g, ab, _) in B.items()}, "stances": list(kit.STANCES), "weapons": list(kit.WEAPONS), "feel": list(kit.FEEL)}, text=text)
     text = []
     for n in a.names:
@@ -76,10 +85,47 @@ def blocks(a):
         elif n in ("Move", "move", "moves"):
             text += ["Move" + str(inspect.signature(kit.Move.__init__)).replace("self, ", "").replace(" -> None", "")]
             text += [f"  m.{k}{str(inspect.signature(getattr(kit.Move, k))).replace('self, ', '').replace('self', '')}\n      {getattr(kit.Move, k).__doc__.splitlines()[0]}" for k in ("feel", "mark", "pause", "shake", "camera", "act", "foot", "go", "only_upper", "stay", "call_fine", "save")]
+        elif found := _of_a_fight(n):
+            text += found
         else:
-            raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=_near(n, [*B, *groups, "wear", "places", "stances", "weapons", "channels", "feel", "arms", "Move"]))
+            raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=_near(n, [*B, *groups, "wear", "places", "stances", "weapons", "channels", "feel", "arms", "Move", "Fight", "Shot", "Act", "camera", "light"]))
         text.append("")
-    return Result("motion blocks", text=text)
+    return Result("motion blocks", data={"help": text}, text=text)
+
+
+FIGHT_WORDS = {  # what somebody looks for, and the calls that answer it
+    "camera": ("Shot.film", "Shot.follow", "Shot.cam", "Shot.tune", "Shot.shake", "Shot.cut_away", "Fight.inside"), "light": ("Shot.light", "Shot.day", "Shot.impact", "Fight.place"),
+    "car": ("Fight.car", "Shot.drive", "Shot.chase"), "time": ("Shot.slow", "Shot.stop", "Shot.rate", "Fight.shot"), "set": ("Fight.place", "Fight.box", "Fight.ball", "Fight.post", "Shot.thing", "Shot.breach", "Shot.cut_away", "Fight.inside"),
+    "threads": ("Fight.hang", "Shot.line", "Shot.stroke"), "moments": ("Shot.mark", "Act.mark"), "gore": ("Act.split",)}
+
+
+def _of_a_fight(n: str) -> list[str]:
+    """Everything a script can call on f, a shot or somebody in it: a whole class, a word like "camera", or one call by its name."""
+    import inspect
+
+    from .fight import Act, Fight, Shot  # the fight first: the pieces hang on it
+    from .kit import Move
+    BEATS = __import__("flame_motion.beats", fromlist=["BEATS"]).BEATS
+    kinds = {"Fight": (Fight, "f"), "Shot": (Shot, "s"), "Act": (Act, "a")}
+    full = {}
+    for k, (c, short) in kinds.items():
+        for m, g in inspect.getmembers(c, inspect.isfunction):
+            if m[0] != "_" and g.__doc__ and not (k == "Fight" and m in BEATS):
+                full[f"{k}.{m}"] = short, g
+    sign = lambda g: __import__("re").sub(r": '([^']*)'", r": \1", str(inspect.signature(g)).replace("(self, ", "(").replace("(self)", "()").partition(" -> ")[0])
+    say = lambda q, whole=True: [f"  {full[q][0]}.{q.split('.')[1]}{sign(full[q][1])}"] + [f"      {x.strip()}" for x in full[q][1].__doc__.strip().splitlines()[:None if whole else 1] if x.strip()]
+    word = n.lower()
+    if word in FIGHT_WORDS:
+        return [f"{word}:"] + [x for q in FIGHT_WORDS[word] if q in full for x in say(q)]
+    if word in ("fight", "shot", "act", "fighter"):
+        k = {"fight": "Fight", "shot": "Shot"}.get(word, "Act")
+        about = {"Fight": 'f = Fight("id", title="", about="", stage="moon", on=12). The finished pieces are in: flame motion beats',
+                 "Shot": 's = f.shot(1.5, "what happens"). By word: flame motion blocks camera | light | time | set | threads | moments',
+                 "Act": "a = s.put(fighter): somebody in one shot. Every block of a single move works on it as well: flame motion blocks"}[k]
+        own = [q for q in full if q.startswith(k + ".") and not (k == "Act" and hasattr(Move, q[4:]))]
+        return [f"{k}: {about}"] + [x for q in own for x in say(q, False)] + ["  one call with everything it takes: flame motion blocks " + own[0].split(".")[1]]
+    word = n.split(".")[-1]
+    return [x for q in full if q.split(".")[1] == word for x in say(q)]
 
 
 @command("motion beats", "list the finished pieces a fight is made of: runs, blows, throws, clashes, powers, a whole fight in one line", arg("names", nargs="*", help="only these, for example: launch finish"))
@@ -154,7 +200,9 @@ def make(a):
             continue
         r.data["moves"][i] = d
         r.outputs += [rel(Path(d[k])) for k in ("film", "picture") if k in d]
-        r.text += _told(d)
+        if "film" in d:
+            r.text.append(f"The film to hand over: {rel(Path(d['film']))}" + (", with its sound" if "silent" in d else ", without sound" if d.get("fight") else ""))
+        r.text += _told(d) + _also(s.home(i) / "move.py", f"{d.get('about') or ''} {d.get('title') or ''} {i.replace('-', ' ')}")
         r.diagnostics += [Diagnostic(**(n | {"path": ", ".join(x for x in (i, n.get("path")) if x)})) for n in d["notes"]]
     if failed:
         r.status = "failed"
@@ -217,8 +265,8 @@ def _look_fight(a, s: Studio) -> Result:
         t0, t1 = a.start or 0.0, a.end if a.end is not None else (a.start or 0.0) + 1.0
         n = max(2, min(24, round((t1 - t0) * 24) + 1))
         times = [t0 + (t1 - t0) * i / (n - 1) for i in range(n)]
-    p = s.look_fight(a.id, shots, times, a.side, max(240, min(960, a.size + 60)), a.fx)
-    return Result("motion look", outputs=[rel(p)], text=[f"Wrote {rel(p)}: the shots as the film's camera sees them, " + ("with" if a.fx else "without") + " effects" + (", and below each one the same moment from beside." if a.side else ".") + " Seconds count from the cut."])
+    ps = s.look_fight(a.id, shots, times, a.side, max(240, min(960, a.size + 60)), a.fx)
+    return Result("motion look", outputs=[rel(p) for p in ps], text=[f"Wrote {', '.join(rel(p) for p in ps)}: the shots as the film's camera sees them, " + ("with" if a.fx else "without") + " effects" + (", and below each one the same moment from beside." if a.side else ".") + " Each picture says its shot, the second after the cut, and below it the second of the film: --at alone counts in the film, --at with one --shot counts from its cut."])
 
 
 @command("motion list", "the moves of this project, or finished examples to read", arg("--examples", action="store_true"))

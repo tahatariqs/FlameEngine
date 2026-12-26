@@ -23,6 +23,7 @@ import numpy as np
 from flame.motion import R15, forward
 from flame.xform import CF, euler_yxz, slerp_matrix, unit
 
+from . import split
 from .solid import AT, HALF, JOINTS
 
 ENDS = {"right-hand": "RightWrist", "left-hand": "LeftWrist", "right-foot": "RightAnkle", "left-foot": "LeftAnkle"}
@@ -372,40 +373,110 @@ def _closest(a, b, c, d) -> tuple[np.ndarray, np.ndarray]:
     return a + u * s, c + v * t
 
 
-def scars(shot) -> list[dict]:
-    """What earlier shots have broken and what is still to be seen in this one: holes in walls and floors, for Flame FX. They make no sound."""
-    from .fight import spot3
-    out, f = [], shot.fight
+LASTS = {"wall", "slam", "blast", "scar"}  # what a place never gets over: the hole is there in every shot that comes after
+AFTER = 2.4  # seconds in which what a blow has thrown up is still in the air
+BURNT = {"finish", "burnt"}  # ground that a great blow has opened: it goes on glowing and cools
+OVER = {"thread", "string", "impact", "sever", "burn", "pool", "scar", "steam", "clash", "swing"}  # what the next shot has by itself, or what is over with the cut
+
+
+def _marks(s) -> list[dict]:
+    """The holes a shot leaves behind. Working out a shot takes seconds and every later one asks, so the answer is kept for the next time."""
+    if not any(_kind(h["id"]) in LASTS | BURNT for h in s.hits + s.own):
+        return []
+    import hashlib
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+    f = s.fight
+    try:
+        code = max(p.stat().st_mtime_ns for p in Path(__file__).parent.glob("*.py"))
+        key = hashlib.sha256(Path(f.script).read_bytes() + f"{code} {f.shots.index(s)} {s.name}".encode()).hexdigest()[:24]
+        kept = Path(tempfile.gettempdir()) / f"flame-motion-marks-{key}.json"
+        if kept.is_file():
+            return json.loads(kept.read_text("utf-8"))
+    except OSError:
+        kept = None
+    out = []
+    for m in moments(s):
+        if m["kind"] in BURNT:  # a finish, or ground marked as burnt: Flame FX draws what is left of it, in the element it was made of
+            fl = m.get("floor", m["at"][1])
+            if m["at"][1] - fl < 9:
+                out.append({"kind": "burnt", "was": m["kind"], "t": 0.0, "at": [m["at"][0], fl + 0.02, m["at"][2]], "normal": [0.0, 1.0, 0.0], "way": [0.0, 1.0, 0.0], "power": m["power"], "speed": 0.0, "surface": m.get("surface"), "floor": fl, "struck": m["t"],
+                            "older": m.get("age", 0.0), **{k: m[k] for k in ("made", "who", "size", "element", "hole") if m.get(k) is not None}})
+            continue
+        if m["kind"] not in LASTS or m["kind"] == "blast" and m["at"][1] - m.get("floor", 0.0) > 3.5:
+            continue
+        up = abs(m["normal"][1]) > 0.5 or m["kind"] == "blast"
+        out.append({"kind": "scar", "was": m["kind"], "t": 0.0, "at": [m["at"][0], m.get("floor", m["at"][1]) if m["kind"] == "blast" else m["at"][1], m["at"][2]], "normal": [0.0, 1.0, 0.0] if up else m["normal"], "way": [-x for x in m["normal"]], "power": m["power"], "speed": 0.0,
+                    "surface": m.get("surface"), "floor": m.get("floor", m["at"][1]), "struck": m["t"], **({"made": m["made"]} if m.get("made") else {}), **({"burnt": True} if m["kind"] == "blast" else {})})
+    if kept is not None:
+        try:
+            part = kept.with_suffix(f".{os.getpid()}")
+            part.write_text(json.dumps(out), "utf-8")
+            part.replace(kept)
+        except OSError:
+            pass
+    return out
+
+
+def scars(shot, since: float = 0.0) -> list[dict]:
+    """What earlier shots have broken and what is still to be seen in this one: holes in walls and floors, for Flame FX. They make no sound. `since` = the seconds
+    before this shot that `lead` brings along itself."""
+    f, out = shot.fight, []
     here = [a.ground(0.0).p for a in shot.acts.values()]
-    for s in f.shots[:f.shots.index(shot)]:
-        acts = {a.who.id: a for a in s.acts.values()}
-        for h in s.hits + s.own:
-            kind = h["id"].rstrip("0123456789").rstrip("-")
-            a = acts.get(h.get("on") or h.get("who"))
-            if kind in ("finish", "blast", "burnt") and here:
-                p = np.asarray(s.where(h["where"], s.drawing(h["t"])) if callable(h.get("where")) or isinstance(h.get("where"), tuple) and hasattr(h["where"][0], "who") else spot3(h["where"]) if "where" in h else a.ground(min(h["t"], s.seconds)).p if a else np.zeros(3), float)
-                floor, c = _Set(s).floor(p)
-                if p[1] - floor < 9 and min(np.linalg.norm((p - q)[[0, 2]]) for q in here) < 90 and not any(np.linalg.norm(p - q["at"]) < 5 for q in out):
-                    age = f.shots[f.shots.index(shot)].start - s.start - s.to_film(h["t"])
-                    out.append({"kind": "burnt", "t": 0.0, "at": _v([p[0], floor + 0.02, p[2]]), "normal": [0.0, 1.0, 0.0], "way": [0.0, 1.0, 0.0], "power": h.get("power", 1.2), "speed": 0.0, "surface": c, "floor": round(floor, 3), "age": round(max(0.0, age), 2),
-                                **{k: h[k] for k in ("who", "size", "element", "hole") if k in h}})
+    back = 0.0
+    for s in reversed(f.shots[:f.shots.index(shot)]):
+        for m in reversed(_marks(s)):
+            if back + s.seconds - m["struck"] <= since + 1e-6 and m["was"] not in ("scar", "burnt"):
                 continue
-            if kind not in ("wall", "slam") or a is None:
-                continue
-            g = a.ground(min(h["t"], s.seconds))
-            p, n = g.p + [0, 0.02, 0], np.array([0.0, 1.0, 0.0])
-            if kind == "wall":
-                far = a.wall_behind(max(0.0, h["t"] - 0.1))
-                if far is None:
-                    continue
-                n = -g.r[:, 2]
-                p = a.ground(max(0.0, h["t"] - 0.1)).p + [0, 3.0, 0] - n * (far + 0.65)
+            p = np.array(m["at"])
             if any(np.linalg.norm(p - q["at"]) < 4 for q in out) or not here or min(np.linalg.norm(p - q) for q in here) > 60:
                 continue
-            S = _Set(s)
-            c = S.floor(p + [0, 1, 0])[1] if kind == "slam" else (S.wall(p + n) or (0, 0, 0, None))[3]
-            out.append({"kind": "scar", "t": 0.0, "at": _v(p), "normal": _v(n), "way": _v(-n), "power": h.get("power", 1.5), "speed": 0.0, "surface": c, "floor": round(S.floor(p + n)[0], 3)})
-    return out[-3:]
+            out.append({**m, "age": round(m["older"] + back + s.seconds - m["struck"], 2)} if m["kind"] == "burnt" else m)
+        back += s.seconds
+    near = lambda m: min(np.linalg.norm(np.array(m["at"]) - q) for q in here) - 6 * m["power"]
+    return sorted(out, key=near)[:7]
+
+
+def lead(shot, back: float = AFTER) -> tuple[float, list[dict]]:
+    """What the last seconds before a cut have thrown into the air, set on the floor or poured out: it is still there after the cut, at the same place and just as old.
+    (seconds before this shot, their moments counted from there). A shot that is `fresh` begins with nothing."""
+    f, n, T, rows = shot.fight, shot.fight.shots.index(shot), 0.0, []
+    while n > 0 and T < back and not f.shots[n].fresh:
+        n -= 1
+        s = f.shots[n]
+        rows.append((s, T + s.seconds))
+        T += s.seconds
+    since, out = min(T, back), []
+    for s, ago in rows:
+        for m in moments(s):
+            t = m["t"] - ago + since
+            if m["kind"] in OVER or t < 0:
+                continue
+            out.append(_later(m, since - ago))
+    return since, out
+
+
+def _later(m: dict, by: float) -> dict:
+    """A moment on another clock."""
+    go = lambda t: round(t + by, 4)
+    out = {**m, **{k: go(m[k]) for k in ("t", "until", "peak") if k in m}}
+    if "path" in m:
+        out["path"] = [(go(q[0]), *q[1:]) for q in m["path"]]
+    return out
+
+
+def running(shot) -> tuple[float, list[dict]]:
+    """(seconds before the shot that count too, everything Flame FX draws in it): what is happening, what has just happened, and what has been broken for good."""
+    since, out = lead(shot)
+    cut = {m.get("who") for m in out if m["kind"] == "split"}
+    own = [_later(m, since) for m in moments(shot) if not (m["kind"] == "pool" and m.get("who") in cut)]
+    return since, scars(shot, since) + out + own
+
+
+def _kind(id: str) -> str:
+    return id.rstrip("0123456789").rstrip("-")
 
 
 def moments(shot) -> list[dict]:
@@ -418,7 +489,9 @@ def moments(shot) -> list[dict]:
     out = [_met(shot, h, S) for h in hits if h.get("who") in {a.who.id for a in shot.acts.values()} and "where" not in h and not h["id"].startswith(("step", "whoosh", "scrape"))]
     out += [_placed(shot, h, S) for h in shot.hits if "where" in h or not h.get("who")]
     out += _lines(shot) + _strokes(shot)
-    said = [(m["t"], m["who"]) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]
+    for q in shot.engines:  # a car is heard the whole time, as fast as it goes
+        out.append({"kind": "engine", "id": q["id"], "t": 0.0, "until": round(shot.seconds if q["crash"] is None else q["crash"], 3), "speed": max(v for _, v in q["speed"]) * 110, "power": 1.0, "at": _v((q["at"][0], 1.0, -q["at"][1])), "way": [0, 1, 0], "normal": [0, 1, 0], "revs": q["speed"]})
+    said = [(m["t"], m.get("who")) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]
     for a in shot.acts.values():
         sw = _swings(shot, a)
         for h in shot.hits:  # the swing that a blow is: of all limbs the fastest one just before it
@@ -446,11 +519,17 @@ def moments(shot) -> list[dict]:
                     m["burning"] = power
             out += _burns(shot, a, what, t, end, power)
     for a in shot.acts.values():
-        if shot.fight.blood and 0 in a.whole and a.halves["opens"] < -0.3:  # they came apart before this picture
-            p = (shot.frames(a, 0)["Waist"].p + shot.frames(a, 0)["Root"].p) / 2
-            out.append({"kind": "pool", "id": "pool", "who": a.who.id, "t": 0.0, "at": _v(p), "way": [0, 1, 0], "normal": [0.0, 1.0, 0.0], "floor": round(S.floor(p)[0], 3), "power": 1.0})
+        K = a.who.cut
+        if not shot.fight.blood or K is None or not a.whole or a.halves is None:
+            continue
+        rows, p = split.wounds(K), K["c"]
+        own = next((m for m in out if m["kind"] == "split" and m.get("who") == a.who.id), None)
+        if own is not None:
+            own.update(at=_v([p[0], own["at"][1], p[2]]), wounds=rows)
+        elif a.halves["opens"] < 0:  # they came apart before this picture: the blood goes on where it was
+            out.append({"kind": "pool", "id": "pool", "who": a.who.id, "t": 0.0, "at": _v(p), "way": [0, 1, 0], "normal": [0.0, 1.0, 0.0], "floor": round(S.floor(p)[0], 3), "power": 1.0, "wounds": rows, "since": round(-a.halves["opens"], 3)})
     last: dict = {}
-    for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
+    for m in sorted((m for m in out if m["kind"] in ("land", "fall") and m.get("who")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
         was = last.get(m["who"])
         if was and m["t"] - was["t"] < (0.1 if m["kind"] == "land" else 0.4) and m["kind"] == was["kind"]:
             if m["kind"] == "land" and m["t"] == was["t"]:
@@ -462,9 +541,28 @@ def moments(shot) -> list[dict]:
     for m in out:
         if shot.fight.blood and (m["kind"] == "split" or m["kind"] == "hit" and m.get("on") in shot.fight.fighters and m.get("blow") in ("cut", "thrust")):
             m["blood"] = True
+            if m["kind"] == "hit":
+                _opened(shot, m, S)
         if getattr(m.get("surface"), "made", None):
             m["made"] = m["surface"].made
     return sorted(out, key=lambda m: (m["t"], m["kind"]))
+
+
+def _opened(shot, m: dict, S: _Set) -> None:
+    """The wound of a blow with an edge: it stays with the body for as long as it runs, so that the blood comes out of whoever was hit and not out of the air."""
+    a = next(a for a in shot.acts.values() if a.who.id == m["on"])
+    if a.halves and abs(a.halves["t"] - m["t"]) < 0.3:  # the same blow cuts them in two, and that has wounds of its own
+        m["blood"] = False
+        return
+    at, way = np.array(m["at"], float), np.array(m["way"], float) * [1, 0.4, 1]
+    P = shot.frames(a, shot.drawing(m["t"]))
+    j = min(("Waist", "Root", "Neck", *(s + q for s in ("Left", "Right") for q in ("Shoulder", "Elbow", "Hip", "Knee"))), key=lambda j: np.linalg.norm(P[j].p - at) - (0.4 if j == "Waist" else 0))
+    f = P[j].inverse()
+    p, n = f.at(at), P[j].r.T @ unit(np.array(m["normal"], float) + way * 0.4)
+    ts = [round(0.1 * k, 1) for k in range(7)]
+    rows = [shot.frames(a, shot.drawing(min(m["t"] + t, shot.seconds - 1e-3)))[j] for t in ts]
+    m["floor"] = round(S.floor(at + [0, 0.5, 0])[0], 3)
+    m |= {"wounds": [{"t": ts, "p": [_v(F.at(p)) for F in rows], "n": [_v(F.r @ n) for F in rows], "half": [0.3, 0.12], "way": _v(way), "spurt": 0.8, "pour": 0.3, "for": 0.6}], "amount": round(0.22 + 0.2 * m["power"], 2), "wide": 14.0}
 
 
 def _placed(shot, h: dict, S: _Set) -> dict:
@@ -483,6 +581,19 @@ def _placed(shot, h: dict, S: _Set) -> dict:
     return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 
+def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> bool:
+    """Whether a thread passes right in front of the camera, or the camera through the thread, while it is there."""
+    for t in np.arange(start, stop, 1 / 24):
+        c, _ = shot.fight.camera(shot, float(t))
+        a, b = ends(float(t))
+        d = b - a
+        x = float(np.clip((c.p - a) @ d / max(float(d @ d), 1e-9), 0, 1))
+        way = a + d * x - c.p
+        if np.linalg.norm(way) < near and way @ -c.r[:, 2] > -1.0:
+            return True
+    return False
+
+
 def _lines(shot) -> list[dict]:
     """What happens to threads, ropes and chains: shot out, cut, set on fire."""
     out = []
@@ -490,6 +601,8 @@ def _lines(shot) -> list[dict]:
         ends = lambda t: (np.asarray(shot.where(q["a"], shot.drawing(t)), float), np.asarray(shot.where(q["b"], shot.drawing(t)), float))
         base = {"with": "line", "color": q["color"], "normal": [0, 1, 0]}
         start, stop = max(0.0, q["at"]), min(shot.seconds, q["until"], 1e9 if q["cut"] is None else q["cut"] + 0.6, 1e9 if q["fire"] is None else q["fire"] + q["burns"])
+        if stop - start > 0.02 and _in_the_lens(shot, ends, start, stop):
+            continue  # as thick as a tree trunk from there, and all it does is hide what happens
         if stop - start > 0.02:
             ts = sorted({start, stop, *(float(t) for t in shot.ts if start < t < stop)})
             path = [(round(t, 4), *map(_v, ends(t))) for t in ts]
@@ -539,8 +652,9 @@ def _burns(shot, a, what: str, t: float, end: float, power: float) -> list[dict]
             out.append({"kind": "burn", "t": path[0][0], "until": round(min(end, path[-1][0] + 1 / 24), 4), "who": a.who.id, "with": what, "at": _v(P[len(P) // 2]), "way": [0, 1, 0], "normal": [0, 1, 0], "speed": round(far / T, 1), "power": power, "burning": power, "path": list(path)})
         path.clear()
 
-    for k in range(math.ceil(t * 24 - 1e-6), math.ceil(end * 24 - 1e-6)):
-        now = k / 24
+    # every picture of the film, also where time stands still or runs slowly, and every new drawing: else the fire is a drawing behind the blade
+    seen = {round(shot.to_shot(k / 24), 4) for k in range(math.ceil(shot.length * 24))} | {round(x, 4) for x in shot.ts}
+    for now in sorted(x for x in seen if t - 1e-6 <= x < end - 1e-6):
         i = shot.drawing(now)
         q = None if any(x <= now + 1e-6 < y for x, y in a.gone) else _tip(a, shot.frames(a, i), what, now)
         if q is None:
@@ -580,6 +694,8 @@ def in_film(f, shot) -> list[dict]:
         for a in ("until", "peak"):
             if a in m:
                 k[a] = round(shot.to_film(m[a]) + shot.start, 4)
+        if "revs" in m:  # seconds from its own start
+            k["revs"] = [(round(shot.to_film(a) - shot.to_film(m["t"]), 3), v) for a, v in m["revs"]]
         k.pop("path", None)
         out.append(k)
     return out

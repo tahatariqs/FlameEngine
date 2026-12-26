@@ -1320,7 +1320,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
                      opacity=[[0, opacity], [0.35, opacity * 0.72], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter=box, importance=5)
 
     def hit(self, at, where, way=(0, 0, -1), power=1.0, palette=None) -> None:
-        """A blow that lands on a body: a torn white star right where it lands, in front of both and small enough to see them, sparks to all sides, needles
+        """A blow that lands on a body: a torn white star right where it lands for one picture, then its points behind the body, so that the face stays free, sparks to all sides, needles
         of light on through the body the way the blow went, and light on the two of them; the hardest ones jump out in a ring as well. `power` 0.4 is a
         slap, 1 a clean punch, 2 as hard as it gets. It is gone within a fifth of a second."""
         p, w, t = self.palette(palette or self.pal), np_unit(way), self.time(at)
@@ -1329,8 +1329,9 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         inks, seed, turn = ["#000000", p.main, mix(p.main, "#FFFFFF", 0.7), "#FFFFFF"], 1 + n % 4 * 3, 47 * n % 90
         star, burst_ = self.paint("hit-star", 512, inks, seed=seed), self.paint("hit-burst", 512, inks, seed=seed)
         self.add("card", t, 0.045, where, "hit-star", asset=star, faceCamera=True, size=[[0, [z * 0.8] * 2, "expo-out"], [0.045, [z * 1.2] * 2]], opacity=[[0, 1], [0.045, 1]], spin=[[0, turn], [0.045, turn]], brightness=[[0, 1.9], [0.045, 1.7]], blend="alpha", zOffset=3.0, flash=True, importance=8)
-        z = 1.9 + 0.8 * power  # and at once it is torn open: what the blow does to the body is to be seen, not the star
-        self.add("card", t + 0.045, T, where, "hit-burst", asset=burst_, faceCamera=True, size=[[0, [z * 0.8] * 2, "expo-out"], [T * 0.5, [z * 1.15] * 2], [T, [z * 1.3] * 2]], opacity=[[0, 1], [T * 0.5, 0.9], [T, 0]], spin=[[0, turn], [T, turn + 9]], brightness=[[0, 1.7], [T, 1.1]], blend="alpha", zOffset=3.0, flash=True, importance=7)
+        z = 2.6 + 1.0 * power  # and at once it is torn open, behind the body on the far side of the blow: its points stick out round it, and the face is to be seen
+        behind = tuple(a + b * (1.5 + 0.4 * power) for a, b in zip(where, w)) if power > 0.75 and not isinstance(where, str) else where
+        self.add("card", t + 0.045, T, behind, "hit-burst", asset=burst_, faceCamera=True, size=[[0, [z * 0.8] * 2, "expo-out"], [T * 0.5, [z * 1.15] * 2], [T, [z * 1.3] * 2]], opacity=[[0, 1], [T * 0.5, 0.9], [T, 0]], spin=[[0, turn], [T, turn + 9]], brightness=[[0, 1.7], [T, 1.1]], blend="alpha", zOffset=3.0 if behind is where else -0.6, flash=True, importance=7)
         if power > 0.5:
             n = int(8 + 9 * power)
             self.rays(t, where, n, 1.5 + 1.5 * power, (26 + 14 * power, 52 + 34 * power), (0.10, 0.20 + 0.04 * power), p.hot, 1.7, (34, 34), w)
@@ -1579,6 +1580,20 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         p, x = self.palette(palette or self.pal), self._where(where).get("offset", [0, 0, 0])
         a = self.asset("body-splash", dropRadius=radius, dropSpeed=speed, slant=slant, seconds=seconds, width=size[0], height=size[1], breadth=size[2], resolution=resolution, timeoutSeconds=7200)
         return self._liquid(self.time(at), seconds, x, a, p, glow)
+
+    def blood(self, at, wounds, ground=(0, 0, 0), seconds=3.0, amount=1.0, wide=18.0, since=0.0, until=None) -> str:
+        """Blood that is simulated: it bursts out of a wound that may move, pulls into ropes, falls, and runs together on the ground, slowly and unevenly, for as long as
+        the wound pours. wounds = [{"t": [0, 0.5], "p": [(x, y, z), ...], "n": [the way out of it, ...], "half": (how wide, how deep), "way": (the way it is thrown), "spurt": 1, "pour": 1}],
+        places from `ground`, y up from the ground, seconds from the first drop. `since` lets it begin later in its own time (after a cut of the camera, say). Ready in seconds, no other
+        program needed. `s.blood(0.4, [{"t": [0], "p": [(0, 3, 0)], "n": [(0, 1, 0)], "half": (0.4, 0.4), "way": (1, 0, 0)}])` is one wound at the height of a chest."""
+        t = self.time(at)
+        rows = [{**w, **{k: [[round(float(x), 3) for x in q] for q in w[k]] for k in ("p", "n")}, "t": [round(float(x), 3) for x in w["t"]], "half": [round(float(x), 3) for x in w["half"]], "way": [round(float(x), 3) for x in w.get("way", (0, 0, 0))]} for w in wounds]
+        a = self.asset("blood", wounds=json.dumps(rows, separators=(",", ":")), seconds=round(seconds, 3), wide=wide, amount=round(amount, 3))
+        T = (self.seconds if until is None else self.time(until)) - t - 0.001
+        last = max(0.0, seconds - 1 / 24 - 0.002)  # then it lies there
+        run = max(0.0, last - since)
+        keys = [[0, min(since, last), "linear"], *([[run, last, "linear"]] if 0 < run < T else []), [T, last if run < T else since + T]]
+        return self.add("liquid", t, T, tuple(float(q) for q in ground), "blood", asset=a, time=keys, glow=0, glowColor="#5A0408", opacity=1, importance=9, deepColor="#2A0105", midColor="#8A080E", lightColor="#FF9A92", foamColor="#6A070C")
 
     def _liquid(self, t, seconds, x, a, p, glow, look=None):
         T = min(seconds, self.seconds - t) - 0.02

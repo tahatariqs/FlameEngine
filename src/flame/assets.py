@@ -48,6 +48,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
     "liquid-flow": ("liquid", "cpu", {"kind": ("burst", list(flow3d.KINDS)), "seconds": (0.0, 0, 12), "loose": (0.0, 0, 10), "detail": (64, 24, 128), "power": (1.0, 0.3, 3), "lean": (0.0, -3, 3), "thick": (0.0, 0, 1), "spray": (1.0, 0, 4), "high": (0.0, 0, 1.6), "aim": (0.0, -1, 2),
                               "floor": (1, 0, 1), "variant": (0, 0, 99), "personX": (0.0, -2, 2), "personZ": (0.0, -2, 2), "personRadius": (0.0, 0, 1), "personHeight": (0.0, 0, 2), "tint": ("", None)}, ""),
+    "blood": ("liquid", "cpu", {"wounds": ("", None), "seconds": (3.0, 0.2, 10), "wide": (18.0, 4, 60), "amount": (1.0, 0.1, 3)}, ""),
     "shader-paint": ("texture", "paint", {}, ""),
     "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
     "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "liquid", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
@@ -437,6 +438,14 @@ class Builder:
 
     def _liquid(self, a, seed, tier):  # a splash only depends on what the creature does while it is being simulated
         """Water simulated around the real motion of a creature layer, or under a falling body. Re-made only when that motion changes."""
+        if a["recipe"] == "blood":
+            from . import blood
+            p = params_of(a)
+
+            def pour(d):
+                return blood.write(d / "liquid.npz", p["wounds"], seconds=p["seconds"], wide=p["wide"], amount=p["amount"], seed=seed, say=self._progress(a, "blood, picture"))
+            path, info = self._get("blood", a, digest("blood", p, seed, file_digest(Path(blood.__file__))), "1", pour)
+            return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "Flame's own liquid solver"}
         from . import liquid
         if a["recipe"] == "liquid-flow":
             return self._tank(a)
