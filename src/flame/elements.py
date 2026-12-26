@@ -48,7 +48,7 @@ class Element:
         if name not in ELEMENTS:
             said = heard(name)
             if not said:
-                from .result import FlameError
+                from .core import FlameError
                 raise FlameError(f"There is no element '{name}'.", "unknown-element", fix="Use one of " + ", ".join(ELEMENTS) + ".")
             name = said[0][0]
         self.s, self.name, self.kind = s, name, ELEMENTS[name]

@@ -5,18 +5,18 @@ Times are for a 5 to 8 second move. Write the beats as markers (`hit = s.mark("h
 ## The five beats
 
 **1. Opening, 0.3 to 0.8 s.** One small precise thing in a big dark world: a spark in the hand, a glowing line, a ring on the floor, someone lifted off their feet. Start on something already happening; an empty first half second loses people.
-`star`, `pull`, `threads`, `glow`, `floaters`, a hand pose reached with `back-out`.
+`power.charge`, `star`, `pull`, `threads`, `light_ribbons`, `floaters`, a `rift` that opens, a hand pose reached with `back-out`.
 
 **2. Build, 1 to 3 s.** It grows in steps, not in one slope. Each step is bigger, brighter and faster than the last, and something new joins: first the shape, then lightning, then stones lifting, then the second colour. The camera creeps closer or circles.
-`seal`, `whirl`, `helix`, `bolts`, `black_hole`, `veil`, `crystal`, `creature`, `shake` that rises from 0.1 to 0.5.
+`power.cut` (each sooner after the last), `web`, `swarm`, `seal`, `whirl`, `helix`, `bolts`, `black_hole`, `veil`, `crystal`, `creature`, `roots`, `shake` that rises from 0.1 to 0.5.
 
 **3. The quiet breath, 0.2 to 0.4 s.** Everything is sucked into one point. `dim`, one `star`, almost no movement, the camera holds. This is what makes the hit big. Without it the loudest explosion is only noise.
 
 **4. The hit, within 0.25 s.** In this order, a frame or two apart:
-`impact_frame(hit, .08)` → `flash` → `blast` / `feathers` / `fireball` / `cleave` → `rays`, `star` → `debris_storm(..., lens=camera place)`, `upheaval`, `crater_pit` → `ring` ×2 in two colours → `veins` in the second colour. With `shake` 1.2 to 2.2 and `punch`. Cut the camera one frame after the impact frame to a wider, lower shot.
+`ink_frame(hit, where)` (or `impact_frame(hit, .08)`) → `flash` → `power.finish` / `screen_cut` / `blast` / `feathers` / `explosion` / `cleave` → `rays`, `star` → `debris_storm(..., lens=camera place)`, `upheaval`, `crater_pit` → `ring` ×2 in two colours → `veins` in the second colour. With `shake` 1.2 to 2.2 and `punch`. `power.finish` already brings the frame, the cuts, the burst, the ring, the crater and the shake; add only what is special to this move. Cut the camera one frame after the impact frame to a wider, lower shot.
 A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
-**5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. The camera draws back or rises to show the crater. End on a picture worth pausing on, not on black.
+**5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. The camera rises to show the crater, or sinks low behind the caster with the burning place in front of them. End on a picture worth pausing on, not on black.
 
 ## Movement
 
@@ -29,6 +29,7 @@ A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
 ## Picture
 
+- Never put the camera in one line with the caster and the target: their back would hide the hit. One at the left third, the other at the right.
 - Caster small in a lower corner, effect huge, camera low (2.5 to 5 studs) looking slightly up. Wide lens, 55 to 65.
 - Three depths: something passing close to the camera, the action, something far (mist, seal, moon, arches).
 - Dark world, bright effect. Give people a dark outfit with glowing hands (`look_of`) and a rim light, so they read as silhouettes against the light.

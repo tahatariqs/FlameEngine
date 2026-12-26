@@ -153,9 +153,10 @@ def brief_cmd(a):
                  '  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id}               the movement alone, until it works", f"  4. flame motion make {id} --fx          with effects"]
         if q["elements"]:
             text.append("     Give each fighter their element and every blow of theirs is made of it: " + "; ".join(f'f.fighter("...", element="{e["name"]}") for "{e["word"]}"' for e in q["elements"][:2]))
-        text.append("     A special move of its own inside the fight: f.styles, see flame guide effects-in-a-fight")
+        text.append('     Big moves inside the fight take one line: s.mark("charge" | "storm" | "tear" | "rift" | "finish", at, who=..., where=...). flame guide effects-in-a-fight')
     else:
         text += ["This is a MOVE or a scene: one Python file made of Flame's blocks."] + (["  They want a fight, but Flame Motion is not installed: stage it with s.act for the caster and s.victim for the other one."] if q["fight"] else [])
+        text += ["  0. flame guide good                     what makes VFX great, one page; then look at the pieces of flame library that are named below"] if library.pieces() else []
         text += [f'  1. flame make {id} --ask "{ask}"      writes a first scene that already has every beat, in their element', f"  2. flame look {id}, then change it, then flame watch {id}; flame guide says how"]
     if q["elements"]:
         text += ["", "Elements in their words:"] + [f"  {e['word']:12} s.element(\"{e['name']}\")   {elements_about(e['name'])}" for e in q["elements"]]

@@ -1,0 +1,67 @@
+# The toolbox: what there is, and when to take which
+
+`flame kit` lists every block in groups, `flame kit <name> ...` shows how to call it. This page helps you choose.
+
+## Ways to make something look alive
+
+| Tool | What it is | Take it for |
+|---|---|---|
+| `s.element(name)` | a whole power in one word: `.cut .hit .charge .throw .trail .jets .bits .finish` | anything that is fire, water, blood, lightning, ice, shadow, wind, light, poison, petals |
+| `s.fluid(kind)` | **a real fluid simulation**, drawn in flat anime tones, as a moving picture. Kinds: `burst`, `flame`, `smoke`, `ink`, `swirl`, `jet` | explosions, fire, blood or ink that blooms, portals, blasts. Play it with `s.film(at, seconds, where, art, size)`, or use the ready ones: `s.fire`, `s.smoke`, `s.ink_cloud`, `s.whirlpool`, `s.breath` |
+| a stream (`power.trail`, `s.fire_river`) | a body of fire, water, blood or light that runs along a path and is eaten away from behind | blades, fists, dashes, dragons' breath, anything that moves fast |
+| `s.swarm` | thousands of flecks that **are** things and turn into other things: `"dragon"`, `"sword"`, `"eye"`, `"wings"`, `"galaxy"`, `"words:GO"`, `"body:target"`, your own model | summoning, souls, transformation, teleport, a word in the sky |
+| `s.dissolve`, `s.assemble` | a person comes apart into light, or forms out of it | deaths, teleports, entrances |
+| `s.web`, `s.cord` | living threads: wet, sagging, plucked, cut | blood webs, strings, chains of light |
+| `s.light_ribbons`, `s.veil` | silk of light, sheets of magical cloth | charging, blessings, ghosts, puppeteers |
+| `s.rift` | the sky or the air tears open and something looks out | bosses, portals, curses, domains |
+| `s.roots` | glowing roots or tentacles that burst out of the ground and hold somebody | nature, curses, cages |
+| moving skins | `skin=` or `asset=` of any `shape` or `thing` may be a `s.flipbook(...)` or a `s.fluid(...)`; still art can `scroll` | lava in cracks, energy in a blade, a barrier that boils |
+| `s.water_body`, `s.water_drop` | simulated 3D water (needs Blender, minutes) | a beast that breaks the surface |
+| `s.flipbook("art/mine.glsl")` | your own painting, moving through its `T` | whatever has no block yet: [painting](painting.md) |
+
+## Hits, cuts, frames
+
+`s.ink_slash` one inked crescent · `s.slash_storm` cut after cut, faster and faster · `s.screen_cut` the whole picture is cut · `s.ink_frame` drawn impact frames, `"burst"` or `"swirl"` · `s.arc_cut` a cut that crosses the world · `s.cleave` something enormous falls in two · `s.feathers` blades of energy · `s.explosion`, `s.fireball` · `s.strike` lightning from the sky · `s.crystals`, `s.crystal` · `s.geyser`, `s.splash` (`wet=[colours]` for blood or slime) · `s.tornado` · `s.meteor` · `s.black_hole` · `s.hitstop`, `s.time_stop`, `s.freeze`.
+
+## Beasts, things, people
+
+`s.creature` a sculpted dragon that swims a path · `s.hydra` a beast with several heads · `s.roar` · `s.thing` and `s.sculpt` anything you model · `s.act` poses of the caster, `s.perform` a clip of Flame Motion · `s.victim`, `s.move` the others · `s.look_of(..., wears=[...])` hair, armour, capes, masks.
+
+## Ground, air, light, camera
+
+`s.crater_pit`, `s.chasm`, `s.upheaval`, `s.debris_storm(lens=camera place)`, `s.veins`, `s.scar`, `s.frost` · `s.mist`, `s.embers`, `s.motes`, `s.floaters`, `s.pull` · `s.light`, `s.glow`, `s.beam`, `s.dim`, `s.flash`, `s.grey` · `s.shot`, `s.cut`, `s.shake`, `s.punch` · `s.world`, `s.domain` a place of the move's own.
+
+## Kinds of move
+
+| The person asks for | Start with | Look at |
+|---|---|---|
+| sword, slash, anime cut | `power.cut` ×3 to 5, `slash_storm`, `screen_cut`, `power.finish`; `energy_blade`, `ablaze` on the blade | `crownfall`, `crimson-eclipse` |
+| blood, web, curse | `element("blood")`, `web`, `ink_cloud`, `roots` | `painted-threads` |
+| black hole, portal, domain, eye in the sky | `rift`, `black_hole`, `domain`, `pull`, `floaters` | `event-horizon` |
+| dragon, serpent, hydra, beast | `creature` or `hydra`, `roar`; `swarm` with `"dragon"` for one of light | `moonlit-breach` |
+| beam, blast from the hands, breath | `power.throw`, `ray(charge=...)`, `breath`, then `power.finish` where it lands | `event-horizon` |
+| lightning, storm, thunder god | `element("lightning")`, `strike`, `tornado`, `aura`, `bolts` | `solar-decree` |
+| ice, freeze people | `element("ice")`, `frost`, `encase`, `crystals` | `gilded-verdict` |
+| water, waves | `element("water")`, `geyser`, `splash`, `ripple`, `heave` | `moonlit-breach` |
+| magic circle, holy, summon | `seal`, `shatter_seal`, `beam`, `light_ribbons`, `assemble` | `solar-decree` |
+| charge, aura, transformation | `power.charge`, `aura`, `light_ribbons`, `whirlpool`, `floaters`, then `swarm` or `assemble` | `crownfall` |
+| meteor, explosion, punch, slam | `meteor`, `explosion`, `power.finish`, `upheaval` | `painted-threads` |
+| teleport, death, ghost | `dissolve`, `assemble`, `ink_cloud`, `light_ribbons` | |
+| time stop, break the world | `time_stop`, `shatter`, `cleave`, `chasm`, `grey` | `gilded-verdict` |
+| cloth, threads, puppets | `veil`, `sheet`, `web`, `threads`, `scraps` | `living-silk` |
+
+Missing something? Paint or sculpt it ([painting](painting.md)), play it with `s.film` or put it on a `thing`. `s.add(kind, at, seconds, where, name, **fields)` places any raw layer (`docs/authoring.md`).
+
+## Notes that save time
+
+- Places are studs from the ground where the caster stands when the move begins: X right, Y up, and the scene lies toward −Z. `where` is a point `(x, y, z)`, a named place (`"caster"`, a victim, a creature), or `(name, (offset))`.
+- The camera must not stand in one line with the caster and the target, or the caster's back hides everything. Step to the side until they are at the left and the right third.
+- `s.shot(t, eye, look=["caster", *heads])` aims and opens the lens so that all of it is in the picture. `s.spot(heads[1], t)` tells where something will be at a moment.
+- `palette` may be a name (`"ember"`), one colour of the person's own (`"#FF2E88"`), or a list of 3 to 8 from nothing to white hot. `s.element("fire", "sea")` is blue fire.
+- Move people with `s.move(v, at, [(seconds, (x, y, z), ease)], turn=[...])`; they keep floating by themselves. Dress them: `s.look_of(torso="#241040", wears=[...])`.
+- Things that end near the end of the scene are cut short by themselves. A scene needs 1.5 to 3 s after its hit.
+- `s.dim` darkens the world, not the effect's own glow. `s.shake` strengths add up.
+- `debris_storm(lens=(x, y, z))` with your camera's place makes stones fly past the lens. The strongest cheap trick there is.
+- A scene may have 400 layers and 200 pictures or meshes. Finished moves use 100 to 220 layers. The first run simulates and paints (seconds to a minute); after that everything is kept.
+- Run `flame audit <id>` when the picture is right and again before you hand over: it says what is too heavy for a real game.
+- Build order that works: camera and people → the main shape → the hit → aftermath → everything small. Look after each one.

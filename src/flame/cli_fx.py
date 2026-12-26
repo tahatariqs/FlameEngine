@@ -313,4 +313,4 @@ def _has_project(a):
         return False
 
 
-from . import cli_eyes  # noqa: E402,F401  (its commands register themselves; it needs everything above)
+from . import cli_eyes, cli_library  # noqa: E402,F401  (their commands register themselves; they need everything above)

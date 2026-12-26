@@ -196,7 +196,7 @@ def test_the_guide_names_real_things():
     text = "\n".join(p.read_text() for p in [root / "SKILL.md", *sorted((root / "references").glob("*.md"))])
     for name in re.findall(r"\bs\.([a-z_]+)\(", text):
         assert name in BLOCKS, name
-    table = (root / "references/moves.md").read_text()
+    table = (root / "references/toolbox.md").read_text()
     for name in re.findall(r"`([a-z_]+)(?:\([^`]*\))?`", table.split("## Notes")[0]):
         if "_" in name or name in BLOCKS:
             assert name in BLOCKS, name
