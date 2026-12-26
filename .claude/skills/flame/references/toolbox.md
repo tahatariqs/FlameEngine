@@ -11,7 +11,8 @@
 | a stream (`power.trail`, `s.fire_river`) | a body of fire, water, blood or light that runs along a path and is eaten away from behind | blades, fists, dashes, dragons' breath, anything that moves fast |
 | `s.swarm` | thousands of flecks that **are** things and turn into other things: `"dragon"`, `"sword"`, `"eye"`, `"wings"`, `"galaxy"`, `"words:GO"`, `"body:target"`, your own model | summoning, souls, transformation, teleport, a word in the sky |
 | `s.dissolve`, `s.assemble` | a person comes apart into light, or forms out of it | deaths, teleports, entrances |
-| `s.web`, `s.cord` | living threads: wet, sagging, plucked, cut | blood webs, strings, chains of light |
+| `s.spider_web`, `s.wrap`, `s.web`, `s.cord` | living threads: wet, sagging, plucked, cut. `spider_web` spins a whole web behind somebody, `wrap` winds threads round them and crushes, `cord` runs from a hand to a wrist | blood webs, strings, chains of light, vines |
+| `s.sun` | a boiling sun that grows with every blow and can be cut in two | fire gods, spirit bombs, moons and dead stars in other palettes |
 | `s.light_ribbons`, `s.veil` | silk of light, sheets of magical cloth | charging, blessings, ghosts, puppeteers |
 | `s.rift` | the sky or the air tears open and something looks out | bosses, portals, curses, domains |
 | `s.roots` | glowing roots or tentacles that burst out of the ground and hold somebody | nature, curses, cages |
@@ -25,7 +26,7 @@
 
 ## Beasts, things, people
 
-`s.creature` a sculpted dragon that swims a path · `s.hydra` a beast with several heads · `s.roar` · `s.thing` and `s.sculpt` anything you model · `s.act` poses of the caster, `s.perform` a clip of Flame Motion · `s.victim`, `s.move` the others · `s.look_of(outfit="swordsman")`, `s.victim(name, where, outfit="demon")` dressed at once: swordsman, weaver, mage, king, monk, demon, with `color`, `accent`, `hair` of your own; `wears=[...]` single pieces. · `s.energy_blade(wake="fire" | "clean" | "torn")` a blade whose trail is only there during a cut.
+`s.creature` a sculpted dragon that swims a path · `s.hydra` a beast with several heads · `s.roar` · `s.thing` and `s.sculpt` anything you model · `s.act` poses of the caster, `s.perform` a clip of Flame Motion · `s.victim`, `s.move` the others · `s.look_of(outfit="swordsman")`, `s.victim(name, where, outfit="demon")` dressed at once: swordsman, weaver, mage, king, monk, demon, with `color`, `accent`, `hair` of your own; `wears=[...]` single pieces. · `s.energy_blade(wake="fire" | "clean" | "torn")` a blade; `wake="fire"` or any element's name streams that element along the very arc of every cut of `s.act`. · `s.react` and `s.flinch` for the other one.
 
 ## Ground, air, light, camera
 
@@ -36,7 +37,7 @@
 | The person asks for | Start with | Look at |
 |---|---|---|
 | sword, slash, anime cut | `power.cut` ×3 to 5, `slash_storm`, `screen_cut`, `power.finish`; `energy_blade`, `ablaze` on the blade | `crownfall`, `crimson-eclipse` |
-| blood, web, curse | `element("blood")`, `web`, `ink_cloud`, `roots` | `painted-threads` |
+| blood, web, curse | `element("blood")`, `cord` from the hand, `spider_web`, `wrap(crush=...)`, `roots` | `red-loom`, `painted-threads` |
 | black hole, portal, domain, eye in the sky | `rift`, `black_hole`, `domain`, `pull`, `floaters` | `event-horizon` |
 | dragon, serpent, hydra, beast | `creature` or `hydra`, `roar`; `swarm` with `"dragon"` for one of light | `moonlit-breach` |
 | beam, blast from the hands, breath | `power.throw`, `ray(charge=...)`, `breath`, then `power.finish` where it lands | `event-horizon` |

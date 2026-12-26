@@ -159,6 +159,7 @@ class Element:
         s, p, t = self.s, self.pal, self.s.time(at)
         S = size or 7 + 6 * power
         c = s._spot(where)
+        s._hurts(t, where, S * 0.7, power)
         if self.name == "fire":
             s.explosion(t, where, S, power, p, floor=floor)
         else:
@@ -251,13 +252,15 @@ class Element:
         s.breath(t, seconds, a, b, width, self.pal if not self.black else self._ramp(), power) if self.name in ("fire", "poison", "ice", "shadow", "wind", "water") else s.ray(t, seconds, a, b, width * 0.7, self.pal, power)
         self.hit(t + 0.22, b, 0.8 * power, width * 1.7)
 
-    def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None) -> None:
+    def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None) -> None:
         """The blow that ends it: a drawn impact frame, one great cut across the whole picture, its biggest burst, a wound in the ground, and what is left
-        of it in the air afterwards. Give it 1.5 to 3 s of film after it, and a wider, lower shot one frame later."""
+        of it in the air afterwards. Give it 1.5 to 3 s of film after it, and a wider, lower shot one frame later. `cuts` = whether two crossed sword cuts
+        belong to it (blood and poison burst without them)."""
         s, p, t = self.s, self.pal, self.s.time(at)
         s.ink_frame(t, where, 0.13, palette=p, floor=floor)
-        self.cut(t + 0.09, where, size, 24, 0.75, power)
-        self.cut(t + 0.17, where, size * 0.8, -48, 0.65, power * 0.85, flip=True)
+        if cuts if cuts is not None else self.name not in ("blood", "poison"):
+            self.cut(t + 0.09, where, size, 24, 0.75, power)
+            self.cut(t + 0.17, where, size * 0.8, -48, 0.65, power * 0.85, flip=True)
         self.hit(t + 0.13, where, power * 1.4, size * 0.85, floor)
         c = s._spot(where)
         ground = (c[0], floor, c[2])

@@ -178,6 +178,32 @@ class Powers:
         key = f"{round(tall * 100)}-{seed}"
         return {"hole": self.sculpt(f"tear-{key}", lens(whole, max(1.0, tall), max(1.0, tall))), "eye": self.sculpt(f"tear-eye-{key}-{round(eye * 100)}{'-lying' * abs(lying)}", lens(np.abs(y) * tall / 2 <= eye / 2, eye, eye)), "rim": self.sculpt(f"tear-rim-{key}", edge(1.0)), "torn": self.sculpt(f"tear-torn-{key}", edge(2.6)), "line": out}
 
+    def sun(self, at, seconds, where, size=24, palette="ember", power=1.0, split=None, angle=0.0, behind=0.0) -> None:
+        """A boiling sun that hangs in the air: hot cells that tear open and close, tongues of fire all round it, light on everything near. `size` is its width with its flames, or keys
+        [(seconds from `at`, width, ease)] for one that is fed and grows with every blow. `split` = the moment one cut goes through it at `angle`: its halves slide apart, and it dies.
+        For fire gods, a charged fireball as big as a house, a star that is held in a hand, and in "frost", "violet" or "void" for a moon, a curse or a dead star."""
+        from .kit import mix
+        p, t, T = self.palette(palette), self.time(at), seconds
+        keys = [[0, 0.1 * size, "back-out"], [min(0.35, T * 0.4), size], [T, size * 1.05]] if isinstance(size, (int, float)) else [list(k) for k in size]
+        big = max(k[1] for k in keys)
+        ramp = [mix(p.dark, "#000000", 0.45), p.dark, p.main, mix(p.main, p.hot, 0.65), mix(p.hot, "#FFFFFF", 0.35), "#FFFFFF"]
+        self.glow(t, T, where, 1, p.main, 0.9 * power, 0.75, [[k[0], [k[1] * 1.7] * 2, *k[2:3]] for k in keys], behind=2 + behind)
+        self.light(t, T, where, 1, min(60, big * 2.4), mix(p.main, p.hot, 0.4), [[k[0], round(9 * power * k[1] / big, 2), *k[2:3]] for k in keys])
+        cut = None if split is None else self.time(split) - t
+        if cut is None or cut > 0.05:
+            stop = T if cut is None else cut
+            whole = [k for k in keys if k[0] < stop - 0.01]
+            whole.append([stop, whole[-1][1] if cut is not None else keys[-1][1]])
+            self.film(t, stop, where, self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True), big, brightness=1.25 * power, loops=max(1.0, stop / 1.4), front=-behind, name="sun")
+            self.layers[-1]["size"] = [[round(k[0], 3), [round(k[1], 3)] * 2, *k[2:3]] for k in whole]
+            self.layers[-1]["opacity"] = [[0, 0], [min(0.06, stop * 0.3), 1], [stop, 1]] if cut is not None else [[0, 0], [0.06, 1], [T - min(0.25, T * 0.2), 1], [T, 0]]
+        if cut is not None:
+            left, S, a = T - cut, whole[-1][1], math.radians(angle)
+            n = (-math.sin(a), math.cos(a))
+            for part in (1, -1):
+                self.film(t + cut, left, where, self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True, part=float(part)), S, angle, brightness=1.6 * power, loops=max(1.0, left / 1.4), front=-behind, grow=1.0, name="sun-half",
+                          opacity=[[0, 1], [left * 0.6, 1], [left, 0]], move=[[0, (0, 0, 0), "expo-out"], [min(0.35, left * 0.5), tuple(round(q * S * 0.13 * part, 3) for q in (*n, 0))], [left, tuple(round(q * S * 0.24 * part - (S * 0.05 if i == 1 else 0), 3) for i, q in enumerate((*n, 0)))]])
+
     def rift(self, at, seconds, where, size=50, wide=0.42, angle=0.0, turn=(0, 0, 0), inside="eye", palette=None, deep=None, power=1.0, open=0.55, close=0.35, look=((0.45, 0.10, 0.05), (0.62, -0.12, 0.0), (0.8, 0.0, -0.04)), seed=1) -> None:
         """The sky (or a wall, or the air in front of somebody) tears open: a white line cracks through it, the wound gapes with a jerk, its edge
         burns, and behind it is another place with depth: `inside` = "eye" (something looks out and looks around), "nebula", "void" or "fire".
@@ -348,6 +374,7 @@ class Powers:
         lets it run the other way, `turn` lays it in the scene instead of facing the camera. Lay two or three over each other at odd angles."""
         p, t, S = self.palette(palette or self.pal), self.time(at), size
         r = stream(self.seed, "ink-slash", str(len(self.layers)))
+        self._hurts(t, where, S * 0.55, 0.7 * power)
         art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=int(r.integers(1, 3)), bend=bend, thick=thick, flip=int(flip))
         a, w = math.radians(angle), -1 if flip else 1
         seat = _up_by(where, (math.sin(a) * S * 0.20, -math.cos(a) * S * 0.20, 0)) if turn is None else where  # the painted arc lies above the middle of its picture; the cut goes through the place you named
@@ -388,8 +415,9 @@ class Powers:
         to a hair. `width` is its share of the picture's height. `behind` (studs) stands it up behind the people instead, so that they are dark
         shapes in front of it. Save it for the one blow that decides."""
         p, t = self.palette(palette or self.pal), self.time(at)
-        art = self.flipbook("cut-band", 1024, 4, seconds, self._inked(p), seed=2)
-        lid = self.add("card", t, seconds, where, "screen-cut", asset=art, faceCamera=True, blend="alpha", size=[[0, [4, 1], "expo-out"], [0.07, [7.6, 1]], [seconds, [8.0, 1]]], spin=angle, brightness=[[0, 3.0 * power], [seconds, 1.4 * power]], opacity=1, zOffset=-min(20, behind) if behind else None, importance=10, flash=True)
+        art = self.flipbook("cut-band", 1024, 4, seconds, self._inked(p), seed=2, wide=0.22, bow=0.42, stretch=2.4)
+        self._hurts(t, where, 14, 1.3 * power)
+        lid = self.add("card", t, seconds, where, "screen-cut", asset=art, faceCamera=True, blend="alpha", size=[[0, [4, 2.8], "expo-out"], [0.07, [7.6, 2.8]], [seconds, [8.0, 2.8]]], spin=angle, brightness=[[0, 3.0 * power], [seconds, 1.4 * power]], opacity=1, zOffset=-min(20, behind) if behind else None, importance=10, flash=True)
         self._in_view(lid, where, t, width / 0.62, None if behind else 0.2)
         self.light(t, seconds, where, 14 * power, 60, p.main)
         self.shake(t, 1.1 * power, 0.45)

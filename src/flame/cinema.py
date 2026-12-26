@@ -836,6 +836,30 @@ class Cinema(Stage):
     def _light(self, c, l, t, glow):
         pass  # gathered first, because sprites need it
 
+    def _acting(self, a, t):
+        """The pose of a stand-in at a moment: from one pose to the next (`acts`), and jerked by what hits it (`jolts`). Also how far it is shoved."""
+        from .curves import EASES, ease
+        now, keys = a.get("pose", {}), a.get("acts", [])
+        for i, (at, to, *how) in enumerate(keys):
+            if t < at:  # an ease belongs to the pose that is reached; it is reached on its time, over at most the last 0.35 s before it
+                since = max(keys[i - 1][0] if i else 0.0, at - 0.35)
+                if t > since:
+                    x = ease(EASES.index(how[0] if how else "ease-in-out"), (t - since) / max(1e-6, at - since))
+                    now = {j: [p + (q - p) * x for p, q in zip(now.get(j, (0, 0, 0)), to.get(j, (0, 0, 0)))] for j in {*now, *to}}
+                break
+            now = to
+        shove = np.zeros(3)
+        for n, (at, power, way) in enumerate(a.get("jolts", [])):
+            d = t - at
+            if not 0 <= d < 0.7:
+                continue
+            swing = min(1.0, d / 0.04) * math.exp(-d / 0.17) * math.cos(d * 9.0) * min(1.4, 0.5 + 0.5 * power)
+            side = 1 if n % 2 else -1
+            for j, r in (("Waist", (-26, 16 * side, 9 * side)), ("Neck", (-30, -14 * side, 8 * side)), ("LeftShoulder", (24, 0, -34)), ("RightShoulder", (24, 0, 34)), ("LeftElbow", (-22, 0, 0)), ("RightElbow", (-22, 0, 0)), ("LeftHip", (20, 0, -5)), ("RightHip", (-14, 0, 5)), ("LeftKnee", (-18, 0, 0))):
+                now = {**now, j: [p + q * swing for p, q in zip(now.get(j, (0, 0, 0)), r)]}
+            shove = shove + np.array(way, float) * swing * 1.1 * power
+        return {j: CF((0, 0, 0), euler_yxz(r)) for j, r in now.items()}, shove
+
     # -- the stand-in world ------------------------------------------------------------------------------------------------
     def _actor(self, a, t):
         """A block character. The main one follows the plan's motion layers; the rest hold a pose or ride a binding."""
@@ -845,13 +869,13 @@ class Cinema(Stage):
             P = self.character(t)[1]
         else:
             from . import motion
-            pose = {j: CF((0, 0, 0), euler_yxz(r)) for j, r in a.get("pose", {}).items()}
+            pose, shove = self._acting(a, t)
             for j, (r, amp, hz, ph) in a.get("idle", {}).items():
                 pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * choreo.own(self.still if not a.get("still") else {"hold": sorted([*self.still["hold"], *a["still"]])}, t) + ph)))
             root = self.binding(a["binding"], t) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0)))) if "binding" in a else CF(a.get("position", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
             k = a.get("scale", 1.0)
             P = motion.forward(pose)[1]
-            P = {j: CF(root.at((p.p + (0, 3 if a.get("standing", True) else 0, 0)) * k), root.r @ p.r) for j, p in P.items()}
+            P = {j: CF(root.at((p.p + (0, 3 if a.get("standing", True) else 0, 0)) * k) + shove, root.r @ p.r) for j, p in P.items()}
         k, col = a.get("scale", 1.0), a.get("colors", {})
         base = rgb(col.get("all", "#D9DCE4"))
         mark, amount = self.marks.get(a.get("binding", "character" if a.get("main") else None), (None, 0))

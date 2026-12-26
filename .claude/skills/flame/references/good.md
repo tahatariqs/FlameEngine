@@ -7,7 +7,8 @@ Read this once before your first scene. It is what separates a clip people send 
 1. **One clear shape.** Squint: what is left? A crescent, an eye, a pillar, a dragon's head, a black hole. If the answer is "some glow", there is no idea yet. Name the shape before you choose blocks.
 2. **Three tones, hard edges.** White-hot heart (5 to 10 % of the picture), one strong colour, near-black. Smooth, even glow looks cheap; a hard bright core with a torn coloured rim looks drawn. That is why the elements and paintings here work in flat steps.
 3. **Depth.** Something very close and blurred or dark (a stone past the lens, a shoulder), the action, something far and huge behind it (a moon, a rift, mist). Flat pictures have only the middle one.
-4. **Contrast in size.** A person 1, the effect 8, the sky 30. Shards from grit to boulders. Equal sizes look like wallpaper.
+4. **One colour owns the picture, and the world is its opposite.** Red blood in a cold blue night, fire against violet, ice on near-black. A red effect in a red world with red light is mud: nobody can find the person in it. Put a pale cold or warm light on the people that is *not* the colour of the effect.
+5. **Contrast in size.** A person 1, the effect 8, the sky 30. Shards from grit to boulders. Equal sizes look like wallpaper.
 
 ## What it checks over time
 
@@ -41,6 +42,7 @@ Read this once before your first scene. It is what separates a clip people send 
 - **No aftermath.** The film ends when the light goes out. The best picture often comes one second after the hit. Give it a view of its own: `s.last_look(hit + 1.5, where)` cuts to a high place and looks down into the crater, with the caster small at its edge; or the camera sinks low behind them, with a beast, a tower of ice or a torn sky still standing.
 - **The end drags, or goes out like a lamp.** 2 to 3 s after the hit are enough. Stop the film while the picture is still at its best (`s.end_film(t)`; `last_look` does it by itself).
 - **The star is hidden by their own effect.** Water, fire or threads that circle somebody run high behind them and low in front of them.
-- **The person is a doll.** Wind up, follow through, brace against the wind of it.
+- **The person is a doll.** Wind up, follow through, brace against the wind of it. The other one too: `s.react("target", [(t, "run"), (t2, "hung", "back-out"), (t3, "crushed", "expo-in")])`. Cuts and hits near a victim jerk them by themselves; `s.flinch` does it for everything else.
+- **The verb is missing.** "Catches", "crushes", "cuts in two", "freezes": the thing they asked for must be *seen happening*, in its own shot, close, for half a second or more. An explosion that replaces it is not it.
 - **Stopping at the first version that runs.** Look at every strip, find the weakest half second, fix that one, look again.
 - **Judging from the code.** Only the pictures count. Open them, large.

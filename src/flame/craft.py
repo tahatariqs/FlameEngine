@@ -10,11 +10,11 @@ from .rng import stream
 # How the kit is listed: by what a block is for. Everything in here exists in Scene; what is not named here comes last.
 GROUPS = {
     "Made of an element (start here when they name fire, water, blood, lightning, ice, shadow, wind, light, poison, petals)": ["element"],
-    "The big thing itself, finished": ["rift", "black_hole", "domain", "creature", "hydra", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "breath", "aura", "strike", "explosion", "fireball", "crystal", "seal", "nucleus", "whirlpool", "cleave", "energy_blade"],
+    "The big thing itself, finished": ["rift", "sun", "black_hole", "domain", "creature", "hydra", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "breath", "aura", "strike", "explosion", "fireball", "crystal", "seal", "nucleus", "whirlpool", "cleave", "energy_blade"],
     "Simulated and moving pictures (what makes it look expensive)": ["fluid", "film", "fire", "smoke", "ink_cloud", "flipbook", "paint"],
     "Cuts and strokes": ["ink_slash", "slash_storm", "screen_cut", "slash", "arc_cut", "whirl", "feathers", "swing", "fire_arc", "blade_fire", "fire_river", "ablaze"],
-    "Threads, ribbons, cloth": ["web", "cord", "light_ribbons", "threads", "helix", "bolts", "veil", "scraps"],
-    "People and light": ["dissolve", "assemble", "encase", "charge", "act", "perform", "victim", "look_of", "hand"],
+    "Threads, ribbons, cloth": ["spider_web", "web", "wrap", "cord", "light_ribbons", "threads", "helix", "bolts", "veil", "scraps"],
+    "People and light": ["dissolve", "assemble", "encase", "charge", "act", "perform", "victim", "react", "flinch", "look_of", "hand"],
     "The hit": ["ink_frame", "impact_frame", "blast", "flash", "star", "rays", "ring", "hit", "clang", "thud", "dent", "snap", "shatter", "shatter_seal"],
     "The ground": ["crater_pit", "chasm", "crater", "debris_storm", "debris", "upheaval", "veins", "scar", "pool", "lake", "crystals", "frost", "ripple", "heave", "splash", "dust", "puff", "ruin", "scuff", "grind"],
     "The air and what is left": ["embers", "motes", "mist", "pull", "beam", "glow", "light", "sparks", "floaters", "shed"],
@@ -27,6 +27,7 @@ THINGS = [
     (r"dragons?|serpents?|leviathan", "creature", "s.creature: a sculpted beast that flies a path; or s.swarm(..., [(0, 'burst'), (0.8, 'dragon')]) for one of light"),
     (r"hydra|headed|heads", "hydra", "s.hydra(heads=...)"),
     (r"rift|portal|tear|tears|dimension|gate|crack(?:s)? in the sky|eye", "rift", "s.rift(inside='eye' | 'nebula' | 'void' | 'fire'): the sky tears open"),
+    (r"suns?|solar|supernova|star ?ball|spirit ?bomb|giant fireball", "sun", "s.sun: a boiling sun that grows with every blow and can be cut in two"),
     (r"black hole|singularity|gravity", "black_hole", "s.black_hole"),
     (r"domain|realm", "domain", "s.domain for the sky and floor, s.rift in it"),
     (r"meteors?|comets?|asteroids?", "meteor", "s.meteor"),
@@ -38,7 +39,7 @@ THINGS = [
     (r"auras?|power ?ups?|charg\w*|transform\w*|awaken\w*|super", "charge", "element.charge(who='caster')"),
     (r"teleport\w*|vanish\w*|disappear\w*|ghost|soul|spirit|dissolv\w*|dies|death", "dissolve", "s.dissolve and s.assemble"),
     (r"roots?|trees?|vines?|tentacles?|plants?|nature|wood", "roots", "s.roots(reach=who)"),
-    (r"webs?|threads?|strings?|spiders?|chains?|ropes?", "web", "s.web(lines): living threads that sag, get plucked and cut"),
+    (r"webs?|threads?|strings?|spiders?|chains?|ropes?", "web", "s.spider_web behind them, s.cord from her hands to them, s.wrap round them and crush; s.web(lines) for threads of your own"),
     (r"crystals?|gems?|diamonds?", "crystals", "s.crystals and s.crystal"),
     (r"magic circles?|seals?|runes?|spells?|summon\w*|rituals?|wizards?|mages?", "seal", "s.seal, upright or on the floor"),
     (r"wings?|angels?|phoenix|birds?|swarms?|particles?|galax\w*|stars?", "swarm", "s.swarm(..., [(0,'burst'), (0.8,'wings')]): thousands of flecks that become things"),
@@ -46,7 +47,7 @@ THINGS = [
     (r"time ?stops?|frozen time|slow ?mo\w*", "time_stop", "s.time_stop"),
 ]
 FIGHT = r"\b(?:fights?|fighting|vs\.?|versus|duel\w*|battle\w*|brawl|clash\w*|against)\b"
-STAGE = {"fire": "dusk-arena", "water": "moonlit-sea", "blood": "blood-moon", "lightning": "night-arena", "ice": "night-arena", "shadow": "blood-moon", "wind": "dusk-arena", "light": "dusk-arena", "poison": "night-arena", "blossom": "dusk-arena"}
+STAGE = {"fire": "dusk-arena", "water": "moonlit-sea", "blood": "night-arena", "lightning": "night-arena", "ice": "night-arena", "shadow": "blood-moon", "wind": "dusk-arena", "light": "dusk-arena", "poison": "night-arena", "blossom": "dusk-arena"}
 
 
 WHO = {"fire": ("swordsman", "demon"), "water": ("monk", "demon"), "blood": ("weaver", "swordsman"), "lightning": ("mage", "demon"), "ice": ("mage", "swordsman"), "shadow": ("demon", "king"), "wind": ("monk", "swordsman"), "light": ("king", "demon"),
@@ -116,11 +117,13 @@ def starter(id: str, title: str, ask: str) -> str:
         L.append('s.rift(gather + 0.3, 7.6 - gather, (4, 34, -80), 95, angle=100, inside="eye")')
     if "black_hole" in blocks:
         L.append("s.black_hole(grow, hit, (X, 16, Z - 14), 12)")
+    if "sun" in blocks:
+        L.append('s.sun(grow, hit - grow + 1.6, (X, 13, Z - 9), [(0, 3, "back-out"), (0.5, 12), (1.1, 20, "back-out"), (hit - grow, 27)], split=hit, angle=70)')
     if "seal" in blocks:
         L.append("s.seal(gather + 0.2, quiet - gather, (X, 0.1, Z), 34)")
     if "web" in blocks:
-        L += ["posts = [(X - 14, 0, Z + 2), (X - 9, 19, Z - 4), (X + 12, 18, Z - 2), (X + 15, 0, Z + 3), (X, 24, Z - 6)]",
-              's.web(grow, hit - grow + 0.35, [(p, (X, 4 + i % 3, Z), {"at": 0.08 * i}) for i, p in enumerate(posts)], width=1.2)']
+        L += ['s.cord(gather + 0.7, hit - gather - 0.7, s.hand("left"), "target", 0.9, power.pal, pluck=[grow, quiet])   # it comes out of the hand and takes them',
+              's.spider_web(grow, hit - grow + 0.4, (X, 6, Z - 2), 32, palette=power.pal, cut=hit, pluck=[grow + 0.8, quiet])', 's.wrap("target", grow + 0.5, hit - grow - 0.45, power.pal, crush=quiet + 0.1)']
     if "roots" in blocks:
         L.append('s.roots(grow, 6.6, (X, 0, Z), 11, 13, reach=(X, 5, Z))')
     if "hydra" in blocks:

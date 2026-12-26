@@ -247,6 +247,11 @@ POSES = _Named("pose", {
     "recover": pose((6, -6, 0), 0.22, 0.2, (6, -4, 0), (-2, 6, 0), (24, 0, -18), 34, (26, 0, 18), 36, (24, -18), (-26, -22)),
     "limp": pose((10, 0, 4), 0.0, waist=(8, 0, 6), neck=(-26, 10, 8), left=(-18, 0, -34), left_elbow=22, right=(-26, 0, 30), right_elbow=18, hips=(-8, 10), knees=(-26, -40), stance=5),
     "struggle": pose((-16, 12, -8), 0.0, waist=(-14, 10, 0), neck=(20, -16, 0), left=(120, 0, -50), left_elbow=46, right=(80, 0, 64), right_elbow=52, hips=(34, -22), knees=(-60, -34), stance=10),
+    "bound": pose((0, 0, 0), 0.0, waist=(-6, 0, 0), neck=(22, 12, 0), left=(4, 0, 6), left_elbow=8, right=(4, 0, -6), right_elbow=8, hips=(6, -4), knees=(-8, -14), stance=-1),
+    "crushed": pose((20, 0, 0), 0.0, waist=(38, 12, 0), neck=(-42, 0, 14), left=(58, 0, 26), left_elbow=118, right=(52, 0, -26), right_elbow=122, hips=(96, 84), knees=(-112, -104), stance=-3),
+    "hung": pose((0, 0, 0), 0.0, waist=(-10, 0, 4), neck=(-34, 0, 10), left=(150, 0, -46), left_elbow=10, right=(158, 0, 40), right_elbow=8, hips=(6, -8), knees=(-24, -12), stance=6),
+    "kneel": pose((10, 0, 0), 1.9, waist=(14, 0, 0), neck=(-22, 0, 0), left=(10, 0, -12), left_elbow=16, right=(14, 0, 12), right_elbow=20, hips=(84, -8), knees=(-92, -96), stance=8),
+    "run": pose((-22, 0, 0), 0.1, waist=(-12, 14, 0), neck=(16, -10, 0), left=(-52, 0, -10), left_elbow=78, right=(66, 0, 10), right_elbow=86, hips=(78, -38), knees=(-64, -58), stance=3),
 })
 
 
@@ -510,7 +515,7 @@ class Scene(Strands, Powers):
         """A hard cut to a new view. The shot before it keeps drifting forward until the cut. `look` works as in `shot`."""
         self._shot(at, eye, look, fov, roll, "constant", True)
 
-    def last_look(self, at, where, size=36, side=1, fov=50, until=None) -> None:
+    def last_look(self, at, where, size=36, side=1, fov=48, until=None) -> None:
         """The view a move is remembered by: a hard cut, about a second after the blow, to a high place behind the caster, who stands small at the
         edge of what they did. It looks down into the wound in the ground and sinks towards it slowly until the end. `size` is the
         `size` of the finish, `side` 1 or -1 the shoulder it looks over. Without it the wound a `finish` leaves is never seen."""
@@ -518,11 +523,11 @@ class Scene(Strands, Powers):
         dx, dz = me[0] - c[0], me[2] - c[2]
         far = math.hypot(dx, dz) or 1.0
         dx, dz = dx / far, dz / far
-        back = max(far * 1.12, size * 0.62)
-        g = (c[0] + dx * back * 0.22, 0.5, c[2] + dz * back * 0.22)
+        back = far + max(9.0, size * 0.26)  # so far behind the caster that they are still in the picture
+        g = (c[0] + dx * back * 0.27, 0.5, c[2] + dz * back * 0.27)
         eye = lambda k, up: (c[0] + (dx * back - dz * side * size * 0.24) * k, up * size, c[2] + (dz * back + dx * side * size * 0.24) * k)
-        self.cut(t, eye(1.16, 0.54), g, fov, 3 * side)
-        self.shot(until if until is not None else self.seconds, eye(0.96, 0.40), g, fov - 7, 0, "ease-out")
+        self.cut(t, eye(1.10, 0.58), g, fov, 3 * side)
+        self.shot(until if until is not None else self.seconds, eye(0.98, 0.46), g, fov - 6, 0, "ease-out")
         self.end_film(self.seconds - 0.4)
 
     def end_film(self, at) -> None:
@@ -817,6 +822,52 @@ class Scene(Strands, Powers):
                             "idle": {} if not floats else {"LeftShoulder": [[1, 0, 0.3], 12, 0.42, i], "RightShoulder": [[1, 0, -0.3], 13, 0.36, i * 1.7], "LeftHip": [[1, 0, 0], 9, 0.33, i * 0.6], "RightHip": [[1, 0, 0], 10, 0.29, i + 2], "Neck": [[0.6, 1, 0], 8, 0.25, i * 2.1]}})
         self._floats = {**getattr(self, "_floats", {}), name: (floats, i)}
         return name
+
+    def _stand_in(self, who: str) -> dict:
+        a = next((a for a in self.actors if a.get("binding") == who), None)
+        if a is None:
+            raise FlameError(f"There is nobody called '{who}' in this scene.", "unknown-person", fix="People: " + (", ".join(a["binding"] for a in self.actors if a.get("binding")) or "none yet") + ". Make one with s.victim(name, where). The caster acts with s.act.")
+        return a
+
+    def react(self, who: str, keys) -> None:
+        """What another person does, as `act` for the caster: keys [(when, pose, ease)]. `react("prey", [(1.0, "run"), (1.6, "hung", "back-out"), (3.1, "crushed", "expo-in")])`.
+        A pose is reached on its time. Somebody who holds one pose through a whole move looks like a doll. In a game your own enemy plays its own animation."""
+        a = self._stand_in(who)
+        a["acts"] = [[round(self.time(k[0]), 3), {j: v for j, v in (POSES[k[1]] if isinstance(k[1], str) else k[1]).items() if j != "Root"}, *k[2:3]] for k in keys]
+
+    def flinch(self, who: str, at, power=1.0, way=None) -> None:
+        """A blow jerks somebody: chest and head are thrown back, arms fly, and they swing back. Cuts and hits of an element, `ink_slash`, `slash_storm`, `screen_cut` and
+        `hit` near a victim do it by themselves; this is for everything else. `way` = the direction of the blow."""
+        a, t = self._stand_in(who), self.time(at)
+        if way is None:
+            c, me = self._spot(who), self.caster_at or (0, 0, 0)
+            way = (c[0] - me[0], 0, c[2] - me[2])
+            way = (way[0], 0.35 * math.hypot(*way), way[2])
+        jolts = a.setdefault("jolts", [])
+        if all(abs(q[0] - t) > 0.07 for q in jolts):
+            jolts.append([round(t, 3), round(power, 2), _round(np_unit(way))])
+            jolts.sort()
+
+    def _hurts(self, at, where, reach, power=1.0) -> None:
+        """Something has struck here: whoever is near will flinch."""
+        self.__dict__.setdefault("_struck", []).append((self.time(at), where, reach, power))
+
+    def _place_at(self, name, t):
+        """Where a named place is at a moment, its `move` included."""
+        from .curves import compile_curve, sample
+        p = list(self._spot(name))
+        for l in self.layers:
+            if l["kind"] == "path" and l["binding"] == name:
+                keys = [{"t": q[0], "v": q[1], "ease": q[2] if len(q) > 2 else "smooth"} for q in l["keys"]]
+                p = [a + b for a, b in zip(p, sample(compile_curve(keys, 3), max(0.0, t - self.time(l["startMarker"]) - l.get("offsetSeconds", 0))))]
+        return p
+
+    def _flinches(self) -> None:
+        for t, where, reach, power in self.__dict__.pop("_struck", []):
+            c = self._place_at(where, t) if isinstance(where, str) and where != "caster" else self._spot(where)
+            for a in self.actors:
+                if a.get("binding") and a.get("pose") is not None and not a.get("still") and not a.get("clip") and math.dist(self._place_at(a["binding"], t), c) < reach:
+                    self.flinch(a["binding"], t, power)
 
     def move(self, what: str, at, keys, turn=None, face=False, hover=None, **k) -> str:
         """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]. Victims keep floating while they move."""
@@ -1183,6 +1234,7 @@ class Scene(Strands, Powers):
         """A blow that lands on a body: a torn white star for two or three pictures, needles of light on through the body the way the blow
         went, a thin ring across it. `power` 0.4 is a slap, 1 a clean punch, 2 as hard as it gets. It stays as big as the two people, never the screen."""
         p, w = self.palette(palette or self.pal), np_unit(way)
+        self._hurts(at, where, 4 + 2 * power, 0.8 * power)
         T = 0.10 + 0.05 * power
         z = 1.5 + 2.1 * power
         star = self.paint("hit-star", 512, ["#000000", p.main, mix(p.main, "#FFFFFF", 0.7), "#FFFFFF"], seed=1 + self._names.get("hit-star", 0) % 4 * 3)
@@ -1652,7 +1704,8 @@ class Scene(Strands, Powers):
     # ==== cuts and hits ===============================================================================================
     def energy_blade(self, at, seconds, hand="right", length=6.5, thick=0.34, palette=None, cage=True, angle=57, trail=0.24, asset=None, wake=None) -> str:
         """A blazing blade in the caster's hand inside a cage of lightning. Its swing paints a trail by itself: `wake` "torn" (energy, with the cage),
-        "fire" (tongues of flame, for warm colours) or "clean" (one thin sickle of light); nothing chooses. Returns the place of its tip."""
+        "clean" (one thin sickle of light), or the name of an element, "fire", "water", "blood", "lightning" ..., which then streams along every cut of `act`; nothing
+        chooses: warm colours burn. Returns the place of its tip."""
         p, T, h = self.palette(palette or self.pal), seconds, self.hand(hand)
         a = math.radians(angle)
         d = np_unit((0, -math.cos(a), -math.sin(a)))
@@ -1670,10 +1723,12 @@ class Scene(Strands, Powers):
             wake = wake or ("torn" if cage else "fire" if r > 1.6 * b else "clean")
             if wake == "torn":
                 self.add("trail", at, T, tip, f"{n}-trail", to=h, asset=self.paint("torn-ribbon", 512, p, seed=12, cover=0.75, hot=0.9), trailSeconds=trail, color=[[0, "#FFFFFF"], [1, p.main]], opacity=[[0, 1], [1, 0]], widthScale=[[0, 1], [1, 0.7]], blend="additive", brightness=2.4)
-            else:  # drawn for a trail: its old end thins out by itself, so a fast swing never ends in a straight edge
-                art = self.paint("fire-arc", 1024, [mix(p.dark, "#000000", 0.2), mix(p.dark, p.main, 0.7), mix(p.main, p.hot, 0.35), p.hot, "#FFFFFF"], seed=3, tongues=5, torn=0.5) if wake == "fire" else self.paint("speed-arc", 512, p, seed=5)
-                self.add("trail", at, T, h, f"{n}-trail", to=tip, asset=art, trailSeconds=max(trail, 0.3) if wake == "fire" else trail, color="#FFFFFF", opacity=[[0, 1], [0.75, 1], [1, 0]], widthScale=[[0, 1], [1, 0.9]], blend="alpha" if wake == "fire" else "additive", brightness=1.3 if wake == "fire" else 2.0)
+            elif wake == "clean":  # drawn for a trail: its old end thins out by itself, so a fast swing never ends in a straight edge
+                self.add("trail", at, T, h, f"{n}-trail", to=tip, asset=self.paint("speed-arc", 512, p, seed=5), trailSeconds=trail, color="#FFFFFF", opacity=[[0, 1], [0.75, 1], [1, 0]], widthScale=[[0, 1], [1, 0.9]], blend="additive", brightness=2.0, importance=9)
                 self.__dict__.setdefault("_wakes", []).append(self.layers[-1]["id"])
+            else:
+                t = self.time(at)
+                self.__dict__.setdefault("_burning", []).append({"element": self.element(wake, palette or None), "from": t, "until": t + T, "joint": f"{hand.capitalize()}Wrist", "way": d, "length": length, "tip": tip, "hand": h, "palette": p})
         self.light(at, T, h, 4, 24, p.main, [[0, 2.5], [T * 0.5, 4], [T, 0]])
         return tip
 
@@ -2526,7 +2581,8 @@ class Scene(Strands, Powers):
                 l["size"] = [[k[0], _round([fit(k[1][0]), k[1][1], fit(k[1][2])]), *k[2:]] for k in l["size"]]
 
     def _cut_wakes(self) -> None:
-        """A blade leaves its trail only while it strikes. Taking it back for the next blow is no blow."""
+        """A blade leaves its trail only while it strikes. Taking it back for the next blow is no blow. A blade of an element throws a body of that element along the very
+        arc its tip runs in the clip, so it is a crescent at any frame rate."""
         blows = sorted(set(getattr(self, "_blows", [])))
         for lid in self.__dict__.pop("_wakes", []) if blows else []:
             i = next(j for j, q in enumerate(self.layers) if q["id"] == lid)
@@ -2535,12 +2591,33 @@ class Scene(Strands, Powers):
             stop = t0 + l["durationSeconds"]
             for n, t in enumerate(b for b in blows if t0 <= b - 0.07 and b + 0.05 < stop):
                 self.layers.insert(i + n, {**l, "id": f"{lid}-{n + 1}" if n else lid, "startMarker": "start", "offsetSeconds": round(t - 0.07, 3), "durationSeconds": round(min(0.22, stop - t + 0.07), 3)})
+        burning = self.__dict__.pop("_burning", [])
+        for b in burning if not (blows and self._clip) else []:  # a clip of Flame Motion moves it: nobody told where its cuts are, so it leaves a drawn trail all the time
+            p = b["palette"]
+            art = self.paint("fire-arc", 1024, [mix(p.dark, "#000000", 0.2), mix(p.dark, p.main, 0.7), mix(p.main, p.hot, 0.35), p.hot, "#FFFFFF"], seed=3, tongues=5, torn=0.5)
+            self.add("trail", b["from"], b["until"] - b["from"], b["hand"], "blade-trail", to=b["tip"], asset=art, trailSeconds=0.3, color="#FFFFFF", opacity=[[0, 1], [0.75, 1], [1, 0]], widthScale=[[0, 1], [1, 0.9]], blend="alpha", brightness=1.3, importance=9)
+        for b in burning if blows and self._clip else []:
+            from . import motion
+            from .xform import CF
+            clip, feet = motion.compile_clip(self._clip), self.caster_at or (0, 0, 0)
+            for t in blows:
+                if not b["from"] <= t - 0.07 or t + 0.12 > b["until"]:
+                    continue
+                path = []
+                for k in range(15):
+                    x = t - 0.075 + 0.2 * k / 14
+                    hand = motion.forward(motion.pose_at(clip, x), root=CF((feet[0], feet[1] + 3, feet[2])))[1][b["joint"]]
+                    path.append((round(x - t + 0.075, 4), *(tuple(round(float(q), 3) for q in hand.at([o + d * b["length"] * u for o, d in zip((0, -0.15, 0), b["way"])])) for u in (0.45, 1.12))))
+                run = [path[0]] + [q for p, q in zip(path, path[1:]) if math.dist(p[2], q[2]) > 0.05]
+                if len(run) > 3:
+                    b["element"].trail(t - 0.075, run, 1.0, b["length"] * 0.72, 0.42)
 
     def data(self) -> dict:
         """The finished effect as plain data."""
         self._camera()
         self._dry_lens()
         self._fit_view()
+        self._flinches()
         self._cut_wakes()
         for v in getattr(self, "_floats", {}):
             if v not in getattr(self, "_moved", ()):
