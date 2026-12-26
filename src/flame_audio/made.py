@@ -155,6 +155,31 @@ def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
     return soft(top_(cry, 0.9) + top_(snap, 0.6 * min(1.4, s)) + top_(arc_, 0.35 + 0.3 * r) + top_(tear, 0.7) + top_(core, 0.4), 0.9 + 0.8 * r)
 
 
+@source("energy", "all of a power leaving at once: one voice made of dozens, tearing downward, snarling and spitting as it goes. The heart of an energy blast", ("Sound effect", "Synthesizer", "Whoosh, swoosh, swish", "Roar", "Zing", "Buzz"), 1.2, mood=list(MOODS), size=(0.2, 10), pitch=(80, 4000), turn=(-5, 3), rough=(0, 1))
+def surge(n, rng, mood="tech", size=3.0, pitch=None, turn=-2.6, rough=0.6):
+    """What says energy, and not wind, is a voice you can follow: it starts high, falls fast and then slower, and is chopped by its own
+    current. The sparks fly on the same beats, so the ear hears one thing and not a tone with noise beside it."""
+    t, s = times(n), size ** 0.4
+    ratios, _, r, bright, _ = MOODS[mood]
+    secs = t[-1]
+    fall = 1 - np.exp(-t / (0.13 * s))
+    f = (pitch or 1150 / size ** 0.35) * 2 ** (turn * (0.8 * fall + 0.2 * t / secs)) * (1 + 0.05 * rough * wander(n, rng, 26))
+    beat = (22 + 60 * np.exp(-t / (0.25 * s))) * 2 ** (0.45 * wander(n, rng, 9))
+    turns = np.cumsum(beat) / RATE
+    frac = turns % 1
+    chop = 1 - (0.35 + 0.45 * rough) * (1 - np.exp(-3.2 * frac)) * np.minimum(1, (1 - frac) / 0.06)  # every beat strikes and sags
+    voice = even(discharge.swarm(n, rng, np.linspace(0.97, 0.55, 40), f, 40, 1.1, _spread(ratios), 1.6 + 1.4 * rough, 0.7))
+    voice = even(air.steepen(voice, 0.55 + 0.3 * rough))
+    mouth_ = np.clip(f * (3.0 + 2.5 * bright), 300, 9000)
+    voice = 0.55 * voice + 1.0 * even(cut(voice, "band", mouth_, 1.1))
+    on = np.flatnonzero(np.diff(np.floor(turns), prepend=-1) > 0) / RATE
+    keep = on[rng.random(len(on)) < 0.35 + 0.5 * bright]
+    spit = discharge.arcs(n, rng, keep, rng.lognormal(-0.4, 0.6, len(keep)) * np.exp(-keep / (0.5 * secs)), 0.35 * s) if len(keep) else np.zeros((n, 2))
+    body = np.minimum(1, t / 0.0015) * np.exp(-np.maximum(t - 0.07 * s, 0) / (0.24 * secs))
+    out = even(voice * chop[:, None]) + 0.55 * even(spit)
+    return soft(out * body[:, None], 1.0 + rough)
+
+
 @source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))
 def sparkle(n, rng, rate=None, notes=None, ring=0.7, turn=0.0, bright=0.6):
     secs, notes = n / RATE, sorted([notes] if isinstance(notes, (int, float)) else notes or CHIMES)
