@@ -117,7 +117,7 @@ def beam(n, rng, mood="electric", size=2.0, pitch=None, rough=0.6):
     """A stream so strong that it tears the air it runs through: a jet with cliffs in its waves, over a chord that cannot hold still."""
     ratios, _, r, bright, _ = MOODS[mood]
     f = (pitch or 105 / size ** 0.3) * 2 ** (0.05 * rough * air.gusts(n, rng, 3, 40))
-    x = discharge.swarm(n, rng, np.clip(0.8 + 0.2 * wander(200, rng, 9.0 * n / 200), 0, 1), f, 40, 0.8, _spread(ratios), 1.4 + 1.8 * rough, 1.0)
+    x = discharge.swarm(n, rng, np.clip(0.95 - 0.15 * rough + (0.05 + 0.2 * rough) * wander(200, rng, 9.0 * n / 200), 0, 1), f, 40, 0.8, _spread(ratios), 1.4 + 1.8 * rough, 1.0)
     f0 = 900 * (0.7 + 1.4 * bright) / size ** 0.25
     jet = air.living(n, rng, lambda c, t: (c / f0) ** 0.6 / (1 + (c / f0) ** 1.9) + 0.5 * (c / 90) / (1 + (c / 90) ** 3), 0.7 + 0.7 * rough, 0.72, 400, 3)
     out = 0.8 * even(cut(x, "low", 8500)) + 0.95 * even(air.steepen(even(jet), 1.0))

@@ -627,7 +627,7 @@ class Sound:
             add("rip", "tear", 0, seconds, -2, "thread after thread giving way", material=material, size=size)
             add("cloth", "cloth", 0, seconds * 1.3, -12, "the two halves swinging free", "movement", size=size, speed=2)
         elif material in ("metal", "steel", "armor", "bell"):  # sheet metal pulled apart: it screams along the edge and pops where it was riveted
-            add("rip", "scrape", 0, seconds, [[0, -6], [seconds * 0.7, 0], [seconds, -9]], "metal screaming along the edge", material="metal", size=size, speed=3, rough=1.0, fade=(0.01, 0.08))
+            add("rip", "edges", 0, seconds, [[0, -6], [seconds * 0.7, 0], [seconds, -9]], "metal screaming along the edge", size=2 * size, speed=3, hard=0.6, rough=1.0, fade=(0.01, 0.08))
             add("give", "rubble", 0, seconds, -8, "it gives, bit by bit", material="armor", size=size, rate=[[0, 34], [seconds, 12]], hard=0.8)
             add("pop", "strike", 0, 0.35, -8, "the first rivet goes", material="armor", size=size * 1.3, hard=0.9, ring=0.2)
             add("off", "strike", seconds, 0.6, -9, "and it is off", material="armor", size=size * 1.6, hard=0.6, ring=0.35)
@@ -1035,8 +1035,8 @@ class Sound:
         hinge = "metal" if material in ("metal", "steel", "armor", "bell") else "wood"
 
         def leaf(t, z, g, hard=0.35):  # the whole door meeting its frame: a flat, dull bang with no note in it
-            add(f"leaf{t:g}", "strike", t, 0.6, g, "the door against its frame", material="armor" if hinge == "metal" else "wood", size=z, hard=hard, ring=0.35)
-            add(f"frame{t:g}", "strike", t + 0.004, 0.5, g - 1, "the wall behind it", material="dirt", size=z * 1.6, hard=0.25, ring=0.5)
+            add(f"leaf{t:g}", "drop", t, 0.8, g, "the door against its frame", material="armor" if hinge == "metal" else "wood", floor="metal" if hinge == "metal" else "wood", size=z, hard=hard)
+            add(f"frame{t:g}", "drop", t + 0.004, 0.6, g - 6, "the wall behind it", material="wood", floor="stone", size=z * 1.4, hard=0.25)
 
         def latch(t, g=-9):
             add(f"latch{t:g}", "click", t, 0.2, g, "the latch", material="metal", size=2.2, hard=0.8)
@@ -1071,8 +1071,8 @@ class Sound:
         else:
             t = 0.0
             for i in range(max(1, count)):
-                add(f"knock-{i + 1}", "strike", t, 0.4, -3 - 1.2 * (i % 2), "knuckles", material=material if material in ("wood", "metal", "steel", "stone", "glass") else "wood", size=1.6 + 0.3 * size, hard=0.55, ring=0.5)
-                add(f"panel-{i + 1}", "strike", t, 0.4, -9, "the panel answers", material="dirt", size=size * 1.6, hard=0.3, ring=0.5)
+                add(f"knock-{i + 1}", "strike", t, 0.3, -8 - 1.2 * (i % 2), "knuckles", material=material if material in ("wood", "metal", "steel", "stone", "glass") else "wood", size=1.2 + 0.2 * size, hard=0.4, ring=0.35)
+                add(f"panel-{i + 1}", "drop", t, 0.5, -2 - 1.2 * (i % 2), "the panel answers", material="bone", floor="metal" if hinge == "metal" else "stone" if material == "stone" else "wood", size=0.25 + 0.05 * size, hard=0.6)
                 t += 0.27 + 0.035 * ((i * 5) % 3 - 1)
         return self
 

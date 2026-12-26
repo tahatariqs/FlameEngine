@@ -437,7 +437,11 @@ def master(x: np.ndarray, m: dict) -> np.ndarray:
         soft = dsp.compress(x, m["loudness"] + 2, 1 + 1.3 * m["glue"], 0.03, 0.14)
         x = soft * (1 - 0.3 * m["glue"]) + dsp.saturate(soft, 5) * 0.3 * m["glue"]
     x = dsp.width(x, m["width"], 150)
-    x = dsp.limit(x * db(min(3, max(-6, ask(x)))), m["peak"] - 0.3)
+    x = x * db(min(3, max(-6, ask(x))))
+    knee = 0.62 * db(m["peak"])  # The tips of a snap last a few thousandths of a second. Rounded off nobody misses them; held down by the limiter they would pull the whole blow with them
+    if np.abs(x).max() > knee:
+        x = dsp.shaped(x, lambda y: np.where(np.abs(y) > knee, np.sign(y) * (knee + (1.35 - knee) * np.tanh((np.abs(y) - knee) / (1.35 - knee))), y))
+    x = dsp.limit(x, m["peak"] - 0.3)
     peak = dsp.true_peak(x)
     top = db(m["peak"])
     return x * (top / peak) if peak > top else x

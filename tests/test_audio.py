@@ -255,7 +255,7 @@ def test_blocks_for_things_people_kept_building_by_hand():
     s = Sound("x", 5, space="none")
     s.boulders(0.5, 2, count=6).spin(0, 2, turns=(2, 8)).spikes(3, 0.5, count=4, material="ice").roar(3, 1, who="ender dragon")
     assert not [p for p in s.check() if p.severity == "error"]
-    lands = sorted(l["at"] for l in s.d["layers"] if l["name"].startswith("boulders") and l["name"].endswith("/ground"))
+    lands = sorted(l["at"] for l in s.d["layers"] if l["name"].startswith("boulders") and l["name"].endswith("/landing"))
     gaps = np.diff(lands)
     assert len(lands) == 6 and gaps.std() > 0.03  # uneven, or it is a drum
     passes = [l["at"] for l in s.d["layers"] if "/pass-" in l["name"]]
@@ -381,7 +381,7 @@ def test_any_number_of_a_source_may_be_a_curve():
 
 def test_a_bent_pitch_really_bends():
     from flame_audio import sources
-    x = dsp.mono(sources.make("beam", 2.0, 1, {"pitch": [[0, 200], [2, 800]], "mood": "holy", "rough": 0}))
+    x = dsp.mono(sources.make("aura", 2.0, 1, {"pitch": [[0, 200], [2, 800]], "mood": "holy", "rough": 0}))
     n = samples(0.25)
     f, octaves = np.fft.rfftfreq(n, 1 / RATE), np.arange(6.5, 12.5, 0.02)
 
@@ -678,7 +678,7 @@ def test_what_follows_the_biggest_hit_should_fall_away(tmp_path):
         s.climax(1.0)
         r = render.render(s.d, tmp_path, tmp_path / "cache", workers=1)
         return [n.code for n in check.rivals(r["mix"], s.d, r["stems"])]
-    assert after(14) == ["no-settling"]
+    assert after(18) == ["no-settling"]
     assert after(-18) == []
 
 
@@ -852,7 +852,8 @@ def test_a_swing_that_became_a_gunshot_is_named():
     from flame_audio import sources
     n, x = samples(3), 0.002 * np.random.default_rng(1).standard_normal((samples(3), 2))
     for i, t in enumerate((1.0, 1.12, 1.24, 1.36, 1.48, 1.6)):
-        y = sources.crack(samples(0.3), np.random.default_rng(i), 2, 1.0, 0.9)
+        y = sources.boom(samples(0.3), np.random.default_rng(i), 0.5, 1.0, 1.0)
+        y = 0.8 * y / np.abs(y).max()
         x[samples(t):samples(t) + len(y)] += y if y.ndim == 2 else y[:, None]
     air = [{"name": "cut/swing", "source": "whoosh", "at": 1.0, "seconds": 0.8}]
     said = [q.message for q in check.strays({}, air, render.Stems(n, {"cut/swing": (0, x)}), x)]

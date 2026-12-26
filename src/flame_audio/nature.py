@@ -207,7 +207,12 @@ def rain(n, rng, size=1.0, material="stone"):
     if material == "water":
         r = np.clip(0.6 * (1 + rng.pareto(2.2, len(at))), 0.5, 5)
         return out + bubbles(n, rng, at, r, 0.09 * rng.uniform(0.1, 1, len(at)) * r ** 0.7, 0.2) * 1.6
-    bank = [hit(samples(0.03 if material != "metal" else 0.14), rng, material, rng.uniform(0.12, 0.4), 0.8, 0.5) for _ in range(30)]
+    bank = []
+    for _ in range(30):  # a drop bursts: a tick, and a crown of spray that is over in a few thousandths of a second. The thing under it only colours that
+        k = samples(0.03 if material != "metal" else 0.14)
+        tt, x = times(k), hit(k, rng, material, rng.uniform(0.12, 0.4), 0.8, 0.5)
+        spray = cut(noise(k, rng), "band", rng.uniform(1800, 6500), 0.7) * np.exp(-tt / rng.uniform(0.0012, 0.005)) * np.minimum(1, tt / 0.0002)
+        bank.append((1.0 if material == "metal" else 0.35) * x + 0.9 * spray / max(np.abs(spray).max(), 1e-9))
     for t in at:
         place(out, bank[rng.integers(30)], t, 0.32 * rng.uniform(0, 1) ** 2.5, rng.uniform(-1, 1))
     return out
