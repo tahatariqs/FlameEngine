@@ -309,7 +309,21 @@ def give(outfit: str, name: str, instead=(), color: str | None = None) -> None:
     """From now on that finished outfit has this on, in every film this computer draws. The same thing given twice is there once."""
     f = folder() / "outfits.json"
     all_ = dict(wardrobe())
-    all_[outfit] = [x for x in all_.get(outfit, []) if x["worn"] != name] + [{"worn": name, **({"color": color} if color else {}), **({"instead": list(instead)} if instead else {})}]
+    all_[outfit] = [x for x in all_.get(outfit, []) if x.get("worn") != name] + [{"worn": name, **({"color": color} if color else {}), **({"instead": list(instead)} if instead else {})}]
+    f.write_text(json.dumps(all_, indent=1), "utf-8")
+
+
+def give_picture(outfit: str, kind: str, name: str, mood: str | None = None) -> None:
+    """From now on that outfit has this face, shirt, trousers or t-shirt picture (see `flame.classic`), in every film this computer draws; a face can be for one mood only."""
+    f = folder() / "outfits.json"
+    all_ = dict(wardrobe())
+    own = dict(next((x for x in all_.get(outfit, []) if "worn" not in x), {}))
+    if mood:
+        own["faces"] = {**own.get("faces", {}), mood: name}
+    else:
+        own[kind] = name
+    all_[outfit] = [x for x in all_.get(outfit, []) if "worn" in x] + [own]
+    f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(all_, indent=1), "utf-8")
 
 
@@ -371,4 +385,4 @@ def picture(name: str, color: str | None = None) -> np.ndarray:
     return _picture(name, (folder() / f"{name}.npz").stat().st_mtime_ns, color)
 
 
-__all__ = ["bring", "dressed", "folder", "give", "load", "names", "picture", "posed", "shape", "skin", "wardrobe"]
+__all__ = ["bring", "dressed", "folder", "give", "give_picture", "load", "names", "picture", "posed", "shape", "skin", "wardrobe"]

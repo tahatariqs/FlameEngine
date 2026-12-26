@@ -261,7 +261,8 @@ def schema_cmd(a):
 
 
 # --- people in films ---------------------------------------------------------------------------------------------
-@command("wear", "dress the people in your films in real Roblox clothes, hair or hats out of model files", arg("file", nargs="?", help="a .fbx, .blend, .glb or .obj file with something to wear; without one: what there is"),
+@command("wear", "dress the people in your films in real Roblox clothes, hair, hats or faces: model files, or classic face, shirt and pants pictures", arg("file", nargs="?", help="a .fbx, .blend, .glb or .obj file with something to wear, or with --as a picture; without one: what there is"),
+         arg("--as", dest="kind", choices=("face", "shirt", "pants", "tshirt"), help="the file is a picture: a classic face, or a shirt or pants in Roblox's template (585x559)"), arg("--mood", help="with --as face and --for: only for this mood, for example shout"),
          arg("--name", help="what to call it"), arg("--picture", help="its colour picture, if the file does not name it"), arg("--only", help="only the parts whose name holds this word, for example hair"),
          arg("--on", help="the joint it hangs on, for example Neck or RightWrist, for a thing without bones"), arg("--for", dest="outfit", help="give it to a finished outfit, for example swordsman"),
          arg("--instead", help="with --for: the drawn pieces it replaces, for example hair or Hip,Knee"), arg("--color", help="with --for: another colour for it, #RRGGBB, or $color, $accent, $hair of the outfit"))
@@ -270,13 +271,22 @@ def wear(a):
     text = []
     if (a.file or a.outfit) and a.dry_run:
         return Result("wear", data={"dryRun": True}, text=([f"Would read {a.file} with Blender and keep what can be worn in {worn.folder()}."] if a.file else []) + ([f"Would give it to the outfit {a.outfit}."] if a.outfit else []))
-    names = worn.bring(Path(a.file), a.name, Path(a.picture) if a.picture else None, a.only, a.on) if a.file else []
-    if names == ["_body"]:
-        return Result("wear", data={"body": True}, text=["Clothes are stretched onto this body from now on."], next_action="flame wear <clothes file>")
     if a.outfit:
         from .outfits import OUTFITS
         if a.outfit not in OUTFITS:
             raise FlameError(f"There is no outfit called '{a.outfit}'.", "unknown-outfit", fix="There is: " + ", ".join(OUTFITS))
+    if a.kind:
+        from . import classic
+        n = classic.keep(Path(a.file), a.kind, a.name) if a.file else a.name
+        if classic.theirs(a.kind, n) is None:
+            raise FlameError(f"There is no {a.kind} picture called '{n}'.", "no-picture", fix="Give its file: flame wear picture.png --as " + a.kind)
+        if a.outfit:
+            worn.give_picture(a.outfit, a.kind, n, a.mood if a.kind == "face" else None)
+        return Result("wear", data={"picture": n, "as": a.kind}, text=[f"Kept: {n}. In a scene: s.look_of({a.kind}=\"{n}\"), s.victim(..., {a.kind}=\"{n}\")."] + ([f"outfit=\"{a.outfit}\" has it in every film this computer draws."] if a.outfit else []) + ["It is only for pictures and films. Whose work it is decides what else you may do with it."], next_action="flame look <id>")
+    names = worn.bring(Path(a.file), a.name, Path(a.picture) if a.picture else None, a.only, a.on) if a.file else []
+    if names == ["_body"]:
+        return Result("wear", data={"body": True}, text=["Clothes are stretched onto this body from now on."], next_action="flame wear <clothes file>")
+    if a.outfit:
         for n in names or ([a.name] if a.name in worn.names() else []):
             worn.give(a.outfit, n, [x.strip() for x in (a.instead or "").split(",") if x.strip()], a.color)
             text.append(f"outfit=\"{a.outfit}\" wears {n} in every film this computer draws.")
@@ -284,5 +294,5 @@ def wear(a):
         text = [f"Kept: {n}. In a scene: wears=[dict(worn=\"{n}\")], with color=\"#8E1B22\" for another colour." for n in names] + text + ["It is only for pictures and films. Nothing of the file goes into an effect or a game, where players wear their own avatar. Whose work it is decides what else you may do with it."]
         return Result("wear", data={"worn": names}, text=text, next_action="flame look <id>")
     mine = worn.names()
-    return Result("wear", data={"worn": mine, "outfits": worn.wardrobe(), "body": worn.skin() is not None}, text=text + ["You have: " + (", ".join(mine) or "nothing yet"), *[f"  {o}: " + ", ".join(x["worn"] for x in w) for o, w in worn.wardrobe().items()],
+    return Result("wear", data={"worn": mine, "outfits": worn.wardrobe(), "body": worn.skin() is not None}, text=text + ["You have: " + (", ".join(mine) or "nothing yet"), *[f"  {o}: " + ", ".join(x["worn"] if "worn" in x else "face " + x["face"] if x.get("face") else "its own pictures" for x in w) for o, w in worn.wardrobe().items()],
         "Clothes are stretched from their own cage onto the body's. " + ("The body is known." if worn.skin() is not None else "First give it a body with cages: BlockyCharacter.fbx."), "Free sample characters with clothes, hair and shoes, made by Roblox: https://create.roblox.com/docs/avatar/resources"], next_action="flame wear <file>")

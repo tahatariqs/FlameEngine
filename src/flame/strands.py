@@ -159,8 +159,45 @@ class Strands:
                          sag=round(math.dist(a, b) * float(rng.uniform(0.07, 0.15)), 3), sway=0.12, swayRate=0.4, pieces=4, reveal=[[0, 0.02, "ease-out"], [0.07, 1]], opacity=[[0, 1], [T - d, 1]] if gone is not None or t0 + seconds >= self.seconds - 0.05 else [[0, 1], [T - d - 0.18, 1], [T - d, 0]], brightness=1.25, lit=0.35, importance=5, low=False if i % 2 else None, **({"pluck": hits} if len(hits) > 1 else {}), **loose)
         return ends
 
+    def cocoon(self, who, at, seconds, crush=None, size=(5.6, 8.4, 5.2), palette="blood", power=1.0, beats=2) -> None:
+        """Threads close over somebody until nothing of them is to be seen: a wound, wet bundle grows from their feet over their head in a quarter of a second, is pulled tight at `crush` (a
+        moment) and throbs `beats` times. For webs, spiders, silk, mummies, roots, chains. `wrap` with `crush` makes one by itself. `size` = width, height, depth when it closes."""
+        import numpy as np
+
+        from .kit import mix
+        from .sculpt import Model
+        p, t, T = self.palette(palette), self.time(at), seconds
+        if getattr(self, "_cocoon", None) is None:
+            m, n, k = Model(5).part("cocoon"), 97, 61
+            u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, k), indexing="ij")
+            a, body = -u * 2 * math.pi, np.clip(np.sin(math.pi * np.clip(v, 0, 1) ** 0.92), 0, 1) ** 0.55
+            rope = sum(h * (1 - np.abs(((c * v + d * u + q) % 1) * 2 - 1)) ** 0.6 for h, c, d, q in ((0.085, 5, 1, 0.0), (0.075, 4, -2, 0.4), (0.055, 8, 1, 0.7)))  # three ropes that go round it, each a real ridge
+            r = 0.40 * body * (1 + rope * np.minimum(1, body * 2)) * (1 + 0.05 * np.sin(2 * a + 5 * v))
+            m.sheet(np.stack([r * np.cos(a), v - 0.5, r * np.sin(a)], 2), uv=np.stack([u * 2, v], 2), both=False)
+            self._cocoon = self.sculpt("wound-cocoon", m)
+        skin = self.paint("wound-thread", 1024, self._wet(p), seed=3)
+        shut, up, (w, h, d) = min(0.26, T * 0.4), 3.0 if who == "caster" else 0.0, size
+        tight = None if crush is None else max(shut, self.time(crush) - t)
+        keys = [[0, [w * 0.86, h * 0.10, d * 0.86], "ease-out"], [shut, [w, h, d], "ease-in-out"]]
+        low = [[0, [0, -h * 0.45, 0], "ease-out"], [shut, [0, 0, 0]]]
+        full = [w, h, d]
+        if tight is not None and tight + 0.06 < T:
+            full = [w * 0.74, h * 0.80, d * 0.74]
+            keys += [[tight, [w * 1.03, h, d * 1.03], "expo-out"], [min(T, tight + 0.07), full, "ease-in-out"]]
+            left = T - tight - 0.07
+            for i in range(beats):  # something in it still fights
+                q = tight + 0.07 + left * (i + 0.45) / beats
+                if q + 0.10 < T:
+                    keys += [[q, full, "expo-out"], [q + 0.04, [full[0] * 1.10, full[1] * 1.02, full[2] * 1.08], "ease-out"], [q + 0.10, full, "linear"]]
+                    self.shake(t + q, 0.25 * power, 0.12)
+        if keys[-1][0] < T - 1e-3:
+            keys.append([T, full])
+        self.add("shape", t, T, (who, (0, up, 0)), "cocoon", asset=self._cocoon, skin=skin, material="SmoothPlastic", color="#FFFFFF", size=keys, move=low, spin=[[0, -40, "ease-out"], [shut, 0], [T, 6]], edgeColor=p.hot, importance=9)
+        self.light(t, T, (who, (-3.5, up + 2.5, 4.5)), 4.0 * power, 16, mix(p.hot, "#FFFFFF", 0.4))
+        self.light(t, T, (who, (2.5, up - 1.0, -4.0)), 6.0 * power, 18, p.main)
+
     def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5, art="thread") -> None:
-        """Threads wind round somebody from the feet to the head, coil over coil, and pull tight; at `crush` (a moment) they bite in: the body is folded up by them. Works on a
+        """Threads wind round somebody from the feet to the head, coil over coil, and pull tight; at `crush` (a moment) they bite in: they have closed to a `cocoon`, and nobody inside is to be seen any more. Roots fold the body up instead. Works on a
         victim or on "caster". `art="root"` makes them roots or tentacles (give `width` about 2). For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`."""
         p, t, T = self.palette(palette), self.time(at), seconds
         rope, light, squeeze = self.paint("blood-cord", 512, self._wet(p)), self.paint("blood-pulse", 512, p), None if crush is None else self.time(crush) - t
@@ -185,9 +222,13 @@ class Strands:
         if squeeze is not None:
             self.shake(t + squeeze, 0.6 * power, 0.3)
             self.light(t + squeeze, T - squeeze, who, 8 * power, 34, p.main)
+            hidden = art == "thread" and T - squeeze > 0.12
+            if hidden and not any(q["binding"] == who and q["id"].startswith("cocoon") for q in self.layers):
+                early = min(0.24, squeeze)
+                self.cocoon(who, t + squeeze - early, T - squeeze + early, crush, palette=palette, power=power)
             person = next((a for a in self.actors if a.get("binding") == who), None)
             if person is not None:
-                person.setdefault("acts", []).append([round(t + squeeze, 3), {j: v for j, v in _poses()["crushed"].items() if j != "Root"}, "expo-in"])
+                person.setdefault("acts", []).append([round(t + squeeze, 3), {j: v for j, v in _poses()["bound" if hidden else "crushed"].items() if j != "Root"}, "expo-in"])
                 person["acts"].sort(key=lambda q: q[0])
 
     def _fire(self, palette, art="fire-river", eats=(0.10, 0.34, 0.58, 0.80), seed=3, dark=False, **k) -> list:

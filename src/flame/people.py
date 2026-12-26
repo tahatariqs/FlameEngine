@@ -13,7 +13,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import avatar
+from . import avatar, classic
 from .motion import SIZES
 
 PARTS = tuple(SIZES)
@@ -22,12 +22,6 @@ PARTS = tuple(SIZES)
 class Loose(tuple):
     """A mesh that is good for one picture only, because it has moved: cloth over legs that run. `uv` and `picture`: real cloth with a picture on it (flame.worn)."""
     uv = picture = None
-
-
-def mix(a: str, b: str, k: float) -> str:
-    """A colour between two."""
-    p = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * k):02X}" for x, y in zip(p(a), p(b)))
 
 
 def _soft(x):
@@ -341,7 +335,7 @@ def shape(key: tuple) -> tuple:
     """(points, normals, triangles) of a piece, by its key."""
     kind, name, args = key
     kw = {k: tuple(v) if isinstance(v, list) else v for k, v in json.loads(args).items()}
-    if kind == "body":
+    if kind in ("body", "classic"):
         return avatar.part(name, kw["body"])
     if kind == "face":
         return avatar.face(name, kw["eyes"])[kw["i"]][0]
@@ -359,6 +353,8 @@ def folded(key: tuple) -> bool:
 
 def corners(key: tuple) -> np.ndarray:
     """The same, as rows of place, normal and a place on a picture, for the renderer. On cloth the picture goes round the body and hangs down."""
+    if key[0] == "classic":
+        return classic.corners(key[1], json.loads(key[2])["body"])
     V, M, T = shape(key)
     i = np.asarray(T).reshape(-1)
     if not folded(key):
