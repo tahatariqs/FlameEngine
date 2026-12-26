@@ -291,11 +291,49 @@ def shape(key: tuple) -> tuple:
     return MESHES[name](**kw)
 
 
+FOLDED = ("robe", "cape", "hood", "collar", "scarf", "lapels", "sash", "bow")  # what hangs in folds
+
+
+def folded(key: tuple) -> bool:
+    return key[0] == "cloth" or key[0] == "mesh" and key[1] in FOLDED
+
+
 def corners(key: tuple) -> np.ndarray:
-    """The same, as rows of place, normal and a place on a picture, for the renderer."""
+    """The same, as rows of place, normal and a place on a picture, for the renderer. On cloth the picture goes round the body and hangs down."""
     V, M, T = shape(key)
     i = np.asarray(T).reshape(-1)
-    return np.hstack([V[i], M[i], V[i, :2]]).astype(np.float32)
+    if not folded(key):
+        return np.hstack([V[i], M[i], V[i, :2]]).astype(np.float32)
+    P = V[i]
+    if key[1] in ("scarf", "lapels", "sash", "bow"):
+        u = P[:, 0] * 0.42 + P[:, 2] * 0.23
+    else:
+        q = (np.arctan2(P[:, 2], P[:, 0]) / (2 * np.pi)).reshape(-1, 3)
+        q = np.where((np.ptp(q, axis=1) > 0.5)[:, None] & (q < 0), q + 1, q)  # a triangle across the seam
+        u = q.reshape(-1) * max(1, round(float(np.ptp(V[:, [0, 2]], axis=0).mean()) * 1.1))
+    return np.hstack([P, M[i], np.stack([u, P[:, 1] * 0.30 + 0.13], axis=1)]).astype(np.float32)
+
+
+@lru_cache(1)
+def cloth() -> np.ndarray:
+    """Flame's own cloth as a picture that repeats: folds that hang down with their light and shade, a crease here and there, and the weave."""
+    n = 512
+    y, x = np.mgrid[0:n, 0:n] / n
+    g, t = np.random.default_rng(11), 2 * np.pi
+    high = np.zeros((n, n))
+    bent = 0.016 * np.sin(t * (y + 0.2)) + 0.012 * np.sin(t * (2 * y + x + 0.6)) + 0.005 * np.sin(t * (5 * y - x))
+    for k, a in ((3, 1.0), (5, 0.8), (8, 0.55), (13, 0.32), (21, 0.16)):
+        soft = 0.62 + 0.38 * np.sin(t * (y * g.integers(1, 3) + g.random()) + 2 * np.sin(t * (x + g.random())))
+        high += a / k * (1 - np.abs(np.sin(np.pi * (k * (x + bent * (1 + 4 / k))) + t * g.random()))) ** 1.6 * soft
+    for _ in range(9):  # creases that run across
+        cx, cy, w, h, s = g.random(), g.random(), g.uniform(0.10, 0.24), g.uniform(0.008, 0.016), g.uniform(-0.5, 0.5)
+        dx, dy = (x - cx + 0.5) % 1 - 0.5, (y - cy + 0.5) % 1 - 0.5
+        high += 0.030 * np.exp(-(dx / w) ** 2 - ((dy - s * dx) / h) ** 2)
+    slope = (np.roll(high, -2, 1) - np.roll(high, 2, 1)) * n / 4 + 0.6 * (np.roll(high, -2, 0) - np.roll(high, 2, 0)) * n / 4
+    deep = high - sum(np.roll(high, s, 1) for s in (-26, -13, 13, 26)) / 4
+    out = 0.86 + 0.11 * np.tanh(slope * 0.55) + 1.3 * np.clip(deep, -0.16, 0.10) + 0.022 * (np.sin(t * 128 * x) * np.sin(t * 128 * y))
+    out = np.clip(out, 0.45, 1.0)
+    return np.dstack([out, out, out, np.ones_like(out)]).astype(np.float32)
 
 
 def _key(kind, name, /, **kw) -> tuple:
@@ -309,6 +347,8 @@ def _pieces(wears: str, mood: str, eyes: str, body: str) -> tuple:
         for i, (_, c) in enumerate(avatar.face(mood, eyes)):
             out.append({"joint": "Neck", "key": _key("face", mood, eyes=eyes, i=i), "color": c, "paint": True, "eye": c == eyes and eyes != avatar.INK})
     for x in json.loads(wears):
+        if "worn" in x:  # real clothes: `flame.worn` draws them
+            continue
         if "on" in x:
             for j in ([x["on"]] if x["on"] in PARTS else ["Left" + x["on"], "Right" + x["on"]]):
                 out.append({**x, "joint": j, "key": _key("cloth", j, **{k: x[k] for k in ("low", "high", "grow", "start", "end", "flare") if k in x}, body=body), "material": x.get("material", "Fabric")})
@@ -326,6 +366,8 @@ def pieces(actor: dict, mood: str | None, body: str) -> tuple:
 
 def problem(x) -> str | None:
     """What is wrong with one piece of clothing, or None."""
+    if isinstance(x, dict) and "worn" in x:
+        return None
     if not isinstance(x, dict) or "color" not in x:
         return "It needs a color"
     if "on" in x:
@@ -343,7 +385,13 @@ def problem(x) -> str | None:
     return None if {"joint", "size"} <= set(x) and x["joint"] in PARTS else "A block needs a joint and a size"
 
 
+def mix(a: str, b: str, k: float) -> str:
+    """A colour between two: mix("#FF0000", "#FFFFFF", 0.25) is a quarter of the way to white."""
+    p = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * k):02X}" for x, y in zip(p(a), p(b)))
+
+
 MOODS = {"ready": "focus", "gather": "focus", "reach-up": "angry", "both-up": "angry", "spread": "focus", "push": "shout", "point": "angry", "call": "angry", "wind-up": "angry", "slam": "shout", "thrust": "shout", "slash": "shout", "brace": "wide", "lean-back": "wide", "stand-tall": "calm",
          "recover": "weary", "limp": "closed", "struggle": "pain", "bound": "pain", "crushed": "hurt", "hung": "pain", "kneel": "weary", "run": "angry"}
 
-__all__ = ["MESHES", "MOODS", "corners", "pieces", "problem", "shape"]
+__all__ = ["MESHES", "MOODS", "cloth", "corners", "folded", "mix", "pieces", "problem", "shape"]

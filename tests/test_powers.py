@@ -263,3 +263,31 @@ def test_a_stream_is_a_curve_and_not_bent_tape():
     fine = _round_off(way)
     assert fine[0] == way[0] and fine[-1] == way[-1] and len(fine) > 30 and all(any(abs(t - q) < 1e-9 for q, _ in fine) for t, _ in way)
     assert _round_off(way[:2]) == way[:2]
+
+
+def test_clothes_are_stretched_from_cage_to_cage(tmp_path, monkeypatch):
+    """A tube of cloth on a thin body lies just outside the blocky one, follows its bones, and an outfit with something real puts down what was drawn."""
+    from flame import worn
+    from flame.motion import forward
+    monkeypatch.setenv("FLAME_RIGS", str(tmp_path))
+    g, hang = np.random.default_rng(3), np.array(forward({})[1]["LeftElbow"].p)
+    uv = g.random((400, 2))
+    ring = np.stack([np.cos(uv[:, 0] * 6.283), uv[:, 1] * 2 - 1, np.sin(uv[:, 0] * 6.283)], axis=1)
+    square = ring / np.abs(ring[:, [0, 2]]).max(axis=1, keepdims=True) * (0.5, 1, 0.5)
+    square[:, 1] = ring[:, 1] * 0.5
+    body = {"v": square + hang, "uv": uv, "head": np.array([[-0.6, 0.9, -0.6], [0.6, 2.1, 0.6]])}
+    cloth = {"name": "Sleeve", "v": ring * (0.21, 0.5, 0.21), "n": ring * (1, 0, 1), "uv": uv, "t": np.arange(399).reshape(-1, 3), "groups": ["LeftLowerArm"], "w": np.ones((400, 1)), "pictures": []}
+    cage = {**cloth, "name": "Sleeve_InnerCage", "v": ring * (0.2, 0.5, 0.2)}
+    out = worn.fit(cloth, [cloth, cage], body)
+    far = np.abs(out["v"] - hang)[:, [0, 2]].max(axis=1)
+    assert 0.5 < far.min() and far.max() < 0.75 and (out["j"][:, 0] == worn.JOINTS.index("LeftElbow")).all()
+    worn.folder().mkdir(parents=True)
+    np.savez_compressed(worn.folder() / "sleeve.npz", **out, picture=np.full((4, 4, 3), 200, np.uint8))
+    np.savez_compressed(worn.folder() / "_body.npz", **body)
+    P = forward({})[1]
+    here = worn.posed(worn.load("sleeve"), P)
+    assert np.allclose(here[:, :3], worn.load("sleeve")["v"], atol=1e-4) and worn.names() == ["sleeve"]
+    worn.give("ninja", "sleeve", ["Elbow"], "$accent")
+    real, drawn = worn.dressed({"outfit": ["ninja", "#111111", "#FF0000", "#222222"], "wears": [{"on": "Elbow", "low": 0, "high": 1, "color": "#FFFFFF"}, {"mesh": "scarf", "color": "#FFFFFF"}]})
+    assert real == [{"worn": "sleeve", "color": "#FF0000", "instead": ["Elbow"]}] and [x.get("mesh") for x in drawn] == ["scarf"]
+    assert worn.dressed({"wears": [{"worn": "not-here"}]}) == ([], []) and worn.picture("sleeve", "#FF0000")[0, 0, 0] > 0.9

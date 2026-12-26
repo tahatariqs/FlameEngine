@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from . import avatar, choreo, glsl, people
+from . import avatar, choreo, glsl, people, worn
 from .core import FlameError
 from .curves import sample, value
 from .stage import Stage, _cross, _dot, bolt_start
@@ -62,6 +62,24 @@ def life(keys, q):
     T = [k[0] for k in keys]
     V = np.array([np.atleast_1d(k[1]) for k in keys], float)
     return np.stack([np.interp(q, T, V[:, i]) for i in range(V.shape[1])], -1)
+
+
+def clipped(T, n, mid) -> np.ndarray:
+    """The part of some triangles (n, 3 corners, place first) that lies on one side of a plane, as rows of corners."""
+    d = (T[..., :3] - mid) @ n
+    out = [T[(d >= 0).all(1)].reshape(-1, T.shape[2])]
+    some = (d >= 0).any(1) & ~(d >= 0).all(1)
+    for tri, e in zip(T[some], d[some]):
+        poly = []
+        for i in range(3):
+            j = (i + 1) % 3
+            if e[i] >= 0:
+                poly.append(tri[i])
+            if (e[i] >= 0) != (e[j] >= 0):
+                poly.append(tri[i] + (tri[j] - tri[i]) * e[i] / (e[i] - e[j]))
+        for i in range(1, len(poly) - 1):
+            out.append(np.array([poly[0], poly[i], poly[i + 1]]))
+    return np.vstack(out)
 
 
 def hard_edges(P: np.ndarray, degrees=24.0) -> np.ndarray:
@@ -197,6 +215,7 @@ class Cinema(Stage):
             self.ctx = ctx or moderngl.create_standalone_context(backend="egl")
         except Exception:
             self.ctx = moderngl.create_standalone_context()
+        self.halves, self.halved = self.cfg.get("halves", {}), {}
         self.still = {"hold": self.cfg.get("still", [])}  # when sky, sea and idle bodies stand still
         self.set = {**LOOKS.get(self.backdrop, LOOKS["dusk"]), **self.cfg.get("set", {})}
         self.scale, self.size = scale, None
@@ -256,7 +275,7 @@ class Cinema(Stage):
 
     def gltex(self, aid):
         if aid not in self.tex_gl:
-            a = aid if isinstance(aid, np.ndarray) else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross, "~drop": _drop}[aid]() if str(aid).startswith("~") else None
+            a = aid if isinstance(aid, np.ndarray) else worn.picture(*json.loads(aid[5:])) if aid.startswith("worn:") else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross, "~drop": _drop, "~cloth": people.cloth}[aid]() if str(aid).startswith("~") else None
             if a is None:
                 self.tex_gl[aid] = None
             else:
@@ -267,8 +286,8 @@ class Cinema(Stage):
                 t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR)
                 t.anisotropy = 8.0
                 tiles = (self.built.get(aid, {}).get("info") or {}).get("tiles", "")
-                t.repeat_x = tiles.endswith("u") or tiles in ("uv", "solid") or aid == "~cross"
-                t.repeat_y = tiles.endswith("v") or tiles == "solid"
+                t.repeat_x = tiles.endswith("u") or tiles in ("uv", "solid") or aid in ("~cross", "~cloth") or aid.startswith("worn:")
+                t.repeat_y = tiles.endswith("v") or tiles == "solid" or aid == "~cloth" or aid.startswith("worn:")
                 self.tex_gl[aid] = t
         return self.tex_gl[aid]
 
@@ -469,7 +488,10 @@ class Cinema(Stage):
         elif l.get("skin") and l["material"] == "SmoothPlastic" and not l.get("asset") is None and l["castShadow"] is False and self.built.get(l["skin"], {}).get("info", {}).get("measure", {}).get("meanAlpha", 1) < 0.9:
             mode, em = 1, 0.0
         m = self.mesh(l.get("asset"))
-        if m:
+        if m and l["asset"] in self.halves:
+            self._half(l["asset"], f, s, op)
+            self._mesh(c, {"parts": {k: v for k, v in m["parts"].items() if k == "glow-inside"}}, f, s, None, em, op, l["asset"], mat, glow=br)
+        elif m:
             self._mesh(c, m, f, s, col if neon or l.get("skin") or tuple(col) != (1, 1, 1) else None, em, op, l["asset"], mat, l.get("skin"), mode, 0.0, br, [round(x, 4) for x in sample(tr["scroll"], t)], {**self.edge(l, t), **film})
         else:
             self.put(l["shape"], f, s, col, em, mat, op, mode, l.get("skin"), **self.edge(l, t), **film)
@@ -864,52 +886,82 @@ class Cinema(Stage):
         return {j: CF((0, 0, 0), euler_yxz(r)) for j, r in now.items()}, shove
 
     # -- the stand-in world ------------------------------------------------------------------------------------------------
+    def _joints(self, a, t) -> dict:
+        """Where the joints of somebody are at a moment."""
+        if a.get("main"):
+            return self.character(t)[1]
+        from . import motion
+        pose, shove = self._acting(a, t)
+        for j, (r, amp, hz, ph) in a.get("idle", {}).items():
+            pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * choreo.own(self.still if not a.get("still") else {"hold": sorted([*self.still["hold"], *a["still"]])}, t) + ph)))
+        root = self.binding(a["binding"], t) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0)))) if "binding" in a else CF(a.get("position", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
+        k = a.get("scale", 1.0)
+        P = motion.forward(pose)[1]
+        return {j: CF(root.at((p.p + (0, 3 if a.get("standing", True) else 0, 0)) * k) + shove, root.r @ p.r) for j, p in P.items()}
+
     def _actor(self, a, t):
         """A block character. The main one follows the plan's motion layers; the rest hold a pose or ride a binding."""
         if "visible" in a and not a["visible"][0] <= t < a["visible"][1]:
             return
-        if a.get("main"):
-            P = self.character(t)[1]
-        else:
-            from . import motion
-            pose, shove = self._acting(a, t)
-            for j, (r, amp, hz, ph) in a.get("idle", {}).items():
-                pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * choreo.own(self.still if not a.get("still") else {"hold": sorted([*self.still["hold"], *a["still"]])}, t) + ph)))
-            root = self.binding(a["binding"], t) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0)))) if "binding" in a else CF(a.get("position", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
-            k = a.get("scale", 1.0)
-            P = motion.forward(pose)[1]
-            P = {j: CF(root.at((p.p + (0, 3 if a.get("standing", True) else 0, 0)) * k) + shove, root.r @ p.r) for j, p in P.items()}
-        k, col = a.get("scale", 1.0), a.get("colors", {})
-        base = rgb(col.get("all", "#D9DCE4"))
+        P = self._joints(a, t)
         mark, amount = self.marks.get(a.get("binding", "character" if a.get("main") else None), (None, 0))
-        glow, body = a.get("glow", 0), avatar.usual()
         marked = mark is not None and amount > 0.003
+        for i, (key, data, cf, size, c, em, mat, skin, paint) in enumerate(self._on(a, P, t)):
+            if data is not None:
+                key = ("worn", a.get("binding", "character" if a.get("main") else str(a.get("position"))), i, key)
+                data = np.hstack([data, np.zeros((len(data), 1)), np.ones((len(data), 3))]).astype(np.float32)
+                if key not in self.meshes_gl:
+                    self.meshes_gl[key] = self._make(data, True)
+                self.meshes_gl[key]["vb"].write(data.tobytes())
+            if not marked or amount < (0.5 if paint else 0.995):
+                self.put(key, cf, size, c, em, mat, skin=skin)
+            if marked and not paint:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
+                self.put(key, cf, np.asarray(size, float) + 0.02 if isinstance(key, str) else np.asarray(size, float) * (1.02 if data is None else 1), mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
 
-        def draw(key, cf, size, c, em, mat):
-            if not marked or amount < 0.995:
-                self.put(key, cf, size, c, em, mat)
-            if marked:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
-                self.put(key, cf, np.asarray(size, float) + 0.02 if isinstance(key, str) else np.asarray(size, float) * 1.02, mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
+    def _on(self, a, P, t):
+        """Everything one sees of somebody whose joints stand like P: the body, real clothes and hair if this computer has them, a face, and what Flame draws:
+        (key, corners if they follow the bones, frame, size, colour, light, material, picture, is it a face)."""
+        k, col, glow, body = a.get("scale", 1.0), a.get("colors", {}), a.get("glow", 0), avatar.usual()
+        base, (brought, left) = rgb(col.get("all", "#D9DCE4")), worn.dressed(a)
+        under = set().union(*(worn.load(x["worn"])["covers"] for x in brought)) if brought else ()
         for j, cf in P.items():
             zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
             hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
-            c = rgb(col.get(hand, col.get(zone, base)))
             em = keyed(glow, t) if not isinstance(glow, dict) else keyed(glow.get(hand, 0), t)
-            draw(("people", ("body", j, json.dumps({"body": body}))), cf, (k, k, k), c, -em, MATERIAL[a.get("material", "SmoothPlastic")])  # lit, plus its own light, so a glowing body keeps its shape
+            yield ("people", ("body", j, json.dumps({"body": body}))), None, cf, (k * 0.93, k, k * 0.93) if j in under else (k, k, k), rgb(col.get(hand, col.get(zone, base))), -em, MATERIAL[a.get("material", "SmoothPlastic")], None, False  # lit, plus its own light, so a glowing body keeps its shape
+        for x in brought:
+            yield x["worn"], worn.posed(worn.load(x["worn"]), P, k), CF(), (1, 1, 1), (1, 1, 1), -float(x.get("glow", 0)), MATERIAL[x.get("material", "Fabric")], "worn:" + json.dumps([x["worn"], x.get("color")]), False
         mood = a.get("mood")
         for q in a.get("moods", []) if mood else []:
             if q[0] <= t + 1e-6:
                 mood = q[1]
-        for x in people.pieces(a, mood, body):
+        for x in people.pieces({**a, "wears": left}, mood, body):
             part = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0))) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
             mat = MATERIAL[x.get("material", "SmoothPlastic")]
             if x.get("paint"):
-                if not marked or amount < 0.5:
-                    self.put(x["key"], part, (k, k, k), rgb(x["color"]), a.get("eyeGlow", 0) if x["eye"] else 0, mat)
+                yield x["key"], None, part, (k, k, k), rgb(x["color"]), a.get("eyeGlow", 0) if x["eye"] else 0, mat, None, True
             elif "key" in x:
-                draw(x["key"], part, (k * x.get("scale", 1),) * 3, rgb(x["color"]), x.get("glow", 0), mat)
+                yield x["key"], None, part, (k * x.get("scale", 1),) * 3, rgb(x["color"]), x.get("glow", 0), mat, "~cloth" if people.folded(x["key"][1]) else None, False
             else:
-                draw(x.get("shape", "Bevel"), part, np.array(x["size"], float) * k, rgb(x["color"]), x.get("glow", 0), mat)
+                yield x.get("shape", "Bevel"), None, part, np.array(x["size"], float) * k, rgb(x["color"]), x.get("glow", 0), mat, None, False
+
+    def _half(self, aid, cf, scale, op):
+        """One half of somebody who was cut in two, as they looked at that moment, clothes, hair and all. The game gets the simpler pieces of the asset itself; its burning inside is drawn from there."""
+        cut = self.halves[aid]
+        if aid not in self.halved:
+            made = self.halved[aid] = []
+            a = next(a for a in self.cfg["actors"] if a.get("binding") == cut["who"])
+            t, n, mid = cut["t"] - 1e-3, np.array(cut["normal"]), np.array(cut["middle"])
+            for i, (key, data, f, size, c, em, mat, skin, _) in enumerate(self._on(a, self._joints(a, t), t)):
+                D = np.array(data if data is not None else people.corners(key[1]) if not isinstance(key, str) else PRIMS[key](), float)[:, :8]
+                D[:, :3] = (D[:, :3] * np.broadcast_to(np.asarray(size, float), (3,))) @ f.r.T + f.p - cut["at"]
+                D[:, 3:6] = D[:, 3:6] @ f.r.T
+                D = clipped(D.reshape(-1, 3, 8), n, mid)
+                if len(D):
+                    self.meshes_gl[("half", aid, i)] = self._make(np.hstack([D, np.zeros((len(D), 1)), np.ones((len(D), 3))]).astype(np.float32))
+                    made.append((("half", aid, i), c, em, mat, skin))
+        for key, c, em, mat, skin in self.halved[aid]:
+            self.put(key, cf, scale, c, em, mat, op, skin=skin)
 
     def _set(self, c, t):
         if "character" in self.cfg:

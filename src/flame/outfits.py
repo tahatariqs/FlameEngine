@@ -3,7 +3,7 @@ film more than one more effect does. They never ship: in a game it is the player
 from __future__ import annotations
 
 from .core import FlameError
-from .kit import mix
+from .people import mix
 
 
 def _cloth(on, low, high, color, grow=0.05, **k):
