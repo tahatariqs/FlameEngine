@@ -74,7 +74,7 @@ def arcs(n: int, rng, at: np.ndarray, power: np.ndarray, metres: float = 0.6, ne
         a = rng.normal(0, metres * 0.6, 3) + np.array([0, near, 0])
         b = a + rng.normal(0, 1, 3) * metres * rng.uniform(0.3, 1.2)
         x, _ = spark(samples(0.03 + metres / 60), crooked(rng, a, b, 6, 0.2, 0.7), 0.00005, air=False)
-        bank.append(even(np.stack([cut(cut(x[:, c], "low", 11000), "low", 14000) for c in (0, 1)], 1)))  # a metre of air already rounds its edge; left raw it is one sample long, and ticks
+        bank.append(even(np.stack([cut(x[:, c], "low", 15000) for c in (0, 1)], 1)))  # a metre of air already rounds its edge; left raw it is one sample long, and ticks
     for t, g in zip(at, power):
         x, u = bank[int(rng.integers(len(bank)))], t
         for s in range(1 + rng.poisson(1.4)):
@@ -103,7 +103,7 @@ def relight(n: int, rng, hz, late: float = 0.02, deep: float = 500.0) -> np.ndar
     turn, u = np.floor(p).astype(int), p % 1.0
     wait, hard = np.abs(rng.normal(0, late, turn[-1] + 2))[turn], np.exp(rng.normal(0, 0.14, turn[-1] + 2))[turn]
     lit = np.exp(-6 * np.maximum(u - wait, 0)) * (u >= wait) * hard
-    edge = cut(cut(np.maximum(np.diff(lit, prepend=0), 0), "low", 10000), "high", deep)
+    edge = cut(cut(np.maximum(np.diff(lit, prepend=0), 0), "low", 15000), "high", deep)
     out = []
     for _ in (0, 1):
         fizz = cut(rng.standard_normal(n) * lit, "band", 5200, 0.5)

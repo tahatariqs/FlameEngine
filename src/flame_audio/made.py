@@ -309,7 +309,7 @@ def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
         x = np.stack([cut(x[:, c], "high", 300) for c in (0, 1)], 1)
         out += 0.7 * x / max(np.quantile(np.abs(x), 1 - min(0.0004, 0.02 * len(at) / n * 10)), 1e-9)
     live = (np.interp(np.arange(n), grid, fits) ** 1.2)[:, None]
-    out += 0.034 * (0.25 + rough) * power ** 0.5 * live * discharge.relight(n, rng, 170 / size ** 0.2)
+    out += 0.034 * (0.25 + rough) * power ** 0.5 * live * discharge.relight(n, rng, 170 / size ** 0.2, deep=1500)
     fizz = air.living(n, rng, lambda c, t: (c / 7000) ** 1.5 / (1 + (c / 8000) ** 3), 0.5, 0.4, 200, 3)
     out += 0.012 * (0.25 + rough) * live * fizz / max(fizz.std(), 1e-9)
     return soft(out, 0.6 + 0.4 * power)
