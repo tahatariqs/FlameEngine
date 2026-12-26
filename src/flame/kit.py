@@ -733,7 +733,7 @@ class Scene(Strands, Powers, Feats):
         """What the caster does: [(time, "pose name" or pose(...), ease)]. The time is when that pose is reached, the ease says how. The blows,
         "slash", "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
         before it, and then the body snaps through, so that the arm and the effect always meet."""
-        out, fixed, blows = [], [], self.__dict__.setdefault("_blows", [])
+        out, fixed, blows, said = [], [], self.__dict__.setdefault("_blows", []), list(keys)
         for i, k in enumerate(keys):
             t, name = round(self.time(k[0]), 3), k[1] if isinstance(k[1], str) else f"key {i + 1}"
             if name in ("slash", "slam", "thrust", "push") and i:
@@ -752,6 +752,7 @@ class Scene(Strands, Powers, Feats):
         self._clip = {"id": f"{self.id}-act", "title": f"{self.title}: the caster", "rig": "r15", "durationSeconds": self.seconds, "keys": out}
         self._caster()
         self.add("pose", 0, None, "caster", "act", clip=self._clip["id"], importance=8)
+        self._moods = said
 
     def perform(self, clip: str, at=0.0, rate=1.0, seconds=None, travel=True) -> dict:
         """The caster plays a finished body clip, `clips/<clip>.json`: one made with Flame Motion, or your own. Its named moments become
@@ -789,11 +790,14 @@ class Scene(Strands, Powers, Feats):
         extra parts for hair, hats, armour and capes, each `dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B")`
         with, if you like, rotation=(x, y, z), glow=0..3, material="Metal", shape="Bevel" | "Block" | "Ball" | "Wedge" | "Cylinder".
         Joints: Neck (the head), Waist (the chest), Root (the hips), LeftShoulder, LeftElbow, LeftWrist, LeftHip, LeftKnee, LeftAnkle, and the
-        same for Right. A dark body with one bright accent reads best. In the game it is the player's own avatar.
-        `outfit` = "swordsman", "weaver", "mage", "king", "monk" or "demon" is a finished costume, in your `color`, `accent` and `hair`."""
+        same for Right. In the game it is the player's own avatar.
+        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja" or "fighter" is a finished costume with hair and a face, in your `color`,
+        `accent` and `hair`; take one for everybody who is seen. `wears` can add real shapes too: `dict(mesh="cape", color=...)` with cape, robe, hood, collar,
+        crown, horn, scarf, plate, sash, beads, bow or hair (`style` = "wild", "long", "tail", "spikes", "swept", "short", "bun", "strips"), and cloth on a part:
+        `dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color=...)`. The face follows what they do; `mood` fixes the one at rest."""
         colors = self._costume(colors)
         self._dressed(colors.get("wears"))
-        extra = {k: colors.pop(k) for k in ("glow", "wears", "material") if k in colors}
+        extra = {k: colors.pop(k) for k in ("glow", "wears", "material", "mood", "eyes", "eyeGlow") if k in colors}
         self.preview["character"] = {**self.preview.get("character", {}), "colors": {**self.preview.get("character", {}).get("colors", {}), **colors}, **extra}
 
     @staticmethod
@@ -807,9 +811,10 @@ class Scene(Strands, Powers, Feats):
 
     @staticmethod
     def _dressed(wears) -> None:
+        from .people import problem
         for x in wears or []:
-            if not isinstance(x, dict) or not {"joint", "size", "color"} <= set(x) or x["joint"] not in JOINTS:
-                raise FlameError(f"This cannot be worn: {x!r}", "bad-costume", fix='Each entry is dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B"). Joints: ' + ", ".join(JOINTS))
+            if wrong := problem(x):
+                raise FlameError(f"This cannot be worn: {x!r}. {wrong}.", "bad-costume", fix='Each entry is dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B"), dict(mesh="cape", color="#7A1024") or dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color="#7A1024"). Joints: ' + ", ".join(JOINTS))
 
     def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color="#C9CEDA", floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
         """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about.
@@ -818,10 +823,11 @@ class Scene(Strands, Powers, Feats):
             look = self._costume({**look, "wears": wears})
             wears, color = look.pop("wears"), look.pop("all", color)
         self._dressed(wears)
+        face = {k: look.pop(k) for k in ("mood", "eyes", "eyeGlow") if k in look}
         T = seconds if seconds is not None else self.seconds - self.time(start)
         self.point(name, at, kind="target", label=f"Target: {name}")
         i = len(self.actors)
-        self.actors.append({"binding": name, "standing": False, "pose": {k: v for k, v in (POSES[pose] if isinstance(pose, str) else pose).items() if k != "Root"}, "colors": {"all": color, **look}, "glow": glow, "scale": scale, "rotation": list(turn), "visible": [self.time(start), self.time(start) + T], **({"wears": [_plain(x) for x in wears]} if wears else {}),
+        self.actors.append({"binding": name, "standing": False, "pose": {k: v for k, v in (POSES[pose] if isinstance(pose, str) else pose).items() if k != "Root"}, "colors": {"all": color, **look}, "glow": glow, "scale": scale, "rotation": list(turn), "visible": [self.time(start), self.time(start) + T], **face, **({"wears": [_plain(x) for x in wears]} if wears else {}),
                             "idle": {} if not floats else {"LeftShoulder": [[1, 0, 0.3], 12, 0.42, i], "RightShoulder": [[1, 0, -0.3], 13, 0.36, i * 1.7], "LeftHip": [[1, 0, 0], 9, 0.33, i * 0.6], "RightHip": [[1, 0, 0], 10, 0.29, i + 2], "Neck": [[0.6, 1, 0], 8, 0.25, i * 2.1]}})
         self._floats = {**getattr(self, "_floats", {}), name: (floats, i)}
         return name
@@ -837,6 +843,13 @@ class Scene(Strands, Powers, Feats):
         A pose is reached on its time. Somebody who holds one pose through a whole move looks like a doll. In a game your own enemy plays its own animation."""
         a = self._stand_in(who)
         a["acts"] = [[round(self.time(k[0]), 3), {j: v for j, v in (POSES[k[1]] if isinstance(k[1], str) else k[1]).items() if j != "Root"}, *k[2:3]] for k in keys]
+        a["moods"] = self._faces(keys, a.get("mood"))
+
+    def _faces(self, keys, rest=None) -> list:
+        """The face that goes with every pose: [seconds, mood]. It changes a moment before the body is there."""
+        from .people import MOODS
+        return [[round(max(0.0, self.time(k[0]) - 0.08), 3), (rest if k[1] in ("ready", "stand-tall") and rest else None) or MOODS[k[1]]] for k in keys if isinstance(k[1], str) and k[1] in MOODS]
+
 
     def flinch(self, who: str, at, power=1.0, way=None) -> None:
         """A blow jerks somebody: chest and head are thrown back, arms fly, and they swing back. Cuts and hits of an element, `ink_slash`, `slash_storm`, `screen_cut` and
@@ -2668,6 +2681,8 @@ class Scene(Strands, Powers, Feats):
         character = None
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
+            if character.get("mood") and getattr(self, "_moods", None):
+                character["moods"] = self._faces(self._moods, character["mood"])
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},
              "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {**({"low": self.low} if self.low else {}), **({"medium": medium} if medium else {})},
              "preview": {"stage": "dusk", "in": 0, "out": round(min(T, getattr(self, "_film_out", T)), 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **({"caster": {"position": _round(self.caster_at)}} if self.caster_at and any(b["id"] == "caster-ground" for b in self.bindings) else {}), **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,

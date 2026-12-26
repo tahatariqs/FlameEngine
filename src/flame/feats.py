@@ -233,10 +233,11 @@ class Feats:
         a["visible"][1] = min(a["visible"][1], t + 0.005)
 
     def _pieces(self, who, t) -> tuple:
-        """The blocks somebody is made of at a moment, in the pose they are in: [(place, turn, size, colour, glow)] in studs of the world, and the middle of their body."""
+        """What somebody is made of at a moment, in the pose they are in: [(place, turn, size, colour, glow, None or the triangles of a piece of clothing)] in studs of the world,
+        and the middle of their body. The body is Flame's own blocks, never a rig that was brought along: these pieces go into the game."""
         import numpy as np
 
-        from . import motion
+        from . import motion, people
         from .xform import CF, euler_yxz
         a, now = self._stand_in(who), {}
         now = a.get("pose", {})
@@ -257,10 +258,17 @@ class Feats:
         for j, f in P.items():
             zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
             hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
-            out.append((np.asarray(f.p), np.asarray(f.r), np.asarray(motion.SIZES[j], float) * k, col.get(hand, col.get(zone, base)), 0.0 if isinstance(glow, (dict, list)) else float(glow or 0)))
-        for x in a.get("wears", []):
+            out.append((np.asarray(f.p), np.asarray(f.r), np.asarray(motion.SIZES[j], float) * k, col.get(hand, col.get(zone, base)), 0.0 if isinstance(glow, (dict, list)) else float(glow or 0), None))
+        mood = next((q[1] for q in reversed(a.get("moods", [])) if q[0] <= t), a.get("mood")) if a.get("mood") else None
+        for x in people.pieces(a, mood, "block"):
             f = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0)), float) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
-            out.append((np.asarray(f.p), np.asarray(f.r), np.array(x["size"], float) * k, x["color"], float(x.get("glow", 0) if not isinstance(x.get("glow", 0), list) else 0)))
+            light, tri = x.get("glow", 0), None
+            if x.get("eye"):
+                light = a.get("eyeGlow", 0)
+            if "key" in x:
+                V, _, T = people.shape(x["key"][1])
+                tri = (np.asarray(V)[np.asarray(T)] * k * x.get("scale", 1)) @ np.asarray(f.r).T
+            out.append((np.asarray(f.p), np.asarray(f.r), np.array(x.get("size", (1, 1, 1)), float) * k, x["color"], float(light if not isinstance(light, list) else 0), tri))
         return out, c
 
     def cut_body(self, who, at, open=0.0, angle=28, eye=None, palette=None, power=1.0, lasts=1.6, high=0.5, slide=1.0) -> None:
@@ -286,7 +294,25 @@ class Feats:
         n = n * math.cos(0.55) - view * math.sin(0.55)
         mid = np.array((0, high, 0), float)
         halves = {1: Model(5), -1: Model(6)}
-        for spot, r, size, color, glow in blocks:
+        for spot, r, size, color, glow, cloth in blocks:
+            if cloth is not None:  # hair, a coat, a face: thin, so it needs no inside of its own
+                P = cloth + (spot - c)
+                for side, m in halves.items():
+                    d = (P - mid) @ n * side
+                    whole, part = (d >= 0).all(1), (d >= 0).any(1)
+                    m.part(("glow-" if glow > 0.3 else "") + color.lstrip("#").lower(), color)
+                    for tri in P[whole]:
+                        m._sink.poly(tri, [(0.5, 0.5)] * 3)
+                    for tri, e in zip(P[part & ~whole], d[part & ~whole]):
+                        out = []
+                        for i in range(3):
+                            j = (i + 1) % 3
+                            if e[i] >= 0:
+                                out.append(tri[i])
+                            if (e[i] >= 0) != (e[j] >= 0):
+                                out.append(tri[i] + (tri[j] - tri[i]) * e[i] / (e[i] - e[j]))
+                        m._sink.poly(np.array(out), [(0.5, 0.5)] * len(out))
+                continue
             corner = np.array([[x, y, z] for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)]) * size @ r.T + (spot - c)
             sides = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
             for side, m in halves.items():

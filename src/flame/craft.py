@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from . import elements
+from .outfits import OUTFITS
 from .rng import stream
 
 # How the kit is listed: by what a block is for. Everything in here exists in Scene; what is not named here comes last.
@@ -133,13 +134,22 @@ def starter(id: str, title: str, ask: str) -> str:
     if len(names) > 1:
         L.append(f'other = s.element("{names[1]}")')
     who, foe = WHO.get(e1, ("swordsman", "demon"))
+    said = [n for n in re.findall(r"[a-z]+", ask.lower()) if n in OUTFITS]  # "a ninja", "the king": the people they named, in their order; one alone is the one who is hit when something is done to them
+    if said and re.search(rf"\b(?:a|the|my|as|is) {said[0]}\b", ask.lower()) and not re.search(rf"(?:grab|catch|catche|hit|cut|kill|freeze|crushe|trap|slice|drag|attack|fight)s? (?:a|the|an) {said[0]}", ask.lower()):
+        who = said[0]
+    elif said:
+        foe = said[0]
+    if len(said) > 1 and said[1] != who:
+        foe = said[1]
     duel = q["fight"] and len(names) > 1  # "a fire sword against a blood web woman": the first element is the caster's, the second belongs to the one opposite
-    if duel:
+    if duel and foe not in said:
         foe = WHO.get(names[1], (foe,))[0]
+    if foe == who:
+        foe = "demon" if who != "demon" else "swordsman"
     blow = "slash" if "cuts" in blocks else "push" if blocks & {"ray", "breath", "great_wave"} and "slam" not in blocks else "thrust" if re.search(r"\b(?:punch|fist)", ask.lower()) else "slam" if blocks & {"slam", "encase", "drag_under", "ground_portal"} else "slash"
     crew = ["target"] + [f"target-{i}" for i in range(2, q["crowd"] + 1)]
     L += ["", "# 2. People act. The caster winds up and follows through; the target floats, struggles and is thrown.",
-          f's.look_of(outfit="{who}", accent=power.pal.main)   # or "swordsman", "weaver", "mage", "king", "monk", "demon", or your own `wears`',
+          f's.look_of(outfit="{who}", accent=power.pal.main)   # or "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", or your own `wears`',
           's.act([(0, "ready"), (gather, "gather", "back-out"), (grow, "both-up", "ease-in-out"), (quiet, "wind-up", "ease-in-out"), (hit, "' + blow + '", "expo-out"), (hit + 1.4, "brace", "ease-in-out")])',
           *([f's.victim("target", (X, 3, Z), pose="ready", outfit="{foe}", accent=other.pal.main, floats=0.2)   # the other fighter, with an element of their own', 's.react("target", [(0, "ready"), (gather + 0.3, "both-up", "back-out"), (grow + 0.7, "gather", "ease-in-out"), (quiet, "brace", "back-out")])', 'other.charge(gather + 0.3, quiet - gather - 0.3, "target")']
             if duel else [f's.victim("target", (X, 3, Z), pose="struggle", outfit="{foe}")']), *([f'for i, (name, x, z) in enumerate({[(n, *CREW[i]) for i, n in enumerate(crew[1:])]!r}):   # the others they spoke of', f'    s.victim(name, (X + x, 3, Z + z), pose=("brace", "struggle")[i % 2], outfit="{foe}")'] if len(crew) > 1 else []), "s.portrait(0, grow, color=power.pal.main)   # light for their face: dark clothes before a dark sky are a black hole in the picture", "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]

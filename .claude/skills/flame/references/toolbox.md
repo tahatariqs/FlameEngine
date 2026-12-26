@@ -33,6 +33,7 @@
 ## Beasts, things, people
 
 `s.creature` a sculpted dragon that swims a path · `s.hydra` a beast with several heads · `s.roar` · `s.thing` and `s.sculpt` anything you model · `s.act` poses of the caster, `s.perform` a clip of Flame Motion · `s.victim`, `s.move` the others · `s.look_of(outfit="swordsman")`, `s.victim(name, where, outfit="demon")` dressed at once: swordsman, weaver, mage, king, monk, demon, with `color`, `accent`, `hair` of your own; `wears=[...]` single pieces. · `s.energy_blade(wake="fire" | "clean" | "torn")` a blade; `wake="fire"` or any element's name streams that element along the very arc of every cut of `s.act`. · `s.react` and `s.flinch` for the other one.
+People: `s.look_of(outfit=…)` for the caster, `s.victim(name, where, outfit=…)` for everybody else. Outfits: swordsman (haori, sheath), weaver (long white hair, kimono with a bow), mage (hood, mantle, glowing eyes), king (crown, cape, armour), monk (beads, wraps), demon (horns, claws), ninja (mask, scarf), fighter (jacket). `color`, `accent` and `hair` make them your own; more parts go into `wears`: `dict(mesh="cape", color=…)` with cape, robe, hood, collar, crown, horn, scarf, plate, sash, beads, bow, hair (`style=` wild, long, tail, spikes, swept, short, bun, strips), or cloth on a part: `dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color=…)`. Their faces change with `s.act` and `s.react`.
 
 ## Ground, air, light, camera
 

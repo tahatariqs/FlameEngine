@@ -1,10 +1,11 @@
 """Flame FX's big blocks: elements, simulated pictures, swarms, threads; blows that land on their time; what a first-time agent gets out of one sentence."""
 import json
 
+import numpy as np
 import pytest
 from conftest import ROOT, need
 
-from flame import craft, elements, kit, library, outfits
+from flame import craft, elements, kit, library, outfits, people
 from flame.core import FlameError
 from flame.feats import Feats
 from flame.powers import Powers
@@ -125,6 +126,24 @@ def test_people_come_dressed(name, demo):
     good(s, demo.root)
     with pytest.raises(FlameError):
         s.look_of(outfit="astronaut")
+
+
+def test_clothes_have_a_shape_and_faces_follow_the_body(demo):
+    s = scene(demo.root)
+    s.victim("other", C, outfit="demon")
+    s.react("other", [(0, "ready"), (0.5, "slash"), (1.0, "brace")])
+    a = s._stand_in("other")
+    assert [m for _, m in a["moods"]] == ["angry", "shout", "wide"] and a["eyeGlow"] > 1
+    for body in ("block", "round"):
+        for x in people.pieces(a, "shout", body):
+            if "key" in x:
+                P, N, T = people.shape(x["key"][1])
+                assert np.isfinite(P).all() and np.allclose(np.linalg.norm(N[np.unique(T)], axis=1), 1, atol=0.01) and len(people.corners(x["key"][1])) == 3 * len(T), x
+    blocks, _ = s._pieces("other", 0.6)
+    assert sum(q[5] is not None for q in blocks) > 20  # the cut goes through the hair and the clothes too
+    for wrong in ({"mesh": "wings", "color": "#FFFFFF"}, {"mesh": "cape", "color": "#FFFFFF", "wings": 2}, {"on": "Tail", "low": 0, "high": 1, "color": "#FFFFFF"}, {"mesh": "cape"}, {"joint": "Neck", "color": "#FFFFFF"}):
+        with pytest.raises(FlameError):
+            s.look_of(wears=[wrong])
 
 
 ASKS = {
