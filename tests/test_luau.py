@@ -40,6 +40,31 @@ def test_python_and_luau_agree(showcase, tmp_path):
     suite("parity", showcase, tmp_path / "golden.json")
 
 
+def test_threads_and_rivers_in_the_game(demo, tmp_path):
+    """Living threads (whole, cut, burnt, tied to something that moves) and fire that lies where something went: played at every tier, and equal in Python and Luau."""
+    import golden
+
+    from flame import kit
+    s = kit.Scene("strands", "Strands", 2.0, palette="ember", world="night-arena", root=demo.root)
+    s.mark("hit", 1.0)
+    s.shot(0, (0, 5, 14), (0, 5, -14), 60)
+    n = s.point("hand", (0, 5, -10))
+    s.move(n, 0, [(0, (0, 0, 0)), (1.5, (4, 2, 0), "linear")])
+    s.cord(0.1, 1.6, (-8, 9, -16), n, cut="hit", pluck=[0.5])
+    s.cord(0.1, 1.8, (8, 9, -16), (-3, 1, -12), burn=(1.0, 0.5))
+    s.web(0.2, 1.7, [((-9, 1, -14), (8, 10, -18)), ((-8, 8, -12), (9, 2, -16)), ((-9, 5, -20), (9, 6, -12))], cut={1: 1.2})
+    s.fire_river(0.3, [(0.06 * i, (i - 6, 2 + i * 0.4, -12)) for i in range(12)])
+    s.blade_fire(0.4, [(0.05 * i, (i * 0.3, 3, -10), (i * 0.4, 6, -11)) for i in range(12)])
+    s.save()
+    demo("build", "strands")
+    plans = {"strands": json.loads((demo.root / "build/strands/plans/high.json").read_text())}
+    kinds = [l["kind"] for l in plans["strands"]["layers"]]
+    assert kinds.count("strand") > 8 and kinds.count("river") >= 2
+    (tmp_path / "golden.json").write_text(json.dumps(golden.golden(plans)))
+    suite("parity", demo, tmp_path / "golden.json")
+    suite("effects:0:1", demo)
+
+
 def test_parity_would_notice_a_difference(showcase, tmp_path):
     import golden
     g = golden.golden({"impact-spray": json.loads((showcase.root / "build/impact-spray/plans/high.json").read_text())})

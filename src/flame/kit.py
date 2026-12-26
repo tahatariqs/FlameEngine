@@ -394,7 +394,7 @@ class Scene(Strands, Powers):
                 seconds = max(min(seconds, 0.12), left - hi)
                 left -= seconds
             if hi > left > 0.03:
-                k["lifetimeSeconds"] = [round(min(lo, left * lo / hi), 4), round(left, 4)]
+                k["lifetimeSeconds"] = [round(max(0.05, min(lo, left * lo / hi)), 4), round(max(0.05, left), 4)]
         if seconds is not None:
             room = self.seconds - t
             if room <= 0.01:

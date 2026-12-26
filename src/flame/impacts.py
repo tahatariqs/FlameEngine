@@ -94,12 +94,21 @@ def _scrape(s, m, c):
     s.grind(m["t"], m["path"], m.get("normal", (0, 1, 0)), m["power"] * (0.6 if m.get("made") == "wood" else 1.0), c["sparks"])
 
 
+def _every(seconds, step):
+    n = max(2, round(seconds / step))
+    return [seconds * i / n for i in range(n + 1)]
+
+
 def _strain(s, m, c):
     if m.get("with") == "blade":  # steel that grinds on steel spits a little, now and then
         t, i = m["t"] + 0.3, 0
-        while t < m["until"] - 0.2:
-            s.sparks(t, m["at"], 5 + i % 3 * 3, (6, 18), (0.16, 0.4), 0.11, ["#FFF3D0", c["sparks"]], 46, (0, 1, 0), (120, 120), 1.4, 2.8)
-            t, i = t + 0.31 + 0.17 * (i * 5 % 3), i + 1
+        end, k = m["until"], min(1.6, m["power"])
+        s.light(m["t"], max(0.1, end - m["t"]), m["at"], 1.0, 15, "#FFC98A", [[round(x, 3), round((1.5 + 1.1 * ((n * 7) % 5) / 4) * k, 2) if x < end - m["t"] - 0.05 else 0] for n, x in enumerate(_every(end - m["t"], 0.07))])
+        while t < end - 0.12:
+            s.sparks(t, m["at"], round((7 + i % 3 * 6) * k), (9, 30), (0.16, 0.5), 0.13, ["#FFF3D0", c["sparks"]], 46, m.get("way") or (0, 1, 0), (130, 130), 1.6, 3.0)
+            if i % 3 == 0:
+                s.star(t, m["at"], 2.2 * k, 0.12, power=1.6, light=False)
+            t, i = t + 0.10 + 0.05 * (i * 5 % 3), i + 1
 
 
 def _burn(s, m, c):
@@ -155,6 +164,13 @@ def _stroke(s, m, c):
         s.fire_river(m["t"], m["path"], m["power"], c["fire"], width=1.25 * max(math.dist(k[1], k[2]) for k in m["path"]), burns=round(max(0.3, left), 3), rise=1.2)
     else:
         s.swing(m["t"], m["path"], m["power"], c["trail"], hold=round(max(0.1, left), 3), face=True)
+
+
+def _steam(s, m, c):
+    """A breath in the cold: a small cloud that leaves the mouth, slows down and is gone."""
+    k = m["power"]
+    for i in range(4):
+        s.puff(m["t"] + 0.07 * i, m["at"], 0.8 + 0.5 * k, 3, (2.0 + 2.5 * k, 4.5 + 4 * k), 0.8 + 0.2 * k, "#E8F1FA", 0.34, normal=m["way"], way=m["way"], spread=14)
 
 
 def _impact(s, m, c):
@@ -231,7 +247,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
 BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
-          "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact}
+          "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam}
 
 
 def chosen(moments: list[dict], swings: int = 9) -> list[dict]:

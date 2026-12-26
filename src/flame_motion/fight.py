@@ -323,6 +323,7 @@ class Shot:
         self.nudge = (0.0, 0.0, 0.0)  # and how far it was, and how much further away it went
         self.slows: list[tuple] = []  # stretches in slow motion
         self.rates: list[tuple] = []  # stretches with more or fewer drawings than the rest
+        self.open = 36.0  # degrees that heads turn towards the camera when it sees them from the side (0 = not at all)
         self.solid = True  # bodies and weapons are kept out of each other
         self.hidden: list = []  # tagged parts of the set that stand in the way, drawing by drawing
 
@@ -349,7 +350,8 @@ class Shot:
 
     def mark(self, name: str, at: float, **facts) -> str:
         """A moment sounds and effects can hang on. It may carry who, on, which way and how hard, or `where` = a place (right, up, forward)
-        of its own: s.mark("blast", 0.4, where=(0, 3, 90), power=2) is an explosion there."""
+        of its own: s.mark("blast", 0.4, where=(0, 3, 90), power=2) is an explosion there, s.mark("steam", 0.4, where=(act, "face"), power=1) a breath that
+        hangs in the cold air."""
         base, n, t = name, 2, float(at)
         while name in self.marks:
             name, n = f"{base}-{n}", n + 1
@@ -489,11 +491,18 @@ class Shot:
         self.mark("breach", at, where=(x, h * 0.5, z), power=power, normal=[-side, 0, 0])
         return x, z
 
+    def take_up(self, weapon: str) -> None:
+        """A weapon that lies about since an earlier shot is picked up in this one: it does not lie there any more."""
+        for _, q in self.fight.wreck:
+            if q.get("weapon") == weapon and "taken" not in q:
+                q["taken"] = len(self.fight.shots)
+                return
+
     def leftovers(self) -> None:
         """What broke in the shots before and lies near: put back into this one."""
         at = [a.at(0.0) for a in self.acts.values()]
         n = self.fight.shots.index(self) + 1
-        self.things += [q for k, q in self.fight.wreck if k < n and any(math.dist((q["keys"][0][1][0], q["keys"][0][1][2]), p) < 40 for p in at) and q not in self.things]
+        self.things += [q for k, q in self.fight.wreck if k < n < q.get("taken", 1e9) and any(math.dist((q["keys"][0][1][0], q["keys"][0][1][2]), p) < 40 for p in at) and q not in self.things]
 
     def impact(self, at, power: float = 1.0) -> None:
         """An impact frame: for two or three pictures the world is nothing but black, white and one colour. For the one or two heaviest blows of a fight."""
@@ -508,7 +517,8 @@ class Shot:
         return float(np.interp(t, *zip(*sorted(self.lights)))) if self.lights else 1.0
 
     def day(self, *keys) -> "Shot":
-        """How much sun and sky there is: (seconds, 0..1). 0 is a train in a tunnel or a cloud before the moon: lamps, sparks and fire are all the light left."""
+        """How much sun and sky there is: (seconds, 0..1). 0 is a train in a tunnel or a cloud before the moon: lamps, sparks and fire are all the light left.
+        It stays as it is in the shots after this one, until one of them says otherwise."""
         self.days += [(float(t), float(k)) for t, k in keys]
         return self
 
@@ -563,6 +573,8 @@ class Shot:
                 a.roots.append(a.place * CF((r.p[0], STAND, r.p[2]), r.r))
             a.world = [None] * len(ts)
             a.body_made = b
+        if self.open:
+            self._open_faces()
         for k in range(3):  # each one's hands move the other, so go round until it has settled
             for a in self.acts.values():
                 for q in a.touches:
@@ -572,6 +584,32 @@ class Shot:
             part(self)
         from .camera import settle
         settle(self)
+
+    def _open_faces(self) -> None:
+        """Seen from the side a block head is a blank wall: the face is only on its front. So heads turn a little towards the camera, as actors do on a stage."""
+        from .camera import settle
+        settle(self)
+        for a in self.acts.values():
+            turn = np.zeros(len(self.ts))
+            for i, t in enumerate(self.ts):
+                head = self.frames(a, i)["Neck"]
+                eye, ahead = self.fight.camera(self, t)[0].p - head.p, head.r @ np.array([0, 0, -1.0])
+                off = (math.degrees(math.atan2(-eye[0], -eye[2]) - math.atan2(-ahead[0], -ahead[2])) + 180) % 360 - 180
+                far = abs(off)
+                k = _smooth((far - 20) / 60) * _smooth((158 - far) / 44) * _smooth((head.r[1, 1] - 0.35) / 0.4)
+                turn[i] = math.copysign(self.open * k, off)
+            n = min(3, (len(turn) - 1) // 2)
+            w = np.hanning(2 * n + 3)[1:-1]
+            turn = np.convolve(np.pad(turn, n, mode="edge"), w / w.sum(), "valid")
+            for i, d in enumerate(turn):
+                if abs(d) > 0.5:
+                    P = self.frames(a, i)
+                    neck = P["Waist"].r.T @ axis_angle((0, 1, 0), math.radians(d)) @ P["Neck"].r
+                    far = math.degrees(math.acos(max(-1, min(1, (np.trace(neck) - 1) / 2))))
+                    was = a.rows[i].get("Neck", CF())
+                    if far > 74:
+                        neck = slerp_matrix(was.r, neck, 0.4)
+                    a.rows[i], a.world[i] = {**a.rows[i], "Neck": CF(was.p, neck)}, None
 
     def drawing(self, t: float) -> int:
         """Which drawing is on screen at a time."""
@@ -802,6 +840,8 @@ class Fight:
         s = Shot(self, round(seconds * 24) / 24, name or f"shot-{len(self.shots) + 1}", on)
         s.start = round(sum(q.length for q in self.shots), 6)
         s.without |= self.gone
+        if self.shots and (was := self.shots[-1].sun(1e9)) < 1.0:  # a tunnel goes on after the cut
+            s.day((0.0, was))
         self.shots.append(s)
         return s
 
@@ -906,4 +946,4 @@ def s_follow(s: Shot, v, t: float) -> np.ndarray:
     return p + a.place.r @ spot3(off)
 
 
-from . import beats, pairs  # noqa: E402,F401  what two do together adds itself to Shot, and finished pieces to Fight
+from . import beats, pairs, powers  # noqa: E402,F401  what two do together adds itself to Shot, and finished pieces to Fight

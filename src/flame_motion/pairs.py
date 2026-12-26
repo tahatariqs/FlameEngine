@@ -171,7 +171,8 @@ def press(s: Shot, a: Act, b: Act, at, seconds=1.2, spot="throat", way="across",
     rows = [(t + (0.0 if landed else 0.084), "stop", drive)]
     held = [(t + (0.0 if landed else 0.05), "snap", {"y": -0.5, "lean": -12, "bend": -6, "side": 10 * k, "cock": 12 * k, "nod": -8, "fwd": -0.3})]
     near = "left" if k > 0 else "right"  # the shoulder the blade comes over gives way
-    b.act("arm away", [(t, "snap", {f"{near[0]}_raise": -30, f"{near[0]}_out": 34, f"{near[0]}_elbow": 30})], back=0.25, moment=t, start=max(0.0, t - 0.06), groups=(near,)) if arms else None
+    away = {f"{near[0]}_raise": -58, f"{near[0]}_out": 24, f"{near[0]}_roll": 0, f"{near[0]}_elbow": 34, f"{near[0]}_wrist": 0}
+    b.act("arm away", [(t, "snap", away), (t + T, "stop", {**away, f"{near[0]}_out": 34})], back=0.25, moment=t, start=max(0.0, t - 0.06), groups=(near,)) if arms else None
     for i in range(1, n + 1):
         u, how = (1 if i % 2 else -0.6), "flow" if i < n else "stop"
         rows.append((t + T * i / n, how, {**drive, "lean": 24 + 6 * u, "fwd": 0.45 + 0.2 * u, "twist": (12 + 5 * u) * k, "y": -0.85 - 0.12 * u}))
@@ -335,9 +336,9 @@ def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power
     for who, way in zip((a, b), ways):
         who.slash(t, way, power=power, stopped=True)
         if seconds:
-            lock = {"y": -0.7, "lean": 17, "bend": 10, "nod": -4, "turn": -14, "twist": -10, "fwd": 0.3, "w_plane": 84, "w_angle": 6, "w_lag": 58, "w_reach": 1.36, "w_high": -0.1, **arm("back", "left", elbow=50, out=34)}
+            lock = {"y": -0.7, "lean": 17, "bend": 10, "nod": -4, "turn": -14, "twist": -10, "fwd": 0.3, "w_plane": 84, "w_angle": 6, "w_lag": 58, "w_reach": 1.36, "w_high": -0.85, **arm("back", "left", elbow=50, out=34)}
             n = max(2, round(seconds / 0.4))
-            rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 17 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.3 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": 0.1 * (i % 2), "twist": -10 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
+            rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 17 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.3 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": -0.85 + 0.2 * (i % 2), "twist": -10 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
             who.act("lock", rows, back=0.25, moment=t + 0.05, start=t + 0.03)
             who.tremble(t + 0.1, seconds, 1.2 * power)
     b.touch("right", t + (0.084 if seconds else 0), lambda i: blade(a, s.frames(a, i)).at((0, 0, -la)) + blade(b, s.frames(b, i)).r[:, 2] * lb, hold=max(0.04, seconds - 0.08), ease_in=0.1, ease_out=0.2, assist=0.4, gap=0, keep=True)
