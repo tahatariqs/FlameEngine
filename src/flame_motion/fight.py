@@ -314,11 +314,13 @@ class Shot:
         self.lines: list[dict] = []
         self.strokes: list[dict] = []
         self.lights: list[tuple] = []
+        self.days: list[tuple] = []
         self.hits: list[dict] = []
         self.own: list[dict] = []  # what blocks know will happen; a mark of the script for the same thing goes first
         self.without: set[str] = set()
         self.free: tuple | None = None  # how far the camera may be turned (sideways, up) until the faces and the blows can be seen
-        self.nudge = (0.0, 0.0)  # and how far it was
+        self.broken: list[tuple] = []  # (seconds, tag): parts of the set that are gone from then on
+        self.nudge = (0.0, 0.0, 0.0)  # and how far it was, and how much further away it went
         self.slows: list[tuple] = []  # stretches in slow motion
         self.rates: list[tuple] = []  # stretches with more or fewer drawings than the rest
         self.solid = True  # bodies and weapons are kept out of each other
@@ -435,8 +437,12 @@ class Shot:
         return self
 
     def thing(self, id: str, keys: list, **box) -> None:
-        """Something that moves by itself in this shot: a thrown weapon, a door. keys = [(seconds, (right, up, forward), (pitch, yaw, roll))]."""
-        self.things.append({"id": id, "keys": keys, **box})
+        """Something that moves by itself in this shot: a thrown weapon, a door. keys = [(seconds, (right, up, forward), (pitch, yaw, roll))].
+        weapon="spear" is a weapon, boxes=[(size, place, colour)] blocks of your own; stays=True leaves it lying there for the rest of the fight."""
+        q = {"id": id, "keys": keys, **box}
+        self.things.append(q)
+        if box.get("stays"):  # it lies there in the shots that follow too
+            self.fight.wreck.append((len(self.fight.shots), {**q, "keys": [(0.0, *keys[-1][1:]), (1e3, *keys[-1][1:])]}))
 
     def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0, fire=None, burns: float = 0.4) -> None:
         """Something taut between two ends: a thread, a rope, a chain. An end is a place, or (act, "right-hand"). `drawn` = seconds in which it
@@ -449,6 +455,46 @@ class Shot:
         seconds and gone after `seconds`. For the loop of a last cut, seen from far away. Flame FX paints it, as fire or as plain light."""
         self.strokes.append({"at": float(at), "points": [tuple(map(float, p)) for p in points], "seconds": seconds, "drawn": drawn, "wide": wide, "burning": burning, "power": power, "who": who.who.id if who else None})
 
+    def breach(self, at, door: int | None = None, power: float = 1.0) -> tuple[float, float]:
+        """A door in the side of the place (`f.doors`, the train has two) is kicked off its hinges at a time: it breaks into planks that fly across, and
+        they lie there for the rest of the fight. Gives back where the door is: (right, forward). Without `door` it takes the one nearest to the middle."""
+        import random
+        f = self.fight
+        whole = [d for d in f.doors if d["tag"] not in f.gone]
+        if not whole:
+            raise FlameError("There is no door left that could break.", "no-door", fix='f.place("train") has two. In other places let somebody come out of the dark, or from above.')
+        d = whole[door] if door is not None else min(whole, key=lambda d: math.dist(d["at"], f.middle))
+        (x, z), (w, h), side, r = d["at"], d["size"], d["side"], random.Random(d["tag"])
+        self.broken.append((float(at), d["tag"]))
+        f.gone.add(d["tag"])
+        n, rows = 4, [(0.0, 0.42), (0.42, 1.0)]
+        for i in range(n):
+            for lo, hi in rows:
+                tall, wide = (hi - lo) * h - 0.08, w / n - 0.04
+                p = np.array([x, (lo + hi) / 2 * h, z - w / 2 + (i + 0.5) * w / n])
+                v = np.array([-side * r.uniform(15, 30) * (0.8 + 0.4 * power), r.uniform(3, 14), (i - 1.5) * r.uniform(3, 8) + r.uniform(-4, 4)])
+                spin, keys, q, e, t = (r.uniform(-500, 500), r.uniform(-260, 260), r.uniform(-420, 420)), [(float(at), tuple(p), (0, 0, 0))], p.copy(), np.zeros(3), float(at)
+                while q[1] > 0.2 or v[1] > 0:
+                    t += 1 / 24
+                    v[1] -= 62 / 24
+                    q, e = q + v / 24, e + np.array(spin) / 24
+                    if abs(q[0]) > abs(x) - 1.2 and q[0] * side < 0:  # the other wall throws it back
+                        q[0], v[0] = -side * (abs(x) - 1.2), -v[0] * 0.25
+                    keys.append((round(t, 4), (float(q[0]), max(0.2, float(q[1])), float(q[2])), tuple(e)))
+                flat = (360.0 * round(e[0] / 360), e[1], 90.0 + 180 * round((e[2] - 90) / 180))  # it comes to rest on its broad side
+                keys.append((round(t + 0.1, 4), (float(q[0]) + v[0] * 0.04, 0.2 + 0.12 * r.random(), float(q[2]) + v[2] * 0.04), flat))
+                boxes = [((0.28, tall, wide), (0, 0, 0), _tint(d["color"], r.uniform(0.75, 1.15)))]
+                self.things.append({"id": f"{d['tag']}-plank", "keys": keys, "boxes": boxes, "stays": True, "made": "wood"})
+                f.wreck.append((len(f.shots), {"id": f"{d['tag']}-plank", "keys": [(0.0, *keys[-1][1:]), (1e3, *keys[-1][1:])], "boxes": boxes, "stays": True, "made": "wood"}))
+        self.mark("breach", at, where=(x, h * 0.5, z), power=power, normal=[-side, 0, 0])
+        return x, z
+
+    def leftovers(self) -> None:
+        """What broke in the shots before and lies near: put back into this one."""
+        at = [a.at(0.0) for a in self.acts.values()]
+        n = self.fight.shots.index(self) + 1
+        self.things += [q for k, q in self.fight.wreck if k < n and any(math.dist((q["keys"][0][1][0], q["keys"][0][1][2]), p) < 40 for p in at) and q not in self.things]
+
     def impact(self, at, power: float = 1.0) -> None:
         """An impact frame: for two or three pictures the world is nothing but black, white and one colour. For the one or two heaviest blows of a fight."""
         self.mark("impact", at, power=power)
@@ -460,6 +506,14 @@ class Shot:
 
     def lit(self, t: float) -> float:
         return float(np.interp(t, *zip(*sorted(self.lights)))) if self.lights else 1.0
+
+    def day(self, *keys) -> "Shot":
+        """How much sun and sky there is: (seconds, 0..1). 0 is a train in a tunnel or a cloud before the moon: lamps, sparks and fire are all the light left."""
+        self.days += [(float(t), float(k)) for t, k in keys]
+        return self
+
+    def sun(self, t: float) -> float:
+        return float(np.interp(t, *zip(*sorted(self.days)))) if self.days else 1.0
 
     def warp(self):
         rows = [(0.0, 0.0)]
@@ -489,6 +543,7 @@ class Shot:
         return out
 
     def solve(self) -> None:
+        self.leftovers()
         ts, warp = self.drawings(), self.warp()
         self.ts = ts
         for a in self.acts.values():
@@ -524,7 +579,7 @@ class Shot:
 
     def away(self, i: int) -> frozenset:
         """What is left out of the set at drawing i."""
-        return frozenset(self.without) | (self.hidden[i] if self.hidden else frozenset())
+        return frozenset(self.without) | {g for t, g in self.broken if self.ts[i] >= t - 1e-6} | (self.hidden[i] if self.hidden else frozenset())
 
     def glide(self, a: Act, i: int, now: float | None, fast: float = 9.0):
         """How far a fast body has travelled since its last drawing: the pose waits for the next drawing, the way over the ground does not.
@@ -686,6 +741,9 @@ class Fight:
         self.space: tuple | None = None
         self.side: int | None = None  # which side of the two the camera is on, for beats.py
         self.middle, self.way, self.length = (0.0, 0.0), np.array([0.0, 1.0]), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
+        self.doors: list[dict] = []  # doors of the place that somebody can break out of
+        self.gone: set[str] = set()  # tagged parts that are broken for good
+        self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.done = False
@@ -739,6 +797,7 @@ class Fight:
         on = self.on if on is None else on
         s = Shot(self, round(seconds * 24) / 24, name or f"shot-{len(self.shots) + 1}", on)
         s.start = round(sum(q.length for q in self.shots), 6)
+        s.without |= self.gone
         self.shots.append(s)
         return s
 
@@ -795,13 +854,17 @@ class Fight:
         return work.save_fight(self)
 
 
+def _tint(color: str, k: float) -> str:
+    return "#" + "".join(f"{max(0, min(255, round(int(color[i:i + 2], 16) * k))):02X}" for i in (1, 3, 5))
+
+
 def _turned(eye, at, nudge) -> np.ndarray:
-    """The eye, led round what it looks at by (degrees to the side, degrees up)."""
+    """The eye, led round what it looks at by (degrees to the side, degrees up, how much further away)."""
     if not any(nudge):
         return eye
     d = axis_angle((0, 1, 0), math.radians(nudge[0])) @ (eye - at)
     flat = float(np.hypot(d[0], d[2])) or 1e-6
-    r, e = float(np.linalg.norm(d)), math.radians(max(-24.0, min(74.0, math.degrees(math.atan2(d[1], flat)) + nudge[1])))
+    r, e = float(np.linalg.norm(d)) * (1 + (nudge[2] if len(nudge) > 2 else 0.0)), math.radians(max(-24.0, min(74.0, math.degrees(math.atan2(d[1], flat)) + nudge[1])))
     p = at + np.array([d[0] / flat * r * math.cos(e), r * math.sin(e), d[2] / flat * r * math.cos(e)])
     p[1] = max(0.45, p[1])
     return p

@@ -303,6 +303,10 @@ def _met(shot, h: dict, S: _Set) -> dict:
     g, c = S.floor(body)
     if kind in ("land", "fall", "stomp"):
         return {**out, "at": _v((body[0], g, body[2])), "normal": [0, 1, 0], "way": _v(unit(v * [1, 0, 1])) if np.hypot(v[0], v[2]) > 1 else [0, 0, 0], "surface": c, "speed": round(float(np.linalg.norm(v)), 1)}
+    if kind == "slam":  # somebody is driven into the ground: it is where they lie
+        q = shot.frames(b or a, i)["Waist"].p
+        g, c = S.floor(q + [0, 1.0, 0])
+        return {**out, "at": _v((q[0], g, q[2])), "normal": [0, 1, 0], "way": [0, -1, 0], "surface": c, "speed": round(float(np.linalg.norm(v)), 1), "with": "body"}
     q = _tip(a, P, "blade", t)
     return {**out, "at": _v(q[1] if q else P["RightWrist"].p), "way": _v(P["Waist"].r @ [0, 0, -1.0]), "speed": 0.0}
 
@@ -321,6 +325,33 @@ def _closest(a, b, c, d) -> tuple[np.ndarray, np.ndarray]:
     t = min(1.0, max(0.0, (B * s + E) / max(C, 1e-9)))
     s = min(1.0, max(0.0, (B * t - D) / max(A, 1e-9)))
     return a + u * s, c + v * t
+
+
+def scars(shot) -> list[dict]:
+    """What earlier shots have broken and what is still to be seen in this one: holes in walls and floors, for Flame FX. They make no sound."""
+    out, f = [], shot.fight
+    here = [a.ground(0.0).p for a in shot.acts.values()]
+    for s in f.shots[:f.shots.index(shot)]:
+        acts = {a.who.id: a for a in s.acts.values()}
+        for h in s.hits + s.own:
+            kind = h["id"].rstrip("0123456789").rstrip("-")
+            a = acts.get(h.get("on") or h.get("who"))
+            if kind not in ("wall", "slam") or a is None:
+                continue
+            g = a.ground(min(h["t"], s.seconds))
+            p, n = g.p + [0, 0.02, 0], np.array([0.0, 1.0, 0.0])
+            if kind == "wall":
+                far = a.wall_behind(max(0.0, h["t"] - 0.1))
+                if far is None:
+                    continue
+                n = -g.r[:, 2]
+                p = a.ground(max(0.0, h["t"] - 0.1)).p + [0, 3.0, 0] - n * (far + 0.65)
+            if any(np.linalg.norm(p - q["at"]) < 4 for q in out) or not here or min(np.linalg.norm(p - q) for q in here) > 60:
+                continue
+            S = _Set(s)
+            c = S.floor(p + [0, 1, 0])[1] if kind == "slam" else (S.wall(p + n) or (0, 0, 0, None))[3]
+            out.append({"kind": "scar", "t": 0.0, "at": _v(p), "normal": _v(n), "way": _v(-n), "power": h.get("power", 1.5), "speed": 0.0, "surface": c, "floor": round(S.floor(p + n)[0], 3)})
+    return out[-3:]
 
 
 def moments(shot) -> list[dict]:

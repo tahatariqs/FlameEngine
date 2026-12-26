@@ -366,27 +366,35 @@ def forest(f, way=(-20.0, 140.0), wide=(-24.0, 20.0), seed: int = 7, trees: int 
     f.middle, f.length = (-1.0, (a + b) / 2), b - a
 
 
-def train(f, way=(-34.0, 78.0), seed: int = 3, wall="#27594E", wood="#6A3522", cloth="#9C2430", rug="#5A1A2C", lamp="#FFC98A") -> None:
+def train(f, way=(-34.0, 78.0), seed: int = 3, wall="#27594E", wood="#6A3522", cloth="#9C2430", rug="#5A1A2C", lamp="#FFC98A", doors=((-1, 22.5), (-1, 58.5))) -> None:
     """A carriage of an old luxury train at sunset: panelled walls with tall windows behind which the land rushes by, curtains, a long rug, brass lamps, a
-    round ceiling, a door at each end. It runs along forward, 16 studs wide and 11 high inside; the camera stays in it."""
+    round ceiling, a door at each end. It runs along forward, 16 studs wide and 11 high inside; the camera stays in it. doors = compartments beside
+    it: (-1 left or 1 right, how far along); somebody can break out of one, see `shot.breach`."""
     a, b = way
     mid, long, brass = (a + b) / 2, b - a, "#C9922F"
     trim, dark = _shade(wood, 1.25), _shade(wood, 0.55)
     f.box((0, -0.5, mid), (17, 1, long), _shade(wood, 0.95), made="wood")
     f.box((0, 0.02, mid), (6.4, 0.06, long), rug, made="carpet")
+    doors = [(int(math.copysign(1, x)), round((z - 4.5) / 9) * 9 + 4.5) for x, z in doors if a + 6 < z < b - 6]
+    f.doors = [{"tag": f"door-{i + 1}", "at": (x * 8.3, z), "side": x, "size": (4.7, 7.9), "color": _shade(wood, 1.1)} for i, (x, z) in enumerate(doors)]
+    for i, (x, z) in enumerate(doors):
+        _compartment(f, x, z, wall, wood, brass, lamp, f"door-{i + 1}")
     for x in (-1, 1):  # what somebody can be thrown against
-        f.box((x * 8.4, 1.75, mid), (0.8, 3.5, long), wall, made="wood")
         f.box((x * 8.4, 9.85, mid), (0.8, 2.7, long), wall, made="wood")
         _put(f, "Block", (x * 3.32, 0.03, mid), (0.16, 0.075, long), brass, "metal")
-        _put(f, "Bevel", (x * 7.86, 0.32, mid), (0.3, 0.64, long), wood, "wood")
-        _put(f, "Bevel", (x * 7.80, 0.68, mid), (0.22, 0.12, long), trim, "wood")
-        _put(f, "Bevel", (x * 7.72, 3.46, mid), (0.62, 0.16, long), trim, "wood")  # the sill
-        _put(f, "Bevel", (x * 7.86, 3.26, mid), (0.32, 0.22, long), wood, "wood")
+        cuts = [a, *(z + q * 2.45 for z in sorted(z for s, z in doors if s == x) for q in (-1, 1)), b]
+        for p, q in zip(cuts[::2], cuts[1::2]):  # between the doors
+            m, n = (p + q) / 2, q - p
+            f.box((x * 8.4, 1.75, m), (0.8, 3.5, n), wall, made="wood")
+            _put(f, "Bevel", (x * 7.86, 0.32, m), (0.3, 0.64, n), wood, "wood")
+            _put(f, "Bevel", (x * 7.80, 0.68, m), (0.22, 0.12, n), trim, "wood")
+            _put(f, "Bevel", (x * 7.72, 3.46, m), (0.62, 0.16, n), trim, "wood")  # the sill
+            _put(f, "Bevel", (x * 7.86, 3.26, m), (0.32, 0.22, n), wood, "wood")
+            _put(f, "Cylinder", (x * 7.42, 2.55, m), (0.16, n - 0.6, 0.16), brass, "metal", turn=(90, 0, 0))
         _put(f, "Bevel", (x * 7.84, 8.72, mid), (0.36, 0.34, long), wood, "wood")
         _put(f, "Bevel", (x * 7.74, 8.94, mid), (0.5, 0.14, long), trim, "wood")
         _put(f, "Bevel", (x * 7.70, 10.0, mid), (0.6, 0.5, long), wood, "wood")
         _put(f, "Bevel", (x * 7.44, 10.28, mid), (0.36, 0.16, long), brass, "metal")
-        _put(f, "Cylinder", (x * 7.42, 2.55, mid), (0.16, long, 0.16), brass, "metal", turn=(90, 0, 0))
         _put(f, "Cylinder", (x * 7.30, 8.30, mid), (0.12, long, 0.12), brass, "metal", turn=(90, 0, 0))
         n0 = math.ceil((a - 5) / 9)
         for n in range(n0, int((b + 5) // 9) + 1):
@@ -400,7 +408,7 @@ def train(f, way=(-34.0, 78.0), seed: int = 3, wall="#27594E", wood="#6A3522", c
                 _put(f, "Bevel", (x * 7.58, 2.55, z), (0.42, 0.12, 0.12), brass, "metal")
                 _put(f, "Bevel", (x * 7.56, 8.30, z), (0.5, 0.12, 0.12), brass, "metal")
             z += 4.5
-            if not a < z < b:
+            if not a < z < b or (x, z) in doors:
                 continue
             f.box((x * 8.62, 6.0, z), (0.12, 5.2, 7.0), "#26304A", made="glass", drawn=False)
             _put(f, "Block", (x * 8.70, 6.0, z), (0.06, 5.4, 7.2), "#33485C", "view", glow=1.0)
@@ -436,8 +444,30 @@ def train(f, way=(-34.0, 78.0), seed: int = 3, wall="#27594E", wood="#6A3522", c
             _put(f, "Bevel", (x * 3.4, 3.9, z + q * 0.46), (0.5, 7.8, 0.16), dark, "wood")
     f.inside((-7.0, 0.3, a + 0.9), (7.0, 10.2, b - 0.9))
     f.middle, f.length = (0.0, mid), long - 4
-    lamps = [((0, 9.4, float(z)), 24.0, 1.1) for z in np.arange(math.ceil(a / 18) * 18.0 + 4.5, b, 18.0)] + [((x * 6.6, 7.0, n * 9.0), 9.0, 0.9) for x in (-1, 1) for n in range(math.ceil(a / 9), int(b // 9) + 1)]
+    lamps = [((x * 12.5, 6.6, z), 13.0, 1.5) for x, z in doors] + [((0, 9.4, float(z)), 24.0, 1.1) for z in np.arange(math.ceil(a / 18) * 18.0 + 4.5, b, 18.0)] + [((x * 6.6, 7.0, n * 9.0), 9.0, 0.9) for x in (-1, 1) for n in range(math.ceil(a / 9), int(b // 9) + 1)]
     f.light = {"lamps": [{"at": spot(p), "range": r, "color": lamp, "strength": k} for p, r, k in lamps], **f.light}
+
+
+def _compartment(f, x: int, z: float, wall: str, wood: str, brass: str, lamp: str, tag: str) -> None:
+    """A door in the side of the carriage and the small lit room behind it."""
+    face, trim, dark = -90.0 * x, _shade(wood, 1.25), _shade(wood, 0.5)
+    for q in (-1, 1):
+        f.box((x * 8.4, 6.0, z + q * 2.95), (0.8, 5.4, 1.0), wall, made="wood")
+        f.box((x * 11.9, 4.5, z + q * 3.4), (6.4, 9.0, 0.4), _shade(wall, 0.8), made="wood")
+    f.box((x * 8.4, 8.4, z), (0.8, 0.9, 5.2), wall, made="wood")
+    f.box((x * 11.9, -0.25, z), (6.4, 0.5, 6.6), _shade(wood, 0.8), made="wood")
+    f.box((x * 15.2, 4.5, z), (0.4, 9.0, 6.8), _shade(wall, 0.9), made="wood")
+    f.box((x * 11.9, 9.1, z), (6.4, 0.3, 6.6), dark, made="wood")
+    _put(f, "Bevel", (x * 14.4, 1.5, z), (1.6, 0.9, 6.0), "#7A2030", "cloth")  # a seat
+    _put(f, "Bevel", (x * 14.9, 3.4, z), (0.6, 3.2, 6.0), "#7A2030", "cloth")
+    _put(f, "Ball", (x * 14.6, 7.0, z), (0.9, 0.9, 0.9), lamp, glow=2.4)
+    _put(f, frame(5.7, 8.7, 0.5, 0.42), (x * 7.98, 4.25, z), 1.0, wood, "wood", turn=(0, face, 0))
+    w, h = 4.7, 7.9
+    f.box((x * 8.3, h / 2, z), (0.3, h, w), _shade(wood, 1.1), made="wood", tag=tag)
+    _put(f, frame(3.4, 3.4, 0.26, 0.2), (x * 8.14, 5.5, z), 1.0, brass, "metal", turn=(0, face, 0), tag=tag)
+    _put(f, "Block", (x * 8.12, 5.5, z), (0.05, 3.0, 3.0), lamp, glow=1.0, tag=tag)
+    _put(f, frame(3.4, 2.5, 0.26, 0.2), (x * 8.14, 2.0, z), 1.0, trim, "wood", turn=(0, face, 0), tag=tag)
+    _put(f, "Ball", (x * 7.9, 3.7, z - 1.95), (0.34, 0.34, 0.34), brass, "metal", tag=tag)
 
 
 def _shade(color: str, k: float) -> str:

@@ -1092,7 +1092,7 @@ class Scene(Strands, Powers):
     def _puffs(self, color, seed=3) -> str:
         """Painted billows, light on top: dust of a colour."""
         t = lambda k: mix(color, "#FFFFFF", k)
-        return self.flipbook("smoke-puff", 1024, 4, 1.0, [t(0.52), t(0.52), t(0.42), t(0.32), t(0.22), t(0.10)], seed=seed, glow=0.0)
+        return self.flipbook("dust-roll", 1024, 4, 1.0, [mix(color, "#000000", 0.30), mix(color, "#000000", 0.12), t(0.06), t(0.20), t(0.36), t(0.52)], seed=seed)
 
     def puff(self, at, where, size=4, count=8, speed=(4, 14), seconds=0.8, color="#A08B74", opacity=0.75, normal=(0, 1, 0), way=None, spread=None, reach=0.5, rise=1.0, seed=3) -> None:
         """A handful of small painted dust billows that burst off a surface and curl away along it: a landing, a step, a wall that was hit.
@@ -1103,8 +1103,8 @@ class Scene(Strands, Powers):
             turn, wide, box = self._facing(normal), [180, 8], {"shape": "Cylinder", "size": _round([size * reach, 0.2, size * reach]), "surface": True}
         for share, k, fast, sd in ((0.6, 1.0, 1.0, seed), (0.5, 0.58, 1.15, seed + 5)):  # big ones and small ones: all alike would be a string of beads
             z, n = size * k, max(1, round(count * share))
-            self.add("burst", at, None, where, "puff", asset=self._puffs(color, sd), count=n, lifetimeSeconds=seconds * (0.72 + 0.28 * k), speed=[speed[0] * fast, speed[1] * fast], spreadDegrees=wide, drag=4.2, acceleration=[0, rise, 0], rotation=turn, size=[[0, z * 0.22], [0.18, z * 0.62], [1, z]], rotationDegrees=[-180, 180], rotationSpeed=[-50, 50],
-                     opacity=[[0, opacity], [0.4, opacity * 0.8], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter=box, importance=5)
+            self.add("burst", at, None, where, "puff", asset=self._puffs(color, sd), count=n, lifetimeSeconds=seconds * (0.72 + 0.28 * k), speed=[speed[0] * fast, speed[1] * fast], spreadDegrees=wide, drag=4.2, acceleration=[0, rise, 0], rotation=turn, size=[[0, z * 0.40], [0.16, z * 0.95], [1, z * 1.55]], rotationDegrees=[-180, 180], rotationSpeed=[-40, 40],
+                     opacity=[[0, opacity], [0.35, opacity * 0.72], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter=box, importance=5)
 
     def hit(self, at, where, way=(0, 0, -1), power=1.0, palette=None) -> None:
         """A blow that lands on a body: a torn white star for two or three pictures, needles of light on through the body the way the blow
@@ -1150,7 +1150,7 @@ class Scene(Strands, Powers):
         way = [path[-1][1][i] - path[0][1][i] for i in range(3)]
         for q, s in ((1.0, 3), (0.6, 8)):
             self.add("stream", t0, T, n, "scuff-dust", asset=self._puffs(color, s), rate=min(90, max(10, far * 3.2 * q / T)), lifetimeSeconds=0.42 + 0.22 * power, speed=[1, 3 + 4 * power], spreadDegrees=[60, 26], rotation=list(_round(_aim((way[0], max(0.2, far * 0.3), way[2])))), drag=3.4, acceleration=[0, 0.8, 0], space="world",
-                     size=[[0, z * 0.3], [0.25, z * 0.75 * (1.6 - q)], [1, z * 1.2 * (1.6 - q)]], rotationDegrees=[-180, 180], rotationSpeed=[-60, 60], opacity=[[0, 0.6], [0.5, 0.45], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter={"shape": "Box", "size": [0.6, 0.1, 0.6]}, importance=5)
+                     size=[[0, z * 0.45], [0.25, z * 1.05 * (1.6 - q)], [1, z * 1.7 * (1.6 - q)]], rotationDegrees=[-180, 180], rotationSpeed=[-60, 60], opacity=[[0, 0.6], [0.5, 0.45], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter={"shape": "Box", "size": [0.6, 0.1, 0.6]}, importance=5)
 
     def grind(self, at, path, normal=(0, 1, 0), power=1.0, palette=None) -> None:
         """A blade that is dragged along a wall or the floor: sparks spray off it the whole way and a glowing scratch stays behind."""

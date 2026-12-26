@@ -13,7 +13,7 @@ uniform mat4 u_vp; uniform vec3 u_eye; uniform float u_time; uniform vec4 u_clip
 uniform vec3 u_keyDir,u_keyCol,u_fillUp,u_fillDown,u_rimDir,u_rimCol,u_fogCol; uniform float u_fog,u_env;
 uniform int u_nl; uniform vec4 u_lp[16]; uniform vec4 u_lc[16];
 uniform vec3 u_skyTop,u_skyHor,u_skyGround,u_moonDir,u_moonCol,u_moonGlow,u_cloudCol,u_cloudLit; uniform float u_moonSize,u_stars,u_clouds,u_cloudT,u_cloudScale,u_horizonGlow,u_moonRim,u_moonHeat,u_painted;
-uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform float u_shadowOn,u_beyond;
+uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform float u_shadowOn,u_beyond,u_day;
 vec3 lin(vec3 c){return pow(max(c,vec3(0)),vec3(2.2));}
 """
 
@@ -106,8 +106,8 @@ vec2 faceOf(vec3 p,vec3 n){vec3 a=abs(n);return a.x>a.y&&a.x>a.z?p.zy:a.y>a.z?p.
 float seen(float f,float px){return smoothstep(.55,.12,f*px);} // detail of f waves a stud fades out where a pixel is too big for it
 void made(int mat,float seed,inout vec3 base,inout vec3 N,inout float gloss){
   vec2 q=faceOf(lp,ln); float px=max(length(dFdx(lp)),length(dFdy(lp)))+1e-5;
-  if(mat==8){ vec3 a=abs(ln); vec2 s=a.x>a.y&&a.x>a.z?big.zy:a.y>a.z?big.xz:big.xy; if(s.y>s.x)q=q.yx; q+=seed*vec2(3.7,0.); float w=1.15,row=floor(q.y/w),r=h1(row*7.3+seed*13.+floor(dot(ln,vec3(3,5,7))+.5)),f=fract(q.y/w);
-    float cut=fract(q.x/9.+r*5.),gap=min(min(f,1.-f)*w,min(cut,1.-cut)*9.); float wave=fbm3(vec2(q.x*.22,q.y*.9)+r*9.),k=seen(9.,px),grain=mix(.5,fbm(vec2(q.x*.55+r*20.,(q.y+wave*.55)*9.)),k),ring=mix(.5,sin((q.y+wave*1.3)*22.+r*30.)*.5+.5,seen(5.,px));
+  if(mat==8){ vec3 a=abs(ln); vec2 s=a.x>a.y&&a.x>a.z?big.zy:a.y>a.z?big.xz:big.xy; if(s.y>s.x)q=q.yx; bool one=abs(big.x-1.)+abs(big.y-1.)+abs(big.z-1.)<.01; /* a piece cut to size has no seams, its grain runs up */ if(one)q=a.y>.6?lp.xz:vec2(lp.y,lp.x+lp.z); q+=seed*vec2(3.7,0.); float w=one?1e3:1.15,row=floor(q.y/w),r=h1(row*7.3+seed*13.+floor(dot(ln,vec3(3,5,7))+.5)),f=fract(q.y/w);
+    float cut=one?.5:fract(q.x/9.+r*5.),gap=min(min(f,1.-f)*w,min(cut,1.-cut)*9.); float wave=fbm3(vec2(q.x*.22,q.y*.9)+r*9.),k=seen(9.,px),grain=mix(.5,fbm(vec2(q.x*.55+r*20.,(q.y+wave*.55)*9.)),k),ring=mix(.5,sin((q.y+wave*1.3)*22.+r*30.)*.5+.5,seen(5.,px));
     float g=mix(.9,smoothstep(.0,.05,gap),seen(4.,px)); base*=(.62+.50*r)*(.70+.50*grain+.16*ring)*mix(.30,1.,g); N=bumped(N,g*.03+grain*.010*k,1.); gloss=.55-.3*grain; }
   else if(mat==9){ float fold=fbm3(vec2(q.x*1.5+seed,q.y*.55)*1.3),wash=mix(.5,fbm3(vec2(q.x*5.+q.y*2.+seed,q.y*3.4)),seen(5.,px)); base*=.66+.60*fold+.10*wash; gloss=.08; }
   else if(mat==10){ vec2 c=vec2(q.x/3.2,q.y/3.2); vec2 f=fract(c)-.5; float d=abs(f.x)+abs(f.y),r=length(f),e=px/3.2; float dia=smoothstep(.030+e,.012,abs(d-.40)),in1=smoothstep(.024+e,.010,abs(d-.29)),dot_=smoothstep(.15+e,.13-e,r)*(.4+.6*smoothstep(-.2,.2,cos(atan(f.y,f.x)*8.)));
@@ -133,7 +133,9 @@ vec3 view(vec3 at,vec3 N,vec3 tint){
     a=smoothstep(h+px*.6+.02,h-px*.6-.02,p.y); float haze=exp(-k*.72); vec3 q=mix(tint*mix(.05,.16,haze)+warm*.035,warm*.78+tint*.10,haze*.86); q*=.82+.36*fbm3(vec2(u*.11/(1.+k*.2),p.y*.16)); q+=u_keyCol*.05*(1.-haze)*smoothstep(3.,-.5,h-p.y);
     c=mix(c,q,a); }
   { vec3 p=at+d*(16./into); float u=dot(p,T)+run,f=fract(u/74.),s=(f-.5)*2.; for(int i=0;i<2;i++){ float y=12.5+float(i)*1.6-3.2*(1.-s*s),e=.05+16./into*.0014; c=mix(c,tint*.06,smoothstep(e*1.8,e*.4,abs(p.y-y))*.75); } c=mix(c,tint*.05,smoothstep(1.35,.25,min(f,1.-f)*74.)*step(p.y,15.)*.72); } // wires that dip from pole to pole
-  vec2 g=vec2(dot(at,T),at.y); float gl=g.x*.55+g.y; c+=(u_keyCol*.05+.012)*(smoothstep(.02,.0,abs(fract(gl*.17)-.5)-.09)+.6*smoothstep(.02,.0,abs(fract(gl*.17+.22)-.5)-.02)); c+=u_fillUp*.6*pow(1.-into,4.); return c; }
+  vec2 g=vec2(dot(at,T),at.y); float gl=g.x*.55+g.y; c+=(u_keyCol*.05+.012)*(smoothstep(.02,.0,abs(fract(gl*.17)-.5)-.09)+.6*smoothstep(.02,.0,abs(fract(gl*.17+.22)-.5)-.02)); 
+  if(u_day<1.){ float u=dot(at,T)+run*2.2,l=smoothstep(.10,.02,abs(fract(u/58.)-.5))*smoothstep(1.6,.2,abs(at.y-6.9)); vec3 rock=u_fillUp*(.10+.16*fbm3(vec2(u*.02,at.y*1.3))); c=mix(rock+vec3(1.,.55,.20)*l*2.4,c,u_day); } // in a tunnel: black rock, and its lamps that shoot past
+  c+=u_fillUp*.6*pow(1.-into,4.); return c; }
 vec3 inked(vec3 base,vec3 N,vec3 V,float gloss){ // light falls in flat steps, and the side away from the camera keeps a bright rim
   float sh=shade(wp+N*.05),nl=dot(N,u_keyDir); float q=(smoothstep(-.02,.04,nl)*.55+smoothstep(.45,.52,nl)*.45)*sh; vec3 c=base*(mix(u_fillDown,u_fillUp,N.y*.5+.5)+u_keyCol*q);
   for(int i=0;i<u_nl;i++){vec3 D=u_lp[i].xyz-wp;float d=length(D),R=u_lp[i].w;if(d>=R)continue;float k=1.-d/R,f=max(dot(N,D/max(d,1e-3))*.75+.25,0.);k*=k;float z=k*f;z=.45*z+.55*k*(smoothstep(.22,.30,f)*.5+smoothstep(.62,.70,f)*.5);c+=(base+.015)*u_lc[i].rgb*z;}
