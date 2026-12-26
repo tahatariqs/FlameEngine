@@ -30,6 +30,8 @@ from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
 from .endings import Endings
+from .vehicles import Vehicles
+from .volumes import Volumes
 from .feats import Feats
 from .powers import Powers
 from .strands import Strands
@@ -286,7 +288,7 @@ class _Shot:
 _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 
-class Scene(Strands, Powers, Feats, Endings):
+class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -965,7 +967,7 @@ class Scene(Strands, Powers, Feats, Endings):
 
     def prop(self, asset: str | None = None, at=(0, 0, 0), scale=1.0, turn=(0, 0, 0), color="#5A5E70", material="Slate", **k) -> None:
         """Set dressing for the preview only. It never ships with the effect."""
-        self.props.append({**({"asset": asset, "scale": scale} if asset else {"size": list(scale) if isinstance(scale, (list, tuple)) else [scale] * 3}), "position": _round(at), "rotation": _round(turn), "color": color, "material": material, **k})
+        self.props.append({**({"asset": asset, "scale": scale} if asset else {"size": list(scale) if isinstance(scale, (list, tuple)) else [scale] * 3}), "position": _round(at), "rotation": _round(turn), **({} if color is None else {"color": color}), "material": material, **k})
 
     # ==== light and particles =========================================================================================
     def light(self, at, seconds, where, power=4.0, reach=45, color=None, shape=None) -> None:

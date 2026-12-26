@@ -28,7 +28,7 @@ return function(o)
 	h.install(o.runtime, o.effects)
 	local root = h.game:GetService("ReplicatedStorage").Flame
 	local Curve, Choreo, Clock = h.require(root.Core.Curve), h.require(root.Core.Choreo), h.require(root.Core.Clock)
-	local Rig, Swarm = h.require(root.Motion.Rig), h.require(root.VFX.Swarm)
+	local Rig, Swarm, Volume = h.require(root.Motion.Rig), h.require(root.VFX.Swarm), h.require(root.VFX.Volume)
 	local g = serde.decode("json", fs.readFile(o.golden))
 	local FRAME = frame(g.frame)
 	for _, s in g.own do
@@ -234,6 +234,46 @@ return function(o)
 							same({ p.X, p.Y, p.Z, seen }, row.swarm[i], 2e-2, `{at} fleck {i}`)
 						end
 					)
+				end
+				if row.volume then
+					local eye, places = V3.new(table.unpack(row.eye)), {}
+					for i, q in l.lamps do
+						places[i] = { FRAME * V3.new(table.unpack(q.offset)), FRAME:VectorToWorldSpace(V3.new(table.unpack(q.toward))) }
+					end
+					local cloud = Volume.pieces(l, Volume.open(l), t, function()
+						return FRAME
+					end, eye, places)
+					local by = {}
+					Volume.lit(l, t, cloud, eye, V3.xAxis, V3.yAxis, V3.new(0.36, 0.8, 0.48), places, function()
+						return true
+					end, function(q, axis, l1, l2, g1, g2)
+						by[q[1]] = { q, axis, l1, l2, g1, g2 }
+					end)
+					for _, want in row.volume do
+						local got = by[want[1]]
+						assert(got, `{at} piece {want[1]} is missing`)
+						local q, a, g1, g2 = got[1], got[2], got[5], got[6]
+						same({
+							q[2].X,
+							q[2].Y,
+							q[2].Z,
+							q[3],
+							q[4],
+							q[5],
+							q[6],
+							a.X,
+							a.Y,
+							a.Z,
+							got[3],
+							got[4],
+							g1.X,
+							g1.Y,
+							g1.Z,
+							g2.X,
+							g2.Y,
+							g2.Z,
+						}, table.move(want, 2, 19, 1, {}), 3e-2, `{at} piece {want[1]}`)
+					end
 				end
 				if row.cf then
 					same(list(Choreo.path(l, t)), row.cf, 2e-3, at .. " path")

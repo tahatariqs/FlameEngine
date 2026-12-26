@@ -152,7 +152,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
     "trail": ({"to": ID, "asset": ID, "color": life_keys(HEX), "opacity": life_keys(N01), "widthScale": life_keys(num(0, 10)),
                "trailSeconds": num(0.02, 20), "minLength": num(0, 10), "blend": {"enum": ["additive", "alpha"]},
                "brightness": num(0, 20), "faceCamera": BOOL}, ["to", "trailSeconds", "durationSeconds|endMarker"]),
-    "strand": ({"to": {"anyOf": [ID, VEC3]}, "asset": ID, "width": track(num(0, 60)), "taper": arr(num(0, 8), 2), "point": arr(N01, 2), "flare": num(0, 8), "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100),
+    "strand": ({"to": {"anyOf": [ID, VEC3]}, "asset": ID, "width": track(num(0, 400)), "taper": arr(num(0, 8), 2), "point": arr(N01, 2), "flare": num(0, 8), "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100),
                 "sag": track(num(-60, 60)), "bow": num(-60, 60), "sway": num(0, 30), "swayRate": num(0, 20), "pluck": track(num(0, 10)), "spiral": VEC3, "reveal": track(N01), "loose": track(N01), "cutAt": N01, "pieces": integer(2, 24),
                 "opacity": track(N01), "color": COLOR_T, "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)}, ["to", "asset", "durationSeconds|endMarker"]),
     "river": ({"asset": ID, "wear": {"type": "array", "items": ID, "maxItems": 6}, "width": track(num(0, 100)), "widthScale": life_keys(num(0, 10)), "opacity": life_keys(N01), "color": life_keys(HEX), "lifeSeconds": num(0.05, 10),
@@ -175,6 +175,11 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
               ["brightness", "range", "durationSeconds|endMarker"]),
     "post": ({"brightness": track(num(-1, 1)), "contrast": track(num(-1, 1)), "saturation": track(num(-1, 1)),
               "tint": COLOR_T, "zoom": track(num(0, 1)), "split": track(num(0, 0.2)), "exposure": track(num(0, 8))}, ["durationSeconds|endMarker"]),
+    "volume": ({"asset": ID, "mode": {"enum": ["trail", "flow", "fog", "beam"]}, "flow": ID, "count": integer(4, 400), "lifeSeconds": num(0.1, 30), "pieceSize": arr(num(0.05, 200), 2), "reach": num(0.1, 500), "area": VEC3, "follow": BOOL,
+                "launch": VEC3, "scatter": num(0, 4), "spread": num(0, 100), "drag": num(0, 50), "rise": num(-100, 100), "wind": VEC3, "swirl": num(0, 50), "grain": num(0.1, 500), "floor": num(-500, 500), "shadow": num(0, 10), "thins": num(0, 0.99),
+                "shadeColor": HEX, "heatSeconds": num(0, 30), "sunlit": N01, "body": N01, "rate": track(N01), "size": track(num(0, 20)), "opacity": track(N01), "color": COLOR_T, "glow": track(num(0, 20)), "glowColor": COLOR_T,
+                "lamps": {"type": "array", "maxItems": 6, "items": obj({"binding": ID, "offset": VEC3, "toward": VEC3, "to": ID, "color": HEX, "power": track(num(0, 50)), "range": num(0.5, 1000), "cone": num(1, 180), "bars": num(0, 60), "dims": num(0, 5)}, ["range"])}},
+               ["asset", "mode", "count", "pieceSize", "durationSeconds|endMarker"]),
     "liquid": ({"asset": ID, "size": num(0.05, 500), "tear": num(0, 2), "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
                ["asset", "durationSeconds|endMarker"]),
     "lens": ({"shape": {"enum": ["hole", "front"]}, "radius": track(num(0, 500)), "strength": track(num(-3, 3)), "width": track(num(0.01, 100)), "twist": track(num(-20, 20))}, ["radius", "strength", "durationSeconds|endMarker"]),
@@ -190,7 +195,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                 "joints": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 40}},
                ["joints", "durationSeconds|endMarker"]),
 }
-VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "strand", "river", "swarm", "chain", "liquid", "lens", "light", "post"]
+VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "strand", "river", "swarm", "chain", "liquid", "volume", "lens", "light", "post"]
 MOTION_KINDS = ["pose", "reach", "path", "spring"]
 EMITTERS = {"burst", "stream"}
 BASE_KINDS = (*MOTION_KINDS, "camera")  # what the base plays by itself; every other kind is drawn by Flame FX

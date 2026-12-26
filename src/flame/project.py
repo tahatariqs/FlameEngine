@@ -308,11 +308,12 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
         else:
             from .assets import asset_kind
             k = asset_kind(a, project)
-            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}, "liquid": {"liquid"}}.get(kind, {"texture", "flipbook"})
+            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}, "liquid": {"liquid"}, "volume": {"texture"}}.get(kind, {"texture", "flipbook"})
             if k not in want:
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
     refs = [(f, full[f], {"texture", "flipbook"} if f == "skin" and kind == "shape" else {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
     refs += [("variants", v, {"mesh"}) for v in full.get("variants", [])] if isinstance(full.get("variants"), list) else []
+    refs += [("flow", full["flow"], {"flow"})] if kind == "volume" and "flow" in full else []
     refs += [("wear", v, {"texture"}) for v in full.get("wear", [])]
     for f, aid, want in refs:
         if aid not in assets:
@@ -336,6 +337,16 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
                 ts = [k[0] for k in v]
                 if ts[0] != 0 or ts[-1] != 1 or any(b <= a for a, b in zip(ts, ts[1:])):
                     err("curve-order", "Life curves start at 0, end at 1 and only move forward.", f)
+    for i, q in enumerate(full.get("lamps", [])):
+        for f in ("binding", "to"):
+            if f in q and q[f] not in bindings:
+                err("unknown-binding", f"'{q[f]}' is not a binding.", f"lamps[{i}].{f}", "Bindings: " + ", ".join(bindings))
+    if kind == "volume" and (full["mode"] == "flow") != ("flow" in full):
+        err("volume-flow", "A cloud with mode 'flow' needs 'flow', the id of a 'smoke-flow' asset, and only that one does.", "flow")
+    if kind == "volume" and full["mode"] == "beam" and not full.get("lamps"):
+        err("missing-field", "Dust in a beam needs the lamp that makes the beam.", "lamps")
+    if kind == "volume" and full["mode"] == "fog" and "area" not in full:
+        err("missing-field", "Fog needs 'area': how wide, high and deep it lies.", "area")
     if out:
         return out
     try:
@@ -376,6 +387,8 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
         tail = layer["lifeSeconds"]
     elif kind == "trail":
         tail = layer["trailSeconds"]
+    elif kind == "volume" and layer["mode"] == "trail":
+        tail = layer.get("lifeSeconds", 3.0)
     elif kind == "pose" and stop is None:
         from .motion import load_clip
         clip = load_clip(eff.path.parents[2], layer["clip"])
@@ -400,6 +413,7 @@ TRACKS = {
     "light": {"brightness": 1, "range": 1, "color": "c"},
     "post": {"brightness": 1, "contrast": 1, "saturation": 1, "tint": "c", "zoom": 1, "split": 1, "exposure": 1},
     "liquid": {"time": 1, "opacity": 1, "glow": 1, "deepColor": "c", "midColor": "c", "lightColor": "c", "foamColor": "c", "glowColor": "c"},
+    "volume": {"rate": 1, "size": 1, "opacity": 1, "color": "c", "glow": 1, "glowColor": "c"},
     "lens": {"radius": 1, "strength": 1, "width": 1, "twist": 1},
     "camera": {"position": 3, "lookAt": 3, "fov": 1, "weight": 1, "shake": 1, "shakeTurn": 1, "roll": 1},
     "pose": {"weight": 1}, "reach": {"weight": 1}, "path": {"keys": 3, "turn": 3, "hoverAmount": 1},

@@ -7,10 +7,13 @@ from conftest import ROOT, need
 
 from flame import craft, elements, kit, library, outfits, people
 from flame.core import FlameError
+from flame.endings import Endings
 from flame.feats import Feats
 from flame.powers import Powers
 from flame.project import Project, validate
 from flame.strands import Strands
+from flame.vehicles import Vehicles
+from flame.volumes import Volumes
 
 C, G = (4, 7, -26), (4, 0, -26)
 ROAD = [(0.06 * i, (i * 2 - 6, 4 + (i % 3), -14 - 2 * i)) for i in range(7)]
@@ -18,7 +21,7 @@ CALLS = {
     "cord": lambda s: s.cord(0.4, 1.4, (0, 4, -4), C, sag=0.4, pluck=[0.9], cut=1.5), "web": lambda s: s.web(0.4, 1.4, [((-9, 0, -30), C), ((12, 14, -30), C, {"at": 0.1, "width": 2})], cut=[(0, 1.5)]),
     "fire_river": lambda s: s.fire_river(0.5, ROAD), "explosion": lambda s: s.explosion(1, G, floor=0), "ruin": lambda s: s.ruin(G), "blade_fire": lambda s: s.blade_fire(0.5, [(0.05 * i, (i, 3, -8), (i * 1.5, 5, -10)) for i in range(6)]),
     "element": lambda s: s.element("fire").hit(1, C), "fluid": lambda s: s.film(0.5, 1, C, s.fluid("smoke")), "swarm": lambda s: s.swarm(0.3, 2.4, C, [(0, "burst"), (0.6, "wings"), (1.8, "dust")], 300), "film": lambda s: s.film(0.5, 1, C, s.fluid("ink", look="liquid"), 12, loops=2),
-    "fire": lambda s: s.fire(0.3, 2, G, 9, behind=2), "smoke": lambda s: s.smoke(0.3, 2, G), "ink_cloud": lambda s: s.ink_cloud(0.5, C), "whirlpool": lambda s: s.whirlpool(0.3, 2, G), "breath": lambda s: s.breath(0.5, 1.2, (0, 5, -4), C),
+    "fire": lambda s: s.fire(0.3, 2, G, 9, behind=2), "smoke": lambda s: [s.smoke(0.3, 1.2, G, k) for k in ("plume", "tire", "exhaust", "dust", "rocket", "fire", "magic", "burst", "column", "ring", "gust", "vortex")], "ink_cloud": lambda s: s.ink_cloud(0.5, C), "whirlpool": lambda s: s.whirlpool(0.3, 2, G), "breath": lambda s: s.breath(0.5, 1.2, (0, 5, -4), C),
     "rift": lambda s: s.rift(0.2, 2.6, (0, 20, -60), 40), "light_ribbons": lambda s: s.light_ribbons(0.2, 2, C), "roots": lambda s: s.roots(0.3, 2.4, G, reach=C), "dissolve": lambda s: s.dissolve(0.6, s.victim("prey", C)), "assemble": lambda s: s.assemble(0.4, s.victim("ghost", C)),
     "ink_slash": lambda s: s.ink_slash(0.6, C), "slash_storm": lambda s: s.slash_storm(0.4, 1.2, C), "screen_cut": lambda s: s.screen_cut(1, C), "ink_frame": lambda s: s.ink_frame(1, C),
     "sun": lambda s: s.sun(0.3, 2.2, C, [(0, 3), (1, 20, "back-out")], split=1.6), "spider_web": lambda s: s.spider_web(0.3, 2, C, 24, cut=1.8), "wrap": lambda s: s.wrap(s.victim("prey", C), 0.4, 1.6, crush=1.2),
@@ -26,6 +29,10 @@ CALLS = {
     "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
     "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "cut_body": lambda s: s.cut_body(s.victim("prey", C, outfit="demon"), 0.8, 0.4), "portrait": lambda s: s.portrait(0, 1),
     "cocoon": lambda s: s.cocoon(s.victim("prey", C), 0.4, 1.8, crush=1.4),
+    "liquid": lambda s: s.liquid(0.5, G, "crown", 12),
+    "lamp": lambda s: s.smoke(0.3, 1, G, lamps=[s.lamp(C, (0, -1, 0))]), "fog": lambda s: s.fog(0, 3, G, lamps=[s.lamp(C)]), "light_beam": lambda s: s.light_beam(0.2, 2, C, bars=6), "god_rays": lambda s: s.god_rays(0.2, 2.6, G),
+    "stand_in_car": lambda s: s.burnout(0.3, 1.5, s.stand_in_car(where=G)), "headlights": lambda s: s.headlights(0.2, 2, s.stand_in_car(where=G)), "burnout": lambda s: s.burnout(0.3, 1.5, s.point("mine", G), ((-2, 0.3, 4), (2, 0.3, 4))),
+    "skid": lambda s: (s.move(s.point("heel", G), 0.2, [(0, (0, 0, 0)), (1, (9, 0, 0))]), s.skid(0.2, 1, "heel")),
 }
 
 
@@ -46,7 +53,7 @@ def good(s, root):
 
 
 def test_every_big_block_is_tried_and_explained():
-    names = [n for c in (Strands, Powers, Feats) for n, f in vars(c).items() if callable(f) and not n.startswith("_")]
+    names = [n for c in (Strands, Powers, Feats, Endings, Volumes, Vehicles) for n, f in vars(c).items() if callable(f) and not n.startswith("_")]
     assert sorted(names) == sorted(CALLS)
     for n in names:
         assert (getattr(kit.Scene, n).__doc__ or "").strip(), f"{n} does not say what it is for"
@@ -398,3 +405,36 @@ def test_flame_notices_when_nobody_can_see_who_is_hit(near, what, demo):
     rows = {r["what"]: r["has"] for r in craft.check(e.data, set(), {"hit": 2.0}, "")}
     seen, left = (next(v for k, v in rows.items() if k.startswith(w)) for w in ("the one who is hit is seen", "we see what became"))
     assert (seen, left) == (near, what is not None)
+
+
+def test_smoke_gets_the_time_it_needs_and_the_film_does_not_grow(demo):
+    s = scene(demo.root, 2.0)
+    s.smoke(0.5, 1.4, G, "tire")
+    assert s.seconds > 4 and s._film_out == 2.0
+    e = good(s, demo.root)
+    assert e["preview"]["out"] == 2.0
+    v = next(l for l in e["layers"] if l["kind"] == "volume")
+    assert v["durationSeconds"] == pytest.approx(1.4), "a car that drives out of the picture smokes to the end"
+
+
+def test_the_smoke_that_comes_with_flame_is_the_smoke_it_would_simulate():
+    from flame import gas3d
+    from flame.choreo import unpack
+    for kind in gas3d.FLOWS:
+        for v in range(3):
+            whole, some = (gas3d.finished_flow(kind, v, n) for n in (gas3d.PIECES, 40))
+            assert whole["count"] == 150 and some["count"] == 40 and whole["low"] == some["low"], f"run scripts/gas.py: {kind}-{v} is missing or old"
+            assert unpack(some["way"], 4).shape == (some["moments"] * 40, 4) and some["born"][-1] == whole["born"][-1]
+    assert gas3d.finished_flow("burst", 7, 100) is None and gas3d.finished_flow("burst", 0, 100, power=2) is None
+    small = gas3d.flow("ring", 1, 12, 6, seconds=0.3, n=24)
+    assert small == gas3d.flow("ring", 1, 12, 6, seconds=0.3, n=24)
+
+
+@pytest.mark.parametrize("ask,calls", [("make me a sick car burnout with tons of smoke", ("stand_in_car", "burnout", "headlights")), ("foggy haunted forest with light rays", ("god_rays", "fog")), ("police car drifts then it explodes", ("burnout", "explosion")),
+                                       ("ninja smoke bomb", ("smoke", "fog"))])
+def test_a_sentence_about_smoke_or_light_is_answered_with_the_volumetric_blocks(demo, ask, calls):
+    text = craft.starter("trial", "Trial", ask)
+    assert all(f"s.{c}(" in text for c in calls) and not craft.named(ask, text)
+    ns = text.replace('s = Scene("trial"', f's = Scene(root={str(demo.root)!r}, id="trial"').replace('id="trial", "Trial", ', 'id="trial", title="Trial", seconds=')
+    exec(ns.replace("s.save()", ""), g := {})
+    good(g["s"], demo.root)

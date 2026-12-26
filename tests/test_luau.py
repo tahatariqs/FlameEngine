@@ -88,6 +88,31 @@ def test_liquid_and_melting_ice_in_the_game(demo, tmp_path):
     suite("effects:0:1", demo)
 
 
+def test_volumes_in_the_game(demo, tmp_path):
+    """Smoke behind something that moves, a simulated explosion, fog, a beam of light and a burnout: played at every tier, and equal in Python and Luau."""
+    import golden
+
+    from flame import kit
+    s = kit.Scene("volumes", "Volumes", 2.4, palette="void", world="night-arena", root=demo.root)
+    s.shot(0, (0, 5, 24), (0, 5, -14), 60)
+    car = s.point("car", (0, 0, -10), kind="prop")
+    s.move(car, 0, [(0, (0, 0, 0)), (1.6, (20, 0, -30))], face=True)
+    lamps = s.headlights(0.1, 2.2, car)
+    s.burnout(0.1, 1.0, car, lamps=lamps)
+    s.fog(0, 2.4, (0, 0, -10), count=24, lamps=[s.lamp((0, 12, 0), (0, -1, 0.2), None, "#BFD6FF", 1.5, 40, 60, bars=8)])
+    s.smoke(0.1, 1.2, car, "rocket", 6)
+    s.smoke(0.2, 2.0, (10, 0, -20), "burst", 24, count=40)
+    s.save()
+    demo("build", "volumes")
+    plans = {"volumes": json.loads((demo.root / "build/volumes/plans/high.json").read_text())}
+    assert {l["mode"] for l in plans["volumes"]["layers"] if l["kind"] == "volume"} == {"trail", "flow", "fog", "beam"}
+    g = golden.golden(plans)
+    assert sum(len(r.get("volume", [])) for l in g["effects"]["volumes"]["layers"].values() for r in l) > 300
+    (tmp_path / "golden.json").write_text(json.dumps(g))
+    suite("parity", demo, tmp_path / "golden.json")
+    suite("effects:0:1", demo)
+
+
 def test_long_data_is_cut_into_scripts_and_comes_back_whole(tmp_path):
     from flame import luau
     data = {"a-part": {"v": [round(i * 0.37, 3) for i in range(60_000)], "t": [i % 977 for i in range(90_000)], "size": [1, 2, 3], "s": None}, "rgba": "Ab+/" * 90_000}

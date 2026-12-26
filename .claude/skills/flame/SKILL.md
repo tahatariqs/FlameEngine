@@ -1,11 +1,11 @@
 ---
 name: flame
-description: Create, change, preview, review and deliver Roblox VFX and motion with Flame Engine. Use for requests about effects, particles, lightning, trails, smoke, destruction, auras, impacts, cinematic casts, sword or magic abilities, anime style moves, or character and camera motion for a Roblox game.
+description: Create, change, preview, review and deliver Roblox VFX and motion with Flame Engine. Use for requests about effects, particles, lightning, trails, smoke, fog, volumetric light, water and other liquids, explosions, cars and burnouts, destruction, auras, impacts, cinematic casts, sword or magic abilities, anime style moves, or character and camera motion for a Roblox game.
 ---
 
 # Making VFX with Flame
 
-Somebody types one sentence and expects what they see in their head, at the level of the best clips they have ever watched. They cannot tell you what is missing. You have everything needed here, offline: simulated fluids, thousands of flecks that take shapes, textures that move, sculpted beasts, breaking ground, a camera, a renderer, and critics. A plain result is never the engine's limit. It means a tool was not used.
+Somebody types one sentence and expects what they see in their head, at the level of the best clips they have ever watched. They cannot tell you what is missing. You have everything needed here, offline: simulated fluids, 3D liquid, volumetric smoke and light, thousands of flecks that take shapes, textures that move, sculpted beasts, breaking ground, a camera, a renderer, and critics. A plain result is never the engine's limit. It means a tool was not used.
 
 ## Start here, always
 
@@ -13,7 +13,7 @@ Somebody types one sentence and expects what they see in their head, at the leve
 flame brief "their exact words"
 ```
 
-It tells you what they ask for (a move or a fight), which elements and blocks already are the things they named, which finished pieces are close to it, and the next command. Then:
+It tells you what they ask for (a move or a fight), which elements and blocks already are the things they named, **which of Flame's machines the sentence calls for (use those: they are what nobody could draw by hand)**, which finished pieces are close to it, and the next command. Then:
 
 1. **`flame setup`** once, in the background (finds or fetches Blender and ffmpeg). No `flame.json` yet: `flame init`.
 2. **Look at finished work before you write any.** `flame library` lists the reference pieces, `flame library <name>` gives you its strip of pictures, how it works, why it looks good, and its script. Open the pictures of the two nearest ones. That is the level to reach. [What good VFX is](references/good.md) says the same in words. Read it once, it is short.
@@ -31,7 +31,7 @@ It tells you what they ask for (a move or a fight), which elements and blocks al
 ## The five things that make the difference
 
 1. **The element does it, not a glow.** `power = s.element("fire")` (water, blood, lightning, ice, shadow, wind, light, poison, blossom) cuts, hits, charges, throws, streams and finishes in its own moving art. Two fighters, two elements: never the same burst in another colour.
-2. **Every surface moves.** Fire, smoke, blood, energy, threads, portals: always a simulated flipbook (`s.fluid`, `s.film`), a stream (`power.trail`, `s.fire_river`, `s.ray`, `s.breath`), a living thread (`s.web`, `s.cord`), or a swarm (`s.swarm`). A plain block, cylinder or still picture that stands in for one of these is the first thing people call cheap. Never build a "beam", a "blood line" or a "web" out of bare parts.
+2. **Every surface moves.** Fire, smoke, blood, energy, threads, portals: always a simulated flipbook (`s.fluid`, `s.film`), a stream (`power.trail`, `s.fire_river`, `s.ray`, `s.breath`), a living thread (`s.web`, `s.cord`), a swarm (`s.swarm`), real liquid (`s.liquid`, `power.pour`) or volumetric smoke (`s.smoke`, `s.fog`). Wet things are liquid, thick smoke is volumetric: never a flat picture of them. A plain block, cylinder or still picture that stands in for one of these is the first thing people call cheap. Never build a "beam", a "blood line" or a "web" out of bare parts.
 3. **Quiet, then everything.** 0.3 s of dark stillness, one or two drawn impact frames (`s.ink_frame`), then light, shapes, rings, stone, shake on top of each other within 0.2 s, then 2 s in which the world keeps burning, falling and cooling.
 4. **Big.** The main shape is 5 to 10 times a person and runs out of the picture. The caster stands small in a corner.
 5. **The world answers.** Light falls on the ground and the people, the floor breaks, stones land late, the camera is thrown.

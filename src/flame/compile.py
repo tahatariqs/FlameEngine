@@ -19,12 +19,13 @@ from .timeline import sort_events
 from .xform import euler_yxz
 
 PLAN_FORMAT = 1
-COMPILER_VERSION = 11
+COMPILER_VERSION = 12
 
 DEFAULT_TRACKS = {
     "card": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1)},
     "shape": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1), "scroll": constant(0, 0)},
     "liquid": {"opacity": constant(1), "glow": constant(1), "deepColor": constant(0.01, 0.06, 0.16), "midColor": constant(0.05, 0.36, 0.62), "lightColor": constant(0.42, 0.86, 0.96), "foamColor": constant(0.95, 1, 1), "glowColor": constant(0.1, 0.75, 1)},
+    "volume": {"rate": constant(1), "size": constant(1), "opacity": constant(1), "color": constant(1, 1, 1), "glow": constant(0), "glowColor": constant(1, 0.5, 0.2)},
     "lens": {"width": constant(4), "twist": constant(0)},
     "orbit": {"lift": constant(1), "radius": constant(1), "angle": constant(0), "lag": constant(1), "opacity": constant(1)},
     "debris": {}, "fracture": {"seamColor": constant(1, 0.32, 0.05), "open": constant(0), "hinge": constant(0), "seamGlow": constant(1)},
@@ -148,6 +149,8 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         if "time" not in tr:  # plays at the speed it was simulated
             from .curves import compile_curve
             out["tracks"]["time"] = compile_curve([{"t": start, "v": [0.0], "ease": "linear"}, {"t": start + 60.0, "v": [60.0], "ease": "linear"}], 1)
+    elif kind == "volume":
+        out |= compile_volume(layer, eff, seed, start)
     elif kind == "lens":
         out["shape"] = L("shape", "hole")
     elif kind == "trail":
@@ -228,6 +231,25 @@ def compile_swarm(layer: dict, eff: Effect, seed: int, start: float) -> dict:
     r = stream(seed, layer["id"], "swarm")
     return {"count": n, "forms": forms, "keys": keys, "bits": choreo.pack(r.random((n, choreo.SWARM_BITS))), "alive": L("alive", 0.05), "grain": round(2 * math.pi / L("grain", 9.0), 6), "appear": L("appear", 0.3), "vanish": L("vanish", 0.4),
             "sizeRange": L("sizeRange", [0.05, 0.16]), "stretch": L("stretch", 0.03), "longest": L("longest", 14), "hotSpeed": L("hotSpeed", 80), "tint": [rgb(c) for c in L("tint", [])], "twinkle": L("twinkle", 0.35)}
+
+
+def compile_volume(layer: dict, eff: Effect, seed: int, start: float) -> dict:
+    from .curves import compile_curve
+    from .rng import stream
+    from .timeline import time_at
+    from .volume import BITS
+    L, n = lambda k, d=None: layer.get(k, d), layer["count"]
+    lamps = []
+    for i, q in enumerate(L("lamps", [])):
+        raw = q.get("power", 1)
+        keys = [{"t": round(time_at(k[0], eff.markers, start, f"layers.{layer['id']}.lamps[{i}].power"), 9), "v": [float(k[1])], "ease": k[2] if len(k) > 2 else "smooth"} for k in (raw if isinstance(raw, list) else [[0, raw]])]
+        D = np.array(q.get("toward", [0, 0, -1]), float)
+        lamps.append({"binding": q.get("binding", layer.get("binding")), "offset": q.get("offset", [0, 0, 0]), "toward": [round(float(x), 6) for x in D / (np.linalg.norm(D) or 1)], **({"to": q["to"]} if "to" in q else {}), "color": rgb(q.get("color", "#FFF2D8")),
+                      "power": compile_curve(keys, 1), "range": q["range"], "cone": q.get("cone", 180), "bars": q.get("bars", 0), "dims": q.get("dims", 0.6)})
+    r = stream(seed, layer["id"], "volume")
+    return {"mode": layer["mode"], "count": n, "life": L("lifeSeconds", 3.0), "sizes": layer["pieceSize"], "launch": L("launch", [0, 0, 0]), "scatter": L("scatter", 0.35), "spread": L("spread", 0.3), "drag": L("drag", 1.6), "rise": L("rise", 2.0), "wind": L("wind", [0, 0, 0]),
+            "swirl": L("swirl", 1.0), "grain": round(2 * math.pi / L("grain", 14.0), 6), "floor": L("floor"), "shadow": L("shadow", 0.5), "shade": rgb(L("shadeColor", "#3A4252")), "thins": L("thins", 0.35), "heatSeconds": L("heatSeconds", 0), "sunlit": L("sunlit", 1.0), "body": L("body", 1.0),
+            "area": L("area"), "follow": L("follow", False), "reach": L("reach", 1.0), "lamps": lamps, "bits": choreo.pack(r.random((n, BITS)))}
 
 
 def compile_surface(layer: dict, eff: Effect, seed: int, start: float) -> dict:
@@ -375,6 +397,15 @@ def compile_tier(eff: Effect, tier: str, project, built: dict[str, dict]) -> dic
             else:  # keep the event and a readable two-piece split when the prepared cut has not been baked
                 pl["pieces"] = [{"id": h, "o": [0, s * 0.5, 0], "v": [s * 1.0, s * 2.0, 0], "d": layer.get("holdSeconds", 0), "l": choreo.pair(layer["lifetimeSeconds"])[0], "a": [0, 0, 1], "w": 0.1 * s,
                                  "s": [4, 1, 4], "g": 0.12, "seam": True} for h, s in (("upper-1", 1), ("lower-1", -1))]
+        elif pl["kind"] == "volume" and "flow" in layer:
+            b = built.get(layer["flow"], {})
+            if b.get("status") != "ready":
+                raise FlameError(f"The simulated way '{layer['flow']}' is not made.", "missing-asset", f"layers.{layer['id']}.flow")
+            from .core import read_json
+            f = read_json(b["files"]["flow"], 16 << 20)
+            pl["flow"] = {k: f[k] for k in ("count", "moments", "seconds", "way", "born", "low", "span")}
+            if pl["count"] > f["count"]:
+                pl["count"], pl["bits"] = f["count"], pl["bits"][: 16 * f["count"]]
         elif pl["kind"] in ("debris", "orbit") and layer.get("keepShape"):
             keep_shape(pl, layer, built)
         layers.append(pl)
@@ -442,6 +473,8 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             dynamic += 1 + len(l["patches"])
         elif k == "spine":
             parts += here * l["segments"]
+        elif k == "volume":
+            beams += here * l["count"] * (2 if l["lamps"] or l["heatSeconds"] else 1)
         elif k == "swarm":
             flecks += here * l["count"]
         elif k == "chain":
@@ -464,13 +497,13 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
 def _source() -> str:
     """Changing how plans are made must also change their key, or an old plan would be reused."""
     here = Path(__file__).parent
-    return digest("source", *((here / f"{m}.py").read_text() for m in ("compile", "choreo", "motion", "curves", "timeline", "project", "rng", "xform")))
+    return digest("source", *((here / f"{m}.py").read_text() for m in ("compile", "choreo", "volume", "motion", "curves", "timeline", "project", "rng", "xform")))
 
 
 def compile_key(eff: Effect, tier: str, project, built: dict) -> str:
     presets = project.presets()
     used = {l["preset"]: presets[l["preset"]]["values"] for l in eff.data["layers"] if "preset" in l}
-    sig = {a: [b["status"], b["evidence"], b["info"].get("resolution"), str(b["files"].get("fracture") or b["files"].get("mesh") or b["files"].get("image") or "").rsplit("/", 2)[-2:]] for a, b in built.items()}
+    sig = {a: [b["status"], b["evidence"], b["info"].get("resolution"), str(b["files"].get("fracture") or b["files"].get("mesh") or b["files"].get("image") or b["files"].get("flow") or "").rsplit("/", 2)[-2:]] for a, b in built.items()}
     clips = {}
     for l in eff.data["layers"]:
         if l["kind"] == "pose":

@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from . import avatar, choreo, classic, glsl, people, worn
+from . import avatar, choreo, classic, glsl, people, volume, worn
 from .core import FlameError
 from .curves import sample, value
 from .stage import Stage, _cross, _dot, bolt_start
@@ -1003,6 +1003,8 @@ class Cinema(Stage):
             if "visible" in p and not p["visible"][0] <= t < p["visible"][1]:
                 continue
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
+            if "spin" in p:  # a wheel: it turns about its own axle
+                cf = cf * CF((0, 0, 0), euler_yxz((keyed(p["spin"], t) % 360, 0, 0)))
             mat, em = MATERIAL[p.get("material", "SmoothPlastic")], keyed(p.get("glow", 0), t)
             col = rgb(p["color"]) if "color" in p else None
             if p.get("asset") and (m := self.mesh(p["asset"])):
@@ -1335,6 +1337,55 @@ class Cinema(Stage):
                 Q = np.stack([P - L - N * s, P - L + N * s, P + L + N * s, P + L - N * s], 1)
                 col = lin(sample(tr["foamColor"], t)) * 0.9 + lin(sample(tr["glowColor"], t)) * 0.25
                 self._sheet_quads("~drop", Q, np.broadcast_to(np.array([(0, 1), (0, 0), (1, 0), (1, 1)], float), (len(Q), 4, 2)), np.tile([*col, value(tr["opacity"], t)], (len(Q), 1)), 0.0)
+
+    def _volume(self, c, l, t, glow):
+        """A cloud: every piece a picture of simulated smoke with its bright side to the light, plus the light that stands in it."""
+        k = ("born", l["id"])
+        laid = self.tex.setdefault(k, {})
+
+        def frame(b):
+            b = round(float(b), 6)
+            if b not in laid:
+                laid[b] = self.frame(l, b)
+            return laid[b]
+        places = []
+        for a in l["lamps"]:
+            f = self.binding(a["binding"] or self.plan.get("anchor"), choreo.wall(l, t)) * CF(a["offset"])
+            D = f.r @ np.array(a["toward"])
+            if a.get("to"):
+                D = unit(self.binding(a["to"], choreo.wall(l, t)).p - f.p)
+            places.append((f.p, D))
+        q = volume.pieces(l, t, frame if l["mode"] == "trail" else (lambda b: self.placed(l, t)) if l["mode"] == "fog" else (lambda b: self.start_frames[l["id"]]), self.cam.p, places)
+        if q is None:
+            return
+        keep = q["op"] > 0.004
+        if not keep.any():
+            return
+        q = {k: v[keep] for k, v in q.items()}
+        S = self.set.get("key", {})
+        e = volume.lit(l, t, q, self.cam.p, (self.cam.r[:, 0], self.cam.r[:, 1]), unit(S.get("dir", (0.4, 0.9, 0.3))), places)
+        P, axis, size = q["P"], e["axis"], q["size"][:, None]
+        side = np.cross(axis, self.cam.r[:, 2])
+        A, B, W = P - axis * size / 2, P + axis * size / 2, side * size / 2
+        Q = np.stack([A + W, A - W, B - W, B + W], 1)
+        col, row, n = q["cell"] % volume.CELLS, q["cell"] // volume.CELLS, volume.CELLS
+        UV = np.stack([np.stack([(col + u) / n, (row + v) / n], 1) for u, v in ((0.01, 0.01), (0.01, 0.99), (0.99, 0.99), (0.99, 0.01))], 1)
+        tint, dark = lin(sample(l["tracks"]["color"], t)), lin(np.array(l["shade"]))
+        env = (self.lit(P) + 0.5 * lin(rgb(S.get("color", "#FFFFFF"))) * keyed(S.get("strength", 1), t)) * l["sunlit"] + (1 - l["sunlit"])  # smoke takes the light of the sun from all sides, a card only what faces it
+        C = np.zeros((len(P), 4, 4))
+        C[..., 3] = q["op"][:, None]
+        for i, (L, _) in enumerate(e["ends"]):
+            C[:, 2 * i:2 * i + 2, :3] = ((dark + (1 - dark) * np.minimum(L, 1)[:, None]) * np.maximum(L, 1)[:, None] * tint * env)[:, None]
+        C[..., 3] *= l["body"]
+        self._sheet_quads(l["asset"], Q, UV, C, 0.0)
+        G = np.stack([g for _, g in e["ends"]], 1)
+        most = np.maximum(G.max((1, 2)), 1e-6)[:, None, None]
+        G, shines = lin(G / most) * most, most[:, 0, 0] > 0.01
+        if shines.any():  # light in the smoke is added over it: one more picture of the same piece
+            C2 = np.zeros((int(shines.sum()), 4, 4))
+            C2[:, 0:2, :3], C2[:, 2:4, :3] = G[shines, 0][:, None], G[shines, 1][:, None]
+            C2[..., 3] = q["op"][shines][:, None]
+            self._sheet_quads(l["asset"], Q[shines], UV[shines], C2, 1.0, 0.05)
 
     def _water(self, q, vp, clip):
         l, D, i, dt, t = q

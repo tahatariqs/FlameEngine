@@ -295,10 +295,11 @@ class Strands:
             self.add("light", t0, L, head, "fire-light", color=mix(p.main, p.hot, 0.35), brightness=lit, range=round(min(60, 18 + 5 * w)))
             self.add("card", t0, L, head, "fire-glow", asset=self.glow_art, faceCamera=True, size=[[0, [w * 2.4] * 2], [T, [w * 3.6] * 2], [L, [w * 2] * 2]], opacity=[[0, 0], [0.05, 0.42], [T, 0.42], [L, 0]], color=p.main, brightness=0.9, zOffset=-1.2, importance=4)
 
-    def explosion(self, at, where, size=14, power=1.0, palette="ember", smoke="#1A1014", seconds=None, jets=7, floor=None, seed=1) -> None:
+    def explosion(self, at, where, size=14, power=1.0, palette="ember", smoke="#1A1014", seconds=None, jets=7, floor=None, seed=1, cloud=True) -> None:
         """An explosion as animators paint one: two pictures of white light, billows of fire in flat tones that swell fast and roll slowly, dark smoke
         lit from below that swallows them, and fingers of fire that shoot out, bend down and burn away. `size` = studs across when the fire is
-        biggest, `floor` = height of the ground, over which dust runs outward."""
+        biggest, `floor` = height of the ground, over which dust runs outward. On the ground it leaves a real simulated cloud that glows, rolls up and thins
+        out (`cloud=False` leaves only the drawn smoke)."""
         from .kit import mix
         from .rng import stream
         rng, p, t, S = stream(self.seed + seed, "explosion", self._name("explosion")), self.palette(palette), self.time(at), size
@@ -306,6 +307,9 @@ class Strands:
         fire = [mix(p.dark, "#000000", 0.88), mix(p.dark, "#000000", 0.66), mix(p.dark, "#000000", 0.12), mix(p.main, p.dark, 0.18), mix(p.main, p.hot, 0.45), mix(p.hot, "#FFFFFF", 0.35)]
         dark = [mix(smoke, "#000000", 0.55), smoke, mix(smoke, p.dark, 0.35), mix(smoke, p.dark, 0.8), mix(p.dark, p.main, 0.6), p.main]
         puffs, fume = [self.flipbook("fire-puff", 1024, 4, 1.0, fire, seed=q) for q in (3, 11)], self.flipbook("smoke-puff", 1024, 4, 1.0, dark, seed=7)
+        low = floor is not None and y - floor < S
+        if low and cloud and self.seconds - t > 1.2:
+            self.smoke(t + 0.10 * T, None, (x, floor, z), "burst", S * 2.1, power=1.0, glow=3.6 * min(power, 1.4), palette=p, color=mix(smoke, "#C9C2C8", 0.42), shade=mix(smoke, "#000000", 0.35), count=90, floor=floor)
         up, seat = ([180, 78], max(y, floor + S * 0.20)) if floor is not None and y - floor < S * 0.4 else ([180, 180], y)  # billows rise from the ground: one that stands half in it has a straight lower edge
         for n, late, big, fast, life, art, front in ((9, 0.07, 0.62, 2.3, 1.0, fume, -0.22), (7, 0.16, 0.46, 1.5, 0.95, fume, -0.08), (7, 0.0, 0.66, 1.9, 0.50, puffs[0], 0.02), (9, 0.03, 0.46, 2.7, 0.62, puffs[1], 0.08), (5, 0.0, 0.70, 0.7, 0.66, puffs[1], 0.18)):
             hot = art != fume

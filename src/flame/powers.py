@@ -94,15 +94,6 @@ class Powers:
         r = stream(self.seed + seed, "fire-light")
         self.light(t, T, _up_by(where, (0, S * 0.5, 0)), 4 * power, min(60, S * 4.5), p.main, [[0, 0], *[[round(0.1 + (T - 0.3) * i / n, 3), round(power * r.uniform(2.6, 4.6), 2)] for i in range(n)], [T, 0]] if T > 0.6 else None)
 
-    def smoke(self, at, seconds, where, size=10, palette=("#16161E", "#2C2C38", "#55535F", "#8D8993", "#CFC9CE"), rise=6.0, thick=1.0, seed=4) -> None:
-        """Simulated smoke that curls as it climbs: after a blast, out of a barrel, off a body, from a wreck. `where` = where it comes from."""
-        T, S = seconds, size
-        arts = [self.fluid("smoke", palette, 1024, 4, 2.0, seed=seed + i) for i in range(2)]
-        for i, a in enumerate(arts):
-            L = max(0.8, 1.9 + 0.3 * i)
-            self.add("stream", at, T, where, "smoke", asset=a, rate=round(5.0 * thick, 2), lifetimeSeconds=[L * 0.8, L], speed=[rise * 0.6, rise], spreadDegrees=[16, 16], drag=0.4, size=[[0, S * 0.35], [0.4, S * 0.85], [1, S * 1.35]], rotationDegrees=[-25, 25], rotationSpeed=[-14, 14], opacity=[[0, 0], [0.12, 0.9], [0.6, 0.65], [1, 0]], color="#FFFFFF", brightness=1.0, lightEmission=0.05,
-                     lightInfluence=0.55, importance=5, zOffset=-0.5 * i, low={"rate": 2} if i == 0 else False)
-
     def ink_cloud(self, at, where, size=16, seconds=1.8, palette="blood", power=1.0, count=2, drift=(0, 1.0, 0), seed=5, begin=0.22) -> None:
         """A drop of ink, blood or shadow that blooms in the air as it does in water: threads, mushrooms and curls that keep unrolling. For poison,
         a curse, blood that hangs in the air, a demon that dissolves. `begin` (0..1) is how

@@ -60,6 +60,7 @@ local KINDS = {
 	highlight = "VFX.Highlight",
 	trail = "VFX.Trail",
 	liquid = "VFX.Liquid",
+	volume = "VFX.Volume",
 	lens = "VFX.Post",
 	swarm = "VFX.Swarm",
 	chain = "VFX.Chain",

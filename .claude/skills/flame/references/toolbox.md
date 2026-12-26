@@ -7,7 +7,11 @@
 | Tool | What it is | Take it for |
 |---|---|---|
 | `s.element(name)` | a whole power in one word: `.cut .hit .charge .throw .trail .jets .bits .finish` | anything that is fire, water, blood, lightning, ice, shadow, wind, light, poison, petals |
-| `s.fluid(kind)` | **a real fluid simulation**, drawn in flat anime tones, as a moving picture. Kinds: `burst`, `flame`, `smoke`, `ink`, `swirl`, `jet` | explosions, fire, blood or ink that blooms, portals, blasts. Play it with `s.film(at, seconds, where, art, size)`, or use the ready ones: `s.fire`, `s.smoke`, `s.ink_cloud`, `s.whirlpool`, `s.breath` |
+| `s.fluid(kind)` | **a real fluid simulation**, drawn in flat anime tones, as a moving picture. Kinds: `burst`, `flame`, `smoke`, `ink`, `swirl`, `jet` | explosions, fire, blood or ink that blooms, portals, blasts. Play it with `s.film(at, seconds, where, art, size)`, or use the ready ones: `s.fire`, `s.ink_cloud`, `s.whirlpool`, `s.breath` |
+| `s.liquid(at, where, kind)`, `power.pour(...)` | **real 3D liquid**, simulated by Flame, no Blender: it bursts, tears into threads, falls, runs out. Kinds: `burst`, `orb` (holds together, bursts at `until=`), `jet` (`toward=`, `who=` it splashes against), `pour`, `pillar`, `crown`, `whirl` (round somebody), `wave`, `slash` | water, blood, lava, slime, poison, milk: every sentence with something wet in it. `s.fluid` is a flat picture, this has a body and stays wet on the floor |
+| `s.smoke(at, seconds, where, kind, size)` | **volumetric smoke**: thick, shades itself, takes the colour of the lights near it (`lamps=[...]`). Simulated whole: `burst` (explosion cloud), `column`, `ring` (dust of a landing), `gust`, `vortex`. Made live behind whatever moves: `plume`, `tire`, `exhaust`, `dust`, `rocket`, `fire`, `magic` | explosions, landings, cars, rockets, burning things, teleports, charges |
+| `s.fog`, `s.light_beam`, `s.god_rays`, `s.headlights`, `s.lamp` | **volumetric light and fog**. Every light gives back a lamp: hand it to `fog(lamps=[...])` and `smoke(lamps=[...])`, and they light up inside the beam | horror, forests, temples, stages, searchlights, cars at night, any place that should feel like it has air |
+| `s.burnout(at, seconds, car)` | tyres that spin: a wall of smoke, rubber, black marks. `car = s.stand_in_car()` is a car for the preview (the game puts its own in its place) and tells `burnout` and `headlights` where its wheels and lamps are | burnouts, drifts, chases |
 | a stream (`power.trail`, `s.fire_river`) | a body of fire, water, blood or light that runs along a path and is eaten away from behind | blades, fists, dashes, dragons' breath, anything that moves fast |
 | `s.swarm` | thousands of flecks that **are** things and turn into other things: `"dragon"`, `"sword"`, `"eye"`, `"wings"`, `"galaxy"`, `"words:GO"`, `"body:target"`, your own model | summoning, souls, transformation, teleport, a word in the sky |
 | `s.dissolve`, `s.assemble` | a person comes apart into light, or forms out of it | deaths, teleports, entrances |
@@ -25,7 +29,7 @@
 | `s.rift` | the sky or the air tears open and something looks out; `gaze=1.95` makes the eye so big that the edges of the wound close over it like lids | bosses, portals, curses, domains |
 | `s.roots` | glowing roots or tentacles that burst out of the ground and hold somebody | nature, curses, cages |
 | moving skins | `skin=` or `asset=` of any `shape` or `thing` may be a `s.flipbook(...)` or a `s.fluid(...)`; still art can `scroll` | lava in cracks, energy in a blade, a barrier that boils |
-| `s.water_body`, `s.water_drop` | simulated 3D water (needs Blender, minutes) | a beast that breaks the surface |
+| `s.water_body`, `s.water_drop` | simulated 3D water round a beast's own shape (needs Blender, minutes; for everything else take `s.liquid`) | a beast that breaks the surface |
 | `s.flipbook("art/mine.glsl")` | your own painting, moving through its `T` | whatever has no block yet: [painting](painting.md) |
 
 ## Hits, cuts, frames
@@ -54,12 +58,14 @@ Real clothes: the person has model files (.fbx, .blend, .glb, .obj) of Roblox ha
 | beam, blast from the hands, breath | `power.throw`, `ray(charge=...)`, `breath`, then `power.finish` where it lands | `event-horizon` |
 | lightning, storm, thunder god | `element("lightning")`, `strike`, `tornado`, `aura`, `bolts` | `solar-decree` |
 | ice, freeze people | `element("ice")`, `frost`, `encase(until=...)` one after another, `crystals` | `winter-crown`, `gilded-verdict` |
-| water, waves | `element("water")`, `great_wave`, `geyser`, `splash`, `ripple`, `heave` | `tide-breaker`, `moonlit-breach` |
+| water, waves, slime, lava, anything wet | `element("water")`, `power.pour` / `s.liquid`, `great_wave`, `geyser`, `splash`, `ripple`, `heave` | `tide-breaker`, `moonlit-breach` |
 | shadow that grabs, curse, grave | `element("shadow")`, `ground_portal` + `giant_hand(down=True)`, `roots`, `drag_under` | `black-garden` |
 | an eye, a god or a ship that takes somebody | `rift(inside="eye")`, `shaft`, `s.move` upward faster and faster, `floaters` | `sky-witness` |
 | magic circle, holy, summon | `seal`, `shatter_seal`, `beam`, `light_ribbons`, `assemble` | `solar-decree` |
 | charge, aura, transformation | `power.charge`, `aura`, `light_ribbons`, `whirlpool`, `floaters`, then `swarm` or `assemble` | `crownfall` |
-| meteor, explosion, punch, slam | `meteor`, `explosion`, `power.finish`, `upheaval` | `painted-threads` |
+| car, drift, burnout, chase | `stand_in_car`, `s.move` it, `headlights`, `burnout`, `smoke("exhaust")`, a camera low at the wheels | |
+| fog, god rays, horror, forest, temple, atmosphere | `god_rays`, `light_beam`, `fog(lamps=...)`, `motes`; the light comes first, the fog shows it | |
+| meteor, explosion, punch, slam | `meteor`, `explosion` (on the ground it leaves a simulated cloud), `smoke("ring")` for a landing, `power.finish`, `upheaval` | `painted-threads` |
 | teleport, death, ghost, turning into something | `power.unmake`, `power.sever`, `dissolve`, `assemble`, `ink_cloud`, `light_ribbons` | `petal-step` |
 | time stop, break the world | `time_stop`, `shatter`, `cleave`, `chasm`, `grey` | `gilded-verdict` |
 | cloth, threads, puppets | `veil`, `sheet`, `web`, `threads`, `scraps` | `living-silk` |
@@ -76,6 +82,8 @@ Missing something? Paint or sculpt it ([painting](painting.md)), play it with `s
 - Move people with `s.move(v, at, [(seconds, (x, y, z), ease)], turn=[...])`; they keep floating by themselves. Dress them: `s.look_of(torso="#241040", wears=[...])`.
 - A fire that belongs to a person burns behind them: `s.fire(t, seconds, "caster", behind=2.4)`; it never covers a face.
 - Liquids: `s.fluid("burst", look="liquid")` has glossy folds (blood, slime, shadow); `look="fire"` flat hot steps.
+- Smoke needs a light to look thick: give it `lamps=[...]` or a bright sky behind it, and film it from the side or against the light. White smoke in the dark is only grey.
+- Loose things end by themselves the way they would: ice melts, stones sink away, nothing flat stays lying over an open crater, debris keeps flying in one arc. Don't fade them by hand.
 - Things that end near the end of the scene are cut short by themselves. A scene needs 1.5 to 3 s after its hit.
 - `s.dim` darkens the world, not the effect's own glow. `s.shake` strengths add up.
 - `debris_storm(lens=(x, y, z))` with your camera's place makes stones fly past the lens. The strongest cheap trick there is.

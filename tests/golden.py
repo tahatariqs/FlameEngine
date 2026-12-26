@@ -1,7 +1,7 @@
 """Reference values computed by the Python toolkit, for the Luau runtime to match."""
 import numpy as np
 
-from flame import choreo, motion
+from flame import choreo, motion, volume
 from flame.curves import sample
 from flame.stage import bolt_start, path_pose
 from flame.timeline import Clock
@@ -10,6 +10,7 @@ from flame.xform import CF, euler_yxz
 FRAME = CF((3, 7, -20), euler_yxz((12, 40, -8)))
 F = lambda v: [round(float(x), 6) for x in np.asarray(v, float).reshape(-1)]
 
+SUN = np.array([0.36, 0.8, 0.48])
 SPOTS = [0.0, 0.13, 0.5, 0.81, 1.0]
 
 
@@ -68,6 +69,15 @@ def layer_rows(l: dict) -> list:
         elif k == "swarm":
             P, seen = choreo.eval_swarm(l, t, FRAME, lambda bid, when: {j: (FRAME * c, np.array(motion.SIZES[j], float)) for j, c in motion.forward({})[1].items() if j in motion.SIZES})
             row["swarm"] = [F(p) + [round(float(q), 6)] for p, q in list(zip(P, seen))[:40]]
+        elif k == "volume":
+            eye, look = FRAME.at((4, 9, 60)), (np.array([1.0, 0, 0]), np.array([0, 1.0, 0]))
+            places = [(FRAME.at(q["offset"]), FRAME.vec(q["toward"])) for q in l["lamps"]]
+            q = volume.pieces(l, t, lambda b: FRAME, eye, places)
+            if q is not None and len(q["P"]) == len(q["op"]):
+                e = volume.lit(l, t, q, eye, look, SUN, places)
+                slots = q["slot"]
+                row["eye"] = F(eye)
+                row["volume"] = [[int(slots[i])] + F(q["P"][i]) + F([q["size"][i], q["op"][i], q["heat"][i], q["turn"][i]]) + F(e["axis"][i]) + F([e["ends"][0][0][i], e["ends"][1][0][i]]) + F(e["ends"][0][1][i]) + F(e["ends"][1][1][i]) for i in np.argsort(slots)[:30]]
         elif k == "path":
             row["cf"] = cf(path_pose(l, t))
         elif k == "pose":

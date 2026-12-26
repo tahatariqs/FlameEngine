@@ -110,7 +110,7 @@ def compact_module(v, header: str) -> str:
 
 
 def data_modules(v: dict, name: str, header: str, most: int = LETTERS) -> dict[str, str]:
-    """{script name: source} for bulk data such as meshes and pictures. What is too long for one script is cut into `name-2`, `name-3` ..., and put together again when `name` is required."""
+    """{script name: source} for bulk data such as meshes and pictures. What is too long for one script is cut into `name__2`, `name__3` ... (two lines, because a mesh may itself be called `rock-2`), and put together again when `name` is required."""
     whole = compact_module(v, header)
     if len(whole) <= most:
         return {name: whole}
@@ -144,7 +144,7 @@ def data_modules(v: dict, name: str, header: str, most: int = LETTERS) -> dict[s
             i = j
         return "" if items is None else []
     left = bare(v, [])
-    out = {f"{name}-{i + 2}": f"--!nocheck\n{head}return {{\n" + "".join(f"\t{x},\n" for x in p) + "}\n" for i, p in enumerate(parts)}
-    out[name] = (f"--!nocheck\n{head}local data: any = {value(left, 0, 10**9)}\nfor i = 2, {len(parts) + 1} do\n\tfor _, piece in require(script.Parent:WaitForChild({string(name + '-')} .. i)) :: any do\n\t\tlocal home, last = data, #piece.at\n"
+    out = {f"{name}__{i + 2}": f"--!nocheck\n{head}return {{\n" + "".join(f"\t{x},\n" for x in p) + "}\n" for i, p in enumerate(parts)}
+    out[name] = (f"--!nocheck\n{head}local data: any = {value(left, 0, 10**9)}\nfor i = 2, {len(parts) + 1} do\n\tfor _, piece in require(script.Parent:WaitForChild({string(name + '__')} .. i)) :: any do\n\t\tlocal home, last = data, #piece.at\n"
                  "\t\tfor k = 1, last - 1 do\n\t\t\thome = home[piece.at[k]]\n\t\tend\n\t\tlocal key = piece.at[last]\n\t\tif type(piece.v) == \"string\" then\n\t\t\thome[key] ..= piece.v\n\t\telse\n\t\t\ttable.move(piece.v, 1, #piece.v, #home[key] + 1, home[key])\n\t\tend\n\tend\nend\nreturn data\n")
     return out

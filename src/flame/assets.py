@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, flow3d, fluid, forms, paint, textures, tools
+from . import atlas, flow3d, fluid, forms, gas3d, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 from .glb import write_glb
@@ -51,6 +51,8 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "shader-paint": ("texture", "paint", {}, ""),
     "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
     "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "liquid", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
+    "cloud-pieces": ("texture", "cpu", {"thick": (0.7, 0, 1), "torn": (0.2, 0, 1), "haze": (0, 0, 1)}, textures.SMOKE),
+    "smoke-flow": ("flow", "cpu", {"kind": ("burst", list(gas3d.FLOWS)), "seconds": (0.0, 0, 12), "count": (120, 8, 400), "power": (1.0, 0.2, 3), "variant": (0, 0, 99)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
@@ -98,7 +100,7 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("unknown-field", "Asset quality takes low/medium/high/emergency with 'resolution' or 'static'.", f"quality.{t}")
     res = [a.get("resolution", default_resolution(a))] + [q["resolution"] for q in a.get("quality", {}).values() if "resolution" in q]
     for n in res:
-        if kind not in ("mesh", "fracture", "liquid") and (n & (n - 1) or not 16 <= n <= 2048):
+        if kind not in ("mesh", "fracture", "liquid", "flow") and (n & (n - 1) or not 16 <= n <= 2048):
             err("out-of-range", f"Texture size {n} should be a power of two from 16 to 2048.", "resolution")
     if kind == "flipbook" and not out:
         p = params_of(a)
@@ -224,6 +226,11 @@ class Builder:
                 return {"measure": textures.inspect(Image.open(d / "image.png")), "sourceHash": file_digest(src)}
             path, info = self._get("texture", a, design, "cpu", make)
             evidence = "supplied"
+        elif recipe == "cloud-pieces":
+            variant = int(a.get("params", {}).get("seed", 3))  # not the seed of the effect: every effect shares the same few sheets, so they are uploaded once
+            design = digest("cloud-pieces", gas3d.VERSION, p, variant, res)
+            path, info = self._get("texture", a, design, "cpu", lambda d: {} if gas3d.finished_sheet(variant, res, p["thick"], p["torn"], p["haze"], d / "image.png") else (gas3d.haze(variant, res) if p["haze"] else gas3d.puffs(variant, res, p["thick"], p["torn"])).save(d / "image.png") or {})
+            evidence = "smoke simulated and marched through by Flame"
         elif recipe == "shader-paint":
             _, text = paint.source_of(a, self.project)
             tiles = paint.wraps(text)
@@ -425,11 +432,14 @@ class Builder:
             evidence = "Blender mesh"
         return {"files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("views-*.png"))}}, "info": info, "evidence": evidence}
 
+    def _flow(self, a, seed, tier):
+        return self._way(a)
+
     def _liquid(self, a, seed, tier):  # a splash only depends on what the creature does while it is being simulated
         """Water simulated around the real motion of a creature layer, or under a falling body. Re-made only when that motion changes."""
         from . import liquid
         if a["recipe"] == "liquid-flow":
-            return self._flow(a)
+            return self._tank(a)
         p = params_of(a)
         timeout, name = p.pop("timeoutSeconds"), p.pop("layer")
         times = [p["fromSeconds"] + i / 30 for i in range(max(2, round(p["seconds"] * 30)))]
@@ -464,7 +474,7 @@ class Builder:
         path, info = self._get("liquid-sim", a, design, tools.version("blender"), make)
         return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "Blender liquid simulation"}
 
-    def _flow(self, a):
+    def _tank(self, a):
         """A liquid Flame simulates itself, of size 1. It does not depend on the colour, the place or the size it is used in, so the same run serves many hits."""
         p = {k: v for k, v in params_of(a).items() if k not in ("tint", "timeoutSeconds")}
         design = digest("liquid-flow", flow3d.VERSION, p)
@@ -477,6 +487,17 @@ class Builder:
             return flow3d.simulate(q.pop("kind"), q.pop("variant"), d / "liquid.npz", body=(x, z, r, h) if r and h else None, progress=lambda i, n: tell((i, n)) if tell and i % 10 == 0 else None, **q)
         path, info = self._get("liquid-sim", a, design, "cpu", make)
         return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "liquid simulated by Flame"}
+
+    def _way(self, a):
+        p = params_of(a)
+        design = digest("smoke-flow", gas3d.VERSION, {k: v for k, v in p.items() if k != "timeoutSeconds"})
+
+        def make(d):
+            tell = self._progress(a, "smoke step")
+            write_json(d / "flow.json", gas3d.finished_flow(p["kind"], p["variant"], p["count"], p["seconds"], p["power"]) or gas3d.flow(p["kind"], p["variant"], p["count"], seconds=p["seconds"], power=p["power"], progress=lambda i, n: tell((i, n)) if tell else None))
+            return {"pieces": p["count"]}
+        path, info = self._get("smoke-flow", a, design, "cpu", make)
+        return {"files": {"flow": path / "flow.json"}, "info": info, "evidence": "gas simulated by Flame"}
 
     def _fracture(self, a, seed, tier):
         p = params_of(a)
