@@ -70,7 +70,13 @@ def blocks(a):
                  "", "s.event(name, seconds) names a moment. s.layer(name, source, at, seconds, gain=, chain=[...]) adds one raw source: flame audio blocks sources."]
         return Result("audio blocks", data={"blocks": {n: {"group": g, "about": ab, "call": kit.signature(n)} for n, (g, ab, _) in kit.BLOCKS.items()}, "places": list(places.PLACES), "spaces": list(dsp.SPACES), "words": list(feel.WORDS)}, text=text)
     text, data = [], {}
+    from .work import ONE
+    said = {w: b for words, _, _, *lines in ONE for b in [k for k in re.findall(r"s\.(\w+)\(", " ".join(lines)) if k in kit.BLOCKS and k != "hush"][:1] for w in words}
+    known = {*kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS, *(g for g, _, _ in kit.BLOCKS.values())}
     for n in a.names:
+        if n.lower() in said and n not in known:  # their word for it, not ours
+            text.append(f"'{n}' is the block {said[n.lower()]}:")
+            n = said[n.lower()]
         if n == "sources":
             group = ""
             for k, s in src.SOURCES.items():
@@ -110,8 +116,7 @@ def blocks(a):
             text += [f"processor {n}: {e[1]}", "  defaults: " + ", ".join(f"{k}={v}" for k, v in dsp.controls(n).items()), "  limits: " + limits(e[2])]
         else:
             import difflib
-            from .work import ONE
-            near = [k for words, _, _, *lines in ONE if n.lower() in words for k in re.findall(r"s\.(\w+)\(", " ".join(lines)) if k in kit.BLOCKS and k != "hush"] or difflib.get_close_matches(n, ["sources", "processors", "places", "words", "Sound", "layer", "bus", *{g for g, _, _ in kit.BLOCKS.values()}, *kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
+            near = difflib.get_close_matches(n, ["sources", "processors", "places", "words", "Sound", "layer", "bus", *{g for g, _, _ in kit.BLOCKS.values()}, *kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
             raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=("Did you mean " + ", ".join(near) + "?") if near else "flame audio blocks lists everything.")
         text.append("")
     return Result("audio blocks", data=data, text=text)
@@ -124,7 +129,7 @@ def _likes(rows) -> str:
 
 def _blow(h: dict) -> str:
     """The numbers of the biggest hit, with what they mean."""
-    much = "a hard one" if h["jump"] >= 14 else "soft: quieter before it, or a blink of silence" if h["jump"] < 8 else "firm"
+    much = "a hard one; more silence before it adds nothing now, the hit itself has to" if h["jump"] >= 26 else "a hard one" if h["jump"] >= 14 else "soft: quieter before it, or a blink of silence" if h["jump"] < 8 else "firm"
     small = "a phone plays nearly all of it" if h["phone"] > -4 else "a phone loses much of it: more body between 300 Hz and 2 kHz" if h["phone"] < -9 else "a phone still has it"
     return f"the hit at {h['at']:g} s: jumps {h['jump']:g} dB in {h['rise']} ms ({much}), {h['phone']:g} dB on a phone ({small}), stands for {h['stands']:g} s"
 

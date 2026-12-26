@@ -35,15 +35,15 @@ A film explosion: silence, a crack, two bodies of fire, an echo rolling off the 
 - `explosion/fire` at blast+0.1, moving level, fire: burning air
 - `explosion/real-debris` at blast+0.2, -12.0 dB, real: real pieces among them
 - `explosion/torn` at blast+0.004, moving level, fracture: what stood there comes apart
-- `explosion/debris` at blast+0.12, -8.0 dB, rubble: what was thrown up comes down
+- `explosion/debris` at blast+0.12, moving level, rubble: what was thrown up comes down
 - `explosion/roll` at blast+0.25, -15.0 dB, rumble: it rolls away into the distance
 - `debris/pieces` at blast+1, -15.0 dB, rubble: landing, bouncing, settling
-- `debris/real` at blast+1, -18.0 dB, real: real ones among them
+- `debris/real` at blast+1, moving level, real: real ones among them
 - `last` at blast+3, -19.0 dB, rubble: one stone that took its time
 
 ## Measured
 
-5 s. -15.6 LUFS, moves by 22.4 dB. Balance in dB: sub -6, bass -4.3, low mids -6.3, mids -10.7, presence -13.3, air -19.5.
-A listening machine takes it for Chink, clink (0.89), Glass (0.88), Explosion (0.81), Boom (0.50). That says what it resembles, not how good it is.
+5 s. -15.3 LUFS, moves by 22.9 dB. Balance in dB: sub -6, bass -4.3, low mids -6.2, mids -11, presence -14.3, air -20.
+A listening machine takes it for Glass (0.93), Chink, clink (0.87), Explosion (0.81), Burst, pop (0.45). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

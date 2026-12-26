@@ -31,11 +31,11 @@ A near strike: a rip, a crack, the sky rolling away.
 - `lightning/thunder` at strike+0.02, -3.0 dB, thunder: the sky after it
 - `lightning/real` at strike+0.03, -5.0 dB, real: a real sky
 - `debris/pieces` at strike+0.2, -19.0 dB, rubble: landing, bouncing, settling
-- `debris/real` at strike+0.2, -22.0 dB, real: real ones among them
+- `debris/real` at strike+0.2, moving level, real: real ones among them
 
 ## Measured
 
 3.6 s. -15.7 LUFS, moves by 15.3 dB. Balance in dB: sub -11.5, bass -5.5, low mids -3.4, mids -7.8, presence -17.5, air -20.9.
-A listening machine takes it for Explosion (0.88), Gunshot, gunfire (0.86), Thunderstorm (0.81), Thunder (0.75). That says what it resembles, not how good it is.
+A listening machine takes it for Explosion (0.88), Gunshot, gunfire (0.86), Thunderstorm (0.82), Thunder (0.75). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

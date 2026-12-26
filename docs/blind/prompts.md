@@ -243,7 +243,7 @@ My clip is clips/dragon.mp4. It has no sound. make the audio for it. the water s
 When you're done give me the video with the sound in it (tell me the path) and tell me shortly what you made. Also rate your own sound honestly out of 100 and say why, and tell me what in Flame got in your way, most annoying first, so I can tell the makers.
 ~~~
 
-### Blind fight sounds (three times with Flame Audio, once without Flame)
+### Blind fight sounds (five times with Flame Audio, once without Flame)
 
 ~~~text
 I'm making a Roblox game. The project is in <game>/vfx (only work in that folder please, other stuff on this computer isn't part of my game). Flame Engine is installed with its audio module, the command is <install>/bin/flame and the guide is in .claude/skills/flame-audio/SKILL.md in the project.
@@ -251,4 +251,4 @@ I'm making a Roblox game. The project is in <game>/vfx (only work in that folder
 make me some cool fight sounds. like a heavy punch, a sword swing, a big explosion, a rock wall breaking and a energy blast. make them hit HARD i want ppl to go omg. one sound each
 ~~~
 
-The one without Flame got the same request; only the sentence about the tools said ordinary Python audio libraries instead.
+The one without Flame got the same request; only the sentence about the tools said ordinary Python audio libraries instead. The fourth and fifth were also told where to put the five finished files and to say what got in their way, most annoying first.

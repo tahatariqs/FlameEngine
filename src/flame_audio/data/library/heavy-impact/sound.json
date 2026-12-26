@@ -148,7 +148,8 @@
       "bus": "destruction",
       "why": "rocks landing one by one, each with its own bounces",
       "seconds": 2.125,
-      "gain": -12.0,
+      "gain": [[0, -12], [0.85, -15], [2.125, -25]],
+      "chain": [{"fx": "dense", "amount": 0.4}],
       "params": {
         "material": "stone",
         "size": 5,
@@ -164,7 +165,8 @@
       "bus": "destruction",
       "why": "chips between them",
       "seconds": 2.125,
-      "gain": [[0, -18], [0.595, -24], [2.125, -29]],
+      "gain": [[0, -18], [0.595, -24], [2.125, -35]],
+      "chain": [{"fx": "dense", "amount": 0.4}],
       "params": {"material": "stone", "size": 2.3, "hard": 0.15, "rate": [[0, 26], [0.68, 13.32], [2.125, 2]]}
     },
     {
@@ -185,7 +187,7 @@
       "bus": "destruction",
       "why": "a real stone, dropped again and again, among them",
       "seconds": 2.04,
-      "gain": -16.0,
+      "gain": [[0, -16], [0.85, -20], [2.04, -31]],
       "params": {
         "of": "stone",
         "size": 2.0,

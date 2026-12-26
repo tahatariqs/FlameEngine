@@ -824,6 +824,37 @@ def test_a_collapse_thins_out_rock_by_rock(tmp_path):
     assert fall(1) == fall(1) != fall(2), "the same dice, the same fall"
 
 
+def test_a_swing_rides_on_one_curve():
+    """The owner's ear chose a plain swing over Flame's: Flame's low, middle and edge peaked at different moments, and its steel was two clean notes."""
+    from flame_audio.sources import make
+    from flame_audio.synth import cut
+    for q in range(3):
+        x = make("swipe", 0.55, q, {"size": 2, "speed": 2.6, "peak": 0.33}).mean(1)
+        tops = []
+        for lo, hi in ((60, 250), (400, 1600), (2500, 8000)):
+            e = np.convolve(cut(cut(x, "high", lo), "low", hi) ** 2, np.ones(2400), "same")
+            tops.append(np.sum(e * np.arange(len(e))) / e.sum() / 48000)
+        assert max(tops) - min(tops) < 0.07, tops
+        steel = make("shing", 1.2, q, {"size": 2, "peak": 0.14}).mean(1)
+        P = np.abs(np.fft.rfft(steel[14400:38400] * np.hanning(24000))) ** 2
+        assert np.sort(P)[::-1][:6].sum() / P.sum() < 0.6, "a whole edge, not a bell"
+
+
+def test_quick_cuts_have_air_between_them():
+    one = {l["name"]: l for l in Sound("a", 3).slash(0.5, size=1.5).d["layers"]}
+    five = [l for l in Sound("a", 3).slash(0.5, size=1.5, cuts=5).d["layers"] if l["source"] == "swipe"]
+    assert len(five) == 5 and all(l["seconds"] < 0.6 * one["slash/swing"]["seconds"] and l["params"]["speed"] > one["slash/swing"]["params"]["speed"] for l in five)
+
+
+def test_a_wall_breaks_and_dies_away(tmp_path):
+    d = Sound("a", 5).wall(0.4, size=5).d
+    assert {"wall/warning", "wall/burst", "wall/breaks"} <= {l["name"] for l in d["layers"]}
+    x = render.render(d, tmp_path, tmp_path / "c")["mix"]
+    e = np.sqrt(np.convolve((x ** 2).mean(1), np.ones(2400) / 2400, "same"))  # 50 ms, about what an ear adds up
+    top = lambda a, b: e[int(a * 48000):int(b * 48000)].max()
+    assert top(0.4, 0.8) > 2 * top(1.6, 2.2) and top(0.4, 0.8) > 5 * top(2.9, 3.6), "no lone loud stone at the end"
+
+
 def test_a_slash_can_stay_in_the_air(tmp_path):
     d = Sound("a", 3, space="hall").slash(0.5, size=5, hang=0.8).d
     hang = next(l for l in d["layers"] if l["name"] == "slash/hang")
