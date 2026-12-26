@@ -166,7 +166,7 @@ def press(s: Shot, a: Act, b: Act, at, seconds=1.2, spot="throat", way="across",
     if not landed:
         a.slash(t, way, power=power, step=False)
     k = -1 if way == "back" else 1
-    drive = {"y": -0.85, "lean": 24, "bend": 12, "nod": -6, "turn": 14 * k, "twist": 12 * k, "fwd": 0.45, "w_plane": 6, "w_angle": 26 * k, "w_lag": 14 * k, "w_reach": 1.3, "w_high": -0.25, **arm("ahead", "left", elbow=40)}
+    drive = {"y": -0.42, "lean": 17, "bend": 5, "nod": 6, "turn": 14 * k, "twist": 12 * k, "fwd": 0.45, "w_plane": 6, "w_angle": 26 * k, "w_lag": 14 * k, "w_reach": 1.3, "w_high": -0.25, **arm("ahead", "left", elbow=40)}
     n = max(2, round(T / 0.42))
     rows = [(t + (0.0 if landed else 0.084), "stop", drive)]
     held = [(t + (0.0 if landed else 0.05), "snap", {"y": -0.5, "lean": -12, "bend": -6, "side": 10 * k, "cock": 12 * k, "nod": -8, "fwd": -0.3})]
@@ -175,7 +175,7 @@ def press(s: Shot, a: Act, b: Act, at, seconds=1.2, spot="throat", way="across",
     b.act("arm away", [(t, "snap", away), (t + T, "stop", {**away, f"{near[0]}_out": 34})], back=0.25, moment=t, start=max(0.0, t - 0.06), groups=(near,)) if arms else None
     for i in range(1, n + 1):
         u, how = (1 if i % 2 else -0.6), "flow" if i < n else "stop"
-        rows.append((t + T * i / n, how, {**drive, "lean": 24 + 6 * u, "fwd": 0.45 + 0.2 * u, "twist": (12 + 5 * u) * k, "y": -0.85 - 0.12 * u}))
+        rows.append((t + T * i / n, how, {**drive, "lean": 17 + 5 * u, "fwd": 0.45 + 0.2 * u, "twist": (12 + 5 * u) * k, "y": -0.42 - 0.12 * u}))
         held.append((t + T * i / n, how, {**held[0][2], "lean": -12 - 5 * u, "side": (10 + 4 * u) * k, "y": -0.5 - 0.14 * u}))
     a.act("press", rows, back=0.25, moment=t + 0.05, start=max(0.0, t + (0.0 if landed else 0.03)))
     b.act("hold out", held, back=0.25, moment=t, start=max(0.0, t - 0.06), groups=SPINE)

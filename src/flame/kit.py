@@ -1110,19 +1110,22 @@ class Scene(Strands, Powers):
                      opacity=[[0, opacity], [0.35, opacity * 0.72], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter=box, importance=5)
 
     def hit(self, at, where, way=(0, 0, -1), power=1.0, palette=None) -> None:
-        """A blow that lands on a body: a torn white star for two or three pictures, needles of light on through the body the way the blow
-        went, a thin ring across it. `power` 0.4 is a slap, 1 a clean punch, 2 as hard as it gets. It stays as big as the two people, never the screen."""
-        p, w = self.palette(palette or self.pal), np_unit(way)
-        T = 0.10 + 0.05 * power
-        z = 1.5 + 2.1 * power
-        star = self.paint("hit-star", 512, ["#000000", p.main, mix(p.main, "#FFFFFF", 0.7), "#FFFFFF"], seed=1 + self._names.get("hit-star", 0) % 4 * 3)
-        self.add("card", at, T, where, "hit-star", asset=star, faceCamera=True, size=[[0, [z * 0.75] * 2, "expo-out"], [T * 0.4, [z * 1.25] * 2], [T, [z * 1.35] * 2]], opacity=[[0, 1], [T * 0.62, 1], [T, 0]], spin=[[0, 0], [T, 9]], brightness=[[0, 1.7], [T, 1.1]], blend="alpha", zOffset=1.2, flash=True, importance=8)
+        """A blow that lands on a body: a white-hot flare right where it lands, in front of both, a ring that jumps out of it, sparks to all sides and
+        needles of light on through the body the way the blow went, and light on the two of them. `power` 0.4 is a slap, 1 a clean punch, 2 as hard as it
+        gets. It stays about as big as the two people and is gone within a quarter of a second."""
+        p, w, t = self.palette(palette or self.pal), np_unit(way), self.time(at)
+        T, z = 0.11 + 0.04 * power, 2.2 + 1.7 * power
+        self.add("card", t, T, where, "hit-core", asset=self.glow_art, faceCamera=True, size=[[0, [z * 0.3] * 2, "expo-out"], [T * 0.3, [z * 0.66] * 2], [T, [z * 0.35] * 2]], opacity=[[0, 1], [T * 0.5, 0.9], [T, 0]], color=[[0, "#FFFFFF"], [T, p.hot]], brightness=2.6, zOffset=3.4, flash=True, importance=8)
+        for i, (k, turn) in enumerate(((1.0, 12), (0.62, 52)) if power > 0.5 else ((1.0, 12),)):
+            self.add("card", t, T, where, "hit-star", asset=self.paint("star-cross", 512, p), faceCamera=True, size=[[0, [z * 0.5 * k] * 2, "expo-out"], [T * 0.35, [z * 1.7 * k] * 2], [T, [z * 0.3 * k] * 2]], opacity=[[0, 1], [T * 0.7, 1], [T, 0]], spin=[[0, turn], [T, turn + 14]], brightness=3.2, zOffset=3.5, flash=True, importance=8 - i)
         if power > 0.5:
             n = int(8 + 9 * power)
-            self.rays(at, where, n, 1.5 + 1.5 * power, (26 + 14 * power, 52 + 34 * power), (0.10, 0.20 + 0.04 * power), p.hot, 1.7, (34, 34), w)
-            R, L = 2.6 + 3.0 * power, 0.20 + 0.06 * power
-            self.add("card", self.time(at) + 0.02, L, where, "hit-ring", asset=self.paint("torn-ring", 512, p), rotation=self._facing(w), size=burst([R, R], L, 0.25), opacity=[[0, 0.85], [L * 0.4, 0.6], [L, 0]], brightness=1.3, importance=4)
-            self.light(at, 0.16 + 0.05 * power, where, 1.6 + 1.4 * power, 8 + 6 * power, p.hot)
+            self.rays(t, where, n, 1.5 + 1.5 * power, (26 + 14 * power, 52 + 34 * power), (0.10, 0.20 + 0.04 * power), p.hot, 1.7, (34, 34), w)
+            self.sparks(t, where, int(8 + 14 * power), (12, 26 + 16 * power), (0.14, 0.30 + 0.05 * power), 0.17, ["#FFFFFF", p.hot, p.main], 44, None, (180, 180), 2.2, 3.4)
+            R, L = 3.2 + 2.6 * power, 0.16 + 0.05 * power
+            self.add("card", t, L, where, "hit-burst", asset=self.paint("spike-ring", 1024, p, needles=0.8), faceCamera=True, size=burst([R, R], L, 0.35), opacity=[[0, 0.85], [L * 0.3, 0.5], [L * 0.75, 0.12], [L, 0]], spin=[[0, 0], [L, 8]], brightness=1.4, zOffset=1.6, flash=True, importance=6)
+            self.add("card", t + 0.02, L, where, "hit-ring", asset=self.paint("torn-ring", 512, p), rotation=self._facing(w), size=burst([R * 0.7, R * 0.7], L, 0.25), opacity=[[0, 0.85], [L * 0.4, 0.6], [L, 0]], brightness=1.3, importance=4, low=False)
+            self.light(t, 0.18 + 0.06 * power, where, 2.4 + 2.2 * power, 10 + 7 * power, p.hot)
 
     def clang(self, at, where, way=(0, 1, 0), power=1.0, palette=None, floor=None) -> None:
         """Blades that meet: a hard little cross of light and a shower of sparks that falls."""
@@ -1267,10 +1270,11 @@ class Scene(Strands, Powers):
         for k in (1, -1):
             self.sparks(at, where, int(4 + 4 * power), (8, 24 + 10 * power), (0.18, 0.5), 0.13, ["#FFFFFF", c], 26, tuple(k * q for q in np_unit(way)), (34, 34), 2.0, 1.6)
 
-    def dent(self, at, where, normal, size=10, power=1.0, color="#8A7A6A", floor=0.0, seconds=None) -> None:
+    def dent(self, at, where, normal, size=10, power=1.0, color="#8A7A6A", floor=0.0, seconds=None, made="stone") -> None:
         """Somebody is thrown into a wall and the wall gives: the middle is pushed in, a crest of broken plates stands up round them, cracks run
         out, chips fly and fall down, dust rolls out along the wall and trickles from it. `normal` = straight out of the wall, `floor` = height
-        of the ground. The dust goes sideways and down, so that whoever sits in the hole can still be seen."""
+        of the ground. The dust goes sideways and down, so that whoever sits in the hole can still be seen.
+        `made` = what breaks: stone gives lumps and gravel, wood and carpet give splinters and bits of plank, glass gives thin plates."""
         t = self.time(at)
         T = seconds or self.seconds - t - 0.01
         turn, n, w = self._facing(normal), np_unit(normal), self._where(where)
@@ -1282,13 +1286,14 @@ class Scene(Strands, Powers):
         ring, k = self.asset("slab-ring", count=15, height=0.13, wide=1.15, leanDegrees=46, chips=2, seed=4), size * 0.60
         self.add("shape", t, T, off(-0.05), "dent-crest", asset=ring, material="Slate", color=mix(color, "#FFFFFF", 0.06), rotation=turn, size=[[0, [k * 0.7, 0.05, k * 0.7], "expo-out"], [0.06, [k * 1.08, k * 1.35, k * 1.08]], [0.13, [k, k * 0.92, k]], [0.2, [k, k, k]], *([[T - end, [k, k, k]], [T, [k, 0.05, k]]] if end else [])], importance=9)
         shades = [mix(color, "#000000", 0.35), color, mix(color, "#FFFFFF", 0.2)]
-        low = floor - o[1]
-        self.debris(t, off(0.4), int(16 + 12 * power), (0.14, 0.55 + 0.2 * power), (10, 22 + 14 * power), 0.55, 62, (0.9, 1.7), low, size * 0.22, colors=shades, spread=62, direction=n, kind="stone", low=False)
-        self.debris(t + 0.02, off(0.3), int(14 + 10 * power), (0.06, 0.2), (8, 18 + 10 * power), 0.55, 62, (0.7, 1.5), low, size * 0.26, colors=shades, spread=75, direction=n, kind="gravel", low=False)
+        low, dust = floor - o[1], mix(mix(color, "#BCA88C", 0.75), "#FFFFFF", 0.1) if made != "stone" else color
+        bits = {"wood": ("splinter", "splinter"), "carpet": ("splinter", "splinter"), "cloth": ("splinter", "splinter"), "glass": ("plate", "splinter"), "ice": ("plate", "splinter")}.get(made, ("stone", "gravel"))
+        self.debris(t, off(0.4), int(16 + 12 * power), (0.14, 0.55 + 0.2 * power), (10, 22 + 14 * power), 0.55, 62, (0.9, 1.7), low, size * 0.22, colors=shades, spread=62, direction=n, kind=bits[0], low=False)
+        self.debris(t + 0.02, off(0.3), int(14 + 10 * power), (0.06, 0.2), (8, 18 + 10 * power), 0.55, 62, (0.7, 1.5), low, size * 0.26, colors=shades, spread=75, direction=n, kind=bits[1], low=False)
         z = size * 0.42
-        self.puff(t, off(0.4), z, int(13 + 5 * power), (9, 15 + 8 * power), 0.62 + 0.16 * power, color, 0.62, normal=n, reach=1.0, rise=-1.0)  # a ring that opens round the hole
-        self.puff(t + 0.04, off(0.7), z * 0.8, int(7 + 3 * power), (3, 9 + 6 * power), 0.95 + 0.2 * power, color, 0.42, normal=n, reach=1.6, rise=-6.0, seed=8)  # what sinks down the wall
-        self.puff(t + 0.24, (w["binding"], (o[0] + n[0] * 1.2, floor + 0.5, o[2] + n[2] * 1.2)), z, int(6 + 3 * power), (5, 13), 1.0, color, 0.42, way=(n[0], 0.1, n[2]), spread=80, reach=0.9)
+        self.puff(t, off(0.4), z, int(13 + 5 * power), (9, 15 + 8 * power), 0.62 + 0.16 * power, dust, 0.62, normal=n, reach=1.0, rise=-1.0)  # a ring that opens round the hole
+        self.puff(t + 0.04, off(0.7), z * 0.8, int(7 + 3 * power), (3, 9 + 6 * power), 0.95 + 0.2 * power, dust, 0.42, normal=n, reach=1.6, rise=-6.0, seed=8)  # what sinks down the wall
+        self.puff(t + 0.24, (w["binding"], (o[0] + n[0] * 1.2, floor + 0.5, o[2] + n[2] * 1.2)), z, int(6 + 3 * power), (5, 13), 1.0, dust, 0.42, way=(n[0], 0.1, n[2]), spread=80, reach=0.9)
         if T > 0.9:  # it goes on trickling for a while
             self.add("stream", t + 0.3, min(1.1, T - 0.7), off(0.35), "dent-trickle", asset=self.fleck_art, rate=22, lifetimeSeconds=[0.4, 0.75], speed=[0, 1.5], spreadDegrees=[40, 40], acceleration=[0, -34, 0], size=[[0, 0.10], [1, 0.07]], color=shades[1], lightEmission=0, lightInfluence=0.6, brightness=1, opacity=[[0, 1], [0.8, 1], [1, 0]], emitter={"shape": "Box", "size": _round([abs(n[2]) * size * 0.5 + 0.2, 0.3, abs(n[0]) * size * 0.5 + 0.2])}, importance=3, low=False)
         self.light(t, 0.2, off(4.0), 1.7 * power, 17 + 4 * power, "#FFF1DC")

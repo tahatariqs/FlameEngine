@@ -251,6 +251,17 @@ def _scrapes(sw: dict, S: _Set) -> list[dict]:
     return out
 
 
+def _cross(shot, a, b, i: int):
+    """Where the weapons of two people lie on each other at drawing i, or None when one of them has none."""
+    P, Q, t = shot.frames(a, i), shot.frames(b, i), shot.ts[i]
+    p, q = _tip(a, P, "blade", t), _tip(b, Q, "blade", t)
+    if not (p and q):
+        return None
+    f, g = _hand(a, P), _hand(b, Q)
+    x, y = _closest(f + (p[1] - f) * 0.28, p[1], g + (q[1] - g) * 0.28, q[1])  # past the hands
+    return (x + y) / 2
+
+
 def _met(shot, h: dict, S: _Set) -> dict:
     """Puts something the shot was told to do in its place."""
     acts = {a.who.id: a for a in shot.acts.values()}
@@ -262,18 +273,16 @@ def _met(shot, h: dict, S: _Set) -> dict:
     was = max(0, i - 1)
     kind = out["kind"]
     if kind == "clash" and b:
-        p, q = _tip(a, P, "blade", t), _tip(b, shot.frames(b, i), "blade", t)
-        if p and q:
-            f, g = _hand(a, P), _hand(b, shot.frames(b, i))
-            f, g = f + (p[1] - f) * 0.28, g + (q[1] - g) * 0.28  # past the hands
-            x, y = _closest(f, p[1], g, q[1])
-            m = (x + y) / 2
+        m, p = _cross(shot, a, b, i), _tip(a, P, "blade", t)
+        if m is not None:
             before = _tip(a, shot.frames(a, was), "blade", shot.ts[was])[1]
             return {**out, "at": _v(m), "way": _v(unit(p[1] - before) if np.linalg.norm(p[1] - before) > 1e-3 else P["Waist"].r @ [0, 0, -1.0]), "normal": _v(unit(P["Waist"].p - shot.frames(b, i)["Waist"].p)), "with": "blade", "speed": round(float(np.linalg.norm(p[1] - before)) / max(1e-3, shot.ts[i] - shot.ts[was]), 1)}
     if kind in MET and b:
         Q = shot.frames(b, i)
         best = None
-        for what in (*ENDS, "blade"):
+        way = out.get("blow")
+        ends = (*ENDS, "blade") if way is None or way in BLADED else [k for k in ENDS if ("foot" in k) == (way in KICKS)]
+        for what in ends:
             for d in range(i, min(i + 2, len(shot.ts))):
                 q = _tip(a, shot.frames(a, d), what, t)
                 if q is None:
@@ -409,13 +418,14 @@ def moments(shot) -> list[dict]:
 def _placed(shot, h: dict, S: _Set) -> dict:
     """A mark with a place of its own, or one that belongs to nobody."""
     from .fight import Act, spot3
-    own = "where" in h and isinstance(h["where"], tuple) and isinstance(h["where"][0], Act)  # a place on a body: (act, "face")
-    if own:
-        i = shot.drawing(h["t"])
+    i, w = shot.drawing(h["t"]), h.get("where")
+    on = isinstance(w, tuple) and isinstance(w[0], Act)  # a place on a body: (act, "face")
+    own = on or callable(w)
+    if on:
         h = {"way": _v(-shot.frames(h["where"][0], i)["Neck"].r[:, 2]), **h}
     p = np.asarray(shot.where(h["where"], i), float) if own else np.asarray(spot3(h["where"]), float) if "where" in h else np.mean([shot.frames(a, shot.drawing(h["t"]))["Waist"].p for a in shot.acts.values()] or [np.zeros(3)], 0)
     g, c = S.floor(p)
-    return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [0, 1, 0], "floor": round(g, 3), "surface": c, "speed": 0.0}
+    return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 
 def _lines(shot) -> list[dict]:
@@ -495,8 +505,10 @@ def _strains(shot, found: list[dict]) -> list[dict]:
             if T < 0.4 or any(abs(q["t"] - t) < 0.3 for q in out):
                 continue
             met = next((m for m in found if m["kind"] in ("clash", "clinch", "catch", "hook") and abs(m["t"] - t) < 0.35), None)
-            P = shot.frames(a, shot.drawing(t))
-            out.append({"kind": "strain", "t": t, "until": min(t + T, shot.seconds), "who": a.who.id, "with": "blade" if met and met["kind"] == "clash" else "hand", "at": met["at"] if met else _v(P["RightWrist"].p), "normal": [0, 1, 0], "way": [0, 1, 0], "speed": 0.0, "power": round(min(2.0, float(k)), 2)})
+            P, end = shot.frames(a, shot.drawing(t)), min(t + T, shot.seconds)
+            other = next((b for b in shot.acts.values() if met and b.who.id != a.who.id and b.who.id in (met.get("on"), met.get("who"))), None)
+            path = [(round(x, 3), _v(c)) for x in np.arange(t, end, 0.125) if other and (c := _cross(shot, a, other, shot.drawing(float(x)))) is not None]  # the place wanders while they push
+            out.append({"kind": "strain", "t": t, "until": end, **({"path": path} if path else {}), "who": a.who.id, "with": "blade" if met and met["kind"] == "clash" else "hand", "at": met["at"] if met else _v(P["RightWrist"].p), "normal": [0, 1, 0], "way": [0, 1, 0], "speed": 0.0, "power": round(min(2.0, float(k)), 2)})
     return out
 
 

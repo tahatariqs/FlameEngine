@@ -87,7 +87,7 @@ class Strands:
             if both and stop - t > 0.2:
                 still.append((a, b, low, t + g, stop, big))
             for q, d in ((a, t), (b, t + g)):
-                if fixed(q) and all(math.dist(q, e[0]) > 0.6 for e in ends) and z - d > 0.12:
+                if fixed(q) and all(math.dist(q, e[0]) > 0.6 for e in ends) and min(z, stop + 0.4) - d > 0.12:
                     ends.append((q, d, big, min(z, stop + 0.4)))
         spot = lambda a, b, low, u: tuple(x - (low * 4 * u * (1 - u) if k == 1 else 0) for k, x in enumerate(_mix3(a, b, u)))
         hang = self.paint("blood-lace", 1024, self._wet(p)) if still and cross else None
@@ -120,11 +120,13 @@ class Strands:
             ramp = [mix(p.dark, "#000000", 0.75), mix(p.dark, "#000000", 0.5), mix(p.dark, "#000000", 0.2), p.dark, mix(p.dark, p.main, 0.6), p.main]
         return [self.paint(art, 512, ramp, seed=seed, eat=e, **k) for e in eats]
 
-    def fire_river(self, at, path, power=1.0, palette="ember", width=3.0, burns=0.55, rise=2.5, embers=1.0, light=1.0) -> None:
+    def fire_river(self, at, path, power=1.0, palette="ember", width=3.0, burns=0.55, rise=2.5, embers=1.0, light=1.0, behind=0.0) -> None:
         """Fire that streams where something hot went: a burning blade, a kick, a dragon's flight, a fuse. It lies in the world, keeps flowing, throws
         tongues to both sides, tears open and rises as it dies, and it lights what is near. path = [(seconds from `at`, place)], or the
-        [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs."""
+        [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs. `behind` = so many studs
+        further from the camera than it is, so that whoever swings it stands in front of their own fire and not inside it."""
         from .kit import _thin, mix
+        back = lambda z: round(z - behind, 2)
         p, t0, T = self.palette(palette), self.time(at), max(0.05, path[-1][0] - path[0][0])
         q = _thin([(k[0], tuple(k[1]) if len(k) == 2 else _mix3(k[1], k[2], 0.62)) for k in path], 60)
         head, far = self.point(self._name("river"), (0, 0, 0)), sum(math.dist(a[1], b[1]) for a, b in zip(q, q[1:]))
@@ -135,12 +137,12 @@ class Strands:
         life = lambda k: round(max(0.06, min(burns * k, late)), 3)
         new, old = self._fire(palette), self._fire(palette, eats=(0.05, 0.4), seed=8, dark=True, fat=0.5)
         base = {"tile": round(w * 2.6, 2), "pieces": n, "blend": "alpha", "importance": 9}
-        self.add("river", t0, T, head, "fire-back", asset=old[0], wear=old[1:], width=round(w * 1.35, 2), lifeSeconds=life(1.15), widthScale=[[0, 0.5], [0.2, 1], [1, 1.15]], opacity=[[0, 0.92], [0.55, 0.85], [1, 0]], drift=[0, rise * 1.3, 0], sway=w * 0.10, flow=-w * 1.4, brightness=0.9, zOffset=-0.35, low=False, **{**base, "tile": round(w * 3.6, 2)})
-        self.add("river", t0, T, head, "fire-body", asset=new[0], wear=new[1:], width=round(w, 2), lifeSeconds=life(1), widthScale=[[0, 0.42], [0.14, 0.95], [0.6, 1.08], [1, 0.8]], opacity=[[0, 1], [0.86, 1], [1, 0]], drift=[0, rise, 0], sway=w * 0.12, flow=-w * 2.2, brightness=1.35, **base)
-        self.add("river", t0, T, head, "fire-heart", asset=self.paint("fire-heart", 512, p), width=round(w * 0.62, 2), lifeSeconds=life(0.42), widthScale=[[0, 0.6], [0.2, 1], [1, 0.25]], opacity=[[0, 1], [0.5, 0.7], [1, 0]], drift=[0, rise * 0.6, 0], sway=w * 0.05, flow=-w * 4, brightness=2.2 * power, zOffset=0.2, **{**base, "tile": round(w * 3, 2), "blend": "additive", "importance": 7})
+        self.add("river", t0, T, head, "fire-back", asset=old[0], wear=old[1:], width=round(w * 1.35, 2), lifeSeconds=life(1.15), widthScale=[[0, 0.5], [0.2, 1], [1, 1.15]], opacity=[[0, 0.92], [0.55, 0.85], [1, 0]], drift=[0, rise * 1.3, 0], sway=w * 0.10, flow=-w * 1.4, brightness=0.9, zOffset=back(-0.35), low=False, **{**base, "tile": round(w * 3.6, 2)})
+        self.add("river", t0, T, head, "fire-body", asset=new[0], wear=new[1:], width=round(w, 2), lifeSeconds=life(1), widthScale=[[0, 0.42], [0.14, 0.95], [0.6, 1.08], [1, 0.8]], opacity=[[0, 1], [0.86, 1], [1, 0]], drift=[0, rise, 0], sway=w * 0.12, flow=-w * 2.2, brightness=1.35, zOffset=back(0), **base)
+        self.add("river", t0, T, head, "fire-heart", asset=self.paint("fire-heart", 512, p), width=round(w * 0.62, 2), lifeSeconds=life(0.42), widthScale=[[0, 0.6], [0.2, 1], [1, 0.25]], opacity=[[0, 1], [0.5, 0.7], [1, 0]], drift=[0, rise * 0.6, 0], sway=w * 0.05, flow=-w * 4, brightness=2.2 * power, zOffset=back(0.2), **{**base, "tile": round(w * 3, 2), "blend": "additive", "importance": 7})
         rate = lambda per, most: round(min(most, max(12, speed * per * power)))
         self.add("stream", t0, T, head, "fire-licks", asset=self._licks(palette, 4, True), rate=rate(0.9, 150), lifetimeSeconds=[burns * 0.35, burns * 0.9], speed=[1, 6], spreadDegrees=[180, 180], acceleration=[0, 10, 0], drag=2, space="world", emitter={"shape": "Sphere", "size": [w * 0.7] * 3, "partial": 1},
-                 size=[[0, w * 0.16], [0.35, w * 0.36], [1, w * 0.12]], squash=0.6, rotationDegrees=[-60, 60], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.4, lightInfluence=0, zOffset=0.3, importance=6, low=False)
+                 size=[[0, w * 0.16], [0.35, w * 0.36], [1, w * 0.12]], squash=0.6, rotationDegrees=[-60, 60], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.4, lightInfluence=0, zOffset=back(0.3), importance=6, low=False)
         if embers > 0:
             self.add("stream", t0, T, head, "fire-embers", asset=self.fleck_art, rate=rate(2.2 * embers, 220), lifetimeSeconds=[burns * 0.8, burns * 2.2], speed=[3, 14], spreadDegrees=[180, 180], acceleration=[0, 5, 0], drag=2.2, space="world", emitter={"shape": "Sphere", "size": [w * 0.5] * 3, "partial": 1},
                      size=[[0, 0.26], [0.7, 0.16], [1, 0]], color=[[0, "#FFFFFF"], [0.25, p.hot], [1, p.main]], brightness=3.4, lightEmission=1, lightInfluence=0, importance=5)
@@ -206,7 +208,7 @@ class Strands:
             return tuple(q + o for q, o in zip(b.get("offset", (0, 0, 0)), off))
         return tuple(float(q) for q in where)
 
-    def blade_fire(self, at, path, power=1.0, palette="ember", size=1.6, root=0.0) -> None:
+    def blade_fire(self, at, path, power=1.0, palette="ember", size=1.6, root=0.0, light=1.0) -> None:
         """A weapon that burns, as one body of fire and not as a row of little flames: it runs up the blade from the guard, wraps round it and streams
         off the tip. path = [(seconds from `at`, inner place, outer place)], one entry for every picture in which it moves. `size` = studs of fire
         round the blade, `root` = how far before the inner place it begins, in shares of the way to the outer one."""
@@ -233,7 +235,7 @@ class Strands:
                 self.add("stream", t, T, where, "blaze-wisps", asset=self._licks(palette, 4, True), rate=round(18 * power * k), lifetimeSeconds=[0.18, 0.5], speed=[0.5, 4], spreadDegrees=[60, 60], acceleration=[0, 13, 0], drag=1.0, space="world", size=[[0, z * 0.35 * k], [0.4, z * 0.75 * k], [1, z * 0.25 * k]], squash=0.6,
                          rotationDegrees=[-40, 40], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.25, lightEmission=0.4, lightInfluence=0, zOffset=0.2, importance=5, low=False)
             self.add("stream", t, T, m, "blaze-embers", asset=self.fleck_art, rate=round(26 * power), lifetimeSeconds=[0.4, 1.1], speed=[1, 6], spreadDegrees=[60, 60], acceleration=[0, 8, 0], drag=1.2, space="world", size=[[0, 0.18], [0.7, 0.12], [1, 0]], color=[[0, "#FFFFFF"], [0.25, p.hot], [1, p.main]], brightness=3.2, lightEmission=1, lightInfluence=0, importance=3, low=False)
-            beat = [[0, 2.2 * power], *[[round(T * q, 3), (2.8 if j % 2 else 2.0) * power] for j, q in enumerate((0.2, 0.36, 0.55, 0.7, 0.86))], [T, 2.2 * power]]
+            beat = [[0, 2.2 * power * light], *[[round(T * q, 3), (2.8 if j % 2 else 2.0) * power * light] for j, q in enumerate((0.2, 0.36, 0.55, 0.7, 0.86))], [T, 2.2 * power * light]]
             self.add("light", t, T, m, "blaze-light", color=mix(p.main, p.hot, 0.4), brightness=beat, range=round(16 + 5 * power))
             self.add("card", t, T, m, "blaze-glow", asset=self.glow_art, faceCamera=True, size=[z * 3.2, z * 3.2], opacity=0.34, color=p.main, brightness=0.8, zOffset=-0.8, importance=3)
 

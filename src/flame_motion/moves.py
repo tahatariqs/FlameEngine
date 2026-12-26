@@ -551,12 +551,12 @@ def stab(m: Move, at, power=1.0, charge=0.0, hold=0.14):
 
 
 @block("weapon", "a whole turn with the blade out; turns = 1, 2, 3")
-def spin_slash(m: Move, at, turns=1, seconds=None):
+def spin_slash(m: Move, at, turns=1, seconds=None, high=0.0):
     two, W = _armed(m, "spin_slash")
     t, n = m.time(at), max(1, min(4, int(turns)))
     T = seconds or m.rush(0.34) * n + 0.08
     a, z = t - T * 0.5, t + T * 0.5
-    blade = {"w_plane": 4, "w_angle": 30, "w_lag": 26, "w_reach": 1.5 if not two else 1.3, "w_high": -0.1, **({} if two else arm("wide", "left"))}
+    blade = {"w_plane": 4, "w_angle": 30, "w_lag": 26, "w_reach": 1.5 if not two else 1.3, "w_high": -0.1 + high, **({} if two else arm("wide", "left"))}
     wind = {"turn": -52, "twist": -40, "y": -0.6, "lean": 8, "w_plane": 6, "w_angle": 120, "w_lag": 50, "w_reach": 1.1, **({} if two else arm("ahead", "left", elbow=30))}
     d = 360 * n
     base = STANCES[m._stance_at(z)][0].get("turn", 0)

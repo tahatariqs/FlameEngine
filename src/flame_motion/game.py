@@ -151,7 +151,7 @@ def _thing(q: dict) -> dict:
     K, boxes = q["keys"], []
     p, r = K[0][1], K[0][2]
     f = CF((p[0], p[1], -p[2]), euler_yxz(r))
-    for c, (v, _, _), col, glow in thing_shapes(q, K[0][0]):
+    for c, (v, *_), col, glow, *_ in thing_shapes(q, K[0][0]):
         lo, hi = np.min(v, 0), np.max(v, 0)
         at = f.inverse() * c
         size = np.linalg.norm(at.r, axis=0) * (hi - lo)

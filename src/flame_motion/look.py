@@ -332,6 +332,16 @@ def held_shapes(P: dict, weapon: str, out: float = 1.0):
         yield (f if out >= 1 or not grows else f * CF((0, 0, 0), np.diag([1.0, 1.0, max(0.03, out)]))), mesh, rgb(c), 0.0, made
 
 
+def carried_shapes(P: dict, weapon: str):
+    """A weapon that waits for its turn: a long one across the back, its shaft pushed together, a short one at the hip."""
+    long = max(along + size[2] / 2 for size, along, _ in WEAPONS[weapon][0]) > 1.8
+    shaft = weapon in ("spear", "rod", "staff")
+    joint, at, way = ("Waist", (0.62, 0.95, 0.68), (-0.56, -0.83, 0.0)) if long else ("Root", (-1.08, 0.06, -0.3), (0.0, -0.42, 0.91))
+    frame, out = P[joint] * CF(at, look_at((0, 0, 0), way).r), 0.42 if shaft else 1.0
+    for mesh, along, c, made, _ in weapon_parts(weapon):
+        yield frame * CF((0.0, 0.0, -along * out), np.diag([1.0, 1.0, out])), mesh, rgb(c), 0.0, made
+
+
 def worn(P: dict, clothes, body: str, lost=()):
     """Clothes on the parts they belong to."""
     for x in clothes:
@@ -367,15 +377,23 @@ def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, 
 def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
     """Everybody and everything that moves in a shot at drawing i. Between two drawings (`now`) things fly on, and so does whoever is fast.
     `lines` = False leaves the threads to Flame FX, which draws them alive."""
-    t = shot.ts[i]
+    t, number = shot.ts[i], shot.fight.shots.index(shot)
     for a in shot.acts.values():
         if any(x <= t + 1e-6 < y for x, y in a.gone):
             continue
-        mood = next((m for q, m in reversed(a.moods) if q <= t + 1e-6), a.who.look.get("mood", "calm"))
+        mood, was, since = a.who.look.get("mood", "calm"), None, 0.0
+        for q, m in a.moods:
+            if q <= t + 1e-6 and m != mood:
+                mood, was, since = m, mood, q
+        if since > 0 and t - since < 0.07 and t < shot.seconds - 0.2 and mood not in ("hurt", "wide", "pain") and was not in ("closed", None):
+            mood = "closed"  # nobody changes the face without a blink
         P, go = shot.frames(a, i), shot.glide(a, i, now)
         if go is not None:
             P = {j: CF(f.p + go, f.r) for j, f in P.items()}
         yield from dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6})
+        for weapon, until, at in a.who.carried:
+            if number < until or number == until and t < at - 1e-6:
+                yield from carried_shapes(P, weapon)
     for q in shot.things:
         yield from thing_shapes(q, t if now is None else now)
     for q in shot.lines if lines else ():

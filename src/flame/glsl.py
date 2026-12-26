@@ -239,7 +239,7 @@ void main(){
 
 SPRITE_VS = COMMON + """
 in vec3 in_pos; in vec2 in_uv; in vec4 in_col; in vec3 in_par; out vec2 uv; out vec4 col; flat out vec2 par; out vec3 wp; out float vd;
-void main(){ wp=in_pos; uv=in_uv; col=in_col; par=in_par.xy; vec4 p=u_vp*vec4(in_pos,1); gl_Position=p; vec4 q=u_vp*vec4(in_pos+normalize(u_eye-in_pos)*in_par.z,1); gl_Position.z=q.z/q.w*p.w; vd=p.w; }
+void main(){ wp=in_pos; uv=in_uv; col=in_col; par=in_par.xy; vec4 p=u_vp*vec4(in_pos,1); gl_Position=p; vec4 q=u_vp*vec4(in_pos+normalize(u_eye-in_pos)*in_par.z,1); gl_Position.z=q.z/q.w*p.w; vd=q.w; }
 """
 
 
