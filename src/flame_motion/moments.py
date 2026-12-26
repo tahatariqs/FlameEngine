@@ -328,7 +328,9 @@ def moments(shot) -> list[dict]:
     if not getattr(shot, "ts", None):
         shot.solve()
     S = _Set(shot)
-    out = [_met(shot, h, S) for h in shot.hits if h.get("who") in {a.who.id for a in shot.acts.values()} and "where" not in h and not h["id"].startswith(("step", "whoosh", "scrape"))]
+    said = [(h["id"].rstrip("0123456789").rstrip("-"), h.get("who"), h["t"]) for h in shot.hits]
+    hits = shot.hits + [h for h in shot.own if h["t"] < shot.seconds and not any(k == h["id"] and w == h["who"] and abs(t - h["t"]) < 0.25 for k, w, t in said)]
+    out = [_met(shot, h, S) for h in hits if h.get("who") in {a.who.id for a in shot.acts.values()} and "where" not in h and not h["id"].startswith(("step", "whoosh", "scrape"))]
     out += [_placed(shot, h, S) for h in shot.hits if "where" in h or not h.get("who")]
     out += _lines(shot) + _strokes(shot)
     said = [(m["t"], m["who"]) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]

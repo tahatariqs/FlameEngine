@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ("__init__.py", "__main__.py", "cli.py", "core.py", "fetch.py", "modules.py", "tools.py",
         # the shared timeline: what an effect file is, how it compiles, plays, is versioned and reaches a game
-        "avatar.py", "build.py", "cache.py", "choreo.py", "cli_timeline.py", "compile.py", "curves.py", "delivery.py", "luau.py", "motion.py", "project.py", "raster.py", "revisions.py", "rng.py", "schema.py", "studio.py", "timeline.py", "xform.py")
+        "avatar.py", "build.py", "cache.py", "choreo.py", "cli_timeline.py", "compile.py", "curves.py", "delivery.py", "luau.py", "motion.py", "project.py", "raster.py", "revisions.py", "rigs.py", "rng.py", "schema.py", "studio.py", "timeline.py", "xform.py")
 RUNTIME = "runtime/roblox/Flame"
 DRAWN = "VFX"  # the one folder of the runtime that belongs to Flame FX; clock, bindings, bodies and cameras are the base's
 SLOW = {"shader-paint", "liquid-sim"}  # finished art that is quick to make again, or that only one scene uses, stays out of the installer
@@ -30,7 +30,7 @@ PARTS = {
     "flame-fx": dict(version=VERSION, about="Flame FX: direct, build, review and ship original Roblox effects and motion from a coding agent",
                      needs=[f"flame-engine=={VERSION}", "Pillow>=10", "moderngl>=5.10"], package="flame"),
     "flame-motion": dict(version=VERSION_MOTION, about="Flame Motion: make, check and pack original character animation for Roblox from a coding agent",
-                         needs=[f"flame-engine=={VERSION}", "Pillow>=10"], package="flame_motion"),
+                         needs=[f"flame-engine=={VERSION}", "Pillow>=10", "moderngl>=5.10"], package="flame_motion"),
     "flame-audio": dict(version=VERSION_AUDIO, about="Flame Audio: design, mix, check and pack original sound for Roblox from a coding agent",
                         needs=[f"flame-engine=={VERSION}", "scipy>=1.11", "Pillow>=10"], package="flame_audio"),
 }

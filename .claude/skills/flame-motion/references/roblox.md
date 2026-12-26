@@ -29,6 +29,24 @@ Nothing is uploaded and no asset ID is needed: Flame moves the R15 joints itself
 
 **Upper body only:** `m.only_upper()`, and the legs keep the game's own walk.
 
+## A whole fight
+
+`flame motion make <id>` wrote one effect for all of it: a clip for each fighter, the ways they go, the camera with its cuts and, with Flame FX, weapons, threads, light and the effects of every blow. `flame build <id>`, `flame install <id> --into <game>`, then in a client script:
+
+```lua
+local stage = workspace.Rooftop            -- build/motion/<id>/set.rbxmx, inserted in Studio; its Root is the middle of the fight
+local cast = Flame.Play("rooftop", {
+	camera = "cinematic",                  -- without it the effect plays and the player's camera stays theirs
+	bindings = { root = stage.Root.CFrame, red = redModel, blue = blueModel },
+})
+```
+
+- `red` and `blue` are the names from `f.fighter`. Each is an R15 character **of block proportions** with its HumanoidRootPart anchored: a copy made for the scene, never a player's own character. Other proportions still play, but hands land beside the place.
+- Clothes, hair and faces of the film are drawings for the film. In the game they are whatever your characters wear.
+- The set is a model of plain parts. Use your own map instead and give its middle as `root`; walls that are hit must stand where the script has them.
+- Start the sound in the same line: `Audio.follow(cast, "rooftop")` with Flame Audio.
+- It plays on this player's screen. For everybody use `Flame.Net`, as above.
+
 ## Playing it by asset ID instead
 
 `flame motion export <id>` writes an `.rbxmx` with a KeyframeSequence: loop, priority and moments included, 30 poses a second. Open it in Studio, publish it from the Animation Editor under the right owner, and use the ID Roblox gives. An uploaded animation reaches all players by itself and can be mixed by speed with `AnimationTrack:AdjustSpeed`. That is the better way for the character's basic walk, run and idle. `track:GetMarkerReachedSignal("hit")` gives the moments; `Flame.Motion.Follow(track, cast, { "hit" })` ties them to an effect.

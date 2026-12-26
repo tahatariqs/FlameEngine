@@ -131,6 +131,7 @@ class Move:
         self.cycle = None  # filled by a block that is a loop by nature
         self.end = 0.0
         self.problems: list[tuple] = []
+        self.told: list[tuple] = []  # what a block found wrong when it was called
         self.stays = False
         self.armed_from = 0.0  # when the weapon comes into the hand
 
@@ -276,7 +277,7 @@ class Move:
 
     def body(self) -> Body:
         T = self.seconds()
-        self.problems = []
+        self.problems = list(self.told)
         S = STANCES[self.first]
         b = Body(S[0], (S[1], S[2]))
         b.two_hands = bool(self.weapon and WEAPONS[self.weapon][1] == 2)

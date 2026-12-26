@@ -238,7 +238,7 @@ def hook_leg(s: Shot, a: Act, b: Act, at, leg="right", power=1.0) -> None:
 
 
 @pair("both palms, or one, land in the middle of somebody and throw them off their feet; back = how far, land = feet, back, wall")
-def blast(s: Shot, a: Act, b: Act, at, back=12.0, height=2.0, air=0.6, land="feet", power=1.8, gap=3.0, step=0.2, turns=0) -> None:
+def blast(s: Shot, a: Act, b: Act, at, back=None, height=2.0, air=0.6, land="feet", power=1.8, gap=3.0, step=0.2, turns=0) -> None:
     t = a.time(at)
     if step:
         a.close(t, b, gap, step)
@@ -248,7 +248,7 @@ def blast(s: Shot, a: Act, b: Act, at, back=12.0, height=2.0, air=0.6, land="fee
     a.foot("left", t - 0.1, 0.1, Spot(-0.7, 1.3), 0.15, "in")
     for h in ("right", "left"):
         a.touch(h, t, (b, "chest", (0.3 if h == "left" else -0.3, -0.35, 0)), hold=0.03, ease_in=0.08, ease_out=0.12, stretch=0.6)
-    b.launched(t, back, height, air, land, turns, power)
+    b.launched(t, back or (None if land == "wall" else 12.0), height, air, land, turns, power)
     a.pause(t, 0.07 * power)
     a.shake(t, 0.8 * power)
     s.mark("hit", t, who=a.who.id, on=b.who.id, spot="chest", power=power, way="blast")

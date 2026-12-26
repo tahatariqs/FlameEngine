@@ -77,11 +77,21 @@ def weapon_boxes(name: str | None, out: float = 1.0) -> list[tuple]:
 
 
 def walls(shot) -> tuple:
-    """Everything of the set that nobody can stand in, without what lies flat on the floor: middles, turns, half sizes."""
+    """Everything of the set that nobody can stand in, without what lies flat on the floor: middles, turns, half sizes. A thin wall counts as
+    a thick one on the side where nobody is: whoever is pushed into it must come out where they came from."""
     ps = [p for p in shot.fight.props if p.get("tag") not in shot.without and p.get("shape", "box") == "box" and p["position"][1] + p["size"][1] / 2 > 0.2]
     if not ps:
         return np.zeros((0, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3))
-    return np.array([p["position"] for p in ps], float), np.array([euler_yxz(p["rotation"]) for p in ps]), np.array([p["size"] for p in ps], float) / 2
+    C, R, H = np.array([p["position"] for p in ps], float), np.array([euler_yxz(p["rotation"]) for p in ps]), np.array([p["size"] for p in ps], float) / 2
+    if shot.ts and all(getattr(a, "roots", None) for a in shot.acts.values()):
+        at = np.array([shot.frames(a, i)["Root"].p for a in shot.acts.values() for i, t in enumerate(shot.ts) if not any(x <= t + 1e-6 < y for x, y in a.gone)]).reshape(-1, 3)
+        for w in range(len(C)):
+            ax, other = (0, 2) if H[w, 0] < H[w, 2] else (2, 0)
+            side = (at - C[w]) @ R[w][:, ax]
+            if len(at) and H[w, ax] < 1.5 and H[w, other] > 2 and H[w, 1] > 1.5 and (side.min() > 0 or side.max() < 0):
+                C[w] = C[w] - R[w][:, ax] * math.copysign(1.5, side[0])
+                H[w, ax] += 1.5
+    return C, R, H
 
 
 def _near(W: tuple, places: np.ndarray, far: float = 3.6) -> tuple:

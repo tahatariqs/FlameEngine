@@ -197,6 +197,24 @@ def picture(room: Room, f, shot, t: float, cam=None, light: float = 1.0, over=No
     return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
 
 
+def shaken(f, shot):
+    """The camera of a shot with its shakes, moved the way the game moves it: a function of the time in the shot."""
+    from flame.choreo import shake_offset
+    from flame.xform import axis_angle
+
+    from .work import _shakes
+    ks = _shakes(shot.shakes, shot.seconds - 0.002) if shot.shakes else []
+
+    def cam(t: float):
+        c, fov = f.camera(shot, t)
+        amp = float(np.interp(t, [k[0] for k in ks], [k[1] for k in ks])) if ks else 0.0
+        if amp < 1e-3:
+            return c, fov
+        x, y, roll = shake_offset(shot.start + t, amp)
+        return CF(c.at((x, y, 0)), c.r @ axis_angle((0, 0, 1), math.radians(roll))), fov
+    return cam
+
+
 def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int, fx: bool) -> list[dict]:
     """One worker: works out some shots, films each into its own piece, and gives back what happens in them."""
     os.environ["LP_NUM_THREADS"] = "1"
@@ -208,13 +226,13 @@ def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: in
         s = f.shots[k]
         s.solve()
         out += in_film(f, s)
-        over = effects(room, f, s, Path(script).parent) if fx else None
+        over, cam = (effects(room, f, s, Path(script).parent), shaken(f, s)) if fx else (None, None)  # without effects the camera is calm, so that the movement can be judged
         piece = Path(folder) / f"{k:04d}.mp4"
         p = subprocess.Popen([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-threads", "1",
                               "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", str(piece)], stdin=subprocess.PIPE)
         n0, n1 = round(s.start * fps), round((s.start + s.seconds) * fps)
         for i in range(n1 - n0):
-            p.stdin.write(picture(room, f, s, i / fps, over=over).tobytes())
+            p.stdin.write(picture(room, f, s, i / fps, cam=cam and cam(i / fps), over=over).tobytes())
         p.stdin.close()
         if p.wait():
             raise FlameError("ffmpeg could not write the film.", "film", str(piece))
@@ -279,7 +297,7 @@ def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270
 
 
 def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None) -> Path:
-    """The whole fight, or some of its shots, as one film without sound. `fx` = with the effects of Flame FX, where that is installed: always
+    """The whole fight, or some of its shots, as one film without sound. `fx` = with the shaking camera and the effects of Flame FX, where that is installed: always
     look at the movement without them first. Next to the film goes moments.json: what happens when, for the sound."""
     import json
     import multiprocessing

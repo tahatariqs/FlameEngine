@@ -21,6 +21,8 @@
 | the ground splits, a cut that reaches the floor, earthquake, rift | `chasm` (a long tear with walls, slabs and light in it), `arc_cut` or `beam` above it, `debris_storm` | `crownfall` |
 | cloth, threads, puppets, wind | `veil` + `sheet`, `threads`, `scraps` | `living-silk`, `painted-threads` |
 | fire, explosion, meteor | `fireball`, `blast`, `embers`, `crater_pit`, `debris_storm` | `painted-threads` |
+| a fight with real bodies: hits, blocks, steel on steel, falls | `hit`, `clang`, `thud`, `scuff`, `grind`, `swing`, `dent`. Made with Flame Motion they place themselves: `flame motion make <id> --fx` | |
+| burning sword, fire that follows a swing, burning rope | `ablaze`, `fire_arc`, `fuse`, `snap` | |
 | punch, slam, landing | `blast`, `feathers`, `upheaval`, `crater`, `shake`, `punch` | `crownfall` |
 | charge, aura, transformation, power up | `aura`, `whirl`, `helix`, `floaters`, `bolts`, `motes`, `veins` | `crownfall` |
 

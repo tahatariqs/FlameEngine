@@ -185,7 +185,8 @@ return function(o)
 					same(list(Choreo.path(l, t)), row.cf, 2e-3, at .. " path")
 				end
 				if row.joints then
-					local pose = Rig.solved(l.clip, Rig.contacts(l.clip, Rig.R15), row.clip, Rig.R15)
+					local clip = if type(l.clip) == "string" then h.require(module["Clip_" .. l.clip]) else l.clip -- a long one has a script of its own
+					local pose = Rig.solved(clip, Rig.contacts(clip, Rig.R15), row.clip, Rig.R15)
 					local _, parts = Rig.forward(pose, Rig.R15)
 					for name, want in row.joints do
 						same(list(parts[name]), want, 4e-3, `{at} {name}`)

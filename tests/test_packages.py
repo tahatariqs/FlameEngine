@@ -25,7 +25,11 @@ def parts(tmp_path_factory):
 def flame(at, *owned, args=()):
     """Runs the command with only these packages on the path, as if nothing else had been bought."""
     code = f"import sys; sys.path[:] = [p for p in sys.path if 'FlameEngine' not in p]; sys.meta_path[:] = [m for m in sys.meta_path if 'editable' not in type(m).__module__.lower() + repr(m).lower()]; sys.path[:0] = {[str(at / o) for o in owned]!r}; from pkgutil import extend_path; import flame; flame.__path__ = extend_path(flame.__path__, 'flame'); from flame.cli import main; sys.exit(main({list(args)!r}))"
-    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=at, env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"})
+    clean = at / "clean"  # programs that the command starts must not find this checkout either
+    clean.mkdir(exist_ok=True)
+    (clean / "sitecustomize.py").write_text("import sys\nsys.path[:] = [p for p in sys.path if 'FlameEngine' not in p]\n")
+    env = os.environ | {"PYTHONPATH": os.pathsep.join(str(p) for p in (clean, *(at / o for o in owned)))}
+    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=at, env=env)
 
 
 def test_no_file_is_in_two_packages(parts):
@@ -62,7 +66,8 @@ def test_motion_alone_goes_all_the_way(parts, tmp_path):
     game.mkdir()
     (game / "default.project.json").write_text('{"name": "g", "tree": {"$className": "DataModel"}}')
     run = lambda *a: flame(parts, *owned, args=[*a, "--project", str(home)])
-    for a in (["init"], ["motion", "start", "big-punch", "--ask", "a crazy punch"], ["motion", "make", "big-punch", "--no-film"], ["build", "big-punch"], ["motion", "export", "big-punch"], ["install", "big-punch", "--into", str(game)]):
+    for a in (["init"], ["motion", "start", "big-punch", "--ask", "a crazy punch"], ["motion", "make", "big-punch", "--no-film"], ["build", "big-punch"], ["motion", "export", "big-punch"], ["install", "big-punch", "--into", str(game)],
+              ["motion", "start", "rooftop", "--ask", "two samurai duel with katanas"], ["motion", "make", "rooftop", "--no-film"], ["build", "rooftop"], ["install", "rooftop", "--into", str(game)]):
         r = run(*a)
         assert r.returncode == 0, (a, r.stdout[-1500:], r.stderr[-1500:])
     assert (home / ".claude/skills/flame-motion/SKILL.md").is_file() and not (home / ".claude/skills/flame").exists()

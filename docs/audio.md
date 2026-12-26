@@ -93,6 +93,8 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 **Follow a Flame FX move.** `flame audio start dragon --effect dragon --clip build/dragon.mp4`. The move's markers become the sound's events. In the game, `Audio.follow(handle, "dragon", origin)` starts the sound with the cast and stops it if the cast is cancelled. Neither module needs the other.
 
+**A fight made with Flame Motion.** `flame motion make rooftop --fx` puts `rooftop.moments.json` next to the film: every blow, clash, step, slide, swing and fall with its second, force, speed, place in the picture and what the set is made of. `s.fight("build/motion/rooftop/rooftop.moments.json")` in the script turns that into sound; moments written by hand work the same.
+
 **A sound for one action.** No clip: `flame audio library find heavy impact`, `library use heavy-impact slam colder=0.6`, `make slam`.
 
 **Use your own recordings.** `import` them, then `s.play("audio/door.wav", 1.2)` and build on top. Every sound is brought to the same loudness first, so `gain` means the same everywhere; `even=False` plays a finished file exactly as it is. Flame refuses to export a file whose licence is unknown or forbids it, and lists the credits you owe.

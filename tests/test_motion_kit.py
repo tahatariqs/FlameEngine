@@ -15,7 +15,7 @@ from flame_motion import check, look, work
 from flame_motion.body import LIMBS, SIDES
 from flame_motion.kit import BLOCKS, STANCES, WEAPONS, Move
 
-EXAMPLES = sorted(p.parent.name for p in (ROOT / "examples/showcase/moves").glob("*/move.py"))
+EXAMPLES = sorted(p.parent.name for p in (ROOT / "examples/showcase/moves").glob("*/move.py") if "import Fight" not in p.read_text("utf-8"))  # fights: test_fight.py
 CALLS = {  # every block, called the way the guide does
     "punch": ("fight", lambda m: [m.punch(0.6 + 0.7 * i, way=w) for i, w in enumerate(("jab", "straight", "hook", "uppercut", "hammer"))]),
     "kick": ("fight", lambda m: [m.kick(0.8 + 1.4 * i, way=w) for i, w in enumerate(("front", "round", "side", "low", "spin"))]),
@@ -30,6 +30,9 @@ CALLS = {  # every block, called the way the guide does
     "point": ("relaxed", lambda m: m.point(0.6, (5, 6, 8))), "cheer": ("relaxed", lambda m: m.cheer(0.5)), "clap": ("relaxed", lambda m: m.clap(0.5)), "laugh": ("relaxed", lambda m: m.laugh(0.5)), "shrug": ("relaxed", lambda m: m.shrug(0.4)),
     "salute": ("relaxed", lambda m: m.salute(0.5)), "think": ("relaxed", lambda m: m.think(0.5)), "sit": ("relaxed", lambda m: m.sit(0.8)), "walk": ("relaxed", lambda m: m.walk(6, "happy")), "run": ("relaxed", lambda m: m.run(18)),
     "idle": ("fight", lambda m: m.idle()), "dance": ("relaxed", lambda m: m.dance("robot")), "keys": ("relaxed", lambda m: m.keys([(0.5, "snap", {"lean": 20, "r_raise": 90})], back=0.4)),
+    "fly_kick": ("fight", lambda m: m.fly_kick(1.0)), "guard": ("fight", lambda m: m.guard(0.5)), "hop": ("fight", lambda m: (m.hop(0.5), m.hop(1.7, high=True))), "kip_up": ("fight", lambda m: (m.knock_down(0.2), m.kip_up(2.0))),
+    "launched": ("fight", lambda m: m.launched(0.2)), "lifted": ("fight", lambda m: m.lifted(0.3)), "lunge": ("fight", lambda m: m.lunge(0.7)), "skid": ("fight", lambda m: m.skid(0.4)), "stomp": ("fight", lambda m: m.stomp(0.6)),
+    "twirl": ("staff", lambda m: [m.twirl(0.3 + 1.4 * i, way=w) for i, w in enumerate(("front", "side", "over"))]), "wall_run": ("fight", lambda m: m.wall_run(0.5)),
     "hand": ("relaxed", lambda m: m.hand("right", 0.5, (0.6, 2.0, 1.2))), "look": ("relaxed", lambda m: m.look(0.4, left=50)),
 }
 
@@ -219,7 +222,7 @@ def played(tmp_path_factory):
     f("init")
     shutil.rmtree(f.root / "moves", ignore_errors=True)
     shutil.copytree(ROOT / "examples/showcase/moves", f.root / "moves")
-    f.made = f("motion", "make", "--all", "--no-film")
+    f.made = f("motion", "make", *EXAMPLES, "--no-film")
     for i in EXAMPLES:
         f("build", i)
     return f

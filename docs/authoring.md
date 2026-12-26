@@ -82,6 +82,12 @@ A `surface` is shaped by `rails` and `folds` and painted with `asset`; `accent` 
 
 A binding with `parent` is not supplied by the game. It follows another binding, a `spine` (`offset` is measured from the head, with +Z running back along the body) or a `surface`, so sparks can stay on a blade tip and targets can stay in a mouth. Bindings that follow each other in a circle are refused.
 
+With `part` it rides on a body part of the character it belongs to: `{"id": "grip", "kind": "prop", "parent": "hero", "part": "RightHand"}`.
+
+### Scenes with cuts
+
+A `path` with `"from": "root"` gives a character's places as seen from that binding instead of from where they stood; that is how two people keep their distance. `cutMarker` ends a layer at a marker whatever its own length, faded or not: an effect that must not survive a cut. One `camera` layer with `constant` keys jumps on the same picture as the bodies. Flame Motion writes all of this for a fight; see [motion.md](motion.md#a-fight-between-two).
+
 ### Things that split, then shatter
 
 A `fracture` with `open` and `hinge` first separates into two solid halves along its cut, holds, and only breaks into pieces after `holdSeconds`. `skin` and `seamSkin` paint the outside and the cut faces. Its `asset` is a `split-solid` (a planet, a boulder, a person) or a `broken-mesh`, which breaks any other mesh of the effect named in `of` into `cells` fitted pieces. `s.shatter` in the kit does the whole thing.

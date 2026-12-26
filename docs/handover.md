@@ -10,14 +10,14 @@ Written on 25 December 2026, when the work moved from one long chat into a proje
 | Flame Audio 0.1.0 | Finished offline. All eight moves have sound, 37 library sounds, export for Roblox |
 | Tests | Before Motion: 760 passed, none skipped, with every optional tool present. With Motion: 831 passed, 3 skipped for want of Blender and Sculta, one fixed afterwards ([progress.md](progress.md#tests)) |
 | Roblox Studio, a phone | **Never run.** Only a simulated Roblox |
-| Flame Motion 0.1.0 | Finished offline: about 45 blocks, a guide, six examples, export. No critic round, no blind test and no opinion of the owner yet ([motion.md](motion.md)) |
+| Flame Motion 0.1.0 | Finished offline: 52 blocks, a guide, six examples, export, and fights between two with everything that belongs to them. The owner called the first version "good as a base" and saw a first corridor fight; what they said is below. No critic round and no blind test yet ([motion.md](motion.md)) |
 | Flame 2D, the control window (GUI), licence keys, a shop page | Not started, on purpose: the owner said to leave them for now |
 
 Everything is in `main`. Nothing lives only in the old chat, except the owner's own reference clips, which stay out of the repository: ask for them if you need them.
 
 ## What comes next
 
-The owner's PC was broken on 26 December, so the Studio test waits. They asked for Flame Motion in the meantime.
+The owner's PC was broken on 26 December, so the Studio test waits. They asked for Flame Motion in the meantime, and then sent [the brief for it](briefs/flame-motion.txt) with two anime fights to study. Both are remade with original fighters: `corridor-fight` and `ember-and-thread` in `examples/showcase/moves`. Their films go into `videos/flame-motion` once the owner likes them.
 
 1. **The Studio test (recommended).** It needs the owner's computer with Roblox Studio. The steps are in [studio.md](studio.md): `impact-spray` first, then `black-hole`, then a real phone. The pictures and measurements decide what has to be fixed. Sounds only play after an upload to Roblox; ask before any upload.
 2. **A blind test of Flame Motion**: a fresh agent, only the installed product and one sloppy sentence, as was done for the other two. Then the owner's own opinion of the films.
@@ -33,6 +33,11 @@ Their words, from the chat:
 - "the engine itslef needs to be good … so when next I tell jt it will give as good as a result".
 - On sound: "make some cool sounds" should "do it perfect", and so should a detailed order: "the water should sound mistycales like crysticals and the person showud say woahhhh and then the draog soud shoud be a crazy roir".
 - After listening to the clips with sound: they "sound good".
+
+- On fights: first the movement alone, without effects, sound or shaking. "If the fight looks terrible when you disable Flame FX, then Flame Motion isn't ready." Low frame rates are fine. Parts should "feel like OHHH power" and parts "feel fluid".
+- What they will not accept: a staff that goes through a body, arms that clip, walls that disappear, a kick that "feels weird". `solid.py`, `f.inside` and the notes of `flame motion make` are there because of it.
+- Somebody thrown into a wall needs a crater, cracks and dust, "not too much where it covers the screen".
+- Films show the blocky R15 rig the owner sent, not a rounded one. It is somebody else's work: `flame.rigs` reads it from Flame's tools folder, and it is never committed or shipped. Without it films use Flame's own block body.
 
 In short: exaggerated, dense, cinematic, with contrast and silence before the big hit. Big, medium and small debris. Craters with layers. Never one bass-heavy explosion for everything, and menu sounds that please and don't nag. The product they measure Flame against is Flare; learn from what it achieves, never from its code or its name.
 
@@ -59,6 +64,12 @@ Testers scored their own sound 68, 65, 65 and then 72, 70 of 100. That is their 
 - `src/flame/forms.py` and the files in `examples/showcase/art` are part of the key of finished art. Changing them makes the bakes in `examples/showcase/baked` stale, and new ones may look different from what the owner approved.
 - `workers/blender/fluids.py` has an unused `math` import. It was left alone for the same reason.
 - Baselines before each big pass are commits `b8cd0e4` (before pass 2) and `714377e` (before pass 3). The tags named in the notes existed only on the old machine.
+
+**Fights**
+
+- Every shot is worked out by itself, from a fresh read of the script: solving several shots in one loaded fight can give another camera, because a place left out in `s.put` goes on from the shot before. Films, pictures and the game file all do it fresh.
+- Bodies are drawings that stand still for a twelfth of a second, the camera is not. A drawing is due 1 ms early in the game file, or a frame that falls right on it shows half of two drawings.
+- `examples/showcase/effects/<fight>/effect.json` and its clips are written by `flame motion make`. After a change to the blocks or to `solid.py` make both fights again; a test compares one shot of each with its script.
 
 **Sound**
 
@@ -107,4 +118,5 @@ Fetching an outside CC0 sound collection was refused during the work, so none wa
 
 - [BRIEF.md](BRIEF.md): the master prompt for the whole engine.
 - [briefs/vfx-improvement.txt](briefs/vfx-improvement.txt): the second one, about making the effects much better.
+- [briefs/flame-motion.txt](briefs/flame-motion.txt): Flame Motion, with the two fights.
 - [briefs/flame-audio.txt](briefs/flame-audio.txt): Flame Audio. The owner's own words come first and win over the long part below them.

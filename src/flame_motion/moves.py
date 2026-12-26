@@ -244,11 +244,19 @@ def lunge(m: Move, at, hand="right", power=1.0):
     m.mark("hit", t)
 
 
-@block("fight", "struck so hard that it flies: thrown back through the air for some studs; land = feet, back, wall; turn over = whole turns in the air")
-def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, power=1.5):
+@block("fight", "struck so hard that it flies: thrown back through the air for some studs (back; for a wall as far as the wall is); land = feet, back, wall; turn over = whole turns in the air")
+def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, power=1.5):
     t, A = m.time(at), air
     m.let_go(t)
     end = t + A
+    if land == "wall" and hasattr(m, "wall_behind"):  # in a scene the wall is really there
+        far = m.wall_behind(t)
+        if far is None or far < 2 or abs((back or far) - far) > 0.8:
+            m.told.append(("no-wall", f"it flies into a wall at {end:.2f} s, but " + ("behind it there is none." if far is None else f"the wall behind it is {max(0.0, far):.1f} studs away" + (f", not {back:g}." if back else ".")), "Leave `back` out and stand in front of a wall made with f.box, or land=\"feet\"."))
+        else:
+            m.shot.own.append({"id": "wall", "t": end, "who": m.who.id, "power": power})
+        back = back or (far if far and far >= 2 else None)
+    back = back or 10.0
     v = 4 * height / A
     fold = {"y": height * 0.4, "lean": 14, "bend": 44, "nod": 34, "fwd": -0.3, **arm("ahead", out=14, elbow=16)}
     fly = {"y": height, "lean": 14, "bend": 46, "nod": 36, "fwd": -0.2, **arm("ahead", out=22, elbow=10), "_slope": {"y": (0.0, 0.0)}}
@@ -483,7 +491,8 @@ WAYS = {
 
 def _armed(m: Move, what: str) -> tuple[bool, float]:
     if not m.weapon:
-        raise FlameError(f"{what} needs something to swing.", "no-weapon", fix=f'Say what is held: Move("{m.id}", weapon="sword"). There is: ' + ", ".join(WEAPONS))
+        how = f's.put({m.who.id}, ..., weapon="sword"); hands stay empty from shot to shot until they are given something' if hasattr(m, "who") else f'Move("{m.id}", weapon="sword")'
+        raise FlameError(f"{what} needs something to swing.", "no-weapon", fix=f"Say what is held: {how}. There is: " + ", ".join(WEAPONS))
     return WEAPONS[m.weapon][1] == 2, m.weight
 
 

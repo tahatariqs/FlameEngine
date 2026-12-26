@@ -1,0 +1,317 @@
+"""Fights: bodies that meet where they should and never stand in each other, films, moments, sounds, and the whole thing in the game."""
+import json
+import math
+import subprocess
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import numpy as np
+import pytest
+from conftest import ROOT, SHOW, Flame, need
+
+from flame import tools
+from flame.core import FlameError, read_json
+from flame.motion import R15, compile_clip, opened, pose_at, solve_clip
+from flame.project import Project, layer_span, validate
+from flame_motion import camera, fight, game, room, solid
+from flame_motion.moments import in_film, moments
+
+SCRIPT = '''
+from flame_motion import Fight
+
+f = Fight("duel", title="Duel", about="two meet in a barn", stage="day")
+red = f.fighter("red", stance="sword", weapon="katana", shirt="#A3243B", hair=("strips", "#6B4326"))
+blue = f.fighter("blue", stance="fight", shirt="#2F3850")
+f.box((0, -0.5, 0), (40, 1, 44), "#6B4A32", made="wood")
+f.box((0, 6, 14), (40, 12, 1), "#77706A", made="stone")
+f.box((0, 6, -14), (40, 12, 1), "#77706A", made="stone")
+
+s = f.shot(1.0, "a hook")
+A, B = s.put(red, (0, 0), 0, stance="fight", weapon=None), s.put(blue, (0, 3.4), 180)
+s.trade(A, B, 0.5, "hook", "take", "right", power=1.5)
+B.mood("hurt", 0.5)
+s.film(0, "full", angle=-80, high=4, fov=46).film(1.0, "waist", angle=-70, fov=40)
+
+s = f.shot(1.0, "threads")
+A = s.put(red, (0, 0), 0, stance="sword", weapon="katana")
+A.burn(0.1, 0.8)
+A.slash(0.5, "across")
+s.line((-5, 3, 3.4), (5, 3.4, 3.4), cut=0.5)
+s.line((-5, 2, 5), (5, 5, 5), fire=0.55, burns=0.3)
+s.thing("knife", [(0.2, (6, 3, 8), (0, 0, 0)), (0.7, (1, 3, 6), (0, 90, 0))], weapon="knife")
+s.light((0, 1), (0.5, 0.5), (1.0, 1))
+s.cam((0, (7, 3, -4), (0, 3, 2), 50, 3), (1.0, (6, 3, -5), (0, 3, 3), 44, 0))
+
+s = f.shot(1.2, "into the wall")
+A, B = s.put(red, (0, 1), 0, stance="fight", weapon=None), s.put(blue, (0, 4), 180)
+s.blast(A, B, 0.3, air=0.35, land="wall")
+s.follow(0, 1.0, "full", angle=-75, high=4, fov=50)
+f.save()
+'''
+
+
+@pytest.fixture(scope="module")
+def duel(tmp_path_factory):
+    """A small fight, made and built in a project of its own."""
+    p = Flame(tmp_path_factory.mktemp("fight") / "game")
+    p("init")
+    d = p.root / "moves/duel"
+    d.mkdir(parents=True)
+    (d / "move.py").write_text(SCRIPT)
+    p.made = p("motion", "make", "duel", "--no-film")
+    p("build", "duel")
+    p.fight = fight.load(d / "move.py").solve()
+    p.effect = json.loads((p.root / "effects/duel/effect.json").read_text())
+    return p
+
+
+# --- the movement ---
+def test_the_fist_arrives_and_nobody_stands_in_anybody(duel):
+    f = duel.fight
+    for s in f.shots:
+        assert not game._through(s), (s.name, game._through(s))
+        for a in s.acts.values():
+            assert not a.problems, a.problems
+            assert all(q.get("miss", 0) < 0.45 for q in a.touches), s.name
+    s = f.shots[0]
+    red, blue = s.acts.values()
+    i = s.drawing(0.5)
+    fist, head = s.frames(red, i)["RightWrist"].p, s.frames(blue, i)["Neck"].p
+    assert np.linalg.norm(fist - head) < 1.5
+    assert np.linalg.norm(s.frames(red, s.drawing(0.1))["RightWrist"].p - head) > 2.4  # and it came from somewhere
+
+
+def test_a_staff_is_led_round_the_body():
+    f = fight.Fight("round")
+    A = f.fighter("one", weapon="staff")
+    s = f.shot(1.4)
+    a = s.put(A, (0, 0), 0)
+    a.twirl(0.2, 0.9, turns=2, way="over")
+    s.film(0, "full", angle=-60)
+    s.solve()
+    assert not [c for c in solid.clips(s, 0.25) if not c[5]]
+    loose = f.shot(1.4)
+    loose.solid = False
+    b = loose.put(A, (0, 0), 0)
+    b.keys([(0.4, "stop", {"r_raise": 60, "r_out": -70, "w_plane": 0, "w_angle": 150, "w_reach": 0.2})])
+    loose.film(0, "full")
+    loose.solve()
+    assert [c for c in solid.clips(loose, 0.25) if not c[5]], "the check itself must notice a staff in a body"
+
+
+def test_the_camera_stays_in_the_room_and_sees_what_happens():
+    f = fight.Fight("indoors")
+    a, b = f.fighter("one"), f.fighter("two")
+    f.inside((-4, 0, -10), (4, 9, 10))
+    s = f.shot(1.0)
+    A, B = s.put(a, (0, 0), 0), s.put(b, (0, 3.4), 180)
+    s.trade(A, B, 0.5, "straight", "take")
+    s.film(0, "full", fov=60)
+    s.solve()
+    for t in np.linspace(0, 0.99, 12):
+        eye = f.camera(s, t)[0].p
+        assert -4 <= eye[0] <= 4 and 0 <= eye[1] <= 9 and -10 <= -eye[2] <= 10, eye
+    assert not camera.blind(s)
+
+
+def test_flow_is_many_drawings_and_power_is_few():
+    f = fight.Fight("rate")
+    s = f.shot(1.0)
+    s.put(f.fighter("one"), (0, 0), 0).punch(0.7)
+    s.rate(0.0, 0.5, 24)
+    ts = s.drawings()
+    assert len([t for t in ts if t < 0.5]) == 12 and len([t for t in ts if t >= 0.5]) == 6
+
+
+# --- what happens, for effects and sound ---
+def test_moments_say_what_happened(duel):
+    found = {k: [m for m in moments(s)] for k, s in enumerate(duel.fight.shots)}
+    kinds = [{m["kind"] for m in found[k]} for k in range(3)]
+    assert "hit" in kinds[0] and {"snap", "fuse", "burn", "swing"} <= kinds[1] and {"hit", "wall"} <= kinds[2], kinds
+    hit = next(m for m in found[0] if m["kind"] == "hit")
+    assert hit["t"] == pytest.approx(0.5, abs=0.05) and hit["who"] == "red" and hit["on"] == "blue" and hit["power"] > 1
+    wall = next(m for m in found[2] if m["kind"] == "wall")
+    assert wall["made"] == "stone" and wall["normal"][2] > 0.9 and wall["at"][2] == pytest.approx(-13.5, abs=0.6)
+
+
+def test_a_wall_that_is_not_there_and_a_camera_that_looks_away(duel):
+    f = fight.load(duel.root / "moves/duel/move.py")
+    a, b = f.fighters.values()
+    s = f.shot(1.2, "alone")
+    A, B = s.put(a, (0, 0), 90, stance="fight", weapon=None), s.put(b, (3, 0), -90)
+    s.blast(A, B, 0.3, back=9, air=0.35, land="wall")  # to that side the barn is open
+    s.cam((0, (0, 3, -6), (0, 3, -20), 50))
+    s.solve()
+    P = game.piece(f, s) | {"outside": game._outside(f, s, moments(s))}
+    found = {d.code: d for d in game.check(type("F", (), {"shots": [s], "id": "duel"})(), [P])}
+    assert "none" in found["no-wall"].message and "blue hit" in found["out-of-picture"].message
+    assert not [m for m in moments(s) if m["kind"] == "wall"]
+
+
+def test_effects_and_sounds_answer_the_same_moments(duel):
+    from flame import impacts
+    from flame_audio.kit import Sound
+    s = duel.fight.shots[2]
+    found = moments(s)
+    scene = impacts.scene("wall", found, s.seconds, root=duel.root)
+    assert scene and len({l["kind"] for l in scene.layers}) >= 3
+    assert impacts.scene("wall", found, s.seconds, root=duel.root, styles={m["kind"]: None for m in found}) is None
+    own = []
+    impacts.scene("wall", found, s.seconds, root=duel.root, styles={"wall": lambda s, m, colors: own.append(m["power"]) or s.light(m["t"], 0.2, m["at"])})
+    assert own
+    film = [m for q in duel.fight.shots for m in in_film(duel.fight, q)]
+    snd = Sound("fight", seconds=3.4)
+    snd.fight(film)
+    assert len(snd.d["layers"]) > 8
+    with pytest.raises(FlameError, match="moments"):
+        Sound("none", 1).fight("nowhere.moments.json")
+
+
+@pytest.mark.skipif(not tools.find("ffmpeg"), reason="ffmpeg is not installed; this check did not run")
+def test_a_film_with_effects_and_its_moments(duel, tmp_path):
+    script = duel.root / "moves/duel/move.py"
+    size = {}
+    for fx in (False, True):
+        out = room.film(script, tmp_path / f"{fx}.mp4", only=[2], w=320, h=180, fx=fx)
+        size[fx] = out.stat().st_size
+        m = json.loads((tmp_path / f"{fx}.moments.json").read_text())
+        assert m["cuts"] == [0.0, 1.0, 2.0] and any(q["kind"] == "wall" for q in m["moments"])
+    assert size[True] > 1.05 * size[False]  # there is more to see
+
+
+def test_a_fight_sounds_as_hard_as_it_is():
+    """Without any film: moments written by hand. A harder blow is louder than a soft one, far away is quieter, and nothing is alike twice."""
+    from flame_audio.kit import Sound
+
+    def layers(*ms):
+        s = Sound("by-hand", seconds=4)
+        s.fight(list(ms))
+        return s.d["layers"]
+    hit = lambda t, p, **k: {"kind": "hit", "t": t, "power": p, "at": [0, 3, 0], "made": "wood", **k}
+    loud = lambda L: max(l.get("gain", l.get("db", 0)) for l in L)
+    assert layers(hit(1, 1.6)) and loud(layers(hit(1, 1.8))) > loud(layers(hit(1, 0.6)))
+    assert loud(layers(hit(1, 1.2, far=60))) < loud(layers(hit(1, 1.2, far=5)))
+    two = layers(hit(1, 1.2), hit(2, 1.2))
+    assert len({json.dumps({k: v for k, v in l.items() if k not in ("at", "id", "start", "t")}, sort_keys=True) for l in two}) > len(layers(hit(1, 1.2)))
+
+
+def test_a_heavy_blow_shakes_the_camera_and_lets_go(duel):
+    s = duel.fight.shots[2]
+    cam, still = room.shaken(duel.fight, s), lambda t: duel.fight.camera(s, t)[0].p
+    off = lambda t: float(np.linalg.norm(cam(t)[0].p - still(t)))
+    hit = min(t for t, _, _ in s.shakes)
+    assert off(hit - 0.1) == 0 and max(off(hit + 0.01 * i) for i in range(12)) > 0.08 and off(s.seconds - 0.03) == 0
+
+
+# --- the files ---
+def test_make_says_what_it_wrote(duel):
+    d = duel.made["moves"]["duel"]
+    assert d["fight"] and d["fighters"] == ["red", "blue"] and [s["name"] for s in d["shots"]] == ["a hook", "threads", "into the wall"]
+    assert d["shots"][0]["best"] == pytest.approx(0.54, abs=0.06)
+    assert (duel.root / "build/motion/duel/duel.jpg").stat().st_size > 20_000 and "--fx" in json.dumps(duel.made)
+    parts = [i for i in ET.parse(duel.root / "build/motion/duel/set.rbxmx").iter("Item") if i.get("class") == "Part"]
+    assert len(parts) == 4  # the root and three blocks
+    duel("motion", "look", "duel", "--shot", "1", "--side")
+    assert (duel.root / "build/motion/duel/duel-look.jpg").is_file()
+    duel("motion", "export", "duel", ok=False)
+
+
+def test_the_effect_holds_all_of_it(duel):
+    e, p = duel.effect, Project.find(duel.root)
+    assert not [d for d in validate(p.load("duel"), p) if d.severity == "error"]
+    L = {l["id"]: l for l in e["layers"]}
+    assert {"red-way", "red-body", "blue-way", "blue-body", "camera"} <= set(L) and sum(l["kind"] == "camera" for l in e["layers"]) == 1
+    assert L["red-way"]["from"] == "root" and L["red-body"]["clip"] == "duel-red"
+    assert any(l["binding"] == "red-grip" for l in e["layers"] if l["kind"] == "shape") and any(l["kind"] == "bolt" for l in e["layers"])
+    away = [k for k in L["blue-way"]["keys"] if k[1][1] < -50]
+    assert away and away[0][0] == pytest.approx(1.0, abs=0.01)  # blue is not in the second shot
+    clip = read_json(duel.root / "clips/duel-red.json")
+    assert clip["durationSeconds"] == pytest.approx(3.2, abs=0.05) and all(k["ease"] == "constant" for k in clip["keys"])
+
+
+def test_no_effect_outlives_its_shot(duel):
+    e = duel.effect
+    marks = {m["id"]: m["time"] for m in e["markers"]}
+    cut = [l for l in e["layers"] if l.get("cutMarker")]
+    assert cut
+    plan = read_json(duel.root / "build/duel/plans/high.json")
+    ends = {}
+    for l in cut:
+        ends[l["id"]] = marks[l["cutMarker"]]
+    for l in plan["layers"]:
+        if l["id"] in ends:
+            assert l["stop"] <= ends[l["id"]] + 1e-3, l["id"]
+    assert layer_span  # spans of the source may be longer: the cut is what ends them
+
+
+def test_a_script_makes_the_same_fight_run_by_itself(duel, tmp_path):
+    import os
+    import sys
+    env = os.environ | {"PYTHONPATH": str(ROOT / "src"), "OMP_NUM_THREADS": "1"}
+    p = subprocess.run([sys.executable, "moves/duel/move.py"], cwd=duel.root, env=env, capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, p.stderr[-800:]
+    assert json.loads((duel.root / "effects/duel/effect.json").read_text()) == duel.effect
+
+
+def test_a_fight_that_cannot_work_says_so(demo):
+    d = demo.root / "moves/nothing"
+    d.mkdir(parents=True)
+    (d / "move.py").write_text('from flame_motion import Fight\nf = Fight("nothing")\nf.fighter("one")\nf.save()\n')
+    assert "f.shot" in json.dumps(demo("motion", "make", "nothing", "--no-film", ok=False))
+    (d / "move.py").write_text('from flame_motion import Fight\nf = Fight("nothing")\na = f.fighter("one")\ns = f.shot(1)\nA = s.put(a, (0, 0), 0)\nA.punch(0.5, way="huk")\nf.save()\n')
+    r = json.dumps(demo("motion", "make", "nothing", "--no-film", ok=False))
+    assert "line 6" in r and "hook" in r
+
+
+# --- in the game ---
+def test_long_clips_are_packed_without_losing_anything():
+    keys, rng = [], np.random.default_rng(3)
+    for i in range(300):
+        keys.append({"t": round(i / 12, 5), "ease": "constant", "pose": {j: {"rot": [float(x) for x in rng.uniform(-170, 170, 3).round(2)], "move": [round(float(x), 3) for x in rng.uniform(-0.5, 0.5, 3)]} if j == "Root" else [float(x) for x in rng.uniform(-80, 80, 3).round(2)] for j in R15}})
+    clip = {"id": "long", "title": "Long", "rig": "r15", "durationSeconds": 25.0, "keys": keys}
+    small = compile_clip(clip)
+    assert len(json.dumps(small)) < 0.35 * len(json.dumps(clip))
+    short = compile_clip({**clip, "durationSeconds": 5.0, "keys": keys[:60]})
+    assert "" in small["joints"] and "" not in short["joints"] and opened(short["joints"]).keys() == opened(small["joints"]).keys()
+    for t in (0.01, 1.3, 4.7):
+        a, b = pose_at(small, t), pose_at(short, t)
+        for j in R15:
+            assert np.abs(a[j].r - b[j].r).max() < 1e-3 and np.abs(a[j].p - b[j].p).max() < 1e-3
+
+
+def _golden(f, shots, root) -> dict:
+    at = []
+    for k in shots:
+        s = f.shots[k]
+        for t in (0.03, s.seconds * 0.45, s.seconds - 0.03):
+            i = s.drawing(t)
+            cam, _ = f.camera(s, t)
+            who = {}
+            for id, a in s.acts.items():
+                go = s.glide(a, i, t)
+                who[id] = {j: [float(x) for x in c.p + (0 if go is None else go) + np.array(root)] for j, c in s.frames(a, i).items() if j in ("Root", "Neck", "RightWrist", "LeftWrist", "RightAnkle", "LeftAnkle")}
+            at.append({"t": s.start + t, "camera": [float(x) for x in cam.p + np.array(root)], "who": who})
+    return {"id": f.id, "root": root, "fighters": list(f.fighters), "tolerance": 0.12, "at": sorted(at, key=lambda q: q["t"])}
+
+
+@need("lune")
+def test_the_game_shows_the_same_fight(duel, tmp_path):
+    (tmp_path / "g.json").write_text(json.dumps(_golden(duel.fight, range(3), [100, 5, -40])))
+    p = subprocess.run([str(tools.find("lune")), "run", "tests/luau/run.luau", "fight", "runtime/roblox/Flame", str(duel.root / "build"), str(tmp_path / "g.json")], cwd=ROOT, capture_output=True, text=True, timeout=300)
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    assert r["checks"] > 50 and not r["failures"], r["failures"][:8]
+
+
+@pytest.mark.parametrize("name, shot", [("corridor-fight", 6), ("ember-and-thread", 1)])
+def test_the_finished_fights_are_what_their_scripts_say(name, shot):
+    """One shot of each: the clips and the camera in the repository are the ones the script makes today."""
+    f = fight.load(SHOW / "moves" / name / "move.py")
+    s = f.shots[shot]
+    s.solve()
+    for id, a in s.acts.items():
+        c = compile_clip(read_json(SHOW / "clips" / f"{name}-{id}.json"))
+        for i in (0, len(s.ts) // 2, len(s.ts) - 1):
+            pose = solve_clip(c, s.start + s.ts[i] + 0.001)
+            assert max(np.abs(pose[j].r - a.rows[i][j].r).max() for j in R15) < 0.01, (id, i)
+    text = (SHOW / "effects" / name / "effect.json").read_text()
+    assert math.isclose(json.loads(text)["durationSeconds"], f.seconds, abs_tol=0.01) and Path(f.script).name == "move.py"

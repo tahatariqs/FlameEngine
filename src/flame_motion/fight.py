@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import sys
 from bisect import bisect_right
 from pathlib import Path
@@ -24,6 +25,7 @@ from .look import GRIP
 
 
 
+BACK = 0.65  # studs from the middle of a body to what its back lies against
 SPOTS = {  # places on a body that others can reach for: joint, offset in studs
     "face": ("Neck", (0, 0.05, -0.62)), "chin": ("Neck", (0, -0.42, -0.6)), "head": ("Neck", (0, 0, 0)), "top": ("Neck", (0, 0.62, 0)), "neck": ("Neck", (0, -0.62, 0)), "throat": ("Neck", (0, -0.56, -0.66)), "left-cheek": ("Neck", (-0.62, -0.1, -0.2)), "right-cheek": ("Neck", (0.62, -0.1, -0.2)),
     "chest": ("Waist", (0, 0.25, -0.52)), "belly": ("Waist", (0, -0.55, -0.52)), "back": ("Waist", (0, 0.2, 0.52)), "left-side": ("Waist", (-1.0, -0.3, 0)), "right-side": ("Waist", (1.0, -0.3, 0)), "collar": ("Waist", (0, 0.72, -0.5)),
@@ -112,6 +114,23 @@ class Act(Move):
         """A place in the scene as this one sees it: (right, up, forward) from between the feet."""
         q = self.ground(t).inverse().at(spot3(p))
         return float(q[0]), float(q[1]), float(-q[2])
+
+    def wall_behind(self, t: float, high: float = 3.0) -> float | None:
+        """How far the back can fly before it meets something of the set, at a height."""
+        g = self.ground(t)
+        p, way = g.p + np.array([0, high, 0]), g.r[:, 2]
+        best = None
+        for q in self.shot.fight.props:
+            if q.get("shape") or q.get("tag") in self.shot.without:
+                continue
+            R, h = euler_yxz(q["rotation"]), np.array(q["size"], float) / 2
+            a, v = R.T @ (p - np.array(q["position"], float)), R.T @ way
+            with np.errstate(divide="ignore", invalid="ignore"):
+                x = np.sort(np.stack([(-h - a) / v, (h - a) / v]), 0)
+            near, far = np.nanmax(x[0]), np.nanmin(x[1])
+            if 0 < near < far and (best is None or near < best):
+                best = float(near)
+        return None if best is None else best - BACK
 
     # --- getting somewhere ---
     def close(self, at, to, gap: float, seconds: float = 0.3, side: float = 0.0, turn: bool = True, ease="smooth") -> None:
@@ -296,6 +315,7 @@ class Shot:
         self.strokes: list[dict] = []
         self.lights: list[tuple] = []
         self.hits: list[dict] = []
+        self.own: list[dict] = []  # what blocks know will happen; a mark of the script for the same thing goes first
         self.without: set[str] = set()
         self.rates: list[tuple] = []  # stretches with more or fewer drawings than the rest
         self.solid = True  # bodies and weapons are kept out of each other
@@ -634,6 +654,8 @@ class Fight:
         self.done = False
 
     def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, **look) -> Fighter:
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", id) or id in ("root", "camera", *self.fighters):
+            raise FlameError(f"A fighter cannot be called '{id}'.", "invalid-id", fix="One lowercase word, another for each: f.fighter(\"red\"). root and camera are taken.")
         _pick(STANCES, stance, "stance")
         if weapon:
             _pick(WEAPONS, weapon, "weapon")

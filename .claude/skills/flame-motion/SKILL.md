@@ -1,6 +1,6 @@
 ---
 name: flame-motion
-description: Create, change, check and pack character animation for Roblox games with Flame Motion. Use for requests about animations, punches, kicks, combos, sword swings, casting poses, walks, runs, idles, emotes, dances, dodges, hit reactions, deaths, entrances, or how a character moves.
+description: Create, change, check and pack character animation for Roblox games with Flame Motion. Use for requests about animations, punches, kicks, combos, sword swings, casting poses, walks, runs, idles, emotes, dances, dodges, hit reactions, deaths, entrances, fights between two or more characters, fight choreography, cutscenes, or how a character moves.
 ---
 
 # Animating with Flame Motion
@@ -17,6 +17,8 @@ You see pictures, not motion. Look at every picture Flame draws, and never say a
 4. **Open the picture.** Blue is the character's right side, orange the left, the red dots are the path of the hand or blade. Ask of every pose: could a stranger name it from the outline alone? Is the wind-up clearly the opposite of the hit? Then `flame motion look <id> --at hit-0.1,hit,hit+0.1` for the moment that matters, big.
 5. **Change and make again**, 3 to 6 times. Every version is kept: `flame motion back <id> 2`.
 6. **Hand over** `build/motion/<id>/<id>.mp4`. For the game: `flame build <id>`, then `flame install <id> --into <game>`, see [roblox](references/roblox.md).
+
+**Two or more people in one scene** (a fight, a duel, a chase, a throw) are a `Fight`, not a `Move`: shots, a camera, hands that land on bodies. Read [fights](references/fights.md) before you start; the way there is the same.
 
 ## One short sentence is a full commission
 
@@ -80,6 +82,7 @@ Feet stay planted by themselves and never slide. To move one: `m.foot("left", 0.
 ## With the other modules
 
 - **Flame Audio:** every named moment is already there. `flame audio start <id> --clip build/motion/<id>/<id>.mp4 --effect <id>`.
+- **A fight** brings both along by itself: `--fx` for the effects, `s.fight("<id>.moments.json")` in the sound script.
 - **Flame FX:** in a scene, `s.perform("<id>", at=0)` puts the move on the caster and names its moments, so `s.blast("hit")` lands on the fist. The scene then owns `effects/<id>`; `flame motion make` changes only the clip.
 
 ## Say what is true

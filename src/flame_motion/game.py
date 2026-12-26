@@ -69,6 +69,20 @@ def _through(s: Shot) -> list:
     return sorted(((a, b, d, t) for (a, b), (d, t) in worst.items()), key=lambda q: -q[2])[:4]
 
 
+def _outside(f: Fight, s: Shot, found: list[dict]) -> list:
+    """What happens where the camera is not looking: (seconds, what, whose)."""
+    out = []
+    for m in found:
+        if m["kind"] in ("hit", "wall", "land", "fall", "stuck", "clash", "stab") and m["power"] >= 0.9 and m["t"] < s.seconds:
+            c, fov = f.camera(s, m["t"])
+            who = s.acts.get({a.who.id: k for k, a in s.acts.items()}.get(m.get("on") or m.get("who")))
+            x, y, z = c.inverse().at(s.frames(who, s.drawing(m["t"]))["Waist"].p if who else np.array(m["at"], float))  # is the one it happens to in the picture
+            k = math.tan(math.radians(fov) / 2) * max(0.01, -z)
+            if -z < 0.2 or abs(x) > k * 16 / 9 or abs(y) > k:
+                out.append((round(m["t"], 2), m["kind"], m.get("on") or m.get("who") or ""))
+    return out
+
+
 def _camera(f: Fight, s: Shot) -> list:
     """(seconds, eye, looks at, roll, field of view), only as many as straight lines between them need."""
     n = max(2, round(s.seconds * 48))
@@ -140,7 +154,8 @@ def _work(script: str, k: int) -> dict:
     f = fight.load(Path(script))
     s = f.shots[k]
     s.solve()
-    return {**piece(f, s), "moments": moments(s)}
+    found = moments(s)
+    return {**piece(f, s), "moments": found, "outside": _outside(f, s, found)}
 
 
 def pieces(f: Fight, script: str) -> list[dict]:
@@ -213,8 +228,12 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
     d["bindings"][0]["label"] = "The middle of the floor the fight stands on. Its front (-Z) is `forward` in the script."
     d["bindings"] += [{"id": id, "kind": "character", "required": True, "allowDrive": True, "label": f"The R15 character who plays {id}, with its HumanoidRootPart anchored"} for id in f.fighters]
     T, own, n = round(f.seconds - 1e-4, 4), [], [0]
+    taken = {l["id"] for l in d["layers"]}
 
     def add(kind, id, a, b, **k):
+        while id in taken:  # an effect may have the name already
+            id += "-of-fight"
+        taken.add(id)
         if b - a > 0.004:
             own.append({"id": id, "kind": kind, "startMarker": "start", "offsetSeconds": round(a, 5), "durationSeconds": round(min(b, T) - a, 5), "importance": 10, **k})
 
@@ -338,10 +357,20 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         for who, limb, at, miss in p["short"]:
             say("too-far", f"At {at:g} s the {limb} of {who} stays {miss:g} studs short of what it reaches for.", "Stand them closer, or let one of them step in first.")
         for a, b, deep, at in p["through"]:
-            say("goes-through", f"At {at:g} s {a} is {deep:g} studs deep in {b}.", "Give it another way (another block, hand or side), or more room between them.")
+            say("goes-through", f"At {at:g} s {_limb(a)} is {deep:g} studs deep in {_limb(b)}.", "Give it another way (another block, hand or side), or more room between them.")
+        if p["outside"]:
+            say("out-of-picture", "The camera is not looking when it happens: " + ", ".join(" ".join(x for x in (who, kind) if x) + f" at {at:g} s" for at, kind, who in p["outside"]) + ".",
+                f"Take them along: s.follow({max(0.0, p['outside'][0][0] - 0.5):g}, {p['outside'][-1][0] + 0.2:g}, who=...), or a second s.film where it happens, or a new shot that shows it.")
         if p["blind"]:
-            say("not-seen", "The camera does not see " + ", ".join(f"{what} at {at:g} s" for at, what in p["blind"]) + ", where something is touched.", "Another angle= or high= in s.film, or another side, if it matters.", "info")
+            say("not-seen", "The camera does not see " + ", ".join(f"{_limb(what)} at {at:g} s" for at, what in p["blind"]) + ", where something is touched.", "Another angle= or high= in s.film, or another side, if it matters.", "info")
     return out
+
+
+def _limb(what: str) -> str:
+    """"red RightWrist" as people say it."""
+    for a, b in (("Wrist", " hand"), ("Ankle", " foot"), ("Elbow", " forearm"), ("Knee", " shin"), ("Shoulder", " upper arm"), ("Hip", " thigh")):
+        what = what.replace("Left" + a, "left" + b).replace("Right" + a, "right" + b)
+    return re.sub(r"\bWaist\b", "chest", re.sub(r"\bNeck\b", "head", re.sub(r"\bRoot\b", "hips", what)))
 
 
 def ready(f: Fight) -> None:
