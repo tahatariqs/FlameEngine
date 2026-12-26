@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ("__init__.py", "__main__.py", "cli.py", "core.py", "fetch.py", "modules.py", "tools.py",
         # the shared timeline: what an effect file is, how it compiles, plays, is versioned and reaches a game
-        "build.py", "cache.py", "choreo.py", "cli_timeline.py", "compile.py", "curves.py", "delivery.py", "luau.py", "motion.py", "project.py", "raster.py", "revisions.py", "rng.py", "schema.py", "studio.py", "timeline.py", "xform.py")
+        "avatar.py", "build.py", "cache.py", "choreo.py", "cli_timeline.py", "compile.py", "curves.py", "delivery.py", "luau.py", "motion.py", "project.py", "raster.py", "revisions.py", "rng.py", "schema.py", "studio.py", "timeline.py", "xform.py")
 RUNTIME = "runtime/roblox/Flame"
 DRAWN = "VFX"  # the one folder of the runtime that belongs to Flame FX; clock, bindings, bodies and cameras are the base's
 SLOW = {"shader-paint", "liquid-sim"}  # finished art that is quick to make again, or that only one scene uses, stays out of the installer

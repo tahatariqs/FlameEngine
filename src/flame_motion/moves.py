@@ -442,7 +442,8 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True):
     t = m.time(at)
     plane, a0, a1, a2, wound, hit, after = _pick(WAYS, way, "cut")
     w, r = m.wind(0.17 + 0.09 * power), m.rush(0.075 + 0.05 * power)
-    top, out = t - r, 1.5 if not two else 1.28
+    out = 1.5 if not two else 1.28
+    begin, top = m.room(t, t - r - charge - w, t - r)
     sgn = 1 if a0 > a2 else -1
     off = lambda name, **k: {} if two else arm(name, "left", **k)
     hi = {"over": 0.35, "down": 0.1, "up": -0.3}.get(way, 0.0) - (0.15 if two else 0)
@@ -452,10 +453,10 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True):
     base = STANCES[m._stance_at(t)][0]
     rows = [(top - charge, "stop", P0)] if charge else []
     rows += [(top, "stop", _more(P0, base, 1.05) if charge else P0), (t, "hit", P1), (t + r * 1.15, "stop", P2), (t + r * 1.15 + m.rest(0.09 + 0.08 * power), "stop", {**P2, "w_angle": P2["w_angle"] - 9 * sgn, "w_lag": -30 * sgn})]
-    m.act(f"slash {way}", rows, back=m.rest(0.34 + 0.12 * power), moment=t, start=top - charge - w)
+    m.act(f"slash {way}", rows, back=m.rest(0.34 + 0.12 * power), moment=t, start=begin)
     if step:
         s = STANCES[m._stance_at(t)][1]
-        m.foot("left", top - 0.03, r + 0.03, Spot(s.x, s.fwd + 0.55 * power, yaw=s.yaw), 0.3, "in")
+        m.foot("left", top - 0.03, t - top + 0.03, Spot(s.x, s.fwd + 0.55 * power, yaw=s.yaw), 0.3, "in")
         m.foot("left", t + m.rest(0.42), 0.28, None, 0.16)
     m.pause(t, 0.05 * power * W)
     m.shake(t, 0.4 * power * W)
@@ -468,16 +469,16 @@ def stab(m: Move, at, power=1.0, charge=0.0):
     two, W = _armed(m, "stab")
     t = m.time(at)
     w, r = m.wind(0.17 + 0.08 * power), m.rush(0.07 + 0.03 * power)
-    top = t - r
+    begin, top = m.room(t, t - r - charge - w, t - r)
     off = lambda name, **k: {} if two else arm(name, "left", **k)
     P0 = {"turn": -58, "twist": -34, "lean": 0, "bend": 2, "fwd": -0.35, "y": -0.52, "w_plane": 0, "w_angle": 78, "w_lag": -78 + 92, "w_reach": 0.8, "w_high": -0.2, **off("ahead", elbow=14)}
     P0 |= {"w_lag": 4}
     P1 = {"turn": 8, "twist": 8, "lean": 18, "bend": 12, "fwd": 0.75, "y": -0.62, "w_plane": 0, "w_angle": -6 if not two else 0, "w_lag": -6, "w_reach": 1.66 if not two else 1.42, "w_high": 0.0, **off("back", out=34)}
     rows = [(top - charge, "stop", P0)] if charge else []
     rows += [(top, "stop", P0), (t, "snap", P1), (t + 0.14, "stop", {**P1, "fwd": 0.8, "lean": 20})]
-    m.act("stab", rows, back=m.rest(0.4), moment=t, start=top - charge - w)
+    m.act("stab", rows, back=m.rest(0.4), moment=t, start=begin)
     s = STANCES[m._stance_at(t)][1]
-    m.foot("left", top - 0.03, r + 0.03, Spot(s.x, s.fwd + 0.8 * power, yaw=s.yaw), 0.26, "in")
+    m.foot("left", top - 0.03, t - top + 0.03, Spot(s.x, s.fwd + 0.8 * power, yaw=s.yaw), 0.26, "in")
     m.foot("left", t + 0.3, 0.26, None, 0.14)
     m.pause(t, 0.05 * power * W)
     m.shake(t, 0.4 * power * W)

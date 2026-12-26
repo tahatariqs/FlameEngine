@@ -48,6 +48,9 @@ STANCES = {
     "fight": ({"y": -0.26, "fwd": 0.05, "lean": 7, "bend": 9, "turn": -30, "twist": -12, "nod": 6, **arm("guard", "left"), **arm("chin", "right")}, Spot(-0.55, 0.78, yaw=-8), Spot(0.55, -0.68, yaw=-46), "fists up, left foot in front"),
     "sword": ({"y": -0.24, "lean": 6, "bend": 6, "turn": -20, "twist": -6, "nod": 4, "w_plane": 64, "w_angle": 34, "w_lag": 40, "w_reach": 1.12, "w_hold": 1, "w_high": -0.25, **arm("open", "left", elbow=74, roll=30)}, Spot(-0.55, 0.72, yaw=-4), Spot(0.6, -0.66, yaw=-42), "one-handed weapon ready"),
     "greatsword": ({"y": -0.34, "lean": 9, "bend": 9, "turn": -26, "twist": -10, "nod": 4, "w_plane": 76, "w_angle": 28, "w_lag": 44, "w_reach": 1.08, "w_hold": 1, "w_high": -0.4}, Spot(-0.65, 0.8, yaw=-4), Spot(0.68, -0.74, yaw=-46), "a big weapon in both hands"),
+    "spear": ({"y": -0.42, "lean": 9, "bend": 8, "turn": -46, "twist": -12, "nod": 5, "w_plane": 90, "w_angle": -34, "w_lag": 40, "w_reach": 0.95, "w_hold": 1, "w_high": -0.2}, Spot(-0.55, 1.05, yaw=-4), Spot(0.62, -0.92, yaw=-52), "a long shaft in both hands, the point at the enemy"),
+    "knife": ({"y": -0.5, "lean": 16, "bend": 14, "turn": -24, "twist": -10, "nod": 2, "w_plane": 60, "w_angle": 6, "w_lag": 20, "w_reach": 1.2, "w_hold": 1, "w_high": -0.35, **arm("cover", "left", out=4)}, Spot(-0.6, 0.95, yaw=-4), Spot(0.62, -0.9, yaw=-46), "low and coiled, the short blade in front"),
+    "loose": ({"y": -0.16, "lean": -2, "bend": 3, "turn": -26, "twist": -8, "nod": 2, "l_raise": 48, "l_out": 12, "l_roll": 20, "l_elbow": 44, "l_wrist": 20, "r_raise": 14, "r_out": 14, "r_roll": 30, "r_elbow": 66}, Spot(-0.52, 0.7, yaw=-6), Spot(0.52, -0.62, yaw=-44), "an open hand in front, in no hurry"),
     "mage": ({"y": -0.14, "bend": -3, "turn": -10, **arm("open")}, Spot(-0.56, 0.42, yaw=4), Spot(0.56, -0.38, yaw=-26), "hands open and ready to cast"),
     "power": ({"y": -0.46, "lean": 8, "bend": 6, "nod": -6, **arm("fists")}, Spot(-1.0, 0.1, yaw=22), Spot(1.0, -0.1, yaw=-22), "wide and low, gathering strength"),
     "crouch": ({"y": -0.95, "lean": 26, "bend": 18, **arm("open", elbow=60)}, Spot(-0.6, 0.55, yaw=6), Spot(0.6, -0.5, yaw=-16), "low, sneaking or landing"),
@@ -63,9 +66,9 @@ WEAPONS = {  # (blocks drawn in the picture: size, how far along the blade its m
     "greatsword": ([((0.62, 0.14, 4.8), 3.0, "#C9D3E0"), ((1.5, 0.24, 0.26), 0.55, "#B08636"), ((0.22, 0.22, 1.5), -0.2, "#3B2A22")], 2, "greatsword", 1.45),
     "hammer": ([((0.24, 0.24, 4.2), 1.3, "#6B4A33"), ((2.0, 1.3, 1.2), 3.3, "#8A93A3")], 2, "greatsword", 1.6),
     "axe": ([((0.22, 0.22, 3.6), 1.1, "#6B4A33"), ((1.5, 0.16, 1.1), 2.6, "#B9C4D2")], 2, "greatsword", 1.4),
-    "spear": ([((0.18, 0.18, 6.4), 1.0, "#6B4A33"), ((0.4, 0.1, 1.0), 4.6, "#D7DEE8")], 2, "greatsword", 1.1),
+    "spear": ([((0.18, 0.18, 6.4), 1.0, "#9C6B43"), ((0.4, 0.1, 1.0), 4.6, "#D7DEE8")], 2, "spear", 1.1),
     "rod": ([((0.2, 0.2, 4.2), 0.9, "#AEB8C6"), ((0.28, 0.28, 0.5), -1.1, "#4C5666"), ((0.28, 0.28, 0.4), 2.95, "#4C5666")], 1, "sword", 0.9),
-    "knife": ([((0.2, 0.09, 1.25), 1.0, "#DCE4EE"), ((0.2, 0.2, 0.7), 0.0, "#2A2230")], 1, "sword", 0.7),
+    "knife": ([((0.2, 0.09, 1.25), 1.0, "#DCE4EE"), ((0.2, 0.2, 0.7), 0.0, "#2A2230")], 1, "knife", 0.7),
     "staff": ([((0.2, 0.2, 5.0), 0.7, "#5B4132"), ((0.6, 0.6, 0.6), 3.3, "#7FD4FF")], 1, "sword", 1.0),
 }
 FEEL = {"bigger": "goes further back, further forward and leans harder", "snappier": "the hit itself is faster", "heavier": "longer wind-up, a longer stop on the hit, a slower way back", "looser": "limbs overshoot and settle",
@@ -178,12 +181,23 @@ class Move:
             for k in p:
                 if k not in CHANNELS and k not in ("aim_r", "aim_l", "_slope"):
                     _pick({c: 1 for c in (*CHANNELS, "aim_r", "aim_l")}, k, "body channel")
+        if self.weapon:  # a pose that says where the weapon is holds it, whatever the stance does with the hands
+            phases = [(t, how, {**p, "w_hold": 1} if "w_hold" not in p and any(k[:2] == "w_" for k in p) else p) for t, how, p in phases]
         first = phases[0][0]
         if start is None:
             start = first - max(0.12, min(0.4, 0.5 * ((moment or first) - first) + 0.12))
         last = phases[-1][0]
         self.events.append({"kind": "act", "name": name, "t": max(0.0, start), "phases": phases, "groups": groups or tuple(GROUPS), "back": back, "moment": moment if moment is not None else last, "end": last + (back or 0)})
         self.end = max(self.end, last + (back or 0))
+
+    def room(self, t: float, start: float, top: float) -> tuple[float, float]:
+        """(start, end of the wind-up) of a blow that follows close on another one: the way out of the last one is the way into this one."""
+        last = max((e["moment"] for e in self.events if e["kind"] == "act" and e["moment"] < t - 0.02), default=-1.0)
+        start = max(0.0, start)
+        if last >= 0 and start < last + 0.05:
+            start = last + 0.05
+            top = max(top, start + 0.55 * (t - start))
+        return min(start, t - 0.04), min(top, t - 0.035)
 
     def foot(self, side: str, at: float, seconds: float, to=None, lift: float = 0.3, ease="smooth", peel=34.0, when: float | None = None) -> None:
         """Send a foot somewhere: it leaves at `at` and arrives `seconds` later. No `to` means back to the stance.

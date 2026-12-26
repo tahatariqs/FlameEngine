@@ -6,14 +6,12 @@ from flame_motion import Fight
 
 f = Fight("corridor-fight", title="Corridor", about="two rivals fight their way through a night train, hand to hand, spear and knife", stage="day")
 
-vale = f.fighter("vale", stance="relaxed", colors={"head": "#F0CFA6", "torso": "#2C3242", "arms": "#2C3242", "hands": "#F0CFA6", "legs": "#1B1E28", "feet": "#0F1117"}, eyes="#23324F", wears=[
-    dict(joint="Neck", size=(1.3, 0.42, 1.3), offset=(0, 0.5, 0.03), color="#E9E4D6"), dict(joint="Neck", size=(1.32, 0.7, 0.3), offset=(0, 0.2, 0.56), color="#DDD6C4"),
-    dict(joint="Neck", size=(0.5, 0.42, 0.24), offset=(-0.34, 0.42, -0.6), rotation=(0, 0, 18), color="#F3EFE4"), dict(joint="Neck", size=(0.42, 0.34, 0.22), offset=(0.2, 0.46, -0.6), rotation=(0, 0, -24), color="#E9E4D6"),
-    dict(joint="Waist", size=(2.06, 0.32, 1.08), offset=(0, 0.72, 0), color="#E07A2E"), dict(joint="Waist", size=(0.5, 1.3, 0.06), offset=(0, 0, -0.52), color="#E8E8EC"), dict(joint="Root", size=(2.06, 0.2, 1.06), offset=(0, 0.02, 0), color="#6B4B32")])
-kestrel = f.fighter("kestrel", stance="fight", colors={"head": "#E9BE96", "torso": "#8F1F33", "arms": "#E9BE96", "LeftShoulder": "#8F1F33", "RightShoulder": "#8F1F33", "hands": "#241A22", "legs": "#241A22", "feet": "#D9A441"}, eyes="#5A1020", wears=[
-    dict(joint="Neck", size=(1.3, 0.4, 1.3), offset=(0, 0.5, 0.02), color="#17141C"), dict(joint="Neck", size=(1.32, 0.95, 0.4), offset=(0, 0.1, 0.5), color="#17141C"), dict(joint="Neck", size=(1.34, 0.16, 1.32), offset=(0, 0.26, 0), color="#D9A441"),
-    dict(joint="Neck", size=(0.36, 0.5, 0.2), offset=(-0.45, 0.3, -0.6), rotation=(0, 0, -10), color="#17141C"), dict(joint="Neck", size=(0.36, 0.42, 0.2), offset=(0.45, 0.34, -0.6), rotation=(0, 0, 10), color="#17141C"),
-    dict(joint="Waist", size=(0.3, 1.62, 1.04), offset=(0, 0, 0), color="#D9A441"), dict(joint="Root", size=(2.08, 0.3, 1.08), offset=(0, 0.02, 0), color="#D9A441"), dict(joint="LeftElbow", size=(1.04, 0.3, 1.04), offset=(0, -0.3, 0), color="#D9A441"), dict(joint="RightElbow", size=(1.04, 0.3, 1.04), offset=(0, -0.3, 0), color="#D9A441")])
+vale = f.fighter("vale", stance="loose", skin="#F2CDA4", hair=("swept", "#ECE7DA"), shirt="#2F3850", arms="#2F3850", pants="#A9B0C0", shoes="#14161D", clothes=[
+    dict(on="Waist", low=-0.8, high=0.62, start=-13, end=13, grow=0.02, color="#ECECF0"), dict(on="Waist", low=0.6, high=0.8, grow=0.05, color="#E07A2E"),
+    dict(on="Root", low=-0.02, high=0.2, grow=0.03, color="#5A3D29"), dict(on="Elbow", low=-0.46, high=-0.28, grow=0.03, color="#E07A2E")])
+kestrel = f.fighter("kestrel", stance="fight", skin="#E9BE96", hair=("strips", "#6B4326"), shirt="#A3243B", pants="#2A2230", hands="#2A2230", shoes="#D9A441", clothes=[
+    dict(on="Waist", low=-0.8, high=0.78, start=-9, end=9, grow=0.02, color="#D9A441"), dict(on="Root", low=-0.02, high=0.2, grow=0.03, color="#D9A441"),
+    dict(on="Shoulder", low=-0.5, high=-0.34, grow=0.03, color="#D9A441"), dict(on="Neck", low=0.24, high=0.36, grow=0.135, color="#D9A441"), dict(on="Knee", low=-0.5, high=-0.2, grow=0.03, color="#D9A441")])
 
 # --- the carriage: along forward from -34 to 78, seven studs to each side ---
 f.box((0, -0.5, 22), (14.4, 1, 112), "#3A2A24")
@@ -36,14 +34,6 @@ for z in (-34, 78):
     f.box((0, 5.5, z), (14.4, 11, 0.8), "#4A2A1D")
     f.box((0, 4.4, z - (0.5 if z > 0 else -0.5)), (4.4, 8.6, 0.3), "#7A4A2C")
 
-DOOR = 72.0  # the far end
-
-
-def three(a, f0, r=0.0):
-    """Where the camera stands to look at both from the side."""
-    return (10.0 + r, 3.4, f0)
-
-
 # 1: a stroll, and a door that flies open
 s = f.shot(1.5, "stroll")
 A = s.put(vale, (-0.6, -1.5), 0)
@@ -64,14 +54,17 @@ s.cam((0, (-3.2, 4.6, 6.6), (0.2, 4.2, 3.4), 40, -6), (0.5, (-3.0, 4.7, 6.4), (0
 
 # 3: the next one lands on crossed arms
 s = f.shot(1.0, "crossed arms")
-A = s.put(vale, (0, 0), 0, stance="fight")
+A = s.put(vale, (0, 0), 0, stance="loose")
 B = s.put(kestrel, (0.4, 6.8), 180)
 s.trade(B, A, 0.42, "hook", "cross", power=1.5, step=0.34)
-s.cam((0, (3.4, 5.2, 9.6), (0, 3.6, 1), 46, 6), (0.42, (3.0, 4.8, 7.6), (0, 3.6, 0.5), 46, 6), (1.0, (3.6, 5.0, 10.5), (0, 3.2, -0.4), 48, 5, "out"))
+A.skid(0.5, back=1.6, seconds=0.3)
+A.mood("focus")
+B.mood("angry")
+s.film(0, "full", angle=(-75, -30), high=8, fov=44, roll=6).film(0.42, "waist", high=6, fov=44, fill=0.92).film(1.0, "full", high=8, fov=46, roll=4, how="out")
 
 # 4: four blows wiped aside, an answer that misses, one that does not
 s = f.shot(2.42, "exchange")
-A = s.put(vale, (0, 0), 0, stance="fight")
+A = s.put(vale, (0, 0), 0, stance="loose")
 B = s.put(kestrel, (0, 6.2), 180)
 for t, hand, way in ((0.25, "right", "straight"), (0.5, "left", "straight"), (0.75, "right", "gut"), (1.0, "left", "straight")):
     s.trade(B, A, t, way, "slap", hand, power=0.6, step=0.2)
@@ -84,25 +77,27 @@ s.cam((0, (3.5, 4.2, -9), (0, 3.4, 4), 46, 0), (0.17, (9.4, 3.4, 1.7), (0, 3.2, 
 
 # 5: a big turning kick goes over somebody who is no longer there
 s = f.shot(1.04, "over the head")
-A = s.put(vale, (0, 0), 0, stance="fight")
+A = s.put(vale, (0, 0), 0, stance="loose")
 B = s.put(kestrel, (0, 3.9), 180)
 s.trade(B, A, 0.5, "round", "duck", "right", power=1.5, step=0)
 A.stance(0.5, "crouch", 0.2)
-s.cam((0, (2.4, 1.2, 8.6), (-0.2, 3.3, 1.0), 46, -13), (1.04, (2.0, 1.0, 8.2), (-0.2, 3.0, 0.8), 44, -15))
+B.mood("angry")
+s.film(0, "full", angle=(-110, -40), high=-7, fov=50, roll=-10).film(1.04, "full", high=-7, fov=48, roll=-13)
 
 # 6: out of the crouch, straight through
 s = f.shot(0.96, "spring")
 A = s.put(vale, (0, 0), 0, stance="crouch")
 B = s.put(kestrel, (0, 4.4), 180, stance="fight")
 s.trade(A, B, 0.25, "palm", "take", "right", power=1.6, step=0.2)
-B.skid(0.33, back=7.5, seconds=0.55)
+B.skid(0.33, back=8.5, seconds=0.55)
 B.mood("hurt", 0.25)
-s.cam((0, (3.6, 1.3, 3.0), (0, 2.6, 2.6), 58, 6), (0.25, (3.9, 1.2, 3.6), (0, 2.6, 3.4), 60, 6), (0.96, (4.6, 1.4, 4.4), (0, 2.4, 6.6), 62, 5, "out"))
+A.mood("angry")
+s.film(0, "full", angle=(-120, -60), high=-5, fov=56, roll=5).film(0.25, "full", high=-5, fov=58).film(0.96, "full", high=-3, fov=60, how="out")
 
 # 7: a run, a jump, and the whole body behind one foot
 s = f.shot(1.0, "flying kick")
 s.cut_away("right")
-A = s.put(vale, (0, 20), 0, stance="fight")
+A = s.put(vale, (0, 20), 0, stance="loose")
 B = s.put(kestrel, (0, 34), 180, stance="fight")
 B.fly_kick(0.46, "right", forward=9.8, height=1.7, power=1.6, air=0.42)
 B.touch("right-foot", 0.46, (A, "left-forearm"), hold=0.05, ease_in=0.08, ease_out=0.1, gap=0.6, assist=0.4)
@@ -113,102 +108,119 @@ s.cam((0, (10.4, 3.2, 28), (0, 3.4, 27), 46, 0), (0.42, (9.6, 3.0, 22.5), (0, 3.
 
 # 8: now it is his turn, and he enjoys it
 s = f.shot(0.96, "wind-up")
-A = s.put(vale, (0, 0), 0, stance="fight")
-A.punch(0.92, "right", "straight", power=2.0, charge=0.42)
-A.mood("grin", 0.2)
-s.cam((0, (1.7, 4.2, 6.2), (0.3, 4.2, 0), 36, 0), (0.75, (1.4, 4.0, 5.6), (0.4, 4.2, 0), 34, 0), (0.96, (0.6, 3.9, 4.6), (0.2, 4.0, 0), 44, 0, "in"))
+A = s.put(vale, (0, 0), 0, stance="loose")
+A.keys([(0.3, "stop", {"turn": -44, "twist": -30, "lean": -4, "y": -0.4, "r_raise": 24, "r_out": 60, "r_roll": 0, "r_elbow": 130, "l_raise": 62, "l_out": -8, "l_elbow": 14, "l_wrist": 30, "nod": 4}), (0.75, "stop", {"turn": -54, "twist": -38, "lean": -8, "y": -0.6, "r_raise": 12, "r_out": 66, "r_roll": 0, "r_elbow": 140, "l_raise": 54, "l_out": -4, "l_elbow": 10, "l_wrist": 40, "nod": 6}),
+        (0.92, "snap", {"turn": 30, "twist": 24, "lean": 16, "bend": 8, "fwd": 0.8, "y": -0.6, "r_raise": 92, "r_out": -10, "r_elbow": 0, "l_raise": 0, "l_out": 40, "l_elbow": 90})], back=None, start=0.0)
+A.touch("right", 0.92, (0.35, 3.95, 3.7), hold=0.1, ease_in=0.1, assist=0.8, stretch=0.6)
+A.mood("focus")
+A.mood("grin", 0.3)
+A.mood("shout", 0.85)
+s.cam((0, (1.0, 4.0, 6.6), (0.1, 3.9, 0), 34, 0), (0.75, (0.9, 3.9, 6.0), (0.1, 3.95, 0), 33, -3), (0.96, (0.5, 3.9, 4.9), (0.1, 3.9, 0), 46, -3, "in"))
 
 # 9: down the corridor
 s = f.shot(1.0, "down the corridor")
-A = s.put(vale, (0, 0), 0, stance="fight")
-B = s.put(kestrel, (0, 4.0), 180, stance="fight")
+A = s.put(vale, (0, 0), 0, stance="loose")
+B = s.put(kestrel, (0, 4.2), 180, stance="fight")
 A.punch(0.08, "right", "straight", power=1.8)
 A.touch("right", 0.08, (B, "chest"), hold=0.05, ease_in=0.08, stretch=0.6)
 B.launched(0.08, back=20, height=2.4, air=0.62, land="feet", power=1.8)
+B.mood("hurt")
 s.mark("hit", 0.08, who="vale", on="kestrel", spot="chest", power=1.9, way="straight")
-s.cam((0, (2.3, 4.6, -5.2), (0.2, 3.4, 5), 50, -4), (0.2, (2.4, 4.4, -6.0), (0.2, 3.2, 8), 52, -4, "out"), (1.0, (2.6, 4.2, -5.0), (0, 3.0, 18), 46, -3))
+s.cam((0, (5.6, 3.4, -3.4), (0.4, 3.3, 3.0), 48, -6), (0.2, (5.2, 3.2, -4.4), (0.4, 3.2, 6), 52, -6, "out"), (1.0, (4.4, 3.0, -4.8), (0.1, 2.8, 16), 44, -4))
 
 # 10: a rod in the hand becomes a spear
 s = f.shot(1.08, "unfold")
 B = s.put(kestrel, (0, 24), 180, stance="fight", weapon="spear")
-B.keys([(0.3, "stop", {"w_plane": 0, "w_angle": -20, "w_lag": -70, "w_reach": 0.95, "w_high": 0.0, "lean": 4, "y": -0.3}), (0.5, "snap", {"w_plane": 0, "w_angle": -4, "w_lag": -86, "w_reach": 1.15, "w_high": 0.1, "lean": 6, "y": -0.4}), (1.0, "stop", {"w_plane": 0, "w_angle": -6, "w_lag": -86, "w_reach": 1.12, "w_high": 0.1, "lean": 7, "y": -0.42})], back=None, start=0.0)
+held = {"w_plane": 0, "w_angle": 6, "w_lag": -92, "w_reach": 1.25, "w_high": 0.0, "lean": 4, "bend": 2, "turn": -4, "twist": 0, "nod": 4}
+B.keys([(0.0, "stop", {**held, "y": -0.3}), (0.33, "stop", {**held, "y": -0.5, "lean": 8}), (0.5, "snap", {**held, "y": -0.3, "w_reach": 1.34, "w_high": 0.12, "lean": 0}), (1.0, "stop", {**held, "y": -0.34, "w_reach": 1.32, "w_high": 0.1, "lean": 1})], back=None, start=0.0)
 B.unfold(0.42, 0.25, 0.16)
+B.mood("grin")
 s.mark("unfold", 0.42, who="kestrel", power=0.8)
-s.cam((0, (0.5, 3.4, 17.2), (0.6, 3.4, 24), 30, 12), (0.42, (0.5, 3.4, 17.6), (0.4, 3.3, 24), 30, 12), (1.08, (0.2, 3.6, 16.2), (0.0, 3.3, 24), 42, 8, "out"))
+s.film(0, "hands", angle=10, high=2, fov=34, roll=8).film(0.42, "hands", high=2, fov=34).film(0.7, "waist", high=2, fov=44, roll=4, fill=0.74, how="out").film(1.08, "waist", high=2, fov=44, fill=0.72)
 
 # 11: it turns in the hands
 s = f.shot(0.92, "wheel")
-B = s.put(kestrel, (0, 24), 180, stance="fight", weapon="spear")
+B = s.put(kestrel, (0, 24), 180, weapon="spear")
 B.twirl(0.0, 0.7, turns=2, way="front")
 B.mood("grin")
-s.cam((0, (-1.6, 2.6, 16.4), (0, 3.4, 24), 38, 0), (0.92, (-1.0, 3.0, 17.4), (0, 3.5, 24), 36, 0))
+s.film(0, "full", angle=14, high=-4, fov=42, fill=0.86).film(0.92, "knee", high=-2, fov=40)
 
 # 12: swing, swing, and the third tears the wall; the point pins it beside him
 s = f.shot(2.0, "to the wall")
-A = s.put(vale, (0.6, 2.0), 0, stance="fight")
-B = s.put(kestrel, (-0.6, 9.0), 180, stance="fight", weapon="spear")
-B.close(0.17, A, 5.4, 0.17)
+A = s.put(vale, (0.6, 2.0), 0, stance="loose")
+B = s.put(kestrel, (-0.6, 9.0), 180, weapon="spear")
+B.close(0.17, A, 5.6, 0.17)
 B.slash(0.17, "down", power=0.8, step=False)
 A.dodge(0.17, "back", far=0.6)
-B.close(0.42, A, 5.2, 0.2)
-B.slash(0.42, "back", power=0.8, step=False)
-A.dodge(0.42, "back", far=0.5)
-B.close(0.75, A, 4.9, 0.25)
-B.slash(0.75, "across", power=1.2, step=False)
-A.dodge(0.75, "duck")
-s.mark("scrape", 0.75, who="kestrel", power=1.2)
-A.walk_to(1.2, (5.0, 0.2), 0.34, face=62)
-B.close(1.33, A, 4.6, 0.3, side=-0.4)
-B.stab(1.33, power=1.4)
-A.keys([(1.25, "stop", {"tilt": 10, "side": 14, "lean": -6, "y": -0.45, **{}}), (1.33, "snap", {"tilt": 14, "side": 22, "lean": -8, "bend": -6, "cock": 10, "y": -0.6, "l_raise": 20, "r_raise": 20, "l_out": 66, "r_out": 60, "l_elbow": 30, "r_elbow": 30}), (2.0, "stop", {"tilt": 13, "side": 21, "lean": -7, "bend": -6, "cock": 8, "look": -10, "y": -0.62, "l_raise": 16, "r_raise": 16, "l_out": 62, "r_out": 56, "l_elbow": 30, "r_elbow": 30})], back=None)
-s.mark("stuck", 1.33, who="kestrel", power=1.3)
-A.mood("wide", 0.7)
-A.mood("grin", 1.7)
+B.close(0.46, A, 5.4, 0.2)
+B.slash(0.46, "back", power=0.8, step=False)
+A.dodge(0.46, "back", far=0.5)
+B.close(0.83, A, 5.0, 0.25)
+B.slash(0.83, "across", power=1.2, step=False)
+A.dodge(0.83, "duck")
+s.mark("scrape", 0.83, who="kestrel", power=1.2)
+A.walk_to(1.29, (5.0, 0.2), 0.34, face=62)
+B.close(1.42, A, 4.9, 0.3, side=-0.4)
+B.stab(1.42, power=1.4)
+flat = {"lean": -8, "bend": -6, "l_raise": 20, "r_raise": 20, "l_out": 66, "r_out": 60, "l_elbow": 30, "r_elbow": 30}
+A.keys([(1.33, "stop", {"tilt": 10, "side": 14, "lean": -6, "y": -0.45}), (1.42, "snap", {"tilt": 14, "side": 22, "cock": 10, "y": -0.6, **flat}), (2.0, "stop", {"tilt": 13, "side": 21, "cock": 8, "look": -10, "y": -0.62, **flat})], back=None)
+s.mark("stuck", 1.42, who="kestrel", power=1.3)
+A.mood("wide", 0.75)
+A.mood("grin", 1.75)
 B.mood("angry", 0.0)
-s.cam((0, (-5.6, 5.6, 0.4), (0.4, 3.0, 5.6), 58, -20), (1.0, (-5.8, 4.8, -1.4), (1.6, 2.8, 3.6), 58, -20), (1.33, (-4.4, 3.4, -3.8), (3.4, 3.2, 1.8), 52, -16, "in"), (2.0, (-4.0, 3.3, -3.6), (3.4, 3.2, 1.8), 49, -16))
+s.cut_away("left")
+s.cam((0, (-7.4, 5.0, 3.4), (0.4, 2.9, 5.0), 58, -16), (1.0, (-7.0, 4.2, 1.4), (1.4, 2.8, 3.2), 58, -16), (1.42, (-3.4, 3.4, -4.4), (3.6, 3.2, 2.0), 52, -12, "in"), (2.0, (-3.0, 3.3, -4.2), (3.6, 3.2, 2.0), 49, -12))
 
 # 13: a foot leaves, a boot comes down where it was
 s = f.shot(0.96, "boot")
-A = s.put(vale, (0, 0), 0, stance="fight")
+A = s.put(vale, (0, 0), 0, stance="loose")
 B = s.put(kestrel, (0, 4.6), 180, stance="fight")
 A.walk_to(0.5, (0.3, -2.2), 0.3)
 B.close(0.5, (0, -0.4), 1.6, 0.34)
 B.stomp(0.5, "right", forward=1.6, power=1.4)
-s.cam((0, (3.6, 0.5, 2.0), (-0.2, 0.9, 1.0), 48, 4), (0.96, (3.5, 0.45, 1.8), (-0.2, 0.9, 0.9), 46, 4))
+s.cam((0, (4.4, 0.6, 2.0), (-0.2, 1.1, 1.0), 48, 4), (0.96, (4.2, 0.5, 1.8), (-0.2, 1.1, 0.9), 46, 4))
 
 # 14: down, across, a turn of the shaft, low, and the thrust he jumps over
 s = f.shot(2.0, "over the spear")
-A = s.put(vale, (0, 0), 0, stance="fight")
-B = s.put(kestrel, (0.4, 5.6), 180, stance="fight", weapon="spear")
-B.slash(0.17, "down", power=0.9, step=False)
-A.dodge(0.17, "left", far=0.35)
-B.slash(0.5, "back", power=0.9, step=False)
-A.dodge(0.5, "back", far=0.5)
-B.close(0.95, A, 5.0, 0.3)
-B.slash(0.95, "across", power=1.1, step=False)
-A.dodge(0.95, "duck")
-B.close(1.5, A, 4.8, 0.3)
+A = s.put(vale, (0, 0), 0, stance="loose")
+B = s.put(kestrel, (0.4, 5.8), 180, weapon="spear")
+B.slash(0.2, "down", power=0.9, step=False)
+A.dodge(0.2, "left", far=0.35)
+B.slash(0.54, "back", power=0.9, step=False)
+A.dodge(0.54, "back", far=0.5)
+B.close(0.96, A, 5.2, 0.3)
+B.slash(0.96, "across", power=1.1, step=False)
+A.dodge(0.96, "duck")
+B.close(1.5, A, 5.0, 0.3)
 B.stab(1.5, power=1.3)
 A.hop(1.5, high=True, air=0.58)
 A.mood("focus")
-s.cam((0, (-4.6, 1.8, -5.6), (0.1, 3.2, 2.4), 50, 12), (1.2, (-5.0, 1.5, -5.0), (0.0, 3.2, 1.8), 50, 12), (1.5, (-5.0, 1.2, -4.8), (0.0, 3.9, 1.4), 52, 14), (2.0, (-4.8, 1.3, -5.2), (0.0, 3.0, 1.4), 50, 12))
+B.mood("angry")
+s.film(0, "full", angle=(-125, -60), high=-4, fov=48, roll=8).film(0.96, "full", high=-5, fov=48).film(1.5, "full", high=-8, fov=50, roll=11, fill=0.94).film(2.0, "full", high=-4, fov=48, roll=8)
 
 # 15: up the wall and over
 s = f.shot(1.0, "up the wall")
-B = s.put(kestrel, (0.4, 14), 180, stance="fight", weapon="spear")
+B = s.put(kestrel, (0.4, 14), 180, weapon="spear")
 B.wall_run(0.12, "right", out=5.2, height=4.6, seconds=0.38, air=0.42, forward=8.0)
 s.cam((0, (3.4, 1.2, 4.0), (-1.6, 3.8, 13), 58, 0), (0.5, (3.0, 1.4, 3.4), (-4.4, 6.6, 10), 58, 22), (1.0, (3.2, 1.6, 0.6), (-1.0, 4.0, 6.4), 58, 6))
 
 # 16: point first out of the air
 s = f.shot(1.0, "point first")
+s.cut_away("top")
 A = s.put(vale, (0, 0), 0, stance="crouch")
-B = s.put(kestrel, (0, 4.2), 180, stance="sword", weapon="spear")
-B.slam(0.42, height=4.5, forward=2.0, way="weapon", power=1.3, hang=0.0) if False else B.keys([(0.0, "stop", {"y": 4.4, "lean": 30, "bend": 24, "w_plane": 89, "w_angle": 60, "w_lag": -70, "w_reach": 0.9, "w_high": 0.3}), (0.33, "hit", {"y": -1.0, "lean": 40, "bend": 34, "w_plane": 89, "w_angle": 12, "w_lag": -92, "w_reach": 1.15, "w_high": -0.2, "nod": 20}), (0.42, "stop", {"y": -1.35, "lean": 44, "bend": 38, "w_plane": 89, "w_angle": 6, "w_lag": -92, "w_reach": 1.15, "w_high": -0.3, "nod": 20}), (1.0, "stop", {"y": -1.3, "lean": 42, "bend": 36, "w_plane": 89, "w_angle": 6, "w_lag": -92, "w_reach": 1.15, "w_high": -0.3, "nod": -10})], back=None, start=0.0)
+B = s.put(kestrel, (0, 4.2), 180, weapon="spear")
+down = {"w_plane": 89, "w_reach": 1.15, "w_high": -0.3, "w_lag": -92}
+B.keys([(0.0, "stop", {**down, "y": 4.6, "lean": 30, "bend": 24, "w_angle": 60, "w_lag": -70, "w_reach": 0.9, "w_high": 0.3}), (0.33, "hit", {**down, "y": -1.0, "lean": 40, "bend": 34, "w_angle": 12, "w_high": -0.2, "nod": 20}), (0.42, "stop", {**down, "y": -1.35, "lean": 44, "bend": 38, "w_angle": 6, "nod": 20}), (1.0, "stop", {**down, "y": -1.3, "lean": 42, "bend": 36, "w_angle": 6, "nod": -10})], back=None, start=0.0)
+for side, x in (("left", -0.5), ("right", 0.5)):
+    B.foot(side, 0.0, 0.02, f.spot(x, -0.2, 0.7, pitch=40, air=True), 0.0)
+    B.foot(side, 0.2, 0.13, None, 0.0)
 B.go(0.0, 0.33, 1.6, ease="even")
-A.roll(0.17, forward=-6.5, seconds=0.5) if False else A.walk_to(0.3, (3.2, -1.2), 0.24, face=-60)
-A.roll(0.3, forward=4.0, seconds=0.45)
+A.walk_to(0.3, (3.0, -1.2), 0.24, face=-60)
+A.roll(0.3, forward=3.4, seconds=0.45)
+B.mood("shout")
+A.mood("wide")
 s.mark("stab", 0.33, who="kestrel", power=1.5)
-s.cam((0, (0.6, 13.5, -1.6), (0.4, 0, 1.2), 46, 0), (0.33, (0.5, 12.0, -1.4), (0.4, 0, 1.0), 46, 0), (1.0, (0.6, 11.4, -1.2), (0.6, 0, 0.8), 46, 8))
+s.cam((0, (-1.0, 15.5, -3.4), (0.4, 0, 1.6), 46, 0), (0.33, (-0.8, 14.0, -3.0), (0.6, 0, 1.0), 46, 0), (1.0, (-0.6, 13.0, -2.8), (0.8, 0, 0.6), 46, 8))
 
 # 17: quiet. The point stands in the carpet
 s = f.shot(1.0, "in the carpet")
@@ -217,9 +229,8 @@ s.cam((0, (2.6, 0.7, -2.6), (0, 0.9, 0), 40, 0), (1.0, (2.5, 0.8, -2.5), (0, 1.0
 
 # 18: he has it with both hands, and takes it away
 s = f.shot(1.54, "both hands on it")
-s.cut_away("right")
-B = s.put(kestrel, (0, 4.4), 180, stance="fight", weapon="spear")
-A = s.put(vale, (0, 0), 0, stance="fight", weapon=None)
+B = s.put(kestrel, (0, 5.4), 180, weapon="spear")
+A = s.put(vale, (0, 0), 0, stance="loose", weapon=None)
 B.stab(0.33, power=1.0)
 s.wrestle(B, A, 0.33, seconds=0.85)
 A.keys([(1.29, "stop", {"turn": 40, "twist": 30, "lean": -4, "l_raise": 90, "r_raise": 90, "l_out": 30, "r_out": -20, "l_elbow": 30, "r_elbow": 60, "y": -0.5}), (1.42, "snap", {"turn": -70, "twist": -44, "lean": 6, "l_raise": 100, "r_raise": 90, "l_out": -20, "r_out": 80, "l_elbow": 20, "r_elbow": 10, "y": -0.55})], back=None)
@@ -229,7 +240,7 @@ s.thing("spear", [(1.25, (0.6, 3.6, 2.2), (0, 0, 0)), (1.38, (1.6, 4.4, 0.6), (1
 s.mark("torn away", 1.33, who="vale", power=1.0)
 B.mood("angry")
 A.mood("angry")
-s.cam((0, (7.6, 3.6, 2.2), (0, 3.2, 2.2), 40, 3), (1.2, (6.8, 3.5, 2.2), (0, 3.2, 2.0), 40, 3), (1.54, (7.4, 3.6, 1.6), (0, 3.2, 1.6), 44, 0, "out"))
+s.film(0, "knee", high=3, fov=40, roll=3).film(1.2, "waist", high=2, fov=38).film(1.54, "knee", high=3, fov=44, roll=0, how="out")
 
 # 19: behind the back there is a knife
 s = f.shot(0.92, "a knife behind the back")
@@ -243,7 +254,7 @@ s.cam((0, (0.8, 4.2, 5.4), (-0.3, 3.2, 0), 42, 0), (0.92, (0.6, 4.4, 5.8), (-0.6
 
 # 20: caught, and straight at us
 s = f.shot(1.04, "catch and rush")
-B = s.put(kestrel, (0, 8), 180, stance="sword", weapon="knife")
+B = s.put(kestrel, (0, 8), 180, weapon="knife")
 B.wield(None, -1)
 B.wield("knife", 0.33)
 s.thing("knife", [(0.0, (1.2, 8.2, 6.6), (0, 0, 0)), (0.33, (-1.2, 5.6, 6.4), (-400, 0, 0))], weapon="knife")
@@ -255,37 +266,37 @@ s.cam((0, (0.8, 4.0, 0.6), (-0.3, 5.0, 8), 44, 0), (0.5, (0.4, 3.9, 0.0), (0, 4.
 
 # 21: a hand's breadth
 s = f.shot(1.92, "a hand's breadth")
-s.cut_away("right")
-A = s.put(vale, (0, 0), 0, stance="fight", weapon=None)
-B = s.put(kestrel, (0, 2.6), 180, stance="fight", weapon="knife")
+A = s.put(vale, (0, 0), 0, stance="loose", weapon=None)
+B = s.put(kestrel, (0, 4.0), 180, weapon="knife")
 s.clinch(B, A, 0.0, seconds=1.92, power=1.2)
 A.mood("angry")
 B.mood("angry")
-s.cam((0, (5.6, 4.6, 0.5), (0, 3.9, 1.25), 34, -5), (1.92, (5.0, 4.5, 0.8), (0, 3.9, 1.25), 32, -7))
+s.film(0, "waist", high=2, fov=36, roll=-4).film(1.92, "waist", high=2, fov=33, roll=-7)
 
 # 22: a foot behind the heel
 s = f.shot(1.0, "behind the heel")
-A = s.put(vale, (0, 0), 0, stance="fight", weapon=None)
-B = s.put(kestrel, (0, 2.7), 180, stance="fight", weapon="knife")
+A = s.put(vale, (0, 0), 0, stance="loose", weapon=None)
+B = s.put(kestrel, (0, 3.0), 180, weapon="knife")
 s.hook_leg(A, B, 0.5, "right")
-s.cam((0, (4.0, 0.7, 1.8), (0, 0.9, 1.4), 40, 5), (1.0, (3.8, 0.6, 2.0), (0, 1.0, 1.6), 40, 5))
+s.film(0, "feet", angle=(-120, -50), high=3, fov=40, roll=5, fill=0.8).film(1.0, "feet", high=2, fov=40, fill=0.8)
 
 # 23: both palms
 s = f.shot(0.96, "both palms")
-A = s.put(vale, (0, 0), 0, stance="fight", weapon=None)
-B = s.put(kestrel, (0, 3.2), 180, stance="fight", weapon="knife")
+A = s.put(vale, (0, 0), 0, stance="loose", weapon=None)
+B = s.put(kestrel, (0, 3.4), 180, stance="fight", weapon="knife")
 B.keys([(0.0, "stop", {"y": 0.7, "lean": -26, "bend": 20, "nod": 20, "l_raise": 60, "r_raise": 70, "l_out": 50, "r_out": 60, "l_elbow": 40, "r_elbow": 30, "w_hold": 0}), (0.42, "stop", {"y": 1.1, "lean": -34, "bend": 24, "nod": 24, "l_raise": 70, "r_raise": 80, "l_out": 56, "r_out": 66, "l_elbow": 34, "r_elbow": 26, "w_hold": 0})], back=None, start=0.0)
 for side, x in (("left", -0.5), ("right", 0.5)):
     B.foot(side, 0.0, 0.05, f.spot(x, 0.6, 0.3, pitch=-20, air=True), 0.0)
 s.blast(A, B, 0.5, back=16, height=2.0, air=0.6, land="feet", step=0, power=2.0)
 B.wield(None, 0.5)
 A.mood("shout", 0.4)
+B.mood("wide")
 B.mood("hurt", 0.5)
-s.cam((0, (2.6, 4.9, -3.6), (0, 3.6, 2.4), 48, 7), (0.5, (2.3, 4.7, -3.0), (0, 3.6, 2.4), 46, 7), (0.96, (2.9, 5.0, -4.8), (0, 3.4, 5.0), 54, 5, "out"))
+s.film(0, "full", angle=(-150, -105), high=6, fov=48, roll=6).film(0.5, "knee", high=5, fov=46).film(0.96, "full", high=8, fov=54, roll=4, how="out")
 
 # 24: and the other way, against the door
 s = f.shot(1.96, "against the door")
-A = s.put(vale, (0, -20.5), 0, stance="fight", weapon=None)
+A = s.put(vale, (0, -20.5), 0, stance="loose", weapon=None)
 A.launched(0.0, back=11.6, height=2.4, air=0.55, land="wall", power=1.6)
 A.mood("hurt")
 s.mark("wall", 0.55, who="vale", power=1.6)
@@ -301,7 +312,7 @@ s.cam((0, (4.6, 0.7, -27.4), (2.6, 0.5, -30.2), 40, 0), (0.96, (4.4, 0.65, -27.6
 
 # 26: up it goes
 s = f.shot(1.12, "up it goes")
-A = s.put(vale, (0, -29), 0, stance="fight", weapon="rod")
+A = s.put(vale, (0, -29), 0, stance="loose", weapon="rod")
 A.wield(None, -1)
 A.wield("rod", 0.5)
 A.keys([(0.17, "stop", {"w_hold": 0, "lean": -4, "nod": 26, "r_raise": 20, "r_elbow": 30}), (0.33, "flow", {"w_hold": 0, "lean": -10, "nod": 0, "r_raise": 50, "r_elbow": 40, "r_out": 20}), (0.5, "snap", {"w_hold": 0, "r_raise": 88, "r_out": 30, "r_elbow": 24, "nod": -6})], back=0.2, start=0.0)
@@ -309,7 +320,7 @@ A.foot("right", 0.05, 0.2, f.spot(0.5, 1.7, 1.0, pitch=-30), 0.2)
 A.foot("right", 0.33, 0.25, None, 0.05)
 s.thing("rod", [(0.0, (0.6, 0.2, -27.2), (0, 80, 0)), (0.17, (0.6, 0.6, -27.2), (10, 80, 0)), (0.5, (1.7, 4.4, -27.4), (330, 80, 0))], weapon="rod")
 A.block_hit(1.0, hold=0.2, push=0.4)
-B = s.put(kestrel, (0.4, -14), 180, stance="sword", weapon="knife")
+B = s.put(kestrel, (0.4, -14), 180, weapon="knife")
 B.hide(0, 0.42)
 B.travel(0.42, (0.2, -23.6), 0.5, "sprint", ready=False)
 B.slash(1.0, "over", power=1.2)
@@ -320,8 +331,8 @@ s.cam((0, (-3.4, 1.8, -21.6), (0.4, 2.4, -28), 48, 6), (0.6, (-3.6, 2.4, -21.2),
 # 27: knife on rod
 s = f.shot(1.96, "knife on rod")
 s.cut_away("right")
-A = s.put(vale, (0, 0), 0, stance="sword", weapon="rod")
-B = s.put(kestrel, (0, 5.4), 180, stance="sword", weapon="knife")
+A = s.put(vale, (0, 0), 0, weapon="rod")
+B = s.put(kestrel, (0, 5.4), 180, weapon="knife")
 s.clash(A, B, 0.25, ("down", "back"), gap=4.4, step=0.2, power=0.8)
 s.clash(B, A, 0.58, ("down", "back"), gap=4.2, step=0.2, power=0.8)
 A.slash(1.0, "up", power=1.2, step=False)
@@ -337,7 +348,7 @@ s.cam((0, (9.4, 3.2, 2.0), (0, 3.2, 2.2), 44, 0), (1.3, (9.0, 3.0, 2.4), (0, 3.0
 # 28: down, over, and over
 s = f.shot(0.96, "over and over")
 B = s.put(kestrel, (0, 5.5), 180, stance="fight", weapon="knife")
-A = s.put(vale, (0, 0), 0, stance="fight", weapon=None)
+A = s.put(vale, (0, 0), 0, stance="loose", weapon=None)
 s.tumble(B, A, 0.2, seconds=0.7, turns=1.0, far=5.0)
 s.cam((0, (3.0, 11.5, 0.6), (0, 0.6, 0.4), 50, 0), (0.96, (2.6, 9.5, -4.2), (0, 0.6, -4.2), 48, 8, "even"))
 
@@ -345,8 +356,9 @@ s.cam((0, (3.0, 11.5, 0.6), (0, 0.6, 0.4), 50, 0), (0.96, (2.6, 9.5, -4.2), (0, 
 s = f.shot(1.96, "beside the face")
 A = s.put(vale, (0, 0), 0, stance="lying", weapon=None)
 B = s.put(kestrel, (0.1, 0.35), 180, stance="kneel", weapon="knife")
-B.keys([(0.08, "stop", {"y": -1.2, "lean": 50, "bend": 30, "nod": 10, "fwd": 0.5, "w_hold": 0, "r_raise": 150, "r_elbow": 40, "l_raise": 70, "l_elbow": 20}), (0.25, "hit", {"y": -1.45, "lean": 58, "bend": 34, "nod": 6, "fwd": 0.6, "w_hold": 0, "r_raise": 66, "r_elbow": 14, "l_raise": 70, "l_elbow": 20}), (1.96, "stop", {"y": -1.42, "lean": 57, "bend": 32, "nod": 2, "fwd": 0.6, "w_hold": 0, "r_raise": 66, "r_elbow": 14, "l_raise": 70, "l_elbow": 20})], back=None, start=0.0)
-B.touch("right", 0.25, (A, "head", (1.15, 0.5, -0.2)), hold=2.0, ease_in=0.12, assist=0.4)
+over = {"y": -1.42, "lean": 40, "bend": 26, "fwd": 0.2, "w_hold": 0, "l_raise": 70, "l_elbow": 20}
+B.keys([(0.08, "stop", {**over, "y": -1.1, "lean": 34, "nod": 10, "r_raise": 150, "r_elbow": 40}), (0.25, "hit", {**over, "nod": 16, "r_raise": 66, "r_elbow": 14}), (1.96, "stop", {**over, "nod": 12, "r_raise": 66, "r_elbow": 14})], back=None, start=0.0)
+B.touch("right", 0.25, (A, "head", (1.25, 0.6, 0.0)), hold=2.0, ease_in=0.12, assist=0.4)
 B.touch("left", 0.1, (A, "collar", (-0.3, 0, 0)), hold=2.0, ease_in=0.1, assist=0.3)
 B.tremble(0.4, 1.5, 0.8)
 A.mood("closed")
@@ -354,7 +366,7 @@ A.mood("wide", 0.25)
 A.mood("grin", 1.0)
 B.mood("angry")
 s.mark("stab", 0.25, who="kestrel", power=1.2)
-s.cam((0, (3.4, 2.8, -4.2), (0.1, 1.0, -1.2), 38, 14), (1.96, (3.0, 2.6, -3.9), (0.1, 1.0, -1.2), 34, 16))
+s.film(0, "close", who=A, high=52, fov=36, roll=10, fill=0.8).film(1.96, "close", high=50, fov=33, roll=13, who=A, fill=0.84)
 
 # 30: over the head
 s = f.shot(1.04, "over the head he goes")
@@ -369,7 +381,7 @@ s.cam((0, (6.8, 1.0, 1.6), (0, 2.0, 0.4), 52, 8), (0.3, (6.6, 0.9, 1.4), (0, 2.4
 # 31: a tunnel goes by; both stand up, both wait
 s = f.shot(1.92, "tunnel")
 s.cut_away("right")
-A = s.put(vale, (0, 0), 0, stance="fight", weapon="rod")
+A = s.put(vale, (0, 0), 0, stance="loose", weapon="rod")
 B = s.put(kestrel, (0, 11), 180, stance="crouch", weapon="knife")
 A.twirl(0.5, 0.75, turns=2, way="side")
 B.stance(0.5, "sword", 0.6)
@@ -379,18 +391,17 @@ s.cam((0, (13.5, 3.4, 5.2), (0, 3.1, 5.4), 50, 0), (1.92, (12.6, 3.3, 5.3), (0, 
 
 # 32: he starts slowly
 s = f.shot(1.96, "and runs")
-A = s.put(vale, (0, 0), 0, stance="fight", weapon="rod")
-B = s.put(kestrel, (0, 46), 180, stance="sword", weapon="knife")
+A = s.put(vale, (0, 0), 0, stance="loose", weapon="rod")
+B = s.put(kestrel, (0, 46), 180, weapon="knife")
 A.travel(0.1, (0, 3.0), 0.7, "walk", ready=False)
 A.travel(0.85, (0, 24), 1.1, "sprint", ready=False)
-s.cam((0, (1.3, 1.5, -3.4), (0, 2.8, 10), 46, 0), (1.96, (1.2, 1.4, -3.0), (0, 2.7, 14), 44, 0))
+s.cam((0, (1.6, 1.3, -4.6), (0, 2.6, 10), 50, 0), (1.96, (1.5, 1.2, -4.2), (0, 2.6, 14), 47, 0))
 
 # 33: in the dark, only sparks
 s = f.shot(2.92, "in the dark")
-s.cut_away("right")
-A = s.put(vale, (0, -2.0), 0, stance="sword", weapon="rod")
-B = s.put(kestrel, (0, 5.6), 180, stance="sword", weapon="knife")
-s.clash(A, B, 0.33, ("down", "down"), seconds=2.4, gap=3.6, step=0.33, power=1.6)
+A = s.put(vale, (0, -2.0), 0, weapon="rod")
+B = s.put(kestrel, (0, 5.6), 180, weapon="knife")
+s.clash(A, B, 0.33, ("down", "down"), seconds=2.4, gap=4.6, step=0.33, power=1.6)
 A.mood("angry")
 B.mood("angry")
-s.cam((0, (7.6, 4.0, 1.0), (0, 3.6, 1.8), 42, -5), (0.33, (6.6, 3.8, 1.6), (0, 3.6, 1.8), 40, -5, "in"), (2.92, (5.6, 3.7, 1.8), (0, 3.6, 1.8), 38, -8))
+s.film(0, "knee", high=3, fov=42, roll=-4).film(0.33, "waist", high=2, fov=40, roll=-5, how="in").film(2.92, "waist", high=2, fov=36, roll=-8)

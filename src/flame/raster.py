@@ -103,6 +103,50 @@ class Canvas:
         if opacity > 0.6:
             zb[m] = z[m]
 
+    def mesh(self, P, T, C, E=None):
+        """Many triangles at once: points, triangles, a colour for every point that already has its light (see `lit`)."""
+        s = self.project(P)
+        q = s[T]
+        x0, x1 = np.floor(q[..., 0].min(1)), np.ceil(q[..., 0].max(1))
+        y0, y1 = np.floor(q[..., 1].min(1)), np.ceil(q[..., 1].max(1))
+        turn = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 2, 0] - q[:, 0, 0]) * (q[:, 1, 1] - q[:, 0, 1])
+        ok = (q[..., 2].min(1) > 0.1) & (turn < -1e-9) & (x1 > 0) & (y1 > 0) & (x0 < self.w) & (y0 < self.h)
+        if not ok.any():
+            return
+        q, T, turn = q[ok], T[ok], turn[ok]
+        x0, x1 = np.clip(x0[ok], 0, self.w - 1).astype(int), np.clip(x1[ok], 0, self.w - 1).astype(int)
+        y0, y1 = np.clip(y0[ok], 0, self.h - 1).astype(int), np.clip(y1[ok], 0, self.h - 1).astype(int)
+        wide = x1 - x0 + 1
+        many = wide * (y1 - y0 + 1)
+        cuts = np.append(np.searchsorted(np.cumsum(many), np.arange(0, many.sum(), 1_500_000)), len(many))
+        for a, b in zip(cuts[:-1], cuts[1:]):  # in pieces, so that big triangles do not eat the memory
+            if a >= b:
+                continue
+            m = many[a:b]
+            k = np.repeat(np.arange(a, b), m)
+            i = np.arange(m.sum()) - np.repeat(np.cumsum(m) - m, m)
+            px, py = x0[k] + i % wide[k], y0[k] + i // wide[k]
+            A, B, D = q[k, 0], q[k, 1], q[k, 2]
+            X, Y = px + 0.5, py + 0.5
+            w0 = ((B[:, 0] - X) * (D[:, 1] - Y) - (D[:, 0] - X) * (B[:, 1] - Y)) / turn[k]
+            w1 = ((D[:, 0] - X) * (A[:, 1] - Y) - (A[:, 0] - X) * (D[:, 1] - Y)) / turn[k]
+            w2 = 1 - w0 - w1
+            on = (w0 >= -1e-5) & (w1 >= -1e-5) & (w2 >= -1e-5)
+            k, px, py = k[on], px[on], py[on]
+            w = np.stack([w0[on] / q[k, 0, 2], w1[on] / q[k, 1, 2], w2[on] / q[k, 2, 2]], 1)
+            z = 1 / w.sum(1)
+            front = z < self.z[py, px]
+            k, px, py, w, z = k[front], px[front], py[front], w[front], z[front]
+            o = np.argsort(-z, kind="stable")  # the nearest is written last
+            k, px, py, w, z = k[o], px[o], py[o], w[o], z[o]
+            self.img[py, px] = ((w * z[:, None])[..., None] * C[T[k]]).sum(1)
+            self.z[py, px] = z
+
+    def lit(self, N, color, glow=0.0) -> np.ndarray:
+        """The colour of points that face N in this canvas' light."""
+        k = glow + (1 - glow) * (self.shade + (1 - self.shade) * np.maximum(0.0, N @ self.light))
+        return np.asarray(color, np.float32) * k[:, None].astype(np.float32)
+
     def sphere(self, c, r, color, emissive=0.0, opacity=1.0):
         s = self.project(np.asarray(c)[None])[0]
         if s[2] < r + 0.1 or r <= 0 or opacity <= 0:

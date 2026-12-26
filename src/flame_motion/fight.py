@@ -275,7 +275,8 @@ class Shot:
         elif isinstance(face, tuple):
             face = heading(at, face)
         weapon = (last.weapon if last else who.weapon) if weapon == "same" else weapon
-        a = Act(self, who, at, float(face), stance or (last._stance_at(1e9) if last else who.stance), weapon)
+        own = WEAPONS[weapon][2] if weapon and weapon != (last.weapon if last else None) else None  # a weapon taken up brings its own stance
+        a = Act(self, who, at, float(face), stance or own or (last._stance_at(1e9) if last else who.stance), weapon)
         if last and last.moods:
             a.moods.append((0.0, last.moods[-1][1]))
         self.acts[who.id] = who.last = a
@@ -304,6 +305,26 @@ class Shot:
         for k in keys:
             k = tuple(k) + (None,) * (6 - len(k))
             self.keys.append({"t": float(k[0]), "eye": k[1], "at": k[2], "fov": float(k[3] or (self.keys[-1]["fov"] if self.keys else 50)), "roll": float(k[4] if k[4] is not None else (self.keys[-1]["roll"] if self.keys else 0)), "how": k[5] or "smooth"})
+        return self
+
+    def film(self, at, size: str = "full", who=None, angle=None, high: float = 4.0, fov: float = 40, roll: float | None = None, how: str = "smooth", fill: float = 1.0, shift=(0, 0, 0)) -> "Shot":
+        """The camera by what it shows: size = far, wide, full, knee, waist, close, face, hands, feet of `who` (an act or several, else everybody).
+        Without an angle it looks for the one that shows the blows, the faces and both bodies side by side. An angle counts round the first of
+        them: 0 looks into their face (or from the other one), 90 at their left side, 180 is behind them; (30, 80) takes the best one
+        between the two. high = degrees up, negative from below.
+        The next `film` keeps the angle. Parts of the set with a tag that are in the way are left out by themselves."""
+        from .camera import film_key
+        t = float(at)
+        who = [who] if isinstance(who, Act) else list(who) if who else None
+        self.keys.append({"t": t, "eye": None, "at": None, "fov": float(fov), "roll": float(roll if roll is not None else (self.keys[-1]["roll"] if self.keys else 0)), "how": how, "film": film_key(size, who, angle, high, fill, shift)})
+        return self
+
+    def follow(self, at, until, size: str = "full", every: float = 0.16, how: str = "even", **k) -> "Shot":
+        """`film` again and again between two times, so that the camera travels along."""
+        t0, t1 = float(at), float(until)
+        n = max(1, round((t1 - t0) / every))
+        for i in range(n + 1):
+            self.film(t0 + (t1 - t0) * i / n, size, how=how if i else "smooth", **k)
         return self
 
     def cut_away(self, *tags: str) -> "Shot":
@@ -356,6 +377,8 @@ class Shot:
             for a in self.acts.values():
                 for q in a.touches:
                     self._meet(a, q, ts, first=k == 0)
+        from .camera import settle
+        settle(self)
 
     def frames(self, a: Act, i: int) -> dict:
         if a.world[i] is None:

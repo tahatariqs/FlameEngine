@@ -1,0 +1,226 @@
+"""Where the camera of a shot stands. `shot.film(0.0, "full")` finds a place from which the blow, both faces and the gap between the two
+can be seen; `blind(shot)` says which moments nobody watching will see."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from flame.motion import R15, SIZES
+from flame.xform import euler_yxz
+
+from .kit import _pick
+
+ARMS = ("LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftWrist", "RightWrist")
+SHOTS = {  # what has to be in the picture: joints, how much of the picture they fill
+    "far": (tuple(R15), 0.36), "wide": (tuple(R15), 0.56), "full": (tuple(R15), 0.84), "knee": (("Root", "Waist", "Neck", *ARMS, "LeftHip", "RightHip"), 0.92),
+    "waist": (("Waist", "Neck", *ARMS), 0.94), "close": (("Neck", "LeftShoulder", "RightShoulder"), 0.86), "face": (("Neck",), 0.7), "hands": (("LeftWrist", "RightWrist", "LeftElbow", "RightElbow"), 0.8), "feet": (("LeftAnkle", "RightAnkle", "LeftKnee", "RightKnee"), 0.84)}
+CORNERS = np.array([(x, y, z) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)])
+WIDE = 16 / 9
+
+
+def _boxes(shot, i: int, who=None):
+    """Every body part at a drawing: whose, which joint, middle, turn, half size."""
+    for a in who or shot.acts.values():
+        t = shot.ts[i]
+        if any(x <= t + 1e-6 < y for x, y in a.gone):
+            continue
+        P = shot.frames(a, i)
+        for j in R15:
+            yield a, j, P[j].p, P[j].r, np.array(SIZES[j]) / 2
+
+
+def _drawing(shot, t: float) -> int:
+    return min(len(shot.ts) - 1, max(0, int(t * len(shot.ts) / shot.seconds + 1e-4)))
+
+
+def hit_by(eye, points, C, R, H, slack=0.04) -> np.ndarray:
+    """Which lines from the eye to the points go through which boxes: points by boxes."""
+    if not len(C):
+        return np.zeros((len(points), 0), bool)
+    o = np.einsum("nij,ni->nj", R, eye - C)
+    d = np.einsum("nij,mni->mnj", R, np.broadcast_to((points - eye)[:, None], (len(points), len(C), 3)))
+    d = np.where(np.abs(d) < 1e-9, 1e-9, d)
+    a, b = (-H - o) / d, (H - o) / d
+    near, far = np.minimum(a, b).max(axis=2), np.maximum(a, b).min(axis=2)
+    n = np.linalg.norm(points - eye, axis=1)[:, None]
+    return (far > np.maximum(near, 0)) & (near < 1 - slack / n)
+
+
+def props_of(shot):
+    ps = [p for p in shot.fight.props if p.get("tag") not in shot.without]
+    if not ps:
+        return ps, np.zeros((0, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3))
+    return ps, np.array([p["position"] for p in ps]), np.array([euler_yxz(p["rotation"]) for p in ps]), np.array([p["size"] for p in ps], float) / 2
+
+
+def seen(shot, i: int, eye, acts=None) -> dict:
+    """How much of everybody can be seen from a place at a drawing: {(act, joint): 0..1}, and "face": 0..1 for the face of each."""
+    B = list(_boxes(shot, i))
+    C, R, H = np.array([b[2] for b in B]), np.array([b[3] for b in B]), np.array([b[4] for b in B]) * 0.96
+    out, eye = {}, np.asarray(eye, float)
+    pts, owner = [], []
+    for n, (a, j, p, r, h) in enumerate(B):
+        for c in CORNERS * 1.5:
+            q = p + r @ (c * h)
+            u = q - p
+            if (eye - p) @ u > 0:  # only the side that looks at the camera
+                pts.append(q + unit3(eye - q) * 0.05)
+                owner.append(n)
+    pts, owner = np.array(pts), np.array(owner)
+    X = hit_by(eye, pts, C, R, H)
+    X[np.arange(len(pts)), owner] = False
+    free = ~X.any(axis=1)
+    for n, (a, j, *_) in enumerate(B):
+        mine = owner == n
+        out[a, j] = float(free[mine].mean()) if mine.any() else 0.0
+    for a in {b[0] for b in B}:
+        N = shot.frames(a, i)["Neck"]
+        q = np.array([N.at((x, y, -0.66)) for x in (-0.3, 0, 0.3) for y in (-0.25, 0.1)])
+        looks = float(unit3(eye - N.p) @ (N.r @ np.array([0, 0, -1.0])))
+        blocked = hit_by(eye, q, C, R, H).any(axis=1)
+        out[a, "face"] = float((~blocked).mean()) * max(0.0, min(1.0, (looks - 0.05) / 0.45))
+    return out
+
+
+def unit3(v) -> np.ndarray:
+    return v / (np.linalg.norm(v) or 1.0)
+
+
+def place(points, yaw: float, high: float, fov: float, fill: float) -> tuple[np.ndarray, np.ndarray]:
+    """The eye and what it looks at, so that all points fill the picture just so. yaw 0 looks from -Z, degrees to the left; high = degrees up."""
+    P = np.asarray(points, float)
+    y, e = math.radians(yaw), math.radians(high)
+    back = np.array([-math.sin(y) * math.cos(e), math.sin(e), -math.cos(y) * math.cos(e)])  # from the subject to the eye
+    right = unit3(np.cross(np.array([0, 1.0, 0]), back))
+    up = np.cross(back, right)
+    at, k = P.mean(axis=0), math.tan(math.radians(fov) / 2) * fill
+    far = 1.0
+    for _ in range(4):
+        q = P - at
+        x, v, z = q @ right, q @ up, q @ back
+        far = max(1.2, float(np.max(z + np.maximum(np.abs(v) / k, np.abs(x) / (k * WIDE)))))
+        s = far - z
+        at = at + right * float((np.max(x / s) + np.min(x / s)) / 2) * far * 0.9 + up * float((np.max(v / s) + np.min(v / s)) / 2) * far * 0.9
+    return at + back * far, at
+
+
+def subject(shot, i: int, who, size: str) -> np.ndarray:
+    joints = SHOTS[size][0]
+    return np.array([p + r @ (c * h * 2) for a, j, p, r, h in _boxes(shot, i, who) if j in joints for c in CORNERS] or [(0, 3.0, 0)])
+
+
+def _moments(shot, who) -> list[tuple]:
+    """(drawing, who strikes, the joints that matter) of what happens in a shot."""
+    out = []
+    for a in who:
+        for q in a.touches:
+            c = {"right-hand": ("RightWrist", "RightElbow"), "left-hand": ("LeftWrist", "LeftElbow"), "right-foot": ("RightAnkle", "RightKnee"), "left-foot": ("LeftAnkle", "LeftKnee")}[q["chain"]]
+            out.append((_drawing(shot, min(shot.seconds, q["at"] + min(0.05, q["hold"]))), a, c))
+    return out[:8] or [(_drawing(shot, shot.seconds * x), who[0], ("RightWrist", "LeftWrist")) for x in (0.2, 0.5, 0.8)]
+
+
+def best(shot, who, size: str, high: float, fov: float, base: float, around=None) -> float:
+    """The angle round the fighters from which most of what matters can be seen."""
+    ps, C, R, H = props_of(shot)
+    what = _moments(shot, who)
+    last = getattr(shot.fight, "_side", None)
+    score = {}
+    for ang in around or range(-180, 180, 15):
+        total = 0.0
+        for i, a, joints in what:
+            pts = subject(shot, i, who, size)
+            eye, at = place(pts, base + ang, high, fov, SHOTS[size][1])
+            if eye[1] < 0.35:
+                eye[1] = 0.35
+            v = seen(shot, i, eye)
+            s = 3.0 * np.mean([v.get((a, j), 0) for j in joints])
+            s += sum(1.4 * v.get((b, "face"), 0) + 1.6 * np.mean([v.get((b, j), 0) for j in SHOTS[size][0]]) for b in who) / len(who) * 1.5
+            if len(who) > 1:  # two next to each other read better than one behind the other
+                p, q = (shot.frames(b, i)["Waist"].p for b in who[:2])
+                s += 1.4 * abs(float(unit3((q - p) * (1, 0, 1)) @ unit3(np.cross((0, 1.0, 0), eye - at))))
+            if len(ps):
+                X = hit_by(eye, np.array([at, *[shot.frames(b, i)["Waist"].p for b in who]]), C, R, H).any(axis=0)
+                s -= sum(6.0 if not p.get("tag") else 0.05 for p, x in zip(ps, X) if x)
+            total += s
+        total /= len(what)
+        if last is not None and len(who) > 1 and _side(who, base + ang, shot) == last:
+            total += 0.8  # stay on the same side of the two, or they seem to swap places
+        score[ang] = total
+    return max(score, key=score.get)
+
+
+def _side(who, yaw, shot) -> int:
+    p, q = (shot.frames(b, 0)["Waist"].p for b in who[:2])
+    y = math.radians(yaw)
+    return 1 if np.cross((q - p) * (1, 0, 1), np.array([-math.sin(y), 0, -math.cos(y)]))[1] > 0 else -1
+
+
+def settle(shot) -> None:
+    """Works out every place that was asked for by what it shows. Called when the bodies are done."""
+    angle = None
+    for k in shot.keys:
+        q = k.get("film")
+        if q:
+            who = q["who"] or list(shot.acts.values())
+            i = _drawing(shot, k["t"])
+            shown = [a for a in who if not any(x <= shot.ts[i] + 1e-6 < y for x, y in a.gone)] or who
+            if len(who) > 1:
+                p, n = (shot.frames(b, i)["Waist"].p for b in who[:2])
+                d = n - p
+                base = math.degrees(math.atan2(-d[0], -d[2]))
+            else:
+                f = who[0].ground(0.0).r @ np.array([0, 0, -1.0])
+                base = math.degrees(math.atan2(-f[0], -f[2]))
+            if isinstance(q["angle"], tuple):  # the best one between two
+                a, z = sorted(q["angle"])
+                angle = shot.picked = best(shot, who, q["size"], q["high"], k["fov"], base, around=[a + (z - a) * n / 8 for n in range(9)])
+            elif q["angle"] is not None:
+                angle = q["angle"]
+            elif angle is None:
+                angle = best(shot, who, q["size"], q["high"], k["fov"], base)
+                shot.picked = angle
+            eye, at = place(subject(shot, i, shown, q["size"]), base + angle, q["high"], k["fov"], SHOTS[q["size"]][1] * q["fill"])
+            shift = np.array(q["shift"], float) * (1, 1, -1)
+            eye, at = eye + shift, at + shift
+            eye[1] = max(0.3, eye[1])
+            k["eye"], k["at"] = (float(eye[0]), float(eye[1]), float(-eye[2])), (float(at[0]), float(at[1]), float(-at[2]))
+            if len(who) > 1:
+                shot.fight._side = _side(who, base + angle, shot)
+    clear_view(shot)
+
+
+def clear_view(shot) -> None:
+    """Takes the tagged parts of the set away that stand between a camera and whoever it films."""
+    if not any(k.get("film") for k in shot.keys):
+        return
+    for t in sorted({0.0, *[k["t"] for k in shot.keys], shot.seconds * 0.5, shot.seconds - 1e-3}):
+        ps, C, R, H = props_of(shot)
+        if not ps:
+            return
+        i = _drawing(shot, t)
+        eye = shot.fight.camera(shot, t)[0].p
+        pts = np.array([p for a, j, p, r, h in _boxes(shot, i) if j in ("Neck", "Waist", "Root", "RightWrist", "LeftWrist")] or [(0, 3, 0)])
+        X = hit_by(eye, pts, C, R, H * 1.02).any(axis=0)
+        shot.without |= {p["tag"] for p, x in zip(ps, X) if x and p.get("tag")}
+
+
+def blind(shot) -> list[tuple[float, str, float]]:
+    """Contacts this shot's camera does not show: (seconds, what, how much of it can be seen)."""
+    out = []
+    for i, a, joints in (_moments(shot, list(shot.acts.values())) if any(a.touches for a in shot.acts.values()) else []):
+        c, fov = shot.fight.camera(shot, shot.ts[i])
+        v = seen(shot, i, c.p)
+        ends = [shot.frames(a, i)[j].p for j in joints]
+        q = c.inverse().at(ends[0])
+        k = math.tan(math.radians(fov) / 2) * max(0.01, -q[2])
+        inside = -q[2] > 0.2 and abs(q[0]) < k * WIDE and abs(q[1]) < k
+        x = float(np.mean([v.get((a, j), 0) for j in joints])) if inside else 0.0
+        if x < 0.3:
+            out.append((shot.ts[i], f"{a.who.id} {joints[0]}", round(x, 2)))
+    return out
+
+
+def film_key(size, who, angle, high, fill, shift) -> dict:
+    _pick(SHOTS, size, "size of picture")
+    return {"size": size, "who": who, "angle": tuple(map(float, angle)) if isinstance(angle, (tuple, list)) else angle, "high": float(high), "fill": float(fill), "shift": shift}

@@ -13,10 +13,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from flame import avatar
 from flame.core import FlameError
 from flame.motion import R15, SIZES, STAND, compile_clip, forward, solve_clip
-from flame.raster import Canvas, box_triangles
-from flame.xform import CF, axis_angle, look_at, unit
+from flame.raster import Canvas
+from flame.xform import CF, axis_angle, euler_yxz, look_at, unit
 
 from .kit import WEAPONS
 
@@ -65,15 +66,16 @@ class Film:
             self.poses[k] = forward(solve_clip(self.clip, t % self.seconds if self.loop else t), root=self.root(t))[1]
         return self.poses[k]
 
-    def boxes(self, t: float):
+    def shapes(self, t: float):
+        """The body, one colour for its left and one for its right side, so that a picture says which arm is which: (frame, mesh, colour, own light)."""
         P = self.parts(t)
         for j in R15:
-            yield P[j], np.array(SIZES[j]) * (0.9 if j[-5:] in ("Elbow", "tKnee") else 0.95), color(j)
-        yield P["Neck"] * CF((0, 0.1, -0.6)), (0.86, 0.24, 0.06), (0.10, 0.11, 0.15)  # the eyes: which way the head looks
+            yield P[j], avatar.part(j), color(j), 0.0
+        yield P["Neck"], avatar.hair("strips"), rgb("#6B4326"), 0.0
+        for m, c in avatar.face("focus"):
+            yield P["Neck"], m, rgb(c), 0.0
         if self.weapon and t >= self.facts.get("armedFrom", 0):
-            grip = P["RightWrist"] * CF((0, 0, 0), GRIP)
-            for size, along, col in WEAPONS[self.weapon][0]:
-                yield grip * CF((0, 0, -along)), size, tuple(int(col[i:i + 2], 16) / 255 for i in (1, 3, 5))
+            yield from held_shapes(P, self.weapon)
 
     def tip(self, t: float) -> np.ndarray:
         """The point that draws the arc: the end of the weapon, or the hand."""
@@ -140,9 +142,7 @@ def draw(f: Film, t: float, view="front", w=320, h=320, arc: float = 0.0, stage=
             ring = [np.array([p[0] + r * q * math.cos(i * math.pi / 8), 0.012, p[2] + r * q * math.sin(i * math.pi / 8)]) for i in range(17)]
             for i in range(16):
                 cv.triangle(np.array([[p[0], 0.012, p[2]], ring[i + 1], ring[i]]), (0, 0, 0), 1.0, dark * 0.5)
-    for cf, s, col in f.boxes(t):
-        for tri in box_triangles(cf, s):
-            cv.triangle(tri, col)
+    paint(cv, f.shapes(t))
     if arc:
         n = max(2, int(arc * 90))
         for i in range(n):
@@ -283,17 +283,6 @@ def preview_props(weapon: str | None) -> tuple[dict, list]:
 
 
 # --- scenes with several characters --------------------------------------------------------------------------------------------
-_EYE, _WHITE = "#14161F", "#F4F1EA"
-FACES = {  # boxes on the front of the head: size, (right, up, forward) from its middle, degrees to roll, colour
-    "calm": [((0.17, 0.2, 0.05), (-0.26, 0.04, 0.6), 0, _EYE), ((0.17, 0.2, 0.05), (0.26, 0.04, 0.6), 0, _EYE), ((0.26, 0.05, 0.05), (0, -0.3, 0.6), 0, _EYE)],
-    "focus": [((0.2, 0.15, 0.05), (-0.26, 0.02, 0.6), 0, _EYE), ((0.2, 0.15, 0.05), (0.26, 0.02, 0.6), 0, _EYE), ((0.3, 0.06, 0.06), (-0.27, 0.17, 0.6), -12, _EYE), ((0.3, 0.06, 0.06), (0.27, 0.17, 0.6), 12, _EYE), ((0.22, 0.05, 0.05), (0, -0.3, 0.6), 0, _EYE)],
-    "angry": [((0.22, 0.17, 0.05), (-0.26, 0.0, 0.6), 0, _EYE), ((0.22, 0.17, 0.05), (0.26, 0.0, 0.6), 0, _EYE), ((0.34, 0.08, 0.06), (-0.26, 0.17, 0.6), -22, _EYE), ((0.34, 0.08, 0.06), (0.26, 0.17, 0.6), 22, _EYE), ((0.46, 0.13, 0.05), (0, -0.31, 0.6), 0, _WHITE), ((0.5, 0.04, 0.06), (0, -0.31, 0.6), 0, _EYE)],
-    "grin": [((0.21, 0.12, 0.05), (-0.26, 0.04, 0.6), 0, _EYE), ((0.21, 0.12, 0.05), (0.26, 0.04, 0.6), 0, _EYE), ((0.32, 0.06, 0.06), (-0.27, 0.19, 0.6), -10, _EYE), ((0.32, 0.06, 0.06), (0.27, 0.19, 0.6), 10, _EYE), ((0.52, 0.12, 0.05), (0.02, -0.28, 0.6), 0, _WHITE), ((0.12, 0.05, 0.06), (-0.27, -0.2, 0.6), -40, _EYE), ((0.12, 0.05, 0.06), (0.3, -0.2, 0.6), 40, _EYE)],
-    "shout": [((0.22, 0.18, 0.05), (-0.26, 0.06, 0.6), 0, _EYE), ((0.22, 0.18, 0.05), (0.26, 0.06, 0.6), 0, _EYE), ((0.34, 0.08, 0.06), (-0.26, 0.24, 0.6), -24, _EYE), ((0.34, 0.08, 0.06), (0.26, 0.24, 0.6), 24, _EYE), ((0.4, 0.3, 0.05), (0, -0.32, 0.6), 0, "#5A1420"), ((0.36, 0.07, 0.06), (0, -0.2, 0.6), 0, _WHITE)],
-    "hurt": [((0.24, 0.05, 0.05), (-0.26, 0.05, 0.6), 18, _EYE), ((0.24, 0.05, 0.05), (0.26, 0.05, 0.6), -18, _EYE), ((0.28, 0.06, 0.06), (-0.27, 0.2, 0.6), 16, _EYE), ((0.28, 0.06, 0.06), (0.27, 0.2, 0.6), -16, _EYE), ((0.34, 0.16, 0.05), (0, -0.31, 0.6), 0, "#5A1420"), ((0.3, 0.05, 0.06), (0, -0.25, 0.6), 0, _WHITE)],
-    "closed": [((0.24, 0.05, 0.05), (-0.26, 0.02, 0.6), 0, _EYE), ((0.24, 0.05, 0.05), (0.26, 0.02, 0.6), 0, _EYE), ((0.2, 0.05, 0.05), (0, -0.3, 0.6), 0, _EYE)],
-    "wide": [((0.24, 0.26, 0.05), (-0.26, 0.05, 0.6), 0, _WHITE), ((0.24, 0.26, 0.05), (0.26, 0.05, 0.6), 0, _WHITE), ((0.1, 0.12, 0.06), (-0.26, 0.05, 0.61), 0, _EYE), ((0.1, 0.12, 0.06), (0.26, 0.05, 0.61), 0, _EYE), ((0.18, 0.14, 0.05), (0, -0.31, 0.6), 0, "#5A1420")],
-}
 
 
 def rgb(h) -> tuple:
@@ -304,34 +293,39 @@ def zone(j: str) -> str:
     return "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "hands" if "Wrist" in j else "feet" if "Ankle" in j else "arms" if any(x in j for x in ("Shoulder", "Elbow")) else "legs"
 
 
-def held_boxes(weapon: str, out: float = 1.0):
-    """The blocks of a weapon, from the hand along -Z: (offset, size, colour). `out` is how much of its length has come out."""
+def held_shapes(P: dict, weapon: str, out: float = 1.0):
+    """A weapon in the right hand. `out` is how much of its length has come out."""
+    grip = P["RightWrist"] * CF((0, 0, 0), GRIP)
     for size, along, c in WEAPONS[weapon][0]:
-        yield (0.0, 0.0, -along * out), (size[0], size[1], size[2] * (out if size[2] > 0.8 else 1)), c
+        yield grip * CF((0.0, 0.0, -along * out)), avatar.block((size[0], size[1], round(size[2] * (out if size[2] > 0.8 else 1), 3))), rgb(c), 0.0
 
 
 def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0):
-    """Everything one character is drawn with: (frame, size, colour, own light)."""
-    col = look.get("colors", {})
-    base = col.get("all", "#C9CEDA")
-    from flame.xform import euler_yxz
+    """Everything one character is drawn with: (frame, mesh, colour, own light).
+    look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
+    or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
+    skin = look.get("skin", "#F0C49C")
+    shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
+    zone = {"Neck": skin, "Waist": shirt, "Root": pants, "Shoulder": look.get("sleeves", shirt), "Elbow": look.get("arms", skin), "Wrist": look.get("hands", skin), "Hip": pants, "Knee": look.get("shins", pants), "Ankle": look.get("shoes", "#17181D")}
     for j in R15:
-        z = zone(j)
-        c = col.get(j) or col.get({"hands": "hands", "feet": "feet"}.get(z, z)) or (col.get("arms") if z == "hands" else col.get("legs") if z == "feet" else None) or base
-        yield P[j], np.array(SIZES[j]) * (0.94 if j[-5:] in ("Elbow", "tKnee") else 0.97), rgb(c), 0.0
-    for x in look.get("wears", []):
-        yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), np.array(x["size"], float), rgb(x["color"]), x.get("glow", 0)
-    if look.get("face", True):
-        for size, (x, y, z), roll, c in FACES[mood]:
-            yield P["Neck"] * CF((x, y, -z), euler_yxz((0, 0, roll))), np.array(size), rgb(look.get("eyes", c) if c == _EYE else c), 0.0
+        yield P[j], avatar.part(j), rgb(zone[j.replace("Left", "").replace("Right", "")]), 0.0
+    for m, c in avatar.face(mood, look.get("eyes", avatar.INK)):
+        yield P["Neck"], m, rgb(c), 0.0
+    if look.get("hair", True):
+        style, c = look.get("hair", ("strips", "#6B4326"))
+        yield P["Neck"], avatar.hair(style), rgb(c), 0.0
+    for x in look.get("clothes", []):
+        if "size" in x:
+            yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), avatar.block(tuple(x["size"])), rgb(x["color"]), x.get("glow", 0.0)
+        else:
+            for j in ([x["on"]] if x["on"] in R15 else ["Left" + x["on"], "Right" + x["on"]]):
+                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0)), rgb(x["color"]), x.get("glow", 0.0)
     if weapon:
-        grip = P["RightWrist"] * CF((0, 0, 0), GRIP)
-        for at, size, c in held_boxes(weapon, out):
-            yield grip * CF(at), np.array(size), rgb(c), 0.0
+        yield from held_shapes(P, weapon, out)
 
 
-def scene_boxes(shot, i: int):
-    """Everybody and everything in a shot at drawing i."""
+def scene_shapes(shot, i: int):
+    """Everybody and everything that moves in a shot at drawing i."""
     t = shot.ts[i]
     for a in shot.acts.values():
         if any(x <= t + 1e-6 < y for x, y in a.gone):
@@ -339,12 +333,11 @@ def scene_boxes(shot, i: int):
         mood = next((m for q, m in reversed(a.moods) if q <= t + 1e-6), a.who.look.get("mood", "calm"))
         yield from dressed(shot.frames(a, i), a.who.look, mood, *a.held(t))
     for q in shot.things:
-        yield from thing_boxes(q, t)
+        yield from thing_shapes(q, t)
 
 
-def thing_boxes(q: dict, t: float):
+def thing_shapes(q: dict, t: float):
     """Something that moves by itself: a weapon by name, or blocks of its own."""
-    from flame.xform import euler_yxz
     K = q["keys"]
     if not K[0][0] - 1e-6 <= t <= K[-1][0] + 1e-6 and not q.get("stays"):
         return
@@ -355,58 +348,79 @@ def thing_boxes(q: dict, t: float):
     r = np.array(a[2], float) * (1 - x) + np.array(b[2], float) * x
     f = CF((p[0], p[1], -p[2]), euler_yxz(r))
     if q.get("weapon"):
-        for at, size, c in held_boxes(q["weapon"]):
-            yield f * CF(at), np.array(size), rgb(c), 0.0
+        for size, along, c in WEAPONS[q["weapon"]][0]:
+            yield f * CF((0, 0, -along)), avatar.block(tuple(size)), rgb(c), 0.0
     for size, at, c in q.get("boxes", []):
-        yield f * CF((at[0], at[1], -at[2])), np.array(size), rgb(c), q.get("glow", 0.0)
+        yield f * CF((at[0], at[1], -at[2])), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0)
 
 
-def snapshot(f, shot, t: float, w=480, h=270, cam=None, props=True, stage=None) -> np.ndarray:
+def paint(cv: Canvas, shapes) -> None:
+    """Draws (frame, mesh, colour, own light) all at once."""
+    V, T, C, n = [], [], [], 0
+    for f, (v, m, t), c, glow in shapes:
+        V.append(f.p + v @ f.r.T)
+        C.append(cv.lit(m @ f.r.T, c, glow))
+        T.append(t + n)
+        n += len(v)
+    if V:
+        cv.mesh(np.concatenate(V), np.concatenate(T), np.concatenate(C))
+
+
+def set_mesh(f, without=()) -> tuple:
+    """The set in small tiles, because a triangle that reaches behind the camera cannot be drawn: points, normals, triangles, colours, own light."""
+    keep = f.__dict__.setdefault("_set_mesh", {})
+    k = tuple(sorted(without)), len(f.props)
+    if k not in keep:
+        V, M, C, G = [], [], [], []
+        for p in f.props:
+            if p.get("tag") in without:
+                continue
+            cf, s = CF(p["position"], euler_yxz(p["rotation"])), np.array(p["size"], float)
+            for ax in range(3):
+                u, v = (ax + 1) % 3, (ax + 2) % 3
+                nu, nv = max(1, math.ceil(s[u] / 5)), max(1, math.ceil(s[v] / 5))
+                for side in (-1, 1):
+                    q = np.zeros((nu * nv, 4, 3))
+                    i, j = (x.ravel() for x in np.meshgrid(np.arange(nu), np.arange(nv), indexing="ij"))
+                    for n, (a, b) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)) if side > 0 else ((0, 0), (0, 1), (1, 1), (1, 0))):
+                        q[:, n, u], q[:, n, v] = ((i + a) / nu - 0.5) * s[u], ((j + b) / nv - 0.5) * s[v]
+                    q[..., ax] = side * s[ax] / 2
+                    V.append((cf.p + q.reshape(-1, 3) @ cf.r.T).reshape(-1, 4, 3))
+                    M.append(np.tile(cf.r[:, ax] * side, (nu * nv, 1)))
+                    C.append(np.tile(rgb(p["color"]), (nu * nv, 1)))
+                    G.append(np.full(nu * nv, p.get("glow", 0) * 0.5))
+        keep[k] = tuple(np.concatenate(x) for x in (V, M, C, G)) if V else None
+    return keep[k]
+
+
+def snapshot(f, shot, t: float, w=480, h=270, cam=None, props=True, stage=None, over=1) -> np.ndarray:
     """One picture of a scene, quick and plain: for judging poses, places and cameras."""
-    from flame.xform import euler_yxz
     i = min(len(shot.ts) - 1, max(0, int(t * len(shot.ts) / shot.seconds + 1e-4)))
     c, fov = cam or f.camera(shot, t)
-    cv = Canvas(w, h, c, fov, stage or f.stage)
+    cv = Canvas(w * over, h * over, c, fov, stage or f.stage)
     cv.light, cv.shade = unit(c.r[:, 2] * np.array([1, 0, 1]) + c.r[:, 0] * -0.7 + np.array([0, 1.1, 0])), 0.5  # from over the camera's shoulder, so that faces and fists can be read
     cv.background(None if f.props else 0.0)
-    shade = []
+    S = set_mesh(f, shot.without) if props else None
+    if S:
+        V, M, C, G = S
+        near = ((V - c.p) @ -c.r[:, 2]).max(axis=1) > 0.1
+        V, M, C, G = V[near], M[near], C[near], np.minimum(1, G[near])
+        k = G + (1 - G) * (cv.shade + (1 - cv.shade) * np.maximum(0.0, M @ cv.light))
+        n = np.arange(len(V))[:, None] * 4
+        cv.mesh(V.reshape(-1, 3), np.concatenate([n + (0, 1, 2), n + (0, 2, 3)]), np.repeat(C * k[:, None], 4, axis=0).astype(np.float32))
     for a in shot.acts.values():
         if any(x <= shot.ts[i] < y for x, y in a.gone):
             continue
         P = shot.frames(a, i)
-        shade += [(P["Root"].p, 1.35, 2.0), (P["LeftAnkle"].p, 0.72, 0.15), (P["RightAnkle"].p, 0.72, 0.15)]
-    if props:
-        for p in f.props:
-            if p.get("tag") in shot.without:
-                continue
-            cf, s = CF(p["position"], euler_yxz(p["rotation"])), np.array(p["size"])
-            for tri in _tiles(cf, s, c):
-                cv.triangle(tri, rgb(p["color"]), p.get("glow", 0) * 0.5)
-    for p, r, rest in shade:
-        dark = 0.34 / (1 + 1.1 * max(0.0, p[1] - rest))
-        for q in (1.0, 0.72):
-            ring = [np.array([p[0] + r * q * math.cos(k * math.pi / 8), 0.025, p[2] + r * q * math.sin(k * math.pi / 8)]) for k in range(17)]
-            for k in range(16):
-                cv.triangle(np.array([[p[0], 0.025, p[2]], ring[k + 1], ring[k]]), (0, 0, 0), 1.0, dark * 0.5)
-    for cf, s, col, em in scene_boxes(shot, i):
-        for tri in box_triangles(cf, s):
-            cv.triangle(tri, col, em)
-    return cv.finish()
-
-
-def _tiles(cf: CF, s, cam: CF, most: float = 9.0):
-    """A big block cut into pieces, because a triangle that reaches behind the camera cannot be drawn."""
-    n = [max(1, int(math.ceil(x / most))) for x in s]
-    if n == [1, 1, 1]:
-        yield from box_triangles(cf, s)
-        return
-    part = s / np.array(n)
-    for i in range(n[0]):
-        for j in range(n[1]):
-            for k in range(n[2]):
-                mid = (np.array([i, j, k]) + 0.5) * part - s / 2
-                if float((cf.at(mid) - cam.p) @ -cam.r[:, 2]) > -most:
-                    yield from box_triangles(cf * CF(mid), part)
+        for p, r, rest in ((P["Root"].p, 1.35, 2.0), (P["LeftAnkle"].p, 0.72, 0.15), (P["RightAnkle"].p, 0.72, 0.15)):
+            dark = 0.34 / (1 + 1.1 * max(0.0, p[1] - rest))
+            for q in (1.0, 0.72):
+                ring = [np.array([p[0] + r * q * math.cos(k * math.pi / 8), 0.07, p[2] + r * q * math.sin(k * math.pi / 8)]) for k in range(17)]
+                for k in range(16):
+                    cv.triangle(np.array([[p[0], 0.07, p[2]], ring[k + 1], ring[k]]), (0, 0, 0), 1.0, dark * 0.5)
+    paint(cv, scene_shapes(shot, i))
+    out = cv.finish()
+    return out if over == 1 else np.asarray(Image.fromarray(out).resize((w, h), Image.LANCZOS))
 
 
 def strip(f, shot, out: Path, times=None, n: int = 12, w=384, h=216, per=4, side=False) -> Path:

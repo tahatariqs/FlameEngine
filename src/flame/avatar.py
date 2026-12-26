@@ -1,0 +1,372 @@
+"""A Roblox-like R15 body for pictures: fifteen rounded parts, a head with a face, hair, and clothes that lie on the body.
+
+Made by Flame, from numbers; no mesh of anybody else is in here. It has the joints and part sizes of the classic R15 scale, so what fits
+it fits the usual player. In a game nothing of this is used: there the clips move whoever the player is.
+A mesh is (points, normals, triangles) in studs, in the frame of its joint's part: x to the right, y up, the front towards -z.
+"""
+from __future__ import annotations
+
+import math
+from functools import lru_cache
+
+import numpy as np
+
+N = 20  # points round a part
+SIDES = ("Left", "Right")
+
+
+def _ring(y, w, d, e=2.6, x=0.0, z=0.0, n=N) -> np.ndarray:
+    """A rounded outline at a height: half width, half depth, how square (2 = oval, 8 = nearly a box)."""
+    a = np.arange(n) * 2 * math.pi / n + math.pi / n
+    c, s = np.cos(a), np.sin(a)
+    return np.stack([x + w * np.sign(c) * np.abs(c) ** (2 / e), np.full(n, float(y)), z + d * np.sign(s) * np.abs(s) ** (2 / e)], 1)
+
+
+def loft(rings, closed=True) -> tuple:
+    """A skin over rings from bottom to top."""
+    R = np.array(rings)
+    k, n = R.shape[:2]
+    V = R.reshape(-1, 3)
+    T = []
+    for i in range(k - 1):
+        for j in range(n):
+            a, b, c, d = i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j
+            T += [(a, c, b), (a, d, c)]
+    if closed:
+        lo, hi = len(V), len(V) + 1
+        V = np.concatenate([V, [R[0].mean(0), R[-1].mean(0)]])
+        T += [(lo, j, (j + 1) % n) for j in range(n)] + [(hi, (k - 1) * n + (j + 1) % n, (k - 1) * n + j) for j in range(n)]
+    return smooth(V, T)
+
+
+def smooth(V, T) -> tuple:
+    V, T = np.asarray(V, float), np.asarray(T, int)
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    M = np.zeros_like(V)
+    for c in range(3):
+        np.add.at(M, T[:, c], f)
+    return V, M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-12), T
+
+
+def join(*meshes) -> tuple:
+    V, M, T, n = [], [], [], 0
+    for v, m, t in meshes:
+        V.append(v), M.append(m), T.append(t + n)
+        n += len(v)
+    return np.concatenate(V), np.concatenate(M), np.concatenate(T)
+
+
+def _tube(y0, y1, prof, cap0, cap1, e=2.7, steps=5) -> list:
+    """Rings of a limb: prof = [(share of the length, half width, half depth, z)], with a round end of a given height at both sides."""
+    P = np.array(prof, float)
+    at = lambda u: [float(np.interp(u, P[:, 0], P[:, i])) for i in (1, 2, 3)]
+    L, out = y1 - y0, []
+    for i in range(steps):  # the lower end
+        a = math.pi / 2 * (i + 0.35) / steps
+        w, d, z = at(0)
+        out.append((y0 + cap0 * (1 - math.cos(a)), w * math.sin(a) ** 0.8, d * math.sin(a) ** 0.8, z))
+    for u in np.linspace(cap0 / L, 1 - cap1 / L, 5):
+        w, d, z = at(u)
+        out.append((y0 + L * u, w, d, z))
+    for i in reversed(range(steps)):
+        a = math.pi / 2 * (i + 0.35) / steps
+        w, d, z = at(1)
+        out.append((y1 - cap1 * (1 - math.cos(a)), w * math.sin(a) ** 0.8, d * math.sin(a) ** 0.8, z))
+    out.sort(key=lambda r: r[0])
+    return [(y, w, d, e, 0.0, z) for y, w, d, z in out]
+
+
+# the outlines: (height, half width, half depth, squareness, x, z), from the bottom of the part to its top
+def _profile(j: str) -> list:
+    if j == "Waist":  # the chest: broad on top, narrower at the belly
+        return [(-0.86, 0.5, 0.3, 3, 0, 0), (-0.84, 0.76, 0.42, 3.4, 0, 0), (-0.72, 0.83, 0.455, 3.6, 0, 0), (-0.4, 0.85, 0.46, 3.6, 0, 0), (0.0, 0.92, 0.485, 3.8, 0, 0), (0.35, 0.985, 0.5, 4, 0, 0), (0.55, 0.99, 0.49, 4, 0, 0), (0.7, 0.95, 0.455, 3.6, 0, 0), (0.78, 0.8, 0.38, 3.2, 0, 0), (0.82, 0.42, 0.25, 2.6, 0, 0)]
+    if j == "Root":
+        return [(-0.36, 0.55, 0.28, 3, 0, 0), (-0.31, 0.78, 0.4, 3.4, 0, 0), (-0.2, 0.86, 0.455, 3.8, 0, 0), (0.0, 0.875, 0.47, 3.8, 0, 0), (0.18, 0.855, 0.46, 3.6, 0, 0), (0.24, 0.6, 0.33, 3, 0, 0)]
+    if j == "Neck":  # a cylinder with soft edges, as Roblox heads are
+        r, h, b = 0.6, 0.6, 0.24
+        low = sorted(((-h + b * (1 - math.cos(a)), r - b + b * math.sin(a)) for a in np.linspace(0.0, math.pi / 2, 6)))
+        rows = low + [(0.0, r)] + sorted((-y, q) for y, q in low)
+        return [(y, q, q, 2.15, 0, 0) for y, q in rows]
+    k = j.replace("Left", "").replace("Right", "")
+    if k == "Shoulder":
+        return _tube(-0.56, 0.6, [(0, 0.39, 0.39, 0), (0.5, 0.42, 0.43, 0), (1, 0.45, 0.45, 0)], 0.3, 0.36)
+    if k == "Elbow":
+        return _tube(-0.55, 0.55, [(0, 0.33, 0.33, 0), (0.45, 0.39, 0.4, 0), (1, 0.39, 0.39, 0)], 0.16, 0.3)
+    if k == "Wrist":
+        return _tube(-0.3, 0.2, [(0, 0.33, 0.36, 0), (0.5, 0.38, 0.41, 0), (1, 0.33, 0.33, 0)], 0.17, 0.1, 3.2)
+    if k == "Hip":
+        return _tube(-0.6, 0.62, [(0, 0.4, 0.41, 0), (0.5, 0.44, 0.45, 0), (1, 0.45, 0.47, 0)], 0.3, 0.22, 3)
+    if k == "Knee":
+        return _tube(-0.62, 0.6, [(0, 0.355, 0.36, 0.02), (0.55, 0.4, 0.42, 0.02), (1, 0.4, 0.41, 0)], 0.1, 0.3, 3)
+    if k == "Ankle":  # a shoe: longer to the front
+        return [(-0.16, 0.36, 0.52, 3.6, 0, -0.1), (-0.13, 0.42, 0.585, 3.6, 0, -0.1), (0.0, 0.42, 0.58, 3.2, 0, -0.1), (0.1, 0.4, 0.5, 2.8, 0, -0.04), (0.2, 0.375, 0.4, 2.6, 0, 0.02), (0.3, 0.33, 0.34, 2.6, 0, 0.03)]
+    raise KeyError(j)
+
+
+@lru_cache(None)
+def part(j: str) -> tuple:
+    """The mesh of one joint's part."""
+    m = loft([_ring(*r) for r in _profile(j)])
+    if j.endswith("Wrist"):  # a thumb, towards the front and the body
+        s = 1 if j.startswith("Left") else -1
+        t = loft([_ring(y, w, w, 2.4) for y, w in ((-0.2, 0.05), (-0.17, 0.1), (-0.05, 0.125), (0.08, 0.12), (0.15, 0.05))])
+        V = t[0] @ _turn(z=-22 * s, x=-14).T + np.array([0.3 * s, -0.02, -0.26])
+        m = join(m, smooth(V, t[2]))
+    return m
+
+
+def _turn(x=0.0, y=0.0, z=0.0) -> np.ndarray:
+    a, b, c = (math.radians(v) for v in (x, y, z))
+    X = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+    Y = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]])
+    Z = np.array([[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]])
+    return Y @ X @ Z
+
+
+def _outline(j: str, y: float) -> list:
+    P = np.array(_profile(j), float)
+    return [float(np.interp(y, P[:, 0], P[:, i])) for i in range(1, 6)]
+
+
+@lru_cache(None)
+def shell(j: str, low: float, high: float, grow: float = 0.03, start: float = 0.0, end: float = 360.0, flare: float = 0.0) -> tuple:
+    """Cloth that lies on a part between two heights: a sleeve, a belt, a collar; start and end in degrees round it (0 = the front, 90 = its
+    left side) leave it open. flare makes it wider towards the bottom."""
+    k, whole = max(3, int((high - low) / 0.12) + 2), end - start >= 359.9
+    n = N if whole else max(3, int((end - start) / 18) + 1)
+    rings = []
+    for y in np.linspace(low, high, k):
+        w, d, e, x, z = _outline(j, float(y))
+        g = grow + flare * (high - y) / max(1e-6, high - low)
+        a = np.radians(np.linspace(start, end, n, endpoint=not whole))  # counted from the front to the left
+        c, s = -np.sin(a), -np.cos(a)
+        rings.append(np.stack([x + (w + g) * np.sign(c) * np.abs(c) ** (2 / e), np.full(n, float(y)), z + (d + g) * np.sign(s) * np.abs(s) ** (2 / e)], 1))
+    R = np.array(rings)
+    V, T = R.reshape(-1, 3), []
+    for i in range(k - 1):
+        for q in range(n if whole else n - 1):
+            a, b, c, d = i * n + q, i * n + (q + 1) % n, (i + 1) * n + (q + 1) % n, (i + 1) * n + q
+            T += [(a, b, c), (a, c, d)]
+    V, T = np.asarray(V), np.asarray(T)
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    mid = V[T].mean(axis=1) * (1, 0, 1)
+    if float((f * mid).sum()) < 0:
+        T = T[:, ::-1]
+    back = T[:, ::-1]  # seen from the inside too
+    m = smooth(V, T)
+    return join(m, (m[0], -m[1], back)) if not whole or flare > 0.02 else m
+
+
+def on_head(points, lift: float = 0.012) -> np.ndarray:
+    """(right, up) in studs on the front of the head, laid onto its round."""
+    P = np.asarray(points, float)
+    r = np.array([_outline("Neck", float(np.clip(y, -0.59, 0.59)))[0] for y in P[:, 1]]) + lift
+    x = np.clip(P[:, 0], -0.58, 0.58)
+    return np.stack([x, P[:, 1], -np.sqrt(np.maximum(r**2 - x**2, 0.0004))], 1)
+
+
+def _blob(pts, colour):
+    """A flat shape on the face from its outline."""
+    P = np.asarray(pts, float)
+    mid = P.mean(0)
+    rows = [mid[None], mid + (P - mid) * 0.5, P]
+    V = on_head(np.concatenate(rows))
+    n = len(P)
+    T = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    for i in range(n):
+        a, b = 1 + i, 1 + (i + 1) % n
+        T += [(a, a + n, b + n), (a, b + n, b)]
+    V, T = np.asarray(V), np.asarray(T)
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    if f[:, 2].sum() > 0:
+        T = T[:, ::-1]
+    return smooth(V, T), colour
+
+
+def _oval(x, y, w, h, n=12, cut=0.0, tilt=0.0):
+    """An oval; cut takes a share off its top along a slanted line: an angry eye."""
+    a = np.arange(n) * 2 * math.pi / n
+    P = np.stack([np.cos(a) * w / 2, np.sin(a) * h / 2], 1)
+    if cut:
+        top = h / 2 - cut * h + P[:, 0] * math.tan(math.radians(tilt))
+        P[:, 1] = np.minimum(P[:, 1], top)
+    return P + (x, y)
+
+
+def _bar(x, y, w, h, roll=0.0, bend=0.0, n=5):
+    u = np.linspace(-1, 1, n)
+    top = np.stack([u * w / 2, h / 2 - bend * u**2], 1)
+    P = np.concatenate([top, (top - (0, h))[::-1]])
+    a = math.radians(roll)
+    return P @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]) + (x, y)
+
+
+INK, WHITE, MOUTH, TONGUE = "#1A1418", "#FFFFFF", "#5E1420", "#C4505A"
+
+
+def _eyes(w=0.15, h=0.27, y=0.1, cut=0.0, tilt=0.0, x=0.215, ink=INK, dot=True):
+    for s in (-1, 1):
+        yield _blob(_oval(s * x, y, w, h, cut=cut, tilt=tilt * s), ink)
+        if dot:
+            yield _lift(_blob(_oval(s * x - 0.022, y + h * (0.2 - 0.6 * cut), w * 0.34, h * 0.24, 8), WHITE))
+
+
+def _lift(q, by=0.008):
+    (V, M, T), c = q
+    return (V + np.array([0, 0, -by]), M, T), c
+
+
+def _brows(roll, y=0.3, w=0.24, x=0.22, h=0.055, bend=0.0):
+    for s in (-1, 1):
+        yield _blob(_bar(s * x, y, w, h, roll * s, bend), INK)
+
+
+@lru_cache(None)
+def face(mood: str = "calm", ink: str = INK) -> tuple:
+    """((mesh, colour), …) of a face. calm, focus, angry, grin, shout, hurt, closed, wide."""
+    out = []
+    if mood == "calm":
+        out += [*_eyes(ink=ink), _blob(_bar(0, -0.2, 0.3, 0.045, 0, 0.05 * -1), INK)]
+    elif mood == "focus":
+        out += [*_eyes(h=0.24, cut=0.3, tilt=14, ink=ink), *_brows(13, 0.235), _blob(_bar(0, -0.22, 0.2, 0.042), INK)]
+    elif mood == "angry":
+        out += [*_eyes(h=0.25, cut=0.38, tilt=24, ink=ink), *_brows(24, 0.24, h=0.075), _blob(_bar(0, -0.24, 0.32, 0.14, 0, 0.02), INK), _lift(_blob(_bar(0, -0.24, 0.27, 0.085, 0, 0.01), WHITE))]
+    elif mood == "grin":
+        out += [*_eyes(h=0.22, cut=0.28, tilt=10, ink=ink), *_brows(9, 0.25), _blob(np.array([(-0.24, -0.13), (0, -0.17), (0.24, -0.13), (0.2, -0.24), (0.1, -0.31), (0, -0.33), (-0.1, -0.31), (-0.2, -0.24)]), INK), _lift(_blob(np.array([(-0.2, -0.155), (0, -0.19), (0.2, -0.155), (0.165, -0.235), (0.08, -0.28), (0, -0.295), (-0.08, -0.28), (-0.165, -0.235)]), WHITE))]
+    elif mood == "shout":
+        out += [*_eyes(h=0.24, cut=0.32, tilt=20, ink=ink), *_brows(20, 0.27, h=0.07), _blob(_oval(0, -0.27, 0.34, 0.36), INK), _lift(_blob(_oval(0, -0.28, 0.27, 0.27), MOUTH)), _lift(_blob(_bar(0, -0.155, 0.24, 0.06, 0, 0.02), WHITE), 0.014), _lift(_blob(_oval(0, -0.36, 0.17, 0.09), TONGUE), 0.014)]
+    elif mood == "hurt":
+        for s in (-1, 1):
+            out += [_blob(_bar(s * 0.21, 0.13, 0.2, 0.05, -24 * s), INK), _blob(_bar(s * 0.21, 0.05, 0.2, 0.05, 24 * s), INK)]
+        out += [_blob(_oval(0, -0.25, 0.26, 0.2), INK), _lift(_blob(_oval(0, -0.255, 0.19, 0.13), MOUTH))]
+    elif mood == "closed":
+        out += [_blob(_bar(s * 0.21, 0.07, 0.19, 0.045, 0, 0.05), INK) for s in (-1, 1)] + [_blob(_bar(0, -0.22, 0.2, 0.04), INK)]
+    elif mood == "wide":
+        for s in (-1, 1):
+            out += [_blob(_oval(s * 0.21, 0.1, 0.24, 0.32), INK), _lift(_blob(_oval(s * 0.21, 0.1, 0.19, 0.265), WHITE)), _lift(_blob(_oval(s * 0.21, 0.09, 0.08, 0.12, 8), ink), 0.014)]
+        out += [*_brows(-10, 0.35, w=0.2), _blob(_oval(0, -0.27, 0.15, 0.17), INK)]
+    else:
+        raise KeyError(mood)
+    return tuple(out)
+
+
+MOODS = ("calm", "focus", "angry", "grin", "shout", "hurt", "closed", "wide")
+
+
+def lock(points, width, thick=0.09, tip=0.25) -> tuple:
+    """A strip of hair along points on the head, flat to it, narrow at the end."""
+    P = np.asarray(points, float)
+    n = 9
+    u = np.linspace(0, len(P) - 1, n)
+    C = np.stack([np.interp(u, np.arange(len(P)), P[:, i]) for i in range(3)], 1)
+    for _ in range(2):  # round the corners
+        C[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4
+    D = np.gradient(C, axis=0)
+    D /= np.linalg.norm(D, axis=1, keepdims=True)
+    O = C * (1, 0.55, 1)
+    O = O - D * (O * D).sum(1, keepdims=True)
+    O /= np.maximum(np.linalg.norm(O, axis=1, keepdims=True), 1e-6)
+    S = np.cross(D, O)
+    rings = []
+    for i in range(n):
+        k = i / (n - 1)
+        w = width / 2 * min(1.0, 0.55 + 2.4 * k, 1 - (1 - tip) * max(0.0, (k - 0.55) / 0.45) ** 1.5)
+        a = np.arange(8) * math.pi / 4 + math.pi / 8
+        c, s = np.cos(a), np.sin(a)
+        c, s = np.sign(c) * np.abs(c) ** 0.6, np.sign(s) * np.abs(s) ** 0.8
+        rings.append(C[i] + S[i] * w * c[:, None] + O[i] * thick / 2 * s[:, None])
+    V, M, T = loft(rings)
+    if float((M[:-2] * (V[:-2] - np.repeat(C, 8, 0))).sum()) < 0:
+        T = T[:, ::-1]
+        V, M, T = smooth(V, T)
+    return V, M, T
+
+
+def _round(yaw, y, out=0.0):
+    """A place on the head: degrees from the front to its left, height."""
+    r = _outline("Neck", max(-0.59, min(0.59, y)))[0] + out
+    a = math.radians(yaw)
+    return (-math.sin(a) * r, y, -math.cos(a) * r)
+
+
+def _cap(low_front=0.36, low_back=-0.35, grow=0.05) -> tuple:
+    """Hair close to the skull: over the top, down the back, open at the face."""
+    rows, n = [], 28
+    for k in range(9):
+        u = k / 8
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            f = 0.5 + 0.5 * math.cos(a)  # 1 in front
+            low = low_back + (low_front - low_back) * min(1.0, f * 1.25) ** 1.6
+            if u < 0.7:
+                y = low + (0.42 - low) * u / 0.7
+                r = 0.6 + grow
+            else:
+                q = (u - 0.7) / 0.3 * math.pi / 2
+                y, r = 0.42 + (0.2 + grow) * math.sin(q), (0.6 + grow) - 0.24 * (1 - math.cos(q))
+            ring.append((-math.sin(a) * r, y, -math.cos(a) * r))
+        rows.append(ring)
+    V, M, T = loft(rows)
+    f = V[T].mean(axis=1) - (0, 0.1, 0)
+    if float((np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]) * f).sum()) < 0:
+        V, M, T = smooth(V, T[:, ::-1])
+    return V, M, T
+
+
+@lru_cache(None)
+def hair(style: str = "strips") -> tuple:
+    """strips = long flat locks from a parting, as so many players wear it; spikes, swept, short, bun."""
+    R = _round
+    if style == "strips":
+        L = [_cap(0.4, -0.3)]
+        for s in (-1, 1):  # front locks fall to both sides of the face, the rest over ears and back
+            L += [lock([(0.03 * s, 0.66, -0.16), R(12 * s, 0.5, 0.09), R(34 * s, 0.3, 0.11), R(50 * s, 0.02, 0.1), R(54 * s, -0.24, 0.1)], 0.3, 0.12),
+                  lock([(0.12 * s, 0.68, -0.05), R(46 * s, 0.52, 0.1), R(66 * s, 0.24, 0.13), R(74 * s, -0.12, 0.12), R(72 * s, -0.42, 0.12)], 0.34, 0.12),
+                  lock([(0.16 * s, 0.68, 0.06), R(82 * s, 0.5, 0.1), R(94 * s, 0.16, 0.13), R(100 * s, -0.2, 0.13), R(96 * s, -0.5, 0.13)], 0.36, 0.12),
+                  lock([(0.14 * s, 0.68, 0.14), R(116 * s, 0.48, 0.1), R(126 * s, 0.1, 0.12), R(130 * s, -0.28, 0.13), R(134 * s, -0.6, 0.12)], 0.38, 0.12),
+                  lock([(0.06 * s, 0.68, 0.2), R(152 * s, 0.46, 0.1), R(158 * s, 0.06, 0.12), R(160 * s, -0.34, 0.13), R(166 * s, -0.68, 0.11)], 0.38, 0.12)]
+        L += [lock([(-0.02, 0.69, -0.05), (0.02, 0.72, -0.34), R(-6, 0.42, 0.11), R(-16, 0.24, 0.1)], 0.22, 0.1)]
+    elif style == "spikes":
+        L = [_cap(0.38, -0.25)]
+        for yaw, y, up, out, w in ((0, 0.42, 0.5, 0.18, 0.34), (28, 0.4, 0.42, 0.3, 0.34), (-28, 0.4, 0.46, 0.28, 0.34), (64, 0.36, 0.4, 0.38, 0.38), (-64, 0.36, 0.4, 0.38, 0.38), (104, 0.3, 0.3, 0.46, 0.4), (-104, 0.3, 0.3, 0.46, 0.4), (142, 0.2, 0.2, 0.5, 0.42), (-142, 0.2, 0.2, 0.5, 0.42), (180, 0.3, 0.35, 0.5, 0.42), (160, -0.1, -0.05, 0.4, 0.38), (-160, -0.1, -0.05, 0.4, 0.38)):
+            a = R(yaw, y, 0.0)
+            L.append(lock([(a[0] * 0.55, y + 0.12, a[2] * 0.55), R(yaw, y + up * 0.3, out * 0.35), R(yaw, y + up * 0.7, out * 0.75), R(yaw + 6, y + up, out)], w, 0.2, 0.06))
+        for yaw, w in ((-34, 0.2), (-12, 0.24), (12, 0.22), (34, 0.2)):
+            L.append(lock([R(yaw * 0.6, 0.62, -0.06), R(yaw, 0.44, 0.09), R(yaw * 1.1, 0.24, 0.08)], w, 0.1, 0.05))
+    elif style == "swept":
+        L = [_cap(0.4, -0.38)]
+        for k in range(9):
+            y0 = -72 + 18 * k
+            L.append(lock([R(y0 * 0.5, 0.6, -0.05), R(y0, 0.52, 0.12), R(y0 * 1.35 + 14, 0.5, 0.18), R(y0 * 1.9 + 24, 0.24, 0.2)], 0.3, 0.13, 0.1))
+        for k in range(6):
+            L.append(lock([R(110 + 28 * k, 0.4, 0.06), R(112 + 28 * k, 0.0, 0.12), R(116 + 28 * k, -0.36, 0.13), R(122 + 26 * k, -0.62, 0.18)], 0.34, 0.12, 0.1))
+        L.append(lock([R(-8, 0.6, 0.02), R(14, 0.5, 0.13), R(34, 0.28, 0.12), R(44, 0.06, 0.1)], 0.24, 0.1, 0.08))
+    elif style in ("short", "bun"):
+        L = [_cap(0.36, -0.42, 0.07)]
+        for yaw in (-36, -18, 0, 18, 36):
+            L.append(lock([R(yaw, 0.6, 0.0), R(yaw + 6, 0.44, 0.11), R(yaw + 12, 0.26, 0.09)], 0.26, 0.1, 0.1))
+        if style == "bun":
+            b = loft([_ring(0.3 * math.sin(a), 0.3 * math.cos(a), 0.3 * math.cos(a), 2) for a in np.linspace(-1.5, 1.5, 9)])
+            L.append((b[0] + (0, 0.42, 0.72), b[1], b[2]))
+    else:
+        raise KeyError(style)
+    return join(*L)
+
+
+HAIR = ("strips", "spikes", "swept", "short", "bun")
+
+
+@lru_cache(None)
+def block(size: tuple, bevel: float = 0.0) -> tuple:
+    """A box, flat on every side."""
+    V, M, T = [], [], []
+    for ax in range(3):
+        for s in (-1, 1):
+            u, v = np.eye(3)[(ax + 1) % 3], np.eye(3)[(ax + 2) % 3]
+            c = np.eye(3)[ax] * s
+            k = len(V)
+            V += [(c + a * u + b * v) * np.array(size) / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            M += [c] * 4
+            T += [(k, k + 1, k + 2), (k, k + 2, k + 3)] if s > 0 else [(k, k + 2, k + 1), (k, k + 3, k + 2)]
+    return np.array(V), np.array(M, float), np.array(T)
