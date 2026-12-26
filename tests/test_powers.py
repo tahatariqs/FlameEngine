@@ -24,7 +24,7 @@ CALLS = {
     "sun": lambda s: s.sun(0.3, 2.2, C, [(0, 3), (1, 20, "back-out")], split=1.6), "spider_web": lambda s: s.spider_web(0.3, 2, C, 24, cut=1.8), "wrap": lambda s: s.wrap(s.victim("prey", C), 0.4, 1.6, crush=1.2),
     "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
     "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "cut_body": lambda s: s.cut_body(s.victim("prey", C, outfit="demon"), 0.8, 0.4), "portrait": lambda s: s.portrait(0, 1),
-    "cocoon": lambda s: s.cocoon(s.victim("prey", C), 0.4, 1.8, crush=1.4),
+    "sword": lambda s: (s.act([(0, "ready"), (0.6, "wind-up"), (1.0, "slash", "expo-out")]), s.sword(0.2, 2.4, "fire"), s.sword(0.2, 2.4, "water", "spear", hand="left")), "cocoon": lambda s: s.cocoon(s.victim("prey", C), 0.4, 1.8, crush=1.4),
 }
 
 
@@ -295,6 +295,30 @@ def test_classic_clothes_lie_on_the_body_the_way_roblox_wraps_them(tmp_path, mon
     assert boss["classic"]["shirt"] == "suit" and boss["classic"]["kind"] == "fangs"
     with pytest.raises(FlameError):
         s.victim("other", (4, 3, -20), shirt="no-such-shirt")
+
+
+def test_the_first_scene_puts_the_right_people_and_weapon_in(tmp_path):
+    """Who a sentence speaks of is who stands there, dressed, with the weapon it names; the name of a series is nobody."""
+    first = lambda q: craft.starter("x", "X", q)
+    duel = first("make me a cool anime demon slayer style animation with guy with a fire sword fighting a blood web woman")
+    assert 'look_of(outfit="swordsman"' in duel and 'outfit="weaver", accent=other' in duel and '"fire", "katana")' in duel
+    assert outfits.called("freeze the king in ice") == ["king"] and 'look_of(outfit="mage"' in first("freeze the king in ice")
+    assert '"scythe")' in first("ice scythe reaper ability") and "energy_blade" in first("cool lightsaber slash") and "s.sword(" not in first("make a cool explosion")
+
+
+def test_a_sword_in_the_hand_is_steel_that_burns(tmp_path, monkeypatch):
+    """`sword` arms the caster, takes the hilt out of the sheath, lets the element run up the blade and stream along every cut."""
+    monkeypatch.setenv("FLAME_RIGS", str(tmp_path))
+    s = kit.Scene("sword", "Sword", 3.0, caster=(0, 0, 0))
+    s.look_of(outfit="swordsman")
+    s.act([(0, "ready"), (0.8, "wind-up"), (1.2, "slash", "expo-out"), (1.8, "wind-up"), (2.1, "slash", "expo-out")])
+    s.sword(0.2, 2.6, "fire")
+    d = s.data()
+    wears = d["preview"]["character"]["wears"]
+    assert not [x for x in wears if x.get("tag") == "hilt"] and [x for x in wears if x.get("mesh") == "blade" and x["joint"] == "RightWrist"]
+    assert {"sword-body", "sword-back"} <= {l["id"] for l in d["layers"]} and sum(l["kind"] == "river" for l in d["layers"]) >= 2
+    for name in outfits.REACH:
+        assert outfits.weapon(name) and all(people.problem(x) is None for x in outfits.weapon(name, tilt=33))
 
 
 def test_clothes_are_stretched_from_cage_to_cage(tmp_path, monkeypatch):

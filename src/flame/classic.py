@@ -260,6 +260,27 @@ def _web(s, c, wide=0.8, y0=60, y1=128, n=8):
     return s
 
 
+def _blossom(s, x, y, r, c, heart, turn=0.0):
+    """A cherry blossom of five notched petals."""
+    for i in range(5):
+        a = turn + 2 * math.pi * i / 5
+        at = lambda q, w: (x + r * (q * math.sin(a) + w * math.cos(a)), y - r * (q * math.cos(a) - w * math.sin(a)))
+        s.poly([at(0.1, 0), at(0.45, 0.36), at(0.85, 0.34), at(1.0, 0.16), at(0.88, 0), at(1.0, -0.16), at(0.85, -0.34), at(0.45, -0.36)], c, line=mix(c, heart, 0.35), wide=0.5)
+        s.line([(x, y), at(0.5, 0)], heart, 0.6)
+    return s.dot(x, y, r * 0.17, heart)
+
+
+def _petals(s, c, heart, y0, y1, n, size=(5, 9)):
+    """Blossoms and single petals that gather toward a hem."""
+    for i in range(n):
+        x, k = (i + s.r.uniform(-0.3, 0.3)) * s.w / n, float(s.r.random()) ** 0.55
+        _blossom(s, x, y0 + (y1 - y0) * k, s.r.uniform(*size) * (0.55 + 0.45 * k), c if i % 3 else mix(c, "#FFFFFF", 0.45), heart, s.r.uniform(0, 6))
+    for i in range(n):
+        x, y, a = s.r.uniform(0, s.w), s.r.uniform(y0 - 20, y1), s.r.uniform(0, 6)
+        s.poly([(x + 2.6 * math.cos(a), y + 2.6 * math.sin(a)), (x + 1.2 * math.cos(a + 1.6), y + 1.2 * math.sin(a + 1.6)), (x - 2.6 * math.cos(a), y - 2.6 * math.sin(a)), (x - 1.2 * math.cos(a + 1.6), y - 1.2 * math.sin(a + 1.6))], c)
+    return s
+
+
 def _flames(s, y, high, colors, n):
     """Tongues of fire that climb up from a hem."""
     for i, c in enumerate(colors):
@@ -285,7 +306,7 @@ def _plate(s, x0, y0, x1, y1, c, mirror=False, rivets=True):
 def _hand(s, skin, y=99):
     s.fill(skin, y, 128)
     for x in (12, 26, 40, 54, 138, 150, 164, 178):
-        s.line([(x, 119), (x, 128)], dark(skin, 0.25), 0.8)
+        s.line([(x, 118), (x, 125.5)], dark(skin, 0.25), 0.8)
     return s
 
 
@@ -376,6 +397,26 @@ def kimono(c, a, skin, **k):
     _hand(s, skin, 101)
     for x in (12, 26, 40, 54, 138, 150, 164, 178):
         s.dot(x - 5, 126, 2.2, a)
+    return t, _pleats(_arm(s, 0.6), 60, 92, 7, 0.7).band(96, 6, -0.4)
+
+
+def blossom(c, a, skin, **k):
+    """A light kimono on which cherry blossom falls, and a broad dark belt."""
+    t, s = _new(6)
+    heart, d = dark(a, 0.45), mix(a, "#1A0A18", 0.78)
+    t.fill(c)
+    _petals(t, a, heart, 20, 62, 11, (6, 10))
+    _crossed(t, c, "#FFFFFF", d, 10, skin, 58)
+    t.fill(d, 68, 108).fill(a, 68, 70.5).fill(a, 105.5, 108).fill(lite(a, 0.35), 86, 90)
+    _blossom(t, 128, 88, 10, lite(a, 0.4), heart)
+    t.poly([(300, 62), (340, 62), (346, 104), (294, 104)], d, line=a).poly([(311, 66), (329, 66), (331, 104), (309, 104)], lite(d, 0.12), line=a)
+    _petals(t, a, heart, 112, 126, 12, (4, 6))
+    t.band(68, 4, -0.2).band(108, 6)
+    _torso(t, 0.6)
+    s.fill(c)
+    _petals(s, a, heart, 44, 84, 10, (6, 10))
+    s.fill(d, 90, 96).fill("#FFFFFF", 96, 101)
+    _hand(s, skin, 101)
     return t, _pleats(_arm(s, 0.6), 60, 92, 7, 0.7).band(96, 6, -0.4)
 
 
@@ -697,6 +738,18 @@ def skirt(c, a, skin, **k):
     return t, _pleats(s, 4, 108, 8, 0.75, 6).band(114, 4, -0.5).shade(224, 40, 20, 70, -0.2)
 
 
+def petals(c, a, skin, **k):
+    """The long skirt that goes with `blossom`: the flowers lie thick at its hem."""
+    t, s = _low(34)
+    heart, d = dark(a, 0.45), mix(a, "#1A0A18", 0.78)
+    t.fill(c, 92, 128)
+    s.fill(c)
+    _petals(s, a, heart, 40, 106, 16, (6, 11))
+    s.fill(d, 108, 114).poly([(238, 0), (250, 0), (250, 108), (234, 108)], mix(c, a, 0.45), line=dark(a, 0.3))
+    s.fill("#FFFFFF", 114, 121).fill("#3A241C", 121, 128).line([(32, 114), (12, 121)], a, 2.4).line([(32, 114), (52, 121)], a, 2.4)
+    return t, _pleats(s, 4, 108, 8, 0.75, 6).band(114, 4, -0.5).shade(224, 40, 20, 70, -0.2)
+
+
 def hem(c, a, skin, **k):
     """The lower half of a long robe, runes along its edge, pointed shoes."""
     t, s = _low(35)
@@ -819,8 +872,8 @@ def struts(c, a, skin, **k):
     return t, s
 
 
-SHIRTS = {f.__name__: f for f in (coat, kimono, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee)}
-PANTS = {f.__name__: f for f in (bound, skirt, hem, greaves, hakama, torn, jeans, cargo, dress, boots, struts)}
+SHIRTS = {f.__name__: f for f in (coat, kimono, blossom, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee)}
+PANTS = {f.__name__: f for f in (bound, skirt, petals, hem, greaves, hakama, torn, jeans, cargo, dress, boots, struts)}
 
 
 # -- Roblox's layout ---------------------------------------------------------------------------------------------------------
@@ -1166,17 +1219,19 @@ def head(spec: str) -> np.ndarray:
     d = json.loads(spec)
     out = np.ones((512, 512, 4), np.float32)
     out[..., :3] = rgb(d["skin"]) / 255
-    f = theirs("face", d.get("picture"))
-    if f is None:
-        f = face(d.get("mood", "calm"), d.get("kind", "plain"), glow=d.get("eyes"))
-    first = theirs("face", d.get("from")) if d.get("stays") else None
-    if first is not None and first.shape == f.shape:
-        (x0, y0, x1, y1), (h, w) = d["stays"], f.shape[:2]
-        f, part = f.copy(), (slice(int(y0 * h), int(y1 * h)), slice(int(x0 * w), int(x1 * w)))
-        f[part] = np.where(first[part][..., 3:] > f[part][..., 3:], first[part], f[part])
-    if f.shape[:2] != (512, 512):
+
+    def fit(f):
+        if f.shape[:2] == (512, 512):
+            return f
         from PIL import Image
-        f = np.asarray(Image.fromarray((f * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS), np.float32) / 255
+        return np.asarray(Image.fromarray((f * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS), np.float32) / 255
+    f = theirs("face", d.get("picture"))
+    f = fit(face(d.get("mood", "calm"), d.get("kind", "plain"), glow=d.get("eyes")) if f is None else f)
+    own = theirs("face", d["over"][0]) if d.get("over") else None
+    if own is not None:  # the part of their own face that a mood does not change
+        x0, y0, x1, y1 = (round(512 * q) for q in d["over"][1:])
+        f = f.copy()
+        f[y0:y1, x0:x1] = fit(own)[y0:y1, x0:x1]
     out[..., :3] = out[..., :3] * (1 - f[..., 3:]) + f[..., :3] * f[..., 3:]
     out[:6, :6, :3] = rgb(d["skin"]) / 255
     return out
@@ -1196,8 +1251,8 @@ def names(a: dict, joint: str, mood: str | None) -> str:
     q = {"skin": d["skin"]["head"], "mood": mood, "kind": d.get("kind", "plain"), "eyes": a.get("eyes") if a.get("eyeGlow") else None}
     if own or theirs("face", MOODS.get(mood, "").lower()) is not None:
         q["picture"] = own or MOODS[mood].lower()
-        if d.get("stays") and d.get("face") and q["picture"] != d["face"]:  # a scar is there in every mood
-            q["stays"], q["from"] = d["stays"], d["face"]
+        if not own and d.get("face") and d.get("stays"):
+            q["over"] = [d["face"], *d["stays"]]
     return "face:" + json.dumps({k: v for k, v in q.items() if v}, sort_keys=True)
 
 

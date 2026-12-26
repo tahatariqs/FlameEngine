@@ -15,6 +15,7 @@ Times are for a 5 to 8 second move. Write the beats as markers (`hit = s.mark("h
 **4. The hit, within 0.25 s.** In this order, a frame or two apart:
 `ink_frame(hit, where)` (or `impact_frame(hit, .08)`) → `flash` → `power.finish` / `screen_cut` / `blast` / `feathers` / `explosion` / `cleave` → `rays`, `star` → `debris_storm(..., lens=camera place)`, `upheaval`, `crater_pit` → `ring` ×2 in two colours → `veins` in the second colour. With `shake` 1.2 to 2.2 and `punch`. `power.finish` already brings the frame, the cuts, the burst, the ring, the crater and the shake; add only what is special to this move. Cut the camera one frame after the impact frame to a wider, lower shot.
 A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
+**The last blow is the biggest picture of the whole film.** If a build shot fills more of the screen than the hit, the film feels like it ends early. Hold the hit shot at 50 to 60 degrees and stand close enough that the burst leaves the picture on at least two sides; a hit seen small in the middle of a wide night is the most common reason for a middling score.
 
 **The verb gets its own shot.** Between the breath and the end, the thing they asked for (caught, dragged under, frozen, swallowed, cut in two) is seen happening for 0.5 to 2 s, close, from the side or from above, with nothing in front of it. Blocks that are a whole verb: `wrap(crush=)`, `drag_under`, `encase(until=)`, `power.unmake`, `shaft` with a rising `move`, `great_wave(breaks=)`, `cleave`, a `creature` whose jaws close on the hit.
 
@@ -31,6 +32,8 @@ Learned from critics who looked at finished films frame by frame. Numbers are st
 - **Show who does it.** Just before the crush, the snap or the slam, 0.3 s of their hands and face; at the slam a low shot in which the fists meet the floor.
 - **Several victims: one shot each**, 0.25 s, the blows running from one to the next, then the wide one with everything.
 - **The aftermath from high up** keeps the caster whole in the picture. Nothing new grows after the end.
+- **Show what became of them.** The one who was hit is seen once more: falling in two, landing, gone into petals, two hands on the rim. A victim who is simply not there any more reads as a mistake.
+- **End on a place that has changed**: the caster small in front of a huge crater, a cut sun, a frozen crown. Two seconds of that is enough; four seconds of embers is where people stop watching.
 
 ## Movement
 

@@ -319,6 +319,28 @@ def sword(long=3.3, curve=0.24) -> tuple:
     return avatar.blade((0.13, 0.26, long), curve, 0.06, True)
 
 
+def sickle(long=3.4, wide=0.62, thick=0.12, sweep=95) -> tuple:
+    """The blade of a scythe: it leaves its shaft along Y and bends round to a point toward +Z, the edge on the inside."""
+    rings, R, m = [], long / math.radians(sweep), 14
+    for i in range(m + 1):
+        q = i / m
+        a = math.radians(sweep) * q
+        way = np.array([0, -math.sin(a), math.cos(a)])  # toward the middle of the bend, where the edge is
+        at, w = np.array([0, R * math.sin(a), R * (1 - math.cos(a))]), wide * max(0.02, (1 - q) ** 0.62)
+        d = thick * max(0.05, 1 - q)
+        rings.append([at + way * w * 0.6, at + way * w * 0.2 + (d / 2, 0, 0), at - way * w * 0.4 + (d / 2, 0, 0), at - way * w * 0.4 - (d / 2, 0, 0), at + way * w * 0.2 - (d / 2, 0, 0)])
+    V, n, T = np.array(rings).reshape(-1, 3), 5, []
+    for i in range(m):
+        for q in range(n):
+            a, b = i * n + q, i * n + (q + 1) % n
+            T += [(a, b, b + n), (a, b + n, a + n)]
+    T = np.array(T + [(0, q + 1, q) for q in range(1, n - 1)])
+    f, mid = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), np.repeat(np.array(rings).mean(1), 2 * n, 0)
+    if float((f[:2 * n * m] * (V[T[:2 * n * m]].mean(1) - mid[:2 * n * m])).sum()) < 0:
+        T = T[:, ::-1]
+    return avatar.flat(V, T)
+
+
 def claws(long=0.42) -> tuple:
     out = []
     for x in (-0.33, -0.11, 0.11, 0.33):
@@ -326,8 +348,8 @@ def claws(long=0.42) -> tuple:
     return avatar.join(*out)
 
 
-MESHES = {f.__name__: f for f in (robe, cape, hood, collar, crown, horn, scarf, lapels, sash, beads, plate, bow, hair, marks, sword, claws)} | {"rod": avatar.rod, "blade": avatar.blade}
-KEEP = {"mesh", "joint", "offset", "rotation", "color", "glow", "material", "scale"}
+MESHES = {f.__name__: f for f in (robe, cape, hood, collar, crown, horn, scarf, lapels, sash, beads, plate, bow, hair, marks, sword, sickle, claws)} | {"rod": avatar.rod, "blade": avatar.blade}
+KEEP = {"mesh", "joint", "offset", "rotation", "color", "glow", "material", "scale", "keep", "tag"}
 
 
 @lru_cache(None)
