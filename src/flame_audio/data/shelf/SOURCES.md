@@ -1,6 +1,6 @@
 # Real recordings on Flame Audio's shelf
 
-168 clips by 125 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
+166 clips by 123 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
 https://creativecommons.org/publicdomain/zero/1.0/): use it for anything, no credit needed. They are named here because they earned it.
 
 They were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
@@ -86,12 +86,10 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | ice | Ice 4 | JarredGibb | https://freesound.org/s/263931/ |
 | ice | 얼음씹어먹는소리.wav | ekdhs0115 | https://freesound.org/s/270492/ |
 | ice | Ice cracking | timbreknight | https://freesound.org/s/342546/ |
-| ignite | flamewind.wav | scarbelly25 | https://freesound.org/s/33943/ |
 | ignite | Waving Torch.wav | spookymodem | https://freesound.org/s/249809/ |
 | ignite | Match_strike_003.wav | robinmonk | https://freesound.org/s/339940/ |
 | ignite | Fire.wav | ken788 | https://freesound.org/s/386751/ |
 | ignite | Match Strike, 4x | Kinoton | https://freesound.org/s/415155/ |
-| ignite | Ignition of matches | Maxyspb | https://freesound.org/s/424383/ |
 | metal | Clank2.wav | markgia | https://freesound.org/s/176227/ |
 | metal | Metal Hammer on Metal | qubodup | https://freesound.org/s/182821/ |
 | metal | anvil1.wav | andrescompovigo | https://freesound.org/s/219627/ |

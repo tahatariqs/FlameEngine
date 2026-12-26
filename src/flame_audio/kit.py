@@ -369,8 +369,8 @@ class Sound:
         if size >= 2:
             add("wave", "shockwave", 0.02 + 0.012 * z, 1.0 + 0.2 * size, -10, "air pushed outward", size=size)
         if debris:
-            if material in BREAKS:
-                self._real(add, BREAKS[material], 0.06, 1.2 + 0.3 * size, -17 if rings else -12, "real pieces among them", "real-debris", size=0.4 + 0.2 * size, rate=[[0, 26], [0.5, 10], [1.2 + 0.3 * size, 1]])
+            if material in BREAKS and not rings:  # small metal pieces are a wind chime
+                self._real(add, BREAKS[material], 0.06, 1.2 + 0.3 * size, -12, "real pieces among them", "real-debris", size=0.4 + 0.2 * size, rate=[[0, 26], [0.5, 10], [1.2 + 0.3 * size, 1]])
             add("debris", "rubble", 0.05, 1.4 + 0.4 * size, -15 if material in ("metal", "steel", "armor", "bell") else -9, "pieces thrown up, landing and settling", "destruction", material=material if material in ("wood", "ice", "glass", "metal", "steel", "concrete", "crystal", "bone", "dirt", "sand", "snow", "mud") else "stone", size=0.8 + size * 0.3, hard=0.4 + 0.2 * power)
             add("dust", "rumble", 0.12, 1.4 + 0.35 * size, -19, "the ground still shaking", "destruction", size=size, fade=(0.1, 1.0))
         if mood:
@@ -636,9 +636,11 @@ class Sound:
             add("falling", "rubble", 0.05, seconds * 1.25, -7, "pieces coming loose, a rush at a time", material=material, size=0.8 + size * 0.3, hard=0.15, rate=[*falls, [round(max(seconds * 1.25, falls[-1][0] + 0.1), 3), 2]])
             if material in ("stone", "concrete", "dirt", "sand", "ice"):
                 add("slide", "scrape", 0, seconds, slides, "the mass of it sliding, a lurch at a time", material=material, size=min(10, size * 0.9), speed=0.7, rough=0.9, fade=(0.1, seconds * 0.3))
-        self._real(add, BREAKS.get(cracked, "stone"), 0.05, seconds * 1.2, -11, f"real {cracked}", size=0.5 + 0.2 * size, rate=[[0, 10], [seconds * 0.6, 14], [seconds * 1.2, 2]])
-        if cracked in ("stone", "concrete"):
-            self._real(add, "rubble", 0.1, seconds, -13, "real rubble", "real-rubble", size=0.6 * size, count=max(1, int(seconds)))
+        if cracked in ("stone", "concrete"):  # stones landing one by one are a horse
+            for i in range(max(1, int(seconds / 0.7))):
+                self._real(add, "rubble", round(0.05 + 0.7 * i + 0.1 * (i * 7 % 3), 3), 2.4, -8 - 1.5 * i, "real rubble", f"real-{i + 1}", size=0.6 * size)
+        else:
+            self._real(add, BREAKS.get(cracked, "stone"), 0.05, seconds * 1.2, -11, f"real {cracked}", size=0.5 + 0.2 * size, rate=[[0, 10], [seconds * 0.6, 14], [seconds * 1.2, 2]])
         add("ground", "rumble", 0, seconds * 1.3, -8, "the ground moving", size=size, fade=(min(0.4, seconds * 0.2), min(1.2, seconds * 0.5)))
         return self
 
@@ -1177,7 +1179,7 @@ class Sound:
             t = 0.0
             for i in range(max(1, count)):
                 add(f"knock-{i + 1}", "strike", t, 0.3, -8 - 1.2 * (i % 2), "knuckles", material=material if material in ("wood", "metal", "steel", "stone", "glass") else "wood", size=1.2 + 0.2 * size, hard=0.4, ring=0.35)
-                self._real(add, "wood" if hinge == "wood" else "metal", t, 0.5, -6 - 1.2 * (i % 2), "real knuckles", f"real-{i + 1}", take=6 + i % 3 if hinge == "wood" else None)
+                self._real(add, "wood" if hinge == "wood" else "metal", t, 0.5, -6 - 1.2 * (i % 2), "real knuckles", f"real-{i + 1}", take=7 + i % 2 if hinge == "wood" else None)
                 add(f"panel-{i + 1}", "drop", t, 0.5, -2 - 1.2 * (i % 2), "the panel answers", material="bone", floor="metal" if hinge == "metal" else "stone" if material == "stone" else "wood", size=0.25 + 0.05 * size, hard=0.6)
                 t += 0.27 + 0.035 * ((i * 5) % 3 - 1)
         return self
