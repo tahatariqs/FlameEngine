@@ -52,13 +52,36 @@ function Choreo.ballistic(velocity: Vector3, accel: Vector3, drag: number, t: nu
 	return velocity * e + accel * ((t - e) / k)
 end
 
--- Pose and fade of one ballistic piece, or nil while it waits or after it is done.
-function Choreo.piece(p: any, layer: any, age: number): (CFrame?, number)
+-- How a piece goes: its size along its own three axes and how far it sinks, when a share k of its last moment is left.
+-- In the air it shrinks away. On the ground ice melts and runs out wide, stone sinks in, the rest shrinks down onto it.
+function Choreo.leave(p: any, ending: string, k: number): (Vector3, number)
+	local e = p.e
+	if k >= 1 or not e then
+		return Vector3.one * math.min(k, 1), 0
+	end
+	local u = 1 - k
+	if ending == "melt" then
+		local wide, high = (1 + 0.45 * u) * math.min(1, k / 0.25), math.max(0.02, k ^ 1.7)
+		local size = if e[1] == 0
+			then Vector3.new(high, wide, wide)
+			elseif e[1] == 1 then Vector3.new(wide, high, wide)
+			else Vector3.new(wide, wide, high)
+		return size, e[2] * (1 - k ^ 1.7)
+	elseif ending == "sink" then
+		return Vector3.one * (1 - 0.25 * u), u * u * (e[2] + 0.7 * math.max(p.s[1], p.s[2], p.s[3]))
+	end
+	return Vector3.one * k, e[2] * u
+end
+
+-- Pose of one ballistic piece, what is left of its time to go and its size, or nil while it waits or after it is done.
+function Choreo.piece(p: any, layer: any, age: number): (CFrame?, number, Vector3)
 	local t = age - p.d
 	if t < 0 or t >= p.l then
-		return nil, 0
+		return nil, 0, Vector3.zero
 	end
-	local pos = v3(p.o) + Choreo.ballistic(v3(p.v), Vector3.new(0, layer.gravity * (p.g or 1), 0), layer.drag, t)
+	local up = if layer.up then v3(layer.up) else Vector3.yAxis
+	local pull = layer.gravity * (p.g or 1)
+	local pos = v3(p.o) + Choreo.ballistic(v3(p.v), up * pull, layer.drag, t)
 	local angle, b = p.w * t, p.b
 	if b and t >= b[1][1] then -- hops and rest after the first landing, worked out at compile time
 		local s = b[1]
@@ -69,13 +92,15 @@ function Choreo.piece(p: any, layer: any, age: number): (CFrame?, number)
 			end
 		end
 		local u = t - s[1]
-		pos = Vector3.new(s[2] + s[5] * u, s[3] + s[6] * u + 0.5 * layer.gravity * s[10] * u * u, s[4] + s[7] * u)
+		pos = Vector3.new(s[2] + s[5] * u, s[3] + s[6] * u, s[4] + s[7] * u) + up * (0.5 * pull * s[10] * u * u)
 		angle = s[8] + s[9] * u
 	elseif layer.floor and pos.Y < layer.floor then
 		pos = Vector3.new(pos.X, layer.floor, pos.Z)
 	end
 	local f = layer.fade * p.l
-	return CFrame.fromAxisAngle(v3(p.a), angle) + pos, if f > 0 then math.min(1, (p.l - t) / f) else 1
+	local k = if f > 0 then math.min(1, (p.l - t) / f) else 1
+	local size, low = Choreo.leave(p, layer.ending or "shrink", k)
+	return CFrame.fromAxisAngle(v3(p.a), angle) + (pos - up * low), k, size
 end
 
 -- Lift from the ground, orbit in the tilted plane, fall inward. `plane` is the disk's tilt.

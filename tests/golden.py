@@ -31,7 +31,7 @@ def layer_rows(l: dict) -> list:
                 if "normal" in l:
                     off, H = choreo.half_pose(p, l, t)
                     row.setdefault("halves", []).append(F(off) + F(H))
-                row["pieces"].append(None if r is None else F(r[0]) + F(r[1]) + [round(r[2], 6)])
+                row["pieces"].append(None if r is None else F(r[0]) + F(r[1]) + [round(r[2], 6), *F(r[3])])
         elif k == "orbit":
             plan = {**l, "plane": np.array(l["rotation"]).reshape(3, 3)}
             row["pieces"] = [(lambda r: F(r[0]) + F(r[1]) + [round(r[2], 6)])(choreo.eval_orbit(p, plan, t)) for p in l["pieces"][:12]]

@@ -379,3 +379,22 @@ def test_a_big_blow_marks_the_ground_of_the_next_shots(demo):
     one, two = scars(f.shots[1]), scars(f.shots[2])
     assert [q["kind"] for q in one] == ["burnt"] and not scars(f.shots[0])
     assert two[0]["age"] > one[0]["age"] >= 0.4
+
+
+@pytest.mark.parametrize("near, what", [(True, "horn"), (False, "horn"), (True, None)])
+def test_flame_notices_when_nobody_can_see_who_is_hit(near, what, demo):
+    """The hit close enough to see somebody, and afterwards something that tells what became of them: both are asked for."""
+    s = kit.Scene("trial", "Trial", 5, palette="ember", world="night-arena", root=demo.root)
+    s.mark("hit", 2.0)
+    s.victim("target", (0, 0, -20), outfit="demon", until=2.1)
+    s.shot(0, (0, 5, 60), (0, 5, -14), 60)
+    if near:
+        s.cut(s.hit_shot("hit", "target"), (0, 5, 60), (0, 5, -14), 60)
+    if what:
+        land = s.left_behind("target", 2.4, (0, 0, -6), what)
+        s.cut(3.4, (land[0] + 0.5, 1.0, land[2] + 5), land, 50)
+    s.save()
+    e = Project.find(demo.root).load("trial")
+    rows = {r["what"]: r["has"] for r in craft.check(e.data, set(), {"hit": 2.0}, "")}
+    seen, left = (next(v for k, v in rows.items() if k.startswith(w)) for w in ("the one who is hit is seen", "we see what became"))
+    assert (seen, left) == (near, what is not None)

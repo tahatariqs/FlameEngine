@@ -105,6 +105,16 @@ class Element:
         """Its liquid flung apart: thick ropes that bead and tear, with a wet light on them."""
         return self.s.flipbook("liquid-burst", 1024, 4, seconds, self._ramp(), seed=seed)
 
+    @property
+    def wet(self) -> bool:
+        """Water, blood and poison are liquids: their hits, finishes and throws are simulated in three dimensions."""
+        return self.name in ("water", "blood", "poison")
+
+    def pour(self, at, where, kind="burst", size=16, **k) -> str:
+        """Real 3D liquid of this element: `s.liquid` in its own colours and as thick as it is. Every element has it; blood is thicker than water, poison is slime, fire is lava."""
+        thick, glow = {"water": (0.0, 0.24), "blood": (0.3, 0.08), "poison": (0.5, 0.5), "fire": (0.6, 2.6), "shadow": (0.3, 0.6), "light": (0.1, 3.0), "lightning": (0.0, 2.2)}.get(self.name, (0.0, 0.3))
+        return self.s.liquid(at, where, kind, size, **{"palette": self.pal, "thick": thick, "glow": glow, **k})
+
     # -- what it does ----------------------------------------------------------------------------------------------------
     def trail(self, at, path, power=1.0, width=None, lasts=0.5, rise=None) -> None:
         """Its body streams where something went, in the world: a sword, a fist, a flying thing. path = [(seconds from `at`, place)] or, for a blade,
@@ -183,8 +193,10 @@ class Element:
         else:
             T = 0.50 + 0.02 * S
             self.jets(t, where, S * 1.25, round(9 + 4 * power), T, floor)
-            if self.name in ("blood", "poison"):  # and the splash it makes in the air
-                s.film(t, T * 1.45, where, self.splat(0.9, 5), S * 2.3, angle=40, brightness=1.1, grow=1.2, front=-0.8, name=f"{self.name}-splat")
+            if self.wet:  # a real one, simulated: it flies apart in fingers and sheets, falls and runs out over the floor
+                self.pour(t, where, "burst", S * 1.55 if S < 18 else 28 + 0.4 * (S - 18), power=min(1.3, 0.85 + 0.15 * power))
+            if self.name in ("blood", "poison"):  # and the fine splash round it
+                s.film(t, T * 1.45, where, self.splat(0.9, 5), S * 2.0, angle=40, brightness=1.1, grow=1.2, front=-2.0, name=f"{self.name}-splat", importance=5)
             elif self.name == "shadow":  # and a cloud that blooms behind them
                 s.film(t + 0.03, T * 1.5, where, self.cloud_art(0.8, 5, "ink"), S * 1.7, angle=40, brightness=1.8 if self.black else 1.0, begin=0.34, grow=1.35, front=-0.8, opacity=[[0, 0], [0.05, 0.9], [T, 0.8], [T * 1.5, 0]], name=f"{self.name}-cloud", importance=6, low=False)
             s.star(t, where, S * 1.25, 0.16, p, power=2.2)
@@ -328,6 +340,8 @@ class Element:
             s.breath(t, seconds, a, b, width, self.pal if not self.black else self._ramp(), power)
         else:
             s.ray(t, seconds, a, b, width * 0.7, self.pal, power)
+        if self.wet:
+            self.pour(t, a, "jet", toward=b, who=b if isinstance(b, str) and b != "caster" else None)
         self.hit(t + 0.22, b, 0.8 * power, width * 1.7)
 
     def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None, wound="crater") -> None:
@@ -444,11 +458,13 @@ class Element:
             s.crystal(t + 0.02, min(left, 5.0), _over(ground, 0, -size * 0.30), size * 0.95, size * 0.2, palette=p)
         elif self.name == "water":
             s.geyser(t, _over(ground, 0, -size * 0.1), size * 1.35, size * 0.36, 1.7, power, p)
+            if "water" not in s.set:
+                self.pour(t, ground, "crown", size * 0.95)
             s.splash(t + 0.05, ground, size * 1.5, size * 0.55, 1.4, 1.2 * power, p)
             s.splash(t + 1.5, ground, size * 1.0, size * 0.25, 0.9, 0.8 * power, p)
         elif self.name in ("blood", "poison"):
-            s.film(t, 1.05, where, self.splat(1.05, 3), size * 2.1, angle=20, brightness=1.15, grow=1.25, front=-1.5)
-            s.film(t + 0.05, 0.85, where, self.splat(1.05, 8), size * 1.35, angle=-70, brightness=1.0, grow=1.3, front=1.0)
+            s.film(t, 1.05, where, self.splat(1.05, 3), size * 2.1, angle=20, brightness=1.15, grow=1.25, front=-3.5)
+            self.pour(t + 0.02, ground, "crown", size)
             s.splash(t + 0.03, ground, size * 1.25, size * 0.62, 1.5, power, p, wet=self._ramp())
             for i, a in enumerate((-64, -28, 8, 41, 72)):  # ropes of it that are flung up, hang and fall
                 q = math.radians(a)

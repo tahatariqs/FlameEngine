@@ -535,7 +535,7 @@ class Cinema(Stage):
         for i, q in enumerate(l["pieces"]):
             r = choreo.eval_piece(q, l, t - l["start"])
             if r:
-                pos, rot, k = r
+                pos, rot, _, k = r
                 col = sample(l["tracks"]["color"], t) if "color" in l["tracks"] else l["tint"][q["c"]]
                 self._piece(c, l, CF(f.at(pos), f.r @ rot), np.array(q["s"]) * k, col, mesh, 1.0 if l["material"] == "Neon" else 0, 1.0, i)
 
@@ -547,10 +547,10 @@ class Cinema(Stage):
         for i, q in enumerate(l["pieces"]):
             r = choreo.eval_piece(q, {**l, "gravity": l["gravity"] * q["g"]}, t - l["start"])
             if r is None:
-                r = (np.array(q["o"]), np.eye(3), 1.0) if t - l["start"] < q["d"] else None
+                r = (np.array(q["o"]), np.eye(3), 1.0, np.ones(3)) if t - l["start"] < q["d"] else None
             if r is None:
                 continue
-            pos, rot, k = r
+            pos, rot, _, k = r
             if "normal" in l:
                 off, H = choreo.half_pose(q, l, t)
                 pos, rot = H @ pos + off, H @ rot
@@ -1317,7 +1317,7 @@ class Cinema(Stage):
         i = int(math.floor(x + 1e-6))
         if 0 <= i < len(D["frames"]):
             self.waters.append((l, D, i, (x - i) / D["fps"], t))
-        q, at = D["drops"], self.placed(l, t).p
+        q, at, k = D["drops"], self.placed(l, t), l.get("size", 1.0)
         if len(q):
             age = x / D["fps"] - q[:, 0]
             m = (age > 0) & (age < q[:, 1])
@@ -1325,12 +1325,12 @@ class Cinema(Stage):
                 m &= (np.arange(len(q)) * 0.6180339887) % 1 < 0.55  # thinner than the solver's own spray, and of very different sizes
                 a, q, mixed = age[m][:, None], q[m], ((np.arange(len(q)) * 0.754877666) % 1)[m][:, None]
                 g = np.array([0, -D["gravity"], 0])
-                P, v = at + q[:, 2:5] + q[:, 5:8] * a + g * a * a / 2, q[:, 5:8] + g * a
+                P, v = at.p + (q[:, 2:5] + q[:, 5:8] * a + g * a * a / 2) * k @ at.r.T, (q[:, 5:8] + g * a) * k @ at.r.T
                 sp = np.linalg.norm(v, axis=1, keepdims=True)
                 d = v / np.maximum(sp, 1e-6)
                 N = np.cross(d, self.cam.p - P)
                 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-                s = q[:, 8:9] * (0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
+                s = q[:, 8:9] * k * (0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
                 L = d * np.minimum(s * 0.9 + sp * 0.008, s * 7)
                 Q = np.stack([P - L - N * s, P - L + N * s, P + L + N * s, P + L - N * s], 1)
                 col = lin(sample(tr["foamColor"], t)) * 0.9 + lin(sample(tr["glowColor"], t)) * 0.25
@@ -1338,12 +1338,15 @@ class Cinema(Stage):
 
     def _water(self, q, vp, clip):
         l, D, i, dt, t = q
-        k, c, tr = ("liquid", l["asset"], i), self.ctx, l["tracks"]
+        k, c, tr = ("liquid", l["id"], i), self.ctx, l["tracks"]
         if k not in self.meshes_gl:
-            for old in [x for x in self.meshes_gl if x[0] == "liquid" and x[1] == l["asset"]]:  # one moment at a time is enough
+            for old in [x for x in self.meshes_gl if x[0] == "liquid" and x[1] == l["id"]]:  # one moment at a time is enough
                 for b in self.meshes_gl.pop(old)[1:]:
                     b.release()
             V, T = D["frames"][i]
+            if D["own"]:  # of size 1: it gets its size and its turn here
+                r = self.placed(l, t).r.T.astype(np.float32)
+                V = np.hstack([V[:, :3] @ r * l["size"], V[:, 3:6] @ r, V[:, 6:9] @ r * l["size"], V[:, 9:]]).astype(np.float32)
             vb, ib = c.buffer(V.astype("f4").tobytes()), c.buffer(T.astype("i4").tobytes())
             self.meshes_gl[k] = (c.vertex_array(self.p["liquid"], [(vb, "3f 3f 3f 1f", "in_pos", "in_nrm", "in_vel", "in_foam")], ib), vb, ib)
         at = self.placed(l, t).p
@@ -1356,7 +1359,7 @@ class Cinema(Stage):
         if "u_lp" in p:
             p["u_lp"].write(lp.astype("f4").tobytes())
         C = lambda n: lin(sample(tr[n], t))
-        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6), u_shadowOn=0.0)
+        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_fine=min(4.0, max(1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0)
         p["u_phase"].write(np.array([3.7, 19.1], "f4").tobytes())
         face, tear = self._face(l, D, t)
         self.uni(p, u_face=(*(face[0] - at), face[1]), u_tear=tear)

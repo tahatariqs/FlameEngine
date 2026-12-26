@@ -104,13 +104,10 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "debris":
         out |= {"pieces": choreo.bake_debris(layer, seed), "gravity": -abs(L("gravity", 60)) if L("gravity", 60) >= 0 else L("gravity"), "drag": L("drag", 0.2), "floor": L("floor"), "fade": L("fadeFraction", 0.35), "skin": L("skin"), "variants": L("variants"),
                 "shape": L("shape", "Block"), "material": L("material", "Slate"), "tint": [rgb(c) for c in L("tint", ["#FFFFFF"])]}
-        if out["floor"] is not None:
-            for q in out["pieces"]:
-                b = choreo.settle(q, out["gravity"], out["drag"], out["floor"], L("hole"))
-                if b:
-                    q["b"] = b
+        out["ending"] = L("ending") or OWN_END.get(out["material"], "shrink")
+        land(out, layer)
     elif kind == "fracture":
-        out |= {"gravity": -abs(L("gravity", 20)), "drag": L("drag", 0.15), "floor": L("floor"), "fade": L("fadeFraction", 0.3), "material": L("material", "Basalt"), "scale": L("scale", 1),
+        out |= {"gravity": -abs(L("gravity", 20)), "drag": L("drag", 0.15), "floor": L("floor"), "fade": L("fadeFraction", 0.3), "ending": L("ending") or OWN_END.get(L("material", "Basalt"), "shrink"), "material": L("material", "Basalt"), "scale": L("scale", 1),
                 "keepWhole": L("keepWhole", []), "pieceLimit": L("pieceLimit", 64), "skin": L("skin"), "seamSkin": L("seamSkin"), "molten": L("molten", False)}
     elif kind == "bolt":
         to = L("to")
@@ -144,7 +141,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
             out["tracks"]["shape"] = compile_curve(keys, len(names))
             out["table"] = out["tables"][0]
     elif kind == "liquid":
-        out["foam"], out["tear"] = L("foam", 1.0), L("tear", 1.0)
+        out["foam"], out["tear"], out["size"] = L("foam", 1.0), L("tear", 1.0), L("size", 1.0)
         beast = next((a.get("params", {}).get("layer") for a in eff.data.get("assets", []) if a["id"] == L("asset")), None)
         if beast:  # the creature it was simulated around: the water tears open in front of its face
             out["around"] = beast
@@ -303,6 +300,41 @@ def attach_fracture(plan_layer: dict, layer: dict, data: dict, seed: int) -> Non
                     "l": round(float(l0 + (l1 - l0) * rng.random()), 5), "a": [round(float(x), 5) for x in choreo.unit(rng.normal(size=3))],
                     "w": round(math.radians(float(rng.uniform(r0, r1))) * (0.12 if solo else 1), 5), "s": sz, "g": 0.12 if solo else 1.0, "seam": sum(p["slots"]) > 0})
     plan_layer["pieces"] = out
+    land(plan_layer, layer)
+
+
+OWN_END = {"Ice": "melt", "Slate": "sink", "Basalt": "sink", "Rock": "sink", "Granite": "sink", "CrackedLava": "sink"}  # how loose pieces go when nobody says it
+
+
+def land(pl: dict, layer: dict) -> None:
+    """Everything that is thrown: no hanging in the air at the top of its way, a landing with hops, and an ending long enough to be seen."""
+    G, R3 = pl["gravity"], np.array(pl["rotation"], float).reshape(3, 3)
+    if G >= -1e-3:
+        return
+    up = R3[1]  # the world's up in the frame of a thing that stands turned
+    if up[1] < 0.9999:
+        pl["up"] = [round(float(x), 6) for x in up]
+    if not layer.get("hang"):
+        k = choreo.brisk(max((float(up @ np.array(q["v"])) / -(G * q.get("g", 1)) for q in pl["pieces"] if q.get("g", 1) > 0.5), default=0.0)) if layer.get("direction", (0, 1, 0))[1] > 0.5 else 1.0
+        if k > 1:
+            pl["gravity"] = G = round(G * k * k, 5)
+            for q in pl["pieces"]:
+                q["v"] = [round(x * k, 5) for x in q["v"]]
+    if pl.get("floor") is None:
+        return
+    for q in pl["pieces"]:
+        if q.get("g", 1) < 0.5:  # the two heavy halves of a cut thing drift, they do not hop
+            continue
+        world = {**q, "o": R3 @ np.array(q["o"]), "v": R3 @ np.array(q["v"])}
+        b = choreo.settle(world, G * q.get("g", 1), pl["drag"], pl["floor"], layer.get("hole"))
+        if b:
+            q["b"] = b if "up" not in pl else [[s[0], *(round(float(x), 5) for x in R3.T @ np.array(s[1:4])), *(round(float(x), 5) for x in R3.T @ np.array(s[4:7])), *s[7:]] for s in b]
+            e = choreo.lying(q, up)
+            if e:
+                q["e"] = e
+    if any("e" in q for q in pl["pieces"]) and pl["ending"] != "shrink":
+        mean = sum(q["l"] for q in pl["pieces"]) / len(pl["pieces"])
+        pl["fade"] = round(max(pl["fade"], min(0.5, (0.7 if pl["ending"] == "melt" else 0.45) / max(mean, 1e-6))), 4)
 
 
 def keep_shape(pl: dict, layer: dict, built: dict) -> None:

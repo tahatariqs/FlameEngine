@@ -175,6 +175,11 @@ def brief_cmd(a):
     near = library.near(ask)
     if near:
         text += ["", "Reference pieces close to this. Look at the strip, read how it works, take what you need:"] + [f"  flame library {n:18} {about}" for n, about in near]
+    yes, no = craft.features(ask)
+    show = lambda f: [f"  {f['name']}: {f['what']}", f"      {f['line']}"]
+    if yes:
+        text += ["", "USE THESE. Their words call for them, Flame has them built in, and a plain picture instead looks cheap:"] + [x for f in yes for x in show(f)]
+    text += ["", "Flame also has (take what makes it better; flame kit lists every block): " + "; ".join(f"{f['name']} ({f['line'].split('(')[0].removeprefix('power.').removeprefix('s.')})" for f in no)]
     text += ["", "Before you show anything, go through every word of their sentence and point at the picture where it can be seen: large, clear, for most of the film."]
     if "flame-audio" in have:
         text.append("Then give it sound: flame guide audio.")

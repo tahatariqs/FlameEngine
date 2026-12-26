@@ -88,16 +88,19 @@ return function(o)
 				end
 				if row.pieces then
 					for i, want in row.pieces do
-						local pose, k
+						local pose, k, size
 						if l.kind == "orbit" then
 							local r = l.rotation
 							pose, k = Choreo.orbit(l.pieces[i], l, CF.new(0, 0, 0, table.unpack(r)), t, 0)
 						else
-							pose, k = Choreo.piece(l.pieces[i], l, t - l.start)
+							pose, k, size = Choreo.piece(l.pieces[i], l, t - l.start)
 						end
 						if type(want) == "table" then
 							local got = if pose then list(pose) else {}
 							table.insert(got, k)
+							for _, v in if size then { size.X, size.Y, size.Z } else {} do -- ice that melts gets wide and low
+								table.insert(got, v)
+							end
 							same(got, want, 2e-3, `{at} piece {i}`)
 						else
 							U.check(pose == nil, `{at} piece {i} should not exist`)

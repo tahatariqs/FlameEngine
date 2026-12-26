@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, fluid, forms, paint, textures, tools
+from . import atlas, flow3d, fluid, forms, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 from .glb import write_glb
@@ -46,6 +46,8 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "body-splash": ("liquid", "blender", {"layer": ("", None), "x": (0.0, -5000, 5000), "z": (0.0, -5000, 5000), "fromSeconds": (0.0, 0, 60), "seconds": (2.0, 0.2, 10), "width": (60.0, 2, 400), "breadth": (44.0, 2, 400), "height": (40.0, 2, 400),
                               "depth": (11.0, 1, 100), "resolution": (112, 24, 256), "meshScale": (2, 1, 3), "gravity": (80.0, 1, 600), "drag": (0.06, 0, 10), "thickness": (0.5, 0.05, 2), "cell": (0.5, 0.05, 10), "droplets": (40, 0, 400),
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
+    "liquid-flow": ("liquid", "cpu", {"kind": ("burst", list(flow3d.KINDS)), "seconds": (0.0, 0, 12), "loose": (0.0, 0, 10), "detail": (64, 24, 128), "power": (1.0, 0.3, 3), "lean": (0.0, -3, 3), "thick": (0.0, 0, 1), "spray": (1.0, 0, 4), "high": (0.0, 0, 1.6), "aim": (0.0, -1, 2),
+                              "floor": (1, 0, 1), "variant": (0, 0, 99), "personX": (0.0, -2, 2), "personZ": (0.0, -2, 2), "personRadius": (0.0, 0, 1), "personHeight": (0.0, 0, 2), "tint": ("", None)}, ""),
     "shader-paint": ("texture", "paint", {}, ""),
     "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
     "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "liquid", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
@@ -225,10 +227,12 @@ class Builder:
         elif recipe == "shader-paint":
             _, text = paint.source_of(a, self.project)
             tiles = paint.wraps(text)
-            design = digest("shader-paint", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, res, paint.PAINT_VERSION)
+            design = digest("shader-paint", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, res, paint.PAINT_VERSION, *([a["hollow"]] if a.get("hollow") else []))
 
             def make(d):
                 im = paint.render(text, a.get("palette"), a.get("values", {}), seed, res)
+                if a.get("hollow"):
+                    im = textures.hollow(im, a["hollow"], seed)
                 m = textures.inspect(im, tiles)
                 if textures.problems(m, tiles):  # light that runs off the picture would show a cut edge: fade it out there instead of refusing
                     im = textures.fade_border(im)
@@ -254,10 +258,12 @@ class Builder:
             evidence = "Blender shader bake"
         else:
             tiles = textures.RECIPES[recipe][2]
-            design = digest("texture", recipe, p, seed, a["id"], res, TEXTURE_VERSION, *textures.REVISIONS.get(recipe, ()))
+            design = digest("texture", recipe, p, seed, a["id"], res, TEXTURE_VERSION, *textures.REVISIONS.get(recipe, ()), *([a["hollow"]] if a.get("hollow") else []))
 
             def make(d):
                 im = textures.render(recipe, res, p, seed, a["id"])
+                if a.get("hollow"):
+                    im = textures.hollow(im, a["hollow"], seed)
                 m = textures.inspect(im, tiles)
                 if bad := textures.problems(m, tiles):
                     raise FlameError(f"'{a['id']}': " + " ".join(bad), "texture-quality", a["id"], "Change the recipe parameters or the seed.")
@@ -276,10 +282,11 @@ class Builder:
         if r == "shader-flipbook":
             _, text = paint.source_of(a, self.project)
             px = min(512, max(256, a.get("resolution", 1024) // p["grid"]))
-            design = digest("shader-frames", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, count, p["loop"], paint.PAINT_VERSION, *([px] if px != 256 else []))
+            design = digest("shader-frames", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, count, p["loop"], paint.PAINT_VERSION, *([px] if px != 256 else []), *([a["hollow"]] if a.get("hollow") else []))
 
             def make(d):
                 for i, f in enumerate(paint.frames(text, a.get("palette"), a.get("values", {}), seed, count, px, bool(p["loop"]))):
+                    f = textures.hollow(f, a["hollow"], seed) if a.get("hollow") else f
                     f.save(d / f"frame_{i + 1:02d}.png")
                 return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)]}
             path, info = self._get("frames", a, design, "cpu", make)
@@ -421,6 +428,8 @@ class Builder:
     def _liquid(self, a, seed, tier):  # a splash only depends on what the creature does while it is being simulated
         """Water simulated around the real motion of a creature layer, or under a falling body. Re-made only when that motion changes."""
         from . import liquid
+        if a["recipe"] == "liquid-flow":
+            return self._flow(a)
         p = params_of(a)
         timeout, name = p.pop("timeoutSeconds"), p.pop("layer")
         times = [p["fromSeconds"] + i / 30 for i in range(max(2, round(p["seconds"] * 30)))]
@@ -454,6 +463,20 @@ class Builder:
             return {k: rep[k] for k in ("solver", "gridVoxelsLongestSide", "frames", "fps", "mostTriangles", "triangles", "drops", "bytes", "blender")}
         path, info = self._get("liquid-sim", a, design, tools.version("blender"), make)
         return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "Blender liquid simulation"}
+
+    def _flow(self, a):
+        """A liquid Flame simulates itself, of size 1. It does not depend on the colour, the place or the size it is used in, so the same run serves many hits."""
+        p = {k: v for k, v in params_of(a).items() if k not in ("tint", "timeoutSeconds")}
+        design = digest("liquid-flow", flow3d.VERSION, p)
+
+        def make(d):
+            q = dict(p)
+            x, z, r, h = (q.pop("person" + k) for k in ("X", "Z", "Radius", "Height"))
+            tell = self._progress(a, "liquid frame")
+            q["resolution"] = int(q.pop("detail"))
+            return flow3d.simulate(q.pop("kind"), q.pop("variant"), d / "liquid.npz", body=(x, z, r, h) if r and h else None, progress=lambda i, n: tell((i, n)) if tell and i % 10 == 0 else None, **q)
+        path, info = self._get("liquid-sim", a, design, "cpu", make)
+        return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "liquid simulated by Flame"}
 
     def _fracture(self, a, seed, tier):
         p = params_of(a)

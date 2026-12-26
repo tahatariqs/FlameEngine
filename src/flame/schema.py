@@ -76,7 +76,7 @@ EMISSION = {
 BALLISTIC = {
     "speed": RANGE(0, 500), "spreadDegrees": num(0, 180), "gravity": num(-500, 500), "drag": num(0, 50),
     "spin": RANGE(0, 3000), "staggerSeconds": num(0, 5), "lifetimeSeconds": RANGE(0.05, 30), "floor": num(-500, 500),
-    "outward": num(0, 1), "fadeFraction": N01, "hole": arr(num(-500, 500), 4),
+    "outward": num(0, 1), "fadeFraction": N01, "hole": arr(num(-1000, 1000), 4, 5), "ending": {"enum": ["shrink", "melt", "sink"]}, "hang": BOOL,
 }
 SURFACE = {"material": {"enum": ["Neon", "SmoothPlastic", "Basalt", "Slate", "Rock", "Glass", "Ice", "Metal", "ForceField",
                                  "CrackedLava", "Granite", "DiamondPlate"]}}
@@ -175,7 +175,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
               ["brightness", "range", "durationSeconds|endMarker"]),
     "post": ({"brightness": track(num(-1, 1)), "contrast": track(num(-1, 1)), "saturation": track(num(-1, 1)),
               "tint": COLOR_T, "zoom": track(num(0, 1)), "split": track(num(0, 0.2)), "exposure": track(num(0, 8))}, ["durationSeconds|endMarker"]),
-    "liquid": ({"asset": ID, "tear": num(0, 2), "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
+    "liquid": ({"asset": ID, "size": num(0.05, 500), "tear": num(0, 2), "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
                ["asset", "durationSeconds|endMarker"]),
     "lens": ({"shape": {"enum": ["hole", "front"]}, "radius": track(num(0, 500)), "strength": track(num(-3, 3)), "width": track(num(0.01, 100)), "twist": track(num(-20, 20))}, ["radius", "strength", "durationSeconds|endMarker"]),
     "camera": ({"position": track(VEC3, 6000), "lookAt": track(VEC3, 6000), "fov": track(num(5, 110), 6000), "weight": track(N01),
@@ -203,7 +203,7 @@ BINDING = obj({"id": ID, "kind": {"enum": ["transform", "attachment", "character
                "onMissing": {"enum": ["cancel", "freeze", "fade", "fallback"]}, "fallback": VEC3, "allowDrive": BOOL,
                "part": TEXT, "parent": ID, "offset": VEC3, "rotation": VEC3}, ["id", "kind"])
 ASSET = obj({"id": ID, "label": TEXT, "recipe": ID, "resolution": integer(16, 2048), "params": {"type": "object"},
-             "source": TEXT, "palette": arr(HEX, 2, 8), "values": {"type": "object", "maxProperties": 40, "additionalProperties": num()}, "origin": TEXT, "license": TEXT, "quality": {"type": "object"}, "fallback": TEXT}, ["id"])
+             "source": TEXT, "hollow": arr(num(-1, 2), 3), "palette": arr(HEX, 2, 8), "values": {"type": "object", "maxProperties": 40, "additionalProperties": num()}, "origin": TEXT, "license": TEXT, "quality": {"type": "object"}, "fallback": TEXT}, ["id"])
 MARKER = {"anyOf": [obj({"id": ID, "label": TEXT, "time": num(0, 600)}, ["id", "time"]),
                     obj({"id": ID, "label": TEXT, "after": ID, "offsetSeconds": num(-600, 600)}, ["id", "after"])]}
 REQUEST = obj({"prompt": {"type": "string", "maxLength": 20000}, "keep": {"type": "array", "items": TEXT, "maxItems": 40},

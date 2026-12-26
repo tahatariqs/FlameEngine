@@ -36,6 +36,85 @@ class Feats:
         from .kit import mix
         return ["#000000", mix(p.dark, "#000000", 0.80), mix(p.dark, "#000000", 0.45), mix(p.dark, p.main, 0.35), p.main, p.hot]
 
+    def liquid(self, at, where, kind="burst", size=16, seconds=None, palette=None, toward=None, until=None, who=None, power=1.0, lean=0.0, thick=0.0, glow=None, turn=None, variant=None, puddle=True, detail=64) -> str:
+        """REAL 3D LIQUID, simulated: it is thrown, tears into sheets and threads, falls, hits the floor and runs out. Water, blood, lava, slime, poison, milk: only the palette
+        differs. Needs no Blender; a run takes under a minute, once, and is kept for every size and colour. kind:
+          "burst"  something is hit and it flies to all sides   (`where` = the middle of the blow)
+          "crown"  something falls in: a torn ring and a column  (`where` = on the floor)
+          "pillar" a geyser out of the floor                     (on the floor)
+          "jet"    a hard stream from `where` at `toward`; `who` = the one it splashes against
+          "pour"   it falls from above onto `where`
+          "orb"    streams fly in and hold together as a trembling ball at `where`; at `until` it bursts
+          "whirl"  a spinning wall that climbs round whoever stands at `where`; at `until` it is flung out
+          "wave"   a wall that rushes over `where` toward `toward`, curls and breaks
+          "slash"  a crescent thrown from `where` toward `toward`
+        `size` = roughly how wide it gets, in studs: 8 a splash on a sword, 16 a hit, 40 fills the picture. `thick` 0.3 blood, 0.7 lava or slime. `glow` 2 to 4 for lava and magic."""
+        from . import flow3d
+        from .core import FlameError
+        from .kit import mix
+        if kind not in flow3d.KINDS:
+            raise FlameError(f"There is no liquid '{kind}'.", "unknown-kind", fix="Use one of " + ", ".join(flow3d.KINDS))
+        p, t, S = self.palette(palette or self.pal), self.time(at), float(size)
+        name = where if isinstance(where, str) and where not in ("root", "caster") else None
+        x, y, z = self._place_at(name, t) if name else self._spot(where)
+        q, sea = {"kind": kind, "variant": int(variant if variant is not None else self.rng.integers(0, 3)), "detail": int(detail)}, "water" in self.set
+        way = None
+        if toward is not None:
+            b = self._place_at(toward, t) if isinstance(toward, str) and toward not in ("root", "caster") else self._spot(toward)
+            way = (b[0] - x, b[2] - z)
+            far = math.hypot(*way)
+            if kind == "jet":
+                S = max(3.0, far / 2.72)
+                q |= {"aim": round(max(0.05, b[1] / S), 1)}
+        yaw = float(turn) if turn is not None else math.degrees(math.atan2(-way[0], -way[1])) if way and far > 0.1 else 0.0
+        ground, base = 0.0, flow3d.HIGH[kind]
+        if kind == "pour":
+            ground = y
+        elif base:  # it begins in the air: the floor of the simulation has to be the floor of the scene
+            up = y / S
+            if up > base + 0.45 or sea and up > 0.1:
+                q["floor"], ground = 0, y - base * S
+            else:
+                q["high"] = round(max(0.15, up), 1) if up > 0.15 else 0.15
+                ground = max(0.0, y - q["high"] * S)
+        else:
+            ground = y
+        if sea and ground < 0.5:
+            q["floor"] = 0  # it falls back into the sea
+        if who and kind in ("jet", "whirl", "wave"):
+            c = self._place_at(who, t) if who != "caster" else self._feet()
+            a = math.radians(yaw)
+            dx, dz = c[0] - x, c[2] - z
+            if kind == "jet":  # the space reaches 1.72 behind its middle
+                dx, dz = dx + math.sin(a) * 1.72 * S, dz + math.cos(a) * 1.72 * S
+            q |= {"personX": round((dx * math.cos(a) - dz * math.sin(a)) / S, 2), "personZ": round((dx * math.sin(a) + dz * math.cos(a)) / S, 2), "personRadius": round(1.5 / S, 2), "personHeight": round(5.4 / S, 2)}
+        if kind == "jet":
+            x, z = x - math.sin(math.radians(yaw)) * 1.72 * S, z - math.cos(math.radians(yaw)) * 1.72 * S
+        if kind == "slash":
+            x, z = x - math.sin(math.radians(yaw)) * 0.95 * S, z - math.cos(math.radians(yaw)) * 0.95 * S
+        span, free = flow3d.KINDS[kind][0], flow3d.KINDS[kind][5]
+        if until is not None and free:
+            q["loose"] = round(max(0.3, self.time(until) - t), 2)
+            span = span + max(0.0, q["loose"] - free)
+        if power != 1.0:
+            q["power"] = round(power, 1)
+        if lean:
+            q["lean"] = round(lean, 1)
+        if thick:
+            q["thick"] = round(thick, 1)
+        T = min(seconds or span, self.seconds - t - 0.02)
+        pace = span / (seconds or span)
+        deep = [mix(p.dark, "#000000", 0.62), mix(p.dark, p.main, 0.36 if thick else 0.42), mix(p.main, p.hot, 0.05 if thick else 0.25), mix(p.hot, "#FFFFFF", 0.15 if thick else 0.6)]
+        a = self.asset("liquid-flow", tint=",".join(deep), **q)
+        shine = glow if glow is not None else 0.10 if thick else 0.24
+        id = self.add("liquid", t, T, (round(x, 3), round(ground, 3), round(z, 3)), f"{kind}-liquid", asset=a, size=round(S, 3), rotation=[0, round(yaw, 1), 0], time=[[0, 0, "linear"], [T, round(T * pace, 3)]], deepColor=deep[0], midColor=deep[1], lightColor=deep[2], foamColor=deep[3], glow=shine, glowColor=p.main, foam=0.55 if thick else 1.0,
+                      opacity=[[0, 1], [T, 1]], importance=9)
+        lands = {"burst": 0.35, "crown": 0.5, "pillar": 0.9, "jet": 0.6, "pour": 0.55, "orb": 0.75, "whirl": 0.8, "wave": 0.6}.get(kind)
+        if puddle and lands and ground < 0.6 and q.get("floor", 1) and self.seconds - t - T * lands > 0.8:
+            d = min(self.seconds - t - T * lands - 0.02, T * (1 - lands) + 2.0)
+            self.puddle(t + T * lands, d, (x, ground, z) if kind != "jet" else tuple(b[:1]) + (0, b[2]), S * (1.5 if kind != "jet" else 0.8), p)
+        return id
+
     def great_wave(self, at, seconds, a, b, height=30, width=64, breaks=None, palette=None, power=1.0, floor=0.0) -> float:
         """A giant wave: the water swells at `a`, rears up into a wall, rolls toward `b`, its lip curls over with claws of foam and comes down on `b` at the moment
         `breaks` (default: 0.72 of the way), then runs out flat. A moving surface that changes shape, with streaks racing up its face, spray off its lip and foam at its foot. For
@@ -158,7 +237,7 @@ class Feats:
         tall = lambda k, h: [[0, [size * k * 0.05, h * 0.2, size * k * 0.05], "back-out"], [open_, [size * k, h, size * k]], [T - close, [size * k * 1.03, h, size * k * 1.03], "ease-in"], [T, [size * k * 0.02, h * 0.3, size * k * 0.02]]]
         if self.set.get("floor") is not None:  # the stage floor is really opened; in a game the runtime is handed the floor part to open
             self.set["floor"].setdefault("holes", []).append({"at": [round(x, 3), round(z, 3)], "radius": [[round(t, 3), 0], [round(t + open_, 3), size * 0.44], [round(t + T - close, 3), size * 0.45], [round(t + T, 3), 0]]})
-        self.holes.append((t, "root", [x, y, z], size * 0.44, D))
+        before = len(self.layers)
         self.add("shape", t, T, (x, y - D, z), "gate-throat", asset=self.asset("flare-ring", base=0.16, curve=0.6, uneven=0.0, tiles=2, around=72), skin=self.paint("water-fall", 1024, black, seed=9, torn=0.0, lean=2.0), blend="alpha", material="Neon", color="#FFFFFF", size=tall(1.0, D), spin=[[0, 0, "linear"], [T, 130 * T]],
                  scroll=[[0, [0, 0], "linear"], [T, [0, round(0.8 * T, 3)]]], opacity=[[0, 1], [T, 1]], brightness=1.3 * power, importance=8)
         self.add("card", t, T, (x, y - D * 0.96, z), "gate-deep", asset=self.glow_art, size=wide(0.5), color=p.main, opacity=[[0, 0.8], [T, 0.8]], brightness=1.6 * power, importance=5)
@@ -168,6 +247,7 @@ class Feats:
         self.whirlpool(t, T, (x, y - 0.45 * D, z), size * 0.92, p, 0.8 * power)  # down in the throat, never over the people who stand in it
         self.pull(t, max(0.2, T - close), (x, y - 1, z), size * 1.5, 46 * power, p.hot)
         self.light(t, T, (x, y + 2.0, z), 7 * power, min(60, size * 2.2), p.main, [[0, 0], [open_, 8 * power], [T - close, 6 * power], [T, 0]])
+        self._ground_opens(t, (x, y, z), size * 0.44, D, before, until=t + T)
         self.dust(t, (x, y + 0.2, z), size * 0.35, 12, (size * 0.4, size * 1.6), 0.9)
         self.debris(t + 0.02, (x, y + 0.3, z), 22, (0.2, 1.1), (14, 40), 0.8, radius=size * 0.42, colors=p.rock)
         self.shake(t, 0.7 * power, 0.4)
