@@ -67,6 +67,8 @@ class Act(Move):
         self.world: list[dict | None] = []
         self.gone: list[tuple] = []  # stretches in which this one is not on screen at all
         self.moods: list[tuple] = []
+        self.holds: list[tuple] = [(-1.0, weapon)]  # what is in the hand from when on
+        self.unfolds: tuple | None = None
 
     # --- time ---
     def time(self, at) -> float:
@@ -118,6 +120,7 @@ class Act(Move):
         look = there - goal
         want = math.degrees(math.atan2(-look[0], look[1]))
         self.go(t0, t - t0, fwd, right, _near(want - self.faces(t0)) if turn else 0.0, ease)
+        self.steps(t0, t - t0)
 
     def walk_to(self, at, to, seconds: float, face=None, ease="smooth") -> None:
         """Travel to a place on the floor (right, forward), arriving at a time."""
@@ -126,6 +129,73 @@ class Act(Move):
         here, yaw = np.array(self.at(t0)), math.radians(self.faces(t0))
         step = np.array(to, float) - here
         self.go(t0, seconds, float(step @ np.array([-math.sin(yaw), math.cos(yaw)])), float(step @ np.array([math.cos(yaw), math.sin(yaw)])), 0.0 if face is None else _near(face - self.faces(t0)), ease)
+        self.steps(t0, seconds, run=float(np.hypot(*step)) / seconds > 9)
+
+    def steps(self, t0: float, seconds: float, run: bool = False, lift: float | None = None) -> None:
+        """Feet for a stretch of road: as many steps as it needs, one foot after the other, the last two into the stance."""
+        a, z = self.ground(t0), self.ground(t0 + seconds)
+        d = a.inverse().at(z.p)
+        turned = abs(_near(math.degrees(math.atan2(z.r[0, 2], z.r[2, 2]) - math.atan2(a.r[0, 2], a.r[2, 2]))))
+        far = float(np.hypot(d[0], d[2]))
+        if far < 0.25 and turned < 12:
+            return
+        n = max(2, math.ceil(max(far / (3.4 if run else 2.3), turned / 80)))
+        S = STANCES[self._stance_at(t0)]
+        ahead = "left" if S[1].fwd >= S[2].fwd else "right"
+        if abs(d[0]) > abs(d[2]):  # sideways: the foot on that side goes first
+            first = "right" if d[0] > 0 else "left"
+        else:
+            first = ahead if d[2] < 0 and not run else ("right" if ahead == "left" else "left")
+        if n % 2 and run:
+            first = "right" if first == "left" else "left"
+        each = seconds / n
+        for i in range(n):
+            side = first if i % 2 == 0 else ("right" if first == "left" else "left")
+            start = max(0.0, t0 + each * (i - (0.5 if run else 0.15)))
+            land = min(t0 + each * (i + 1), t0 + seconds)
+            q = STANCES[self._stance_at(land)][1 if side == "left" else 2]
+            if i < n - 2:  # a stride in passing: straight ahead of the body
+                q = B.Spot(q.x * (0.5 if run else 0.8), q.fwd * 0.3 + (0.9 if run else 0.5), yaw=0)
+            self.foot(side, start, land - start, q, lift if lift is not None else (0.55 if run else 0.24), "smooth", 70 if run else 34, when=min(t0 + seconds, land + each * 0.4) if i < n - 2 else t0 + seconds)
+
+    def travel(self, at, to, seconds: float, way: str = "run", face=None, ready: bool = True) -> None:
+        """Walk or run over the ground to (right, forward), leaving at `at`: way = stroll, walk, run, sprint. The strides fit the distance;
+        `ready` ends in the stance, without it the last stride goes straight into whatever comes next."""
+        stride, front, duty, lift, peel, swing, elbow, twist, bob, lean, wide = _pick(GAITS, way, "way to travel")
+        t0 = self.time(at)
+        here, yaw = np.array(self.at(t0)), self.faces(t0)
+        step = np.array(to, float) - here
+        far = float(np.hypot(*step))
+        if far < 0.05:
+            return
+        want = heading(here, to) if face is None else face
+        y = math.radians(yaw)
+        if abs(_near(want - yaw)) > 20:  # turn into it first
+            self.go(t0, min(0.2, seconds * 0.3), 0, 0, _near(want - yaw), "out")
+            y = math.radians(want)
+            self.go(t0 + min(0.2, seconds * 0.3), seconds - min(0.2, seconds * 0.3), float(step @ np.array([-math.sin(y), math.cos(y)])), float(step @ np.array([math.cos(y), math.sin(y)])), 0, "even" if not ready else "travel")
+        else:
+            self.go(t0, seconds, float(step @ np.array([-math.sin(y), math.cos(y)])), float(step @ np.array([math.cos(y), math.sin(y)])), _near(want - yaw), "even" if not ready else "travel")
+        n = max(2, round(far / stride))
+        each, base = seconds / n, STANCES[self._stance_at(t0)][0]
+        S = STANCES[self._stance_at(t0)]
+        first = "right" if S[1].fwd >= S[2].fwd else "left"
+        rows = []
+        for i in range(n):
+            side = first if i % 2 == 0 else ("right" if first == "left" else "left")
+            k = 1 if side == "right" else -1  # the arm on the other side goes forward with this foot
+            land = t0 + each * (i + 0.75)
+            up = max(t0, land - 2 * each * (1 - duty))
+            last = ready and i >= n - 2
+            spot = None if last else B.Spot(wide * k, front, yaw=-4 * k)
+            self.foot(side, up, land - up, spot, lift, "smooth", peel, when=t0 + seconds if last else land)
+            if not last or i < n - 1:
+                rows.append((land, "flow", {"lean": lean, "bend": lean * 0.35, "twist": -twist * k * -1, "turn": -twist * 0.5 * k, "y": base.get("y", 0) * 0.4 - bob, "nod": -lean * 0.2, "tilt": 2.0 * k,
+                                            "l_raise": swing * k + 6, "r_raise": -swing * k + 6, "l_elbow": elbow + 12 * k, "r_elbow": elbow - 12 * k, "l_out": 9, "r_out": 9, "l_roll": 14, "r_roll": 14, **({"w_hold": 1, "w_plane": 30, "w_angle": -70, "w_lag": -30, "w_reach": 0.95, "w_high": -0.7} if self.weapon and way in ("run", "sprint") else {})}))
+                rows.append((land + each * 0.45, "flow", {**rows[-1][2], "y": base.get("y", 0) * 0.4 + bob, "twist": 0, "turn": 0, "tilt": 0, "l_raise": 6, "r_raise": 6, "l_elbow": elbow, "r_elbow": elbow}))
+            self.shot.mark("step", land, who=self.who.id, side=side, power=0.4 if way in ("stroll", "walk") else 0.8)
+        rows = [r for r in rows if r[0] < t0 + seconds]
+        self.act(way, rows, back=min(0.24, seconds * 0.3) if ready else None, moment=t0, start=max(0.0, t0 - 0.02))
 
     # --- meeting things ---
     def touch(self, limb: str, at, to, hold: float = 0.08, ease_in: float = 0.1, ease_out: float = 0.18, off=(0, 0, 0), assist: float = 0.8, gap: float = 0.14, stretch: float = 0.45, weight: float = 1.0) -> None:
@@ -142,9 +212,32 @@ class Act(Move):
         """Not on screen between two times."""
         self.gone.append((self.time(at), until))
 
+    def wield(self, weapon: str | None, at=0.0) -> None:
+        """What the hand holds from now on, for the pictures: taking something up, or letting it go (None)."""
+        self.holds.append((self.time(at), weapon))
+
+    def unfold(self, at, seconds: float = 0.25, start: float = 0.12) -> None:
+        """The weapon grows out of the hand to its full length."""
+        self.unfolds = (self.time(at), seconds, start)
+
+    def held(self, t: float) -> tuple[str | None, float]:
+        """(what is in the hand, how much of its length is out)."""
+        w = next((w for q, w in reversed(self.holds) if q <= t + 1e-6), None)
+        if t < self.armed_from - 1e-6:
+            w = None
+        k = 1.0
+        if self.unfolds:
+            a, s, z = self.unfolds
+            k = z + (1 - z) * max(0.0, min(1.0, (t - a) / s)) ** 0.6 if t >= a else z
+        return w, k
+
     def mood(self, face: str, at=0.0) -> None:
         """The face from now on, for the pictures: calm, angry, grin, shout, hurt, closed, focus."""
         self.moods.append((self.time(at), face))
+
+
+GAITS = {  # stride, how far ahead a foot lands, share of the time it stands, lift, heel, arms, elbows, chest, bob, lean, how wide
+    "stroll": (2.3, 0.75, 0.62, 0.26, 36, 15, 14, 7, 0.05, -2, 0.36), "walk": (2.5, 0.85, 0.60, 0.3, 40, 26, 24, 12, 0.06, 4, 0.38), "run": (4.4, 0.85, 0.42, 0.7, 76, 54, 88, 24, 0.14, 18, 0.3), "sprint": (5.8, 0.95, 0.36, 0.95, 88, 72, 84, 30, 0.2, 30, 0.24)}
 
 
 def _near(d: float) -> float:
@@ -168,6 +261,7 @@ class Shot:
         self.marks: dict[str, float] = {}
         self.things: list[dict] = []
         self.hits: list[dict] = []
+        self.without: set[str] = set()
 
     def put(self, who: Fighter, at=None, face=None, stance: str | None = None, weapon: str | None = "same") -> Act:
         """Brings a fighter into this shot: where (right, forward) and which way. Left out, they go on where the last shot left them."""
@@ -210,6 +304,11 @@ class Shot:
         for k in keys:
             k = tuple(k) + (None,) * (6 - len(k))
             self.keys.append({"t": float(k[0]), "eye": k[1], "at": k[2], "fov": float(k[3] or (self.keys[-1]["fov"] if self.keys else 50)), "roll": float(k[4] if k[4] is not None else (self.keys[-1]["roll"] if self.keys else 0)), "how": k[5] or "smooth"})
+        return self
+
+    def cut_away(self, *tags: str) -> "Shot":
+        """Leave parts of the set out of this shot, because the camera stands where they are. Tags are given to `f.box(..., tag="left")`."""
+        self.without |= set(tags)
         return self
 
     def thing(self, id: str, keys: list, **box) -> None:
@@ -396,6 +495,11 @@ class Fight:
         self.shots.append(s)
         return s
 
+    @staticmethod
+    def spot(right: float, forward: float, up: float = 0.0, yaw: float = 0.0, pitch: float = 0.0, air: bool = False) -> B.Spot:
+        """A place for a foot, for `act.foot`: seen from between the feet, or with air=True beside the hips."""
+        return B.Spot(right, forward, up, yaw, pitch, air)
+
     @property
     def seconds(self) -> float:
         return round(sum(s.seconds for s in self.shots), 4)
@@ -451,3 +555,6 @@ def s_follow(s: Shot, v, t: float) -> np.ndarray:
     p = sum(hips(t + soft * (k / (n - 1) * 2 - 1)) * w[k] for k in range(n)) / w.sum()
     p = np.array([p[0], 0.0 if len(v) < 4 else p[1], p[2]])
     return p + a.place.r @ spot3(off)
+
+
+from . import pairs  # noqa: E402,F401  what two do together adds itself to Shot

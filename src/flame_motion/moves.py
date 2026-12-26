@@ -125,6 +125,189 @@ def block_hit(m: Move, at, hold=0.35, push=0.5):
     m.mark("blocked", t)
 
 
+@block("fight", "both forearms crossed in front of the face against a heavy blow that lands at `at`; the feet slide back with it")
+def guard(m: Move, at, power=1.0, hold=0.3):
+    t = m.time(at)
+    x = {"y": -0.5, "lean": 10, "bend": 12, "nod": 16, "turn": 0, "twist": 0, "l_raise": 78, "r_raise": 84, "l_out": -12, "r_out": -16, "l_roll": 72, "r_roll": 78, "l_elbow": 92, "r_elbow": 88}
+    hurt = x | {"lean": -8 * power, "bend": 24, "nod": 26, "y": -0.72, "fwd": -0.3 * power, "l_elbow": 108, "r_elbow": 104}
+    m.act("guard", [(t - 0.05, "snap", x), (t, "flow", x), (t + 0.08, "stop", hurt), (t + 0.08 + hold, "stop", _more(hurt, {}, 0.9))], back=0.34, moment=t, start=max(0, t - 0.2))
+    if power > 0.9:
+        m.go(t + 0.03, 0.34, -1.5 * power, ease="out")
+        for side, q in (("left", Spot(-0.62, 0.75, yaw=-6)), ("right", Spot(0.62, -0.55, yaw=-40))):
+            m.foot(side, t + 0.03, 0.3, q, 0.03, "out", 6, when=t + 0.37)
+    m.pause(t, 0.05 * power)
+    m.shake(t, 0.5 * power)
+    m.mark("blocked", t)
+
+
+@block("fight", "a blow from below lands under the chin: the head goes back, the body rises onto the toes, bent like a bow, and hangs there")
+def lifted(m: Move, at, power=1.0, hang=0.34):
+    t = m.time(at)
+    bow = {"lean": -9 * power, "bend": -24, "nod": -58, "fwd": -0.25, "y": 0.2, "l_raise": -18, "r_raise": -30, "l_out": 62, "r_out": 70, "l_elbow": 26, "r_elbow": 18}
+    m.act("lifted", [(t, "stop", {}), (t + 0.085, "snap", bow), (t + 0.085 + hang, "stop", {**bow, "lean": -13 * power, "bend": -29, "y": 0.1, "l_raise": -34, "r_raise": -44, "l_out": 74, "r_out": 80})], back=0.4, moment=t + 0.05, start=max(0, t - 0.02))
+    for side, x in (("left", -0.5), ("right", 0.5)):
+        m.foot(side, t + 0.01, 0.075, Spot(x, 0.1 if x < 0 else -0.25, 0.04, yaw=-x * 16, pitch=46), 0.02)
+        m.foot(side, t + 0.1 + hang, 0.24, None, 0.12)
+    m.pause(t, 0.07 * power)
+    m.shake(t, 0.8 * power)
+    m.mark("hurt", t)
+
+
+@block("fight", "a small jump over something that sweeps along the floor at `at`; high = knees at the chest, over a thrust")
+def hop(m: Move, at, high=False, air=0.34):
+    t = m.time(at)
+    H, A = (2.3, max(air, 0.5)) if high else (1.25, air)
+    t0, v = t - A / 2, 4 * H / A
+    tuck = {"y": H, "lean": 14, "bend": 26 if high else 16, "nod": 10, "_slope": {"y": (0.0, 0.0)}, **arm("wide", out=62, elbow=40), "l_raise": 40, "r_raise": 40}
+    m.act("hop", [(t0 - 0.05, "stop", {"y": -0.8, "lean": 20, "bend": 16, **arm("back")}), (t0, "flow", {"y": 0.05, "lean": 6, "bend": -4, "_slope": {"y": (v, v)}, **arm("wide", out=40, elbow=30)}), (t, "flow", tuck), (t0 + A, "flow", {"y": 0.0, "lean": 8, "bend": 6, "_slope": {"y": (-v, -v)}, **arm("wide", out=50, elbow=30)}), (t0 + A + 0.09, "stop", {"y": -0.9, "lean": 22, "bend": 18, **arm("open")})], back=0.26, moment=t, start=max(0, t0 - 0.16))
+    up = 1.35 if high else 0.95
+    for side, x in (("left", -0.5), ("right", 0.5)):
+        m.foot(side, t0 + 0.01, A * 0.42, Spot(x, 0.75, up, 0, 6, True), 0.0)
+        m.foot(side, t0 + A * 0.6, A * 0.4, None, 0.0)
+    m.mark("hop", t0)
+    m.mark("land", t0 + A)
+
+
+@block("fight", "a kick out of a run with the whole body behind it, through the air; it lands at `at`, forward studs after the take-off")
+def fly_kick(m: Move, at, leg="right", forward=6.0, height=1.5, power=1.4, air=None):
+    t = m.time(at)
+    A = air or 0.42
+    t0, k = t - A, 1 if leg == "right" else -1
+    v = 3.2 * height / A
+    p = lambda q: _for(leg, q)
+    up = p({"y": height * 0.8, "lean": 10, "bend": 20, "turn": 34, "twist": -20, "tilt": 8, "nod": 4, "_slope": {"y": (v * 0.5, v * 0.5)}, **arm("chin")})
+    fly = p({"y": height, "turn": 84, "twist": -46, "tilt": 58, "side": 6, "lean": 0, "bend": 0, "nod": 0, "fwd": 0.2, **arm("guard", "left", elbow=120), "r_raise": -24, "r_out": 34, "r_elbow": 20})
+    m.act("flying kick", [(t0 - 0.06, "stop", {"y": -0.9, "lean": 30, "bend": 18, **arm("back")}), (t0, "flow", {"y": 0.1, "lean": 16, "bend": 4, "_slope": {"y": (v, v)}, **arm("ahead", elbow=50, out=20)}), (t0 + A * 0.6, "flow", up), (t, "hit", fly), (t + 0.12, "stop", {**fly, "y": height * 0.92}), (t + 0.4, "stop", {"y": -0.95, "lean": 18, "bend": 16, "turn": 20 * k, **arm("open")})], back=0.3, moment=t, start=max(0, t0 - 0.2))
+    if forward:
+        m.go(t0 - 0.02, A + 0.02, forward, ease="even")
+    o = other(leg)
+    m.foot(leg, t0, 0.1, _spot(leg, Spot(0.45, -0.7, 0.1, 0, 60, True)), 0.0, "out")
+    m.foot(o, t0 - 0.02, A * 0.6, _spot(leg, Spot(-0.2, 0.4, 1.1, 20, 20, True)), 0.0, "out")
+    m.foot(leg, t0 + 0.1, A - 0.1 - m.rush(0.09), _spot(leg, Spot(0.4, 0.3, 1.5, 60, 10, True)), 0.0)
+    m.foot(leg, t - m.rush(0.09), m.rush(0.09), _spot(leg, Spot(2.55, 0.15, 1.35, 88, 0, True)), 0.0, "in")
+    m.foot(o, t + 0.12, 0.26, None, 0.0)
+    m.foot(leg, t + 0.16, 0.24, None, 0.1)
+    m.pause(t, 0.06 * power)
+    m.shake(t, 0.6 * power)
+    m.mark("takeoff", t0)
+    m.mark("hit", t)
+
+
+@block("fight", "pushed or landing with speed: the feet slide over the floor for some studs, low, one hand reaching down; back = away from where it faces")
+def skid(m: Move, at, back=5.0, seconds=0.6, hand="left", down=False):
+    t, T = m.time(at), seconds
+    g = hand[0]
+    low = {"y": -1.05, "lean": 34, "bend": 20, "nod": -18, "turn": -26, "twist": -8, "fwd": 0.25, **arm("back", other(hand), out=44, elbow=24), f"{g}_raise": 46, f"{g}_out": 22, f"{g}_roll": 0, f"{g}_elbow": 14}
+    m.act("skid", [(t + 0.09, "snap", low), (t + T * 0.7, "stop", {**low, "y": -1.2, "lean": 38}), (t + T, "stop", {**low, "y": -1.0, "lean": 28})], back=0.34, moment=t + 0.05, start=max(0, t - 0.04))
+    m.go(t, T, -back, ease="out")
+    for side, q in (("left", Spot(-0.78, 1.05, yaw=10)), ("right", Spot(0.78, -0.75, yaw=-52))):
+        m.foot(side, t + 0.01, T - 0.01, q, 0.02, "out", 4, when=t + T)
+    if down:
+        m.hand(hand, t + 0.14, (-0.9 if hand == "left" else 0.9, 0.2, 1.5), hold=T - 0.2, ease_in=0.1)
+    m.mark("skid", t)
+
+
+@block("fight", "struck so hard that it flies: thrown back through the air for some studs; land = feet, back, wall; turn over = whole turns in the air")
+def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, power=1.5):
+    t, A = m.time(at), air
+    end = t + A
+    v = 4 * height / A
+    fold = {"y": height * 0.4, "lean": 14, "bend": 44, "nod": 34, "fwd": -0.3, **arm("ahead", out=14, elbow=16)}
+    fly = {"y": height, "lean": -34, "bend": 30, "nod": 40, **arm("ahead", out=26, elbow=12), "_slope": {"y": (0.0, 0.0)}}
+    spin = -360 * turns
+    if land == "feet":
+        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": spin * 0.5 - (20 if turns else 34), "bend": 40 if turns else 30}), (end, "flow", {"y": -0.35, "lean": spin + 24, "bend": 20, "nod": -12, "_slope": {"y": (-v, -v)}, **arm("wide", out=54, elbow=30)})]
+        rows += [(end + 0.09, "stop", {"y": -1.35, "lean": spin + 40, "bend": 26, "nod": -26, **arm("back", out=50)})] + ([(end + 0.1, "wrap", {"y": -1.35, "lean": 40, "bend": 26, "nod": -26, **arm("back", out=50)})] if turns else []) + [(end + 0.36, "stop", {"y": -1.2, "lean": 34, "bend": 22, "nod": -24, **arm("back", out=40)})]
+    elif land == "wall":
+        slam = {"y": height * 0.55, "lean": -4, "bend": -10, "nod": -26, **arm("wide", out=74, elbow=30)}
+        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": -12}), (end, "hit", slam), (end + 0.09, "stop", {**slam, "bend": 8, "nod": 26, "y": height * 0.5}), (end + 0.45, "in", {})]
+        rows = rows[:-1] + [(end + 0.5, "stop", {"y": -1.75, "lean": -14, "bend": 26, "nod": 30, "l_raise": 20, "r_raise": 26, "l_out": 34, "r_out": 40, "l_elbow": 14, "r_elbow": 10}), (end + 0.9, "stop", {"y": -1.8, "lean": -14, "bend": 28, "nod": 38, "l_raise": 18, "r_raise": 24, "l_out": 32, "r_out": 36, "l_elbow": 12, "r_elbow": 10})]
+    else:
+        _pick({"feet": 1, "back": 1, "wall": 1}, land, "landing")
+        flat = {"lean": -90, "bend": -3, "nod": -80, "y": -2.6, "l_raise": 10, "r_raise": 24, "l_out": 62, "r_out": 74, "l_elbow": 14, "r_elbow": 34}
+        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": -60}), (end, "hit", {**flat, "nod": -20, "bend": 10}), (end + 0.12, "flow", {**flat, "y": -2.0, "bend": 16, "nod": -30, "l_raise": 40, "r_raise": 50}), (end + 0.28, "hit", flat), (end + 0.7, "stop", flat)]
+        m.stays = True
+    m.act("launched", rows, back=0.4 if land == "feet" else None, moment=t + 0.05, start=max(0, t - 0.01))
+    m.go(t + 0.03, A, -back, ease="even")
+    if land == "back":
+        m.go(end, 0.35, -back * 0.16, ease="out")
+    for side, x in (("left", -0.5), ("right", 0.5)):
+        s = 1 if x > 0 else -1
+        m.foot(side, t + 0.03, 0.1, Spot(x, 0.75, 0.35, 0, -20, True), 0.0, "out")
+        m.foot(side, t + 0.13, A * 0.5, Spot(x * 1.1, 0.95 if s > 0 else 0.55, 0.75 if s > 0 else 0.3, 0, -14, True), 0.0)
+        if land == "feet":
+            m.foot(side, end - A * 0.3, A * 0.3, Spot(x * 1.5, 0.7 if s < 0 else -0.65, yaw=-20 * s), 0.0)
+        elif land == "wall":
+            m.foot(side, end + 0.12, 0.36, Spot(x * 1.2, 1.5 + 0.2 * s, yaw=-14 * s, pitch=-10), 0.0, "in", when=end + 0.5)
+        else:
+            m.foot(side, end - 0.05, 0.2, Spot(x * 1.2, 0.0, 0.1, -10 * s, -40, True), 0.0)
+    m.shake(end, 0.4 * power)
+    m.mark("launched", t)
+    m.mark("land", end)
+
+
+@block("weapon", "turn what is held round in the hand; way = front (a wheel before the body), side (a wheel beside it), over (round over the head)")
+def twirl(m: Move, at, seconds=0.8, turns=2, way="front", hand_high=0.0):
+    _armed(m, "twirl")
+    t, T = m.time(at), seconds
+    base = _pick({"front": {"w_plane": 90, "w_turn": 80, "w_angle": 40, "w_reach": 0.9, "w_high": 0.1 + hand_high, "turn": -6, "twist": 0}, "side": {"w_plane": 90, "w_turn": -8, "w_angle": 30, "w_reach": 0.95, "w_high": -0.2 + hand_high, "turn": -24, "twist": -14}, "over": {"w_plane": 6, "w_turn": 0, "w_angle": 60, "w_reach": 0.7, "w_high": 1.5 + hand_high, "turn": 0, "twist": 0}}, way, "way to twirl")
+    body = {"y": -0.4, "lean": 4, "bend": 4, "w_hold": 1, **base, **arm("open", "left", out=40)}
+    n = max(3, round(4 * turns))
+    rows = [(t + T * i / n, "stop" if i in (0, n) else "flow", {**body, "w_lag": 360 * turns * i / n, "side": 5 * math.sin(2 * math.pi * i / n), "twist": base["twist"] + 10 * math.sin(4 * math.pi * i / n)}) for i in range(n + 1)]
+    m.act("twirl", rows + [(t + T + 0.005, "wrap", {**body, "w_lag": 0})], back=0.24, moment=t, start=max(0, t - 0.2))
+    m.mark("twirl", t)
+
+
+@block("fight", "a heavy foot comes down on a place in front; at is when it lands")
+def stomp(m: Move, at, leg="right", forward=2.0, power=1.2):
+    t = m.time(at)
+    p = lambda q: _for(leg, q)
+    m.act("stomp", [(t - 0.12, "stop", p({"y": -0.1, "lean": -10, "bend": 14, "turn": 8, "nod": 24, **arm("open", out=44)})), (t, "hit", p({"y": -0.75, "lean": 20, "bend": 20, "fwd": 0.7, "nod": 20, **arm("back", out=40)})), (t + 0.2, "stop", p({"y": -0.85, "lean": 24, "bend": 22, "fwd": 0.8, "nod": 18, **arm("back", out=36)}))], back=0.3, moment=t, start=max(0, t - 0.36))
+    m.foot(leg, t - 0.34, 0.24, _spot(leg, Spot(0.5, 1.4, 1.5, 0, -12)), 0.1)
+    m.foot(leg, t - 0.09, 0.09, _spot(leg, Spot(0.45, forward, yaw=0)), 0.0, "in")
+    m.pause(t, 0.03 * power)
+    m.shake(t, 0.5 * power)
+    m.mark("stomp", t)
+
+
+@block("moving", "up a wall in some steps, over backwards or forwards in the air, and down; side = the wall is on the left or right; at is the first step on it")
+def wall_run(m: Move, at, side="right", out=5.5, height=5.0, seconds=0.45, air=0.5, forward=6.0, turns=1):
+    t, T = m.time(at), seconds
+    k = 1 if side == "right" else -1  # tilt is positive to the left: feet to a wall on the right mean leaning left
+    v = 3.0 * height / T
+    side_on = {"tilt": 62 * k, "lean": 14, "bend": 10, "nod": -6, "look": 20 * k}
+    rows = [(t - 0.08, "stop", {"y": -0.7, "lean": 26, "bend": 14, **arm("back")}), (t, "flow", {"y": 0.4, **side_on, "tilt": 30 * k, **arm("open", elbow=80)}), (t + T * 0.5, "flow", {"y": height * 0.62, **side_on, "l_raise": 50, "r_raise": -30, "l_elbow": 80, "r_elbow": 80}), (t + T, "flow", {"y": height, **side_on, "tilt": 80 * k, "l_raise": -30, "r_raise": 50, "l_elbow": 80, "r_elbow": 80}),
+            (t + T + air * 0.5, "flow", {"y": height * 0.95, "tilt": 20 * k, "lean": 190 * turns, "bend": 34, "nod": 10, **arm("fold", elbow=70)}), (t + T + air, "flow", {"y": -0.2, "tilt": 0, "lean": 360 * turns + 20, "bend": 16, **arm("wide", out=60)}), (t + T + air + 0.1, "stop", {"y": -1.3, "tilt": 0, "lean": 360 * turns + 34, "bend": 26, "nod": -18, **arm("open", out=60)}), (t + T + air + 0.105, "wrap", {"y": -1.3, "lean": 34, "bend": 26, "nod": -18, **arm("open", out=60)})]
+    m.act("wall run", rows, back=0.34, moment=t, start=max(0, t - 0.24))
+    m.go(t - 0.16, 0.16, forward * 0.1, out * k, ease="in")
+    m.go(t, T, forward * 0.55, 0, ease="even")
+    m.go(t + T, air, forward * 0.35, -out * k, ease="even")
+    legs = ("left", "right") if side == "right" else ("right", "left")
+    n = 4
+    for i in range(n):
+        f = legs[i % 2]
+        x = -0.42 if f == "left" else 0.42
+        m.foot(f, max(0, t - 0.1 + T * i / n), T / n * 0.9, Spot(x, 0.95, 0.35, 0, -10, True), 0.0)
+        m.foot(f, t - 0.1 + T * (i + 1) / n, T / n * 0.8, Spot(x, -0.7, 0.2, 0, 30, True), 0.0)
+    for f, x in (("left", -0.45), ("right", 0.45)):
+        m.foot(f, t + T + 0.05, air * 0.4, Spot(x, 0.7, 1.0, 0, 10, True), 0.0)
+        m.foot(f, t + T + air * 0.62, air * 0.38, None, 0.0)
+    m.mark("wall", t)
+    m.mark("land", t + T + air)
+
+
+@block("moving", "from the back onto the feet in one go: the legs swing over, the hands push, the body flies up; at is when the feet land")
+def kip_up(m: Move, at, seconds=0.5):
+    t, T = m.time(at), seconds
+    ball = {"y": -2.0, "lean": -128, "bend": 40, "nod": -10, "l_raise": 172, "r_raise": 172, "l_out": 10, "r_out": 10, "l_elbow": 110, "r_elbow": 110}
+    m.act("kip up", [(t - T * 0.62, "stop", ball), (t - T * 0.25, "flow", {"y": -0.9, "lean": -62, "bend": -34, "nod": -30, **arm("up", elbow=20)}), (t, "hit", {"y": -0.95, "lean": -6, "bend": -20, "nod": 0, "fwd": 0.2, **arm("up", out=40, elbow=20)}), (t + 0.12, "stop", {"y": -1.05, "lean": 20, "bend": 18, **arm("open", out=40)})], back=0.3, moment=t, start=max(0, t - T))
+    for side, x in (("left", -0.45), ("right", 0.45)):
+        m.foot(side, max(0, t - T), T * 0.38, Spot(x, 1.35, 1.5, 0, 0, True), 0.0)
+        m.foot(side, t - T * 0.6, T * 0.6, Spot(x * 1.3, 0.35 if x < 0 else -0.15, yaw=-10 * x), 0.0, "in")
+    m.go(t - T * 0.6, T * 0.6, 1.6, ease="even")
+    m.mark("land", t)
+
+
 @block("fight", "get out of the way: way = back, left, right, duck; at is when the blow passes")
 def dodge(m: Move, at, way="back", far=1.0):
     t = m.time(at)

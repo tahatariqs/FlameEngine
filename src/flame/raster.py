@@ -23,6 +23,7 @@ class Canvas:
         self.stage = stage
         self.exposure = 1.0
         self.additive_area = 0.0
+        self.light, self.shade = LIGHT, 0.36  # where the light comes from, and how bright its far side stays
 
     def project(self, P):
         q = (np.asarray(P, float) - self.cam.p) @ self.cam.r
@@ -96,7 +97,7 @@ class Canvas:
         z = 1 / np.maximum(1e-9, a / s[0, 2] + b / s[1, 2] + c / s[2, 2])
         zb = self.z[box[2]:box[3], box[0]:box[1]]
         m = inside & (z < zb)
-        lit = emissive + (1 - emissive) * (0.36 + 0.64 * max(0.0, float(n @ LIGHT)))
+        lit = emissive + (1 - emissive) * (self.shade + (1 - self.shade) * max(0.0, float(n @ self.light)))
         im = self.img[box[2]:box[3], box[0]:box[1]]
         im[m] = im[m] * (1 - opacity) + np.asarray(color, np.float32) * lit * opacity
         if opacity > 0.6:
@@ -116,7 +117,7 @@ class Canvas:
         nz = np.sqrt(np.clip(1 - q * q, 0, 1))
         z = s[2] - r * nz
         n = ((xx - s[0]) / R)[..., None] * self.cam.r[:, 0] - ((yy - s[1]) / R)[..., None] * self.cam.r[:, 1] + nz[..., None] * self.cam.r[:, 2]
-        lit = emissive + (1 - emissive) * (0.36 + 0.64 * np.clip(n @ LIGHT, 0, 1))
+        lit = emissive + (1 - emissive) * (self.shade + (1 - self.shade) * np.clip(n @ self.light, 0, 1))
         zb = self.z[y0:y1, x0:x1]
         m = (z < zb) & (cov > 0)
         im = self.img[y0:y1, x0:x1]

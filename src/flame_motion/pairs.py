@@ -1,0 +1,248 @@
+"""What two people do together: blows with their answers, throws, holds. Every function takes the shot first and two of its acts."""
+from __future__ import annotations
+
+import math
+
+from flame.core import FlameError
+
+from .body import Spot
+from .fight import Act, Shot
+from .kit import STANCES, _pick, arm, other
+
+PAIRS: dict[str, tuple] = {}
+
+
+def pair(about: str):
+    def keep(fn):
+        PAIRS[fn.__name__] = (about, fn)
+        fn.__doc__ = fn.__doc__ or about
+        setattr(Shot, fn.__name__, fn)
+        return fn
+    return keep
+
+
+# way: (hand or leg, the place it goes for, distance between the two when it lands, how high it comes)
+BLOWS = {
+    "straight": ("hand", "chin", 3.9), "jab": ("hand", "face", 3.9), "hook": ("hand", "cheek", 3.4), "uppercut": ("hand", "chin", 3.0), "hammer": ("hand", "top", 3.3), "palm": ("hand", "chest", 3.7), "gut": ("hand", "belly", 3.6),
+    "front": ("leg", "belly", 3.9), "round": ("leg", "cheek", 3.7), "low": ("leg", "shin", 3.4), "side": ("leg", "chest", 4.2), "spin": ("leg", "chest", 4.2),
+}
+ANSWERS = "take, slap, cross, duck, lean, slip, hop, miss"
+
+
+def _strike(a: Act, t: float, way: str, hand: str, power: float, charge: float) -> str:
+    kind = BLOWS[way][0]
+    if kind == "hand":
+        a.punch(t, hand, way={"palm": "straight", "gut": "straight"}.get(way, way), power=power, charge=charge)
+        return hand
+    a.kick(t, hand, way=way, power=power, charge=charge)
+    return hand + "-foot"
+
+
+@pair("a blow and what the other one does about it. way = straight, jab, hook, uppercut, hammer, palm, gut, front, round, low, side, spin; answer = " + ANSWERS)
+def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="right", power=1.0, charge=0.0, gap=None, step=0.3, side=0.0) -> str:
+    """`at` is the contact. The one who strikes steps to the right distance first (step=0 leaves the feet alone)."""
+    t = a.time(at)
+    kind, spot, reach_ = _pick(BLOWS, way, "blow")
+    gap = gap or reach_
+    if step:
+        a.close(t, b, gap, step, side=side)
+    limb = _strike(a, t, way, hand, power, charge)
+    m = 1 if hand == "right" else -1  # seen by the one who is hit, a right hand comes from the left
+    if spot == "cheek":
+        spot = "left-cheek" if m > 0 else "right-cheek"
+    if spot == "shin":
+        spot = "left-shin" if m > 0 else "right-shin"
+    if answer == "take":
+        a.touch(limb, t, (b, spot), hold=0.06, ease_in=0.09, ease_out=0.2, stretch=0.6 if power > 1 else 0.45)
+        where = "body" if spot in ("chest", "belly") else "head"
+        if way == "uppercut":
+            b.lifted(t, power)
+        elif way == "low":
+            b.keys([(t + 0.07, "snap", {"tilt": 16 * m, "side": -14 * m, "y": -0.6, "nod": 16, **arm("open", out=40)}), (t + 0.25, "stop", {"tilt": 10 * m, "side": -8 * m, "y": -0.5, "nod": 20, **arm("open")})], back=0.3)
+        else:
+            b.hurt(t, where, power, {"hook": "left" if m > 0 else "right", "round": "left" if m > 0 else "right"}.get(way, "front"))
+        s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way=way)
+    elif answer == "slap":  # an open hand wipes it past the head
+        guard = "left" if m > 0 else "right"
+        g, low = guard[0], spot in ("belly", "chest")
+        a.touch(limb, t, (b, "chin" if not low else "belly", (-0.95 * m, 0.05, 0.55)), hold=0.02, ease_in=0.09, ease_out=0.16, assist=0.4)
+        wind = {f"{g}_raise": 40, f"{g}_out": 58, f"{g}_roll": 0, f"{g}_elbow": 70, "twist": 16 * m, "y": -0.3}
+        hit = {f"{g}_raise": 78 if not low else 40, f"{g}_out": 6, f"{g}_roll": 40, f"{g}_elbow": 60, "twist": -16 * m, "turn": -8 * m, "side": -9 * m, "look": 0, "lean": -4, "y": -0.36}
+        after = {**hit, f"{g}_out": -26, f"{g}_raise": hit[f"{g}_raise"] - 26, f"{g}_elbow": 74, "twist": -30 * m, "turn": -14 * m}
+        b.act("slap", [(t - 0.09, "stop", wind), (t, "hit", hit), (t + 0.085, "stop", after), (t + 0.17, "stop", after)], back=0.2, moment=t, start=max(0.0, t - 0.2))
+        b.touch(guard, t, (a, ("right" if m > 0 else "left") + "-wrist"), hold=0.02, ease_in=0.1, ease_out=0.14, assist=0.25, gap=0.4)
+        s.mark("slap", t, who=b.who.id, on=a.who.id, power=power * 0.6, way=way)
+    elif answer == "cross":
+        a.touch(limb, t, (b, "left-forearm"), hold=0.06, ease_in=0.09, ease_out=0.2, gap=0.5)
+        b.guard(t, power)
+        s.mark("blocked", t, who=a.who.id, on=b.who.id, power=power, way=way)
+    elif answer == "duck":
+        b.dodge(t, "duck")
+        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+    elif answer == "lean":
+        b.dodge(t, "back", far=0.0)
+        a.touch(limb, t, (b, spot, (0, 0, 0.75)), hold=0.03, ease_in=0.09, ease_out=0.2)
+        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+    elif answer == "slip":
+        b.dodge(t, "right" if m > 0 else "left", far=0.0)
+        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+    elif answer == "hop":
+        b.hop(t)
+        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+    elif answer == "miss":
+        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+    else:
+        raise FlameError(f"There is no answer called '{answer}'.", "unknown-name", fix="There is: " + ANSWERS)
+    return limb
+
+
+@pair("two fighters face each other: gap studs apart round a place, along a direction in degrees")
+def face_off(s: Shot, a, b, gap=8.0, at=(0, 0), along=0.0, **k) -> tuple[Act, Act]:
+    r = math.radians(along)
+    d = (-math.sin(r) * gap / 2, math.cos(r) * gap / 2)
+    A = s.put(a, (at[0] - d[0], at[1] - d[1]), along, **k)
+    return A, s.put(b, (at[0] + d[0], at[1] + d[1]), along + 180, **k)
+
+
+def _floor(x: float, f: float, yaw=0.0, pitch=0.0, y=0.0) -> Spot:
+    return Spot(x, f, y, yaw, pitch)
+
+
+@pair("strength against strength: the one drives a blade or both fists at the other's face, who holds both wrists. Nobody moves, both shake")
+def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, gap=2.55, sway=0.35) -> None:
+    """`a` pushes, `b` holds. `sway` is how far they give way, now to one side, now to the other."""
+    t, T = a.time(at), seconds
+    push = {"y": -0.62, "lean": 20, "bend": 14, "nod": -8, "turn": 0, "twist": 0, "fwd": 0.3, "l_raise": 84, "r_raise": 88, "l_out": -10, "r_out": -14, "l_roll": 30, "r_roll": 30, "l_elbow": 38, "r_elbow": 34, "w_hold": 0}
+    hold = {"y": -0.72, "lean": -10, "bend": 6, "nod": -4, "turn": 0, "twist": 0, "fwd": -0.1, "l_raise": 78, "r_raise": 78, "l_out": 24, "r_out": 24, "l_roll": 10, "r_roll": 10, "l_elbow": 66, "r_elbow": 66, "w_hold": 0}
+    n = max(2, round(T / 0.45))
+    for who, base, k in ((a, push, 1), (b, hold, -1)):
+        rows = [(t + 0.02, "stop", base)]
+        for i in range(1, n + 1):
+            u = (1 if i % 2 else -1) * sway
+            rows.append((t + T * i / n, "flow" if i < n else "stop", {**base, "lean": base["lean"] + 9 * u * k, "twist": 14 * u * k, "side": 7 * u, "fwd": base["fwd"] + 0.35 * u * k, "y": base["y"] - 0.08 * (i % 2)}))
+        who.act("clinch", rows, back=None, moment=t, start=max(0.0, t - 0.2))
+        who.foot("left", max(0.0, t - 0.2), 0.18, _floor(-0.75, 0.95 if k > 0 else 0.85, 4))
+        who.foot("right", max(0.0, t - 0.1), 0.18, _floor(0.75, -0.95, -34))
+        who.tremble(t + 0.05, T, 1.5 * power)
+    a.touch("right", t, (b, "face", (0.12, -0.05, 0.95)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0.5)
+    a.touch("left", t, (a, "right-hand", (0, 0, 0)), hold=T, ease_in=0.12, ease_out=0.1, gap=0.55, assist=0)
+    b.touch("left", t, (a, "right-wrist"), hold=T, ease_in=0.12, ease_out=0.1, gap=0.5, assist=0.3)
+    b.touch("right", t, (a, "left-wrist"), hold=T, ease_in=0.12, ease_out=0.1, gap=0.5, assist=0.3)
+    s.mark("clinch", t, who=a.who.id, on=b.who.id, power=power)
+
+
+@pair("a foot hooks behind the other one's heel and pulls the leg away")
+def hook_leg(s: Shot, a: Act, b: Act, at, leg="right", power=1.0) -> None:
+    t = a.time(at)
+    o = "left" if leg == "right" else "right"
+    m = 1 if leg == "right" else -1
+    a.foot(leg, t - 0.3, 0.2, Spot(0.15 * m, 1.9, 0.35, 20 * m, 10), 0.25)
+    a.foot(leg, t, 0.16, Spot(0.5 * m, 0.3, 0.1, -10 * m, 24), 0.05, "out")
+    a.foot(leg, t + 0.2, 0.22, None, 0.0)
+    a.touch(leg + "-foot", t, (b, o + "-calf", (0, -0.35, 0)), hold=0.05, ease_in=0.14, ease_out=0.12, gap=-0.1, assist=0.3)
+    b.foot(o, t + 0.02, 0.16, Spot(-0.5 * m, 1.5, 0.9, 0, -30), 0.2, "out")
+    s.mark("hook", t, who=a.who.id, on=b.who.id, power=power)
+
+
+@pair("both palms, or one, land in the middle of somebody and throw them off their feet; back = how far, land = feet, back, wall")
+def blast(s: Shot, a: Act, b: Act, at, back=12.0, height=2.0, air=0.6, land="feet", power=1.8, gap=3.0, step=0.2, turns=0) -> None:
+    t = a.time(at)
+    if step:
+        a.close(t, b, gap, step)
+    wind = {"y": -0.85, "lean": 4, "bend": 10, "fwd": -0.35, "turn": -20, "twist": -18, "l_raise": 6, "r_raise": -6, "l_out": 10, "r_out": 14, "l_roll": 30, "r_roll": 30, "l_elbow": 116, "r_elbow": 118}
+    hit = {"y": -0.6, "lean": 18, "bend": 10, "fwd": 0.6, "turn": 0, "twist": 0, "nod": -6, "aim_r": (0.35, 3.4, 4.6), "aim_l": (-0.35, 3.4, 4.6), "r_elbow": 6, "l_elbow": 6, "r_wrist": 60, "l_wrist": 60, "r_roll": 0, "l_roll": 0}
+    a.act("blast", [(t - 0.09, "stop", wind), (t, "hit", hit), (t + 0.1, "stop", {**hit, "lean": 22, "fwd": 0.75}), (t + 0.45, "stop", {**hit, "lean": 20, "fwd": 0.7})], back=0.4, moment=t, start=max(0.0, t - 0.34))
+    a.foot("left", t - 0.1, 0.1, Spot(-0.7, 1.3), 0.15, "in")
+    for h in ("right", "left"):
+        a.touch(h, t, (b, "chest", (0.3 if h == "left" else -0.3, -0.35, 0)), hold=0.03, ease_in=0.08, ease_out=0.12, stretch=0.6)
+    b.launched(t, back, height, air, land, turns, power)
+    a.pause(t, 0.07 * power)
+    a.shake(t, 0.8 * power)
+    s.mark("hit", t, who=a.who.id, on=b.who.id, spot="chest", power=power, way="blast")
+
+
+@pair("somebody is taken off the feet and both roll over the floor in each other's arms; the one who jumped ends on top")
+def tumble(s: Shot, a: Act, b: Act, at, seconds=0.7, turns=1.0, far=6.0) -> None:
+    """`at` is when they meet. `a` jumps at `b`. They roll the way `a` came."""
+    t, T = a.time(at), seconds
+    a.close(t, b, 1.5, 0.22)
+    dive = {"y": -0.5, "lean": 58, "bend": 4, "nod": -40, "turn": 0, "twist": 0, **arm("ahead", out=16, elbow=30)}
+    grab = {"bend": 6, "nod": 10, "turn": 0, "twist": 0, "l_raise": 74, "r_raise": 74, "l_out": 10, "r_out": 10, "l_roll": 40, "r_roll": 40, "l_elbow": 64, "r_elbow": 64}
+    n = max(6, round(8 * turns))
+    lead = 0.8
+    rows = {a: [(t, "hit", dive)], b: [(t, "stop", {"lean": -8, "bend": 10, "nod": 10, **arm("open", out=40)})]}
+    for i in range(n + 1):
+        u = i / n
+        q = 90 + 360 * turns * u  # which way up the one on top is: 90 lies on the chest
+        for who, k in ((a, 0), (b, 180)):
+            ang = math.radians(q - 90 + k)
+            rows[who].append((t + 0.12 + (T - 0.12) * u, "flow" if i < n else "stop", {**grab, "tilt": 90 if who is a else -90, "lean": q - 90 if who is a else q - 90, "side": 0, "y": -1.95 + lead * 0.85 * math.cos(ang), "fwd": (lead * math.sin(ang)) * (1 if who is a else -1) + (0.75 if who is a else -0.0)}))
+    for who in (a, b):
+        who.act("tumble", rows[who], back=None, moment=t, start=max(0.0, t - (0.22 if who is a else 0.02)))
+        for side, x in (("left", -0.5), ("right", 0.5)):
+            who.foot(side, t + 0.01, 0.16, Spot(x, 0.5 if x > 0 else -0.1, 0.4 if x > 0 else 0.15, 0, 30, True), 0.0)
+        who.go(t + 0.02, T, far if who is a else -far, ease="out")
+    s.mark("hit", t, who=a.who.id, on=b.who.id, power=1.0, way="tackle")
+
+
+@pair("the one lying underneath puts both feet into the other and throws them over the head")
+def flip_over(s: Shot, a: Act, b: Act, at, far=7.0, height=3.2, air=0.55) -> None:
+    """`a` lies on the back, `b` is over them. `at` is when the legs stretch."""
+    t = a.time(at)
+    ball = {"y": -2.3, "lean": -104, "bend": 34, "nod": -20, **arm("ahead", out=12, elbow=30)}
+    a.act("flip over", [(t - 0.1, "stop", ball), (t, "hit", {**ball, "y": -2.05, "lean": -122, "bend": 18}), (t + 0.12, "stop", {**ball, "lean": -138, "bend": 30}), (t + 0.3, "flow", {**ball, "lean": -92, "bend": 40})], back=None, moment=t, start=max(0.0, t - 0.34))
+    for side, x in (("left", -0.4), ("right", 0.4)):
+        a.foot(side, max(0.0, t - 0.3), 0.2, Spot(x, 1.1, 1.25, 0, -30, True), 0.0)
+        a.foot(side, t - 0.09, 0.09, Spot(x, 1.55, 0.15 + 0.6, 0, -50, True), 0.0, "in")
+        a.touch(side + "-foot", t - 0.08, (b, "belly", (x, 0.1, 0)), hold=0.08, ease_in=0.12, ease_out=0.08, assist=0, gap=0.1)
+    v = 4 * height / air
+    b.act("thrown over", [(t - 0.02, "stop", {"y": -1.0, "lean": 48, "bend": 24, **arm("ahead", elbow=20)}), (t + air * 0.35, "flow", {"y": height * 0.9, "lean": 130, "bend": 20, "nod": 0, "_slope": {"y": (v * 0.5, v * 0.5)}, **arm("wide", elbow=30)}), (t + air * 0.6, "flow", {"y": height * 0.86, "lean": 220, "bend": 34, **arm("wide", elbow=40)}),
+                          (t + air, "flow", {"y": -0.5, "lean": 384, "bend": 24, "_slope": {"y": (-v, -v)}, **arm("wide", out=50)}), (t + air + 0.09, "stop", {"y": -1.3, "lean": 398, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.1, "wrap", {"y": -1.3, "lean": 38, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.4, "stop", {"y": -1.1, "lean": 30, "bend": 20, "nod": -16, **arm("open")})], back=0.3, moment=t + 0.05, start=max(0.0, t - 0.2))
+    b.go(t, air, far, ease="even")
+    for side, x in (("left", -0.5), ("right", 0.5)):
+        b.foot(side, t, 0.16, Spot(x, 0.2, 0.5, 0, 40, True), 0.0)
+        b.foot(side, t + air * 0.6, air * 0.4, Spot(x * 1.4, 0.7 if x < 0 else -0.6, yaw=-20 * x), 0.0)
+    s.mark("throw", t, who=a.who.id, on=b.who.id, power=1.4)
+    s.mark("land", t + air, who=b.who.id, power=1.0)
+
+
+@pair("two hands on somebody else's shaft: the one holds the weapon, the other takes hold of it and both pull")
+def wrestle(s: Shot, a: Act, b: Act, at, seconds=1.0, power=1.0, grips=(1.9, 2.9), sway=0.7) -> None:
+    """`a` holds the weapon, `b` catches it at `at`."""
+    t, T = b.time(at), seconds
+    base = {"y": -0.7, "lean": 2, "bend": 8, "turn": 10, "twist": 6, "l_raise": 70, "r_raise": 70, "l_out": 10, "r_out": 10, "l_roll": 10, "r_roll": 10, "l_elbow": 60, "r_elbow": 60}
+    n = max(2, round(T / 0.3))
+    rows = [(t, "snap", base)]
+    for i in range(1, n + 1):
+        u = (1 if i % 2 else -1) * sway
+        rows.append((t + T * i / n, "flow" if i < n else "stop", {**base, "fwd": 0.45 * u, "lean": -12 * u, "twist": 18 * u, "turn": 10 + 8 * u, "x": 0.2 * u, "y": -0.7 - 0.12 * (i % 2)}))
+    b.act("wrestle", rows, back=0.2, moment=t, start=max(0.0, t - 0.2))
+    held = [(t, "flow", {"w_plane": 0, "w_angle": 0, "w_lag": 0, "w_reach": 1.05, "w_high": 0.1, "y": -0.6, "lean": 8, "bend": 8, "turn": -20, "twist": -10})]
+    for i in range(1, n + 1):
+        u = (1 if i % 2 else -1) * sway
+        held.append((t + T * i / n, "flow" if i < n else "stop", {**held[0][2], "fwd": -0.4 * u, "lean": 8 + 12 * u, "twist": -10 - 16 * u, "w_lag": 16 * u, "w_high": 0.1 + 0.3 * u}))
+    a.act("wrestle", held, back=0.2, moment=t, start=max(0.0, t - 0.1))
+    for h, d in zip(("left", "right"), grips):
+        b.touch(h, t, (a, "blade", d), hold=T, ease_in=0.1, ease_out=0.1, gap=0.0, assist=0.4)
+    a.tremble(t, T, 1.0 * power)
+    b.tremble(t, T, 1.0 * power)
+    s.mark("catch", t, who=b.who.id, on=a.who.id, power=power)
+
+
+@pair("two weapons meet between the two; way = how each one cuts, seconds = how long they stay locked and push")
+def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power=1.0, gap=5.0, step=0.25) -> None:
+    t = a.time(at)
+    if step:
+        a.close(t, b, gap, step)
+    for who, way in zip((a, b), ways):
+        who.slash(t, way, power=power)
+        if seconds:
+            lock = {"y": -0.7, "lean": 20, "bend": 12, "nod": -4, "turn": -8, "twist": -8, "fwd": 0.45, "w_plane": 78, "w_angle": 28, "w_lag": 40, "w_reach": 1.12, "w_high": 0.1, **arm("ahead", "left", elbow=70, out=-10)}
+            n = max(2, round(seconds / 0.4))
+            rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 20 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.45 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": 0.1 + 0.1 * (i % 2), "twist": -8 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
+            who.act("lock", rows, back=0.25, moment=t + 0.05, start=t + 0.03)
+            who.tremble(t + 0.1, seconds, 1.2 * power)
+    s.mark("clash", t, who=a.who.id, on=b.who.id, power=power)
+
+
+__all__ = ["BLOWS", "PAIRS", "Spot", "STANCES", "other", "pair", "trade"]

@@ -52,6 +52,9 @@ STANCES = {
     "power": ({"y": -0.46, "lean": 8, "bend": 6, "nod": -6, **arm("fists")}, Spot(-1.0, 0.1, yaw=22), Spot(1.0, -0.1, yaw=-22), "wide and low, gathering strength"),
     "crouch": ({"y": -0.95, "lean": 26, "bend": 18, **arm("open", elbow=60)}, Spot(-0.6, 0.55, yaw=6), Spot(0.6, -0.5, yaw=-16), "low, sneaking or landing"),
     "hover": ({"y": 1.3, "lean": 6, "bend": -4, "nod": -4, **arm("open", out=40, elbow=34)}, Spot(-0.46, -0.12, 0.05, 6, 38, True), Spot(0.5, -0.5, 0.42, -8, 58, True), "floating in the air"),
+    "kneel": ({"y": -1.3, "lean": 16, "bend": 14, "nod": 0, "fwd": 0.1, **arm("open", elbow=60)}, Spot(-0.62, 0.95, yaw=4), Spot(0.6, -0.95, 0.05, yaw=-10, pitch=72), "one knee on the floor"),
+    "lying": ({"y": -2.6, "lean": -90, "bend": -3, "nod": -76, "l_raise": 12, "r_raise": 20, "l_out": 46, "r_out": 58, "l_elbow": 18, "r_elbow": 30}, Spot(-0.55, 0.12, 0.1, 6, -34, True), Spot(0.6, 0.5, 0.42, -8, -10, True), "flat on the back"),
+    "slumped": ({"y": -1.95, "fwd": -0.1, "lean": -16, "bend": 26, "nod": 34, "l_raise": 16, "r_raise": 22, "l_out": 34, "r_out": 40, "l_elbow": 12, "r_elbow": 14}, Spot(-0.7, 1.75, 0.0, 12, -16), Spot(0.8, 1.45, 0.0, -18, -8), "sitting on the floor against a wall"),
     "tired": ({"y": -0.2, "lean": 20, "bend": 26, "nod": 12, **arm("hang", elbow=20, out=6)}, Spot(-0.6, 0.12, yaw=10), Spot(0.6, -0.12, yaw=-10), "worn out, hurt"),
 }
 WEAPONS = {  # (blocks drawn in the picture: size, how far along the blade its middle is, colour), hands, stance, weight
@@ -61,6 +64,8 @@ WEAPONS = {  # (blocks drawn in the picture: size, how far along the blade its m
     "hammer": ([((0.24, 0.24, 4.2), 1.3, "#6B4A33"), ((2.0, 1.3, 1.2), 3.3, "#8A93A3")], 2, "greatsword", 1.6),
     "axe": ([((0.22, 0.22, 3.6), 1.1, "#6B4A33"), ((1.5, 0.16, 1.1), 2.6, "#B9C4D2")], 2, "greatsword", 1.4),
     "spear": ([((0.18, 0.18, 6.4), 1.0, "#6B4A33"), ((0.4, 0.1, 1.0), 4.6, "#D7DEE8")], 2, "greatsword", 1.1),
+    "rod": ([((0.2, 0.2, 4.2), 0.9, "#AEB8C6"), ((0.28, 0.28, 0.5), -1.1, "#4C5666"), ((0.28, 0.28, 0.4), 2.95, "#4C5666")], 1, "sword", 0.9),
+    "knife": ([((0.2, 0.09, 1.25), 1.0, "#DCE4EE"), ((0.2, 0.2, 0.7), 0.0, "#2A2230")], 1, "sword", 0.7),
     "staff": ([((0.2, 0.2, 5.0), 0.7, "#5B4132"), ((0.6, 0.6, 0.6), 3.3, "#7FD4FF")], 1, "sword", 1.0),
 }
 FEEL = {"bigger": "goes further back, further forward and leans harder", "snappier": "the hit itself is faster", "heavier": "longer wind-up, a longer stop on the hit, a slower way back", "looser": "limbs overshoot and settle",
@@ -248,6 +253,7 @@ class Move:
         S = STANCES[self.first]
         b = Body(S[0], (S[1], S[2]))
         b.two_hands = bool(self.weapon and WEAPONS[self.weapon][1] == 2)
+        b.grips = (0.5, -0.75) if self.weapon == "spear" else b.grips
         b.blade = max(a + s[2] / 2 for s, a, _ in WEAPONS[self.weapon][0]) if self.weapon else 0.0
         b.breath = self.breath * (1 - 0.5 * self.f["calmer"])
         if self.loop:

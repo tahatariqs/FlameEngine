@@ -135,7 +135,7 @@ class Foot:
         return next((s.to for s in reversed(self.swings) if s.t0 <= t), self.home)
 
 
-EASE = {"smooth": lambda x: x * x * (3 - 2 * x), "in": lambda x: x**2.2, "out": lambda x: 1 - (1 - x) ** 2.2, "even": lambda x: x}
+EASE = {"smooth": lambda x: x * x * (3 - 2 * x), "in": lambda x: x**2.2, "out": lambda x: 1 - (1 - x) ** 2.2, "even": lambda x: x, "travel": lambda x: x if x < 0.7 else 0.7 + 0.3 * (1.55 * ((x - 0.7) / 0.3) - 0.55 * ((x - 0.7) / 0.3) ** 2)}
 
 
 # --- the body ---------------------------------------------------------------------------------------------------------------
@@ -146,6 +146,7 @@ class Body:
         self.travel: list[tuple[float, float, float, float]] = []  # (time, x, forward, turn): where the whole character has walked to
         self.reaches: list[dict] = []  # hands sent to a place
         self.two_hands = False
+        self.grips = (0.16, -0.34)  # how far along the shaft each hand holds it
         self.blade = 0.0  # how far the held thing reaches past the hand
         self.breath = 1.0
         self.loop: float | None = None
@@ -353,7 +354,7 @@ class Body:
             d = unit(d)
         poles = {"right": (0.7, -0.75, 0.35), "left": (-0.7, -0.75, 0.35)}
         off = 0.0
-        for side, along in (("right", 0.16), *((("left", -0.34),) if self.two_hands else ())):
+        for side, along in (("right", self.grips[0]), *((("left", self.grips[1]),) if self.two_hands else ())):
             goal = grip + d * along
             Q = solve_limb(P, f"{side}-hand", CF(goal), 1.0, pole=chest.r @ np.array(poles[side]))
             Side = side.capitalize()

@@ -23,4 +23,7 @@ def __getattr__(name):
     if name == "Move":
         from .kit import Move
         return Move
+    if name == "Fight":
+        from .fight import Fight
+        return Fight
     raise AttributeError(name)
