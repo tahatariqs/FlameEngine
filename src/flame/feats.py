@@ -352,6 +352,7 @@ class Feats:
         for side, m in halves.items():
             art = self.sculpt(f"{self.id}-{who}-half-{self._cuts}{'a' if side > 0 else 'b'}", m)
             name = self._name("half")
+            self.preview.setdefault("halves", {})[art] = {"who": who, "t": round(t, 4), "at": [round(float(v), 4) for v in c], "middle": [round(float(v), 4) for v in mid], "normal": [round(float(v), 6) for v in n * side]}  # films cut the real clothes along the same plane
             if side > 0:  # it slides off along the cut, tips over and drops
                 keys = [(0, (0, 0, 0)), (o, (0, 0, 0), "ease-in"), (o + 0.30, down * 0.9 * slide + n * 0.05), (o + 0.30 + fall * 0.5, down * 2.3 * slide + (0, -0.5, 0) - view * 0.4, "ease-in"), (o + 0.30 + fall, down * 3.2 * slide + (0, ground - c[1] + 0.9 - 3.2 * slide * down[1], 0) - view * 0.7)]
                 turn = [(0, (0, 0, 0)), (o + 0.05, (0, 0, 0), "ease-in"), (o + 0.30, (0, 0, -9 * np.sign(down @ right))), (o + 0.30 + fall, (0, 0, -78 * np.sign(down @ right)), "ease-in")]

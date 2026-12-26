@@ -798,7 +798,7 @@ class Scene(Strands, Powers, Feats):
         `dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color=...)`. The face follows what they do; `mood` fixes the one at rest."""
         colors = self._costume(colors)
         self._dressed(colors.get("wears"))
-        extra = {k: colors.pop(k) for k in ("glow", "wears", "material", "mood", "eyes", "eyeGlow") if k in colors}
+        extra = {k: colors.pop(k) for k in ("glow", "wears", "material", "mood", "eyes", "eyeGlow", "outfit") if k in colors}
         self.preview["character"] = {**self.preview.get("character", {}), "colors": {**self.preview.get("character", {}).get("colors", {}), **colors}, **extra}
 
     @staticmethod
@@ -807,8 +807,10 @@ class Scene(Strands, Powers, Feats):
             return {k: v for k, v in look.items() if k != "outfit"}
         from .outfits import outfit
         look = dict(look)
-        colors, wears = outfit(look.pop("outfit"), look.pop("color", None), look.pop("accent", None), look.pop("hair", None))
-        return {**colors, **look, "wears": [*wears, *(look.get("wears") or [])]}
+        from .outfits import OUTFITS
+        name, own = look.pop("outfit"), [look.pop(k, None) for k in ("color", "accent", "hair")]
+        colors, wears = outfit(name, *own)
+        return {**colors, **look, "outfit": [name, *(a or b for a, b in zip(own, OUTFITS[name][1:]))], "wears": [*wears, *(look.get("wears") or [])]}
 
     @staticmethod
     def _dressed(wears) -> None:
@@ -824,7 +826,7 @@ class Scene(Strands, Powers, Feats):
             look = self._costume({**look, "wears": wears})
             wears, color = look.pop("wears"), look.pop("all", color)
         self._dressed(wears)
-        face = {k: look.pop(k) for k in ("mood", "eyes", "eyeGlow") if k in look}
+        face = {k: look.pop(k) for k in ("mood", "eyes", "eyeGlow", "outfit") if k in look}
         T = seconds if seconds is not None else self.seconds - self.time(start)
         self.point(name, at, kind="target", label=f"Target: {name}")
         i = len(self.actors)

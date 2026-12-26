@@ -46,7 +46,7 @@ Learned from critics who looked at finished films frame by frame. Numbers are st
 - Never put the camera in one line with the caster and the target: their back would hide the hit. One at the left third, the other at the right.
 - Caster small in a lower corner, effect huge, camera low (2.5 to 5 studs) looking slightly up. Wide lens, 55 to 65.
 - Three depths: something passing close to the camera, the action, something far (mist, seal, moon, arches).
-- Dark world, bright effect. Dress everybody who is seen: `s.look_of(outfit="swordsman", color=…, accent=…, hair=…)` and `s.victim(…, outfit="demon")` give real hair, a face that follows what they do, and clothes with a shape of their own. A body without an outfit looks unfinished and spoils the best effect. Then a rim light (`s.portrait`), so they stand out from the dark.
+- Dark world, bright effect. Dress everybody who is seen: `s.look_of(outfit="swordsman", color=…, accent=…, hair=…)` and `s.victim(…, outfit="demon")` give real hair, a face that follows what they do, and clothes with a shape of their own. A body without an outfit looks unfinished and spoils the best effect. If the person has model files of Roblox clothes or hair, `flame wear` puts the real ones on. Then a rim light (`s.portrait`), so they stand out from the dark.
 - For a crater the camera must end at least a third of its width up, or its layers stay hidden.
 - Light the face in every close shot: `s.portrait(at, seconds, who, color=...)`.
 - White is for the hottest 5 to 10 % of the picture. Big flashes last 2 to 4 frames.
