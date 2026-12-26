@@ -1098,7 +1098,7 @@ class Scene:
             self.add("burst", at, None, where, "puff", asset=self._puffs(color, sd), count=n, lifetimeSeconds=seconds * (0.72 + 0.28 * k), speed=[speed[0] * fast, speed[1] * fast], spreadDegrees=wide, drag=4.2, acceleration=[0, rise, 0], rotation=turn, size=[[0, z * 0.22], [0.18, z * 0.62], [1, z]], rotationDegrees=[-180, 180], rotationSpeed=[-50, 50],
                      opacity=[[0, opacity], [0.4, opacity * 0.8], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter=box, importance=5)
 
-    def hit(self, at, where, way=(0, 0, -1), power=1.0, palette=None, dust=None) -> None:
+    def hit(self, at, where, way=(0, 0, -1), power=1.0, palette=None) -> None:
         """A blow that lands on a body: a torn white star for two or three pictures, needles of light on through the body the way the blow
         went, a thin ring across it. `power` 0.4 is a slap, 1 a clean punch, 2 as hard as it gets. It stays as big as the two people, never the screen."""
         p, w = self.palette(palette or self.pal), np_unit(way)
@@ -1112,8 +1112,6 @@ class Scene:
             R, L = 2.6 + 3.0 * power, 0.20 + 0.06 * power
             self.add("card", self.time(at) + 0.02, L, where, "hit-ring", asset=self.paint("torn-ring", 512, p), rotation=self._facing(w), size=burst([R, R], L, 0.25), opacity=[[0, 0.85], [L * 0.4, 0.6], [L, 0]], brightness=1.3, importance=4)
             self.light(at, 0.16 + 0.05 * power, where, 1.6 + 1.4 * power, 8 + 6 * power, p.hot)
-        if power > 1.3:
-            self.puff(self.time(at) + 0.03, where, 1.5 + power, int(4 + 2 * power), (8, 22 + 8 * power), 0.5, dust or "#B9AEA2", 0.45, way=w, spread=46)
 
     def clang(self, at, where, way=(0, 1, 0), power=1.0, palette=None, floor=None) -> None:
         """Blades that meet: a hard little cross of light and a shower of sparks that falls."""
@@ -1123,7 +1121,7 @@ class Scene:
         cs = ["#FFF3D0", mix(p.main, "#FFFFFF", 0.35), p.main]
         self.sparks(at, where, int(16 + 20 * power), (12, 34 + 16 * power), (0.18, 0.5 + 0.12 * power), 0.17, cs, 46, w, (70, 70), 1.6, 3.4)
         self.sparks(at, where, int(8 + 8 * power), (6, 20), (0.3, 0.8), 0.12, cs[1:], 52, (0, 1, 0), (180, 180), 1.2, 3.0)
-        self.light(at, 0.22, where, 3.4 * power, 12 + 6 * power, p.main)
+        self.light(at, 0.13, where, 2.4 * power, 7 + 4 * power, mix(p.main, "#FFE9C8", 0.55))
 
     def thud(self, at, where, power=1.0, color="#A08B74", way=None, size=None) -> None:
         """Feet or a body that come down: dust rolls out low along the floor on all sides, more of it the way the body was going."""
@@ -1140,10 +1138,10 @@ class Scene:
         n = self.point(self._name("scuff"), (0, 0, 0))
         self.move(n, t0, [(q - path[0][0], (x, y + 0.25, z), "linear") for q, (x, y, z) in _thin(path, 40)])
         far = math.dist(path[0][1], path[-1][1])
-        z = 1.1 + 0.9 * power
+        z = (1.1 + 0.9 * power) * min(1.0, 0.5 + far * 0.14)  # half a turn on one foot is not a skid
         way = [path[-1][1][i] - path[0][1][i] for i in range(3)]
         for q, s in ((1.0, 3), (0.6, 8)):
-            self.add("stream", t0, T, n, "scuff-dust", asset=self._puffs(color, s), rate=min(90, max(10, far * 3.2 * q / T)), lifetimeSeconds=0.42 + 0.22 * power, speed=[2, 6 + 5 * power], spreadDegrees=[50, 50], rotation=list(_round(_aim((way[0] * 0.5, max(0.6, far * 0.25), way[2] * 0.5)))), drag=3.4, acceleration=[0, 1.6, 0], space="world",
+            self.add("stream", t0, T, n, "scuff-dust", asset=self._puffs(color, s), rate=min(90, max(10, far * 3.2 * q / T)), lifetimeSeconds=0.42 + 0.22 * power, speed=[1, 3 + 4 * power], spreadDegrees=[60, 26], rotation=list(_round(_aim((way[0], max(0.2, far * 0.3), way[2])))), drag=3.4, acceleration=[0, 0.8, 0], space="world",
                      size=[[0, z * 0.3], [0.25, z * 0.75 * (1.6 - q)], [1, z * 1.2 * (1.6 - q)]], rotationDegrees=[-180, 180], rotationSpeed=[-60, 60], opacity=[[0, 0.6], [0.5, 0.45], [1, 0]], color="#FFFFFF", lightEmission=0, lightInfluence=0.25, brightness=1.0, emitter={"shape": "Box", "size": [0.6, 0.1, 0.6]}, importance=5)
 
     def grind(self, at, path, normal=(0, 1, 0), power=1.0, palette=None) -> None:
@@ -1157,17 +1155,18 @@ class Scene:
         for c, k in (("#FFF3D0", 1.0), (mix(p.main, "#FFFFFF", 0.3), 0.8), (p.main, 0.6)):
             self.add("stream", t0, T, n, "grind-sparks", asset=self.streak_art, rate=round(70 + 90 * power * k), lifetimeSeconds=[0.14, 0.42], speed=[14, 30 + 14 * power], spreadDegrees=[34, 34], rotation=list(_round(_aim(d))), drag=1.8, acceleration=[0, -46, 0], space="world", size=[[0, 0.12], [0.2, 0.20 * k + 0.05], [1, 0.03]], squash=[[0, 2.6], [1, 1.3]],
                      orientation="VelocityParallel", opacity=[[0, 1], [0.7, 0.9], [1, 0]], color=[[0, "#FFFFFF"], [0.3, c], [1, c]], brightness=3.2, lightEmission=1, lightInfluence=0, importance=6)
-        self.add("light", t0, T + 0.1, n, "grind-light", color=p.main, brightness=[[0, 3 * power], [T, 3 * power], [T + 0.1, 0]], range=11)
+        self.add("light", t0, T + 0.1, n, "grind-light", color=mix(p.main, "#FFE9C8", 0.4), brightness=[[0, 1.6 * power], [T, 1.6 * power], [T + 0.06, 0]], range=7)
 
-    def swing(self, at, path, power=1.0, palette=None, hold=0.11, wide=1.0) -> None:
+    def swing(self, at, path, power=1.0, palette=None, hold=0.11, wide=1.0, face=False) -> None:
         """The arc a blade, a fist or a foot leaves in the air, along the way it really went: path = [(seconds from `at`, inner place, outer place)].
-        Thin and nearly white where it is new, gone a moment later. It shows speed, so give it only to what is fast."""
+        Thin and nearly white where it is new, gone a moment later. It shows speed, so give it only to what is fast. `face` turns the ribbon to the camera: for fists and feet, which
+        have no edge to show."""
         p, t0, T = self.palette(palette or self.pal), self.time(at), max(0.05, path[-1][0] - path[0][0])
         a, b = self.point(self._name("swing"), (0, 0, 0)), self.point(self._name("swing-tip"), (0, 0, 0))
         q = _thin(path, 60)
         self.move(a, t0, [(k[0] - path[0][0], tuple(o + (i - o) * wide for i, o in zip(k[1], k[2])), "linear") for k in q])
         self.move(b, t0, [(k[0] - path[0][0], k[2], "linear") for k in q])
-        self.add("trail", t0, T, a, "swing-trail", to=b, asset=self.paint("speed-arc", 512, p, seed=5), trailSeconds=hold, color=[[0, "#FFFFFF"], [0.5, "#FFFFFF"], [1, p.main]], opacity=[[0, min(1.0, 0.45 + 0.3 * power)], [0.5, min(0.8, 0.3 + 0.2 * power)], [1, 0]], widthScale=[[0, 1], [1, 1]], blend="alpha", brightness=1.0, importance=6)
+        self.add("trail", t0, T, a, "swing-trail", to=b, asset=self.paint("speed-arc", 512, p, seed=5), trailSeconds=hold, color=[[0, "#FFFFFF"], [0.5, "#FFFFFF"], [1, p.main]], opacity=[[0, min(1.0, 0.45 + 0.3 * power)], [0.5, min(0.8, 0.3 + 0.2 * power)], [1, 0]], widthScale=[[0, 1], [1, 1]], blend="alpha", brightness=1.0, importance=6, faceCamera=True if face else None)
 
     def dent(self, at, where, normal, size=10, power=1.0, color="#8A7A6A", floor=0.0, seconds=None) -> None:
         """Somebody is thrown into a wall and the wall gives: the middle is pushed in, a crest of broken plates stands up round them, cracks run

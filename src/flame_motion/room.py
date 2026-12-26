@@ -197,30 +197,34 @@ def picture(room: Room, f, shot, t: float, cam=None, light: float = 1.0, over=No
     return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
 
 
-def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int) -> list[str]:
-    """One worker: works out some shots and films each into its own piece."""
+def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int, fx: bool) -> list[dict]:
+    """One worker: works out some shots, films each into its own piece, and gives back what happens in them."""
     os.environ["LP_NUM_THREADS"] = "1"
     from . import fight
+    from .moments import in_film
     f = fight.load(Path(script))
     room, out = Room(w, h), []
     for k in numbers:
         s = f.shots[k]
         s.solve()
+        out += in_film(f, s)
+        over = effects(room, f, s, Path(script).parent) if fx else None
         piece = Path(folder) / f"{k:04d}.mp4"
         p = subprocess.Popen([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-threads", "1",
                               "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", str(piece)], stdin=subprocess.PIPE)
         n0, n1 = round(s.start * fps), round((s.start + s.seconds) * fps)
         for i in range(n1 - n0):
-            p.stdin.write(picture(room, f, s, i / fps).tobytes())
+            p.stdin.write(picture(room, f, s, i / fps, over=over).tobytes())
         p.stdin.close()
         if p.wait():
             raise FlameError("ffmpeg could not write the film.", "film", str(piece))
-        out.append(str(piece))
     return out
 
 
-def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, say=lambda text: None) -> Path:
-    """The whole fight, or some of its shots, as one film without sound."""
+def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None) -> Path:
+    """The whole fight, or some of its shots, as one film without sound. `fx` = with the effects of Flame FX, where that is installed: always
+    look at the movement without them first. Next to the film goes moments.json: what happens when, for the sound."""
+    import json
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
 
@@ -234,9 +238,9 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
         with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
-            jobs = [pool.submit(_shots, str(script), [k], work, w, h, fps) for k in ks]
-            for j in jobs:
-                j.result()
+            jobs = [pool.submit(_shots, str(script), [k], work, w, h, fps, fx) for k in ks]
+            seen = sorted((m for j in jobs for m in j.result()), key=lambda m: m["t"])
+        out.with_name(out.stem + ".moments.json").write_text(json.dumps({"fight": f.id, "seconds": round(f.seconds, 4), "cuts": [round(s.start, 4) for s in f.shots], "moments": seen}, indent=0) + "\n", "utf-8")
         rows = "".join(f"file '{(Path(work) / f'{k:04d}.mp4').as_posix()}'\n" for k in sorted(ks))
         (Path(work) / "all.txt").write_text(rows)
         r = subprocess.run([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(Path(work) / "all.txt"), "-c", "copy", "-movflags", "+faststart", str(out)], capture_output=True, text=True)
@@ -248,4 +252,5 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
 
 
 if __name__ == "__main__":
-    film(Path(sys.argv[1]), Path(sys.argv[2]), [int(x) - 1 for x in sys.argv[3].split(",")] if len(sys.argv) > 3 else None)
+    words = [x for x in sys.argv[1:] if x != "--plain"]
+    film(Path(words[0]), Path(words[1]), [int(x) - 1 for x in words[2].split(",")] if len(words) > 2 else None, fx="--plain" not in sys.argv)

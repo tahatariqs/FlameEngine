@@ -29,7 +29,7 @@ BLOWS = {
 ANSWERS = "take, slap, cross, duck, lean, slip, hop, miss"
 
 
-def _strike(a: Act, t: float, way: str, hand: str, power: float, charge: float) -> str:
+def _strike(a: Act, t: float, way: str, hand: str, power: float, charge: float, through: bool = False) -> str:
     kind = BLOWS[way][0]
     if way == "lunge":
         a.lunge(t, hand, power=power)
@@ -37,7 +37,7 @@ def _strike(a: Act, t: float, way: str, hand: str, power: float, charge: float) 
     if kind == "hand":
         a.punch(t, hand, way={"palm": "straight", "gut": "straight"}.get(way, way), power=power, charge=charge)
         return hand
-    a.kick(t, hand, way=way, power=power, charge=charge)
+    a.kick(t, hand, way=way, power=power, charge=charge, through=through)
     return hand + "-foot"
 
 
@@ -49,7 +49,7 @@ def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="righ
     gap = gap or reach_
     if step:
         a.close(t, b, gap, step, side=side)
-    limb = _strike(a, t, way, hand, power, charge)
+    limb = _strike(a, t, way, hand, power, charge, answer in ("duck", "lean", "slip", "hop", "miss"))
     m = 1 if hand == "right" else -1  # seen by the one who is hit, a right hand comes from the left
     if spot == "cheek":
         spot = "left-cheek" if m > 0 else "right-cheek"

@@ -14,24 +14,24 @@ kestrel = f.fighter("kestrel", stance="fight", skin="#E9BE96", hair=("strips", "
     dict(on="Shoulder", low=-0.5, high=-0.34, grow=0.03, color="#D9A441"), dict(on="Neck", low=0.24, high=0.36, grow=0.135, color="#D9A441"), dict(on="Knee", low=-0.5, high=-0.2, grow=0.03, color="#D9A441")])
 
 # --- the carriage: along forward from -34 to 78, eight studs to each side. The camera stays in it ---
-f.box((0, -0.5, 22), (17, 1, 112), "#3A2A24")
-f.box((0, 0.02, 22), (6.4, 0.06, 112), "#6E2430")
+f.box((0, -0.5, 22), (17, 1, 112), "#3A2A24", made="wood")
+f.box((0, 0.02, 22), (6.4, 0.06, 112), "#6E2430", made="carpet")
 for x in (-1, 1):
-    f.box((x * 3.3, 0.03, 22), (0.22, 0.07, 112), "#C08A3A")
-    f.box((x * 8.4, 1.8, 22), (0.8, 3.6, 112), "#5A3524")
-    f.box((x * 8.4, 9.6, 22), (0.8, 3.0, 112), "#5A3524")
+    f.box((x * 3.3, 0.03, 22), (0.22, 0.07, 112), "#C08A3A", made="carpet")
+    f.box((x * 8.4, 1.8, 22), (0.8, 3.6, 112), "#5A3524", made="wood")
+    f.box((x * 8.4, 9.6, 22), (0.8, 3.0, 112), "#5A3524", made="wood")
     f.box((x * 7.96, 3.7, 22), (0.24, 0.24, 112), "#B98238")
     for z in range(-39, 87, 9):
-        f.box((x * 8.4, 5.9, z), (0.8, 4.6, 2.6), "#4A2A1D")
-        f.box((x * 8.7, 5.9, z + 4.5), (0.1, 4.6, 6.6), "#26406B", glow=0.5)
+        f.box((x * 8.4, 5.9, z), (0.8, 4.6, 2.6), "#4A2A1D", made="wood")
+        f.box((x * 8.7, 5.9, z + 4.5), (0.1, 4.6, 6.6), "#26406B", glow=0.5, made="glass")
         f.box((x * 7.9, 6.1, z + 1.7), (0.24, 4.4, 0.9), "#8C2E3A")
         f.box((x * 7.9, 6.1, z + 7.3), (0.24, 4.4, 0.9), "#8C2E3A")
 f.box((0, 11.2, 22), (17, 0.5, 112), "#40302A")
 for z in range(-26, 78, 12):
     f.box((0, 10.8, z), (2.2, 0.3, 1.0), "#FFE2A8", glow=1.6)
 for z in (-34, 78):
-    f.box((0, 5.5, z), (17, 11, 0.8), "#4A2A1D")
-    f.box((0, 4.4, z - (0.5 if z > 0 else -0.5)), (4.4, 8.6, 0.3), "#7A4A2C")
+    f.box((0, 5.5, z), (17, 11, 0.8), "#4A2A1D", made="wood")
+    f.box((0, 4.4, z - (0.5 if z > 0 else -0.5)), (4.4, 8.6, 0.3), "#7A4A2C", made="wood")
 f.inside((-7.5, 0.3, -33.2), (7.5, 10.4, 77.2))
 
 # 1: a stroll, and a door that flies open
@@ -81,11 +81,13 @@ s.cam((0, (3.5, 4.2, -9), (0, 3.4, 4), 46, 0), (0.17, (9.4, 3.4, 1.7), (0, 3.2, 
 # 5: a big turning kick goes over somebody who is no longer there
 s = f.shot(1.04, "over the head")
 A = s.put(vale, (0, 0), 0, stance="loose")
-B = s.put(kestrel, (0, 3.3), 180)
-s.trade(B, A, 0.5, "round", "duck", "right", power=1.5, step=0, charge=0.12)
+B = s.put(kestrel, (0, 3.15), 180)
+s.trade(B, A, 0.5, "spin", "duck", "right", power=1.5, step=0)
 A.stance(0.5, "crouch", 0.2)
+A.mood("wide", 0.36)
+A.mood("focus", 0.8)
 B.mood("angry")
-s.cam((0, (-7.2, 1.6, 1.0), (0.2, 3.1, 2.1), 58, 6), (0.42, (-6.9, 1.4, 0.8), (0.1, 3.2, 2.1), 56, 8), (1.04, (-6.4, 1.3, 0.7), (0, 3.1, 2.0), 54, 11))
+s.cam((0, (7.3, 1.5, 4.7), (0.0, 3.0, 1.6), 48, -5), (0.42, (7.0, 1.4, 4.5), (0.0, 3.1, 1.6), 47, -8), (1.04, (6.6, 1.3, 4.2), (0, 3.0, 1.5), 45, -11))
 
 # 6: out of the crouch, straight through
 s = f.shot(0.96, "spring")
@@ -215,7 +217,10 @@ s.cam((0, (-1.4, 10.2, -6.4), (0.4, 1.6, 1.8), 60, 0), (0.33, (-1.2, 9.8, -5.6),
 # 17: quiet. The point stands in the carpet
 s = f.shot(1.0, "in the carpet")
 B = s.put(kestrel, (0, 2.6), 180, weapon="spear")
-B.keys([(0.0, "stop", stuck), (1.0, "stop", {**stuck, "nod": -14, "look": 24})], back=None)
+tug = {**stuck, "lean": 8, "bend": 34, "fwd": -0.35, "nod": 4, "w_angle": 10}
+B.keys([(0.0, "stop", stuck), (0.14, "stop", {**stuck, "y": -1.2, "lean": 31}), (0.25, "snap", tug), (0.4, "stop", {**stuck, "lean": 24}), (0.52, "stop", {**stuck, "y": -1.25, "lean": 32}), (0.62, "hit", {**tug, "lean": 4, "fwd": -0.5}), (0.8, "stop", {**stuck, "nod": -10, "look": 14}), (1.0, "stop", {**stuck, "nod": -16, "look": 26})], back=None)
+B.tremble(0.24, 0.12, 0.7)
+B.tremble(0.62, 0.14, 1.0)
 B.mood("angry")
 s.cam((0, (5.4, 0.8, -3.6), (0.0, 1.35, -1.4), 42, 5), (1.0, (5.1, 0.7, -3.4), (0.0, 1.45, -1.3), 40, 5))
 
@@ -283,6 +288,11 @@ B.keys([(0.0, "stop", {"y": 0.7, "lean": -26, "bend": 20, "nod": 20, "l_raise": 
 for side, x in (("left", -0.5), ("right", 0.5)):
     B.foot(side, 0.0, 0.05, f.spot(x, 0.6, 0.3, pitch=-20, air=True), 0.0)
 s.blast(A, B, 0.5, back=16, height=2.0, air=0.6, land="feet", step=0, power=2.0)
+for side, x in (("left", -0.45), ("right", 0.45)):  # and both boots push off his chest: two blows at once, two people in the air
+    B.foot(side, 0.40, 0.1, f.spot(x, 2.9, 1.2, pitch=70, air=True), 0.08)
+s.mark("hit", 0.56, who="kestrel", on="vale", spot="chest", power=1.5, way="kick")
+A.launched(0.6, back=9, height=1.6, air=0.7, land="feet", power=1.6)
+A.mood("hurt", 0.58)
 B.wield(None, 0.5)
 A.mood("shout", 0.4)
 B.mood("wide")
@@ -295,7 +305,7 @@ A = s.put(vale, (0, -20.5), 0, stance="loose", weapon=None)
 A.launched(0.0, back=12.3, height=2.4, air=0.55, land="wall", power=1.6)
 A.mood("hurt")
 s.mark("wall", 0.55, who="vale", power=1.6)
-s.cam((0, (4.4, 1.0, -14.0), (0, 3.2, -26), 58, -5), (0.55, (3.4, 0.9, -18.5), (0, 3.4, -32), 54, -5, "even"), (1.96, (2.8, 0.9, -21.0), (0, 2.4, -32), 48, -4, "out"))
+s.cam((0, (4.4, 1.0, -14.0), (0, 3.2, -26), 58, -5), (0.55, (3.2, 0.9, -20.8), (0, 3.6, -32), 54, -5, "even"), (1.96, (2.6, 0.9, -22.6), (0, 2.9, -32), 50, -4, "out"))
 
 # 25: something to hold on to
 s = f.shot(0.96, "something on the floor")

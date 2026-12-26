@@ -73,7 +73,7 @@ def make(project, scene, ctx=None, tier: str = "high") -> Over:
     eff = Effect(scene.data(), project.root / "effects" / scene.id / "effect.json")
     errors = [d for d in validate(eff, project) if d.severity == "error"]
     if errors:
-        raise FlameError(f"'{scene.id}' has {len(errors)} problem(s).", diagnostics=errors)
+        raise FlameError(f"'{scene.id}' has {len(errors)} problem(s): {errors[0].path}: {errors[0].message}", diagnostics=errors)
     art = build_assets(project, eff, (tier,), Builder(project, quiet=True))[tier]
     if ctx is not None:
         ctx.__enter__()  # painting may have used a context of its own

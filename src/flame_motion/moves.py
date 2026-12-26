@@ -74,8 +74,8 @@ KICKS = {  # body and foot at the chamber and at contact. The foot is given in t
 }
 
 
-@block("fight", "a leg: way = front, round, side, low, spin (a whole turn first); the other foot carries the body")
-def kick(m: Move, at, leg="right", way="round", power=1.0, charge=0.0):
+@block("fight", "a leg: way = front, round, side, low, spin (a whole turn first); the other foot carries the body; through=True: it meets nothing, so the leg sweeps on past instead of stopping in the air")
+def kick(m: Move, at, leg="right", way="round", power=1.0, charge=0.0, through=False):
     t, spin = m.time(at), way == "spin"
     chamber, a, hit, z = _pick({**KICKS, "spin": KICKS["side"]}, way, "kick")
     chamber, hit = _for(leg, chamber), _for(leg, hit)
@@ -97,22 +97,36 @@ def kick(m: Move, at, leg="right", way="round", power=1.0, charge=0.0):
         m.foot(pivot, top - w + 0.04, w + r * 0.5, Spot(q.x * 0.4, 0.3, yaw=-s * 170), 0.12)
         m.foot(pivot, t + 0.16, 0.26, None, 0.16)
         m.foot(leg, top - 0.17, 0.17, _spot(leg, Spot(0.3, 0.2, 1.7, 90, 0)), 0.1)
-        m.foot(leg, top, r, _spot(leg, Spot(0.2, 2.6, 3.4, 90, -10)), 0.0, "in")
-        m.foot(leg, t + 0.05, 0.36, None, 0.3)
+        if through:  # a hook with the heel: up on one side, over at head height, down on the other
+            m.foot(leg, top - 0.02, r * 0.5, _spot(leg, Spot(-1.9, 1.4, 3.3, 40, -10)), 0.0, "in")
+            m.foot(leg, top - 0.02 + r * 0.5, r * 0.5 + 0.02, _spot(leg, Spot(0.1, 2.7, 4.15, 90, -10)), 0.0, "even")
+            m.foot(leg, t, 0.09, _spot(leg, Spot(2.1, 1.6, 3.7, 130, -10)), 0.0, "even")
+            m.foot(leg, t + 0.09, 0.3, None, 0.15)
+        else:
+            m.foot(leg, top, r, _spot(leg, Spot(0.2, 2.6, 3.4, 90, -10)), 0.0, "in")
+            m.foot(leg, t + 0.05, 0.36, None, 0.3)
     else:
         rows = [(top - charge, "stop", chamber)] if charge else []
-        rows += [(top, "flow", chamber), (t, "hit", hit), (t + 0.09, "stop", _more(hit, STANCES[m._stance_at(t)][0], 1.08)), (t + 0.26, "stop", _more(chamber, STANCES[m._stance_at(t)][0], 0.7))]
+        past = through and way in ("round", "low")
+        k = 1 if leg == "right" else -1
+        on = {**hit, "turn": hit["turn"] + 46 * k, "twist": hit.get("twist", 0) - 14 * k} if past else _more(hit, STANCES[m._stance_at(t)][0], 1.08)
+        rows += [(top, "flow", chamber), (t, "flow" if past else "hit", hit), (t + 0.09, "stop", on), (t + 0.26, "stop", _more(chamber, STANCES[m._stance_at(t)][0], 0.7))]
         m.act(f"{way} kick", rows, back=m.rest(0.34), moment=t, start=top - charge - w)
         m.foot(leg, top - charge - w * 0.75, w * 0.75, A, 0.1, "smooth")
         m.foot(leg, top, r, Z, 0.0, "in")
-        m.foot(leg, t + 0.07, 0.18, A, 0.0, "out")
-        m.foot(leg, t + 0.25, 0.24, None, 0.05)
+        if past:
+            m.foot(leg, t, 0.09, _spot(leg, Spot(-1.8, 1.5, z[1] - 0.45, yaw + 50, z[3])), 0.0, "even")
+            m.foot(leg, t + 0.09, 0.3, None, 0.1)
+        else:
+            m.foot(leg, t + 0.07, 0.18, A, 0.0, "out")
+            m.foot(leg, t + 0.25, 0.24, None, 0.05)
         pivot = other(leg)
         q = STANCES[m._stance_at(t)][1 if pivot == "left" else 2]
         m.foot(pivot, top - 0.06, r + 0.04, Spot(q.x * 0.6, q.fwd * 0.55 + 0.1, yaw=(yaw + 20) * (1 if leg == "right" else -1)), 0.05)
         m.foot(pivot, t + 0.46, 0.2, None, 0.08)
-    m.pause(t, 0.055 * power)
-    m.shake(t, 0.5 * power)
+    if not through:
+        m.pause(t, 0.055 * power)
+        m.shake(t, 0.5 * power)
     m.mark("hit", t)
 
 

@@ -699,6 +699,12 @@ class Cinema(Stage):
         q = (t - ts) / l["trail"]
         ws = life(l["widthScale"], q)[:, :1]
         mid = (A + B) / 2
+        if l.get("faceCamera"):
+            along = np.gradient(mid, axis=0)
+            across = np.cross(along, self.cam.p - mid)
+            size = np.linalg.norm(across, axis=1, keepdims=True)
+            across = np.where(size > 1e-6, across / np.maximum(size, 1e-6), [[0.0, 1.0, 0.0]]) * np.linalg.norm(B - A, axis=1, keepdims=True) / 2
+            A, B = mid - across, mid + across
         A, B = mid + (A - mid) * ws, mid + (B - mid) * ws
         m = 4  # a few columns across keep the picture straight on a twisting strip
         g = np.linspace(0, 1, m + 1)

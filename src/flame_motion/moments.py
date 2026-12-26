@@ -9,7 +9,7 @@ every swing with the road its tip takes. Found in the movement itself, so that a
     at          where: the place they touch
     way         which way the blow or the body went, normal = straight out of the surface it met
     power       0.2 a step, 1 a clean blow, 2 as hard as it gets;  speed = studs a second just before
-    who, on     whose it was, who took it;  with = the hand, foot or blade;  surface = colour of the set there
+    who, on     whose it was, who took it;  with = the hand, foot or blade;  surface = colour of the set there, made = what it is made of, if the set says so
     path        for a swing or a slide: [(seconds, inner place, outer place), ...], close enough together to draw a trail through
 """
 from __future__ import annotations
@@ -26,13 +26,25 @@ from .solid import AT, HALF, JOINTS
 ENDS = {"right-hand": "RightWrist", "left-hand": "LeftWrist", "right-foot": "RightAnkle", "left-foot": "LeftAnkle"}
 FAST = {"hand": 21.0, "foot": 23.0, "blade": 30.0}  # studs a second past the body from which on a swing leaves a trace
 MET = {"hit", "slap", "blocked", "clinch", "hook", "catch", "throw", "press"}
-KICKS = {"kick", "round", "lunge-kick", "sweep", "knee", "axe-kick", "spin-kick", "stomp"}
+KICKS = {"kick", "round", "front", "side", "low", "spin", "lunge-kick", "sweep", "knee", "axe-kick", "spin-kick", "stomp"}
 BLADED = {"cut", "thrust", "stab", "down", "up", "across", "back"}
 SET = {"stab", "stuck", "scrape", "wall"}
 
 
 def _v(p) -> list[float]:
     return [round(float(x), 3) for x in p]
+
+
+class _Look(str):
+    """The colour of a surface, and what it is made of when the set says so: f.box(..., made="carpet")."""
+
+    made = None
+
+
+def _look(p: dict) -> _Look:
+    c = _Look(p["color"])
+    c.made = p.get("made")
+    return c
 
 
 class _Set:
@@ -43,7 +55,7 @@ class _Set:
         self.C = np.array([p["position"] for p in ps], float).reshape(-1, 3)
         self.R = np.array([euler_yxz(p["rotation"]) for p in ps]).reshape(-1, 3, 3)
         self.H = np.array([p["size"] for p in ps], float).reshape(-1, 3) / 2
-        self.color = [p["color"] for p in ps]
+        self.color = [_look(p) for p in ps]
 
     def floor(self, p) -> tuple[float, str | None]:
         """How high the ground is under a place, and its colour."""
@@ -333,6 +345,7 @@ def moments(shot) -> list[dict]:
             if m["kind"] in ("land", "fall") and any(abs(m["t"] - t) < 0.13 and who == m["who"] for t, who in said):
                 continue
             out.append(m)
+    out += _strains(shot, out)
     last: dict = {}
     for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
         was = last.get(m["who"])
@@ -343,4 +356,38 @@ def moments(shot) -> list[dict]:
             out.remove(m)
             continue
         last[m["who"]] = m
+    for m in out:
+        if getattr(m.get("surface"), "made", None):
+            m["made"] = m["surface"].made
     return sorted(out, key=lambda m: (m["t"], m["kind"]))
+
+
+def _strains(shot, found: list[dict]) -> list[dict]:
+    """Two who push against each other and get nowhere: everything shakes. `with` = blade where steel leans on steel."""
+    out: list[dict] = []
+    for a in shot.acts.values():
+        for t, T, k in a.trembles:
+            if T < 0.4 or any(abs(q["t"] - t) < 0.3 for q in out):
+                continue
+            met = next((m for m in found if m["kind"] in ("clash", "clinch", "catch", "hook") and abs(m["t"] - t) < 0.35), None)
+            P = shot.frames(a, shot.drawing(t))
+            out.append({"kind": "strain", "t": t, "until": min(t + T, shot.seconds), "who": a.who.id, "with": "blade" if met and met["kind"] == "clash" else "hand", "at": met["at"] if met else _v(P["RightWrist"].p), "normal": [0, 1, 0], "way": [0, 1, 0], "speed": 0.0, "power": round(min(2.0, float(k)), 2)})
+    return out
+
+
+def in_film(f, shot) -> list[dict]:
+    """The moments of a shot as the film has them: seconds from the start of the film, and where the camera sees each one: `pan` from -1 left
+    to 1 right, `far` in studs. Flame Audio hangs its sounds on these."""
+    out = []
+    n = f.shots.index(shot) + 1
+    for m in moments(shot):
+        c, fov = f.camera(shot, m["t"])
+        q = c.r.T @ (np.array(m["at"], float) - c.p)
+        side = math.tan(math.radians(fov) / 2) * 16 / 9
+        k = {**m, "shot": n, "t": round(m["t"] + shot.start, 4), "pan": round(max(-1.0, min(1.0, float(q[0]) / max(0.5, abs(float(q[2]))) / side)), 2), "far": round(float(np.linalg.norm(q)), 1)}
+        for a in ("until", "peak"):
+            if a in m:
+                k[a] = round(m[a] + shot.start, 4)
+        k.pop("path", None)
+        out.append(k)
+    return out

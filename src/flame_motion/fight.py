@@ -618,7 +618,8 @@ class Fight:
         return self.fighters[id]
 
     def box(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
-        """A block of the set: its middle (right, up, forward), its size (right, up, forward), a colour."""
+        """A block of the set: its middle (right, up, forward), its size (right, up, forward), a colour. made="wood", "stone", "carpet", "metal"
+        tells the effects and the sound what happens when somebody meets it."""
         p = spot3(at)
         self.props.append({"position": [round(float(x), 3) for x in p], "size": [float(x) for x in size], "color": color, "rotation": [float(x) for x in turn], **more})
 

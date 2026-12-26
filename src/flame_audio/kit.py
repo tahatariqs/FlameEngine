@@ -355,6 +355,15 @@ class Sound:
             add("magic", "release", 0, 0.9, -8, "power in the fist", mood=mood, size=size)
         return self
 
+    @block("hits", "a whole fight at once: every blow, clash, step, slide, swing and fall gets its sound from the moments.json that Flame Motion writes next to a film. ground: what they walk on where the set does not say. hush: before how many of the hardest blows everything holds its breath")
+    def fight(self, moments, ground: str = "wood", start: float = 0.0, steps: bool = True, swings: bool = True, hush: int = 2, only: list | None = None, gain=0, name="fight"):
+        from .fight import score
+        if isinstance(moments, str) and not Path(moments).is_file():
+            here = Path(sys.argv[0]).resolve().parent if sys.argv and sys.argv[0].endswith("sound.py") else self.root or Path.cwd()
+            moments = next((str(p) for p in (here / moments, (self.root or Path.cwd()) / moments) if p.is_file()), moments)
+        score(self, moments, ground, start, gain, steps, swings, hush, only)
+        return self
+
     # --- blades and air ---
     @block("air", "a weapon, a wheel of blades or a vortex spins faster and faster: it passes left, right, left, and the passes close up")
     def spin(self, start, seconds: float = 1.5, size: float = 3, turns: tuple = (2, 8), blade: bool = True, mood: str | None = None, gain=0, pan=0, name="spin"):
@@ -1150,7 +1159,7 @@ class Sound:
         return self
 
     # --- places ---
-    @block("places", "the air of a place: forest, night, ocean, beach, cave, hospital, city, storm, wind, factory, space, dungeon, room, field, underwater, volcano, magic")
+    @block("places", "the air of a place: forest, night, ocean, beach, cave, hospital, city, storm, wind, factory, space, dungeon, room, field, underwater, volcano, magic, train")
     def ambience(self, place: str = "forest", start=0.0, seconds: float | None = None, gain=0, name="ambience"):
         from .places import PLACES
         if place not in PLACES:

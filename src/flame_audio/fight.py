@@ -1,0 +1,158 @@
+"""Sound for a fight, hung on what really happens in it. Flame Motion writes the moments of a film next to it (moments.json): every blow,
+step, slide, swing and fall with its second, its force, its speed and where the camera sees it. `score(sound, moments)` gives each one the
+sound of what it is made of. Moments written by hand work the same: {"kind": "hit", "t": 1.2, "power": 1.4}.
+
+What makes it read as a fight and not as a list of noises: swings are as fast and as bright as the thing that swings really is, small things step
+back when a big one lands, two alike never sound the same, and what is far from the camera is quieter and duller."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from .core import FlameError
+
+QUIET = 0.3  # what is weaker than this nobody hears in a fight
+FLOOR = {"carpet": "wood", "tiles": "stone", "gravel": "gravel", "water": "water", "leaves": "leaves"}  # words a set may use for what Flame Audio calls something else
+
+
+def _made(m: dict, otherwise: str) -> str:
+    from .sources import MATERIALS
+    w = m.get("made") or otherwise
+    return w if w in MATERIALS else FLOOR.get(w, otherwise if otherwise in MATERIALS else "wood")
+
+
+def load(where) -> dict:
+    """A moments.json, or a list of moments."""
+    if isinstance(where, (list, tuple)):
+        return {"moments": list(where), "cuts": []}
+    p = Path(where)
+    if not p.is_file():
+        raise FlameError(f"There are no moments at {p}.", "no-moments", fix="flame motion makes them together with the film of a fight, as <film>.moments.json.")
+    d = json.loads(p.read_text("utf-8"))
+    return d if isinstance(d, dict) else {"moments": d, "cuts": []}
+
+
+def _level(m: dict) -> float:
+    """Quieter with distance: nothing off within 9 studs, 5 dB less at 30, never more than 9."""
+    return -min(9.0, max(0.0, (m.get("far", 9.0) - 9.0) * 0.24))
+
+
+def _side(m: dict) -> float:
+    return round(max(-0.7, min(0.7, m.get("pan", 0.0) * 0.7)), 2)
+
+
+def _pick(sw: list[dict], gap: float = 0.09) -> list[dict]:
+    """Of swings on top of each other only the one that leads, or a fight becomes one long wind."""
+    out: list[dict] = []
+    loud = lambda m: m["power"] + (0.8 if m.get("with") == "blade" else 0) + (0.7 if m.get("blow") else 0)
+    for m in sorted(sw, key=lambda m: -loud(m)):
+        if loud(m) >= 1.4 and all(abs(m["peak"] - q["peak"]) > gap for q in out):
+            out.append(m)
+    return sorted(out, key=lambda m: m["peak"])
+
+
+def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.0, steps: bool = True, swings: bool = True, hush: int = 2, only=None) -> dict:
+    """Puts a sound on every moment that can be heard. Returns how many of each kind got one. `ground` = what they walk and fall on where the
+    set does not say; `hush` = before how many of the hardest blows everything holds its breath."""
+    ms = [m for m in load(moments)["moments"] if only is None or m["kind"] in only]
+    got: dict[str, int] = {}
+    hard = [m for m in ms if m["kind"] in ("hit", "blocked", "clash", "wall", "stab", "stuck", "throw") or m["kind"] in ("land", "fall") and m["power"] > 1.2]
+    near = lambda t, d: any(abs(q["t"] - t) < d for q in hard)
+
+    def tell(kind):
+        got[kind] = got.get(kind, 0) + 1
+
+    for m in _pick([m for m in ms if m["kind"] == "swing"]) if swings else []:
+        t, v, p = m["peak"] + start, m["speed"], m["power"]
+        k = {"gain": gain + _level(m) - 1.5, "pan": _side(m)}
+        if m.get("with") == "blade":
+            s.whoosh(t, size=1.6 + 0.5 * p, speed=min(4.5, 1.2 + v / 60), seconds=max(0.16, min(0.5, m["until"] - m["t"] + 0.1)), edge=min(0.75, 0.2 + v / 320), name="blade-air", **k)
+        else:
+            s.whoosh(t, size=0.75 if "hand" in m["with"] else 1.25, speed=min(4.0, 1.4 + v / 34), seconds=0.2 if "hand" in m["with"] else 0.26, edge=0.15, name="limb-air", **{**k, "gain": k["gain"] - 3.5 + 1.5 * min(p, 2)})
+        tell("swing")
+    top: list[dict] = []
+    for m in sorted((m for m in ms if m["kind"] in ("hit", "wall", "clash", "blocked", "stomp") and m["power"] >= 1.5), key=lambda m: (-m["power"] - (0.5 if m["kind"] == "wall" else 0))):
+        if len(top) < hush and all(abs(m["t"] - q["t"]) > 3 for q in top) and m["t"] + start > 0.6:
+            top.append(m)
+            s.hush(round(m["t"] + start - 0.17, 3), 0.15, -24)
+    foot = 0
+    for m in ms:
+        t, p, kind = m["t"] + start, m.get("power", 1.0), m["kind"]
+        g, pan, floor = gain + _level(m), _side(m), _made(m, ground)
+        soft = m.get("made") in ("carpet", "cloth", "grass", "snow", "sand", "leaves", "mud", "dirt")
+        if t >= s.seconds - 0.05 or p < QUIET * (0.8 if kind == "step" else 1):
+            continue
+        if kind in ("hit", "slap", "press"):
+            if p < 0.6:  # a hand that wipes a blow aside: skin and sleeve, no weight
+                s.punch(t, power=0.55 + p * 0.4, size=0.7, gain=g - 5, pan=pan, name="slap")
+            elif m.get("blow") in ("cut", "thrust"):
+                s.punch(t, power=p, size=1.2, gain=g - 1, pan=pan, name="stabbed")
+                s.layer("stabbed-steel", "blade", t, 0.5, g - 14, pan, "steel stopped short", size=1.4, ring=0.4, hard=0.7, bus="weapons")
+            else:
+                s.punch(t, power=min(2.4, 0.6 + p * 0.85), size=0.9 + 0.35 * p, gain=g + min(2.0, p) - 1, pan=pan, name="blow")
+                if p >= 1.5:  # the air leaves the room
+                    s.layer(s._name("blow-push"), "shockwave", s.when(t) + 0.02, 0.9, g - 9, pan, "the push of it", size=1.5 + p, bus="impacts")
+        elif kind == "blocked":
+            s.punch(t, power=min(2.0, 0.5 + p * 0.7), size=1.1, gain=g - 1, pan=pan, name="guard")
+            s.layer(s._name("guard-sleeve"), "cloth", s.when(t) - 0.05, 0.4, g - 11, pan, "sleeves taking it", size=1.2, speed=3, bus="movement")
+        elif kind == "clash":
+            z = 0.8 + 0.7 * p
+            s.layer(s._name("clash-clang"), "strike", t, 1.3, g - 1, pan, "steel on steel", material="steel", size=0.8 * z, hard=0.95, ring=0.75, bus="weapons")
+            s.layer(s._name("clash-bite"), "crack", t, 0.2, g - 7, pan, "the instant they meet", size=0.6 * z, bright=0.95, bus="weapons")
+            s.layer(s._name("clash-ring"), "blade", t, 1.0, g - 9, pan, "both blades singing", size=1.6, ring=0.9, hard=0.8, speed=3, bus="weapons")
+            s.layer(s._name("clash-weight"), "sub", t, 0.35, g - 10, pan, "the arms behind it", size=1.2 * z, bus="impacts")
+        elif kind == "wall":
+            s.impact(t, size=3.2 + 1.6 * p, material=_made(m, "wood"), power=1.2, gain=g + 1, pan=pan, name="wall")
+            s.punch(t, power=2.2, size=1.5, gain=g - 3, pan=pan, name="wall-body")
+            s.shatter(s.when(t) + 0.01, material=_made(m, "wood"), size=1.6 + p, gain=g - 3, pan=pan, name="wall-breaks")
+            s.debris(s.when(t) + 0.22, 1.5, material=_made(m, "wood"), size=1.1, gain=g - 4, pan=pan, name="wall-chips")
+        elif kind == "step":
+            if steps:
+                foot += 1
+                s.layer(s._name("step"), "step", t, 0.4, g - 9 + 5 * min(1.2, p) - (4 if near(m["t"], 0.09) else 0), pan, "a foot comes down", material=floor, size=0.85 + 0.4 * p + 0.07 * (foot * 3 % 4), speed=min(3.0, 1 + p * 1.6), bus="footsteps")
+                tell(kind)
+            continue
+        elif kind in ("land", "stomp"):
+            s.land(t, material=floor, size=0.8 + 0.6 * p, gain=g - 2 + min(p, 2), pan=pan, name="landing")
+            if p > 1.2:
+                s.layer(s._name("landing-floor"), "strike", t, 0.6, g - 7, pan, "the floor gives", material=floor, size=2.6 * p, hard=0.25, ring=0.5, bus="impacts")
+        elif kind == "fall":
+            s.layer(s._name("fall-body"), "punch", t, 0.45, g - 4 + min(p, 2), pan, "a body meets the floor", power=0.7 + 0.5 * p, size=1.7, bright=0.25, bus="impacts")
+            s.layer(s._name("fall-floor"), "strike", t, 0.6, g - 6 + min(p, 2), pan, "the floor under it", material=floor, size=2.8, hard=0.2, ring=0.45, bus="impacts")
+            s.layer(s._name("fall-cloth"), "cloth", s.when(t) - 0.04, 0.5, g - 12, pan, "clothes", size=1.6, speed=2.5, bus="movement")
+        elif kind == "slide":
+            L = max(0.15, m["until"] - m["t"])
+            s.layer(s._name("slide"), "scrape", t, L + 0.12, g - 13 + 4 * min(1.6, p), pan, "soles over the floor", material="cloth" if soft or floor in ("wood", "stone", "concrete") else floor, size=1.4, speed=min(5.0, 1.5 + m["speed"] / 9), rough=0.55, fade=(0.02, min(0.2, L * 0.6)), bus="movement")
+        elif kind == "scrape":
+            L = max(0.1, m["until"] - m["t"])
+            if soft:
+                s.layer(s._name("scrape-floor"), "scrape", t, L + 0.05, g - 13, pan, "the point drags through the pile", material="cloth", size=0.9, speed=min(5.0, 2 + m["speed"] / 30), rough=0.8, fade=(0.01, min(0.08, L * 0.4)), bus="weapons")
+                tell(kind)
+                continue
+            s.layer(s._name("scrape-steel"), "scrape", t, L + 0.05, g - 8, pan, "the point runs along the wall", material="steel", size=1.1, speed=min(5.5, 2 + m["speed"] / 30), rough=0.6, fade=(0.01, min(0.08, L * 0.4)), bus="weapons")
+            s.layer(s._name("scrape-sparks"), "arc", t, L + 0.1, g - 17, pan, "sparks", power=1.0, rate=26, size=0.4, rough=0.7, fade=(0.01, 0.06), bus="weapons")
+        elif kind in ("stab", "stuck"):
+            made = floor
+            s.layer(s._name("stab-in"), "strike", t, 0.7, g - 1, pan, f"the point goes into the {made}", material=made, size=1.8 + p, hard=0.7, ring=0.35, bus="weapons")
+            s.layer(s._name("stab-split"), "fracture", t, 0.3, g - 8, pan, "fibres split", material=made if made in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal") else "wood", size=1.2, rate=70, rough=0.3, bus="destruction")
+            s.layer(s._name("stab-hum"), "blade", s.when(t) + 0.01, 1.1, g - 11, pan, "the shaft shivers", size=2.6, ring=1.2, hard=0.4, bus="weapons")
+        elif kind in ("clinch", "hook", "catch", "throw"):
+            s.punch(t, power=0.8, size=1.1, gain=g - 5, pan=pan, name="grab")
+            s.layer(s._name("grab-cloth"), "cloth", s.when(t) - 0.08, 0.6, g - 9, pan, "a fist full of coat", size=1.6, speed=3, bus="movement")
+            if kind == "throw":
+                s.whoosh(s.when(t) + 0.22, size=2.6, speed=1.6, seconds=0.5, edge=0.05, gain=g - 4, pan=pan, name="thrown")
+        elif kind == "strain":
+            L = max(0.3, m["until"] - m["t"])
+            if m.get("with") == "blade":
+                s.layer(s._name("strain-steel"), "scrape", t + 0.1, L - 0.1, [[0, g - 13], [L * 0.8, g - 9]], pan, "edge grinding on edge", material="steel", size=1.2, speed=0.8, rough=0.75, fade=(0.15, 0.12), chain=[{"fx": "tremolo", "rate": 7, "depth": 0.6, "shape": "random"}], bus="weapons")
+            s.layer(s._name("strain-cloth"), "cloth", t + 0.05, L, g - 13, pan, "sleeves shaking", size=1.3, speed=1.1, fade=(0.1, 0.15), chain=[{"fx": "tremolo", "rate": 9, "depth": 0.5, "shape": "random"}], bus="movement")
+            s.layer(s._name("strain-low"), "rumble", t, L, [[0, g - 24], [L * 0.9, g - 13]], 0, "it tightens", size=3, rough=0.2, rate=6, fade=(0.3, 0.08), bus="impacts")
+        elif kind == "unfold":
+            s.draw(t, size=1.8, ring=1.0, gain=g - 5, pan=pan, name="unfold")
+            s.layer(s._name("unfold-lock"), "strike", s.when(t) + 0.2, 0.3, g - 8, pan, "it locks", material="steel", size=0.6, hard=0.9, ring=0.3, bus="weapons")
+        elif kind == "swing":
+            continue
+        else:
+            s.layer(s._name(f"{kind}-cloth".replace(" ", "-")), "cloth", s.when(t) - 0.05, 0.5, g - 9, pan, kind, size=1.4, speed=3, bus="movement")
+        tell(kind)
+    return got
