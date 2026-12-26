@@ -41,6 +41,7 @@ for n, (x, z) in enumerate(trunks):
     f.ball((x, 0.1, z), (w * 1.9, 2.0, w * 1.9), "#3C4B34", tag=f"t{n}", made="grass")
     if n % 3 == 0:
         f.ball((x + rnd.uniform(-6, 6), rnd.uniform(38, 52), z), (rnd.uniform(16, 30), 12, rnd.uniform(16, 30)), "#24352F")
+f.ball((13, 118, 150), (34, 34, 34), "#F2E9CF", glow=2.0)  # the moon, for whoever looks up
 for x, z, w in ((7, 9, 3.0), (9.5, 31, 4.2), (-9.5, 47, 2.2), (12, 63, 5.0), (8, 96, 3.4), (-8, 104, 2.6)):
     f.ball((x, 0.3, z), (w, w * 0.6, w * 0.8), "#66706C", turn=(0, 40 * w, 8), made="stone")
 
@@ -67,9 +68,10 @@ s.film(0, "face", angle=-22, high=2, fov=24, roll=-7, fill=1.5, shift=(0, 0.1, 0
 
 # 2: breath. The chest fills, the weight goes down into the legs
 s = f.shot(3.4, "breath")
+calm = {**low, "l_raise": 2, "l_out": 22, "l_roll": 0, "l_elbow": 34}  # the near arm hangs, so that the face is free
 A = s.put(ember, (0, 0), 0)
-A.keys([(0.0, "stop", {**low, "nod": -8}), (0.9, "stop", {**low, "nod": -12, "bend": 6, "y": -1.0, "l_out": 14}), (1.75, "stop", {**low, "nod": -8, "bend": 19, "y": -1.2}), (2.6, "stop", {**low, "nod": -14, "bend": 2, "y": -0.92, "l_out": 16}),
-        (3.1, "stop", {**low, "nod": -16, "lean": 46, "bend": 24, "y": -1.5, "fwd": 0.2}), (3.4, "stop", {**low, "nod": -17, "lean": 48, "bend": 25, "y": -1.58, "fwd": 0.22})], back=None)
+A.keys([(0.0, "stop", {**calm, "nod": -8}), (0.9, "stop", {**calm, "nod": -12, "bend": 6, "y": -1.0, "l_out": 26}), (1.75, "stop", {**calm, "nod": -8, "bend": 19, "y": -1.2}), (2.6, "stop", {**calm, "nod": -14, "bend": 2, "y": -0.92, "l_out": 28}),
+        (3.1, "stop", {**calm, "nod": -16, "lean": 46, "bend": 24, "y": -1.5, "fwd": 0.2}), (3.4, "stop", {**calm, "nod": -17, "lean": 48, "bend": 25, "y": -1.58, "fwd": 0.22})], back=None)
 A.mood("angry")
 A.tremble(0.4, 2.7, 0.35)
 s.film(0, "close", angle=38, high=-5, fov=30, roll=6, fill=1.1).film(2.7, "close", high=-6, fov=28, roll=8, fill=1.15).film(3.4, "close", high=-4, fov=30, roll=9, fill=1.0, how="in")
@@ -79,6 +81,7 @@ s = f.shot(2.8, "off")
 A = s.put(ember, (0, 0), 0)
 A.keys([(0.0, "stop", {**low, "nod": -17, "lean": 48, "bend": 25, "y": -1.58, "fwd": 0.2})], back=0.1)
 A.travel(0.17, (0, 42), 1.6, "sprint", ready=False)
+A.act("blade behind", [(0.0, "stop", {q: low[q] for q in low if q.startswith("w_")}), (1.62, "stop", {**{q: low[q] for q in low if q.startswith("w_")}, "w_angle": -110})], groups=("swing",), back=None, start=0.0)
 A.keys([(1.83, "stop", {"y": -1.2, "lean": 26, "turn": -60, "twist": -36, "w_plane": 8, "w_angle": -128, "w_lag": -40, "w_reach": 1.15, "l_raise": 60, "l_elbow": 40})], back=0.1)
 A.spin_slash(2.17, turns=2, seconds=0.75)
 A.go(1.77, 0.95, 13, ease="even")
@@ -105,7 +108,6 @@ A = s.put(ember, (0, 66), 0)
 A.burn()
 A.keys([(0.0, "stop", {"y": -0.6, "lean": 26, "bend": 14, "nod": 10, "w_plane": 70, "w_angle": 110, "w_lag": 50}), (0.25, "snap", {"y": -0.4, "lean": 30, "bend": 16, "nod": -6, "w_plane": 70, "w_angle": 118, "w_lag": 50}), (0.6, "stop", {"y": -0.4, "lean": 31, "bend": 17, "nod": -8, "w_plane": 70, "w_angle": 120, "w_lag": 50})], back=None)
 A.mood("angry")
-A.mood("wide", 0.17)
 s.film(0, "close", angle=-12, high=3, fov=34, roll=8).film(0.25, "face", high=0, fov=26, roll=5, fill=1.7, how="in").film(0.6, "face", high=0, fov=24, roll=4, fill=1.85)
 
 # 6: the other one looks up
@@ -270,7 +272,7 @@ s = f.shot(2.2, "an eye")
 A = s.put(ember, (-3, 104), 0)
 A.keys([(0.0, "stop", {**hunt, "nod": 12}), (0.25, "stop", {**hunt, "nod": 8}), (0.42, "stop", {**hunt, "nod": -4}), (2.2, "stop", {**hunt, "nod": -6, "bend": 17})], back=None)
 A.mood("closed")
-A.mood("wide", 0.25)
+A.mood("angry", 0.25)
 s.film(0, "face", angle=14, high=1, fov=20, roll=-5, fill=2.3, shift=(-0.18, 0.1, 0)).film(2.2, "face", high=1, fov=19, roll=-7, fill=2.6, shift=(-0.18, 0.1, 0))
 
 # 16: somebody hangs in the threads, head down
@@ -362,8 +364,8 @@ s.cam((0, (0.6, 1.2, 96), (0, 2.2, 85), 50, 0), (0.4, (0.3, 1.0, 97), (0, 3.6, 9
 s = f.shot(1.2, "eyes over the arm")
 A = s.put(ember, (0, 84), 0)
 A.burn(power=1.3)
-shield = {"y": -0.5, "lean": 26, "bend": 12, "turn": -34, "twist": -20, "nod": -4, "look": 4, "l_raise": 78, "l_out": -52, "l_roll": 70, "l_elbow": 56, "w_hold": 1, "w_plane": 24, "w_angle": 128, "w_lag": 40, "w_reach": 1.1, "w_high": 0.0}
-A.keys([(0.0, "stop", {**shield, "nod": 14, "l_out": -30, "l_raise": 80, "l_elbow": 90}), (0.33, "snap", shield), (1.0, "stop", {**shield, "turn": -44, "twist": -30, "y": -0.7, "l_raise": 76}), (1.2, "stop", {**shield, "turn": -50, "twist": -36, "y": -0.85, "l_raise": 74})], back=None)
+shield = {"y": -0.5, "lean": 26, "bend": 12, "turn": -34, "twist": -20, "nod": -4, "look": 4, "l_raise": 60, "l_out": -46, "l_roll": 70, "l_elbow": 52, "w_hold": 1, "w_plane": 14, "w_angle": 104, "w_lag": 30, "w_reach": 1.25, "w_high": 0.0}
+A.keys([(0.0, "stop", {**shield, "nod": 14, "l_out": -30, "l_raise": 62, "l_elbow": 84}), (0.33, "snap", shield), (1.0, "stop", {**shield, "turn": -44, "twist": -30, "y": -0.7, "l_raise": 58}), (1.2, "stop", {**shield, "turn": -50, "twist": -36, "y": -0.85, "l_raise": 56})], back=None)
 A.go(0.0, 1.2, 9, ease="even")
 A.steps(0.0, 1.2, run=True)
 A.mood("angry")
@@ -438,6 +440,7 @@ s.cam((0, (-24, 3.2, 90), (0.8, 5.4, 98.6), 36, -4), (0.8, (-23.8, 3.2, 90.2), (
 # 29: the mask comes off
 s = f.shot(0.5, "the mask")
 B = s.put(weaver, (0, 100), 180)
+s.stroke(0.0, [(7, 1.0, 101.4), (3, 3.2, 101.8), (-2, 5.0, 102.2), (-8, 6.0, 102.0)], seconds=0.5, drawn=0.12, wide=2.2, power=1.4)
 B.keys([(0.0, "stop", {"nod": -4, "lean": -8, "bend": -4}), (0.17, "snap", {"nod": -40, "cock": 20, "look": 30, "lean": -22, "bend": -18, "l_raise": 40, "r_raise": 50, "l_out": 60, "r_out": 66}), (0.5, "stop", {"nod": -52, "cock": 24, "look": 34, "lean": -28, "bend": -22, "l_raise": 50, "r_raise": 60, "l_out": 66, "r_out": 72})], back=None)
 B.mood("wide")
 B.lose("mask", 0.17)
@@ -463,11 +466,12 @@ s.cam((0, (-24, 3.2, 92), (0.8, 5.2, 101), 36, -4), (1.8, (-22, 3.0, 93), (0.8, 
 # 31: the mask against the sky
 s = f.shot(1.8, "against the sky")
 s.thing("mask", [(0.0, (0.0, 16, 103.0), (20, 200, 0)), (0.2, (0.3, 21, 104), (150, 215, 40)), (1.0, (0.9, 25.5, 105.4), (330, 240, 90)), (1.9, (1.6, 27, 106.4), (440, 260, 130))], clothes=mask)
-s.cam((0, (0.2, 9.0, 98), (0.1, 17, 103.4), 36, 0), (0.25, (0.2, 9.0, 98), (1.0, 23, 105), 36, 4, "out"), (1.8, (0.2, 9.0, 98), (1.9, 25.6, 106.5), 34, 9))
+s.cam((0, (0.2, 9.0, 98), (0.1, 17, 103.4), 34, 0), (0.25, (0.2, 9.0, 98), (1.0, 23, 105), 30, 4, "out"), (1.8, (0.2, 9.0, 98), (1.8, 26.2, 106.3), 25, 9))
 
 # 32: he looks after it
 s = f.shot(1.5, "looks after it")
 A = s.put(ember, (1.6, 104.5), 0, stance="crouch")
+A.burn(0.0, 0.9, power=0.3)
 A.keys([(0.0, "stop", {**done, "nod": -14, "look": 40, "l_raise": 34, "l_out": 0}), (0.6, "stop", {**done, "nod": -26, "look": 52, "y": -1.2, "l_raise": 40, "l_out": -4}), (1.5, "stop", {**done, "nod": -30, "look": 56, "y": -1.15, "l_raise": 44, "l_out": -4})], back=None)
 A.mood("angry")
 A.mood("focus", 0.75)

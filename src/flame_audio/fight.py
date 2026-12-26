@@ -51,6 +51,15 @@ def _pick(sw: list[dict], gap: float = 0.09) -> list[dict]:
     return sorted(out, key=lambda m: m["peak"])
 
 
+def _apart(ms: list[dict], kind: str, gap: float, most: int) -> list[dict]:
+    """Of many alike at almost the same time a few, the strongest first: twenty threads at once are one sweep, not twenty."""
+    out: list[dict] = []
+    for m in sorted((m for m in ms if m["kind"] == kind), key=lambda m: (-m.get("power", 1.0), m["t"])):
+        if len(out) < most and all(abs(m["t"] - q["t"]) >= gap for q in out):
+            out.append(m)
+    return out
+
+
 def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.0, steps: bool = True, swings: bool = True, hush: int = 2, only=None) -> dict:
     """Puts a sound on every moment that can be heard. Returns how many of each kind got one. `ground` = what they walk and fall on where the
     set does not say; `hush` = before how many of the hardest blows everything holds its breath."""
@@ -67,9 +76,20 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
         k = {"gain": gain + _level(m) - 1.5, "pan": _side(m)}
         if m.get("with") == "blade":
             s.whoosh(t, size=1.6 + 0.5 * p, speed=min(4.5, 1.2 + v / 60), seconds=max(0.16, min(0.5, m["until"] - m["t"] + 0.1)), edge=min(0.75, 0.2 + v / 320), name="blade-air", **k)
+            if m.get("burning"):  # the fire is torn along: it swells with the blade and roars after it
+                b, a, L = min(1.6, m["burning"]), max(0.02, t - max(0.0, m["t"] + start - 0.05)), m["until"] - m["t"] + 0.55
+                g = k["gain"] + 1.5 * b
+                s.layer(s._name("fire-swing"), "fire", t - a, L, [[0, g - 26], [a, g - 1], [a + 0.12, g - 3], [L, g - 24]], k["pan"], "the fire roars along with the blade", size=1.6 + 1.2 * p, crackle=0.25, rough=0.7, fade=(0.01, 0.2), bus="weapons")
+                s.layer(s._name("fire-push"), "boom", t - 0.02, 0.6, g - 9, k["pan"], "air that catches fire", size=0.9 + 0.8 * p, hard=0.15, bright=0.35, bus="weapons")
         else:
             s.whoosh(t, size=0.75 if "hand" in m["with"] else 1.25, speed=min(4.0, 1.4 + v / 34), seconds=0.2 if "hand" in m["with"] else 0.26, edge=0.15, name="limb-air", **{**k, "gain": k["gain"] - 3.5 + 1.5 * min(p, 2)})
         tell("swing")
+    few = {id(m) for kind, gap, most in (("string", 0.09, 14), ("snap", 0.05, 16), ("fuse", 0.10, 8)) for m in _apart(ms, kind, gap, most)}
+    both: list[dict] = []  # two feet that slide together are one slide: two bright scrapes at once bang like a shot
+    for m in sorted((m for m in ms if m["kind"] == "slide"), key=lambda m: -m.get("power", 1.0)):
+        if all(abs(m["t"] - q["t"]) >= 0.12 for q in both):
+            both.append(m)
+    few |= {id(m) for m in both}
     top: list[dict] = []
     for m in sorted((m for m in ms if m["kind"] in ("hit", "wall", "clash", "blocked", "stomp") and m["power"] >= 1.5), key=lambda m: (-m["power"] - (0.5 if m["kind"] == "wall" else 0))):
         if len(top) < hush and all(abs(m["t"] - q["t"]) > 3 for q in top) and m["t"] + start > 0.6:
@@ -87,7 +107,7 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
                 s.punch(t, power=0.55 + p * 0.4, size=0.7, gain=g - 5, pan=pan, name="slap")
             elif m.get("blow") in ("cut", "thrust"):
                 s.punch(t, power=p, size=1.2, gain=g - 1, pan=pan, name="stabbed")
-                s.layer("stabbed-steel", "blade", t, 0.5, g - 14, pan, "steel stopped short", size=1.4, ring=0.4, hard=0.7, bus="weapons")
+                s.layer(s._name("stabbed-steel"), "blade", t, 0.5, g - 14, pan, "steel stopped short", size=1.4, ring=0.4, hard=0.7, bus="weapons")
             else:
                 s.punch(t, power=min(2.4, 0.6 + p * 0.85), size=0.9 + 0.35 * p, gain=g + min(2.0, p) - 1, pan=pan, name="blow")
                 if p >= 1.5:  # the air leaves the room
@@ -121,6 +141,8 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
             s.layer(s._name("fall-floor"), "strike", t, 0.6, g - 6 + min(p, 2), pan, "the floor under it", material=floor, size=2.8, hard=0.2, ring=0.45, bus="impacts")
             s.layer(s._name("fall-cloth"), "cloth", s.when(t) - 0.04, 0.5, g - 12, pan, "clothes", size=1.6, speed=2.5, bus="movement")
         elif kind == "slide":
+            if id(m) not in few:
+                continue
             L = max(0.15, m["until"] - m["t"])
             s.layer(s._name("slide"), "scrape", t, L + 0.12, g - 13 + 4 * min(1.6, p), pan, "soles over the floor", material="cloth" if soft or floor in ("wood", "stone", "concrete") else floor, size=1.4, speed=min(5.0, 1.5 + m["speed"] / 9), rough=0.55, fade=(0.02, min(0.2, L * 0.6)), bus="movement")
         elif kind == "scrape":
@@ -150,6 +172,32 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
         elif kind == "unfold":
             s.draw(t, size=1.8, ring=1.0, gain=g - 5, pan=pan, name="unfold")
             s.layer(s._name("unfold-lock"), "strike", s.when(t) + 0.2, 0.3, g - 8, pan, "it locks", material="steel", size=0.6, hard=0.9, ring=0.3, bus="weapons")
+        elif kind == "burn":  # something is on fire: a bed that breathes with the movement
+            L = m["until"] - m["t"]
+            s.layer(s._name("burning"), "fire", t, L, g - 15 + 3 * min(1.6, p), pan, "it burns", size=0.7 + 0.5 * p, crackle=0.55, rough=0.5, fade=(0.06, min(0.12, L * 0.3)), bus="weapons")
+        elif kind in ("string", "snap", "fuse"):
+            if id(m) not in few:
+                continue
+            n = got.get(kind, 0)
+            if kind == "string":  # a thread is shot out: thin air, and it sings when it is taut
+                L = m["until"] - m["t"]
+                s.whoosh(s.when(t) + L * 0.6, size=0.35, speed=min(5.5, 3 + m["speed"] / 250), seconds=max(0.12, min(0.3, L + 0.08)), edge=0.6, gain=g - 9, pan=pan, name="thread-air")
+                s.layer(s._name("thread-taut"), "modal", s.when(t) + L, 0.5, g - 17, pan, "it is taut", modes=[610 + 57 * (n * 5 % 7), 1240 + 113 * (n * 5 % 7), 1930 + 170 * (n * 5 % 7)], rings=[0.35, 0.2, 0.1], gains=[1, 0.5, 0.25], turn=0.4, bus="weapons")
+            elif kind == "snap":
+                s.layer(s._name("thread-snap"), "crack", t, 0.12, g - 7, pan, "it parts", size=0.35, bright=0.9, bus="weapons")
+                s.layer(s._name("thread-whip"), "modal", t, 0.45, g - 13, pan, "both ends whip back", modes=[880 + 91 * (n * 3 % 8), 1790 + 180 * (n * 3 % 8), 2950 + 260 * (n * 3 % 8)], rings=[0.16, 0.1, 0.05], gains=[1, 0.6, 0.35], turn=2.2, bus="weapons")
+            else:
+                L = m["until"] - m["t"] + 0.35
+                s.layer(s._name("fuse"), "fire", t, L, [[0, g - 14], [L * 0.5, g - 7], [L, g - 24]], pan, "fire runs along it", size=0.8, crackle=0.8, rough=0.8, fade=(0.01, 0.2), bus="weapons")
+        elif kind == "blast":
+            s.explosion(t, size=2.0 + 1.5 * p, debris=floor, fire=bool(p > 0.8), gain=g - 4 + min(2.5, p), pan=pan, name="blast")
+        elif kind == "stroke":
+            L = m["until"] - m["t"]
+            if m.get("burning"):
+                s.layer(s._name("stroke-fire"), "fire", t, L, [[0, g - 14], [min(0.3, L * 0.3), g - 3], [L * 0.6, g - 9], [L, g - 26]], pan, "the sweep stands in the air and burns down", size=2.6, crackle=0.6, rough=0.5, fade=(0.02, 0.3), bus="weapons")
+            s.layer(s._name("stroke-hang"), "crescent", t, L, g - 9, pan, "the cut hangs in the air", size=2.2, ring=1.2, turn=-0.6, bus="weapons")
+        elif kind == "impact":
+            s.layer(s._name("impact-low"), "sub", t, 0.7, g - 5, 0, "everything stands still for a moment", size=2.4, turn=1.2, bus="impacts")
         elif kind == "swing":
             continue
         else:
