@@ -459,12 +459,12 @@ class Shot:
         if box.get("stays"):  # it lies there in the shots that follow too
             self.fight.wreck.append((len(self.fight.shots), {**q, "keys": [(0.0, *keys[-1][1:]), (1e3, *keys[-1][1:])]}))
 
-    def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0, fire=None, burns: float = 0.4, tears: bool = True) -> None:
+    def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0, fire=None, burns: float = 0.4, tears: bool = True, by: str | None = None) -> None:
         """Something taut between two ends: a thread, a rope, a chain. An end is a place, or (act, "right-hand"). `drawn` = seconds in which it
         shoots out from a to b. At `cut` it parts, at that share of its length, and both halves whip back to their ends.
         At `fire` it catches fire at a and burns away towards b within `burns` seconds. Whoever runs into one tears it, at the place and the moment
-        they touch it, unless `tears` is off or it is tied to them."""
-        self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn, "fire": fire, "burns": burns, "tears": tears})
+        they touch it, unless `tears` is off or it is tied to them. `by` = whose fire it is: it burns in their element."""
+        self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn, "fire": fire, "burns": burns, "tears": tears, "by": by})
 
     def stroke(self, at, points, seconds: float = 1.2, drawn: float = 0.2, wide: float = 2.4, burning: bool = True, power: float = 1.0, who: Act | None = None) -> None:
         """A sweep that stays in the air after the blow: `points` = places (right, up, forward) a soft line goes through, painted within `drawn`
@@ -844,20 +844,25 @@ class Fight:
         self.doors: list[dict] = []  # doors of the place that somebody can break out of
         self.gone: set[str] = set()  # tagged parts that are broken for good
         self.strung: list[dict] = []  # threads that hang in the place from a shot on, see `hang`
-        self.embers = False  # they burn
+        self.embers: bool | str = False  # they burn: True, or who set them on fire
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.elements: dict = {}  # what the blows of a fighter are made of, for Flame FX: {"red": "fire"}
         self.done = False
 
-    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | None = None, **look) -> Fighter:
-        """`element` = what their blows are made of when Flame FX draws them: fire, water, blood, lightning, ice, shadow, wind, light, poison, blossom."""
+    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | None = None, wear: str | None = None, color: str | None = None, accent: str | None = None, **look) -> Fighter:
+        """`wear` = clothes by name (`flame motion blocks wear` lists them), with `color` and `accent` of your own; whatever else a look can say goes on top.
+        `element` = what their blows are made of when Flame FX draws them: fire, water, blood, lightning, ice, shadow, wind, light, poison, blossom."""
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", id) or id in ("root", "camera", *self.fighters):
             raise FlameError(f"A fighter cannot be called '{id}'.", "invalid-id", fix="One lowercase word, another for each: f.fighter(\"red\"). root and camera are taken.")
         _pick(STANCES, stance, "stance")
         if weapon:
             _pick(WEAPONS, weapon, "weapon")
+        if wear:
+            from .wear import dress
+            put = dress(wear, color, accent)
+            look = {**put, **look, "clothes": [*put["clothes"], *look.get("clothes", [])]}
         self.fighters[id] = Fighter(self, id, stance, weapon, look)
         if element:
             self.elements[id] = element
@@ -908,7 +913,7 @@ class Fight:
             s.day((0.0, was))
         self.shots.append(s)
         for n, q in enumerate(self.strung):
-            s.line(q["a"], q["b"], color=q["color"], thick=q["thick"], fire=0.02 if self.embers and n % 3 == len(self.shots) % 3 else None, burns=max(1.6, seconds * 1.4))
+            s.line(q["a"], q["b"], color=q["color"], thick=q["thick"], fire=0.02 if self.embers and n % 3 == len(self.shots) % 3 else None, burns=max(1.6, seconds * 1.4), by=self.embers if isinstance(self.embers, str) else None)
             s.lines[-1]["strung"] = n
         return s
 
