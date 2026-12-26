@@ -296,7 +296,7 @@ def dressed(actor: dict) -> tuple[list, list]:
     if own:
         real = [{**x, **({"color": dict(zip(("$color", "$accent", "$hair"), own)).get(x["color"], x["color"])} if x.get("color") else {})} for x in real]
     gone = {n for x in real for n in x.get("instead", [])}
-    return real, [x for x in wears if "worn" not in x and not gone & {x.get("mesh"), x.get("on"), x.get("tag")}]
+    return real, [x for x in wears if "worn" not in x and (x.get("keep") or not gone & {x.get("mesh"), x.get("on"), x.get("tag")})]
 
 
 def wardrobe() -> dict:

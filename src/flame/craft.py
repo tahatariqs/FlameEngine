@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from . import elements
-from .outfits import OUTFITS
+from .outfits import OUTFITS, PEOPLE, called
 from .rng import stream
 
 # How the kit is listed: by what a block is for. Everything in here exists in Scene; what is not named here comes last.
@@ -119,6 +119,9 @@ def pick(text: str) -> str:
     return ("lightning", "shadow", "fire", "blood", "light")[int(stream(7, "pick", text.strip().lower()).integers(0, 5))]
 
 
+ARMS = {"greatsword": "great ?swords?|big swords?|huge swords?|claymores?|broadswords?", "scythe": "scythes?|reapers?", "spear": "spears?|lances?|halberds?|tridents?", "dagger": "daggers?|knife|knives|kunai", "staff": "staffs?|staves|wands?", "katana": "swords?|katanas?|blades?|samurai|swordsm[ae]n|slash(?:es)?|demon slayer"}
+
+
 def starter(id: str, title: str, ask: str) -> str:
     """A first scene out of somebody's words: all five beats, their element, the things they named, a camera. It is meant to be changed, but it is not a toy."""
     q = heard(ask)
@@ -134,8 +137,8 @@ def starter(id: str, title: str, ask: str) -> str:
     if len(names) > 1:
         L.append(f'other = s.element("{names[1]}")')
     who, foe = WHO.get(e1, ("swordsman", "demon"))
-    said = [n for n in re.findall(r"[a-z]+", ask.lower()) if n in OUTFITS]  # "a ninja", "the king": the people they named, in their order; one alone is the one who is hit when something is done to them
-    if said and re.search(rf"\b(?:a|the|my|as|is) {said[0]}\b", ask.lower()) and not re.search(rf"(?:grab|catch|catche|hit|cut|kill|freeze|crushe|trap|slice|drag|attack|fight)s? (?:a|the|an) {said[0]}", ask.lower()):
+    said, low = called(ask), ask.lower()  # "a ninja", "the king", "a blood web woman": the people they named, in their order; one alone is the one who is hit when something is done to them
+    if said and not re.search(rf"\b(?:grab|catch|catche|hit|cut|kill|freeze|crushe|trap|slice|drag|attack|fight|beat|destroy|against|versus|vs)(?:s|ing)?\.? (?:[a-z]+ ){{0,4}}?(?:{PEOPLE[said[0]]})s?\b", low):
         who = said[0]
     elif said:
         foe = said[0]
@@ -149,12 +152,15 @@ def starter(id: str, title: str, ask: str) -> str:
     blow = "slash" if "cuts" in blocks else "push" if blocks & {"ray", "breath", "great_wave"} and "slam" not in blocks else "thrust" if re.search(r"\b(?:punch|fist)", ask.lower()) else "slam" if blocks & {"slam", "encase", "drag_under", "ground_portal"} else "slash"
     crew = ["target"] + [f"target-{i}" for i in range(2, q["crowd"] + 1)]
     L += ["", "# 2. People act. The caster winds up and follows through; the target floats, struggles and is thrown.",
-          f's.look_of(outfit="{who}", accent=power.pal.main)   # or "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", or your own `wears`',
+          f's.look_of(outfit="{who}", accent=power.pal.main)   # or ' + ", ".join(k for k in OUTFITS if k != who) + f'; shirt=, pants=, face= change a part',
           's.act([(0, "ready"), (gather, "gather", "back-out"), (grow, "both-up", "ease-in-out"), (quiet, "wind-up", "ease-in-out"), (hit, "' + blow + '", "expo-out"), (hit + 1.4, "brace", "ease-in-out")])',
           *([f's.victim("target", (X, 3, Z), pose="ready", outfit="{foe}", accent=other.pal.main, floats=0.2)   # the other fighter, with an element of their own', 's.react("target", [(0, "ready"), (gather + 0.3, "both-up", "back-out"), (grow + 0.7, "gather", "ease-in-out"), (quiet, "brace", "back-out")])', 'other.charge(gather + 0.3, quiet - gather - 0.3, "target")']
             if duel else [f's.victim("target", (X, 3, Z), pose="struggle", outfit="{foe}")']), *([f'for i, (name, x, z) in enumerate({[(n, *CREW[i]) for i, n in enumerate(crew[1:])]!r}):   # the others they spoke of', f'    s.victim(name, (X + x, 3, Z + z), pose=("brace", "struggle")[i % 2], outfit="{foe}")'] if len(crew) > 1 else []), "s.portrait(0, grow, color=power.pal.main)   # light for their face: dark clothes before a dark sky are a black hole in the picture", "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]
-    if re.search(r"\b(?:swords?|katanas?|blades?|samurai|swordsm[ae]n)\b", ask.lower()):
-        L.append("s.energy_blade(gather + 0.2, 7.6, length=6.6, palette=power.pal, cage=False)   # the blade itself is made of it")
+    arm = next((k for k, w in ARMS.items() if re.search(rf"\b(?:{w})\b", ask.lower())), None)
+    if re.search(r"\b(?:light ?sab[er]+s?|energy (?:swords?|blades?)|laser (?:swords?|blades?))\b", ask.lower()):
+        L.append("s.energy_blade(gather + 0.2, 7.6, length=6.6, palette=power.pal, cage=False)   # a blade made of light")
+    elif arm:
+        L.append(f's.sword(gather + 0.2, 7.6, "{e1}", "{arm}")   # real steel in their hand; the element runs up the blade and streams along every cut of `act`')
     if "rift" in blocks:
         L.append('s.rift(gather + 0.3, 7.6 - gather, (4, 34, -80), 95, angle=100, inside="eye")')
     if "black_hole" in blocks:
@@ -303,6 +309,8 @@ def check(data: dict, moving: set[str], markers: dict, script: str = "") -> list
         row("the ground is hurt", any(re.match(r"crater|slab|crust|chasm|scar|veins|spike|crack|debris|dent|pit|splash|ripple|foam|frost", l["id"]) or l["kind"] in ("debris", "fracture") for l in L if begin(l) >= hit - 0.1), "s.crater_pit, s.debris, s.veins, s.scar"),
         row(f"something goes on after it ({max(0.0, max((until(l) for l in after), default=hit) - hit):.1f} s)", len(after) >= 4 and T - hit >= 1.4, "leave 1.5 to 3 s: s.embers, s.mist, s.scar, a second smaller burst, s.last_look(hit + 1.5, where)"),
         row(f"a camera that directs ({turns} places in {T:g} s)", turns >= max(3, T / 2.2), "s.shot every 0.6 to 1.5 s, and s.cut one frame after the hit to a lower, wider place"),
+        row("everybody who is seen is dressed", all(x.get("classic") or x.get("wears") or x.get("outfit") for x in [*(data.get("preview", {}).get("actors") or []), *([data["preview"]["character"]] if data.get("preview", {}).get("character") else [])] if x.get("visible", [0, 1])[1] > 0),
+            's.look_of(outfit="swordsman"), s.victim(name, where, outfit="demon"): a real avatar with clothes, a face and hair'),
         row("the picture shakes when it lands", any("shake" in l["id"] or l.get("shake") for l in data["layers"]), "s.shake(hit, 1.5, 0.7), s.punch(hit)"),
     ]
 

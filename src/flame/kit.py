@@ -794,8 +794,9 @@ class Scene(Strands, Powers, Feats):
         same for Right. In the game it is the player's own avatar.
         `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", "samurai", "knight", "street", "gentleman" or "robot" is a finished costume in your
         `color`, `accent` and `hair`: a classic shirt and trousers painted round the body, a flat Roblox face, hair and accessories. Take one for everybody who is seen, or put your own
-        together: `shirt=` coat, kimono, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee; `pants=` bound, skirt, hem, greaves, hakama, torn, jeans, cargo,
-        dress, boots, struts; `face=` plain, lady, beard, fangs, scar; or the name of a picture that `flame wear` took in, also as `tshirt=`. `wears` adds accessories: `dict(mesh="cape", color=...)` with cape, robe, hood, collar,
+        together: `shirt=` coat, kimono, blossom, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee; `pants=` bound, skirt, petals, hem, greaves, hakama, torn, jeans, cargo,
+        dress, boots, struts; `face=` plain, lady, beard, fangs, scar; or the name of a picture that `flame wear` took in, also as `tshirt=`. `holds` = "katana",
+        "greatsword", "dagger", "spear", "scythe" or "staff" (or `("katana", "#FF6FA8")` for the colour of its guard) puts it in the right hand. `wears` adds accessories: `dict(mesh="cape", color=...)` with cape, robe, hood, collar,
         crown, horn, scarf, plate, sash, beads, bow or hair (`style` = "wild", "long", "tail", "spikes", "swept", "short", "bun", "strips"), and cloth on a part:
         `dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color=...)`. The face follows what they do; `mood` fixes the one at rest."""
         colors = self._costume(colors)
@@ -807,7 +808,11 @@ class Scene(Strands, Powers, Feats):
     def _costume(look: dict) -> dict:
         from .classic import FACES, PANTS, SHIRTS, theirs
         from .outfits import OUTFITS, outfit
-        look = dict(look)
+        look, drawn = dict(look), []
+        if look.get("holds"):
+            from .outfits import weapon
+            what = look.pop("holds")
+            drawn = weapon(what) if isinstance(what, str) else weapon(*what)
         own = {k: look.pop(k) for k in ("shirt", "pants", "tshirt", "face") if look.get(k)}
         for k, v in own.items():
             table = {"shirt": SHIRTS, "pants": PANTS, "face": FACES, "tshirt": ()}[k]
@@ -820,11 +825,14 @@ class Scene(Strands, Powers, Feats):
             if own:
                 c, a = look.pop("color", None) or look.get("all") or "#3A4A6A", look.pop("accent", None) or "#F2C14A"
                 look = {"mood": "focus", "all": c, **{k: "#EFC4A0" for k in ("head", "arms", "hands", "legs", "feet")}, **look, "classic": {"c": c, "a": a, "flesh": look.get("head", "#EFC4A0"), **own}}
-            return look
+            elif "color" in look:
+                look["all"] = look.pop("color") or look.get("all") or "#C9CEDA"
+            return {**look, "wears": [*(look.get("wears") or []), *drawn]} if drawn or look.get("wears") else look
         name, paint = look.pop("outfit"), [look.pop(k, None) for k in ("color", "accent", "hair")]
         colors, wears = outfit(name, *paint)
         colors["classic"] = {**colors["classic"], **own}
-        return {**colors, **look, "outfit": [name, *(a or b for a, b in zip(paint, OUTFITS[name][1:]))], "wears": [*wears, *(look.get("wears") or [])]}
+        wears = [x for x in wears if not drawn or x.get("tag") != "hilt"]
+        return {**colors, **look, "outfit": [name, *(a or b for a, b in zip(paint, OUTFITS[name][1:]))], "wears": [*wears, *(look.get("wears") or []), *drawn]}
 
     @staticmethod
     def _dressed(wears) -> None:
@@ -833,12 +841,13 @@ class Scene(Strands, Powers, Feats):
             if wrong := problem(x):
                 raise FlameError(f"This cannot be worn: {x!r}. {wrong}.", "bad-costume", fix='Each entry is dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B"), dict(mesh="cape", color="#7A1024") or dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color="#7A1024"). Joints: ' + ", ".join(JOINTS))
 
-    def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color="#C9CEDA", floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
+    def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color=None, floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
         """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about.
         `floats` is how much they stir: 0 hangs perfectly still. `outfit="demon"` (see `look_of`) or `wears` dresses them. Stands in for your game's own enemy."""
-        if any(look.get(k) for k in ("outfit", "shirt", "pants", "tshirt", "face")):
-            look = self._costume({**({} if look.get("outfit") else {"color": color}), **look, "wears": wears})
-            wears, color = look.pop("wears"), look.pop("all", color)
+        if any(look.get(k) for k in ("outfit", "shirt", "pants", "tshirt", "face", "holds")):
+            look = self._costume({"color": color, **look, "wears": wears})
+            wears, color = look.pop("wears", None), look.pop("all", color)
+        color = color or "#C9CEDA"
         self._dressed(wears)
         face = {k: look.pop(k) for k in ("mood", "eyes", "eyeGlow", "outfit", "classic") if k in look}
         T = seconds if seconds is not None else self.seconds - self.time(start)
@@ -1777,6 +1786,39 @@ class Scene(Strands, Powers, Feats):
         self.light(at, T, h, 4, 24, p.main, [[0, 2.5], [T * 0.5, 4], [T, 0]])
         return tip
 
+    def sword(self, at, seconds, element="fire", kind="katana", hand="right", power=1.0, palette=None, color=None) -> str:
+        """A real sword in the caster's hand that burns, drips, crackles: steel with a guard and a wrapped grip, the element runs up the blade from `at` on and streams along the arc of every cut
+        of `act`. kind = "katana", "greatsword", "dagger", "spear", "scythe" or "staff"; element = any name `s.element` knows, or None for bare steel. Returns the place of its tip.
+        This is the sword of an anime swordsman; `energy_blade` is one made of light."""
+        from .outfits import REACH, weapon
+        a, h, n = math.radians(57), self.hand(hand), self._name("sword")
+        d, side = np_unit((0, -math.cos(a), -math.sin(a))), hand.capitalize()
+        e = self.element(element, palette) if element else None
+        p = e.pal if e else self.palette(palette or self.pal)
+        self.__dict__.setdefault("_weapons", []).extend(weapon(kind, color or mix(p.main, "#C8963C", 0.5), side, 33))
+        out = lambda q: [round(-0.30 * (k == 1) + v * q, 3) for k, v in enumerate(d)]
+        tip = self.point(f"{n}-tip", out(REACH.get(kind, 4.8)), kind="attachment", parent=h)
+        if e is None:
+            return tip
+        t, T, L = self.time(at), min(seconds, self.seconds - 0.02 - self.time(at)), REACH.get(kind, 4.8)
+        root, end, z = (h, out(L * 0.10)), self.point(f"{n}-end", out(L * 1.22), kind="attachment", parent=h), L * 0.24 * (0.6 + 0.4 * power)
+        see = [[0, 0], [min(0.12, T * 0.3), 1], [T - min(0.2, T * 0.3), 1], [T, 0]]
+        grow = [[0, 0.02, "expo-out"], [min(0.35, T * 0.5), 1]]
+        if e.name == "fire":
+            new, old = self._fire(p, eats=(0.22,), tongues=6), self._fire(p, eats=(0.12,), seed=8, dark=True, fat=0.5)
+            self.add("strand", t, T, root, "sword-back", to=end, asset=old[0], width=round(z * 1.9, 2), taper=[0.8, 1.1], point=[0.2, 0.3], tile=round(z * 3.4, 2), flow=round(z * 4.5, 2), sway=round(z * 0.10, 3), swayRate=2.2, pieces=6, opacity=see, reveal=grow, brightness=0.9, zOffset=-0.35, importance=6)
+            self.add("strand", t, T, root, "sword-body", to=end, asset=new[0], width=round(z * 1.35, 2), taper=[0.7, 1.15], point=[0.16, 0.42], tile=round(z * 2.6, 2), flow=round(z * 7.5, 2), sway=round(z * 0.07, 3), swayRate=2.8, pieces=6, opacity=see, reveal=grow, brightness=1.3 * power, zOffset=-0.15, importance=8)
+        else:
+            glow, arts = e.name in ("lightning", "light"), (e.stream_art()[0], e.stream_art(seed=8)[0])
+            for i, (art, w, run) in enumerate(zip(arts, (1.9, 1.3), (4.5, 8.0))):
+                self.add("strand", t, T, root, f"sword-{e.name}", to=end, asset=art, width=round(z * w, 2), taper=[0.8, 1.0], point=[0.18, 0.4], tile=round(z * (3.6 + i), 2), flow=round(z * run, 2), sway=round(z * 0.09, 3), swayRate=2.4 + i, pieces=6, opacity=see, reveal=grow, brightness=round(e.shine * (0.8 + 0.25 * i) * power, 2),
+                         blend="additive" if glow else "alpha", zOffset=-0.35 + 0.2 * i, importance=8 - i)
+        e.bits(t, T, tip, 1.3, power, 0.5, grain=1.2)
+        e.bits(t, T, (h, out(L * 0.5)), 1.3, power, 0.45, grain=1.0)
+        self.light(t, T, tip, 4 * power, 26, p.main, [[0, 0], [min(0.3, T * 0.4), 4 * power], [T, 0]])
+        self.__dict__.setdefault("_burning", []).append({"element": e, "from": t, "until": t + T, "joint": f"{side}Wrist", "way": d, "length": L * 1.2, "tip": tip, "hand": h, "palette": p})
+        return tip
+
     def arc_cut(self, at, a, b, bulge=0.25, seconds=0.8, eye=None, palette=None, power=3.2, grow=0.35, binding="root", width=1.0, torn=0.4, low=None) -> None:
         """A white-hot crescent drawn in the world from place `a` to place `b`, growing out of `a`: a sword stroke that crosses a mountain or a moon.
         `bulge` is how far it bows, as a share of its length (minus bows the other way). `eye` is where the camera stands."""
@@ -2381,7 +2423,7 @@ class Scene(Strands, Powers, Feats):
             self.shake(t + d, 0.8 * k, 0.4)
         self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5))
         self.light(t, 0.75, _up(where, 4), 14, 60, p.hot, [[0, 14 * power], [0.07, 4], [0.09, 13 * power], [0.18, 5], [0.20, 15 * power], [0.75, 0]])
-        self.glow(t, 0.46, _up(where, 2), size * 2, p.main, 2.0 * power, 0.95, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.24, [size * 2.4] * 2, "ease-in"], [0.46, [size * 1.2] * 2]])
+        self.glow(t, 0.46, _up(where, 2), size * 2, p.main, 1.0 * power, 0.55, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.24, [size * 2.4] * 2, "ease-in"], [0.46, [size * 1.2] * 2]])
         self.ring(t + 0.02, _up(where, 0.15), size * 3.4, 0.7, p, "spike-ring")
         self.rays(t, _up(where, 1), int(36 * power), size * 0.3, (size * 2, size * 6), color=p.hot)
         self.sparks(t, _up(where, 0.6), int(110 * power), (size * 0.8, size * 3.2), (0.4, 1.3), size * 0.03, [*p.flecks, p.main], 46)
@@ -2661,16 +2703,17 @@ class Scene(Strands, Powers, Feats):
                     path.append((round(x - t + 0.075, 4), *(tuple(round(float(q), 3) for q in hand.at([o + d * b["length"] * u for o, d in zip((0, -0.15, 0), b["way"])])) for u in (0.45, 1.12))))
                 run = [path[0]] + [q for p, q in zip(path, path[1:]) if math.dist(p[2], q[2]) > 0.05]
                 step = [[y - x for x, y in zip(p[2], q[2])] for p, q in zip(run, run[1:])]
-                fast = max(range(len(step)), key=lambda i: math.hypot(*step[i]), default=0)
-                same = lambda i: sum(x * y for x, y in zip(step[i], step[fast])) > 0  # only the blow itself streams: where the arm swings back, the stream would fold over itself
-                i0, i1 = fast, fast
-                while i0 > 0 and same(i0 - 1):
-                    i0 -= 1
-                while i1 + 1 < len(step) and same(i1 + 1):
-                    i1 += 1
-                run = run[i0:i1 + 2] if step else run
+                # only the blow itself streams: where the arm swings back, the stream would fold over itself
+                parts = [[0]] if step else []
+                for i in range(1, len(step)):
+                    if sum(x * y for x, y in zip(step[i], step[i - 1])) > 0.3 * math.hypot(*step[i]) * math.hypot(*step[i - 1]):
+                        parts[-1].append(i)
+                    else:
+                        parts.append([i])
+                best = max(parts, key=lambda q: sum(math.hypot(*step[i]) for i in q), default=None)
+                run = run[best[0]:best[-1] + 2] if best else run
                 if len(run) > 3:
-                    b["element"].trail(t - 0.075, run, 1.0, b["length"] * 0.72, 0.42)
+                    b["element"].trail(t - 0.075, run, 1.0, b["length"] * 0.85, 0.5)
 
     def data(self) -> dict:
         """The finished effect as plain data."""
@@ -2698,6 +2741,8 @@ class Scene(Strands, Powers, Feats):
         character = None
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
+            if self.__dict__.get("_weapons"):
+                character["wears"] = [*(x for x in character.get("wears", []) if x.get("tag") != "hilt"), *self._weapons]  # what is in the hand is not in its sheath
             if character.get("mood") and getattr(self, "_moods", None):
                 character["moods"] = self._faces(self._moods, character["mood"])
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},

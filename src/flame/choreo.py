@@ -146,8 +146,8 @@ def cell(plan: dict, t: float) -> tuple[float, float, float] | None:
 
 
 def clear(far: float, size: float) -> float:
-    """How large a loose stone may be this close to the lens: one that would bury the camera shrinks away before it does."""
-    return min(1.0, max(0.0, (far / max(size, 1e-6) - 0.55) / 0.55))
+    """How large a loose stone may be this close to the lens: one that would hide the picture shrinks away before it does."""
+    return min(1.0, max(0.0, (far / max(size, 1e-6) - 0.9) / 2.0))
 
 
 def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray, float] | None:

@@ -2,6 +2,9 @@
 accessories: hair, crowns, horns, capes, hoods, sheaths. Someone in a costume lifts a film more than one more effect does. They never ship: in a game it is the player's own avatar."""
 from __future__ import annotations
 
+import math
+import re
+
 from .core import FlameError
 from .people import mix
 
@@ -13,8 +16,35 @@ def _mesh(name, color, **k):
 def _sheath(c, a):
     """A sword in its sheath, on the left hip."""
     turn, at = (24, 6, 0), (-1.24, 0.02, 0.62)
-    return [_mesh("sword", c, joint="Root", offset=at, rotation=turn, material="SmoothPlastic"), {"joint": "Root", "size": (0.34, 0.34, 0.07), "offset": (-1.42, 0.72, -0.86), "rotation": turn, "color": a, "material": "Metal", "shape": "Cylinder"},
-            _mesh("rod", mix(c, "#FFFFFF", 0.12), joint="Root", size=(0.15, 0.20, 0.86), offset=(-1.47, 0.92, -1.28), rotation=turn)]
+    return [_mesh("sword", c, joint="Root", offset=at, rotation=turn, material="SmoothPlastic"), {"joint": "Root", "size": (0.34, 0.34, 0.07), "offset": (-1.42, 0.72, -0.86), "rotation": turn, "color": a, "material": "Metal", "shape": "Cylinder", "tag": "hilt"},
+            _mesh("rod", mix(c, "#FFFFFF", 0.12), tag="hilt", joint="Root", size=(0.15, 0.20, 0.86), offset=(-1.47, 0.92, -1.28), rotation=turn)]
+
+
+REACH = {"katana": 4.8, "greatsword": 6.0, "dagger": 1.75, "spear": 4.85, "scythe": 3.6, "staff": 3.8}  # from the fist to the tip
+
+
+def weapon(name: str, color: str | None = None, hand: str = "Right", tilt: float = 0.0) -> list:
+    """Something real in somebody's hand: steel with an edge, a guard and a wrapped grip. `color` = guard and wrapping, `tilt` = degrees its tip sinks out of the straight line."""
+    at = lambda z, y=-0.45, x=0.0: {"joint": hand + "Wrist", "offset": (x, y, z), "keep": True}
+    c = color or "#C8963C"
+    grip = lambda z, long, w=0.20: [_mesh("rod", "#17131A", size=(w, w * 1.25, long), **at(z)), *[_mesh("rod", mix(c, "#000000", 0.35), size=(w * 1.25, w * 1.5, 0.05), **at(z - long / 2 + long * (i + 0.5) / max(3, round(long / 0.17)))) for i in range(max(3, round(long / 0.17)))]]
+    steel = lambda size, z, **k: _mesh("blade", k.pop("tint", "#C9D6EE"), size=size, material="Metal", glow=-0.30, **k, **at(z))
+    edge = lambda size, z, y, **k: _mesh("blade", "#F4F8FF", size=size, glow=1.1, **k, **at(z, y))  # the light that runs along it
+    made = {
+        "katana": lambda: [steel((0.10, 0.34, 4.5), -2.55, curve=0.34, point=0.10, single=True), edge((0.045, 0.05, 4.2), -2.46, -0.31, curve=0.31), _mesh("rod", c, size=(0.62, 0.70, 0.09), material="Metal", **at(-0.26)), *grip(0.32, 1.15), _mesh("rod", c, size=(0.26, 0.32, 0.12), material="Metal", **at(0.94))],
+        "greatsword": lambda: [steel((0.20, 0.86, 5.6), -3.2, point=0.12), edge((0.045, 0.05, 4.9), -2.9, -0.035), edge((0.045, 0.05, 4.9), -2.9, -0.865), _mesh("blade", mix(c, "#FFFFFF", 0.2), size=(0.24, 0.16, 4.4), material="Metal", glow=0.5, point=0.1, **at(-2.7)), {"size": (0.34, 1.9, 0.26), "color": c, "material": "Metal", **at(-0.36)}, *grip(0.42, 1.4, 0.24), {"size": (0.4, 0.4, 0.4), "shape": "Ball", "color": c, "material": "Metal", **at(1.22)}],
+        "dagger": lambda: [steel((0.08, 0.32, 1.5), -1.02, point=0.4), {"size": (0.22, 0.66, 0.12), "color": c, "material": "Metal", **at(-0.26)}, *grip(0.12, 0.66, 0.17)],
+        "spear": lambda: [_mesh("rod", "#3A2A24", size=(0.17, 0.17, 7.0), **at(0.0)), steel((0.12, 0.52, 1.5), -4.1, point=0.5), *[_mesh("rod", c, size=(0.26, 0.26, 0.10), material="Metal", **at(z)) for z in (-3.36, -3.16, 3.45)]],
+        "scythe": lambda: [_mesh("rod", "#221C26", size=(0.18, 0.18, 6.6), **at(0.0)), _mesh("sickle", "#C9D6EE", material="Metal", glow=-0.30, **at(-3.2)), _mesh("sickle", "#F4F8FF", long=3.2, wide=0.07, thick=0.04, glow=1.1, **{**at(-2.84), "offset": (0, -0.45, -2.84)}), _mesh("rod", c, size=(0.34, 0.34, 0.4), material="Metal", **at(-3.2))],
+        "staff": lambda: [_mesh("rod", "#4A3426", size=(0.19, 0.19, 6.4), **at(0.0)), {"size": (0.62, 0.62, 0.62), "shape": "Ball", "color": c, "glow": 2.4, **at(-3.5)}, *[_mesh("rod", mix(c, "#000000", 0.3), size=(0.30, 0.30, 0.12), material="Metal", **at(z)) for z in (-3.1, -2.9, 3.1)]]}
+    if name not in made:
+        raise FlameError(f"There is no weapon called '{name}'.", "unknown-weapon", fix="There is: " + ", ".join(made))
+    out, a = made[name](), math.radians(tilt)
+    for x in out if tilt else ():
+        (px, py, pz), y = x["offset"], 0.45
+        x["offset"] = (px, round((py + y) * math.cos(a) + pz * math.sin(a) - y, 4), round(pz * math.cos(a) - (py + y) * math.sin(a), 4))
+        x["rotation"] = (-tilt, 0, 0)
+    return out
 
 
 def _look(c, skin, shirt, pants, face="plain", mood="focus", **k) -> dict:
@@ -102,6 +132,22 @@ OUTFITS = {"swordsman": (swordsman, "#1C2030", "#FF7A2A", "#1E1A22"), "weaver": 
            "samurai": (samurai, "#A3243B", "#E2B23A", "#17141A"), "knight": (knight, "#2C4E8C", "#D9B24A", "#3A2A20"), "street": (street, "#3C6E57", "#E8C24A", "#2A1D17"), "gentleman": (gentleman, "#2F3850", "#E07A2E", "#ECE7DA"), "robot": (robot, "#D8DCE4", "#4AD8FF", "#2A2E38")}
 
 
+PEOPLE = {"weaver": "woman|women|girl|lady|witch|queen|princess|spider|weaver|widow|kunoichi", "samurai": "samurai|ronin|shogun", "ninja": "ninja|assassin|shinobi|thief", "knight": "knight|paladin|crusader|soldier|guard", "king": "king|emperor|god|ruler|tyrant",
+          "mage": "mage|wizard|sorcerer|warlock|magician|necromancer", "monk": "monk|priest|sensei|karate|martial artist", "demon": "demon|devil|oni|monster|villain|beast|vampire", "robot": "robot|android|cyborg|mech", "gentleman": "gentleman|gangster|mafia|detective|boss",
+          "street": "kid|teen|student|hoodie", "fighter": "fighter|brawler|boxer", "swordsman": "swords ?m[ae]n|slayer|hunter|guy with an? [a-z ]{0,14}(?:sword|katana|blade)|man with an? [a-z ]{0,14}(?:sword|katana|blade)|dude with an? [a-z ]{0,14}(?:sword|katana|blade)"}
+
+
+def called(text: str) -> list[str]:
+    """The outfits of the people a sentence speaks of, in its order. The name of a series is a way of drawing, nobody in it."""
+    low = re.sub(r"\b(?:demon ?slayer|kimetsu\w*|jujutsu\w*|one ?piece|solo ?levell?ing|black ?clover)\b", " ", text.lower())
+    found = sorted((m.start(), k) for k, w in PEOPLE.items() for m in re.finditer(rf"\b(?:{w})s?\b", low))
+    out = []
+    for _, k in found:
+        if k not in out:
+            out.append(k)
+    return out
+
+
 def outfit(name: str, color: str | None = None, accent: str | None = None, hair: str | None = None) -> tuple[dict, list]:
     """(colours, face and classic clothes, accessories) of a costume, for `look_of(outfit=...)` and `victim(outfit=...)`."""
     if name not in OUTFITS:
@@ -110,4 +156,4 @@ def outfit(name: str, color: str | None = None, accent: str | None = None, hair:
     return f(color or c, accent or a, hair or h)
 
 
-__all__ = ["OUTFITS", "outfit"]
+__all__ = ["OUTFITS", "called", "outfit", "weapon"]

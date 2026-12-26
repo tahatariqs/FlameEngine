@@ -39,7 +39,7 @@ end
 
 -- How large a loose stone may be this close to the lens: one that would bury the camera shrinks away before it does.
 function Choreo.clear(far: number, size: number): number
-	return math.clamp((far / math.max(size, 1e-6) - 0.55) / 0.55, 0, 1)
+	return math.clamp((far / math.max(size, 1e-6) - 0.9) / 2, 0, 1)
 end
 
 -- Offset under constant acceleration and Roblox-style drag, where speed halves every 1/drag seconds.
