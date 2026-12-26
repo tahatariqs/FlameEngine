@@ -799,10 +799,27 @@ def test_a_moving_filter_gives_what_one_sample_after_another_would():
             assert np.allclose(_moving(x, hz, q, kind), y, atol=1e-9), (n, kind)
 
 
-def test_a_collapse_comes_in_rushes(tmp_path):
-    fall = lambda x: next(l for l in Sound("a", 5, seed=x).crumble(0.2, 3, size=6).d["layers"] if l["source"] == "rubble")["params"]["rate"]
-    peaks = [v for _, v, *_ in fall(1) if v > 15]
-    assert len(peaks) >= 3 and peaks[0] > peaks[-1], "several rushes, each weaker"
+def _one_tone(x):
+    """How much of a knock (200 Hz to 8 kHz, its first 60 ms) sits within one sixth of an octave."""
+    y = x.mean(1)[int(np.abs(x).max(1).argmax()) - 48:][:2880]
+    p, f = np.abs(np.fft.rfft(y * np.hanning(2 * len(y))[len(y):], 16384)) ** 2, np.fft.rfftfreq(16384, 1 / 48000)
+    p = p * ((f > 200) & (f < 8000))
+    c = np.concatenate([[0], np.cumsum(p)])
+    return ((c[np.searchsorted(f, f * 2 ** (1 / 12))] - c[np.searchsorted(f, f / 2 ** (1 / 12))]) / c[-1]).max()
+
+
+def test_stones_knock_and_never_bubble():
+    """The owner heard falling rocks as bubbles: every stone had one clean tone. A real one dropped on the ground has 0.09 to 0.19 of its sound in any one."""
+    from flame_audio import sources
+    for name, k in (("strike", dict(size=3, hard=0.4, ring=0.35)), ("strike", dict(size=6, hard=0.6)), ("drop", dict(size=4)), ("real", dict(of="stone"))):
+        got = np.median([_one_tone(getattr(sources, name, None)(48000, np.random.default_rng(q), **({"material": "stone"} | k)) if name != "real" else __import__("flame_audio.recordings", fromlist=["real"]).real(48000, np.random.default_rng(q), **k)) for q in range(5)])
+        assert got < 0.3, (name, k, got)
+
+
+def test_a_collapse_thins_out_rock_by_rock(tmp_path):
+    fall = lambda x: next(l for l in Sound("a", 5, seed=x).crumble(0.2, 3, size=6).d["layers"] if l["name"] == "crumble/rocks")["params"]["rate"]
+    many = [v for _, v, *_ in fall(1)]
+    assert many[0] < 20 and many[0] > many[2] > many[3], "rocks one can count, fewer and fewer"
     assert all(b[0] > a[0] for a, b in zip(fall(1), fall(1)[1:])), "a curve only goes forward"
     assert fall(1) == fall(1) != fall(2), "the same dice, the same fall"
 

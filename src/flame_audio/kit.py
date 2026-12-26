@@ -406,7 +406,8 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "impacts")
         add("sleeve", "sleeve", -0.2, 0.3, -15, "cloth snapping along the arm", "movement", size=size, speed=1.2 + 0.7 * power, peak=0.66, snap=1 if power > 0.7 else 0)
         add("arm", "whoosh", -0.2, 0.29, -13 + min(power, 2), "the arm coming in", "movement", size=0.7 * size, speed=1.6 + 0.5 * power, peak=0.68, edge=0.12)
-        add("fist", "punch", 0, 0.5, 0, "skin, meat and ribs", power=power, size=size)
+        add("fist", "punch", 0, 0.42, 0, "skin, meat and ribs", power=power, size=size, send=0.14, chain=[{"fx": "saturate", "drive": 6 + 4 * min(power, 2)}])  # a punch is close and over at once; a long tail makes it a bomb
+        add("tok", "sub", 0, 0.16, -9 + min(power, 2), "the hard knock in the middle: the skin of a chest, tight and let go", size=0.9 * size, pitch=150 / size ** 0.25, turn=3, rough=0.7, send=0.1, fade=(0, 0.08), chain=[{"fx": "saturate", "drive": 10}])
         self._real(add, "flesh", 0, 0.5, -6, "a real hit under it", size=size * (0.8 + 0.4 * power), count=3)
         self._real(add, "cloth", -0.22, 0.34, -15, "a real sleeve", "real-sleeve", size=size, peak=0.62)
         if power > 0.8:
@@ -414,21 +415,21 @@ class Sound:
         add("meat", "strike", 0.008, 0.25, -14 + min(power, 2), "the body behind the skin gives", material="flesh", size=1.2 * size + 0.4 * power, hard=0.25)
         hard = min(1.0, max(0.0, (power - 0.6) / 1.4))  # how far past ordinary it is: everything below grows with it, nothing switches on
         if hard:
-            add("smack", "strike", 0.003, 0.22, -13 + 8 * hard, "skin, right in the middle of the ear: this is what a phone plays", material="flesh", size=0.7 * size, hard=1.0)
-            add("knock", "drop", 0, 0.5, -16 + 9 * hard, "the whole body takes it", material="flesh", floor="stone", size=(1.4 + 0.8 * power) * size, hard=0.7)
+            add("smack", "strike", 0.003, 0.22, -11 + 9 * hard, "skin, right in the middle of the ear: this is what a phone plays", material="flesh", size=0.7 * size, hard=1.0)
+            add("knock", "drop", 0, 0.3, -16 + 8 * hard, "the whole body takes it", material="flesh", floor="stone", size=(1.4 + 0.8 * power) * size, hard=0.7, send=0.14, fade=(0, 0.15))
         if power > 1.1:
             self._real(add, "bone", 0.01, 0.13, -18 + 2 * min(power, 2), "a real crack", "real-bone", size=1.5 * size, fade=(0, 0.05))
             add("ribs", "gristle", 0.012, 0.16, -17 + 2 * min(power, 2), "something inside gives way", size=size, wet=0.45, power=power)
-        add("sub", "sub", 0.006, 0.26, -14 + 2 * min(power, 2), "weight behind it", size=0.5 * size * power, pitch=72 / size ** 0.2, turn=0.8, fade=(0, 0.16))
+        add("sub", "sub", 0.006, 0.26, -15 + min(power, 2), "weight behind it", size=0.5 * size * power, pitch=72 / size ** 0.2, turn=0.8, fade=(0, 0.16))
         if into not in ("flesh", "cloth"):
             add("into", "strike", 0.002, 0.9, -4, f"what it lands on: {into}", material=into, size=1.2 * size, hard=0.6, ring=0.6)
         add("cloth", "sleeve", 0.04, 0.26, -24, "the clothes of whoever was hit", "movement", size=1.4 * size, speed=1.0, peak=0.15)
         if power > 1.2:  # more than a person could do: a second, deeper edge a moment later is what reads as huge
             more = min(1.0, (power - 1.2) / 0.8)
-            secs = 0.45 + 0.35 * more
-            add("second", "boom", 0.07, secs, [[0, -15 + 6 * more], [0.12, -19 + 5 * more], [secs, -34]], "a deeper blow inside the first: it goes on through", size=(1.5 + 1.2 * power) * size, hard=0.35, bright=0.22, rough=0.5, chain=[{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}])
+            secs = 0.3 + 0.16 * more
+            add("second", "boom", 0.07, secs, [[0, -15 + 5 * more], [0.1, -20 + 4 * more], [secs, -38]], "a deeper blow inside the first: it goes on through", size=(1.5 + 1.2 * power) * size, hard=0.35, bright=0.3, rough=0.5, send=0.12, chain=[{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}])
             if power > 2:
-                add("wave", "shockwave", 0.035, 0.7, -19, "the air pushed out of its way", size=1.4 * size * power)
+                add("wave", "shockwave", 0.035, 0.45, -19, "the air pushed out of its way", size=1.4 * size * power)
         if mood:
             add("magic", "release", 0.012, 0.9, -8, "power in the fist", mood=mood, size=size)
         return self
@@ -811,14 +812,14 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "abilities")
         self._weigh(w, size * 1.2)
         away = [[0, 0.0], [seconds, 0.45]] if pan == 0 else pan
-        add("kick", "boom", 0, 0.5 + 0.12 * size, [[0, -2], [0.2, -8], [0.5 + 0.12 * size, -28]], "the kick of letting go", "impacts", size=size, hard=0.9, bright=0.4, chain=[{"fx": "dense", "amount": 0.5}])
+        add("kick", "boom", 0, 0.5 + 0.12 * size, [[0, -2], [0.12, -9], [0.5 + 0.12 * size, -32]], "the kick of letting go", "impacts", size=size, hard=0.9, bright=0.4, chain=[{"fx": "dense", "amount": 0.5}])
         add("weight", "sub", 0.005, 0.7 + 0.08 * size, -8, "you feel it in the chest", "impacts", size=size, pitch=75, turn=1.6)
-        add("cry", "surge", 0, seconds, 2, "the power itself, tearing downward as it leaves", mood=mood, size=size)
+        add("cry", "surge", 0, seconds, 4, "the power itself, tearing downward as it leaves", mood=mood, size=size)
         add("crack", "bolt", 0, 0.6, -5, "the air breaks where it starts", mood=mood, size=size ** 0.7)
-        add("light", "release", 0.004, 0.9 + 0.1 * size, -8, "all that was gathered, let go", mood=mood, size=size, power=1.4)
-        add("stream", "beam", 0.03, seconds + 0.2, [[0, -7], [0.45 * seconds, -10], [seconds + 0.2, -32]], "it pours away from the hands", mood=mood, size=size, rough=0.6, pan_=away, fade=(0.02, 0.2))
-        add("rush", "crescent", 0.02, seconds + 0.3, -11, "the air torn open behind it", "movement", size=1.5 * size, ring=0.4, turn=-1.4, pan_=away)
-        self._made_of(add, mood, 0.02, 0.6 * seconds, "fall", -8, size)
+        add("light", "release", 0.004, 0.9 + 0.1 * size, [[0, -9], [0.2, -18], [0.9 + 0.1 * size, -36]], "all that was gathered, let go", mood=mood, size=size, power=1.4)
+        add("stream", "beam", 0.03, seconds + 0.2, [[0, -12], [0.3 * seconds, -18], [seconds + 0.2, -40]], "it pours away from the hands", mood=mood, size=size, rough=0.6, pan_=away, fade=(0.02, 0.2))
+        add("rush", "crescent", 0.02, seconds + 0.3, [[0, -13], [0.4 * seconds, -18], [seconds + 0.3, -36]], "the air torn open behind it", "movement", size=1.5 * size, ring=0.4, turn=-1.4, pan_=away)
+        self._made_of(add, mood, 0.02, 0.6 * seconds, "fall", -11, size)
         return self
 
     @block("magic", "something thrown or fired travels from `start` and arrives at `hit`: it hisses past and swells")

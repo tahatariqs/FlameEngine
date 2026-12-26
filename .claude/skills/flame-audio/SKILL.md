@@ -36,7 +36,8 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 - **Name the blow `hit`** and give it only the lead-in it needs: 0.1 to 0.3 s for a swing, 0.6 s for a power that gathers. The game plays the whole file with the animation, or `{ from = "hit" }` when a hitbox found the hit.
 - **No bed, no wind, `space="outdoor"` or a small one.** It plays a hundred times over the game's own places.
 - **Build it out of two or three blocks, then move the parts.** `flame audio blocks punch` lists the parts of a block; `s.level("punch/smack", 3)` is quicker and better than new layers on top. Reach for `s.layer` when the picture shows a hole.
-- **Heavy is not loud.** A second, deeper hit 0.07 s after the first, a blink before it that dips and does not go silent (`s.hush(hit - 0.035, 0.035, depth=-14)`; cut to nothing, a punch is heard as a gun; explosions and energy can take the full silence), and body at 300 Hz to 2 kHz that a phone can play.
+- **Heavy is thick and short.** A wall from 300 Hz to 4 kHz for a tenth of a second, then over. `punch`, `slam` and `energy_blast` are built that way, second deeper hit included: turn up `power`, don't pile booms, subs and whooshes on them. A long low tail on a punch makes it a far-off bomb.
+- **A blink before it** that dips and does not go silent: `s.hush(hit - 0.035, 0.035, depth=-14)`. Cut to nothing, a punch is heard as a gun; explosions and energy can take the full silence.
 - **Read the line about the hit** that `make` prints: how far it jumps out of what came before (14 dB is hard), how much of it a phone keeps, how long it stands. That is "hits hard" in numbers.
 - No critic round for a sound of a second. Compare two or three versions with `flame audio try` or `compare`, and ask the person to listen.
 - `--ask` takes only the part of their message about this sound; a critic reads it.

@@ -64,7 +64,7 @@ hit = s.event("hit", 0.35)
 s.layer("breath", "suck", hit - 0.2, 0.2, -14, size=4, why="air pulled in before it", bus="movement")
 s.hush(hit - 0.05, 0.05)
 s.impact(hit, size=6, material="stone", power=1.3)
-s.crumble(hit + 0.12, 1.4, size=2.5, gain=-9)
+s.crumble(hit + 0.15, 1.7, size=5, gain=-7)
 ''')
 entry("cinematic-explosion", "Cinematic explosion", "explosions", "blast fire boom big trailer destruction", "A film explosion: silence, a crack, two bodies of fire, an echo rolling off the hills.", "The one big moment of a scene. Buildings, rockets, final blasts.",
       "Everything stops for a moment first. Then a hard white front, a darker second blast behind it, and a long quiet aftermath.",
@@ -104,8 +104,8 @@ s.layer("after", "arc", 0.25, 0.9, -15, rate=[[0, 24], [0.9, 2]], size=0.8, why=
 ''')
 entry("sword-swing", "Sword swing", "weapons", "blade slash cut katana swoosh", "A real blade through air: the swing, a thin ring, a clean end.", "Sword attacks that miss, or the first half of ones that land.",
       "Fast in the middle, quiet at both ends. The metal is a hint, not a bell.", ["The ring sits far under the air. Swords do not ring when they swing; players just want to know it is steel."], ["A loud metallic shing on every swing. By the tenth it hurts."], ["size=3 heavier=0.4 for a greatsword", "cuts=4 for a flurry"], 0.8, "outdoor", '''
-s.slash(0.22, size=1.6)
-s.layer("sleeve", "cloth", 0.12, 0.3, -18, size=0.6, speed=2, why="the arm behind it", bus="movement")
+s.slash(0.22, size=2.2)
+s.layer("sleeve", "cloth", 0.12, 0.3, -22, size=0.6, speed=2, why="the arm behind it", bus="movement")
 ''')
 entry("divine-weapon", "Divine weapon impact", "weapons", "holy sword spear judgement crownfall gold heaven bell", "A weapon the size of a tower falls out of heaven and the ground rings with it.", "A summoned blade landing, a judgement skill, a boss's opening strike.",
       "Holy is a chord, heavy is a floor. Both land in the same instant, then the chord stays and the floor falls away.", ["It is heard falling for a second. Fear needs time.", "The bell is tuned to the chord of the blast, so the ring sounds like part of the hit.", "Gold needs highs: glitter falls long after the stones have stopped."],
@@ -152,10 +152,10 @@ s.climax(burst)
 ''')
 entry("shockwave", "Shockwave", "impacts", "ring wave pushback air force ground pound", "A wall of air running outward over the ground.", "Knockbacks, ground pounds, a parry that throws everyone back.",
       "It passes you. It is not a hit; it is what a hit does to the air.", ["Dust and small stones ride along behind the wave, a little later on the outside.", "The pitch drops as it goes: it is leaving."], ["A second big impact inside it. Put it on top of one instead."], ["bigger=0.6 for a boss", "mood on a burst underneath"], 2.0, "outdoor", '''
-s.layer("wave", "shockwave", 0.05, 1.7, 0, size=6, why="the wall of air", bus="impacts")
+s.layer("wave", "boom", 0.05, 1.7, 0, size=6, why="the wall of air", bus="impacts")
 s.layer("push", "punch", 0.05, 0.4, -5, size=3, power=1.4, why="where it began", bus="impacts")
-s.whoosh(0.3, size=6, speed=1.4, gain=-5)
-s.layer("dust", "rubble", 0.25, 1.4, -14, material="dirt", size=0.5, rate=[[0, 40], [0.5, 60], [1.4, 3]], why="what it carries along", bus="destruction")
+s.whoosh(0.3, size=7, speed=1.3)
+s.layer("dust", "rubble", 0.25, 1.4, -20, material="sand", size=0.4, rate=[[0, 40], [0.5, 60], [1.4, 3]], why="what it carries along", bus="destruction")
 ''')
 entry("stone-destruction", "Stone destruction", "breaking", "wall collapse rubble building ruin debris", "A wall cracks, holds for a moment, and comes down.", "Destructible walls, ruins, pillars, a tower that falls.",
       "Three acts: a warning, the fall, the last stone.", ["A crack runs through it for half a second first. Players look up in time to see it fall.", "The stones come in rushes with gaps. Evenly spread knocks would be rain.", "The shatter is over in 0.7 s and the fall begins 0.35 s after the hit. Two long clouds of small pieces on top of each other are water.", "One last stone, late and alone, says it is over."],
