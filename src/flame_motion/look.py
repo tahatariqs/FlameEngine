@@ -532,14 +532,24 @@ def _round_faces(shape: str, size: float) -> tuple:
     return Q, unit_rows(m)
 
 
-def set_mesh(f, without=()) -> tuple:
-    """The set in small tiles, because a triangle that reaches behind the camera cannot be drawn: points, normals, triangles, colours, own light."""
+def set_mesh(f, without=(), pieces: bool = False) -> tuple:
+    """The set in small tiles, because a triangle that reaches behind the camera cannot be drawn: points, normals, triangles, colours, own light.
+    `pieces` = with what has a shape of its own, trees and stones, for a picture maker that can clip."""
     keep = f.__dict__.setdefault("_set_mesh", {})
-    k = tuple(sorted(without)), len(f.props)
+    k = tuple(sorted(without)), len(f.props), pieces
     if k not in keep:
         V, M, C, G = [], [], [], []
+        for (v, _, T, *_), cf, size, color, _, glow, tag in f.pieces if pieces else ():
+            if tag in without:
+                continue
+            q = (cf.p + (np.asarray(v, float)[np.asarray(T, int).reshape(-1, 3)] * np.broadcast_to(np.asarray(size, float), (3,))) @ cf.r.T)
+            V.append(q[:, (0, 1, 2, 2)])
+            m = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+            M.append(m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9))
+            C.append(np.tile(rgb(color), (len(q), 1)))
+            G.append(np.full(len(q), glow * 0.5))
         for p in f.props:
-            if p.get("tag") in without:
+            if p.get("tag") in without or pieces and p.get("drawn") is False:
                 continue
             cf, s = CF(p["position"], euler_yxz(p["rotation"])), np.array(p["size"], float)
             if p.get("shape"):
