@@ -299,11 +299,15 @@ def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
         if len(near) and bend[j] > 5 * near.max():
             lone = np.partition(bend[max(0, j - 60):j + 61], -4)[-4]
             back = abs(m[min(j + 3, len(m) - 1)] - m[max(j - 4, 0)]) < 0.25 * bend[j]
-            clicks.append((j / RATE, back and bend[j] > 6 * lone))  # a broken sample is gone at once, a spark rings on
+            q = m[max(0, j - 4):j + 4]
+            one = np.diff(q, 2)
+            w = int(np.abs(one).argmax()) if len(one) > 2 else 0
+            exact = 0 < w < len(one) - 1 and max(abs(one[w - 1] / one[w] + 0.5), abs(one[w + 1] / one[w] + 0.5)) < 0.06  # one sample out of line leaves exactly 1, -2, 1; a spark, however short, has a shape
+            clicks.append((j / RATE, back and bend[j] > 6 * lone, exact))  # a broken sample is gone at once, a spark rings on
     snaps = [(moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9)) for l in d.get("layers") or [] if l.get("source") in SNAPS and not l.get("mute")]
     edges = [(l["name"], at) for l in d.get("layers") or [] if not l.get("mute") for at in (moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9))]
     edges += [("a hush", at) for mo in d.get("moments") or [] if mo.get("do") == "hush" for at in (moment_at(mo, d), moment_at(mo, d) + mo.get("seconds", 0.2))]
-    clicks = [c for c, lone in clicks if not any(a - 0.02 < c < b + 0.3 for a, b in snaps) or (lone and any(abs(at - c) < 0.012 for _, at in edges))]  # sparks and embers are meant to snap
+    clicks = [c for c, lone, exact in clicks if not any(a - 0.02 < c < b + 0.3 for a, b in snaps) or (lone and (exact or any(abs(at - c) < 0.012 for _, at in edges)))]  # sparks and embers are meant to snap
     whose = list(dict.fromkeys(name for c in clicks for name, at in edges if abs(at - c) < 0.012))
     if clicks and len(clicks) < 12 * len(m) / RATE:  # more than that is no fault, it is a tone with an edge
         out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s." + (" What starts or stops right there: " + ", ".join(whose[:4]) + "." if whose else " Nothing starts or stops there, so it sits inside a layer."),
