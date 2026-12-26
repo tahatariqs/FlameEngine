@@ -4,7 +4,7 @@ A study of rhythm: bursts of blows and answers, holds between them, and a camera
 Places are (right, up, forward) in studs. The carriage runs along forward."""
 from flame_motion import Fight
 
-f = Fight("corridor-fight", title="Corridor", about="two rivals fight their way through a night train, hand to hand, spear and knife", stage="indoors")
+f = Fight("corridor-fight", on=24, title="Corridor", about="two rivals fight their way through a night train, hand to hand, spear and knife", stage="indoors")
 
 vale = f.fighter("vale", stance="loose", skin="#F2CDA4", hair=("swept", "#ECE7DA"), shirt="#2F3850", arms="#2F3850", pants="#A9B0C0", shoes="#14161D", clothes=[
     dict(on="Waist", low=-0.8, high=0.62, start=-13, end=13, grow=0.02, color="#ECECF0"), dict(on="Waist", low=0.6, high=0.8, grow=0.05, color="#E07A2E"),

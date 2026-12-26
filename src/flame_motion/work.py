@@ -133,7 +133,7 @@ def save_fight(f) -> Path:
     if f.props:
         write_text(out / "set.rbxmx", game.set_model(f))
     write_json(out / "move.json", {"id": f.id, "title": f.title, "about": f.about, "fight": True, "effect": ours, "set": bool(f.props), "seconds": f.seconds, "fighters": list(f.fighters), "keys": sum(len(c["keys"]) for c in clips),
-                                   "shots": [{"name": s.name, "start": round(s.start, 4), "seconds": s.seconds, "best": _best(p["moments"], s.seconds)} for s, p in zip(f.shots, P)], "notes": [n.as_dict() for n in game.check(f, P)]})
+                                   "shots": [{"name": s.name, "start": round(s.start, 4), "seconds": s.length, "best": round(s.to_film(_best(p["found"], s.seconds)), 3)} for s, p in zip(f.shots, P)], "notes": [n.as_dict() for n in game.check(f, P)]})
     return folder / "effect.json"
 
 
@@ -240,9 +240,9 @@ class Studio:
             for t in times:
                 k = max(0, sum(1 for s in f.shots if s.start <= t + 1e-6) - 1)
                 if want and want[-1][0] == k:
-                    want[-1][1].append(t - f.shots[k].start)
+                    want[-1][1].append(f.shots[k].to_shot(t - f.shots[k].start))
                 else:
-                    want.append((k, [t - f.shots[k].start]))
+                    want.append((k, [f.shots[k].to_shot(t - f.shots[k].start)]))
         return room.board(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side)
 
     def export(self, mid: str, fps: int = 30) -> Path:

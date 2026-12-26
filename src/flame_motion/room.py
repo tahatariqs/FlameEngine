@@ -195,8 +195,9 @@ def standing(f, gone=()) -> list[tuple]:
     return [(simple.get(p.get("shape"), "Bevel"), CF(p["position"], euler_yxz(p["rotation"])), p["size"], p["color"], p.get("made"), p.get("glow", 0)) for p in f.props if p.get("tag") not in gone and p.get("drawn") is not False] + [q[:6] for q in f.pieces if q[6] not in gone]
 
 
-def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, over=None, size=None) -> np.ndarray:
-    """The picture of a shot at a time, as the film has it. `over` = what `effects` gave: then Flame FX draws all of it."""
+def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, over=None, size=None, before=None) -> np.ndarray:
+    """The picture of a shot at a time, as the film has it. `over` = what `effects` gave: then Flame FX draws all of it, and with `before` = (camera,
+    field of view) of the picture before it, fast things are drawn out as a film camera would."""
     from .look import scene_shapes, set_mesh
     c, fov = cam or f.camera(shot, t)
     i = shot.drawing(t)
@@ -206,9 +207,31 @@ def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, 
         if getattr(over, "gone", None) != gone:
             over.gone = set(gone)
             over.stand(standing(f, gone))
-        return over.scene(t, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t))
+        return over.scene(t, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t), was=(*before, _went(shot, i, t)) if before else None)
     S = set_mesh(f, gone)
     return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
+
+
+SIZE = {"Neck": 1.0, "Waist": 1.35, "Root": 1.15, "Shoulder": 0.95, "Elbow": 0.85, "Wrist": 0.75, "Hip": 0.95, "Knee": 0.9, "Ankle": 0.75}
+
+
+def _went(shot, i: int, t: float, fps: float = 24.0) -> list[tuple]:
+    """How far every part of everybody has come since the picture before: [(place, way, how big)]."""
+    out = []
+    for a in shot.acts.values():
+        if i == 0 or any(x <= t < y for x, y in a.gone):
+            continue
+        A, B, k = shot.frames(a, i - 1), shot.frames(a, i), min(1.0, 1 / fps / (shot.ts[i] - shot.ts[i - 1])) * (t < shot.ts[i] + 0.5 / fps)
+        w = a.held(t)[0]
+        for j, q in B.items():
+            r = next((v for n, v in SIZE.items() if j.endswith(n)), 0.9)
+            out.append((q.p, (q.p - A[j].p) * k, r))
+        if w:
+            from .fight import blade
+            for x in (1.4, 2.6, 3.8):
+                p, o = blade(a, B).at((0, 0, -x)), blade(a, A).at((0, 0, -x))
+                out.append((p, (p - o) * k, 0.45))
+    return out
 
 
 def shaken(f, shot):
@@ -245,9 +268,10 @@ def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: in
         piece = Path(folder) / f"{k:04d}.mp4"
         p = subprocess.Popen([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-threads", "1",
                               "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", str(piece)], stdin=subprocess.PIPE)
-        n0, n1 = round(s.start * fps), round((s.start + s.seconds) * fps)
+        n0, n1 = round(s.start * fps), round((s.start + s.length) * fps)
         for i in range(n1 - n0):
-            p.stdin.write(picture(room, f, s, i / fps, cam=cam and cam(i / fps), over=over, size=(w, h)).tobytes())
+            t = s.to_shot(i / fps)
+            p.stdin.write(picture(room, f, s, t, cam=cam and cam(t), over=over, size=(w, h), before=cam(s.to_shot((i - 1) / fps)) if cam and i else None).tobytes())
         p.stdin.close()
         if p.wait():
             raise FlameError("ffmpeg could not write the film.", "film", str(piece))
@@ -280,7 +304,7 @@ def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side
     out = []
     for t in ts:
         t = max(0.0, min(s.seconds - 1e-3, t))
-        a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h)) if room or over else look.snapshot(f, s, t, w, h)
+        a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h), before=shaken(f, s)(t - 1 / 24) if over and t > 0.03 else None) if room or over else look.snapshot(f, s, t, w, h)
         b = look.snapshot(f, s, t, w, h, cam=_beside(s, t), props=False, stage="day") if side else None
         out.append((t, a, b))
     return out
@@ -324,7 +348,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     if not shutil.which("ffmpeg"):
         raise FlameError("ffmpeg is needed to make a film.", "missing-tool", fix="flame setup, or make pictures only: flame motion make ID --no-film")
     f = fight.load(Path(script))
-    ks = sorted(only if only is not None else range(len(f.shots)), key=lambda k: -f.shots[k].seconds)
+    ks = sorted(only if only is not None else range(len(f.shots)), key=lambda k: -f.shots[k].length)
     cores = max(1, min(8, os.cpu_count() or 2))
     work = tempfile.mkdtemp(prefix="flame-fight-")
     out.parent.mkdir(parents=True, exist_ok=True)

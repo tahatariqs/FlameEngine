@@ -94,7 +94,7 @@ STAGES = {
              "key": {"dir": [0.42, 0.80, -0.62], "color": "#A9C6FF", "strength": 1.05, "shadow": True, "radius": 34}, "fill": {"sky": "#1B2C55", "ground": "#0A0D18", "strength": 0.9}, "rim": {"dir": [0.1, 0.35, -1.0], "color": "#7FB0FF", "strength": 1.6},
              "fog": {"color": "#12264C", "density": 0.0125}, "env": 0.5, "vignette": 0.42, "bloom": {"strength": 0.17, "threshold": 0.9, "spread": 0.8}, "beams": {"color": "#7FA8FF", "power": 1.1, "reach": 90}, "lines": {"width": 1.1, "dark": 0.85, "far": 60}, "ink": 0.75, "soft": 0.6, "far": 900.0},
     "indoors": {"sky": {"top": "#27407E", "horizon": "#F0935A", "ground": "#1A1420", "glow": 0.5, "style": "painted", "clouds": {"cover": 0.5, "color": "#5A3A62", "light": "#FFB27A", "speed": 0.02, "scale": 1.3}},
-                "key": {"dir": [0.80, 0.50, -0.34], "color": "#FFB765", "strength": 3.4, "shadow": True, "radius": 38, "beyond": 0.25}, "fill": {"sky": "#5C5796", "ground": "#352A4A", "strength": 0.78},
+                "key": {"dir": [0.80, 0.50, -0.34], "color": "#FFB765", "strength": 2.8, "shadow": True, "radius": 38, "beyond": 0.25}, "fill": {"sky": "#5C5796", "ground": "#352A4A", "strength": 0.78},
                 "rim": {"dir": [0.5, 0.5, -0.8], "color": "#FFC48A", "strength": 1.5}, "fog": {"color": "#5E3A3C", "density": 0.0045}, "env": 0.6, "vignette": 0.34, "bloom": {"strength": 0.18, "threshold": 0.9, "spread": 0.8}, "beams": {"color": "#FFB870", "power": 1.5, "reach": 60},
                 "lines": {"width": 1.1, "dark": 0.85, "far": 60}, "ink": 0.75, "soft": 0.5, "far": 900.0},
     "day": {"sky": {"top": "#2F6FD0", "horizon": "#A9D4F5", "ground": "#6C7F86", "style": "painted", "clouds": {"cover": 0.45, "color": "#9DB9DA", "light": "#FFFFFF", "speed": 0.02, "scale": 0.9}}, "key": {"dir": [0.45, 0.85, 0.3], "color": "#FFF0D2", "strength": 1.7, "shadow": True, "radius": 34}, "fill": {"sky": "#7FA6DA", "ground": "#5A5148", "strength": 0.8},
@@ -117,6 +117,8 @@ class Whole(Over):
         self.lamps = list(own.get("lamps", []))  # as many as a place has: a picture is lit by the nearest
         self.kept: dict = {}
         self.fixed: list = []
+        self.was: tuple | None = None
+        self.blur = None
         self.sight = 230.0  # studs, where the haze has taken everything
         self.moving: list = []
 
@@ -181,7 +183,35 @@ class Whole(Over):
     def _meshes(self, items, vp, clip):
         super()._meshes([q for q in items if q[1][1].get("seen", True)], vp, clip)
 
-    def scene(self, t: float, cam: CF, fov: float, shapes, size: tuple[int, int], focus=(0, 0, 0), light: float = 1.0) -> np.ndarray:
+    def _streak(self, vp):
+        """The shutter stays open for half of the time between two pictures: whatever crossed the picture meanwhile is drawn out. was = (camera, field
+        of view, [(place, how far it came since, how big)]) of the picture before."""
+        if not self.was or not self.set.get("shutter", 0.45):
+            return None
+        from . import glsl
+        c, (cam, fov, bodies) = self.ctx, self.was
+        if self.blur is None or self.blur[0].size != self.res:
+            tri = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
+            self.p["streak"] = c.program(vertex_shader=glsl.FULL_VS, fragment_shader=glsl.STREAK_FS)
+            self.full["streak"] = c.vertex_array(self.p["streak"], [(tri, "2f", "in_p")])
+            a = c.texture(self.res, 4, dtype="f2")
+            a.repeat_x = a.repeat_y = self.hdr.repeat_x = self.hdr.repeat_y = False
+            self.blur = a, c.framebuffer([a])
+        near, far, f = 0.3, self.set.get("far", 2500.0), 1 / math.tan(math.radians(fov) / 2)
+        look, proj = np.eye(4), np.array([[f * self.res[1] / self.res[0], 0, 0, 0], [0, f, 0, 0], [0, 0, (far + near) / (near - far), 2 * far * near / (near - far)], [0, 0, -1, 0]])
+        look[:3, :3], look[:3, 3] = cam.r.T, -cam.r.T @ cam.p
+        p, bodies = self.p["streak"], bodies[:64]
+        self.blur[1].use()
+        self.hdr.use(0), self.depth.use(1)
+        p["u_ivp"].write(np.linalg.inv(vp).astype("f4").T.tobytes())
+        p["u_was"].write((proj @ look).astype("f4").T.tobytes())
+        rest = [(0.0, 0.0, 0.0, 1.0)] * (64 - len(bodies))
+        self.uni(p, u_src=0, u_depth=1, u_nf=(near, far), u_n=len(bodies), u_at=[(*map(float, a), float(r)) for a, _, r in bodies] + rest, u_go=[(*map(float, g), 0.0) for _, g, _ in bodies] + rest, u_open=self.set.get("shutter", 0.45), u_most=0.10)
+        self.full["streak"].render()
+        return self.blur[0]
+
+    def scene(self, t: float, cam: CF, fov: float, shapes, size: tuple[int, int], focus=(0, 0, 0), light: float = 1.0, was=None) -> np.ndarray:
+        self.was = was
         self.view = (cam, fov, size[0] / size[1])
         self.moving = [(*s, None)[:5] for s in shapes]
         self.set["key"]["center"] = [round(float(x), 2) for x in focus]

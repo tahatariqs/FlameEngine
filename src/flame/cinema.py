@@ -1238,12 +1238,15 @@ class Cinema(Stage):
             self.quads[1].render(vertices=k * 6, first=start * 6)
             start += k
 
+    def _streak(self, vp):
+        """The picture with what the open shutter blurs, or None: `flame.over` has the camera of the picture before."""
+
     def _post(self, post, S, t, vp):
         c = self.ctx
         c.copy_framebuffer(self.one, self.ms)
         c.disable(self.gl.DEPTH_TEST)
         b = S.get("bloom", {})
-        hdr = self.hdr
+        hdr = self._streak(vp) or self.hdr
         flat = lambda P: (lambda q: (q[0] / q[3] * 0.5 + 0.5, q[1] / q[3] * 0.5 + 0.5, q[3]))(vp @ np.array([*P, 1.0]))
         lens, lens2 = [], []
         for P, r, s, shape, width, twist in self.lenses[:6]:

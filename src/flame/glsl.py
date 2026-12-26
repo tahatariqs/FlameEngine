@@ -329,6 +329,15 @@ void main(){ vec4 q=u_ivp*vec4(uv*2.-1.,1,1); vec3 d=normalize(q.xyz/q.w-u_eye);
   for(int i=0;i<n;i++){ float x=(float(i)+j)/float(n); x*=x; float w=2.*sqrt(x)/float(n); vec3 p=u_eye+d*far*x; vec4 k=u_shadowVP*vec4(p,1); vec3 c=k.xyz/k.w*.5+.5; float l=1.; if(all(greaterThan(c,vec3(0)))&&all(lessThan(c,vec3(1))))l=step(c.z-.001,texture(u_shadow,c.xy).r); s+=l*w*exp(-max(p.y-u_low,0.)*.035); }
   float g=.35+.65*pow(max(dot(d,u_keyDir),0.),3.); o=vec4(u_beam*s*far*u_power*g*.01,0.); }
 """
+# what moves across the picture while the shutter is open: the place against the camera, and every limb by itself
+STREAK_FS = """#version 450
+in vec2 uv; out vec4 o; uniform sampler2D u_src,u_depth; uniform mat4 u_ivp,u_was; uniform vec2 u_nf; uniform int u_n; uniform vec4 u_at[64]; uniform vec4 u_go[64]; uniform float u_open,u_most;
+float z(vec2 p){float q=texture(u_depth,p).r*2.-1.;return 2.*u_nf.x*u_nf.y/(u_nf.y+u_nf.x-q*(u_nf.y-u_nf.x));}
+void main(){ float d=texture(u_depth,uv).r*2.-1.; vec4 e=u_ivp*vec4(uv*2.-1.,d,1); vec3 p=e.xyz/e.w,go=vec3(0); float near=1.; for(int i=0;i<u_n;i++){ float r=length(p-u_at[i].xyz)/u_at[i].w; if(r<near){near=r;go=u_go[i].xyz;} }
+  vec4 q=u_was*vec4(p-go,1); vec2 v=q.w>.05?(uv-(q.xy/q.w*.5+.5))*u_open:vec2(0); float l=length(v*vec2(1.78,1.)); if(near<1.){v*=.55;l*=.55;} /* somebody who moves stays readable */ if(l<.0012){o=texture(u_src,uv);return;} if(l>u_most)v*=u_most/l;
+  float c=z(uv),j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); vec4 s=vec4(texture(u_src,uv).rgb,1.); const int n=11;
+  for(int i=0;i<n;i++){ vec2 a=uv+v*((float(i)+j)/float(n)-.5); float k=z(a)<c-1.1?0.:1.; s+=vec4(min(texture(u_src,a).rgb,vec3(24.)),1.)*k; } o=vec4(s.rgb/s.a,1.); }
+"""
 GRADE_FS = """#version 450
 in vec2 uv; out vec4 o; uniform sampler2D u_src,u_bloom; uniform float u_strength,u_exposure,u_br,u_ct,u_sat,u_vig,u_seed; uniform vec3 u_tint;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}

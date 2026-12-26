@@ -474,10 +474,10 @@ def in_film(f, shot) -> list[dict]:
         c, fov = f.camera(shot, m["t"])
         q = c.r.T @ (np.array(m["at"], float) - c.p)
         side = math.tan(math.radians(fov) / 2) * 16 / 9
-        k = {**m, "shot": n, "t": round(m["t"] + shot.start, 4), "pan": round(max(-1.0, min(1.0, float(q[0]) / max(0.5, abs(float(q[2]))) / side)), 2), "far": round(float(np.linalg.norm(q)), 1)}
+        k = {**m, "shot": n, "t": round(shot.to_film(m["t"]) + shot.start, 4), "pan": round(max(-1.0, min(1.0, float(q[0]) / max(0.5, abs(float(q[2]))) / side)), 2), "far": round(float(np.linalg.norm(q)), 1)}
         for a in ("until", "peak"):
             if a in m:
-                k[a] = round(m[a] + shot.start, 4)
+                k[a] = round(shot.to_film(m[a]) + shot.start, 4)
         k.pop("path", None)
         out.append(k)
     return out

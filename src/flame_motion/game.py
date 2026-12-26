@@ -60,6 +60,20 @@ def piece(f: Fight, s: Shot) -> dict:
     return out
 
 
+def _slowed(s: Shot, p: dict) -> dict:
+    """A piece whose seconds are those of the film: slow motion is nothing but keys further apart."""
+    if not s.slows:
+        return p
+    o = lambda t: round(s.to_film(t), 5) if abs(t) < 1e8 else t
+    first = lambda rows: [(o(r[0]), *r[1:]) for r in rows]
+    for w in p["who"].values():
+        w |= {k: first(w[k]) for k in ("poses", "road", "held")}
+    p |= {"camera": first(p["camera"]), "lights": first(p["lights"]), "shakes": [(o(t), k, n) for t, k, n in p["shakes"]], "things": [{**q, "keys": first(q["keys"])} for q in p["things"]],
+          "lines": [{**q, **{k: o(q[k]) for k in ("from", "until", "since", "cut", "fire") if q[k] is not None}} for q in p["lines"]]}
+    p["moments"] = [{**m, **{k: o(m[k]) for k in ("t", "until", "peak") if k in m}, **({"path": first(m["path"])} if "path" in m else {})} for m in p["moments"]]
+    return p
+
+
 def _through(s: Shot) -> list:
     """What stands in what: (what, what, how deep, when), the worst drawing of each pair."""
     worst: dict = {}
@@ -155,14 +169,14 @@ def _work(script: str, k: int) -> dict:
     s = f.shots[k]
     s.solve()
     found = moments(s)
-    return {**piece(f, s), "moments": found, "outside": _outside(f, s, found)}
+    return _slowed(s, {**piece(f, s), "found": found, "moments": found, "outside": _outside(f, s, found)})
 
 
 def pieces(f: Fight, script: str) -> list[dict]:
     """Every shot, each worked out by itself on its own core."""
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
-    order = sorted(range(len(f.shots)), key=lambda k: -f.shots[k].seconds)
+    order = sorted(range(len(f.shots)), key=lambda k: -f.shots[k].length)
     for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):  # one core each: many small matrices are slower on several
         os.environ.setdefault(v, "1")
     with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2)), mp_context=multiprocessing.get_context("spawn")) as pool:
@@ -212,7 +226,7 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
     from . import work
     fx = importlib.util.find_spec("flame.impacts") is not None
     clips = [clip_of(f, id, P) for id in f.fighters]
-    ends = [s.start + s.seconds for s in f.shots]
+    ends = [s.start + s.length for s in f.shots]
     if fx:
         from flame.impacts import whole
         def shifted(s, m):
@@ -245,11 +259,11 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
     shake = []
     for s, p in zip(f.shots, P):
         for k, out in enumerate(cam):
-            rows = [[_due(s.start + (s.seconds - STEP if j == len(p["camera"]) - 1 else t)), row[k], "linear"] for j, (t, *row) in enumerate(p["camera"])]
+            rows = [[_due(s.start + (s.length - STEP if j == len(p["camera"]) - 1 else t)), row[k], "linear"] for j, (t, *row) in enumerate(p["camera"])]
             rows[-1][2] = "constant"
             out += [r for j, r in enumerate(rows) if j in (0, len(rows) - 1) or not rows[j - 1][1] == r[1] == rows[j + 1][1]]
         if p["shakes"]:
-            shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.seconds - 0.002)] + [[round(s.start + s.seconds - 0.001, 4), 0, "constant"]]
+            shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.length - 0.002)] + [[round(s.start + s.length - 0.001, 4), 0, "constant"]]
     add("camera", "camera", 0, T, binding="root", modes=["cinematic"], collide=False, position=cam[0], lookAt=cam[1], roll=cam[2], fov=cam[3], **({"shake": _late(shake)} if shake else {}))
     if fx:
         _props(f, P, d, add, n)
@@ -277,7 +291,7 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
                 z = at
                 while z < len(rows) and rows[z][1] == rows[at][1]:
                     z += 1
-                a, b = rows[at][0], rows[z][0] if z < len(rows) else s.seconds
+                a, b = rows[at][0], rows[z][0] if z < len(rows) else s.length
                 if rows[at][1]:
                     if id not in grips:
                         grips.add(id)
@@ -294,15 +308,15 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
         for q in p["things"]:
             n[0] += 1
             name, K = f"{q['id']}-{n[0]}", q["keys"]
-            a, b = max(0.0, K[0][0]), s.seconds if q["stays"] else min(s.seconds, K[-1][0])
+            a, b = max(0.0, K[0][0]), s.length if q["stays"] else min(s.length, K[-1][0])
             d["bindings"].append({"id": name, "kind": "prop", "parent": "root", "offset": [0, 0, 0], "allowDrive": True})
             add("path", f"{name}-way", s.start + a, s.start + b, binding=name, face=False, keys=[[round(t - a, 4), x, "linear"] for t, x, _ in K], turn=[[round(t - a, 4), e, "linear"] for t, _, e in K])
             for j, x in enumerate(q["boxes"]):
                 add("shape", f"{name}-{j + 1}", s.start + a, s.start + b, binding=name, shape="Block", material="SmoothPlastic", color=x["color"], size=x["size"], offset=x["at"], rotation=x["turn"], castShadow=True)
         if p["lights"]:
-            ks = [[round(min(max(t, 0), s.seconds), 4), round(k, 3), "linear"] for t, k in p["lights"]]
+            ks = [[round(min(max(t, 0), s.length), 4), round(k, 3), "linear"] for t, k in p["lights"]]
             ks = [k for j, k in enumerate(ks) if not j or k[0] > ks[j - 1][0]]
-            add("post", f"light-{i + 1}", s.start, s.start + s.seconds, exposure=ks)
+            add("post", f"light-{i + 1}", s.start, s.start + s.length, exposure=ks)
 
 
 def _thread(s: Shot, q: dict, point, add, n: list) -> None:
@@ -311,18 +325,18 @@ def _thread(s: Shot, q: dict, point, add, n: list) -> None:
     gone = min([x for x in (q["cut"], q["fire"]) if x is not None] or [1e9])
     look = {"segments": 2, "roughness": 0, "scales": 1, "branches": 0, "variants": 1, "restrikeRate": 0, "jitter": 0, "bow": 0, "haloWidth": 3, "haloOpacity": round(min(0.5, 0.5 * q["glow"]), 2), "width": round(q["thick"], 3), "color": q["color"]}
     ends = lambda a, b: {"binding": "root", "offset": a["at"], "to": r3(np.subtract(b["at"], a["at"]))} if "at" in a and "at" in b else {"binding": point(a), "to": point(b)}
-    a, z = q["from"], min(q["until"], gone, s.seconds)
+    a, z = q["from"], min(q["until"], gone, s.length)
     if z > a:
         k = max(0.0, min(1.0, (a - q["since"]) / q["drawn"])) if q["drawn"] else 1.0
         full = q["drawn"] - (a - q["since"]) if q["drawn"] else 0
         add("bolt", name, s.start + a, s.start + z, **ends(q["a"], q["b"]), **look, **({"reveal": [[0, round(max(0.02, k), 3), "linear"], [round(full, 4), 1]]} if k < 1 and full > 0.01 else {}))
     A, B = ({"at": x} for x in q["last"])
-    if q["fire"] is not None and gone == q["fire"] and gone < s.seconds:  # what the fire has not reached yet
-        L = min(q["burns"], s.seconds - gone)
+    if q["fire"] is not None and gone == q["fire"] and gone < s.length:  # what the fire has not reached yet
+        L = min(q["burns"], s.length - gone)
         add("bolt", f"{name}-burning", s.start + gone, s.start + gone + L, **ends(B, A), **look, reveal=[[0, 1, "linear"], [round(L, 4), round(1 - L / q["burns"], 3)]])
-    elif q["cut"] is not None and gone < s.seconds:  # both halves spring back
+    elif q["cut"] is not None and gone < s.length:  # both halves spring back
         M = {"at": r3(np.add(A["at"], np.subtract(B["at"], A["at"]) * q["share"]))}
-        L = min(0.3, s.seconds - gone)
+        L = min(0.3, s.length - gone)
         for side, e in (("left", A), ("right", B)):
             add("bolt", f"{name}-{side}", s.start + gone, s.start + gone + L, **ends(e, M), **look, reveal=[[0, 1, "ease-out"], [round(L, 4), 0]])
 

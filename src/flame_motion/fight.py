@@ -317,6 +317,9 @@ class Shot:
         self.hits: list[dict] = []
         self.own: list[dict] = []  # what blocks know will happen; a mark of the script for the same thing goes first
         self.without: set[str] = set()
+        self.free: tuple | None = None  # how far the camera may be turned (sideways, up) until the faces and the blows can be seen
+        self.nudge = (0.0, 0.0)  # and how far it was
+        self.slows: list[tuple] = []  # stretches in slow motion
         self.rates: list[tuple] = []  # stretches with more or fewer drawings than the rest
         self.solid = True  # bodies and weapons are kept out of each other
         self.hidden: list = []  # tagged parts of the set that stand in the way, drawing by drawing
@@ -366,9 +369,33 @@ class Shot:
         self.rates.append((float(at), float(until), on))
         return self
 
+    def slow(self, at: float, until: float, rate: float = 0.25) -> "Shot":
+        """Slow motion between two times of the shot: bodies, camera and effects run at `rate` of their speed there, and the film gets longer by
+        what that takes. For the one moment nobody may miss: a fist that passes a nose, the last cut."""
+        self.slows.append((float(at), float(until), max(0.05, min(1.0, rate))))
+        return self
+
+    def to_film(self, t: float) -> float:
+        """Seconds of the shot as seconds of the film after the cut."""
+        return t + sum((min(max(t, a), z) - a) * (1 / k - 1) for a, z, k in self.slows)
+
+    def to_shot(self, c: float) -> float:
+        """Seconds of the film after the cut as seconds of the shot."""
+        for a, z, k in sorted(self.slows):
+            if c <= a:
+                break
+            c = a + (c - a) * k if c < a + (z - a) / k else c - (z - a) * (1 / k - 1)
+        return c
+
+    @property
+    def length(self) -> float:
+        """How long the shot is in the film."""
+        return round(self.to_film(self.seconds) * 24) / 24
+
     def cam(self, *keys) -> "Shot":
         """The camera: (seconds, eye, looks at, field of view, roll, how it gets there). Eye and look are places in the scene, or
-        (act, (right, up, forward)) to go along with somebody, seen from how they faced at the cut. how = smooth, even, in, out, whip,
+        (act, (right, up, forward)) to go along with somebody, seen from how they faced at the cut, or (act, "face") for where a part of
+        somebody is at that second (as in `touch`, with an offset as a third value). how = smooth, even, in, out, whip,
         or glide: through all its places without stopping at any."""
         for k in keys:
             k = tuple(k) + (None,) * (6 - len(k))
@@ -385,6 +412,12 @@ class Shot:
         t = float(at)
         who = [who] if isinstance(who, Act) else list(who) if who else None
         self.keys.append({"t": t, "eye": None, "at": None, "fov": float(fov), "roll": float(roll if roll is not None else (self.keys[-1]["roll"] if self.keys else 0)), "how": how, "film": film_key(size, who, angle, high, fill, shift)})
+        return self
+
+    def tune(self, wide: float = 30.0, high: float = 9.0) -> "Shot":
+        """The camera of this shot may be turned round what it looks at, so far to either side and up or down, until faces and blows can be seen.
+        All its places turn together, so that its way stays what it was."""
+        self.free = (wide, high)
         return self
 
     def follow(self, at, until, size: str = "full", every: float = 0.16, how: str = "even", **k) -> "Shot":
@@ -442,16 +475,17 @@ class Shot:
 
     # --- working it out ---
     def drawings(self) -> list[float]:
-        if not self.on or not self.rates:
+        if not self.on or not (self.rates or self.slows):
             n = max(1, round(self.seconds * (self.on or 60)))
             return [i / (self.on or 60) for i in range(n)]
         out, last, since = [], None, 0
-        for i in range(max(1, round(self.seconds * 24))):  # on the pictures of a film
-            on = max((r for a, z, r in self.rates if a - 1e-6 <= i / 24 < z - 1e-6), default=self.on)
+        for i in range(max(1, round(self.length * 24))):  # on the pictures of a film
+            t = self.to_shot(i / 24)
+            on = max((r for a, z, r in [*self.rates, *((a, z, 24) for a, z, _ in self.slows)] if a - 1e-6 <= t < z - 1e-6), default=self.on)
             if on != last:
                 last, since = on, i if on < self.on else 0
             if (i - since) % max(1, round(24 / on)) == 0 or i == 0:
-                out.append(i / 24)
+                out.append(t)
         return out
 
     def solve(self) -> None:
@@ -650,6 +684,8 @@ class Fight:
         self.script = os.path.abspath(who.f_code.co_filename)  # every shot is worked out by a program of its own, which reads the script again
         self.again = who.f_globals.get("__name__") == "__mp_main__"
         self.space: tuple | None = None
+        self.side: int | None = None  # which side of the two the camera is on, for beats.py
+        self.middle, self.way, self.length = (0.0, 0.0), np.array([0.0, 1.0]), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.done = False
@@ -702,7 +738,7 @@ class Fight:
         """The next shot. `on` is how many drawings a second its bodies get: 12 is anime, 24 for a fast turn, 0 for as many as the screen shows."""
         on = self.on if on is None else on
         s = Shot(self, round(seconds * 24) / 24, name or f"shot-{len(self.shots) + 1}", on)
-        s.start = round(sum(q.seconds for q in self.shots), 6)
+        s.start = round(sum(q.length for q in self.shots), 6)
         self.shots.append(s)
         return s
 
@@ -713,7 +749,7 @@ class Fight:
 
     @property
     def seconds(self) -> float:
-        return round(sum(s.seconds for s in self.shots), 4)
+        return round(sum(s.length for s in self.shots), 4)
 
     def solve(self, only=None) -> "Fight":
         for s in self.shots:
@@ -724,29 +760,31 @@ class Fight:
     def camera(self, s: Shot, t: float) -> tuple[CF, float]:
         """The camera of a shot at a time, without any shake."""
         K = s.keys or [{"t": 0.0, "eye": (6, 5, -8), "at": (0, 3, 0), "fov": 50.0, "roll": 0.0, "how": "smooth"}]
-        def place(v):
-            return s_follow(s, v, t) if isinstance(v[0], Act) else spot3(v)
+        def place(v, when=None):
+            if isinstance(v[0], Act):
+                return s.where(v, s.drawing(when if when is not None else t)) if isinstance(v[1], str) else s_follow(s, v, t)
+            return spot3(v)
         i = max(0, sum(1 for k in K if k["t"] <= t + 1e-9) - 1)
         k = K[i]
         n = K[min(i + 1, len(K) - 1)]
         if n["how"] == "glide" and n is not k:  # on a smooth road through all its places
             near = K[max(0, i - 1):i + 3]
-            row = np.array([[*place(q["eye"]), *place(q["at"]), q["roll"], q["fov"]] for q in near])
+            row = np.array([[*place(q["eye"], q["t"]), *place(q["at"], q["t"]), q["roll"], q["fov"]] for q in near])
             v = _glide([q["t"] for q in near], row, t, min(i, 1))
-            eye, fov = self._indoors(v[:3], v[3:6], float(v[7]))
+            eye, fov = self._indoors(_turned(v[:3], v[3:6], s.nudge), v[3:6], float(v[7]))
             c = look_at(eye, v[3:6])
             return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(v[6]))), fov
         x = 0.0 if n is k else HOW[n["how"]](max(0.0, min(1.0, (t - k["t"]) / max(1e-6, n["t"] - k["t"]))))
         mix = lambda a, b: a + (b - a) * x
-        eye, at = mix(place(k["eye"]), place(n["eye"])), mix(place(k["at"]), place(n["at"]))
-        eye, fov = self._indoors(eye, at, mix(k["fov"], n["fov"]))
+        eye, at = mix(place(k["eye"], k["t"]), place(n["eye"], n["t"])), mix(place(k["at"], k["t"]), place(n["at"], n["t"]))
+        eye, fov = self._indoors(_turned(eye, at, s.nudge), at, mix(k["fov"], n["fov"]))
         c = look_at(eye, at)
         return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(mix(k["roll"], n["roll"])))), fov
 
     def at(self, t: float) -> tuple[Shot, float]:
         for s in self.shots:
-            if t < s.start + s.seconds - 1e-6:
-                return s, t - s.start
+            if t < s.start + s.length - 1e-6:
+                return s, s.to_shot(t - s.start)
         return self.shots[-1], self.shots[-1].seconds - 1e-3
 
     def save(self) -> Path:
@@ -755,6 +793,18 @@ class Fight:
             return Path()
         from . import work
         return work.save_fight(self)
+
+
+def _turned(eye, at, nudge) -> np.ndarray:
+    """The eye, led round what it looks at by (degrees to the side, degrees up)."""
+    if not any(nudge):
+        return eye
+    d = axis_angle((0, 1, 0), math.radians(nudge[0])) @ (eye - at)
+    flat = float(np.hypot(d[0], d[2])) or 1e-6
+    r, e = float(np.linalg.norm(d)), math.radians(max(-24.0, min(74.0, math.degrees(math.atan2(d[1], flat)) + nudge[1])))
+    p = at + np.array([d[0] / flat * r * math.cos(e), r * math.sin(e), d[2] / flat * r * math.cos(e)])
+    p[1] = max(0.45, p[1])
+    return p
 
 
 def _glide(ts, P: np.ndarray, t: float, i: int) -> np.ndarray:
@@ -789,4 +839,4 @@ def s_follow(s: Shot, v, t: float) -> np.ndarray:
     return p + a.place.r @ spot3(off)
 
 
-from . import pairs  # noqa: E402,F401  what two do together adds itself to Shot
+from . import beats, pairs  # noqa: E402,F401  what two do together adds itself to Shot, and finished pieces to Fight

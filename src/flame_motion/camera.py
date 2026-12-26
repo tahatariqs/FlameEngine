@@ -151,6 +151,48 @@ def best(shot, who, size: str, high: float, fov: float, base: float, around=None
     return max(score, key=score.get)
 
 
+def readable(shot, times) -> float:
+    """How well the camera of a shot tells what happens at some times: faces, the hands and feet that strike, everybody in the picture, nobody's
+    back or sleeve in front of the lens."""
+    total, blows = 0.0, {}
+    for i, a, joints in (_moments(shot, list(shot.acts.values())) if any(a.touches for a in shot.acts.values()) else []):
+        blows.setdefault(i, []).append((a, joints))
+    for t in times:
+        i = _drawing(shot, t)
+        c, fov = shot.fight.camera(shot, shot.ts[i])
+        v = seen(shot, i, c.p)
+        k = math.tan(math.radians(fov) / 2)
+        acts = {a for a, _ in v}
+        s = 0.0
+        for a in acts:
+            q = c.inverse().at(shot.frames(a, i)["Neck"].p)
+            inside = -q[2] > 0.4 and abs(q[0]) < -q[2] * k * WIDE * 0.94 and abs(q[1]) < -q[2] * k * 0.94
+            s += (1.6 * v.get((a, "face"), 0) + 0.7 * v.get((a, "Neck"), 0) + 0.8 * float(np.mean([v.get((a, j), 0) for j in ("Waist", "RightElbow", "LeftElbow")]))) * inside / max(1, len(acts))
+        for a, joints in blows.get(i, ()):
+            s += 1.5 * float(np.mean([v.get((a, j), 0) for j in joints])) / len(blows[i])
+        for a, j, p, r, h in _boxes(shot, i):  # a limb that fills the lens
+            q = c.inverse().at(p)
+            if -q[2] > 0.05 and abs(q[0]) < -q[2] * k * WIDE + 0.7 and abs(q[1]) < -q[2] * k + 0.7:
+                big = float(np.max(h)) / (-q[2] * k)
+                s -= 1.6 * max(0.0, big - (0.62 if j == "Neck" else 0.42))
+        total += s * (1.7 if i in blows else 1.0)
+    return total / max(1, len(times))
+
+
+def tune(shot) -> None:
+    """Turns the camera of a shot, all of its way together, to where most can be seen."""
+    wide, high = shot.free
+    times = sorted({*(shot.seconds * x for x in (0.08, 0.3, 0.55, 0.8, 0.97)), *(shot.ts[i] for i, *_ in _moments(shot, list(shot.acts.values())) if any(a.touches for a in shot.acts.values()))})
+    best_, pick = -1e9, (0.0, 0.0)
+    for x in (0, -1 / 3, 1 / 3, -2 / 3, 2 / 3, -1, 1):
+        for y in (0, -1, 1):
+            shot.nudge = (wide * x, high * y)
+            v = readable(shot, times) - 0.10 * abs(x) - 0.05 * abs(y)
+            if v > best_:
+                best_, pick = v, shot.nudge
+    shot.nudge, shot.reads = pick, best_
+
+
 def _side(who, yaw, shot) -> int:
     p, q = (shot.frames(b, 0)["Waist"].p for b in who[:2])
     y = math.radians(yaw)
@@ -188,6 +230,8 @@ def settle(shot) -> None:
             k["eye"], k["at"] = (float(eye[0]), float(eye[1]), float(-eye[2])), (float(at[0]), float(at[1]), float(-at[2]))
             if len(who) > 1:
                 shot.fight._side = _side(who, base + angle, shot)
+    if shot.free and shot.acts:
+        tune(shot)
     clear_view(shot)
 
 

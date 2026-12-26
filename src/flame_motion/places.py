@@ -363,6 +363,7 @@ def forest(f, way=(-20.0, 140.0), wide=(-24.0, 20.0), seed: int = 7, trees: int 
     for x, z, turn in ((-15, a + 34, 62), (14.5, a + 96, 118), (-17, a + 128, 80)):  # fallen trunks
         f.pieces.append((trunk(3), CF(spot((x, 0.9, z)), euler_yxz((0, turn, 0)) @ axis_angle((0, 0, 1), math.radians(88))), (1.05, 0.36, 1.05), "#54463C", "bark", 0.0, None))
     f.sky = {"moon": spot(moon) if moon else None}
+    f.middle, f.length = (-1.0, (a + b) / 2), b - a
 
 
 def train(f, way=(-34.0, 78.0), seed: int = 3, wall="#27594E", wood="#6A3522", cloth="#9C2430", rug="#5A1A2C", lamp="#FFC98A") -> None:
@@ -434,6 +435,7 @@ def train(f, way=(-34.0, 78.0), seed: int = 3, wall="#27594E", wood="#6A3522", c
                 _put(f, frame(4.0, h, 0.24, 0.18), (x * 5.2, y, z + q * 0.4), 1.0, trim, "wood", turn=(0, turn, 0))
             _put(f, "Bevel", (x * 3.4, 3.9, z + q * 0.46), (0.5, 7.8, 0.16), dark, "wood")
     f.inside((-7.0, 0.3, a + 0.9), (7.0, 10.2, b - 0.9))
+    f.middle, f.length = (0.0, mid), long - 4
     lamps = [((0, 9.4, float(z)), 24.0, 1.1) for z in np.arange(math.ceil(a / 18) * 18.0 + 4.5, b, 18.0)] + [((x * 6.6, 7.0, n * 9.0), 9.0, 0.9) for x in (-1, 1) for n in range(math.ceil(a / 9), int(b // 9) + 1)]
     f.light = {"lamps": [{"at": spot(p), "range": r, "color": lamp, "strength": k} for p, r, k in lamps], **f.light}
 
