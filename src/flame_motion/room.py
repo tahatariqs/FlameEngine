@@ -1,0 +1,225 @@
+"""Finished pictures of a scene on the graphics card, or on the processor by a software driver: soft edges, real shadows, a film in minutes.
+
+Needs the optional `moderngl` package. Without it `look.snapshot` draws the same scene slower and without shadows.
+"""
+from __future__ import annotations
+
+import math
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+from flame.core import FlameError
+from flame.xform import CF, look_at, unit
+
+VS = """#version 330
+uniform mat4 cam; uniform mat4 sun;
+in vec3 p; in vec3 n; in vec4 c;
+out vec3 at; out vec3 way; out vec4 col; out vec4 lit;
+void main() { at = p; way = n; col = c; lit = sun * vec4(p + n * 0.05, 1); gl_Position = cam * vec4(p, 1); }"""
+FS = """#version 330
+uniform sampler2DShadow dark; uniform vec3 eye; uniform vec3 key; uniform vec3 fill; uniform vec4 power; uniform vec3 haze; uniform vec2 far;
+in vec3 at; in vec3 way; in vec4 col; in vec4 lit;
+out vec4 o;
+void main() {
+    vec3 n = normalize(way), v = normalize(eye - at);
+    if (dot(n, v) < 0) n = -n * 0.999;
+    vec3 q = lit.xyz / lit.w * 0.5 + 0.5;
+    float s = 0.0;
+    vec2 px = 1.4 / vec2(textureSize(dark, 0));
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(dark, vec3(q.xy + vec2(i, j) * px, q.z - 0.0016));
+    s = any(greaterThan(abs(q - 0.5), vec3(0.499))) ? 1.0 : s / 9.0;
+    float up = n.y * 0.5 + 0.5;
+    float light = power.x * mix(0.62, 1.0, up) * mix(0.72, 1.0, s) + power.y * max(0.0, dot(n, key)) * s + power.z * max(0.0, dot(n, fill));
+    float rim = power.w * pow(1.0 - max(0.0, dot(n, v)), 3.0) * (0.35 + 0.65 * up);
+    vec3 a = col.rgb * mix(light, 1.0, col.a) + rim * (0.35 + 0.65 * col.rgb) * (1.0 - col.a);
+    float d = clamp((length(at - eye) - far.x) / far.y, 0.0, 1.0);
+    o = vec4(mix(a, haze, d * 0.55 * (1.0 - col.a)), 1);
+}"""
+SHADE_VS = "#version 330\nuniform mat4 sun; in vec3 p; void main() { gl_Position = sun * vec4(p, 1); }"
+SHADE_FS = "#version 330\nvoid main() {}"
+SKY_VS = "#version 330\nin vec2 p; out vec2 u; void main() { u = p; gl_Position = vec4(p, 0.9999, 1); }"
+SKY_FS = "#version 330\nuniform mat3 turn; uniform vec2 k; uniform vec3 low; uniform vec3 top; in vec2 u; out vec4 o; void main() { vec3 d = normalize(turn * vec3(u * k, -1)); o = vec4(mix(low, top, clamp(d.y * 2.2, 0.0, 1.0)), 1); }"
+STAGES = {  # sky at the horizon and above; ambient, key, fill, rim; haze
+    "day": ((0.78, 0.85, 0.92), (0.42, 0.60, 0.82), (0.5, 0.52, 0.3, 0.16), (0.70, 0.76, 0.80)),
+    "dusk": ((0.22, 0.20, 0.30), (0.06, 0.07, 0.15), (0.46, 0.5, 0.34, 0.24), (0.16, 0.17, 0.26)),
+    "night": ((0.05, 0.06, 0.10), (0.012, 0.014, 0.03), (0.30, 0.42, 0.34, 0.30), (0.04, 0.05, 0.09)),
+}
+
+
+def ready() -> bool:
+    import importlib.util
+    return importlib.util.find_spec("moderngl") is not None
+
+
+def _view(cf: CF) -> np.ndarray:
+    m = np.eye(4)
+    m[:3, :3] = cf.r.T
+    m[:3, 3] = -cf.r.T @ cf.p
+    return m
+
+
+class Room:
+    """One picture size. draw(...) gives an image; the set stays on the card between pictures."""
+
+    def __init__(self, w: int, h: int):
+        import moderngl
+        self.gl, self.w, self.h = moderngl, w, h
+        try:
+            self.ctx = c = moderngl.create_standalone_context(backend="egl")
+        except Exception:
+            try:
+                self.ctx = c = moderngl.create_standalone_context()
+            except Exception as e:
+                raise FlameError("There is no graphics driver for finished pictures.", "missing-tool", str(e)[:200], "On Linux: apt install libegl1 libgl1-mesa-dri") from None
+        self.body = c.program(vertex_shader=VS, fragment_shader=FS)
+        self.shade = c.program(vertex_shader=SHADE_VS, fragment_shader=SHADE_FS)
+        self.sky = c.program(vertex_shader=SKY_VS, fragment_shader=SKY_FS)
+        self.sky_va = c.vertex_array(self.sky, [(c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes()), "2f", "p")])
+        n = min(4, c.max_samples)
+        self.many = c.framebuffer([c.renderbuffer((w, h), 4, samples=n)], c.depth_renderbuffer((w, h), samples=n))
+        self.one = c.framebuffer([c.renderbuffer((w, h), 4)])
+        self.dark = c.depth_texture((2048, 2048))
+        self.dark.compare_func = "<="
+        self.dark.repeat_x = self.dark.repeat_y = False
+        self.dark_fbo = c.framebuffer(depth_attachment=self.dark)
+        self.sets: dict = {}
+
+    def _load(self, V, N, C, T):
+        a = np.concatenate([V, N, C], 1).astype("f4")
+        c = self.ctx
+        vb, ib = c.buffer(a.tobytes()), c.buffer(np.asarray(T, "i4").tobytes())
+        return c.vertex_array(self.body, [(vb, "3f 3f 4f", "p", "n", "c")], ib), c.vertex_array(self.shade, [(vb, "3f 28x", "p")], ib), vb, ib
+
+    def set_of(self, key, mesh):
+        if key not in self.sets:
+            V, N, C, G = mesh
+            k = np.arange(len(V))[:, None] * 4
+            self.sets[key] = self._load(V.reshape(-1, 3), np.repeat(N, 4, 0), np.repeat(np.column_stack([C, np.minimum(1, G * 1.6)]), 4, 0), np.concatenate([k + (0, 1, 2), k + (0, 2, 3)]))
+        return self.sets[key]
+
+    def draw(self, cam: CF, fov: float, shapes, room=None, stage: str = "day", focus=None, light: float = 1.0, key=(0.28, 1.0, 0.2)) -> np.ndarray:
+        """shapes = (frame, (points, normals, triangles), colour, own light); room = what set_of gave; focus = the middle of the shadows."""
+        c, gl = self.ctx, self.gl
+        V, N, C, T, n = [], [], [], [], 0
+        for f, (v, m, t), col, glow in shapes:
+            V.append(f.p + v @ f.r.T), N.append(m @ f.r.T), T.append(t + n)
+            C.append(np.broadcast_to(np.array([*col, glow], float), (len(v), 4)))
+            n += len(v)
+        dyn = self._load(np.concatenate(V), np.concatenate(N), np.concatenate(C), np.concatenate(T)) if V else None
+        low, top, power, haze = STAGES.get(stage, STAGES["day"])
+        q = 1 / math.tan(math.radians(fov) / 2)
+        near, far = 0.12, 900.0
+        P = np.zeros((4, 4))
+        P[0, 0], P[1, 1], P[2, 2], P[2, 3], P[3, 2] = q * self.h / self.w, q, -(far + near) / (far - near), -2 * far * near / (far - near), -1
+        k = unit(np.array(key, float))
+        mid = np.asarray(focus if focus is not None else (np.concatenate(V).mean(0) if V else np.zeros(3)), float)
+        sun = look_at(mid + k * 40, mid)
+        S, size = np.eye(4), 15.0
+        S[0, 0] = S[1, 1] = 1 / size
+        S[2, 2], S[2, 3] = -2 / 80, -1
+        sun_m = (S @ _view(sun)).T.astype("f4").tobytes()
+        c.enable(gl.DEPTH_TEST)
+        c.disable(gl.CULL_FACE)
+        self.dark_fbo.use()
+        self.dark_fbo.clear(depth=1.0)
+        if dyn:
+            self.shade["sun"].write(sun_m)
+            dyn[1].render()
+        self.many.use()
+        self.many.clear(0, 0, 0, 1, depth=1.0)
+        c.disable(gl.DEPTH_TEST)
+        self.sky["turn"].write(cam.r.T.astype("f4").tobytes())
+        self.sky["k"].value = (self.w / self.h / q, 1 / q)
+        self.sky["low"].value, self.sky["top"].value = tuple(x * light for x in low), tuple(x * light for x in top)
+        self.sky_va.render()
+        c.enable(gl.DEPTH_TEST)
+        b = self.body
+        b["cam"].write((P @ _view(cam)).T.astype("f4").tobytes())
+        b["sun"].write(sun_m)
+        self.dark.use(0)
+        b["dark"].value = 0
+        b["eye"].value = tuple(cam.p)
+        b["key"].value = tuple(k)
+        b["fill"].value = tuple(unit(cam.r[:, 2] * np.array([1, 0, 1]) + cam.r[:, 0] * -0.8 + np.array([0, 0.7, 0])))
+        b["power"].value = tuple(x * light for x in power)
+        b["haze"].value = tuple(x * light for x in haze)
+        b["far"].value = (45.0, 160.0)
+        if room:
+            room[0].render()
+        if dyn:
+            dyn[0].render()
+        c.copy_framebuffer(self.one, self.many)
+        out = np.frombuffer(self.one.read(components=3), np.uint8).reshape(self.h, self.w, 3)[::-1]
+        for x in dyn or ():
+            x.release()
+        return out
+
+
+def picture(room: Room, f, shot, t: float, cam=None, light: float = 1.0) -> np.ndarray:
+    """The picture of a shot at a time, as the film has it."""
+    from .look import scene_shapes, set_mesh
+    c, fov = cam or f.camera(shot, t)
+    gone = shot.away(shot.drawing(t))
+    S = set_mesh(f, gone)
+    at = [shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()]
+    return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light)
+
+
+def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int) -> list[str]:
+    """One worker: works out some shots and films each into its own piece."""
+    os.environ["LP_NUM_THREADS"] = "1"
+    from . import fight
+    f = fight.load(Path(script))
+    room, out = Room(w, h), []
+    for k in numbers:
+        s = f.shots[k]
+        s.solve()
+        piece = Path(folder) / f"{k:04d}.mp4"
+        p = subprocess.Popen([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-threads", "1",
+                              "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", str(piece)], stdin=subprocess.PIPE)
+        n0, n1 = round(s.start * fps), round((s.start + s.seconds) * fps)
+        for i in range(n1 - n0):
+            p.stdin.write(picture(room, f, s, i / fps).tobytes())
+        p.stdin.close()
+        if p.wait():
+            raise FlameError("ffmpeg could not write the film.", "film", str(piece))
+        out.append(str(piece))
+    return out
+
+
+def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, say=lambda text: None) -> Path:
+    """The whole fight, or some of its shots, as one film without sound."""
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+
+    from . import fight
+    if not shutil.which("ffmpeg"):
+        raise FlameError("ffmpeg is needed to make a film.", "missing-tool", fix="flame setup, or make pictures only: flame motion make ID --no-film")
+    f = fight.load(Path(script))
+    ks = sorted(only if only is not None else range(len(f.shots)), key=lambda k: -f.shots[k].seconds)
+    cores = max(1, min(8, os.cpu_count() or 2))
+    work = tempfile.mkdtemp(prefix="flame-fight-")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
+            jobs = [pool.submit(_shots, str(script), [k], work, w, h, fps) for k in ks]
+            for j in jobs:
+                j.result()
+        rows = "".join(f"file '{(Path(work) / f'{k:04d}.mp4').as_posix()}'\n" for k in sorted(ks))
+        (Path(work) / "all.txt").write_text(rows)
+        r = subprocess.run([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(Path(work) / "all.txt"), "-c", "copy", "-movflags", "+faststart", str(out)], capture_output=True, text=True)
+        if r.returncode:
+            raise FlameError("ffmpeg could not write the film.", "film", r.stderr[-300:])
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return out
+
+
+if __name__ == "__main__":
+    film(Path(sys.argv[1]), Path(sys.argv[2]), [int(x) - 1 for x in sys.argv[3].split(",")] if len(sys.argv) > 3 else None)

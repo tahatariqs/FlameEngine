@@ -13,7 +13,7 @@ import numpy as np
 
 from flame.core import FlameError
 from flame.motion import CHAINS, POLES, R15, SIZES, STAND, forward, solve_limb
-from flame.xform import CF, axis_angle, euler_yxz, look_at, unit
+from flame.xform import CF, axis_angle, euler_yxz, look_at, slerp_matrix, unit
 
 from . import body as B
 from .kit import STANCES, WEAPONS, Move, _pick
@@ -53,7 +53,8 @@ class Fighter:
 
 
 class Act(Move):
-    """What one fighter does during one shot. Seconds count from the cut."""
+    """What one fighter does during one shot. Seconds count from the cut. A pose at 0 seconds is how the shot opens."""
+    opens = True
 
     def __init__(self, shot: "Shot", who: Fighter, at, face: float, stance: str, weapon: str | None):
         super().__init__(f"{shot.fight.id}-{who.id}", seconds=shot.seconds, stance=stance, weapon=weapon)
@@ -205,11 +206,12 @@ class Act(Move):
         self.act(way, rows, back=min(0.24, seconds * 0.3) if ready else None, moment=t0, start=max(0.0, t0 - 0.02))
 
     # --- meeting things ---
-    def touch(self, limb: str, at, to, hold: float = 0.08, ease_in: float = 0.1, ease_out: float = 0.18, off=(0, 0, 0), assist: float = 0.8, gap: float = 0.14, stretch: float = 0.45, weight: float = 1.0) -> None:
+    def touch(self, limb: str, at, to, hold: float = 0.08, ease_in: float = 0.1, ease_out: float = 0.18, off=(0, 0, 0), assist: float = 0.8, gap: float = 0.14, stretch: float = 0.45, weight: float = 1.0, keep: bool = False, aim=None) -> None:
         """A hand or a foot meets something and stays with it: a place (right, up, forward), or (act, "chin"), (act, "blade", studs along it).
-        The hips and the chest go along when the limb is too short, and at the very end the limb is drawn a little longer than it is."""
+        The hips and the chest go along when the limb is too short, and at the very end the limb is drawn a little longer than it is.
+        keep = the hand stays turned as the pose has it, for one that holds a blade; aim = what the blade points at, given like `to`."""
         t = self.time(at)
-        self.touches.append({"chain": _pick(LIMB, limb, "limb"), "at": t, "to": to, "hold": hold, "in": ease_in, "out": ease_out, "off": spot3(off), "assist": assist, "gap": gap, "stretch": stretch, "weight": weight})
+        self.touches.append({"chain": _pick(LIMB, limb, "limb"), "at": t, "to": to, "hold": hold, "in": ease_in, "out": ease_out, "off": spot3(off), "assist": assist, "gap": gap, "stretch": stretch, "weight": weight, "keep": keep, "aim": aim})
 
     def tremble(self, at, seconds: float, power: float = 1.0) -> None:
         """Strain that shows in a pose nobody can move: the body shakes from drawing to drawing."""
@@ -273,6 +275,7 @@ class Shot:
         self.things: list[dict] = []
         self.hits: list[dict] = []
         self.without: set[str] = set()
+        self.hidden: list = []  # tagged parts of the set that stand in the way, drawing by drawing
 
     def put(self, who: Fighter, at=None, face=None, stance: str | None = None, weapon: str | None = "same") -> Act:
         """Brings a fighter into this shot: where (right, forward) and which way. Left out, they go on where the last shot left them."""
@@ -339,7 +342,8 @@ class Shot:
         return self
 
     def cut_away(self, *tags: str) -> "Shot":
-        """Leave parts of the set out of this shot, because the camera stands where they are. Tags are given to `f.box(..., tag="left")`."""
+        """Leave parts of the set out of this whole shot. Tags are given to `f.box(..., tag="left")`. What stands between the camera and
+        the fighters goes by itself for as long as it is in the way, if it has a tag."""
         self.without |= set(tags)
         return self
 
@@ -391,6 +395,23 @@ class Shot:
         from .camera import settle
         settle(self)
 
+    def drawing(self, t: float) -> int:
+        """Which drawing is on screen at a time."""
+        return min(len(self.ts) - 1, max(0, int(t * len(self.ts) / self.seconds + 1e-4)))
+
+    def away(self, i: int) -> frozenset:
+        """What is left out of the set at drawing i."""
+        return frozenset(self.without) | (self.hidden[i] if self.hidden else frozenset())
+
+    def glide(self, a: Act, i: int, now: float | None, fast: float = 9.0):
+        """How far a fast body has travelled since its last drawing: the pose waits for the next drawing, the way over the ground does not.
+        Without it somebody who runs or flies would shake on a screen that follows them."""
+        if now is None or i + 1 >= len(self.ts) or now <= self.ts[i] + 1e-6:
+            return None
+        h = self.ts[i + 1] - self.ts[i]
+        d = self.frames(a, i + 1)["Root"].p - self.frames(a, i)["Root"].p
+        return d * min(1.0, (now - self.ts[i]) / h) if float(np.hypot(d[0], d[2])) > fast * h else None
+
     def frames(self, a: Act, i: int) -> dict:
         if a.world[i] is None:
             a.world[i] = forward(a.rows[i], root=a.roots[i])[1]
@@ -418,7 +439,7 @@ class Shot:
             if w <= 0.001:
                 continue
             goal = self.where(q["to"], i) + a.roots[i].r @ q["off"]
-            P, miss = reach(a.rows[i], a.roots[i], q["chain"], goal, w, a.facts[i], q["assist"], q["stretch"], q["gap"])
+            P, miss = reach(a.rows[i], a.roots[i], q["chain"], goal, w, a.facts[i], q["assist"], q["stretch"], q["gap"], q["keep"], self.where(q["aim"], i) if q["aim"] is not None else None)
             a.rows[i], a.world[i] = P, None
             if w > 0.99:
                 q["miss"] = max(q.get("miss", 0.0) if not first else 0.0, miss)
@@ -445,7 +466,7 @@ def _shiver(P: dict, i: int, k: float) -> dict:
     return out
 
 
-def reach(P: dict, root: CF, chain: str, goal, w: float, facts: dict | None = None, assist: float = 0.8, stretch: float = 0.45, gap: float = 0.0) -> tuple[dict, float]:
+def reach(P: dict, root: CF, chain: str, goal, w: float, facts: dict | None = None, assist: float = 0.8, stretch: float = 0.45, gap: float = 0.0, keep: bool = False, aim=None) -> tuple[dict, float]:
     """Puts the end of a limb on a place in the scene with the whole body: (pose, how much it still misses).
     First the limb alone; what is missing the hips and the chest give, with the standing feet left where they are; the last bit is a limb
     drawn longer than it is, as an animator would."""
@@ -454,6 +475,7 @@ def reach(P: dict, root: CF, chain: str, goal, w: float, facts: dict | None = No
     J, W = forward(P, root=root)
     l1 = float(np.linalg.norm(np.subtract(R15[b][1], R15[a][2])))
     l2 = float(np.linalg.norm(np.subtract(R15[e][1], R15[b][2]) if foot else np.subtract(np.subtract(R15[e][1], R15[b][2]), R15[e][2])))
+    turned_as = W[e].r
     goal = np.asarray(goal, float)
     goal = goal + unit(J[a].p - goal) * gap
     far = lambda J: float(np.linalg.norm(goal - J[a].p)) - (l1 + l2) * 0.985
@@ -493,9 +515,34 @@ def reach(P: dict, root: CF, chain: str, goal, w: float, facts: dict | None = No
         x = min(short, stretch) * w
         for j, part in ((b, 0.55), (e, 0.45)):
             out[j] = CF((0, -x * part, 0), out[j].r)
+    if aim is not None:  # turn the hand on the shortest way until what it holds points there
+        hand = forward(out, root=root)[1][e]
+        now, want = hand.r @ GRIP @ np.array([0, 0, -1.0]), unit(np.asarray(aim, float) - hand.p)
+        axis = np.cross(now, want)
+        n = float(np.linalg.norm(axis))
+        turned_as = axis_angle(axis / n, math.atan2(n, float(now @ want))) @ hand.r if n > 1e-6 else hand.r
+    if keep or aim is not None:
+        out[e] = CF(out[e].p if e in out else (0, 0, 0), slerp_matrix(out[e].r if e in out else np.eye(3), forward(out, root=root)[1][b].r.T @ turned_as, w))
     end = forward(out, root=root)
     miss = float(np.linalg.norm((end[0][e].p if foot else end[1][e].p) - goal))
     return out, miss
+
+
+MADE: list = []  # the scenes a script has made, while `load` runs it
+
+
+def load(script: Path) -> "Fight":
+    """The scene a script describes, without writing anything."""
+    import runpy
+    MADE[:] = [None]
+    try:
+        runpy.run_path(str(script), run_name="flame_motion_script")
+        f = MADE[-1]
+    finally:
+        MADE.clear()
+    if f is None:
+        raise FlameError(f"{script.name} makes no Fight.", "no-fight", str(script), 'Start it with f = Fight("id") and end it with f.save().')
+    return f
 
 
 class Fight:
@@ -507,6 +554,8 @@ class Fight:
         self.shots: list[Shot] = []
         self.props: list[dict] = []
         self.set: dict = {}
+        if MADE:
+            MADE.append(self)
         self.done = False
 
     def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, **look) -> Fighter:
@@ -566,6 +615,8 @@ class Fight:
 
     def save(self) -> Path:
         """Writes the clips, the effect file that plays all of it in a game, and what the pictures need."""
+        if MADE:  # only read
+            return Path()
         from . import work
         return work.save_fight(self)
 

@@ -82,7 +82,7 @@ def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="righ
     elif answer == "duck":
         b.dodge(t, "duck")
         if spot in ("chin", "face", "top", "left-cheek", "right-cheek"):  # it goes through the place where the head has just been
-            head = b.ground(t).at((0, 4.55, -0.1))
+            head = b.ground(t).at((0, 4.1 if "foot" in limb else 4.55, -0.1))
             a.touch(limb, t, (float(head[0]), float(head[1]), float(-head[2])), hold=0.03, ease_in=0.09, ease_out=0.16, assist=0.4)
         s.mark("whoosh", t, who=a.who.id, power=power, way=way)
     elif answer == "lean":
@@ -110,6 +110,34 @@ def face_off(s: Shot, a, b, gap=8.0, at=(0, 0), along=0.0, **k) -> tuple[Act, Ac
     return A, s.put(b, (at[0] + d[0], at[1] + d[1]), along + 180, **k)
 
 
+@pair("a weapon's blow and what the other one does about it. way = down, over, across, back, up or stab; answer = take, duck, hop, back, left, right")
+def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=None, step=0.3, spot=None, charge=0.0) -> None:
+    """`at` is the moment the edge or the point arrives. It stops at the body instead of going through it."""
+    from .fight import blade
+    t = a.time(at)
+    if not a.weapon:
+        raise FlameError(f"{a.who.id} holds no weapon to cut with.", "no-weapon", fix='Give one: s.put(fighter, weapon="sword").')
+    tip = max(along + size[2] / 2 for size, along, _ in WEAPONS[a.weapon][0])
+    if step:
+        a.close(t, b, gap or 2.3 + 0.85 * tip, step)
+    if way == "stab":
+        a.stab(t, power=power, charge=charge)
+    else:
+        a.slash(t, way, power=power, step=False, charge=charge)
+    if answer == "take":
+        spot = spot or {"stab": "belly", "over": "head", "up": "chin"}.get(way, "chest")
+        far = tip * (0.96 if way == "stab" else 0.8)
+        a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * far, hold=0.05, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True)
+        b.hurt(t, "head" if spot in ("head", "chin", "face") else "body", power, {"across": "left", "back": "right"}.get(way, "front"))
+        s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way="thrust" if way == "stab" else "cut")
+    elif answer == "hop":
+        b.hop(t, high=way == "stab")
+        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+    else:
+        b.dodge(t, _pick({k: k for k in ("duck", "back", "left", "right")}, answer, "answer"))
+        s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+
+
 def _floor(x: float, f: float, yaw=0.0, pitch=0.0, y=0.0) -> Spot:
     return Spot(x, f, y, yaw, pitch)
 
@@ -123,7 +151,7 @@ def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, sway=0.35) -
     hold = {"y": -0.72, "lean": -10, "bend": 6, "nod": -4, "turn": 0, "twist": 0, "fwd": -0.1, "l_raise": 78, "r_raise": 78, "l_out": 24, "r_out": 24, "l_roll": 10, "r_roll": 10, "l_elbow": 66, "r_elbow": 66, "w_hold": 0}
     n = max(2, round(T / 0.45))
     for who, base, k in ((a, push, 1), (b, hold, -1)):
-        rows = [(t + 0.02, "stop", base)]
+        rows = [(t, "stop", base)]
         for i in range(1, n + 1):
             u = (1 if i % 2 else -1) * sway
             rows.append((t + T * i / n, "flow" if i < n else "stop", {**base, "lean": base["lean"] + 9 * u * k, "twist": 14 * u * k, "side": 7 * u, "fwd": base["fwd"] + 0.35 * u * k, "y": base["y"] - 0.08 * (i % 2)}))
@@ -237,22 +265,21 @@ def wrestle(s: Shot, a: Act, b: Act, at, seconds=1.0, power=1.0, grips=(1.9, 2.9
 
 
 @pair("two weapons meet between the two; way = how each one cuts, seconds = how long they stay locked and push")
-def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power=1.0, gap=5.0, step=0.25) -> None:
+def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power=1.0, gap=6.2, step=0.25) -> None:
     t = a.time(at)
     if step:
         a.close(t, b, gap, step)
     for who, way in zip((a, b), ways):
         who.slash(t, way, power=power)
         if seconds:
-            lock = {"y": -0.7, "lean": 17, "bend": 10, "nod": -4, "turn": -14, "twist": -10, "fwd": 0.3, "w_plane": 84, "w_angle": -6, "w_lag": 52, "w_reach": 1.36, "w_high": 0.0, **arm("back", "left", elbow=50, out=34)}
+            lock = {"y": -0.7, "lean": 17, "bend": 10, "nod": -4, "turn": -14, "twist": -10, "fwd": 0.3, "w_plane": 84, "w_angle": 6, "w_lag": 58, "w_reach": 1.36, "w_high": -0.1, **arm("back", "left", elbow=50, out=34)}
             n = max(2, round(seconds / 0.4))
             rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 17 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.3 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": 0.1 * (i % 2), "twist": -10 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
             who.act("lock", rows, back=0.25, moment=t + 0.05, start=t + 0.03)
             who.tremble(t + 0.1, seconds, 1.2 * power)
-    if seconds:  # the second blade stays on the first one, wherever that is pushed
-        from .fight import blade
-        la, lb = (min(2.4, max(q[1] for q in WEAPONS[x.weapon][0])) for x in (a, b))
-        b.touch("right", t + 0.084, lambda i: blade(a, s.frames(a, i)).at((0, 0, -la)) + blade(b, s.frames(b, i)).r[:, 2] * lb, hold=seconds - 0.08, ease_in=0.1, ease_out=0.2, assist=0.4, gap=0)
+    from .fight import blade  # the second blade meets the first one, and in a lock it stays there, wherever that is pushed
+    la, lb = (min(1.9, max(q[1] for q in WEAPONS[x.weapon][0])) for x in (a, b))
+    b.touch("right", t + (0.084 if seconds else 0), lambda i: blade(a, s.frames(a, i)).at((0, 0, -la)) + blade(b, s.frames(b, i)).r[:, 2] * lb, hold=max(0.04, seconds - 0.08), ease_in=0.1, ease_out=0.2, assist=0.4, gap=0, keep=True)
     s.mark("clash", t, who=a.who.id, on=b.who.id, power=power)
 
 

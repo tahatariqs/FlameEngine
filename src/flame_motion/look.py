@@ -19,7 +19,7 @@ from flame.motion import R15, SIZES, STAND, compile_clip, forward, solve_clip
 from flame.raster import Canvas
 from flame.xform import CF, axis_angle, euler_yxz, look_at, unit
 
-from .kit import WEAPONS
+from .kit import WEAPONS, _pick
 
 SKIN, LEFT, RIGHT, LEGS, SHOE = (0.95, 0.80, 0.60), (0.95, 0.52, 0.22), (0.20, 0.52, 0.86), (0.23, 0.25, 0.33), (0.12, 0.13, 0.17)
 GRIP = axis_angle((1, 0, 0), math.radians(-33))  # a held thing points this way out of the hand
@@ -302,13 +302,13 @@ def held_shapes(P: dict, weapon: str, out: float = 1.0):
 
 def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0):
     """Everything one character is drawn with: (frame, mesh, colour, own light).
-    look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
+    look: body = round or block, skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
     or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
-    skin = look.get("skin", "#F0C49C")
+    skin, body = look.get("skin", "#F0C49C"), _pick({b: b for b in avatar.BODIES}, look.get("body", "round"), "body")
     shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
     zone = {"Neck": skin, "Waist": shirt, "Root": pants, "Shoulder": look.get("sleeves", shirt), "Elbow": look.get("arms", skin), "Wrist": look.get("hands", skin), "Hip": pants, "Knee": look.get("shins", pants), "Ankle": look.get("shoes", "#17181D")}
     for j in R15:
-        yield P[j], avatar.part(j), rgb(zone[j.replace("Left", "").replace("Right", "")]), 0.0
+        yield P[j], avatar.part(j, body), rgb(zone[j.replace("Left", "").replace("Right", "")]), 0.0
     for m, c in avatar.face(mood, look.get("eyes", avatar.INK)):
         yield P["Neck"], m, rgb(c), 0.0
     if look.get("hair", True):
@@ -319,27 +319,30 @@ def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, 
             yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), avatar.block(tuple(x["size"])), rgb(x["color"]), x.get("glow", 0.0)
         else:
             for j in ([x["on"]] if x["on"] in R15 else ["Left" + x["on"], "Right" + x["on"]]):
-                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0)), rgb(x["color"]), x.get("glow", 0.0)
+                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0), body), rgb(x["color"]), x.get("glow", 0.0)
     if weapon:
         yield from held_shapes(P, weapon, out)
 
 
-def scene_shapes(shot, i: int):
-    """Everybody and everything that moves in a shot at drawing i."""
+def scene_shapes(shot, i: int, now: float | None = None):
+    """Everybody and everything that moves in a shot at drawing i. Between two drawings (`now`) things fly on, and so does whoever is fast."""
     t = shot.ts[i]
     for a in shot.acts.values():
         if any(x <= t + 1e-6 < y for x, y in a.gone):
             continue
         mood = next((m for q, m in reversed(a.moods) if q <= t + 1e-6), a.who.look.get("mood", "calm"))
-        yield from dressed(shot.frames(a, i), a.who.look, mood, *a.held(t))
+        P, go = shot.frames(a, i), shot.glide(a, i, now)
+        if go is not None:
+            P = {j: CF(f.p + go, f.r) for j, f in P.items()}
+        yield from dressed(P, a.who.look, mood, *a.held(t))
     for q in shot.things:
-        yield from thing_shapes(q, t)
+        yield from thing_shapes(q, t if now is None else now)
 
 
 def thing_shapes(q: dict, t: float):
     """Something that moves by itself: a weapon by name, or blocks of its own."""
     K = q["keys"]
-    if not K[0][0] - 1e-6 <= t <= K[-1][0] + 1e-6 and not q.get("stays"):
+    if not K[0][0] - 1e-6 <= t < K[-1][0] - 1e-6 and not q.get("stays"):
         return
     n = next((i for i in range(len(K) - 1, -1, -1) if K[i][0] <= t + 1e-6), 0)
     a, b = K[n], K[min(n + 1, len(K) - 1)]
@@ -400,7 +403,7 @@ def snapshot(f, shot, t: float, w=480, h=270, cam=None, props=True, stage=None, 
     cv = Canvas(w * over, h * over, c, fov, stage or f.stage)
     cv.light, cv.shade = unit(c.r[:, 2] * np.array([1, 0, 1]) + c.r[:, 0] * -0.7 + np.array([0, 1.1, 0])), 0.5  # from over the camera's shoulder, so that faces and fists can be read
     cv.background(None if f.props else 0.0)
-    S = set_mesh(f, shot.without) if props else None
+    S = set_mesh(f, shot.away(i)) if props else None
     if S:
         V, M, C, G = S
         near = ((V - c.p) @ -c.r[:, 2]).max(axis=1) > 0.1

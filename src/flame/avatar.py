@@ -1,4 +1,4 @@
-"""A Roblox-like R15 body for pictures: fifteen rounded parts, a head with a face, hair, and clothes that lie on the body.
+"""A Roblox-like R15 body for pictures: fifteen parts, rounded or blocky, a head with a face, hair, and clothes that lie on the body.
 
 Made by Flame, from numbers; no mesh of anybody else is in here. It has the joints and part sizes of the classic R15 scale, so what fits
 it fits the usual player. In a game nothing of this is used: there the clips move whoever the player is.
@@ -13,6 +13,8 @@ import numpy as np
 
 N = 20  # points round a part
 SIDES = ("Left", "Right")
+BODIES = ("round", "block")
+BOX = {"Waist": (1.0, 0.8, 0.5), "Root": (1.0, 0.2, 0.5), "Shoulder": (0.5, 0.585, 0.5), "Elbow": (0.5, 0.526, 0.5), "Wrist": (0.5, 0.15, 0.5), "Hip": (0.5, 0.608, 0.5), "Knee": (0.5, 0.597, 0.5), "Ankle": (0.5, 0.15, 0.5)}  # half sizes of the blocky parts
 
 
 def _ring(y, w, d, e=2.6, x=0.0, z=0.0, n=N) -> np.ndarray:
@@ -56,6 +58,37 @@ def join(*meshes) -> tuple:
     return np.concatenate(V), np.concatenate(M), np.concatenate(T)
 
 
+def flat(V, T) -> tuple:
+    """The same shape with an edge between any two faces, for blocks."""
+    V, T = np.asarray(V, float), np.asarray(T, int)
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    keep = np.linalg.norm(f, axis=1) > 1e-9
+    f, T = f[keep], T[keep]
+    return V[T].reshape(-1, 3), np.repeat(f / np.linalg.norm(f, axis=1, keepdims=True), 3, axis=0), np.arange(len(T) * 3).reshape(-1, 3)
+
+
+def _slab(w, h, d, up=0.0, down=0.0, c=0.06) -> tuple:
+    """A block with cut edges. `up` and `down` round so much of that end from front to back, where a joint turns."""
+    def side(sign, r):  # (y, z) from the back to the front at the top, or from the front to the back at the bottom
+        if r:
+            a = np.linspace(0, math.pi, 9)
+            return [(sign * (h - r + r * math.sin(q)), sign * d * math.cos(q)) for q in a]
+        return [(sign * (h - c), sign * d), (sign * h, sign * (d - c)), (sign * h, -sign * (d - c)), (sign * (h - c), -sign * d)]
+    P = np.array(side(1, up) + side(-1, down))
+    small = P * ((h - c) / h, (d - c) / d)
+    R = [np.column_stack([np.full(len(P), x), q]) for x, q in ((-w, small), (-w + c, P), (w - c, P), (w, small))]
+    n = len(P)
+    V, T = np.concatenate([*R, [[-w, 0, 0], [w, 0, 0]]]), []
+    for i in range(3):
+        for j in range(n):
+            a, b = i * n + j, i * n + (j + 1) % n
+            T += [(a, b + n, b), (a, a + n, b + n)]
+    T += [(4 * n, j, (j + 1) % n) for j in range(n)] + [(4 * n + 1, 3 * n + (j + 1) % n, 3 * n + j) for j in range(n)]
+    f = np.cross(V[[t[1] for t in T]] - V[[t[0] for t in T]], V[[t[2] for t in T]] - V[[t[0] for t in T]])
+    out = (f * V[np.array(T)].mean(axis=1)).sum() > 0
+    return flat(V, T if out else np.array(T)[:, ::-1])
+
+
 def _tube(y0, y1, prof, cap0, cap1, e=2.7, steps=5) -> list:
     """Rings of a limb: prof = [(share of the length, half width, half depth, z)], with a round end of a given height at both sides."""
     P = np.array(prof, float)
@@ -77,7 +110,10 @@ def _tube(y0, y1, prof, cap0, cap1, e=2.7, steps=5) -> list:
 
 
 # the outlines: (height, half width, half depth, squareness, x, z), from the bottom of the part to its top
-def _profile(j: str) -> list:
+def _profile(j: str, body: str = "round") -> list:
+    if body == "block" and j != "Neck":
+        w, h, d = BOX[j.replace("Left", "").replace("Right", "")]
+        return [(-h, w, d, 24, 0, 0), (h, w, d, 24, 0, 0)]
     if j == "Waist":  # the chest: broad on top, narrower at the belly
         return [(-0.86, 0.5, 0.3, 3, 0, 0), (-0.84, 0.76, 0.42, 3.4, 0, 0), (-0.72, 0.83, 0.455, 3.6, 0, 0), (-0.4, 0.85, 0.46, 3.6, 0, 0), (0.0, 0.92, 0.485, 3.8, 0, 0), (0.35, 0.985, 0.5, 4, 0, 0), (0.55, 0.99, 0.49, 4, 0, 0), (0.7, 0.95, 0.455, 3.6, 0, 0), (0.78, 0.8, 0.38, 3.2, 0, 0), (0.82, 0.42, 0.25, 2.6, 0, 0)]
     if j == "Root":
@@ -104,8 +140,11 @@ def _profile(j: str) -> list:
 
 
 @lru_cache(None)
-def part(j: str) -> tuple:
-    """The mesh of one joint's part."""
+def part(j: str, body: str = "round") -> tuple:
+    """The mesh of one joint's part. body = round, or block for the classic one that fills its whole box."""
+    if body == "block" and j != "Neck":
+        k = j.replace("Left", "").replace("Right", "")
+        return _slab(*BOX[k], up={"Elbow": 0.26, "Hip": 0.4, "Knee": 0.21}.get(k, 0.0), down={"Shoulder": 0.25, "Hip": 0.2}.get(k, 0.0))
     m = loft([_ring(*r) for r in _profile(j)])
     if j.endswith("Wrist"):  # a thumb, towards the front and the body
         s = 1 if j.startswith("Left") else -1
@@ -123,20 +162,20 @@ def _turn(x=0.0, y=0.0, z=0.0) -> np.ndarray:
     return Y @ X @ Z
 
 
-def _outline(j: str, y: float) -> list:
-    P = np.array(_profile(j), float)
+def _outline(j: str, y: float, body: str = "round") -> list:
+    P = np.array(_profile(j, body), float)
     return [float(np.interp(y, P[:, 0], P[:, i])) for i in range(1, 6)]
 
 
 @lru_cache(None)
-def shell(j: str, low: float, high: float, grow: float = 0.03, start: float = 0.0, end: float = 360.0, flare: float = 0.0) -> tuple:
+def shell(j: str, low: float, high: float, grow: float = 0.03, start: float = 0.0, end: float = 360.0, flare: float = 0.0, body: str = "round") -> tuple:
     """Cloth that lies on a part between two heights: a sleeve, a belt, a collar; start and end in degrees round it (0 = the front, 90 = its
     left side) leave it open. flare makes it wider towards the bottom."""
     k, whole = max(3, int((high - low) / 0.12) + 2), end - start >= 359.9
     n = N if whole else max(3, int((end - start) / 18) + 1)
     rings = []
     for y in np.linspace(low, high, k):
-        w, d, e, x, z = _outline(j, float(y))
+        w, d, e, x, z = _outline(j, float(y), body)
         g = grow + flare * (high - y) / max(1e-6, high - low)
         a = np.radians(np.linspace(start, end, n, endpoint=not whole))  # counted from the front to the left
         c, s = -np.sin(a), -np.cos(a)
@@ -154,7 +193,7 @@ def shell(j: str, low: float, high: float, grow: float = 0.03, start: float = 0.
         T = T[:, ::-1]
     back = T[:, ::-1]  # seen from the inside too
     m = smooth(V, T)
-    return join(m, (m[0], -m[1], back)) if not whole or flare > 0.02 else m
+    return join(m, (m[0], -m[1], back)) if flare > 0.02 or grow > 0.08 else m
 
 
 def on_head(points, lift: float = 0.012) -> np.ndarray:

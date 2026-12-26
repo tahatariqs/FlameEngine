@@ -108,6 +108,8 @@ def signature(name: str) -> str:
 
 
 class Move:
+    opens = False  # a pose at zero seconds is where it begins, instead of something to get into
+
     def __init__(self, id: str, seconds: float | None = None, stance: str | None = None, weapon: str | None = None, title: str | None = None, about: str = "", loop: bool = False, priority: str = "action"):
         self.id, self.title, self.about, self.weapon, self.loop = id, title or id.replace("-", " ").capitalize(), about, weapon, loop
         self.asked = seconds
@@ -183,11 +185,13 @@ class Move:
                     _pick({c: 1 for c in (*CHANNELS, "aim_r", "aim_l")}, k, "body channel")
         if self.weapon:  # a pose that says where the weapon is holds it, whatever the stance does with the hands
             phases = [(t, how, {**p, "w_hold": 1} if "w_hold" not in p and any(k[:2] == "w_" for k in p) else p) for t, how, p in phases]
+        if phases[0][0] <= 1e-6 and self.opens:  # a pose at the very start is not something to get into: it opens like that
+            phases, start = [(-0.5, "stop", phases[0][2]), *phases], -1.0
         first = phases[0][0]
         if start is None:
             start = first - max(0.12, min(0.4, 0.5 * ((moment or first) - first) + 0.12))
         last = phases[-1][0]
-        self.events.append({"kind": "act", "name": name, "t": max(0.0, start), "phases": phases, "groups": groups or tuple(GROUPS), "back": back, "moment": moment if moment is not None else last, "end": last + (back or 0)})
+        self.events.append({"kind": "act", "name": name, "t": start if start < 0 and self.opens else max(0.0, start), "phases": phases, "groups": groups or tuple(GROUPS), "back": back, "moment": moment if moment is not None else last, "end": last + (back or 0)})
         self.end = max(self.end, last + (back or 0))
 
     def room(self, t: float, start: float, top: float) -> tuple[float, float]:
@@ -204,6 +208,10 @@ class Move:
         A travelling character puts it where the body will be at `when`: its landing, or for the stance the end of the road."""
         self.events.append({"kind": "foot", "side": side, "t": max(0.0, at), "t1": max(0.0, at) + seconds, "to": to, "lift": lift, "ease": ease, "peel": peel, "when": when})
         self.end = max(self.end, at + seconds)
+
+    def let_go(self, t: float) -> None:
+        """Steps and ways that a blow at about this moment had started are forgotten, because something stronger takes the body away."""
+        self.events = [e for e in self.events if not (e["kind"] in ("go", "foot") and t - 0.12 <= e["t"] <= t + 0.5)]
 
     def go(self, at: float, seconds: float, forward: float = 0.0, right: float = 0.0, turn: float = 0.0, ease="smooth") -> None:
         """The whole character travels: studs forward and right of where it faces, degrees turned to the left."""
@@ -335,7 +343,7 @@ class Move:
                             v |= aim({**v, **{c: b.value(c, t) for q in SPINE for c in GROUPS[q]}}, k[-1], p[k])
             for c in GROUPS[g]:
                 tr = b.tracks[c]
-                begin = max(0.0, e["t"])
+                begin = e["t"]
                 tr.cut(begin)
                 if c in ("lean", "turn", "tilt", "w_turn"):  # after a spin that was cut off: go on from here, do not unwind it
                     now, speed = tr.at(begin)

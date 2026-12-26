@@ -191,18 +191,19 @@ def settle(shot) -> None:
 
 
 def clear_view(shot) -> None:
-    """Takes the tagged parts of the set away that stand between a camera and whoever it films."""
-    if not any(k.get("film") for k in shot.keys):
+    """Takes the tagged parts of the set away for as long as they stand between the camera and whoever it films."""
+    ps, C, R, H = props_of(shot)
+    tagged = [k for k, p in enumerate(ps) if p.get("tag")]
+    shot.hidden = [frozenset()] * len(shot.ts)
+    if not tagged:
         return
-    for t in sorted({0.0, *[k["t"] for k in shot.keys], shot.seconds * 0.5, shot.seconds - 1e-3}):
-        ps, C, R, H = props_of(shot)
-        if not ps:
-            return
-        i = _drawing(shot, t)
-        eye = shot.fight.camera(shot, t)[0].p
+    C, R, H, tags = C[tagged], R[tagged], H[tagged], [ps[k]["tag"] for k in tagged]
+    for i, t in enumerate(shot.ts):
         pts = np.array([p for a, j, p, r, h in _boxes(shot, i) if j in ("Neck", "Waist", "Root", "RightWrist", "LeftWrist")] or [(0, 3, 0)])
-        X = hit_by(eye, pts, C, R, H * 1.02).any(axis=0)
-        shot.without |= {p["tag"] for p, x in zip(ps, X) if x and p.get("tag")}
+        X = np.zeros(len(tags), bool)
+        for q in (t, t + 0.5 * shot.seconds / len(shot.ts)):
+            X |= hit_by(shot.fight.camera(shot, q)[0].p, pts, C, R, H * 1.02).any(axis=0)
+        shot.hidden[i] = frozenset(g for g, x in zip(tags, X) if x)
 
 
 def blind(shot) -> list[tuple[float, str, float]]:

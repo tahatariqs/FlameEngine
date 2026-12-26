@@ -196,6 +196,7 @@ def fly_kick(m: Move, at, leg="right", forward=6.0, height=1.5, power=1.4, air=N
 @block("fight", "pushed or landing with speed: the feet slide over the floor for some studs, low, one hand reaching down; back = away from where it faces")
 def skid(m: Move, at, back=5.0, seconds=0.6, hand="left", down=False):
     t, T = m.time(at), seconds
+    m.let_go(t)
     g = hand[0]
     low = {"y": -1.05, "lean": 34, "bend": 20, "nod": -18, "turn": -26, "twist": -8, "fwd": 0.25, **arm("back", other(hand), out=44, elbow=24), f"{g}_raise": 46, f"{g}_out": 22, f"{g}_roll": 0, f"{g}_elbow": 14}
     m.act("skid", [(t + 0.09, "snap", low), (t + T * 0.7, "stop", {**low, "y": -1.2, "lean": 38}), (t + T, "stop", {**low, "y": -1.0, "lean": 28})], back=0.34, moment=t + 0.05, start=max(0, t - 0.04))
@@ -213,11 +214,11 @@ def lunge(m: Move, at, hand="right", power=1.0):
     s = 1 if hand == "right" else -1
     begin, top = m.room(t, t - 0.3, t - 0.085)
     coil = {"y": -1.25, "lean": 36, "bend": 22, "nod": -14, "turn": -34 * s, "twist": -30 * s, "fwd": -0.3, f"{h}_raise": -16, f"{h}_out": 16, f"{h}_roll": 0, f"{h}_elbow": 118, f"{h}_wrist": 40, **arm("ahead", o, out=18, elbow=40)}
-    line = {"y": -0.62, "lean": 38 + 5 * power, "bend": 6, "nod": -10, "turn": 24 * s, "twist": 26 * s, "fwd": 1.0 + 0.25 * power, "x": 0.1 * s, f"{h}_raise": 92, f"{h}_out": -4, f"{h}_roll": 0, f"{h}_elbow": 0, f"{h}_wrist": 72, **arm("back", o, out=34, elbow=16)}
+    line = {"y": -0.6, "lean": 34 + 5 * power, "bend": 6, "nod": -10, "turn": 24 * s, "twist": 26 * s, "fwd": 1.0 + 0.25 * power, "x": 0.1 * s, f"{h}_raise": 92, f"{h}_out": -4, f"{h}_roll": 0, f"{h}_elbow": 0, f"{h}_wrist": 72, **arm("back", o, out=34, elbow=16)}
     m.act("lunge", [(top, "stop", coil), (t, "hit", line), (t + 0.12, "stop", {**line, "fwd": line["fwd"] + 0.25, "lean": line["lean"] + 3}), (t + 0.3 + 0.08 * power, "stop", {**line, "fwd": line["fwd"] + 0.2})], back=0.34, moment=t, start=begin)
     front, back_ = ("left", "right") if s > 0 else ("right", "left")
     m.foot(front, top, t - top, Spot(-0.55 * s, 1.75, yaw=-4 * s), 0.16, "in")
-    m.foot(back_, top + 0.02, t - top, Spot(0.5 * s, -1.5, yaw=-30 * s, pitch=-34), 0.06, "in")
+    m.foot(back_, top + 0.02, t - top, Spot(0.5 * s, -0.15, yaw=-20 * s, pitch=-52), 0.05, "in")
     for f in (front, back_):
         m.foot(f, t + 0.36 + 0.08 * power, 0.26, None, 0.16)
     m.pause(t, 0.06 * power)
@@ -228,6 +229,7 @@ def lunge(m: Move, at, hand="right", power=1.0):
 @block("fight", "struck so hard that it flies: thrown back through the air for some studs; land = feet, back, wall; turn over = whole turns in the air")
 def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, power=1.5):
     t, A = m.time(at), air
+    m.let_go(t)
     end = t + A
     v = 4 * height / A
     fold = {"y": height * 0.4, "lean": 14, "bend": 44, "nod": 34, "fwd": -0.3, **arm("ahead", out=14, elbow=16)}
@@ -331,7 +333,7 @@ def dodge(m: Move, at, way="back", far=1.0):
     t = m.time(at)
     S = STANCES[m._stance_at(t)]
     if way == "duck":
-        low = {"y": -1.25, "lean": 34, "bend": 26, "nod": -10, "fwd": 0.1, **arm("cover", elbow=112)}
+        low = {"y": -1.5, "lean": 28, "bend": 26, "nod": -12, "fwd": -0.4, **arm("cover", elbow=112)}
         m.act("duck", [(t - 0.06, "snap", low), (t + 0.14, "stop", _more(low, S[0], 1.03))], back=0.3, moment=t, start=t - 0.22)
     else:
         s = _pick({"back": 0, "left": 1, "right": -1}, way, "way to dodge")
