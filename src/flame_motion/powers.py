@@ -18,6 +18,14 @@ BEHIND = {"w_hold": 1, "w_plane": 26, "w_angle": -96, "w_lag": -30, "w_reach": 1
 TRAIL = {"w_plane": 20, "w_angle": -104, "w_lag": -30, "w_reach": 1.15, "w_high": -0.2}  # the blade that is drawn behind on a run
 
 
+THREADS = {"lightning": "#7FC4FF", "shadow": "#8A4AE8", "ice": "#9ADCFF", "poison": "#7BE04A", "light": "#FFD86A", "wind": "#A8F0E0", "water": "#3AA0FF", "fire": "#FF7A2A", "blossom": "#FF8AC0"}
+
+
+def _color(f: Fight, who) -> str:
+    """The colour of somebody's threads: that of their element, red when it is blood or they have none."""
+    return THREADS.get(f.elements.get(who.id), RED)
+
+
 def _burns(a: Act, at=0.0, power: float = 1.2, seconds: float | None = None) -> None:
     a.burns.clear()  # instead of what a weapon that is alight does by itself
     a.burn(at, seconds, what="blade" if a.weapon else "right-hand", power=power)
@@ -141,13 +149,14 @@ def kindle(f: Fight, a, b) -> list[Shot]:
     A.mood("closed")
     A.mood("angry", 0.16)
     s2.light((0, 0.7), (0.9, 0.7))
-    s2.mark("ignite", 0.16, where=(A, "chest"), power=0.8)
+    s2.mark("ignite", 0.16, who=a.id, where=(A, "chest"), power=0.8)
     s2.film(0, "close", angle=-20 * L.k, high=0, fov=34, roll=-7 * L.k, fill=0.92).film(0.20, "face", high=-1, fov=30, roll=-5 * L.k, fill=1.05, how="in").film(0.9, "face", high=0, fov=24, roll=-8 * L.k, fill=1.75, how="smooth")
     return [s, s2]
 
 
 @beat("somebody who pulls threads: looks up slowly, crosses the arms, tears them open, and the whole place fills with threads while the camera is pulled back over them to the other one, who sees it. a weaves, b is meant")
-def weave(f: Fight, a, b, color: str = RED) -> list[Shot]:
+def weave(f: Fight, a, b, color: str | None = None) -> list[Shot]:
+    color = color or _color(f, a)
     quiet = {"y": -0.1, "lean": 6, "bend": 12, "l_raise": 12, "r_raise": 14, "l_out": 14, "r_out": 14, "l_elbow": 18, "r_elbow": 20}
     cross = {"y": -0.7, "lean": 20, "bend": 20, "nod": -12, "l_raise": 40, "r_raise": 46, "l_out": -30, "r_out": -34, "l_roll": 50, "r_roll": 50, "l_elbow": 40, "r_elbow": 34}
     s = f.shot(1.5, "looks up")
@@ -217,7 +226,8 @@ def _strung(f: Fight, L: Lens, color: str = RED) -> None:
                 f.hang(L.at(*a), L.at(*b), color, 0.12)
 
 @beat("one long run through the threads in three pictures: over the first and down through them, low under the next with a hand on the ground, and a turn that cuts the last. a runs at b")
-def run_through(f: Fight, a, b, color: str = RED) -> list[Shot]:
+def run_through(f: Fight, a, b, color: str | None = None) -> list[Shot]:
+    color = color or _color(f, b)
     w = TRAIL if _armed(a) else {}
     cut = lambda k, **m: {"w_plane": 72, "w_angle": k, "w_lag": 30, "w_reach": 1.3, **m} if _armed(a) else {}
     out = []
@@ -300,7 +310,8 @@ def run_through(f: Fight, a, b, color: str = RED) -> list[Shot]:
 
 
 @beat("along the ground, off it, up in a spiral of fire towards somebody who floats above, a blow up there that meets crossed sleeves, and both come down hard. a rises at b")
-def spiral(f: Fight, a, b, high: float = 9.0, color: str = RED) -> list[Shot]:
+def spiral(f: Fight, a, b, high: float = 9.0, color: str | None = None) -> list[Shot]:
+    color = color or _color(f, b)
     s = f.shot(1.15, "up in a spiral")
     A, B = _pair(f, s, a, b, 17.0, stance=(None, "hover"))
     L = Lens(s, A, B)
@@ -393,7 +404,8 @@ def _taut(s: Shot, L: Lens, A: Act, B: Act, at: float, seconds: float, hands, co
 
 
 @beat("cut after cut against threads that are held taut between two hands: each one stops the edge with a flash, tears, and drives the weaver a step back; the last goes through all of them. a needs a weapon, b weaves")
-def ward(f: Fight, a, b, cuts: int = 4, color: str = RED) -> list[Shot]:
+def ward(f: Fight, a, b, cuts: int = 4, color: str | None = None) -> list[Shot]:
+    color = color or _color(f, b)
     if not _armed(a):
         raise FlameError(f"{a.id} holds nothing to cut with.", "no-weapon", fix=f'Give one: f.fighter("{a.id}", weapon="katana"), or use f.flurry(a, b) for bare hands.')
     n = max(2, min(6, cuts))
@@ -451,7 +463,8 @@ def _bound(s: Shot, X: Act, spot: str, r: tuple[float, float], high=(-0.25, 0.25
 
 
 @beat("threads close round somebody who fights against them: the weaver pulls with both arms, the other one is held and strains, teeth bared, until fire breaks out of them and runs along the threads. a pulls, b is caught")
-def snare(f: Fight, a, b, color: str = RED) -> list[Shot]:
+def snare(f: Fight, a, b, color: str | None = None) -> list[Shot]:
+    color = color or _color(f, a)
     s = f.shot(1.15, "pulled tight")
     A, B = _pair(f, s, a, b, 11.0, stance=("loose", _ready(b)))
     L = Lens(s, A, B)
@@ -502,14 +515,15 @@ def snare(f: Fight, a, b, color: str = RED) -> list[Shot]:
     B.mood("angry", 0.8)
     B.mood("shout", 1.38)
     _burns(B, 1.34, 1.7)
-    s2.mark("ignite", 1.38, where=(B, "chest"), power=1.0)
+    s2.mark("ignite", 1.38, who=b.id, where=(B, "chest"), power=1.0)
     s2.shake(1.4, 0.9)
     s2.film(0, "knee", angle=-20 * L.k, high=-4, fov=40, roll=5 * L.k, fill=0.86).film(0.8, "waist", high=-5, fov=36, roll=7 * L.k, fill=0.95, how="in").film(1.3, "close", high=-5, fov=34, roll=9 * L.k, fill=0.90).film(1.46, "knee", high=-5, fov=42, roll=4 * L.k, fill=0.82, how="out").film(2.0, "knee", high=-5, fov=42, roll=3 * L.k, fill=0.80)
     return [s, s2]
 
 
 @beat("the fire runs along the threads to the one who holds them, everything goes up at once, the weaver is thrown through the air and hits the ground, and the other one comes turning out of the flames. a comes through, b weaves")
-def burst_free(f: Fight, a, b, color: str = RED) -> list[Shot]:
+def burst_free(f: Fight, a, b, color: str | None = None) -> list[Shot]:
+    color = color or _color(f, b)
     s = f.shot(1.7, "everything burns")
     B, A = _pair(f, s, b, a, 26.0, stance=("loose", None))
     A.hide(0.0)
@@ -517,16 +531,16 @@ def burst_free(f: Fight, a, b, color: str = RED) -> list[Shot]:
     near = "left-hand" if L.toward(B) > 0 else "right-hand"
     other = "right-hand" if near == "left-hand" else "left-hand"
     for i, (x, y, z) in enumerate(((7, 3.4, 22), (4.5, 1.0, 20), (9, 7.0, 18), (-6, 3.0, 22), (-3.5, 0.8, 20), (-9, 7.4, 18))):  # from where he stands to her hands, and the fire comes this way
-        s.line(L.at(x, y, z), (B, near if x > 0 else other), color=color, thick=0.09, fire=0.02 * i, burns=0.44, tears=False)
+        s.line(L.at(x, y, z), (B, near if x > 0 else other), color=color, thick=0.09, fire=0.02 * i, burns=0.44, tears=False, by=a.id)
     pull = {"y": -0.4, "lean": -4, "bend": 4, "l_raise": 40, "r_raise": 40, "l_out": 58, "r_out": 58, "l_elbow": 30, "r_elbow": 30}
     B.keys([(0.0, "stop", {**pull, "nod": 6}), (0.14, "snap", {**pull, "nod": -2, "look": 34, "lean": -8}), (0.32, "snap", {**pull, "look": -30, "lean": -10, "l_out": 70, "r_out": 70}), (0.50, "snap", {**pull, "look": 0, "nod": 6, "y": -0.9, "bend": 24, "lean": 6, "l_raise": 100, "r_raise": 100, "l_out": 0, "r_out": 0, "l_elbow": 60, "r_elbow": 60})], back=None, start=0.0)
     B.launched(0.47, back=14.0, height=4.6, air=0.66, land="back", power=2.0)
-    f.embers = True  # from here on what is left of the net burns
+    f.embers = a.id  # from here on what is left of the net burns
     B.mood("grin")
     B.mood("wide", 0.12)
     B.mood("hurt", 0.47)
     for t, x, y, z, k in ((0.46, -3.0, 1.4, 3.4, 1.25), (0.54, 8.5, 2.4, 4.0, 0.9), (0.66, -9.0, 3.4, -7.0, 1.2)):  # the first goes up right before her
-        s.mark("blast", t, where=L.at(x, y, z), power=k)
+        s.mark("blast", t, who=a.id, where=L.at(x, y, z), power=k)
     s.mark("slam", 1.13, where=L.at(0, 0.0, -14.4), power=1.2)
     s.light((0, 1.2), (0.3, 1.1), (0.5, 0.85), (1.7, 0.9))
     s.shake(0.47, 1.4, 0.6)
@@ -540,7 +554,7 @@ def burst_free(f: Fight, a, b, color: str = RED) -> list[Shot]:
     a.alight = a.alight or 1.2
     _burns(A, 0.0, 1.8)
     for t, x, y, z, k in ((0.0, -6.5, 2.6, -6.0, 1.5), (0.06, 7.0, 3.0, -8.0, 1.4), (0.2, 0.0, 6.0, -12.0, 1.5)):
-        s2.mark("blast", t, where=L.at(x, y, z), power=k)
+        s2.mark("blast", t, who=a.id, where=L.at(x, y, z), power=k)
     up = lambda k, lag=30: {"w_hold": 1, "w_plane": 78, "w_angle": k, "w_lag": lag, "w_reach": 1.2, "w_high": 0.7} if A.weapon else {}
     both = {"l_raise": 150, "l_out": 10, "l_elbow": 30} if A.weapon else {"l_raise": 60, "l_out": 60, "r_raise": 160, "r_elbow": 60}
     # high out of the fire with the blade over the head, and down with it right before the camera
@@ -572,7 +586,8 @@ def _low(X: Act, L: Lens, seconds: float | None = None) -> None:
 
 
 @beat("the last cut does not go through: she gets up out of the crater, the blade comes for the neck and stands against threads held taut before it, they snap one after the other while she is driven back over the ground, and at the last one it goes on through. a cuts, b holds against it. a needs a weapon")
-def neck(f: Fight, a, b, color: str = RED) -> list[Shot]:
+def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
+    color = color or _color(f, b)
     out = []
     hands = ((0.5, 6.9), (1.7, 2.7))  # far one over the head, near one low: the threads run right before the neck
     s = f.shot(2.3, "it does not go through")

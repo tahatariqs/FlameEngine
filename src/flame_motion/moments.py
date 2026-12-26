@@ -449,7 +449,7 @@ def _lines(shot) -> list[dict]:
             out.append({**base, "kind": "snap", "t": q["cut"], "at": _v(a + (b - a) * q["share"]), "way": _v(unit(b - a)), "speed": 0.0, "power": round(min(1.5, 0.4 + float(np.linalg.norm(b - a)) / 60), 2)})
         if q["fire"] is not None and q["fire"] < shot.seconds:
             a, b = ends(q["fire"])
-            out.append({**base, "kind": "fuse", "t": q["fire"], "until": min(shot.seconds, q["fire"] + q["burns"]), "at": _v(a), "way": _v(unit(b - a)), "speed": round(float(np.linalg.norm(b - a)) / q["burns"], 1), "power": 1.0, "burning": 1.0, "path": [(q["fire"], _v(a)), (q["fire"] + q["burns"], _v(b))]})
+            out.append({**base, **({"who": q["by"]} if q.get("by") else {}), "kind": "fuse", "t": q["fire"], "until": min(shot.seconds, q["fire"] + q["burns"]), "at": _v(a), "way": _v(unit(b - a)), "speed": round(float(np.linalg.norm(b - a)) / q["burns"], 1), "power": 1.0, "burning": 1.0, "path": [(q["fire"], _v(a)), (q["fire"] + q["burns"], _v(b))]})
     return out
 
 

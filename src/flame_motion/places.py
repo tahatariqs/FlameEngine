@@ -1,4 +1,4 @@
-"""Places to fight in, built from numbers: a forest at night, a railway carriage. `f.place("forest")` puts one round a fight.
+"""Places to fight in, built from numbers: a forest at night, a railway carriage; a corridor, a dojo and a rooftop are in sites.py. `f.place("forest")` puts one round a fight.
 
 A place is two things. Props (`f.box`, `f.post`, ...) are what somebody can stand on, hit or be thrown against. Pieces are what it looks like: meshes
 of bark, leaves, grass, cloth and glass that nobody can touch. A piece is (mesh, frame, size, colour, what it is made of, own light, tag), a mesh
@@ -474,7 +474,14 @@ def _shade(color: str, k: float) -> str:
     return "#" + "".join(f"{max(0, min(255, round(int(color[i:i + 2], 16) * k))):02X}" for i in (1, 3, 5))
 
 
-PLACES = {"forest": forest, "train": train}
+def _more(name: str):
+    def make(f, **k):
+        from . import sites
+        getattr(sites, name)(f, **k)
+    return make
+
+
+PLACES = {"forest": forest, "train": train, "corridor": _more("corridor"), "dojo": _more("dojo"), "rooftop": _more("rooftop")}
 
 
 def build(f, name: str, **k) -> None:
