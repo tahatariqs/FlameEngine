@@ -309,6 +309,55 @@ def sleeve(n, rng, size=1.0, speed=1.5, peak=0.55, snap=0.0):
     return flesh.flutter(n, rng, peak, speed, size, 0.6, snap >= 0.5)
 
 
+@source("hits", "one heavy thing meets the floor: a rock, a crate, a slab, a helmet, a person. A corner touches, then an edge, then all of it", ("Thump, thud", "Thunk", "Wood", "Whack, thwack", "Knock", "Door", "Chop", "Clang", "Slam", "Basketball bounce"), 0.8, material=list(MATERIALS), floor=["stone", "concrete", "wood", "metal", "ice", "dirt", "flesh"], size=(0.1, 12), hard=(0, 1))
+def drop(n, rng, material="stone", floor="stone", size=1.0, hard=0.5):
+    """What you hear of a landing is mostly the floor: a big dead slab pushed for a few thousandths of a second. Then the thing's own dull
+    voice, the air squeezed out from under it, dust thrown aside and the weight sinking in. It rocks down, so all of that comes in twos and threes."""
+    z, w, m = size ** 0.62, size ** 0.4, MATERIALS[material]
+    at, big = [0.0], [0.6]
+    for q in range(int(rng.integers(2, 5))):
+        at.append(at[-1] + rng.uniform(0.007, 0.02) * w * (1 + 0.6 * q))
+        big.append((1.0, 0.45, 0.25, 0.13)[q] * rng.uniform(0.7, 1.1))
+    below = breakage.FLOORS[floor][1]
+    gives = {"dirt": 2.2, "wood": 1.3, "flesh": 3.0}.get(floor, 1.0)
+    force, out = np.zeros((n, breakage.ZONES)), np.zeros((n, 2))
+    if "stuff" in m and material != "rubber":
+        stuff = m["stuff"]
+        tinny = stuff in ("metal", "steel", "armor", "bell")
+        b = grown(thing(material), z * (2.2 if tinny else 1))  # a barrel, a hatch, a breastplate: big, thin and hollow, never a bar that chimes
+        long = min(0.0032 * size ** 0.35 * (1.7 - hard) * {"steel": 0.5, "metal": 0.55, "armor": 0.6, "glass": 0.5, "crystal": 0.5, "ice": 0.8}.get(stuff, 1.0) * gives, 0.02)
+        crush, hits = max(bodies.STUFF[stuff]["crush"], 0.6 * bodies.STUFF[below]["crush"]), []
+        for t, g in zip(at, big):
+            f = bodies.push(rng, long * rng.uniform(0.7, 1.4), 0.25 + crush * (0.4 + 0.6 * hard))
+            if crush > 0.2:
+                f = breakage._crumbly(rng, f, 0.012 * crush * z ** 0.5)
+            hits.append((t, int(rng.integers(len(b.spots))), f, g))
+            place(force[:, int(rng.integers(breakage.ZONES))], f, t, g)
+        k = min(n, samples(1.2))
+        out[:k] = (0.8 if tinny else 0.5) * even(bodies.ring(b, "armor" if tinny else stuff, k, hits, 1.6, 9 if tinny else 70))
+        heavy = min(b.mass, 400 * size)
+    else:  # soft: meat, cloth, sand. It hardly has a voice, it has a push
+        _, meat, chest = flesh.blow(n, rng, 3 + 6 * size, 2.5 + 4 * hard, 0.7, min(size, 6) ** 0.5)
+        for t, g in zip(at, big):
+            place(force[:, int(rng.integers(breakage.ZONES))], bodies.push(rng, 0.006 * size ** 0.3 * (1.6 - hard), 0.4), t, g)
+        out += 0.5 * (even(cut(meat, "low", 1500)) + 0.8 * even(chest))[:, None]
+        heavy = 40 * size
+    out += even(breakage.answer(force, floor, rng, 0.45))
+    f0 = 170 / w
+
+    def whump(c, t):  # the air under it has to go somewhere
+        e = sum(g * (t >= q) * np.minimum(1, np.maximum(t - q, 0) / 0.002) * np.exp(-np.maximum(t - q, 0) / (0.05 * w * (c / 200) ** -0.5)) for q, g in zip(at, big))
+        return e * (c / f0) ** 0.8 / (1 + (c / f0) ** (2.6 - 0.6 * hard))
+    out += 0.6 * even(air.living(n, rng, whump, 0.6, 0.8, 300, 30))
+    out += 0.5 * even(bodies.ground(n, [(t, heavy, g) for t, g in zip(at, big)]))[:, None]
+    t = times(n)
+    rate = 3500 * size ** 0.2 * sum(g * (t >= q) * np.exp(-np.maximum(t - q, 0) / (0.035 * w)) for q, g in zip(at, big))
+    for c in (0, 1):  # dust and crumbs
+        g = (rng.random(n) < rate / RATE) * np.minimum((1 - rng.random(n)) ** -0.5, 8) * rng.choice((-1.0, 1.0), n)
+        out[:, c] += 0.1 * even(cut(g, "band", {"wood": 1500, "dirt": 900, "flesh": 700}.get(floor, 2600), 0.5))
+    return air.steepen(even(out), 0.2 + 0.3 * hard, 3)
+
+
 @source("hits", "a shockwave rolling outward: a wall of air that opens and passes", ("Boom", "Explosion", "Whoosh, swoosh, swish", "Thunder", "Wind"), 2.0, size=(0.2, 10), bright=(0, 1))
 def shockwave(n, rng, size=3.0, bright=0.4):
     s = size ** 0.5

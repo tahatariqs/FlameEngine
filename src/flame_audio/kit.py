@@ -496,34 +496,31 @@ class Sound:
         add("pieces", "rubble", 0, seconds, -6, "landing, bouncing, settling", material=material, size=size)
         return self
 
-    def _lands(self, add, t, z, material, g, grit=True):
-        """One heavy thing meets the ground. The ground gives a dull knock, the thing its own, and there is only a little depth: more is a blast."""
-        add("ground", "strike", t, 0.5, g + 2, "the ground takes it", material="dirt", size=z * 1.5, hard=0.2, ring=0.5)
-        ringing = material in ("metal", "steel", "bell", "armor")
-        add("knock", "strike", t, 0.5, g - (16 if ringing else 11), "its own voice", material=material, size=z * 1.5, hard=0.3, ring=0.15 if ringing else 0.4)
-        add("weight", "sub", t, 0.4, g - 6, "weight", size=2, pitch=62, turn=0.9, rough=0.5)
-        add("body", "boom", t, 0.5, g - 15, "the push of it", size=z * 0.45, hard=0.1, bright=0.05)
+    def _lands(self, add, t, z, material, g, floor="stone", grit=True):
+        """One heavy thing meets the ground. Only a little depth under it: more is a blast."""
+        add("landing", "drop", t, 0.9, g, f"{material} on {floor}", material=material, floor=floor, size=z, hard=min(0.9, 0.35 + 0.05 * z))
+        add("weight", "sub", t + 0.004, 0.4, g - 10, "weight", size=2, pitch=62, turn=0.9, rough=0.5)
         if grit:
-            add("grit", "rubble", t + 0.02, 0.35, g - 9, "what it knocks loose", material="dirt" if material in ("stone", "concrete", "dirt", "mud") else material, size=max(0.3, z * 0.2), rate=[[0, 60], [0.25, 4]], hard=0.2)
+            add("grit", "rubble", t + 0.03, 0.5, g - 13, "what it knocks loose", material=material if material in ("wood", "glass", "ice", "crystal", "bone") else "stone", size=max(0.3, z * 0.2), rate=[[0, 40], [0.3, 4]], hard=0.2)
 
     @block("breaking", "one heavy thing lands and bounces once or twice: a rock, a crate, a slab, a helmet. `material` is what it is made of")
-    def thud(self, at, size: float = 3, material: str = "stone", bounces: int = 2, gain=0, pan=0, name="thud"):
+    def thud(self, at, size: float = 3, material: str = "stone", bounces: int = 2, floor: str = "stone", gain=0, pan=0, name="thud"):
         rng, t, g = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16)), 0.0, 0.0
         for i in range(1 + max(0, int(bounces))):
             add, w, _ = self._set(name, self.when(at) + round(t, 3), gain, pan, "destruction")
-            self._lands(add, 0, size, material, -1 + g)
+            self._lands(add, 0, size, material, -1 + g, floor, i == 0)
             t += 0.3 * (size / 3) ** 0.3 * 0.6 ** i * rng.uniform(0.85, 1.15)
             g -= 8
         return self
 
     @block("breaking", "big pieces landing one after another, each with its own weight, from every side: boulders, slabs, crates, chunks of ice")
-    def boulders(self, at, seconds: float = 2.0, count: int = 6, size: float = 4, material: str = "stone", gain=0, pan=0, name="boulders"):
+    def boulders(self, at, seconds: float = 2.0, count: int = 6, size: float = 4, material: str = "stone", floor: str = "stone", gain=0, pan=0, name="boulders"):
         """Uneven on purpose: an even stream of pieces is taken for rain, single landings are taken for stones."""
         rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16))
         for i, u in enumerate(np.sort(np.clip((np.arange(count) + rng.uniform(0.1, 0.9, count)) / count, 0, 1))):
             z, side = size * float(rng.choice([0.45, 0.6, 0.8, 1.0, 1.25]) if count > 2 else 1.0), float(np.clip(pan + rng.uniform(0.25, 0.75) * (-1) ** i, -1, 1))
             add, w, _ = self._set(name, self.when(at) + round(float(u) * seconds, 3), round(gain - 8 + 5 * (z / size - 0.45) - 5 * float(u), 1), round(side, 2), "destruction")
-            self._lands(add, 0, z, material, 0)
+            self._lands(add, 0, z, material, 0, floor)
         return self
 
     @block("breaking", "spikes shoot up out of the ground one after another: crystal, ice, stone, bone")

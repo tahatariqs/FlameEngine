@@ -274,6 +274,33 @@ def cracks(n: int, rng, at: np.ndarray, big: np.ndarray, stuff: str, metres: flo
     return out
 
 
+def pops(n: int, rng, at: np.ndarray, big: np.ndarray, deep: float = 1.0) -> np.ndarray:
+    """Pockets of steam bursting out of burning wood: a puff that is over in a fraction of a thousandth of a second, the little hollow it
+    leaves whistling for a few waves, and splinters. Small ones by the dozen, a loud one now and then. Stereo."""
+    out, bank = np.zeros((n, 2)), {}
+    for t, g in zip(at, big):
+        i = samples(t) if t > 0 else 0
+        lane = int(np.clip(round(math.log2(max(g, 0.03)) * 2), -10, 6))
+        key = (lane, int(rng.integers(8)))
+        if key not in bank:
+            z = 2 ** (lane / 2) * deep
+            k = samples(0.012 + 0.03 * min(z, 3) ** 0.5)
+            tt = np.arange(k) / RATE
+            long = 0.00005 * (1 + 2.2 * z ** 0.6) * rng.uniform(0.7, 1.5)
+            puff = (1 - tt / long) * np.exp(-tt / long)  # what a puff of gas does to the air: out, and a softer pull back
+            hz = float(np.clip(4300 / (0.4 + z) ** 0.4 * 2 ** rng.normal(0, 0.45), 500, 15000))
+            hollow = np.exp(-tt * hz * rng.uniform(0.5, 1.1)) * np.sin(TAU * hz * tt * (1 + 0.25 * np.exp(-tt / 0.001)))
+            dust = rng.standard_normal(k) * np.exp(-tt / (0.0008 + 0.0045 * min(z, 3)))
+            x = puff + rng.uniform(0.35, 0.8) * hollow + rng.uniform(0.25, 0.6) * cut(dust, "band", min(hz * 1.3, 13000), 0.4) * 1.5
+            bank[key] = x / max(np.abs(x).max(), 1e-12)
+        x = bank[key]
+        k = min(len(x), n - i)
+        a = (rng.uniform(-0.8, 0.8) + 1) * math.pi / 4
+        if k > 0:
+            out[i:i + k] += (x[:k] * g)[:, None] * np.array([math.cos(a), math.sin(a)])
+    return out
+
+
 def grind(n: int, rng, stuff: str, metres: float, speed, load=1.0) -> np.ndarray:
     """Two rough faces dragged over each other: thousands of tiny contacts a second, each a small push into the same block. `speed` (m/s)
     and `load` may be arrays. Stereo."""

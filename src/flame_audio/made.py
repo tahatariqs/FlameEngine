@@ -234,17 +234,22 @@ def blink(n, rng, mood="arcane", size=1.0, turn=2.2):
 # --- electricity ------------------------------------------------------------------------------------------------------------------------
 @source("electric", "arcs and sparks crawling over something", ("Crackle", "Static", "Buzz", "Sound effect"), 2.0, True, power=(0, 3), rate=(0, 80), size=(0.2, 6), rough=(0, 1))
 def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
-    """Every spark takes its own crooked way through the air, several times over; between them the current crawls and fizzes."""
+    """Every spark takes its own crooked way through the air, several times over. Between them the current finds a path and holds it for a
+    moment, buzzing and fizzing, until it breaks off."""
     secs, often = n / RATE, curve(rate, n)
-    fits = np.exp(np.clip(1.1 * wander(300, rng, 1.8 * n / 300), -3, 1.6))  # it comes in fits
+    fits = np.exp(np.clip(1.5 * wander(300, rng, 3.6 * n / 300), -3, 1.1))  # it comes in fits
     grid = np.linspace(0, n - 1, 300).astype(int)
-    at = scatter(rng, secs, [[float(a / RATE), float(often[a] * 2.4 * b)] for a, b in zip(grid, fits)])
-    x = discharge.arcs(n, rng, at, np.minimum(0.25 * (1 - rng.random(len(at))) ** (-1 / 1.5), 4), 0.28 * size ** 0.6 * (0.6 + 0.4 * power)) if len(at) else np.zeros((n, 2))
-    out = even(x) if len(at) else x
-    if rough:
-        live = np.interp(np.arange(n), grid, fits)
-        out = out + (0.12 + 0.3 * rough) * even(discharge.buzz(n, rng, 88 / size ** 0.2, 0.5 + 0.5 * rough) * live ** 0.7)[:, None]
-    return soft(out, 0.5 + 0.2 * power)
+    at = scatter(rng, secs, [[float(a / RATE), float(often[a] * 4 * b)] for a, b in zip(grid, fits)])
+    out = np.zeros((n, 2))
+    if len(at):
+        x = discharge.arcs(n, rng, at, np.minimum(0.25 * (1 - rng.random(len(at))) ** (-1 / 1.6), 3), 0.28 * size ** 0.6 * (0.6 + 0.4 * power))
+        x = np.stack([cut(x[:, c], "high", 300) for c in (0, 1)], 1)
+        out += 0.7 * x / max(np.quantile(np.abs(x), 1 - min(0.0004, 0.02 * len(at) / n * 10)), 1e-9)
+    live = (np.interp(np.arange(n), grid, fits) ** 1.2)[:, None]
+    out += 0.034 * (0.25 + rough) * power ** 0.5 * live * discharge.relight(n, rng, 170 / size ** 0.2)
+    fizz = air.living(n, rng, lambda c, t: (c / 7000) ** 1.5 / (1 + (c / 8000) ** 3), 0.5, 0.4, 200, 3)
+    out += 0.012 * (0.25 + rough) * live * fizz / max(fizz.std(), 1e-9)
+    return soft(out, 0.6 + 0.4 * power)
 
 
 @source("electric", "the hum of electricity: a tube light, a transformer, a neon sign, a machine left on", ("Mains hum", "Hum", "Buzz", "Static"), 4.0, True, pitch=(40, 400), rough=(0, 1), bright=(0, 1))
@@ -263,15 +268,24 @@ def zap(n, rng, size=2.0, power=1.0, bright=0.7):
     s, out = size ** 0.4, np.zeros((n, 2))
     way = discharge.crooked(rng, (rng.uniform(-3, 3), 4 / (0.6 + 0.4 * power), 0), (rng.uniform(-12, 12), 9, 26 * s), 9, 0.23, 1.8)
     bolt, _ = discharge.spark(min(n, samples(0.4 * s + 0.1)), way, 0.00012 + 0.0002 * (1 - bright), air=False)
-    bolt = air.steepen(even(bolt), 0.8)
+    bolt = air.steepen(even(bolt), 0.8) * np.exp(-times(len(bolt)) / (0.05 * s))[:, None]
     at = 0.0
     for i in range(3 + int(3 * power)):
-        place(out, bolt, at, 1.0 if i == 0 else rng.uniform(0.25, 0.7))
-        at += rng.exponential(0.03) * s
-    late = np.sort(rng.exponential(0.22 * s, int(16 + 14 * power)))
-    out = even(out) + 0.45 * even(discharge.blast(n, rng, size, 0.9)) + 0.4 * even(discharge.arcs(n, rng, late, np.exp(-late / (0.3 * s)), 0.5 * s))
+        place(out, bolt, at, 1.0 if i == 0 else rng.uniform(0.2, 0.55) * 0.8 ** i)
+        at += rng.exponential(0.035) * s + 0.008
+    late = np.sort(rng.exponential(0.2 * s, int(26 + 24 * power)))
+    crawl = discharge.arcs(n, rng, late, (0.15 + rng.random(len(late)) ** 3) * np.exp(-late / (0.25 * s)), 0.5 * s)
+    hot = discharge.relight(n, rng, 150 / s ** 0.5) * np.exp(-times(n) / (0.16 * s))[:, None] * np.minimum(1, times(n) / 0.01)[:, None]  # it goes on buzzing in the air for a moment
+
+    def sheet(c, t):
+        return np.exp(-t / (0.14 * s * (c / 300) ** -0.45)) * (c / 150) ** 0.7 / (1 + (c / (900 + 2600 * bright)) ** 2.2)
+    air_ = air.steepen(even(air.living(n, rng, sheet, 0.6, 0.8, 200, 12)), 0.7)
+
+    def top(x, g):
+        return g * x / max(np.abs(x).max(), 1e-9)
     low = bodies.ground(n, [(0.0, 500 * size, 1.0), (0.04, 900 * size, 0.6)])
-    return soft(out + 0.35 * even(low)[:, None], 0.9)
+    out = top(out, 0.9) + top(discharge.blast(n, rng, size, 0.9), 0.35) + top(air_, 0.45) + top(crawl, 0.4) + 0.05 * hot + top(low, 0.25)[:, None]
+    return np.stack([cut(soft(out[:, c], 0.9), "high", 28) for c in (0, 1)], 1)
 
 
 # --- machines -----------------------------------------------------------------------------------------------------------------------------------
