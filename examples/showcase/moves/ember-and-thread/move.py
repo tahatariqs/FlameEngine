@@ -24,10 +24,10 @@ wisp = f.fighter("wisp", stance="loose", skin="#E8C9AE", hair=("bun", "#5A2E2A")
 
 # --- the forest: a clearing along forward, trunks to both sides, thin on the left, where the camera runs ---
 rnd = random.Random(7)
-f.box((0, -1, 50), (320, 2, 420), "#3A4A35")
+f.box((0, -1, 50), (320, 2, 420), "#3A4A35", made="grass")
 for n in range(46):
     x, z, w = rnd.uniform(-60, 80), rnd.uniform(-60, 170), rnd.uniform(7, 24)
-    f.ball((x, -0.55, z), (w, rnd.uniform(1.1, 1.5), w * rnd.uniform(0.5, 1.1)), rnd.choice(("#44563A", "#33432F", "#4C5B3C", "#3B4B3B")))
+    f.ball((x, -0.55, z), (w, rnd.uniform(1.1, 1.5), w * rnd.uniform(0.5, 1.1)), rnd.choice(("#44563A", "#33432F", "#4C5B3C", "#3B4B3B")), made="grass")
 trunks = []
 while len(trunks) < 118:
     x, z = rnd.uniform(-95, 100), rnd.uniform(-85, 200)
@@ -37,12 +37,12 @@ while len(trunks) < 118:
 trunks += [(11.5, 111), (-13, 117), (3, 127), (22, 50), (23, 88), (-22, -14), (20, -4)]
 for n, (x, z) in enumerate(trunks):
     w = rnd.uniform(2.2, 4.4)
-    f.post((x, 26, z), (w, 56, w), rnd.choice(("#4A3B30", "#3E332C", "#55453A", "#453A35")), turn=(rnd.uniform(-3, 3), 0, rnd.uniform(-3, 3)), tag=f"t{n}")
-    f.ball((x, 0.1, z), (w * 1.9, 2.0, w * 1.9), "#3C4B34", tag=f"t{n}")
+    f.post((x, 26, z), (w, 56, w), rnd.choice(("#4A3B30", "#3E332C", "#55453A", "#453A35")), turn=(rnd.uniform(-3, 3), 0, rnd.uniform(-3, 3)), tag=f"t{n}", made="wood")
+    f.ball((x, 0.1, z), (w * 1.9, 2.0, w * 1.9), "#3C4B34", tag=f"t{n}", made="grass")
     if n % 3 == 0:
         f.ball((x + rnd.uniform(-6, 6), rnd.uniform(38, 52), z), (rnd.uniform(16, 30), 12, rnd.uniform(16, 30)), "#24352F")
 for x, z, w in ((7, 9, 3.0), (9.5, 31, 4.2), (-9.5, 47, 2.2), (12, 63, 5.0), (8, 96, 3.4), (-8, 104, 2.6)):
-    f.ball((x, 0.3, z), (w, w * 0.6, w * 0.8), "#66706C", turn=(0, 40 * w, 8))
+    f.ball((x, 0.3, z), (w, w * 0.6, w * 0.8), "#66706C", turn=(0, 40 * w, 8), made="stone")
 
 
 def web(s, at=0.0, near=(-6, 10), cut=None, n=9, seed=1, **k):
@@ -82,13 +82,14 @@ A.travel(0.17, (0, 42), 1.6, "sprint", ready=False)
 A.keys([(1.83, "stop", {"y": -1.2, "lean": 26, "turn": -60, "twist": -36, "w_plane": 8, "w_angle": -128, "w_lag": -40, "w_reach": 1.15, "l_raise": 60, "l_elbow": 40})], back=0.1)
 A.spin_slash(2.17, turns=2, seconds=0.75)
 A.go(1.77, 0.95, 13, ease="even")
-s.mark("draws fire", 1.9, who="ember", power=1.5)
+A.burn(1.9, power=1.2)
 s.cam((0, (3.4, 1.3, 8.0), (0, 2.5, 0.6), 44, -6), (0.3, (A, (3.0, 1.2, 8.6)), (A, (0, 2.6, 0.6)), 48, -8, "glide"), (1.2, (A, (2.2, 1.0, 7.0)), (A, (0, 2.6, 0)), 52, -9, "glide"), (1.7, (A, (-3.6, 1.2, 7.4)), (A, (0, 2.6, 0)), 52, 4, "glide"),
       (2.2, (A, (-8.4, 2.2, 3.4)), (A, (0, 2.4, 0.4)), 52, 9, "glide"), (2.8, (A, (-8.0, 3.0, -2.6)), (A, (0, 2.6, 0.6)), 50, 4, "glide"))
 
 # 4: low, and turned over the head, seen from above
 s = f.shot(0.6, "over the head")
 A = s.put(ember, (0, 60), 0)
+A.burn(power=1.2)
 A.slash(0.17, "back", power=1.1, step=False)
 A.keys([(0.33, "flow", {"y": 0.9, "turn": 60, "twist": 30, "lean": 10, "w_plane": 60, "w_angle": 120, "w_lag": 60, "w_reach": 1.2, "w_high": 0.5, "nod": -20, "l_raise": 120, "l_out": 10, "l_elbow": 50}), (0.5, "flow", {"y": 2.0, "turn": 150, "twist": 20, "lean": 34, "nod": -44, "w_plane": 86, "w_angle": 130, "w_lag": 40, "w_reach": 1.2, "w_high": 0.7, "l_raise": 160, "l_out": 6, "l_elbow": 40}),
         (0.6, "stop", {"y": 2.2, "turn": 190, "twist": 20, "lean": 40, "nod": -46, "w_plane": 86, "w_angle": 124, "w_lag": 30, "w_reach": 1.2, "w_high": 0.7, "l_raise": 164, "l_out": 6, "l_elbow": 36})], back=None)
@@ -101,6 +102,7 @@ s.cam((0, (2.6, 12.5, 57.5), (0.2, 2.2, 61.5), 44, 0), (0.6, (0.6, 10.5, 60.8), 
 # 5: into the eyes
 s = f.shot(0.6, "into the eyes")
 A = s.put(ember, (0, 66), 0)
+A.burn()
 A.keys([(0.0, "stop", {"y": -0.6, "lean": 26, "bend": 14, "nod": 10, "w_plane": 70, "w_angle": 110, "w_lag": 50}), (0.25, "snap", {"y": -0.4, "lean": 30, "bend": 16, "nod": -6, "w_plane": 70, "w_angle": 118, "w_lag": 50}), (0.6, "stop", {"y": -0.4, "lean": 31, "bend": 17, "nod": -8, "w_plane": 70, "w_angle": 120, "w_lag": 50})], back=None)
 A.mood("angry")
 A.mood("wide", 0.17)
@@ -143,13 +145,18 @@ s.cam((0, (0.8, 2.6, 92), (0, 3.6, 100), 44, 0), (0.17, (0.8, 2.6, 91), (0, 3.6,
 # 9: a shout
 s = f.shot(0.3, "a shout")
 A = s.put(ember, (0, 0), 0)
-A.keys([(0.0, "stop", {"lean": 24, "bend": 8, "nod": 0, "y": -0.5}), (0.17, "snap", {"lean": 34, "bend": 18, "nod": -14, "y": -0.6})], back=None)
+A.burn(power=1.3)
+s.mark("blast", 0.0, where=(-7, 3, -9), power=2.4)
+s.mark("blast", 0.08, where=(6, 4, -11), power=2.8)
+back_ = {"w_hold": 1, "w_plane": 26, "w_angle": -96, "w_lag": -30, "w_reach": 1.0, "w_high": -0.7, "l_raise": -20, "l_out": 46, "l_elbow": 30}
+A.keys([(0.0, "stop", {**back_, "lean": 24, "bend": 8, "nod": 0, "y": -0.5}), (0.17, "snap", {**back_, "lean": 34, "bend": 18, "nod": -14, "y": -0.6})], back=None)
 A.mood("shout")
-s.film(0, "close", angle=78, high=0, fov=32, fill=0.72, shift=(0, 0, 1.4)).film(0.3, "close", high=0, fov=31, fill=0.75, shift=(0, 0, 1.5))
+s.film(0, "close", angle=-34, high=-3, fov=34, roll=5, fill=0.85).film(0.3, "face", high=-4, fov=32, roll=7, fill=1.25, how="in")
 
 # 10: the run: over the threads, through them, under them, in one take
 s = f.shot(4.0, "the run")
 A = s.put(ember, (4, 0), 0)
+A.burn(power=1.2)
 trail = {"w_plane": 20, "w_angle": -104, "w_lag": -30, "w_reach": 1.15, "w_high": -0.2}
 A.keys([(0.0, "flow", {"y": 2.4, "lean": 34, "bend": 6, "nod": -16, **trail, "l_raise": 70, "l_out": 34, "l_elbow": 20}), (0.25, "flow", {"y": 3.3, "lean": 22, "bend": -4, "nod": -6, **trail, "w_angle": -120, "l_raise": 96, "l_out": 30, "l_elbow": 14}),
         (0.5, "flow", {"y": 2.5, "lean": 8, "bend": -12, "turn": -20, "twist": -24, "w_plane": 72, "w_angle": 128, "w_lag": 60, "w_reach": 1.15, "w_high": 0.5, "l_raise": 110, "l_out": 10, "l_elbow": 40}),
@@ -159,7 +166,7 @@ for side, q in (("left", air(-0.5, 0.75, 1.1, 10)), ("right", air(0.5, 0.35, -1.
     A.foot(side, 0.42, 0.3, None, 0.0)
 A.go(0.0, 0.72, 17, right=1, ease="even")
 s.mark("cut", 0.67, who="ember", power=1.2, way="down")
-A.travel(0.83, (17, 40), 0.88, "sprint", ready=False)
+A.travel(0.83, (11, 40), 0.88, "sprint", ready=False)
 A.travel(1.71, (-5, 55), 0.5, "sprint", ready=False)
 A.go(2.21, 0.5, 9, ease="even")
 A.keys([(2.25, "hit", {"y": -1.75, "lean": 66, "bend": 26, "nod": -34, "turn": 16, **trail, "w_plane": 60, "w_angle": -150}), (2.42, "flow", {"y": -1.5, "lean": 54, "bend": 22, "nod": -24, "turn": 0, "w_plane": 14, "w_angle": -112, "w_lag": -20, "w_reach": 1.1, "l_raise": 40, "l_out": -10, "l_elbow": 70}),
@@ -180,12 +187,13 @@ for z, y0, y1, c in ((13, 3.4, 5.4, 0.67), (15.5, 6.0, 2.4, 0.67), (17, 1.2, 4.8
     s.line((-24, y0, z - 6), (23, y1, z + 6), color=RED, cut=c, share=0.62)
 for z, y0, y1 in ((28, 11, 2.2), (33, 1.0, 9), (39, 7, 7.4), (47, 9, 3), (52, 5.2, 6.4), (57, 3.4, 5.6), (66, 10, 4.6), (90, 9, 2)):
     s.line((-24, y0, z - 8), (23, y1, z + 7), color=RED)
-s.cam((0, (-15.5, 3.4, 6), (3.6, 4.2, 5), 46, -7), (0.67, (-15.5, 3.2, 17), (3, 3.0, 17.6), 46, -7, "glide"), (1.2, (-15.5, 3.2, 30), (8, 2.8, 29), 46, -8, "glide"), (1.75, (-15, 3.0, 45), (9, 2.6, 42.5), 46, -8, "glide"), (2.25, (-14, 2.4, 57.5), (-4, 2.0, 57.6), 44, -6, "glide"),
-      (2.7, (-14, 2.6, 66), (-3, 2.4, 65.5), 46, -7, "glide"), (3.3, (-15, 3.2, 78), (3, 3.4, 78), 46, -8, "glide"), (4.0, (-15.5, 3.4, 92), (9, 2.8, 94), 46, -8, "glide"))
+s.cam((0, (-15.5, 3.4, 6), (3.6, 4.2, 5), 46, -7), (0.67, (-15.5, 3.2, 17), (3, 3.0, 17.6), 46, -7, "glide"), (1.2, (-15.5, 3.2, 29.4), (8, 2.8, 28.4), 40, -8, "glide"), (1.75, (-15, 3.0, 43.5), (7, 2.6, 41.5), 38, -8, "glide"), (2.25, (-15, 2.4, 57.0), (-4, 2.0, 57.4), 46, -6, "glide"),
+      (2.5, (-15, 2.5, 60.4), (-4, 2.2, 60.6), 46, -6, "glide"), (2.75, (-15.8, 2.8, 62.2), (-3, 2.7, 62.2), 46, -7, "glide"), (3.0, (-15.8, 2.9, 66.6), (-1, 2.8, 66.6), 46, -7, "glide"), (3.3, (-15.5, 3.2, 75.4), (3, 3.4, 75.2), 46, -8, "glide"), (4.0, (-15.5, 3.4, 92), (9, 2.8, 93.6), 40, -8, "glide"))
 
 # 11: over the camera, along the ground, round, and up
 s = f.shot(2.5, "and up")
 A = s.put(ember, (0.6, 61), 0)
+A.burn(power=1.3)
 B = s.put(weaver, (-0.6, 97, 11), 180, stance="hover")
 fly = {"nod": -14, **trail, "w_angle": -80, "l_raise": -20, "l_out": 50, "l_elbow": 20}
 A.keys([(0.0, "flow", {"y": 2.2, "lean": 30, "bend": 10, **fly}), (0.25, "flow", {"y": 2.6, "lean": 6, "bend": 16, **fly}), (0.5, "flow", {"y": 0.3, "lean": -30, "bend": 30, **fly}), (0.62, "hit", {"y": -2.0, "lean": -62, "bend": 34, "nod": 24, "turn": 24, **trail, "w_angle": -70, "l_raise": -50, "l_out": 34, "l_elbow": 10}),
@@ -202,7 +210,7 @@ A.go(0.0, 0.6, 15, ease="even")
 A.go(0.6, 0.62, 9, ease="out")
 A.go(1.3, 0.35, 3, ease="smooth")
 A.go(1.71, 0.79, 6.5, ease="even")
-A.touch("left", 0.67, lambda i: (A.at(s.ts[i])[0] - 1.9, 0.15, -(A.at(s.ts[i])[1] - 1.6)), hold=0.45, ease_in=0.1, assist=0.3)
+A.touch("left", 0.67, lambda i, s=s, A=A: (A.at(s.ts[i])[0] - 1.9, 0.15, -(A.at(s.ts[i])[1] - 1.6)), hold=0.45, ease_in=0.1, assist=0.3)
 B.keys([(0.0, "stop", {"y": 1.0, "l_raise": 60, "r_raise": 60, "l_out": 60, "r_out": 60}), (1.6, "stop", {"y": 1.3, "l_raise": 120, "r_raise": 120, "l_out": 50, "r_out": 50, "bend": -12}), (2.5, "stop", {"y": 0.4, "l_raise": 140, "r_raise": 140, "l_out": 44, "r_out": 44, "bend": -16, "nod": 26})], back=None)
 B.mood("angry")
 for h, k in (("left-hand", 1), ("right-hand", -1)):
@@ -213,6 +221,7 @@ s.cam((0, (1.9, 1.0, 57.5), (0.4, 3.6, 66), 58, 6), (0.3, (1.9, 1.0, 62), (0.2, 
 # 12: round behind the knees
 s = f.shot(2.2, "round behind the knees")
 A = s.put(ember, (6.5, 87), 0, stance="crouch")
+A.burn()
 B = s.put(weaver, (0, 99), 160)
 swept = {"w_plane": 12, "w_angle": -92, "w_lag": -30, "w_reach": 1.2, "w_high": -0.6, "w_hold": 1}
 B.keys([(0.0, "flow", {"y": 2.6, "lean": -4, "bend": 24, "nod": 20, "l_raise": 60, "r_raise": 40, "l_out": 60, "r_out": 60, "l_elbow": 40, "r_elbow": 60}), (0.33, "flow", {"y": 2.4, "lean": 6, "bend": 26, "nod": 26, "l_raise": 20, "r_raise": 96, "l_out": 70, "r_out": 20, "l_elbow": 20, "r_elbow": 70}), (0.67, "hit", {"y": -0.9, "lean": 22, "bend": 20, "nod": 24, "l_raise": 50, "r_raise": 60, "l_out": 50, "r_out": 40, "l_elbow": 30, "r_elbow": 40}),
@@ -237,6 +246,7 @@ s.cam((0, (2.6, 1.7, 107.5), (1.6, 3.2, 96), 54, 8), (0.6, (2.2, 1.0, 106.8), (1
 # 13: teeth
 s = f.shot(1.0, "teeth")
 A = s.put(ember, (-3, 104), -60)
+A.burn(power=0.8)
 hunt = {**bent, "y": -1.2, "lean": 40, "bend": 20}
 A.keys([(0.0, "stop", {**hunt, "nod": 22}), (0.33, "snap", {**hunt, "nod": -10, "lean": 44}), (1.0, "stop", {**hunt, "nod": -15, "lean": 47, "cock": 5})], back=None)
 A.mood("angry")
@@ -245,15 +255,15 @@ s.film(0, "close", angle=-30, high=4, fov=32, roll=7).film(0.33, "close", high=-
 # 14: everything pulled tight
 s = f.shot(1.2, "pulled tight")
 B = s.put(weaver, (0, 100), 180)
-taut = {"y": -0.5, "lean": -4, "bend": 4, "turn": 24, "twist": 16, "nod": 6, "look": 0, "r_raise": 62, "r_out": -18, "r_roll": 30, "r_elbow": 128, "l_raise": 84, "l_out": 70, "l_roll": 0, "l_elbow": 6}
-B.keys([(0.0, "stop", {**taut, "r_elbow": 70, "l_elbow": 60, "l_out": 30}), (0.17, "snap", taut), (1.2, "stop", {**taut, "twist": 22, "r_elbow": 134, "lean": -8, "y": -0.62})], back=None)
+taut = {"y": -0.5, "lean": -4, "bend": 4, "turn": 24, "twist": 16, "nod": -4, "look": -14, "r_raise": 10, "r_out": 74, "r_roll": 0, "r_elbow": 34, "l_raise": 24, "l_out": 80, "l_roll": 0, "l_elbow": 20}
+B.keys([(0.0, "stop", {**taut, "r_raise": 50, "l_raise": 54, "r_out": 6, "l_out": 10, "r_elbow": 60, "l_elbow": 60}), (0.17, "snap", taut), (1.2, "stop", {**taut, "twist": 22, "r_out": 80, "l_out": 86, "lean": -8, "y": -0.62})], back=None)
 B.tremble(0.25, 0.95, 1.0)
 B.mood("angry")
 for p in ((-20, 9, 84), (-23, 3, 92), (-14, 14, 80)):
     s.line((B, "left-hand"), p, color=RED)
 for p in ((19, 12, 88), (16, 3.4, 82), (22, 7, 96)):
     s.line((B, "right-hand"), p, color=RED)
-s.film(0, "waist", angle=-14, high=-3, fov=34, roll=-3, fill=1.05).film(1.2, "waist", high=-4, fov=33, roll=-5, fill=1.12)
+s.film(0, "waist", angle=6, high=2, fov=36, roll=-3, fill=0.95).film(1.2, "waist", high=1, fov=34, roll=-6, fill=1.2)
 
 # 15: an eye
 s = f.shot(2.2, "an eye")
@@ -265,52 +275,54 @@ s.film(0, "face", angle=14, high=1, fov=20, roll=-5, fill=2.3, shift=(-0.18, 0.1
 
 # 16: somebody hangs in the threads, head down
 s = f.shot(1.4, "head down")
-C = s.put(wisp, (0, 60, 4.2), 180, stance="hover")
-hang = {"y": 1.0, "lean": 180, "bend": 6, "turn": 0, "nod": 186, "l_raise": 150, "r_raise": 146, "l_out": 34, "r_out": 30, "l_elbow": 26, "r_elbow": 34, "l_roll": 0, "r_roll": 0}
-C.keys([(0.0, "stop", {**hang, "nod": 200}), (0.33, "stop", {**hang, "nod": 196}), (0.5, "snap", hang), (1.4, "stop", {**hang, "nod": 182, "bend": 2})], back=None)
+C = s.put(wisp, (0, 60, 4.2), 0, stance="hover")
+hang = {"y": 1.0, "lean": 180, "bend": 6, "turn": 0, "nod": -8, "l_raise": 150, "r_raise": 146, "l_out": 34, "r_out": 30, "l_elbow": 26, "r_elbow": 34, "l_roll": 0, "r_roll": 0}
+C.keys([(0.0, "stop", {**hang, "nod": 18}), (0.33, "stop", {**hang, "nod": 14}), (0.5, "snap", hang), (1.4, "stop", {**hang, "nod": -12, "bend": 2})], back=None)
 for side, x in (("left", -0.45), ("right", 0.45)):
     C.foot(side, 0.0, 0.02, air(x, -1.9 if x < 0 else -1.5, 0.0, 10), 0.0)
 C.mood("closed")
 C.mood("wide", 0.33)
 
 
-def hung(s, C):
-    for spot, p in (("left-foot", (8, 30, 66)), ("right-foot", (-9, 30, 58)), ("left-foot", (-14, 24, 70)), ("hips", (20, 22, 62)), ("left-forearm", (22, 6, 54)), ("right-shoulder", (-22, 12, 52))):
-        s.line((C, spot), p, color=RED)
+def hung(s, C, fire=None):
+    for i, (spot, p) in enumerate((("left-foot", (8, 30, 66)), ("right-foot", (-9, 30, 58)), ("left-foot", (-14, 24, 70)), ("hips", (20, 22, 62)), ("left-forearm", (22, 6, 54)), ("right-shoulder", (-22, 12, 52)))):
+        s.line((C, spot), p, color=RED, fire=None if fire is None else fire + 0.05 * i, burns=0.5)
 
 
 hung(s, C)
-s.film(0, "face", angle=0, high=0, fov=24, fill=1.7).film(0.42, "face", high=0, fov=24, fill=1.6).film(1.4, "waist", high=2, fov=40, roll=7, fill=0.9, how="in")
+s.film(0, "face", angle=180, high=0, fov=24, fill=1.7).film(0.42, "face", high=0, fov=24, fill=1.6).film(1.4, "waist", high=2, fov=40, roll=7, fill=0.9, how="in")
 
 # 17: a hand reaches out
 s = f.shot(1.2, "a hand")
-C = s.put(wisp, (0, 60, 4.2), 180, stance="hover")
-reach = {**hang, "nod": 182, "bend": 10, "twist": -20}
-C.keys([(0.0, "stop", reach), (0.25, "snap", {**reach, "twist": 26, "bend": 18}), (1.2, "stop", {**reach, "twist": 30, "bend": 20})], back=None)
+C = s.put(wisp, (0, 60, 4.2), 0, stance="hover")
+reach = {**hang, "nod": -14, "bend": 10, "twist": 20}
+C.keys([(0.0, "stop", reach), (0.25, "snap", {**reach, "twist": -22, "look": 24, "bend": 14}), (1.2, "stop", {**reach, "twist": -26, "look": 28, "bend": 16})], back=None)
 for side, x in (("left", -0.45), ("right", 0.45)):
     C.foot(side, 0.0, 0.02, air(x, -1.9 if x < 0 else -1.5, 0.0, 10), 0.0)
-C.touch("right", 0.25, (0.9, 4.6, 55.9), hold=1.0, ease_in=0.2, assist=0.6)
+C.touch("right", 0.25, (1.5, 4.3, 56.1), hold=1.0, ease_in=0.2, assist=0.6)
 C.tremble(0.4, 0.8, 0.7)
 hung(s, C)
 s.cam((0, (0.7, 4.3, 52.2), (0.1, 5.1, 60), 50, 5), (0.25, (0.6, 4.3, 52.6), (0.1, 5.0, 60), 50, 5), (1.2, (0.5, 4.3, 52.9), (0.1, 4.9, 60), 48, 8))
 
 # 18: and closes
 s = f.shot(1.4, "a fist")
-C = s.put(wisp, (0, 60, 4.2), 180, stance="hover")
-C.keys([(0.0, "stop", {**reach, "twist": 30, "bend": 20}), (0.17, "stop", {**reach, "twist": 32, "bend": 20}), (0.33, "snap", {**reach, "twist": 8, "bend": 10}), (1.4, "stop", {**reach, "twist": 4, "bend": 8})], back=None)
+C = s.put(wisp, (0, 60, 4.2), 0, stance="hover")
+C.keys([(0.0, "stop", {**reach, "twist": -26, "look": 28, "bend": 16}), (0.17, "stop", {**reach, "twist": -28, "look": 28, "bend": 16}), (0.33, "snap", {**reach, "twist": -8, "bend": 10}), (1.4, "stop", {**reach, "twist": -4, "bend": 8})], back=None)
 for side, x in (("left", -0.45), ("right", 0.45)):
     C.foot(side, 0.0, 0.02, air(x, -1.9 if x < 0 else -1.5, 0.0, 10), 0.0)
-C.touch("right", 0.0, (0.9, 4.6, 55.9), hold=0.17, ease_in=0, ease_out=0.1, assist=0.6)
+C.touch("right", 0.0, (1.5, 4.3, 56.1), hold=0.17, ease_in=0, ease_out=0.1, assist=0.6)
 C.touch("right", 0.33, (0.8, 4.0, 57.6), hold=1.1, ease_in=0.12, assist=0.2, aim=(0.4, 8, 57))
 C.tremble(0.42, 0.95, 1.0)
 C.mood("angry", 0.3)
-hung(s, C)
+hung(s, C, 0.42)
 s.mark("blood burns", 0.33, who="wisp", power=2.0)
-s.film(0, "close", angle=10, high=-2, fov=36, roll=10, fill=0.95).film(1.4, "close", high=-2, fov=34, roll=13, fill=1.02)
+s.film(0, "close", angle=190, high=-2, fov=36, roll=10, fill=0.95).film(1.4, "close", high=-2, fov=34, roll=13, fill=1.02)
 
 # 19: the weaver turns
 s = f.shot(0.8, "turns")
 B = s.put(weaver, (0, 100), 100)
+for h, p in (("left-hand", (-20, 12, 88)), ("left-hand", (-16, 4, 82)), ("right-hand", (10, 14, 80)), ("right-hand", (18, 6, 86))):
+    s.line(p, (B, h), color=RED, fire=0.17, burns=0.5)
 B.keys([(0.0, "stop", {"y": -0.4, "lean": 8, "bend": 6, "nod": 6, "look": -20}), (0.25, "snap", {"y": -0.2, "lean": -8, "bend": -6, "turn": 50, "twist": 36, "look": 80, "nod": 2, "l_raise": 70, "r_raise": 50, "l_out": 56, "r_out": 40, "l_elbow": 50, "r_elbow": 70}), (0.8, "stop", {"y": -0.2, "lean": -13, "bend": -9, "turn": 56, "twist": 38, "look": 86, "nod": 0, "l_raise": 78, "r_raise": 60, "l_out": 60, "r_out": 44, "l_elbow": 40, "r_elbow": 66})], back=None)
 B.mood("angry")
 B.mood("wide", 0.17)
@@ -319,6 +331,10 @@ s.film(0, "waist", angle=70, high=2, fov=38, roll=-6, fill=0.9).film(0.8, "close
 # 20: from behind, off the ground
 s = f.shot(1.2, "off the ground")
 B = s.put(weaver, (0, 100), 180)
+for h, p in (("left-hand", (-22, 12, 78)), ("left-hand", (-15, 3, 70)), ("right-hand", (20, 14, 76)), ("right-hand", (16, 4, 72))):
+    s.line(p, (B, h), color=RED, fire=0.0, burns=0.35)
+for t, p, k in ((0.0, (-9, 4, 84), 2.6), (0.12, (10, 5, 80), 3.0), (0.33, (0, 3, 76), 3.6)):
+    s.mark("blast", t, where=p, power=k)
 B.keys([(0.0, "flow", {"y": 1.4, "lean": 10, "bend": 12, "l_raise": 30, "r_raise": 60, "l_out": 60, "r_out": 50, "l_elbow": 60, "r_elbow": 70}), (0.25, "stop", {"y": 2.6, "lean": -10, "bend": -8, "nod": -4, "l_raise": 40, "r_raise": 70, "l_out": 70, "r_out": 60, "l_elbow": 70, "r_elbow": 80}), (1.2, "stop", {"y": 3.0, "lean": -16, "bend": -12, "nod": -6, "l_raise": 50, "r_raise": 82, "l_out": 74, "r_out": 62, "l_elbow": 64, "r_elbow": 76})], back=None)
 B.foot("left", 0.0, 0.02, air(-0.45, 0.1, 0.1, 40), 0.0)
 B.foot("right", 0.0, 0.02, air(0.45, 0.9, -0.5, 70), 0.0)
@@ -329,6 +345,10 @@ s.cam((0, (3.4, 1.0, 110), (0.4, 4.6, 99), 46, 7), (1.2, (3.2, 0.9, 110.6), (0.4
 # 21: through it
 s = f.shot(0.4, "through it")
 A = s.put(ember, (0, 84), 0, stance="crouch")
+A.burn(power=1.5)
+s.impact(0.0)
+s.mark("blast", 0.0, where=(-3, 2.5, 80), power=2.4)
+s.mark("blast", 0.08, where=(5, 3, 77), power=2.6)
 A.keys([(0.0, "stop", {"y": -1.7, "lean": 56, "bend": 30, "nod": -10, "l_raise": 70, "l_out": -30, "l_elbow": 80, **swept}), (0.17, "snap", {"y": 0.4, "lean": 48, "bend": 6, "nod": -30, "l_raise": 100, "l_out": -20, "l_elbow": 60, **swept, "w_angle": -120}), (0.4, "flow", {"y": 0.9, "lean": 40, "bend": 4, "nod": -26, "l_raise": 104, "l_out": -30, "l_elbow": 70, **swept, "w_angle": -126})], back=None)
 A.go(0.08, 0.32, 8, ease="even")
 A.foot("left", 0.1, 0.12, air(-0.4, 0.8, 0.7, 10), 0.0)
@@ -341,16 +361,18 @@ s.cam((0, (0.6, 1.2, 96), (0, 2.2, 85), 50, 0), (0.4, (0.3, 1.0, 97), (0, 3.6, 9
 # 22: an arm across the face, eyes over it
 s = f.shot(1.2, "eyes over the arm")
 A = s.put(ember, (0, 84), 0)
-shield = {"y": -0.5, "lean": 26, "bend": 12, "turn": -34, "twist": -20, "nod": -4, "look": 4, "l_raise": 100, "l_out": -58, "l_roll": 70, "l_elbow": 60, "w_hold": 1, "w_plane": 24, "w_angle": 128, "w_lag": 40, "w_reach": 1.1, "w_high": 0.0}
-A.keys([(0.0, "stop", {**shield, "nod": 14, "l_out": -30, "l_raise": 80, "l_elbow": 90}), (0.33, "snap", shield), (1.0, "stop", {**shield, "turn": -44, "twist": -30, "y": -0.7, "l_raise": 98}), (1.2, "stop", {**shield, "turn": -50, "twist": -36, "y": -0.85, "l_raise": 97})], back=None)
+A.burn(power=1.3)
+shield = {"y": -0.5, "lean": 26, "bend": 12, "turn": -34, "twist": -20, "nod": -4, "look": 4, "l_raise": 78, "l_out": -52, "l_roll": 70, "l_elbow": 56, "w_hold": 1, "w_plane": 24, "w_angle": 128, "w_lag": 40, "w_reach": 1.1, "w_high": 0.0}
+A.keys([(0.0, "stop", {**shield, "nod": 14, "l_out": -30, "l_raise": 80, "l_elbow": 90}), (0.33, "snap", shield), (1.0, "stop", {**shield, "turn": -44, "twist": -30, "y": -0.7, "l_raise": 76}), (1.2, "stop", {**shield, "turn": -50, "twist": -36, "y": -0.85, "l_raise": 74})], back=None)
 A.go(0.0, 1.2, 9, ease="even")
 A.steps(0.0, 1.2, run=True)
 A.mood("angry")
-s.cam((0, (A, (-1.6, 3.6, 5.6), 0.1), (A, (0, 3.6, 0), 0.1), 40, 6), (1.2, (A, (-1.0, 3.8, 4.4), 0.1), (A, (0, 3.75, 0), 0.1), 38, 2, "even"))
+s.cam((0, (A, (-1.2, 4.7, 6.0), 0.1), (A, (0, 3.9, 0), 0.1), 40, 6), (1.2, (A, (-0.6, 4.6, 4.8), 0.1), (A, (0, 3.95, 0), 0.1), 38, 2, "even"))
 
 # 23: the swing
 s = f.shot(0.3, "the swing")
 A = s.put(ember, (0, 93), 0)
+A.burn(power=1.5)
 A.keys([(0.0, "stop", {**shield, "turn": -50, "twist": -36, "y": -0.8})], back=0.02)
 A.slash(0.21, "across", power=1.6)
 A.go(0.0, 0.3, 2.4, ease="in")
@@ -360,17 +382,20 @@ s.cam((0, (-1.4, 3.4, 98.4), (0.2, 3.4, 93.4), 48, 8), (0.3, (-0.4, 3.2, 99.0), 
 # 24: it lands, and it stays there
 s = f.shot(1.2, "it lands")
 A = s.put(ember, (0.4, 94), 0)
+A.burn(power=1.3)
+s.impact(0.17)
 B = s.put(weaver, (0, 100), 180)
 s.press(A, B, 0.17, seconds=1.03, power=1.3)
-B.keys([(0.0, "stop", {"r_raise": 80, "r_out": 20, "r_elbow": 30, "l_raise": 40, "l_out": 60, "l_elbow": 30}), (0.17, "stop", {"r_raise": 86, "r_out": 4, "r_elbow": 14, "l_raise": 30, "l_out": 74, "l_elbow": 20}), (1.2, "stop", {"r_raise": 88, "r_out": -2, "r_elbow": 6, "l_raise": 30, "l_out": 78, "l_elbow": 24})], back=None, upper=False)
+B.keys([(0.0, "stop", {"r_raise": 80, "r_out": 20, "r_elbow": 30, "l_raise": 30, "l_out": 60, "l_elbow": 30}), (0.17, "stop", {"r_raise": 86, "r_out": 14, "r_elbow": 14, "l_raise": -30, "l_out": 50, "l_elbow": 20}), (1.2, "stop", {"r_raise": 88, "r_out": 10, "r_elbow": 6, "l_raise": -34, "l_out": 54, "l_elbow": 24})], back=None, upper=False)
 A.mood("angry")
 B.mood("angry")
 B.mood("wide", 0.17)
-s.cam((0, (3.0, 4.2, 93.2), (-0.1, 3.9, 100), 42, -5), (0.17, (2.8, 4.2, 93.6), (-0.1, 3.9, 99.6), 42, -5), (1.2, (2.5, 4.1, 94.2), (-0.1, 3.9, 99.6), 39, -8))
+s.cam((0, (4.4, 4.0, 94.2), (-0.2, 3.9, 99.4), 42, -5), (0.17, (4.2, 4.0, 94.4), (-0.2, 3.9, 99.0), 42, -5), (1.2, (3.6, 3.9, 94.6), (-0.1, 3.9, 99.6), 39, -8))
 
 # 25: seen from high above, pushed back
 s = f.shot(1.4, "pushed back")
-A = s.put(ember, (0.4, 95.4), 0)
+A = s.put(ember, (0.4, 95.9), 0)
+A.burn(power=1.4)
 B = s.put(weaver, (0, 100), 180)
 s.press(A, B, 0.0, seconds=1.4, power=1.4, slide=7, step=0, landed=True)
 A.steps(0.0, 1.3)
@@ -379,15 +404,18 @@ s.cam((0, (3.2, 20, 95), (0, 1.5, 98.6), 38, 20), (1.4, (3.0, 18, 100.4), (0, 1.
 
 # 26: the edge, close
 s = f.shot(0.8, "the edge")
-A = s.put(ember, (0.4, 95.4), 0)
+A = s.put(ember, (0.2, 96.1), 0)
+A.burn(power=0.6)
 B = s.put(weaver, (0, 100), 180)
-s.press(A, B, 0.0, seconds=0.8, power=1.6, step=0, landed=True)
+s.press(A, B, 0.0, seconds=0.8, power=0.9, step=0, landed=True)
 B.mood("angry")
-s.cam((0, (2.5, 3.9, 95.9), (0.0, 4.0, 98.9), 34, 14), (0.8, (2.3, 3.9, 96.2), (0.0, 4.0, 98.9), 31, 17))
+s.cam((0, (4.2, 3.7, 97.3), (0.7, 3.5, 100.3), 40, 12), (0.8, (4.0, 3.6, 97.6), (0.7, 3.5, 100.3), 36, 15))
 
 # 27: and through
 s = f.shot(1.4, "and through")
-A = s.put(ember, (0.4, 95.4), 0)
+A = s.put(ember, (0.4, 95.9), 0)
+A.burn(power=1.6)
+s.impact(1.08)
 B = s.put(weaver, (0, 100), 180)
 s.press(A, B, 0.0, seconds=0.62, power=2.0, step=0, landed=True)
 A.keys([(0.83, "stop", {"y": -1.1, "lean": 14, "bend": 4, "turn": -56, "twist": -40, "w_plane": 6, "w_angle": 140, "w_lag": 60, "w_reach": 1.1, "l_raise": 50, "l_out": 10, "l_elbow": 50})], back=0.05)
@@ -400,7 +428,8 @@ s.cam((0, (3.8, 3.6, 94.0), (0.2, 3.9, 97.6), 40, -10), (0.62, (3.6, 3.5, 94.2),
 
 # 28: far away it is quiet
 s = f.shot(0.8, "quiet")
-A = s.put(ember, (0.4, 95.4), 0)
+A = s.put(ember, (0.4, 95.9), 0)
+A.burn(power=1.2)
 B = s.put(weaver, (0, 100), 180)
 s.press(A, B, 0.0, seconds=0.3, power=0.6, step=0, landed=True)
 A.slash(0.58, "over", power=1.6, step=False)
@@ -420,8 +449,10 @@ s.film(0, "close", angle=-24, high=-6, fov=36, roll=6, fill=0.8).film(0.5, "clos
 # 30: one stands, one has passed
 s = f.shot(1.8, "one has passed")
 A = s.put(ember, (1.6, 104.5), 0, stance="crouch")
+A.burn(power=0.7)
 B = s.put(weaver, (0, 100), 180)
 B.lose("mask")
+s.stroke(0.0, [(-16, 1.2, 103), (-9, 7.5, 102), (0, 11.5, 101), (8, 8.5, 101), (8.5, 3.0, 102), (2.5, 1.2, 103), (-3, 4.5, 104), (0, 8.0, 104), (7, 6.0, 105), (15, 1.5, 105)], seconds=1.75, drawn=0.36, wide=2.4, power=1.6, who=A)
 done = {"y": -1.35, "lean": 38, "bend": 18, "nod": -10, "turn": 40, "twist": 34, "w_hold": 1, "w_plane": 8, "w_angle": -96, "w_lag": -8, "w_reach": 1.45, "w_high": -0.1, "l_raise": -30, "l_out": 50, "l_elbow": 20}
 A.keys([(0.0, "stop", done), (1.0, "stop", {**done, "y": -1.5, "lean": 41}), (1.8, "stop", {**done, "y": -1.45, "lean": 40})], back=None)
 B.keys([(0.0, "stop", {"nod": -40, "lean": -20, "bend": -20, "l_raise": 50, "r_raise": 60, "l_out": 60, "r_out": 70}), (0.75, "stop", {"nod": -10, "lean": -4, "bend": 4, "y": -0.3, "l_raise": 10, "r_raise": 10, "l_out": 16, "r_out": 16})], back=0.2)
@@ -437,7 +468,7 @@ s.cam((0, (0.2, 9.0, 98), (0.1, 17, 103.4), 36, 0), (0.25, (0.2, 9.0, 98), (1.0,
 # 32: he looks after it
 s = f.shot(1.5, "looks after it")
 A = s.put(ember, (1.6, 104.5), 0, stance="crouch")
-A.keys([(0.0, "stop", {**done, "nod": -14, "look": 40}), (0.6, "stop", {**done, "nod": -26, "look": 52, "y": -1.2}), (1.5, "stop", {**done, "nod": -30, "look": 56, "y": -1.15})], back=None)
+A.keys([(0.0, "stop", {**done, "nod": -14, "look": 40, "l_raise": 34, "l_out": 0}), (0.6, "stop", {**done, "nod": -26, "look": 52, "y": -1.2, "l_raise": 40, "l_out": -4}), (1.5, "stop", {**done, "nod": -30, "look": 56, "y": -1.15, "l_raise": 44, "l_out": -4})], back=None)
 A.mood("angry")
 A.mood("focus", 0.75)
 s.light((0, 1), (0.95, 1), (1.45, 0))

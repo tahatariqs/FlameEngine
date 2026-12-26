@@ -183,7 +183,7 @@ def effects(room: Room, f, shot, folder: Path):
 
     from .moments import moments
     p = Project.find(folder)
-    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", moments(shot), shot.seconds, root=p.root, colors=f.colors, styles=f.styles)
+    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", moments(shot), shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles)
     return over.make(p, s, room.ctx) if s else None
 
 

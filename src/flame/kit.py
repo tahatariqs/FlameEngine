@@ -562,10 +562,10 @@ class Scene:
         T, e = seconds, min(0.012, seconds * 0.12)
         self.add("post", at, T, None, "flash", brightness=[[0, 0], [e, round(min(0.98, 0.95 * power), 3)], [e + 0.018, round(min(0.6, 0.45 * power), 3), "ease-out"], [e + 0.055, 0]], exposure=[[0, 1], [e, round(1 + 1.9 * power, 3), "ease-out"], [T, 1]], tint=[[0, "#FFFFFF"], [e, color], [T * 0.6, color], [T, "#FFFFFF"]], flash=True, importance=7)
 
-    def impact_frame(self, at, seconds=0.10, dark=0.10) -> None:
-        """Two or three frames of hard black and white right at the hit, the way anime sells a blow."""
+    def impact_frame(self, at, seconds=0.10, dark=0.10, color=None) -> None:
+        """Two or three frames of hard black and white right at the hit, the way anime sells a blow. `color` makes them black and that colour."""
         T, e = seconds, min(0.02, seconds * 0.2)
-        self.add("post", at, T, None, "impact-frame", saturation=[[0, 0], [e, -1], [T - e, -1], [T, 0]], contrast=[[0, 0], [e, 0.55], [T - e, 0.55], [T, 0]], brightness=[[0, 0], [e, -dark], [T - e, -dark], [T, 0]], flash=True, importance=7)
+        self.add("post", at, T, None, "impact-frame", saturation=[[0, 0], [e, -1], [T - e, -1], [T, 0]], contrast=[[0, 0], [e, 0.55], [T - e, 0.55], [T, 0]], brightness=[[0, 0], [e, -dark], [T - e, -dark], [T, 0]], tint=color, flash=True, importance=7)
 
     def dim(self, at, seconds, amount=0.5, up=0.25, down=0.4, color="#FFFFFF") -> None:
         """Take the world's light down so the effect owns the picture."""
@@ -1167,6 +1167,93 @@ class Scene:
         self.move(a, t0, [(k[0] - path[0][0], tuple(o + (i - o) * wide for i, o in zip(k[1], k[2])), "linear") for k in q])
         self.move(b, t0, [(k[0] - path[0][0], k[2], "linear") for k in q])
         self.add("trail", t0, T, a, "swing-trail", to=b, asset=self.paint("speed-arc", 512, p, seed=5), trailSeconds=hold, color=[[0, "#FFFFFF"], [0.5, "#FFFFFF"], [1, p.main]], opacity=[[0, min(1.0, 0.45 + 0.3 * power)], [0.5, min(0.8, 0.3 + 0.2 * power)], [1, 0]], widthScale=[[0, 1], [1, 1]], blend="alpha", brightness=1.0, importance=6, faceCamera=True if face else None)
+
+    def _licks(self, palette, seed=2, wisp=False) -> str:
+        """Tongues of painted fire that leap up and go out; `wisp` = single torn ones, for what flies off."""
+        p = self.palette(palette)
+        return self.flipbook("flame-lick", 1024, 4, 0.4, [mix(p.dark, "#000000", 0.2), mix(p.dark, p.main, 0.7), mix(p.main, p.hot, 0.35), p.hot, "#FFFFFF"], seed=seed, **({"lobes": 0} if wisp else {}))
+
+    def ablaze(self, at, path, power=1.0, palette="ember", size=1.6) -> None:
+        """Fire that clings to something and goes where it goes: a burning blade, a fist, a torch. path = [(seconds from `at`, inner place, outer
+        place)], one entry for every picture in which it moves. Tongues leap off it and stay behind when it is swung. `size` = studs of a tongue."""
+        p, t0 = self.palette(palette), self.time(at)
+        arts, wisp, z = [self._licks(palette, 2), self._licks(palette, 7)], self._licks(palette, 4, True), size * (0.4 + 0.6 * power)
+        for n in range(0, len(path), 60):
+            run = path[n:n + 61]
+            start, T = run[0][0] - path[0][0], max(0.05, run[-1][0] - run[0][0] + (1 / 24 if n + 61 >= len(path) else 0))
+            t = t0 + start
+            if t + T > self.seconds - 0.02:
+                T = self.seconds - 0.02 - t
+            if T < 0.04:
+                continue
+            spots = []
+            for x in (0.10, 0.40, 0.70, 1.0):
+                b, keys = self.point(self._name("ablaze"), (0, 0, 0)), []
+                for q, i, o in run:
+                    w = tuple(round(u + (v - u) * x, 3) for u, v in zip(i, o))
+                    if not keys or w != keys[-1][1]:
+                        keys.append((q - run[0][0], w, "constant"))
+                self.move(b, t, keys if len(keys) > 1 else [keys[0], (T, keys[0][1], "constant")])
+                spots.append(b)
+            for i, (b, k) in enumerate(zip(spots, (0.7, 1.0, 1.0, 0.8))):
+                self.add("burst", t, None, b, "ablaze-start", asset=arts[i % 2], count=2, lifetimeSeconds=[0.10, 0.26], speed=[0.5, 2.5], spreadDegrees=[12, 12], space="local", offset=[0, z * 0.22 * k, 0], size=[[0, z * 0.9 * k], [0.4, z * 1.2 * k], [1, z * 0.9 * k]], rotationDegrees=[-20, 20], squash=0.25, opacity=[[0, 1], [0.8, 1], [1, 0]], color="#FFFFFF",
+                         brightness=1.25, lightEmission=0.35, lightInfluence=0, zOffset=0.3, importance=4, low=False) if n == 0 else None
+                self.add("stream", t, T, b, "ablaze-fire", asset=arts[i % 2], rate=round(19 * power), lifetimeSeconds=[0.17, 0.34], speed=[0.5, 2.5], spreadDegrees=[12, 12], acceleration=[0, 8, 0], space="local", offset=[0, z * 0.22 * k, 0], size=[[0, z * 0.7 * k], [0.4, z * 1.2 * k], [1, z * 0.9 * k]],
+                         rotationDegrees=[-20, 20], squash=0.25, opacity=[[0, 1], [0.8, 1], [1, 0]], color="#FFFFFF", brightness=1.25, lightEmission=0.35, lightInfluence=0, zOffset=0.3, importance=8 if i % 3 else 6, low=None if i in (1, 2) else False)
+            for b, k in ((spots[1], 0.8), (spots[2], 1.0), (spots[3], 0.8)):  # what the air tears off it
+                self.add("stream", t, T, b, "ablaze-wisps", asset=wisp, rate=round(15 * power * k), lifetimeSeconds=[0.16, 0.42], speed=[0.5, 4], spreadDegrees=[40, 40], acceleration=[0, 12, 0], drag=1.0, space="world", size=[[0, z * 0.7 * k], [0.4, z * 1.0 * k], [1, z * 0.5 * k]], squash=0.5,
+                         rotationDegrees=[-50, 50], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.2, lightEmission=0.35, lightInfluence=0, zOffset=0.2, importance=5, low=False)
+            self.add("stream", t, T, spots[1], "ablaze-embers", asset=self.fleck_art, rate=round(16 * power), lifetimeSeconds=[0.4, 0.9], speed=[1, 5], spreadDegrees=[60, 60], acceleration=[0, 9, 0], drag=1.2, space="world", size=[[0, 0.16], [0.7, 0.11], [1, 0]], color=[[0, "#FFFFFF"], [0.25, p.hot], [1, p.main]], brightness=3, lightEmission=1, lightInfluence=0, importance=3, low=False)
+            self.glow(t, T, spots[1], z * 3.4, p.main, 0.5 * power, 0.42, behind=0.6)
+            self.add("light", t, T, spots[1], "ablaze-light", color=mix(p.main, p.hot, 0.45), brightness=[[0, 1.3 * power], *[[round(T * q, 3), (1.7 if j % 2 else 1.1) * power] for j, q in enumerate((0.2, 0.36, 0.55, 0.7, 0.86))], [T, 1.2 * power]], range=13 + 4 * power)
+
+    def fire_arc(self, at, path, power=1.0, palette="ember", hold=0.34, wide=1.8, face=False, after=0.0) -> None:
+        """The fire a burning blade leaves along its cut: a hot stroke that throws tongues outward and comes apart from behind, embers flung off
+        it. path = [(seconds from `at`, inner place, outer place)] as for `swing`; `wide` makes the fire broader than the blade, `hold` is how long
+        it stays, `after` keeps small flames running along it for so many seconds more."""
+        p, t0, T = self.palette(palette), self.time(at), max(0.05, path[-1][0] - path[0][0])
+        q = _thin(path, 60)
+        far = sum(math.dist(a[2], b[2]) for a, b in zip(path, path[1:]))
+        seen = far * min(1.0, hold / T)  # what of it is in the air at once
+        fat = sum(math.dist(k[1], k[2]) for k in q) / len(q)
+        ramp = [mix(p.dark, "#000000", 0.2), mix(p.dark, p.main, 0.7), mix(p.main, p.hot, 0.35), p.hot, "#FFFFFF"]
+        shift = lambda k, x: tuple(i + (o - i) * x for i, o in zip(k[1], k[2]))
+        for j, (lo, hi, h, op, br) in enumerate(((0.5 - wide * 0.5, 0.5 + wide * 0.62, 1.0, 1.0, 1.15), (0.5 - wide * 0.30, 0.5 + wide * 0.95, 0.72, 0.85, 1.0))):
+            a, b = self.point(self._name("fire-arc"), (0, 0, 0)), self.point(self._name("fire-arc-tip"), (0, 0, 0))
+            self.move(a, t0, [(k[0] - path[0][0], shift(k, lo), "linear") for k in q])
+            self.move(b, t0, [(k[0] - path[0][0], shift(k, hi), "linear") for k in q])
+            art = self.paint("fire-arc", 1024, ramp, seed=(3, 11)[j] + self._names.get("fire-arc", 0) % 3, tongues=round(max(4, min(18, seen / (fat * wide) * (1.7, 2.6)[j]))), torn=(0.4, 0.75)[j])
+            self.add("trail", t0, T, a, "fire-trail", to=b, asset=art, trailSeconds=round(hold * h, 3), color="#FFFFFF", opacity=[[0, op], [0.75, op], [1, 0]], widthScale=[[0, 0.5], [0.16, 1], [0.7, 0.95], [1, 0.6]], blend="alpha", brightness=br, importance=9 - j * 2, faceCamera=True if face else None)
+        tip = self.point(self._name("fire-tip"), (0, 0, 0))
+        self.move(tip, t0, [(k[0] - path[0][0], shift(k, 1.0), "linear") for k in q])
+        self.add("stream", t0, T, tip, "fire-licks", asset=self._licks(palette, 4, True), rate=round(min(150, max(14, far * 2.2 * power / T))), lifetimeSeconds=[0.16, 0.26 + hold * 0.5], speed=[1, 7], spreadDegrees=[70, 70], acceleration=[0, 12, 0], drag=2, space="world", size=[[0, min(1.3, fat * 0.4)], [0.4, min(1.9, fat * 0.65)], [1, min(0.9, fat * 0.3)]], squash=0.7, rotationDegrees=[-70, 70], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.2, lightEmission=0.35, lightInfluence=0, zOffset=0.4, importance=6, low=False)
+        self.add("stream", t0, T, tip, "fire-embers", asset=self.fleck_art, rate=round(min(200, max(24, far * 3 * power / T))), lifetimeSeconds=[0.35, 0.95], speed=[3, 15], spreadDegrees=[180, 180], acceleration=[0, 5, 0], drag=2.4, space="world", size=[[0, 0.24], [0.7, 0.15], [1, 0]], color=[[0, "#FFFFFF"], [0.25, p.hot], [1, p.main]], brightness=3, lightEmission=1, lightInfluence=0, importance=4)
+        self.add("light", t0, T + hold * 0.6, tip, "fire-light", color=mix(p.main, p.hot, 0.4), brightness=[[0, 1.5], [T, 3.2 * power], [T + hold * 0.6, 0]], range=16 + 6 * power)
+        if after > 0.1:
+            lap, run = 0.42, self.point(self._name("fire-run"), (0, 0, 0))
+            keys, k0, line = [], 0.0, _thin(path, 14)
+            while k0 < after and len(keys) < 48:
+                keys += [(round(k0 + lap * (k[0] - path[0][0]) / T, 4) + 1e-4 * i, shift(k, 0.55), "linear") for i, k in enumerate(line)]
+                k0 += lap + 0.02
+            self.move(run, t0 + T, keys)
+            self.add("stream", t0 + T, min(after, keys[-1][0]), run, "fire-after", asset=self._licks(palette, 4, True), rate=[[0, min(190, far * 3)], [after * 0.55, min(120, far * 2)], [after, 0]], lifetimeSeconds=[0.2, 0.5], speed=[0.5, 3], spreadDegrees=[30, 30], acceleration=[0, 7, 0], space="world", size=[[0, fat * 0.35], [0.4, fat * 0.6], [1, fat * 0.25]], squash=0.6, rotationDegrees=[-60, 60], opacity=[[0, 1], [0.75, 1], [1, 0]], color="#FFFFFF", brightness=1.2, lightEmission=0.35, lightInfluence=0, zOffset=0.5, importance=5)
+
+    def fuse(self, at, a, b, seconds=0.4, power=1.0, palette="ember", size=1.1) -> None:
+        """Fire that runs along something from a to b and eats it: a fuse, a thread, a rope, a trail of oil. It leaves small flames behind for a moment."""
+        p, t = self.palette(palette), self.time(at)
+        head, far = self.point(self._name("fuse"), (0, 0, 0)), math.dist(a, b)
+        self.move(head, t, [(0, tuple(a), "linear"), (seconds, tuple(b), "linear")])
+        n = min(190, far * 1.7 * power / seconds)
+        self.add("stream", t, seconds, head, "fuse-fire", asset=self._licks(palette, 2 + self._names.get("fuse", 0) % 2 * 5), rate=round(max(12, n)), lifetimeSeconds=[0.16, 0.4], speed=[0.3, 2], spreadDegrees=[30, 30], acceleration=[0, 5, 0], space="world", size=[[0, size * 0.6], [0.3, size * 1.2], [1, size * 0.5]], squash=0.4, rotationDegrees=[-34, 34], opacity=[[0, 1], [0.8, 1], [1, 0]], color="#FFFFFF", brightness=1.25, lightEmission=0.35, lightInfluence=0, importance=6)
+        self.add("stream", t, seconds, head, "fuse-embers", asset=self.fleck_art, rate=round(max(10, n * 0.7)), lifetimeSeconds=[0.4, 1.0], speed=[1, 6], spreadDegrees=[180, 180], acceleration=[0, -5, 0], drag=1.4, space="world", size=[[0, 0.17], [0.7, 0.12], [1, 0]], color=[[0, "#FFFFFF"], [0.25, p.hot], [1, p.main]], brightness=3, lightEmission=1, lightInfluence=0, importance=3, low=False)
+        self.add("light", t, seconds + 0.15, head, "fuse-light", color=mix(p.main, p.hot, 0.4), brightness=[[0, 1.0 * power], [seconds, 1.6 * power], [seconds + 0.15, 0]], range=14)
+
+    def snap(self, at, where, way=(1, 0, 0), power=1.0, color="#C8203A") -> None:
+        """A taut thread, rope or string parts: a glint where it is cut, and short fibres that fly off along it to both sides and curl down."""
+        c = mix(color, "#FFFFFF", 0.35)
+        self.star(at, where, 1.6 + 1.2 * power, 0.12, self.palette(color), power=1.6, light=False)
+        for k in (1, -1):
+            self.sparks(at, where, int(4 + 4 * power), (8, 24 + 10 * power), (0.18, 0.5), 0.13, ["#FFFFFF", c], 26, tuple(k * q for q in np_unit(way)), (34, 34), 2.0, 1.6)
 
     def dent(self, at, where, normal, size=10, power=1.0, color="#8A7A6A", floor=0.0, seconds=None) -> None:
         """Somebody is thrown into a wall and the wall gives: the middle is pushed in, a crest of broken plates stands up round them, cracks run
@@ -1937,10 +2024,11 @@ class Scene:
             d = 0.03 * i
             self.add("bolt", self.time(at) + d, T - d, a, "thread", to=_round([y - x for x, y in zip(a, b)]), segments=4, roughness=0.004, branches=0, variants=2, restrikeRate=9, width=width * (1.6 if i % 3 == 0 else 1), haloWidth=7, haloOpacity=0.5 * power, color=p.core, haloColor=p.main, opacity=[[0, 0], [grow, 1], [T - d - 0.12, 0.85], [T - d, 0]], importance=6)
 
-    def fireball(self, at, where, size=40, seconds=1.8, palette=None, smoke="#1C1050", rise=6, floor=None, power=1.0, rays=True, smoulder=True) -> None:
+    def fireball(self, at, where, size=40, seconds=1.8, palette=None, smoke="#1C1050", rise=6, floor=None, power=1.0, rays=True, smoulder=True, haze=True) -> None:
         """A huge rolling explosion of painted fire: a white heart, billows that swell and tear open one behind another, curling tongues,
         and coloured smoke where it cools. The fire lights the ground under it. The rim cools first and heavy smoke, lit from inside, rolls up
-        behind the last of the fire; `smoulder=False` leaves the smoke out for a quick, clean burst."""
+        behind the last of the fire; `smoulder=False` leaves the smoke out for a quick, clean burst, `haze=False` the glow that
+        hangs in the air after it."""
         p, T, t = self.palette(palette or "ember"), seconds, self.time(at)
         ramp = [mix(smoke, "#000000", 0.45), smoke, mix(p.dark, smoke, 0.25), p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
         flips = [self.flipbook("fire-puff", 1024, 4, 1.0, ramp, seed=q) for q in (3, 11)]
@@ -1959,8 +2047,9 @@ class Scene:
                          size=[[0, S * sz * 0.35], [0.12, S * sz * 0.9], [1, S * sz * (1.6 if art == fume else 1.25)]], rotationDegrees=[-24, 24] if art == fume else [-180, 180], rotationSpeed=[-spin, spin], opacity=1, color="#FFFFFF", brightness=(1.0 if art == fume else 1.35) * power, lightEmission=0.05 if art == fume else 0.42, lightInfluence=0, zOffset=round(min(20, S * abs(z)) * (1 if z > 0 else -1), 2), importance=8)
         for i, (n, d, sz, sp, life, dl, em) in enumerate(() if smoulder else ((9, 0.0, 0.80, 0.8, 0.66, 0, 1.0), (16, 0.02, 0.62, 1.8, 0.88, 1, 0.9), (22, 0.06, 0.50, 2.8, 1.0, 1, 0.8), (14, 0.18, 0.44, 1.7, 0.95, 0, 0.8), (10, 0.36, 0.38, 1.0, 0.9, 0, 0.75))):
             self.add("burst", t + d, None, (w["binding"], (o[0], o[1] + S * (0.02 + 0.03 * i), o[2])), "fire", asset=flips[i % 2], count=n, lifetimeSeconds=[T * life * 0.75, T * life], speed=[S * sp * 0.35, S * sp], spreadDegrees=[180, 180], drag=4.6, acceleration=up, size=[[0, S * sz * 0.35], [0.12, S * sz * 0.9], [1, S * sz * 1.35]], rotationDegrees=[-180, 180], rotationSpeed=[-34, 34], opacity=1, color="#FFFFFF", brightness=1.35 * power, lightEmission=em * 0.45, lightInfluence=0, zOffset=round((min(18, S * 0.22), 4, -2, min(12, S * 0.14), 2)[i], 2), importance=9 - i // 2)
-        self.glow(at, T * 0.75, where, S * 1.5, p.hot, 2.2 * power, 0.9, [[0, [S * 0.3] * 2, "expo-out"], [0.08, [S * 1.7] * 2], [T * 0.75, [S * 1.1] * 2]], behind=3)
-        self.glow(at, T, where, S * 2.8, p.main, 0.8 * power, 0.7, behind=6)
+        lit = T if haze else T * 0.4
+        self.glow(at, lit * 0.75, where, S * 1.5, p.hot, 2.2 * power, 0.9, [[0, [S * 0.3] * 2, "expo-out"], [0.08, [S * 1.7] * 2], [lit * 0.75, [S * 1.1] * 2]], behind=3)
+        self.glow(at, lit, where, S * 2.8, p.main, 0.8 * power, 0.7, behind=6)
         self.star(at, where, S * 1.3, 0.35, p, power=3)
         self.light(at, T, _up(where, S * 0.12), 9, 60, p.main, [[0, 0], [0.04, 12], [T * 0.5, 6], [T, 0]])
         if rays:

@@ -23,7 +23,7 @@ from .look import GRIP
 
 
 SPOTS = {  # places on a body that others can reach for: joint, offset in studs
-    "face": ("Neck", (0, 0.05, -0.62)), "chin": ("Neck", (0, -0.42, -0.6)), "head": ("Neck", (0, 0, 0)), "top": ("Neck", (0, 0.62, 0)), "neck": ("Neck", (0, -0.62, 0)), "left-cheek": ("Neck", (-0.62, -0.1, -0.2)), "right-cheek": ("Neck", (0.62, -0.1, -0.2)),
+    "face": ("Neck", (0, 0.05, -0.62)), "chin": ("Neck", (0, -0.42, -0.6)), "head": ("Neck", (0, 0, 0)), "top": ("Neck", (0, 0.62, 0)), "neck": ("Neck", (0, -0.62, 0)), "throat": ("Neck", (0, -0.56, -0.66)), "left-cheek": ("Neck", (-0.62, -0.1, -0.2)), "right-cheek": ("Neck", (0.62, -0.1, -0.2)),
     "chest": ("Waist", (0, 0.25, -0.52)), "belly": ("Waist", (0, -0.55, -0.52)), "back": ("Waist", (0, 0.2, 0.52)), "left-side": ("Waist", (-1.0, -0.3, 0)), "right-side": ("Waist", (1.0, -0.3, 0)), "collar": ("Waist", (0, 0.72, -0.5)),
     "hips": ("Root", (0, 0, 0)), "left-shoulder": ("LeftShoulder", (0, 0.4, 0)), "right-shoulder": ("RightShoulder", (0, 0.4, 0)),
     "left-wrist": ("LeftElbow", (0, -0.42, 0)), "right-wrist": ("RightElbow", (0, -0.42, 0)), "left-forearm": ("LeftElbow", (0, 0, 0)), "right-forearm": ("RightElbow", (0, 0, 0)), "left-hand": ("LeftWrist", (0, 0, 0)), "right-hand": ("RightWrist", (0, 0, 0)),
@@ -65,6 +65,7 @@ class Act(Move):
         self.place = CF((at[0], at[2] if len(at) > 2 else 0.0, -at[1]), axis_angle((0, 1, 0), math.radians(face)))
         self.touches: list[dict] = []
         self.trembles: list[tuple] = []
+        self.burns: list[tuple] = []
         self.rows: list[dict] = []
         self.roots: list[CF] = []
         self.facts: list[dict] = []
@@ -224,6 +225,11 @@ class Act(Move):
         """Strain that shows in a pose nobody can move: the body shakes from drawing to drawing."""
         self.trembles.append((self.time(at), seconds, power))
 
+    def burn(self, at=0.0, seconds: float | None = None, what: str = "blade", power: float = 1.0) -> None:
+        """The blade, a hand or a foot is on fire from `at` on, for so many seconds or to the end of the shot. Flame FX sets it alight and lets
+        every swing leave fire behind, Flame Audio lets it roar; without them it is a note in the moments and nothing more."""
+        self.burns.append((self.time(at), seconds, what, power))
+
     def hide(self, at=0.0, until=1e9) -> None:
         """Not on screen between two times."""
         self.gone.append((self.time(at), until))
@@ -285,6 +291,7 @@ class Shot:
         self.marks: dict[str, float] = {}
         self.things: list[dict] = []
         self.lines: list[dict] = []
+        self.strokes: list[dict] = []
         self.lights: list[tuple] = []
         self.hits: list[dict] = []
         self.without: set[str] = set()
@@ -314,7 +321,8 @@ class Shot:
         return a
 
     def mark(self, name: str, at: float, **facts) -> str:
-        """A moment sounds and effects can hang on. It may carry where, which way and how hard."""
+        """A moment sounds and effects can hang on. It may carry who, on, which way and how hard, or `where` = a place (right, up, forward)
+        of its own: s.mark("blast", 0.4, where=(0, 3, 90), power=2) is an explosion there."""
         base, n, t = name, 2, float(at)
         while name in self.marks:
             name, n = f"{base}-{n}", n + 1
@@ -375,10 +383,20 @@ class Shot:
         """Something that moves by itself in this shot: a thrown weapon, a door. keys = [(seconds, (right, up, forward), (pitch, yaw, roll))]."""
         self.things.append({"id": id, "keys": keys, **box})
 
-    def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0) -> None:
+    def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0, fire=None, burns: float = 0.4) -> None:
         """Something taut between two ends: a thread, a rope, a chain. An end is a place, or (act, "right-hand"). `drawn` = seconds in which it
-        shoots out from a to b. At `cut` it parts, at that share of its length, and both halves whip back to their ends."""
-        self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn})
+        shoots out from a to b. At `cut` it parts, at that share of its length, and both halves whip back to their ends.
+        At `fire` it catches fire at a and burns away towards b within `burns` seconds."""
+        self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn, "fire": fire, "burns": burns})
+
+    def stroke(self, at, points, seconds: float = 1.2, drawn: float = 0.2, wide: float = 2.4, burning: bool = True, power: float = 1.0, who: Act | None = None) -> None:
+        """A sweep that stays in the air after the blow: `points` = places (right, up, forward) a soft line goes through, painted within `drawn`
+        seconds and gone after `seconds`. For the loop of a last cut, seen from far away. Flame FX paints it, as fire or as plain light."""
+        self.strokes.append({"at": float(at), "points": [tuple(map(float, p)) for p in points], "seconds": seconds, "drawn": drawn, "wide": wide, "burning": burning, "power": power, "who": who.who.id if who else None})
+
+    def impact(self, at, power: float = 1.0) -> None:
+        """An impact frame: for two or three pictures the world is nothing but black, white and one colour. For the one or two heaviest blows of a fight."""
+        self.mark("impact", at, power=power)
 
     def light(self, *keys) -> "Shot":
         """How bright the scene is: (seconds, 0..1 or more). For a fade, a tunnel, a flash."""

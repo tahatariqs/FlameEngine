@@ -7,9 +7,11 @@ scene (Y up, forward is -Z). See `BLOCKS` for what each kind becomes; `styles` c
 """
 from __future__ import annotations
 
+import math
+
 from .kit import Scene, mix
 
-QUIET = {"dust": "#A89680", "trail": "#DCE8F4", "hit": "#FFE2B0", "sparks": "#FF9A3C"}  # colours when nobody asks for others: plain air, plain dust
+QUIET = {"dust": "#A89680", "trail": "#DCE8F4", "hit": "#FFE2B0", "sparks": "#FF9A3C", "fire": "ember", "smoke": "#2A2024", "impact": None}  # colours when nobody asks for others: plain air, plain dust
 
 
 SOFT = {"carpet", "cloth", "grass", "dirt", "mud", "sand", "snow", "leaves"}  # steel throws no sparks off these
@@ -53,6 +55,10 @@ def _slide(s, m, c):
 
 
 def _swing(s, m, c):
+    if m.get("burning"):
+        far = sum(math.dist(a[2], b[2]) for a, b in zip(m["path"], m["path"][1:]))
+        s.fire_arc(m["t"], m["path"], min(1.6, 0.6 * m["burning"] + 0.4 * m["power"]), c["fire"], hold=round(max(0.14, min(0.40, 22 / max(1.0, m.get("speed", 60)))), 3), wide=1.7 if far < 26 else 1.35)
+        return
     # the faster, the shorter it stays: an arc about ten studs long whatever the speed, or a spear fills the screen
     s.swing(m["t"], m["path"], m["power"], c["trail"], hold=round(max(0.05, min(0.13 if m.get("with") == "blade" else 0.09, 10 / max(1.0, m.get("speed", 60)))), 3), face=m.get("with") != "blade")
 
@@ -73,6 +79,34 @@ def _strain(s, m, c):
             t, i = t + 0.31 + 0.17 * (i * 5 % 3), i + 1
 
 
+def _burn(s, m, c):
+    s.ablaze(m["t"], m["path"], m["power"], c["fire"], 1.6 if m.get("with") == "blade" else 2.0)
+
+
+def _fuse(s, m, c):
+    s.fuse(m["t"], m["path"][0][1], m["path"][-1][1], m["until"] - m["t"], m["power"], c["fire"])
+
+
+def _snap(s, m, c):
+    s.snap(m["t"], m["at"], m["way"], m["power"], m.get("color") or c["trail"])
+
+
+def _blast(s, m, c):
+    s.fireball(m["t"], m["at"], 11 * m["power"], 0.9 + 0.35 * m["power"], c["fire"], c["smoke"], 3, power=0.8, haze=False)
+
+
+def _stroke(s, m, c):
+    left = m["until"] - m["path"][-1][0]
+    if m.get("burning"):
+        s.fire_arc(m["t"], m["path"], m["power"], c["fire"], hold=round(max(0.2, left), 3), wide=1.5, face=True, after=left - 0.2)
+    else:
+        s.swing(m["t"], m["path"], m["power"], c["trail"], hold=round(max(0.1, left), 3), face=True)
+
+
+def _impact(s, m, c):
+    s.impact_frame(m["t"], 0.125, 0.12, c["impact"])
+
+
 def _stab(s, m, c):
     n, p, d = m["normal"], m["power"], _dust(m, c)
     if abs(n[1]) < 0.5:
@@ -82,16 +116,23 @@ def _stab(s, m, c):
     s.debris(m["t"], [a + b * 0.2 for a, b in zip(m["at"], n)], int(8 + 8 * p), (0.06, 0.28), (8, 16 + 8 * p), 0.7, 60, (0.6, 1.2), (m.get("floor", 0.0) if abs(n[1]) < 0.5 else m["at"][1]) - m["at"][1] - n[1] * 0.2, 0.2, colors=[mix(m.get("surface") or d, "#FFFFFF", 0.25), m.get("surface") or d], direction=n, spread=48, kind="splinter", low=False)
 
 
-BLOCKS = {"hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab}
+BLOCKS = {"hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+          "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "blast": _blast, "stroke": _stroke, "impact": _impact}
 
 
 def chosen(moments: list[dict], swings: int = 9) -> list[dict]:
     """The moments worth an effect. Every blow, but only the swings that carry one or are very fast: when everything has a trail, nothing has."""
     out, sw = [], []
+    far = lambda m: sum(math.dist(a[2], b[2]) for a, b in zip(m["path"], m["path"][1:]))
+    hot = [m for m in moments if m["kind"] == "swing" and m.get("burning")]
     for m in moments:
         if m["kind"] != "swing":
             out.append(m)
-        elif m["with"] == "blade" and m["power"] >= 0.95 or m.get("blow") and m["power"] >= 0.6:
+        elif m["with"] != "blade" and any(q["who"] == m["who"] and q["t"] < m["until"] and m["t"] < q["until"] for q in hot):
+            continue  # the hand that swings a burning blade needs no trail of its own
+        elif m["with"] == "blade" and not m.get("blow") and far(m) < 8:
+            continue  # a blade that is only lifted
+        elif m["with"] == "blade" and m["power"] >= (0.55 if m.get("burning") else 0.95) or m.get("blow") and m["power"] >= 0.6:
             sw.append(m)
     sw = sorted(sw, key=lambda m: -(m["power"] + (1 if m["with"] == "blade" else 0)))[:swings]
     return sorted(out + sw, key=lambda m: m["t"])
@@ -125,9 +166,10 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
     return got
 
 
-def scene(id: str, moments: list[dict], seconds: float, **k) -> Scene | None:
-    """A whole effect out of the moments of one shot, its root in the middle of the set. None when nothing in it asks for one."""
+def scene(id: str, moments: list[dict], seconds: float, tail: float = 0.0, **k) -> Scene | None:
+    """A whole effect out of the moments of one shot, its root in the middle of the set. None when nothing in it asks for one.
+    `tail` = how long what is in the air may go on after the end: fire that goes out before the cut looks like a mistake."""
     root = k.pop("root", None)
-    s = Scene(id, seconds=seconds, world="void", caster=None, root=root, palette="#E8E2D8")
+    s = Scene(id, seconds=seconds + tail, world="void", caster=None, root=root, palette="#E8E2D8")
     answer(s, moments, **k)
     return s if s.layers else None

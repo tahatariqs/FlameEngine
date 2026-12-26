@@ -5,12 +5,14 @@ every swing with the road its tip takes. Found in the movement itself, so that a
 
     kind    hit, slap, blocked, clash, wall, stab, stuck, scrape, clinch, throw, catch, press, unfold, ...: what the shot was told to do
             step, land, fall, slide, swing: what the movement does by itself
+            string, snap, fuse: a line that is shot out, that parts, that burns away;  burn: a blade, hand or foot on fire;  stroke: a sweep that hangs in the air
     t, until    when, and for something that lasts how long
     at          where: the place they touch
     way         which way the blow or the body went, normal = straight out of the surface it met
     power       0.2 a step, 1 a clean blow, 2 as hard as it gets;  speed = studs a second just before
     who, on     whose it was, who took it;  with = the hand, foot or blade;  surface = colour of the set there, made = what it is made of, if the set says so
     path        for a swing or a slide: [(seconds, inner place, outer place), ...], close enough together to draw a trail through
+    burning     how strongly the blade or limb is on fire that did it
 """
 from __future__ import annotations
 
@@ -326,12 +328,14 @@ def moments(shot) -> list[dict]:
     if not getattr(shot, "ts", None):
         shot.solve()
     S = _Set(shot)
-    out = [_met(shot, h, S) for h in shot.hits if h["who"] in {a.who.id for a in shot.acts.values()} and not h["id"].startswith(("step", "whoosh", "scrape"))]
+    out = [_met(shot, h, S) for h in shot.hits if h.get("who") in {a.who.id for a in shot.acts.values()} and "where" not in h and not h["id"].startswith(("step", "whoosh", "scrape"))]
+    out += [_placed(shot, h, S) for h in shot.hits if "where" in h or not h.get("who")]
+    out += _lines(shot) + _strokes(shot)
     said = [(m["t"], m["who"]) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]
     for a in shot.acts.values():
         sw = _swings(shot, a)
         for h in shot.hits:  # the swing that a blow is: of all limbs the fastest one just before it
-            if h["who"] == a.who.id and h.get("way") and not h["id"].startswith("step"):
+            if h.get("who") == a.who.id and h.get("way") and not h["id"].startswith("step"):
                 near = [q for q in sw if q["t"] - 0.02 <= h["t"] and q["until"] >= h["t"] - 0.1 and (q["with"] != "blade" or h["way"] in BLADED) and (h["way"] not in KICKS or "foot" in q["with"]) and (h["way"] in KICKS or "foot" not in q["with"])]
                 told = next((m.get("with") for m in out if m.get("id") == h["id"]), None)
                 ahead = shot.frames(a, shot.drawing(h["t"]))["Waist"].r @ [0, 0, -1.0]
@@ -346,6 +350,13 @@ def moments(shot) -> list[dict]:
                 continue
             out.append(m)
     out += _strains(shot, out)
+    for a in shot.acts.values():
+        for t, T, what, power in a.burns:
+            end = min(shot.seconds, t + T) if T else shot.seconds
+            for m in out:
+                if m.get("who") == a.who.id and m.get("with") == what and m["kind"] != "slide" and m.get("until", m["t"]) > t and m["t"] < end:
+                    m["burning"] = power
+            out += _burns(shot, a, what, t, end, power)
     last: dict = {}
     for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
         was = last.get(m["who"])
@@ -360,6 +371,77 @@ def moments(shot) -> list[dict]:
         if getattr(m.get("surface"), "made", None):
             m["made"] = m["surface"].made
     return sorted(out, key=lambda m: (m["t"], m["kind"]))
+
+
+def _placed(shot, h: dict, S: _Set) -> dict:
+    """A mark with a place of its own, or one that belongs to nobody."""
+    from .fight import spot3
+    p = np.asarray(spot3(h["where"]), float) if "where" in h else np.mean([shot.frames(a, shot.drawing(h["t"]))["Waist"].p for a in shot.acts.values()] or [np.zeros(3)], 0)
+    g, c = S.floor(p)
+    return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [0, 1, 0], "floor": round(g, 3), "surface": c, "speed": 0.0}
+
+
+def _lines(shot) -> list[dict]:
+    """What happens to threads, ropes and chains: shot out, cut, set on fire."""
+    out = []
+    for q in shot.lines:
+        ends = lambda t: (np.asarray(shot.where(q["a"], shot.drawing(t)), float), np.asarray(shot.where(q["b"], shot.drawing(t)), float))
+        base = {"with": "line", "color": q["color"], "normal": [0, 1, 0]}
+        if q["drawn"] and q["at"] < shot.seconds:
+            a, b = ends(q["at"])
+            far = float(np.linalg.norm(b - a))
+            out.append({**base, "kind": "string", "t": q["at"], "until": q["at"] + q["drawn"], "at": _v((a + b) / 2), "way": _v(unit(b - a)), "speed": round(far / q["drawn"], 1), "power": round(min(1.5, 0.4 + far / 80), 2), "path": [(q["at"], _v(a)), (q["at"] + q["drawn"], _v(b))]})
+        if q["cut"] is not None and q["cut"] < shot.seconds:
+            a, b = ends(q["cut"])
+            out.append({**base, "kind": "snap", "t": q["cut"], "at": _v(a + (b - a) * q["share"]), "way": _v(unit(b - a)), "speed": 0.0, "power": round(min(1.5, 0.4 + float(np.linalg.norm(b - a)) / 60), 2)})
+        if q["fire"] is not None and q["fire"] < shot.seconds:
+            a, b = ends(q["fire"])
+            out.append({**base, "kind": "fuse", "t": q["fire"], "until": min(shot.seconds, q["fire"] + q["burns"]), "at": _v(a), "way": _v(unit(b - a)), "speed": round(float(np.linalg.norm(b - a)) / q["burns"], 1), "power": 1.0, "burning": 1.0, "path": [(q["fire"], _v(a)), (q["fire"] + q["burns"], _v(b))]})
+    return out
+
+
+def _strokes(shot) -> list[dict]:
+    from .fight import spot3
+    out = []
+    for q in shot.strokes:
+        P = np.array([spot3(p) for p in q["points"]], float)
+        P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+        row = []
+        for i in range(1, len(P) - 2):  # a soft line through every place
+            a, b, c, d = P[i - 1:i + 3]
+            row += [0.5 * (2 * b + (c - a) * x + (2 * a - 5 * b + 4 * c - d) * x * x + (3 * b - a - 3 * c + d) * x**3) for x in np.linspace(0, 1, 12, endpoint=i == len(P) - 3)]
+        far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(row, axis=0), axis=1))])
+        path = []
+        for p, x in zip(row, far / far[-1]):
+            w = q["wide"] / 2 * min(1.0, 0.25 + 3 * x, 0.35 + 4 * (1 - x))
+            path.append((round(q["at"] + q["drawn"] * float(x), 4), _v(p - [0, w, 0]), _v(p + [0, w, 0])))
+        out.append({"kind": "stroke", "t": q["at"], "until": min(shot.seconds, q["at"] + q["seconds"]), "who": q["who"], "with": "blade", "at": _v(row[len(row) // 2]), "way": _v(unit(row[-1] - row[0])), "normal": [0, 1, 0], "speed": round(float(far[-1]) / q["drawn"], 1), "power": q["power"], **({"burning": q["power"]} if q["burning"] else {}), "path": path})
+    return out
+
+
+def _burns(shot, a, what: str, t: float, end: float, power: float) -> list[dict]:
+    """Where something that is on fire is, for every picture of a film: it waits with the drawing and flies on with a body that is fast."""
+    out, path = [], []
+
+    def done():
+        if len(path) > 1:
+            P = np.array([q[2] for q in path])
+            far = float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum())
+            T = path[-1][0] - path[0][0] + 1 / 24
+            out.append({"kind": "burn", "t": path[0][0], "until": round(min(end, path[-1][0] + 1 / 24), 4), "who": a.who.id, "with": what, "at": _v(P[len(P) // 2]), "way": [0, 1, 0], "normal": [0, 1, 0], "speed": round(far / T, 1), "power": power, "burning": power, "path": list(path)})
+        path.clear()
+
+    for k in range(math.ceil(t * 24 - 1e-6), math.ceil(end * 24 - 1e-6)):
+        now = k / 24
+        i = shot.drawing(now)
+        q = None if any(x <= now + 1e-6 < y for x, y in a.gone) else _tip(a, shot.frames(a, i), what, now)
+        if q is None:
+            done()
+            continue
+        go = shot.glide(a, i, now)
+        path.append((round(now, 4), *(_v(p if go is None else p + go) for p in q)))
+    done()
+    return out
 
 
 def _strains(shot, found: list[dict]) -> list[dict]:

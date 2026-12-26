@@ -355,6 +355,11 @@ def line_shapes(shot, q: dict, i: int, t: float):
     a, b = shot.where(q["a"], i), shot.where(q["b"], i)
     if q["drawn"] and t < q["at"] + q["drawn"]:
         b = a + (b - a) * max(0.02, (t - q["at"]) / q["drawn"])
+    if q.get("fire") is not None and t >= q["fire"]:
+        x = (t - q["fire"]) / max(0.05, q["burns"])
+        if x >= 1.0:
+            return
+        a = a + (b - a) * x
     cut, parts = q["cut"], [(a, b)]
     if cut is not None and t >= cut - 1e-6:
         x = min(1.0, (t - cut + 1 / 24) / 0.34)
