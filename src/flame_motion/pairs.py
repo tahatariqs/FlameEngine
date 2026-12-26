@@ -7,7 +7,7 @@ from flame.core import FlameError
 
 from .body import Spot
 from .fight import Act, Shot
-from .kit import STANCES, WEAPONS, _pick, arm, other
+from .kit import SPINE, STANCES, WEAPONS, _pick, arm, other
 
 PAIRS: dict[str, tuple] = {}
 
@@ -136,6 +136,39 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
     else:
         b.dodge(t, _pick({k: k for k in ("duck", "back", "left", "right")}, answer, "answer"))
         s.mark("whoosh", t, who=a.who.id, power=power, way=way)
+
+
+@pair("a blade lands and stays: the one drives it on with the whole body, the other holds out against it. slide = how far they are pushed back")
+def press(s: Shot, a: Act, b: Act, at, seconds=1.2, spot="neck", way="across", power=1.0, gap=None, step=0.25, slide=0.0, far=0.72, landed=False) -> None:
+    """`at` is when the edge arrives; far = where on the blade, as a share of its length. landed = it is already there when the shot opens."""
+    from .fight import blade
+    t, T = a.time(at), seconds
+    if not a.weapon:
+        raise FlameError(f"{a.who.id} holds no weapon to press with.", "no-weapon", fix='Give one: s.put(fighter, weapon="sword").')
+    tip = max(along + size[2] / 2 for size, along, _ in WEAPONS[a.weapon][0])
+    if step:
+        a.close(t, b, gap or 2.0 + far * tip, step)
+    if not landed:
+        a.slash(t, way, power=power, step=False)
+    k = -1 if way == "back" else 1
+    drive = {"y": -0.85, "lean": 24, "bend": 12, "nod": -6, "turn": 14 * k, "twist": 12 * k, "fwd": 0.45, "w_plane": 6, "w_angle": 26 * k, "w_lag": 14 * k, "w_reach": 1.3, "w_high": 0.15, **arm("ahead", "left", elbow=40)}
+    n = max(2, round(T / 0.42))
+    rows = [(t + (0.0 if landed else 0.084), "stop", drive)]
+    held = [(t + (0.0 if landed else 0.05), "snap", {"y": -0.5, "lean": -12, "bend": -6, "side": 10 * k, "cock": 12 * k, "nod": -8, "fwd": -0.3})]
+    for i in range(1, n + 1):
+        u, how = (1 if i % 2 else -0.6), "flow" if i < n else "stop"
+        rows.append((t + T * i / n, how, {**drive, "lean": 24 + 6 * u, "fwd": 0.45 + 0.2 * u, "twist": (12 + 5 * u) * k, "y": -0.85 - 0.12 * u}))
+        held.append((t + T * i / n, how, {**held[0][2], "lean": -12 - 5 * u, "side": (10 + 4 * u) * k, "y": -0.5 - 0.14 * u}))
+    a.act("press", rows, back=0.25, moment=t + 0.05, start=max(0.0, t + (0.0 if landed else 0.03)))
+    b.act("hold out", held, back=0.25, moment=t, start=max(0.0, t - 0.06), groups=SPINE)
+    a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * tip * far, hold=T, ease_in=0.0 if landed else 0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True)
+    a.touch("left", t + (0.0 if landed else 0.1), (a, "blade", -0.55), hold=T, ease_in=0.0 if landed else 0.1, ease_out=0.16, assist=0.0, gap=0)
+    a.tremble(t + 0.1, T, 1.1 * power)
+    b.tremble(t + 0.1, T, 1.3 * power)
+    if slide:
+        b.go(t, T, -slide, ease="out")
+        a.go(t, T, slide, ease="out")
+    s.mark("press", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way="cut")
 
 
 def _floor(x: float, f: float, yaw=0.0, pitch=0.0, y=0.0) -> Spot:

@@ -23,7 +23,7 @@ in vec3 p; in vec3 n; in vec4 c;
 out vec3 at; out vec3 way; out vec4 col; out vec4 lit;
 void main() { at = p; way = n; col = c; lit = sun * vec4(p + n * 0.05, 1); gl_Position = cam * vec4(p, 1); }"""
 FS = """#version 330
-uniform sampler2DShadow dark; uniform vec3 eye; uniform vec3 key; uniform vec3 fill; uniform vec4 power; uniform vec3 haze; uniform vec2 far;
+uniform sampler2DShadow dark; uniform vec3 eye; uniform vec3 key; uniform vec3 fill; uniform vec4 power; uniform vec3 haze; uniform vec2 far; uniform float shine;
 in vec3 at; in vec3 way; in vec4 col; in vec4 lit;
 out vec4 o;
 void main() {
@@ -37,7 +37,7 @@ void main() {
     float up = n.y * 0.5 + 0.5;
     float light = power.x * mix(0.62, 1.0, up) * mix(0.72, 1.0, s) + power.y * max(0.0, dot(n, key)) * s + power.z * max(0.0, dot(n, fill));
     float rim = power.w * pow(1.0 - max(0.0, dot(n, v)), 3.0) * (0.35 + 0.65 * up);
-    vec3 a = col.rgb * mix(light, 1.0, col.a) + rim * (0.35 + 0.65 * col.rgb) * (1.0 - col.a);
+    vec3 a = col.rgb * mix(light, shine, col.a) + rim * (0.35 + 0.65 * col.rgb) * (1.0 - col.a);
     float d = clamp((length(at - eye) - far.x) / far.y, 0.0, 1.0);
     o = vec4(mix(a, haze, d * 0.55 * (1.0 - col.a)), 1);
 }"""
@@ -48,6 +48,7 @@ SKY_FS = "#version 330\nuniform mat3 turn; uniform vec2 k; uniform vec3 low; uni
 STAGES = {  # sky at the horizon and above; ambient, key, fill, rim; haze
     "day": ((0.78, 0.85, 0.92), (0.42, 0.60, 0.82), (0.5, 0.52, 0.3, 0.16), (0.70, 0.76, 0.80)),
     "dusk": ((0.22, 0.20, 0.30), (0.06, 0.07, 0.15), (0.46, 0.5, 0.34, 0.24), (0.16, 0.17, 0.26)),
+    "moon": ((0.13, 0.21, 0.27), (0.03, 0.06, 0.12), (0.44, 0.58, 0.36, 0.34), (0.10, 0.17, 0.22)),
     "night": ((0.05, 0.06, 0.10), (0.012, 0.014, 0.03), (0.30, 0.42, 0.34, 0.30), (0.04, 0.05, 0.09)),
 }
 
@@ -136,7 +137,7 @@ class Room:
         c.disable(gl.DEPTH_TEST)
         self.sky["turn"].write(cam.r.T.astype("f4").tobytes())
         self.sky["k"].value = (self.w / self.h / q, 1 / q)
-        self.sky["low"].value, self.sky["top"].value = tuple(x * light for x in low), tuple(x * light for x in top)
+        self.sky["low"].value, self.sky["top"].value = tuple(min(1.0, x * light) for x in low), tuple(min(1.0, x * light) for x in top)
         self.sky_va.render()
         c.enable(gl.DEPTH_TEST)
         b = self.body
@@ -150,6 +151,7 @@ class Room:
         b["power"].value = tuple(x * light for x in power)
         b["haze"].value = tuple(x * light for x in haze)
         b["far"].value = (45.0, 160.0)
+        b["shine"].value = min(1.0, light)
         if room:
             room[0].render()
         if dyn:
@@ -168,7 +170,7 @@ def picture(room: Room, f, shot, t: float, cam=None, light: float = 1.0) -> np.n
     gone = shot.away(shot.drawing(t))
     S = set_mesh(f, gone)
     at = [shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()]
-    return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light)
+    return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t))
 
 
 def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int) -> list[str]:

@@ -19,6 +19,8 @@ from . import body as B
 from .kit import STANCES, WEAPONS, Move, _pick
 from .look import GRIP
 
+
+
 SPOTS = {  # places on a body that others can reach for: joint, offset in studs
     "face": ("Neck", (0, 0.05, -0.62)), "chin": ("Neck", (0, -0.42, -0.6)), "head": ("Neck", (0, 0, 0)), "top": ("Neck", (0, 0.62, 0)), "neck": ("Neck", (0, -0.62, 0)), "left-cheek": ("Neck", (-0.62, -0.1, -0.2)), "right-cheek": ("Neck", (0.62, -0.1, -0.2)),
     "chest": ("Waist", (0, 0.25, -0.52)), "belly": ("Waist", (0, -0.55, -0.52)), "back": ("Waist", (0, 0.2, 0.52)), "left-side": ("Waist", (-1.0, -0.3, 0)), "right-side": ("Waist", (1.0, -0.3, 0)), "collar": ("Waist", (0, 0.72, -0.5)),
@@ -59,7 +61,7 @@ class Act(Move):
     def __init__(self, shot: "Shot", who: Fighter, at, face: float, stance: str, weapon: str | None):
         super().__init__(f"{shot.fight.id}-{who.id}", seconds=shot.seconds, stance=stance, weapon=weapon)
         self.shot, self.who = shot, who
-        self.place = CF((at[0], 0, -at[1]), axis_angle((0, 1, 0), math.radians(face)))
+        self.place = CF((at[0], at[2] if len(at) > 2 else 0.0, -at[1]), axis_angle((0, 1, 0), math.radians(face)))
         self.touches: list[dict] = []
         self.trembles: list[tuple] = []
         self.rows: list[dict] = []
@@ -68,6 +70,7 @@ class Act(Move):
         self.world: list[dict | None] = []
         self.gone: list[tuple] = []  # stretches in which this one is not on screen at all
         self.moods: list[tuple] = []
+        self.lost: list[tuple] = []  # clothes that have come off
         self.holds: list[tuple] = [(-1.0, weapon)]  # what is in the hand from when on
         self.unfolds: tuple | None = None
 
@@ -240,6 +243,10 @@ class Act(Move):
             k = z + (1 - z) * max(0.0, min(1.0, (t - a) / s)) ** 0.6 if t >= a else z
         return w, k
 
+    def lose(self, tag: str, at=0.0) -> None:
+        """Something worn comes off and stays off: a mask, a hat, a torn sleeve. Its clothes carry the tag: dict(..., tag="mask")."""
+        self.lost.append((self.time(at), tag))
+
     def mood(self, face: str, at=0.0) -> None:
         """The face from now on, for the pictures: calm, angry, grin, shout, hurt, closed, focus."""
         self.moods.append((self.time(at), face))
@@ -273,12 +280,15 @@ class Shot:
         self.keys: list[dict] = []
         self.marks: dict[str, float] = {}
         self.things: list[dict] = []
+        self.lines: list[dict] = []
+        self.lights: list[tuple] = []
         self.hits: list[dict] = []
         self.without: set[str] = set()
         self.hidden: list = []  # tagged parts of the set that stand in the way, drawing by drawing
 
     def put(self, who: Fighter, at=None, face=None, stance: str | None = None, weapon: str | None = "same") -> Act:
-        """Brings a fighter into this shot: where (right, forward) and which way. Left out, they go on where the last shot left them."""
+        """Brings a fighter into this shot: where (right, forward), or (right, forward, up) on something, and which way. Left out, they go on
+        where the last shot left them."""
         last = who.last
         if at is None:
             at = last.at(last.shot.seconds) if last else (0.0, 0.0)
@@ -293,6 +303,7 @@ class Shot:
         a = Act(self, who, at, float(face), stance or own or (last._stance_at(1e9) if last else who.stance), weapon)
         if last and last.moods:
             a.moods.append((0.0, last.moods[-1][1]))
+        a.lost += [(-1.0, tag) for _, tag in last.lost] if last else []
         self.acts[who.id] = who.last = a
         return a
 
@@ -315,7 +326,8 @@ class Shot:
 
     def cam(self, *keys) -> "Shot":
         """The camera: (seconds, eye, looks at, field of view, roll, how it gets there). Eye and look are places in the scene, or
-        (act, (right, up, forward)) to go along with somebody, seen from how they faced at the cut. how = smooth, even, in, out, whip."""
+        (act, (right, up, forward)) to go along with somebody, seen from how they faced at the cut. how = smooth, even, in, out, whip,
+        or glide: through all its places without stopping at any."""
         for k in keys:
             k = tuple(k) + (None,) * (6 - len(k))
             self.keys.append({"t": float(k[0]), "eye": k[1], "at": k[2], "fov": float(k[3] or (self.keys[-1]["fov"] if self.keys else 50)), "roll": float(k[4] if k[4] is not None else (self.keys[-1]["roll"] if self.keys else 0)), "how": k[5] or "smooth"})
@@ -350,6 +362,19 @@ class Shot:
     def thing(self, id: str, keys: list, **box) -> None:
         """Something that moves by itself in this shot: a thrown weapon, a door. keys = [(seconds, (right, up, forward), (pitch, yaw, roll))]."""
         self.things.append({"id": id, "keys": keys, **box})
+
+    def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0) -> None:
+        """Something taut between two ends: a thread, a rope, a chain. An end is a place, or (act, "right-hand"). `drawn` = seconds in which it
+        shoots out from a to b. At `cut` it parts, at that share of its length, and both halves whip back to their ends."""
+        self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn})
+
+    def light(self, *keys) -> "Shot":
+        """How bright the scene is: (seconds, 0..1 or more). For a fade, a tunnel, a flash."""
+        self.lights += [(float(t), float(k)) for t, k in keys]
+        return self
+
+    def lit(self, t: float) -> float:
+        return float(np.interp(t, *zip(*sorted(self.lights)))) if self.lights else 1.0
 
     def warp(self):
         rows = [(0.0, 0.0)]
@@ -570,6 +595,14 @@ class Fight:
         p = spot3(at)
         self.props.append({"position": [round(float(x), 3) for x in p], "size": [float(x) for x in size], "color": color, "rotation": [float(x) for x in turn], **more})
 
+    def ball(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
+        """A round block of the set: a rock, a hill, a bush. size may differ in every direction."""
+        self.box(at, size, color, turn, shape="ball", **more)
+
+    def post(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
+        """An upright round block: a trunk, a pillar, a barrel. size = (width, height, depth)."""
+        self.box(at, size, color, turn, shape="post", **more)
+
     def shot(self, seconds: float, name: str = "", on: float | None = None) -> Shot:
         """The next shot. `on` is how many drawings a second its bodies get: 12 is anime, 24 for a fast turn, 0 for as many as the screen shows."""
         on = self.on if on is None else on
@@ -601,6 +634,12 @@ class Fight:
         i = max(0, sum(1 for k in K if k["t"] <= t + 1e-9) - 1)
         k = K[i]
         n = K[min(i + 1, len(K) - 1)]
+        if n["how"] == "glide" and n is not k:  # on a smooth road through all its places
+            near = K[max(0, i - 1):i + 3]
+            row = np.array([[*place(q["eye"]), *place(q["at"]), q["roll"], q["fov"]] for q in near])
+            v = _glide([q["t"] for q in near], row, t, min(i, 1))
+            c = look_at(v[:3], v[3:6])
+            return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(v[6]))), float(v[7])
         x = 0.0 if n is k else HOW[n["how"]](max(0.0, min(1.0, (t - k["t"]) / max(1e-6, n["t"] - k["t"]))))
         mix = lambda a, b: a + (b - a) * x
         eye, at = mix(place(k["eye"]), place(n["eye"])), mix(place(k["at"]), place(n["at"]))
@@ -619,6 +658,16 @@ class Fight:
             return Path()
         from . import work
         return work.save_fight(self)
+
+
+def _glide(ts, P: np.ndarray, t: float, i: int) -> np.ndarray:
+    """A curve through points at given times without a stop at any of them, between point i and the next."""
+    def slope(j):
+        a, b = max(0, j - 1), min(len(ts) - 1, j + 1)
+        return (P[b] - P[a]) / max(1e-6, ts[b] - ts[a])
+    h = ts[i + 1] - ts[i]
+    x = max(0.0, min(1.0, (t - ts[i]) / h))
+    return (2 * x**3 - 3 * x**2 + 1) * P[i] + (x**3 - 2 * x**2 + x) * h * slope(i) + (3 * x**2 - 2 * x**3) * P[i + 1] + (x**3 - x**2) * h * slope(i + 1)
 
 
 def s_follow(s: Shot, v, t: float) -> np.ndarray:

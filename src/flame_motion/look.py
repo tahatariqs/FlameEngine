@@ -300,7 +300,19 @@ def held_shapes(P: dict, weapon: str, out: float = 1.0):
         yield grip * CF((0.0, 0.0, -along * out)), avatar.block((size[0], size[1], round(size[2] * (out if size[2] > 0.8 else 1), 3))), rgb(c), 0.0
 
 
-def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0):
+def worn(P: dict, clothes, body: str, lost=()):
+    """Clothes on the parts they belong to."""
+    for x in clothes:
+        if x.get("tag") in lost and lost:
+            continue
+        if "size" in x:
+            yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), avatar.block(tuple(x["size"])), rgb(x["color"]), x.get("glow", 0.0)
+        else:
+            for j in ([x["on"]] if x["on"] in R15 else ["Left" + x["on"], "Right" + x["on"]]):
+                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0), body), rgb(x["color"]), x.get("glow", 0.0)
+
+
+def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0, lost=()):
     """Everything one character is drawn with: (frame, mesh, colour, own light).
     look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
     or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
@@ -314,12 +326,7 @@ def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, 
     if look.get("hair", True):
         style, c = look.get("hair", ("strips", "#6B4326"))
         yield P["Neck"], avatar.hair(style), rgb(c), 0.0
-    for x in look.get("clothes", []):
-        if "size" in x:
-            yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), avatar.block(tuple(x["size"])), rgb(x["color"]), x.get("glow", 0.0)
-        else:
-            for j in ([x["on"]] if x["on"] in R15 else ["Left" + x["on"], "Right" + x["on"]]):
-                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0), body), rgb(x["color"]), x.get("glow", 0.0)
+    yield from worn(P, look.get("clothes", []), body, lost)
     if weapon:
         yield from held_shapes(P, weapon, out)
 
@@ -334,9 +341,38 @@ def scene_shapes(shot, i: int, now: float | None = None):
         P, go = shot.frames(a, i), shot.glide(a, i, now)
         if go is not None:
             P = {j: CF(f.p + go, f.r) for j, f in P.items()}
-        yield from dressed(P, a.who.look, mood, *a.held(t))
+        yield from dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6})
     for q in shot.things:
         yield from thing_shapes(q, t if now is None else now)
+    for q in shot.lines:
+        yield from line_shapes(shot, q, i, t if now is None else now)
+
+
+def line_shapes(shot, q: dict, i: int, t: float):
+    """A taut thread, and what is left of it once it is cut."""
+    if not q["at"] - 1e-6 <= t < q["until"]:
+        return
+    a, b = shot.where(q["a"], i), shot.where(q["b"], i)
+    if q["drawn"] and t < q["at"] + q["drawn"]:
+        b = a + (b - a) * max(0.02, (t - q["at"]) / q["drawn"])
+    cut, parts = q["cut"], [(a, b)]
+    if cut is not None and t >= cut - 1e-6:
+        x = min(1.0, (t - cut + 1 / 24) / 0.34)
+        if x >= 1.0:
+            return
+        m, parts = a + (b - a) * q["share"], []
+        side = unit(np.cross(b - a, (0.2, 1.0, 0.1)))
+        for end, k in ((a, 1), (b, -1)):  # it springs back in a wave
+            tip = m + (end - m) * x**0.7
+            bend = side * (k * 0.16 * math.sin(math.pi * x) * float(np.linalg.norm(tip - end)))
+            bend = bend + np.array([0, -1.6 * x * x, 0])
+            mid = (tip + end) / 2 + bend
+            parts += [(end, mid), (mid, tip + bend * -0.6)]
+    for p, r in parts:
+        n = float(np.linalg.norm(r - p))
+        if n > 0.02:
+            w = q["thick"]
+            yield look_at((p + r) / 2, r) * CF((0, 0, 0), np.diag([1.0, 1.0, n])), avatar.block((w, w, 1.0)), rgb(q["color"]), q["glow"]
 
 
 def thing_shapes(q: dict, t: float):
@@ -355,6 +391,8 @@ def thing_shapes(q: dict, t: float):
             yield f * CF((0, 0, -along)), avatar.block(tuple(size)), rgb(c), 0.0
     for size, at, c in q.get("boxes", []):
         yield f * CF((at[0], at[1], -at[2])), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0)
+    if q.get("clothes"):  # something that was worn, on its own now
+        yield from worn(dict.fromkeys(R15, f), q["clothes"], avatar.usual())
 
 
 def paint(cv: Canvas, shapes) -> None:
@@ -369,6 +407,26 @@ def paint(cv: Canvas, shapes) -> None:
         cv.mesh(np.concatenate(V), np.concatenate(T), np.concatenate(C))
 
 
+def unit_rows(M: np.ndarray) -> np.ndarray:
+    return M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9)
+
+
+def _round_faces(shape: str, size: float) -> tuple:
+    """A ball or an upright post that fills a box from -1 to 1: faces of four corners, and which way each looks."""
+    n = 10 if size < 3 else 14 if size < 16 else 28
+    a = np.arange(n + 1) * 2 * math.pi / n
+    if shape == "ball":
+        rows = [(math.sin(e), math.cos(e)) for e in np.linspace(-math.pi / 2, math.pi / 2, n // 2 + 1)]
+    else:
+        k = max(1, min(8, math.ceil(size / 6)))
+        rows = [(-1.0, 0.0)] + [(-1 + 2 * i / k, 1.0) for i in range(k + 1)] + [(1.0, 0.0)]
+    R = np.array([[(r * math.cos(x), y, r * math.sin(x)) for x in a] for y, r in rows])
+    Q = np.stack([R[:-1, :-1], R[1:, :-1], R[1:, 1:], R[:-1, 1:]], 2).reshape(-1, 4, 3)
+    m = np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])
+    m = np.where((m * Q.mean(1)).sum(1, keepdims=True) < 0, -m, m)
+    return Q, unit_rows(m)
+
+
 def set_mesh(f, without=()) -> tuple:
     """The set in small tiles, because a triangle that reaches behind the camera cannot be drawn: points, normals, triangles, colours, own light."""
     keep = f.__dict__.setdefault("_set_mesh", {})
@@ -379,6 +437,13 @@ def set_mesh(f, without=()) -> tuple:
             if p.get("tag") in without:
                 continue
             cf, s = CF(p["position"], euler_yxz(p["rotation"])), np.array(p["size"], float)
+            if p.get("shape"):
+                q, m = _round_faces(p["shape"], float(s.max()))
+                V.append((cf.p + (q.reshape(-1, 3) * s / 2) @ cf.r.T).reshape(-1, 4, 3))
+                M.append(unit_rows(m / s) @ cf.r.T)
+                C.append(np.tile(rgb(p["color"]), (len(q), 1)))
+                G.append(np.full(len(q), p.get("glow", 0) * 0.5))
+                continue
             for ax in range(3):
                 u, v = (ax + 1) % 3, (ax + 2) % 3
                 nu, nv = max(1, math.ceil(s[u] / 5)), max(1, math.ceil(s[v] / 5))
