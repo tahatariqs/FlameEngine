@@ -431,12 +431,12 @@ class Sound:
         """`slide` is how long the edges stay on each other before they part: 0 they spring apart, 1 they grate all the way down."""
         add, w, _ = self._set(name, at, gain, pan, "weapons")
         self._weigh(w, 0.8 * power * size)
-        add("blades", "clash", 0, 1.3 + 0.7 * min(size, 3), 0, "edge on edge, two blades in two pitches", size=size * 1.15, hard=min(1.0, 0.55 + 0.25 * power), ring=0.75, slide=slide, chain=[{"fx": "dense", "amount": 0.55}])
-        self._real(add, "metal", 0, 1.4, -8, "real steel on steel", size=0.9 * size, count=2)
+        add("blades", "clash", 0, 1.3 + 0.7 * min(size, 3), 0, "edge on edge, two blades in two pitches", size=size * 1.15, hard=min(1.0, 0.55 + 0.25 * power), ring=0.5, slide=slide, chain=[{"fx": "dense", "amount": 0.55}])
+        self._real(add, "metal", 0, 1.4, -3, "real steel on steel", size=1.2 * size, count=3)
         self._real(add, "blade", 0, 1.0, -9, "a real edge", "real-edge", size=size, count=2)
         add("bite", "crack", 0, 0.16, -13 + min(power, 2), "the instant they meet", size=0.25 * size, bright=0.95)
-        add("arms", "punch", 0.003, 0.3, -13 + 2 * min(power, 2), "grips, wrists and shoulders taking it", "impacts", power=0.5 + 0.5 * power, size=1.2 * size, bright=0.2)
-        add("weight", "drop", 0.002, 0.5, -12 + 2 * min(power, 2), "the blow behind the steel", "impacts", material="steel", floor="flesh", size=0.8 * size * power, hard=0.7)
+        add("arms", "punch", 0.003, 0.3, -16 + 2 * min(power, 2), "grips, wrists and shoulders taking it", "impacts", power=0.5 + 0.5 * power, size=1.2 * size, bright=0.2)
+        add("weight", "drop", 0.002, 0.4, -16 + 2 * min(power, 2), "the blow behind the steel", "impacts", material="steel", floor="flesh", size=0.8 * size * power, hard=0.7)
         if sparks:
             add("sparks", "fire", 0.01, 0.5, [[0, -17], [0.08, -20], [0.5, -34]], "hot steel spitting", "abilities", size=0.4, crackle=1, rough=0.3)
         if power > 1.5:
@@ -637,8 +637,8 @@ class Sound:
             if material in ("stone", "concrete", "dirt", "sand", "ice"):
                 add("slide", "scrape", 0, seconds, slides, "the mass of it sliding, a lurch at a time", material=material, size=min(10, size * 0.9), speed=0.7, rough=0.9, fade=(0.1, seconds * 0.3))
         if cracked in ("stone", "concrete"):  # stones landing one by one are a horse
-            for i in range(max(1, int(seconds / 0.7))):
-                self._real(add, "rubble", round(0.05 + 0.7 * i + 0.1 * (i * 7 % 3), 3), 2.4, -8 - 1.5 * i, "real rubble", f"real-{i + 1}", size=0.6 * size)
+            self._real(add, "stone", 0.05, seconds * 1.2, -7, "real stones, in the same rushes", size=0.4 * size, rate=[[a, 0.6 * b] for a, b in falls] if seconds >= 1.6 else [[0, 8], [seconds * 0.5, 24], [seconds * 1.2, 2]])
+            self._real(add, "rubble", 0.1, 2.4, -14, "real rubble", "real-rubble", size=0.6 * size)
         else:
             self._real(add, BREAKS.get(cracked, "stone"), 0.05, seconds * 1.2, -11, f"real {cracked}", size=0.5 + 0.2 * size, rate=[[0, 10], [seconds * 0.6, 14], [seconds * 1.2, 2]])
         add("ground", "rumble", 0, seconds * 1.3, -8, "the ground moving", size=size, fade=(min(0.4, seconds * 0.2), min(1.2, seconds * 0.5)))
