@@ -7,12 +7,17 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | slam, landing, giant fist, sword into the ground | `impact(at, size, material=)` | `mood="holy"` adds the spell in the hit |
 | explosion, spell blast | `explosion(at, size, mood=, debris=)` | `fire=False` for magic without smoke |
 | punch, kick, combo | `punch(at, power, size)` | a flurry: one each, rising power, the last with `impact` |
+| thrown into a wall, crate, pillar | `slam(at, into="concrete", power, through=)` | `through=True` and they go straight on through it |
+| a body drops | `bodyfall(at, floor=, armor=)` | hip and shoulder first, then the rest |
+| blade on blade | `clash(at, power, slide=)` | 0.5 a parry, 2 throws somebody back; `bind(start, seconds)` when they press against each other |
+| a burning blade, a torch swept past, a stream of flame | `blaze(start, seconds, size, swings=)` | `fire` is for a fire that stays where it is |
 | sword swing, cut | `slash(at, size, mood=, cuts=)` | `cuts=5` is a flurry; add `draw` when the blade appears |
 | energy slash that hangs in the air, a flying cut | `slash(at, size=5, mood=, hang=0.8)` | `hang` is how long it stays. A held chord (`aura`, `beam`) this short is taken for a car horn. When it flies past the camera, a `whoosh(at, pan=[[0, -0.9], [0.4, 0.9]])` |
 | something huge or fast passes, camera rush | `whoosh(at, size, speed)` | `at` is when it is closest; pan it with the movement |
 | something falls from the sky | `fall(at, seconds, size, metal=)` then `impact(at)` | |
 | beam, breath of fire | `beam(start, seconds, mood=)`, `ignite(at)` | |
 | projectile | `flight(start, hit, mood=)` then a hit | |
+| blaster, bolt, energy shot | `shot(at, mood=, size)` | a volley: one each, size and side a little different |
 | power gathering | `charge(start, until, mood=, size)` | the release goes at `until` |
 | spell goes off without smoke | `burst(at, mood=, size)` | |
 | glowing blade, shield, aura, crystal | `aura(start, seconds, mood=)` | very quiet, always there |
@@ -26,9 +31,11 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | one rock, body, crate, trunk lands | `thud(at, size, material, bounces=)` | dull and heavy; `impact` is for blows with force behind them |
 | boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud; an even stream of small pieces is heard as rain |
 | spikes, crystals, pillars shoot up | `spikes(at, seconds, count, size, material=)` | |
-| wall or ground gives way | `crumble(start, seconds, size)` | `debris` for pieces after a blast |
+| wall or ground gives way | `crumble(start, seconds, size)` | `debris(at, seconds, material=)` for pieces after a blast |
 | a weapon, wheel or vortex spins up | `spin(start, seconds, size, turns=(2, 8), mood=)` | end it on a hit or a hush |
-| cloth, silk, cape | `cloth(at, seconds, size, magic=)`, `tear(at)` | `threads` for strings pulled tight |
+| cloth, silk, cape | `cloth(at, seconds, size, magic=)`, `tear(at)` | |
+| strings, wires, threads | `threads(start, seconds, how=)` | tight, pluck, snap |
+| the world goes dull: a shock, slow motion | `muffle(at, seconds)`, `slow(at, seconds)` | |
 | lightning | `lightning(at, size, height)` | `height=3500` is far thunder |
 | electricity crawling | `electricity(start, seconds)` | a lamp or machine left on: `layer("hum", "mains", 0, secs, -28)` |
 | fire | `fire(start, seconds, size)` | |
@@ -38,8 +45,9 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | sea, shore | `sea(start, seconds, size)` | |
 | camera under water | `underwater(start, seconds)` | |
 | dragon, monster | `roar(at, seconds, who=, size)`, `growl`, `screech` | who: dragon, wyrm, lion, bear, demon, bird; `void` for a boss from another world (what people mean by "like the ender dragon"): torn, shrieking, echoing |
+| big wings | `wings(start, seconds, size)` | |
 | jaws close | `bite(at, size)` | |
-| huge body moves, scales | `body(start, seconds, size)`, `wings` | |
+| huge body moves, scales | `body(start, seconds, size)` | |
 | people react | `say(at, "woahhh", who="people")` | wow, ahh, ooh, hey, yeah, woohoo, yay, boo, haha, noooo, gasp, scream, grunt, hiyah. `power` 0 to 1 |
 | a crowd goes wild | `cheer(start, seconds, size)` | size 1 some friends, 4 a busy server, 10 a stadium; `kids=` for young voices |
 | clapping | `applause(start, seconds, count=)` | `count=1` is one pair of hands, `together=1` one beat |
@@ -58,12 +66,13 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | metal dragged along metal or stone | `grind(start, seconds)` | |
 | clockwork, gears | `clock(start, seconds, rate)` | |
 | menu | `button(at, kind)` | hover, press, confirm, error, reward, coin, level-up, ... |
-| a place | `ambience(place)` | forest, night, ocean, beach, cave, hospital, city, storm, factory, space, dungeon, room, field, underwater, volcano, magic |
+| a place | `ambience(place)` | forest, night, night-forest, train, ocean, beach, cave, hospital, city, storm, factory, space, dungeon, room, field, underwater, volcano, magic |
 
 **Moods:** fire, ice, water, holy, dark, electric, gravity, nature, arcane, tech (blood is `dark`, wind is `nature`). **Materials:** see `flame audio blocks`.
 
 ## Whole scenes
 
+- **Fight:** every step, sleeve and breath, quietly, and never two blows alike. A blow is a `whoosh` that ends where a `punch` starts; the clothes and feet around it are half the realism. Give each blow a `power` from what the picture does: 0.5 a jab, 1 a clean hit, 2 one that moves the body. After the biggest, leave half a second to breathing and falling pieces.
 - **Boss or ultimate:** bed, small signs (a hum, sand moving), charge that tightens, 0.15 to 0.3 s of nothing, everything at once, then one clear layer after another: stones, sparks, wind. The aftermath is half the scene.
 - **Sword move:** draw (ring), footwork, a rising row of slashes from side to side, hush, the last cut late and thin (`slash` + `tear(material="space")`), then the world falls apart half a second after the blade has stopped.
 - **Creature:** the water or ground answers first, then the body, then the voice alone. One big roar beats three. Growl under quiet moments.

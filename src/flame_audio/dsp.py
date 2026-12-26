@@ -11,6 +11,7 @@ import numpy as np
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.signal import fftconvolve, resample_poly, sosfilt
 
+from . import acoustics
 from .synth import NYQUIST, RATE, TAU, biquad, curve, cut, db, fade, samples, times, wander
 
 EFFECTS: dict[str, tuple] = {}
@@ -110,6 +111,25 @@ def multiband(x, above=-22.0, ratio=3.0, low=180, high=3200):
     hi = cut(x, "high", high, order=2)
     mid = x - lo - hi
     return compress(lo, above, ratio, 0.02, 0.2) + compress(mid, above, ratio, 0.008, 0.12) + compress(hi, above - 6, ratio, 0.002, 0.08)
+
+
+@fx("brings up what is hidden behind the loud parts, in four pitch regions: grit, air and tail come forward and the hit stays as it is. This is the thickness finished sounds have", amount=(0, 1), reach=(3, 40))
+def dense(x, amount=0.5, reach=20.0):
+    """Loud moments are left alone; quieter ones are lifted toward them, each pitch region by itself, down to `reach` dB below."""
+    s, two = stereo(x), np.ndim(x) == 2
+    lows = [np.stack([cut(s[:, c], "low", hz, order=1) for c in (0, 1)], 1) for hz in (160, 900, 4500)] + [s]
+    out, before = np.zeros_like(s), 0.0
+    for low in lows:
+        band = low - before
+        before = low
+        e = follow(np.sqrt((band ** 2).sum(1)), 0.003, 0.09)
+        top = e.max()
+        if top < 1e-9:
+            continue
+        down = -20 * np.log10(np.maximum(e / top, 1e-6))
+        up = np.where(down < reach, down, np.maximum(reach - 1.6 * (down - reach), 0)) * 0.55 * amount  # what is nearly silence stays silence
+        out += band * (10 ** (up / 20))[:, None]
+    return out if two else out.mean(1)
 
 
 @fx("closes when it gets quiet, which removes hiss between sounds", below=(-90, 0), release=(0.005, 2), floor=(-90, 0))
@@ -388,7 +408,11 @@ SPACES = {  # seconds to -60 dB in the lows, mids and highs; first echoes (ms); 
 
 @lru_cache(64)
 def echo_print(kind: str, size: float = 1.0, seed: int = 0) -> np.ndarray:
-    """The fingerprint of a place: what one clap would sound like there, without the clap. Built from scratch, never recorded."""
+    """The fingerprint of a place: what one clap would sound like there, without the clap. Real places are worked out from their walls
+    (acoustics.py); a plate, the void and the deep are nowhere, so they are drawn by hand here."""
+    if kind in acoustics.places():
+        x = acoustics.answer(kind, size, seed)
+        return _fair(cut(x, "high", 70 if SPACES[kind][0] < 0.8 else 110, order=1))  # bass left in a tail turns to mud
     lo, mid, hi, (e0, e1), count, bright, width = SPACES[kind]
     rng = np.random.default_rng(1000 + seed + sum(map(ord, kind)))
     lo, mid, hi = lo * size, mid * size, hi * size
@@ -412,7 +436,10 @@ def echo_print(kind: str, size: float = 1.0, seed: int = 0) -> np.ndarray:
     early /= max(math.sqrt((early ** 2).sum() / 2), 1e-9)
     ir = cut(cut(out + 0.9 * early, "low", bright), "high", 130 if lo > 0.8 else 60, order=1)  # bass left in a tail turns to mud
     m = ir.mean(1, keepdims=True)
-    ir = m + (ir - m) * width
+    return _fair(m + (ir - m) * width)
+
+
+def _fair(ir: np.ndarray) -> np.ndarray:
     # wet = 1 means a tail as loud as the sound itself, judged as an ear would: evenly over pitch, not over hertz
     k = 1 << 18
     f, h = np.fft.rfftfreq(k, 1 / RATE), (np.abs(np.fft.rfft(ir, k, axis=0)) ** 2).mean(1)

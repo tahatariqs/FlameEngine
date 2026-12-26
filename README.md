@@ -7,7 +7,7 @@ Effects, animation and sound for Roblox games, made by a coding agent. You descr
 | **Flame Engine** | The base: the `flame` command, projects, tool setup. Comes with every module |
 | **Flame FX** | Effects, creatures, water, destruction, cameras and finished films |
 | **Flame Motion** | Character animation: fights, spells, walks, emotes and entrances from a script, filmed, checked and packed |
-| **Flame Audio** | Sound design: every sound synthesized, layered, mixed, checked and packed. No recordings, no licences |
+| **Flame Audio** | Sound design: every sound worked out from what a thing is made of, with free real recordings under it, then mixed, checked and packed. No licences to buy |
 
 Each module works without the others. Together, one project holds a move, its effects and its sound, and all of them hang on the same named moments.
 

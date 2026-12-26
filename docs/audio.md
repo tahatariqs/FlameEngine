@@ -1,6 +1,6 @@
 # Flame Audio
 
-Sound design for Roblox games and clips, made by a coding agent. Every sound is synthesized here, on your computer, from a short script. No recordings come with it, nothing is downloaded, and it makes no AI calls of its own.
+Sound design for Roblox games and clips, made by a coding agent. Every sound is worked out here, on your computer, from a short script: what the thing is made of, how big it is, how hard it is hit, what room it is in. Under that lie a few real recordings that come with it, all CC0, [each with its maker](../src/flame_audio/data/shelf/SOURCES.md). Nothing is downloaded, and it makes no AI calls of its own.
 
 *What has been checked, and what has not: [below](#what-is-proven).*
 
@@ -97,6 +97,8 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 **A sound for one action.** No clip: `flame audio library find heavy impact`, `library use heavy-impact slam colder=0.6`, `make slam`.
 
+**The recordings that come with it.** 165 clips, cut into 251 single sounds in 27 families (`flame audio blocks real`). Blocks lay them 4 to 17 dB under what Flame makes, as layers called `real`: the dirt and accidents no formula has. They never lead. `Sound(..., recordings=False)` leaves them out. They were chosen by measuring and by the listening machine out of 4,682 CC0 clips; a family stayed only where the block came out better with it, so wind, for one, has none.
+
 **Use your own recordings.** `import` them, then `s.play("audio/door.wav", 1.2)` and build on top. Every sound is brought to the same loudness first, so `gain` means the same everywhere; `even=False` plays a finished file exactly as it is. Flame refuses to export a file whose licence is unknown or forbids it, and lists the credits you owe.
 
 **A whole game.** `flame audio game --add materials interface engines zones`, fill in `sounds/game.json`, then `flame audio export`. You get footsteps, landings, slides and breaks for each material, menu sounds, engines in crossfading layers, places with far-off sounds that never repeat, music with bars and loops, and the runtime that plays them. [How it plays](../.claude/skills/flame-audio/references/roblox.md).
@@ -133,8 +135,8 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 1. `kit.py`: the blocks a script calls. They write `sound.json` and nothing else.
 2. `recipe.py`: the file format, its checks and moments.
-3. `synth.py`, `sources.py`, `nature.py`, `made.py`, `mouth.py`: generators. Contacts are modes and bursts, water is bubbles, throats are folds in front of a mouth that opens. Every generator takes a seed and a size.
-4. `dsp.py`: processors, places, limiter.
+3. The physics: `bodies.py` (solids and plates solved for how they ring, and contacts that press), `flesh.py` (skin, ribs, cloth), `breakage.py` (cracks that run and pieces that fall), `air.py` (turbulence, blades, shock waves), `discharge.py` (blasts, sparks, thunder), `synth.py` (the tools). On top, the generators a layer can name: `sources.py`, `nature.py`, `made.py`, `mouth.py`, and `recordings.py` for real ones. Every generator takes a seed and a size.
+4. `dsp.py`: processors and limiter; `acoustics.py`: what a place does to a sound, from its size and its walls.
 5. `render.py`: each layer in its own process, cached by what it depends on; then the mix: groups that give way, room made around voices and glass, spaces, master.
 6. `meters.py`, `check.py`, `ear.py`, `picture.py`: loudness, spectrum, faults, contrast, masking, what a sound is taken for, pictures.
 7. `study.py`, `review.py`, `library.py`, `work.py`: clips, critic rounds, references, versions.
@@ -160,7 +162,7 @@ These are times on a computer that makes sounds. What the sounds cost inside Rob
 
 - **Measured offline:** levels, peaks, loops without a seam, timing against the clip, licences, file limits, the same result from the same seed. `tests/test_audio.py`, `tests/test_audio_game.py`.
 - **Simulated Roblox:** the shipped Luau plays every packed sound, engine, zone and track against stand-in instances. Not Studio.
-- **Listening:** the "ear" is a small network, [YAMNet](../src/flame_audio/data/NOTICE.md), that says what a sound resembles. It has no taste, and Flame never claims to have listened. One person has: the owner of Flame says the clips sound good (25 December 2026). No scores, no listening test.
+- **Listening:** the "ear" is a small network, [YAMNet](../src/flame_audio/data/NOTICE.md), that says what a sound resembles. It has no taste, and Flame never claims to have listened. One person has: the owner of Flame first called the clips good (25 December 2026), then found the sounds cheap, "like a phone speaker" (26 December). The physics and the recordings are the answer to that, and the owner has not judged them yet. No listening test.
 - **Roblox Studio, a phone: open.**
 
 ## Limits

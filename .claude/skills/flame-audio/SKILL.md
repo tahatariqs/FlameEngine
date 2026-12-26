@@ -5,7 +5,7 @@ description: Create, change, mix, check and pack sound for Roblox games and clip
 
 # Making sound with Flame Audio
 
-Someone shows you a clip or describes a moment. You give back sound that makes it feel ten times bigger. Flame makes every sound from nothing: no downloads, no licences, no asset hunting. You write one short Python script out of finished blocks; Flame plays, mixes, checks and packs it.
+Someone shows you a clip or describes a moment. You give back sound that makes it feel ten times bigger. Flame works out how each thing really sounds, from what it is made of, how big it is and how hard it is hit, and lays real recordings it brought along quietly under that. No downloads, no asset hunting. You write one short Python script out of finished blocks; Flame plays, mixes, checks and packs it.
 
 You probably cannot hear. That is fine as long as you are honest about it: Flame shows you pictures of the sound, measures it, and has a small listening machine that says what a sound will be *taken for*. Never say that something "sounds great". Say what you built, what was measured, and ask the person to listen.
 
@@ -38,6 +38,8 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 - **`at` is when it is seen.** Swings, falls and charges start early by themselves. Within 40 ms the eye and ear agree.
 - **Size by what it is:** 1 a person, 3 a car, 6 a house, 10 a mountain. Bigger is deeper, slower and longer, not just louder.
 - **Repeat with difference.** Five hits in a row: change size, side (`pan`) and level, and let the last be the biggest.
+- **Use the block that says what happens, not the nearest loud one.** A body going through a wall is `slam(at, into="concrete", through=True)`, not an `impact`. Steel on steel is `clash`. A body that drops is `bodyfall`. Each brings its own cloth, bones, air, wall and pieces, a few thousandths of a second apart, which is what makes a hit feel filmed.
+- **Say what it is made of.** `material=`, `into=`, `floor=` and `mood=` change the physics, not just the colour. The wrong one is the usual reason a sound feels fake.
 - **Then the small things, and falling.** After a blast: stones landing, dust, a last shimmer, the place breathing again. Each quieter than the one before; an aftermath that stays loud makes the hit small.
 
 ```python
@@ -74,7 +76,16 @@ Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows tw
 | a note complains about something you meant | `s.fine("monitor")`, or the note's own name |
 | it is wrong at 6 seconds | `flame audio check <id> --from 5.5 --to 7`: that part's picture, and what it is taken for moment by moment |
 | exactly when does it hit? | `flame audio watch clip.mp4 --from 2.5 --to 3`: every single picture |
+| too clean, or too real | the real recordings are the layers called `real`: `s.level("slam/real", 4)`, or `Sound(..., recordings=False)` for none at all |
 | use my file | `flame audio import file.wav --licence ...`, then `s.play("audio/file.wav", at)`. It is made as loud as everything else; `even=False` leaves it as it is |
+
+## Real recordings
+
+Every block already lays the right ones under what it makes, so start there. `s.layer("door", "real", 2.0, 1.2, gain=-10, of="slam")` plays one by itself; `flame audio blocks real` lists the families. Bring in another file only when all three are true:
+
+1. **Nothing here makes that sound.** Check `flame audio blocks` and `flame audio library find` first.
+2. **It is free for a game that earns money.** CC0 or public domain, stated on the page you got it from. Write that down: `flame audio import bell.wav --licence cc0 --author "name" --source "https://..."`. Not sure means no. Nothing cut from a film, a game or a video.
+3. **It is good and it fits.** Finding a file called "fire" is not enough. `flame audio check bell.wav` first: hiss under it, a cut-off end, somebody else's echo or clipping, and it stays out. Then lay it 6 to 12 dB under Flame's own sound for the same thing, in the same `space`, and make it earn its place: if the picture and the listening machine are no better with it, take it out.
 
 Words for `s.feel`: `flame audio blocks words`. For anything finer, `s.layer(name, source, at, seconds, gain, chain=[...])` reaches every source and processor: `flame audio blocks sources processors`, and [design](references/design.md).
 
@@ -88,4 +99,4 @@ Words for `s.feel`: `flame audio blocks words`. For anything finer, `s.layer(nam
 - The listening machine says what a sound *resembles*. It is not a judge of taste, and neither are you unless you heard it.
 - `basis: read` in a critic's answer means nobody listened. Say so when you give the score.
 - Flame uploads nothing. Sounds are silent in a game until the person imports the files and fills in their own asset IDs. Never invent an ID.
-- Only import files the person owns or whose licence allows it. Never fetch another game's audio.
+- Flame Audio's own recordings are CC0; every one, with its maker, is listed in `data/shelf/SOURCES.md` inside the installed package. Only import files the person owns or whose licence allows it. Never fetch another game's audio.

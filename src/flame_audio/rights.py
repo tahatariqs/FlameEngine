@@ -62,4 +62,4 @@ def may_ship(s, recs: list[str]) -> tuple[list[Diagnostic], str]:
             notes.append(Diagnostic("warning", "changed-file", f"{r} is not the file its licence note was written for.", r, "Import it again so the note is right."))
         if d:
             lines.append(f"- `{r}`: {k}" + (f", by {d['author']}" if d.get("author") else "") + (f", {d['source']}" if d.get("source") else "") + (" **Credit them in your game's description.**" if credit else ""))
-    return notes, "# Credits\n\nEvery sound that is not in this list was made from nothing by Flame Audio and is yours to use.\n" + ("\n## Recordings\n\n" + "\n".join(lines) + "\n" if lines else "")
+    return notes, "# Credits\n\nEvery sound that is not in this list was made by Flame Audio, some of them with CC0 recordings that came with it under them, and is yours to use without a credit.\n" + ("\n## Recordings\n\n" + "\n".join(lines) + "\n" if lines else "")
