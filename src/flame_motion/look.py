@@ -506,6 +506,9 @@ def thing_shapes(q: dict, t: float):
             yield f * CF((0, 0, -along)), mesh, rgb(c), 0.0, made
     for size, at, c, *turn in q.get("boxes", []):
         yield f * CF((at[0], at[1], -at[2]), euler_yxz(turn[0]) if turn else None), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0), q.get("made", "wood")
+    if q.get("parts"):  # blocks, wedges, cylinders and balls: a car
+        from . import cars
+        yield from cars.shapes(q["parts"], f)
     if q.get("clothes"):  # something that was worn, on its own now
         yield from worn(dict.fromkeys(R15, f), q["clothes"], avatar.usual())
 

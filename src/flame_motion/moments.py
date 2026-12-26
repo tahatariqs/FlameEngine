@@ -482,7 +482,9 @@ def moments(shot) -> list[dict]:
     out = [_met(shot, h, S) for h in hits if h.get("who") in {a.who.id for a in shot.acts.values()} and "where" not in h and not h["id"].startswith(("step", "whoosh", "scrape"))]
     out += [_placed(shot, h, S) for h in shot.hits if "where" in h or not h.get("who")]
     out += _lines(shot) + _strokes(shot)
-    said = [(m["t"], m["who"]) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]
+    for q in shot.engines:  # a car is heard the whole time, as fast as it goes
+        out.append({"kind": "engine", "id": q["id"], "t": 0.0, "until": round(shot.seconds if q["crash"] is None else q["crash"], 3), "speed": max(v for _, v in q["speed"]) * 110, "power": 1.0, "at": _v((q["at"][0], 1.0, -q["at"][1])), "way": [0, 1, 0], "normal": [0, 1, 0], "revs": q["speed"]})
+    said = [(m["t"], m.get("who")) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]
     for a in shot.acts.values():
         sw = _swings(shot, a)
         for h in shot.hits:  # the swing that a blow is: of all limbs the fastest one just before it
@@ -520,7 +522,7 @@ def moments(shot) -> list[dict]:
         elif a.halves["opens"] < 0:  # they came apart before this picture: the blood goes on where it was
             out.append({"kind": "pool", "id": "pool", "who": a.who.id, "t": 0.0, "at": _v(p), "way": [0, 1, 0], "normal": [0.0, 1.0, 0.0], "floor": round(S.floor(p)[0], 3), "power": 1.0, "wounds": rows, "since": round(-a.halves["opens"], 3)})
     last: dict = {}
-    for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
+    for m in sorted((m for m in out if m["kind"] in ("land", "fall") and m.get("who")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
         was = last.get(m["who"])
         if was and m["t"] - was["t"] < (0.1 if m["kind"] == "land" else 0.4) and m["kind"] == was["kind"]:
             if m["kind"] == "land" and m["t"] == was["t"]:
@@ -685,6 +687,8 @@ def in_film(f, shot) -> list[dict]:
         for a in ("until", "peak"):
             if a in m:
                 k[a] = round(shot.to_film(m[a]) + shot.start, 4)
+        if "revs" in m:  # seconds from its own start
+            k["revs"] = [(round(shot.to_film(a) - shot.to_film(m["t"]), 3), v) for a, v in m["revs"]]
         k.pop("path", None)
         out.append(k)
     return out

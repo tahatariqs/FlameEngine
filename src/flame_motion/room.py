@@ -205,7 +205,8 @@ def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, 
     c, fov = cam or f.camera(shot, t)
     i = shot.drawing(t)
     gone = shot.away(i)
-    at = [shot.frames(a, i)["Root"].p for a in shot.acts.values()]
+    from . import cars
+    at = [shot.frames(a, i)["Root"].p for a in shot.acts.values()] or cars.middles(shot, t)
     if over is not None:
         if getattr(over, "gone", None) != gone:
             over.gone = set(gone)
@@ -234,6 +235,13 @@ def _went(shot, i: int, t: float, fps: float = 24.0) -> list[tuple]:
             for x in (1.4, 2.6, 3.8):
                 p, o = blade(a, B).at((0, 0, -x)), blade(a, A).at((0, 0, -x))
                 out.append((p, (p - o) * k, 0.45))
+    from . import cars
+    for q in shot.things:  # a car the camera goes along with is sharp, and the street streams past it
+        if q.get("car") and "-body" in q["id"] and q["keys"][0][0] <= t <= q["keys"][-1][0]:
+            a, b = cars.frame_of(q["keys"], t - 1 / fps), cars.frame_of(q["keys"], t)
+            for z in (-5.4, -1.8, 1.8, 5.4):
+                p = b.at((0, 2.2, z))
+                out.append((p, p - a.at((0, 2.2, z)), 3.6))
     return out
 
 
@@ -283,7 +291,8 @@ def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: in
 
 def _beside(shot, t: float):
     """A still camera beside everybody in a shot, for judging distances and heights."""
-    ps = np.array([shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()] or [(0, 3, 0)])
+    from . import cars
+    ps = np.array([shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()] or cars.middles(shot, t) or [(0, 3, 0)])
     along = np.array([1.0, 0, 1.0]) * (ps[-1] - ps[0])
     along = along / np.linalg.norm(along) if np.linalg.norm(along) > 0.3 else np.array([0, 0, 1.0])
     mid = ps.mean(0)

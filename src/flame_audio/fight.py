@@ -22,7 +22,7 @@ def _made(m: dict, otherwise: str) -> str:
 
 
 PLACES = {  # where a fight of Flame Motion stands: (the air of it, the room it rings in, what the floor is made of)
-    "forest": ("night-forest", "forest", "dirt"), "train": ("train", "tight", "wood"), "corridor": ("room", "corridor", "stone"), "dojo": ("room", "hall", "wood"), "rooftop": ("city", "outdoor", "concrete")}
+    "forest": ("night-forest", "forest", "dirt"), "train": ("train", "tight", "wood"), "corridor": ("room", "corridor", "stone"), "dojo": ("room", "hall", "wood"), "street": ("city", "outdoor", "concrete"), "rooftop": ("city", "outdoor", "concrete")}
 
 
 def script(sid: str, title: str | None, seconds: float, clip: str, effect: str | None, moments: Path, called: str, about: str | None = None) -> str:
@@ -213,6 +213,15 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
             s.slash(t, size=1.6, into="flesh", metal=False, gain=g, pan=pan, name="wound")
             if m.get("burning"):
                 s.ignite(s.when(t) + 0.02, size=2.0, gain=g - 5, pan=pan, name="wound-fire")
+        elif kind == "engine":  # a car for as long as it is there: gears, load and revs follow its speed
+            L = max(0.4, min(m["until"], s.seconds - t) - m["t"])
+            s.drive(t, L, speed=[[a, min(1.0, v)] for a, v in m["revs"] if a <= L], gain=g - 5, pan=pan, name="car")
+        elif kind == "skid":
+            s.skid(t, max(0.2, m["until"] - m["t"]), size=0.9 + 0.15 * p, gain=g - 5 + 2 * min(1.5, p), pan=pan, name="skid")
+        elif kind == "crash":
+            s.slam(t, into="metal", power=min(2.4, 0.8 + 0.8 * p), size=1.8, through=True, gain=g + 1, pan=pan, name="crash")
+            s.layer(s._name("crash-glass"), "fracture", s.when(t) + 0.01, 0.9, g - 6, pan, "the windows go", material="glass", size=1.2, rate=90, bus="impacts")
+            s.layer(s._name("crash-low"), "sub", t, 0.7, g - 5, 0, "the weight of a car", size=2.6, turn=1.2, bus="impacts")
         elif kind == "steam":
             s.breathe(t, seconds=1.2, pace=0.8, gain=g - 4, name="breath")
         elif kind == "charge":

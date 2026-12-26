@@ -368,6 +368,7 @@ class Shot:
         self.things: list[dict] = []
         self.lines: list[dict] = []
         self.strokes: list[dict] = []
+        self.engines, self.rubber, self.driven = [], [], set()  # cars, see cars.py
         self.lights: list[tuple] = []
         self.days: list[tuple] = []
         self.hits: list[dict] = []
@@ -575,7 +576,9 @@ class Shot:
         """What broke in the shots before and lies near: put back into this one."""
         at = [a.at(0.0) for a in self.acts.values()]
         n = self.fight.shots.index(self) + 1
-        self.things += [q for k, q in self.fight.wreck if k < n < q.get("taken", 1e9) and any(math.dist((q["keys"][0][1][0], q["keys"][0][1][2]), p) < 40 for p in at) and q not in self.things]
+        self.things += [q for k, q in self.fight.wreck if k < n < q.get("taken", 1e9) and (not at or any(math.dist((q["keys"][0][1][0], q["keys"][0][1][2]), p) < 40 for p in at)) and q not in self.things]
+        if self.link and self.fight.cars and not self.driven and n > 1:  # a shot that was put in between: the cars stand as they stood
+            self.things += [{**q, "keys": [(0.0, *q["keys"][-1][1:]), (self.seconds, *q["keys"][-1][1:])]} for q in self.fight.shots[n - 2].things if q.get("car") and q.get("stays")]
 
     def impact(self, at, power: float = 1.0) -> None:
         """An impact frame: for two or three pictures the world is nothing but black, white and one colour. For the one or two heaviest blows of a fight."""
@@ -941,7 +944,8 @@ def load(script: Path) -> "Fight":
         f = MADE[-1]
     finally:
         MADE.clear()
-    if f is not None:
+    if f is not None and f.shots:
+        cars.park(f.shots[-1])
         cuts.join(f)
     if f is None:
         raise FlameError(f"{script.name} makes no Fight.", "no-fight", str(script), 'Start it with f = Fight("id") and end it with f.save().')
@@ -970,6 +974,7 @@ class Fight:
         self.gone: set[str] = set()  # tagged parts that are broken for good
         self.strung: list[dict] = []  # threads that hang in the place from a shot on, see `hang`
         self.embers: bool | str = False  # they burn: True, or who set them on fire
+        self.cars: dict = {}
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.blood = True  # wounds, blood and dark red cut faces; False for a game that must stay without them
@@ -1037,6 +1042,8 @@ class Fight:
         It goes on where the last one stopped: whoever has to be somewhere else, or up from the floor, is seen getting there first, in a short shot that is put in
         between by itself. fresh=True is a real cut to another time or place, plain=True leaves only this one cut as it is."""
         on = self.on if on is None else on
+        if self.shots:
+            cars.park(self.shots[-1])
         s = Shot(self, round(seconds * 24) / 24, name or f"shot-{len(self.shots) + 1}", on)
         s.start = round(sum(q.length for q in self.shots), 6)
         s.without |= self.gone
@@ -1160,4 +1167,4 @@ def s_follow(s: Shot, v, t: float) -> np.ndarray:
     return p + a.place.r @ spot3(off)
 
 
-from . import beats, pairs, powers  # noqa: E402,F401  what two do together adds itself to Shot, and finished pieces to Fight
+from . import beats, cars, pairs, powers  # noqa: E402,F401  what two do together adds itself to Shot, and finished pieces to Fight

@@ -13,6 +13,7 @@ from flame.core import Diagnostic, FlameError, digest, find_root, read_json, wri
 from flame.motion import compile_clip, keyframe_sequence, load_clip
 
 from . import check, look
+from . import ask as words_of
 from .ask import draft, is_fight
 from .kit import STANCES, WEAPONS, Move, _pick
 
@@ -322,6 +323,11 @@ class Studio:
         weapon = weapon or next((w for w in WEAPONS if w in words or w + "s" in words), None) or ("sword" if words & {"slash", "stab", "blade", "cut", "swordfight"} else None)
         if ask_ := next((t for t in (ask, title, mid.replace("-", " ")) if t and is_fight(t)), None):
             return write_text(f, draft(mid, title, ask or ask_))
+        said = ask or title or mid.replace("-", " ")
+        if words_of.is_drive(said):
+            return write_text(f, words_of.drive_draft(mid, title, ask))
+        if words_of.is_ability(said):
+            return write_text(f, words_of.ability_draft(mid, title, ask))
         lines, st = _first_draft(words, weapon)
         stance = stance or st
         args = [repr(mid)] + ([f"weapon={weapon!r}"] if weapon else []) + ([f"stance={stance!r}"] if stance and not weapon else []) + ([f"title={title!r}"] if title else []) + ([f"about={ask!r}"] if ask else [])

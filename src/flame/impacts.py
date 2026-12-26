@@ -85,6 +85,29 @@ def _slide(s, m, c):
         s.scuff(m["t"], m["path"], m["power"], _dust(m, c))
 
 
+def _skid(s, m, c):
+    """Tyres that slide: white smoke rolls up behind them and hangs in the air, thicker the faster they go."""
+    p, path = m["power"], m["path"]
+    s.scuff(m["t"], path, 1.15 * p, "#E6E8EC")
+    n = max(2, min(9, int((path[-1][0] - path[0][0]) / 0.12)))
+    for i in range(n):
+        t, at = path[min(len(path) - 1, int((i + 0.5) / n * len(path)))]
+        s.puff(t, (at[0], at[1] + 0.8, at[2]), 2.2 + 1.5 * p, 3, (2, 7 + 3 * p), 0.8 + 0.3 * p, "#E6E8EC", 0.42, way=(0, 1, 0), spread=100, reach=0.9)
+
+
+def _crash(s, m, c):
+    """Metal into something hard: a burst of glass and paint, sparks, dirty dust, and steam out of the front."""
+    n, p, at = m["normal"], m["power"], m["at"]
+    down = m.get("floor", 0.0) - at[1]
+    s.debris(m["t"], at, int(24 * p), (0.06, 0.3), (18, 44 * p), 0.35, 62, (0.8, 1.7), down, 2.4, colors=["#DCE8F2", "#A9BACB", "#3A3F4B"], direction=[n[0], 0.5, n[2]], spread=75, low=False)
+    s.rays(m["t"], at, int(20 * p), 2.6, (40, 95), (0.12, 0.3), "#FFC46A", 2.2, (70, 70), n)
+    s.puff(m["t"], at, 4.0 * p, int(9 * p), (10, 26 * p), 0.6, "#8D8A86", 0.55, way=(n[0], 0.3, n[2]), spread=95, reach=1.2)
+    s.puff(m["t"] + 0.04, (at[0], m.get("floor", 0.0) + 0.5, at[2]), 3.2 * p, int(8 * p), (8, 22), 0.8, "#A79F94", 0.4, way=(n[0], 0.05, n[2]), spread=130, reach=1.4)
+    s.light(m["t"], 0.16, [a + b * 3 for a, b in zip(at, n)], 3.2 * p, 24, "#FFE2B0")
+    for i in range(6):
+        s.puff(m["t"] + 0.25 + 0.28 * i, (at[0] + n[0] * 2.4, at[1] + 1.2, at[2] + n[2] * 2.4), 1.6 + 0.25 * i, 2, (3, 8), 0.9, "#E8EBEF", 0.34, way=(0, 1, 0), spread=30, reach=1.6)
+
+
 def _swing(s, m, c):
     if m.get("burning"):
         long = sum(math.dist(k[1], k[2]) for k in m["path"]) / len(m["path"])
@@ -416,7 +439,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "rift": "the sky or the air tears open and something looks out (inside=\"eye\", \"fire\", \"void\", \"nebula\"; seconds=)", "charge": "the element gathers round somebody (seconds=)", "ring": "a shock ring over the ground",
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
-BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "split": _split, "pool": _pool, "ignite": _ignite}
 
 
@@ -540,7 +563,7 @@ def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prom
     total = shots[-1][1]
     s = Scene(id, seconds=total, world="void", caster=None, root=root, palette="#E8E2D8", title=title, prompt=prompt)
     s.view = view
-    for i, (a, _, _) in enumerate(shots):
+    for i, (a, *_) in enumerate(shots):
         s.mark(f"shot-{i + 1}", a)
     for i, (_, b, moments, *more) in enumerate(shots):
         fresh = bool(more and more[0])

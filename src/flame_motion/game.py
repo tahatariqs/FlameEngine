@@ -151,13 +151,19 @@ def _thing(q: dict) -> dict:
     K, boxes = q["keys"], []
     p, r = K[0][1], K[0][2]
     f = CF((p[0], p[1], -p[2]), euler_yxz(r))
-    for c, (v, *_), col, glow, *_ in thing_shapes(q, K[0][0]):
+    for shape, size, at, color, turn, made, glow in q.get("parts", []):
+        boxes.append({"size": r3(size), "at": [round(at[0], 3), round(at[1], 3), round(-at[2], 3)], "turn": r2(turn), "color": color, "glow": glow, "shape": shape, "made": made})
+    for c, (v, *_), col, glow, *_ in thing_shapes({**q, "parts": None}, K[0][0]):
         lo, hi = np.min(v, 0), np.max(v, 0)
         at = f.inverse() * c
         size = np.linalg.norm(at.r, axis=0) * (hi - lo)
         turn = at.r / np.linalg.norm(at.r, axis=0)
         boxes.append({"size": r3(np.maximum(size, 0.03)), "at": r3(at.at((lo + hi) / 2)), "turn": r2(euler_of(turn)), "color": "#%02X%02X%02X" % tuple(int(round(255 * max(0, min(1, x)))) for x in col), "glow": glow})
-    return {"id": slug(q["id"]), "keys": [(round(t, 4), [a[0], a[1], -a[2]], [float(x) for x in e]) for t, a, e in K], "boxes": boxes, "stays": bool(q.get("stays")), "stuck": q.get("stuck")}
+    return {"id": slug(q["id"]), "keys": [(round(t, 4), [a[0], a[1], -a[2]], [float(x) for x in e]) for t, a, e in K], "boxes": boxes, "stays": bool(q.get("stays")), "stuck": q.get("stuck"), "car": q.get("car")}
+
+
+def _stuff(x: dict) -> str:
+    return "Neon" if x.get("glow", 0) > 1 else {"metal": "Metal", "glass": "Glass"}.get(x.get("made"), "SmoothPlastic")
 
 
 def _work(script: str, k: int) -> dict:
@@ -318,10 +324,13 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
                 who, joint, at = q["stuck"]
                 d["bindings"].append({"id": name, "kind": "prop", "parent": who, "part": PART[joint], "offset": r3(at)})
             else:
-                d["bindings"].append({"id": name, "kind": "prop", "parent": "root", "offset": [0, 0, 0], "allowDrive": True})
-                add("path", f"{name}-way", s.start + a, s.start + b, binding=name, face=False, keys=[[round(t - a, 4), x, "linear"] for t, x, _ in K], turn=[[round(t - a, 4), e, "linear"] for t, _, e in K])
+                if q["car"]:  # one name through all shots, so that smoke, lights and a model of your own can go along with it
+                    name = q["id"].removesuffix("-bent")
+                if not any(b["id"] == name for b in d["bindings"]):
+                    d["bindings"].append({"id": name, "kind": "prop", "parent": "root", "offset": [0, 0, 0], "allowDrive": True})
+                add("path", f"{name}-way-{n[0]}" if q["car"] else f"{name}-way", s.start + a, s.start + b, binding=name, face=False, keys=[[round(t - a, 4), x, "linear"] for t, x, _ in K], turn=[[round(t - a, 4), e, "linear"] for t, _, e in K])
             for j, x in enumerate(q["boxes"]):
-                add("shape", f"{name}-{j + 1}", s.start + a, s.start + b, binding=name, shape="Block", material="SmoothPlastic", color=x["color"], size=x["size"], offset=x["at"], rotation=x["turn"], castShadow=True)
+                add("shape", f"{name}-{n[0]}-{j + 1}" if q["car"] else f"{name}-{j + 1}", s.start + a, s.start + b, binding=name, shape=x.get("shape", "Block"), material=_stuff(x), color=x["color"], size=x["size"], offset=x["at"], rotation=x["turn"], castShadow=min(x["size"]) > 0.15)
         if p["lights"] or p["days"]:
             L, D = p["lights"] or [(0.0, 1.0)], p["days"] or [(0.0, 1.0)]
             look = lambda K, t: float(np.interp(t, [k[0] for k in K], [k[1] for k in K]))
@@ -348,7 +357,7 @@ def _wreck(f: Fight, add) -> None:
         until = f.shots[q["taken"] - 1].start if q.get("taken") else f.seconds
         for j, b in enumerate(x["boxes"]):
             c = a * CF(tuple(b["at"]), euler_yxz(b["turn"]))
-            add("shape", f"left-{i + 1}-{j + 1}", f.shots[k - 1].start + f.shots[k - 1].length, until, binding="root", shape="Block", material="Wood" if q.get("made") == "wood" else "SmoothPlastic", color=b["color"], size=b["size"], offset=r3(c.p), rotation=r2(euler_of(c.r)), castShadow=True)
+            add("shape", f"left-{i + 1}-{j + 1}", f.shots[k - 1].start + f.shots[k - 1].length, until, binding="root", shape=b.get("shape", "Block"), material="Wood" if q.get("made") == "wood" else _stuff(b), color=b["color"], size=b["size"], offset=r3(c.p), rotation=r2(euler_of(c.r)), castShadow=True)
 
 
 def _thread(s: Shot, q: dict, point, add, n: list) -> None:

@@ -485,7 +485,7 @@ def _more(name: str):
     return make
 
 
-PLACES = {"forest": forest, "train": train, "corridor": _more("corridor"), "dojo": _more("dojo"), "rooftop": _more("rooftop")}
+PLACES = {"forest": forest, "train": train, "corridor": _more("corridor"), "dojo": _more("dojo"), "rooftop": _more("rooftop"), "street": _more("street")}
 
 
 def about(name: str) -> str:
