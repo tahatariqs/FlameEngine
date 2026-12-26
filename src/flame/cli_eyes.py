@@ -209,6 +209,8 @@ def make_cmd(a):
     p = project(a)
     f = _scene(p, a.effect)
     if not f.exists():
+        if p.effect_path(a.effect).exists():  # a fight, a clip or a finished piece: a first scene would write over it
+            raise FlameError(f"'{a.effect}' is already finished without a scene of its own.", "exists", fix=f"Look at it with flame look {a.effect}, or choose another name for the new one: flame make <name> --ask \"what they want\".")
         f.parent.mkdir(parents=True, exist_ok=True)
         if a.dry_run:
             return Result("make", effect=a.effect, text=[f"Would write a starter {rel(f)}"])

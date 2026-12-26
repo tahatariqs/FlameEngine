@@ -1743,7 +1743,16 @@
                   "ForceField",
                   "CrackedLava",
                   "Granite",
-                  "DiamondPlate"
+                  "DiamondPlate",
+                  "Wood",
+                  "WoodPlanks",
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "size": {
@@ -2893,7 +2902,16 @@
                   "ForceField",
                   "CrackedLava",
                   "Granite",
-                  "DiamondPlate"
+                  "DiamondPlate",
+                  "Wood",
+                  "WoodPlanks",
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "radiusRange": {
@@ -3824,7 +3842,16 @@
                   "ForceField",
                   "CrackedLava",
                   "Granite",
-                  "DiamondPlate"
+                  "DiamondPlate",
+                  "Wood",
+                  "WoodPlanks",
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "speed": {
@@ -4271,7 +4298,16 @@
                   "ForceField",
                   "CrackedLava",
                   "Granite",
-                  "DiamondPlate"
+                  "DiamondPlate",
+                  "Wood",
+                  "WoodPlanks",
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "speed": {
@@ -12422,7 +12458,16 @@
                   "ForceField",
                   "CrackedLava",
                   "Granite",
-                  "DiamondPlate"
+                  "DiamondPlate",
+                  "Wood",
+                  "WoodPlanks",
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "ringRadius": {"type": "number", "minimum": 0.1, "maximum": 100},
