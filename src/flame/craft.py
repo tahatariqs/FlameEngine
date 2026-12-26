@@ -10,11 +10,11 @@ from .rng import stream
 # How the kit is listed: by what a block is for. Everything in here exists in Scene; what is not named here comes last.
 GROUPS = {
     "Made of an element (start here when they name fire, water, blood, lightning, ice, shadow, wind, light, poison, petals)": ["element"],
-    "The big thing itself, finished": ["rift", "sun", "black_hole", "domain", "creature", "hydra", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "breath", "aura", "strike", "explosion", "fireball", "crystal", "seal", "nucleus", "whirlpool", "cleave", "energy_blade"],
+    "The big thing itself, finished": ["rift", "sun", "black_hole", "domain", "creature", "hydra", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "breath", "aura", "strike", "explosion", "fireball", "great_wave", "crystal", "seal", "nucleus", "whirlpool", "ground_portal", "cleave", "energy_blade"],
     "Simulated and moving pictures (what makes it look expensive)": ["fluid", "film", "fire", "smoke", "ink_cloud", "flipbook", "paint"],
     "Cuts and strokes": ["ink_slash", "slash_storm", "screen_cut", "slash", "arc_cut", "whirl", "feathers", "swing", "fire_arc", "blade_fire", "fire_river", "ablaze"],
     "Threads, ribbons, cloth": ["spider_web", "web", "wrap", "cord", "light_ribbons", "threads", "helix", "bolts", "veil", "scraps"],
-    "People and light": ["dissolve", "assemble", "encase", "charge", "act", "perform", "victim", "react", "flinch", "look_of", "hand"],
+    "People and light": ["dissolve", "assemble", "encase", "shatter_body", "drag_under", "act", "perform", "victim", "react", "flinch", "look_of", "portrait", "hand"],
     "The hit": ["ink_frame", "impact_frame", "blast", "flash", "star", "rays", "ring", "hit", "clang", "thud", "dent", "snap", "shatter", "shatter_seal"],
     "The ground": ["crater_pit", "chasm", "crater", "debris_storm", "debris", "upheaval", "veins", "scar", "pool", "lake", "crystals", "frost", "ripple", "heave", "splash", "dust", "puff", "ruin", "scuff", "grind"],
     "The air and what is left": ["embers", "motes", "mist", "pull", "beam", "glow", "light", "sparks", "floaters", "shed"],

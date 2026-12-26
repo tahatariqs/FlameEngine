@@ -1,0 +1,222 @@
+"""Whole deeds, as people ask for them: a wave that towers and breaks, somebody dragged into the ground, somebody frozen who bursts into pieces, somebody
+who comes apart into what the power is made of, and the light that lets a face be seen."""
+from __future__ import annotations
+
+import math
+
+from .rng import stream
+
+# A breaking wave from the side, as (forward, up) in heights of the wave: the trough in front, the hollow face, the tip of the lip (the eighth), the crest, the long back.
+SWELL = [(1.10, 0.0), (0.80, 0.02), (0.55, 0.05), (0.34, 0.10), (0.18, 0.14), (0.04, 0.17), (-0.08, 0.185), (-0.18, 0.19), (-0.28, 0.185), (-0.42, 0.17), (-0.62, 0.14), (-0.90, 0.09), (-1.25, 0.04), (-1.75, 0.0)]
+WALL = [(0.95, 0.0), (0.52, 0.04), (0.24, 0.15), (0.08, 0.33), (0.01, 0.52), (0.02, 0.66), (0.09, 0.75), (0.17, 0.79), (0.10, 0.815), (0.00, 0.80), (-0.18, 0.71), (-0.50, 0.47), (-1.00, 0.19), (-1.75, 0.0)]
+CURL = [(0.98, 0.0), (0.46, 0.03), (0.08, 0.16), (-0.12, 0.40), (-0.07, 0.67), (0.17, 0.87), (0.46, 0.87), (0.70, 0.62), (0.62, 0.92), (0.32, 1.06), (-0.06, 1.00), (-0.46, 0.70), (-1.00, 0.29), (-1.75, 0.0)]
+FALL = [(1.32, 0.0), (0.86, 0.02), (0.44, 0.07), (0.24, 0.24), (0.31, 0.46), (0.60, 0.58), (0.96, 0.46), (1.20, 0.08), (1.17, 0.44), (0.88, 0.70), (0.42, 0.76), (-0.12, 0.58), (-0.80, 0.24), (-1.65, 0.0)]
+SPENT = [(1.60, 0.0), (1.25, 0.03), (0.95, 0.06), (0.70, 0.09), (0.48, 0.10), (0.28, 0.12), (0.10, 0.12), (-0.05, 0.11), (-0.20, 0.11), (-0.40, 0.09), (-0.65, 0.07), (-0.95, 0.05), (-1.30, 0.02), (-1.75, 0.0)]
+BODY = {"torso": [((2.0, 1.6, 1.0), (0, 0.2, 0)), ((2.0, 0.5, 1.0), (0, -0.85, 0))], "head": [((1.2, 1.2, 1.2), (0, 1.65, 0))], "arms": [((1.0, 2.2, 1.0), (-1.5, -0.1, 0)), ((1.0, 2.2, 1.0), (1.5, -0.1, 0))],
+        "legs": [((0.98, 2.0, 1.0), (-0.5, -2.1, 0)), ((0.98, 2.0, 1.0), (0.5, -2.1, 0))]}  # somebody who stands, round the middle of the body
+
+
+class Feats:
+    """Mixed into `flame.kit.Scene`."""
+
+    def _deep(self, p, black=False) -> list:
+        """Colours of a thick liquid of this palette, from its depth to its foam."""
+        from .kit import mix
+        return ["#000000", "#07030F", mix(p.dark, "#000000", 0.5), p.main, p.hot] if black else [mix(p.dark, "#000000", 0.72), mix(p.dark, "#000000", 0.35), mix(p.dark, p.main, 0.62), mix(p.main, p.hot, 0.45), p.hot, "#FFFFFF"]
+
+    @staticmethod
+    def _bark(p) -> list:
+        """Black roots of this palette: only their edge and their cracks burn."""
+        from .kit import mix
+        return ["#000000", mix(p.dark, "#000000", 0.80), mix(p.dark, "#000000", 0.45), mix(p.dark, p.main, 0.35), p.main, p.hot]
+
+    def great_wave(self, at, seconds, a, b, height=30, width=64, breaks=None, palette=None, power=1.0, floor=0.0) -> float:
+        """A giant wave: the water swells at `a`, rears up into a wall, rolls toward `b`, its lip curls over with claws of foam and comes down on `b` at the moment
+        `breaks` (default: 0.72 of the way), then runs out flat. A moving surface that changes shape, with streaks racing up its face, spray off its lip and foam at its foot. For
+        tsunamis, a sea that strikes, and in other palettes a wave of lava, blood, sand or shadow. Let it cross the picture from one side to the other, or come at the camera: from behind
+        nobody sees it curl. Whoever stands at `b` needs `s.move`: they are swept along. Returns the moment it breaks."""
+        p, t, T, H = self.palette(palette or self.pal), self.time(at), seconds, float(height)
+        hit = self.time(breaks) if breaks is not None else t + 0.72 * T
+        B = hit - t
+        A, E = self._spot(a), self._spot(b)
+        far = math.hypot(E[0] - A[0], E[2] - A[2]) or 1.0
+        d = ((E[0] - A[0]) / far, (E[2] - A[2]) / far)
+        n = (-d[1], d[0])
+        r = stream(self.seed, "wave", str(len(self.layers)))
+        rough = [[r.uniform(-1, 1) for _ in range(6)] for _ in range(3)]
+        rails = [-1.0, -0.62, -0.22, 0.22, 0.62, 1.0]
+
+        def grid(shape, other, k, along, tall, lift=0.0):
+            """The whole surface at one moment: six cuts through it from side to side. Its ends are lower, later and less far curled."""
+            out = []
+            for j, s in enumerate(rails):
+                edge = abs(s) ** 2.2
+                own = min(1.0, max(0.0, k - 0.9 * edge + 0.10 * rough[0][j]))
+                h = H * tall * (1.0 - 0.86 * edge) * (1 + 0.09 * rough[1][j])
+                lag = -0.55 * H * edge + 0.10 * H * rough[2][j]
+                line = []
+                for (f0, u0), (f1, u1) in zip(other, shape):
+                    f, u = f0 + (f1 - f0) * own, u0 + (u1 - u0) * own
+                    x = along - 0.70 * H * tall + f * H * (0.55 + 0.45 * tall) + lag
+                    line.append([round(A[0] + d[0] * x + n[0] * s * width / 2, 3), round(floor + lift + u * h, 3), round(A[2] + d[1] * x + n[1] * s * width / 2, 3)])
+                out.append(line)
+            return out
+        left = min(T, self.seconds - t - 0.01) - B
+        stages = [(0.0, SWELL, SWELL, 1.0, 0.0, 0.05), (0.30 * B, SWELL, SWELL, 1.0, 0.16 * far, 0.95), (0.60 * B, WALL, SWELL, 1.0, 0.45 * far, 1.0), (0.84 * B, CURL, WALL, 1.05, 0.78 * far, 1.06), (B, FALL, CURL, 1.05, far, 1.0),
+                  (B + min(0.42, left * 0.45), SPENT, FALL, 1.15, far + 0.30 * H, 0.95), (B + left * 0.9, SPENT, SPENT, 1.0, far + 0.62 * H, 0.30)]
+        poses, keys = {}, []
+        for i, (when, shape, other, k, along, tall) in enumerate(stages):
+            poses[f"w{i}"] = grid(shape, other, k, along, tall, 0.0 if i < 6 else -0.12 * H)  # at the end it sinks into the water, or into the floor
+            keys.append([round(t + when, 4), f"w{i}", "linear" if i else "ease-in-out"])
+        keys = [[q[0], q[1]] for q in keys]
+        ramp, end = self._deep(p), B + left
+        run = [[0, 0, "linear"], [end, round(-0.85 * end, 3)]]
+        ripple = [{"amount": 0.030 * H, "along": 2.0, "across": 3.0, "speed": 1.1, "sharp": 0.4, "direction": [0.2, 0.7, 0.3]}, {"amount": 0.016 * H, "along": 6.0, "across": 5.0, "speed": 1.7, "sharp": 0.3, "direction": [0.3, 0.6, 0.3]}]
+        seen = [[0, 1], [end, 1]]
+        shared = dict(segments=72, across=26, pose=keys, folds=ripple, shapePhase=[[0, 0, "linear"], [end, round(end * 1.2, 3)]])
+        self.add("surface", t, end, (0, 0, 0), "great-wave", asset=self.paint("water-fall", 1024, ramp, seed=4, torn=0.0, turned=1.0, rep=2.0), poses=poses, flow=run, brightness=1.15 * power, opacity=seen, importance=10, **shared)
+        # the lip: claws of foam that reach out of the tip of the curl
+        claws = {}
+        for key, rows in poses.items():
+            claws[key] = []
+            for row in rows:
+                (x0, y0, z0), tip = row[8], row[7]
+                w = [q - o for q, o in zip(tip, (x0, y0, z0))]
+                back = [(o + (q - o) * 0.15) for q, o in zip(tip, (x0, y0, z0))]
+                L = math.sqrt(sum(q * q for q in w)) or 1.0
+                over = 0.20 * H * min(1.0, L / (0.12 * H)) * (1 - 0.85 * abs(rails[rows.index(row)]) ** 2.2)
+                out = [d[0] * 0.8, -0.35, d[1] * 0.8]
+                claws[key].append([[round(o, 3) for o in back], [round(q, 3) for q in tip], [round(q + v / L * over * 0.55 + g * over * 0.4, 3) for q, v, g in zip(tip, w, out)], [round(q + v / L * over + g * over, 3) for q, v, g in zip(tip, w, out)]])
+        self.add("surface", t, end, (0, 0, 0), "wave-lip", asset=self.paint("wave-lip", 1024, ramp, seed=6, turned=1.0, claws=9.0), poses=claws, brightness=1.35 * power, opacity=[[0, 0], [0.30 * B, 0], [0.5 * B, 1], [B, 1], [B + left * 0.3, 0], [end, 0]], importance=9, **{**shared, "segments": 16, "folds": []})
+        # spray off the lip, foam at the foot
+        fog = self.paint("torn-fog", 512, ["#000000", ramp[2], ramp[4], "#FFFFFF"], seed=31, cover=0.5)
+        from .strands import DROP
+        drop = self.paint(DROP, 128, ramp)
+        for j, name in ((1, "wave-spray-a"), (2, "wave-spray-b"), (3, "wave-spray-c"), (4, "wave-spray-d")):
+            for part, at_, what in (("tip", 7, "drops"), ("foot", 1, "foam")):
+                spot = self.point(self._name(f"{name}-{part}"), tuple(poses["w0"][j][at_]))
+                o = poses["w0"][j][at_]
+                self.move(spot, t, [(q[0] - t, tuple(round(v - w, 3) for v, w in zip(poses[q[1]][j][at_], o)), "linear") for q in keys])
+                if what == "drops":
+                    self.add("stream", t + 0.42 * B, 0.62 * B, spot, "wave-drops", asset=drop, rate=[[0, 10], [0.3 * B, 70 * power], [0.62 * B, 90 * power]], lifetimeSeconds=[0.5, 1.3], speed=[0.2 * H, 1.1 * H], spreadDegrees=[80, 80], acceleration=[round(d[0] * H * 0.3, 2), -1.9 * H, round(d[1] * H * 0.3, 2)], drag=1.2,
+                             size=[[0, 0.018 * H], [0.5, 0.013 * H], [1, 0]], orientation="VelocityParallel", squash=1.2, color="#FFFFFF", brightness=1.5, lightInfluence=0, emitter={"shape": "Sphere", "size": [width * 0.16, H * 0.05, width * 0.16], "partial": 1}, space="world", importance=6, low=False if j in (1, 4) else None)
+                    self.add("stream", t + 0.45 * B, 0.60 * B, spot, "wave-mist", asset=fog, rate=16, lifetimeSeconds=[0.5, 1.0], speed=[0.05 * H, 0.35 * H], spreadDegrees=[90, 90], drag=1.5, size=[[0, 0.05 * H], [1, 0.26 * H]], rotationDegrees=[-180, 180], rotationSpeed=[-60, 60], opacity=[[0, 0], [0.2, 0.55], [1, 0]], color="#FFFFFF", brightness=1.1,
+                             lightInfluence=0, emitter={"shape": "Sphere", "size": [width * 0.16, 1, width * 0.16], "partial": 1}, space="world", importance=4, low=False)
+                else:
+                    self.add("stream", t + 0.2 * B, end - 0.35 * B, spot, "wave-foam", asset=fog, rate=[[0, 6], [0.5 * B, 26], [end - 0.35 * B, 5]], lifetimeSeconds=[0.6, 1.2], speed=[0.05 * H, 0.45 * H], spreadDegrees=[70, 70], drag=1.8, acceleration=[0, -0.4 * H, 0], size=[[0, 0.08 * H], [0.4, 0.24 * H], [1, 0.34 * H]], rotationDegrees=[-180, 180], rotationSpeed=[-50, 50],
+                             opacity=[[0, 0], [0.15, 0.8], [0.7, 0.5], [1, 0]], color="#FFFFFF", brightness=1.15, lightInfluence=0, emitter={"shape": "Box", "size": [width * 0.18, 1, width * 0.18], "partial": 1}, space="world", importance=6, low=None if j == 2 else False)
+        for i in range(5):
+            self.shake(t + B * (0.15 + 0.17 * i), (0.15 + 0.16 * i) * power, B * 0.2)
+        mid = lambda k, up: (round(A[0] + d[0] * far * k, 2), round(floor + up, 2), round(A[2] + d[1] * far * k, 2))
+        self.light(t + 0.4 * B, B * 0.75, mid(1.0, H * 0.45), 7 * power, 60, p.hot, [[0, 0], [0.4 * B, 7 * power], [0.75 * B, 3 * power]])
+        # it comes down: the biggest thing it does
+        for i, s in enumerate((0.0, -0.30, 0.30)):
+            q = (E[0] + n[0] * s * width + d[0] * 0.2 * H, floor, E[2] + n[1] * s * width + d[1] * 0.2 * H)
+            self.splash(hit + 0.05 * i, q, H * (1.9 - 0.35 * (i > 0)), H * (0.95 - 0.2 * (i > 0)), min(1.5, self.seconds - hit - 0.1), 1.1 * power, p, sheets=2 if not i else 1, wet=None if p in [self.palette(q) for q in ("sea", "frost", "void")] else ramp)
+        self.shake(hit, 1.8 * power, 0.9)
+        self.ripple(hit + 0.05, (E[0], floor + 0.1, E[2]), width * 1.5, palette=p)
+        return hit
+
+    def ground_portal(self, at, seconds, where, size=16, palette=None, power=1.0, depth=None, close=0.35) -> None:
+        """A dark gate in the floor: a black disk with a burning, torn rim whips open, light and threads turn down into it, and at the end it snaps shut. Whoever stands on it can be
+        pulled through (`drag_under`), climb out (`s.move` upward) or fall. Look at it from above, or nobody sees that it is a hole."""
+        from .kit import mix
+        p, t, T, (x, y, z) = self.palette(palette or self.pal), self.time(at), seconds, self._spot(where)
+        D, open_ = depth or size * 0.9, min(0.32, T * 0.3)
+        black = [mix(p.dark, "#000000", 0.95), mix(p.dark, "#000000", 0.8), mix(p.dark, "#000000", 0.45), p.dark, p.main, p.hot]
+        wide = lambda k: [[0, [size * k * 0.05] * 2, "back-out"], [open_, [size * k] * 2], [T - close, [size * k * 1.03] * 2, "ease-in"], [T, [size * k * 0.02] * 2]]
+        tall = lambda k, h: [[0, [size * k * 0.05, h * 0.2, size * k * 0.05], "back-out"], [open_, [size * k, h, size * k]], [T - close, [size * k * 1.03, h, size * k * 1.03], "ease-in"], [T, [size * k * 0.02, h * 0.3, size * k * 0.02]]]
+        if self.set.get("floor") is not None:  # the stage floor is really opened; in a game the runtime is handed the floor part to open
+            self.set["floor"].setdefault("holes", []).append({"at": [round(x, 3), round(z, 3)], "radius": [[round(t, 3), 0], [round(t + open_, 3), size * 0.44], [round(t + T - close, 3), size * 0.45], [round(t + T, 3), 0]]})
+        self.holes.append((t, "root", [x, y, z], size * 0.44, D))
+        self.add("shape", t, T, (x, y - D, z), "gate-throat", asset=self.asset("flare-ring", base=0.16, curve=0.6, uneven=0.0, tiles=2, around=72), skin=self.paint("water-fall", 1024, black, seed=9, torn=0.0, lean=2.0), blend="alpha", material="Neon", color="#FFFFFF", size=tall(1.0, D), spin=[[0, 0, "linear"], [T, 130 * T]],
+                 scroll=[[0, [0, 0], "linear"], [T, [0, round(0.8 * T, 3)]]], opacity=[[0, 1], [T, 1]], brightness=1.3 * power, importance=8)
+        self.add("card", t, T, (x, y - D * 0.96, z), "gate-deep", asset=self.glow_art, size=wide(0.5), color=p.main, opacity=[[0, 0.8], [T, 0.8]], brightness=1.6 * power, importance=5)
+        for i, (k, s, br) in enumerate(((1.42, 1, 1.0), (1.22, -1, 1.7))):  # its rim: strokes that turn against each other
+            art = self.paint("torn-ring", 1024, p if i else black[1:], seed=5 + 6 * i, inner=0.62, outer=0.95, swirl=2.6, cover=0.62)
+            self.add("card", t, T, (x, y + 0.10 + 0.06 * i, z), "gate-rim", asset=art, blend="additive" if i else "alpha", size=wide(k), spin=[[0, 70 * i, "linear"], [T, 70 * i + s * 160 * T]], opacity=[[0, 1], [T, 1]], brightness=br * power, importance=8 - i)
+        self.whirlpool(t, T, (x, y + 0.02, z), size * 1.5, p, 0.8 * power)
+        self.pull(t, max(0.2, T - close), (x, y - 1, z), size * 1.5, 46 * power, p.hot)
+        self.light(t, T, (x, y + 2.0, z), 7 * power, min(60, size * 2.2), p.main, [[0, 0], [open_, 8 * power], [T - close, 6 * power], [T, 0]])
+        self.dust(t, (x, y + 0.2, z), size * 0.35, 12, (size * 0.4, size * 1.6), 0.9)
+        self.debris(t + 0.02, (x, y + 0.3, z), 22, (0.2, 1.1), (14, 40), 0.8, radius=size * 0.42, colors=p.rock)
+        self.shake(t, 0.7 * power, 0.4)
+        if self.seconds - t - T > 0.12:  # it shuts
+            self.star(t + T - 0.06, (x, y + 0.6, z), size * 1.1, 0.24, p, power=2.6 * power)
+            self.ring(t + T - 0.02, (x, y + 0.2, z), size * 2.6, 0.45, p)
+            self.shake(t + T - 0.03, 0.7 * power, 0.3)
+
+    def drag_under(self, who, at, seconds, size=16, palette=None, power=1.0, pulls=3, arms=7, close=0.35, rock=None) -> None:
+        """Somebody is taken by the ground: a dark gate opens under them, roots shoot out of it, wind round legs, waist and neck, and tear them down in jerks (`pulls`), one last reach of the arms,
+        gone, and the gate snaps shut. For shadows, demons, curses, graves, quicksand. `at` is when the gate opens, `seconds` until it is shut. Film it from above and close,
+        for example `s.cut(at + 0.05, (x - 11, 13, z + 13), (x, 1.5, z), 46)`, and keep the camera there until it is over."""
+        p, t, T, a = self.palette(palette or self.pal), self.time(at), seconds, self._stand_in(who)
+        c = self._place_at(who, t)
+        feet = (c[0], c[1] - 3.0, c[2])
+        self.ground_portal(t, T, feet, size, p, power, close=close)
+        bark, vein = [self.paint("thorn-root", 1024, self._bark(p), seed=11 + i) for i in range(2)], self.paint("light-ribbon", 512, list(p.ramp), seed=5)
+        r, grab, gone = stream(self.seed, "drag", who, str(round(t, 3))), 0.26 * T, T - close - 0.02
+        for i in range(arms):
+            q = 6.283 * (i + r.uniform(-0.2, 0.2)) / arms
+            foot = (feet[0] + math.cos(q) * size * 0.36, feet[1] - 0.6, feet[2] + math.sin(q) * size * 0.36)
+            hold = (who, ((0.5 * math.cos(q), (-2.2, 0.2, 1.1, -1.0)[i % 4], 0.5 * math.sin(q))))
+            late, w = 0.10 * T + 0.025 * i, (1.5, 1.05, 0.8)[i % 3] * size / 16
+            where, to = self._ends(foot, hold)
+            L = gone - late
+            line = dict(to=to, taper=[1.4, 0.45], sag=[[0, round(-5.5 * size / 16, 2)], [grab - late + 0.1, round(-3.2 * size / 16, 2)], [L, -0.4]], bow=round(r.uniform(-2.4, 2.4), 2), sway=0.25, swayRate=1.6, pieces=14, reveal=[[0, 0, "expo-out"], [max(0.05, grab - late), 1], [L, 1]], pluck=[[0, 0], [grab - late, 1.6], [grab - late + 0.4, 0.1], [L, 0.1]])
+            self.add("strand", t + late, L, where, "drag-root", asset=bark[i % 2], width=round(w, 2), tile=round(w * 6, 2), flow=-3.0, opacity=[[0, 1], [L, 1]], brightness=1.5 * power, lit=0.25, blend="alpha", importance=9, **line)
+            if i % 3 == 0:
+                self.add("strand", t + late, L, where, "drag-light", asset=vein, width=round(w * 0.9, 2), tile=round(w * 9, 2), flow=-22.0, opacity=[[0, 1], [L, 1]], color="#FFFFFF", brightness=1.5 * power, blend="additive", zOffset=0.1, importance=6, low=False, **line)
+        self.wrap(who, t + grab, gone - grab, p, 2.1, crush=t + grab + 0.30 * (gone - grab), power=power, coils=4, art="root")
+        # up with a start, then down in jerks, each deeper, each let go a little
+        keys, turn = [(0, (0, 0, 0)), (grab, (0, 0, 0), "expo-out"), (grab + 0.10, (0, 1.6, 0.4), "ease-in-out")], [(0, (0, 0, 0)), (grab, (0, 0, 0)), (grab + 0.10, (-14, 0, 6), "ease-in-out")]
+        room = gone - grab - 0.22
+        for i in range(pulls):
+            q = grab + 0.22 + room * i / pulls
+            deep = -1.0 - 3.6 * (i + 1) / pulls if i < pulls - 1 else -size * 0.85
+            keys += [(q, (0, keys[-1][1][1] + 0.25, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (0, deep, 0), "ease-in-out")]
+            turn += [(q, (6 - 4 * i, 8 * (-1) ** i, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (-12, 14 * (-1) ** i, (-9, 9)[i % 2]), "ease-in-out")]
+            self.shake(t + q, (0.5 + 0.35 * i) * power, 0.25)
+            self.dust(t + q, (feet[0], feet[1] + 0.2, feet[2]), size * 0.3, 7, (8, 22), 0.6)
+            self.light(t + q, 0.28, (feet[0], feet[1] + 3, feet[2]), (8 + 4 * i) * power, 40, p.hot)
+        o = [x - y for x, y in zip(c, self._spot(who))]
+        self.move(who, t, [(k[0], tuple(round(v + w, 3) for v, w in zip(k[1], o)), *k[2:]) for k in keys], turn=turn)
+        self.react(who, [(max(0.0, t - 0.3), "ready"), (t + 0.10 * T, "brace", "back-out"), (t + grab + 0.06, "struggle", "expo-out"), (t + grab + 0.24 + room * (pulls - 1) / pulls, "both-up", "expo-out")])
+        a["visible"][1] = min(a["visible"][1], t + gone + 0.02)
+
+    def shatter_body(self, who, at, palette="frost", power=1.0, mixed=0.35, way=None) -> None:
+        """Somebody made of ice, stone or glass bursts: head, body, arms and legs crack into chunks that still have the colours of their clothes, fly, bounce and lie there. The stand-in is gone
+        from then on (in the game, hide your real character at that moment). `encase` does it by itself when its ice breaks; `mixed` = how much of the palette is in the chunks."""
+        from .kit import mix
+        from .sculpt import Model
+        p, t, a = self.palette(palette), self.time(at), self._stand_in(who)
+        L, col = min(1.9, self.seconds - t - 0.04), a.get("colors", {})
+        if L < 0.15:
+            return
+        base = col.get("all", "#C9CEDA")
+        tint = {"torso": col.get("torso", base), "head": col.get("head", base), "arms": col.get("arms", base), "legs": col.get("legs", base)}
+        ground = self._place_at(who, t)[1] - (0.0 if a.get("standing") else 0.0)
+        for i, (part, boxes) in enumerate(BODY.items()):
+            m = Model(3 + i).part("chunk", "#FFFFFF")
+            for size, at_ in boxes:
+                m.box(size, at_)
+            broken = self.asset("broken-mesh", of=self.sculpt(f"body-{part}", m), cells=(9, 4, 9, 9)[i])
+            self.add("fracture", t, None, who, "body-breaks", asset=broken, scale=1, material="Ice" if palette == "frost" else "Slate", color=mix(tint[part], p.hot, mixed), seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 0.8], [L, 0.1]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0, staggerSeconds=0.03, separate=round(9 * power, 2), speed=[round(5 * power, 2), round(17 * power, 2)], spreadDegrees=60,
+                     crackDirection=[round(v, 2) for v in (way or (0, 9 * power, 0))], spin=[120, 760], gravity=52, drag=0.25, lifetimeSeconds=[round(L * 0.75, 3), round(L, 3)], fadeFraction=0.2, floor=round(-ground + 0.15, 3), edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.3, 0.9], [L, 0.2]], edgeWidth=0.05, importance=9, low=None if i < 2 else False)
+        a["visible"][1] = min(a["visible"][1], t + 0.005)
+
+    def portrait(self, at, seconds, who="caster", color=None, power=1.0, side=1) -> None:
+        """Light for a face: a warm key from the front and the power's own colour along the edge behind them. For every shot where somebody fills the picture: dark clothes before a dark sky are a
+        black hole in the film. `side` = 1 or -1, where the key stands."""
+        p, T = self.pal, seconds
+        fade = lambda k: [[0, 0], [min(0.12, T * 0.3), k * power], [max(T * 0.7, T - 0.2), k * power], [T, 0]]
+        up = 3.0 if who == "caster" else 0.0
+        turn = 0.0 if who == "caster" else math.radians(next((a["rotation"][1] for a in self.actors if a.get("binding") == who and a.get("rotation")), 0.0))
+        def spot(x, y, z):
+            return (who, (round(x * math.cos(turn) + z * math.sin(turn), 2), round(up + y, 2), round(-x * math.sin(turn) + z * math.cos(turn), 2)))
+        self.light(at, T, spot(3.6 * side, 2.6, -6.5), 3.2 * power, 15, "#FFF0DC", fade(3.2))
+        self.light(at, T, spot(-3.4 * side, 3.4, 3.6), 7.0 * power, 13, color or p.main, fade(7.0))
+        self.light(at, T, spot(3.8 * side, 1.0, 3.2), 4.0 * power, 12, color or p.hot, fade(4.0))
+
+
+__all__ = ["Feats"]

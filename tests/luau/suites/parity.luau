@@ -148,6 +148,10 @@ return function(o)
 						local d = Choreo.riverDrift(l, i - 1, (t - l.start) * (i - 1) / 4)
 						same({ d.X, d.Y, d.Z }, want, 2e-3, `{at} drift {i}`)
 					end
+					for i, want in row.tip do
+						local x = Choreo.riverTip(l, l.start + (l.stop - l.start) * (i - 1) / 4)
+						same({ x }, { want }, 1e-4, `{at} tip {i}`)
+					end
 				end
 				if row.u then
 					local out = { p = { {}, {} }, u = {} }

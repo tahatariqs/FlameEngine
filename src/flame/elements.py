@@ -20,7 +20,7 @@ ELEMENTS = {
     "wind": {"palette": ("#0E2A2A", "#4FA08C", "#A8E8D4", "#F0FFFA", "#FFFFFF"), "art": "wind-river", "look": "smoke", "words": "wind|air|storm wind|tornado|gust|breeze|hurricane|cyclone", "about": "long pale strokes that overtake each other, dust, rings"},
     "light": {"palette": "holy", "art": "light-ribbon", "look": "glow", "words": "light|holy|angel|angelic|divine|heaven|god|golden|gold|star|moon|lunar|cosmic", "about": "silk-fine threads of light, stars, shafts from above"},
     "poison": {"palette": "toxic", "art": "blood-river", "look": "ink", "words": "poison|toxic|venom|acid|insect|slime|snake|serpent", "about": "slime that runs and drips, clouds that bloom, bubbles"},
-    "blossom": {"palette": "blossom", "art": "wind-river", "look": "smoke", "words": "flower|petal|petals|cherry|blossom|sakura|love|rose|spring", "about": "pale strokes full of whirling petals"},
+    "blossom": {"palette": "blossom", "art": "petal-river", "look": "smoke", "words": "flower|petal|petals|cherry|blossom|sakura|love|rose|spring", "about": "streams of whirling petals"},
 }
 PETAL = """
 // One petal, notched at the tip.
@@ -97,7 +97,7 @@ class Element:
         blade = len(path[0]) > 2
         w = width or (max(1.8, 1.05 * sum(math.dist(k[1], k[2]) for k in path) / len(path)) if blade else 3.0)
         if self.name == "fire":
-            return s.fire_river(t0, path, power, p, w, lasts, 2.5 if rise is None else rise)
+            return s.fire_river(t0, path, power, p, w, lasts, 2.5 if rise is None else rise, tip=round(min(0.35, 0.4 * max(0.05, path[-1][0] - path[0][0])), 3))
         from .kit import _thin
         T = max(0.05, path[-1][0] - path[0][0])
         q = _thin([(k[0], tuple(k[1]) if not blade else tuple(a + (b - a) * 0.62 for a, b in zip(k[1], k[2]))) for k in path], 60)
@@ -109,15 +109,15 @@ class Element:
         glow = self.name in ("lightning", "light")
         w *= {"lightning": 1.5, "wind": 1.5, "blossom": 1.5, "light": 1.2}.get(self.name, 1.1)
         n = max(8, min(24, round(far / (w * 0.8)) + 6))
-        base = {"tile": round(w * 2.6, 2), "pieces": n, "importance": 9, "widthScale": [[0, 0.45], [0.14, 1], [0.6, 1.05], [1, 0.8]], "opacity": [[0, 1], [0.8, 1], [1, 0]], "drift": [0, fall, 0]}
+        base = {"tile": round(w * (4.2 if self.name == "water" else 2.6), 2), "tipSeconds": round(min(0.35, 0.45 * T), 3), "pieces": n, "importance": 9, "widthScale": [[0, 0.45], [0.14, 1], [0.6, 1.05], [1, 0.8]], "opacity": [[0, 1], [0.8, 1], [1, 0]], "drift": [0, fall, 0]}
         s.add("river", t0, T, head, f"{self.name}-body", asset=arts[0], wear=arts[1:], width=round(w, 2), lifeSeconds=life, flow=round(-w * (6 if glow else 2.2), 2), sway=round(w * (0.12 if glow else 0.04), 3), brightness=self.shine * (0.8 + 0.2 * power), blend="additive" if glow else "alpha", **base)
         again = self.stream_art(seed=8)
-        s.add("river", t0, T, head, f"{self.name}-under", asset=again[0], wear=again[1:], width=round(w * (0.6 if glow else 1.35), 2), lifeSeconds=round(life * 0.8, 3), flow=round(-w * 3.4, 2), sway=round(w * 0.08, 3), brightness=self.shine * (0.9 if glow else 0.62), blend="additive" if glow else "alpha", zOffset=0.2 if glow else -0.3, low=False, **{**base, "tile": round(w * 3.5, 2), "importance": 6})
+        s.add("river", t0, T, head, f"{self.name}-under", asset=again[0], wear=again[1:], width=round(w * (0.6 if glow else 1.35), 2), lifeSeconds=round(life * 0.8, 3), flow=round(-w * 3.4, 2), sway=round(w * 0.08, 3), brightness=self.shine * (0.9 if glow else 0.62), blend="additive" if glow else "alpha", zOffset=0.2 if glow else -0.3, low=False, **{**base, "tile": round(w * (5.6 if self.name == "water" else 3.5), 2), "importance": 6})
         self.bits(t0, T, head, w, power, min(1.0, life * 1.6))
         s.light(t0, T + life * 0.8, head, 3.5 * power, min(60, 14 + 5 * w), p.main, [[0, 1.5 * power], [T, 3.5 * power], [T + life * 0.8, 0]])
 
-    def bits(self, at, seconds, where, size=3.0, power=1.0, life=0.8, burst=0) -> None:
-        """What it throws off: embers, drops, petals, splinters, sparks. `burst` = that many at once instead of a stream."""
+    def bits(self, at, seconds, where, size=3.0, power=1.0, life=0.8, burst=0, grain=1.0) -> None:
+        """What it throws off: embers, drops, petals, splinters, sparks. `burst` = that many at once instead of a stream, `grain` = how big each is."""
         s, p = self.s, self.pal
         art, look, fall, z = {
             "fire": (s.fleck_art, "glow", 7, 0.07), "water": (None, "drop", -34, 0.09), "blood": (None, "drop", -46, 0.09), "poison": (None, "drop", -26, 0.09), "lightning": (s.streak_art, "streak", 0, 0.05), "light": (s.fleck_art, "glow", 3, 0.06), "ice": (None, "leaf", -20, 0.10), "shadow": (None, "leaf", 3, 0.13), "wind": (s.streak_art, "streak", 0, 0.04), "blossom": (None, "petal", -4, 0.12)}[self.name]
@@ -128,7 +128,7 @@ class Element:
             art = s.paint("ink-leaf", 256, self._ramp() if self.black else [p.dark, p.main, p.hot, "#FFFFFF", "#FFFFFF"])
         elif look == "petal":
             art = s.paint(PETAL, 128, [p.dark, p.main, p.hot, "#FFFFFF"])
-        shine = look in ("glow", "streak")
+        shine, z = look in ("glow", "streak"), z * grain
         k = dict(asset=art, lifetimeSeconds=[life * 0.5, life * 1.4], speed=[size * 1.2, size * (9 if burst else 4)], spreadDegrees=[180, 180], acceleration=[0, fall, 0], drag=2.6 if look != "petal" else 3.5, space="world", emitter={"shape": "Sphere", "size": [size * 0.6] * 3, "partial": 1}, size=[[0, round(size * z, 3)], [0.6, round(size * z * 0.8, 3)], [1, 0]],
                  opacity=[[0, 1], [0.8, 1], [1, 0]], importance=5, lightInfluence=0, low=False)
         k |= {"orientation": "VelocityParallel", "squash": 0.9} if look in ("drop", "leaf", "streak") else {"rotationDegrees": [-180, 180], "rotationSpeed": [-300, 300]}
@@ -206,7 +206,7 @@ class Element:
             head = s.point(s._name("jet"), (0, 0, 0))
             s.move(head, t, path)
             w = size * r.uniform(0.14, 0.26) * (1.5 if glow or self.name in ("wind", "blossom") else 1.15)
-            s.add("river", t, L, head, f"{self.name}-jet", asset=arts[0], wear=arts[1:], width=round(w, 2), lifeSeconds=round(max(0.08, min(seconds * 0.5, s.seconds - t - L - 0.03)), 3), widthScale=[[0, 0.25], [0.25, 1], [1, 0.75]], opacity=[[0, 1], [0.8, 1], [1, 0]], drift=[0, round(-size * heavy * 0.35, 2), 0], tile=round(w * 2.6, 2), flow=0, pieces=9, brightness=self.shine, blend="additive" if glow else "alpha",
+            s.add("river", t, L, head, f"{self.name}-jet", asset=arts[0], wear=arts[1:], width=round(w, 2), lifeSeconds=round(max(0.08, min(seconds * 0.5, s.seconds - t - L - 0.03)), 3), widthScale=[[0, 0.25], [0.25, 1], [1, 0.75]], opacity=[[0, 1], [0.8, 1], [1, 0]], drift=[0, round(-size * heavy * 0.35, 2), 0], tipSeconds=round(L * 0.5, 3), tile=round(w * 2.6, 2), flow=0, pieces=9, brightness=self.shine, blend="additive" if glow else "alpha",
                   zOffset=0.4, importance=8 if i < 6 else 5, low=None if i < 5 else False)
 
     def charge(self, at, seconds, who="caster", power=1.0, radius=5.0, height=8.0) -> None:
@@ -233,7 +233,7 @@ class Element:
             s.move(head, t + 0.1 * i, keys)
             w = radius * (0.42 - 0.07 * i) * (1.4 if self.name in ("wind", "blossom", "lightning") else 1)
             life = round(max(0.1, min(0.62, s.seconds - t - T - 0.03)), 3)
-            s.add("river", t + 0.1 * i, d, head, f"{self.name}-coil", asset=arts[0], wear=arts[1:], width=[[0, 0], [min(0.3, d * 0.3), round(w, 2)], [d, round(w * 1.15, 2)]], lifeSeconds=life, widthScale=[[0, 0.35], [0.2, 1], [1, 0.45]], opacity=[[0, 1], [0.8, 1], [1, 0]], tile=round(w * 2.6, 2), flow=round(-w * 2, 2), pieces=22, brightness=self.shine * power, blend="additive" if glow else "alpha", importance=9 - i, low=None if i < 2 else False)
+            s.add("river", t + 0.1 * i, d, head, f"{self.name}-coil", asset=arts[0], wear=arts[1:], width=[[0, 0], [min(0.3, d * 0.3), round(w, 2)], [d, round(w * 1.15, 2)]], lifeSeconds=life, widthScale=[[0, 0.35], [0.2, 1], [1, 0.45]], opacity=[[0, 1], [0.8, 1], [1, 0]], tipSeconds=round(min(0.4, d * 0.3), 3), tile=round(w * (4.2 if self.name == "water" else 2.6), 2), flow=round(-w * 2, 2), pieces=22, brightness=self.shine * power, blend="additive" if glow else "alpha", importance=9 - i, low=None if i < 2 else False)
         ground = near(0.08)
         s.whirlpool(t, T, ground, radius * 4.4, self._ramp() if self.black else p, 0.7 * power)
         s.pool(t, T, ground, radius * 3, p, 1.0 * power, 0.8)
@@ -245,6 +245,27 @@ class Element:
             s.fire(t, T, near(0.1), height * 1.15, p, 0.8 * power, wide=1.25, behind=2.4)  # behind them, whichever side the camera is on
         s.light(t, T, near(2.5, radius * 0.6), 5 * power, min(60, radius * 7), p.main)
         s.shake(t, 0.25 * power, T)
+
+    def unmake(self, who, at, seconds=1.6, power=1.0, way=(6, 3, -4)) -> None:
+        """Somebody comes apart into this element, from the head down: into petals, embers, drops of water or blood, sparks, smoke; ice shatters them. A white-hot outline of the body for a
+        blink, then the wind takes it along `way`. The stand-in is gone from then on (in the game, hide your real character at that moment)."""
+        s, p, t = self.s, self.pal, self.s.time(at)
+        if self.name == "ice":
+            return s.shatter_body(who, t, p, power)
+        T = min(seconds, s.seconds - t - 0.05)
+        s.dissolve(t, who, T, "up", p, 700 if self.name != "blossom" else 260, power=0.8 * power)
+        c = s._place_at(who, t) if who != "caster" else s._spot((who, (0, 3, 0)))
+        r, grain = stream(s.seed, "unmake", str(who), str(round(t, 3))), {"blossom": 4.0, "ice": 2.0, "shadow": 2.0}.get(self.name, 1.6)
+        for i, y in enumerate((1.7, 0.6, -0.6, -2.0)):  # it eats its way down, and each part flies off when its turn comes
+            d = T * 0.11 * i
+            spot = (round(c[0], 3), round(c[1] + y, 3), round(c[2], 3))
+            self.bits(t + d, None, spot, 1.5, power, T * 0.75, burst=int(26 * power), grain=grain)
+            self.bits(t + d, max(0.1, T * 0.35), spot, 1.8, 1.3 * power, T * 0.7, grain=grain)
+        for i in range(3):  # and streams of it carry them away
+            a, y = r.uniform(-1, 1), 1.6 - 1.7 * i
+            path = [(T * 0.50 * k / 8, (c[0] + way[0] * (k / 8) ** 1.3 * 1.6 + 1.2 * math.sin(k * 0.9 + 2 * i), c[1] + y + way[1] * (k / 8) * (1.4 + 0.3 * a) + 0.8 * math.sin(k * 1.3 + i), c[2] + way[2] * (k / 8) * 1.4 + 1.2 * math.cos(k * 0.8 + 2 * i))) for k in range(9)]
+            self.trail(t + 0.08 + 0.10 * i, path, 0.8 * power, 1.5, T * 0.42, 1.5)
+        s.light(t, T * 0.7, (c[0], c[1], c[2] + 2), 8 * power, 34, p.main)
 
     def throw(self, at, a, b, width=6.0, seconds=0.9, power=1.0) -> None:
         """A roaring stream of it from one place to another, that ends in a hit."""

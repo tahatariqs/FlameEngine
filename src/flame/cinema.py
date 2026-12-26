@@ -614,10 +614,10 @@ class Cinema(Stage):
         age = t - np.array(ts)
         P = np.array([p + choreo.river_drift(l, i, a) for p, i, a in zip(P, ids, age)])
         q = np.clip(age / l["life"], 0, 1)
-        P, S, q = choreo.through(P, S, q)
+        P, S, q, age = choreo.through(P, S, q, age)
         C = np.column_stack([lin(life(l["color"], q)) * l["brightness"], life(l["opacity"], q)])
         wide = value(l["tracks"]["width"], t)
-        W, U = wide * life(l["widthScale"], q)[:, 0] * (0.08 + 0.92 * np.clip(S / max(1.2 * wide, 1e-6), 0, 1)), (S - l["flow"] * (t - l["start"])) / l["tile"] + l["phase"]
+        W, U = wide * life(l["widthScale"], q)[:, 0] * (0.08 + 0.92 * np.clip(S / max(1.2 * wide, 1e-6), 0, 1)) * choreo.river_tip(l, t - age), (S - l["flow"] * (t - l["start"])) / l["tile"] + l["phase"]
         n = len(l["wear"])
         worn = np.minimum(n - 1, ((q[:-1] + q[1:]) / 2 * n).astype(int))
         for a in range(n):  # every stretch of it wears the picture of its age

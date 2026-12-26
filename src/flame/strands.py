@@ -130,7 +130,7 @@ class Strands:
             far[i] *= f
             ends.append(out(i, 1.0))
             self.cord(t0 + 0.025 * i, T - 0.025 * i if gone is None else seconds - 0.025 * i, tuple(c), ends[-1], width * float(rng.uniform(0.8, 1.25)), palette, power, 0.13, 0 if t0 + seconds >= self.seconds - 0.05 else 0.18, round(size * 0.012, 3), cut=None if gone is None else t0 + gone, cut_at=round(float(rng.uniform(0.3, 0.7)), 2), pluck=pluck, seed=i, plain=True, low=None if i % 2 == 0 else False)
-        rope, shiver = self.paint("blood-cord", 512, self._wet(p)), [[0, 0]]
+        rope = self.paint("blood-cord", 512, self._wet(p))
         for k in range(1, rings + 1):
             f = (k / (rings + 0.55)) ** 0.92
             for i in range(spokes):
@@ -147,11 +147,13 @@ class Strands:
                          sag=round(math.dist(a, b) * float(rng.uniform(0.07, 0.15)), 3), sway=0.12, swayRate=0.4, pieces=4, reveal=[[0, 0.02, "ease-out"], [0.07, 1]], opacity=[[0, 1], [T - d, 1]] if gone is not None or t0 + seconds >= self.seconds - 0.05 else [[0, 1], [T - d - 0.18, 1], [T - d, 0]], brightness=1.25, lit=0.35, importance=5, low=False if i % 2 else None, **({"pluck": hits} if len(hits) > 1 else {}), **loose)
         return ends
 
-    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5) -> None:
+    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5, art="thread") -> None:
         """Threads wind round somebody from the feet to the head, coil over coil, and pull tight; at `crush` (a moment) they bite in: the body is folded up by them. Works on a
-        victim or on "caster". For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`."""
+        victim or on "caster". `art="root"` makes them roots or tentacles (give `width` about 2). For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`."""
         p, t, T = self.palette(palette), self.time(at), seconds
         rope, light, squeeze = self.paint("blood-cord", 512, self._wet(p)), self.paint("blood-pulse", 512, p), None if crush is None else self.time(crush) - t
+        if art == "root":
+            rope = self.paint("thorn-root", 1024, self._bark(p), seed=11)
         up = 3.0 if who == "caster" else 0.0
         for i in range(coils):
             d = min(T * 0.5, 0.09 * i)
@@ -165,8 +167,8 @@ class Strands:
                 where, to = self._ends(foot, head)
                 shared = dict(to=to, spiral=[round(r, 3), side * (2.1 + 0.3 * i), 0.0], phase=round(0.21 * i, 3), pieces=24, importance=7, reveal=[[0, 0.02, "ease-out"], [min(0.30, (b - a) * 0.7), 1]] if not tight else None, opacity=[[0, 1], [b - a, 1]])
                 shared = {k: v for k, v in shared.items() if v is not None}
-                self.add("strand", t + a, b - a, where, "wrap", asset=rope, width=round(width * (0.62 - 0.05 * i) * (1.25 if tight else 1), 3), tile=3.0, flow=2.0, sway=0.05, brightness=1.3, lit=0.35, **shared)
-                if i < 3:
+                self.add("strand", t + a, b - a, where, "wrap", asset=rope, width=round(width * (0.62 - 0.05 * i) * (1.25 if tight else 1), 3), tile=3.0 if art == "thread" else round(width * 4, 2), flow=2.0, sway=0.05, brightness=1.3, lit=0.35, **shared)
+                if i < (3 if art == "thread" else 1):
                     self.add("strand", t + a, b - a, where, "wrap-light", asset=light, width=round(width * 0.9, 3), tile=9, flow=26, color="#FFFFFF", brightness=(2.2 if not tight else 3.4) * power, blend="additive", zOffset=0.1, low=False, **shared)
         if squeeze is not None:
             self.shake(t + squeeze, 0.6 * power, 0.3)
@@ -185,10 +187,11 @@ class Strands:
             ramp = [mix(p.dark, "#000000", 0.75), mix(p.dark, "#000000", 0.5), mix(p.dark, "#000000", 0.2), p.dark, mix(p.dark, p.main, 0.6), p.main]
         return [self.paint(art, 512, ramp, seed=seed, eat=e, **k) for e in eats]
 
-    def fire_river(self, at, path, power=1.0, palette="ember", width=3.0, burns=0.55, rise=2.5, embers=1.0, light=1.0) -> None:
+    def fire_river(self, at, path, power=1.0, palette="ember", width=3.0, burns=0.55, rise=2.5, embers=1.0, light=1.0, tip=None) -> None:
         """Fire that streams where something hot went: a burning blade, a kick, a dragon's flight, a fuse. It lies in the world, keeps flowing, throws
         tongues to both sides, tears open and rises as it dies, and it lights what is near. path = [(seconds from `at`, place)], or the
-        [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs."""
+        [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs, `tip` = its last
+        seconds run out to a point."""
         from .kit import _thin, mix
         p, t0, T = self.palette(palette), self.time(at), max(0.05, path[-1][0] - path[0][0])
         q = _thin([(k[0], tuple(k[1]) if len(k) == 2 else _mix3(k[1], k[2], 0.62)) for k in path], 60)
@@ -199,7 +202,7 @@ class Strands:
         late = self.seconds - 0.02 - t0 - T
         life = lambda k: round(max(0.06, min(burns * k, late)), 3)
         new, old = self._fire(palette), self._fire(palette, eats=(0.05, 0.4), seed=8, dark=True, fat=0.5)
-        base = {"tile": round(w * 2.6, 2), "pieces": n, "blend": "alpha", "importance": 9}
+        base = {"tile": round(w * 2.6, 2), "pieces": n, "blend": "alpha", "importance": 9, **({"tipSeconds": tip} if tip else {})}
         self.add("river", t0, T, head, "fire-back", asset=old[0], wear=old[1:], width=round(w * 1.35, 2), lifeSeconds=life(1.15), widthScale=[[0, 0.5], [0.2, 1], [1, 1.15]], opacity=[[0, 0.92], [0.55, 0.85], [1, 0]], drift=[0, rise * 1.3, 0], sway=w * 0.10, flow=-w * 1.4, brightness=0.9, zOffset=-0.35, low=False, **{**base, "tile": round(w * 3.6, 2)})
         self.add("river", t0, T, head, "fire-body", asset=new[0], wear=new[1:], width=round(w, 2), lifeSeconds=life(1), widthScale=[[0, 0.42], [0.14, 0.95], [0.6, 1.08], [1, 0.8]], opacity=[[0, 1], [0.86, 1], [1, 0]], drift=[0, rise, 0], sway=w * 0.12, flow=-w * 2.2, brightness=1.35, **base)
         self.add("river", t0, T, head, "fire-heart", asset=self.paint("fire-heart", 512, p), width=round(w * 0.62, 2), lifeSeconds=life(0.42), widthScale=[[0, 0.6], [0.2, 1], [1, 0.25]], opacity=[[0, 1], [0.5, 0.7], [1, 0]], drift=[0, rise * 0.6, 0], sway=w * 0.05, flow=-w * 4, brightness=2.2 * power, zOffset=0.2, **{**base, "tile": round(w * 3, 2), "blend": "additive", "importance": 7})

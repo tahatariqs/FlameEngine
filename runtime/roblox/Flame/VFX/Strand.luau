@@ -156,7 +156,10 @@ function Strand.river(cast: any, layer: any, live: any)
 				local q = math.clamp(age / layer.life, 0, 1)
 				m += 1
 				p[m] = place + Choreo.riverDrift(layer, k, age)
-				w[m] = wide * at(layer.widthScale, q) * (0.08 + 0.92 * math.clamp(far / math.max(1.2 * wide, 1e-6), 0, 1))
+				w[m] = wide
+					* at(layer.widthScale, q)
+					* (0.08 + 0.92 * math.clamp(far / math.max(1.2 * wide, 1e-6), 0, 1))
+					* Choreo.riverTip(layer, born)
 				s[m] = (far - layer.flow * (t - layer.start)) / layer.tile + layer.phase
 				o[m], hue[m], worn[m] = at(layer.opacity, q) * cast.alpha, tint or at(layer.color, q), q
 			end

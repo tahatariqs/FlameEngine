@@ -29,6 +29,7 @@ from .glb import write_glb
 from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
+from .feats import Feats
 from .powers import Powers
 from .strands import Strands
 
@@ -276,7 +277,7 @@ class _Shot:
 _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 
-class Scene(Strands, Powers):
+class Scene(Strands, Powers, Feats):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -1482,11 +1483,12 @@ class Scene(Strands, Powers):
         return self.add("liquid", t, T, (x[0], x[1], x[2]), "water", asset=a, glow=glow, glowColor=p.main, opacity=[[0, 1], [T - 0.35, 1], [T, 0]], importance=9, **(look or {}))
 
     # ==== creatures ==================================================================================================
-    def creature(self, name, seconds, path=None, travel=(), shapes=None, shape_keys=None, scale=2.4, length=185, side=(0, 0, -1), jaw=(), head=(), roll=0, at=0, seed=None, glow=None, mouth=None, colors=None, **k) -> str:
+    def creature(self, name, seconds, path=None, travel=(), shapes=None, shape_keys=None, scale=2.4, length=185, side="up", jaw=(), head=(), roll=0, at=0, seed=None, glow=None, mouth=None, colors=None, **k) -> str:
         """A long inked dragon that swims along a path. `travel` is how far its neck has come along the path (studs), `jaw` how wide the
         mouth is (degrees) and `head` turns the head on its neck. Give the head keys that overshoot: the lag of fins, body and whiskers
         follows by itself. Things can ride on it: (name, (0, 0, 40)) is 40 studs behind the head. `colors` paints it in another palette
-        ("ember", "toxic", "holy", ... or your own); without it the dragon is midnight blue with cyan fins."""
+        ("ember", "toxic", "holy", ... or your own); without it the dragon is midnight blue with cyan fins. Its back stays up all along the
+        path; `side` = a direction keeps its right flank turned that way instead (for a path that is seen from one side)."""
         K = scale
         if colors:
             c = self.palette(colors)
@@ -2043,9 +2045,10 @@ class Scene(Strands, Powers):
         self.mist(self.time(at) + grow * 0.4, max(0.5, T - grow * 0.4), _up(where, 0.8), size * 0.45, 5, (size * 0.8, 1, size * 0.8), p, 0.8, 0.30, (0.6, 0.1, 0))
         self.motes(self.time(at) + grow * 0.5, max(0.3, T - grow * 0.5), _up(where, 2), min(60, size * 0.8), (size * 0.8, 5, size * 0.8), 1.2, (0.8, 1.6), 0.22, [p.core, p.hot])
 
-    def encase(self, who, at, until=None, size=(5.0, 7.6, 4.4), palette="frost", power=1.0, seed=None, shards=26) -> None:
+    def encase(self, who, at, until=None, size=(5.2, 8.8, 4.6), palette="frost", power=1.0, seed=None, shards=26) -> None:
         """Ice closes round someone and holds them: a clear block with spikes bursting out of it, shooting up from the feet, ringing bright
-        and cooling. Inside, a `victim` stops moving. At `until` it cracks and flies apart; without it, it stays to the end. `who` is a
+        and cooling. Inside, a `victim` stops moving. At `until` it cracks and flies apart, and a `victim` inside breaks
+        into pieces with it (`shatter_body`); without it, it stays to the end. `who` is a
         victim, or any place (the middle of a body). Freeze several one after another, 0.05 to 0.1 s apart, and let them all break at once."""
         from . import ground
         p, t = self.palette(palette), self.time(at)
@@ -2056,7 +2059,7 @@ class Scene(Strands, Powers):
         n = sum(1 for q in self.layers if q["id"].startswith("ice-block")) + 1
         seed = seed if seed is not None else (n - 1) % 3 + 1  # three different blocks are enough for a crowd
         w, h, d = size
-        key = f"{self.id}-ice-{seed}" + ("" if tuple(size) == (5.0, 7.6, 4.4) else f"-{round(w * 10)}-{round(h * 10)}-{round(d * 10)}")
+        key = f"{self.id}-ice-{seed}" + ("" if tuple(size) == (5.2, 8.8, 4.6) else f"-{round(w * 10)}-{round(h * 10)}-{round(d * 10)}")
         block, spikes = (self.sculpt(f"{key}-{q}", m) for q, m in zip(("block", "spikes"), ground.ice_block(size, seed)))
         up = lambda k, late: [[0, [0.5, 0.03, 0.5], "expo-out"], [0.11 + late, [1.06 * k, 1.16 * k, 1.06 * k]], [0.20 + late, [0.98, 0.95, 0.98]], [0.30 + late, [1, 1, 1]], [T, [1, 1, 1]]]
         rise = [[0, [0, -h * 0.46, 0], "expo-out"], [0.11, [0, h * 0.04, 0]], [0.20, [0, 0, 0]], [T, [0, 0, 0]]]
@@ -2078,6 +2081,8 @@ class Scene(Strands, Powers):
         if until is None or self.seconds - end < 0.25:
             return
         L = min(1.7, self.seconds - end - 0.05)
+        if isinstance(who, str) and any(a.get("binding") == who and a.get("pose") is not None for a in self.actors):
+            self.shatter_body(who, end, p, power)
         for part, col, k in ((block, mix(p.main, p.hot, 0.45), 1.0), (spikes, mix(p.main, p.dark, 0.15), 1.25)):
             a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7))
             self.add("fracture", end, None, who, "ice-breaks", asset=a, scale=1, material="Glass", color=col, seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 1.2], [L, 0.3]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05, separate=round(h * 0.25 * power, 3), speed=_round([h * 1.6 * power * k, h * 5.5 * power * k]), outward=1,
@@ -2380,7 +2385,7 @@ class Scene(Strands, Powers):
         rise = lambda w, h: [[0, [w * 0.45, h * 0.05, w * 0.45], "expo-out"], [up, [w * 1.18, h * 2.10, w * 1.18], "ease-in-out"], [up + 0.16, [w * 0.90, h * 1.92, w * 0.90], "ease-in-out"], *[[round(up + 0.16 + (hold - up - 0.16) * i / 4, 3), [w * k, h * j, w * k], "ease-in-out"] for i, k, j in ((1, 1.06, 2.02), (2, 0.95, 1.95), (3, 1.04, 2.00))],
                              [hold, [w * 0.98, h * 1.94, w * 0.98], "ease-in"], [T, [w * 2.3, h * 0.10, w * 2.3]]]
         for i, (k, tall, twist, speed) in enumerate(((0.92, 1.0, 1.0, 210), (0.62, 1.10, -1.0, -260))):  # an outer wall with gaps and a second one seen through them
-            self.add("shape", t + 0.02 * i, T - 0.02 * i, _up(where, -0.6), "geyser", asset=self.asset("flare-ring", base=(0.62, 0.8)[i], curve=2.2, uneven=(0.30, 0.45)[i], tiles=1, around=72), skin=self.paint("water-rush", 1024, seed=5 + 6 * i, torn=(0.62, 0.15)[i], twist=twist), blend="alpha", material="Neon", color=tint, rotation=[0, round(turn + 90 * i, 1), 0],
+            self.add("shape", t + 0.02 * i, T - 0.02 * i, _up(where, -0.6), "geyser", asset=self.asset("flare-ring", base=(0.62, 0.8)[i], curve=2.2, uneven=(0.30, 0.45)[i], tiles=1, around=72), skin=self.paint("water-fall", 1024, self._deep(p), seed=5 + 6 * i, torn=(0.42, 0.05)[i], lean=twist), blend="alpha", material="Neon", color=tint, rotation=[0, round(turn + 90 * i, 1), 0],
                      size=[[min(q[0], T - 0.02 * i), *q[1:]] for q in rise(width * k, height * tall)], spin=[[0, 0, "linear"], [T - 0.02 * i, round(speed * T)]], scroll=[[0, [0, 0], "linear"], [T - 0.02 * i, [0, round(1.5 * T, 3)]]], opacity=[[0, 1], [T * 0.92, 1], [T - 0.02 * i, 0]], brightness=1.05 * power, importance=8 - i, low=None if i == 0 else False)
         gusts = max(2, min(6, round((hold - up) / 0.36)))
         for i in range(gusts):  # bursts of water racing up the outside, one after another: this is what makes it roar

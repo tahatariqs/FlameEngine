@@ -126,7 +126,8 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "surface":
         out |= compile_surface(layer, eff, seed, start)
     elif kind == "spine":
-        table = choreo.bake_path(L("path") or next(iter(layer["shapes"].values())), L("side", [0, 0, 1]), 1.0)
+        side = None if L("side") == "up" else L("side", [0, 0, 1])
+        table = choreo.bake_path(L("path") or next(iter(layer["shapes"].values())), side, 1.0)
         out |= {"table": table, "length": L("length"), "segments": L("segments", 36), "skin": L("skin"), "finSkin": L("finSkin"), "bellySkin": L("bellySkin"), "mouthSkin": L("mouthSkin"), **({"hide": [round(int(L("hideColor")[i:i + 2], 16) / 255, 4) for i in (1, 3, 5)]} if L("hideColor") else {}), "swayAmount": L("swayAmount", 0), "swayWaves": L("swayWaves", 1.5), "finLag": L("finLag", 0.25), "pulseWidth": L("pulseWidth", 4), "pulseSwell": L("pulseSwell", 0),
                 "heaveAmount": L("heaveAmount", 0), "heaveWaves": L("heaveWaves", 1.6), "inked": L("inked", False), "drag": L("drag", 0), "dragLimit": L("dragLimit", 6), "finGlow": L("finGlow", 0.5),
                 "whiskers": [{"jaw": False, "bend": [0, 0, 0], "lag": 0.25, "curl": 0.12, "waves": 0.8, "speed": 0.5, "phase": 0, "width": 0.3, **q} for q in L("whiskers", [])]}
@@ -134,7 +135,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
             from .curves import compile_curve
             from .timeline import time_at
             names = list(layer["shapes"])
-            out["tables"] = [choreo.bake_path(v, L("side", [0, 0, 1]), 1.0) for v in layer["shapes"].values()]
+            out["tables"] = [choreo.bake_path(v, side, 1.0) for v in layer["shapes"].values()]
             keys = []
             for q in L("shapeKeys", [[0, names[0]]]):
                 if q[1] not in names:
@@ -161,7 +162,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
                 "spiral": L("spiral", [0, 0, 0]), "cutAt": L("cutAt", 0.5), "pieces": L("pieces", 6), "brightness": L("brightness", 1), "blend": L("blend", "alpha"), "lit": L("lit", 0), "zOffset": L("zOffset", 0)}
     elif kind == "river":
         out |= {"wear": [layer["asset"], *L("wear", [])], "widthScale": _life(L("widthScale", 1)), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "color": _life(L("color", "#FFFFFF"), True), "life": L("lifeSeconds"), "tile": L("tile", 8), "flow": L("flow", 0), "phase": L("phase", 0),
-                "drift": L("drift", [0, 0, 0]), "sway": L("sway", 0), "pieces": L("pieces", 10), "brightness": L("brightness", 1), "blend": L("blend", "alpha"), "lit": L("lit", 0), "zOffset": L("zOffset", 0)}
+                "drift": L("drift", [0, 0, 0]), "sway": L("sway", 0), "tip": L("tipSeconds", 0), "pieces": L("pieces", 10), "brightness": L("brightness", 1), "blend": L("blend", "alpha"), "lit": L("lit", 0), "zOffset": L("zOffset", 0)}
     elif kind == "swarm":
         out |= compile_swarm(layer, eff, seed, start)
         out["tracks"].setdefault("hotColor", out["tracks"]["color"])
