@@ -349,6 +349,8 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         """Seconds of a moment: a number, a marker name, or "marker+0.2"."""
         if isinstance(at, (int, float)):
             return float(at)
+        if at in self.marks:  # "shot-15" is a name, not a mark called shot and fifteen seconds before it
+            return self.marks[at]
         m = re.match(r"([a-z][\w-]*?)([+-][\d.]+)?$", at)
         if not m or m[1] not in self.marks:
             raise FlameError(f"'{at}' does not name a mark of this scene.", "unknown-marker", fix="Marks: " + ", ".join(self.marks))

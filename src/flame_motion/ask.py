@@ -189,13 +189,14 @@ f.save()
 
 
 CARS = {"sport": r"cars?|sports? ?car|race ?car|racer|supercar|lambo\w*|ferrari|drift\w*|vehicles?|getaway", "van": r"vans?|bus|ambulance|delivery", "pickup": r"trucks?|pick ?-?ups?|jeep|monster ?truck|suv|4x4|off ?road"}
+SPINS = r"burn(?:s|ing)? ?-?outs?|(?:tyre|tire|wheel)s? ?-?(?:smok\w*|spin\w*|burn\w*)|(?:spin\w*|smok\w*|burn\w*|screech\w*) (?:the |its |his |her )?(?:tyre|tire|wheel)s?|peel\w* out"
 MOVES = r"\b(?:battle ?grounds?|tsb|ability|abilities|ultimates?|ult|skills?|special(?: move| attack)?|finisher|m1s?|awakening|move ?set|power ?up attack)\b"
 
 
 def is_drive(text: str) -> bool:
     """Whether a sentence is about a car and not about people."""
     t = _clean(text)
-    return bool(re.search(r"\b(?:" + "|".join(CARS.values()) + r"|driv(?:e|es|ing)|(?:car|police|cop|high speed) ?chase|burn ?out)\b", t)) and not is_fight(re.sub(r"\bchas\w+|\bcrash\w*|\bagainst\b", " ", t))
+    return bool(re.search(r"\b(?:" + "|".join(CARS.values()) + r"|driv(?:e|es|ing)|(?:car|police|cop|high speed) ?chase|" + SPINS + r"|(?:do|doing|does|spin\w*) donuts?)\b", t)) and not is_fight(re.sub(r"\bchas\w+|\bcrash\w*|\bagainst\b", " ", t))
 
 
 def is_ability(text: str) -> bool:
@@ -224,23 +225,46 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
     z = -60
     def shot(seconds, name, *lines):
         out.append(f'\ns = f.shot({seconds}, "{name}", on=0)\n' + "\n".join(lines))
+    hot, rounds = has(SPINS + r"|smoke|smoking|smoky"), has(r"donuts?|doughnuts?")
+    burn, ends = 'burnout=(0.2, 2.3)', has(r"crash\w*|smash\w*|wreck\w*|explo\w+|hit|hits|accident|destroy\w*")
+    show = ('s.chase(hero, "smoke", until=0.95)', 's.chase(hero, "corner", at=1.8)')  # one take: the rear wheel lights up, then the nose in front of a wall of smoke
+    donuts = ("two donuts in its own smoke", "s.drive(hero, [], donut=(0.15, 3.0, 2))", 's.chase(hero, "high", turn=30)')
+    if small and (hot or rounds):
+        if hot:
+            shot(2.8, "the tyres go up in smoke", f"s.drive(hero, [(2.3, (-4, {z})), (2.8, (-4, {z + 13}))], {burn}{', stop=True' if rounds else ''})", *show)
+            z += 13
+        if rounds:
+            shot(3.4, *donuts)
+        else:
+            shot(2.4, "off, and round into a stop", f"s.drive(hero, [(0, (-4, {z})), (0.9, (4, {z + 58})), (2.0, (-3, {z + 96}))], drift=0.8, stop=True)", 's.chase(hero, "corner")')
+        return _script(mid, title, ask, 24, "--fx --sound", "\n".join(out) + "\n")
     if small:
         shot(3.2, "off it goes, and round into a stop", f"s.drive(hero, [(0.4, (-4, {z})), (1.3, (-3, {z + 34})), (2.2, (4, {z + 92})), (2.9, (-3, {z + 126}))], drift=0.8, stop=True)", 's.chase(hero, "low", until=1.7)', 's.chase(hero, "corner", at=2.2)')
         return _script(mid, title, ask, 24, "--fx --sound", "\n".join(out) + "\n")
-    shot(1.5, "the wheels bite", f"s.drive(hero, [(0.5, (-4, {z})), (1.5, (-4, {z + 32}))])", *([f"s.drive(rival, [(0.75, (4, {z - 24})), (1.5, (4, {z - 6}))])"] if two else []), 's.chase(hero, "wheel")')
-    z += 32
+    if rounds and ends:  # what is wrecked at the end cannot spin any more
+        shot(3.4, *donuts)
+        z += 1
+    if hot:
+        shot(2.8, "the tyres go up in smoke", f"s.drive(hero, [(2.3, (-4, {z})), (2.8, (-4, {z + 13}))], {burn})", *([f"s.drive(rival, [(2.2, (4, {z - 24})), (2.8, (4, {z - 16}))])"] if two else []), *show)
+        z += 13
+    else:
+        shot(1.5, "the wheels bite", f"s.drive(hero, [(0.5, (-4, {z})), (1.5, (-4, {z + 32}))])", *([f"s.drive(rival, [(0.75, (4, {z - 24})), (1.5, (4, {z - 6}))])"] if two else []), 's.chase(hero, "wheel")')
+        z += 32
     shot(1.8, "down the street", f"s.drive(hero, [(0, (-4, {z})), (1.8, (0, {z + 118}))])", *([f"s.drive(rival, [(0, (4, {z - 38})), (1.8, (6, {z + 96}))])"] if two else []), f's.chase(hero, "{"front" if two else "behind"}")')
     z += 118
     shot(2.0, "sideways through the middle", f"s.drive(hero, [(0, (0, {z})), (0.7, (6, {z + 48})), (1.4, (-6, {z + 88})), (2.0, (-4, {z + 122}))], drift=1.0)", *([f"s.drive(rival, [(0, (6, {z - 22})), (0.8, (4, {z + 30})), (2.0, (5, {z + 106}))], drift=0.4)"] if two else []), 's.chase(hero, "corner", turn=-70)')
     z += 122
-    if has(r"jump\w*|ramp|fly\w*|flies|air|stunt\w*|crazy|insane|epic"):
+    if has(r"jump\w*|ramp|fly\w*|flies|air|stunt\w*") or not hot and not rounds and has(r"crazy|insane|epic"):
         shot(1.9, "over the ramp", f"s.drive(hero, [(0, (-4, {z})), (1.9, (-4, {z + 118}))], jump=(0.55, 1.25))", 's.chase(hero, "side", near=1.05)', "s.slow(0.8, 1.05, 0.35)")
         z += 118
-    if has(r"crash\w*|smash\w*|wreck\w*|explo\w+|hit|hits|accident|destroy\w*"):
+    if ends:
         out.insert(1, f'wall = f.car("parked", kind="van", at=(-2, {z + 78}), yaw=78)')
         shot(2.4, "into the van", f"s.drive(hero, [(0, (-4, {z})), (0.85, (-2, {z + 67}))], crash=0.85)", 's.chase(hero, "side", until=0.8)', 's.chase(hero, "high", at=1.5, near=0.8, turn=-50)')
     else:
         shot(2.6, "the handbrake, and it stands", f"s.drive(hero, [(0, (-4, {z})), (0.8, (2, {z + 56})), (1.7, (-1, {z + 84}))], drift=1.0, stop=True)", *([f"s.drive(rival, [(0, (5, {z - 16})), (1.2, (7, {z + 66})), (2.4, (7, {z + 170}))])"] if two else []), 's.chase(hero, "corner", turn=60)')
+    if rounds and not ends:
+        z += 84
+        shot(3.4, *donuts)
     if z > 170:  # the road goes on behind the last shot
         out[0] = out[0].replace(f'f.place("street"{day})', f'f.place("street", way=(-90, {z + 240}){day})').replace("of 420 studs", f"of {z + 330} studs")
     return _script(mid, title, ask, 24, "--fx --sound", "\n".join(out) + "\n")

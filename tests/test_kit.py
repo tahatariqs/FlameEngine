@@ -20,6 +20,7 @@ CALLS = {
     "world": lambda s: s.world("night-arena", fog={"near": 40}), "mark": lambda s: s.mark("extra", 1), "time": lambda s: s.time("hit+0.1"), "point": lambda s: s.point("spot", UP), "hand": lambda s: s.hand("left"),
     "add": lambda s: s.add("light", 0, 1, UP, "raw", brightness=2, range=20, color="#FFFFFF"), "asset": lambda s: s.add("card", 0, 1, UP, "own", asset=s.asset("radial-glow"), size=4),
     "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
+    "blood": lambda s: s.blood(0.4, [{"t": [0], "p": [(0, 3, 0)], "n": [(0, 1, 0)], "half": (0.4, 0.4), "way": (1, 0, 0)}]),
     "lake": lambda s: s.lake(0.5, 1.5, AT), "last_look": lambda s: s.last_look(1.4, AT), "end_film": lambda s: s.end_film(2.0),
     "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),
     "act": lambda s: s.act([(0, "ready"), (1, "slam", "expo-out")]), "look_of": lambda s: s.look_of(torso="#101010", glow=1), "victim": lambda s: s.victim("someone", UP), "move": lambda s: s.move(s.victim("thrown", UP), 1, [(0, (0, 0, 0)), (0.5, (6, 4, 0), "expo-out")]),
@@ -240,3 +241,9 @@ def test_a_wrong_name_says_which_names_there_are():
         kit.POSES["gathr"]
     assert "gather" in str(e.value.diagnostics[0].fix) and "limp" in str(e.value.diagnostics[0].fix)
     assert kit.Scene.palette("#FF2E88").main == "#FF2E88" and len(kit.Scene.palette("#FF2E88").ramp) == 5
+
+
+def test_a_mark_whose_name_ends_in_a_number_is_found():
+    s = kit.Scene("marks", seconds=2.0)
+    s.mark("shot-2", 1.0), s.mark("shot", 0.3)
+    assert s.time("shot-2") == 1.0 and s.time("shot-2+0.5") == 1.5 and s.time("shot+0.2") == 0.5

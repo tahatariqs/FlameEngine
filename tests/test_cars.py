@@ -146,3 +146,36 @@ def test_a_cut_that_is_meant_stays_a_cut(more):
     f.shot(1.0, "two", **more).put(a, (7, 2), 0)
     cuts.join(f)
     assert len(f.shots) == 2
+
+
+def test_a_burnout_stands_smokes_and_shoots_off():
+    f = Fight("burn", on=24)
+    f.place("street")
+    red = f.car("red", at=(-4, -60))
+    s = f.shot(2.8, "smoke", on=0)
+    s.drive(red, [(2.3, (-4, -60)), (2.8, (-4, -46))], burnout=(0.2, 2.3))
+    body = next(q for q in s.things if q["id"].startswith("red-body"))
+    at = np.array([[k[0], k[1][0], k[1][2], k[2][1]] for k in body["keys"]])
+    stands = at[(at[:, 0] > 0.3) & (at[:, 0] < 2.2)]
+    assert np.ptp(stands[:, 2]) < 4 and np.ptp(stands[:, 3]) > 6 and at[-1, 2] > -48  # nearly in place, the tail swings, and off it goes
+    smoke = [m for m in s.hits if m["id"].startswith("skid")]
+    assert len(smoke) == 2 and all(m["spin"] and m["until"] - m["t"] > 2 for m in smoke)
+    s = f.shot(1.5, "stop", on=0)
+    s.drive(red, [(0, (-4, -46)), (1.4, (-4, 0))], stop=True)
+    s = f.shot(3.4, "donuts", on=0)
+    s.drive(red, [], donut=(0.15, 3.0, -2))
+    assert red.speed == 0 and abs(red.yaw) < 40
+    s = f.shot(1.0, "on", on=0)
+    s.drive(red, [(0, red.place), (1, (-4, 60))])
+    s = f.shot(2.0, "no", on=0)
+    with pytest.raises(FlameError, match="still rolling"):
+        s.drive(red, [], burnout=(0.2, 1.8))
+
+
+@pytest.mark.parametrize("ask, wants", [("red car does a crazy burnout with tons of tire smoke", ["burnout="]), ("police chase with donuts", ["donut="]), ("drift car does donuts and a burnout then crashes", ["donut=", "burnout=", "crash="])])
+def test_the_words_for_smoking_tyres_are_heard(ask, wants):
+    from flame_motion import ask as words
+    assert words.is_drive(ask)
+    script = words.drive_draft("x", None, ask).replace("f.save()", "")
+    assert all(w in script for w in wants)
+    exec(script, {})

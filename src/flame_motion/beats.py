@@ -1030,12 +1030,12 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     L = Lens(s2, B, A)
     q = p - u * 0.5  # astride: one knee on each side of the hips, the face over the other face
     A = s2.put(a, tuple(q), heading(tuple(q), tuple(p - u * 4.0)), stance="crouch")
-    for foot, x in (("left", -1.35), ("right", 1.35)):
+    for foot, x in (("left", -1.9), ("right", 1.9)):  # as wide as the chest between them
         A.foot(foot, 0.0, 0.02, f.spot(x, -0.9, 0.1, pitch=40), 0.0)
-    over = {"y": -0.75, "lean": 40, "bend": 24, "nod": -24, "fwd": 0.0, "w_hold": 0, "l_raise": 40, "l_out": 34, "l_roll": 10, "l_elbow": 30}
+    over = {"y": -0.3, "lean": 44, "bend": 24, "nod": -24, "fwd": 0.0, "w_hold": 0, "l_raise": 40, "l_out": 34, "l_roll": 10, "l_elbow": 30}
     c = L.toward(B)  # the blade goes in on the far side of the head, the face turns to the camera
     down = lambda up: _spot(p - u * 4.0 - L.side * 1.3, up)
-    A.keys([(0.0, "stop", {**over, "y": -0.6, "lean": 16, "bend": 0, "nod": 6, "r_raise": 168, "r_out": 8, "r_elbow": 40}), (0.14, "stop", {**over, "y": -0.5, "lean": 8, "bend": -10, "nod": 14, "r_raise": 178, "r_out": 8, "r_elbow": 50}), (0.27, "hit", {**over, "r_raise": 70, "r_elbow": 14}), (0.6, "stop", {**over, "lean": 47, "r_raise": 70, "r_elbow": 14}), (1.15, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14})], back=None, start=0.0)
+    A.keys([(0.0, "stop", {**over, "y": -0.2, "lean": 16, "bend": 0, "nod": 6, "r_raise": 168, "r_out": 8, "r_elbow": 40}), (0.14, "stop", {**over, "y": -0.1, "lean": 8, "bend": -10, "nod": 14, "r_raise": 178, "r_out": 8, "r_elbow": 50}), (0.27, "hit", {**over, "r_raise": 70, "r_elbow": 14}), (0.6, "stop", {**over, "lean": 47, "r_raise": 70, "r_elbow": 14}), (1.15, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14})], back=None, start=0.0)
     A.touch("right", 0.27, down(1.5), hold=1.6, ease_in=0.1, assist=0.4, gap=0, aim=down(-0.6))
     n = "l" if c > 0 else "r"  # and the arm on the camera's side lies flat
     flat = {f"{n}_raise": 0, f"{n}_out": 14, f"{n}_elbow": 8}
@@ -1056,7 +1056,11 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     B, A = _pair(f, s3, b, a, 3.2, stance=("lying", "crouch"))
     y = heading(B.at(0.0), A.at(0.0))
     p, u = np.array(B.at(0.0)), np.array([-math.sin(math.radians(y)), math.cos(math.radians(y))])
-    A = s3.put(a, tuple(p + u * 0.6), y + 180, stance="crouch")
+    A = s3.put(a, tuple(p - u * 0.5), y + 180, stance="crouch")  # still astride, as in the picture before
+    for foot, x in (("left", -1.9), ("right", 1.9)):
+        A.foot(foot, 0.0, 0.02, f.spot(x, -0.9, 0.1, pitch=40), 0.0)
+    A.keys([(0.0, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14})], back=None, start=0.0)
+    B.keys([(0.0, "stop", {"look": 12 * c, "nod": 30, **flat})], back=0.12, start=0.0)
     s3.flip_over(B, A, 0.24, far=9.0, height=3.6, air=0.58)
     B.stance(0.80, "fight", 0.3)
     B.get_up(0.62, 0.86)  # over one side, a hand and a foot down, and up into the guard
