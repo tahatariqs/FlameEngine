@@ -1119,6 +1119,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         if spare and self.caster_at is not None and o["binding"] == "root":
             far = math.hypot(o["offset"][0] - self.caster_at[0], o["offset"][2] - self.caster_at[2]) - spare
             far = far if far > size * 0.12 else None  # the caster stands in the middle of it: nothing to spare
+        self.__dict__.setdefault("_torn", []).append({"t": t, "at": self._spot(where), "r": size / 2 if far is None else min(size / 2, far)})
         for i in range(steps):
             k = start + (1 - start) * i / max(1, steps - 1)
             h, D = height * (1.0 - 0.13 * i), size * k
@@ -2214,8 +2215,8 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         up = lambda k, late: [[0, [0.5, 0.03, 0.5], "expo-out"], [0.11 + late, [1.06 * k, 1.16 * k, 1.06 * k]], [0.20 + late, [0.98, 0.95, 0.98]], [0.30 + late, [1, 1, 1]], [T, [1, 1, 1]]]
         rise = [[0, [0, -h * 0.46, 0], "expo-out"], [0.11, [0, h * 0.04, 0]], [0.20, [0, 0, 0]], [T, [0, 0, 0]]]
         crack = max(0.32, T - 0.16)
-        ring = lambda a, b: [[0, 4 * power], [0.18, a], [crack, b, "ease-in"], [T, 5 * power]]
-        self.add("shape", t, T, who, "ice-block", asset=block, material="Glass", color=mix(p.main, p.hot, 0.35), opacity=[[0, 0.55], [0.18, 0.13], [crack, 0.13], [T, 0.8]], size=up(1, 0), move=rise, brightness=[[0, 1.2 * power], [0.18, 0.06], [crack, 0.06], [T, 1.2]], edgeGlow=ring(1.3, 1.0), edgeColor=p.hot, edgeWidth=round(h * 0.010, 3), importance=9)
+        ring = lambda a, b: [[0, 3.4 * power], [0.18, a], [crack, b, "ease-in"], [T, 3.4 * power]]
+        self.add("shape", t, T, who, "ice-block", asset=block, material="Glass", color=mix(p.main, p.hot, 0.35), opacity=[[0, 0.55], [0.18, 0.13], [crack, 0.13], [T, 0.8]], size=up(1, 0), move=rise, brightness=[[0, 1.2 * power], [0.18, 0.06], [crack, 0.06], [T, 1.2]], edgeGlow=ring(0.85, 0.7), edgeColor=p.hot, edgeWidth=round(h * 0.010, 3), importance=9)
         self.add("shape", t + 0.03, T - 0.03, who, "ice-spikes", asset=spikes, material="Glass", color=mix(p.main, p.dark, 0.25), size=[*up(1.05, 0.04)[:-1], [T - 0.03, [1, 1, 1]]], brightness=[[0, 2.4 * power], [0.35, 0.06], [T - 0.03, 0.3]], edgeGlow=[[0, 7 * power], [0.35, 1.5], [crack, 1.2, "ease-in"], [T - 0.03, 5 * power]], edgeColor=p.core, edgeWidth=round(h * 0.009, 3), importance=8)
         for a in self.actors:
             if a.get("binding") == (who if isinstance(who, str) else None):
@@ -2232,17 +2233,17 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
             return
         L = min(1.7, self.seconds - end - 0.05)
         if isinstance(who, str) and any(a.get("binding") == who and a.get("pose") is not None for a in self.actors):
-            self.shatter_body(who, end, p, power, mixed=0.55)
+            self.shatter_body(who, end, p, power, mixed=0.22)
         for part, col, k in ((block, mix(p.main, p.hot, 0.45), 1.0), (spikes, mix(p.main, p.dark, 0.15), 1.25)):
             a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7), clean=1)
             self.add("fracture", end, None, who, "ice-breaks", asset=a, scale=1, material="Glass", color=col, seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 1.2], [L, 0.3]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05, separate=round(h * 0.25 * power, 3), speed=_round([h * 1.6 * power * k, h * 5.5 * power * k]), outward=1, ending="melt" if self._icy(p) else "shrink",
-                     crackDirection=_round([0, h * 0.45 * power, 0]), spin=[80, 620], gravity=round(h * 6.0, 2), drag=0.35, lifetimeSeconds=[round(L * 0.55, 3), round(L, 3)], fadeFraction=0.3, edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.35, 1.4], [L, 0.4]], edgeWidth=round(h * 0.009, 3), importance=8)
+                     crackDirection=_round([0, h * 0.45 * power, 0]), spin=[80, 620], gravity=round(h * 6.0, 2), drag=0.35, lifetimeSeconds=[round(L * 0.55, 3), round(L, 3)], fadeFraction=0.3, edgeColor=p.core, edgeGlow=[[0, 2.6 * power], [0.35, 0.6], [L, 0.25]], edgeWidth=round(h * 0.009, 3), importance=8)
         feet = self._where(who).get("offset", [0, 0, 0])[1] - h * 0.5
-        self.debris(end, who, 30, (0.12, 0.7), (h * 2.2, h * 8), 0.75, 55, (0.8, 1.6), None if isinstance(who, str) else feet, w * 0.3, 1.2 * power, [p.core, p.hot, mix(p.main, p.hot, 0.4)], 90, kind="gem")
+        self.debris(end, who, 30, (0.12, 0.7), (h * 2.2, h * 8), 0.75, 55, (0.8, 1.6), None if isinstance(who, str) else feet, w * 0.3, 0.6 * power, [p.hot, p.main, mix(p.main, p.dark, 0.4)], 90, kind="gem")
         self.sparks(end, who, 40, (18, 70), (0.3, 0.9), 0.36, [p.core, p.hot], 24)
         self.star(end, who, h * 3.2, 0.42, p, power=2.6 * power)
-        self.glow(end, 0.5, who, h * 2.6, p.hot, 1.5 * power, 0.9, [[0, [h] * 2, "expo-out"], [0.1, [h * 2.7] * 2], [0.5, [h * 3.2] * 2]])
-        self.dust(end, who, h * 1.0, 9, (14, 38), 1.3, p, mix(p.hot, "#FFFFFF", 0.4), 0.45)
+        self.glow(end, 0.28, who, h * 2.2, p.hot, 0.9 * power, 0.7, [[0, [h] * 2, "expo-out"], [0.1, [h * 2.7] * 2], [0.28, [h * 3.0] * 2]])
+        self.dust(end, who, h * 1.0, 5, (14, 38), 1.3, p, mix(p.hot, "#FFFFFF", 0.4), 0.45)
         self.shake(end, 0.5 * power, 0.35)
 
     def nucleus(self, at, seconds, where, size=10, palette=None, rings=3, grow=0.12, out=0.12, spin=900) -> None:
@@ -2686,7 +2687,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         keys = []
         for i, q in enumerate(shots):
             nxt = shots[i + 1] if i + 1 < len(shots) else None
-            keys.append([q.t, q, nxt.ease if nxt and not nxt.cut else "ease-out"])
+            keys.append([q.t, q, nxt.ease if nxt and not nxt.cut else "constant" if nxt else "ease-out"])  # before a cut it holds: one that glides on would fly past everything in the last picture
             stop = (nxt.t - 0.004) if nxt and nxt.cut else self.seconds if nxt is None and self.seconds > q.t + 0.05 else None
             if stop is not None and stop > q.t + 0.05:  # a held shot never sits still: it leans in a little until the cut
                 k = min(0.10, 0.045 * (stop - q.t))

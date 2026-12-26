@@ -12,7 +12,7 @@ from .xform import euler_yxz
 
 SOLID = {"Glass", "Ice", "Slate", "Basalt", "Rock", "Granite", "Metal", "SmoothPlastic", "DiamondPlate", "CrackedLava"}
 CRACKS = ("veins", "scar", "crack", "scorch")  # marks of a blow: once there is a crater they have done their work
-AFTER = 1.5  # seconds such a mark may still burn round a crater
+AFTER = 1.0  # seconds such a mark may still burn round a crater
 
 
 def is_track(v) -> bool:
@@ -143,6 +143,17 @@ class Endings:
                     self._card_over(l, h, p, t0, t1)
                 elif solid(l):
                     self._shape_over(l, h, p, t0, t1)
+        for h in self.__dict__.get("_torn", []):  # plates that reared up and lie broken: the drawing on the old floor is not whole on top of them
+            for l in list(self.layers):
+                if l["kind"] != "card" or l.get("sunken") or not flat(l) or not any(l["id"].startswith(k) for k in CRACKS):
+                    continue
+                (t0, t1), p = self._span(l), self._still_place(l)
+                if p is None or t1 < h["t"] + 0.1 or abs(p[1] - h["at"][1]) > 1.2 or math.hypot(p[0] - h["at"][0], p[2] - h["at"][2]) > h["r"]:
+                    continue
+                if t0 < h["t"] - 0.02:
+                    self._blown(l, h["t"] - t0)
+                else:
+                    self._hurry(l, 0.55)
 
     def _card_over(self, l, h, p, t0, t1) -> None:
         """A picture that lies on the floor where the floor is gone. What reaches beyond the hole goes on round it and is broken off at the rim; the rest goes with the ground."""
@@ -179,12 +190,17 @@ class Endings:
             self.layers.insert(self.layers.index(l) + 1, rest)
             l = rest
         self._hollow(l, h, p, R)
-        if mark and l["durationSeconds"] > AFTER:
-            q = AFTER / l["durationSeconds"]
+        if mark:
+            self._hurry(l)
+
+    def _hurry(self, l, most=AFTER) -> None:
+        """A mark on broken ground cools and is gone in `most` seconds."""
+        if l["durationSeconds"] > most:
+            q = most / l["durationSeconds"]
             for k, v in l.items():
                 if is_track(v) and k != "path":
                     l[k] = [[round(x[0] * q, 4), *x[1:]] for x in v]
-            l["durationSeconds"] = AFTER
+            l["durationSeconds"] = most
 
     def _hollow(self, l, h, p, R) -> None:
         """The same picture with a torn hole in it where the ground is open."""

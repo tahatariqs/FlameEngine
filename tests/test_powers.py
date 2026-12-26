@@ -438,3 +438,14 @@ def test_a_sentence_about_smoke_or_light_is_answered_with_the_volumetric_blocks(
     ns = text.replace('s = Scene("trial"', f's = Scene(root={str(demo.root)!r}, id="trial"').replace('id="trial", "Trial", ', 'id="trial", title="Trial", seconds=')
     exec(ns.replace("s.save()", ""), g := {})
     good(g["s"], demo.root)
+
+
+def test_a_cut_is_a_cut(demo):
+    """The shot before a cut holds until the cut, also when it ends a frame before it: nothing in between is ever seen."""
+    s = scene(demo.root)
+    s.shot(1.0, (0, 5, 18), (0, 4, -10))
+    s.cut(1.04, (60, 5, -40), (0, 4, -10))
+    s.shot(1.5, (60, 5, -38), (0, 4, -10))
+    s._camera()
+    track = next(q for q in s.layers if q["kind"] == "camera")["position"]
+    assert next(k for k in track if k[0] == 1.0)[2] == "constant"

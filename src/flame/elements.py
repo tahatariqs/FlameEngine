@@ -311,9 +311,17 @@ class Element:
         T, spot = t + open, (round(c[0], 3), round(c[1] + high, 3), round(c[2] - 0.6, 3))
         left = min(lasts, s.seconds - T - 0.05)
         q, side = math.radians(angle), 1 if (eye is None or eye[2] > c[2]) else -1
-        self.bits(T, None, spot, 1.6, power, min(0.9, left), burst=int(46 * power), grain=grain)
-        self.bits(T + 0.04, max(0.1, left * 0.6), spot, 1.4, 1.5 * power, min(1.0, left * 0.7), grain=grain)
-        for i in range(4):  # it shoots out along the cut, to both sides, and falls
+        look = (c[0], c[1], c[2] + 14) if eye is None else eye  # what sprays goes behind them: two halves with a gap between them are the picture, nothing may lie over it
+        away = [(c[0] - look[0]), (c[2] - look[2])]
+        far = math.hypot(*away) or 1.0
+        away = [2.2 * x / far for x in away]
+        self.bits(T, None, (round(spot[0] + away[0], 3), spot[1], round(spot[2] + away[1], 3)), 1.6, power, min(0.9, left), burst=int(30 * power), grain=grain)
+        if left > 0.7:
+            self.bits(T + 0.40, max(0.1, left * 0.5), (round(spot[0] + away[0], 3), spot[1], round(spot[2] + away[1], 3)), 1.4, 1.2 * power, min(1.0, left * 0.6), grain=grain)
+        s.light(T - 0.12, min(1.1, left + 0.1), (round(c[0] - away[0] * 1.8 + 2.5, 3), round(c[1] + 3.5, 3), round(c[2] - away[1] * 1.8, 3)), 4.0, 15, "#FFF0E2")  # so that it can be read on a dark night
+        s.light(T - 0.12, min(1.1, left + 0.1), (round(c[0] + away[0] * 1.6, 3), round(c[1] + 4.0, 3), round(c[2] + away[1] * 1.6, 3)), 6.0, 13, self.pal.hot)
+        spot = (round(spot[0] + 0.45 * away[0], 3), spot[1], round(spot[2] + 0.45 * away[1], 3))
+        for i in range(2):  # it shoots out along the cut, to both sides, and falls
             k, w = (1, -1, 1, -1)[i] * side, 0.6 + 0.25 * i
             path = [(0.030 * j, (spot[0] + k * math.cos(q) * j * 0.95 * w, spot[1] + k * side * math.sin(q) * j * 0.95 * w + 0.24 * j * (1 + 0.5 * i) - 0.040 * j * j, spot[2] - 0.12 * j * (i - 1.5))) for j in range(11)]
             self.trail(T + 0.03 * i, path, 0.9 * power, 1.5 - 0.2 * i, min(0.55, left * 0.5))
