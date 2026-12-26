@@ -202,7 +202,7 @@ def _sever(s, m, c):
     what bursts out of it."""
     t, p, w = m["t"], m["at"], m.get("way") or (1, 0, 0)
     color = c["fire"] if m.get("burning") else c["hit"]
-    s.ink_frame(t, p, 0.125, palette=color, floor=m.get("floor", 0.0))
+    s.ink_frame(t, p, 0.125, palette=color, deep=1.9, floor=m.get("floor", 0.0))
     s.screen_cut(t + 0.10, p, 0.42, angle=round(math.degrees(math.atan2(w[1], math.hypot(w[0], w[2]) or 1e-6)) + (8 if m["power"] > 0 else 0), 1), width=0.055, palette=color, power=0.8)
     s.sparks(t + 0.12, p, round(40 * m["power"]), (20, 60), (0.3, 0.9), 0.2, ["#FFFFFF", "#FFE9C0"], 60, w)
     s.shake(t + 0.1, 0.9 * m["power"], 0.5)
@@ -389,18 +389,20 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
 
 def scene(id: str, moments: list[dict], seconds: float, tail: float = 0.0, **k) -> Scene | None:
     """A whole effect out of the moments of one shot, its root in the middle of the set. None when nothing in it asks for one.
-    `tail` = how long what is in the air may go on after the end: fire that goes out before the cut looks like a mistake."""
-    root = k.pop("root", None)
+    `view(t)` = (place, aim, field of view) of the camera, for sheets that have to fill the picture. `tail` = how long what is in the air may go on after the end: fire that goes out before the cut looks like a mistake."""
+    root, view = k.pop("root", None), k.pop("view", None)
     s = Scene(id, seconds=seconds + tail, world="void", caster=None, root=root, palette="#E8E2D8")
+    s.view = view
     answer(s, moments, **k)
     return s if s.layers else None
 
 
-def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prompt: str = "", tail: float = 0.6, **k) -> Scene:
+def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prompt: str = "", tail: float = 0.6, view=None, **k) -> Scene:
     """The effects of a film with cuts as one scene: `shots` = [(start, end, moments with seconds from the start of the film), ...]. At a cut
     everything that is still in the air is gone, as in a film, and does not burn on in the next picture."""
     total = shots[-1][1]
     s = Scene(id, seconds=total, world="void", caster=None, root=root, palette="#E8E2D8", title=title, prompt=prompt)
+    s.view = view
     for i, (a, _, _) in enumerate(shots):
         s.mark(f"shot-{i + 1}", a)
     for i, (_, b, moments) in enumerate(shots):

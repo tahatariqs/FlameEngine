@@ -3,7 +3,7 @@ film more than one more effect does. They never ship: in a game it is the player
 from __future__ import annotations
 
 from .core import FlameError
-from .kit import mix
+from .people import mix
 
 
 def _cloth(on, low, high, color, grow=0.05, **k):
@@ -93,8 +93,52 @@ def fighter(c, a, hair):
     return {"all": c, "head": "#F0C8A0", "hands": "#F0C8A0", "torso": "#ECE8E0", "legs": "#23263A", "feet": "#ECE8E0", "mood": "focus"}, [_mesh("hair", hair, style="wild"), _cloth("Waist", -0.84, 0.80, c, 0.09, start=34, end=326), *_sleeves(c, a, 0.06), _mesh("collar", c, high=0.40, out=0.18), _cloth("Waist", -0.86, -0.68, a, 0.105, start=34, end=326), _cloth("Root", -0.10, 0.16, "#15151C", 0.05), {"joint": "Root", "size": (0.34, 0.24, 0.10), "offset": (0, 0.03, -0.56), "color": "#D8DCE4", "material": "Metal"}, *_trousers("#23263A", 0.05), _cloth("Ankle", -0.15, -0.04, a, 0.03)]
 
 
+def samurai(c, a, hair):
+    """Laced plates on the shoulders and hips over a crossed robe, wide trousers, the hair in a tail."""
+    d, steel = mix(c, "#000000", 0.45), mix(c, "#15161C", 0.35)
+    lames = [q for i in range(3) for j, k in (("LeftShoulder", -1), ("RightShoulder", 1)) for q in (
+        {"joint": j, "size": (0.13, 0.36, 1.16), "offset": (k * (0.62 + 0.07 * i), 0.42 - 0.30 * i, 0), "rotation": (0, 0, 13 * k), "color": steel, "material": "Metal"}, {"joint": j, "size": (0.15, 0.07, 1.18), "offset": (k * (0.655 + 0.07 * i), 0.27 - 0.30 * i, 0), "rotation": (0, 0, 13 * k), "color": a})]
+    hips = [{"joint": "Root", "size": (0.62, 0.62, 0.09), "offset": (x, -0.34, z), "rotation": (r, 0, 0), "color": steel, "material": "Metal"} for x in (-0.52, 0.52) for z, r in ((-0.74, 12), (0.74, -12))]
+    return {"all": c, "head": "#EFC6A0", "hands": "#EFC6A0", "legs": d, "feet": "#E9E2D4", "mood": "focus"}, [_mesh("hair", hair, style="tail"), _cloth("Neck", 0.22, 0.36, a, 0.09), _cloth("Waist", -0.82, 0.80, c, 0.07, start=12, end=348), _mesh("lapels", "#F1EADC"), _cloth("Waist", -0.50, 0.34, steel, 0.12, material="Metal"),
+            *[_cloth("Waist", y, y + 0.07, a, 0.135) for y in (-0.50, -0.22, 0.06, 0.30)], *lames, *hips, *_sleeves(c, a, 0.20), *_obi(a, a), *_trousers(d, 0.26, "#E9E2D4"), _mesh("robe", c, joint="Root", top=0.2, bottom=-0.95, size=(1.08, 0.60), hem=(1.36, 0.88), folds=7, open=66), *_sheath("#15131A", "#D9B25A")]
+
+
+def knight(c, a, hair):
+    """Plate over a coloured tunic, a cape, a helmet whose visor is up."""
+    s, d = "#B9C1D0", "#6E7789"
+    return {"all": d, "head": "#EFC6A0", "hands": d, "feet": s, "mood": "focus"}, [_cloth("Neck", 0.16, 0.66, s, 0.15, material="Metal"), _cloth("Neck", -0.52, 0.20, s, 0.13, start=60, end=300, material="Metal"), _cloth("Neck", 0.14, 0.26, a, 0.17, material="Metal"), *[{"joint": "Neck", "size": (0.16, 0.44 - 0.05 * abs(i - 1), 0.42), "offset": (0, 0.84 - 0.07 * i * i * 0.6, -0.30 + 0.36 * i), "rotation": (-10 - 14 * i, 0, 0), "color": c} for i in range(4)],
+            _mesh("collar", s, high=0.30, out=0.14, open=80, material="Metal"), _cloth("Waist", -0.30, 0.80, s, 0.09, material="Metal"), _cloth("Waist", -0.82, -0.30, c, 0.08), _cloth("Waist", 0.18, 0.28, a, 0.105, material="Metal"), *[_mesh("plate", s, joint=j, side=k, size=(0.78, 0.60, 0.76), material="Metal") for j, k in (("LeftShoulder", -1), ("RightShoulder", 1))],
+            _cloth("Shoulder", -0.60, 0.10, d, 0.05), _cloth("Elbow", -0.52, 0.42, s, 0.07, flare=-0.02, material="Metal"), _cloth("Elbow", 0.30, 0.44, a, 0.09, material="Metal"), *_obi(mix(a, "#3A2A10", 0.45)), {"joint": "Root", "size": (0.40, 0.36, 0.14), "offset": (0, 0.03, -0.66), "color": a, "material": "Metal"},
+            _mesh("robe", c, joint="Root", top=0.2, bottom=-1.35, size=(1.06, 0.58), hem=(1.34, 0.90), folds=9, open=16), _cloth("Hip", -0.50, 0.30, d, 0.05), _cloth("Knee", -0.58, 0.44, s, 0.08, flare=0.02, material="Metal"), _cloth("Knee", 0.30, 0.52, a, 0.11, material="Metal"), _mesh("cape", c, length=3.5, wide=(1.05, 1.65), away=0.8)]
+
+
+def street(c, a, hair):
+    """A hoodie with the hood down, loose trousers, bright trainers."""
+    d = mix(c, "#000000", 0.22)
+    return {"all": c, "head": "#EFC4A0", "hands": "#EFC4A0", "legs": "#23262E", "feet": "#F2F2F2", "mood": "focus"}, [_mesh("hair", hair, style="wild"), _cloth("Waist", -0.84, 0.80, c, 0.07), _mesh("collar", d, high=0.34, out=0.34, open=54, puff=0.16, material="Carpet"), _cloth("Waist", -0.88, -0.66, d, 0.085), {"joint": "Waist", "size": (1.15, 0.52, 0.08), "offset": (0, -0.34, -0.60), "color": d},
+            *[{"joint": "Waist", "size": (0.06, 0.52, 0.05), "offset": (x, 0.36, -0.60), "color": "#F4F4F4"} for x in (-0.17, 0.17)], _cloth("Waist", 0.0, 0.16, a, 0.08), _cloth("Shoulder", -0.62, 0.585, c, 0.06), _cloth("Elbow", -0.46, 0.56, c, 0.09), _cloth("Elbow", -0.54, -0.38, d, 0.06), *_trousers("#23262E", 0.10, "#23262E"), _cloth("Ankle", -0.16, -0.02, a, 0.04), _cloth("Ankle", 0.02, 0.15, "#F2F2F2", 0.05)]
+
+
+def gentleman(c, a, hair):
+    """A long open coat over a white shirt and a waistcoat: somebody who never hurries."""
+    d = mix(c, "#000000", 0.35)
+    return {"all": c, "head": "#F0C8A4", "hands": "#17181E", "torso": "#ECECF0", "legs": "#343A48", "feet": "#14161D", "mood": "calm"}, [_mesh("hair", hair, style="swept"), _cloth("Waist", -0.82, 0.80, c, 0.09, start=30, end=330), _cloth("Waist", -0.82, 0.30, d, 0.045, start=-30, end=30), _mesh("lapels", d, wide=0.34), _mesh("collar", c, high=0.42, out=0.20, open=84),
+            {"joint": "Waist", "size": (0.26, 0.20, 0.10), "offset": (0, 0.66, -0.58), "color": a}, {"joint": "Waist", "size": (0.20, 0.62, 0.05), "offset": (0, 0.30, -0.58), "color": a}, *[{"joint": "Waist", "size": (0.09, 0.09, 0.09), "offset": (0.0, y, -0.60), "color": "#D9B25A", "shape": "Ball", "material": "Metal"} for y in (-0.10, -0.34, -0.58)],
+            *_sleeves(c, a, 0.05), _mesh("robe", c, joint="Root", top=0.28, bottom=-1.55, size=(1.11, 0.62), hem=(1.36, 0.92), open=62, folds=6, back=0.25), *_obi("#2A1E16"), *_trousers("#343A48", 0.05), _cloth("Knee", -0.60, -0.05, "#14161D", 0.06)]
+
+
+def robot(c, a, hair):
+    """Plates over a dark frame, a visor and a core that glow."""
+    d, s = "#262A34", "#8B94A6"
+    return {"all": d, "head": d, "hands": d, "feet": s, "mood": "calm", "eyes": a, "eyeGlow": 3.0}, [_cloth("Neck", -0.60, 0.62, c, 0.07, start=52, end=308, material="Metal"), _cloth("Neck", 0.26, 0.64, c, 0.09, material="Metal"), {"joint": "Neck", "size": (1.08, 0.26, 0.10), "offset": (0, 0.06, -0.64), "color": a, "glow": 2.4}, _cloth("Neck", -0.60, -0.26, c, 0.08, material="Metal"),
+            *[_mesh("horn", s, side=k, long=0.7, bend=0.1, thick=0.10, at=(0.56, 0.24, 0.10), material="Metal") for k in (-1, 1)], _cloth("Waist", -0.06, 0.80, c, 0.10, material="Metal"), _cloth("Waist", -0.12, -0.02, a, 0.05, glow=1.4), _cloth("Waist", -0.78, -0.26, s, 0.04, material="Metal"),
+            {"joint": "Waist", "size": (0.56, 0.56, 0.16), "offset": (0, 0.36, -0.60), "color": a, "shape": "Ball", "glow": 2.2}, *[_mesh("plate", c, joint=j, side=k, size=(0.80, 0.62, 0.78), material="Metal") for j, k in (("LeftShoulder", -1), ("RightShoulder", 1))], _cloth("Shoulder", -0.60, -0.30, s, 0.05, material="Metal"),
+            _cloth("Elbow", -0.52, 0.26, c, 0.10, flare=0.05, material="Metal"), _cloth("Elbow", 0.28, 0.36, a, 0.05, glow=1.4), _cloth("Root", -0.18, 0.20, s, 0.07, material="Metal"), _cloth("Hip", -0.30, 0.46, c, 0.08, material="Metal"), _cloth("Knee", -0.60, 0.30, c, 0.10, flare=0.06, material="Metal"), _cloth("Knee", 0.34, 0.42, a, 0.05, glow=1.4)]
+
+
 OUTFITS = {"swordsman": (swordsman, "#1C2030", "#FF7A2A", "#1E1A22"), "weaver": (weaver, "#3A0A18", "#FF2A44", "#ECE6F2"), "mage": (mage, "#2A2150", "#A27CFF", "#15131C"), "king": (king, "#2A2030", "#FFC24A", "#D9B45A"),
-           "monk": (monk, "#C46A2A", "#F2C14A", "#1E1A22"), "demon": (demon, "#5A3A52", "#FF3A2A", "#16121C"), "ninja": (ninja, "#262B3C", "#E0364A", "#1E1A22"), "fighter": (fighter, "#C22F3A", "#F2C14A", "#3A2418")}
+           "monk": (monk, "#C46A2A", "#F2C14A", "#1E1A22"), "demon": (demon, "#5A3A52", "#FF3A2A", "#16121C"), "ninja": (ninja, "#262B3C", "#E0364A", "#1E1A22"), "fighter": (fighter, "#C22F3A", "#F2C14A", "#3A2418"),
+           "samurai": (samurai, "#A3243B", "#E2B23A", "#17141A"), "knight": (knight, "#2C4E8C", "#D9B24A", "#3A2A20"), "street": (street, "#3C6E57", "#E8C24A", "#2A1D17"), "gentleman": (gentleman, "#2F3850", "#E07A2E", "#ECE7DA"), "robot": (robot, "#D8DCE4", "#4AD8FF", "#2A2E38")}
 
 
 def outfit(name: str, color: str | None = None, accent: str | None = None, hair: str | None = None) -> tuple[dict, list]:
