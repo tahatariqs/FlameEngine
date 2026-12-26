@@ -497,7 +497,7 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True, high=0.0, s
         s = STANCES[m._stance_at(t)][1]
         m.foot("left", top - 0.03, t - top + 0.03, Spot(s.x, s.fwd + 0.55 * power, yaw=s.yaw), 0.3, "in")
         m.foot("left", t + m.rest(0.42), 0.28, None, 0.16)
-    m.flow(top, t + r * 1.15)
+    m.flow(begin, t + r * 1.15)
     m.pause(t, 0.05 * power * W)
     m.shake(t, 0.4 * power * W)
     m.mark("swing", top + r * 0.3)
