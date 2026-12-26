@@ -55,7 +55,7 @@ def _people(text: str) -> list[tuple[int, str, bool]]:
 def is_fight(text: str) -> bool:
     """Whether a sentence asks for a fight between people and not for one move."""
     t = _clean(text)
-    if re.search(rf"\b(?:vs|versus|against|battle|battel|duel\w*|brawl|sparring|showdown|swordfight\w*|choreograph\w*|1v1)\b", t):
+    if re.search(r"\b(?:vs|versus|against|battle|battel|duel\w*|brawl|sparring|showdown|swordfight\w*|choreograph\w*|1v1)\b", t):
         return True
     if len(_people(t)) > 1 and re.search(rf"\b{FIGHTS}\b", t):
         return True

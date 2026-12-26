@@ -158,24 +158,12 @@ def magic(s, add, w, secs):
     _now_and_then(s, w, secs, 3.2, "glint", lambda i, t, p, r: add(f"glint-{i}", "sparkle", t, 1.4, -24, "motes of light", rate=9, ring=1.0, pan_=p, send=0.8), 1)
 
 
-def train(s, add, w, secs):
-    """Inside a carriage at speed: two axles over every rail joint, the body leaning, air along the windows."""
-    _bed(add, secs, "roll", "rumble", -15, "steel wheels under the floor", size=4, rough=0.35, rate=5)
-    _bed(add, secs, "air", "wind", -25, "air along the windows", speed=1.9, howl=0.12, bright=0.25)
-    t, i = 0.35, 1
-    while t < secs - 0.4:
-        for k, (d, g) in enumerate(((0.0, -19), (0.13, -21.5))):
-            add(f"joint-{i}-{k + 1}", "strike", t + d, 0.28, g - (i % 3) * 0.7, "wheels over a rail joint", material="wood", size=3.2 + 0.25 * (i % 2), hard=0.3, ring=0.25, pan_=-0.25 if k == 0 else 0.2, chain=[{"fx": "lowpass", "hz": 900}])
-        t, i = t + 0.98 + 0.03 * (i % 3), i + 1
-    _now_and_then(s, w, secs, 7, "creak", lambda i, t, p, r: add(f"creak-{i}", "creak", t, 0.8, -27, "the carriage leans", material="wood", size=3, speed=0.7, squeak=0.2, pan_=p), 3)
-
-
 PLACES = {k: (a, f) for k, a, f in (
     ("forest", "leaves, birds, a twig now and then", forest), ("night", "crickets, still air, an owl", night), ("night-forest", "the woods after dark: crickets, leaves, an owl, a twig", night_forest), ("train", "inside a moving carriage: rails, floor, rattles", train), ("ocean", "long swells and wind", ocean), ("beach", "breaking waves, gulls", beach),
     ("cave", "drips, deep air, falling stones", cave), ("hospital", "abandoned and unsettling: a dying light, ducts, a far door", hospital), ("city", "distant traffic, a car, voices", city),
     ("wind", "wind alone", windy), ("storm", "rain, wind, thunder", storm), ("factory", "belts, motors, steam", factory), ("space", "endless and slow", space_), ("dungeon", "a cave with chains and a torch", dungeon),
     ("room", "a quiet room with a clock", room), ("field", "wind over grass, larks, insects", field), ("underwater", "pressure, bubbles, a far call", underwater), ("volcano", "deep pressure, lava, fire", volcano),
-    ("magic", "a humming, glinting place", magic), ("train", "inside a carriage at speed: wheels, rail joints, air", train))}
+    ("magic", "a humming, glinting place", magic))}
 
 # --- interface: (part, source, offset, seconds, gain, why, params). Quiet and short on purpose: they are heard hundreds of times ---
 BUTTONS = {
