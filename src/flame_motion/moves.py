@@ -244,8 +244,16 @@ def lunge(m: Move, at, hand="right", power=1.0):
     m.mark("hit", t)
 
 
+def shown(m: Move, show: int) -> dict:
+    """How somebody opens up to the camera's side for a blow: the front turned there, the arm on that side behind the back."""
+    if not show:
+        return {}
+    near = "left" if show > 0 else "right"
+    return {"turn": 30 * show, "look": -14 * show, **(arm("back", near, out=46, elbow=28) if near == "left" or not m.weapon else {})}
+
+
 @block("fight", "struck so hard that it flies: thrown back through the air for some studs (back; for a wall as far as the wall is); land = feet, back, wall; turn over = whole turns in the air")
-def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, power=1.5):
+def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, power=1.5, show=0):
     t, A = m.time(at), air
     m.let_go(t)
     end = t + A
@@ -263,19 +271,19 @@ def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, 
     fly = {"y": height, "lean": 14, "bend": 46, "nod": 36, "fwd": -0.2, **arm("ahead", out=22, elbow=10), "_slope": {"y": (0.0, 0.0)}}
     spin = -360 * turns
     if land == "feet":
-        rows = [(t + 0.045, "snap", dent), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", {**fly, "lean": spin * 0.5 + (0 if turns else 14)}), (end, "flow", {"y": -0.35, "lean": spin + 24, "bend": 20, "nod": -12, "_slope": {"y": (-v, -v)}, **arm("wide", out=54, elbow=30)})]
+        rows = [(t, "stop", shown(m, show)), (t + 0.045, "snap", dent | shown(m, show)), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", {**fly, "lean": spin * 0.5 + (0 if turns else 14)}), (end, "flow", {"y": -0.35, "lean": spin + 24, "bend": 20, "nod": -12, "_slope": {"y": (-v, -v)}, **arm("wide", out=54, elbow=30)})]
         rows += [(end + 0.09, "stop", {"y": -1.35, "lean": spin + 40, "bend": 26, "nod": -26, **arm("back", out=50)})] + ([(end + 0.1, "wrap", {"y": -1.35, "lean": 40, "bend": 26, "nod": -26, **arm("back", out=50)})] if turns else []) + [(end + 0.36, "stop", {"y": -1.2, "lean": 34, "bend": 22, "nod": -24, **arm("back", out=40)})]
     elif land == "wall":  # flat against it, arms and legs thrown wide, a moment stuck in it, and only then the weight comes back
         slam = {"y": height * 0.55, "lean": -6, "bend": -14, "nod": -34, "fwd": -0.12, **arm("wide", out=78, elbow=26)}
         stuck = {**slam, "bend": 10, "nod": 30, "y": height * 0.5, "l_out": 70, "r_out": 62, "l_raise": 40, "r_raise": 50, "l_elbow": 34, "r_elbow": 44}
         s0 = 0.26 + 0.12 * power
         sit = {"y": -1.75, "lean": -14, "bend": 26, "nod": 30, "l_raise": 20, "r_raise": 26, "l_out": 34, "r_out": 40, "l_elbow": 14, "r_elbow": 10}
-        rows = [(t + 0.045, "snap", dent), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", fly), (end, "hit", slam), (end + 0.1, "stop", stuck), (end + s0, "stop", {**stuck, "y": height * 0.44, "nod": 34}), (end + s0 + 0.3, "hit", sit), (end + s0 + 0.42, "stop", {**sit, "y": -1.6, "bend": 34, "nod": 44}), (end + s0 + 0.62, "stop", {**sit, "y": -1.8, "bend": 28, "nod": 38})]
+        rows = [(t, "stop", shown(m, show)), (t + 0.045, "snap", dent | shown(m, show)), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", fly), (end, "hit", slam), (end + 0.1, "stop", stuck), (end + s0, "stop", {**stuck, "y": height * 0.44, "nod": 34}), (end + s0 + 0.3, "hit", sit), (end + s0 + 0.42, "stop", {**sit, "y": -1.6, "bend": 34, "nod": 44}), (end + s0 + 0.62, "stop", {**sit, "y": -1.8, "bend": 28, "nod": 38})]
         m.stays = True
     else:
         _pick({"feet": 1, "back": 1, "wall": 1}, land, "landing")
         flat = {"lean": -90, "bend": -3, "nod": -80, "y": -2.6, "l_raise": 10, "r_raise": 24, "l_out": 62, "r_out": 74, "l_elbow": 14, "r_elbow": 34}
-        rows = [(t + 0.045, "snap", dent), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", {**fly, "lean": -60}), (end, "hit", {**flat, "nod": -20, "bend": 10}), (end + 0.12, "flow", {**flat, "y": -2.0, "bend": 16, "nod": -30, "l_raise": 40, "r_raise": 50}), (end + 0.28, "hit", flat), (end + 0.7, "stop", flat)]
+        rows = [(t, "stop", shown(m, show)), (t + 0.045, "snap", dent | shown(m, show)), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", {**fly, "lean": -60}), (end, "hit", {**flat, "nod": -20, "bend": 10}), (end + 0.12, "flow", {**flat, "y": -2.0, "bend": 16, "nod": -30, "l_raise": 40, "r_raise": 50}), (end + 0.28, "hit", flat), (end + 0.7, "stop", flat)]
         m.stays = True
     m.act("launched", rows, back=0.4 if land == "feet" else None, moment=t + 0.05, start=max(0, t - 0.01))
     m.go(t + 0.07, A - 0.04, -back, ease="even")
@@ -388,8 +396,9 @@ def dodge(m: Move, at, way="back", far=1.0):
 
 
 @block("fight", "a blow lands on this character: at the head, the body or the back, from the front, left or right; power 2 staggers")
-def hurt(m: Move, at, where="head", power=1.0, side="front"):
-    t = m.time(at)
+def hurt(m: Move, at, where="head", power=1.0, side="front", show=0):
+    """show = 1 or -1: the left or the right side looks at the camera, so the front turns there and that arm stays out of the way while the blow lands."""
+    t, seen = m.time(at), shown(m, show)
     s = _pick({"front": 0, "left": -1, "right": 1}, side, "side")  # a blow from the left turns the body to its right
     p = 0.6 + 0.5 * power
     if where == "head":
@@ -402,7 +411,7 @@ def hurt(m: Move, at, where="head", power=1.0, side="front"):
         _pick({"head": 1, "body": 1, "back": 1}, where, "place")
         a = {"lean": 6, "bend": -30 * p, "nod": -30, "fwd": 0.5 * p, "y": -0.2, **arm("back", out=52)}
         b = {"lean": 18, "bend": 18 * p, "nod": 20, "fwd": 0.42 * p, "y": -0.45, **arm("open", out=30)}
-    m.act("hurt", [(t, "stop", {}), (t + 0.045, "snap", a), (t + 0.13, "stop", _more(a, {}, 0.94)), (t + 0.34 * p, "stop", b), (t + 0.5 * p, "stop", _more(b, {}, 0.85))], back=0.42, moment=t + 0.05, start=max(0, t - 0.02))
+    m.act("hurt", [(t, "stop", seen), (t + 0.045, "snap", a | seen), (t + 0.13, "stop", _more(a, {}, 0.94) | seen), (t + 0.34 * p, "stop", b), (t + 0.5 * p, "stop", _more(b, {}, 0.85))], back=0.42, moment=t + 0.05, start=max(0, t - 0.02))
     if power > 1.2:
         d = -1 if where != "back" else 1
         first, last = ("right", "left") if d < 0 else ("left", "right")  # it stumbles after its own weight

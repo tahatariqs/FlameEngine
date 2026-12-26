@@ -50,16 +50,16 @@ def _to_camera(x: Act, t: float) -> int:
     return 1 if (np.array([-math.cos(y), -math.sin(y)]) @ np.array([way[1], -way[0]])) * (x.shot.fight.side or 1) > 0 else -1
 
 
-def _open_up(b: Act, t: float, spot: str, long: float = 0.34) -> None:
-    """Whoever is about to be hit turns the front to the camera's side and has the arm there out of the way, so that the blow is seen to land."""
+def _open_up(b: Act, t: float) -> int:
+    """Whoever is about to be hit turns the front to the camera's side and has the arm there out of the way, so that the blow is seen to land. Gives back what `hurt` and
+    `launched` need to go on from there."""
+    from .moves import shown
     if b.shot.fight.side is None:
-        return
+        return 0
     c = _to_camera(b, t)
-    near = "left" if c > 0 else "right"
-    turn = {"turn": 30 * c, "twist": 6 * c, "look": -14 * c}
-    if near == "left" or not b.weapon:
-        b.act("open up", [(max(0.0, t - 0.09), "stop", {**turn, **arm("back", near, out=44, elbow=30)}), (t, "stop", {**turn, **arm("back", near, out=52, elbow=26)})], back=0.1, moment=t, start=max(0.0, t - 0.24))
-    b.keys([(max(0.0, t - 0.09), "stop", turn), (t + long, "stop", turn)], back=0.24, start=max(0.0, t - 0.24))
+    if t > 0.1:
+        b.act("open up", [(t - 0.09, "stop", shown(b, c)), (t, "stop", shown(b, c))], back=0.1, moment=t, start=max(0.0, t - 0.24))
+    return c
 
 
 @pair("a blow and what the other one does about it. way = straight, jab, hook, uppercut, hammer, palm, gut, lunge, front, round, low, side, spin; answer = " + ANSWERS)
@@ -79,13 +79,12 @@ def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="righ
     if answer == "take":
         a.touch(limb, t, (b, spot), hold=0.10, ease_in=0.09, ease_out=0.2, stretch=0.6 if power > 1 else 0.45)
         where = "body" if spot in ("chest", "belly") else "head"
-        _open_up(b, t, spot)
         if way == "uppercut":
             b.lifted(t, power)
         elif way == "low":
             b.keys([(t + 0.07, "snap", {"tilt": 16 * m, "side": -14 * m, "y": -0.6, "nod": 16, **arm("open", out=40)}), (t + 0.25, "stop", {"tilt": 10 * m, "side": -8 * m, "y": -0.5, "nod": 20, **arm("open")})], back=0.3)
         else:
-            b.hurt(t, where, power, {"hook": "left" if m > 0 else "right", "round": "left" if m > 0 else "right"}.get(way, "front"))
+            b.hurt(t, where, power, {"hook": "left" if m > 0 else "right", "round": "left" if m > 0 else "right"}.get(way, "front"), show=_open_up(b, t))
         s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way=way)
     elif answer == "slap":  # an open hand wipes it past the head
         guard = "left" if m > 0 else "right"
@@ -156,17 +155,16 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
     elif answer in ("duck", "hop"):
         gap = gap or max(4.2, far - 1.5)
     if step:
-        a.close(t, b, gap or 2.3 + 0.85 * tip, step)
+        a.close(t, b, gap or (2.9 + 0.9 * tip if way == "stab" else 2.3 + 0.85 * tip), step)
     if way == "stab":
         a.stab(t, power=power, charge=charge)
     else:
         a.slash(t, way, power=power, step=False, charge=charge, high={"duck": 0.8, "hop": -1.5}.get(answer, 0.0) if way in ("across", "back") else 0.0)
     if answer == "take":
-        _open_up(b, t, spot)
         spot = spot or {"over": "head", "up": "chin"}.get(way, "chest")
         far = tip * (0.96 if way == "stab" else 0.8)
         a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * far, hold=0.10, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True, aim=(b, spot) if way == "stab" else None)
-        b.hurt(t, "head" if spot in ("head", "chin", "face") else "body", power, {"across": "left", "back": "right"}.get(way, "front"))
+        b.hurt(t, "head" if spot in ("head", "chin", "face") else "body", power, {"across": "left", "back": "right"}.get(way, "front"), show=_open_up(b, t))
         s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way="thrust" if way == "stab" else "cut")
     else:
         b.hop(t, high=way == "stab") if answer == "hop" else b.dodge(t, answer, far=k)
@@ -276,8 +274,7 @@ def blast(s: Shot, a: Act, b: Act, at, back=None, height=2.0, air=0.6, land="fee
     a.foot("left", t - 0.1, 0.1, Spot(-0.7, 1.3), 0.15, "in")
     for h in ("right", "left"):
         a.touch(h, t, (b, "chest", (0.3 if h == "left" else -0.3, -0.35, 0)), hold=0.09, ease_in=0.08, ease_out=0.12, stretch=0.6)
-    _open_up(b, t, "chest", 0.12)
-    b.launched(t, back or (None if land == "wall" else 12.0), height, air, land, turns, power)
+    b.launched(t, back or (None if land == "wall" else 12.0), height, air, land, turns, power, show=_open_up(b, t))
     a.pause(t, 0.07 * power)
     a.shake(t, 0.8 * power)
     s.mark("hit", t, who=a.who.id, on=b.who.id, spot="chest", power=power, way="blast")

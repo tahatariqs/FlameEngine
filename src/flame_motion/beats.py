@@ -342,7 +342,7 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
         s2.mark("hit", t, who=a.id, on=b.id, spot="chest", power=2.0, way=way)
     c = Lens(s2, A, B).toward(B)
     B.keys([(0.0, "stop", {"lean": -6, "y": -0.3, "turn": 32 * c, "look": -16 * c, "l_raise": -38, "r_raise": -34, "l_out": 44, "r_out": 44, "l_elbow": 24, "r_elbow": 30})], back=None, start=0.0)  # the guard is open: the fist and both faces are free
-    B.launched(t, back=far * 0.55, height=2.4, air=0.62, land="feet", power=1.9)
+    B.launched(t, back=far * 0.55, height=2.4, air=0.62, land="feet", power=1.9, show=c)
     B.mood("wide")
     B.mood("hurt", t)
     A.mood("shout")
@@ -1321,7 +1321,7 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
     armed = bool(wa and wb)
     rooms = _has_walls(f)
     out, n0 = [], len(f.shots)
-    do = lambda name, *q, **k: out.extend(BEATS[name][1](f, *q, **k))
+    do = lambda name, *q, **k: _piece(f, out, name, *q, **k)
     long = lambda: sum(s.length for s in f.shots[n0:])
     tail = 9.0 + (4.6 if armed else 3.4)  # what the end takes: the last charge and the last blow, and a lock or a grapple before it
     do(start or ("ambush" if seed % 2 else "standoff"), b, a)
@@ -1349,10 +1349,7 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
         for x, y, w in ((a, b, wa), (b, a, wb)):
             if not _armed(x):
                 do("arms", x, y, w)
-        try:
-            do("lock", a, b)
-        except FlameError:
-            pass
+        do("lock", a, b)
     elif not any(s.name == "swept away" for s in f.shots[n0:]):
         do("grapple", b, a)
     if seconds >= 30:
@@ -1360,6 +1357,23 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
     do("charge_in", a, b)
     do("finish", a, b)
     return out
+
+
+def _piece(f: Fight, out: list, name: str, *q, **k) -> bool:
+    """One piece of a whole fight. If it has no room here (no wall to be pinned to, nothing to grab), the fight goes on without it as if it had never been asked."""
+    who = [(x, x.last, dict(vars(x))) for x in f.fighters.values()]
+    n, wreck, gone, strung = len(f.shots), len(f.wreck), set(f.gone), len(f.strung)
+    try:
+        out.extend(BEATS[name][1](f, *q, **k))
+        return True
+    except FlameError:
+        del f.shots[n:], f.wreck[wreck:], f.strung[strung:]
+        f.gone.clear()
+        f.gone.update(gone)
+        for x, _, was in who:
+            vars(x).clear()
+            vars(x).update(was)
+        return False
 
 
 def _weaves(who) -> bool:
@@ -1374,7 +1388,7 @@ def _great_fight(f: Fight, a, b, seconds: float, seed: int, start: str) -> list[
     long = lambda: sum(s.length for s in f.shots[n0:])
 
     def do(name, *q, **k):
-        out.extend(BEATS[name][1](f, *q, **k))
+        return _piece(f, out, name, *q, **k)
 
     def fill(part, until):
         for name, *q in part:
