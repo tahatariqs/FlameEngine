@@ -76,14 +76,18 @@ def compile_clip(c: dict) -> dict:
         for j, v in k["pose"].items():
             rot = v if isinstance(v, list) else v.get("rot")
             if rot is not None:
-                tr = joints.setdefault(j, {"t": [], "m": [], "e": []})
+                tr = joints.setdefault(j, {"t": [], "m": [], "e": [], "p": []})
                 tr["t"].append(k["t"])
                 tr["m"] += [round(float(x), 7) for x in euler_yxz(rot).reshape(-1)]
                 tr["e"].append(EASES.index(k.get("ease", "smooth")))
-            if isinstance(v, dict) and "move" in v:
-                if j != "Root":
-                    raise FlameError("Only Root can move; other joints rotate.", "clip-move", f"clips/{c['id']}: {j}")
-                move.append({"t": k["t"], "v": [float(x) for x in v["move"]], "ease": "monotone"})
+                tr["p"] += [float(x) for x in v["move"]] if j != "Root" and isinstance(v, dict) and "move" in v else [0.0, 0.0, 0.0]  # a limb drawn longer than it is
+            elif j != "Root":
+                raise FlameError("A joint that moves needs its rotation in the same key.", "clip-move", f"clips/{c['id']}: {j} at {k['t']:g} s", 'Write {"rot": [x, y, z], "move": [x, y, z]}.')
+            if j == "Root" and isinstance(v, dict) and "move" in v:
+                move.append({"t": k["t"], "v": [float(x) for x in v["move"]], "ease": "constant" if k.get("ease") == "constant" else "monotone"})
+    for tr in joints.values():
+        if not any(tr["p"]):
+            del tr["p"]
     out = {"id": c["id"], "duration": c["durationSeconds"], "loop": c.get("loop", False), "joints": joints,
            "move": compile_curve(move or [{"t": 0, "v": [0, 0, 0], "ease": "linear"}], 3),
            "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": []}
@@ -103,16 +107,13 @@ def pose_at(clip: dict, t: float) -> dict[str, CF]:
         t = t % clip["duration"]
     out = {}
     for j, tr in clip["joints"].items():
-        T = tr["t"]
+        T, off = tr["t"], tr.get("p")
         M = lambda i: np.array(tr["m"][i * 9:i * 9 + 9]).reshape(3, 3)
-        if t <= T[0]:
-            m = M(0)
-        elif t >= T[-1]:
-            m = M(len(T) - 1)
-        else:
-            k = bisect.bisect_right(T, t) - 1
-            m = slerp_matrix(M(k), M(k + 1), ease(tr["e"][k], (t - T[k]) / (T[k + 1] - T[k])))
-        out[j] = CF((0, 0, 0), m)
+        O = lambda i: np.array(off[i * 3:i * 3 + 3]) if off else np.zeros(3)
+        k, x = (0, 0.0) if t <= T[0] else (len(T) - 1, 0.0) if t >= T[-1] else (bisect.bisect_right(T, t) - 1, None)
+        if x is None:
+            x = ease(tr["e"][k], (t - T[k]) / (T[k + 1] - T[k]))
+        out[j] = CF(O(k) + (O(k + 1) - O(k)) * x, slerp_matrix(M(k), M(k + 1), x)) if x > 0 else CF(O(k), M(k))
     mv = sample(clip["move"], t)
     if any(mv) or "Root" in out:
         out["Root"] = CF(mv, out["Root"].r if "Root" in out else None)

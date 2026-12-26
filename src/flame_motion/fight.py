@@ -1,0 +1,453 @@
+"""Scenes with several characters: a fight, a chase, a handshake. `f = Fight("alley")`, fighters, shots, `f.save()`.
+
+A shot is what one camera sees between two cuts. Everybody in it is an `Act`: a Move that stands somewhere in the scene, so every block
+works in it. Hands, feet and blades that must meet something are solved afterwards with the whole body, in the scene, against where the
+other one really is at that drawing. Places in the scene are (right, up, forward) in studs; a direction of 0 looks forward, 90 to the left.
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import numpy as np
+
+from flame.core import FlameError
+from flame.motion import CHAINS, POLES, R15, SIZES, STAND, forward, solve_limb
+from flame.xform import CF, axis_angle, euler_yxz, look_at, unit
+
+from . import body as B
+from .kit import STANCES, WEAPONS, Move, _pick
+from .look import GRIP
+
+SPOTS = {  # places on a body that others can reach for: joint, offset in studs
+    "face": ("Neck", (0, 0.05, -0.62)), "chin": ("Neck", (0, -0.42, -0.6)), "head": ("Neck", (0, 0, 0)), "top": ("Neck", (0, 0.62, 0)), "neck": ("Neck", (0, -0.62, 0)), "left-cheek": ("Neck", (-0.62, -0.1, -0.2)), "right-cheek": ("Neck", (0.62, -0.1, -0.2)),
+    "chest": ("Waist", (0, 0.25, -0.52)), "belly": ("Waist", (0, -0.55, -0.52)), "back": ("Waist", (0, 0.2, 0.52)), "left-side": ("Waist", (-1.0, -0.3, 0)), "right-side": ("Waist", (1.0, -0.3, 0)), "collar": ("Waist", (0, 0.72, -0.5)),
+    "hips": ("Root", (0, 0, 0)), "left-shoulder": ("LeftShoulder", (0, 0.4, 0)), "right-shoulder": ("RightShoulder", (0, 0.4, 0)),
+    "left-wrist": ("LeftElbow", (0, -0.42, 0)), "right-wrist": ("RightElbow", (0, -0.42, 0)), "left-forearm": ("LeftElbow", (0, 0, 0)), "right-forearm": ("RightElbow", (0, 0, 0)), "left-hand": ("LeftWrist", (0, 0, 0)), "right-hand": ("RightWrist", (0, 0, 0)),
+    "left-thigh": ("LeftHip", (0, 0, 0)), "right-thigh": ("RightHip", (0, 0, 0)), "left-shin": ("LeftKnee", (0, 0, -0.5)), "right-shin": ("RightKnee", (0, 0, -0.5)), "left-calf": ("LeftKnee", (0, -0.2, 0.5)), "right-calf": ("RightKnee", (0, -0.2, 0.5)),
+    "left-foot": ("LeftAnkle", (0, 0, 0)), "right-foot": ("RightAnkle", (0, 0, 0)),
+}
+LIMB = {"right": "right-hand", "left": "left-hand", "right-hand": "right-hand", "left-hand": "left-hand", "right-foot": "right-foot", "left-foot": "left-foot"}
+PLAYS = {}  # what two people do together; pairs.py adds to it
+
+
+def _smooth(x: float) -> float:
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+HOW = {"smooth": _smooth, "even": lambda x: x, "in": lambda x: x**2.4, "out": lambda x: 1 - (1 - x) ** 2.4, "whip": lambda x: _smooth(_smooth(x)), "cut": lambda x: 0.0}
+
+
+def spot3(p) -> np.ndarray:
+    """(right, up, forward) as the engine counts."""
+    return np.array([float(p[0]), float(p[1]), -float(p[2])])
+
+
+class Fighter:
+    """Somebody in the scene. `look` dresses them for the pictures; in the game it is whoever you hand over."""
+
+    def __init__(self, fight: "Fight", id: str, stance: str, weapon: str | None, look: dict):
+        self.fight, self.id, self.stance, self.weapon, self.look = fight, id, stance, weapon, look
+        self.last: Act | None = None
+
+
+class Act(Move):
+    """What one fighter does during one shot. Seconds count from the cut."""
+
+    def __init__(self, shot: "Shot", who: Fighter, at, face: float, stance: str, weapon: str | None):
+        super().__init__(f"{shot.fight.id}-{who.id}", seconds=shot.seconds, stance=stance, weapon=weapon)
+        self.shot, self.who = shot, who
+        self.place = CF((at[0], 0, -at[1]), axis_angle((0, 1, 0), math.radians(face)))
+        self.touches: list[dict] = []
+        self.trembles: list[tuple] = []
+        self.rows: list[dict] = []
+        self.roots: list[CF] = []
+        self.facts: list[dict] = []
+        self.world: list[dict | None] = []
+        self.gone: list[tuple] = []  # stretches in which this one is not on screen at all
+        self.moods: list[tuple] = []
+
+    # --- time ---
+    def time(self, at) -> float:
+        t = super().time(at)
+        on = self.shot.on
+        return round(t * on) / on if on and isinstance(at, (int, float)) else t
+
+    def pause(self, at, seconds: float) -> None:
+        if seconds > 0:
+            self.shot.stop(self.time(at), seconds * (1 + 0.8 * self.f["heavier"]))
+
+    def shake(self, at, power: float = 0.6, seconds: float = 0.35) -> None:
+        self.shot.shake(self.time(at), power, seconds)
+
+    # --- where things are ---
+    def ground(self, t: float) -> CF:
+        """Where this one stands at a time, on the floor of the scene."""
+        b = Move_roads(self)
+        return self.place * b.root(t)
+
+    def at(self, t: float) -> tuple[float, float]:
+        p = self.ground(t).p
+        return float(p[0]), float(-p[2])
+
+    def faces(self, t: float) -> float:
+        r = self.ground(t).r
+        return math.degrees(math.atan2(r[0, 2], r[2, 2]))
+
+    def local(self, p, t: float) -> tuple[float, float, float]:
+        """A place in the scene as this one sees it: (right, up, forward) from between the feet."""
+        q = self.ground(t).inverse().at(spot3(p))
+        return float(q[0]), float(q[1]), float(-q[2])
+
+    # --- getting somewhere ---
+    def close(self, at, to, gap: float, seconds: float = 0.3, side: float = 0.0, turn: bool = True, ease="smooth") -> None:
+        """Be `gap` studs away from someone at a time, facing them, whatever the distance was: the step that makes a blow land."""
+        t = self.time(at)
+        there = np.array(to.at(t) if isinstance(to, Act) else to[:2], float)
+        t0 = max(0.0, t - seconds)
+        here = np.array(self.at(t0))
+        d = there - here
+        n = float(np.hypot(*d))
+        way = d / n if n > 1e-6 else np.array([0.0, 1.0])
+        goal = there - way * gap + np.array([way[1], -way[0]]) * side
+        yaw = math.radians(self.faces(t0))
+        step = goal - here
+        fwd = float(step @ np.array([-math.sin(yaw), math.cos(yaw)]))
+        right = float(step @ np.array([math.cos(yaw), math.sin(yaw)]))
+        look = there - goal
+        want = math.degrees(math.atan2(-look[0], look[1]))
+        self.go(t0, t - t0, fwd, right, _near(want - self.faces(t0)) if turn else 0.0, ease)
+
+    def walk_to(self, at, to, seconds: float, face=None, ease="smooth") -> None:
+        """Travel to a place on the floor (right, forward), arriving at a time."""
+        t = self.time(at)
+        t0 = t - seconds
+        here, yaw = np.array(self.at(t0)), math.radians(self.faces(t0))
+        step = np.array(to, float) - here
+        self.go(t0, seconds, float(step @ np.array([-math.sin(yaw), math.cos(yaw)])), float(step @ np.array([math.cos(yaw), math.sin(yaw)])), 0.0 if face is None else _near(face - self.faces(t0)), ease)
+
+    # --- meeting things ---
+    def touch(self, limb: str, at, to, hold: float = 0.08, ease_in: float = 0.1, ease_out: float = 0.18, off=(0, 0, 0), assist: float = 0.8, gap: float = 0.14, stretch: float = 0.45, weight: float = 1.0) -> None:
+        """A hand or a foot meets something and stays with it: a place (right, up, forward), or (act, "chin"), (act, "blade", studs along it).
+        The hips and the chest go along when the limb is too short, and at the very end the limb is drawn a little longer than it is."""
+        t = self.time(at)
+        self.touches.append({"chain": _pick(LIMB, limb, "limb"), "at": t, "to": to, "hold": hold, "in": ease_in, "out": ease_out, "off": spot3(off), "assist": assist, "gap": gap, "stretch": stretch, "weight": weight})
+
+    def tremble(self, at, seconds: float, power: float = 1.0) -> None:
+        """Strain that shows in a pose nobody can move: the body shakes from drawing to drawing."""
+        self.trembles.append((self.time(at), seconds, power))
+
+    def hide(self, at=0.0, until=1e9) -> None:
+        """Not on screen between two times."""
+        self.gone.append((self.time(at), until))
+
+    def mood(self, face: str, at=0.0) -> None:
+        """The face from now on, for the pictures: calm, angry, grin, shout, hurt, closed, focus."""
+        self.moods.append((self.time(at), face))
+
+
+def _near(d: float) -> float:
+    return (d + 180) % 360 - 180
+
+
+def Move_roads(m: Move) -> B.Body:
+    b = B.Body({}, (B.Spot(0, 0), B.Spot(0, 0)))
+    m._roads(b, m.seconds())
+    return b
+
+
+class Shot:
+    def __init__(self, fight: "Fight", seconds: float, name: str, on: float):
+        self.fight, self.seconds, self.name, self.on = fight, float(seconds), name, on
+        self.start = 0.0
+        self.acts: dict[str, Act] = {}
+        self.stops: list[tuple] = []
+        self.shakes: list[tuple] = []
+        self.keys: list[dict] = []
+        self.marks: dict[str, float] = {}
+        self.things: list[dict] = []
+        self.hits: list[dict] = []
+
+    def put(self, who: Fighter, at=None, face=None, stance: str | None = None, weapon: str | None = "same") -> Act:
+        """Brings a fighter into this shot: where (right, forward) and which way. Left out, they go on where the last shot left them."""
+        last = who.last
+        if at is None:
+            at = last.at(last.shot.seconds) if last else (0.0, 0.0)
+        if face is None:
+            face = last.faces(last.shot.seconds) if last else 0.0
+        elif isinstance(face, Act):
+            face = heading(at, face.at(0.0))
+        elif isinstance(face, tuple):
+            face = heading(at, face)
+        weapon = (last.weapon if last else who.weapon) if weapon == "same" else weapon
+        a = Act(self, who, at, float(face), stance or (last._stance_at(1e9) if last else who.stance), weapon)
+        if last and last.moods:
+            a.moods.append((0.0, last.moods[-1][1]))
+        self.acts[who.id] = who.last = a
+        return a
+
+    def mark(self, name: str, at: float, **facts) -> str:
+        """A moment sounds and effects can hang on. It may carry where, which way and how hard."""
+        base, n, t = name, 2, float(at)
+        while name in self.marks:
+            name, n = f"{base}-{n}", n + 1
+        self.marks[name] = t
+        if facts:
+            self.hits.append({"id": name, "t": t, **facts})
+        return name
+
+    def stop(self, at: float, seconds: float) -> None:
+        """A hit stop. Everybody in the shot stands still together; two blows at once stop it once."""
+        self.stops = [q for q in self.stops if abs(q[0] - at) > 0.12] + [(at, max([seconds, *(s for t, s in self.stops if abs(t - at) <= 0.12)]))]
+
+    def shake(self, at: float, power: float, seconds: float = 0.35) -> None:
+        self.shakes.append((at, power, seconds))
+
+    def cam(self, *keys) -> "Shot":
+        """The camera: (seconds, eye, looks at, field of view, roll, how it gets there). Eye and look are places in the scene, or
+        (act, (right, up, forward)) to go along with somebody, seen from how they faced at the cut. how = smooth, even, in, out, whip."""
+        for k in keys:
+            k = tuple(k) + (None,) * (6 - len(k))
+            self.keys.append({"t": float(k[0]), "eye": k[1], "at": k[2], "fov": float(k[3] or (self.keys[-1]["fov"] if self.keys else 50)), "roll": float(k[4] if k[4] is not None else (self.keys[-1]["roll"] if self.keys else 0)), "how": k[5] or "smooth"})
+        return self
+
+    def thing(self, id: str, keys: list, **box) -> None:
+        """Something that moves by itself in this shot: a thrown weapon, a door. keys = [(seconds, (right, up, forward), (pitch, yaw, roll))]."""
+        self.things.append({"id": id, "keys": keys, **box})
+
+    def warp(self):
+        rows = [(0.0, 0.0)]
+        for t, s in sorted(self.stops):
+            if t <= rows[-1][0] + 1e-6 or t + s * 2.9 >= self.seconds:
+                s = min(s, (self.seconds - t) / 2.95)
+                if t <= rows[-1][0] + 1e-6 or s < 0.03:
+                    continue
+            rows += [(t, t), (t + s, t + 0.06 * s), (t + s * 2.9, t + s * 2.9)]
+        rows.append((self.seconds, self.seconds))
+        a, b = zip(*rows)
+        return lambda t: float(np.interp(t, a, b))
+
+    # --- working it out ---
+    def drawings(self) -> list[float]:
+        n = max(1, round(self.seconds * (self.on or 60)))
+        return [i / (self.on or 60) for i in range(n)]
+
+    def solve(self) -> None:
+        ts, warp = self.drawings(), self.warp()
+        self.ts = ts
+        for a in self.acts.values():
+            b = a.body()
+            a.problems_of = a.problems
+            b.settle_hips(self.seconds)
+            a.rows, a.roots, a.facts = [], [], []
+            for i, c in enumerate(ts):
+                t = warp(c)
+                P, facts = b.pose(t)
+                r = b.root(t)
+                for t0, s, k in a.trembles:
+                    if t0 <= c < t0 + s:
+                        P = _shiver(P, i, k)
+                a.rows.append(P)
+                a.facts.append(facts)
+                a.roots.append(a.place * CF((r.p[0], STAND, r.p[2]), r.r))
+            a.world = [None] * len(ts)
+            a.body_made = b
+        for k in range(3):  # each one's hands move the other, so go round until it has settled
+            for a in self.acts.values():
+                for q in a.touches:
+                    self._meet(a, q, ts, first=k == 0)
+
+    def frames(self, a: Act, i: int) -> dict:
+        if a.world[i] is None:
+            a.world[i] = forward(a.rows[i], root=a.roots[i])[1]
+        return a.world[i]
+
+    def where(self, to, i: int) -> np.ndarray:
+        """The place something is at, at drawing i."""
+        if callable(to):
+            return np.asarray(to(i), float)
+        if isinstance(to[0], Act):
+            a, name = to[0], to[1]
+            P = self.frames(a, i)
+            if name == "blade":
+                return blade(a, P).at((0, 0, -float(to[2])))
+            j, o = _pick(SPOTS, name, "place on a body")
+            return P[j].at(np.add(o, spot3(to[2]) if len(to) > 2 else 0))
+        return spot3(to)
+
+    def _meet(self, a: Act, q: dict, ts, first: bool) -> None:
+        if first:
+            q["raw"] = {}
+        for i, t in enumerate(ts):
+            w = 1.0 if q["at"] - 1e-6 <= t <= q["at"] + q["hold"] + 1e-6 else _smooth(1 - (q["at"] - t) / q["in"]) if t < q["at"] and q["in"] > 1e-6 else _smooth(1 - (t - q["at"] - q["hold"]) / q["out"]) if t > q["at"] and q["out"] > 1e-6 else 0.0
+            w *= q["weight"]
+            if w <= 0.001:
+                continue
+            goal = self.where(q["to"], i) + a.roots[i].r @ q["off"]
+            P, miss = reach(a.rows[i], a.roots[i], q["chain"], goal, w, a.facts[i], q["assist"], q["stretch"], q["gap"])
+            a.rows[i], a.world[i] = P, None
+            if w > 0.99:
+                q["miss"] = max(q.get("miss", 0.0) if not first else 0.0, miss)
+
+
+def blade(a: Act, P: dict) -> CF:
+    """The frame of what a fighter holds: it points along -Z."""
+    return P["RightWrist"] * CF((0, 0, 0), GRIP)
+
+
+def heading(a, b) -> float:
+    """Degrees to the left that somebody at a must turn to look at b."""
+    return math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1]))
+
+
+def _shiver(P: dict, i: int, k: float) -> dict:
+    s, s2 = (1 if i % 2 else -1), (1 if i // 2 % 2 else -1)
+    out = dict(P)
+    for j, (x, z) in {"Waist": (0.8, 0.7), "Neck": (0.9, -0.8), "LeftShoulder": (1.6, 0.9), "RightShoulder": (-1.4, 0.9), "LeftElbow": (1.5, 0), "RightElbow": (1.7, 0)}.items():
+        q = out.get(j, CF())
+        out[j] = CF(q.p, q.r @ euler_yxz((x * k * s, 0.6 * k * s2, z * k * s)))
+    r = out.get("Root", CF())
+    out["Root"] = CF(r.p + np.array([0.022 * k * s, 0, 0.018 * k * s2]), r.r)
+    return out
+
+
+def reach(P: dict, root: CF, chain: str, goal, w: float, facts: dict | None = None, assist: float = 0.8, stretch: float = 0.45, gap: float = 0.0) -> tuple[dict, float]:
+    """Puts the end of a limb on a place in the scene with the whole body: (pose, how much it still misses).
+    First the limb alone; what is missing the hips and the chest give, with the standing feet left where they are; the last bit is a limb
+    drawn longer than it is, as an animator would."""
+    a, b, e, _ = CHAINS[chain]
+    foot = "foot" in chain
+    J, W = forward(P, root=root)
+    l1 = float(np.linalg.norm(np.subtract(R15[b][1], R15[a][2])))
+    l2 = float(np.linalg.norm(np.subtract(R15[e][1], R15[b][2]) if foot else np.subtract(np.subtract(R15[e][1], R15[b][2]), R15[e][2])))
+    goal = np.asarray(goal, float)
+    goal = goal + unit(J[a].p - goal) * gap
+    far = lambda J: float(np.linalg.norm(goal - J[a].p)) - (l1 + l2) * 0.985
+    short = far(J)
+    if short > 0 and assist > 0:
+        move = min(short, assist) * w
+        u = unit(goal - J[a].p)
+        feet = {s: W[s.capitalize() + "Ankle"] for s in B.SIDES if facts and facts["planted"][s] and chain != f"{s}-foot"}
+        P = dict(P)
+        if not foot:  # the chest turns its shoulder in
+            pivot = J["Waist"].p
+            arm = J[a].p - pivot
+            ax = np.cross(arm, u)
+            n = float(np.linalg.norm(ax))
+            if n > 1e-5:
+                ang = min(math.radians(26), 0.55 * move / max(0.4, n / 1.0) * 1.0)
+                turned = axis_angle(ax / n, ang) @ W["Waist"].r
+                was = W["Neck"].r
+                P["Waist"] = CF((0, 0, 0), W["Root"].r.T @ turned)
+                P["Neck"] = CF((0, 0, 0), turned.T @ was)
+                J, W = forward(P, root=root)
+                move = max(0.0, min(assist, far(J))) * w
+        if move > 0:
+            q = P.get("Root", CF())
+            P["Root"] = CF(q.p + root.r.T @ (unit(goal - J[a].p) * np.array([1, 0.6, 1])) * move, q.r)
+        for s, f in feet.items():
+            P = solve_limb(P, f"{s}-foot", f, 1.0, root=root, pole=root.r.T @ (W["Root"].r @ np.array([0, 0, -1.0]) + 0.7 * (f.r @ np.array([0, 0, -1.0])) + np.array([0, 0.1, 0])))
+        J, W = forward(P, root=root)
+    if foot:
+        pole = root.r.T @ (W["Root"].r @ np.array([0, 0.25, -1.0]))
+    else:
+        side = 1 if chain[0] == "r" else -1
+        pole = root.r.T @ (W["Waist"].r @ (np.array(POLES[chain], float) + np.array([0.45 * side, -0.25, -0.2])))
+    out = solve_limb(P, chain, CF(goal, W[e].r), w, root=root, pole=pole)
+    short = far(J)
+    if short > 0 and stretch > 0:
+        x = min(short, stretch) * w
+        for j, part in ((b, 0.55), (e, 0.45)):
+            out[j] = CF((0, -x * part, 0), out[j].r)
+    end = forward(out, root=root)
+    miss = float(np.linalg.norm((end[0][e].p if foot else end[1][e].p) - goal))
+    return out, miss
+
+
+class Fight:
+    """A scene for two or more: fighters, a set, shots one after the other."""
+
+    def __init__(self, id: str, title: str | None = None, about: str = "", on: float = 12, stage: str = "dusk"):
+        self.id, self.title, self.about, self.on, self.stage = id, title or id.replace("-", " ").capitalize(), about, on, stage
+        self.fighters: dict[str, Fighter] = {}
+        self.shots: list[Shot] = []
+        self.props: list[dict] = []
+        self.set: dict = {}
+        self.done = False
+
+    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, **look) -> Fighter:
+        _pick(STANCES, stance, "stance")
+        if weapon:
+            _pick(WEAPONS, weapon, "weapon")
+        self.fighters[id] = Fighter(self, id, stance, weapon, look)
+        return self.fighters[id]
+
+    def box(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
+        """A block of the set: its middle (right, up, forward), its size (right, up, forward), a colour."""
+        p = spot3(at)
+        self.props.append({"position": [round(float(x), 3) for x in p], "size": [float(x) for x in size], "color": color, "rotation": [float(x) for x in turn], **more})
+
+    def shot(self, seconds: float, name: str = "", on: float | None = None) -> Shot:
+        """The next shot. `on` is how many drawings a second its bodies get: 12 is anime, 24 for a fast turn, 0 for as many as the screen shows."""
+        on = self.on if on is None else on
+        s = Shot(self, round(seconds * 24) / 24, name or f"shot-{len(self.shots) + 1}", on)
+        s.start = round(sum(q.seconds for q in self.shots), 6)
+        self.shots.append(s)
+        return s
+
+    @property
+    def seconds(self) -> float:
+        return round(sum(s.seconds for s in self.shots), 4)
+
+    def solve(self, only=None) -> "Fight":
+        for s in self.shots:
+            if only is None or s in only or s.name in only:
+                s.solve()
+        return self
+
+    def camera(self, s: Shot, t: float) -> tuple[CF, float]:
+        """The camera of a shot at a time, without any shake."""
+        K = s.keys or [{"t": 0.0, "eye": (6, 5, -8), "at": (0, 3, 0), "fov": 50.0, "roll": 0.0, "how": "smooth"}]
+        def place(v):
+            return s_follow(s, v, t) if isinstance(v[0], Act) else spot3(v)
+        i = max(0, sum(1 for k in K if k["t"] <= t + 1e-9) - 1)
+        k = K[i]
+        n = K[min(i + 1, len(K) - 1)]
+        x = 0.0 if n is k else HOW[n["how"]](max(0.0, min(1.0, (t - k["t"]) / max(1e-6, n["t"] - k["t"]))))
+        mix = lambda a, b: a + (b - a) * x
+        eye, at = mix(place(k["eye"]), place(n["eye"])), mix(place(k["at"]), place(n["at"]))
+        c = look_at(eye, at)
+        return CF(c.p, c.r @ axis_angle((0, 0, 1), math.radians(mix(k["roll"], n["roll"])))), mix(k["fov"], n["fov"])
+
+    def at(self, t: float) -> tuple[Shot, float]:
+        for s in self.shots:
+            if t < s.start + s.seconds - 1e-6:
+                return s, t - s.start
+        return self.shots[-1], self.shots[-1].seconds - 1e-3
+
+    def save(self) -> Path:
+        """Writes the clips, the effect file that plays all of it in a game, and what the pictures need."""
+        from . import work
+        return work.save_fight(self)
+
+
+def s_follow(s: Shot, v, t: float) -> np.ndarray:
+    """A place that goes along with somebody, softly: their hips over the last and next moments, seen from how they faced at the cut."""
+    a, off = v[0], v[1]
+    soft = float(v[2]) if len(v) > 2 else 0.22
+    if a.rows:
+        ts = s.ts
+        def hips(q):
+            i = min(len(ts) - 1, max(0, q * (len(ts) / s.seconds) - 0.5))
+            k = int(i)
+            n = min(len(ts) - 1, k + 1)
+            return s.frames(a, k)["Root"].p * (1 - (i - k)) + s.frames(a, n)["Root"].p * (i - k)
+    else:
+        def hips(q):
+            return a.ground(q).p + np.array([0, 2.0, 0])
+    n = 9
+    w = np.hanning(n + 2)[1:-1]
+    p = sum(hips(t + soft * (k / (n - 1) * 2 - 1)) * w[k] for k in range(n)) / w.sum()
+    p = np.array([p[0], 0.0 if len(v) < 4 else p[1], p[2]])
+    return p + a.place.r @ spot3(off)
