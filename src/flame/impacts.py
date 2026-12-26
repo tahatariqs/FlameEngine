@@ -93,7 +93,8 @@ def _skid(s, m, c):
         return s.scuff(m["t"], path, 1.15 * p, "#E6E8EC")
     tyre = s.point(s._name("tyre"), (0, 0, 0))
     s.move(tyre, t, [(round(q[0] - t, 4), tuple(round(v, 3) for v in q[1]), "linear") for q in path])
-    s.smoke(t, T, tyre, "tire", 5.5 + 3.5 * p, "#EDEEF1", power=min(1.4, 0.7 + 0.4 * p), count=round(min(110, max(36, 34 * T))), floor=m.get("floor", 0.0))
+    far = sum(math.dist(a[1], b[1]) for a, b in zip(path, path[1:]))
+    s.smoke(t, T, tyre, "tire", 7.5 + 4.0 * p, "#EDEEF1", power=min(1.4, 0.7 + 0.4 * p), count=round(min(120, max(46 * T, 40, far / 0.9))), opacity=0.78, floor=m.get("floor", 0.0))  # so close together that a fast car drags a wall behind it, not a row of balls
     s.skid(t, T, (tyre, (0, 0.05, 0)), 1.1)
     s.add("stream", t, T, tyre, "rubber", asset=s.fleck_art, rate=22 * p, lifetimeSeconds=[0.3, 0.7], speed=[8, 22], spreadDegrees=[70, 30], acceleration=[0, -60, 0], size=[[0, 0.15], [1, 0.07]], color="#15161A", blend="alpha", lightInfluence=1, importance=3, low=False)
 
@@ -105,10 +106,10 @@ def _crash(s, m, c):
     s.debris(m["t"], at, int(24 * p), (0.06, 0.3), (18, 44 * p), 0.35, 62, (0.8, 1.7), floor - at[1], 2.4, colors=["#DCE8F2", "#A9BACB", "#3A3F4B"], direction=[n[0], 0.5, n[2]], spread=75, low=False)
     s.rays(m["t"], at, int(20 * p), 2.6, (40, 95), (0.12, 0.3), "#FFC46A", 2.2, (70, 70), n)
     s.puff(m["t"], at, 3.2 * p, int(6 * p), (10, 26 * p), 0.45, "#8D8A86", 0.5, way=(n[0], 0.3, n[2]), spread=95, reach=1.2)
-    s.smoke(m["t"] + 0.02, None, (at[0] + n[0], floor, at[2] + n[2]), "ring", 17 * p, "#A79F94", count=70, floor=floor)
+    s.smoke(m["t"] + 0.02, None, (at[0] + n[0], floor, at[2] + n[2]), "ring", 13 * p, "#A79F94", opacity=0.5, floor=floor)
     s.light(m["t"], 0.16, [a + b * 3 for a, b in zip(at, n)], 3.2 * p, 24, "#FFE2B0")
     if s.seconds - m["t"] > 0.5:
-        s.smoke(m["t"] + 0.15, s.seconds - m["t"] - 0.2, (round(at[0] + n[0] * 2.4, 3), round(at[1] + 1.0, 3), round(at[2] + n[2] * 2.4, 3)), "plume", 4.5 + 2 * p, "#C9CCD2", count=70, floor=floor)
+        s.smoke(m["t"] + 0.15, s.seconds - m["t"] - 0.2, (round(at[0] + n[0] * 2.4, 3), round(at[1] + 1.0, 3), round(at[2] + n[2] * 2.4, 3)), "plume", 7 + 2 * p, "#A9ACB4", count=110, floor=floor)
 
 
 def _swing(s, m, c):

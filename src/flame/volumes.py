@@ -53,6 +53,8 @@ class Volumes:
             c, dark = color or c or mix(p.main, "#FFFFFF", 0.25), shade or (mix(color, "#000000", 0.6) if color else dark) or mix(p.dark, "#000000", 0.3)
             rise, life = lift if rise is None else rise / k**0.5, life * k**0.35
             T = max(0.1, min(T, self.seconds - t - 0.05))
+            if T < 0.75 * life:  # `count` fills a cloud that is fed as long as it lives; a short one gets its pieces in the time it has
+                n = min(400, round(n * 0.75 * life / T))
             self._tail(t + T + life)
             hot = glow if glow is not None else (3.0 if heat else 0.0)
             return self.add("volume", t, T, where, f"smoke-{kind}", mode="trail", asset=art(*((0.8, 0.2) if op > 0.5 else (0.35, 0.75)) if thick is None else (thick, 0.2)), count=n, lifeSeconds=round(life, 3), pieceSize=[round(a * k, 3), round(b * k, 3)], launch=[round(x * k**0.5 * power, 3) for x in launch], scatter=0.75 if kind in ("tire", "dust") else 0.45, shadow=0.34 if kind in ("tire", "exhaust") else 0.5, spread=round(0.35 * k, 3),

@@ -474,7 +474,8 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
         elif k == "spine":
             parts += here * l["segments"]
         elif k == "volume":
-            beams += here * l["count"] * (2 if l["lamps"] or l["heatSeconds"] else 1)
+            alive = min(1.0, (l["stop"] - l["start"]) / l["life"]) if l["mode"] == "trail" else 1.0  # a short trail never has all of its pieces in the air
+            beams += here * math.ceil(l["count"] * alive) * (2 if l["lamps"] or l["heatSeconds"] else 1)
         elif k == "swarm":
             flecks += here * l["count"]
         elif k == "chain":
