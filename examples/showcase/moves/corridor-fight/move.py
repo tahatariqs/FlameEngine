@@ -81,7 +81,7 @@ s.cam((0, (3.5, 4.2, -9), (0, 3.4, 4), 46, 0), (0.17, (9.4, 3.4, 1.7), (0, 3.2, 
 # 5: a big turning kick goes over somebody who is no longer there
 s = f.shot(1.04, "over the head")
 A = s.put(vale, (0, 0), 0, stance="loose")
-B = s.put(kestrel, (0, 3.9), 180)
+B = s.put(kestrel, (0, 3.3), 180)
 s.trade(B, A, 0.5, "round", "duck", "right", power=1.5, step=0, charge=0.12)
 A.stance(0.5, "crouch", 0.2)
 B.mood("angry")

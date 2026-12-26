@@ -68,7 +68,7 @@ def _more(p: dict, base: dict, k: float) -> dict:
 
 KICKS = {  # body and foot at the chamber and at contact. The foot is given in the air, as (right, up, forward), toes down
     "front": ({"lean": 4, "bend": 10, "fwd": 0.05, "y": -0.12, "turn": 6, **arm("guard")}, (0.35, 1.9, 0.75, 20), {"lean": -22, "bend": 8, "fwd": 0.42, "y": -0.06, "turn": 22, **arm("fists", out=34)}, (0.1, 3.0, 2.35, -48)),
-    "round": ({"turn": 6, "twist": -26, "lean": 2, "tilt": 12, "y": -0.16, "fwd": 0.0, **arm("guard")}, (1.55, 2.0, -0.1, 50), {"turn": 74, "twist": -18, "lean": 0, "tilt": 36, "side": -14, "y": -0.02, "fwd": 0.3, "r_raise": -28, "r_out": 44, "r_elbow": 24, **arm("chin", "left")}, (0.15, 3.7, 2.3, 60)),
+    "round": ({"turn": 6, "twist": -26, "lean": 2, "tilt": 12, "y": -0.16, "fwd": 0.0, "l_raise": 44, "l_out": 26, "l_roll": 20, "l_elbow": 90, "r_raise": 24, "r_out": 60, "r_roll": 0, "r_elbow": 70}, (1.55, 2.0, -0.1, 50), {"turn": 74, "twist": -18, "lean": 0, "tilt": 36, "side": -16, "y": 0.04, "fwd": 0.3, "r_raise": -58, "r_out": 58, "r_elbow": 16, "l_raise": 34, "l_out": 48, "l_roll": 20, "l_elbow": 84}, (0.15, 3.75, 2.3, 60)),
     "low": ({"turn": 2, "twist": -20, "y": -0.3, **arm("guard")}, (1.3, 0.7, -0.4, 40), {"turn": 62, "twist": -16, "tilt": 14, "y": -0.3, "fwd": 0.28, "r_raise": -20, "r_out": 40, "r_elbow": 30, **arm("chin", "left")}, (0.0, 0.95, 2.05, 45)),
     "side": ({"turn": 58, "twist": -34, "tilt": 6, "bend": 16, "y": -0.24, **arm("chin")}, (0.5, 2.1, 0.5, 0), {"turn": 92, "twist": -50, "tilt": 52, "side": 0, "y": 0.0, "fwd": 0.42, **arm("guard", "left"), "r_raise": 6, "r_out": 22, "r_elbow": 40}, (0.1, 3.2, 2.6, -10)),
 }
