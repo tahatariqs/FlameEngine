@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from . import classic
 from .rng import stream
 
 # A breaking wave from the side, as (forward, up) in heights of the wave: the trough in front, the hollow face, the tip of the lip (the eighth), the crest, the long back.
@@ -221,11 +222,10 @@ class Feats:
         from .kit import mix
         from .sculpt import Model
         p, t, a = self.palette(palette), self.time(at), self._stand_in(who)
-        L, col = min(1.9, self.seconds - t - 0.04), a.get("colors", {})
+        L = min(1.9, self.seconds - t - 0.04)
         if L < 0.15:
             return
-        base = col.get("all", "#C9CEDA")
-        tint = {"torso": col.get("torso", base), "head": col.get("head", base), "arms": col.get("arms", base), "legs": col.get("legs", base)}
+        tint = {k: classic.tone(a, j) for k, j in (("torso", "Waist"), ("head", "Neck"), ("arms", "LeftElbow"), ("legs", "LeftKnee"))}
         ground = self._place_at(who, t)[1] - (0.0 if a.get("standing") else 0.0)
         for i, (part, boxes) in enumerate(BODY.items()):
             m = Model(3 + i).part("chunk", "#FFFFFF")
@@ -256,13 +256,11 @@ class Feats:
                 from .curves import compile_curve, sample
                 turn = sample(compile_curve([{"t": q[0], "v": q[1], "ease": q[2] if len(q) > 2 else "smooth"} for q in l["turn"]], 3), max(0.0, t - self.time(l["startMarker"]) - l.get("offsetSeconds", 0)))
         root = CF(c, euler_yxz(turn)) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
-        k, col, glow = a.get("scale", 1.0), a.get("colors", {}), a.get("glow", 0)
+        k, glow = a.get("scale", 1.0), a.get("glow", 0)
         P = {j: root * CF((np.asarray(f.p) + (0, 3 if a.get("standing", True) else 0, 0)) * k, f.r) for j, f in motion.forward({j: CF((0, 0, 0), euler_yxz(r)) for j, r in now.items() if j != "Root"})[1].items()}
-        out, base = [], col.get("all", "#D9DCE4")
+        out = []
         for j, f in P.items():
-            zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
-            hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
-            out.append((np.asarray(f.p), np.asarray(f.r), np.asarray(motion.SIZES[j], float) * k, col.get(hand, col.get(zone, base)), 0.0 if isinstance(glow, (dict, list)) else float(glow or 0), None))
+            out.append((np.asarray(f.p), np.asarray(f.r), np.asarray(motion.SIZES[j], float) * k, classic.tone(a, j), 0.0 if isinstance(glow, (dict, list)) else float(glow or 0), None))
         mood = next((q[1] for q in reversed(a.get("moods", [])) if q[0] <= t), a.get("mood")) if a.get("mood") else None
         for x in people.pieces(a, mood, "block"):
             f = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0)), float) * k, euler_yxz(x.get("rotation", (0, 0, 0))))

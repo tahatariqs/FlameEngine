@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from . import avatar, choreo, glsl, people, worn
+from . import avatar, choreo, classic, glsl, people, worn
 from .core import FlameError
 from .curves import sample, value
 from .stage import Stage, _cross, _dot, bolt_start
@@ -275,7 +275,7 @@ class Cinema(Stage):
 
     def gltex(self, aid):
         if aid not in self.tex_gl:
-            a = aid if isinstance(aid, np.ndarray) else worn.picture(*json.loads(aid[5:])) if aid.startswith("worn:") else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross, "~drop": _drop, "~cloth": people.cloth}[aid]() if str(aid).startswith("~") else None
+            a = aid if isinstance(aid, np.ndarray) else worn.picture(*json.loads(aid[5:])) if aid.startswith("worn:") else classic.picture(aid) if aid.startswith(("classic:", "face:")) else self.texture(aid) if aid in self.built else {"~dot": _dot, "~cross": _cross, "~drop": _drop, "~cloth": people.cloth}[aid]() if str(aid).startswith("~") else None
             if a is None:
                 self.tex_gl[aid] = None
             else:
@@ -921,21 +921,20 @@ class Cinema(Stage):
     def _on(self, a, P, t):
         """Everything one sees of somebody whose joints stand like P: the body, real clothes and hair if this computer has them, a face, and what Flame draws:
         (key, corners if they follow the bones, frame, size, colour, light, material, picture, is it a face)."""
-        k, col, glow, body = a.get("scale", 1.0), a.get("colors", {}), a.get("glow", 0), avatar.usual()
-        base, (brought, left) = rgb(col.get("all", "#D9DCE4")), worn.dressed(a)
+        k, glow, body, (brought, left) = a.get("scale", 1.0), a.get("glow", 0), avatar.usual(), worn.dressed(a)
+        mood = a.get("mood", "calm")
+        for q in a.get("moods", []) if a.get("mood") else []:
+            if q[0] <= t + 1e-6:
+                mood = q[1]
         under = set().union(*(worn.load(x["worn"])["covers"] for x in brought)) if brought else ()
         for j, cf in P.items():
             zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
             hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
             em = keyed(glow, t) if not isinstance(glow, dict) else keyed(glow.get(hand, 0), t)
-            yield ("people", ("body", j, json.dumps({"body": body}))), None, cf, (k * 0.93, k, k * 0.93) if j in under else (k, k, k), rgb(col.get(hand, col.get(zone, base))), -em, MATERIAL[a.get("material", "SmoothPlastic")], None, False  # lit, plus its own light, so a glowing body keeps its shape
+            yield ("people", ("classic", j, json.dumps({"body": body}))), None, cf, (k * 0.93, k, k * 0.93) if j in under else (k, k, k), (1, 1, 1), -em, MATERIAL[a.get("material", "SmoothPlastic")], classic.names(a, j, mood), False  # lit, plus its own light, so a glowing body keeps its shape
         for x in brought:
             yield x["worn"], worn.posed(worn.load(x["worn"]), P, k), CF(), (1, 1, 1), (1, 1, 1), -float(x.get("glow", 0)), MATERIAL[x.get("material", "Fabric")], "worn:" + json.dumps([x["worn"], x.get("color")]), False
-        mood = a.get("mood")
-        for q in a.get("moods", []) if mood else []:
-            if q[0] <= t + 1e-6:
-                mood = q[1]
-        for x in people.pieces({**a, "wears": left}, mood, body):
+        for x in people.pieces({**a, "wears": left}, None, body):
             part = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0))) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
             mat = MATERIAL[x.get("material", "SmoothPlastic")]
             if x.get("paint"):

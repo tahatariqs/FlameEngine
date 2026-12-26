@@ -24,6 +24,7 @@ CALLS = {
     "sun": lambda s: s.sun(0.3, 2.2, C, [(0, 3), (1, 20, "back-out")], split=1.6), "spider_web": lambda s: s.spider_web(0.3, 2, C, 24, cut=1.8), "wrap": lambda s: s.wrap(s.victim("prey", C), 0.4, 1.6, crush=1.2),
     "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
     "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "cut_body": lambda s: s.cut_body(s.victim("prey", C, outfit="demon"), 0.8, 0.4), "portrait": lambda s: s.portrait(0, 1),
+    "cocoon": lambda s: s.cocoon(s.victim("prey", C), 0.4, 1.8, crush=1.4),
 }
 
 
@@ -263,6 +264,37 @@ def test_a_stream_is_a_curve_and_not_bent_tape():
     fine = _round_off(way)
     assert fine[0] == way[0] and fine[-1] == way[-1] and len(fine) > 30 and all(any(abs(t - q) < 1e-9 for q, _ in fine) for t, _ in way)
     assert _round_off(way[:2]) == way[:2]
+
+
+def test_classic_clothes_lie_on_the_body_the_way_roblox_wraps_them(tmp_path, monkeypatch):
+    """Every outfit has a shirt, trousers and a face; each part of the body looks up the place Roblox gives it, and a picture somebody brought takes over."""
+    from PIL import Image
+
+    from flame import classic, worn
+    from flame.kit import Scene
+    from flame.outfits import OUTFITS, outfit
+    monkeypatch.setenv("FLAME_RIGS", str(tmp_path))
+    for n in OUTFITS:
+        own = outfit(n)[0]["classic"]
+        assert own["shirt"] in classic.SHIRTS and own["pants"] in classic.PANTS and own["kind"] in classic.FACES
+    a = {"outfit": ["ninja", "#1030C0", "#FF0000", "#222222"], "colors": outfit("ninja", "#1030C0")[0], "classic": outfit("ninja", "#1030C0")[0]["classic"]}
+    front = classic.corners("Waist", "block")
+    z = front[:, 2].reshape(-1, 3)
+    chest = front[np.repeat(z.max(axis=1) < z.min() + 0.01, 3)]
+    x, y, w, h = classic.TORSO["F"]
+    assert len(chest) and ((chest[:, 6] * 585 >= x - 1) & (chest[:, 6] * 585 <= x + w + 1) & (chest[:, 7] * 2 * 559 >= y - 1) & (chest[:, 7] * 2 * 559 <= y + h + 1)).all()
+    assert classic.tone(a, "Neck") == a["colors"]["head"] and classic.names(a, "Neck", "shout") != classic.names(a, "Neck", "calm")
+    red = np.zeros((559, 585, 4), np.uint8)
+    red[..., (0, 3)] = 255
+    Image.fromarray(red).save(tmp_path / "Red Shirt.png")
+    worn.give_picture("ninja", "shirt", classic.keep(tmp_path / "Red Shirt.png", "shirt"))
+    assert classic.tone(a, "Waist") == "#FF0000" and worn.dressed({"outfit": a["outfit"], "wears": []}) == ([], [])
+    s = Scene("dressed", "Dressed", 2.0, caster=None)
+    s.victim("boss", (0, 3, -20), shirt="suit", pants="dress", face="fangs", color="#1A1A22")
+    boss = next(a for a in s.actors if a["binding"] == "boss")
+    assert boss["classic"]["shirt"] == "suit" and boss["classic"]["kind"] == "fangs"
+    with pytest.raises(FlameError):
+        s.victim("other", (4, 3, -20), shirt="no-such-shirt")
 
 
 def test_clothes_are_stretched_from_cage_to_cage(tmp_path, monkeypatch):

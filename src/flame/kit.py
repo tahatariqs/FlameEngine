@@ -792,25 +792,39 @@ class Scene(Strands, Powers, Feats):
         with, if you like, rotation=(x, y, z), glow=0..3, material="Metal", shape="Bevel" | "Block" | "Ball" | "Wedge" | "Cylinder".
         Joints: Neck (the head), Waist (the chest), Root (the hips), LeftShoulder, LeftElbow, LeftWrist, LeftHip, LeftKnee, LeftAnkle, and the
         same for Right. In the game it is the player's own avatar.
-        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja" or "fighter" is a finished costume with hair and a face, in your `color`,
-        `accent` and `hair`; take one for everybody who is seen. `wears` can add real shapes too: `dict(mesh="cape", color=...)` with cape, robe, hood, collar,
+        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", "samurai", "knight", "street", "gentleman" or "robot" is a finished costume in your
+        `color`, `accent` and `hair`: a classic shirt and trousers painted round the body, a flat Roblox face, hair and accessories. Take one for everybody who is seen, or put your own
+        together: `shirt=` coat, kimono, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee; `pants=` bound, skirt, hem, greaves, hakama, torn, jeans, cargo,
+        dress, boots, struts; `face=` plain, lady, beard, fangs, scar; or the name of a picture that `flame wear` took in, also as `tshirt=`. `wears` adds accessories: `dict(mesh="cape", color=...)` with cape, robe, hood, collar,
         crown, horn, scarf, plate, sash, beads, bow or hair (`style` = "wild", "long", "tail", "spikes", "swept", "short", "bun", "strips"), and cloth on a part:
         `dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color=...)`. The face follows what they do; `mood` fixes the one at rest."""
         colors = self._costume(colors)
         self._dressed(colors.get("wears"))
-        extra = {k: colors.pop(k) for k in ("glow", "wears", "material", "mood", "eyes", "eyeGlow", "outfit") if k in colors}
+        extra = {k: colors.pop(k) for k in ("glow", "wears", "material", "mood", "eyes", "eyeGlow", "outfit", "classic") if k in colors}
         self.preview["character"] = {**self.preview.get("character", {}), "colors": {**self.preview.get("character", {}).get("colors", {}), **colors}, **extra}
 
     @staticmethod
     def _costume(look: dict) -> dict:
-        if not look.get("outfit"):
-            return {k: v for k, v in look.items() if k != "outfit"}
-        from .outfits import outfit
+        from .classic import FACES, PANTS, SHIRTS, theirs
+        from .outfits import OUTFITS, outfit
         look = dict(look)
-        from .outfits import OUTFITS
-        name, own = look.pop("outfit"), [look.pop(k, None) for k in ("color", "accent", "hair")]
-        colors, wears = outfit(name, *own)
-        return {**colors, **look, "outfit": [name, *(a or b for a, b in zip(own, OUTFITS[name][1:]))], "wears": [*wears, *(look.get("wears") or [])]}
+        own = {k: look.pop(k) for k in ("shirt", "pants", "tshirt", "face") if look.get(k)}
+        for k, v in own.items():
+            table = {"shirt": SHIRTS, "pants": PANTS, "face": FACES, "tshirt": ()}[k]
+            if v not in table and theirs(k, v) is None:
+                raise FlameError(f"There is no {k} called '{v}'.", "bad-costume", fix="There is: " + ", ".join(table) + f". Or take in a picture of your own: flame wear picture.png --as {k} --name {v}")
+        if own.get("face") in FACES:
+            own["kind"] = own.pop("face")
+        if not look.get("outfit"):
+            look.pop("outfit", None)
+            if own:
+                c, a = look.pop("color", None) or look.get("all") or "#3A4A6A", look.pop("accent", None) or "#F2C14A"
+                look = {"mood": "focus", "all": c, **{k: "#EFC4A0" for k in ("head", "arms", "hands", "legs", "feet")}, **look, "classic": {"c": c, "a": a, "flesh": look.get("head", "#EFC4A0"), **own}}
+            return look
+        name, paint = look.pop("outfit"), [look.pop(k, None) for k in ("color", "accent", "hair")]
+        colors, wears = outfit(name, *paint)
+        colors["classic"] = {**colors["classic"], **own}
+        return {**colors, **look, "outfit": [name, *(a or b for a, b in zip(paint, OUTFITS[name][1:]))], "wears": [*wears, *(look.get("wears") or [])]}
 
     @staticmethod
     def _dressed(wears) -> None:
@@ -822,11 +836,11 @@ class Scene(Strands, Powers, Feats):
     def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color="#C9CEDA", floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
         """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about.
         `floats` is how much they stir: 0 hangs perfectly still. `outfit="demon"` (see `look_of`) or `wears` dresses them. Stands in for your game's own enemy."""
-        if look.get("outfit"):
-            look = self._costume({**look, "wears": wears})
+        if any(look.get(k) for k in ("outfit", "shirt", "pants", "tshirt", "face")):
+            look = self._costume({**({} if look.get("outfit") else {"color": color}), **look, "wears": wears})
             wears, color = look.pop("wears"), look.pop("all", color)
         self._dressed(wears)
-        face = {k: look.pop(k) for k in ("mood", "eyes", "eyeGlow", "outfit") if k in look}
+        face = {k: look.pop(k) for k in ("mood", "eyes", "eyeGlow", "outfit", "classic") if k in look}
         T = seconds if seconds is not None else self.seconds - self.time(start)
         self.point(name, at, kind="target", label=f"Target: {name}")
         i = len(self.actors)
