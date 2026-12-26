@@ -11,6 +11,7 @@ import numpy as np
 from scipy.ndimage import minimum_filter1d, uniform_filter1d
 from scipy.signal import fftconvolve, resample_poly, sosfilt
 
+from . import acoustics
 from .synth import NYQUIST, RATE, TAU, biquad, curve, cut, db, fade, samples, times, wander
 
 EFFECTS: dict[str, tuple] = {}
@@ -388,7 +389,11 @@ SPACES = {  # seconds to -60 dB in the lows, mids and highs; first echoes (ms); 
 
 @lru_cache(64)
 def echo_print(kind: str, size: float = 1.0, seed: int = 0) -> np.ndarray:
-    """The fingerprint of a place: what one clap would sound like there, without the clap. Built from scratch, never recorded."""
+    """The fingerprint of a place: what one clap would sound like there, without the clap. Real places are worked out from their walls
+    (acoustics.py); a plate, the void and the deep are nowhere, so they are drawn by hand here."""
+    if kind in acoustics.places():
+        x = acoustics.answer(kind, size, seed)
+        return _fair(cut(x, "high", 70 if SPACES[kind][0] < 0.8 else 110, order=1))  # bass left in a tail turns to mud
     lo, mid, hi, (e0, e1), count, bright, width = SPACES[kind]
     rng = np.random.default_rng(1000 + seed + sum(map(ord, kind)))
     lo, mid, hi = lo * size, mid * size, hi * size
@@ -412,7 +417,10 @@ def echo_print(kind: str, size: float = 1.0, seed: int = 0) -> np.ndarray:
     early /= max(math.sqrt((early ** 2).sum() / 2), 1e-9)
     ir = cut(cut(out + 0.9 * early, "low", bright), "high", 130 if lo > 0.8 else 60, order=1)  # bass left in a tail turns to mud
     m = ir.mean(1, keepdims=True)
-    ir = m + (ir - m) * width
+    return _fair(m + (ir - m) * width)
+
+
+def _fair(ir: np.ndarray) -> np.ndarray:
     # wet = 1 means a tail as loud as the sound itself, judged as an ear would: evenly over pitch, not over hertz
     k = 1 << 18
     f, h = np.fft.rfftfreq(k, 1 / RATE), (np.abs(np.fft.rfft(ir, k, axis=0)) ** 2).mean(1)

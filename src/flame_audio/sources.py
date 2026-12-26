@@ -7,14 +7,15 @@ from __future__ import annotations
 import difflib
 import inspect
 import math
+from functools import lru_cache
 
 import numpy as np
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import lfilter
 
-from . import synth as S
+from . import air, bodies, breakage, discharge, flesh
 from .core import Problem
-from .synth import RATE, TAU, bubbles, curve, cut, decay, folds, noise, place, resonate, ringing, samples, scatter, swell, times, tone, wander  # noqa: F401
+from .synth import RATE, TAU, bubbles, curve, cut, decay, even, folds, loudest, noise, place, resonate, ringing, samples, scatter, swell, times, tone, wander  # noqa: F401
 
 SOURCES: dict[str, dict] = {}
 WORDS = {
@@ -62,19 +63,6 @@ def check(name: str, params: dict, where: str) -> list[tuple[str, str, str]]:
                     out.append((f"{where}.{k}", f"{name}.{k} = {u} is outside {r[0]} to {r[1]}.", "Pick a value inside the range."))
                     break
     return out
-
-
-def loudest(x: np.ndarray) -> float:
-    """How loud its loudest moment is to an ear, which hears middle pitches far better than deep ones and needs a fifth of a second
-    to take a level in: a crack must be stronger than a hum to seem as loud."""
-    m = x if x.ndim == 1 else np.sqrt((x ** 2).mean(1)) * np.sign(x.sum(1))
-    w = cut(m, "high", 90)
-    c = np.concatenate([[0], np.cumsum(w * w)])
-
-    def over(secs):
-        k = samples(secs)
-        return ((c[k:] - c[:-k]).max() if len(w) >= k else c[-1]) / k
-    return (max(over(0.08), 1e-18) * max(over(0.4), 1e-18)) ** 0.25
 
 
 # numbers that a source itself follows from moment to moment. Every other number may be a curve too: _moving() takes care of those
@@ -138,324 +126,241 @@ def soft(x: np.ndarray, drive: float) -> np.ndarray:
 
 
 # --- what things are made of ----------------------------------------------------------------------------------------------------
-# modes: pitch of each resonance over the first; hz: first pitch at size 1; ring: seconds to -60 dB of the first; damp: how much
-# faster high ones die; dust: noise in the contact; crowd: extra closely packed modes; top: highest pitch the contact excites
+# stuff and form: what bodies.py solves for a thing of size 1 (metres). hz and ring: where it speaks and for how long, for things that rub and roll
 MATERIALS = {
-    "metal": dict(modes=(1, 1.52, 2.35, 2.76, 3.42, 4.61, 5.40, 6.79, 8.93, 11.3), hz=420, ring=2.6, damp=0.55, dust=0.12, crowd=14, top=14000),
-    "steel": dict(modes=(1, 2.76, 5.40, 8.93, 13.34, 18.64), hz=620, ring=3.8, damp=0.5, dust=0.08, crowd=10, top=17000),
-    "bell": dict(modes=(0.5, 1, 1.19, 1.5, 2, 2.51, 2.66, 3.01, 4.1, 5.33, 6.8), hz=360, ring=7.0, damp=0.75, dust=0.05, crowd=0, top=9000),
-    "armor": dict(modes=(1, 1.41, 1.93, 2.45, 3.1, 3.9, 4.7), hz=330, ring=0.55, damp=0.5, dust=0.3, crowd=16, top=9000),
-    "glass": dict(modes=(1.7, 2.32, 3.1, 4.25, 5.2, 6.63, 9.38), hz=3000, ring=0.25, damp=0.7, dust=0.85, crowd=24, top=18000),
-    "crystal": dict(modes=(1, 2.0, 2.76, 4.07, 5.4, 8.1), hz=1300, ring=2.4, damp=0.6, dust=0.05, crowd=2, top=17000),
-    "ice": dict(modes=(1, 1.78, 2.6, 3.9, 5.6, 7.7), hz=950, ring=0.28, damp=0.5, dust=0.4, crowd=8, top=15000),
-    "wood": dict(clack=(0.9, 1, 0.7, 0.35), dies=(0.03, 0.028, 0.014, 0.006), hz=430, q=3.5, tone=1.5, ring=0.13, top=6000, damp=0.7, dust=0.25),
-    "bamboo": dict(modes=(1, 2.76, 5.1), hz=640, ring=0.12, damp=0.8, dust=0.15, crowd=2, top=7000),
-    "stone": dict(clack=(0.5, 1, 1.25, 0.8), dies=(0.011, 0.016, 0.022, 0.012), hz=900, q=2.9, tone=1.2, ring=0.11, top=9000, damp=0.6, dust=0.5),
-    "concrete": dict(clack=(0.8, 1, 0.8, 0.5), dies=(0.016, 0.018, 0.016, 0.01), hz=560, q=2.2, tone=0.8, ring=0.09, top=7000, damp=0.6, dust=0.6),
-    "bone": dict(clack=(0.4, 1, 1.1, 0.6), dies=(0.012, 0.02, 0.014, 0.006), hz=1150, q=4.0, tone=1.6, ring=0.08, top=9000, damp=0.6, dust=0.3),
-    "plastic": dict(modes=(1, 1.9, 3.3, 4.6), hz=520, ring=0.06, damp=0.9, dust=0.3, crowd=4, top=6000),
-    "rubber": dict(modes=(1, 1.6), hz=120, ring=0.09, damp=1.2, dust=0.15, crowd=0, top=1100),
-    "dirt": dict(modes=(1, 1.7), hz=95, ring=0.05, damp=1.2, dust=1.6, crowd=0, top=1700),
-    "mud": dict(modes=(1, 1.5), hz=85, ring=0.07, damp=1.2, dust=1.8, crowd=0, top=1100),
-    "sand": dict(modes=(1,), hz=80, ring=0.03, damp=1.2, dust=4.0, crowd=0, top=5200),
-    "snow": dict(modes=(1,), hz=90, ring=0.03, damp=1.2, dust=4.0, crowd=0, top=3600),
-    "grass": dict(modes=(1,), hz=75, ring=0.03, damp=1.2, dust=3.2, crowd=0, top=6500),
-    "cloth": dict(modes=(1,), hz=110, ring=0.03, damp=1.2, dust=2.6, crowd=0, top=3200),
-    "flesh": dict(modes=(1, 1.7, 2.6), hz=105, ring=0.07, damp=1.0, dust=0.9, crowd=0, top=2600),
+    "metal": dict(stuff="metal", form=("plate", 0.55, 0.075, 0.009), hz=420, ring=2.6),
+    "steel": dict(stuff="steel", form=("plate", 0.8, 0.034, 0.0065), hz=620, ring=3.8),
+    "bell": dict(stuff="bell", form=("bell",), hz=360, ring=7.0),
+    "armor": dict(stuff="armor", form=("plate", 0.44, 0.36, 0.0024), hz=330, ring=0.55),
+    "glass": dict(stuff="glass", form=("plate", 0.23, 0.17, 0.0045), hz=3000, ring=0.25),
+    "crystal": dict(stuff="crystal", form=("solid", (1.0, 0.24, 0.22), 0.27), hz=1300, ring=2.4),
+    "ice": dict(stuff="ice", form=("solid", (1.0, 0.62, 0.3), 0.42), hz=950, ring=0.28),
+    "wood": dict(stuff="wood", form=("plate", 0.62, 0.17, 0.027), hz=430, ring=0.13),
+    "bamboo": dict(stuff="bamboo", form=("plate", 0.55, 0.045, 0.007), hz=640, ring=0.12),
+    "stone": dict(stuff="stone", form=("solid", (1.0, 0.7, 0.34), 0.5), hz=900, ring=0.11),
+    "concrete": dict(stuff="concrete", form=("solid", (1.0, 0.8, 0.26), 0.7), hz=560, ring=0.09),
+    "bone": dict(stuff="bone", form=("solid", (1.0, 0.2, 0.17), 0.34), hz=1150, ring=0.08),
+    "plastic": dict(stuff="plastic", form=("plate", 0.24, 0.17, 0.004), hz=520, ring=0.06),
+    "rubber": dict(stuff="rubber", form=("solid", (1.0, 0.8, 0.5), 0.25), hz=120, ring=0.09),
+    "dirt": dict(grain=(1500, 0.9, 0.05, 0.75), hz=95, ring=0.05), "mud": dict(grain=(700, 1.1, 0.06, 0.6), hz=85, ring=0.07), "sand": dict(grain=(5200, 0.7, 0.075, 0.4), hz=80, ring=0.03),
+    "snow": dict(grain=(3300, 0.9, 0.09, 0.3), hz=90, ring=0.03), "grass": dict(grain=(5800, 0.8, 0.06, 0.3), hz=75, ring=0.03), "cloth": dict(grain=(3000, 0.6, 0.05, 0.25), hz=110, ring=0.03),
+    "flesh": dict(grain=(1500, 0.8, 0.03, 0.9), hz=105, ring=0.07),
 }
+BELL = (0.5, 1, 1.19, 1.5, 2, 2.51, 2.66, 3.01, 4.1, 5.33, 6.8, 8.6, 10.4)
 
 
-def clack(n: int, rng, m: dict, size: float, hard: float, ring: float) -> np.ndarray:
-    """Stone, wood and bone do not sing: a contact is a dense burst whose highs die first, over a few short, crooked tones."""
-    out, t, base, k = np.zeros(n), times(n), m["hz"] / size ** 0.6 * rng.uniform(0.9, 1.1), size ** 0.4
-    for at, g, d in zip((0.5, 1.2, 2.8, 6.5), m["clack"], m["dies"]):
-        f = min(base * at * rng.uniform(0.8, 1.25), 15000)
-        x = cut(noise(n, rng), "band", f, m["q"])
-        out += g * (1 if at < 2 else 0.25 + 1.1 * hard) * x / max(math.sqrt(float((x ** 2).mean())), 1e-9) * np.exp(-t / (d * k * (0.6 + 0.4 * ring)))
-    f = base * rng.uniform(0.7, 5, 5)
-    out += m["tone"] * ringing(n, f, m["ring"] * ring * k * (f / base) ** -m["damp"], rng.uniform(0.4, 1.2, 5), rng)
-    return 0.3 * out * np.minimum(1, t / (0.0004 + 0.003 * (1 - hard)))
+@lru_cache(64)
+def thing(material: str) -> bodies.Body:
+    m = MATERIALS[material]
+    kind, *dims = m["form"]
+    if kind == "plate":
+        return bodies.plate(*dims, m["stuff"], orders=(26, 5) if dims[1] < dims[0] / 4 else (13, 12), keep=110)
+    shape, metres = dims
+    return bodies.scaled(bodies.solid(shape, bodies.STUFF[m["stuff"]]["nu"], 11, 0.8, 8, 60), metres, m["stuff"])
 
 
-FROST = dict(clack=(0.3, 0.8, 1.2, 1.2), dies=(0.008, 0.012, 0.012, 0.008), hz=1500, q=4.0, tone=1.0, ring=0.06, damp=0.4)
+def grown(b: bodies.Body, k: float) -> bodies.Body:
+    """The same thing k times as big: deeper in proportion, and it holds on to its sound longer."""
+    return b._replace(hz=b.hz / k, spots=b.spots * k ** -1.5, out=b.out * k ** 0.5, mass=b.mass * k ** 3)
 
 
-def ice(n: int, rng, size: float, hard: float, ring: float) -> np.ndarray:
-    """Ice has no note. It cracks, and chips of it skitter like glass; as clean tones it turns into a car horn, a phone or a violin."""
-    out = clack(n, rng, FROST, size, hard, ring)
-    out /= max(np.abs(out).max(), 1e-9)
-    for i in range(3):
-        x = hit(min(n, samples(0.6)), rng, "glass", rng.uniform(0.4, 1.2) * size ** 0.3, 0.5 + 0.45 * hard, 1.6 * ring)
-        place(out, x / max(np.abs(x).max(), 1e-9), 0 if i == 0 else rng.uniform(0.004, 0.07) * size ** 0.3, rng.uniform(0.3, 0.6))
-    return 0.6 * out
+def hit(n: int, rng, material: str, size: float = 1.0, hard: float = 0.6, ring: float = 1.0, bend: float = 0.0, loose: bool = False, both: bool = False) -> np.ndarray:
+    """One contact. The thing is solved as a body (bodies.py), struck at a spot of its own for as long as the two really touch, so its
+    pitches follow from size and stuff, and no two hits are the same. `both` gives left and right."""
+    m, z = MATERIALS[material], size ** 0.62
+    if "grain" in m:
+        x = _soft_hit(n, rng, material, size, hard)
+    elif material == "bell":
+        f = m["hz"] / size ** 0.85 * np.array(BELL) * rng.uniform(0.994, 1.006, len(BELL))
+        a = rng.uniform(0.5, 1, len(f)) / (1 + (f / (9000 * (0.15 + 0.85 * hard))) ** 2) / np.sqrt(np.maximum(np.array(BELL), 0.5))
+        r = m["ring"] * ring * size ** 0.45 * np.array(BELL) ** -0.75
+        x = np.stack([ringing(n, np.concatenate([f, f * (1 + rng.uniform(0.0008, 0.003, len(f)))]), np.tile(r, 2), np.concatenate([a, a * rng.uniform(0.4, 0.9, len(a))]), rng) for _ in (0, 1)], 1)
+        x = x + 0.12 * np.abs(x).max() * _bite(n, rng, 0.0004 + 0.002 * (1 - hard), 3500)[:, None]
+    else:
+        stuff = m["stuff"]
+        b = grown(thing(material), z)
+        long = bodies.touch(max(b.mass * 0.3, 1e-4), 0.02 * z, 5.0, stuff, "steel" if hard > 0.8 else "stone") * (0.35 + 2.6 * (1 - hard) ** 1.3)
+        s, k = bodies.STUFF[stuff], min(n, samples(0.03 + 9 / float(np.min(bodies.dies(b.hz[:4], stuff, 1 / max(ring, 0.05))))))
+        f = bodies.push(rng, min(long, 0.02), 0.25 + s["crush"] * (0.4 + 0.6 * hard))
+        lies = (6 if loose else 0) + 30 * s["crush"] / max(ring, 0.2)  # what lies on something gives its sound away
+        y = bodies.ring(b, stuff, k, [(0, int(rng.integers(len(b.spots))), f, 1.0)], 1 / max(ring, 0.05), lies)
+        c = bodies.click(b.mass, 0.3 * z, stuff, f, k)
+        y = y + c[:, None] * (0.8 if stuff in ("stone", "concrete", "ice", "bone") else 0.35) * np.abs(y).max() / max(np.abs(c).max(), 1e-12)
+        x = np.zeros((n, 2))
+        x[:k] = y
+        if size > 1.2 and stuff in ("stone", "concrete", "wood", "ice"):
+            x = even(x) + 0.35 * min(size, 5) ** 0.3 * even(bodies.ground(n, [(0, 60 * size ** 1.5, 1.0)]))[:, None]
+    if bend:  # hit hard, thin metal starts sharp and settles
+        at = np.cumsum(1 + 0.02 * bend * np.exp(-times(len(x)) / 0.03))
+        x = np.stack([np.interp(at - at[0], np.arange(len(x)), x[:, c], right=0) for c in (0, 1)], 1)
+    x = x / max(np.abs(x).max(), 1e-12)
+    return x if both else x.mean(1)
 
 
-def hit(n: int, rng, material: str, size: float = 1.0, hard: float = 0.6, ring: float = 1.0, bend: float = 0.0, loose: bool = False) -> np.ndarray:
-    """One contact. The object's pitch falls with its size; a soft contact lasts longer and cannot wake the high resonances."""
-    m = MATERIALS[material] | (LOOSE.get(material, {}) if loose else {})
-    if material == "ice" and not loose:
-        return ice(n, rng, size, hard, ring)
-    if "clack" in m:
-        return clack(n, rng, m, size, hard, ring)
-    base = m["hz"] / size ** 0.85 * rng.uniform(0.94, 1.06)
-    ratios = list(m["modes"]) + list(rng.uniform(1.2, m["modes"][-1] * 1.5, m["crowd"]))
-    f = base * np.array(ratios) * rng.uniform(0.985, 1.015, len(ratios))
-    top = m["top"] * (0.12 + 0.88 * hard) / size ** 0.25
-    amps = rng.uniform(0.35, 1, len(f)) / (1 + (f / top) ** 2) / np.sqrt(np.maximum(f / base, 0.5))
-    amps[len(m["modes"]):] *= 0.4
-    rings = m["ring"] * ring * size ** 0.45 * np.maximum(f / base, 0.4) ** -m["damp"]
-    pair = f * (1 + rng.uniform(0.0008, 0.004, len(f)))  # nothing real is perfectly symmetrical: each mode is two, and they beat
-    out = ringing(n, np.concatenate([f, pair]), np.concatenate([rings, rings * 0.9]), np.concatenate([amps, amps * 0.6]), rng, bend)
-    k = min(n, samples(0.004 + 0.05 * size ** 0.5 * (1 - 0.7 * hard) + 0.02 * min(m["dust"], 2)))
-    contact = noise(k, rng, -1.5) * np.exp(-np.arange(k) / k * 5)
-    contact = cut(cut(contact, "low", min(top * 1.3, 20000), order=2), "high", min(base * 0.5, 2500))
-    out[:k] += contact * m["dust"] * 1.1
-    a = max(2, samples(0.0002 + 0.004 * (1 - hard)))
-    out[:min(a, n)] *= np.linspace(0, 1, a)[:n]
-    return out
+def _bite(n, rng, long, hz):
+    out = np.zeros(n)
+    place(out, np.diff(np.pad(bodies.push(rng, long, 0.8), 2)), 0)
+    out = cut(out, "low", hz, order=2)
+    return out / max(np.abs(out).max(), 1e-12)
+
+
+def _soft_hit(n, rng, material, size, hard):
+    """Earth, sand, snow, cloth: no tone at all, but thousands of grains shoved aside, over the ground giving way under them."""
+    top, slope, long, weight = MATERIALS[material]["grain"]
+    long = long * size ** 0.4 * (1.4 - 0.6 * hard)
+    k = min(n, samples(long * 6))
+    t = times(k)
+    rate = (5200 if material != "mud" else 900) * size ** 0.3 * np.exp(-t / long) * np.minimum(1, t / (0.004 + 0.02 * (1 - hard))) * np.exp(np.clip(1.2 * air.gusts(k, rng, 20, 500) - 0.5, -4, 1.5))
+    out = np.zeros((n, 2))
+    for c in (0, 1):
+        g = (rng.random(k) < rate / RATE) * np.minimum((1 - rng.random(k)) ** (-1 / 2.0), 10) * rng.choice((-1.0, 1.0), k)
+        g = cut(cut(g, "band", top / size ** 0.2 * 2 ** (0.5 * wander(k, rng, 30)), slope), "low", top * 2.2)
+        out[:k, c] = g
+    out = even(out)
+    if material in ("mud", "flesh"):
+        skin, meat, chest = flesh.blow(n, rng, 2.5 * size, 7, 0.6, min(3.0, size ** 0.5))
+        out = 0.5 * out + (even(meat) + 0.8 * even(chest))[:, None] + 0.7 * flesh.crunch(n, rng, 0.05 * size ** 0.3, 3.0, size, 500)
+    return out + weight * even(bodies.ground(n, [(0, 30 * size ** 1.6, 1.0)], 1.6))[:, None]
 
 
 # --- hits -------------------------------------------------------------------------------------------------------------------------------
-def blast(n, rng, s, bright, attack=0.02):
-    """Air set roaring: thick low noise that opens bright and closes slowly. The long middle is what tells a blast from a thud."""
-    t = times(n)
-    e = np.minimum(1, t / attack) * (0.2 * np.exp(-t / (0.13 * s)) + 0.34 * np.exp(-t / (0.2 * s)) + 0.26 * np.exp(-t / (0.58 * s)))
-    f = (250 + 1100 * bright) / s ** 0.4 + (1500 + 7000 * bright) * np.exp(-t / (0.13 * s)) + (700 + 8000 * bright) * np.exp(-t / (0.65 * s))
-    air = noise(n, rng, -4.8) * (1 + 0.45 * wander(n, rng, 80)) * (1 + 0.6 * np.abs(wander(n, rng, 180)))
-    return cut(air, "low", f) * e
-
-
-@source("hits", "an explosion's body: pressure front, roaring air, thump", ("Explosion", "Boom", "Eruption", "Burst, pop", "Artillery fire", "Thunder"), 2.8, size=(0.2, 10), hard=(0, 1), bright=(0, 1), rough=(0, 1))
+@source("hits", "an explosion's body: the shock, a churning ball of fire, the ground taking it", ("Explosion", "Boom", "Eruption", "Burst, pop", "Artillery fire", "Thunder"), 2.8, size=(0.2, 10), hard=(0, 1), bright=(0, 1), rough=(0, 1))
 def boom(n, rng, size=2.0, hard=0.7, bright=0.5, rough=0.4):
-    s, t = (size / 2) ** 0.4, times(n)
-    front = np.zeros(n)
-    for i in range(6):  # the blast, then the same blast off the ground and whatever stands around
-        place(front, S.pressure_wave(samples(0.15 * s), 0.003 * s * rng.uniform(0.7, 1.6)), 0 if i == 0 else rng.uniform(0.005, 0.12) * s, 1 if i == 0 else rng.uniform(0.2, 0.6))
-    f = 38 / s + 125 / s * np.exp(-t / (0.05 * s))
-    thump = np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-t / (0.09 * s)) * np.minimum(1, t / 0.002)
-    body = wide(lambda: blast(n, rng, s, bright, 0.003 + 0.022 * (1 - hard * 0.5)))
-    body = body / max(np.abs(body).max(), 1e-9)
-    x = body + (0.5 * hard * front + 0.42 * thump)[:, None]
-    return soft(x, 0.4 + 2.2 * rough) if rough else x
+    shock = discharge.blast(n, rng, size, hard)
+    ball = discharge.fireball(n, rng, size, bright, 0.6 + 0.8 * rough, 1.0)
+    low = bodies.ground(n, [(0, 700 * size ** 1.3, 1.0), (rng.uniform(0.03, 0.07), 1500 * size ** 1.3, 0.8), (rng.uniform(0.09, 0.16), 900 * size ** 1.3, 0.5)])
+    x = 0.75 * hard * even(shock) + even(ball) + 0.55 * even(low)[:, None]
+    return air.steepen(even(x), 0.25 + 0.7 * rough, 3)
 
 
-@source("hits", "a bass drop under a hit: felt more than heard", ("Boom", "Thump, thud", "Bass drum"), 1.4, size=(0.2, 10), pitch=(20, 400), turn=(0, 3), rough=(0, 1))
+@source("hits", "weight under a hit: something enormous pushed once, felt more than heard", ("Boom", "Thump, thud", "Bass drum"), 1.4, size=(0.2, 10), pitch=(20, 400), turn=(0, 3), rough=(0, 1))
 def sub(n, rng, size=2.0, pitch=None, turn=1.2, rough=0.4):
+    """A skin of ground stretched by the blow: tighter while it is pushed far, so it sinks as it calms, in several tones that do not
+    line up. One clean falling sine is the first thing everybody makes, and it sounds like it."""
     s, t = size ** 0.5, times(n)
-    low = pitch or 44 / size ** 0.25
-    f = low * (1 + turn * 1.6 * 0.5 ** (t / (0.05 * s)))
-    p = TAU * np.cumsum(f) / RATE
-    x = np.sin(p) + rough * 0.35 * np.sin(2 * p + 0.4) + rough * 0.22 * np.sin(3 * p)  # the overtones let small speakers suggest it
-    return soft(x * np.minimum(1, t / 0.006) * 0.5 ** (t / (0.115 * s)), 1 + 2.5 * rough)
+    low, out = pitch or 47 / size ** 0.22, np.zeros(n)
+    stretch = 1 + 0.32 * turn * np.exp(-t / (0.075 * s))
+    for r, g, d in ((1, 1, 0.16), (1.593, 0.75, 0.085), (2.136, 0.5, 0.06), (2.653, 0.42, 0.05), (3.5, 0.3, 0.034)):
+        f = low * r * rng.uniform(0.985, 1.015) * stretch ** (1 / r ** 0.3) * (1 + 0.012 * wander(n, rng, 9))
+        out += g * np.sin(TAU * np.cumsum(f) / RATE + rng.uniform(-0.5, 0.5)) * np.exp(-t / (d * s)) * (1 + 0.35 * rough * wander(n, rng, 30))
+    out *= np.minimum(1, t / 0.004)
+    stir = air.living(n, rng, lambda c, tt: np.exp(-tt / (0.12 * s)) * (c < 340) * (c / 90) ** 0.3, 0.9, 0.5, 60, 4, stereo=False)
+    return soft(out / max(np.abs(out).max(), 1e-9) + 0.4 * rough * stir / max(np.abs(stir).max(), 1e-9), 1 + 2.2 * rough)
 
 
 @source("hits", "the first instant of a hit: a snap that cuts through everything", ("Crack", "Gunshot, gunfire", "Explosion", "Whip", "Clapping", "Burst, pop", "Cap gun"), 0.35, size=(0.2, 10), hard=(0, 1), bright=(0, 1))
 def crack(n, rng, size=1.0, hard=0.9, bright=0.7):
-    s, out = size ** 0.5, np.zeros((n, 2))
-    for i in range(1 + int(3 * s)):  # a few splits milliseconds apart sound torn; one alone sounds like a click
-        k = samples(0.16 * s)
-        t = times(k)
-        x = noise(k, rng, -1.0 - 2 * (1 - bright)) * (np.exp(-t / (0.0035 * s)) + 0.16 * np.exp(-t / (0.028 * s)))
-        x = cut(cut(x, "low", 4500 + 14000 * bright), "high", 180 / s) + 1.3 * S.pressure_wave(k, 0.0011 * s)
-        place(out, x * (0.4 + 0.6 * hard), 0 if i == 0 else rng.uniform(0.001, 0.022) * s, 1 if i == 0 else rng.uniform(0.2, 0.6), 0 if i == 0 else rng.uniform(-0.6, 0.6))
-    return soft(out, 2.0)
+    """Something gives all at once: a shock, and the splits that run out of it in the next hundredth of a second."""
+    s = size ** 0.4
+    at, big = breakage.avalanche(rng, min(n / RATE, 0.12 * s), 0.0, after=3800)
+    x = breakage.cracks(n, rng, at, big, "bone" if bright > 0.4 else "stone", 0.22 * s, 2.5)
+    shock = discharge.blast(n, rng, 0.25 * size, hard)
+    return air.steepen(even(shock) * (0.6 + 0.5 * hard) + even(x) * (0.35 + 0.65 * bright), 0.5, 3)
 
 
 @source("hits", "one contact with a material: clang, knock, clink, thud", ("Clang", "Thump, thud", "Wood", "Glass", "Knock", "Bell", "Tap", "Ding", "Coin (dropping)"), 1.2, material=list(MATERIALS), size=(0.05, 20), hard=(0, 1), ring=(0.05, 5), turn=(0, 6))
 def strike(n, rng, material="metal", size=1.0, hard=0.7, ring=1.0, turn=0.0):
-    return hit(n, rng, material, size, hard, ring, turn)
+    return hit(n, rng, material, size, hard, ring, turn, both=True)
 
 
-@source("hits", "a fist, a kick, a body: slap, meat and cloth", ("Slap, smack", "Whack, thwack", "Thump, thud", "Smash, crash"), 0.4, power=(0, 3), bright=(0, 1), size=(0.3, 6))
+@source("hits", "a fist, a kick, a body: skin, meat, ribs and what gives way under it", ("Slap, smack", "Whack, thwack", "Thump, thud", "Smash, crash"), 0.4, power=(0, 3), bright=(0, 1), size=(0.3, 6))
 def punch(n, rng, power=1.0, bright=0.5, size=1.0):
-    t, s, x = times(n), size ** 0.3, np.zeros(n)
-
-    def bang(f, q, d, at, g, slope=0, rise=0.0005):
-        k = n - samples(at)
-        if k > 32:
-            tk = times(k)
-            y = cut(noise(k, rng, slope), "band", f, q) * np.exp(-tk / d) * np.minimum(1, tk / rise)
-            place(x, y / max(np.abs(y).max(), 1e-9), at, g)
-    skin = 1300 + 1500 * bright
-    bang(skin / s, 1.95, 0.032 * s, 0, 0.9)  # skin
-    bang(skin * 0.9 / s, 1.95, 0.017 * s, 0.047 * s, 0.22 + 0.1 * power)  # the glove or the cloth folding right after
-    bang(170 / s, 1.0, 0.07 * s, 0.002, 0.12 + 0.12 * power, -2, 0.002)  # the chest it lands on
-    f = 96 / s * (1 + 1.3 * np.exp(-t / 0.021))
-    x += (0.12 + 0.16 * power) * np.sin(TAU * np.cumsum(f) / RATE) * np.exp(-t / (0.032 * s * (1 + 0.3 * power))) * np.minimum(1, t / 0.002)
-    for at in np.sort(rng.exponential(0.016, int(2 + 4 * power))):  # knuckles
-        place(x, hit(samples(0.05), rng, "bone", 0.6, 0.8), at, (0.15 + 0.25 * power) * rng.uniform(0.3, 1))
-    return soft(x / max(np.abs(x).max(), 1e-9), 1.3 + 0.5 * power)
+    skin, meat, chest = flesh.blow(n, rng, 2.4 * size + 1.4 * power, 6 + 4 * power, 1 + 0.4 * power, size ** 0.5)
+    x = 0.55 * even(flesh.slap(n, rng, 0.0045 * size ** 0.4, 0.35 + 0.6 * bright, 26, 1150 / size ** 0.4))
+    x += (0.35 * even(skin) + 0.8 * even(cut(meat, "low", 2400)) + (0.45 + 0.2 * power) * even(chest))[:, None]
+    x += (0.18 + 0.3 * power) * flesh.crunch(n, rng, 0.05 + 0.035 * power, 0.55, size ** 0.5, 1100)
+    return air.steepen(even(x), 0.3 + 0.25 * power, 3)
 
 
-@source("hits", "a shockwave rolling outward: a push of air that opens and passes", ("Boom", "Explosion", "Whoosh, swoosh, swish", "Thunder", "Wind"), 2.0, size=(0.2, 10), bright=(0, 1))
+@source("hits", "a shockwave rolling outward: a wall of air that opens and passes", ("Boom", "Explosion", "Whoosh, swoosh, swish", "Thunder", "Wind"), 2.0, size=(0.2, 10), bright=(0, 1))
 def shockwave(n, rng, size=3.0, bright=0.4):
-    s, t = size ** 0.5, times(n)
-    e = np.minimum(1, t / (0.02 * s)) * np.exp(-t / (0.25 * s))
-    f = 90 + (900 + 5000 * bright) * np.exp(-t / (0.2 * s))
+    s = size ** 0.5
 
-    def side():
-        return cut(noise(n, rng, -3.5) * e, "band", f, 0.7) + 0.6 * cut(noise(n, rng, -5) * e, "low", 160)
-    x = wide(side)
-    comb = samples(0.0021)
-    x[comb:] += 0.55 * x[:-comb] * np.exp(-t[comb:] / (0.5 * s))[:, None]  # the front and its echo off the ground, almost together
-    return soft(x * 1.6, 1.5)
+    def front(c, t):
+        f0 = 80 / size ** 0.2 + (700 + 4200 * bright) * np.exp(-t / (0.16 * s))
+        e = np.minimum(1, t / (0.018 * s)) * (np.exp(-t / (0.17 * s)) + 0.12 * np.exp(-t / (0.7 * s)))
+        return e * (c / f0) ** 0.8 / (1 + (c / f0) ** 2.4)
+    x = air.living(n, rng, front, 0.85, 0.8, 220, 3)
+    t = np.arange(n)
+    back = t - RATE * (0.0006 + 0.011 * (1 - np.exp(-t / RATE / (0.4 * s))))  # it meets its own echo off the ground, later and later as it leaves
+    for c in (0, 1):
+        x[:, c] += 0.6 * np.interp(back, t, x[:, c], left=0)
+    return air.steepen(even(x), 0.5, 3)
 
 
 # --- breaking ----------------------------------------------------------------------------------------------------------------------------
-LOOSE = {  # broken off, a thing no longer rings on: short, high and dense, or falling crystal is a glockenspiel
-    "crystal": dict(hz=2600, ring=0.3, crowd=16, dust=0.4), "metal": dict(ring=0.2, crowd=45), "steel": dict(ring=0.3, crowd=40), "bell": dict(ring=0.6), "armor": dict(ring=0.2, crowd=36), "ice": dict(hz=2000, ring=0.11, crowd=18, dust=0.8)}
-
-
 def pieces(rng, material: str, kinds: int, low: float, high: float, hard: float, ring: float = 1.0, secs: float = 0.6) -> list:
-    """A handful of different fragments to scatter: making thousands from scratch would add nothing an ear could tell."""
-    return [(z := float(rng.uniform(0, 1) ** 1.6 * (high - low) + low), hit(samples(min(secs, 0.12 + MATERIALS[material]["ring"] * ring * 1.3 * z ** 0.4)), rng, material, z, hard * rng.uniform(0.6, 1), ring, loose=True) if material != "ice" or i % 2 else knock(rng, "ice", z, hard)) for i in range(kinds)]
+    """A handful of different fragments to scatter."""
+    return [(z := float(rng.uniform(0, 1) ** 1.6 * (high - low) + low), hit(samples(min(secs, 0.12 + MATERIALS[material]["ring"] * ring * 1.3 * z ** 0.4)), rng, material, z, hard * rng.uniform(0.6, 1), ring, loose=True)) for _ in range(kinds)]
+
+
+def _stuff(material: str) -> str:
+    return MATERIALS[material].get("stuff", {"flesh": "bone", "cloth": "bamboo", "grass": "bamboo"}.get(material, "dirt"))
+
+
+FLOOR = {"wood": "wood", "metal": "concrete", "steel": "concrete", "armor": "concrete", "dirt": "dirt", "mud": "dirt", "sand": "dirt", "snow": "dirt", "ice": "ice"}
+
+
+def _thrown(n, rng, material, size, count, power, late=0.03, height=0.5, drop=False, ring=1.0, weight=1.0, near=3.0):
+    stuff = _stuff(material)
+    big = {"glass": 0.14, "crystal": 0.12, "ice": 0.3, "metal": 0.35, "steel": 0.35, "armor": 0.35, "bone": 0.16, "plastic": 0.15}.get(material, 0.42) * size ** 0.5
+    d = breakage.sizes(rng, int(count), 0.012 if stuff not in ("glass", "crystal") else 0.007, big)
+    h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], n / RATE - 0.05, power, height=height, start=late, near=near, drop=drop, wide=0.6 + 0.25 * size ** 0.5)
+    return breakage.patter(n, rng, h, d, stuff, FLOOR.get(material, "stone"), near, 1.6 / ring, None, weight)
 
 
 @source("breaking", "something brittle bursts and its pieces rain down", ("Shatter", "Glass", "Breaking", "Smash, crash", "Chink, clink", "Crushing"), 1.8, material=["glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic"], size=(0.2, 10), count=(5, 1500), hard=(0, 1), ring=(0.1, 4))
 def shatter(n, rng, material="glass", size=1.5, count=None, hard=0.85, ring=1.0):
-    s, secs = size ** 0.5, n / RATE
-    if material in TUMBLE:  # it bursts, and what is left tumbles
-        out = rubble(n, rng, material, size * 0.6, [[0, 60], [min(0.5, secs * 0.2) * s, 40], [secs * 0.8, 6, "exp"], [secs, 0]], hard) * 0.7
-        place(out, fracture(min(n, samples(0.35 * s)), rng, material, size, [[0, 160], [0.35 * s, 20, "exp"]], 0.1), 0, 0.8)
-        place(out, crack(samples(0.2 * s), rng, size * 0.8, hard, 0.6), 0, 0.9)
-        return soft(out, 1.2)
-    out = np.zeros((n, 2))
-    place(out, crack(samples(0.2 * s), rng, size * 0.8, hard, 0.85 if material in ("glass", "crystal", "ice") else 0.45), 0, 1.0)
-    for _ in range(3 + int(3 * s)):  # the big plates give way first
-        z = rng.uniform(1.2, 3.2) * s
-        place(out, hit(samples(0.5 * s), rng, material, z, hard, ring, loose=True), rng.uniform(0, 0.05) * s, rng.uniform(0.3, 0.7), rng.uniform(-0.7, 0.7))
-    bank = pieces(rng, material, 48, 0.25, 1.2, hard, ring)
-    count = count or int(220 * s)
-    for at in rng.exponential(0.2 * s ** 0.7, count):
-        z, x = bank[rng.integers(len(bank))]
-        g, gap, t, p = z ** 0.8 * rng.uniform(0.12, 0.5), rng.uniform(0.05, 0.2) * s, float(at), rng.uniform(-1, 1)
-        for _ in range(rng.integers(1, 5)):  # each piece lands, bounces and settles
-            if t > secs:
-                break
-            place(out, x, t, g, p)
-            g, t, gap = g * rng.uniform(0.35, 0.6), t + gap, gap * rng.uniform(0.45, 0.7)
-    hiss = cut(noise(n, rng), "high", 5200 if material in ("glass", "crystal", "ice") else 1800) * np.exp(-times(n) / (0.09 * s))
-    return soft(out / max(np.abs(out).max(), 1e-9) + 0.5 * hiss[:, None], 1.3)
-
-
-TUMBLE = {  # how a loose piece answers when it knocks: pitch, weight of four bands and how fast each dies, dead tones, the ground's thud
-    "stone": dict(hz=880, bands=(0.25, 1, 0.7, 0.7), dies=(0.025, 0.032, 0.018, 0.009), tones=0.65, ring=0.11, thud=(0.4, 80, 0.08)),
-    "concrete": dict(hz=560, bands=(0.6, 1, 0.8, 0.5), dies=(0.035, 0.032, 0.018, 0.009), tones=0.4, ring=0.08, thud=(0.7, 72, 0.08)),
-    "wood": dict(hz=520, bands=(0.8, 1, 0.6, 0.25), dies=(0.04, 0.03, 0.014, 0.006), tones=1.7, ring=0.12, thud=(0.3, 110, 0.05)),
-    "ice": dict(hz=1700, bands=(0.2, 1, 1.2, 1), dies=(0.016, 0.022, 0.014, 0.008), tones=1.1, ring=0.06, thud=(0.25, 100, 0.06)),
-    "bone": dict(hz=1300, bands=(0.3, 1, 1.1, 0.5), dies=(0.014, 0.022, 0.014, 0.005), tones=1.9, ring=0.09, thud=(0.1, 130, 0.04))}
-
-
-def knock(rng, material: str, z: float, hard: float) -> np.ndarray:
-    """One contact of a loose piece of size z (1 is a fist)."""
-    if material not in TUMBLE:
-        return hit(samples(min(0.6, 0.12 + MATERIALS[material]["ring"] * 1.3 * z ** 0.4)), rng, material, z, 0.4 + 0.5 * hard, loose=True)
-    m = TUMBLE[material]
-    n = samples(0.05 + 0.16 * z ** 0.6)
-    t, base, x = times(n), m["hz"] / z ** 0.5 * rng.uniform(0.75, 1.3), np.zeros(n)
-    for at, g, d in zip((0.45, 1, 2.3, 5), m["bands"], m["dies"]):
-        y = cut(noise(n, rng), "band", min(base * at, 14000), 2.9)
-        x += g * (hard if at > 3 else 1) * y / max(math.sqrt(float((y ** 2).mean())), 1e-9) * np.exp(-t / (d * z ** 0.4))
-    f = base * np.sort(rng.uniform(0.6, 4.5, 7))
-    x += m["tones"] * ringing(n, f, m["ring"] * z ** 0.35 * (f / base) ** -0.8, rng.uniform(0.3, 1.1, 7), rng)
-    x *= np.minimum(1, t / (0.0004 + 0.0015 * (1 - hard)))
-    if z > 0.8:
-        g, hz, d = m["thud"]
-        x += 2.2 * g * z ** 0.5 * np.sin(TAU * np.cumsum(hz / z ** 0.35 * (1 + 0.6 * np.exp(-t / 0.02))) / RATE) * np.exp(-t / (d * z ** 0.35))
-    return x
+    s, stuff = size ** 0.5, _stuff(material)
+    at, big = breakage.avalanche(rng, min(n / RATE, 0.5 * s), 0.0, after=5200 * (0.5 + hard))
+    x = even(breakage.cracks(n, rng, at, big, stuff, 0.3 * s, 1.8 / ring)) * 1.1
+    x += 0.4 * hard * even(discharge.blast(n, rng, 0.35 * size, hard))
+    fall = _thrown(n, rng, material, size, min(count or 240 * s, 900), 2.6 + 1.6 * hard, 0.05 * s, 0.9 * s, ring=ring, weight=0.35 if stuff in ("glass", "crystal") else 0.8)
+    return soft(x + 0.8 * even(fall), 0.5)
 
 
 @source("breaking", "stones falling, tumbling and settling; also debris, coins, bones or planks", ("Crushing", "Breaking", "Crack", "Crackle", "Smash, crash", "Clatter", "Rattle", "Coin (dropping)", "Crunch"), 2.5, material=list(MATERIALS), size=(0.1, 10), rate=(0, 400), hard=(0, 1))
 def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
-    """Stones come in rushes, quick at first and thinning out; each one bounces, turns over and rattles to a stop. Evenly scattered knocks would be rain."""
-    secs, out, s = n / RATE, np.zeros((n, 2)), size ** 0.45
-    bank = [(z, [knock(rng, material, z * s, h * (0.5 + 0.8 * hard)) for h in (1.0, 0.6, 0.3)])
-            for z in [*rng.uniform(1.4, 4.2, 9), *np.clip(0.2 * (1 - rng.random(38)) ** (-1 / 1.7), 0.18, 1.4)]]
-    dens = curve(rate, n) if isinstance(rate, (list, tuple)) else np.full(n, 1.0 if rate is None else rate / 34)
-    dens = dens / 34 if isinstance(rate, (list, tuple)) else dens  # 34 stones a second is the busiest it gets by itself
-    t = 0.0
-    while t < secs:
-        d = float(dens[min(int(t * RATE), n - 1)]) * (1 if rate is not None else max(0.15, 1 - 0.85 * t / secs))
-        if d > 0.02:
-            gaps = rng.exponential(0.05 * s ** 0.5 / min(1.6, max(0.35, d)), max(1, round(rng.integers(4, 24) * min(d, 1.6) / s ** 0.4)))  # the bigger they are, the fewer
-            for i, at in enumerate(t + np.cumsum(gaps)):
-                _tumble(out, rng, bank, at, i == 0 and rng.random() < 0.75 or rng.random() < 0.05 * s, secs)
-        t += rng.uniform(0.25, 0.75) * (1 + t / secs) / max(0.5, min(1.5, d))
-    out /= max(np.abs(out).max(), 1e-9)
-    # gravel that runs after the stones, never a steady hiss
-    e = np.sqrt(np.maximum(uniform_filter1d((out ** 2).sum(1), samples(0.05)), 0))
-    grit, k = np.zeros((n, 2)), samples(0.012)
-    for at in scatter(rng, secs, 60 * min(2, s)):
-        place(grit, cut(noise(k, rng), "band", rng.uniform(1400, 5200), 1.2) * np.exp(-times(k) / 0.0025), at, rng.uniform(0.2, 1), rng.uniform(-0.9, 0.9))
-    e = (e / max(e.max(), 1e-9))[:, None]
-    out += 0.9 * grit * e ** 0.7
-    if material in ("stone", "concrete", "dirt"):  # and the big ones thud
-        thuds, at, k = np.zeros((n, 2)), 0.02, samples(0.45)
-        swing = np.sin(TAU * np.cumsum(62 * (1 + 0.9 * np.exp(-times(k) / 0.05))) / RATE) * np.exp(-times(k) / 0.09)
-        while at < secs - 0.15:
-            d = hit(k, rng, "dirt", rng.uniform(1.7, 5.2) * size, 0.2, 0.5)
-            place(thuds, d / max(np.abs(d).max(), 1e-9) + 0.25 * swing, at, rng.uniform(0.4, 1) * float(dens[min(int(at * RATE), n - 1)] ** 0.5 if rate is not None else 1 - 0.5 * at / secs), rng.uniform(-0.7, 0.7))
-            at += rng.uniform(0.12, 0.5) * s ** 0.5
-        out = _dragged(out, n, rng, 3 + size * 1.3, 0.8) + 0.5 * min(1.0, size / 1.2) * np.minimum(1.2, thuds)
-    return soft(out, 0.95)
+    """Every piece is thrown, falls, bounces and comes to rest; rate, if given, is how many come loose each second."""
+    secs, s = n / RATE, size ** 0.5
+    if rate is None:
+        x = _thrown(n, rng, material, size, min(700, 170 * s), 2.5 + 3 * hard, 0.12 * s, 0.6 * s)
+    else:
+        x, stuff = np.zeros((n, 2)), _stuff(material)
+        when = scatter(rng, secs, rate if isinstance(rate, (list, tuple)) else [[0, rate], [secs, rate]])[:1500]
+        if not len(when):
+            return x + 1e-9
+        d = breakage.sizes(rng, len(when), 0.014, 0.4 * s)
+        rush = np.sort(rng.choice(when, len(when)))  # some moments get many, some none: it lets go in rushes
+        h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], secs, 1.2 + 1.5 * hard, height=0.25 * s, start=0.0001, drop=False)
+        x = breakage.patter(n, rng, h._replace(at=h.at + rush[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"))
+    if material in ("stone", "concrete", "dirt"):  # and the grit that runs after them
+        e = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.07)), 0))
+        x = even(x) + 0.35 * even(breakage.grind(n, rng, "stone", 0.12 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))
+    return x
 
 
-def _dragged(out, n, rng, size, much):
-    """Stones drag over one another as they go. Without that, bare knocks in the open are gunfire."""
-    from .nature import scrape
-    drag = scrape(n, rng, "stone", size, 0.8, 0.8)
-    drag = drag if drag.ndim == 2 else np.stack([drag, drag], 1)
-    e = np.sqrt(np.maximum(uniform_filter1d((out ** 2).sum(1), samples(0.12)), 0))
-    return 0.7 * out / max(np.abs(out).max(), 1e-9) + much * drag / max(np.abs(drag).max(), 1e-9) * ((e / max(e.max(), 1e-9)) ** 0.7)[:, None]
-
-
-def _tumble(out, rng, bank, at, heavy, secs):
-    z, takes = bank[rng.integers(0, 9) if heavy else rng.integers(9, len(bank))]
-    g, p, t, gap = z ** 0.45 * rng.uniform(0.3, 1) * (1 - 0.4 * min(at / secs, 1)), rng.uniform(-0.9, 0.9), float(at), rng.uniform(0.07, 0.22) * z ** 0.3
-    for b in range(rng.integers(2, 6)):
-        if t > secs:
-            return
-        for j in range(rng.integers(1, 4)):  # corner, edge, face: never one clean knock
-            place(out, takes[min(b + (j > 0), 2)], t + j * rng.uniform(0.006, 0.03) * z ** 0.4, g * (1 if j == 0 else rng.uniform(0.2, 0.7)), p)
-        t, gap, g, p = t + gap, gap * rng.uniform(0.55, 0.85), g * rng.uniform(0.4, 0.72), float(np.clip(p + rng.normal(0, 0.12), -0.95, 0.95))
-
-
-@source("breaking", "the ground or a wall giving way: creaks, snaps, a running crack", ("Crack", "Breaking", "Crackle", "Crushing", "Wood"), 1.5, material=["stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal"], size=(0.2, 10), rate=(0, 200), rough=(0, 1))
+@source("breaking", "the ground or a wall giving way: ticks that crowd together, the break, slips that die away", ("Crack", "Breaking", "Crackle", "Crushing", "Wood"), 1.5, material=["stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal"], size=(0.2, 10), rate=(0, 200), rough=(0, 1))
 def fracture(n, rng, material="stone", size=2.0, rate=None, rough=0.6):
-    secs, s, out = n / RATE, size ** 0.5, np.zeros((n, 2))
-    rate = rate if rate is not None else [[0, 30], [secs * 0.3, 60], [secs, 3, "exp"]]
-    if material == "wood":  # wood does not run like a crack in stone, it splinters piece by piece and creaks as it lets go
-        often = curve(rate, n) * 1.25
-        out = rubble(n, rng, "wood", size * 0.5, [[float(a / RATE), float(often[a])] for a in np.linspace(0, n - 1, 40).astype(int)], 0.9)
-        f = 75 / s * (1 + 0.5 * wander(n, rng, 5)) * 2 ** (1.4 * wander(n, rng, 2.5))
-        creak = resonate(np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.4, 1, n), np.array([233, 415, 660, 1120, 1900, 2700]) / s ** 0.6, [0.05, 0.04, 0.03, 0.02, 0.012, 0.008], [0.6, 0.9, 1, 0.8, 0.6, 0.4])
-        return soft(out / max(np.abs(out).max(), 1e-9) + 0.5 * rough * (creak / max(np.abs(creak).max(), 1e-9) * swell(n, 0.35, 0.6))[:, None], 1.3)
-    bank = [(z, knock(rng, "ice" if material in ("crystal", "glass") and rng.random() < 0.6 else material, z * s ** 0.6 * (0.6 if material in ("stone", "concrete", "wood") else 1), 1.0)) for z in np.clip(0.22 * (1 - rng.random(40)) ** (-1 / 1.6), 0.2, 2.6)]
-    walk, last = 0.0, -1.0
-    for at in scatter(rng, secs, rate):
-        if at - last > 0.004:  # one split runs into the next, and the crack travels
-            walk = float(np.clip(walk + rng.normal(0, 0.25), -0.9, 0.9))
-        z, x = bank[rng.integers(len(bank))]
-        for j in range(rng.integers(1, 5)):  # every split a different piece: the same one twice in 10 ms is a note
-            place(out, x, at + j * rng.uniform(0.003, 0.018), (0.25 + 0.5 * z) * rng.uniform(0.3, 1) * 0.7 ** j, walk + rng.uniform(-0.3, 0.3))
-            z, x = bank[rng.integers(len(bank))]
-        last = at
-    out /= max(np.abs(out).max(), 1e-9)
-    # splinters: without this fine crackle between the big ones, a running crack is a machine gun
-    brittle, fine = material in ("ice", "glass", "crystal"), np.zeros((n, 2))
-    small = [knock(rng, material, rng.uniform(0.05, 0.16), 1.0) for _ in range(30)]
-    often = curve(rate, n)
-    grid = np.linspace(0, n - 1, 40).astype(int)
-    for at in scatter(rng, secs, [[float(a / RATE), float(often[a]) * (4.3 if brittle else 8.3)] for a in grid]):
-        place(fine, small[rng.integers(30)], at, rng.uniform(0.1, 1) ** 2, rng.uniform(-0.9, 0.9))
-    out += (0.5 if brittle else 1.0) * fine / max(np.abs(fine).max(), 1e-9)
-    if material in ("stone", "concrete"):
-        out = _dragged(out, n, rng, 4 + size, 0.3)
-    # slow groan: surfaces stick, then slip, faster and slower
-    f = 34 / s * (1 + 0.6 * wander(n, rng, 5)) * 2 ** (1.2 * wander(n, rng, 2))
-    groan = resonate(np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.4, 1, n), np.array([140, 233, 415, 660, 1120]) / s ** 0.5, [0.09, 0.07, 0.05, 0.04, 0.02], [1, 0.9, 0.7, 0.5, 0.3])
-    groan /= max(np.abs(groan).max(), 1e-9)
-    return soft(out + rough * 0.1 * (groan * swell(n, 0.4, 0.5))[:, None], 1.7)
+    secs, s, stuff = n / RATE, size ** 0.5, _stuff(material)
+    if rate is None:
+        at, big = breakage.avalanche(rng, secs, 0.36 * secs, 700, 2600)
+    else:
+        at = scatter(rng, secs, [[p[0], p[1] * 7, *p[2:]] for p in rate] if isinstance(rate, (list, tuple)) else rate * 7)
+        big = np.minimum(0.2 * (1 - rng.random(len(at))) ** (-1 / 1.5), 5)
+        at = np.sort(at + 0.05 * wander(len(at), rng, 200) if len(at) > 8 else at)
+    x = breakage.cracks(n, rng, at, big, stuff, 0.45 * s, 1.6)
+    if not np.abs(x).max() > 0:
+        return x + 1e-9
+    e = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.05)), 0))
+    e = (e / max(e.max(), 1e-9)) ** 0.7
+    drag = breakage.grind(n, rng, stuff, 0.9 * s, 0.05 + 1.2 * e, 1.0)  # the two faces of the crack sliding over each other
+    x = even(x) + 0.55 * rough * even(drag)
+    if stuff not in ("glass", "crystal"):
+        jolts = [(float(a), 260 * size * g, g) for a, g in zip(at, big) if g > 1.3][:60]
+        if jolts:
+            x += 0.5 * min(1.3, s * 0.6) * even(bodies.ground(n, jolts))[:, None]
+    return soft(x, 0.4)
 
 
 @source("breaking", "cloth, paper or space itself being ripped", ("Tearing", "Zipper (clothing)", "Crumpling, crinkling"), 0.8, material=["cloth", "paper", "space"], size=(0.2, 8), speed=(0.2, 6), rough=(0, 1))
@@ -490,20 +395,25 @@ def tear(n, rng, material="cloth", size=1.0, speed=1.5, rough=0.6):
 # --- moving air -----------------------------------------------------------------------------------------------------------------------------
 @source("air", "something passes through the air: a swing, a throw, a dash", ("Whoosh, swoosh, swish", "Wind", "Whip", "Arrow"), 0.6, size=(0.1, 10), speed=(0.2, 8), peak=(0.05, 0.95), edge=(0, 1), rough=(0, 1))
 def whoosh(n, rng, size=1.0, speed=1.5, peak=0.5, edge=0.25, rough=0.2):
-    a = swell(n, peak, 2.2)
-    centre = 620 * speed ** 0.7 / size ** 0.45 * (0.35 + 1.25 * a ** 0.8)
-    flutter = 1 + rough * 0.7 * wander(n, rng, 45)
+    """An edge sheds whirls that sing, a bulk shoves air aside, cloth snaps along. `edge` says how much of each."""
+    side, t = int(rng.choice((-1, 1))), times(n)
+    secs = max(t[-1], 1e-6)
+    out = np.zeros((n, 2))
+    if edge > 0.04:
+        thin = 0.0045 + 0.022 * (1 - edge) ** 2 * size ** 0.4
+        out += (0.35 + 0.9 * edge) * even(air.swing(n, rng, 0.62 * size ** 0.55, thin, 15 + 13 * speed ** 0.9, peak, 1.5 + 0.7 * speed ** 0.4, 1.2 + 0.25 * size ** 0.5, 0.03 * size ** 0.5, 0.35 + 0.6 * edge, side))
+    a = np.where(t / secs < peak, np.sin(np.clip(t / secs / peak, 0, 1) * math.pi / 2) ** 2.4, np.cos(np.clip((t / secs - peak) / (1 - peak), 0, 1) * math.pi / 2) ** 1.8)
 
-    def side():
-        air = cut(noise(n, rng, -2.5), "band", centre, 0.8) * 1.6
-        sheen = cut(noise(n, rng, -1), "band", np.minimum(centre * 3.1, 14000), 1.4) * 0.5 * a
-        return (air + sheen) * flutter
-    x = wide(side) * a[:, None]
-    low = cut(noise(n, rng, -5), "low", 170 / size ** 0.3) * a ** 1.5 * min(size, 4) * 0.35
-    f = centre * 1.9 * (1 + 0.02 * wander(n, rng, 9))
-    whistle = (cut(noise(n, rng), "band", f, 28) * 5 + 0.25 * np.sin(TAU * np.cumsum(f) / RATE)) * a ** 2 * edge
-    p = (np.linspace(-0.75, 0.75, n) * rng.choice([-1, 1]) + 1) * math.pi / 4
-    return (x + (low + whistle)[:, None]) * np.stack([np.cos(p), np.sin(p)], 1) * 1.3
+    def bulk(c, tt):  # a body of air shoved aside: its pitch is its speed over its width
+        v = np.interp(tt, t, a)
+        f0 = 60 + 330 * speed ** 0.75 / size ** 0.42 * (0.25 + 1.1 * v)
+        return v ** 1.5 * ((c / f0) ** 0.8 / (1 + (c / f0) ** 2.3) + 0.09 * speed ** 0.3 * v * (c / (f0 * 7)) ** 0.7 / (1 + (c / (f0 * 7)) ** 2.6))
+    x = air.living(n, rng, bulk, 0.55 + 0.7 * rough, 0.7, 240, 3)
+    p = (0.8 * side * np.tanh((t / secs - peak) * 4) + 1) * math.pi / 4  # it crosses in front of you
+    out += (1.15 - 0.75 * edge) * even(x * np.stack([np.cos(p), np.sin(p)], 1))
+    if rough > 0.5:
+        out += 0.5 * rough * even(flesh.flutter(n, rng, peak, speed, size))
+    return out
 
 
 @source("air", "a cut that stays in the air: an energy slash that hangs, burns down and lets go", ("Whoosh, swoosh, swish", "Arrow", "Sound effect", "Whip"), 1.1, size=(0.3, 12), ring=(0, 3), turn=(-2, 2))
@@ -527,22 +437,19 @@ def crescent(n, rng, size=4.0, ring=1.0, turn=-0.23):
 
 @source("air", "a blade: the metal sings as it is drawn, swung or stopped", ("Scrape", "Clang", "Chink, clink", "Ding", "Whoosh, swoosh, swish", "Cutlery, silverware", "Tuning fork"), 1.4, size=(0.3, 12), hard=(0, 1), ring=(0.1, 5), speed=(0.2, 6))
 def blade(n, rng, size=1.0, hard=0.7, ring=1.0, speed=1.0):
+    """A real blade: long, thin, tapered, ground to an edge and held in a hand. It leaves the sheath grating, and what rings on is its own metal."""
     k = min(n, samples(0.16 * size ** 0.4 / speed ** 0.5))
+    b = grown(bodies.plate(0.74, 0.031, 0.0062, "steel", taper=0.55, sharp=0.75, held=0.6, orders=(30, 4), keep=100), size ** 0.6)
     u = np.linspace(0, 1, k)
-    scrape = cut(noise(k, rng, 1.5), "band", 2600 + 6500 * u, 0.9) * (u ** 0.7) * (1 - np.clip((u - 0.92) / 0.08, 0, 1)) * (0.6 + 0.4 * np.abs(wander(k, rng, 180)))
-    drive = np.zeros(n)
-    drive[:k] = scrape
-    base = 900 / size ** 0.55
-    r = np.concatenate([np.array([1, 2.76, 5.40, 8.93, 13.3]), rng.uniform(1.5, 13, 26)])
-    f = base * r * rng.uniform(0.99, 1.01, len(r))
-    f = np.concatenate([f, f * (1 + rng.uniform(0.001, 0.004, len(f)))])
-    rings = 1.9 * ring * size ** 0.35 * (f / base) ** -0.45
-    amp = (0.25 + 0.75 * np.exp(-((np.log2(f / 5200)) / 1.5) ** 2)) * rng.uniform(0.3, 1, len(f))
-    left, right = (resonate(drive, f[i::2], rings[i::2], amp[i::2]) for i in (0, 1))
-    x = np.stack([left + 0.6 * right, right + 0.6 * left], 1)
-    x /= max(np.abs(x).max(), 1e-9)
-    x[:k] += scrape[:, None] / max(np.abs(scrape).max(), 1e-9) * 0.5 * hard
-    return x
+    teeth = np.zeros(n)
+    rate = (1500 + 5200 * u ** 1.5) * np.exp(np.clip(0.9 * air.gusts(k, rng, 20, 400), -3, 1.5))
+    teeth[:k] = (rng.random(k) < rate / RATE) * np.minimum((1 - rng.random(k)) ** (-1 / 2.0), 9) * rng.choice((-1.0, 1.0), k) * u ** 0.6
+    teeth[k - 1] += 26 * hard  # the tip leaves the mouth of the sheath
+    f = np.convolve(teeth, np.sin(np.pi * np.arange(1, 5) / 5) ** 1.5)[:n]
+    x = bodies.through(f, b, "steel", int(rng.integers(len(b.spots))), 1.6 / ring, min(3.0, n / RATE))
+    y = bodies.through(f, b, "steel", int(rng.integers(len(b.spots))), 2.2 / ring, min(3.0, n / RATE))[:, ::-1]  # two places on it, one nearer each ear
+    grate = cut(cut(f, "high", 1800), "low", 13000)
+    return even(x + 0.6 * y) + 0.5 * hard * even(grate)[:, None]
 
 
 @source("air", "wings beating, a cape or a flag", ("Flap", "Bird flight, flapping wings", "Whoosh, swoosh, swish", "Wind"), 2.0, size=(0.3, 10), rate=(0.2, 30))
