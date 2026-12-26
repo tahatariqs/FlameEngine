@@ -81,7 +81,7 @@ def blocks(a):
         else:
             raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=_near(n, [*B, *groups, "wear", "places", "stances", "weapons", "channels", "feel", "arms", "Move", "Fight", "Shot", "Act", "camera", "light"]))
         text.append("")
-    return Result("motion blocks", text=text)
+    return Result("motion blocks", data={"help": text}, text=text)
 
 
 FIGHT_WORDS = {  # what somebody looks for, and the calls that answer it

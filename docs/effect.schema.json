@@ -90,7 +90,7 @@
         "required": ["id", "kind"],
         "additionalProperties": false
       },
-      "maxItems": 400
+      "maxItems": 2000
     },
     "assets": {
       "type": "array",
