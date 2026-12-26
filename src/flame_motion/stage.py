@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from flame.motion import SIZES
+from flame.motion import SIZES, forward, solve_limb
 from flame.xform import CF, axis_angle, slerp_matrix, unit
 
 from .camera import WIDE, hit_by, settle, unit3
@@ -67,6 +67,11 @@ def open_faces(shot) -> None:
             off = (math.degrees(math.atan2(-eye[0], -eye[2]) - math.atan2(-ahead[0], -ahead[2])) + 180) % 360 - 180
             far = abs(off)
             k = _smooth((far - 20) / 60) * _smooth((158 - far) / 44) * _smooth((head.r[1, 1] - 0.35) / 0.4)
+            j = max(0, i - 1)
+            if i:  # whoever spins looks where the body goes
+                was = shot.frames(a, j)["Root"].r
+                fast = math.degrees(math.acos(max(-1.0, min(1.0, float(was[:, 2] @ shot.frames(a, i)["Root"].r[:, 2]))))) / max(1e-3, shot.ts[i] - shot.ts[j])
+                k *= 1 - _smooth((fast - 300) / 300)
             turn[i] = math.copysign(shot.open * k, off)
         n = min(3, (len(turn) - 1) // 2)
         w = np.hanning(2 * n + 3)[1:-1]
@@ -275,3 +280,70 @@ def clear_blades(shot) -> None:
             a.rows[i] = {**a.rows[i], "RightWrist": CF(was.p, F["RightElbow"].r.T @ axis_angle(turns[i], math.radians(d)) @ F["RightWrist"].r)}
             a.world[i] = None
 
+
+
+QUIET = ("Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftWrist", "RightWrist")
+
+
+def calm(shot, rounds: int = 3) -> None:
+    """Nobody twitches. A part that goes one way and in the very next drawing back again is not a movement, it is a flicker: such a drawing is led onto the way
+    between its neighbours. It comes from solving every drawing by itself, hands that hold something and bodies that are kept apart. Feet stay where they are."""
+    ts = shot.ts
+    for a in shot.acts.values():
+        n = len(ts)
+        if n < 4:
+            continue
+        still = [any(abs(t - q["at"]) < 0.02 for q in a.touches) for t in ts]  # the drawing of a blow stays as it is
+        for _ in range(rounds):
+            fixed = False
+            for i in range(1, n - 1):
+                if still[i] or ts[i + 1] - ts[i] > 0.11 or ts[i] - ts[i - 1] > 0.11 or a.absent(ts[i - 1]) or a.absent(ts[i + 1]):
+                    continue
+                before, now, after = a.rows[i - 1], a.rows[i], a.rows[i + 1]
+                new = dict(now)
+                hips = [a.roots[k].at(a.rows[k].get("Root", CF()).p) for k in (i - 1, i, i + 1)]
+                u, v = (a.roots[i].r.T @ (hips[k + 1] - hips[k]) for k in (0, 1))
+                moved = None
+                if min(np.linalg.norm(u), np.linalg.norm(v)) > 0.12 and u @ v < -0.3 * np.linalg.norm(u) * np.linalg.norm(v):
+                    moved = (v - u) / 2
+                    new["Root"] = CF(np.asarray(now["Root"].p if "Root" in now else (0, 0, 0)) + moved, now.get("Root", CF()).r)
+                for j in ("Root", *QUIET):
+                    p, q, r = (np.asarray(x.get(j, CF()).r) for x in (before, now, after))
+                    if _back(p, q, r):
+                        new[j] = CF(new.get(j, CF()).p, slerp_matrix(q, slerp_matrix(p, r, 0.5), 0.85))
+                        moved = np.zeros(3) if j == "Root" and moved is None else moved
+                        fixed = True
+                if moved is not None:
+                    fixed = True
+                    new = _feet_stay(a, i, new)
+                a.rows[i] = new
+                a.world[i] = None
+            if not fixed:
+                break
+
+
+def _back(p, q, r, least: float = 5.0) -> bool:
+    """Is q a jump there and back between p and r?"""
+    u, v = _spin(p.T @ q), _spin(q.T @ r)
+    a, b = float(np.linalg.norm(u)), float(np.linalg.norm(v))
+    return min(a, b) > least and float(u @ v) < -0.3 * a * b
+
+
+def _spin(m) -> np.ndarray:
+    """A turn as its axis, as long as it has degrees."""
+    x = np.array([m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1]])
+    s = float(np.linalg.norm(x))
+    return x / s * math.degrees(math.atan2(s, float(np.trace(m)) - 1)) if s > 1e-9 else np.zeros(3)
+
+
+def _feet_stay(a, i: int, new: dict) -> dict:
+    """The hips have been moved: the legs reach for the same places as before."""
+    W = forward(a.rows[i], root=a.roots[i])[1]
+    for side in ("left", "right"):
+        S = side.capitalize()
+        hip, knee, foot = W[S + "Hip"].at((0, 0.6, 0)), (W[S + "Hip"].p + W[S + "Knee"].p) / 2, W[S + "Ankle"]
+        line = unit(foot.p - hip)
+        out = (knee - hip) - line * float((knee - hip) @ line)
+        pole = a.roots[i].r.T @ (out if np.linalg.norm(out) > 0.05 else -W["Root"].r[:, 2])
+        new = solve_limb(new, f"{side}-foot", foot, 1.0, root=a.roots[i], pole=pole)
+    return new

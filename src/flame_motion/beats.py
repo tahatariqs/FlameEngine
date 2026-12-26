@@ -618,7 +618,7 @@ def undercut(f: Fight, a, b) -> list[Shot]:
     return [s, s2]
 
 
-TRAILING = {"w_plane": 20, "w_angle": -104, "w_lag": -30, "w_reach": 1.0, "w_high": -0.3, "l_out": 40, "l_elbow": 60}  # a weapon that is drawn behind on a run
+TRAILING = {"w_plane": -20, "w_angle": 104, "w_lag": 44, "w_reach": 0.95, "w_high": -0.6, "l_out": 40, "l_elbow": 60}  # a weapon that is drawn behind on a run
 HIGH = {"w_plane": 86, "w_angle": 96, "w_lag": 30, "w_reach": 1.1, "w_high": 0.7}  # and one lifted over the head
 
 

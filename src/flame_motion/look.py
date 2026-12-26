@@ -20,6 +20,7 @@ from flame.motion import R15, STAND, compile_clip, forward, solve_clip
 from flame.raster import Canvas
 from flame.xform import CF, axis_angle, euler_yxz, look_at, unit
 
+from . import split
 from .kit import WEAPONS
 
 SKIN, LEFT, RIGHT, LEGS, SHOE = (0.95, 0.80, 0.60), (0.95, 0.52, 0.22), (0.20, 0.52, 0.86), (0.23, 0.25, 0.33), (0.12, 0.13, 0.17)
@@ -334,10 +335,10 @@ def held_shapes(P: dict, weapon: str, out: float = 1.0):
 
 
 def carried_shapes(P: dict, weapon: str):
-    """A weapon that waits for its turn: a long one across the back, its shaft pushed together, a short one at the hip."""
+    """A weapon that waits for its turn: a long one across the back, its shaft pushed together, a short one across the small of the back, where no arm hangs through it."""
     long = max(along + size[2] / 2 for size, along, _ in WEAPONS[weapon][0]) > 1.8
     shaft = weapon in ("spear", "rod", "staff")
-    joint, at, way = ("Waist", (0.62, 0.95, 0.68), (-0.56, -0.83, 0.0)) if long else ("Root", (-1.08, 0.06, -0.3), (0.0, -0.42, 0.91))
+    joint, at, way = ("Waist", (0.62, 0.95, 0.68), (-0.56, -0.83, 0.0)) if long else ("Root", (-1.02, 0.30, 0.66), (0.95, -0.30, 0.0))
     frame, out = P[joint] * CF(at, look_at((0, 0, 0), way).r), 0.42 if shaft else 1.0
     for mesh, along, c, made, _ in weapon_parts(weapon):
         yield frame * CF((0.0, 0.0, -along * out), np.diag([1.0, 1.0, out])), mesh, rgb(c), 0.0, made
@@ -438,7 +439,11 @@ def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
         P, go = shot.frames(a, i), shot.glide(a, i, now)
         if go is not None:
             P = {j: CF(f.p + go, f.r) for j, f in P.items()}
-        yield from dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6}, _wind(shot, a, i, t))
+        rows = lambda P: dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6}, _wind(shot, a, i, t))
+        if i in a.whole:  # cut in two: drawn as if they were whole, then each half where it has got to
+            yield from split.shapes(rows(a.whole[i][0]), *a.whole[i])
+        else:
+            yield from rows(P)
         for weapon, until, at in a.who.carried:
             if number < until or number == until and t < at - 1e-6:
                 yield from carried_shapes(P, weapon)
@@ -494,8 +499,8 @@ def thing_shapes(q: dict, t: float):
     if q.get("weapon"):
         for mesh, along, c, made, _ in weapon_parts(q["weapon"]):
             yield f * CF((0, 0, -along)), mesh, rgb(c), 0.0, made
-    for size, at, c in q.get("boxes", []):
-        yield f * CF((at[0], at[1], -at[2])), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0), q.get("made", "wood")
+    for size, at, c, *turn in q.get("boxes", []):
+        yield f * CF((at[0], at[1], -at[2]), euler_yxz(turn[0]) if turn else None), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0), q.get("made", "wood")
     if q.get("clothes"):  # something that was worn, on its own now
         yield from worn(dict.fromkeys(R15, f), q["clothes"], avatar.usual())
 

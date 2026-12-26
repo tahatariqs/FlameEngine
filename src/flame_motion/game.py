@@ -157,7 +157,7 @@ def _thing(q: dict) -> dict:
         size = np.linalg.norm(at.r, axis=0) * (hi - lo)
         turn = at.r / np.linalg.norm(at.r, axis=0)
         boxes.append({"size": r3(np.maximum(size, 0.03)), "at": r3(at.at((lo + hi) / 2)), "turn": r2(euler_of(turn)), "color": "#%02X%02X%02X" % tuple(int(round(255 * max(0, min(1, x)))) for x in col), "glow": glow})
-    return {"id": slug(q["id"]), "keys": [(round(t, 4), [a[0], a[1], -a[2]], [float(x) for x in e]) for t, a, e in K], "boxes": boxes, "stays": bool(q.get("stays"))}
+    return {"id": slug(q["id"]), "keys": [(round(t, 4), [a[0], a[1], -a[2]], [float(x) for x in e]) for t, a, e in K], "boxes": boxes, "stays": bool(q.get("stays")), "stuck": q.get("stuck")}
 
 
 def _work(script: str, k: int) -> dict:
@@ -315,8 +315,12 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
             n[0] += 1
             name, K = f"{q['id']}-{n[0]}", q["keys"]
             a, b = max(0.0, K[0][0]), s.length if q["stays"] else min(s.length, K[-1][0])
-            d["bindings"].append({"id": name, "kind": "prop", "parent": "root", "offset": [0, 0, 0], "allowDrive": True})
-            add("path", f"{name}-way", s.start + a, s.start + b, binding=name, face=False, keys=[[round(t - a, 4), x, "linear"] for t, x, _ in K], turn=[[round(t - a, 4), e, "linear"] for t, _, e in K])
+            if q["stuck"]:  # it sits on a part of somebody and goes where that goes
+                who, joint, at = q["stuck"]
+                d["bindings"].append({"id": name, "kind": "prop", "parent": who, "part": PART[joint], "offset": r3(at)})
+            else:
+                d["bindings"].append({"id": name, "kind": "prop", "parent": "root", "offset": [0, 0, 0], "allowDrive": True})
+                add("path", f"{name}-way", s.start + a, s.start + b, binding=name, face=False, keys=[[round(t - a, 4), x, "linear"] for t, x, _ in K], turn=[[round(t - a, 4), e, "linear"] for t, _, e in K])
             for j, x in enumerate(q["boxes"]):
                 add("shape", f"{name}-{j + 1}", s.start + a, s.start + b, binding=name, shape="Block", material="SmoothPlastic", color=x["color"], size=x["size"], offset=x["at"], rotation=x["turn"], castShadow=True)
         if p["lights"] or p["days"]:

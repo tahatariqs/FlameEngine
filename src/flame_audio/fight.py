@@ -206,6 +206,9 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
         elif kind == "ashes":
             s.ignite(t, size=2.4, gain=g - 2, pan=pan, name="ashes")
             s.layer(s._name("ashes-fall"), "fire", s.when(t) + 0.05, 1.6, g - 11, pan, "flakes lift off and go out", size=0.8, crackle=0.9, rough=0.3, fade=(0.05, 1.2), bus="weapons")
+        elif kind == "split":  # somebody comes apart: a wet tear and a low weight behind it
+            s.slash(t, size=2.4, into="flesh", metal=False, gain=g + 1, pan=pan, name="split")
+            s.layer(s._name("split-low"), "sub", s.when(t) + 0.04, 0.6, g - 6, 0, "the weight of it", size=2.2, turn=1.2, bus="impacts")
         elif kind == "wound":  # a cut that opens late
             s.slash(t, size=1.6, into="flesh", metal=False, gain=g, pan=pan, name="wound")
             if m.get("burning"):
@@ -219,7 +222,7 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
             s.slash(t, size=1.2 + 0.4 * p, gain=g - 2, pan=pan, name="air-cut")
         elif kind in ("launch", "fly"):
             s.whoosh(s.when(t) + 0.12, size=2.4 + 0.6 * p, speed=2.0, seconds=0.55, edge=0.08, gain=g - 3, pan=pan, name="flight")
-        elif kind in ("scar", "puff", "thread", "rift", "ring", "cloud", "ink"):  # seen, not heard
+        elif kind in ("scar", "pool", "puff", "thread", "rift", "ring", "cloud", "ink"):  # seen, not heard
             continue
         elif kind in ("string", "snap", "fuse"):
             if id(m) not in few:

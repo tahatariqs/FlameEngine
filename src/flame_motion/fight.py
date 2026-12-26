@@ -20,6 +20,7 @@ from flame.motion import CHAINS, POLES, R15, STAND, forward, solve_limb
 from flame.xform import CF, axis_angle, euler_of, euler_yxz, look_at, slerp_matrix, unit
 
 from . import body as B
+from . import split
 from .kit import STANCES, WEAPONS, Move, _pick
 from .look import GRIP
 
@@ -34,6 +35,7 @@ SPOTS = {  # places on a body that others can reach for: joint, offset in studs
     "left-thigh": ("LeftHip", (0, 0, 0)), "right-thigh": ("RightHip", (0, 0, 0)), "left-shin": ("LeftKnee", (0, 0, -0.5)), "right-shin": ("RightKnee", (0, 0, -0.5)), "left-calf": ("LeftKnee", (0, -0.2, 0.5)), "right-calf": ("RightKnee", (0, -0.2, 0.5)),
     "left-foot": ("LeftAnkle", (0, 0, 0)), "right-foot": ("RightAnkle", (0, 0, 0)),
 }
+LIMP = {"l_raise": 66, "r_raise": 78, "l_out": 4, "r_out": 4, "l_elbow": 26, "r_elbow": 20, "nod": 14, "cock": 0}  # arms and a head without strength
 LIMB = {"right": "right-hand", "left": "left-hand", "right-hand": "right-hand", "left-hand": "left-hand", "right-foot": "right-foot", "left-foot": "left-foot"}
 PLAYS = {}  # what two people do together; pairs.py adds to it
 
@@ -57,6 +59,8 @@ class Fighter:
     def __init__(self, fight: "Fight", id: str, stance: str, weapon: str | None, look: dict):
         self.fight, self.id, self.stance, self.weapon, self.look = fight, id, stance, weapon, look
         self.last: Act | None = None
+        self.gashes: list[dict] = []  # wounds that stay, see split.py
+        self.surface = None  # where their skin and clothes are, worked out once
         self.alight: float | None = None  # how strongly the weapon (or the fists) burn from now on, in every shot, until it goes out
         self.carried: list[tuple] = []  # weapons that can be seen on the back or at the hip until they are drawn: (weapon, number of the shot, second)
 
@@ -79,6 +83,8 @@ class Act(Move):
         self.gone: list[tuple] = []  # stretches in which this one is not on screen at all
         self.moods: list[tuple] = []
         self.lost: list[tuple] = []  # clothes that have come off
+        self.halves: dict | None = None  # cut in two: when, when it opens, to which side the upper half falls
+        self.whole: dict = {}  # and the pose they would have in one piece, by drawing
         self.drops: list[tuple] = []  # what the hand lets go: when, what, with what push
         self.holds: list[tuple] = [(-1.0, weapon)]  # what is in the hand from when on
         self.unfolds: tuple | None = None
@@ -248,7 +254,7 @@ class Act(Move):
         self.touches.append({"chain": _pick(LIMB, limb, "limb"), "at": t, "to": to, "hold": hold, "in": ease_in, "out": ease_out, "off": spot3(off), "assist": assist, "gap": gap, "stretch": stretch, "weight": weight, "keep": keep, "aim": aim})
 
     def tremble(self, at, seconds: float, power: float = 1.0) -> None:
-        """Strain that shows in a pose nobody can move: the body shakes from drawing to drawing."""
+        """Strain that shows in a pose nobody can move: the body quivers."""
         self.trembles.append((self.time(at), seconds, power))
 
     def burn(self, at=0.0, seconds: float | None = None, what: str = "blade", power: float = 1.0) -> None:
@@ -256,9 +262,27 @@ class Act(Move):
         every swing leave fire behind, Flame Audio lets it roar; without them it is a note in the moments and nothing more."""
         self.burns.append((self.time(at), seconds, what, power))
 
+    def absent(self, t: float) -> bool:
+        """Not on screen at a time."""
+        return any(x <= t + 1e-6 < y for x, y in self.gone)
+
     def hide(self, at=0.0, until=1e9) -> None:
         """Not on screen between two times."""
         self.gone.append((self.time(at), until))
+
+    def split(self, at, opens: float = 0.35, to: str = "right", power: float = 1.6) -> None:
+        """Cut in two at the waist: a dark red seam runs round the body at `at`, `opens` seconds later the upper half slips off to their `to` side ("right" or "left"), tips
+        over and falls, and the lower half goes down the other way. The faces of the cut are dark red and it bleeds; f.blood = False leaves the blood out. Nobody puts
+        them together again: they lie there in the shots that follow, until they burn to ashes or the camera looks away."""
+        t = self.time(at)
+        self.halves = {"t": t, "opens": self.time(t + opens), "side": -1 if to == "left" else 1}
+        go = self.halves["opens"]
+        if go + 0.5 < self.shot.seconds:
+            self.keys([(go + 0.5, "flow", LIMP)], back=None)
+        self.mood("wide", t)
+        self.mood("closed", go + 0.45)
+        self.shot.mark("split", go, who=self.who.id, on=self.who.id, where=(self, "belly"), power=power)
+        self.shot.mark("fall", go + 0.80, who=self.who.id, where=(self, "chest"), power=1.0)
 
     def draw_from(self, weapon: str, at) -> None:
         """The hand takes a weapon from the back or the hip at a time. It hangs there from the first shot of the fight on, so that it does not come out of thin air."""
@@ -366,7 +390,12 @@ class Shot:
         if last and last.moods:
             a.moods.append((0.0, last.moods[-1][1]))
         a.lost += [(-1.0, tag) for _, tag in last.lost] if last else []
+        if last and last.halves:
+            gone = last.shot.seconds if last.shot is not self else 0.0
+            a.halves = {**last.halves, "t": last.halves["t"] - gone, "opens": last.halves["opens"] - gone}
         self.acts[who.id] = who.last = a
+        if a.halves and a.halves["opens"] < 0:  # what lies there has no strength in its arms
+            a.keys([(max(0.0, a.halves["opens"] + 0.5), "flow", LIMP)], back=None, start=0.0)
         return a
 
     def mark(self, name: str, at: float, **facts) -> str:
@@ -379,6 +408,9 @@ class Shot:
         self.marks[name] = t
         if facts:
             self.hits.append({"id": name, "t": t, **facts})
+            hurt = self.fight.fighters.get(facts.get("on"))
+            if hurt and base == "hit" and facts.get("way") in ("cut", "thrust") and facts.get("power", 1.0) >= 0.8:  # an edge leaves something behind
+                split.gash(hurt, len(self.fight.shots) - 1, t, facts.get("spot", "chest"), facts.get("power", 1.0), (24, -30, 8, -14)[len(hurt.gashes) % 4] if facts["way"] == "cut" else 70)
         return name
 
     def stop(self, at: float, seconds: float) -> None:
@@ -608,7 +640,7 @@ class Shot:
                 r = b.root(t)
                 for t0, s, k in a.trembles:
                     if t0 <= c < t0 + s:
-                        P = _shiver(P, i, k)
+                        P = _shiver(P, c, k * min(1.0, (c - t0 + 0.03) / 0.12, (t0 + s - c) / 0.12))
                 a.rows.append(P)
                 a.facts.append(facts)
                 a.roots.append(a.place * CF((r.p[0], STAND, r.p[2]), r.r))
@@ -631,8 +663,10 @@ class Shot:
         self._aim()
         if self.clear:
             stage.clear_blades(self)
+        stage.calm(self)
         self._fall()
         self._tear()
+        split.come_apart(self)
         from .camera import settle
         settle(self)
 
@@ -772,8 +806,9 @@ def heading(a, b) -> float:
     return math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1]))
 
 
-def _shiver(P: dict, i: int, k: float) -> dict:
-    s, s2 = (1 if i % 2 else -1), (1 if i // 2 % 2 else -1)
+def _shiver(P: dict, t: float, k: float) -> dict:
+    """Strain: a fast, small sway that flows, not a jump there and back with every drawing, which looks broken."""
+    s, s2 = 0.62 * math.sin(2 * math.pi * 6.3 * t), 0.62 * math.sin(2 * math.pi * 4.7 * t + 1.1)
     out = dict(P)
     for j, (x, z) in {"Waist": (0.8, 0.7), "Neck": (0.9, -0.8), "LeftShoulder": (1.6, 0.9), "RightShoulder": (-1.4, 0.9), "LeftElbow": (1.5, 0), "RightElbow": (1.7, 0)}.items():
         q = out.get(j, CF())
@@ -886,6 +921,7 @@ class Fight:
         self.embers: bool | str = False  # they burn: True, or who set them on fire
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
+        self.blood = True  # wounds, blood and dark red cut faces; False for a game that must stay without them
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.where: str | None = None  # the finished place it stands in, for the sound
         self.elements: dict = {}  # what the blows of a fighter are made of, for Flame FX: {"red": "fire"}

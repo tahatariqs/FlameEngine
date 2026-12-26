@@ -218,6 +218,71 @@ def _wound(s, m, c):
     s.light(t, 0.7, p, 2.6 * k, 14, q.main)
 
 
+def _arc(p, v, seconds: float, floor: float, heavy: float = 44.0, n: int = 9) -> list:
+    """The way of something thrown, until it meets the floor: [(seconds, place)]."""
+    out = []
+    for j in range(n):
+        t = seconds * j / (n - 1)
+        y = p[1] + v[1] * t - heavy * t * t / 2
+        out.append((round(t, 4), (round(p[0] + v[0] * t, 3), round(max(floor + 0.08, y), 3), round(p[2] + v[2] * t, 3))))
+        if y <= floor + 0.08:
+            break
+    return out
+
+
+def _bleed(s, m, c):
+    """An edge that went into somebody: wet ropes of blood thrown out the way the blade went, beads that rain down, dark spots where they land."""
+    from .elements import Element
+    t, p, k, w, floor = m["t"], m["at"], m["power"], m.get("way") or (1, 0, 0), m.get("floor", 0.0)
+    e, r, n = Element(s, "blood"), s.rng, len(s.layers)
+    flat = math.hypot(w[0], w[2]) or 1.0
+    ahead = (w[0] / flat, w[2] / flat) if math.hypot(w[0], w[2]) > 0.2 else (1.0, 0.0)
+    e.bits(t, None, p, 1.0 + 0.3 * k, k, 0.7, burst=int(34 * k), grain=1.5)
+    for i in range(2 + round(k)):
+        go, up, off = (9 + 7 * r.random()) * (0.6 + 0.3 * k), 6 + 9 * r.random(), (r.random() - 0.5) * 9
+        path = _arc(p, (ahead[0] * go - ahead[1] * off, up, ahead[1] * go + ahead[0] * off), 0.62, floor)
+        if len(path) > 2 and s.seconds - t > path[-1][0] + 0.08:
+            e.trail(t + 0.012 * i, path, 0.5, 0.34 + 0.12 * k * r.random(), 0.22)
+            if path[-1][1][1] < floor + 0.2 and s.seconds - t - path[-1][0] > 0.4:
+                L = min(4.0, s.seconds - t - path[-1][0] - 0.04)
+                s.lake(t + path[-1][0], L, (path[-1][1][0], floor, path[-1][1][2]), 1.0 + 0.8 * r.random(), "blood", 0.8, 0.08, rings=1)
+    _unlit(s, n)
+
+
+def _unlit(s, n: int) -> None:
+    """Blood gives no light."""
+    s.layers[n:] = [l for l in s.layers[n:] if "light" not in (l.get("type"), l.get("kind"))]
+
+
+def _split(s, m, c):
+    """Somebody comes apart in two halves: blood bursts out along the seam to all sides, falls in ropes, and a pool runs out under where they lie. Without blood
+    (m["blood"] is not set) a white flash along the cut and nothing more."""
+    from .elements import Element
+    t, p, k, floor = m["t"], m["at"], m["power"], m.get("floor", 0.0)
+    if not m.get("blood"):
+        s.star(t, p, 3.0 * k, 0.2, c["hit"], power=2.0, light=False)
+        s.sparks(t, p, round(30 * k), (10, 34), (0.3, 0.8), 0.2, ["#FFFFFF", c["hit"]], 60)
+        return
+    e, r, n = Element(s, "blood"), s.rng, len(s.layers)
+    e.bits(t, None, p, 1.9, k, 0.9, burst=int(90 * k), grain=1.4)
+    e.bits(t + 0.05, 0.5, p, 1.1, 1.2 * k, 0.8, grain=1.4)
+    for i in range(9):
+        a = 6.283 * (i + r.random() * 0.7) / 9
+        go, up = 4 + 11 * r.random(), 5 + 13 * r.random()
+        path = _arc((p[0] + math.cos(a) * 0.7, p[1], p[2] + math.sin(a) * 0.4), (math.cos(a) * go, up, math.sin(a) * go), 0.8, floor)
+        if len(path) > 2 and s.seconds - t > path[-1][0] + 0.1:
+            e.trail(t + 0.02 * (i % 4), path, 0.7, 0.30 + 0.26 * r.random(), 0.26)
+    left = s.seconds - t - 0.62
+    if left > 0.3:
+        s.lake(t + 0.6, left, (p[0], floor, p[2]), 6.5, "blood", 0.8, min(1.4, left * 0.6), rings=3)
+    _unlit(s, n)
+
+
+def _pool(s, m, c):
+    """What ran out of somebody before the cut to this picture: it lies there and still spreads a little."""
+    s.lake(m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], "blood", 0.8, 0.05, rings=3)
+
+
 def _ashes(s, m, c):
     """Somebody who has lost burns away: tongues of fire run up every part of them, then glowing flakes keep the shape of the body for a moment and the
     wind takes them. `body` = where its parts are; who it is has to be gone from the picture a moment later (Flame Motion does that)."""
@@ -307,7 +372,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
 BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
-          "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "ignite": _ignite}
+          "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "split": _split, "pool": _pool, "ignite": _ignite}
 
 
 def _powered(s, e, m, c) -> bool:
@@ -399,6 +464,8 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
             pass
         elif m.get("burning") or not e or m["kind"] in (styles or {}) or not E.answer(e, m):
             f(s, m, {**c, "fire": e.pal} if e and e.name != "fire" else c)
+        if m.get("blood") and m["kind"] != "split":
+            _bleed(s, m, c)
         for l in s.layers[n:]:
             if l.get("lightInfluence") == 0.25 and m["kind"] != "blast":  # dust in a fight has the light of the place, or it shines at night
                 l["lightInfluence"] = 0.85

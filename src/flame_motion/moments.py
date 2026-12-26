@@ -147,7 +147,7 @@ def _swings(shot, a) -> list[dict]:
         row = []
         for i, t in enumerate(ts):
             q = _tip(a, shot.frames(a, i), what, t)
-            row.append(None if q is None or any(x <= t + 1e-6 < y for x, y in a.gone) else q[1] - shot.frames(a, i)["Root"].p)
+            row.append(None if q is None or i in a.whole or any(x <= t + 1e-6 < y for x, y in a.gone) else q[1] - shot.frames(a, i)["Root"].p)
         speed = [0.0 if row[i] is None or row[i + 1] is None else float(np.linalg.norm(row[i + 1] - row[i])) / (ts[i + 1] - ts[i]) for i in range(len(ts) - 1)]
         i = 0
         while i < len(speed):
@@ -209,7 +209,7 @@ def _wound_up(shot, a, swings: list[dict]) -> None:
 def _feet(shot, a, S: _Set) -> list[dict]:
     """Feet that come down, feet that slide, a body that meets the floor."""
     out, ts = [], shot.ts
-    here = [not any(x <= t + 1e-6 < y for x, y in a.gone) for t in ts]
+    here = [i not in a.whole and not any(x <= t + 1e-6 < y for x, y in a.gone) for i, t in enumerate(ts)]  # what lies there in two halves takes no steps
     for foot in ("left-foot", "right-foot"):
         F = [shot.frames(a, i)[ENDS[foot]] for i in range(len(ts))]
         h = HALF[AT[ENDS[foot]]]
@@ -433,6 +433,10 @@ def moments(shot) -> list[dict]:
                 if m.get("who") == a.who.id and m.get("with") == what and m["kind"] != "slide" and m.get("until", m["t"]) > t and m["t"] < end:
                     m["burning"] = power
             out += _burns(shot, a, what, t, end, power)
+    for a in shot.acts.values():
+        if shot.fight.blood and 0 in a.whole and a.halves["opens"] < -0.3:  # they came apart before this picture
+            p = (shot.frames(a, 0)["Waist"].p + shot.frames(a, 0)["Root"].p) / 2
+            out.append({"kind": "pool", "id": "pool", "who": a.who.id, "t": 0.0, "at": _v(p), "way": [0, 1, 0], "normal": [0.0, 1.0, 0.0], "floor": round(S.floor(p)[0], 3), "power": 1.0})
     last: dict = {}
     for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
         was = last.get(m["who"])
@@ -444,6 +448,8 @@ def moments(shot) -> list[dict]:
             continue
         last[m["who"]] = m
     for m in out:
+        if shot.fight.blood and (m["kind"] == "split" or m["kind"] == "hit" and m.get("on") in shot.fight.fighters and m.get("blow") in ("cut", "thrust")):
+            m["blood"] = True
         if getattr(m.get("surface"), "made", None):
             m["made"] = m["surface"].made
     return sorted(out, key=lambda m: (m["t"], m["kind"]))
