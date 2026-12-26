@@ -150,6 +150,12 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
     "trail": ({"to": ID, "asset": ID, "color": life_keys(HEX), "opacity": life_keys(N01), "widthScale": life_keys(num(0, 10)),
                "trailSeconds": num(0.02, 20), "minLength": num(0, 10), "blend": {"enum": ["additive", "alpha"]},
                "brightness": num(0, 20), "faceCamera": BOOL}, ["to", "trailSeconds", "durationSeconds|endMarker"]),
+    "strand": ({"to": {"anyOf": [ID, VEC3]}, "asset": ID, "width": track(num(0, 60)), "taper": arr(num(0, 8), 2), "point": arr(N01, 2), "flare": num(0, 8), "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100),
+                "sag": track(num(-60, 60)), "bow": num(-60, 60), "sway": num(0, 30), "swayRate": num(0, 20), "pluck": track(num(0, 10)), "spiral": VEC3, "reveal": track(N01), "loose": track(N01), "cutAt": N01, "pieces": integer(2, 24),
+                "opacity": track(N01), "color": COLOR_T, "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)}, ["to", "asset", "durationSeconds|endMarker"]),
+    "river": ({"asset": ID, "wear": {"type": "array", "items": ID, "maxItems": 6}, "width": track(num(0, 100)), "widthScale": life_keys(num(0, 10)), "opacity": life_keys(N01), "color": life_keys(HEX), "lifeSeconds": num(0.05, 10),
+               "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100), "drift": VEC3, "sway": num(0, 30), "pieces": integer(3, 24), "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)},
+              ["asset", "lifeSeconds", "durationSeconds|endMarker"]),
     "chain": ({"to": ID, "links": integer(3, 60), "linkSize": VEC3, **SURFACE, "ringRadius": num(0.1, 100), "ringTurns": num(0, 6),
                "arc": num(-50, 50), "ringShare": num(0.05, 0.95), "reveal": track(N01), "slack": track(num(0, 2)),
                "tighten": track(num(0.05, 4)), "scatter": track(num(0, 1)), "color": COLOR_T, "opacity": track(N01)},
@@ -173,7 +179,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                 "joints": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 40}},
                ["joints", "durationSeconds|endMarker"]),
 }
-VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "chain", "liquid", "lens", "light", "post"]
+VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "strand", "river", "chain", "liquid", "lens", "light", "post"]
 MOTION_KINDS = ["pose", "reach", "path", "spring"]
 EMITTERS = {"burst", "stream"}
 BASE_KINDS = (*MOTION_KINDS, "camera")  # what the base plays by itself; every other kind is drawn by Flame FX

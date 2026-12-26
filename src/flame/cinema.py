@@ -554,6 +554,72 @@ class Cinema(Stage):
                     self._strip(c, glow, pts, [x * w * l["haloWidth"] for x in ws], sample(tr["haloColor"], t), op * l["haloOpacity"], 1.0, boost=1.2)
                     self._strip(c, glow, pts, [x * w for x in ws], sample(tr["color"], t), op, 1.0, boost=3.0)
 
+    def _band(self, l, P, W, C, U, aid, m=2):
+        """A textured strip that faces the camera, as a beam does: places, widths, colours with opacity, and how many pictures lie before each place."""
+        T = np.gradient(P, axis=0)
+        N = np.cross(T, self.cam.p - P)
+        size = np.linalg.norm(N, axis=1, keepdims=True)
+        N = np.where(size > 1e-6, N / np.maximum(size, 1e-6), [[0.0, 1.0, 0.0]])
+        for i in range(1, len(N)):
+            if N[i] @ N[i - 1] < 0:
+                N[i] = -N[i]
+        g = np.linspace(-0.5, 0.5, m + 1)
+        G = P[:, None] + N[:, None] * (W[:, None] * g)[..., None]
+        cells = lambda X: np.stack([X[:-1, :-1], X[1:, :-1], X[1:, 1:], X[:-1, 1:]], 2).reshape(-1, 4, X.shape[-1])
+        UV = np.stack(np.broadcast_arrays(U[:, None], np.clip(g + 0.5, 0.002, 0.998)[None]), 2)
+        C = np.repeat(C[:, None], m + 1, 1).copy()
+        if l["lit"]:
+            C[..., :3] *= 1 - l["lit"] + l["lit"] * self.lit(P)[:, None]
+        self._sheet_quads(aid if self.texture(aid) is not None else "~cross", cells(G), cells(UV), cells(C), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"])
+
+    def _strand(self, c, l, t, glow):
+        tr, f, op = l["tracks"], self.placed(l, t), value(l["tracks"]["opacity"], t)
+        if op < 0.01:
+            return
+        to = self.binding(l["to"], choreo.wall(l, t)).p if l.get("to") else f.at(l["toOffset"])
+        far, col = float(np.linalg.norm(to - f.p)), lin(sample(tr["color"], t)) * l["brightness"]
+        for run in choreo.eval_strand(l, t, f.p, to):
+            P, W, O, U = choreo.through(run["p"], run["w"], run["o"], run["u"])
+            self._band(l, P, W, np.column_stack([np.tile(col, (len(P), 1)), O * op]), (U * far - l["flow"] * (t - l["start"])) / l["tile"] + l["phase"], l["asset"])
+
+    def _river(self, c, l, t, glow):
+        """What something that moves leaves behind, laid into the world: places at fixed moments, so the picture stays where it was laid."""
+        step, stop = l["life"] / l["pieces"], min(t, l["stop"])
+        if stop - l["start"] < 1e-3:
+            return
+        k = ("laid", l["id"])
+        if k not in self.tex:
+            n = int((l["stop"] - l["start"]) / step) + 1
+            laid = np.array([self.frame(l, l["start"] + i * step).p for i in range(n + 1)])
+            self.tex[k] = laid, np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(laid, axis=0), axis=1))])
+        laid, far = self.tex[k]
+        i1 = min(len(laid) - 1, int((stop - l["start"]) / step + 1e-6))
+        i0 = max(0, int(math.ceil((t - l["life"] - l["start"]) / step - 1e-6)))
+        if i0 > i1:
+            return
+        ids = list(range(i0, i1 + 1))
+        ts, P, S = [l["start"] + i * step for i in ids], [laid[i] for i in ids], [far[i] for i in ids]
+        head = self.frame(l, stop).p
+        gap = float(np.linalg.norm(head - P[-1]))
+        if gap > 1e-3:
+            ids, ts, P, S = [*ids, ids[-1] + 1], [*ts, stop], [*P, head], [*S, S[-1] + gap]
+        if len(P) < 2:
+            return
+        age = t - np.array(ts)
+        P = np.array([p + choreo.river_drift(l, i, a) for p, i, a in zip(P, ids, age)])
+        q = np.clip(age / l["life"], 0, 1)
+        P, S, q = choreo.through(P, S, q)
+        C = np.column_stack([lin(life(l["color"], q)) * l["brightness"], life(l["opacity"], q)])
+        wide = value(l["tracks"]["width"], t)
+        W, U = wide * life(l["widthScale"], q)[:, 0] * (0.08 + 0.92 * np.clip(S / max(1.2 * wide, 1e-6), 0, 1)), (S - l["flow"] * (t - l["start"])) / l["tile"] + l["phase"]
+        n = len(l["wear"])
+        worn = np.minimum(n - 1, ((q[:-1] + q[1:]) / 2 * n).astype(int))
+        for a in range(n):  # every stretch of it wears the picture of its age
+            for j in np.split(np.flatnonzero(worn == a), np.flatnonzero(np.diff(np.flatnonzero(worn == a)) > 1) + 1):
+                if len(j):
+                    r = slice(j[0], j[-1] + 2)
+                    self._band(l, P[r], W[r], C[r], U[r], l["wear"][a])
+
     def _ribbon(self, c, l, t, glow):
         P, UV = choreo.eval_ribbon({**l, "segments": l["segments"] * 2, "across": max(4, l["across"])}, t)
         f, tr = self.placed(l, t), l["tracks"]

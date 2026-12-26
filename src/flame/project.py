@@ -313,6 +313,7 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
     refs = [(f, full[f], {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
     refs += [("variants", v, {"mesh"}) for v in full.get("variants", [])] if isinstance(full.get("variants"), list) else []
+    refs += [("wear", v, {"texture"}) for v in full.get("wear", [])]
     for f, aid, want in refs:
         if aid not in assets:
             err("unknown-asset", f"Asset '{aid}' is not declared.", f, "Assets: " + (", ".join(assets) or "none"))
@@ -371,6 +372,8 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
     elif kind in schema.BALLISTIC_KINDS:
         tail = hi(layer["lifetimeSeconds"]) + layer.get("staggerSeconds", 0.0) + layer.get("secondaryDelaySeconds", 0.0) + layer.get("holdSeconds", 0.0) + layer.get("crackSeconds", 0.0)
         stop = start
+    elif kind == "river":
+        tail = layer["lifeSeconds"]
     elif kind == "trail":
         tail = layer["trailSeconds"]
     elif kind == "pose" and stop is None:
@@ -391,6 +394,7 @@ TRACKS = {
     "surface": {"shapePhase": 1, "flow": 1, "spread": 1, "tension": 1, "opacity": 1, "color": "c", "accentColor": "c", "accentBrightness": 1, "rimColor": "c", "foldGlow": 1, "burn": 1, "burnColor": "c"},
     "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c", "markGlow": 1, "markColor": "c", "mouthGlow": 1, "mouthColor": "c"},
     "highlight": {"color": "c", "outline": "c", "opacity": 1, "outlineOpacity": 1},
+    "strand": {"width": 1, "sag": 1, "pluck": 1, "reveal": 1, "loose": 1, "opacity": 1, "color": "c"}, "river": {"width": 1},
     "chain": {"reveal": 1, "slack": 1, "tighten": 1, "scatter": 1, "color": "c", "opacity": 1},
     "light": {"brightness": 1, "range": 1, "color": "c"},
     "post": {"brightness": 1, "contrast": 1, "saturation": 1, "tint": "c", "zoom": 1, "split": 1, "exposure": 1},

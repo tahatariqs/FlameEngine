@@ -643,7 +643,7 @@ class Fight:
         self.shots: list[Shot] = []
         self.props: list[dict] = []
         self.pieces: list = []  # what the place looks like where nobody can touch it (places.py)
-        self.sky: dict = {}
+        self.light: dict = {}  # changes to how the stage is lit, for Flame FX: any of the values in flame.over.STAGES, such as {"fog": {...}, "lamps": [...]}
         if MADE:
             MADE.append(self)
         who = sys._getframe(1)

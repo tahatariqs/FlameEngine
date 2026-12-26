@@ -114,7 +114,7 @@ class Room:
         """over = effects that go on top at the time `now`, with their light on the scene (flame.over, part of Flame FX). shapes = (frame, (points, normals, triangles), colour, own light); room = what set_of gave; focus = the middle of the shadows."""
         c, gl = self.ctx, self.gl
         V, N, C, T, n = [], [], [], [], 0
-        for f, (v, m, t), col, glow in shapes:
+        for f, (v, m, t), col, glow, *_ in shapes:
             V.append(f.p + v @ f.r.T), N.append(m @ f.r.T), T.append(t + n)
             C.append(np.broadcast_to(np.array([*col, glow], float), (len(v), 4)))
             n += len(v)
@@ -173,8 +173,9 @@ class Room:
         return out
 
 
-def effects(room: Room, f, shot, folder: Path):
-    """The effects of a shot, hung on what happens in it; None without Flame FX, or when nothing in the shot asks for one."""
+def effects(f, shot, folder: Path, fx: bool = True):
+    """Flame FX draws the shot, where it is installed: bodies, place and effects in one light, with the effects hung on what happens. None without
+    Flame FX: then `Room` draws, plainer and without effects. `fx` = False leaves the effects out, for judging the movement."""
     import importlib.util
     if not importlib.util.find_spec("flame.over"):
         return None
@@ -183,17 +184,30 @@ def effects(room: Room, f, shot, folder: Path):
 
     from .moments import moments
     p = Project.find(folder)
-    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", moments(shot), shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles)
-    return over.make(p, s, room.ctx) if s else None
+    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", moments(shot), shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles) if fx else None
+    return over.whole(p, s, {**over.STAGES.get(f.stage, over.STAGES["day"]), **f.light})
 
 
-def picture(room: Room, f, shot, t: float, cam=None, light: float = 1.0, over=None) -> np.ndarray:
-    """The picture of a shot at a time, as the film has it."""
+def standing(f, gone=()) -> list[tuple]:
+    """The place of a fight for Flame FX's picture maker: (mesh or name of a simple one, frame, size, colour, made, own light)."""
+    from flame.xform import euler_yxz
+    simple = {"ball": "Ball", "post": "Cylinder"}
+    return [(simple.get(p.get("shape"), "Bevel"), CF(p["position"], euler_yxz(p["rotation"])), p["size"], p["color"], p.get("made"), p.get("glow", 0)) for p in f.props if p.get("tag") not in gone and p.get("drawn") is not False] + [q[:6] for q in f.pieces if q[6] not in gone]
+
+
+def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, over=None, size=None) -> np.ndarray:
+    """The picture of a shot at a time, as the film has it. `over` = what `effects` gave: then Flame FX draws all of it."""
     from .look import scene_shapes, set_mesh
     c, fov = cam or f.camera(shot, t)
-    gone = shot.away(shot.drawing(t))
+    i = shot.drawing(t)
+    gone = shot.away(i)
+    at = [shot.frames(a, i)["Root"].p for a in shot.acts.values()]
+    if over is not None:
+        if getattr(over, "gone", None) != gone:
+            over.gone = set(gone)
+            over.stand(standing(f, gone))
+        return over.scene(t, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t))
     S = set_mesh(f, gone)
-    at = [shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()]
     return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
 
 
@@ -221,18 +235,19 @@ def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: in
     from . import fight
     from .moments import in_film
     f = fight.load(Path(script))
-    room, out = Room(w, h), []
+    room, out = None, []
     for k in numbers:
         s = f.shots[k]
         s.solve()
         out += in_film(f, s)
-        over, cam = (effects(room, f, s, Path(script).parent), shaken(f, s)) if fx else (None, None)  # without effects the camera is calm, so that the movement can be judged
+        over, cam = effects(f, s, Path(script).parent, fx), shaken(f, s) if fx else None  # without effects the camera is calm, so that the movement can be judged
+        room = room or (Room(w, h) if over is None else None)
         piece = Path(folder) / f"{k:04d}.mp4"
         p = subprocess.Popen([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-threads", "1",
                               "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", str(piece)], stdin=subprocess.PIPE)
         n0, n1 = round(s.start * fps), round((s.start + s.seconds) * fps)
         for i in range(n1 - n0):
-            p.stdin.write(picture(room, f, s, i / fps, cam=cam and cam(i / fps), over=over).tobytes())
+            p.stdin.write(picture(room, f, s, i / fps, cam=cam and cam(i / fps), over=over, size=(w, h)).tobytes())
         p.stdin.close()
         if p.wait():
             raise FlameError("ffmpeg could not write the film.", "film", str(piece))
@@ -249,7 +264,7 @@ def _beside(shot, t: float):
     return look_at(eye, np.array([mid[0], max(2.4, mid[1]), mid[2]])), 40.0
 
 
-def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side: bool, most: int) -> list[tuple]:
+def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side: bool, most: int, fx: bool = False) -> list[tuple]:
     """One worker: (seconds, picture, picture from beside or None) of a shot. Without times: its drawings, evenly, at most so many."""
     os.environ["LP_NUM_THREADS"] = "1"
     from . import fight, look
@@ -257,21 +272,23 @@ def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side
     s = f.shots[k]
     s.solve()
     ts = times or [s.ts[round(i * (len(s.ts) - 1) / max(1, min(most, len(s.ts)) - 1))] for i in range(min(most, len(s.ts)))]
+    over = effects(f, s, Path(script).parent) if fx else None
     try:
-        room = Room(w, h) if ready() else None
+        room = Room(w, h) if ready() and over is None else None
     except FlameError:  # no graphics driver: slower and without shadows
         room = None
     out = []
     for t in ts:
         t = max(0.0, min(s.seconds - 1e-3, t))
-        a = picture(room, f, s, t) if room else look.snapshot(f, s, t, w, h)
+        a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h)) if room or over else look.snapshot(f, s, t, w, h)
         b = look.snapshot(f, s, t, w, h, cam=_beside(s, t), props=False, stage="day") if side else None
         out.append((t, a, b))
     return out
 
 
-def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270, per: int = 4, side: bool = False, most: int = 16) -> Path:
-    """Pictures of shots on one sheet, as the film's camera sees them, without effects. want = [(shot number from 0, [seconds] or None), ...]."""
+def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270, per: int = 4, side: bool = False, most: int = 16, fx: bool = False) -> Path:
+    """Pictures of shots on one sheet, as the film's camera sees them. want = [(shot number from 0, [seconds] or None), ...]. Without effects and plainly lit unless `fx`:
+    then they are what the film will be, which takes longer."""
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
 
@@ -280,7 +297,7 @@ def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270
     from . import fight, look
     f = fight.load(Path(script))
     with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2, len(want))), mp_context=multiprocessing.get_context("spawn")) as pool:
-        jobs = [(k, pool.submit(_stills, str(script), k, ts, w - 3, h - 3, side, most)) for k, ts in want]
+        jobs = [(k, pool.submit(_stills, str(script), k, ts, w - 3, h - 3, side, most, fx)) for k, ts in want]
         rows = [(k, *q) for k, j in jobs for q in j.result()]
     per, H = min(per, len(rows)), h * (2 if side else 1)
     im = Image.new("RGB", (per * w, math.ceil(len(rows) / per) * H), (16, 17, 22))

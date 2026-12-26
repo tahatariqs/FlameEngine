@@ -44,7 +44,7 @@ def build_assets(project: Project, eff: Effect, tiers, builder) -> dict[str, dic
     used = {l.get("asset") for l in eff.data["layers"]} | {o.get("asset") for q in eff.data.get("quality", {}).values() for o in q.values()}
     used |= {p.get(k) for p in eff.data.get("preview", {}).get("props", []) for k in ("asset", "skin")}
     for l in [*eff.data["layers"], *(o for q in eff.data.get("quality", {}).values() for o in q.values())]:
-        used |= {l.get("skin"), l.get("seamSkin"), l.get("accent"), l.get("finSkin"), l.get("bellySkin"), l.get("mouthSkin"), *(v if isinstance(v := l.get("variants"), list) else [])}
+        used |= {l.get("skin"), l.get("seamSkin"), l.get("accent"), l.get("finSkin"), l.get("bellySkin"), l.get("mouthSkin"), *(v if isinstance(v := l.get("variants"), list) else []), *l.get("wear", [])}
     torn = {l["asset"] for l in eff.data["layers"] if l["kind"] == "ribbon" and "asset" in l}
     banded = {l[k] for l in eff.data["layers"] if l["kind"] == "surface" for k in ("asset", "accent") if k in l}
     out: dict = {}

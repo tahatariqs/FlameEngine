@@ -57,7 +57,7 @@ vec3 sky(vec3 d, float detail){
 LIGHT = """
 float shade(vec3 wp){
   if(u_shadowOn<.5)return 1.; vec4 q=u_shadowVP*vec4(wp,1); vec3 s=q.xyz/q.w*.5+.5; if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return 1.;
-  float t=1./2048.,r=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(s.z-.0016,texture(u_shadow,s.xy+vec2(x,y)*t*1.4).r); return r/9.;
+  float t=1./2048.,r=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(s.z-.0016,texture(u_shadow,s.xy+vec2(x,y)*t*1.4).r); vec2 e=abs(s.xy-.5)*2.; return mix(r/9.,1.,smoothstep(.78,.98,max(e.x,e.y))); /* no hard line where the map ends */
 }
 struct Lit{vec3 d;vec3 s;};
 Lit light(vec3 wp,vec3 N,vec3 V,float gloss,float wrap){
@@ -109,7 +109,7 @@ void made(int mat,float seed,inout vec3 base,inout vec3 N,inout float gloss){
   if(mat==8){ vec3 a=abs(ln); vec2 s=a.x>a.y&&a.x>a.z?big.zy:a.y>a.z?big.xz:big.xy; if(s.y>s.x)q=q.yx; q+=seed*vec2(3.7,0.); float w=1.15,row=floor(q.y/w),r=h1(row*7.3+seed*13.+floor(dot(ln,vec3(3,5,7))+.5)),f=fract(q.y/w);
     float cut=fract(q.x/9.+r*5.),gap=min(min(f,1.-f)*w,min(cut,1.-cut)*9.); float wave=fbm3(vec2(q.x*.22,q.y*.9)+r*9.),k=seen(9.,px),grain=mix(.5,fbm(vec2(q.x*.55+r*20.,(q.y+wave*.55)*9.)),k),ring=mix(.5,sin((q.y+wave*1.3)*22.+r*30.)*.5+.5,seen(5.,px));
     float g=mix(.9,smoothstep(.0,.05,gap),seen(4.,px)); base*=(.62+.50*r)*(.70+.50*grain+.16*ring)*mix(.30,1.,g); N=bumped(N,g*.03+grain*.010*k,1.); gloss=.55-.3*grain; }
-  else if(mat==9){ float k=seen(9.,px),fold=fbm3(vec2(q.x*1.5+seed,q.y*.55)*1.3),fine=sin(q.x*70.)*sin(q.y*70.)*seen(14.,px); base*=.82+.36*fold; base*=1.+.10*fine; N=bumped(N,fold*.16*seen(3.,px),1.); gloss=.08; }
+  else if(mat==9){ float k=seen(9.,px),fold=fbm3(vec2(q.x*1.5+seed,q.y*.55)*1.3),fine=sin((q.x+q.y)*46.)*seen(20.,px); base*=.70+.60*fold; base*=1.+.05*fine; gloss=.08; }
   else if(mat==10){ vec2 c=vec2(q.x/3.2,q.y/3.2); vec2 f=fract(c)-.5; float d=abs(f.x)+abs(f.y),r=length(f),e=px/3.2; float dia=smoothstep(.030+e,.012,abs(d-.40)),in1=smoothstep(.024+e,.010,abs(d-.29)),dot_=smoothstep(.15+e,.13-e,r)*(.4+.6*smoothstep(-.2,.2,cos(atan(f.y,f.x)*8.)));
     float k=seen(14.,px),fib=mix(.5,fbm(q*16.),k); float pat=clamp(dia+in1*.6+dot_*.8,0.,1.); base=mix(base,mix(base*2.1,vec3(.55,.36,.12),.45),pat*.55)*(.65+.70*fib); base*=.80+.4*fbm3(q*.5); gloss=.02; }
   else if(mat==11){ float a=atan(ln.z,ln.x),R=.25*(big.x+big.z); vec2 b=vec2(a*max(1.,floor(R*2.2+.5)),lp.y*.36+seed*9.); float w=fbm3(b*vec2(.7,1.3)+3.); float r1=1.-abs(sin(b.x*1.5+w*5.+sin(b.y*2.1)*.9)),n=mix(.5,fbm(vec2(b.x*2.,b.y*3.)+w*2.),seen(3.,px)),deep=smoothstep(.10,.90,r1*.65+n*.55);

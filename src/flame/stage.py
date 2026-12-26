@@ -451,6 +451,20 @@ class Stage:
                 self._strip(c, glow, pts, [x * w * l["haloWidth"] for x in ws], sample(tr["haloColor"], t), op * l["haloOpacity"], 1.0)
                 self._strip(c, glow, pts, [max(0.03, x * w) for x in ws], sample(tr["color"], t), op, 1.0)
 
+    def _strand(self, c, l, t, glow):
+        tr, f = l["tracks"], self.placed(l, t)
+        to = self.binding(l["to"], choreo.wall(l, t)).p if l.get("to") else f.at(l["toOffset"])
+        for run in choreo.eval_strand(l, t, f.p, to):
+            self._strip(c, glow, run["p"], run["w"], np.array(sample(tr["color"], t)), value(tr["opacity"], t) * float(run["o"][0]), 1.0 if l["blend"] == "additive" else 0.0, tex=self.texture(l["asset"]))
+
+    def _river(self, c, l, t, glow):
+        ts = np.linspace(max(l["start"], t - l["life"]), min(t, l["stop"]), 12)
+        if ts[-1] <= ts[0]:
+            return
+        q = (t - ts) / l["life"]
+        near = lambda keys: np.interp(q, [k[0] for k in keys], [k[1] for k in keys])
+        self._strip(c, glow, np.array([self.frame(l, x).p for x in ts]), value(l["tracks"]["width"], t) * near(l["widthScale"]), np.array(l["color"][0][1]), float(near(l["opacity"]).mean()), 1.0 if l["blend"] == "additive" else 0.0, tex=self.texture(l["asset"]))
+
     def _ribbon(self, c, l, t, glow):
         P, UV = choreo.eval_ribbon(l, t)
         f = self.placed(l, t)

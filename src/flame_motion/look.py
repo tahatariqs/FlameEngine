@@ -73,7 +73,7 @@ class Film:
             yield P[j], avatar.part(j, body), color(j), 0.0
         yield P["Neck"], avatar.hair("strips"), rgb("#6B4326"), 0.0
         for m, c in avatar.face("focus"):
-            yield P["Neck"], m, rgb(c), 0.0
+            yield P["Neck"], m, rgb(c), 0.0, "paint"
         if self.weapon and t >= self.facts.get("armedFrom", 0):
             yield from held_shapes(P, self.weapon)
 
@@ -293,11 +293,43 @@ def zone(j: str) -> str:
     return "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "hands" if "Wrist" in j else "feet" if "Ankle" in j else "arms" if any(x in j for x in ("Shoulder", "Elbow")) else "legs"
 
 
+def weapon_parts(weapon: str) -> list[tuple]:
+    """What a weapon looks like: [(mesh, how far along the blade its middle is, colour, what it is made of, whether it grows out with the weapon)]."""
+    if weapon not in _ARMS:
+        out, edge = [], weapon in ("sword", "dagger", "katana", "greatsword", "knife", "spear")
+        for i, (size, along, c) in enumerate(WEAPONS[weapon][0]):
+            w, d, L = size
+            if weapon == "katana" and i == 1:
+                continue  # its coloured line is for simple pictures
+            steel = edge and (i == 0 and weapon != "spear" or weapon == "spear" and i == 1)
+            if steel:
+                out.append((avatar.blade(size, 0.22 if weapon == "katana" else 0.0, 0.10 if L > 2 else 0.3, weapon in ("katana", "knife")), along, c, "steel", L > 0.8))
+            elif L > 0.9 * max(w, d) and max(w, d) < 0.45:  # a grip or a shaft
+                out.append((avatar.rod(size, swell=0.12 if L < 2 else 0.0), along, c, "steel" if weapon == "rod" else "cloth" if L < 2 else "wood", L > 0.8))
+                if L < 2 and edge:  # the wrapping, and a cap that holds it
+                    n = max(3, int(L / 0.16))
+                    out += [(avatar.rod((w * 1.22, d * 1.22, 0.045)), along - L / 2 + L * (k + 0.5) / n, mix_dark(c), "cloth", False) for k in range(n)] + [(avatar.rod((w * 1.4, d * 1.4, 0.12)), along - L / 2, "#8A7038", "steel", False)]
+            elif weapon == "katana":
+                out.append((avatar.rod((w, d, L), 16), along, c, "steel", False))
+            else:
+                out.append((avatar.block(size), along, c, "steel" if weapon != "staff" else "glass", False))
+        _ARMS[weapon] = out
+    return _ARMS[weapon]
+
+
+_ARMS: dict = {}
+
+
+def mix_dark(c: str) -> tuple:
+    return tuple(0.55 * x for x in rgb(c))
+
+
 def held_shapes(P: dict, weapon: str, out: float = 1.0):
     """A weapon in the right hand. `out` is how much of its length has come out."""
     grip = P["RightWrist"] * CF((0, 0, 0), GRIP)
-    for size, along, c in WEAPONS[weapon][0]:
-        yield grip * CF((0.0, 0.0, -along * out)), avatar.block((size[0], size[1], round(size[2] * (out if size[2] > 0.8 else 1), 3))), rgb(c), 0.0
+    for mesh, along, c, made, grows in weapon_parts(weapon):
+        f = grip * CF((0.0, 0.0, -along * out))
+        yield (f if out >= 1 or not grows else f * CF((0, 0, 0), np.diag([1.0, 1.0, max(0.03, out)]))), mesh, rgb(c), 0.0, made
 
 
 def worn(P: dict, clothes, body: str, lost=()):
@@ -306,33 +338,35 @@ def worn(P: dict, clothes, body: str, lost=()):
         if x.get("tag") in lost and lost:
             continue
         if "size" in x:
-            yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), avatar.block(tuple(x["size"])), rgb(x["color"]), x.get("glow", 0.0)
+            yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), avatar.block(tuple(x["size"])), rgb(x["color"]), x.get("glow", 0.0), x.get("made", "cloth")
         else:
             for j in ([x["on"]] if x["on"] in R15 else ["Left" + x["on"], "Right" + x["on"]]):
-                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0), body), rgb(x["color"]), x.get("glow", 0.0)
+                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0), body), rgb(x["color"]), x.get("glow", 0.0), x.get("made", "cloth")
 
 
 def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0, lost=()):
-    """Everything one character is drawn with: (frame, mesh, colour, own light).
+    """Everything one character is drawn with: (frame, mesh, colour, own light, what it is made of).
     look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
     or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
     skin, body = look.get("skin", "#F0C49C"), avatar.usual(look.get("body"))
     shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
     zone = {"Neck": skin, "Waist": shirt, "Root": pants, "Shoulder": look.get("sleeves", shirt), "Elbow": look.get("arms", skin), "Wrist": look.get("hands", skin), "Hip": pants, "Knee": look.get("shins", pants), "Ankle": look.get("shoes", "#17181D")}
     for j in R15:
-        yield P[j], avatar.part(j, body), rgb(zone[j.replace("Left", "").replace("Right", "")]), 0.0
+        c = zone[j.replace("Left", "").replace("Right", "")]
+        yield P[j], avatar.part(j, body), rgb(c), 0.0, "skin" if c == skin or j == "Neck" else "cloth"
     for m, c in avatar.face(mood, look.get("eyes", avatar.INK)):
-        yield P["Neck"], m, rgb(c), 0.0
+        yield P["Neck"], m, rgb(c), 0.0, "paint"
     if look.get("hair", True):
         style, c = look.get("hair", ("strips", "#6B4326"))
-        yield P["Neck"], avatar.hair(style), rgb(c), 0.0
+        yield P["Neck"], avatar.hair(style), rgb(c), 0.0, "hair"
     yield from worn(P, look.get("clothes", []), body, lost)
     if weapon:
         yield from held_shapes(P, weapon, out)
 
 
-def scene_shapes(shot, i: int, now: float | None = None):
-    """Everybody and everything that moves in a shot at drawing i. Between two drawings (`now`) things fly on, and so does whoever is fast."""
+def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
+    """Everybody and everything that moves in a shot at drawing i. Between two drawings (`now`) things fly on, and so does whoever is fast.
+    `lines` = False leaves the threads to Flame FX, which draws them alive."""
     t = shot.ts[i]
     for a in shot.acts.values():
         if any(x <= t + 1e-6 < y for x, y in a.gone):
@@ -344,7 +378,7 @@ def scene_shapes(shot, i: int, now: float | None = None):
         yield from dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6})
     for q in shot.things:
         yield from thing_shapes(q, t if now is None else now)
-    for q in shot.lines:
+    for q in shot.lines if lines else ():
         yield from line_shapes(shot, q, i, t if now is None else now)
 
 
@@ -377,7 +411,7 @@ def line_shapes(shot, q: dict, i: int, t: float):
         n = float(np.linalg.norm(r - p))
         if n > 0.02:
             w = q["thick"]
-            yield look_at((p + r) / 2, r) * CF((0, 0, 0), np.diag([1.0, 1.0, n])), avatar.block((w, w, 1.0)), rgb(q["color"]), q["glow"]
+            yield look_at((p + r) / 2, r) * CF((0, 0, 0), np.diag([1.0, 1.0, n])), avatar.block((w, w, 1.0)), rgb(q["color"]), q["glow"], "cloth"
 
 
 def thing_shapes(q: dict, t: float):
@@ -392,10 +426,10 @@ def thing_shapes(q: dict, t: float):
     r = np.array(a[2], float) * (1 - x) + np.array(b[2], float) * x
     f = CF((p[0], p[1], -p[2]), euler_yxz(r))
     if q.get("weapon"):
-        for size, along, c in WEAPONS[q["weapon"]][0]:
-            yield f * CF((0, 0, -along)), avatar.block(tuple(size)), rgb(c), 0.0
+        for mesh, along, c, made, _ in weapon_parts(q["weapon"]):
+            yield f * CF((0, 0, -along)), mesh, rgb(c), 0.0, made
     for size, at, c in q.get("boxes", []):
-        yield f * CF((at[0], at[1], -at[2])), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0)
+        yield f * CF((at[0], at[1], -at[2])), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0), q.get("made", "wood")
     if q.get("clothes"):  # something that was worn, on its own now
         yield from worn(dict.fromkeys(R15, f), q["clothes"], avatar.usual())
 
@@ -403,7 +437,7 @@ def thing_shapes(q: dict, t: float):
 def paint(cv: Canvas, shapes) -> None:
     """Draws (frame, mesh, colour, own light) all at once."""
     V, T, C, n = [], [], [], 0
-    for f, (v, m, t), c, glow in shapes:
+    for f, (v, m, t), c, glow, *_ in shapes:
         V.append(f.p + v @ f.r.T)
         C.append(cv.lit(m @ f.r.T, c, glow))
         T.append(t + n)

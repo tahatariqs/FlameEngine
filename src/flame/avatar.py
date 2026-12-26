@@ -413,6 +413,51 @@ HAIR = ("strips", "spikes", "swept", "short", "bun")
 
 
 @lru_cache(None)
+def blade(size: tuple, curve: float = 0.0, point: float = 0.16, single: bool = False) -> tuple:
+    """A blade that fills a box, its point towards -Z: ground to an edge (`single` = one edge and a back, as a katana has), bent by `curve` studs."""
+    w, d, L = size
+    across = np.array([1.0, 0, 0]) if w >= d else np.array([0, 1.0, 0])
+    flat_, W, D = np.array([0, 1.0, 0]) if w >= d else np.array([1.0, 0, 0]), max(w, d) / 2, min(w, d) / 2
+    shape = [(1, 0), (0.45, 1), (-0.82, 1), (-1, 0.55), (-1, -0.55), (-0.82, -1), (0.45, -1)] if single else [(1, 0), (0.5, 0.8), (0, 1), (-0.5, 0.8), (-1, 0), (-0.5, -0.8), (0, -1), (0.5, -0.8)]
+    rings = []
+    for u in (0.0, 0.25, 0.5, 0.75, 1 - point, 1 - point * 0.55, 1 - point * 0.2, 1.0):
+        k = min(1.0, max(0.0, (1 - u) / point))
+        wide = W * (0.02 + 0.98 * math.sqrt(k)) * (1 - 0.12 * u)
+        mid = curve * (u * u - 0.35) - (0 if not single else (W * (1 - 0.12 * u) - wide))  # a katana's point lies on its back
+        rings.append([across * (a * wide + mid) + flat_ * (b * D * (0.05 + 0.95 * k ** 0.6)) + np.array([0, 0, L / 2 - u * L]) for a, b in shape])
+    R = np.array(rings)
+    n, V, T = len(shape), R.reshape(-1, 3), []
+    for i in range(len(R) - 1):
+        for q in range(n):
+            a, b, c, e = i * n + q, i * n + (q + 1) % n, (i + 1) * n + (q + 1) % n, (i + 1) * n + q
+            T += [(a, b, c), (a, c, e)]
+    T += [(0, q + 1, q) for q in range(1, n - 1)]
+    T = np.array(T)
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    if float((f * (V[T].mean(1) - V.mean(0)) * (1, 1, 0.05)).sum()) < 0:
+        T = T[:, ::-1]
+    return flat(V, T)
+
+
+def rod(size: tuple, sides: int = 12, swell: float = 0.0) -> tuple:
+    """A round bar that fills a box, lying along Z; `swell` makes its middle thicker."""
+    w, d, L = size
+    a = np.linspace(0, 2 * math.pi, sides, endpoint=False)
+    us, rings = (0.0, 0.03, 0.25, 0.5, 0.75, 0.97, 1.0), []
+    for u in us:
+        k = (1 + swell * math.sin(math.pi * u)) * (0.82 if u in (0.0, 1.0) else 1.0)
+        rings.append(np.stack([np.cos(a) * w / 2 * k, np.sin(a) * d / 2 * k, np.full(sides, L / 2 - u * L)], 1))
+    V = np.concatenate([*rings, [[0, 0, L / 2], [0, 0, -L / 2]]])
+    n, T = sides, []
+    for i in range(len(us) - 1):
+        for q in range(n):
+            a_, b, c, e = i * n + q, i * n + (q + 1) % n, (i + 1) * n + (q + 1) % n, (i + 1) * n + q
+            T += [(a_, c, b), (a_, e, c)]
+    z = len(V) - 2
+    T += [(z, q, (q + 1) % n) for q in range(n)] + [(z + 1, (len(us) - 1) * n + (q + 1) % n, (len(us) - 1) * n + q) for q in range(n)]
+    return smooth(V, np.array(T))
+
+
 def block(size: tuple, bevel: float = 0.0) -> tuple:
     """A box, flat on every side."""
     V, M, T = [], [], []

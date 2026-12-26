@@ -302,6 +302,74 @@ def eval_bolt(line: dict, frame, roll: float, reveal: float):
     return np.array(pts), w, grow
 
 
+# --- strands and rivers: textures that run along a thread or lie where something went ------------------------
+def eval_strand(plan: dict, t: float, a, b, n: int | None = None) -> list[dict]:
+    """A living thread between two places: [{p (n+1,3) nodes, u 0..1 along the thread, w its width there, o its opacity}]. One run while it is
+    whole, two once it is cut (`loose` > 0): each half whips back to its own end."""
+    fr = bolt_frame(a, b)
+    if fr is None:
+        return []
+    A, d, x, y, L = fr
+    c, n = plan["tracks"], n or plan["pieces"]
+    grown, loose, wide = value(c["reveal"], t), value(c["loose"], t), value(c["width"], t)
+    if grown <= 0 or loose >= 1:
+        return []
+    sag, pluck, away, age = value(c["sag"], t), value(c["pluck"], t), plan["phase"] * 2 * math.pi, t - plan["start"]
+    (r, turns, speed), (w0, w1), (p0, p1) = plan["spiral"], plan["taper"], plan["point"]
+    beat, up = age * plan["swayRate"] * 2 * math.pi + away, np.array([0, 1.0, 0])
+
+    def at(u):
+        s = np.sin(np.pi * u)
+        e, g = np.minimum(1, np.minimum(6 * u, 6 * (1 - u))) * r, 2 * math.pi * (turns * u + speed * age) + away
+        ox = plan["sway"] * s * np.sin(beat + 3.1 * u) + plan["bow"] * s + pluck * np.sin(2 * np.pi * u) * math.sin(age * 138) + e * np.cos(g)
+        oy = plan["sway"] * 0.7 * s * np.sin(1.37 * beat + 2 + 4.3 * u) + pluck * 0.6 * np.sin(3 * np.pi * u) * math.sin(age * 171 + 1) + e * np.sin(g)
+        return A + d * (u * L)[:, None] + x * ox[:, None] + y * oy[:, None] - up * (sag * 4 * u * (1 - u))[:, None]
+
+    def thick(u):
+        tip = np.sqrt(np.clip(u / max(p0, 1e-6), 0, 1) * np.clip((1 - u) / max(p1, 1e-6), 0, 1)) if p0 or p1 else 1.0
+        return tip * wide * (w0 + (w1 - w0) * u) * (1 + plan["flare"] * (np.exp(-9 * u) + np.exp(-9 * (1 - u))))
+    q = np.linspace(0, 1, n + 1)
+    if loose <= 0:
+        u = q * min(1.0, grown)
+        return [{"p": at(u), "u": u, "w": thick(u), "o": np.ones(n + 1)}]
+    out, cut = [], plan["cutAt"]
+    for k, (end, home, long) in enumerate(((0.0, A, cut * L), (1.0, A + d * L, (1 - cut) * L))):
+        u = end + (cut - end) * q
+        whip, g = 1.0 * long * loose * (1 - loose) * q ** 1.5, 5 * q - 9 * loose + away + 2 * k
+        P = home + (at(u) - home) * (1 - 0.82 * loose) + x * (whip * np.sin(g))[:, None] + y * (whip * np.cos(g))[:, None] - up * (0.5 * long * loose * loose * q ** 1.5)[:, None]
+        out.append({"p": P, "u": u, "w": thick(u) * (1 - 0.6 * loose * q), "o": np.full(n + 1, 1 - loose ** 3)})
+    return out
+
+
+def river_drift(plan: dict, k: int, age: float) -> np.ndarray:
+    """How far place number k of a river has wandered from where it was laid, `age` seconds after."""
+    s, (dx, dy, dz) = plan["sway"] * min(1.0, max(0.0, age / plan["life"])), plan["drift"]
+    return np.array([dx * age + s * math.sin(1.7 * k + 7 * age), dy * age + 0.6 * s * math.sin(2.3 * k + 1 + 6 * age), dz * age + s * math.cos(1.9 * k + 8 * age)])
+
+
+def tangents(p: np.ndarray) -> np.ndarray:
+    """Which way a curve through nodes leaves each of them, never longer than the shorter neighbour, so that it cannot loop."""
+    d = np.diff(p, axis=0)
+    m = np.concatenate([d[:1], (d[:-1] + d[1:]) / 2, d[-1:]])
+    l = np.linalg.norm(d, axis=1)
+    most = np.concatenate([l[:1], np.minimum(l[:-1], l[1:]), l[-1:]])
+    return m * np.minimum(1, most / np.maximum(np.linalg.norm(m, axis=1), 1e-9))[:, None]
+
+
+def through(p, *rows, steps: int = 5):
+    """A smooth curve through nodes, the same cubics a beam draws between them, and whatever else the nodes carry (n, or n x k) in between."""
+    p = np.asarray(p, float)
+    m, f = tangents(p), np.linspace(0, 1, steps, endpoint=False)[None, :, None]
+    a, b, ma, mb = p[:-1, None], p[1:, None], m[:-1, None], m[1:, None]
+    P = (2 * f ** 3 - 3 * f ** 2 + 1) * a + (f ** 3 - 2 * f ** 2 + f) * ma + (3 * f ** 2 - 2 * f ** 3) * b + (f ** 3 - f ** 2) * mb
+    out = [np.concatenate([P.reshape(-1, 3), p[-1:]])]
+    for v in rows:
+        v = np.asarray(v, float)
+        w = v.reshape(len(v), 1, -1)
+        out.append(np.concatenate([(w[:-1] + (w[1:] - w[:-1]) * f).reshape(-1, w.shape[2]), w[-1]]).reshape(-1, *v.shape[1:]))
+    return out
+
+
 # --- ribbon -----------------------------------------------------------------------------------------------
 def eval_ribbon(plan: dict, t: float):
     """Two half-strips sharing their split edge. Returns positions[strip][i][j], and matching UVs, in local space.

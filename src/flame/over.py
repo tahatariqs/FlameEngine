@@ -64,8 +64,9 @@ class Over(Cinema):
         return self.draw(t, *size)
 
 
-def make(project, scene, ctx=None, tier: str = "high") -> Over:
-    """Bakes what a kit Scene needs (kept in the project's cache) and gets it ready to be drawn. Nothing is written into the project."""
+def make(project, scene, ctx=None, tier: str = "high", stage=None) -> Over:
+    """Bakes what a kit Scene needs (kept in the project's cache) and gets it ready to be drawn. Nothing is written into the project. With a `stage`
+    (a name of `STAGES` or a set of its own) it draws the place and everybody in it too, see `Whole`."""
     from .assets import Builder
     from .build import build_assets
     from .compile import compile_tier
@@ -78,7 +79,13 @@ def make(project, scene, ctx=None, tier: str = "high") -> Over:
     art = build_assets(project, eff, (tier,), Builder(project, quiet=True))[tier]
     if ctx is not None:
         ctx.__enter__()  # painting may have used a context of its own
-    return Over(eff.data, compile_tier(eff, tier, project, art), art, ctx)
+    plan = compile_tier(eff, tier, project, art)
+    return Over(eff.data, plan, art, ctx) if stage is None else Whole(eff.data, plan, art, stage, ctx)
+
+
+def whole(project, scene, stage="moon") -> "Whole":
+    """A picture maker for a scene that somebody else directs, with the effects of `scene` (None = no effects)."""
+    return make(project, scene, stage=stage) if scene else Whole({"preview": {}}, {"layers": [], "rig": {}}, {}, stage)
 
 
 # How a place is lit: what flame.cinema calls a set. `stage` of a fight picks one, and `f.look(...)` changes single values.
@@ -156,7 +163,7 @@ class Whole(Over):
     def _set(self, c, t):
         from .cinema import MATERIAL, rgb
         for cf, mesh, col, glow, made, *size in self.moving:
-            em = float(glow) * 2.2 if glow >= 1 else -float(glow)
+            em = float(glow) * 2.2 if glow >= 1 else -float(glow) - self.set.get("lift", 0.16)
             self.put(mesh if isinstance(mesh, str) else self._own(mesh), cf, size[0] if size else 1.0, rgb(col), em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0))
         look, wide = -self.cam.r[:, 2], math.hypot(1, self.view[2]) * math.tan(math.radians(self.view[1]) / 2)
         focus, r = np.array(self.set["key"].get("center", (0, 0, 0))), self.set["key"].get("radius", 30)

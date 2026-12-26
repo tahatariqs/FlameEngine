@@ -31,6 +31,8 @@ DEFAULT_TRACKS = {
     "bolt": {"width": constant(0.25), "color": constant(1, 1, 1), "opacity": constant(1), "reveal": constant(1), "sweep": constant(0)},
     "ribbon": {"curl": constant(0), "roll": constant(0), "twist": constant(0), "shapePhase": constant(0), "flow": constant(0), "tear": constant(0),
                "drift": constant(0, 0, 0), "reveal": constant(1), "opacity": constant(1), "color": constant(1, 1, 1)},
+    "strand": {"width": constant(1), "sag": constant(0), "pluck": constant(0), "reveal": constant(1), "loose": constant(0), "opacity": constant(1), "color": constant(1, 1, 1)},
+    "river": {"width": constant(1)},
     "chain": {"reveal": constant(1), "slack": constant(0.4), "tighten": constant(1), "scatter": constant(0), "color": constant(0.7, 0.9, 1), "opacity": constant(1)},
     "surface": {"shapePhase": constant(0), "flow": constant(0), "spread": constant(1), "tension": constant(0), "opacity": constant(1), "color": constant(1, 1, 1),
                 "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1), "foldGlow": constant(1), "burn": constant(0), "burnColor": constant(1, 0.55, 0.1)},
@@ -152,6 +154,13 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "trail":
         out |= {"to": L("to"), "color": _life(L("color", "#FFFFFF"), True), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "widthScale": _life(L("widthScale", [[0, 1], [1, 0]])), "trail": L("trailSeconds"),
                 "minLength": L("minLength", 0.1), "blend": L("blend", "additive"), "brightness": L("brightness", 1), "faceCamera": L("faceCamera", False)}
+    elif kind == "strand":
+        to = L("to")
+        out |= {"to": to if isinstance(to, str) else None, "toOffset": to if not isinstance(to, str) else None, "taper": L("taper", [1, 1]), "point": L("point", [0, 0]), "flare": L("flare", 0), "tile": L("tile", 8), "flow": L("flow", 0), "phase": L("phase", 0), "bow": L("bow", 0), "sway": L("sway", 0), "swayRate": L("swayRate", 0.4),
+                "spiral": L("spiral", [0, 0, 0]), "cutAt": L("cutAt", 0.5), "pieces": L("pieces", 6), "brightness": L("brightness", 1), "blend": L("blend", "alpha"), "lit": L("lit", 0), "zOffset": L("zOffset", 0)}
+    elif kind == "river":
+        out |= {"wear": [layer["asset"], *L("wear", [])], "widthScale": _life(L("widthScale", 1)), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "color": _life(L("color", "#FFFFFF"), True), "life": L("lifeSeconds"), "tile": L("tile", 8), "flow": L("flow", 0), "phase": L("phase", 0),
+                "drift": L("drift", [0, 0, 0]), "sway": L("sway", 0), "pieces": L("pieces", 10), "brightness": L("brightness", 1), "blend": L("blend", "alpha"), "lit": L("lit", 0), "zOffset": L("zOffset", 0)}
     elif kind == "chain":
         out |= {"to": L("to"), "links": L("links"), "linkSize": L("linkSize", [0.35, 0.22, 0.9]), "ringRadius": L("ringRadius", 3), "ringTurns": L("ringTurns", 1.15), "arc": L("arc", 5), "ringShare": L("ringShare", 0.45),
                 "material": L("material", "Ice"), "scatterDirs": choreo.bake_scatter(layer, seed)}
@@ -337,6 +346,8 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
         elif k == "bolt":
             segs = sum(len(x["p"]) // 3 - 1 for x in l["variants"][0]) * l["strands"]
             beams += here * segs * (2 if l["haloOpacity"] > 0 else 1)
+        elif k in ("strand", "river"):
+            beams += here * l["pieces"] * (2 if k == "strand" and len(l["tracks"]["loose"]["t"]) > 1 else 1)
         elif k == "ribbon":
             beams += here * 2 * min(10, l["segments"] // 2)
             tris += 4 * l["segments"] * l["across"]

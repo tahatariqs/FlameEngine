@@ -5,7 +5,7 @@ every swing with the road its tip takes. Found in the movement itself, so that a
 
     kind    hit, slap, blocked, clash, wall, stab, stuck, scrape, clinch, throw, catch, press, unfold, ...: what the shot was told to do
             step, land, fall, slide, swing: what the movement does by itself
-            string, snap, fuse: a line that is shot out, that parts, that burns away;  burn: a blade, hand or foot on fire;  stroke: a sweep that hangs in the air
+            thread: a taut line and where its ends are all the time;  string, snap, fuse: it is shot out, it parts, it burns away;  burn: a blade, hand or foot on fire;  stroke: a sweep that hangs in the air
     t, until    when, and for something that lasts how long
     at          where: the place they touch
     way         which way the blow or the body went, normal = straight out of the surface it met
@@ -389,6 +389,12 @@ def _lines(shot) -> list[dict]:
     for q in shot.lines:
         ends = lambda t: (np.asarray(shot.where(q["a"], shot.drawing(t)), float), np.asarray(shot.where(q["b"], shot.drawing(t)), float))
         base = {"with": "line", "color": q["color"], "normal": [0, 1, 0]}
+        start, stop = max(0.0, q["at"]), min(shot.seconds, q["until"], 1e9 if q["cut"] is None else q["cut"] + 0.6, 1e9 if q["fire"] is None else q["fire"] + q["burns"])
+        if stop - start > 0.02:
+            ts = sorted({start, stop, *(float(t) for t in shot.ts if start < t < stop)})
+            path = [(round(t, 4), *map(_v, ends(t))) for t in ts]
+            path = path[:1] if all(k[1:] == path[0][1:] for k in path) else path
+            out.append({**base, "kind": "thread", "t": round(start, 4), "until": round(stop, 4), "at": path[0][1], "way": [0, 1, 0], "speed": 0.0, "power": 0.2, "path": path, "thick": q["thick"], "drawn": q["drawn"], "cut": q["cut"], "share": q["share"], "fire": q["fire"], "burns": q["burns"]})
         if q["drawn"] and q["at"] < shot.seconds:
             a, b = ends(q["at"])
             far = float(np.linalg.norm(b - a))
