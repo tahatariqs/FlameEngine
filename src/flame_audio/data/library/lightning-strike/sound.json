@@ -22,6 +22,17 @@
       "params": {"power": 1.6, "size": 1, "rate": 60}
     },
     {
+      "name": "electricity/real",
+      "source": "real",
+      "at": "strike-0.14",
+      "bus": "abilities",
+      "why": "real sparks",
+      "seconds": 0.14,
+      "gain": -18.0,
+      "fade": [0.03, 0.1],
+      "params": {"of": "spark", "size": 1, "rate": 40}
+    },
+    {
       "name": "lightning/strike",
       "source": "zap",
       "at": "strike",
@@ -29,6 +40,16 @@
       "why": "the bolt",
       "seconds": 1.4,
       "params": {"size": 4, "power": 1.2}
+    },
+    {
+      "name": "lightning/real-sparks",
+      "source": "real",
+      "at": "strike",
+      "bus": "impacts",
+      "why": "real sparks",
+      "seconds": 1.0,
+      "gain": -9.0,
+      "params": {"of": "spark", "size": 2.4, "rate": [[0, 40], [0.6, 4]]}
     },
     {
       "name": "lightning/sub",
@@ -51,6 +72,17 @@
       "params": {"size": 2.8, "height": 160}
     },
     {
+      "name": "lightning/real",
+      "source": "real",
+      "at": "strike+0.03",
+      "bus": "impacts",
+      "why": "a real sky",
+      "seconds": 6.0,
+      "gain": -5.0,
+      "fade": [0.01, 2.0],
+      "params": {"of": "thunder", "size": 1.6}
+    },
+    {
       "name": "debris/pieces",
       "source": "rubble",
       "at": "strike+0.2",
@@ -59,6 +91,16 @@
       "seconds": 1.0,
       "gain": -19.0,
       "params": {"material": "stone", "size": 0.8}
+    },
+    {
+      "name": "debris/real",
+      "source": "real",
+      "at": "strike+0.2",
+      "bus": "destruction",
+      "why": "real ones among them",
+      "seconds": 1.0,
+      "gain": -22.0,
+      "params": {"of": "stone", "size": 0.8, "rate": [[0, 16], [1.0, 2]]}
     }
   ]
 }

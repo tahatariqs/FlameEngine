@@ -99,18 +99,25 @@
   "moments": [{"do": "hush", "at": "win-0.22", "seconds": 0.22, "depth": -40}],
   "master": {},
   "measured": {
-    "loudness": -14.0,
+    "loudness": -14.1,
     "loudest": -9.9,
-    "range": 18.8,
-    "truePeak": -1.81,
-    "bands": {"sub": -56.6, "bass": -43.9, "low mids": -21.7, "mids": -2.8, "presence": -5.3, "air": -9.4}
+    "range": 18.9,
+    "truePeak": -1.76,
+    "bands": {"sub": -56.5, "bass": -44.1, "low mids": -21.8, "mids": -2.7, "presence": -5.2, "air": -9.3}
   },
-  "resembles": [["Applause", 0.58], ["Clapping", 0.57], ["Hands", 0.55], ["Cheering", 0.36], ["Crowd", 0.36], ["Whip", 0.32]],
+  "resembles": [
+    ["Whip", 0.65],
+    ["Clapping", 0.56],
+    ["Hands", 0.54],
+    ["Applause", 0.49],
+    ["Children shouting", 0.36],
+    ["Shout", 0.36]
+  ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

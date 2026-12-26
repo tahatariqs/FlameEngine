@@ -29,6 +29,17 @@
       "chain": []
     },
     {
+      "name": "debris/real",
+      "what": "real",
+      "why": "real ones among them",
+      "at": 0.05,
+      "seconds": 2.6,
+      "gain": -9.0,
+      "group": "destruction",
+      "settings": {"of": "stone", "size": 2.4, "rate": [[0, 16], [2.6, 2]]},
+      "chain": []
+    },
+    {
       "name": "thud",
       "what": "strike",
       "why": "the big one",
@@ -55,18 +66,18 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -14.4,
-    "loudest": -10.9,
-    "range": 10.3,
-    "truePeak": -1.27,
-    "bands": {"sub": -8.0, "bass": -11.5, "low mids": -6.9, "mids": -6.2, "presence": -5.5, "air": -14.1}
+    "loudness": -15.2,
+    "loudest": -12.5,
+    "range": 16.7,
+    "truePeak": -1.23,
+    "bands": {"sub": -4.7, "bass": -3.6, "low mids": -11.2, "mids": -11.2, "presence": -13.0, "air": -16.6}
   },
-  "resembles": [["Shuffle", 0.46], ["Crackle", 0.32], ["Fire", 0.31], ["Spray", 0.3], ["Music", 0.29], ["Liquid", 0.25]],
+  "resembles": [["Vehicle", 0.71], ["Crushing", 0.58], ["Glass", 0.41], ["Crackle", 0.4], ["Scrape", 0.29], ["Fire", 0.29]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

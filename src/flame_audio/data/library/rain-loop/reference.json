@@ -55,25 +55,25 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -26.0,
+    "loudness": -25.9,
     "loudest": -25.3,
-    "range": 0.9,
-    "truePeak": -14.56,
-    "bands": {"sub": -51.0, "bass": -41.6, "low mids": -21.8, "mids": -7.2, "presence": -3.5, "air": -4.5}
+    "range": 1.1,
+    "truePeak": -15.72,
+    "bands": {"sub": -45.8, "bass": -36.9, "low mids": -20.1, "mids": -6.4, "presence": -3.5, "air": -5.1}
   },
   "resembles": [
-    ["Water", 0.98],
-    ["Stream", 0.98],
-    ["Splash, splatter", 0.88],
-    ["Rain", 0.81],
-    ["Liquid", 0.8],
-    ["Rain on surface", 0.59]
+    ["Water", 1.0],
+    ["Stream", 0.99],
+    ["Rain", 0.92],
+    ["Waterfall", 0.77],
+    ["Rain on surface", 0.76],
+    ["Raindrop", 0.46]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

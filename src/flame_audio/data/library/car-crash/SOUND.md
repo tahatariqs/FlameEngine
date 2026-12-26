@@ -48,7 +48,7 @@ Tyres scream, two tons stop, sheet metal folds, the windows go, and one hubcap t
 
 ## Measured
 
-4.2 s. -15.9 LUFS, moves by 42.7 dB. Balance in dB: sub -16.4, bass -7.9, low mids -5.9, mids -4.9, presence -8.1, air -11.5.
-A listening machine takes it for Explosion (0.86), Fireworks (0.76), Glass (0.61), Chink, clink (0.58). That says what it resembles, not how good it is.
+4.2 s. -15.3 LUFS, moves by 45.8 dB. Balance in dB: sub -17.2, bass -11.2, low mids -8.2, mids -3.6, presence -7, air -9.9.
+A listening machine takes it for Glass (0.99), Chink, clink (0.97), Shatter (0.80), Breaking (0.64). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

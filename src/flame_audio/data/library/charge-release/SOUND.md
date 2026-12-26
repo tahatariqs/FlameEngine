@@ -26,18 +26,29 @@ The held power let go in one instant.
 - `burst/snap` at 0.05, -11.0 dB, crack: its edge
 - `burst/wave` at 0.06, -9.0 dB, shockwave: the push of it
 - `burst/sub` at 0.05, -9.0 dB, sub: weight under the light
-- `punch/fist` at 0.05, -3.0 dB, punch: skin, bone and cloth
-- `punch/snap` at 0.05, -12.0 dB, crack: makes it sting
-- `punch/sub` at 0.052, -11.0 dB, sub: weight behind it
-- `punch/body` at 0.05, -10.0 dB, boom: more than a person could do
-- `punch/arm` at 0.0, -16.0 dB, whoosh: the arm coming in
+- `burst/real-sparks` at 0.06, moving level, real: real sparks in it
+- `punch/sleeve` at 0.0, -18.0 dB, sleeve: cloth snapping along the arm
+- `punch/arm` at 0.0, -14.2 dB, whoosh: the arm coming in
+- `punch/fist` at 0.05, -3.0 dB, punch: skin, meat and ribs
+- `punch/real` at 0.05, -9.0 dB, real: a real hit under it
+- `punch/real-sleeve` at 0.0, -18.0 dB, real: a real sleeve
+- `punch/snap` at 0.051, -11.2 dB, crack: makes it sting
+- `punch/meat` at 0.058, -15.2 dB, strike: the body behind the skin gives
+- `punch/smack` at 0.053, -9.14 dB, strike: skin, right in the middle of the ear: this is what a phone plays
+- `punch/knock` at 0.05, -11.29 dB, drop: the whole body takes it
+- `punch/real-bone` at 0.06, -17.4 dB, real: a real crack
+- `punch/ribs` at 0.062, -16.4 dB, gristle: something inside gives way
+- `punch/sub` at 0.056, -13.4 dB, sub: weight behind it
+- `punch/cloth` at 0.09, -27.0 dB, sleeve: the clothes of whoever was hit
+- `punch/second` at 0.12, moving level, boom: a deeper blow inside the first: it goes on through
 - `whoosh/air` at 0.0, -8.0 dB, whoosh: air torn aside
+- `whoosh/real` at 0.0, -12.0 dB, real: a real swing
 - `whoosh/low` at 0.0, -13.0 dB, whoosh: the bulk behind it
 - `after` at 0.25, -15.0 dB, arc: what is left crawls away
 
 ## Measured
 
-1.8 s. -16.2 LUFS, moves by 10.7 dB. Balance in dB: sub -2.4, bass -8.8, low mids -8.8, mids -9.6, presence -14.1, air -18.2.
-A listening machine takes it for Boom (0.25), Explosion (0.23), Gunshot, gunfire (0.18), Fusillade (0.16). That says what it resembles, not how good it is.
+1.8 s. -15.9 LUFS, moves by 14.0 dB. Balance in dB: sub -8.3, bass -6, low mids -5.2, mids -7.2, presence -12.1, air -13.2.
+A listening machine takes it for Boat, Water vehicle (0.30), Shatter (0.27), Crack (0.22), Glass (0.21). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

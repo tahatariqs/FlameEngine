@@ -52,6 +52,17 @@
       "params": {"rate": [[0, 4], [1.7999999999999998, 40]], "size": 5, "power": 1.3}
     },
     {
+      "name": "charge/real-sparks",
+      "source": "real",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "real sparks in it",
+      "seconds": 1.8,
+      "gain": [[0, -25], [1.0799999999999998, -14], [1.7999999999999998, -9]],
+      "fade": [0.1, 0.02],
+      "params": {"of": "spark", "size": 2.23606797749979, "rate": [[0, 3], [1.7999999999999998, 26]]}
+    },
+    {
       "name": "electricity/arcs",
       "source": "arc",
       "at": 0.8,
@@ -61,6 +72,17 @@
       "gain": -16.0,
       "fade": [0.03, 0.1],
       "params": {"power": 1.2, "size": 1.2, "rate": [[0, 6], [1.0, 34]]}
+    },
+    {
+      "name": "electricity/real",
+      "source": "real",
+      "at": 0.8,
+      "bus": "abilities",
+      "why": "real sparks",
+      "seconds": 1.0,
+      "gain": -20.0,
+      "fade": [0.03, 0.1],
+      "params": {"of": "spark", "size": 1.2, "rate": 11.200000000000001}
     },
     {
       "name": "stones",

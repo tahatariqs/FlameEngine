@@ -515,9 +515,10 @@ def shatter(n, rng, material="glass", size=1.5, count=None, hard=0.85, ring=1.0)
     return soft(x + 0.55 * even(fall), 0.5)
 
 
-@source("breaking", "stones falling, tumbling and settling; also debris, coins, bones or planks", ("Crushing", "Breaking", "Crack", "Crackle", "Smash, crash", "Clatter", "Rattle", "Coin (dropping)", "Crunch"), 2.5, material=list(MATERIALS), size=(0.1, 10), rate=(0, 400), hard=(0, 1))
-def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
-    """Every piece is thrown, falls, bounces and comes to rest; rate, if given, is how many come loose each second."""
+@source("breaking", "stones falling, tumbling and settling; also debris, coins, bones or planks", ("Crushing", "Breaking", "Crack", "Crackle", "Smash, crash", "Clatter", "Rattle", "Coin (dropping)", "Crunch"), 2.5, material=list(MATERIALS), size=(0.1, 10), rate=(0, 400), hard=(0, 1), lumps=(0, 1))
+def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6, lumps=0.0):
+    """Every piece is thrown, falls, bounces and comes to rest; rate, if given, is how many come loose each second. `lumps`: 0 many
+    chips and few rocks, 1 mostly rocks, each heard landing and bouncing by itself."""
     secs, s = n / RATE, size ** 0.5
     if rate is None:
         x = _thrown(n, rng, material, size, min(400, 65 * s), 2.5 + 3 * hard, 0.12 * s, 0.6 * s)
@@ -526,10 +527,9 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
         when = scatter(rng, secs, rate if isinstance(rate, (list, tuple)) else [[0, rate], [secs, rate]])[:1500]
         if not len(when):
             return x + 1e-9
-        d = breakage.sizes(rng, len(when), 0.014, 0.4 * s)
-        rush = np.sort(rng.choice(when, len(when)))  # some moments get many, some none: it lets go in rushes
-        h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], secs, 1.2 + 1.5 * hard, height=0.25 * s, start=0.0001, drop=False)
-        x = breakage.patter(n, rng, h._replace(at=h.at + rush[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"), damp=7.0 if stuff in ("metal", "steel", "armor") else 1.6)
+        d = breakage.sizes(rng, len(when), 0.014 + 0.03 * lumps, 0.4 * s, 2.1 - 1.3 * lumps)
+        h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], secs, 1.2 + 1.5 * hard, height=0.5 * s, start=0.0001, drop=False)  # each comes loose by itself, far enough up to be heard bouncing
+        x = breakage.patter(n, rng, h._replace(at=h.at + when[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"), damp=7.0 if stuff in ("metal", "steel", "armor") else 1.6)
     if material in ("stone", "concrete", "dirt"):  # and the grit that runs after them
         e = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.07)), 0))
         x = even(x) + SLIDE * even(breakage.grind(n, rng, "stone", 0.3 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))

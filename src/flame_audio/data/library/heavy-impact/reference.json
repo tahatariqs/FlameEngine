@@ -45,20 +45,9 @@
       "why": "the first instant: cuts through everything",
       "at": "hit",
       "seconds": 0.35,
-      "gain": -5.0,
+      "gain": -6.0,
       "group": "impacts",
-      "settings": {"size": 3.0, "bright": 0.65},
-      "chain": []
-    },
-    {
-      "name": "impact/body",
-      "what": "boom",
-      "why": "the weight in the middle",
-      "at": "hit",
-      "seconds": 3.3,
-      "gain": [[0, -1], [0.4, -1], [1.37, -9, "smooth"]],
-      "group": "impacts",
-      "settings": {"size": 6, "hard": 0.8, "bright": 0.45, "rough": 0.45},
+      "settings": {"size": 3.0, "bright": 0.6},
       "chain": []
     },
     {
@@ -66,19 +55,63 @@
       "what": "strike",
       "why": "what was hit: stone",
       "at": "hit",
-      "seconds": 1.2,
-      "gain": -9.0,
+      "seconds": 1.6,
+      "gain": -5.0,
       "group": "impacts",
-      "settings": {"material": "stone", "size": 3.0, "hard": 0.75, "ring": 0.8},
+      "settings": {"material": "stone", "size": 4.199999999999999, "hard": 0.75, "ring": 0.9},
+      "chain": []
+    },
+    {
+      "name": "impact/real",
+      "what": "real",
+      "why": "the same thing, for real",
+      "at": "hit",
+      "seconds": 1.2,
+      "gain": -4.0,
+      "group": "impacts",
+      "settings": {"of": "stone", "size": 3.0, "count": 3},
+      "chain": []
+    },
+    {
+      "name": "impact/mass",
+      "what": "drop",
+      "why": "all of its weight arriving, corner first",
+      "at": "hit+0.002",
+      "seconds": 1.6,
+      "gain": 0,
+      "group": "impacts",
+      "settings": {"material": "stone", "floor": "stone", "size": 6, "hard": 0.96},
+      "chain": [{"fx": "dense", "amount": 0.5}]
+    },
+    {
+      "name": "impact/body",
+      "what": "boom",
+      "why": "the push behind it",
+      "at": "hit+0.0133",
+      "seconds": 1.46,
+      "gain": [[0, -6], [0.4, -6], [1.37, -14, "smooth"]],
+      "group": "impacts",
+      "settings": {"size": 4.199999999999999, "hard": 0.6, "bright": 0.35, "rough": 0.45},
+      "chain": []
+    },
+    {
+      "name": "impact/splits",
+      "what": "fracture",
+      "why": "it splits under the blow",
+      "at": "hit+0.004",
+      "seconds": 0.88,
+      "gain": -8.0,
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 6, "rate": [[0, 120], [0.05, 60], [0.12, 14], [0.4, 3]]},
       "chain": []
     },
     {
       "name": "impact/sub",
       "what": "sub",
       "why": "pressure in the chest",
-      "at": "hit+0.004",
+      "at": "hit+0.008",
       "seconds": 1.62,
-      "gain": -3.7,
+      "gain": -5.7,
       "group": "impacts",
       "settings": {"size": 6},
       "chain": []
@@ -87,7 +120,7 @@
       "name": "impact/wave",
       "what": "shockwave",
       "why": "air pushed outward",
-      "at": "hit+0.03",
+      "at": "hit+0.0494",
       "seconds": 2.2,
       "gain": -10.0,
       "group": "impacts",
@@ -95,14 +128,25 @@
       "chain": []
     },
     {
+      "name": "impact/real-debris",
+      "what": "real",
+      "why": "real pieces among them",
+      "at": "hit+0.06",
+      "seconds": 3.0,
+      "gain": -15.0,
+      "group": "impacts",
+      "settings": {"of": "stone", "size": 1.6, "rate": [[0, 26], [0.5, 10], [3.0, 1]]},
+      "chain": []
+    },
+    {
       "name": "impact/debris",
       "what": "rubble",
       "why": "pieces thrown up, landing and settling",
-      "at": "hit+0.1",
-      "seconds": 3.6,
-      "gain": -12.0,
+      "at": "hit+0.05",
+      "seconds": 3.8,
+      "gain": -9.0,
       "group": "destruction",
-      "settings": {"material": "stone", "size": 2.3},
+      "settings": {"material": "stone", "size": 2.5999999999999996, "hard": 0.66},
       "chain": []
     },
     {
@@ -111,7 +155,7 @@
       "why": "the ground still shaking",
       "at": "hit+0.12",
       "seconds": 3.5,
-      "gain": -21.0,
+      "gain": -19.0,
       "group": "destruction",
       "settings": {"size": 6},
       "chain": []
@@ -139,6 +183,28 @@
       "chain": []
     },
     {
+      "name": "crumble/real",
+      "what": "real",
+      "why": "real stones, in the same rushes",
+      "at": "hit+0.17",
+      "seconds": 1.68,
+      "gain": -16.0,
+      "group": "destruction",
+      "settings": {"of": "stone", "size": 1.0, "rate": [[0, 8], [0.7, 24], [1.68, 2]]},
+      "chain": []
+    },
+    {
+      "name": "crumble/real-rubble",
+      "what": "real",
+      "why": "real rubble",
+      "at": "hit+0.22",
+      "seconds": 2.4,
+      "gain": -23.0,
+      "group": "destruction",
+      "settings": {"of": "rubble", "size": 1.5},
+      "chain": []
+    },
+    {
       "name": "crumble/ground",
       "what": "rumble",
       "why": "the ground moving",
@@ -154,25 +220,18 @@
   "moments": [{"do": "hush", "at": "hit-0.05", "seconds": 0.05, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -17.1,
-    "loudest": -11.7,
-    "range": 15.0,
+    "loudness": -16.2,
+    "loudest": -11.5,
+    "range": 20.7,
     "truePeak": -1.29,
-    "bands": {"sub": -2.3, "bass": -7.2, "low mids": -10.0, "mids": -13.6, "presence": -12.1, "air": -18.0}
+    "bands": {"sub": -2.7, "bass": -5.2, "low mids": -11.1, "mids": -15.4, "presence": -13.9, "air": -18.5}
   },
-  "resembles": [
-    ["Whip", 0.72],
-    ["Explosion", 0.63],
-    ["Boat, Water vehicle", 0.53],
-    ["Vehicle", 0.49],
-    ["Burst, pop", 0.47],
-    ["Breaking", 0.34]
-  ],
+  "resembles": [["Glass", 0.63], ["Shatter", 0.61], ["Bicycle", 0.42], ["Breaking", 0.22], ["Liquid", 0.22], ["Arrow", 0.2]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

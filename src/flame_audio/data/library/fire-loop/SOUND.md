@@ -22,12 +22,13 @@ A fire that crackles close and breathes low. It loops.
 ## Layers
 
 - `fire/flames` at 0.0, -7.0 dB, fire: licking and snapping
+- `fire/real` at 0.0, -11.0 dB, real: a real fire
 - `pop` at 3.4, -15.0 dB, crack: a knot in the wood
 - `pop-2` at 7.9, -18.0 dB, crack: another
 
 ## Measured
 
-10 s, loops. -26.1 LUFS, moves by 3.7 dB. Balance in dB: sub -15.2, bass -15.8, low mids -18.5, mids -9.1, presence -3.7, air -4.3.
-A listening machine takes it for Fireworks (0.98), Explosion (0.94), Crackle (0.92), Fire (0.86). That says what it resembles, not how good it is.
+10 s, loops. -26.2 LUFS, moves by 3.5 dB. Balance in dB: sub -10.5, bass -6.5, low mids -9.1, mids -10.6, presence -6.7, air -6.1.
+A listening machine takes it for Fireworks (0.90), Crackle (0.89), Fire (0.84), Crack (0.77). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

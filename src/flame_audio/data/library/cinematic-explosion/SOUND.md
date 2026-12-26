@@ -25,20 +25,25 @@ A film explosion: silence, a crack, two bodies of fire, an echo rolling off the 
 ## Layers
 
 - `breath` at blast-0.45, -13.0 dB, suck: the air goes first
-- `explosion/front` at blast, -4.0 dB, crack: the pressure front
-- `explosion/body` at blast, moving level, boom: the blast
-- `explosion/second` at blast+0.09, moving level, boom: a bigger, darker blast right behind it
-- `explosion/sub` at blast+0.004, -4.0 dB, sub: pressure in the chest
-- `explosion/wave` at blast+0.05, -8.0 dB, shockwave: the wave passing you
-- `explosion/fire` at blast+0.06, -9.0 dB, fire: burning air
-- `explosion/debris` at blast+0.28, -11.0 dB, rubble: what was thrown up comes down
-- `explosion/roll` at blast+0.2, -17.0 dB, rumble: it rolls away into the distance
+- `explosion/front` at blast, -3.0 dB, crack: the pressure front
+- `explosion/body` at blast+0.002, moving level, boom: the blast
+- `explosion/second` at blast+0.0916, moving level, boom: a bigger, darker one right behind it: the fuel catches
+- `explosion/sub` at blast+0.01, -6.0 dB, sub: pressure in the chest
+- `explosion/wave` at blast+0.0724, -8.0 dB, shockwave: the wave passing you
+- `explosion/real` at blast, -5.0 dB, real: a real one, further off
+- `explosion/real-fire` at blast+0.04, -9.0 dB, real: real flames in it
+- `explosion/fire` at blast+0.1, moving level, fire: burning air
+- `explosion/real-debris` at blast+0.2, -12.0 dB, real: real pieces among them
+- `explosion/torn` at blast+0.004, moving level, fracture: what stood there comes apart
+- `explosion/debris` at blast+0.12, -8.0 dB, rubble: what was thrown up comes down
+- `explosion/roll` at blast+0.25, -15.0 dB, rumble: it rolls away into the distance
 - `debris/pieces` at blast+1, -15.0 dB, rubble: landing, bouncing, settling
+- `debris/real` at blast+1, -18.0 dB, real: real ones among them
 - `last` at blast+3, -19.0 dB, rubble: one stone that took its time
 
 ## Measured
 
-5 s. -17.2 LUFS, moves by 19.9 dB. Balance in dB: sub -3.8, bass -4.9, low mids -8.3, mids -12.8, presence -13.6, air -20.9.
-A listening machine takes it for Explosion (0.84), Boom (0.80), Gunshot, gunfire (0.69), Burst, pop (0.51). That says what it resembles, not how good it is.
+5 s. -15.5 LUFS, moves by 18.5 dB. Balance in dB: sub -5, bass -3.7, low mids -7.5, mids -13, presence -16.4, air -20.9.
+A listening machine takes it for Boom (0.75), Explosion (0.71), Fireworks (0.70), Burst, pop (0.61). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

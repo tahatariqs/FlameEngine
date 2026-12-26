@@ -32,6 +32,17 @@
       "chain": []
     },
     {
+      "name": "splash/real",
+      "what": "real",
+      "why": "real water",
+      "at": 0.06,
+      "seconds": 2.6,
+      "gain": -5.0,
+      "group": "water",
+      "settings": {"of": "splash", "size": 3.2, "count": 2},
+      "chain": []
+    },
+    {
       "name": "splash/weight",
       "what": "boom",
       "why": "how much water moved",
@@ -91,25 +102,25 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -14.5,
-    "loudest": -11.0,
-    "range": 8.0,
+    "loudness": -14.1,
+    "loudest": -10.6,
+    "range": 7.8,
     "truePeak": -1.29,
-    "bands": {"sub": -4.3, "bass": -9.5, "low mids": -7.2, "mids": -7.3, "presence": -10.5, "air": -13.1}
+    "bands": {"sub": -7.4, "bass": -12.2, "low mids": -7.2, "mids": -4.5, "presence": -7.5, "air": -14.8}
   },
   "resembles": [
-    ["Explosion", 0.5],
-    ["Rodents, rats, mice", 0.47],
-    ["Animal", 0.42],
-    ["Burst, pop", 0.39],
-    ["Liquid", 0.28],
-    ["Glass", 0.26]
+    ["Ocean", 0.89],
+    ["Water", 0.88],
+    ["Waves, surf", 0.83],
+    ["Waterfall", 0.51],
+    ["Stream", 0.48],
+    ["Explosion", 0.26]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

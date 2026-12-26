@@ -30,12 +30,13 @@ One dry snap, a breath of nothing, and the world answers.
 - `burst/snap` at 0.95, -11.0 dB, crack: its edge
 - `burst/wave` at 0.96, -9.0 dB, shockwave: the push of it
 - `burst/sub` at 0.95, -9.0 dB, sub: weight under the light
+- `burst/grains` at 0.96, moving level, rubble: crystal grains humming in the air
 - `burst/dust` at 1.03, -15.0 dB, sparkle: glitter left in the air
 - `sparkle/bells` at 1.1, -15.0 dB, sparkle: light, made audible
 
 ## Measured
 
-3.6 s. -15.6 LUFS, moves by 17.9 dB. Balance in dB: sub -5, bass -9, low mids -9.9, mids -9.1, presence -8, air -8.4.
-A listening machine takes it for Wind chime (0.99), Chime (0.99), Bell (0.96), Drum machine (0.54). That says what it resembles, not how good it is.
+3.6 s. -15.5 LUFS, moves by 14.9 dB. Balance in dB: sub -5.4, bass -6.9, low mids -7.1, mids -12.5, presence -9.3, air -8.7.
+A listening machine takes it for Chime (0.94), Wind chime (0.93), Bell (0.85), Shatter (0.80). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

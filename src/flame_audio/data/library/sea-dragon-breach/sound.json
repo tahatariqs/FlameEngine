@@ -75,6 +75,16 @@
       "params": {"size": 8, "hard": 0.8, "crystal": 0.3}
     },
     {
+      "name": "breach/real",
+      "source": "real",
+      "at": "up",
+      "bus": "water",
+      "why": "real water",
+      "seconds": 3.0,
+      "gain": -7.0,
+      "params": {"of": "splash", "size": 4.8, "count": 4}
+    },
+    {
       "name": "breach/second",
       "source": "splash",
       "at": "up+0.16",

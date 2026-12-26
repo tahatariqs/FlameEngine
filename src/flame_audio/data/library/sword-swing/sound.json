@@ -13,32 +13,51 @@
     {
       "name": "slash/swing",
       "source": "whoosh",
-      "at": 0.05,
+      "at": 0.0,
       "bus": "weapons",
       "why": "the edge coming through",
-      "seconds": 0.3632,
-      "gain": -2.0,
-      "params": {"size": 1.4400000000000002, "speed": 2.6, "peak": 0.55, "edge": 0.55}
+      "seconds": 0.4432,
+      "params": {"size": 1.4400000000000002, "speed": 2.6, "peak": 0.55, "edge": 0.75}
     },
     {
-      "name": "slash/cut",
-      "source": "crack",
-      "at": 0.22,
+      "name": "slash/real",
+      "source": "real",
+      "at": 0.0,
       "bus": "weapons",
-      "why": "the instant it bites",
-      "seconds": 0.22,
-      "gain": -11.0,
-      "params": {"size": 0.504, "bright": 0.95}
+      "why": "a real swing",
+      "seconds": 0.4432,
+      "gain": -6.0,
+      "params": {"of": "whoosh", "size": 1.1520000000000001, "peak": 0.55, "count": 2}
+    },
+    {
+      "name": "slash/wake",
+      "source": "crescent",
+      "at": 0.19,
+      "bus": "weapons",
+      "why": "the air closing behind it and flying off",
+      "seconds": 0.6016,
+      "gain": -7.0,
+      "params": {"size": 1.5840000000000003, "ring": 0.35, "turn": -0.8}
+    },
+    {
+      "name": "slash/arm",
+      "source": "sleeve",
+      "at": 0.02,
+      "bus": "movement",
+      "why": "the arm behind it",
+      "seconds": 0.32,
+      "gain": -21.0,
+      "params": {"size": 1.1520000000000001, "speed": 1.8, "peak": 0.6}
     },
     {
       "name": "slash/ring",
       "source": "blade",
-      "at": 0.19,
+      "at": 0.17,
       "bus": "weapons",
-      "why": "the metal singing after",
-      "seconds": 1.188,
-      "gain": -10.0,
-      "params": {"size": 1.4400000000000002, "ring": 0.7, "speed": 2}
+      "why": "the metal trembling after",
+      "seconds": 1.088,
+      "gain": -15.0,
+      "params": {"size": 1.4400000000000002, "ring": 0.45, "speed": 2, "hard": 0.35}
     },
     {
       "name": "sleeve",

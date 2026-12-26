@@ -146,25 +146,25 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.2,
-    "loudest": -8.8,
-    "range": 12.5,
+    "loudness": -15.8,
+    "loudest": -9.3,
+    "range": 10.9,
     "truePeak": -1.21,
-    "bands": {"sub": -6.2, "bass": -2.8, "low mids": -8.2, "mids": -11.9, "presence": -17.8, "air": -25.3}
+    "bands": {"sub": -6.1, "bass": -3.4, "low mids": -6.2, "mids": -12.7, "presence": -21.7, "air": -28.5}
   },
   "resembles": [
-    ["Wind", 0.55],
-    ["Wind noise (microphone)", 0.5],
-    ["Vehicle", 0.34],
-    ["Whoosh, swoosh, swish", 0.31],
-    ["Arrow", 0.24],
-    ["Boat, Water vehicle", 0.24]
+    ["Whoosh, swoosh, swish", 0.32],
+    ["Explosion", 0.27],
+    ["Arrow", 0.26],
+    ["Vehicle", 0.26],
+    ["Boom", 0.26],
+    ["Accelerating, revving, vroom", 0.25]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

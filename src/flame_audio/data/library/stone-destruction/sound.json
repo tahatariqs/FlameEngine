@@ -27,18 +27,8 @@
       "bus": "impacts",
       "why": "the first instant: cuts through everything",
       "seconds": 0.35,
-      "gain": -14.0,
-      "params": {"size": 2.5, "bright": 0.65}
-    },
-    {
-      "name": "impact/body",
-      "source": "boom",
-      "at": "fall",
-      "bus": "impacts",
-      "why": "the weight in the middle",
-      "seconds": 2.95,
-      "gain": [[0, -1], [0.38, -1], [1.3, -9, "smooth"]],
-      "params": {"size": 5, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+      "gain": -15.0,
+      "params": {"size": 2.5, "bright": 0.6}
     },
     {
       "name": "impact/contact",
@@ -46,24 +36,54 @@
       "at": "fall",
       "bus": "impacts",
       "why": "what was hit: stone",
+      "seconds": 1.6,
+      "gain": -5.0,
+      "params": {"material": "stone", "size": 3.5, "hard": 0.75, "ring": 0.9}
+    },
+    {
+      "name": "impact/real",
+      "source": "real",
+      "at": "fall",
+      "bus": "impacts",
+      "why": "the same thing, for real",
       "seconds": 1.2,
-      "gain": -9.0,
-      "params": {"material": "stone", "size": 2.5, "hard": 0.75, "ring": 0.8}
+      "gain": -4.0,
+      "params": {"of": "stone", "size": 2.5, "count": 3}
+    },
+    {
+      "name": "impact/mass",
+      "source": "drop",
+      "at": "fall+0.002",
+      "bus": "impacts",
+      "why": "all of its weight arriving, corner first",
+      "seconds": 1.5,
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"material": "stone", "floor": "stone", "size": 5, "hard": 0.8999999999999999}
+    },
+    {
+      "name": "impact/body",
+      "source": "boom",
+      "at": "fall+0.0127",
+      "bus": "impacts",
+      "why": "the push behind it",
+      "seconds": 1.3,
+      "gain": [[0, -6], [0.38, -6], [1.3, -14, "smooth"]],
+      "params": {"size": 3.5, "hard": 0.6, "bright": 0.35, "rough": 0.45}
     },
     {
       "name": "impact/sub",
       "source": "sub",
-      "at": "fall+0.004",
+      "at": "fall+0.008",
       "bus": "impacts",
       "why": "pressure in the chest",
       "seconds": 1.5,
-      "gain": -4.0,
+      "gain": -6.0,
       "params": {"size": 5}
     },
     {
       "name": "impact/wave",
       "source": "shockwave",
-      "at": "fall+0.03",
+      "at": "fall+0.0468",
       "bus": "impacts",
       "why": "air pushed outward",
       "seconds": 2.0,
@@ -82,36 +102,92 @@
       "fade": [0.0, 0.42]
     },
     {
+      "name": "shatter/real",
+      "source": "real",
+      "at": "fall",
+      "bus": "destruction",
+      "why": "real stone",
+      "gain": -9.0,
+      "params": {"of": "stone", "size": 2.5, "count": 4},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.42]
+    },
+    {
+      "name": "shatter/real-rubble",
+      "source": "real",
+      "at": "fall+0.08",
+      "bus": "destruction",
+      "why": "real rubble",
+      "gain": -17.0,
+      "params": {"of": "rubble", "size": 2.5},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.372]
+    },
+    {
       "name": "shatter/snap",
       "source": "crack",
       "at": "fall",
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -17.0,
-      "params": {"size": 2.5, "bright": 0.85}
+      "gain": -19.0,
+      "params": {"size": 2.5, "bright": 0.55}
+    },
+    {
+      "name": "shatter/contact",
+      "source": "strike",
+      "at": "fall+0.001",
+      "bus": "destruction",
+      "why": "the blow that did it",
+      "gain": -13.0,
+      "params": {"material": "stone", "size": 3.0, "hard": 0.8, "ring": 0.5},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.419]
+    },
+    {
+      "name": "shatter/splits",
+      "source": "fracture",
+      "at": "fall+0.006",
+      "bus": "destruction",
+      "why": "cracks running through what is left",
+      "gain": -9.0,
+      "params": {"material": "stone", "size": 5, "rate": [[0, 200], [0.1, 60], [0.5, 5]]},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.416]
+    },
+    {
+      "name": "shatter/weight",
+      "source": "sub",
+      "at": "fall+0.01",
+      "bus": "destruction",
+      "why": "the mass of it",
+      "gain": -15.0,
+      "params": {"size": 5},
+      "end": "fall+0.7",
+      "fade": [0.0, 0.414]
     },
     {
       "name": "shatter/body",
       "source": "boom",
-      "at": "fall",
+      "at": "fall+0.012",
       "bus": "destruction",
       "why": "how much of it there was",
-      "gain": -11.0,
-      "params": {"size": 3.5, "bright": 0.4},
+      "gain": -9.0,
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"size": 3.5, "hard": 0.4, "bright": 0.4},
       "end": "fall+0.7",
-      "fade": [0.0, 0.42]
+      "fade": [0.0, 0.413]
     },
     {
-      "name": "shatter/dust",
+      "name": "shatter/chunks",
       "source": "rubble",
-      "at": "fall+0.25",
+      "at": "fall+0.1",
       "bus": "destruction",
-      "why": "the last crumbs",
-      "gain": -19.0,
-      "params": {"material": "stone", "size": 0.4},
+      "why": "the big pieces come down",
+      "gain": -10.0,
+      "params": {"material": "stone", "size": 3.25, "hard": 0.4},
       "end": "fall+0.7",
-      "fade": [0.0, 0.27]
+      "fade": [0.0, 0.36]
     },
     {
       "name": "crumble/cracks",
@@ -175,6 +251,41 @@
       ],
       "fade": [0.1, 0.66],
       "params": {"material": "stone", "size": 5.4, "speed": 0.7, "rough": 0.9}
+    },
+    {
+      "name": "crumble/real",
+      "source": "real",
+      "at": "fall+0.4",
+      "bus": "destruction",
+      "why": "real stones, in the same rushes",
+      "seconds": 2.64,
+      "gain": -10.0,
+      "params": {
+        "of": "stone",
+        "size": 2.4000000000000004,
+        "rate": [
+          [0, 1.7999999999999998],
+          [0.1, 2.4],
+          [0.17, 20.4],
+          [0.424, 2.4],
+          [0.631, 2.4],
+          [0.701, 22.139999999999997],
+          [0.931, 2.4],
+          [1.23, 2.4],
+          [1.3, 17.76],
+          [1.506, 2.4]
+        ]
+      }
+    },
+    {
+      "name": "crumble/real-rubble",
+      "source": "real",
+      "at": "fall+0.45",
+      "bus": "destruction",
+      "why": "real rubble",
+      "seconds": 2.4,
+      "gain": -17.0,
+      "params": {"of": "rubble", "size": 3.5999999999999996}
     },
     {
       "name": "crumble/ground",

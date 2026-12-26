@@ -25,15 +25,17 @@ A lever, gears that catch, a heavy lock falling home.
 - `clock/ticks` at 0.3, -12.0 dB, clockwork: wheel after wheel
 - `motor` at 0.3, -15.0 dB, motor: something heavy turns
 - `bolt` at 1.72, -8.0 dB, scrape: the bolt runs home
-- `lock/snap` at 1.88, -5.0 dB, crack: the first instant: cuts through everything
-- `lock/body` at 1.88, moving level, boom: the weight in the middle
-- `lock/contact` at 1.88, -5.5 dB, strike: what was hit: armor
-- `lock/sub` at 1.884, -4.0 dB, sub: pressure in the chest
-- `lock/wave` at 1.91, -10.0 dB, shockwave: air pushed outward
+- `lock/snap` at 1.88, -6.0 dB, crack: the first instant: cuts through everything
+- `lock/contact` at 1.88, 2.0 dB, strike: what was hit: armor
+- `lock/real` at 1.88, -5.0 dB, real: the same thing, for real
+- `lock/mass` at 1.882, -3.0 dB, drop: all of its weight arriving, corner first
+- `lock/body` at 1.8907, moving level, boom: the push behind it
+- `lock/sub` at 1.888, -6.0 dB, sub: pressure in the chest
+- `lock/wave` at 1.919, -10.0 dB, shockwave: air pushed outward
 
 ## Measured
 
-2.6 s. -17.0 LUFS, moves by 10.6 dB. Balance in dB: sub -6.3, bass -4.9, low mids -11, mids -10.3, presence -6.4, air -13.4.
-A listening machine takes it for Vehicle (0.27), Music (0.24), Tools (0.15), Gurgling (0.14). That says what it resembles, not how good it is.
+2.6 s. -19.1 LUFS, moves by 16.0 dB. Balance in dB: sub -6.6, bass -7.6, low mids -10, mids -8, presence -5.1, air -13.7.
+A listening machine takes it for Clang (0.96), Ding (0.84), Glass (0.66), Ping (0.45). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

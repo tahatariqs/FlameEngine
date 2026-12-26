@@ -331,25 +331,25 @@
   "moments": [{"do": "climax", "at": "crash", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -15.9,
-    "loudest": -11.4,
-    "range": 42.7,
-    "truePeak": -1.3,
-    "bands": {"sub": -16.4, "bass": -7.9, "low mids": -5.9, "mids": -4.9, "presence": -8.1, "air": -11.5}
+    "loudness": -15.3,
+    "loudest": -10.2,
+    "range": 45.8,
+    "truePeak": -1.28,
+    "bands": {"sub": -17.2, "bass": -11.2, "low mids": -8.2, "mids": -3.6, "presence": -7.0, "air": -9.9}
   },
   "resembles": [
-    ["Explosion", 0.86],
-    ["Fireworks", 0.76],
-    ["Glass", 0.61],
-    ["Chink, clink", 0.58],
-    ["Firecracker", 0.51],
-    ["Burst, pop", 0.38]
+    ["Glass", 0.99],
+    ["Chink, clink", 0.97],
+    ["Shatter", 0.8],
+    ["Breaking", 0.64],
+    ["Explosion", 0.29],
+    ["Groan", 0.27]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

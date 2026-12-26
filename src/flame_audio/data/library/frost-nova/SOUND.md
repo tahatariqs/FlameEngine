@@ -27,16 +27,22 @@ Cold is drawn together, lets go in one crack, and ice shoots up in a ring.
 - `charge/rise` at 0.0, moving level, charge: it climbs and quickens
 - `charge/ground` at 0.0, moving level, rumble: the floor starts to feel it
 - `charge/pull` at 0.272, -14.0 dB, suck: the air is drawn in
+- `charge/frost` at 0.0, moving level, fracture: ice growing and splitting
+- `charge/real-frost` at 0.0, moving level, real: real ice in it
 - `burst/light` at blast, -4.0 dB, release: energy let go
 - `burst/snap` at blast, -14.0 dB, crack: its edge
 - `burst/wave` at blast+0.01, -12.0 dB, shockwave: the push of it
 - `burst/sub` at blast, -12.0 dB, sub: weight under the light
+- `burst/frost` at blast+0.01, moving level, fracture: ice growing and splitting
+- `burst/real-frost` at blast+0.01, moving level, real: real ice in it
 - `burst/dust` at blast+0.08, -18.0 dB, sparkle: glitter left in the air
-- `impact/snap` at blast, -5.0 dB, crack: the first instant: cuts through everything
-- `impact/body` at blast, moving level, boom: the weight in the middle
-- `impact/contact` at blast, -5.5 dB, strike: what was hit: ice
-- `impact/sub` at blast+0.004, -4.0 dB, sub: pressure in the chest
-- `impact/wave` at blast+0.03, -10.0 dB, shockwave: air pushed outward
+- `impact/snap` at blast, -6.0 dB, crack: the first instant: cuts through everything
+- `impact/contact` at blast, 2.0 dB, strike: what was hit: ice
+- `impact/real` at blast, -5.0 dB, real: the same thing, for real
+- `impact/mass` at blast+0.002, -3.0 dB, drop: all of its weight arriving, corner first
+- `impact/body` at blast+0.012, moving level, boom: the push behind it
+- `impact/sub` at blast+0.008, -6.0 dB, sub: pressure in the chest
+- `impact/wave` at blast+0.044, -10.0 dB, shockwave: air pushed outward
 - `spikes/rush` at blast+0.02, -7.2 dB, whoosh: it shoots up
 - `spikes/ring` at blast+0.2, -13.2 dB, strike: and stands there, ringing
 - `spikes-2/rush` at blast+0.298, -6.4 dB, whoosh: it shoots up
@@ -51,14 +57,16 @@ Cold is drawn together, lets go in one crack, and ice shoots up in a ring.
 - `spikes-6/below` at blast-0.11, -7.0 dB, rumble: it works its way under the floor
 - `spikes-6/splinters` at blast+0.04, -12.0 dB, rubble: the floor breaks up around them
 - `shatter/burst` at blast+0.95, -9.0 dB, shatter: ice giving way
-- `shatter/snap` at blast+0.95, -12.0 dB, crack: the break itself
-- `shatter/body` at blast+0.95, -15.0 dB, boom: how much of it there was
-- `shatter/dust` at blast+1.07, -26.0 dB, sparkle: the last crumbs
+- `shatter/real` at blast+0.95, -13.0 dB, real: real ice
+- `shatter/snap` at blast+0.95, -16.0 dB, crack: the break itself
+- `shatter/contact` at blast+0.951, -17.0 dB, strike: the blow that did it
+- `shatter/body` at blast+0.962, -16.0 dB, boom: how much of it there was
+- `shatter/dust` at blast+1.07, -29.0 dB, sparkle: the last crumbs
 - `settling` at blast+1.3, -19.0 dB, fracture: it goes on ticking as it freezes through
 
 ## Measured
 
-4 s. -17.0 LUFS, moves by 20.8 dB. Balance in dB: sub -4.3, bass -5.6, low mids -11, mids -11.2, presence -9.7, air -10.9.
-A listening machine takes it for Shatter (0.95), Glass (0.91), Breaking (0.68), Crack (0.62). That says what it resembles, not how good it is.
+4 s. -16.1 LUFS, moves by 20.0 dB. Balance in dB: sub -4.4, bass -6.9, low mids -7.7, mids -11, presence -9.8, air -11.7.
+A listening machine takes it for Glass (0.81), Breaking (0.50), Chink, clink (0.46), Squeal (0.40). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

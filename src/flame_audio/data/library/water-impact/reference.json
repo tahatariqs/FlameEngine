@@ -32,6 +32,17 @@
       "chain": []
     },
     {
+      "name": "splash/real",
+      "what": "real",
+      "why": "real water",
+      "at": 0.06,
+      "seconds": 2.6,
+      "gain": -5.0,
+      "group": "water",
+      "settings": {"of": "splash", "size": 4.0, "count": 2},
+      "chain": []
+    },
+    {
       "name": "splash/weight",
       "what": "boom",
       "why": "how much water moved",
@@ -80,25 +91,18 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.2,
-    "loudest": -10.5,
-    "range": 10.4,
-    "truePeak": -1.29,
-    "bands": {"sub": -2.5, "bass": -12.6, "low mids": -8.9, "mids": -8.0, "presence": -12.1, "air": -16.1}
+    "loudness": -14.1,
+    "loudest": -10.1,
+    "range": 9.8,
+    "truePeak": -1.28,
+    "bands": {"sub": -5.4, "bass": -15.1, "low mids": -8.4, "mids": -4.7, "presence": -7.7, "air": -16.8}
   },
-  "resembles": [
-    ["Water", 0.82],
-    ["Stream", 0.8],
-    ["Slosh", 0.73],
-    ["Splash, splatter", 0.63],
-    ["Waterfall", 0.45],
-    ["Gurgling", 0.39]
-  ],
+  "resembles": [["Water", 0.94], ["Ocean", 0.73], ["Stream", 0.7], ["Waves, surf", 0.59], ["Waterfall", 0.55], ["Gurgling", 0.15]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

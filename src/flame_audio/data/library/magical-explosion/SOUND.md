@@ -26,23 +26,28 @@ A blast of light instead of fire: it blooms, rings and falls as glitter.
 
 - `charge/rise` at 0.0, moving level, charge: it climbs and quickens
 - `charge/ground` at 0.0, moving level, rumble: the floor starts to feel it
+- `charge/grains` at 0.0, moving level, rubble: crystal grains humming in the air
 - `burst/light` at blast, -1.0 dB, release: energy let go
 - `burst/snap` at blast, -11.0 dB, crack: its edge
 - `burst/wave` at blast+0.01, -9.0 dB, shockwave: the push of it
 - `burst/sub` at blast, -9.0 dB, sub: weight under the light
+- `burst/grains` at blast+0.01, moving level, rubble: crystal grains humming in the air
 - `burst/dust` at blast+0.08, -15.0 dB, sparkle: glitter left in the air
-- `impact/snap` at blast, -12.0 dB, crack: the first instant: cuts through everything
-- `impact/body` at blast, moving level, boom: the weight in the middle
-- `impact/contact` at blast, -16.0 dB, strike: what was hit: stone
-- `impact/sub` at blast+0.004, -11.0 dB, sub: pressure in the chest
-- `impact/wave` at blast+0.03, -17.0 dB, shockwave: air pushed outward
+- `impact/snap` at blast, -13.0 dB, crack: the first instant: cuts through everything
+- `impact/contact` at blast, -12.0 dB, strike: what was hit: stone
+- `impact/real` at blast, -11.0 dB, real: the same thing, for real
+- `impact/mass` at blast+0.002, -7.0 dB, drop: all of its weight arriving, corner first
+- `impact/body` at blast+0.012, moving level, boom: the push behind it
+- `impact/sub` at blast+0.008, -13.0 dB, sub: pressure in the chest
+- `impact/wave` at blast+0.044, -17.0 dB, shockwave: air pushed outward
 - `whoosh/air` at blast-0.3988, -12.0 dB, whoosh: air torn aside
+- `whoosh/real` at blast-0.3988, -16.0 dB, real: a real swing
 - `whoosh/low` at blast-0.446, -17.0 dB, whoosh: the bulk behind it
 - `sparkle/bells` at blast+0.35, -17.0 dB, sparkle: light, made audible
 
 ## Measured
 
-3.4 s. -15.7 LUFS, moves by 20.3 dB. Balance in dB: sub -5, bass -7, low mids -8.6, mids -9.3, presence -10.6, air -9.1.
-A listening machine takes it for Chime (0.69), Wind chime (0.64), Glass (0.59), Bell (0.55). That says what it resembles, not how good it is.
+3.4 s. -15.6 LUFS, moves by 16.1 dB. Balance in dB: sub -6.7, bass -5, low mids -8, mids -13.2, presence -8.5, air -9.2.
+A listening machine takes it for Chime (0.99), Wind chime (0.99), Bell (0.95), Explosion (0.75). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

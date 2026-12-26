@@ -633,24 +633,22 @@ class Sound:
         if seconds < 1.6:  # too short for more than one rush
             add("cracks", "fracture", 0, seconds, -4, "cracks running", material=cracked, size=size)
             add("falling", "rubble", 0.1, seconds * 1.25, -7, "pieces coming loose", material=material, size=0.8 + size * 0.3, rate=[[0, 12], [seconds * 0.5, 30], [seconds * 1.25, 3, "exp"]])
-        else:  # it lets go in rushes with a held breath between them, on a mass that slides. Pieces that fall evenly are rain
-            rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, "rushes")[:8], 16))
-            falls, cracks, slides, t, i = [[0, 3]], [[0, 16]], [[0, -24]], 0.1, 0
-            while t < seconds * 0.8:
-                falls += [[round(t, 3), 4], [round(t + 0.07, 3), round(42 * rng.uniform(0.7, 1.1) * 0.86 ** i, 1)], [round(t + rng.uniform(0.24, 0.34), 3), 4]]
-                cracks += [[round(max(0.02, t - 0.06), 3), 16], [round(t + 0.2, 3), 3]]
-                slides += [[round(t + 0.02, 3), -20 - i], [round(t + 0.12, 3), -5 - 1.5 * i, "smooth"], [round(t + 0.42, 3), -20 - i, "smooth"]]
-                t, i = t + rng.uniform(0.5, 0.95), i + 1
-            add("cracks", "fracture", 0, seconds, -13, "cracks running ahead of each fall", material=cracked, size=size, rate=cracks)
-            add("falling", "rubble", 0.05, seconds * 1.25, -7, "pieces coming loose, a rush at a time", material=material, size=0.8 + size * 0.3, hard=0.15, rate=[*falls, [round(max(seconds * 1.25, falls[-1][0] + 0.1), 3), 2]])
+        else:  # most of it goes at once, then rock after rock, each heard landing and bouncing by itself, and at last nothing
+            rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, "rocks")[:8], 16))
+            u, k, end = seconds, 0.7 + 0.08 * size, round(seconds * 1.25, 3)
+            wild = [round(float(q), 2) for q in rng.uniform(0.6, 1.4, 3)]  # no two walls thin out alike
+            big = [[0, round(9 * k, 1)], [round(u * 0.25, 3), round(7 * k * wild[0], 1)], [round(u * 0.6, 3), round(3.5 * k * wild[1], 1)], [end, 0.6]]
+            add("cracks", "fracture", 0, seconds, [[0, -13], [seconds * 0.4, -23], [seconds, -34]], "what is still up there splitting", material=cracked, size=size, rate=[[0, 26], [seconds, 3]])
+            add("rocks", "rubble", 0.03, end, -5, "rocks landing one by one, each with its own bounces", material=material, size=size, hard=0.3, lumps=1, rate=big)
+            add("falling", "rubble", 0.05, end, [[0, -11], [u * 0.35, -17], [end, -22]], "chips between them", material=material, size=0.8 + size * 0.3, hard=0.15, rate=[[0, 26], [u * 0.4, 12 * wild[2]], [end, 2]])
             if material in ("stone", "concrete", "dirt", "sand", "ice"):
-                add("slide", "scrape", 0, seconds, slides, "the mass of it sliding, a lurch at a time", material=material, size=min(10, size * 0.9), speed=0.7, rough=0.9, fade=(0.1, seconds * 0.3))
-        if cracked in ("stone", "concrete"):  # stones landing one by one are a horse
-            self._real(add, "stone", 0.05, seconds * 1.2, -7, "real stones, in the same rushes", size=0.4 * size, rate=[[a, 0.6 * b] for a, b in falls] if seconds >= 1.6 else [[0, 8], [seconds * 0.5, 24], [seconds * 1.2, 2]])
-            self._real(add, "rubble", 0.1, 2.4, -14, "real rubble", "real-rubble", size=0.6 * size)
+                add("slide", "scrape", 0, seconds * 0.7, [[0, -15], [seconds * 0.12, -12], [seconds * 0.35, -24], [seconds * 0.7, -36]], "the mass of it sliding", material=material, size=min(10, size * 0.9), speed=0.7, rough=0.9, fade=(0.05, seconds * 0.3))
+        if cracked in ("stone", "concrete"):
+            self._real(add, "stone", 0.05, seconds * 1.2, -9, "a real stone, dropped again and again, among them", size=0.4 * size, rate=[[a, 0.8 * b] for a, b in big] if seconds >= 1.6 else [[0, 8], [seconds * 0.5, 14], [seconds * 1.2, 2]])
+            self._real(add, "rubble", 0.05, 1.2, -14, "real rubble, crushed", "real-rubble", size=0.6 * size)
         else:
             self._real(add, BREAKS.get(cracked, "stone"), 0.05, seconds * 1.2, -11, f"real {cracked}", size=0.5 + 0.2 * size, rate=[[0, 10], [seconds * 0.6, 14], [seconds * 1.2, 2]])
-        add("ground", "rumble", 0, seconds * 1.3, -8, "the ground moving", size=size, fade=(min(0.4, seconds * 0.2), min(1.2, seconds * 0.5)))
+        add("ground", "rumble", 0, seconds * 1.3, [[0, -10], [seconds * 0.4, -16], [seconds * 1.3, -26]], "the ground moving", size=size, fade=(min(0.4, seconds * 0.2), min(1.2, seconds * 0.5)))
         return self
 
     @block("breaking", "pieces raining down after a blast")
@@ -664,7 +662,8 @@ class Sound:
         """One heavy thing meets the ground. Only a little depth under it: more is a blast."""
         add("landing", "drop", t, 0.9, g, f"{material} on {floor}", material=material, floor=floor, size=z, hard=min(0.9, 0.35 + 0.05 * z))
         self._real(add, material, t, 1.0, g - 6, f"real {material}", size=max(0.6, 0.6 * z), count=3)
-        add("weight", "sub", t + 0.004, 0.4, g - 10, "weight", size=2, pitch=62, turn=0.9, rough=0.5)
+        if z > 3 and grit:  # only the first and only a big one: a soft low note under every stone is a pot of bubbles
+            add("weight", "sub", t + 0.004, 0.22, g - 14, "weight", size=1, pitch=62, turn=0.2, rough=1, fade=(0, 0.15))
         if material in ("metal", "steel", "armor", "bell"):  # hollow or not, metal tells you so
             add("clank", "strike", t, 0.9, g - 5, "the clank of it", material="armor" if material == "metal" else material, size=0.8 * z, hard=0.7, ring=0.35)
         if grit:

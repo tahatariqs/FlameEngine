@@ -42,6 +42,28 @@
       "params": {"size": 3, "power": 1.0}
     },
     {
+      "name": "charge/frost",
+      "source": "fracture",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "ice growing and splitting",
+      "seconds": 0.68,
+      "gain": [[0, -26], [0.40800000000000003, -15], [0.68, -10]],
+      "fade": [0.1, 0.02],
+      "params": {"material": "ice", "size": 0.606217782649107, "rate": [[0, 4], [0.68, 60]], "rough": 0.2}
+    },
+    {
+      "name": "charge/real-frost",
+      "source": "real",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "real ice in it",
+      "seconds": 0.68,
+      "gain": [[0, -32], [0.40800000000000003, -21], [0.68, -16]],
+      "fade": [0.1, 0.02],
+      "params": {"of": "ice", "size": 1.0392304845413263, "rate": [[0, 2], [0.68, 24]]}
+    },
+    {
       "name": "burst/light",
       "source": "release",
       "at": "blast",
@@ -82,6 +104,28 @@
       "params": {"size": 5}
     },
     {
+      "name": "burst/frost",
+      "source": "fracture",
+      "at": "blast+0.01",
+      "bus": "abilities",
+      "why": "ice growing and splitting",
+      "seconds": 2.1,
+      "gain": [[0, -6], [0.525, -9], [2.1, -22]],
+      "fade": [0.0, 0.4],
+      "params": {"material": "ice", "size": 0.7826237921249264, "rate": [[0, 60], [2.1, 4]], "rough": 0.2}
+    },
+    {
+      "name": "burst/real-frost",
+      "source": "real",
+      "at": "blast+0.01",
+      "bus": "abilities",
+      "why": "real ice in it",
+      "seconds": 2.1,
+      "gain": [[0, -12], [0.525, -15], [2.1, -28]],
+      "fade": [0.0, 0.4],
+      "params": {"of": "ice", "size": 1.3416407864998738, "rate": [[0, 24], [2.1, 2]]}
+    },
+    {
       "name": "burst/dust",
       "source": "sparkle",
       "at": "blast+0.08",
@@ -98,18 +142,8 @@
       "bus": "impacts",
       "why": "the first instant: cuts through everything",
       "seconds": 0.35,
-      "gain": -5.0,
-      "params": {"size": 2.0, "bright": 0.65}
-    },
-    {
-      "name": "impact/body",
-      "source": "boom",
-      "at": "blast",
-      "bus": "impacts",
-      "why": "the weight in the middle",
-      "seconds": 2.6,
-      "gain": [[0, -1], [0.36, -1], [1.23, -9, "smooth"]],
-      "params": {"size": 4, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+      "gain": -6.0,
+      "params": {"size": 2.0, "bright": 0.6}
     },
     {
       "name": "impact/contact",
@@ -117,24 +151,55 @@
       "at": "blast",
       "bus": "impacts",
       "why": "what was hit: ice",
-      "seconds": 1.68,
-      "gain": -5.5,
-      "params": {"material": "ice", "size": 1.6, "hard": 0.75, "ring": 0.8}
+      "seconds": 2.08,
+      "gain": 2.0,
+      "params": {"material": "ice", "size": 2.4, "hard": 0.75, "ring": 0.9}
+    },
+    {
+      "name": "impact/real",
+      "source": "real",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "the same thing, for real",
+      "seconds": 1.2,
+      "gain": -5.0,
+      "params": {"of": "ice", "size": 2.0, "count": 3}
+    },
+    {
+      "name": "impact/mass",
+      "source": "drop",
+      "at": "blast+0.002",
+      "bus": "impacts",
+      "why": "all of its weight arriving, corner first",
+      "seconds": 1.4,
+      "gain": -3.0,
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"material": "ice", "floor": "ice", "size": 4, "hard": 0.8999999999999999}
+    },
+    {
+      "name": "impact/body",
+      "source": "boom",
+      "at": "blast+0.012",
+      "bus": "impacts",
+      "why": "the push behind it",
+      "seconds": 1.14,
+      "gain": [[0, -11], [0.36, -11], [1.23, -19, "smooth"]],
+      "params": {"size": 2.8, "hard": 0.6, "bright": 0.35, "rough": 0.45}
     },
     {
       "name": "impact/sub",
       "source": "sub",
-      "at": "blast+0.004",
+      "at": "blast+0.008",
       "bus": "impacts",
       "why": "pressure in the chest",
       "seconds": 1.38,
-      "gain": -4.0,
+      "gain": -6.0,
       "params": {"size": 4}
     },
     {
       "name": "impact/wave",
       "source": "shockwave",
-      "at": "blast+0.03",
+      "at": "blast+0.044",
       "bus": "impacts",
       "why": "air pushed outward",
       "seconds": 1.8,
@@ -288,10 +353,21 @@
       "at": "blast+0.95",
       "bus": "destruction",
       "why": "ice giving way",
-      "seconds": 2.12,
+      "seconds": 2.64,
       "gain": -9.0,
       "pan": 0.3,
       "params": {"material": "ice", "size": 2.4}
+    },
+    {
+      "name": "shatter/real",
+      "source": "real",
+      "at": "blast+0.95",
+      "bus": "destruction",
+      "why": "real ice",
+      "seconds": 2.32,
+      "gain": -13.0,
+      "pan": 0.3,
+      "params": {"of": "ice", "size": 1.2, "count": 4}
     },
     {
       "name": "shatter/snap",
@@ -300,20 +376,32 @@
       "bus": "destruction",
       "why": "the break itself",
       "seconds": 0.3,
-      "gain": -12.0,
+      "gain": -16.0,
       "pan": 0.3,
       "params": {"size": 1.2, "bright": 0.85}
     },
     {
+      "name": "shatter/contact",
+      "source": "strike",
+      "at": "blast+0.951",
+      "bus": "destruction",
+      "why": "the blow that did it",
+      "seconds": 0.8,
+      "gain": -17.0,
+      "pan": 0.3,
+      "params": {"material": "ice", "size": 1.44, "hard": 0.8, "ring": 0.5}
+    },
+    {
       "name": "shatter/body",
       "source": "boom",
-      "at": "blast+0.95",
+      "at": "blast+0.962",
       "bus": "destruction",
       "why": "how much of it there was",
-      "seconds": 1.48,
-      "gain": -15.0,
+      "seconds": 1.28,
+      "gain": -16.0,
       "pan": 0.3,
-      "params": {"size": 1.68, "bright": 0.4}
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"size": 1.68, "hard": 0.4, "bright": 0.4}
     },
     {
       "name": "shatter/dust",
@@ -322,9 +410,9 @@
       "bus": "destruction",
       "why": "the last crumbs",
       "seconds": 1.48,
-      "gain": -26.0,
+      "gain": -29.0,
       "pan": 0.3,
-      "params": {"rate": [[0, 60], [1.28, 2]], "ring": 0.18, "bright": 1.0}
+      "params": {"rate": [[0, 60], [1.28, 2]], "ring": 0.1, "bright": 1.0}
     },
     {
       "name": "settling",

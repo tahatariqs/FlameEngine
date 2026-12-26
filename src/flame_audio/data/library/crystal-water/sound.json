@@ -20,6 +20,16 @@
       "params": {"size": 4, "crystal": 0.32}
     },
     {
+      "name": "splash/real",
+      "source": "real",
+      "at": 0.06,
+      "bus": "water",
+      "why": "real water",
+      "seconds": 2.6,
+      "gain": -5.0,
+      "params": {"of": "splash", "size": 3.2, "count": 2}
+    },
+    {
       "name": "splash/weight",
       "source": "boom",
       "at": 0.06,

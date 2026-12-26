@@ -75,11 +75,12 @@ Off the line, up through the gears, a drift, a bang from the exhaust, then the n
 - `nitro/rush` at nitro, -3.0 dB, hiss: gas rushing out
 - `nitro/howl` at nitro, -7.0 dB, osc: the climb you feel in the stomach
 - `whoosh/air` at 6.8737, -6.0 dB, whoosh: air torn aside
+- `whoosh/real` at 6.8737, -10.0 dB, real: a real swing
 - `whoosh/low` at 6.844, -11.0 dB, whoosh: the bulk behind it
 
 ## Measured
 
-8 s. -15.5 LUFS, moves by 10.0 dB. Balance in dB: sub -11.7, bass -5.6, low mids -3.6, mids -7.6, presence -14.8, air -19.8.
-A listening machine takes it for Vehicle (0.96), Car (0.87), Motor vehicle (road) (0.84), Tire squeal (0.43). That says what it resembles, not how good it is.
+8 s. -15.4 LUFS, moves by 11.6 dB. Balance in dB: sub -9.8, bass -7.6, low mids -3.7, mids -6.3, presence -13.2, air -20.6.
+A listening machine takes it for Vehicle (0.93), Car (0.80), Motor vehicle (road) (0.76), Tire squeal (0.35). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.
