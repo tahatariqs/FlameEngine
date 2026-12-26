@@ -34,15 +34,19 @@ PART = {"Root": "LowerTorso", "Waist": "UpperTorso", "Neck": "Head", **{f"{s}{j}
 CHAINS = {"left-hand": ("LeftShoulder", "LeftElbow", "LeftWrist", 1), "right-hand": ("RightShoulder", "RightElbow", "RightWrist", 1),
           "left-foot": ("LeftHip", "LeftKnee", "LeftAnkle", -1), "right-foot": ("RightHip", "RightKnee", "RightAnkle", -1)}
 POLES = {"left-hand": (-0.35, -0.3, 1), "right-hand": (0.35, -0.3, 1), "left-foot": (0, 0.1, -1), "right-foot": (0, 0.1, -1)}
+SIZES = {"Root": (2, 0.4, 1), "Waist": (2, 1.6, 1), "Neck": (1.2, 1.2, 1.2), "LeftShoulder": (1, 1.17, 1), "LeftElbow": (1, 1.05, 1), "LeftWrist": (1, 0.3, 1),
+         "RightShoulder": (1, 1.17, 1), "RightElbow": (1, 1.05, 1), "RightWrist": (1, 0.3, 1), "LeftHip": (1, 1.22, 1), "LeftKnee": (1, 1.19, 1), "LeftAnkle": (1, 0.3, 1),
+         "RightHip": (1, 1.22, 1), "RightKnee": (1, 1.19, 1), "RightAnkle": (1, 0.3, 1)}  # each part's box, for pictures and floor checks
 STAND = 3.0  # root part height above the floor for these proportions
 
 ROT = {"anyOf": [S.VEC3, S.obj({"rot": S.VEC3, "move": S.VEC3})]}
 CLIP_SCHEMA = S.obj({
     "id": S.ID, "title": S.TEXT, "rig": {"enum": ["r15"]}, "durationSeconds": S.num(0.05, 60), "loop": S.BOOL,
-    "keys": {"type": "array", "minItems": 1, "maxItems": 200, "items": S.obj({"t": S.num(0, 60), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
+    "keys": {"type": "array", "minItems": 1, "maxItems": 2000, "items": S.obj({"t": S.num(0, 60), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
              "pose": {"type": "object", "propertyNames": {"enum": list(R15)}, "additionalProperties": ROT}}, ["t", "pose"])},
     "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 60)}, ["id", "time"])},
     "contacts": {"type": "array", "maxItems": 40, "items": S.obj({"limb": {"enum": list(CHAINS)}, "from": S.num(0, 60), "to": S.num(0, 60), "flat": S.BOOL}, ["limb", "from", "to"])},
+    "travel": {"type": "array", "maxItems": 64, "items": {"type": "array", "prefixItems": [S.num(0, 60), S.num(-400, 400), S.num(-400, 400), S.num(-3600, 3600)], "minItems": 4, "maxItems": 4}},  # where the whole character walks to: seconds, right, forward, degrees to the left
 }, ["id", "rig", "durationSeconds", "keys"])
 
 
@@ -246,8 +250,9 @@ def clip_report(clip: dict, fps: int = 60) -> list[Diagnostic]:
     return out
 
 
-def keyframe_sequence(clip: dict, fps: int = 30) -> str:
-    """An .rbxmx KeyframeSequence with IK baked in, for the Animation Editor's normal import and ownership route."""
+def keyframe_sequence(clip: dict, fps: int = 30, priority: int = 2, mask: list | None = None) -> str:
+    """An .rbxmx KeyframeSequence with IK baked in, for the Animation Editor's normal import and ownership route.
+    priority is the number of an Enum.AnimationPriority; joints outside the mask get weight 0, so other animations keep them."""
     from xml.sax.saxutils import escape
     ref = iter(range(1, 10**9))
     kids: dict = {}
@@ -263,7 +268,7 @@ def keyframe_sequence(clip: dict, fps: int = 30) -> str:
 
     def pose_xml(j, pose):
         body = "".join(pose_xml(k, pose) for k in kids.get(j, []))
-        return item("Pose", PART[j], f'<CoordinateFrame name="CFrame">{cf(pose.get(j, CF()))}</CoordinateFrame><float name="Weight">1</float>', body)
+        return item("Pose", PART[j], f'<CoordinateFrame name="CFrame">{cf(pose.get(j, CF()))}</CoordinateFrame><float name="Weight">{1 if mask is None or j in mask else 0}</float>', body)
 
     n = max(1, round(clip["duration"] * fps))
     times = sorted({round(i / n * clip["duration"], 6) for i in range(n + 1)} | {m["t"] for m in clip["markers"]})
@@ -275,5 +280,5 @@ def keyframe_sequence(clip: dict, fps: int = 30) -> str:
             if abs(m["t"] - t) < 1e-6:
                 body += item("KeyframeMarker", m["id"], '<string name="Value"></string>')
         frames.append(item("Keyframe", "Keyframe", f'<float name="Time">{t:.6g}</float>', body))
-    seq = item("KeyframeSequence", clip["id"], f'<bool name="Loop">{str(clip["loop"]).lower()}</bool><token name="Priority">2</token>', "".join(frames))
+    seq = item("KeyframeSequence", clip["id"], f'<bool name="Loop">{str(clip["loop"]).lower()}</bool><token name="Priority">{priority}</token>', "".join(frames))
     return f'<roblox version="4">{seq}</roblox>\n'

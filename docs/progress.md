@@ -1,6 +1,6 @@
 # Progress
 
-Updated 25 December 2026. Flame FX 0.1.0, Flame Audio 0.1.0.
+Updated 26 December 2026. Flame FX 0.1.0, Flame Motion 0.1.0, Flame Audio 0.1.0.
 
 | Milestone in the brief | State |
 |---|---|
@@ -11,7 +11,7 @@ Updated 25 December 2026. Flame FX 0.1.0, Flame Audio 0.1.0.
 | 6 Black hole | Both versions built, reviewed and revised from pictures. Studio and phone are open |
 | 7 Review and delivery | Done on test games. A real Studio install and a real upload are open |
 | 8 Production VFX | Packaging, docs and samples done. Profiling is open and needs a device |
-| 9 Flame Motion | Clips, reaching, paths and camera work in simulated Roblox. A real character is open |
+| 9 Flame Motion | A module of its own since 26 December: [motion.md](motion.md). Works offline and in simulated Roblox. A real character is open |
 
 ## VFX pass 2: directed scenes
 
@@ -33,7 +33,8 @@ A second module, sold on its own: original sound, synthesized from a short scrip
 | Your own recordings, with licences and credits | Done |
 | Materials, engines, zones, mixing groups, music playback | Done offline and in simulated Roblox; Studio is open |
 | Events from Flame FX, in films and in the game | Done offline and in simulated Roblox; Studio is open |
-| Motion and 2D | A meeting point only, on purpose |
+| Motion | A sound starts from the moments of a move: `flame audio start <id> --effect <move>` |
+| 2D | A meeting point only, on purpose |
 
 ## Next step
 

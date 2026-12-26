@@ -176,6 +176,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
 VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "chain", "liquid", "lens", "light", "post"]
 MOTION_KINDS = ["pose", "reach", "path", "spring"]
 EMITTERS = {"burst", "stream"}
+BASE_KINDS = (*MOTION_KINDS, "camera")  # what the base plays by itself; every other kind is drawn by Flame FX
 BALLISTIC_KINDS = {"debris", "fracture"}
 # Kinds whose end time is derived when the author does not give one.
 SELF_TIMED = {"burst", "debris", "fracture", "pose"}

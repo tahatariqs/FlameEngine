@@ -11,7 +11,7 @@ from pathlib import Path
 
 import jsonschema
 
-from . import SCHEMA_VERSION, schema
+from . import SCHEMA_VERSION, modules, schema
 from .core import ID_RE, Diagnostic, FlameError, find_root, make_root, read_json
 from .timeline import resolve_markers, time_at
 
@@ -190,7 +190,6 @@ def merged_layer(layer: dict, override: dict | None, presets: dict) -> dict:
 
 
 def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
-    from . import assets as asset_mod  # recipes live with their generators
     d, out = eff.data, []
     _finite(d, "", out)
     if out:
@@ -239,7 +238,12 @@ def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
     for i, b in enumerate(d.get("bindings", [])):
         if b.get("onMissing") == "fallback" and "fallback" not in b:
             out.append(Diagnostic("error", "missing-field", "onMissing 'fallback' needs a fallback position.", f"bindings[{i}].fallback"))
+    if not modules.has("flame.assets"):  # Flame FX is not here: say so once and plainly, instead of failing somewhere inside
+        need = [f"layer '{l['id']}' ({l['kind']})" for l in d["layers"] if l.get("kind") in schema.KINDS and l["kind"] not in schema.BASE_KINDS] + [f"asset '{a['id']}'" for a in d.get("assets", [])]
+        if need:
+            return out + [Diagnostic("error", "needs-module", f"This needs Flame FX, which is not installed: {', '.join(need[:4])}{' and more' if len(need) > 4 else ''}.", "layers", "Install Flame FX. Without it an effect can use: " + ", ".join(schema.BASE_KINDS) + ".")]
     for i, a in enumerate(d.get("assets", [])):
+        from . import assets as asset_mod  # recipes live with their generators
         out += asset_mod.validate_asset(a, f"assets[{i}]", project)
     for t, table in d.get("quality", {}).items():
         for lid in table:
@@ -305,13 +309,14 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
             want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}, "liquid": {"liquid"}}.get(kind, {"texture", "flipbook"})
             if k not in want:
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
-    from .assets import asset_kind as kind_of
     refs = [(f, full[f], {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
     refs += [("variants", v, {"mesh"}) for v in full.get("variants", [])] if isinstance(full.get("variants"), list) else []
     for f, aid, want in refs:
         if aid not in assets:
             err("unknown-asset", f"Asset '{aid}' is not declared.", f, "Assets: " + (", ".join(assets) or "none"))
-        elif kind_of(assets[aid], project) not in want:
+            continue
+        from .assets import asset_kind as kind_of
+        if kind_of(assets[aid], project) not in want:
             err("asset-kind", f"'{aid}' cannot be used as {f}; it needs a {' or '.join(want)}.", f)
             if k == "flipbook" and kind == "burst" and isinstance(full.get("lifetimeSeconds"), list):
                 err("flipbook-lifetime", "A one-shot flipbook spreads its frames over the lifetime, so the lifetime must be one value.", "lifetimeSeconds")

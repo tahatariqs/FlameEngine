@@ -6,7 +6,9 @@ from functools import lru_cache
 from importlib import metadata, util
 
 # package: (name, what it is for, the module whose import registers its commands)
-KNOWN = {"flame.kit": ("Flame FX", "effects, creatures, water, destruction, cameras and finished films", "flame.cli_fx"), "flame_audio": ("Flame Audio", "sound design: every sound made from nothing, layered, mixed and packed", "flame_audio.cli")}
+KNOWN = {"flame.kit": ("Flame FX", "effects, creatures, water, destruction, cameras and finished films", "flame.cli_fx"),
+         "flame_motion": ("Flame Motion", "character animation: fights, walks, emotes and entrances made from a script, checked and packed", "flame_motion.cli"),
+         "flame_audio": ("Flame Audio", "sound design: every sound made from nothing, layered, mixed and packed", "flame_audio.cli")}
 
 
 def guides() -> dict:
@@ -15,6 +17,8 @@ def guides() -> dict:
     out = {}
     if has("flame.kit"):
         out["flame"] = resource(".claude", "skills", "flame")
+    if has("flame_motion"):
+        out["flame-motion"] = importlib.import_module("flame_motion").guide()
     if has("flame_audio"):
         out["flame-audio"] = importlib.import_module("flame_audio").guide()
     return out

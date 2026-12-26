@@ -1,6 +1,6 @@
 # Flame Engine
 
-VFX and sound for Roblox games, made by coding agents. Owner: a solo developer (Motive Studios / Magnitude Games) who usually reads on a phone. Sold as downloads: **Flame Engine** is the base and comes with every module bought; **Flame FX** and **Flame Audio** are modules sold separately; Motion and 2D come later. Each module must work without the others.
+VFX, animation and sound for Roblox games, made by coding agents. Owner: a solo developer (Motive Studios / Magnitude Games) who usually reads on a phone. Sold as downloads: **Flame Engine** is the base and comes with every module bought; **Flame FX**, **Flame Motion** and **Flame Audio** are modules sold separately; 2D comes later. Each module must work without the others.
 
 **Before any larger piece of work, read [docs/handover.md](docs/handover.md).** It holds the state, the owner's taste, what is unproven, the traps and what comes next.
 
@@ -22,11 +22,12 @@ The full run takes 10 to 20 minutes on 4 cores, `tests/test_audio.py` alone a fe
 
 | Where | What |
 |---|---|
-| `src/flame` | The base and Flame FX (`cli.py` base, `cli_fx.py` FX, `kit.py` the blocks) |
+| `src/flame` | The base and Flame FX (`cli.py`, `cli_timeline.py` base, `cli_fx.py` FX, `kit.py` the blocks). Which file ships with which is in `scripts/wheels.py` |
+| `src/flame_motion` | Flame Motion; map in [docs/motion.md](docs/motion.md#how-it-is-built) |
 | `src/flame_audio` | Flame Audio; map in [docs/audio.md](docs/audio.md#how-it-is-built) |
 | `runtime/roblox` | The Luau that ships |
-| `.claude/skills/flame`, `.claude/skills/flame-audio` | The guides buyers' agents get. Part of the product: a feature is not done until it is in there |
-| `examples/showcase` | The finished moves and their sounds |
+| `.claude/skills/flame`, `flame-motion`, `flame-audio` | The guides buyers' agents get. Part of the product: a feature is not done until it is in there |
+| `examples/showcase` | The finished moves, their sounds, and the body moves of Flame Motion (`moves`) |
 | `videos` | Every film; new ones go here |
 
 ## Rules

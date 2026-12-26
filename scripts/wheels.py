@@ -2,8 +2,9 @@
 
     python scripts/wheels.py [--out dist]
 
-flame-engine is the command, the project file and the tool finder. flame-fx and flame-audio each need only that. All three come out
-of this one source tree; nothing is copied by hand and no file is in two of them."""
+flame-engine is the command, the project file, the tool finder and the shared timeline: effect files, curves, the clock, bodies on it,
+and the Luau that plays them. flame-fx, flame-motion and flame-audio each need only that. All of it comes out of this one source tree;
+nothing is copied by hand and no file is in two packages."""
 import argparse
 import json
 import re
@@ -14,15 +15,22 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ("__init__.py", "__main__.py", "cli.py", "core.py", "fetch.py", "modules.py", "tools.py")
+BASE = ("__init__.py", "__main__.py", "cli.py", "core.py", "fetch.py", "modules.py", "tools.py",
+        # the shared timeline: what an effect file is, how it compiles, plays, is versioned and reaches a game
+        "build.py", "cache.py", "choreo.py", "cli_timeline.py", "compile.py", "curves.py", "delivery.py", "luau.py", "motion.py", "project.py", "raster.py", "revisions.py", "rng.py", "schema.py", "studio.py", "timeline.py", "xform.py")
+RUNTIME = "runtime/roblox/Flame"
+DRAWN = "VFX"  # the one folder of the runtime that belongs to Flame FX; clock, bindings, bodies and cameras are the base's
 SLOW = {"shader-paint", "liquid-sim"}  # finished art that is quick to make again, or that only one scene uses, stays out of the installer
 VERSION = re.search(r'__version__ = "(.+?)"', (ROOT / "src/flame/__init__.py").read_text())[1]
+VERSION_MOTION = re.search(r'__version__ = "(.+?)"', (ROOT / "src/flame_motion/__init__.py").read_text())[1]
 VERSION_AUDIO = re.search(r'__version__ = "(.+?)"', (ROOT / "src/flame_audio/__init__.py").read_text())[1]
 
 PARTS = {
-    "flame-engine": dict(version=VERSION, about="Flame Engine: the base every Flame module runs on", needs=["numpy>=1.26", "imageio-ffmpeg>=0.6"], package="flame", script=True),
+    "flame-engine": dict(version=VERSION, about="Flame Engine: the base every Flame module runs on", needs=["numpy>=1.26", "imageio-ffmpeg>=0.6", "jsonschema>=4.20"], package="flame", script=True),
     "flame-fx": dict(version=VERSION, about="Flame FX: direct, build, review and ship original Roblox effects and motion from a coding agent",
-                     needs=[f"flame-engine=={VERSION}", "Pillow>=10", "jsonschema>=4.20", "moderngl>=5.10"], package="flame"),
+                     needs=[f"flame-engine=={VERSION}", "Pillow>=10", "moderngl>=5.10"], package="flame"),
+    "flame-motion": dict(version=VERSION_MOTION, about="Flame Motion: make, check and pack original character animation for Roblox from a coding agent",
+                         needs=[f"flame-engine=={VERSION}", "Pillow>=10"], package="flame_motion"),
     "flame-audio": dict(version=VERSION_AUDIO, about="Flame Audio: design, mix, check and pack original sound for Roblox from a coding agent",
                         needs=[f"flame-engine=={VERSION}", "scipy>=1.11", "Pillow>=10"], package="flame_audio"),
 }
@@ -37,10 +45,12 @@ def stage(name: str, at: Path) -> None:
     if name == "flame-engine":
         for f in BASE:
             shutil.copyfile(src / "flame" / f, home / f)
+        shutil.copytree(ROOT / RUNTIME, home / "_bundled" / RUNTIME, ignore=lambda d, fs: [f for f in fs if Path(d) == ROOT / RUNTIME and f == DRAWN])
+        shutil.copytree(ROOT / "studio", home / "_bundled/studio", ignore=SKIP)
     elif name == "flame-fx":
         shutil.copytree(src / "flame", home, dirs_exist_ok=True, ignore=lambda d, fs: [f for f in fs if f == "__pycache__" or Path(d) == src / "flame" and f in BASE])
         put = home / "_bundled"
-        for a in ("runtime/roblox/Flame", "workers", "studio", ".claude/skills/flame", "examples/showcase/effects", "examples/showcase/clips", "examples/showcase/art"):
+        for a in (f"{RUNTIME}/{DRAWN}", "workers", ".claude/skills/flame", "examples/showcase/effects", "examples/showcase/clips", "examples/showcase/art"):
             shutil.copytree(ROOT / a, put / a, ignore=SKIP)
         for a in ("docs/authoring.md", "docs/runtime.md", "docs/studio.md", "examples/showcase/flame.json"):
             (put / a).parent.mkdir(parents=True, exist_ok=True)
@@ -50,6 +60,10 @@ def stage(name: str, at: Path) -> None:
                 shutil.copyfile(d, _made(put / "examples/showcase/baked") / d.name)
             elif json.loads((d / "entry.json").read_text("utf-8"))["stage"] not in SLOW:
                 shutil.copytree(d, _made(put / "examples/showcase/baked") / d.name)
+    elif name == "flame-motion":
+        shutil.copytree(src / "flame_motion", home, dirs_exist_ok=True, ignore=SKIP)
+        shutil.copytree(ROOT / ".claude/skills/flame-motion", home / "data/guide", ignore=SKIP)
+        shutil.copytree(ROOT / "examples/showcase/moves", home / "data/examples", ignore=lambda d, fs: [f for f in fs if f.endswith(".pyc") or f == "__pycache__"])
     else:
         shutil.copytree(src / "flame_audio", home, dirs_exist_ok=True, ignore=SKIP)
         shutil.copytree(ROOT / "runtime/roblox/FlameAudio", home / "data/runtime/FlameAudio", ignore=SKIP)

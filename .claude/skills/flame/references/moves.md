@@ -34,6 +34,7 @@ Missing something? `s.add(kind, at, seconds, where, name, **fields)` places any 
 - `palette` may be a name (`"ember"`), one colour of the person's own (`"#FF2E88"`), or a list of 3 to 8 from nothing to white hot.
 - Creatures take `colors="ember"` (any palette). Give the head keys that overshoot, or let `roar` do it.
 - Splashes: many short, low ones (0.6 to 1 s, a third of the body's height) beat one tall curtain. They must fall again and end in ripples, and never stand between the camera and the head.
+- A body that really moves: `s.perform("meteor-fist", at=0.4)` plays a clip made with Flame Motion (`flame guide motion`, if it is installed) on the caster and turns its moments into marks, so `s.blast("hit", ...)` lands with the fist. Without that module, `s.act` strings named poses together.
 - Dress people: `s.look_of(torso="#241040", wears=[...])` gives the caster hair, armour, a cape or a mask on their joints, `s.victim(..., wears=[...])` does it for the others. Someone in a real costume lifts a scene more than another effect does.
 - A sweep that takes less than 0.15 s needs `arc_cut` or `slash`: they draw the whole curve. A raw `trail` that fast turns into a few straight bits.
 - A block that throws up rock near the caster stays clear of them (`upheaval(spare=...)`, 0 lets it come right up to the feet).

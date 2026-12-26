@@ -8,11 +8,8 @@ import time
 import uuid
 from pathlib import Path
 
-import numpy as np
-from PIL import Image
-
-from . import RUNTIME_VERSION, __version__, luau
-from .assets import Builder
+from . import RUNTIME_VERSION, __version__, luau, modules
+from .cache import Cache
 from .compile import budget, compile_key, compile_tier
 from .core import Diagnostic, FlameError, digest, file_digest, lock, read_json, replace_tree, write_json, write_text
 from .project import TIERS, Effect, Project, validate
@@ -21,7 +18,28 @@ BANDS = 4  # lengthwise strips of a sheet drawn with beams; the runtime uses the
 ART_PX = 128  # local, never-uploaded copies used only by the Studio harness
 
 
-def build_assets(project: Project, eff: Effect, tiers, builder: Builder) -> dict[str, dict[str, dict]]:
+class NoArt:
+    """Stands in for Flame FX's art builder when FX is not installed. Effects without pictures or meshes need nothing more than its cache."""
+
+    def __init__(self, project: Project):
+        self.cache, self.used = Cache(project.state / "cache"), []
+
+    def build(self, a: dict, seed: int, tier: str) -> dict:
+        raise FlameError(f"'{a['id']}' is art, and making art needs Flame FX.", "needs-module", f"assets.{a['id']}", "Install Flame FX, or take the art out.", status="unsupported")
+
+    def keep(self) -> list:
+        return []
+
+
+def builder(project: Project, quiet: bool = False):
+    """Makes the art of an effect: Flame FX's builder when it is here."""
+    if modules.has("flame.assets"):
+        from .assets import Builder
+        return Builder(project, quiet=quiet)
+    return NoArt(project)
+
+
+def build_assets(project: Project, eff: Effect, tiers, builder) -> dict[str, dict[str, dict]]:
     """{tier: {asset: result}}. Tiers that share a resolution share the same cached file."""
     used = {l.get("asset") for l in eff.data["layers"]} | {o.get("asset") for q in eff.data.get("quality", {}).values() for o in q.values()}
     used |= {p.get(k) for p in eff.data.get("preview", {}).get("props", []) for k in ("asset", "skin")}
@@ -46,9 +64,10 @@ def build_assets(project: Project, eff: Effect, tiers, builder: Builder) -> dict
     return out
 
 
-def _strip(builder: Builder, r: dict, name: str, i: int, of: int) -> dict:
+def _strip(builder, r: dict, name: str, i: int, of: int) -> dict:
     """One lengthwise strip of a picture. A Beam always shows a whole image across its width, so each strip of a
     splitting ribbon or a wide sheet needs its own part to keep the original picture continuous."""
+    from PIL import Image
     src = r["files"]["image"]
     design = digest("ribbon-half", file_digest(src), i) if of == 2 else digest("picture-band", file_digest(src), i, of)
 
@@ -110,10 +129,12 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
 
 def native_meshes(plan: dict, art: dict[str, dict], cache) -> dict[str, dict]:
     """Extra meshes that carry a renderer look into the game: strips along glowing edges, and simulated water as a run of meshes."""
+    ready = {a: r for a, r in art.items() if r["status"] == "ready"}
+    if not ready:
+        return {}
     from . import native
     from .glb import write_glb
     out = {}
-    ready = {a: r for a, r in art.items() if r["status"] == "ready"}
     used = {a for l in plan["layers"] if "edgeGlow" in l.get("tracks", {}) for a in [l.get("asset"), *(l.get("variants") or [])] if a in ready and ready[a]["kind"] in ("mesh", "fracture")}
     data = {a: read_json(ready[a]["files"].get("mesh") or ready[a]["files"]["fracture"], 128 << 20) for a in used}
     for a, width in native.edge_widths(plan, data).items():
@@ -151,6 +172,8 @@ def mesh_payload(r: dict) -> dict:
 
 def art_payload(path: Path, flipbook: bool) -> dict:
     """Raw RGBA for EditableImage. Studio-only: it lets custom art show before any upload."""
+    import numpy as np
+    from PIL import Image
     im = Image.open(path).convert("RGBA")
     n = min(im.width, 256 if flipbook else ART_PX)
     from .atlas import _resize_premultiplied
@@ -158,12 +181,12 @@ def art_payload(path: Path, flipbook: bool) -> dict:
     return {"width": n, "height": n, "rgba": base64.b64encode(a.tobytes()).decode()}
 
 
-def run(project: Project, eid: str, tiers=TIERS, builder: Builder | None = None, owner: str | None = None, reason: str = "") -> dict:
+def run(project: Project, eid: str, tiers=TIERS, maker=None, owner: str | None = None, reason: str = "") -> dict:
     t0 = time.time()
     eff = project.load(eid)
-    builder = builder or Builder(project)
+    maker = maker or builder(project)
     warnings = [d for d in validate(eff, project) if d.severity != "error"]
-    art = build_assets(project, eff, tiers, builder)
+    art = build_assets(project, eff, tiers, maker)
     mapping = load_owner_map(project, owner)
     out = project.root / "build" / eid
     stage = project.state / "tmp" / f"build-{uuid.uuid4().hex[:8]}"
@@ -181,11 +204,11 @@ def run(project: Project, eid: str, tiers=TIERS, builder: Builder | None = None,
                 write_text(d / "plan.json", json.dumps(p, separators=(",", ":")))
                 write_text(d / "plan.luau", luau.module(p, head))
                 return {"budget": budget(p, art[t])}
-            path, info = builder.cache.get(key, "compile", f"{eid}/{t}", make)
+            path, info = maker.cache.get(key, "compile", f"{eid}/{t}", make)
             plans[t] = read_json(path / "plan.json", 64 << 20)
             budgets[t] = info["budget"]
             shutil.copyfile(path / "plan.luau", pkg / f"{t}.luau")
-        extra = native_meshes(plans["high" if "high" in tiers else tiers[0]], art["high" if "high" in tiers else tiers[0]], builder.cache)
+        extra = native_meshes(plans["high" if "high" in tiers else tiers[0]], art["high" if "high" in tiers else tiers[0]], maker.cache)
         for t in tiers:
             art[t] = {**art[t], **extra}
         table, report = asset_module(eff, art, mapping)
@@ -227,7 +250,7 @@ def run(project: Project, eid: str, tiers=TIERS, builder: Builder | None = None,
         why = next(x for x in report if x["asset"] == r)
         warnings.append(Diagnostic("warning", "asset-pending", f"'{r}' was not made: {why['reason']} The package uses its stand-in.", f"assets.{r}", why.get("fix") or ""))
     return {"effect": eff, "plans": plans, "art": art, "manifest": manifest, "out": out, "revision": rev, "newRevision": new, "warnings": warnings,
-            "stages": builder.cache.log, "seconds": round(time.time() - t0, 2), "builder": builder}
+            "stages": maker.cache.log, "seconds": round(time.time() - t0, 2), "builder": maker}
 
 
 def _init_source(eff: Effect, tiers, head: str, stamp: str) -> str:

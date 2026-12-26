@@ -26,6 +26,7 @@ from pathlib import Path
 from . import SCHEMA_VERSION
 from .core import FlameError, write_text
 from .glb import write_glb
+from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
 
@@ -690,6 +691,38 @@ class Scene:
         if not any(b["id"] == "caster" for b in self.bindings):
             self.bindings.append({"id": "caster", "kind": "character", "onMissing": "freeze", "label": "The R15 character who casts"})
         self.add("pose", 0, None, "caster", "act", clip=self._clip["id"], importance=8)
+
+    def perform(self, clip: str, at=0.0, rate=1.0, seconds=None, travel=True) -> dict:
+        """The caster plays a finished body clip, `clips/<clip>.json`: one made with Flame Motion, or your own. Its named moments become
+        marks of this scene, so `s.blast("hit", ...)` lands with the fist; a name that is taken gets the clip's name in front. Returns
+        {moment: seconds}. A looping clip goes round for `seconds`. Several clips can follow each other. Use this or `act`, not both."""
+        c = load_clip(self.root, clip) if (self.root / "clips" / f"{clip}.json").is_file() else None
+        if c is None:
+            have = sorted(q.stem for q in (self.root / "clips").glob("*.json")) if (self.root / "clips").is_dir() else []
+            raise FlameError(f"There is no clip called '{clip}' in this project.", "unknown-clip", "clip", ("There is: " + ", ".join(have) + ". " if have else "") + "Make one with Flame Motion (flame motion make <id>), or pose the caster with s.act.")
+        if self._clip:
+            raise FlameError("The caster already follows s.act in this scene.", "two-performances", fix="Use s.perform for all of it, or s.act for all of it.")
+        t0 = self.time(at)
+        if not any(b["id"] == "caster" for b in self.bindings):
+            self.bindings.append({"id": "caster", "kind": "character", "onMissing": "freeze", "label": "The R15 character who casts"})
+        T = seconds if seconds and c.get("loop") else c["durationSeconds"] / rate
+        T = min(T, self.seconds - t0 - 1e-3)
+        self.add("pose", t0, T, "caster", "perform", clip=clip, importance=8, **({"rate": rate} if rate != 1 else {}), weight=[[0, 1 if t0 < 0.01 else 0, "smooth"], [min(0.1, T * 0.3), 1], [max(T * 0.7, T - 0.15), 1, "smooth"], [T, 0 if self.seconds - t0 - T > 0.1 else 1]])
+        road = [[q[0] / rate, (q[1], 0, -q[2]), "linear"] for q in c.get("travel", []) if q[0] / rate <= T]
+        if travel and len(road) > 1:
+            next(b for b in self.bindings if b["id"] == "caster")["allowDrive"] = True
+            turns = [[q[0] / rate, (0, q[3], 0), "linear"] for q in c["travel"] if q[0] / rate <= T]
+            self.add("path", t0, T, "caster", "perform-road", keys=road, importance=8, **({"turn": turns} if any(abs(q[1][1]) > 0.01 for q in turns) else {}))
+        out = {}
+        for m in c.get("markers", []):
+            t = t0 + m["time"] / rate
+            if t < self.seconds:
+                name = m["id"] if m["id"] not in self.marks else f"{clip}-{m['id']}"
+                n = 2
+                while name in self.marks:
+                    name, n = f"{clip}-{m['id']}-{n}", n + 1
+                out[m["id"]] = self.mark(name, round(t, 4))
+        return out
 
     def look_of(self, **colors) -> None:
         """What the caster looks like in the preview: colours for head, torso, arms, hands, legs, feet or all; `glow` 0..2; `wears` a list of

@@ -1,0 +1,189 @@
+"""flame motion ...: the commands. Each does one whole step of the work and says what to do next."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import flame.cli_timeline  # noqa: F401  build, install, history and the rest work with Motion alone
+from flame.cli import arg, command, rel
+from flame.core import Diagnostic, FlameError, Result
+
+from .work import Studio
+
+ID = arg("id", help="move ID: lowercase words joined by dashes")
+
+
+def studio(a) -> Studio:
+    return Studio.find(Path(a.project or "."))
+
+
+@command("motion start", "write a starter script for a move, with a first draft of what you ask for", ID, arg("--ask", help="what the person asked for, in their own words"), arg("--weapon", help="sword, dagger, greatsword, hammer, axe, spear, staff"), arg("--stance", help="how the body stands before and after"), arg("--title"))
+def start(a):
+    s = studio(a)
+    f = s.home(a.id) / "move.py"
+    if a.dry_run:
+        return Result("motion start", data={"dryRun": True}, text=[f"{rel(f)} is already there; nothing would change." if f.exists() else f"Would write {rel(f)}."])
+    f = s.starter(a.id, a.ask, a.weapon, a.stance, a.title)
+    return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}, a first draft. Turn it into your move: flame motion blocks lists what there is."], next_action=f"flame motion make {a.id}")
+
+
+@command("motion blocks", "list what a move script can use, or explain some: blocks, stances, weapons, channels, feel, arms", arg("names", nargs="*", help="for example: punch slash, or: stances, weapons, channels, feel, moves, or a group such as fight"))
+def blocks(a):
+    import inspect
+
+    from . import kit
+    from .body import GROUPS
+    B = kit.BLOCKS
+    groups = list(dict.fromkeys(g for g, _, _ in B.values()))
+    lines = lambda n: [f"  m.{kit.signature(n)}", f"      {B[n][1]}"]
+    if not a.names:
+        text = ["What a script can call (m = Move(...)). `at` is the moment that matters, in seconds or as a name (\"hit+0.2\"); the wind-up before it comes by itself.", ""]
+        for g in groups:
+            text += [f"{g}:"] + [x for n, (q, _, _) in B.items() if q == g for x in lines(n)]
+        text += ["", "Move(id, seconds=None, stance=None, weapon=None, title=None, about=''): seconds are worked out when left out", "the whole move: m.feel(bigger=0.5, heavier=0.3), m.pause(at, seconds) a hit stop, m.shake(at, power), m.camera([...]), m.mark(name, at), m.only_upper(), m.stay()",
+                 "more: flame motion blocks stances | weapons | channels | feel | arms | Move"]
+        return Result("motion blocks", data={"blocks": {n: {"group": g, "about": ab, "call": kit.signature(n)} for n, (g, ab, _) in B.items()}, "stances": list(kit.STANCES), "weapons": list(kit.WEAPONS), "feel": list(kit.FEEL)}, text=text)
+    text = []
+    for n in a.names:
+        n = n.partition("(")[0].removeprefix("m.")
+        if n in B:
+            text += lines(n)
+        elif n in groups:
+            text += [f"{n}:"] + [x for k, (g, _, _) in B.items() if g == n for x in lines(k)]
+        elif n in ("stances", "stance"):
+            text += ["stance=, how the body stands before and after; m.stance(at, name) changes it:"] + [f"  {k}: {v[3]}" for k, v in kit.STANCES.items()]
+        elif n in ("weapons", "weapon"):
+            text += ["weapon=, what the right hand holds (drawn in pictures; in the game it is your own tool):"] + [f"  {k}: {'both hands' if v[1] == 2 else 'one hand'}, weight {v[3]:g}, stands as {v[2]}" for k, v in kit.WEAPONS.items()]
+        elif n in ("channels", "poses"):
+            text += ["What a pose in m.keys can say. Degrees, or studs for `at`. Forward, right and up are positive; turning and tilting are positive to the character's left. What a pose leaves out stays as in the stance.",
+                     "  at: x (right), y (up from standing), fwd", "  hips: lean (forward), turn, tilt        chest: bend, twist, side        head: nod (down), look, cock. The head keeps looking ahead whatever the chest does.",
+                     "  arms, r_ or l_ in front: raise (90 level in front, 180 overhead), out (away from the body), roll (90 turns the elbow so the forearm comes across the chest), elbow (0 straight, 140 closed), wrist, flick",
+                     "  aim_r, aim_l: (right, up from the floor, forward), a place this hand points or punches at; it replaces raise and out", "  swing (with a weapon): w_plane (0 level, 45 from the right shoulder to the left hip, 90 straight down), w_angle (0 in front, 140 wound up behind, -100 followed through), w_lag (how far the blade trails the hand), w_reach, w_high, w_hold (0 lets go)",
+                     "  legs: m.foot(side, at, seconds, Spot(x, fwd, y=0, yaw=0, pitch=0, air=False)); from flame_motion.body import Spot. A foot that is not sent anywhere stays planted.",
+                     "  how a pose is reached: flow (pass through), stop (come to rest), hit (arrive fast and go on), snap (arrive fast, stop dead), soft (overshoot a little and settle)", "  all names: " + ", ".join(c for g in GROUPS.values() for c in g)]
+        elif n in ("feel", "words"):
+            text += ["m.feel(word=0..1.5), over the whole move:"] + [f"  {k}: {v}" for k, v in kit.FEEL.items()]
+        elif n == "arms":
+            text += ["from flame_motion.kit import arm; arm(name, \"left\" | \"right\" | \"both\") gives an arm shape for a pose: " + ", ".join(kit.ARMS)]
+        elif n in ("Move", "move", "moves"):
+            text += ["Move" + str(inspect.signature(kit.Move.__init__)).replace("self, ", "").replace(" -> None", "")]
+            text += [f"  m.{k}{str(inspect.signature(getattr(kit.Move, k))).replace('self, ', '').replace('self', '')}\n      {getattr(kit.Move, k).__doc__.splitlines()[0]}" for k in ("feel", "mark", "pause", "shake", "camera", "act", "foot", "go", "only_upper", "stay", "call_fine", "save")]
+        else:
+            raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=_near(n, [*B, *groups, "stances", "weapons", "channels", "feel", "arms", "Move"]))
+        text.append("")
+    return Result("motion blocks", text=text)
+
+
+def _near(n, names) -> str:
+    import difflib
+    near = difflib.get_close_matches(n, names, 3)
+    return ("Did you mean " + ", ".join(near) + "?") if near else "flame motion blocks lists everything."
+
+
+def _told(d: dict) -> list[str]:
+    q = d["measured"]
+    t = [f"{d['id']}: {d['seconds']:g} s" + (", loops" if d["loop"] else "") + f", {d['keys']} keys, version {d['version']}", "  moments: " + (", ".join(f"{k} {v:.2f}" for k, v in d["marks"].items()) or "none"), f"  fastest {'blade' if d['weapon'] else 'hand'} {q['fastest']:g} studs/s at {q['fastestAt']:.2f} s, hips between {q['hipsLow']:g} and {q['hipsHigh']:g} studs, {q['airSeconds']:g} s in the air"]
+    if d["speed"]:
+        t.append(f"  made for {d['speed']:g} studs a second. In the game: play it at rate = real speed / {d['speed']:g}, or the feet slide.")
+    if d["travel"]:
+        x, f, a = d["travel"][-1][1:]
+        t.append(f"  travels {f:.1f} studs forward" + (f", {x:.1f} right" if abs(x) > 0.05 else "") + (f", turns {a:.0f} degrees" if abs(a) > 0.5 else "") + ". The effect moves an anchored NPC along; a player is moved by your game's code.")
+    if not d["effect"]:
+        t.append("  effects/ holds an effect of the same name that Motion did not make, so only the clip was written. Use the clip in that effect.")
+    return t
+
+
+@command("motion make", "run a move's script: write the clip and the effect, draw it, film it, measure it, keep the version", arg("ids", nargs="*", help="one move ID or several"), arg("--all", action="store_true", help="every move of the project"), arg("--no-film", action="store_true"))
+def make(a):
+    s = studio(a)
+    ids = s.ids() if a.all else list(dict.fromkeys(a.ids))
+    if not ids:
+        raise FlameError("Say which move to make.", "missing", "ids", "You have: " + ", ".join(s.ids()) if s.ids() else "Start one: flame motion start <id>")
+    r, failed = Result("motion make", effect=ids[0] if len(ids) == 1 else None, data={"moves": {}}), []
+    if a.dry_run:
+        for i in ids:
+            if not (s.home(i) / "move.py").is_file():
+                raise FlameError(f"There is no move called '{i}'.", "not-found", fix=f"Start one: flame motion start {i}")
+        return Result("motion make", data={"dryRun": True}, text=[f"Would make {', '.join(ids)}: a clip, an effect, a picture and a film each."])
+    for i in ids:
+        try:
+            d = s.make(i, film=not a.no_film, say=lambda t: print(t, file=sys.stderr, flush=True))
+        except FlameError as e:
+            if len(ids) == 1:
+                raise
+            failed.append(i)
+            r.diagnostics += e.diagnostics
+            continue
+        r.data["moves"][i] = d
+        r.outputs += [rel(Path(d[k])) for k in ("film", "picture") if k in d]
+        r.text += _told(d)
+        r.diagnostics += [Diagnostic(**(n | {"path": i})) for n in d["notes"]]
+    if failed:
+        r.status = "failed"
+        r.text.append(f"Not made: {', '.join(failed)}. The reasons are below.")
+        r.next_action = f"flame motion make {failed[0]}"
+    else:
+        r.text.append(f"Open {r.outputs[-1]} and look at every pose: can you tell what it is from the shape alone? Then `flame motion look {ids[0]} --at 0.4,0.5` for one moment up close.")
+        r.next_action = f"flame build {ids[0]}"
+    return r
+
+
+@command("motion look", "draw some moments of a move big, from any side", ID, arg("--at", help="seconds or moments, with commas: 0.4,hit,hit+0.1"), arg("--from", dest="start", type=float, metavar="S", help="every picture of one stretch"), arg("--to", dest="end", type=float, metavar="S"), arg("--view", default="front,side", help="front, side, back, or degrees round the character"), arg("--size", type=int, default=420))
+def look_cmd(a):
+    from . import look
+    s = studio(a)
+    f = s.film_of(a.id)
+    marks = {m["id"]: m["t"] for m in f.clip["markers"]}
+
+    def when(x: str) -> float:
+        import re
+        m = re.fullmatch(r"(.+?)([+-][\d.]+)?", x.strip())
+        try:
+            return float(x)
+        except ValueError:
+            if m and m[1] in marks:
+                return marks[m[1]] + float(m[2] or 0)
+            raise FlameError(f"'{x}' is not a time or a moment of this move.", "unknown-name", "at", "Moments: " + (", ".join(marks) or "none")) from None
+    if a.start is not None or a.end is not None:
+        t0, t1 = a.start or 0.0, a.end if a.end is not None else f.seconds
+        n = max(2, min(24, round((t1 - t0) * 30) + 1))
+        ts = [t0 + (t1 - t0) * i / (n - 1) for i in range(n)]
+    else:
+        ts = [when(x) for x in a.at.split(",")] if a.at else None
+    views = []
+    for v in a.view.split(","):
+        try:
+            views.append((float(v), 8))
+        except ValueError:
+            if v not in look.VIEWS:
+                raise FlameError(f"There is no view '{v}'.", "unknown-name", "view", "Views: " + ", ".join(look.VIEWS) + ", or degrees: 0 is straight in front.") from None
+            views.append(v)
+    p = look.sheet(f, s.out(a.id) / f"{a.id}-look.jpg", views=tuple(views), size=max(160, min(900, a.size)), times=[max(0.0, min(f.seconds, t)) for t in ts] if ts else None)
+    return Result("motion look", outputs=[rel(p)], text=[f"Wrote {rel(p)}. Blue is the character's right side, orange the left; the red dots are the path of the hand or blade."])
+
+
+@command("motion list", "the moves of this project, or finished examples to read", arg("--examples", action="store_true"))
+def list_cmd(a):
+    if a.examples:
+        from . import examples
+        ns = sorted(p.parent.name for p in examples().glob("*/move.py"))
+        return Result("motion list", data={"examples": ns}, text=[f"  {n}   flame guide {n}" for n in ns] or ["There are none in this install."])
+    s = studio(a)
+    ids = s.ids()
+    return Result("motion list", data={"moves": ids}, text=[f"  {i}  versions: {', '.join(str(v['n']) for v in s.versions(i)) or 'not made yet'}" for i in ids] or ["There are no moves yet."], next_action="" if ids else "flame motion start my-move")
+
+
+@command("motion export", "write an .rbxmx for Roblox's Animation Editor, for games that play animations by asset ID", ID, arg("--fps", type=int, default=30))
+def export_cmd(a):
+    s = studio(a)
+    p = s.export(a.id, max(5, min(60, a.fps)))
+    return Result("motion export", outputs=[rel(p)], text=[f"Wrote {rel(p)}: a KeyframeSequence for R15, with its loop, priority and moments.", "It is not uploaded. Insert it in Studio and publish it from the Animation Editor yourself. Flame's own runtime plays the clip without any upload: flame install."])
+
+
+@command("motion back", "bring an older version of a move back; the one you have now is kept too", ID, arg("version", type=int), arg("--no-film", action="store_true"))
+def back(a):
+    s = studio(a)
+    if a.dry_run:
+        return Result("motion back", data={"dryRun": True}, text=[f"Would bring back version {a.version} of {a.id}."])
+    d = s.bring_back(a.id, a.version, film=not a.no_film)
+    return Result("motion back", outputs=[rel(Path(d["picture"]))], text=[f"Version {a.version} is back.", *_told(d)], next_action=f"flame build {a.id}")

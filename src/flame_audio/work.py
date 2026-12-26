@@ -178,6 +178,12 @@ class Studio:
         if clip:
             w = self.watched(self.path(clip), effect)
             seconds, ev = seconds or w["seconds"], w["events"]
+        elif effect:  # no film of it yet: its own moments are enough to begin with
+            fx = self.root / "effects" / effect / "effect.json"
+            if not fx.is_file():
+                raise FlameError(f"There is no effect called '{effect}' in this project.", "not-found", "effect", "Leave effect out, or give the ID of an effect here.")
+            seconds = seconds or read_json(fx).get("durationSeconds")
+            ev = [e for e in study.named(fx) if 0.01 < e["at"] < seconds - 0.01]
         named, asked = (set(re.findall(r"[a-z]+", q.lower())) for q in (f"{sid} {title or ''}", ask or ""))
         small = not clip and not effect and (seconds or 0) <= 3  # "legendary" in the story of a dragon is not a menu
         menu = next((k for k, w in MENU if named & w), None) or (next((k for k, w in MENU if asked & w), None) if len(asked) <= 14 else None) if small else None
@@ -204,7 +210,8 @@ class Studio:
             write_text(f, "\n".join(lines))
             return f
         hits = [e for e in ev if e["kind"] in ("flash", "burst")]
-        big = max(hits, key=lambda e: e["force"])["at"] if hits else round(seconds * 0.4, 2)
+        blow = [e["at"] for e in ev if e["kind"] == "marker" and re.match(r"(hit|cast|strike|land|floor)", e["name"])]
+        big = max(hits, key=lambda e: e["force"])["at"] if hits else blow[-1] if blow else round(seconds * 0.4, 2)
         lines += ["", "# 1. The place, quiet, under everything.", "s.wind(0, speed=0.8)", "", "# 2. What happens. flame audio blocks lists everything there is.", f"s.impact({big}, size=4, material=\"stone\")", "", "s.save()", ""]
         write_text(f, "\n".join(lines))
         return f

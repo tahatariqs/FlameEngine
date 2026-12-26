@@ -42,7 +42,7 @@ Every command takes `--json` for agents and `--help` for its options.
 | Command | Does |
 |---|---|
 | `flame audio watch <clip>` | Pictures with times, and every cut, flash and hit in it; `--from 2.5 --to 3` shows every single frame |
-| `flame audio start <id>` | A starter script; `--clip`, `--effect` (a Flame FX move), `--seconds` |
+| `flame audio start <id>` | A starter script; `--clip`, `--effect` (a move of Flame FX or Flame Motion), `--seconds` |
 | `flame audio blocks [names]` | What a script can call: blocks, `sources`, `processors`, `places`, `words` |
 | `flame audio make <id> ...` | Script, mix, film, pictures, notes. Only what changed is made again. Several IDs or `--all` in one go |
 | `flame audio validate` | Finds mistakes without rendering |
@@ -140,7 +140,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 A generator of your own is one function with the `@source` line above it; it appears in `blocks` and in the checks by itself.
 
-**Room for later modules.** A recipe's `events` are plain names and seconds, so Flame Motion or Flame 2D can hand over theirs the way Flame FX does. A library entry is a folder with a script, a recipe, a picture, a preview and its reasons, so Flame Library can take it in as it is.
+**Room for later modules.** A recipe's `events` are plain names and seconds, so Flame Motion hands over its moments the way Flame FX does, and Flame 2D can too. A library entry is a folder with a script, a recipe, a picture, a preview and its reasons, so Flame Library can take it in as it is.
 
 ## How long it takes
 

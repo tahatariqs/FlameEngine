@@ -1,6 +1,6 @@
 # Handover
 
-Written on 25 December 2026, when the work moved from one long chat into a project. It is for the Claude who continues. [CLAUDE.md](../CLAUDE.md) has the rules; this page has the rest.
+Written on 25 December 2026, when the work moved from one long chat into a project; Flame Motion added on 26 December. It is for the Claude who continues. [CLAUDE.md](../CLAUDE.md) has the rules; this page has the rest.
 
 ## Where things stand
 
@@ -10,17 +10,17 @@ Written on 25 December 2026, when the work moved from one long chat into a proje
 | Flame Audio 0.1.0 | Finished offline. All eight moves have sound, 37 library sounds, export for Roblox |
 | Tests | 760 passed, none skipped, with every optional tool present ([progress.md](progress.md#tests)) |
 | Roblox Studio, a phone | **Never run.** Only a simulated Roblox |
-| Flame Motion | Clips, reaching, paths and cameras exist inside Flame FX, from the first brief. The module for sale is not started |
+| Flame Motion 0.1.0 | Finished offline: about 45 blocks, a guide, six examples, export. No critic round, no blind test and no opinion of the owner yet ([motion.md](motion.md)) |
 | Flame 2D, the control window (GUI), licence keys, a shop page | Not started, on purpose: the owner said to leave them for now |
 
 Everything is in `main`. Nothing lives only in the old chat, except the owner's own reference clips, which stay out of the repository: ask for them if you need them.
 
 ## What comes next
 
-The owner was offered two things and has not chosen yet:
+The owner's PC was broken on 26 December, so the Studio test waits. They asked for Flame Motion in the meantime.
 
 1. **The Studio test (recommended).** It needs the owner's computer with Roblox Studio. The steps are in [studio.md](studio.md): `impact-spray` first, then `black-hole`, then a real phone. The pictures and measurements decide what has to be fixed. Sounds only play after an upload to Roblox; ask before any upload.
-2. **Flame Motion**, the next module. Recipes, events and the library already have a place for it ([audio.md](audio.md#how-it-is-built)).
+2. **A blind test of Flame Motion**: a fresh agent, only the installed product and one sloppy sentence, as was done for the other two. Then the owner's own opinion of the films.
 
 ## What the owner likes
 

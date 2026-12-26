@@ -21,9 +21,17 @@
 
 ## Where this is going
 
-Flame Engine is the base. Modules plug into it, are sold on their own, and each one comes with the engine included. The engine itself is not given away: you get it by buying any module. This repository holds the engine and two modules, **Flame FX** and **Flame Audio**, and `scripts/wheels.py` builds one package for each. Not started, on purpose: **Flame Motion** (animation), **Flame 2D** (interfaces, 2D effects, anime frames), a graphical installer beside the command line, licence keys, and **Flame Library** (finished moves with film, stills and a frame-by-frame breakdown, where people can add their own).
+Flame Engine is the base. Modules plug into it, are sold on their own, and each one comes with the engine included. The engine itself is not given away: you get it by buying any module. This repository holds the engine and three modules, **Flame FX**, **Flame Motion** and **Flame Audio**, and `scripts/wheels.py` builds one package for each. Not started, on purpose: **Flame 2D** (interfaces, 2D effects, anime frames), a graphical installer beside the command line, licence keys, and **Flame Library** (finished moves with film, stills and a frame-by-frame breakdown, where people can add their own).
 
 What that means for work done today: the person using Flame is an AI agent acting for a developer, often with one short sentence to go on, so good defaults matter more than more options. Installing must fetch every tool by itself. Modules will call each other, so keep blocks independent, name moments with markers other modules can hang on, and keep film, stills and strips next to each effect in a form a library could take in.
+
+## Flame Motion: why it is built this way
+
+- **The timeline moved into the base.** Effect files, compiling, revisions, installing and the Luau for bodies, hands, paths and cameras were packed with Flame FX. Motion needs all of them and none of the drawing, so they now ship with the engine. No file changed its place in the repository; `scripts/wheels.py` decides which package it goes into.
+- **Blocks with a moment, not keyframes.** An agent that writes joint angles gives an arm that moves on a body that does not. A block is told when the blow lands and brings the wind-up, the hips, the step and the settling with it.
+- **Feet are planned in the world, not on the body.** They stay where they were put and the legs are solved from there. Sliding feet are the first thing that looks cheap.
+- **Baked to plain clips.** The game needs no new code, and what the picture shows is what the game is given. A move takes a second or two to bake.
+- **The checks find faults, not quality.** They see sliding, floors, flickers, balance and seams. Whether a move is good stays with eyes, and the guide says so.
 
 ## Flame Audio: why it is built this way
 

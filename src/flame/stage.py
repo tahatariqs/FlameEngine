@@ -16,9 +16,7 @@ from .rng import stream
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 DEFAULT_VIEW = {"eye": [13, 9, 17], "target": [0, 3, 0], "fov": 50}
-R15_SIZES = {"Root": (2, 0.4, 1), "Waist": (2, 1.6, 1), "Neck": (1.2, 1.2, 1.2), "LeftShoulder": (1, 1.17, 1), "LeftElbow": (1, 1.05, 1), "LeftWrist": (1, 0.3, 1),
-             "RightShoulder": (1, 1.17, 1), "RightElbow": (1, 1.05, 1), "RightWrist": (1, 0.3, 1), "LeftHip": (1, 1.22, 1), "LeftKnee": (1, 1.19, 1), "LeftAnkle": (1, 0.3, 1),
-             "RightHip": (1, 1.22, 1), "RightKnee": (1, 1.19, 1), "RightAnkle": (1, 0.3, 1)}
+R15_SIZES = motion.SIZES
 
 
 class Stage:
