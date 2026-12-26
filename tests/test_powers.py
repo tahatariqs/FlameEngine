@@ -460,3 +460,44 @@ def test_a_car_that_slides_and_crashes_smokes_in_volume(demo):
     s.save()
     e = Project.find(demo.root).load("slide")
     assert not [d for d in validate(e, Project.find(demo.root)) if d.severity == "error"]
+
+
+def test_a_giant_hand_really_closes(demo):
+    """The outer half of every finger starts where the inner half ends, at every moment, and shut it stands before the body, not beside it."""
+    s = scene(demo.root)
+    s.victim("prey", (0, 3, -20), outfit="king")
+    s.giant_hand("prey", 0.3, 2.0, 12, grab=0.5, face=(0, 1))
+    inner, outer = ([q for q in s.layers if q["id"].startswith(n)] for n in ("giant-finger", "giant-claw"))
+    assert len(inner) == len(outer) == 5
+    for a, b in zip(inner, outer):
+        assert [k[0] for k in a["spin"]] == [k[0] for k in b["move"]]
+        axis, base, tip = np.array(a["spinAxis"]), np.array(a["offset"]), np.array(b["offset"])
+        for (_, angle, *_), (_, to, *_) in zip(a["spin"], b["move"]):
+            w, v = np.radians(angle), tip - base
+            turned = v * np.cos(w) + np.cross(axis, v) * np.sin(w) + axis * (axis @ v) * (1 - np.cos(w))
+            assert np.abs(base + turned - (tip + np.array(to))).max() < 0.05
+    palm = next(q["offset"] for q in s.bindings if q["id"] == inner[0]["binding"])
+    front = [palm[2] + b["offset"][2] + b["move"][-1][1][2] for b in outer[:4]]
+    assert min(front) > -20 + 1.0
+
+
+def test_ice_that_is_to_break_stands_until_it_breaks(demo):
+    s = scene(demo.root)
+    s.crystals(0.2, (0, 0, -20), 30, 12, 1.0, 14, palette="frost", end="shatter")
+    s.crystal(0.2, 1.0, (0, 0, -30), 30, palette="frost", end="shatter")
+    ice = [q for q in s.layers if q["id"].startswith(("spike", "crystal")) and q["kind"] == "shape" and isinstance(q.get("size"), list) and isinstance(q["size"][0], list)]
+    assert len(ice) >= 13 and all(q["size"][-1][1][1] > 0.7 * max(k[1][1] for k in q["size"]) for q in ice)
+    assert any(q["kind"] == "fracture" for q in s.layers)
+    before = len(s.layers)
+    s.crystals(0.2, (0, 0, -20), 30, 12, 1.0, 14, palette="frost")
+    assert all(q["size"][-1][1][1] < 1 for q in s.layers[before:] if q["id"].startswith("spike"))
+
+
+def test_a_first_scene_never_writes_over_finished_work(demo):
+    demo("new", "mine", ok=None)
+    at = demo.root / "effects" / "mine"
+    if not (at / "effect.json").exists():
+        at.mkdir(parents=True, exist_ok=True)
+        (at / "effect.json").write_text("{}")
+    (at / "scene.py").unlink(missing_ok=True)
+    assert demo("make", "mine", ok=None)["exit"] != 0 and not (at / "scene.py").exists()

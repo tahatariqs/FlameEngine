@@ -1,0 +1,128 @@
+{
+ "title": "Tide Breaker",
+ "words": [
+  "water",
+  "sea",
+  "wave",
+  "ocean",
+  "tide",
+  "tsunami",
+  "breathing",
+  "monk",
+  "punch",
+  "splash",
+  "blue",
+  "moon",
+  "river",
+  "swirl",
+  "blast"
+ ],
+ "idea": "A monk draws the sea round him, holds it in one fist, lets it go, and then the sea itself stands up behind the blow and comes down.",
+ "made": [
+  "element",
+  "trail",
+  "great_wave",
+  "liquid",
+  "splash",
+  "ripple",
+  "star",
+  "pull",
+  "ink_frame",
+  "geyser",
+  "hit_shot",
+  "react",
+  "move"
+ ],
+ "how": [
+  "The curls are water.trail along a spiral that a little function writes: turns, radius from wide to narrow, and a height that is low before him and high behind him, so that they never hide him.",
+  "The punch is four trails twisted round each other from his fist to the target.",
+  "s.great_wave is one moving surface that changes its shape: swell, wall, curl, fall. It is 52 studs high and `breaks` exactly at the mark crash.",
+  "Where the lip lands, s.liquid(crash - 0.02, ..., \"crown\") is thrown up: real simulated water, right on the spot where he stood. s.geyser and s.ripple take over behind it.",
+  "The world \"moonlit-sea\" gives a moving sea and a moon. The effect is lit by the same blue."
+ ],
+ "why": [
+  "Three sizes of water: a ribbon, a blast, a mountain. Each one makes the one before it small.",
+  "Long shapes. A few huge strokes with a clear direction look drawn; a hundred little splashes look like noise.",
+  "Half a second under the wave, beside the one it is for, and the camera stays there while it lands.",
+  "The sea lies flat again at the end. The quiet shows how loud it was."
+ ],
+ "frames": [
+  {
+   "t": 0.8,
+   "name": "He draws it in",
+   "what": "A body of water leaves the sea and circles him.",
+   "how": "water.charge and the first curl.",
+   "why": "Water that obeys: that is the whole style."
+  },
+  {
+   "t": 1.45,
+   "name": "It swirls",
+   "what": "Wide strokes swing round him before the moon.",
+   "how": "curl(swirl, ...): 54 points on a spiral.",
+   "why": "He in the middle, the moon behind him: a clear picture to swirl round."
+  },
+  {
+   "t": 2.2,
+   "name": "The one it is for",
+   "what": "The demon braces himself.",
+   "how": "s.cut before the target, s.portrait in red.",
+   "why": "We must know who will be hit."
+  },
+  {
+   "t": 2.75,
+   "name": "One fist",
+   "what": "His face, the fist drawn back, the water winding on to it.",
+   "how": "Three rivers whose heads ride on s.hand(\"right\"), s.star, s.dim.",
+   "why": "Everything big is pulled into something small."
+  },
+  {
+   "t": 3.0,
+   "name": "The punch",
+   "what": "Black ink, a white star before his fist.",
+   "how": "s.ink_frame at the place in front of his fist.",
+   "why": "One drawn frame says: this is the hit."
+  },
+  {
+   "t": 3.35,
+   "name": "It lands",
+   "what": "A twisted river strikes his chest and lifts him.",
+   "how": "Four water.trail, s.hit_shot on \"target\".",
+   "why": "Cause and effect in one shot."
+  },
+  {
+   "t": 3.75,
+   "name": "The sea stands up",
+   "what": "Behind both of them a wall rises and begins to curl.",
+   "how": "s.great_wave from (-52, 0, -52) to (12, 0, -44).",
+   "why": "We thought it was over."
+  },
+  {
+   "t": 4.45,
+   "name": "Under it",
+   "what": "Beside the enemy: the wave stands over him like a cave.",
+   "how": "s.cut(crash - 0.60, ...) to the floor beside him, looking into the curl.",
+   "why": "The picture people pause on."
+  },
+  {
+   "t": 4.72,
+   "name": "It lands on him",
+   "what": "The lip comes down, water is thrown up where he stood, the camera is pushed back.",
+   "how": "s.liquid(..., \"crown\"), s.shot in the same shot until crash + 0.24.",
+   "why": "No cut on the hit: we see it fall on him."
+  },
+  {
+   "t": 4.95,
+   "name": "It breaks",
+   "what": "Jets as high as the picture, a wall of white behind them.",
+   "how": "water.jets, s.splash, s.geyser.",
+   "why": "The largest water of the film, once."
+  },
+  {
+   "t": 6.4,
+   "name": "Flat again",
+   "what": "He drifts past; behind him the one who did it breathes out.",
+   "how": "s.cut low over the sea, s.act \"stand-tall\".",
+   "why": "Winner, loser and a quiet sea in one picture."
+  }
+ ]
+}

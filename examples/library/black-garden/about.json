@@ -1,0 +1,135 @@
+{
+ "title": "Black Garden",
+ "words": [
+  "shadow",
+  "dark",
+  "roots",
+  "curse",
+  "demon",
+  "plant",
+  "grab",
+  "drag",
+  "portal",
+  "violet",
+  "purple",
+  "hole",
+  "grave",
+  "ground",
+  "king",
+  "crown"
+ ],
+ "idea": "A drop falls from his finger and the floor under a king becomes a gate. A black hand as big as a house comes out of it, shuts round him and takes him down; it snaps shut, and only his crown comes back.",
+ "made": [
+  "element",
+  "roots",
+  "giant_hand",
+  "ground_portal",
+  "trail",
+  "ink_frame",
+  "feathers",
+  "upheaval",
+  "sculpt",
+  "react",
+  "portrait"
+ ],
+ "how": [
+  "s.giant_hand does the verb: it breaks out of the ground behind him, stands open for a moment, shuts with a snap and sinks with him (down=True). Every finger has two joints, so it really closes round a body.",
+  "s.ground_portal is the hole: it opens under him, whirls, and shuts by itself.",
+  "s.roots grows the garden behind him: thorns, light that runs inside, taller and taller.",
+  "The camera has three places for one action: from above (it is a hole), low before him (the hand against the sky), from above again (down it goes).",
+  "The crown is the one he wore, taken as a model of its own and thrown by keys: up, fall, bounce, bounce, still.",
+  "A cold light stands on the king, so that his gold stays gold in all the violet."
+ ],
+ "why": [
+  "It starts with one drop. Something small that causes something huge is a story in one second.",
+  "A hole can only be seen from above. From the side it is a line.",
+  "Open, wait, shut. The third of a second in which the hand only stands there is the frightening one.",
+  "The end is a thing, not a glow: a crown that rings on the stone. Everybody understands it."
+ ],
+ "frames": [
+  {
+   "t": 0.4,
+   "name": "The demon",
+   "what": "He points; a violet star lights in his hand.",
+   "how": "s.act \"point\", s.star on s.hand(\"right\").",
+   "why": "The colour of the move is introduced on the villain."
+  },
+  {
+   "t": 1.15,
+   "name": "The floor answers",
+   "what": "A ring races out round a small king far away.",
+   "how": "s.ring at the king, over the demon's shoulder.",
+   "why": "Both people and the distance between them in one picture."
+  },
+  {
+   "t": 1.5,
+   "name": "The garden",
+   "what": "Thorned roots grow up behind him.",
+   "how": "s.roots behind him, taller and taller.",
+   "why": "He is already surrounded when he notices."
+  },
+  {
+   "t": 2.15,
+   "name": "The gate",
+   "what": "From above: the floor is a whirl of violet and black, and he hangs over it.",
+   "how": "s.ground_portal(grab, ...) and s.cut to a high place.",
+   "why": "One look and we know where he will go."
+  },
+  {
+   "t": 2.67,
+   "name": "The hand stands up",
+   "what": "A palm bigger than he is rises behind his back, four claws against the sky.",
+   "how": "s.giant_hand(\"king\", hand, ..., 14), camera on the floor.",
+   "why": "Low camera, small man: that is what makes it big."
+  },
+  {
+   "t": 2.95,
+   "name": "It shuts",
+   "what": "The fingers come down before him, a ring goes out.",
+   "how": "grab=shut - hand: the fingers use \"expo-in\", so the last part is the fastest.",
+   "why": "The snap is felt because the wait came before it."
+  },
+  {
+   "t": 3.3,
+   "name": "Held",
+   "what": "His face between two fingers, the thumb across his legs.",
+   "how": "Camera pushing in from 16 to 13 studs.",
+   "why": "The person in the effect. Without this shot he would be a piece."
+  },
+  {
+   "t": 4.2,
+   "name": "Down",
+   "what": "From above: the whole fist sinks into the whirl with him.",
+   "how": "down=True, camera above, its aim going down with him.",
+   "why": "The hole, the hand and the man are all in the picture the whole way."
+  },
+  {
+   "t": 4.62,
+   "name": "Shut",
+   "what": "The gate closes to a point, dark.",
+   "how": "close=0.30 of s.ground_portal, s.dim.",
+   "why": "One breath, then the hit."
+  },
+  {
+   "t": 4.85,
+   "name": "It bursts",
+   "what": "Violet blades of light as high as a house, slabs stand up round the closed place.",
+   "how": "s.ink_frame, then s.feathers, dark.jets, s.upheaval.",
+   "why": "The biggest shape of the film comes exactly once."
+  },
+  {
+   "t": 5.85,
+   "name": "Something falls",
+   "what": "A golden crown tumbles past the lens.",
+   "how": "s.add(\"shape\", ..., asset=crown) with `move` and `spin` keys, s.clang at every bounce.",
+   "why": "After so much violet the only gold is what is left of him."
+  },
+  {
+   "t": 6.7,
+   "name": "Still",
+   "what": "It lies before us; the demon stands behind it and grins.",
+   "how": "s.cut low over the floor, crown before the lens.",
+   "why": "Cause and result in one last picture."
+  }
+ ]
+}
