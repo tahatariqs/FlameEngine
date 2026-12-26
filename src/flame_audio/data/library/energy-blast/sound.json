@@ -8,7 +8,7 @@
   "events": {"hit": 0.65},
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
   "master": {},
-  "moments": [{"do": "hush", "at": "hit-0.1", "seconds": 0.1, "depth": -34}, {"do": "climax", "at": "hit", "lift": 4}],
+  "moments": [{"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "layers": [
     {
       "name": "energy-blast-gather/rise",
@@ -16,9 +16,9 @@
       "at": "hit-0.6",
       "bus": "abilities",
       "why": "it climbs and quickens",
-      "end": "hit-0.1",
-      "gain": [[0, -13], [0.5, -3]],
-      "params": {"mood": "tech", "size": 5, "power": 1.4}
+      "end": "hit",
+      "gain": [[0, -19], [0.6, -9]],
+      "params": {"mood": "tech", "size": 5, "power": 1.2}
     },
     {
       "name": "energy-blast-gather/ground",
@@ -26,10 +26,20 @@
       "at": "hit-0.6",
       "bus": "destruction",
       "why": "the floor starts to feel it",
-      "end": "hit-0.1",
-      "gain": [[0, -29], [0.5, -14]],
+      "end": "hit",
+      "gain": [[0, -35], [0.6, -20]],
       "fade": [0.1, 0.02],
       "params": {"size": 5}
+    },
+    {
+      "name": "energy-blast-gather/pull",
+      "source": "suck",
+      "at": "hit-0.36",
+      "bus": "abilities",
+      "why": "the air is drawn in",
+      "seconds": 0.36,
+      "gain": -16.0,
+      "params": {"size": 5, "power": 1.2}
     },
     {
       "name": "energy-blast-gather/coils",
@@ -37,10 +47,32 @@
       "at": "hit-0.6",
       "bus": "abilities",
       "why": "coils spinning",
-      "seconds": 0.5,
-      "gain": [[0, -28], [0.3, -17], [0.5, -12]],
+      "seconds": 0.6,
+      "gain": [[0, -34], [0.36, -23], [0.6, -18]],
       "fade": [0.1, 0.02],
-      "params": {"pitch": [[0, 160], [0.5, 620]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+      "params": {"pitch": [[0, 160], [0.6, 620]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+    },
+    {
+      "name": "energy-blast/pull",
+      "source": "suck",
+      "at": "hit-0.5",
+      "bus": "abilities",
+      "why": "one breath in: the air is pulled together and stops dead",
+      "seconds": 0.486,
+      "gain": -9.0,
+      "send": 0,
+      "fade": [0.02, 0.002],
+      "params": {"size": 3}
+    },
+    {
+      "name": "energy-blast/cry",
+      "source": "surge",
+      "at": "hit",
+      "bus": "abilities",
+      "why": "the power itself: a voice tearing downward over a beam with teeth",
+      "seconds": 1.4,
+      "gain": 2.0,
+      "params": {"mood": "tech", "size": 5}
     },
     {
       "name": "energy-blast/kick",
@@ -48,30 +80,20 @@
       "at": "hit",
       "bus": "impacts",
       "why": "the kick of letting go",
-      "seconds": 1.1,
-      "gain": [[0, -2], [0.12, -9], [1.1, -32]],
+      "seconds": 0.8,
+      "gain": [[0, -6], [0.1, -13], [0.8, -34]],
       "chain": [{"fx": "dense", "amount": 0.5}],
-      "params": {"size": 5, "hard": 0.9, "bright": 0.4}
+      "params": {"size": 5, "hard": 0.95, "bright": 0.5}
     },
     {
       "name": "energy-blast/weight",
       "source": "sub",
-      "at": "hit+0.005",
+      "at": "hit+0.002",
       "bus": "impacts",
       "why": "you feel it in the chest",
-      "seconds": 1.1,
-      "gain": -8.0,
-      "params": {"size": 5, "pitch": 75, "turn": 1.6}
-    },
-    {
-      "name": "energy-blast/cry",
-      "source": "surge",
-      "at": "hit",
-      "bus": "abilities",
-      "why": "the power itself, tearing downward as it leaves",
-      "seconds": 1.2,
-      "gain": 4.0,
-      "params": {"mood": "tech", "size": 5}
+      "seconds": 0.85,
+      "gain": -5.0,
+      "params": {"size": 5, "pitch": 62, "turn": 2.2}
     },
     {
       "name": "energy-blast/crack",
@@ -79,8 +101,8 @@
       "at": "hit",
       "bus": "abilities",
       "why": "the air breaks where it starts",
-      "seconds": 0.6,
-      "gain": -5.0,
+      "seconds": 0.5,
+      "gain": -11.0,
       "params": {"mood": "tech", "size": 3.0851693136000478}
     },
     {
@@ -89,21 +111,9 @@
       "at": "hit+0.004",
       "bus": "abilities",
       "why": "all that was gathered, let go",
-      "seconds": 1.4,
-      "gain": [[0, -9], [0.2, -18], [1.4, -36]],
+      "seconds": 1.1,
+      "gain": [[0, -14], [0.2, -23], [1.1, -40]],
       "params": {"mood": "tech", "size": 5, "power": 1.4}
-    },
-    {
-      "name": "energy-blast/stream",
-      "source": "beam",
-      "at": "hit+0.03",
-      "bus": "abilities",
-      "why": "it pours away from the hands",
-      "seconds": 1.4,
-      "gain": [[0, -12], [0.36, -18], [1.4, -40]],
-      "pan": [[0, 0.0], [1.2, 0.45]],
-      "fade": [0.02, 0.2],
-      "params": {"mood": "tech", "size": 5, "rough": 0.6}
     },
     {
       "name": "energy-blast/rush",
@@ -111,9 +121,9 @@
       "at": "hit+0.02",
       "bus": "movement",
       "why": "the air torn open behind it",
-      "seconds": 1.5,
-      "gain": [[0, -13], [0.48, -18], [1.5, -36]],
-      "pan": [[0, 0.0], [1.2, 0.45]],
+      "seconds": 1.7,
+      "gain": [[0, -17], [0.5599999999999999, -23], [1.7, -40]],
+      "pan": [[0, 0.0], [1.4, 0.45]],
       "params": {"size": 7.5, "ring": 0.4, "turn": -1.4}
     },
     {
@@ -122,10 +132,10 @@
       "at": "hit+0.02",
       "bus": "abilities",
       "why": "coils spinning",
-      "seconds": 0.72,
-      "gain": [[0, -17], [0.18, -20], [0.72, -33]],
-      "fade": [0.0, 0.288],
-      "params": {"pitch": [[0, 620], [0.72, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+      "seconds": 0.84,
+      "gain": [[0, -20], [0.21, -23], [0.84, -36]],
+      "fade": [0.0, 0.336],
+      "params": {"pitch": [[0, 620], [0.84, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
     }
   ]
 }
