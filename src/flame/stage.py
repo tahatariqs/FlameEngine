@@ -54,7 +54,8 @@ class Stage:
             y = unit(np.cross(z, x))
             return self.placed(host, t) * CF(P[0, 0] + y * h, np.column_stack([x, y, np.cross(x, y)]))
         if "parent" in spec:  # carried by another binding, for example a blade's tip
-            here = self.binding(spec["parent"], t) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
+            who = motion.JOINT.get(spec.get("part", ""))
+            here = (self.character(t, spec["parent"])[1][who] if who else self.binding(spec["parent"], t)) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
             drive = next((l for l in self.plan["layers"] if l["kind"] == "path" and l["binding"] == bid), None)
             return here * path_pose(drive, max(choreo.own(drive, t), drive["start"])) if drive else here
         path = b.get("path")
@@ -67,6 +68,8 @@ class Stage:
         drive = next((l for l in self.plan["layers"] if l["kind"] == "path" and l["binding"] == bid), None)
         if drive and t >= drive["start"]:
             q = path_pose(drive, choreo.own(drive, t))
+            if drive.get("from"):
+                return self.binding(drive["from"], t) * q
             pos, rot = pos + q.p, rot @ q.r
         return CF(pos, rot)
 
@@ -77,10 +80,11 @@ class Stage:
     def placed(self, l: dict, t: float) -> CF:
         return self.start_frames[l["id"]] if l["space"] == "world" else self.frame(l, t)
 
-    def character(self, t: float):
+    def character(self, t: float, who: str | None = None):
+        """(joints, parts) of the character of the preview, or of another binding that is one."""
         pose = {}
         for l in self.plan["layers"]:
-            if l["kind"] == "pose" and l["start"] <= t:
+            if l["kind"] == "pose" and l["start"] <= t and who in (None, l["binding"]):
                 te = choreo.own(l, t)
                 ct = min((te - l["start"]) * l["rate"], l["clip"]["duration"])
                 w = value(l["tracks"]["weight"], te) if te < l["finish"] else 0
@@ -89,11 +93,12 @@ class Stage:
                     if not l.get("mask") or j in l["mask"]:
                         b = pose.get(j, CF())
                         pose[j] = CF(b.p + (cf.p - b.p) * w, motion.slerp_matrix(b.r, cf.r, w))
-        at = self.cfg.get("character", {})
+        at = {"binding": who} if who else self.cfg.get("character", {})
         root = self.binding(at["binding"], t) if "binding" in at else CF(at.get("position", (0, 0, 0)), euler_yxz(at.get("rotation", (0, 0, 0))))
-        root = CF(root.p + np.array([0, motion.STAND, 0]), root.r)
+        if not any(l["kind"] == "path" and l.get("from") and l["binding"] == at.get("binding") for l in self.plan["layers"]):
+            root = CF(root.p + np.array([0, motion.STAND, 0]), root.r)
         for l in self.plan["layers"]:
-            if l["kind"] == "reach" and l["start"] <= t < l["finish"]:
+            if l["kind"] == "reach" and l["start"] <= t < l["finish"] and who in (None, l["binding"]):
                 tgt = self.binding(l["to"], choreo.wall(l, t)).p if l.get("to") else root.at(l["toOffset"])
                 pose = motion.solve_limb(pose, l["chain"], CF(tgt), value(l["tracks"]["weight"], t), root=root, pole=l.get("pole"))
         return motion.forward(pose, root=root)

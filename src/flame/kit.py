@@ -1218,11 +1218,12 @@ class Scene:
         fat = sum(math.dist(k[1], k[2]) for k in q) / len(q)
         ramp = [mix(p.dark, "#000000", 0.2), mix(p.dark, p.main, 0.7), mix(p.main, p.hot, 0.35), p.hot, "#FFFFFF"]
         shift = lambda k, x: tuple(i + (o - i) * x for i, o in zip(k[1], k[2]))
+        # a few numbers of tongues only: every other one would be another picture to upload
         for j, (lo, hi, h, op, br) in enumerate(((0.5 - wide * 0.5, 0.5 + wide * 0.62, 1.0, 1.0, 1.15), (0.5 - wide * 0.30, 0.5 + wide * 0.95, 0.72, 0.85, 1.0))):
             a, b = self.point(self._name("fire-arc"), (0, 0, 0)), self.point(self._name("fire-arc-tip"), (0, 0, 0))
             self.move(a, t0, [(k[0] - path[0][0], shift(k, lo), "linear") for k in q])
             self.move(b, t0, [(k[0] - path[0][0], shift(k, hi), "linear") for k in q])
-            art = self.paint("fire-arc", 1024, ramp, seed=(3, 11)[j] + self._names.get("fire-arc", 0) % 3, tongues=round(max(4, min(18, seen / (fat * wide) * (1.7, 2.6)[j]))), torn=(0.4, 0.75)[j])
+            art = self.paint("fire-arc", 1024, ramp, seed=(3, 11)[j], tongues=min((5, 8, 12, 17), key=lambda n: abs(math.log(n / max(1.0, seen / (fat * wide) * (1.7, 2.6)[j])))), torn=(0.4, 0.75)[j])
             self.add("trail", t0, T, a, "fire-trail", to=b, asset=art, trailSeconds=round(hold * h, 3), color="#FFFFFF", opacity=[[0, op], [0.75, op], [1, 0]], widthScale=[[0, 0.5], [0.16, 1], [0.7, 0.95], [1, 0.6]], blend="alpha", brightness=br, importance=9 - j * 2, faceCamera=True if face else None)
         tip = self.point(self._name("fire-tip"), (0, 0, 0))
         self.move(tip, t0, [(k[0] - path[0][0], shift(k, 1.0), "linear") for k in q])

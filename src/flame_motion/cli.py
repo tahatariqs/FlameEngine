@@ -80,7 +80,20 @@ def _near(n, names) -> str:
     return ("Did you mean " + ", ".join(near) + "?") if near else "flame motion blocks lists everything."
 
 
+def _told_fight(d: dict) -> list[str]:
+    t = [f"{d['id']}: {d['seconds']:g} s in {len(d['shots'])} shots, {len(d['fighters'])} fighters ({', '.join(d['fighters'])}), version {d['version']}"]
+    if d["effect"]:
+        t.append(f"  effects/{d['id']}/effect.json plays all of it in the game: bodies, places, camera and, with Flame FX, weapons and effects.")
+    else:
+        t.append("  effects/ holds an effect of the same name that Motion did not make, so only the clips were written.")
+    if d["set"]:
+        t.append(f"  build/motion/{d['id']}/set.rbxmx is the set as a model of plain parts, to insert in Studio.")
+    return t
+
+
 def _told(d: dict) -> list[str]:
+    if d.get("fight"):
+        return _told_fight(d)
     q = d["measured"]
     t = [f"{d['id']}: {d['seconds']:g} s" + (", loops" if d["loop"] else "") + f", {d['keys']} keys, version {d['version']}", "  moments: " + (", ".join(f"{k} {v:.2f}" for k, v in d["marks"].items()) or "none"), f"  fastest {'blade' if d['weapon'] else 'hand'} {q['fastest']:g} studs/s at {q['fastestAt']:.2f} s, hips between {q['hipsLow']:g} and {q['hipsHigh']:g} studs, {q['airSeconds']:g} s in the air"]
     if d["speed"]:
@@ -93,7 +106,7 @@ def _told(d: dict) -> list[str]:
     return t
 
 
-@command("motion make", "run a move's script: write the clip and the effect, draw it, film it, measure it, keep the version", arg("ids", nargs="*", help="one move ID or several"), arg("--all", action="store_true", help="every move of the project"), arg("--no-film", action="store_true"))
+@command("motion make", "run a move's script: write the clip and the effect, draw it, film it, measure it, keep the version", arg("ids", nargs="*", help="one move ID or several"), arg("--all", action="store_true", help="every move of the project"), arg("--no-film", action="store_true"), arg("--fx", action="store_true", help="a fight: film it with the effects of Flame FX. Without this you see the movement alone, and that has to be good first"))
 def make(a):
     s = studio(a)
     ids = s.ids() if a.all else list(dict.fromkeys(a.ids))
@@ -107,7 +120,7 @@ def make(a):
         return Result("motion make", data={"dryRun": True}, text=[f"Would make {', '.join(ids)}: a clip, an effect, a picture and a film each."])
     for i in ids:
         try:
-            d = s.make(i, film=not a.no_film, say=lambda t: print(t, file=sys.stderr, flush=True))
+            d = s.make(i, film=not a.no_film, fx=a.fx, say=lambda t: print(t, file=sys.stderr, flush=True))
         except FlameError as e:
             if len(ids) == 1:
                 raise
@@ -117,21 +130,26 @@ def make(a):
         r.data["moves"][i] = d
         r.outputs += [rel(Path(d[k])) for k in ("film", "picture") if k in d]
         r.text += _told(d)
-        r.diagnostics += [Diagnostic(**(n | {"path": i})) for n in d["notes"]]
+        r.diagnostics += [Diagnostic(**(n | {"path": ", ".join(x for x in (i, n.get("path")) if x)})) for n in d["notes"]]
     if failed:
         r.status = "failed"
         r.text.append(f"Not made: {', '.join(failed)}. The reasons are below.")
         r.next_action = f"flame motion make {failed[0]}"
+    elif r.data["moves"][ids[0]].get("fight"):
+        r.text.append(f"Open {r.outputs[-1]}: is it clear in every shot who does what to whom? Then every drawing of the shots that matter: flame motion look {ids[0]} --shot 3 --side")
+        r.next_action = f"flame build {ids[0]}" if a.fx else f"flame motion make {ids[0]} --fx, once the movement alone is good"
     else:
         r.text.append(f"Open {r.outputs[-1]} and look at every pose: can you tell what it is from the shape alone? Then `flame motion look {ids[0]} --at 0.4,0.5` for one moment up close.")
         r.next_action = f"flame build {ids[0]}"
     return r
 
 
-@command("motion look", "draw some moments of a move big, from any side", ID, arg("--at", help="seconds or moments, with commas: 0.4,hit,hit+0.1"), arg("--from", dest="start", type=float, metavar="S", help="every picture of one stretch"), arg("--to", dest="end", type=float, metavar="S"), arg("--view", default="front,side", help="front, side, back, or degrees round the character"), arg("--size", type=int, default=420))
+@command("motion look", "draw some moments of a move big, from any side", ID, arg("--at", help="seconds or moments, with commas: 0.4,hit,hit+0.1"), arg("--from", dest="start", type=float, metavar="S", help="every picture of one stretch"), arg("--to", dest="end", type=float, metavar="S"), arg("--view", default="front,side", help="front, side, back, or degrees round the character"), arg("--size", type=int, default=420), arg("--shot", help="a fight: every drawing of these shots, as the film has them: 3 or 3,4"), arg("--side", action="store_true", help="a fight: also from beside, to judge distances"))
 def look_cmd(a):
     from . import look
     s = studio(a)
+    if s.is_fight(a.id):
+        return _look_fight(a, s)
     f = s.film_of(a.id)
     marks = {m["id"]: m["t"] for m in f.clip["markers"]}
 
@@ -160,6 +178,22 @@ def look_cmd(a):
             views.append(v)
     p = look.sheet(f, s.out(a.id) / f"{a.id}-look.jpg", views=tuple(views), size=max(160, min(900, a.size)), times=[max(0.0, min(f.seconds, t)) for t in ts] if ts else None)
     return Result("motion look", outputs=[rel(p)], text=[f"Wrote {rel(p)}. Blue is the character's right side, orange the left; the red dots are the path of the hand or blade."])
+
+
+def _look_fight(a, s: Studio) -> Result:
+    def numbers(text: str, kind, what: str) -> list:
+        try:
+            return [kind(x) for x in text.split(",")]
+        except ValueError:
+            raise FlameError(f"'{text}' is not {what}.", "bad-value", fix="Give numbers with commas.") from None
+    shots = [k - 1 for k in numbers(a.shot, int, "a shot, or several")] if a.shot else None
+    times = numbers(a.at, float, "a time in seconds, or several") if a.at else None
+    if a.start is not None or a.end is not None:
+        t0, t1 = a.start or 0.0, a.end if a.end is not None else (a.start or 0.0) + 1.0
+        n = max(2, min(24, round((t1 - t0) * 24) + 1))
+        times = [t0 + (t1 - t0) * i / (n - 1) for i in range(n)]
+    p = s.look_fight(a.id, shots, times, a.side, max(240, min(960, a.size + 60)))
+    return Result("motion look", outputs=[rel(p)], text=[f"Wrote {rel(p)}: the shots as the film's camera sees them, without effects" + (", and below each one the same moment from beside." if a.side else ".") + " Seconds count from the cut."])
 
 
 @command("motion list", "the moves of this project, or finished examples to read", arg("--examples", action="store_true"))

@@ -400,3 +400,5 @@ s.clash(A, B, 0.33, ("down", "down"), seconds=2.7, step=0.33, power=1.6)
 A.mood("angry")
 B.mood("angry")
 s.film(0, "knee", angle=-84, high=3, fov=42, roll=-4).film(0.33, "waist", high=2, fov=40, roll=-5, how="in").film(2.92, "waist", high=2, fov=36, roll=-8)
+
+f.save()

@@ -38,9 +38,9 @@ def key(value):
              "in": {"anyOf": [num(), arr(num(), 1, 3)]}, "out": {"anyOf": [num(), arr(num(), 1, 3)]}}, ["t", "v"])]}
 
 
-def track(value):
+def track(value, most=64):
     """A constant, or keys [[time, value, ease], ...]. Times are seconds from layer start, or marker offsets."""
-    return {"anyOf": [value, {"type": "array", "items": key(value), "minItems": 1, "maxItems": 64}]}
+    return {"anyOf": [value, {"type": "array", "items": key(value), "minItems": 1, "maxItems": most}]}
 
 
 def life_keys(value):
@@ -55,7 +55,7 @@ RANGE = lambda lo, hi: {"anyOf": [num(lo, hi), arr(num(lo, hi), 2)]}
 COMMON = {
     "id": ID, "kind": {"type": "string"}, "label": TEXT, "note": TEXT, "enabled": BOOL,
     "binding": ID, "space": {"enum": ["world", "local"]}, "offset": VEC3, "rotation": VEC3,
-    "startMarker": ID, "offsetSeconds": num(-60, 600), "durationSeconds": num(0.001, 600),
+    "startMarker": ID, "cutMarker": ID, "offsetSeconds": num(-60, 600), "durationSeconds": num(0.001, 600),
     "endMarker": ID, "endOffsetSeconds": num(-60, 600),
     "priority": integer(-100, 100), "importance": integer(0, 10), "flash": BOOL,
     "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
@@ -161,14 +161,14 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
     "liquid": ({"asset": ID, "tear": num(0, 2), "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
                ["asset", "durationSeconds|endMarker"]),
     "lens": ({"shape": {"enum": ["hole", "front"]}, "radius": track(num(0, 500)), "strength": track(num(-3, 3)), "width": track(num(0.01, 100)), "twist": track(num(-20, 20))}, ["radius", "strength", "durationSeconds|endMarker"]),
-    "camera": ({"position": track(VEC3), "lookAt": track(VEC3), "fov": track(num(10, 110)), "weight": track(N01),
-                "shake": track(num(0, 5)), "shakeTurn": track(num(0, 15)), "roll": SCALAR_T, "collide": BOOL, "handheld": num(0, 6)}, ["durationSeconds|endMarker"]),
+    "camera": ({"position": track(VEC3, 6000), "lookAt": track(VEC3, 6000), "fov": track(num(5, 110), 6000), "weight": track(N01),
+                "shake": track(num(0, 5), 6000), "shakeTurn": track(num(0, 15)), "roll": track(num(), 6000), "collide": BOOL, "handheld": num(0, 6)}, ["durationSeconds|endMarker"]),
     "pose": ({"clip": ID, "weight": track(N01), "rate": num(0.05, 10), "mask": {"type": "array", "items": TEXT, "maxItems": 40},
               "additive": BOOL}, ["clip"]),
     "reach": ({"chain": {"enum": ["left-hand", "right-hand", "left-foot", "right-foot"]}, "to": {"anyOf": [ID, VEC3]},
                "pole": VEC3, "weight": track(N01)}, ["chain", "to", "durationSeconds|endMarker"]),
-    "path": ({"keys": {"type": "array", "minItems": 2, "maxItems": 64, "items": key(VEC3)}, "bank": num(-5, 5),
-              "face": BOOL, "turn": track(VEC3), "hoverAmount": track(num(0, 5)), "hover": obj({"move": VEC3, "turn": VEC3, "seconds": num(0.1, 60), "phase": num(-100, 100)}, ["move", "seconds"])}, ["keys", "durationSeconds|endMarker"]),
+    "path": ({"keys": {"type": "array", "minItems": 2, "maxItems": 6000, "items": key(VEC3)}, "from": ID, "bank": num(-5, 5),
+              "face": BOOL, "turn": track(VEC3, 6000), "hoverAmount": track(num(0, 5)), "hover": obj({"move": VEC3, "turn": VEC3, "seconds": num(0.1, 60), "phase": num(-100, 100)}, ["move", "seconds"])}, ["keys", "durationSeconds|endMarker"]),
     "spring": ({"stiffness": num(1, 2000), "damping": num(0.05, 4), "limitDegrees": num(0, 120),
                 "joints": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 40}},
                ["joints", "durationSeconds|endMarker"]),
@@ -211,10 +211,10 @@ def effect_schema() -> dict:
         "rhythm": obj({"beatSeconds": num(0.05, 5)}, ["beatSeconds"]),
         "loop": obj({"from": ID, "to": ID}, ["from", "to"]),
         "anchor": ID, "locks": {"type": "array", "items": TEXT, "maxItems": 100},
-        "bindings": {"type": "array", "items": BINDING, "maxItems": 48},
+        "bindings": {"type": "array", "items": BINDING, "maxItems": 400},
         "assets": {"type": "array", "items": ASSET, "maxItems": 200},
-        "markers": {"type": "array", "items": MARKER, "minItems": 1, "maxItems": 64},
-        "layers": {"type": "array", "items": {"type": "object"}, "minItems": 1, "maxItems": 400},
+        "markers": {"type": "array", "items": MARKER, "minItems": 1, "maxItems": 200},
+        "layers": {"type": "array", "items": {"type": "object"}, "minItems": 1, "maxItems": 4000},
         "quality": obj({t: tier for t in ("low", "medium", "high", "emergency")}),
         "preview": {"type": "object"}, "auditExceptions": {"type": "object"},
     }, ["schemaVersion", "id", "seed", "durationSeconds", "markers", "layers"])

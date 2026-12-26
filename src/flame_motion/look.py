@@ -15,11 +15,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 from flame import avatar
 from flame.core import FlameError
-from flame.motion import R15, SIZES, STAND, compile_clip, forward, solve_clip
+from flame.motion import R15, STAND, compile_clip, forward, solve_clip
 from flame.raster import Canvas
 from flame.xform import CF, axis_angle, euler_yxz, look_at, unit
 
-from .kit import WEAPONS, _pick
+from .kit import WEAPONS
 
 SKIN, LEFT, RIGHT, LEGS, SHOE = (0.95, 0.80, 0.60), (0.95, 0.52, 0.22), (0.20, 0.52, 0.86), (0.23, 0.25, 0.33), (0.12, 0.13, 0.17)
 GRIP = axis_angle((1, 0, 0), math.radians(-33))  # a held thing points this way out of the hand
@@ -494,30 +494,3 @@ def snapshot(f, shot, t: float, w=480, h=270, cam=None, props=True, stage=None, 
     paint(cv, scene_shapes(shot, i))
     out = cv.finish()
     return out if over == 1 else np.asarray(Image.fromarray(out).resize((w, h), Image.LANCZOS))
-
-
-def strip(f, shot, out: Path, times=None, n: int = 12, w=384, h=216, per=4, side=False) -> Path:
-    """A shot as a sheet of pictures through its own camera, and with `side` from a still one beside it."""
-    n = min(n, len(shot.ts))
-    ts = times or [shot.ts[round(k * (len(shot.ts) - 1) / max(1, n - 1))] for k in range(n)]
-    rows = math.ceil(len(ts) / per)
-    H = h * (2 if side else 1)
-    im = Image.new("RGB", (per * w, rows * H), (16, 17, 22))
-    d = ImageDraw.Draw(im)
-    for k, t in enumerate(ts):
-        x, y = k % per * w, k // per * H
-        im.paste(Image.fromarray(snapshot(f, shot, t, w - 3, h - 3)), (x, y))
-        if side:
-            i = shot.drawing(t)
-            ps = [shot.frames(a, i)["Root"].p for a in shot.acts.values()]
-            mid = np.mean(ps, axis=0)
-            along = ps[-1] - ps[0] if len(ps) > 1 else np.array([0, 0, 1.0])
-            along = np.array([along[0], 0, along[2]])
-            along = along / (np.linalg.norm(along) or 1) if np.linalg.norm(along) > 0.3 else np.array([0, 0, 1.0])
-            far = max(9.0, 1.15 * float(np.linalg.norm(ps[-1] - ps[0])) + 6)
-            eye = mid + np.array([along[2], 0.12, -along[0]]) * far
-            im.paste(Image.fromarray(snapshot(f, shot, t, w - 3, h - 3, cam=(look_at(eye, np.array([mid[0], max(2.4, mid[1]), mid[2]])), 40.0), props=False, stage="day")), (x, y + h))
-        d.text((x + 6, y + 4), f"{shot.name}  {t:.2f}", fill=(255, 226, 140), font=_font(13))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out, quality=88)
-    return out

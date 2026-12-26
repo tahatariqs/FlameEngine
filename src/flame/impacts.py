@@ -19,8 +19,11 @@ DUSTY = {"step", "land", "fall", "stomp", "slide"}
 
 
 def _dust(m: dict, colors: dict) -> str:
-    """Dust has the colour of what it comes off, but pale and dry."""
-    return mix(mix(m["surface"], "#B8A890", 0.62), "#FFFFFF", 0.12) if m.get("surface") else colors["dust"]
+    """Dust has the colour of what it comes off, but pale and dry. Floors that are nearly alike share one: each colour is a picture of its own."""
+    if not m.get("surface"):
+        return colors["dust"]
+    c = mix(mix(m["surface"], "#B8A890", 0.62), "#FFFFFF", 0.12)
+    return "#" + "".join(f"{min(255, round(int(c[i:i + 2], 16) / 20) * 20):02X}" for i in (1, 3, 5))
 
 
 def _hit(s, m, c):
@@ -142,7 +145,7 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
     """Puts an effect on every moment that deserves one and gives back which ones got it. `colors` changes "dust", "trail", "hit" or "sparks";
     `styles` = {kind: function(scene, moment, colors)} makes a kind your own, {kind: None} leaves it out."""
     c, how, got = {**QUIET, **(colors or {})}, {**BLOCKS, **(styles or {})}, []
-    names, dust = set(), []
+    names, dust = set(s.marks), []
     for m in chosen(moments, swings):
         f = how.get(m["kind"])
         if f is None or m["t"] >= s.seconds - 0.05:
@@ -173,3 +176,19 @@ def scene(id: str, moments: list[dict], seconds: float, tail: float = 0.0, **k) 
     s = Scene(id, seconds=seconds + tail, world="void", caster=None, root=root, palette="#E8E2D8")
     answer(s, moments, **k)
     return s if s.layers else None
+
+
+def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prompt: str = "", tail: float = 0.6, **k) -> Scene:
+    """The effects of a film with cuts as one scene: `shots` = [(start, end, moments with seconds from the start of the film), ...]. At a cut
+    everything that is still in the air is gone, as in a film, and does not burn on in the next picture."""
+    total = shots[-1][1]
+    s = Scene(id, seconds=total, world="void", caster=None, root=root, palette="#E8E2D8", title=title, prompt=prompt)
+    for i, (a, _, _) in enumerate(shots):
+        s.mark(f"shot-{i + 1}", a)
+    for i, (_, b, moments) in enumerate(shots):
+        n, s.seconds = len(s.layers), min(total, b + tail)
+        answer(s, moments, **k)
+        for l in s.layers[n:] if b < total else ():
+            l["cutMarker"] = f"shot-{i + 2}"
+    s.seconds = total
+    return s

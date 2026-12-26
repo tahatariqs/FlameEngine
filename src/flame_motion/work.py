@@ -103,9 +103,7 @@ def save(m: Move) -> Path:
     write_json(root / "clips" / f"{m.id}.json", clip)
     load_clip(root, m.id)
     folder = root / "effects" / m.id
-    ours = not (folder / "scene.py").exists()
-    if ours and (folder / "effect.json").is_file():
-        ours = any(MADE_BY in a for a in read_json(folder / "effect.json").get("request", {}).get("assumptions", []))
+    ours = _ours(folder)
     if ours:
         write_json(folder / "effect.json", effect(m, clip, facts["travel"], facts["speed"]))
     film = look.Film(clip, facts)
@@ -113,6 +111,43 @@ def save(m: Move) -> Path:
     out = root / "build" / "motion" / m.id
     write_json(out / "move.json", facts | {"effect": ours, "notes": [n.as_dict() for n in found], "marks": {k["id"]: k["time"] for k in clip["markers"]}, "keys": len(clip["keys"]), "seconds": clip["durationSeconds"], "measured": check.measures(film, rows)})
     return root / "clips" / f"{m.id}.json"
+
+
+def save_fight(f) -> Path:
+    """A scene of several: a clip for each fighter, one effect that plays all of it, the set as a model, and a report."""
+    from . import game
+    root = Path(os.environ.get("FLAME_MOTION_ROOT") or find_root(Path.cwd()))
+    if not ID.match(f.id):
+        raise FlameError(f"'{f.id}' is not a valid fight ID.", "invalid-id", fix="Use lowercase words joined by dashes.")
+    game.ready(f)
+    P = game.pieces(f, f.script)
+    clips, d = game.assemble(f, P, root)
+    for c in clips:
+        write_json(root / "clips" / f"{c['id']}.json", c)
+        load_clip(root, c["id"])
+    folder = root / "effects" / f.id
+    ours = _ours(folder)
+    if ours:
+        write_json(folder / "effect.json", d)
+    out = root / "build" / "motion" / f.id
+    if f.props:
+        write_text(out / "set.rbxmx", game.set_model(f))
+    write_json(out / "move.json", {"id": f.id, "title": f.title, "about": f.about, "fight": True, "effect": ours, "set": bool(f.props), "seconds": f.seconds, "fighters": list(f.fighters), "keys": sum(len(c["keys"]) for c in clips),
+                                   "shots": [{"name": s.name, "start": round(s.start, 4), "seconds": s.seconds, "best": _best(p["moments"], s.seconds)} for s, p in zip(f.shots, P)], "notes": [n.as_dict() for n in game.check(f, P)]})
+    return folder / "effect.json"
+
+
+def _best(found: list, end: float) -> float:
+    """The second of a shot that shows best what it is about: just after its strongest contact, or its middle."""
+    hard = [m for m in found if m["kind"] not in ("step", "slide", "swing", "stroke", "burn", "string") and m["t"] < end - 0.05]
+    return round(min(end - 0.02, max(hard, key=lambda m: m["power"])["t"] + 0.04), 3) if hard else round(end / 2, 3)
+
+
+def _ours(folder: Path) -> bool:
+    """Whether Motion made this effect, or may make it."""
+    if (folder / "scene.py").exists():
+        return False
+    return not (folder / "effect.json").is_file() or any(MADE_BY in a for a in read_json(folder / "effect.json").get("request", {}).get("assumptions", []))
 
 
 class Studio:
@@ -143,7 +178,7 @@ class Studio:
         report = self.out(mid) / "move.json"
         report.unlink(missing_ok=True)
         env = os.environ | {"PYTHONPATH": os.pathsep.join(x for x in (str(Path(__file__).resolve().parents[1]), os.environ.get("PYTHONPATH")) if x), "PYTHONIOENCODING": "utf-8", "FLAME_MOTION_ROOT": str(self.root)}
-        r = subprocess.run([sys.executable, "-m", "flame_motion.runner", str(script)], cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+        r = subprocess.run([sys.executable, "-m", "flame_motion.runner", str(script)], cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1200)
         if r.returncode == 3:
             import json
             e = json.loads(r.stderr.strip().splitlines()[-1])
@@ -156,14 +191,20 @@ class Studio:
             raise FlameError(f"moves/{mid}/move.py wrote no move called '{mid}'.", "no-move", fix=f'Start it with m = Move("{mid}") and end it with m.save().')
         return read_json(report)
 
+    def is_fight(self, mid: str) -> bool:
+        f = self.home(mid) / "move.py"
+        return f.is_file() and re.search(r"^from flame_motion(\.fight)? import .*\bFight\b", f.read_text(encoding="utf-8"), re.M) is not None
+
     def film_of(self, mid: str) -> look.Film:
         f = self.out(mid) / "move.json"
         if not f.is_file():
             self.run(mid)
         return look.Film(load_clip(self.root, mid), read_json(f))
 
-    def make(self, mid: str, film: bool = True, say=lambda text: None) -> dict:
+    def make(self, mid: str, film: bool = True, say=lambda text: None, fx: bool = False) -> dict:
         d = self.run(mid)
+        if d.get("fight"):
+            return self._make_fight(mid, d, film, fx, say)
         f, out = look.Film(load_clip(self.root, mid), d), self.out(mid)
         d["picture"] = str(look.sheet(f, out / f"{mid}.jpg"))
         if film:
@@ -172,9 +213,43 @@ class Studio:
         d["version"] = self.keep(mid)
         return d
 
+    def _make_fight(self, mid: str, d: dict, film: bool, fx: bool, say) -> dict:
+        from . import room
+        script, out = self.home(mid) / "move.py", self.out(mid)
+        d["picture"] = str(room.board(script, out / f"{mid}.jpg", [(k, [q["best"]]) for k, q in enumerate(d["shots"])]))
+        if film:
+            say("Filming it. A long fight takes some minutes...")
+            d["film"] = str(room.film(script, out / f"{mid}{'' if fx else '-movement'}.mp4", fx=fx))
+        d["version"] = self.keep(mid)
+        return d
+
+    def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480) -> Path:
+        """Drawings of some shots as the film's camera sees them, and with `side` from beside as well. Times count from the start of the
+        fight, or of the shot when one shot is asked for."""
+        from . import fight, room
+        script = self.home(mid) / "move.py"
+        f = fight.load(script)
+        if shots is None and times is None:
+            want = [(k, [s.seconds / 2]) for k, s in enumerate(f.shots)]
+        elif times is None:
+            want = [(k, None) for k in shots]
+        elif shots:
+            want = [(shots[0], times)]
+        else:
+            want = []
+            for t in times:
+                k = max(0, sum(1 for s in f.shots if s.start <= t + 1e-6) - 1)
+                if want and want[-1][0] == k:
+                    want[-1][1].append(t - f.shots[k].start)
+                else:
+                    want.append((k, [t - f.shots[k].start]))
+        return room.board(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side)
+
     def export(self, mid: str, fps: int = 30) -> Path:
         """An .rbxmx for the Animation Editor, for games that play animations by their own asset ID."""
         d = self.run(mid)
+        if d.get("fight"):
+            raise FlameError("A fight is not one animation: its bodies, places and camera belong together.", "is-fight", mid, f"flame build {mid}, then flame install {mid} --into <game>. Flame's runtime plays it without any upload.")
         clip = compile_clip(load_clip(self.root, mid))
         text = keyframe_sequence(clip, fps, PRIORITY[d["priority"]], d["mask"])
         return write_text(self.out(mid) / f"{mid}.rbxmx", text)
@@ -189,7 +264,7 @@ class Studio:
         n = (old[-1]["n"] if old else 0) + 1
         to = self.out(mid) / "versions" / str(n)
         to.mkdir(parents=True, exist_ok=True)
-        for f in (script, self.root / "clips" / f"{mid}.json", self.out(mid) / f"{mid}.jpg"):
+        for f in (script, self.root / "clips" / f"{mid}.json", self.out(mid) / f"{mid}.jpg"):  # a fight has no clip of its own name: its clips come back with the script
             if f.is_file():
                 shutil.copy2(f, to / ("clip.json" if f.suffix == ".json" else f.name))
         write_json(to / "version.json", {"n": n, "digest": now})

@@ -31,6 +31,7 @@ R15 = {
 }
 PART = {"Root": "LowerTorso", "Waist": "UpperTorso", "Neck": "Head", **{f"{s}{j}": f"{s}{p}" for s in ("Left", "Right") for j, p in
         (("Shoulder", "UpperArm"), ("Elbow", "LowerArm"), ("Wrist", "Hand"), ("Hip", "UpperLeg"), ("Knee", "LowerLeg"), ("Ankle", "Foot"))}}
+JOINT = {p: j for j, p in PART.items()}
 CHAINS = {"left-hand": ("LeftShoulder", "LeftElbow", "LeftWrist", 1), "right-hand": ("RightShoulder", "RightElbow", "RightWrist", 1),
           "left-foot": ("LeftHip", "LeftKnee", "LeftAnkle", -1), "right-foot": ("RightHip", "RightKnee", "RightAnkle", -1)}
 POLES = {"left-hand": (-0.35, -0.3, 1), "right-hand": (0.35, -0.3, 1), "left-foot": (0, 0.1, -1), "right-foot": (0, 0.1, -1)}
@@ -41,10 +42,10 @@ STAND = 3.0  # root part height above the floor for these proportions
 
 ROT = {"anyOf": [S.VEC3, S.obj({"rot": S.VEC3, "move": S.VEC3})]}
 CLIP_SCHEMA = S.obj({
-    "id": S.ID, "title": S.TEXT, "rig": {"enum": ["r15"]}, "durationSeconds": S.num(0.05, 60), "loop": S.BOOL,
-    "keys": {"type": "array", "minItems": 1, "maxItems": 2000, "items": S.obj({"t": S.num(0, 60), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
+    "id": S.ID, "title": S.TEXT, "rig": {"enum": ["r15"]}, "durationSeconds": S.num(0.05, 120), "loop": S.BOOL,
+    "keys": {"type": "array", "minItems": 1, "maxItems": 6000, "items": S.obj({"t": S.num(0, 120), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
              "pose": {"type": "object", "propertyNames": {"enum": list(R15)}, "additionalProperties": ROT}}, ["t", "pose"])},
-    "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 60)}, ["id", "time"])},
+    "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 120)}, ["id", "time"])},
     "contacts": {"type": "array", "maxItems": 40, "items": S.obj({"limb": {"enum": list(CHAINS)}, "from": S.num(0, 60), "to": S.num(0, 60), "flat": S.BOOL}, ["limb", "from", "to"])},
     "travel": {"type": "array", "maxItems": 64, "items": {"type": "array", "prefixItems": [S.num(0, 60), S.num(-400, 400), S.num(-400, 400), S.num(-3600, 3600)], "minItems": 4, "maxItems": 4}},  # where the whole character walks to: seconds, right, forward, degrees to the left
 }, ["id", "rig", "durationSeconds", "keys"])
@@ -88,6 +89,7 @@ def compile_clip(c: dict) -> dict:
     for tr in joints.values():
         if not any(tr["p"]):
             del tr["p"]
+    joints = _packed(joints)
     out = {"id": c["id"], "duration": c["durationSeconds"], "loop": c.get("loop", False), "joints": joints,
            "move": compile_curve(move or [{"t": 0, "v": [0, 0, 0], "ease": "linear"}], 3),
            "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": []}
@@ -102,11 +104,69 @@ def compile_clip(c: dict) -> dict:
     return out
 
 
+LONG = 120  # from so many poses on a clip is kept as text: a fight of a minute would fill megabytes with numbers
+
+
+def _digits(xs) -> str:
+    """Numbers from -1 to 1 as three characters each, 90 values a character: exact to a hundred-thousandth, and plain text in a script."""
+    out = []
+    for x in xs:
+        n = max(0, min(728999, round((float(x) + 1) * 364499.5)))
+        for d in (n // 8100, n // 90 % 90, n % 90):
+            out.append(chr(35 + d + (d > 56)))
+    return "".join(out)
+
+
+def _packed(joints: dict) -> dict:
+    """Long tracks with every joint in every pose: one list of times for all, the turns as quaternions in text."""
+    from .xform import quaternion
+    first = next(iter(joints.values()), None)
+    if first is None or len(first["t"]) < LONG or any(tr["t"] != first["t"] or tr["e"] != first["e"] for tr in joints.values()):
+        return joints
+    out = {}
+    for j, tr in joints.items():
+        q = []
+        for i in range(len(tr["t"])):
+            w, *v = quaternion(np.array(tr["m"][i * 9:i * 9 + 9]).reshape(3, 3))
+            q += [-x for x in v] if w < 0 else v
+        out[j] = {"q": _digits(q)}
+        if "p" in tr:  # studs, seldom more than one
+            out[j]["o"] = _digits(max(-1.0, min(1.0, x / 4)) for x in tr["p"])
+    return {"": {"t": first["t"], "e": first["e"]}, **out}
+
+
+_open: dict = {}
+
+
+def opened(joints: dict) -> dict:
+    """The tracks of a clip with their numbers, however they were kept."""
+    if "" not in joints:
+        return joints
+    k = id(joints)
+    if k not in _open or _open[k][0] is not joints:
+        def nums(s):
+            d = np.frombuffer(s.encode(), np.uint8).astype(int) - 35
+            d = (d - (d > 56)).reshape(-1, 3)
+            return (d @ (8100, 90, 1)) / 364499.5 - 1
+        out = {}
+        for j, tr in joints.items():
+            if j:
+                v = nums(tr["q"]).reshape(-1, 3)
+                w = np.sqrt(np.maximum(0, 1 - (v * v).sum(1)))
+                x, y, z = v.T
+                M = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], 1)
+                out[j] = {**joints[""], "m": M.reshape(-1).tolist(), **({"p": (nums(tr["o"]) * 4).tolist()} if "o" in tr else {})}
+        if len(_open) > 8:
+            _open.clear()
+        _open[k] = joints, out
+    return _open[k][1]
+
+
 def pose_at(clip: dict, t: float) -> dict[str, CF]:
     if clip["loop"]:
         t = t % clip["duration"]
     out = {}
-    for j, tr in clip["joints"].items():
+    for j, tr in opened(clip["joints"]).items():
         T, off = tr["t"], tr.get("p")
         M = lambda i: np.array(tr["m"][i * 9:i * 9 + 9]).reshape(3, 3)
         O = lambda i: np.array(off[i * 3:i * 3 + 3]) if off else np.zeros(3)

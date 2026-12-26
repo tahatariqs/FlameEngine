@@ -2,7 +2,6 @@
 deep every pixel is and where the camera stood; the effect then stands in that room, goes behind who is in front of it, and glows."""
 from __future__ import annotations
 
-import math
 
 import numpy as np
 

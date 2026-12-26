@@ -7,13 +7,15 @@ other one really is at that drawing. Places in the scene are (right, up, forward
 from __future__ import annotations
 
 import math
+import os
+import sys
 from bisect import bisect_right
 from pathlib import Path
 
 import numpy as np
 
 from flame.core import FlameError
-from flame.motion import CHAINS, POLES, R15, SIZES, STAND, forward, solve_limb
+from flame.motion import CHAINS, POLES, R15, STAND, forward, solve_limb
 from flame.xform import CF, axis_angle, euler_yxz, look_at, slerp_matrix, unit
 
 from . import body as B
@@ -623,6 +625,9 @@ class Fight:
         self.set: dict = {}
         if MADE:
             MADE.append(self)
+        who = sys._getframe(1)
+        self.script = os.path.abspath(who.f_code.co_filename)  # every shot is worked out by a program of its own, which reads the script again
+        self.again = who.f_globals.get("__name__") == "__mp_main__"
         self.space: tuple | None = None
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
@@ -718,7 +723,7 @@ class Fight:
 
     def save(self) -> Path:
         """Writes the clips, the effect file that plays all of it in a game, and what the pictures need."""
-        if MADE:  # only read
+        if MADE or self.again:  # only read
             return Path()
         from . import work
         return work.save_fight(self)

@@ -155,6 +155,9 @@ function Track.camera(cast: any, layer: any, live: any)
 			if c.done then
 				return
 			end
+			if cast.shown and layer.start <= cast.shown then -- a film cut: the camera cuts on the frame on which the bodies do
+				t = math.min(t, cast.shown)
+			end
 			if not c:held() then
 				c:drop()
 				return

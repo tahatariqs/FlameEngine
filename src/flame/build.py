@@ -202,12 +202,16 @@ def run(project: Project, eid: str, tiers=TIERS, maker=None, owner: str | None =
             def make(d, t=t):
                 p = compile_tier(eff, t, project, art[t])
                 write_text(d / "plan.json", json.dumps(p, separators=(",", ":")))
-                write_text(d / "plan.luau", luau.module(p, head))
+                for name, text in luau.split_module(_slim(p), t, head).items():
+                    write_text(d / "scripts" / f"{name}.luau", text)
                 return {"budget": budget(p, art[t])}
             path, info = maker.cache.get(key, "compile", f"{eid}/{t}", make)
             plans[t] = read_json(path / "plan.json", 64 << 20)
             budgets[t] = info["budget"]
-            shutil.copyfile(path / "plan.luau", pkg / f"{t}.luau")
+            for script in (path / "scripts").iterdir():
+                shutil.copyfile(script, pkg / script.name)
+        for c in {l["clip"]["id"]: l["clip"] for p in plans.values() for l in p["layers"] if l["kind"] == "pose" and "" in l["clip"]["joints"]}.values():
+            write_text(pkg / f"Clip_{c['id']}.luau", luau.compact_module(c, head))
         extra = native_meshes(plans["high" if "high" in tiers else tiers[0]], art["high" if "high" in tiers else tiers[0]], maker.cache)
         for t in tiers:
             art[t] = {**art[t], **extra}
@@ -251,6 +255,11 @@ def run(project: Project, eid: str, tiers=TIERS, maker=None, owner: str | None =
         warnings.append(Diagnostic("warning", "asset-pending", f"'{r}' was not made: {why['reason']} The package uses its stand-in.", f"assets.{r}", why.get("fix") or ""))
     return {"effect": eff, "plans": plans, "art": art, "manifest": manifest, "out": out, "revision": rev, "newRevision": new, "warnings": warnings,
             "stages": maker.cache.log, "seconds": round(time.time() - t0, 2), "builder": maker}
+
+
+def _slim(plan: dict) -> dict:
+    """The plan as a script holds it: a long clip gets a script of its own, or every quality tier would carry all of it."""
+    return {**plan, "layers": [{**l, "clip": l["clip"]["id"]} if l["kind"] == "pose" and "" in l["clip"]["joints"] else l for l in plan["layers"]]}
 
 
 def _init_source(eff: Effect, tiers, head: str, stamp: str) -> str:

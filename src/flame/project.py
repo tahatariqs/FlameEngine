@@ -296,7 +296,9 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
         err("unknown-binding", f"Binding '{layer.get('binding')}' is not declared.", "binding", "Bindings: " + ", ".join(bindings))
     if isinstance(full.get("to"), str) and full["to"] not in bindings:
         err("unknown-binding", f"'{full['to']}' is not a binding.", "to")
-    for f in ("startMarker", "endMarker"):
+    if "from" in full and full["from"] not in bindings:
+        err("unknown-binding", f"'{full['from']}' is not a binding.", "from")
+    for f in ("startMarker", "endMarker", "cutMarker"):
         if f in full and full[f] not in eff.markers:
             err("unknown-marker", f"Marker '{full[f]}' does not exist.", f, "Markers: " + ", ".join(eff.markers))
     if "asset" in full:

@@ -151,7 +151,6 @@ def _pairs(who, what) -> tuple:
 
 def meant(shot, t: float) -> dict:
     """Contacts that are wanted at a time: {(who, joint number or 100 for the weapon): share}."""
-    from .fight import Act
     out = {}
     acts = list(shot.acts.values())
     for n, a in enumerate(acts):
@@ -413,10 +412,10 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None
     d0 = depth(C[:, I], R[:, I], H[I], C[:, K], R[:, K], H[K])[0] - S
     if d0.max(initial=-1) <= 0.0 and not any((d > 0).any() for d in sweep(C, R)) and not np.abs(q).any() and not any(np.abs(x).any() for x, _ in ties):
         return bodies, q, 0.0
-    best, lam = None, 1e-3
+    lam = 1e-3
     eye = np.eye(N * NP) * 1e-4
     use = d0 > -0.9
-    r, D = off(q[None], use)
+    r, _ = off(q[None], use)
     cost = float((r**2).sum())
     for n_ in range(tries):
         rr, _ = off(np.concatenate([q[None], q + eye]), use)
@@ -426,14 +425,14 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None
             step = -np.linalg.solve(A + lam * np.diag(np.diag(A) + 1e-3), g)
             step = np.clip(step, -0.5, 0.5)
             z = np.clip(q + step, lo, hi)
-            r2, D2 = off(z[None], use)
+            r2, _ = off(z[None], use)
             c2 = float((r2**2).sum())
             if c2 < cost:
                 break
             lam *= 6
         else:
             break
-        gain, q, cost, D, lam = cost - c2, z, c2, D2, max(1e-5, lam / 4)
+        gain, q, cost, lam = cost - c2, z, c2, max(1e-5, lam / 4)
         if gain < 1e-3 * max(1.0, cost):
             break
     C, R = boxes(q[None])

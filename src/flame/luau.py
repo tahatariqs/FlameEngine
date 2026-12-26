@@ -80,6 +80,30 @@ def module(v, header: str) -> str:
     return "--!strict\n" + "".join(f"-- {x}\n" for x in header.splitlines()) + "return " + value(v) + "\n"
 
 
+LETTERS = 190_000  # Roblox Studio refuses to write a script of 200,000
+
+
+def split_module(v: dict, name: str, header: str, lists=("layers", "events"), most: int = LETTERS) -> dict[str, str]:
+    """{script name: source}. A plan too long for one script keeps its lists in scripts beside it, `name-2`, `name-3`, which it reads when it is required."""
+    whole = module(v, header)
+    if len(whole) <= most:
+        return {name: whole}
+    head = "".join(f"-- {x}\n" for x in header.splitlines())
+    parts, size = [{}], 0
+    for k in lists:
+        for x in v[k]:
+            text = value(x, 2)
+            if size + len(text) + 6 > most - 600 and size:
+                parts.append({})
+                size = 0
+            parts[-1].setdefault(k, []).append(text)
+            size += len(text) + 6
+    out = {f"{name}-{i + 2}": f"--!nocheck\n{head}return {{\n" + "".join(f"\t{k} = {{\n" + "".join(f"\t\t{x},\n" for x in p.get(k, [])) + "\t},\n" for k in lists) + "}\n" for i, p in enumerate(parts)}
+    out[name] = (f"--!nocheck\n{head}local plan: any = {value({**v, **dict.fromkeys(lists, [])})}\nfor i = 2, {len(parts) + 1} do\n\tlocal part: any = require(script.Parent:WaitForChild({string(name + '-')} .. i))\n"
+                 f"\tfor _, key in {value(list(lists))} do\n\t\ttable.move(part[key], 1, #part[key], #plan[key] + 1, plan[key])\n\tend\nend\nreturn plan\n")
+    return out
+
+
 def compact_module(v, header: str) -> str:
     """For bulk vertex data: one line per top-level entry."""
     return "--!nocheck\n" + "".join(f"-- {x}\n" for x in header.splitlines()) + "return " + value(v, 0, 10**9) + "\n"

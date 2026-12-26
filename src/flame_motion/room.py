@@ -221,6 +221,63 @@ def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: in
     return out
 
 
+def _beside(shot, t: float):
+    """A still camera beside everybody in a shot, for judging distances and heights."""
+    ps = np.array([shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()] or [(0, 3, 0)])
+    along = np.array([1.0, 0, 1.0]) * (ps[-1] - ps[0])
+    along = along / np.linalg.norm(along) if np.linalg.norm(along) > 0.3 else np.array([0, 0, 1.0])
+    mid = ps.mean(0)
+    eye = mid + np.array([along[2], 0.12, -along[0]]) * max(9.0, 1.15 * float(np.linalg.norm(ps[-1] - ps[0])) + 6)
+    return look_at(eye, np.array([mid[0], max(2.4, mid[1]), mid[2]])), 40.0
+
+
+def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side: bool, most: int) -> list[tuple]:
+    """One worker: (seconds, picture, picture from beside or None) of a shot. Without times: its drawings, evenly, at most so many."""
+    os.environ["LP_NUM_THREADS"] = "1"
+    from . import fight, look
+    f = fight.load(Path(script))
+    s = f.shots[k]
+    s.solve()
+    ts = times or [s.ts[round(i * (len(s.ts) - 1) / max(1, min(most, len(s.ts)) - 1))] for i in range(min(most, len(s.ts)))]
+    try:
+        room = Room(w, h) if ready() else None
+    except FlameError:  # no graphics driver: slower and without shadows
+        room = None
+    out = []
+    for t in ts:
+        t = max(0.0, min(s.seconds - 1e-3, t))
+        a = picture(room, f, s, t) if room else look.snapshot(f, s, t, w, h)
+        b = look.snapshot(f, s, t, w, h, cam=_beside(s, t), props=False, stage="day") if side else None
+        out.append((t, a, b))
+    return out
+
+
+def board(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 270, per: int = 4, side: bool = False, most: int = 16) -> Path:
+    """Pictures of shots on one sheet, as the film's camera sees them, without effects. want = [(shot number from 0, [seconds] or None), ...]."""
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+
+    from PIL import Image, ImageDraw
+
+    from . import fight, look
+    f = fight.load(Path(script))
+    with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2, len(want))), mp_context=multiprocessing.get_context("spawn")) as pool:
+        jobs = [(k, pool.submit(_stills, str(script), k, ts, w - 3, h - 3, side, most)) for k, ts in want]
+        rows = [(k, *q) for k, j in jobs for q in j.result()]
+    per, H = min(per, len(rows)), h * (2 if side else 1)
+    im = Image.new("RGB", (per * w, math.ceil(len(rows) / per) * H), (16, 17, 22))
+    d = ImageDraw.Draw(im)
+    for i, (k, t, a, b) in enumerate(rows):
+        x, y = i % per * w, i // per * H
+        im.paste(Image.fromarray(np.ascontiguousarray(a)), (x, y))
+        if b is not None:
+            im.paste(Image.fromarray(b), (x, y + h))
+        d.text((x + 7, y + 5), f"{k + 1}  {f.shots[k].name}  {t:.2f}", fill=(255, 226, 140), font=look._font(14), stroke_width=2, stroke_fill=(16, 17, 22))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    im.save(out, quality=88)
+    return out
+
+
 def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None) -> Path:
     """The whole fight, or some of its shots, as one film without sound. `fx` = with the effects of Flame FX, where that is installed: always
     look at the movement without them first. Next to the film goes moments.json: what happens when, for the sound."""

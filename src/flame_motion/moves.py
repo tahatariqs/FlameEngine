@@ -325,7 +325,6 @@ def stomp(m: Move, at, leg="right", forward=2.0, power=1.2):
 def wall_run(m: Move, at, side="right", out=5.5, height=5.0, seconds=0.45, air=0.5, forward=6.0, turns=1):
     t, T = m.time(at), seconds
     k = 1 if side == "right" else -1  # tilt is positive to the left: feet to a wall on the right mean leaning left
-    v = 3.0 * height / T
     side_on = {"tilt": 62 * k, "lean": 14, "bend": 10, "nod": -6, "look": 20 * k}
     rows = [(t - 0.08, "stop", {"y": -0.7, "lean": 26, "bend": 14, **arm("back")}), (t, "flow", {"y": 0.4, **side_on, "tilt": 30 * k, **arm("open", elbow=80)}), (t + T * 0.5, "flow", {"y": height * 0.62, **side_on, "l_raise": 50, "r_raise": -30, "l_elbow": 80, "r_elbow": 80}), (t + T, "flow", {"y": height, **side_on, "tilt": 80 * k, "l_raise": -30, "r_raise": 50, "l_elbow": 80, "r_elbow": 80}),
             (t + T + air * 0.5, "flow", {"y": height * 0.95, "tilt": 20 * k, "lean": 190 * turns, "bend": 34, "nod": 10, **arm("fold", elbow=70)}), (t + T + air, "flow", {"y": -0.2, "tilt": 0, "lean": 360 * turns + 20, "bend": 16, **arm("wide", out=60)}), (t + T + air + 0.1, "stop", {"y": -1.3, "tilt": 0, "lean": 360 * turns + 34, "bend": 26, "nod": -18, **arm("open", out=60)}), (t + T + air + 0.105, "wrap", {"y": -1.3, "lean": 34, "bend": 26, "nod": -18, **arm("open", out=60)})]

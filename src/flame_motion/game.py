@@ -1,0 +1,352 @@
+"""A fight as a game plays it: one clip for each fighter, one effect file that holds the ways they go, the camera with its cuts, what they
+hold, the threads and thrown things, and, where Flame FX is installed, the effects of every blow. The set comes as a model file.
+
+    pieces(fight)       every shot worked out, on all cores, as plain data
+    assemble(fight, …)  the clips and the effect out of them
+"""
+from __future__ import annotations
+
+import importlib.util
+import math
+import os
+import re
+from xml.sax.saxutils import escape
+
+import numpy as np
+
+from flame.core import Diagnostic, FlameError
+from flame.motion import PART, R15
+from flame.xform import CF, euler_of, euler_yxz, look_at
+
+from . import solid
+from .camera import blind
+from .fight import SPOTS, Act, Fight, Shot
+from .kit import WEAPONS
+from .look import GRIP, thing_shapes
+
+STEP = 5e-4  # seconds between the last picture of one drawing and the first of the next
+EARLY = 1e-3  # a drawing is due this much sooner, or a frame that falls right on it would show it or not by chance
+AWAY = [0.0, -120.0, 0.0]  # where somebody waits who is not in this shot
+r3 = lambda v: [round(float(x), 3) for x in v]
+r2 = lambda v: [round(float(x), 2) + 0.0 for x in v]
+
+
+def slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "x"
+
+
+# --- one shot ------------------------------------------------------------------------------------------------------------------
+def piece(f: Fight, s: Shot) -> dict:
+    """What a game needs of a solved shot. Seconds count from the cut."""
+    out: dict = {"who": {}, "camera": _camera(f, s), "shakes": list(s.shakes), "lines": [], "things": [], "lights": sorted(s.lights), "problems": [], "short": [], "through": _through(s), "blind": [(round(t, 2), what) for t, what, _ in blind(s)]}
+    for id, a in s.acts.items():
+        poses, road = [], []
+        for i, t in enumerate(s.ts):
+            P, r = a.rows[i], a.roots[i]
+            poses.append((round(t, 5), {j: (r2(euler_of(P[j].r)), r3(P[j].p)) if j in P else ([0, 0, 0], [0, 0, 0]) for j in R15}))
+            gone = any(x <= t + 1e-6 < y for x, y in a.gone)
+            at, turn = AWAY if gone else r3(r.p), r2(euler_of(r.r))
+            end = s.ts[i + 1] if i + 1 < len(s.ts) else s.seconds
+            go = None if gone else s.glide(a, i, end - 1e-5)
+            road.append((round(t, 5), at, turn, "linear" if go is not None else "constant"))
+            if go is not None:
+                road.append((round(end - STEP, 5), r3(r.p + go), turn, "constant"))
+        held = [a.held(t) if not any(x <= t + 1e-6 < y for x, y in a.gone) else (None, 1.0) for t in s.ts]
+        out["who"][id] = {"poses": poses, "road": road, "held": [(round(t, 5), w, round(k, 3)) for t, (w, k) in zip(s.ts, held)]}
+        out["problems"] += [(id, tuple(p)) for p in a.problems]
+        out["short"] += [(id, q["chain"], round(q["at"], 3), round(q["miss"], 2)) for q in a.touches if q.get("miss", 0) > 0.45 and q["weight"] > 0.9]
+    out["lines"] = [_line(s, q) for q in s.lines]
+    out["things"] = [_thing(q) for q in s.things]
+    return out
+
+
+def _through(s: Shot) -> list:
+    """What stands in what: (what, what, how deep, when), the worst drawing of each pair."""
+    worst: dict = {}
+    for _, t, a, b, deep, between in solid.clips(s, 0.22):
+        if not between and deep > worst.get((a, b), (0,))[0]:
+            worst[a, b] = (deep, round(t, 2))
+    return sorted(((a, b, d, t) for (a, b), (d, t) in worst.items()), key=lambda q: -q[2])[:4]
+
+
+def _camera(f: Fight, s: Shot) -> list:
+    """(seconds, eye, looks at, roll, field of view), only as many as straight lines between them need."""
+    n = max(2, round(s.seconds * 48))
+    ts = sorted({*(round(s.seconds * i / n, 5) for i in range(n + 1)), *(round(k["t"], 5) for k in s.keys if 0 <= k["t"] <= s.seconds)})
+    rows = []
+    for t in ts:
+        c, fov = f.camera(s, min(t, s.seconds - 1e-4))
+        ahead = -c.r[:, 2]
+        up = look_at((0, 0, 0), ahead).r
+        roll = math.degrees(math.atan2(-float(c.r[:, 1] @ up[:, 0]), float(c.r[:, 1] @ up[:, 1])))
+        rows.append([*c.p, *(c.p + ahead * 12), roll, fov])
+    Y = np.array(rows)
+    Y[:, 6] = np.degrees(np.unwrap(np.radians(Y[:, 6])))
+    fine = np.array([0.012] * 3 + [0.02] * 3 + [0.12, 0.08])
+    keep, todo = {0, len(ts) - 1}, [(0, len(ts) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        x = np.array([(ts[i] - ts[a]) / (ts[b] - ts[a]) for i in range(a + 1, b)])[:, None]
+        off = (np.abs(Y[a + 1:b] - (Y[a] + (Y[b] - Y[a]) * x)) / fine).max(1)
+        k = int(off.argmax())
+        if off[k] > 1:
+            keep.add(a + 1 + k)
+            todo += [(a, a + 1 + k), (a + 1 + k, b)]
+    return [(ts[i], r3(Y[i, :3]), r3(Y[i, 3:6]), round(float(Y[i, 6]), 2), round(float(Y[i, 7]), 2)) for i in sorted(keep)]
+
+
+def _end(s: Shot, to, i: int):
+    """An end of a line: a hand, a head, a point of a blade that carries it along, or a plain place."""
+    if isinstance(to, tuple) and to and isinstance(to[0], Act) and (to[1] == "blade" or to[1] in SPOTS):
+        a = to[0]
+        if to[1] == "blade":
+            return {"who": a.who.id, "part": "RightHand", "offset": r3(GRIP @ np.array([0, 0, -float(to[2])]))}
+        j, o = SPOTS[to[1]]
+        more = np.array([to[2][0], to[2][1], -to[2][2]], float) if len(to) > 2 else 0
+        return {"who": a.who.id, "part": PART[j], "offset": r3(np.add(o, more))}
+    return {"at": r3(s.where(to, i))}
+
+
+def _line(s: Shot, q: dict) -> dict:
+    a, z = max(0.0, q["at"]), min(s.seconds, q["until"])
+    gone = [x for x in (q["cut"], q["fire"]) if x is not None]
+    i = s.drawing(min([*gone, s.seconds]) - 1e-3)
+    return {"from": a, "until": z, "a": _end(s, q["a"], i), "b": _end(s, q["b"], i), "thick": q["thick"], "color": q["color"], "glow": q["glow"], "drawn": q["drawn"], "since": q["at"], "cut": q["cut"], "share": q["share"], "fire": q["fire"], "burns": q["burns"],
+            "last": [r3(s.where(q["a"], i)), r3(s.where(q["b"], i))]}
+
+
+def _thing(q: dict) -> dict:
+    """What flies by itself, as blocks round its own middle."""
+    K, boxes = q["keys"], []
+    p, r = K[0][1], K[0][2]
+    f = CF((p[0], p[1], -p[2]), euler_yxz(r))
+    for c, (v, _, _), col, glow in thing_shapes(q, K[0][0]):
+        lo, hi = np.min(v, 0), np.max(v, 0)
+        at = f.inverse() * c
+        size = np.linalg.norm(at.r, axis=0) * (hi - lo)
+        turn = at.r / np.linalg.norm(at.r, axis=0)
+        boxes.append({"size": r3(np.maximum(size, 0.03)), "at": r3(at.at((lo + hi) / 2)), "turn": r2(euler_of(turn)), "color": "#%02X%02X%02X" % tuple(int(round(255 * max(0, min(1, x)))) for x in col), "glow": glow})
+    return {"id": slug(q["id"]), "keys": [(round(t, 4), [a[0], a[1], -a[2]], [float(x) for x in e]) for t, a, e in K], "boxes": boxes, "stays": bool(q.get("stays"))}
+
+
+def _work(script: str, k: int) -> dict:
+    os.environ["LP_NUM_THREADS"] = "1"
+    from pathlib import Path
+
+    from . import fight
+    from .moments import moments
+    f = fight.load(Path(script))
+    s = f.shots[k]
+    s.solve()
+    return {**piece(f, s), "moments": moments(s)}
+
+
+def pieces(f: Fight, script: str) -> list[dict]:
+    """Every shot, each worked out by itself on its own core."""
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    order = sorted(range(len(f.shots)), key=lambda k: -f.shots[k].seconds)
+    for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):  # one core each: many small matrices are slower on several
+        os.environ.setdefault(v, "1")
+    with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2)), mp_context=multiprocessing.get_context("spawn")) as pool:
+        jobs = {k: pool.submit(_work, script, k) for k in order}
+        return [jobs[k].result() for k in range(len(f.shots))]
+
+
+# --- the whole fight -----------------------------------------------------------------------------------------------------------
+def _late(ks: list) -> list:
+    """Keys that move forward in time, the later one of two at the same moment."""
+    out = []
+    for k in ks:
+        while out and out[-1][0] >= k[0] - 1e-5:
+            out.pop()
+        out.append(k)
+    return out
+
+
+def _due(t: float) -> float:
+    return round(max(0.0, t - EARLY), 5)
+
+
+def clip_of(f: Fight, who: str, P: list[dict]) -> dict:
+    keys = []
+    for s, p in zip(f.shots, P):
+        w = p["who"].get(who)
+        for t, pose in w["poses"] if w else [(0.0, {j: ([0, 0, 0], [0, 0, 0]) for j in R15})]:
+            keys.append((_due(s.start + t), pose))
+    return {"id": f"{f.id}-{who}", "title": f"{f.title}: {who}", "rig": "r15", "durationSeconds": round(f.seconds, 4),
+            "keys": [{"t": t, "ease": "constant", "pose": {j: {"rot": e, "move": m} if any(m) else e for j, (e, m) in pose.items()}} for t, pose in _late(keys)]}
+
+
+def roads(f: Fight, who: str, P: list[dict]) -> tuple[list, list]:
+    keys = []
+    for s, p in zip(f.shots, P):
+        w = p["who"].get(who)
+        keys += [(_due(s.start + t), at, turn, how) for t, at, turn, how in (w["road"] if w else [(0.0, AWAY, [0, 0, 0], "constant")])]
+    keys = _late(keys)
+    go = [[t, at, how] for t, at, _, how in keys]
+    turn = [[t, e, "constant"] for t, _, e, _ in keys]
+    slim = lambda K: [k for i, k in enumerate(K) if i in (0, len(K) - 1) or k[1] != K[i - 1][1] or k[2] != K[i - 1][2] or K[i - 1][2] != "constant"]
+    return slim(go), slim(turn)
+
+
+def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
+    """(the clips, the effect file)."""
+    from . import work
+    fx = importlib.util.find_spec("flame.impacts") is not None
+    clips = [clip_of(f, id, P) for id in f.fighters]
+    ends = [s.start + s.seconds for s in f.shots]
+    if fx:
+        from flame.impacts import whole
+        def shifted(s, m):
+            go = lambda k: round(m[k] + s.start, 4)
+            return {**m, **{k: go(k) for k in ("t", "until", "peak") if k in m}, **({"path": [(round(q[0] + s.start, 4), *q[1:]) for q in m["path"]]} if "path" in m else {})}
+        s = whole(f.id, [(s.start, e, [shifted(s, m) for m in p["moments"]]) for s, e, p in zip(f.shots, ends, P)], root=root, title=f.title, prompt=f.about or f.title, colors=f.colors, styles=f.styles)
+        d = s.data()
+        d["preview"] = {"stage": "dusk", "bindings": {"root": {"position": [0, 0, 0]}}}
+    else:
+        d = {"schemaVersion": 2, "id": f.id, "title": f.title, "seed": 1, "durationSeconds": round(f.seconds, 4), "anchor": "root", "request": {"prompt": f.about or f.title}, "bindings": [{"id": "root", "kind": "transform", "required": True}],
+             "markers": [{"id": "start", "time": 0.0}, *({"id": f"shot-{i + 1}", "time": s.start} for i, s in enumerate(f.shots))], "layers": [], "preview": {"stage": "dusk", "bindings": {"root": {"position": [0, 0, 0]}}}}
+    d["request"]["assumptions"] = [f"{work.MADE_BY}{f.id}/move.py. Change that script, not this file."]
+    d["bindings"][0]["label"] = "The middle of the floor the fight stands on. Its front (-Z) is `forward` in the script."
+    d["bindings"] += [{"id": id, "kind": "character", "required": True, "allowDrive": True, "label": f"The R15 character who plays {id}, with its HumanoidRootPart anchored"} for id in f.fighters]
+    T, own, n = round(f.seconds - 1e-4, 4), [], [0]
+
+    def add(kind, id, a, b, **k):
+        if b - a > 0.004:
+            own.append({"id": id, "kind": kind, "startMarker": "start", "offsetSeconds": round(a, 5), "durationSeconds": round(min(b, T) - a, 5), "importance": 10, **k})
+
+    for id in f.fighters:
+        go, turn = roads(f, id, P)
+        add("path", f"{id}-way", 0, T, binding=id, **{"from": "root"}, face=False, keys=go if len(go) > 1 else [*go, [T, go[0][1], "constant"]], turn=turn)
+        add("pose", f"{id}-body", 0, T, binding=id, clip=f"{f.id}-{id}")
+    cam: list = [[], [], [], []]  # one camera for all of it: its cuts are jumps in its own way, so that they fall on the same frame as those of the bodies
+    shake = []
+    for s, p in zip(f.shots, P):
+        for k, out in enumerate(cam):
+            rows = [[_due(s.start + (s.seconds - STEP if j == len(p["camera"]) - 1 else t)), row[k], "linear"] for j, (t, *row) in enumerate(p["camera"])]
+            rows[-1][2] = "constant"
+            out += [r for j, r in enumerate(rows) if j in (0, len(rows) - 1) or not rows[j - 1][1] == r[1] == rows[j + 1][1]]
+        if p["shakes"]:
+            shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.seconds - 0.002)] + [[round(s.start + s.seconds - 0.001, 4), 0, "constant"]]
+    add("camera", "camera", 0, T, binding="root", modes=["cinematic"], collide=False, position=cam[0], lookAt=cam[1], roll=cam[2], fov=cam[3], **({"shake": _late(shake)} if shake else {}))
+    if fx:
+        _props(f, P, d, add, n)
+    d["layers"] = own + d["layers"]
+    d["layers"] = [{k: v for k, v in l.items() if v is not None} for l in d["layers"]]
+    return clips, d
+
+
+def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
+    """What is not a body: weapons, threads, things that fly, light. Flame FX draws them."""
+    names: dict = {}
+
+    def point(e: dict) -> str:
+        key = repr(sorted(e.items()))
+        if key not in names:
+            names[key] = f"end-{len(names) + 1}"
+            d["bindings"].append({"id": names[key], "kind": "prop", "parent": e.get("who", "root"), "offset": e.get("offset") or e["at"], **({"part": e["part"]} if "part" in e else {})})
+        return names[key]
+
+    grips = set()
+    for i, (s, p) in enumerate(zip(f.shots, P)):
+        for id, w in p["who"].items():  # what is in the hand, as long as it is the same
+            rows, at = w["held"], 0
+            while at < len(rows):
+                z = at
+                while z < len(rows) and rows[z][1] == rows[at][1]:
+                    z += 1
+                a, b = rows[at][0], rows[z][0] if z < len(rows) else s.seconds
+                if rows[at][1]:
+                    if id not in grips:
+                        grips.add(id)
+                        d["bindings"].append({"id": f"{id}-grip", "kind": "prop", "parent": id, "part": "RightHand", "offset": [0, 0, 0], "rotation": r2(euler_of(GRIP))})
+                    ks = rows[at:z]
+                    grows = any(k != ks[0][2] for _, _, k in ks)
+                    for j, (size, along, color) in enumerate(WEAPONS[rows[at][1]][0]):
+                        k0 = ks[0][2]
+                        more = {"size": [[round(t - a, 5), r3((size[0], size[1], size[2] * k)), "constant"] for t, _, k in ks], "move": [[round(t - a, 5), r3((0, 0, -along * k)), "constant"] for t, _, k in ks]} if grows else {"size": r3((size[0], size[1], size[2] * k0)), "offset": r3((0, 0, -along * k0))}
+                        add("shape", f"{id}-weapon-{i + 1}-{at + 1}-{j + 1}", s.start + a, s.start + b, binding=f"{id}-grip", shape="Block", material="Metal" if j == 0 else "SmoothPlastic", color=color, castShadow=True, **more)
+                at = z
+        for q in p["lines"]:
+            _thread(s, q, point, add, n)
+        for q in p["things"]:
+            n[0] += 1
+            name, K = f"{q['id']}-{n[0]}", q["keys"]
+            a, b = max(0.0, K[0][0]), s.seconds if q["stays"] else min(s.seconds, K[-1][0])
+            d["bindings"].append({"id": name, "kind": "prop", "parent": "root", "offset": [0, 0, 0], "allowDrive": True})
+            add("path", f"{name}-way", s.start + a, s.start + b, binding=name, face=False, keys=[[round(t - a, 4), x, "linear"] for t, x, _ in K], turn=[[round(t - a, 4), e, "linear"] for t, _, e in K])
+            for j, x in enumerate(q["boxes"]):
+                add("shape", f"{name}-{j + 1}", s.start + a, s.start + b, binding=name, shape="Block", material="SmoothPlastic", color=x["color"], size=x["size"], offset=x["at"], rotation=x["turn"], castShadow=True)
+        if p["lights"]:
+            ks = [[round(min(max(t, 0), s.seconds), 4), round(k, 3), "linear"] for t, k in p["lights"]]
+            ks = [k for j, k in enumerate(ks) if not j or k[0] > ks[j - 1][0]]
+            add("post", f"light-{i + 1}", s.start, s.start + s.seconds, exposure=ks)
+
+
+def _thread(s: Shot, q: dict, point, add, n: list) -> None:
+    n[0] += 1
+    name = f"thread-{n[0]}"
+    gone = min([x for x in (q["cut"], q["fire"]) if x is not None] or [1e9])
+    look = {"segments": 2, "roughness": 0, "scales": 1, "branches": 0, "variants": 1, "restrikeRate": 0, "jitter": 0, "bow": 0, "haloWidth": 3, "haloOpacity": round(min(0.5, 0.5 * q["glow"]), 2), "width": round(q["thick"], 3), "color": q["color"]}
+    ends = lambda a, b: {"binding": "root", "offset": a["at"], "to": r3(np.subtract(b["at"], a["at"]))} if "at" in a and "at" in b else {"binding": point(a), "to": point(b)}
+    a, z = q["from"], min(q["until"], gone, s.seconds)
+    if z > a:
+        k = max(0.0, min(1.0, (a - q["since"]) / q["drawn"])) if q["drawn"] else 1.0
+        full = q["drawn"] - (a - q["since"]) if q["drawn"] else 0
+        add("bolt", name, s.start + a, s.start + z, **ends(q["a"], q["b"]), **look, **({"reveal": [[0, round(max(0.02, k), 3), "linear"], [round(full, 4), 1]]} if k < 1 and full > 0.01 else {}))
+    A, B = ({"at": x} for x in q["last"])
+    if q["fire"] is not None and gone == q["fire"] and gone < s.seconds:  # what the fire has not reached yet
+        L = min(q["burns"], s.seconds - gone)
+        add("bolt", f"{name}-burning", s.start + gone, s.start + gone + L, **ends(B, A), **look, reveal=[[0, 1, "linear"], [round(L, 4), round(1 - L / q["burns"], 3)]])
+    elif q["cut"] is not None and gone < s.seconds:  # both halves spring back
+        M = {"at": r3(np.add(A["at"], np.subtract(B["at"], A["at"]) * q["share"]))}
+        L = min(0.3, s.seconds - gone)
+        for side, e in (("left", A), ("right", B)):
+            add("bolt", f"{name}-{side}", s.start + gone, s.start + gone + L, **ends(e, M), **look, reveal=[[0, 1, "ease-out"], [round(L, 4), 0]])
+
+
+def set_model(f: Fight) -> str:
+    """The set as an .rbxmx model of plain parts, its middle where the fight's `root` belongs."""
+    items = [(0, {"position": [0, 0, 0], "size": [0.2, 0.2, 0.2], "color": "#FFFFFF", "rotation": [0, 0, 0], "name": "Root", "clear": 1})] + [(i + 1, p) for i, p in enumerate(f.props)]
+    made = {"wood": 512, "stone": 816, "concrete": 816, "metal": 1088, "steel": 1088, "grass": 1280, "carpet": 1312, "cloth": 1312, "glass": 1568, "ice": 1536, "sand": 1296, "tiles": 272, "gravel": 1392, "dirt": 1360, "mud": 1344}
+    out = []
+    for i, p in items:
+        R = euler_yxz(p["rotation"])
+        size, kind = np.array(p["size"], float), p.get("shape", "box")
+        if kind == "post":  # a cylinder of Roblox lies along X
+            R, size = R @ euler_yxz((0, 0, 90)), np.array([size[1], size[0], size[2]])
+        c = p["color"].lstrip("#")
+        cf = "".join(f"<{k}>{float(v):.5g}</{k}>" for k, v in zip(("X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22"), [*p["position"], *R.reshape(-1)]))
+        mesh = f'<Item class="SpecialMesh" referent="M{i}"><Properties><token name="MeshType">3</token></Properties></Item>' if kind == "ball" else ""
+        out.append(f'<Item class="Part" referent="P{i}"><Properties><string name="Name">{escape(str(p.get("name") or p.get("tag") or kind))}</string><bool name="Anchored">true</bool><bool name="CanCollide">{"false" if p.get("clear") else "true"}</bool><float name="Transparency">{p.get("clear", 0)}</float>'
+                   f'<CoordinateFrame name="CFrame">{cf}</CoordinateFrame><Vector3 name="size"><X>{size[0]:.4g}</X><Y>{size[1]:.4g}</Y><Z>{size[2]:.4g}</Z></Vector3><Color3uint8 name="Color3uint8">{0xFF000000 | int(c, 16)}</Color3uint8>'
+                   f'<token name="Material">{288 if p.get("glow") else made.get(p.get("made"), 272)}</token><token name="shape">{2 if kind == "post" else 1}</token><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties>{mesh}</Item>')
+    return f'<roblox version="4"><Item class="Model" referent="S"><Properties><string name="Name">{escape(f.title)}</string><Ref name="PrimaryPart">P0</Ref></Properties>{"".join(out)}</Item></roblox>\n'
+
+
+def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
+    """What does not fit together, shot by shot."""
+    out = []
+    for i, (s, p) in enumerate(zip(f.shots, P)):
+        def say(code, what, fix, severity="warning"):
+            out.append(Diagnostic(severity, code, what, f"shot {i + 1}, {s.name}", fix))
+        for who, (code, what, fix) in p["problems"]:
+            say(code, f"{who}: {what}", fix)
+        for who, limb, at, miss in p["short"]:
+            say("too-far", f"At {at:g} s the {limb} of {who} stays {miss:g} studs short of what it reaches for.", "Stand them closer, or let one of them step in first.")
+        for a, b, deep, at in p["through"]:
+            say("goes-through", f"At {at:g} s {a} is {deep:g} studs deep in {b}.", "Give it another way (another block, hand or side), or more room between them.")
+        if p["blind"]:
+            say("not-seen", "The camera does not see " + ", ".join(f"{what} at {at:g} s" for at, what in p["blind"]) + ", where something is touched.", "Another angle= or high= in s.film, or another side, if it matters.", "info")
+    return out
+
+
+def ready(f: Fight) -> None:
+    if not f.shots:
+        raise FlameError(f"{f.id} has no shots.", "no-shots", fix='s = f.shot(1.5, "what happens")')
+
+
+__all__ = ["pieces", "piece", "assemble", "set_model", "check", "ready"]

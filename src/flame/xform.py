@@ -45,6 +45,22 @@ def euler_yxz(deg) -> np.ndarray:
     return axis_angle((0, 1, 0), y) @ axis_angle((1, 0, 0), x) @ axis_angle((0, 0, 1), z)
 
 
+def euler_of(m: np.ndarray) -> list[float]:
+    """The way back from `euler_yxz`: degrees (pitch, yaw, roll)."""
+    x = math.asin(max(-1.0, min(1.0, -float(m[1, 2]))))
+    if abs(m[1, 2]) > 0.9999995:  # straight up or down: roll and yaw are the same turn, so all of it is yaw
+        return [math.degrees(x), math.degrees(math.atan2(-float(m[2, 0]), float(m[0, 0]))), 0.0]
+    return [math.degrees(x), math.degrees(math.atan2(float(m[0, 2]), float(m[2, 2]))), math.degrees(math.atan2(float(m[1, 0]), float(m[1, 1])))]
+
+
+def quaternion(m: np.ndarray) -> tuple[float, float, float, float]:
+    """(w, x, y, z) of a turn."""
+    K = np.array([[m[0, 0] - m[1, 1] - m[2, 2], 0, 0, 0], [m[0, 1] + m[1, 0], m[1, 1] - m[0, 0] - m[2, 2], 0, 0], [m[0, 2] + m[2, 0], m[1, 2] + m[2, 1], m[2, 2] - m[0, 0] - m[1, 1], 0],
+                  [m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], m[0, 0] + m[1, 1] + m[2, 2]]]) / 3
+    v = np.linalg.eigh(K)[1][:, -1]
+    return float(v[3]), float(v[0]), float(v[1]), float(v[2])
+
+
 def unit(v) -> np.ndarray:
     v = np.asarray(v, float)
     n = np.linalg.norm(v)

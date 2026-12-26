@@ -19,7 +19,7 @@ from .timeline import sort_events
 from .xform import euler_yxz
 
 PLAN_FORMAT = 1
-COMPILER_VERSION = 8
+COMPILER_VERSION = 10
 
 DEFAULT_TRACKS = {
     "card": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1)},
@@ -57,6 +57,9 @@ def _mat(deg):
 def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     kind = layer["kind"]
     start, stop, end = layer_span(layer, eff)
+    if "cutMarker" in layer:  # a film cut: nothing of it is left in the next picture
+        cut = eff.markers[layer["cutMarker"]]
+        stop, end = max(start, min(stop, cut)), max(start + 1e-3, min(end, cut))
     out = {"id": layer["id"], "kind": kind, "binding": layer.get("binding"), "space": layer.get("space", "world" if kind in schema.EMITTERS | schema.BALLISTIC_KINDS else "local"),
            "offset": layer.get("offset", [0, 0, 0]), "rotation": _mat(layer.get("rotation", [0, 0, 0])), "start": round(start, 9), "stop": round(stop, 9), "finish": round(end, 9),
            "priority": layer.get("priority", 0), "importance": layer.get("importance", 5), "flash": layer.get("flash", False), "modes": layer.get("modes"), "asset": layer.get("asset")}
@@ -161,7 +164,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         to = L("to")
         out |= {"chain": L("chain"), "to": to if isinstance(to, str) else None, "toOffset": to if not isinstance(to, str) else None, "pole": L("pole")}
     elif kind == "path":
-        out |= {"bank": L("bank", 0), "face": L("face", True), "hover": {"turn": [0, 0, 0], "phase": 0, **L("hover")} if L("hover") else None}
+        out |= {"from": L("from"), "bank": L("bank", 0), "face": L("face", True), "hover": {"turn": [0, 0, 0], "phase": 0, **L("hover")} if L("hover") else None}
     elif kind == "spring":
         out |= {"stiffness": L("stiffness", 90), "damping": L("damping", 0.7), "limit": L("limitDegrees", 40), "joints": L("joints")}
     if "poseCurve" in out:
@@ -301,53 +304,53 @@ def compile_tier(eff: Effect, tier: str, project, built: dict[str, dict]) -> dic
 
 
 def budget(plan: dict, built: dict[str, dict]) -> dict:
-    """Static upper estimates. These are planning numbers, not measurements."""
+    """Static upper estimates. These are planning numbers, not measurements. Parts, beams and lights are the most there are at one time."""
     dur = plan["duration"]
-    parts = beams = emitters = bursts = lights = tris = 0
-    live = np.zeros(128)
-    ts = np.linspace(0, dur, 128)
-    area = np.zeros(128)
-    dynamic = 0
+    N = max(128, min(4096, int(dur * 24)))
+    ts = np.linspace(0, dur, N)
+    parts, beams, lights, live, area = (np.zeros(N) for _ in range(5))
+    emitters = bursts = tris = dynamic = 0
     for l in plan["layers"]:
         k = l["kind"]
+        here = (ts >= l["start"] - dur / N) & (ts <= choreo.wall(l, l["finish"]) + dur / N)
         if k in schema.EMITTERS:
             emitters += 1
             life = (l["lifetime"][0] + l["lifetime"][1]) / 2
             size = float(np.mean([s for _, s in l["size"]]))
             if k == "burst":
                 bursts += l["count"]
-                n = np.where((ts >= l["start"]) & (ts < l["start"] + l["lifetime"][1]), l["count"], 0)
+                n = np.where((ts >= l["start"]) & (ts < min(l["start"] + l["lifetime"][1], l["finish"])), l["count"], 0)
             else:
                 rates = np.array([value(l["tracks"]["rate"], t) if l["start"] <= t < l["stop"] else 0 for t in ts])
-                w = max(1, int(life / dur * 128))
-                n = np.convolve(rates, np.ones(w) / w, "full")[:128] * life
+                w = max(1, int(life / dur * N))
+                n = np.convolve(rates, np.ones(w) / w, "full")[:N] * life
             live += n
             area += n * size * size * 0.35
         elif k in ("orbit", "debris", "fracture"):
-            parts += len(l["pieces"])
+            parts += here * len(l["pieces"])
         elif k == "shape":
-            parts += 1
+            parts += here
         elif k == "card":
-            beams += 1
-            sizes = [np.prod(sample(l["tracks"]["size"], choreo.own(l, t))) if choreo.alive(l, t) else 0 for t in ts]
+            beams += here
+            sizes = [np.prod(sample(l["tracks"]["size"], choreo.own(l, t))) if on and choreo.alive(l, t) else 0 for t, on in zip(ts, here)]
             area += np.array(sizes, float)
         elif k == "bolt":
             segs = sum(len(x["p"]) // 3 - 1 for x in l["variants"][0]) * l["strands"]
-            beams += segs * (2 if l["haloOpacity"] > 0 else 1)
+            beams += here * segs * (2 if l["haloOpacity"] > 0 else 1)
         elif k == "ribbon":
-            beams += 2 * min(10, l["segments"] // 2)
+            beams += here * 2 * min(10, l["segments"] // 2)
             tris += 4 * l["segments"] * l["across"]
             dynamic += 1
         elif k == "surface":
             tris += 4 * l["segments"] * l["across"]
-            beams += 4 * min(12, max(4, l["segments"] // 5)) * (2 if l.get("accent") else 1)  # the default path; the triangles are the live-mesh path
+            beams += here * 4 * min(12, max(4, l["segments"] // 5)) * (2 if l.get("accent") else 1)  # the default path; the triangles are the live-mesh path
             dynamic += 1 + len(l["patches"])
         elif k == "spine":
-            parts += l["segments"]
+            parts += here * l["segments"]
         elif k == "chain":
-            parts += l["links"]
+            parts += here * l["links"]
         elif k == "light":
-            lights += 1
+            lights += here
     tex = {}
     for a, b in built.items():
         if b["status"] == "ready" and b["kind"] in ("texture", "flipbook") and any(l.get("asset") == a for l in plan["layers"]):
@@ -356,7 +359,7 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             topo = b["info"].get("topology")
             if topo:
                 tris += sum(t["triangles"] for t in topo.values())
-    return {"burstParticles": int(bursts), "peakParticlesEstimate": int(round(live.max())), "emitters": emitters, "parts": parts, "beams": beams, "lights": lights, "meshTriangles": tris,
+    return {"burstParticles": int(bursts), "peakParticlesEstimate": int(round(live.max())), "emitters": emitters, "parts": int(parts.max()), "beams": int(beams.max()), "lights": int(lights.max()), "meshTriangles": tris,
             "textures": len(tex), "textureBytesEstimate": int(sum(tex.values())), "peakTransparentStuds2": int(area.max()), "dynamicSurfaces": dynamic, "basis": "static estimate, not measured"}
 
 
