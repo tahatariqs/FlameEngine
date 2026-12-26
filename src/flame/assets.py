@@ -46,6 +46,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "body-splash": ("liquid", "blender", {"layer": ("", None), "x": (0.0, -5000, 5000), "z": (0.0, -5000, 5000), "fromSeconds": (0.0, 0, 60), "seconds": (2.0, 0.2, 10), "width": (60.0, 2, 400), "breadth": (44.0, 2, 400), "height": (40.0, 2, 400),
                               "depth": (11.0, 1, 100), "resolution": (112, 24, 256), "meshScale": (2, 1, 3), "gravity": (80.0, 1, 600), "drag": (0.06, 0, 10), "thickness": (0.5, 0.05, 2), "cell": (0.5, 0.05, 10), "droplets": (40, 0, 400),
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
+    "blood": ("liquid", "cpu", {"wounds": ("", None), "seconds": (3.0, 0.2, 10), "wide": (18.0, 4, 60), "amount": (1.0, 0.1, 3)}, ""),
     "shader-paint": ("texture", "paint", {}, ""),
     "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
     "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "liquid", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
@@ -420,6 +421,14 @@ class Builder:
 
     def _liquid(self, a, seed, tier):  # a splash only depends on what the creature does while it is being simulated
         """Water simulated around the real motion of a creature layer, or under a falling body. Re-made only when that motion changes."""
+        if a["recipe"] == "blood":
+            from . import blood
+            p = params_of(a)
+
+            def pour(d):
+                return blood.write(d / "liquid.npz", p["wounds"], seconds=p["seconds"], wide=p["wide"], amount=p["amount"], seed=seed, say=self._progress(a, "blood, picture"))
+            path, info = self._get("blood", a, digest("blood", p, seed, file_digest(Path(blood.__file__))), "1", pour)
+            return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "Flame's own liquid solver"}
         from . import liquid
         p = params_of(a)
         timeout, name = p.pop("timeoutSeconds"), p.pop("layer")

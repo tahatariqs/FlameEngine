@@ -230,8 +230,18 @@ def _arc(p, v, seconds: float, floor: float, heavy: float = 44.0, n: int = 9) ->
     return out
 
 
+def _runs(s, m, seconds: float) -> None:
+    """Blood out of wounds that move: `wounds` with places in the scene (see Scene.blood), as Flame Motion works them out."""
+    floor = m.get("floor", 0.0)
+    ground = (round(m["at"][0], 3), floor, round(m["at"][2], 3))
+    rows = [{**w, "p": [[p[0] - ground[0], p[1] - floor, p[2] - ground[2]] for p in w["p"]]} for w in m["wounds"]]
+    s.blood(m["t"], rows, ground, seconds, amount=m.get("amount", 1.0), wide=m.get("wide", 18.0), since=m.get("since", 0.0))
+
+
 def _bleed(s, m, c):
     """An edge that went into somebody: wet ropes of blood thrown out the way the blade went, beads that rain down, dark spots where they land."""
+    if m.get("wounds"):
+        return _runs(s, m, min(2.4, max(0.5, s.seconds - m["t"])))
     from .elements import Element
     t, p, k, w, floor = m["t"], m["at"], m["power"], m.get("way") or (1, 0, 0), m.get("floor", 0.0)
     e, r, n = Element(s, "blood"), s.rng, len(s.layers)
@@ -263,6 +273,8 @@ def _split(s, m, c):
         s.star(t, p, 3.0 * k, 0.2, c["hit"], power=2.0, light=False)
         s.sparks(t, p, round(30 * k), (10, 34), (0.3, 0.8), 0.2, ["#FFFFFF", c["hit"]], 60)
         return
+    if m.get("wounds"):
+        return _runs(s, m, 4.0)
     e, r, n = Element(s, "blood"), s.rng, len(s.layers)
     e.bits(t, None, p, 1.9, k, 0.9, burst=int(90 * k), grain=1.4)
     e.bits(t + 0.05, 0.5, p, 1.1, 1.2 * k, 0.8, grain=1.4)
@@ -303,7 +315,9 @@ def _puddle(s, t: float, seconds: float, at, size: float, grow: float) -> None:
 
 
 def _pool(s, m, c):
-    """What ran out of somebody before the cut to this picture: it lies there and still spreads a little."""
+    """What ran out of somebody before the cut to this picture: it goes on where it was."""
+    if m.get("wounds"):
+        return _runs(s, m, 4.0)
     _puddle(s, m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], 0.05)
 
 

@@ -23,6 +23,7 @@ import numpy as np
 from flame.motion import R15, forward
 from flame.xform import CF, euler_yxz, slerp_matrix, unit
 
+from . import split
 from .solid import AT, HALF, JOINTS
 
 ENDS = {"right-hand": "RightWrist", "left-hand": "LeftWrist", "right-foot": "RightAnkle", "left-foot": "LeftAnkle"}
@@ -437,9 +438,15 @@ def moments(shot) -> list[dict]:
                     m["burning"] = power
             out += _burns(shot, a, what, t, end, power)
     for a in shot.acts.values():
-        if shot.fight.blood and 0 in a.whole and a.halves["opens"] < -0.3:  # they came apart before this picture
-            p = (shot.frames(a, 0)["Waist"].p + shot.frames(a, 0)["Root"].p) / 2
-            out.append({"kind": "pool", "id": "pool", "who": a.who.id, "t": 0.0, "at": _v(p), "way": [0, 1, 0], "normal": [0.0, 1.0, 0.0], "floor": round(S.floor(p)[0], 3), "power": 1.0})
+        K = a.who.cut
+        if not shot.fight.blood or K is None or not a.whole or a.halves is None:
+            continue
+        rows, p = split.wounds(K), K["c"]
+        own = next((m for m in out if m["kind"] == "split" and m.get("who") == a.who.id), None)
+        if own is not None:
+            own.update(at=_v([p[0], own["at"][1], p[2]]), wounds=rows)
+        elif a.halves["opens"] < 0:  # they came apart before this picture: the blood goes on where it was
+            out.append({"kind": "pool", "id": "pool", "who": a.who.id, "t": 0.0, "at": _v(p), "way": [0, 1, 0], "normal": [0.0, 1.0, 0.0], "floor": round(S.floor(p)[0], 3), "power": 1.0, "wounds": rows, "since": round(-a.halves["opens"], 3)})
     last: dict = {}
     for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
         was = last.get(m["who"])

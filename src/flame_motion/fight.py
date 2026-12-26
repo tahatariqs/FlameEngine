@@ -59,6 +59,7 @@ class Fighter:
         self.fight, self.id, self.stance, self.weapon, self.look = fight, id, stance, weapon, look
         self.last: Act | None = None
         self.gashes: list[dict] = []  # wounds that stay, see split.py
+        self.cut: dict | None = None  # how they came apart, see split.py
         self.surface = None  # where their skin and clothes are, worked out once
         self.alight: float | None = None  # how strongly the weapon (or the fists) burn from now on, in every shot, until it goes out
         self.carried: list[tuple] = []  # weapons that can be seen on the back or at the hip until they are drawn: (weapon, number of the shot, second)
@@ -279,19 +280,19 @@ class Act(Move):
         self.shot.mark("ashes", t + 0.30 * seconds, who=self.who.id, where=(self, "chest"), power=power, over=round(0.6 * seconds, 3), **({"burning": burning} if burning else {}))
         self.gone.append((t + seconds, 1e9))
 
-    def split(self, at, opens: float = 0.35, to: str = "right", power: float = 1.6) -> None:
-        """Cut in two at the waist: a dark red seam runs round the body at `at`, `opens` seconds later the upper half slips off to their `to` side ("right" or "left"), falls
-        and lands on its back, the knees of the lower half give way and it falls forward. The faces of the cut are dark red and it bleeds; f.blood = False leaves the blood out. Nobody puts
-        them together again: they lie there in the shots that follow, until they burn to ashes or the camera looks away."""
+    def split(self, at, opens: float = 0.35, to: str = "right", power: float = 1.6, by: "Act | None" = None, slope: float | None = None, high: float | None = None) -> None:
+        """Cut in two. `by` = whoever holds the blade: the cut lies exactly where that blade goes through at `at`, straight through the clothes, the chest and both arms. Without it
+        the cut is level with the middle of the chest, `high` studs above or below it, and falls towards their `to` side ("right" or "left"), by `slope` degrees. A red line runs round
+        them, `opens` seconds later the upper half slides off along the cut, falls and lands on its back, what was cut off the arms drops, and the lower half goes down on its
+        knees and over. Inside is flesh, gut and a backbone, and it bleeds; f.blood = False leaves all of that out. They lie there in the shots that follow, until they burn to
+        ashes or the camera looks away."""
         t = self.time(at)
-        self.halves = {"t": t, "opens": self.time(t + opens), "side": -1 if to == "left" else 1}
+        self.halves = {"t": t, "opens": self.time(t + opens), "side": -1 if to == "left" else 1, "by": by, "slope": slope, "high": high}
         go = self.halves["opens"]
-        if go + 0.5 < self.shot.seconds:
-            self.keys([(go + 0.5, "flow", split.limp(self.halves["side"]))], back=None)
         self.mood("wide", t)
-        self.mood("closed", go + 0.45)
+        self.mood("closed", go + 0.55)
         self.shot.mark("split", go, who=self.who.id, on=self.who.id, where=(self, "belly"), power=power)
-        self.shot.mark("fall", go + 0.80, who=self.who.id, where=(self, "chest"), power=1.0)
+        self.shot.mark("fall", go + split.FALLS, who=self.who.id, where=(self, "chest"), power=1.0)
 
     def draw_from(self, weapon: str, at) -> None:
         """The hand takes a weapon from the back or the hip at a time. It hangs there from the first shot of the fight on, so that it does not come out of thin air."""
@@ -404,8 +405,6 @@ class Shot:
             gone = last.shot.seconds if last.shot is not self else 0.0
             a.halves = {**last.halves, "t": last.halves["t"] - gone, "opens": last.halves["opens"] - gone}
         self.acts[who.id] = who.last = a
-        if a.halves and a.halves["opens"] < 0:  # what lies there has no strength in its arms
-            a.keys([(max(0.0, a.halves["opens"] + 0.5), "flow", split.limp(a.halves["side"]))], back=None, start=0.0)
         return a
 
     def mark(self, name: str, at: float, **facts) -> str:

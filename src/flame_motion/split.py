@@ -1,22 +1,24 @@
 """What a blade leaves on somebody: a dark red gash where it went in, and, when it goes all the way through, two halves.
 
-`B.split(0.98)` cuts somebody in two at the waist: a seam runs round the body, then the upper half slips off, tips over and falls, the lower half goes down to the
-other side, and both cut faces are dark red. A real Roblox avatar can do that too, because it comes apart at a joint it has: the clip moves the joint, nothing has to
-be cut out of a mesh. Every hit with an edge (`way="cut"` or "thrust") leaves a gash that stays to the end of the fight. `f.blood = False` leaves all of it out."""
+`B.split(0.98, by=A)` cuts somebody in two exactly where the blade of A goes through at that moment: one straight cut through everything in its way, the clothes, the chest and both
+arms. A thin red line runs round all of it, then the upper half slides off along the cut, what was cut off the arms drops, the lower half goes down on its knees and over. Inside there is
+flesh, a hollow with gut in it, a backbone (flame.flesh); Flame FX lets the blood pour out and run together on the ground. In the game an avatar comes apart at the joint it has there.
+Every hit with an edge (`way="cut"` or "thrust") leaves a gash that stays to the end of the fight. `f.blood = False` leaves all of it out."""
 from __future__ import annotations
 
 import math
 
 import numpy as np
 
+from flame import flesh
 from flame.motion import R15, SIZES, forward
 from flame.xform import CF, axis_angle, euler_of, slerp_matrix
 
 UPPER = frozenset(j for j in R15 if j.startswith(("Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftWrist", "RightWrist")))
 INSIDE, FLESH, RIM = "#3C0508", "#7E0D14", "#B3161E"  # the depth of a cut, its faces, its edge
-RAW = ("#560A0F", "#4A070B", "#610B12", "#3C050A", "#6E0D15")  # flesh is never one colour
 SEAM = SIZES["Waist"][1] / 2  # from the middle of the upper body down to where it ends
-FALLS = 0.80  # seconds from the moment they come apart to the moment the upper half lies
+FALLS = 0.95  # seconds from the moment they come apart to the moment the upper half lies
+STEEP, HIGH, LOW = 26.0, 0.42, -0.62  # how slanted a cut may be, and how far from the middle of the chest
 
 
 def _put(f: CF, X: np.ndarray) -> np.ndarray:
@@ -26,12 +28,6 @@ def _put(f: CF, X: np.ndarray) -> np.ndarray:
 def _ease(x: float) -> float:
     x = max(0.0, min(1.0, x))
     return x * x * (3 - 2 * x)
-
-
-def limp(side: int) -> dict:
-    """Arms and a head without strength on somebody who lies on their back: both arms flat on the ground, one far out, one near the body."""
-    far, near = ("r", "l") if side > 0 else ("l", "r")
-    return {f"{far}_raise": -6, f"{far}_out": 74, f"{far}_elbow": 5, f"{near}_raise": -6, f"{near}_out": 30, f"{near}_elbow": 6, "nod": 0, "cock": 12 * side, "bend": 0, "lean": 0, "twist": 0, "turn": 0}
 
 
 def _low(P: dict, joints) -> float:
@@ -57,29 +53,144 @@ def _angle(a, b) -> float:
     return (math.degrees(math.atan2(a[2], a[0]) - math.atan2(b[2], b[0])) + 180) % 360 - 180
 
 
-def halves(a, i: int, t: float, P: dict, start: dict, floor: float) -> tuple[CF, CF]:
-    """(how the upper half has moved since the cut opened, how the lower one has), at drawing i. The upper half slides off along the cut to one side, turns and lands
-    on its back; the knees of the lower half give way and it falls forward, away from it. Both end flat on the ground."""
-    x, k = t - a.halves["opens"], a.halves["side"]
-    side, front = _flat(start["Root"].r[:, 0]) * k, _flat(-start["Root"].r[:, 2])
-    way = _flat(side * 0.8 - front)
-    seam = start["Waist"].at((0, -SEAM, 0))
-    tip = 90.0 * min(1.0, max(0.0, x - 0.10) / 0.58) ** 1.8 + 6.0 * _ease(x / 0.1)
-    if tip > 90:
-        tip = 90.0 + 5.0 * math.exp(-(x - 0.6) * 7) * abs(math.cos((x - 0.6) * 11))
-    fall, lies = max(0.0, x - 0.36), _ease((x - 0.12) / 0.5)
-    now = start["Waist"] * P["Waist"].inverse()  # the arms go on moving
-    up = _tipped({j: now * P[j] for j in UPPER}, ("Waist", "Neck"), seam + way * 0.5, way, tip, _angle(-front, way) * lies, side * 0.75 * _ease(x / 0.35) + way * 2.0 * _ease(fall / 0.4), 34.0 * fall * fall, floor)
-    y = max(0.0, x - 0.30)
-    ahead = _flat(front + side * 0.45)
+def limp(row: dict, x: float, side: int) -> dict:
+    """Arms and a head without strength on somebody who lies on their back: both arms flat on the ground, one far out, one near the body."""
+    much, out = _ease((x - 0.10) / 0.55), dict(row)
+    for S, k in (("Left", 1), ("Right", -1)):
+        far = 74 if k == side else 34
+        for joint, m in ((S + "Shoulder", axis_angle((0, 0, 1), math.radians(-far * k)) @ axis_angle((1, 0, 0), math.radians(-6))), (S + "Elbow", axis_angle((1, 0, 0), math.radians(6))), (S + "Wrist", np.eye(3))):
+            was = row.get(joint, CF())
+            out[joint] = CF(was.p, slerp_matrix(np.asarray(was.r), m, much))
+    was = row.get("Neck", CF())
+    out["Neck"] = CF(was.p, slerp_matrix(np.asarray(was.r), axis_angle((0, 0, 1), math.radians(-10 * side)), much))
+    return out
+
+
+def plane(shot, a, h: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Where the cut goes: (a place, the way up from it), seen from the upper body. Out of the blade itself, if there is one near: the plane it sweeps at that moment."""
+    from .fight import blade
+    i = shot.drawing(h["t"])
+    W = shot.frames(a, i)["Waist"]
+    slope, high, by = h.get("slope"), h.get("high"), h.get("by")
+    if by is not None and by.weapon and slope is None:
+        k, l = max(0, i - 1), min(len(shot.ts) - 1, i + 1)
+        F = [blade(by, shot.frames(by, j)) for j in (k, i, l)]
+        mid = [f.at((0, 0, -2.4)) for f in F]
+        n = np.cross(F[1].r[:, 2], mid[2] - mid[0])
+        if np.linalg.norm(n) > 1e-6:
+            n = n / np.linalg.norm(n) * (1 if n[1] >= 0 else -1)
+            m = W.r.T @ n
+            slope = math.degrees(math.atan2(-m[0], m[1]))
+            if high is None and abs(n[1]) > 0.3:
+                high = float((W.r.T @ (np.array([W.p[0], F[1].p[1] - (n[0] * (W.p[0] - F[1].p[0]) + n[2] * (W.p[2] - F[1].p[2])) / n[1], W.p[2]]) - W.p))[1])
+    slope = 14.0 * h["side"] if slope is None else slope
+    slope = math.copysign(min(STEEP, max(9.0, abs(slope))), slope or 1.0)  # never quite level: the upper half has to slide off
+    q = math.radians(slope)
+    if high is None or by is not None:  # through both arms where they hang, not past a hand by a finger: the nearest height at which it does
+        want = -0.05 if high is None else high
+        ends = [W.inverse().at(shot.frames(a, i)[S + "Wrist"].at((0, -SIZES[S + "Wrist"][1] / 2, 0))) for S in ("Left", "Right")]
+        deep = lambda y: sum(min(0.25, float((np.array([0.0, y, 0.0]) - e) @ [-math.sin(q), math.cos(q), 0.0])) for e in ends)
+        high = max(np.linspace(LOW, HIGH, 27), key=lambda y: deep(y) - 0.25 * abs(y - want))
+    return np.array([0.0, min(HIGH, max(LOW, high)), 0.0]), np.array([-math.sin(q), math.cos(q), 0.0])
+
+
+def _begin(shot, a, i: int, h: dict) -> dict:
+    """Everything that has to be known about somebody at the moment they come apart; the rest follows from it, in this shot and in all after it."""
+    P = shot.frames(a, i)
+    c, n = h["plane"]
+    W = P["Waist"]
+    floor = max(0.0, _low(P, ("LeftAnkle", "RightAnkle")))
+    K = {"row": dict(a.rows[i]), "root": a.roots[i], "P": {j: CF(f.p, f.r) for j, f in P.items()}, "c": W.at(c), "n": W.r @ n, "plane": (c, n), "floor": floor, "arms": {}, "side": 1 if n[0] < 0 else -1, "id": a.who.id}
+    for S in ("Left", "Right"):
+        for j in (S + "Shoulder", S + "Elbow", S + "Wrist"):
+            end = P[j].at((0, -SIZES[j][1] / 2, 0))
+            if (end - K["c"]) @ K["n"] < 0:
+                f = P[j].inverse()
+                rest = [S + q for q in ("Shoulder", "Elbow", "Wrist")][[S + "Shoulder", S + "Elbow", S + "Wrist"].index(j):]
+                K["arms"][S] = {"joint": j, "at": f.at(K["c"]), "n": f.r @ K["n"], "rest": rest}
+                break
+    K["faces"] = _faces(a, K)
+    return K
+
+
+def _faces(a, K: dict) -> list[dict]:
+    """The faces of the cut: where each one is, on whom, and what lies on it."""
+    from flame import avatar
+    out, body = [], avatar.usual(a.who.look.get("body"))
+    for part in ("Waist", *(q["joint"] for q in K["arms"].values())):
+        f = K["P"][part]
+        c, n = K["plane"] if part == "Waist" else next((q["at"], q["n"]) for q in K["arms"].values() if q["joint"] == part)
+        c, n = np.asarray(c, float), np.asarray(n, float)
+        V, _, T = avatar.part(part, body)[:3]
+        X = np.asarray(V, float)[np.asarray(T, int).reshape(-1, 3)]
+        across = _unit(np.cross(n, (0, 0, 1.0)))
+        F = CF(c - n * 0.0, np.column_stack([across, n, np.cross(across, n)]))  # x to the right, y out of the lower face, z to the back
+        Q = flesh.section(X, (X - c) @ n)
+        if len(Q) < 3:
+            continue
+        O = flesh.hull(((Q - F.p) @ F.r)[:, [0, 2]])
+        if len(O) < 3 or min(np.ptp(O, axis=0)) < 0.2:
+            continue
+        kind = "body" if part == "Waist" else "limb"
+        seed = 1 + len(out) * 5
+        both = {}
+        for up in (True, False):  # the face that looks up is on the lower half
+            both[up] = [(flesh.face(O, kind, up, seed), None)]
+            if kind == "body":
+                both[up] += [(m, None) for m in flesh.coils(O, up, seed + 2, 0.115)[: 2 if up else 1]]
+        out.append({"joint": part, "frame": F, "outline": O, "meshes": both})
+    return out
+
+
+def _unit(v) -> np.ndarray:
+    v = np.asarray(v, float)
+    return v / (float(np.linalg.norm(v)) or 1.0)
+
+
+def state(K: dict, x: float) -> dict:
+    """How somebody is, x seconds after they came apart: the pose they would have in one piece, and how far each piece has moved from there. The upper half slides off
+    along the cut, turns and lands on its back; what was cut off the arms drops beside them; the knees of the lower half give way and it falls forward, away from it."""
+    kept = K.setdefault("states", {})
+    key = round(x, 4)
+    if key in kept:
+        return kept[key]
+    k, floor, P0 = K["side"], K["floor"], K["P"]
+    row = limp(_give(K["row"], x), x, k)
+    P = forward(row, root=K["root"])[1]
+    down_hill = _unit(-np.array([0, 1.0, 0]) + K["n"] * K["n"][1])  # the way things slide on the cut
+    side, front = _flat(down_hill), _flat(-P0["Root"].r[:, 2])
+    way = _flat(side * 0.9 - front * 0.8)
+    slid = min(1.0, max(0.0, x) / 0.34) ** 1.6  # first it only slides, along the cut and nowhere else
+    tip = 90.0 * min(1.0, max(0.0, x - 0.26) / 0.56) ** 1.9
+    if tip >= 90:
+        tip = 90.0 + 5.0 * math.exp(-(x - 0.82) * 7) * abs(math.cos((x - 0.82) * 11))
+    fall, lies = max(0.0, x - 0.46), _ease((x - 0.24) / 0.5)
+    torso = {j: P[j] for j in UPPER if j in ("Waist", "Neck") or not any(j in q["rest"] for q in K["arms"].values())}
+    up = _tipped(torso, tuple(torso), K["c"] + way * 0.5, way, tip, _angle(-front, way) * lies, down_hill * 0.95 * slid + way * 1.9 * _ease(fall / 0.42), 34.0 * fall * fall, floor)
+    if x < 0.30:  # it lies on the cut: nothing holds it up but the lower half
+        up = CF(down_hill * 0.95 * slid, np.eye(3))
+        more = _ease((x - 0.20) / 0.10)
+        if more > 0:
+            q = _tipped(torso, tuple(torso), K["c"] + way * 0.5, way, tip, _angle(-front, way) * lies, down_hill * 0.95 * slid, 0.0, -1e3)
+            up = CF(up.p + (q.p - up.p) * more, slerp_matrix(up.r, q.r, more))
+    y = max(0.0, x - 0.52)
+    ahead = _flat(front - side * 0.45)
     foot = P["Root"].p * [1, 0, 1] + ahead * 0.4 + np.array([0, floor, 0])
-    down = _tipped(P, [j for j in R15 if j not in UPPER], foot, ahead, 90.0 * min(1.0, y / 0.60) ** 2.0, _angle(front, ahead) * _ease(y / 0.6), ahead * 0.6 * _ease(y / 0.6), 0.0, floor)
-    return up, down
+    legs = [j for j in R15 if j not in UPPER]
+    down = _tipped(P, legs, foot, ahead, 90.0 * min(1.0, y / 0.62) ** 2.0, _angle(front, ahead) * _ease(y / 0.6), ahead * 0.6 * _ease(y / 0.6), 0.0, floor)
+    loose = {}
+    for S, q in K["arms"].items():
+        z = max(0.0, x - 0.04)
+        out = _flat(P0["Waist"].r[:, 0] * (-1 if S == "Left" else 1) + front * (0.5 if S == "Left" else -0.2))
+        top = P0[q["joint"]].at(q["at"] * [0, 1, 0])
+        loose[S] = _tipped(P0, tuple(q["rest"]), top, out, 90.0 * min(1.0, z / 0.42) ** 1.4, (30 if S == "Left" else -50) * _ease(z / 0.6), out * 1.2 * _ease(z / 0.55), 26.0 * z * z, floor)
+    kept[key] = {"row": row, "P": P, "up": up, "down": down, "loose": loose}
+    return kept[key]
 
 
 def _give(row: dict, x: float) -> dict:
     """The joints of legs without strength: first the knees give way, on the ground they lie nearly straight, one a little drawn up."""
-    much, lie = _ease((x - 0.05) / 0.45), _ease((x - 0.45) / 0.45)
+    much, lie = _ease((x - 0.30) / 0.45), _ease((x - 0.70) / 0.45)
     out = dict(row)
     for s, hip, knee, wide in (("Left", 34, -78, 9), ("Right", 26, -60, -12)):
         end_h, end_k = (-2, -26) if s == "Left" else (-2, -4)
@@ -96,56 +207,35 @@ def come_apart(shot) -> None:
         a.whole = {}
         here = [i for i, t in enumerate(shot.ts) if not any(x <= t + 1e-6 < y for x, y in a.gone)]
         h = a.halves
-        if not h:
-            _wounds(shot, a, here, n, blood)
-            continue
-        apart = [i for i in here if shot.ts[i] >= h["opens"] - 1e-6]
-        if blood:
-            seen = [i for i in here if h["t"] - 1e-6 <= shot.ts[i] < h["opens"] - 1e-6]
-            _stick(shot, seen, a, "Waist", (0, 0, 0), _ring(a.who), "seam")
-        if not apart:
-            _wounds(shot, a, here, n, blood)
-            continue
-        start = dict(shot.frames(a, apart[0]))
-        floor = max(0.0, _low(start, ("LeftAnkle", "RightAnkle")))
-        if h["opens"] < 0:  # it began before the cut to this shot, where the feet may already have left the ground
-            floor = 0.0
-        for i in apart:
-            a.rows[i], a.world[i] = _give(a.rows[i], shot.ts[i] - h["opens"]), None
-            P = shot.frames(a, i)
-            up, down = halves(a, i, shot.ts[i], P, start, floor)
-            root = CF((0, 0, 0)) * a.roots[i]
-            whole = {j: q for j, q in P.items()}
-            a.roots[i] = down * root
-            base = forward({"Root": a.rows[i].get("Root", CF())}, root=a.roots[i])[1]["Root"]
-            _, c0, c1 = R15["Waist"]
-            a.rows[i] = {**a.rows[i], "Waist": (base * CF(c0)).inverse() * (up * start["Waist"]) * CF(c1)}
-            a.world[i] = None
-            a.whole[i] = (whole, shot.frames(a, i))
+        if h and blood:
+            if a.who.cut is None or a.who.cut["shot"] > n:
+                h["plane"] = plane(shot, a, h)
+            for i in here:
+                t = shot.ts[i]
+                if t < h["t"] - 1e-6:
+                    continue
+                if t < h["opens"] - 1e-6:  # cut, and it does not know yet: only a line, and the upper half a finger further
+                    P = {j: CF(f.p, f.r) for j, f in shot.frames(a, i).items()}
+                    c, m = h["plane"]
+                    W = P["Waist"]
+                    hill = _unit(-np.array([0, 1.0, 0]) + (W.r @ m) * float((W.r @ m)[1]))
+                    k = _begin(shot, a, i, h) if h.get("early") is None else h["early"]
+                    h["early"] = k
+                    a.whole[i] = (P, {"P": P, "up": CF(hill * 0.05 * _ease((t - h["t"]) / 0.25)), "down": CF(), "loose": {S: CF(hill * 0.03 - np.array([0, 0.03, 0])) for S in k["arms"]}}, k, _ease((t - h["t"]) / 0.12))
+                    continue
+                if a.who.cut is None or a.who.cut["shot"] > n or a.who.cut["shot"] == n and a.who.cut["at"] != h["opens"]:
+                    a.who.cut = {**_begin(shot, a, i, h), "shot": n, "at": h["opens"]}
+                K = a.who.cut
+                q = state(K, t - h["opens"])
+                a.roots[i] = q["down"] * K["root"]
+                a.world[i] = None
+                base = forward({"Root": q["row"].get("Root", CF())}, root=a.roots[i])[1]["Root"]
+                _, c0, c1 = R15["Waist"]
+                a.rows[i] = {**q["row"], "Waist": (base * CF(c0)).inverse() * (q["up"] * q["P"]["Waist"]) * CF(c1)}
+                a.whole[i] = (q["P"], q, K, 1.0)
+            if a.whole and a.who.cut is not None:
+                strew(a.who.cut, [shot.ts[i] - h["opens"] for i in a.whole])
         _wounds(shot, a, here, n, blood)
-        if blood:
-            _stick(shot, apart, a, "Waist", (0, -SEAM, 0), _raw(a.who, -1), "cut-face")
-            _stick(shot, apart, a, "Root", (0, SIZES["Root"][1] / 2, 0), _raw(a.who, 1), "cut-face")
-
-
-def _raw(who, k: int) -> list:
-    """What one sees where somebody was cut through: dark, wet, uneven flesh from edge to edge, in strips and lumps of different reds."""
-    H, out = _hull(_around(who, -SEAM + 0.05)), []
-    rng = np.random.default_rng(7 + k)
-    left, right, n = float(H[:, 0].min()), float(H[:, 0].max()), 9
-    wide = (right - left) / n
-    for j in range(n):
-        x = left + wide * (j + 0.5)
-        zs = [p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) for p, q in zip(H, np.roll(H, -1, 0)) if (p[0] - x) * (q[0] - x) < 0]
-        lo, hi = (min(zs), max(zs)) if len(zs) > 1 else (-0.4, 0.4)
-        cuts = [lo, *sorted(lo + (hi - lo) * (np.array([0.26, 0.5, 0.74]) + (rng.random(3) - 0.5) * 0.2)), hi]
-        for a, b in zip(cuts, cuts[1:]):
-            high = 0.05 + 0.06 * rng.random()
-            out.append(((wide * 1.12, high * 2, (b - a) * 1.04), (x, 0.0, (a + b) / 2), RAW[int(rng.integers(len(RAW)))], (0, float(rng.random() - 0.5) * 16, 0)))
-    for _ in range(4):  # lumps that stand out
-        u, v = rng.random(2) - 0.5
-        out.append(((0.20, 0.22, 0.17), (float(u) * (right - left) * 0.7, 0.03 * k, float(v) * 0.6), RAW[int(rng.integers(3))], tuple(float(q) for q in rng.random(3) * 60)))
-    return out
 
 
 def _wounds(shot, a, here: list[int], n: int, blood: bool) -> None:
@@ -186,49 +276,6 @@ def _cloth(who) -> list:
     return who.surface
 
 
-def _around(who, high: float, wide: float = 1.0) -> np.ndarray:
-    """The outline of the body with its clothes at a height, without the arms: points (x, z) round it."""
-    T = _cloth(who)
-    T = T[(np.abs(T[:, :, 0]) <= wide * 1.5).all(1)]
-    points = []
-    for k in range(3):
-        a, b = T[:, k], T[:, (k + 1) % 3]
-        da, db = a[:, 1] - high, b[:, 1] - high
-        cross = (da >= 0) != (db >= 0)
-        x = (da[cross] / (da[cross] - db[cross]))[:, None]
-        points.append((a[cross] + (b[cross] - a[cross]) * x)[:, [0, 2]])
-    Q = np.concatenate(points) if points else np.zeros((0, 2))
-    x, _, z = SIZES["Waist"]
-    Q = Q[(np.abs(Q[:, 0]) < wide * 1.25) & (np.abs(Q[:, 1]) < 1.3)]
-    return np.concatenate([Q, [(sx * x / 2, sz * z / 2) for sx in (-1, 1) for sz in (-1, 1)]])
-
-
-def _hull(Q: np.ndarray) -> np.ndarray:
-    Q = np.unique(np.round(Q, 2), axis=0)
-    def half(P):
-        out: list = []
-        for p in P:
-            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0:
-                out.pop()
-            out.append(p)
-        return out[:-1]
-    return np.array(half(list(Q)) + half(list(Q[::-1])))
-
-
-def _ring(who) -> list:
-    """The seam round the waist before they come apart."""
-    H = _hull(_around(who, -SEAM + 0.05))
-    out = []
-    for p, q in zip(H, np.roll(H, -1, 0)):
-        long = float(np.linalg.norm(q - p))
-        if long < 0.06:
-            continue
-        mid, turn = (p + q) / 2, math.degrees(math.atan2(-(q - p)[1], (q - p)[0]))
-        for size, c in (((long + 0.10, 0.17, 0.10), RIM), ((long + 0.12, 0.07, 0.14), INSIDE)):
-            out.append((size, (float(mid[0]), -SEAM + 0.05, float(mid[1])), c, (0, turn, 0)))
-    return out
-
-
 def _gash(who, w: dict) -> list:
     """One cut: wide in its middle, running out thin, dark inside. It lies on the cloth, on the side the blade came from."""
     x, y, z = SIZES[w["joint"]]
@@ -260,36 +307,160 @@ def gash(who, shot: int, t: float, spot: str, power: float, slope: float, behind
 
 
 # --- the picture of somebody in two ---------------------------------------------------------------------------------------------
-def shapes(rows, P: dict, Q: dict):
-    """Everything somebody is drawn with in the pose they would have in one piece (P), as two halves (Q): each triangle goes with the part of the body next to it."""
-    from flame.people import Loose
+def shapes(rows, P: dict, q: dict, K: dict, line: float = 1.0):
+    """Everything somebody is drawn with in the pose they would have in one piece (P), cut along the plane and each piece where it has got to (q, see `state`), with
+    the faces of the cut on both sides."""
     names = list(R15)
     C, R, H = np.array([P[j].p for j in names]), np.array([P[j].r for j in names]), np.array([SIZES[j] for j in names]) / 2
-    up = np.array([j in UPPER for j in names])
-    move = {True: Q["Waist"] * P["Waist"].inverse(), False: Q["Root"] * P["Root"].inverse()}
+    W, (c, n) = P["Waist"], K["plane"]
+    c, n = W.at(c), W.r @ n
+    arm = {names.index(S + j): S for S in K["arms"] for j in ("Shoulder", "Elbow", "Wrist")}
+    order = {j: i for i, j in enumerate(names)}
+    apart = {S: q["loose"][S] for S in K["arms"]}
+    opened = "row" in q  # they have come apart, not only been cut
+
+    def off(S, j):  # what is cut off an arm stays as it was at that moment, whatever the shoulder does
+        return apart[S] * K["P"][j] * P[j].inverse() if opened else apart[S]
+
+    def cut(X, f, near):
+        """One mesh, corner by corner in its own places: [(how it has moved, its triangles)]."""
+        G = _put(f, X[:, :, :3].reshape(-1, 3)).reshape(-1, 3, 3)
+        out, ours = [], np.zeros(len(X), bool)
+        for S, w in K["arms"].items():
+            for j in ("Shoulder", "Elbow", "Wrist"):
+                m = near == order[S + j]
+                ours |= m
+                if not m.any():
+                    continue
+                if S + j == w["joint"]:
+                    J = P[S + j]
+                    side = (G[m] - J.at(w["at"])) @ (J.r @ w["n"])
+                    out += [(q["up"], flesh.clip(X[m], side)), (off(S, S + j), flesh.clip(X[m], -side))]
+                else:
+                    out.append((off(S, S + j) if S + j in w["rest"] else q["up"], X[m]))
+        legs = np.isin(near, [order[j] for j in names if j not in UPPER]) & ~ours
+        top = np.isin(near, [order[j] for j in names if j in UPPER and j != "Waist"]) & ~ours
+        rest = ~(legs | top | ours)
+        side = (G - c) @ n
+        rest |= legs & (side.max(1) > 0)  # a sash or a skirt that begins above the cut
+        out += [(q["down"], X[legs & ~rest]), (q["up"], X[top]), (q["up"], flesh.clip(X[rest], side[rest])), (q["down"], flesh.clip(X[rest], -side[rest]))]
+        return out
+
     for f, mesh, *more in rows:
         if isinstance(mesh, str):
-            top = up[_nearest(np.asarray(f.p)[None], C, R, H)][0]
-            yield move[bool(top)] * f, mesh, *more
+            i = int(_nearest(np.asarray(f.p)[None], C, R, H)[0])
+            up = names[i] in UPPER and (names[i] != "Waist" or (np.asarray(f.p) - c) @ n > 0)
+            yield (q["up"] if up else q["down"]) * f, mesh, *more
             continue
-        V, T = np.asarray(mesh[0], float), np.asarray(mesh[2], int)
-        near = _nearest(_put(f, V[T].mean(1)), C, R, H)
-        top = up[near]
-        if (near == names.index("Neck")).mean() > 0.2:  # hair goes with the head, however long it is
-            top = np.ones(len(T), bool)
-        share = float(top.mean()) if len(top) else 1.0
-        if not 0.30 < share < 0.70:  # what hangs over the cut by a little stays in one piece: a bow, the ends of a belt
-            yield move[share >= 0.5] * f, mesh, *more
+        uv, picture = getattr(mesh, "uv", None), getattr(mesh, "picture", None)
+        T = np.asarray(mesh[2], int).reshape(-1, 3)
+        X = np.concatenate([np.asarray(mesh[0], float)[T], np.asarray(mesh[1], float)[T], *([np.asarray(uv, float)[T]] if picture else [])], 2)
+        near = _nearest(_put(f, X[:, :, :3].mean(1)), C, R, H)
+        if (near == order["Neck"]).mean() > 0.2:  # hair goes with the head, however long it is
+            yield q["up"] * f, mesh, *more
             continue
-        picture = getattr(mesh, "picture", None)
-        for side in (True, False):
-            keep = T[top == side]
-            if picture:
-                part = Loose((mesh[0][keep.ravel()], mesh[1][keep.ravel()], np.arange(keep.size).reshape(-1, 3)))
-                part.uv, part.picture = mesh.uv[keep.ravel()], picture
-            else:
-                part = Loose((mesh[0], mesh[1], keep))
-            yield move[side] * f, part, *more
+        rows_ = cut(X, f, near)
+        if not any(len(Y) for _, Y in rows_):
+            continue
+        most = max(rows_, key=lambda r: len(r[1]))
+        if len(most[1]) > 0.93 * len(X) and len(X) > 60 and most[0] in (q["up"], q["down"]):  # what hangs over the cut by a little stays in one piece: a bow, the ends of a belt
+            yield most[0] * f, mesh, *more
+            continue
+        for move, Y in rows_:
+            if len(Y):
+                yield move * f, _part(Y, picture, getattr(mesh, "tint", None)), *more
+    white = (1.0, 1.0, 1.0)
+    for face in K["faces"]:
+        j = face["joint"]
+        S = None if j == "Waist" else j.replace("Shoulder", "").replace("Elbow", "").replace("Wrist", "")
+        F = P[j] * face["frame"]
+        for mesh, _ in face["meshes"][True]:  # it looks up: on the lower half, or on what fell off the arm
+            yield (q["down"] if S is None else off(S, j)) * F, mesh, white, 0.0, "wet"
+        for mesh, _ in face["meshes"][False]:
+            yield q["up"] * F, mesh, white, 0.0, "wet"
+        if not opened and line > 0.02:  # the line that runs round everything the blade went through
+            O = np.asarray(face["outline"], float)
+            mid = O.mean(0)
+            ring = np.array([(p[0], 0.0, p[1]) for p in (*(mid + (O - mid) * 1.06), mid + (O[0] - mid) * 1.06)])
+            fine = np.concatenate([np.linspace(a, b, 5)[:-1] for a, b in zip(ring, ring[1:])] + [ring[-1:]])
+            yield F, flesh.tube(fine, 0.045 * line, "lump"), white, 0.25, "wet"
+    if opened:
+        for points in q.get("ropes", ()):
+            yield CF(), flesh.tube(points, 0.105), white, 0.0, "wet"
+        for f, mesh in q.get("bits", ()):
+            yield f, mesh, white, 0.0, "wet"
+
+
+def _part(Y: np.ndarray, picture=None, tint=None):
+    from flame.people import Loose
+    Z = Y.reshape(-1, Y.shape[2])
+    part = Loose((Z[:, :3], Z[:, 3:6], np.arange(len(Z)).reshape(-1, 3)))
+    if picture:
+        part.uv, part.picture = Z[:, 6:8], picture
+        if tint is not None:
+            part.tint = tint
+    return part
+
+
+def wounds(K: dict, seconds: float = 4.0) -> list[dict]:
+    """Where it bleeds, for Flame FX: the faces of the cut on every piece, on their way (see flame.blood)."""
+    ts = sorted({*np.round(np.arange(0, 1.7, 0.1), 3), 2.2, 3.0, seconds})
+    out, n = [], K["n"]
+    hill = _flat(-np.array([0, 1.0, 0]) + n * n[1])
+    for face in K["faces"]:
+        j, body = face["joint"], face["joint"] == "Waist"
+        F = K["P"][j] * face["frame"]
+        half = np.ptp(np.asarray(face["outline"]), axis=0) / 2 * 0.82
+        S = None if body else j.replace("Shoulder", "").replace("Elbow", "").replace("Wrist", "")
+        for up in (True, False):  # on the lower piece it looks up
+            rows = []
+            for x in ts:
+                q = state(K, float(x))
+                M = (q["down"] if body else q["loose"][S]) if up else q["up"] if body else q["up"] * q["P"][S + "Shoulder"] * K["P"][S + "Shoulder"].inverse()
+                rows.append((M.at(F.p), M.r @ F.r[:, 1] * (1 if up else -1)))
+            out.append({"t": [float(x) for x in ts], "p": [_l(p) for p, _ in rows], "n": [_l(v) for _, v in rows], "half": _l(half), "way": _l(hill * (0.8 if body else 0.4)), "spurt": (0.75 if up else 0.55) if body else 0.22, "pour": (0.9 if up else 1.1) if body else 0.35})
+    return out
+
+
+def _l(v) -> list[float]:
+    return [round(float(x), 3) for x in v]
+
+
+def strew(K: dict, xs: list[float]) -> None:
+    """What hangs between the halves and what falls out of them, for the times x after they came apart (in order, from 0): it goes into the states of these times."""
+    face = next((q for q in K["faces"] if q["joint"] == "Waist"), None)
+    if face is None or not xs:
+        return
+    F, floor = K["P"]["Waist"] * face["frame"], K["floor"]
+    half = np.ptp(np.asarray(face["outline"]), axis=0) / 2
+    grid = sorted({0.0, *(x for x in xs if x >= 0)})
+    way = lambda x: state(K, max(0.0, x))
+    lines = []
+    for i, (u, v, w, z, long) in enumerate(((-0.35, -0.1, 0.30, 0.1, 2.3), (0.30, 0.1, -0.10, -0.2, 3.1), (0.0, -0.25, 0.42, 0.0, 1.7))):
+        ends = lambda x, u=u, v=v, w=w, z=z: (way(x)["down"].at(F.at((u * half[0], -0.05, v * half[1]))), way(x)["up"].at(F.at((w * half[0], 0.05, z * half[1]))))
+        lines.append(flesh.rope(ends, grid, long, 15, 3 + i, floor, 0.10, 0.95 + 0.1 * i))
+    rng, bits = np.random.default_rng(11), []
+    hill = _flat(-np.array([0, 1.0, 0]) + K["n"] * K["n"][1])
+    for i in range(13):  # torn pieces: thrown out, over the ground once, and still
+        p = F.at(((rng.random() - 0.5) * 1.6 * half[0], 0.1, (rng.random() - 0.5) * 1.4 * half[1]))
+        a = rng.random() * 2 * math.pi
+        v = np.array([math.cos(a), 0, math.sin(a)]) * (1.5 + 5 * rng.random()) + hill * 3 + np.array([0, 4 + 9 * rng.random(), 0])
+        big, turn, late = 0.14 + 0.20 * rng.random() ** 2, rng.random(3) * 14 - 7, 0.05 * rng.random()
+        bits.append((p, v, big, turn, late, flesh.lump(20 + i, big)))
+    for n, x in enumerate(grid):
+        q = state(K, x)
+        q["ropes"] = [r[n] for r in lines]
+        q["bits"] = []
+        for p, v, big, turn, late, mesh in bits:
+            z = max(0.0, x - late)
+            drop = (v[1] + math.sqrt(v[1] ** 2 + 2 * 44 * max(0.0, p[1] - floor - big * 0.4))) / 44  # when it meets the ground
+            on = min(z, drop)
+            at = p + v * on - np.array([0, 22.0 * on * on, 0])
+            if z > drop:
+                at = at + v * [1, 0, 1] * 0.16 * (1 - math.exp(-(z - drop) * 7))
+                at[1] = floor + big * 0.4
+            spin = turn * (on + 0.12 * (1 - math.exp(-(z - on) * 8)))
+            q["bits"].append((CF(at, axis_angle((1, 0, 0), spin[0]) @ axis_angle((0, 1, 0), spin[1]) @ axis_angle((0, 0, 1), spin[2])), mesh))
 
 
 def _nearest(X, C, R, H) -> np.ndarray:

@@ -1533,6 +1533,20 @@ class Scene(Strands, Powers, Feats):
         a = self.asset("body-splash", dropRadius=radius, dropSpeed=speed, slant=slant, seconds=seconds, width=size[0], height=size[1], breadth=size[2], resolution=resolution, timeoutSeconds=7200)
         return self._liquid(self.time(at), seconds, x, a, p, glow)
 
+    def blood(self, at, wounds, ground=(0, 0, 0), seconds=3.0, amount=1.0, wide=18.0, since=0.0, until=None) -> str:
+        """Blood that is simulated: it bursts out of a wound that may move, pulls into ropes, falls, and runs together on the ground, slowly and unevenly, for as long as
+        the wound pours. wounds = [{"t": [0, 0.5], "p": [(x, y, z), ...], "n": [the way out of it, ...], "half": (how wide, how deep), "way": (the way it is thrown), "spurt": 1, "pour": 1}],
+        places from `ground`, y up from the ground, seconds from the first drop. `since` lets it begin later in its own time (after a cut of the camera, say). Ready in seconds, no other
+        program needed. `s.blood(0.4, [{"t": [0], "p": [(0, 3, 0)], "n": [(0, 1, 0)], "half": (0.4, 0.4), "way": (1, 0, 0)}])` is one wound at the height of a chest."""
+        t = self.time(at)
+        rows = [{**w, **{k: [[round(float(x), 3) for x in q] for q in w[k]] for k in ("p", "n")}, "t": [round(float(x), 3) for x in w["t"]], "half": [round(float(x), 3) for x in w["half"]], "way": [round(float(x), 3) for x in w.get("way", (0, 0, 0))]} for w in wounds]
+        a = self.asset("blood", wounds=json.dumps(rows, separators=(",", ":")), seconds=round(seconds, 3), wide=wide, amount=round(amount, 3))
+        T = (self.seconds if until is None else self.time(until)) - t - 0.001
+        last = max(0.0, seconds - 1 / 24 - 0.002)  # then it lies there
+        run = max(0.0, last - since)
+        keys = [[0, min(since, last), "linear"], *([[run, last, "linear"]] if 0 < run < T else []), [T, last if run < T else since + T]]
+        return self.add("liquid", t, T, tuple(float(q) for q in ground), "blood", asset=a, time=keys, glow=0, glowColor="#5A0408", opacity=1, importance=9, deepColor="#2A0105", midColor="#8A080E", lightColor="#FF9A92", foamColor="#6A070C")
+
     def _liquid(self, t, seconds, x, a, p, glow, look=None):
         T = min(seconds, self.seconds - t) - 0.02
         return self.add("liquid", t, T, (x[0], x[1], x[2]), "water", asset=a, glow=glow, glowColor=p.main, opacity=[[0, 1], [T - 0.35, 1], [T, 0]], importance=9, **(look or {}))
