@@ -47,7 +47,7 @@ class Strands:
             if shiver[-1][0] + 0.01 < q < T - 0.05:
                 shiver += [[q, 0, "linear"], [q + 0.03, 0.45 * width], [min(T, q + 0.5), 0, "linear"]]
         reveal = [[0, 1], [shut, 1, "linear"], [shut + burn[1], max(0.0, 1 - 0.98 * (T - shut) / burn[1])]] if shut is not None else [[0, 0.02, "expo-out"], [max(0.02, grow), 1]] if grow else None
-        shared = {"to": to, "sag": sag, "swayRate": 0.35, "reveal": reveal, "cutAt": cut_at, "importance": 7, "loose": [[0, 0], [gone, 0, "expo-out"], [min(T, gone + 0.5), 1]] if gone is not None else None, "pluck": shiver if len(shiver) > 1 else None}
+        shared = {"to": to, "sag": sag, "swayRate": 0.35, "reveal": reveal, "cutAt": cut_at, "importance": 7, "loose": [[0, 0], [gone, 0, "ease-out"], [min(T, gone + 0.42), 1]] if gone is not None else None, "pluck": shiver if len(shiver) > 1 else None}
         shared, stays = {k: v for k, v in shared.items() if v is not None}, gone is not None or shut is not None or fade <= 0
         see = lambda top, up=0.03: [[0, 0 if grow else top], [min(up, T * 0.3), top], *([[T - fade, top, "ease-in"]] if not stays and T - fade > up + 0.02 else []), [T, top if stays else 0]]
         q, w, ramp = 0.618 * (seed + 1), width, self._wet(p)
@@ -82,13 +82,14 @@ class Strands:
                 continue
             big, g, c, burn = own.get("width", width * rng.uniform(0.75, 1.3)), own.get("grow", grow), own.get("cut", cuts.get(i)), own.get("burn")
             low, c = sag * rng.uniform(0.5, 1.4) * (math.dist(a, b) / 14 if both else 1), None if c is None else self.time(c)
-            self.cord(t, z - t, a, b, big, palette, power, g, 0 if z >= self.seconds - 0.05 else 0.18, round(low, 3), cut=c, cut_at=own.get("cut_at", round(rng.uniform(0.35, 0.65), 2)), burn=burn, pluck=pluck, seed=i, plain=many, low=None if i < 6 else False)
+            self.cord(t, z - t, a, b, big, palette, power, g, own.get("fade", 0 if z >= self.seconds - 0.05 else 0.18), round(low, 3), cut=c, cut_at=own.get("cut_at", round(rng.uniform(0.35, 0.65), 2)), burn=burn, pluck=pluck, seed=i, plain=many, low=None if i < 6 else False)
             stop = min(z, *(x for x in (c, None if burn is None else self.time(burn[0])) if x is not None), 1e9)
             if both and stop - t > 0.2:
                 still.append((a, b, low, t + g, stop, big))
+            stay = own.get("fade", 1) <= 0 or z >= self.seconds - 0.05
             for q, d in ((a, t), (b, t + g)):
                 if fixed(q) and all(math.dist(q, e[0]) > 0.6 for e in ends) and min(z, stop + 0.4) - d > 0.12:
-                    ends.append((q, d, big, min(z, stop + 0.4)))
+                    ends.append((q, d, big, min(z, stop + 0.4), stay and stop >= z))
         spot = lambda a, b, low, u: tuple(x - (low * 4 * u * (1 - u) if k == 1 else 0) for k, x in enumerate(_mix3(a, b, u)))
         hang = self.paint("blood-lace", 1024, self._wet(p)) if still and cross else None
         for (a, b, la, da, za, w), (c, e, lc, dc, zc, _) in zip(still, still[1:]) if cross else ():
@@ -101,9 +102,9 @@ class Strands:
                 self.add("strand", t, T, x, "web-cross", to=[round(q - r, 3) for q, r in zip(y, x)], asset=hang, width=round(w * rng.uniform(0.7, 1.4), 2), taper=[1.3, 1.3], flare=0.5, tile=round(7 * w, 2), flow=round(rng.uniform(-1.5, 1.5), 2), phase=round(rng.uniform(0, 1), 3), sag=round(sag * rng.uniform(0.6, 2.2), 2), sway=0.2, swayRate=0.4,
                          pieces=4, reveal=[[0, 0.02, "ease-out"], [min(0.12, T * 0.4), 1]], opacity=1, brightness=1.1, lit=0.25, importance=4, low=False, **({"loose": [[0, 0], [max(0.02, z - t), 0, "expo-out"], [T, 1]]} if torn and T - (z - t) > 0.05 else {}))
         art = self.paint("blood-knot", 512, self._wet(p)) if knots and ends else None
-        for q, t, big, z in ends[:30] if knots else ():
+        for q, t, big, z, stay in ends[:30] if knots else ():
             T, size = z - t, 2.0 * big + 0.4
-            self.add("card", t, T, q, "web-knot", asset=art, faceCamera=True, size=[[0, [size * 0.2] * 2, "back-out"], [min(0.22, T * 0.5), [size] * 2], [T, [size * 1.08] * 2]], spin=[[0, round(rng.uniform(-90, 90))], [T, 12]], opacity=[[0, 0], [0.04, 1], [T - 0.05, 1, "ease-in"], [T, 1 if z >= self.seconds - 0.05 else 0]], brightness=1.1, blend="alpha", zOffset=0.15, importance=5, low=False)
+            self.add("card", t, T, q, "web-knot", asset=art, faceCamera=True, size=[[0, [size * 0.2] * 2, "back-out"], [min(0.22, T * 0.5), [size] * 2], [T, [size * 1.08] * 2]], spin=[[0, round(rng.uniform(-90, 90))], [T, 12]], opacity=[[0, 0], [0.04, 1], [T - 0.05, 1, "ease-in"], [T, 1 if stay else 0]], brightness=1.1, blend="alpha", zOffset=0.15, importance=5, low=False)
         for a, b, low, t, z, w in still[:6] if drip > 0 else ():
             n, lap = self.point(self._name("web-drip"), (0, 0, 0)), max(0.13, (z - t) / 24)
             keys = [(round(k * lap, 3), spot(a, b, low, rng.uniform(0.1, 0.9)), "constant") for k in range(max(2, min(40, int((z - t) / lap) + 1)))]
@@ -242,11 +243,15 @@ class Strands:
             self.add("river", t, L, head, "explosion-jet", asset=arts[0], wear=arts[1:], width=round(S * rng.uniform(0.12, 0.2), 2), lifeSeconds=round(T * 0.38, 3), widthScale=[[0, 0.22], [0.25, 0.9], [1, 0.7]], opacity=[[0, 1], [0.8, 1], [1, 0]], drift=[0, round(-S * 0.12, 2), 0], sway=round(S * 0.02, 3), tile=round(S * 0.42, 2), flow=0, pieces=9, brightness=1.25, zOffset=0.4,
                      importance=6, low=False)
         lit = T * 0.55
-        self.star(t, (x, y, z), S * 1.15, 0.13, p, power=2.2, light=False)
-        self.glow(t, lit, (x, y, z), S * 1.8, p.main, 0.7 * power, 0.55, behind=S * 0.3)
+        self.star(t, (x, y, z), S * 1.5, 0.15, p, power=2.6, light=False)
+        self.glow(t, 0.20, (x, y, z), S * 0.95, "#FFFFFF", 2.6 * power, 1.0, behind=-S * 0.35)  # the white heart: gone after a few pictures
+        self.glow(t, T * 0.42, (x, y, z), S * 0.75, mix(p.hot, "#FFFFFF", 0.4), 1.6 * power, 0.9, behind=-S * 0.3)
+        self.glow(t, lit, (x, y, z), S * 2.6, p.main, 0.9 * power, 0.6, behind=S * 0.3)
+        self.ring(t + 0.02, (x, y, z), S * 2.1, 0.24, p, power=1.3, flat=False)  # the wave of the blow, in the air and over the ground
         self.light(t, T, (x, y + S * 0.1, z), 7, min(60, S * 2.6), mix(p.main, p.hot, 0.3), [[0, 0], [0.04, 7.5 * power], [T * 0.45, 3.5 * power], [T, 0]])
         self.sparks(t, (x, y, z), round(40 + 30 * power), (S * 0.9, S * 3.0), (0.4, 1.2), max(0.14, S * 0.016), [p.hot, p.main, "#FFFFFF"], 30)
         if floor is not None:
+            self.ring(t + 0.03, (x, floor + 0.25, z), S * 3.4, 0.42, p, power=1.6)
             self.puff(t + 0.05, (x, floor + 0.2, z), S * 0.24, 12, (S * 1.4, S * 2.6), T * 0.6, mix("#5A4A44", smoke, 0.45), 0.7, reach=1.0)
 
     def ruin(self, where, normal=(0, 1, 0), size=10, color="#8A7A6A", floor=0.0, seed=1, made="stone") -> None:

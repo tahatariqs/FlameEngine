@@ -141,7 +141,7 @@ def _threads(s, ms, c):
     lines, kinds = [], {}
     for m in ms:
         path, t = m["path"], m["t"]
-        own = {"at": t, "until": m["until"], "width": round(9.0 * m["thick"], 3), "grow": m.get("drawn", 0)}
+        own = {"at": t, "until": m["until"], "width": round(9.0 * m["thick"], 3), "grow": m.get("drawn", 0), **({"fade": 0} if m.get("stays") else {})}  # tight up to the cut
         if m.get("cut") is not None:
             own |= {"cut": m["cut"], "cut_at": min(0.9, max(0.1, m["share"]))}
         if m.get("fire") is not None:
@@ -171,16 +171,17 @@ def _blast(s, m, c):
 def _stroke(s, m, c):
     left = m["until"] - m["path"][-1][0]
     if m.get("burning"):
-        s.fire_river(m["t"], m["path"], m["power"], c["fire"], width=1.25 * max(math.dist(k[1], k[2]) for k in m["path"]), burns=round(max(0.3, left), 3), rise=1.2, light=0.6, behind=2.6)
+        s.fire_river(m["t"], m["path"], m["power"], c["fire"], width=1.25 * max(math.dist(k[1], k[2]) for k in m["path"]), burns=round(max(0.3, left), 3), rise=1.2, light=0.8 * m["power"], behind=2.6)
     else:
         s.swing(m["t"], m["path"], m["power"], c["trail"], hold=round(max(0.1, left), 3), face=True)
 
 
 def _steam(s, m, c):
-    """A breath in the cold: a small cloud that leaves the mouth, slows down and is gone."""
-    k = m["power"]
-    for i in range(4):
-        s.puff(m["t"] + 0.07 * i, m["at"], 0.8 + 0.5 * k, 3, (2.0 + 2.5 * k, 4.5 + 4 * k), 0.8 + 0.2 * k, "#E8F1FA", 0.26, normal=m["way"], way=m["way"], spread=14)
+    """A breath in the cold: a thin stream that leaves the mouth, widens, slows down and is gone."""
+    k, w = m["power"], m["way"]
+    down = (w[0], w[1] - 0.55, w[2])
+    for i in range(7):
+        s.puff(m["t"] + 0.05 * i, m["at"], 0.42 + 0.3 * k, 2, (2.0 + 1.6 * k, 3.6 + 2.6 * k), 0.7 + 0.2 * k, "#E8F1FA", 0.34, normal=down, way=down, spread=8, rise=0.2)
 
 
 def _impact(s, m, c):

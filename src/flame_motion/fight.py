@@ -566,9 +566,27 @@ class Shot:
                 out.append(t)
         return out
 
+    def _frayed(self) -> None:
+        """What tore in a shot before hangs down from both its ends in this one."""
+        rows = []
+        for q in self.lines:
+            was = self.fight.strung[q["strung"]] if q.get("strung") is not None else None
+            if not was or was["torn"] is None or was["torn"][0] >= self.fight.shots.index(self):
+                rows.append(q)
+                continue
+            a, b, u = np.array(was["a"]), np.array(was["b"]), was["torn"][1]
+            for end, other, share in ((a, b, u), (b, a, 1 - u)):
+                long = min(float(end[1]) - 0.15, share * float(np.linalg.norm(b - a)))
+                if long > 0.8:
+                    d = (other - end) * [1, 0, 1]
+                    tip = end + 0.9 * d / (float(np.linalg.norm(d)) or 1.0) - [0, long, 0]
+                    rows.append({**q, "a": tuple(end), "b": tuple(tip), "tears": False, "strung": None})
+        self.lines = rows
+
     def solve(self) -> None:
         from . import stage
         self.leftovers()
+        self._frayed()
         ts, warp = self.drawings(), self.warp()
         self.ts = ts
         for a in self.acts.values():
@@ -648,6 +666,8 @@ class Shot:
                         u = float(np.clip((P[j].p - a) @ d / max(1e-9, d @ d), 0, 1))
                         if np.linalg.norm(a + d * u - P[j].p) < r:
                             q["cut"], q["share"] = t, min(0.92, max(0.08, u))
+                            if q.get("strung") is not None and self.fight.strung[q["strung"]]["torn"] is None:
+                                self.fight.strung[q["strung"]]["torn"] = (self.fight.shots.index(self), q["share"])
                             break
                     if q["cut"] is not None:
                         break
@@ -823,6 +843,8 @@ class Fight:
         self.middle, self.way, self.length = (0.0, 0.0), np.array([0.0, 1.0]), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
         self.doors: list[dict] = []  # doors of the place that somebody can break out of
         self.gone: set[str] = set()  # tagged parts that are broken for good
+        self.strung: list[dict] = []  # threads that hang in the place from a shot on, see `hang`
+        self.embers = False  # they burn
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
@@ -885,7 +907,15 @@ class Fight:
         if self.shots and (was := self.shots[-1].sun(1e9)) < 1.0:  # a tunnel goes on after the cut
             s.day((0.0, was))
         self.shots.append(s)
+        for n, q in enumerate(self.strung):
+            s.line(q["a"], q["b"], color=q["color"], thick=q["thick"], fire=0.02 if self.embers and n % 3 == len(self.shots) % 3 else None, burns=max(1.6, seconds * 1.4))
+            s.lines[-1]["strung"] = n
         return s
+
+    def hang(self, a, b, color: str = "#C8203A", thick: float = 0.11) -> None:
+        """A thread, a rope or a chain that hangs in the place from the next shot to the end of the fight, between two places (right, up, forward). Whoever runs into it tears it,
+        and what is left of it goes on hanging from both ends. After `f.embers = True` they burn, some in every shot."""
+        self.strung.append({"a": tuple(map(float, a)), "b": tuple(map(float, b)), "color": color, "thick": thick, "torn": None})
 
     @staticmethod
     def spot(right: float, forward: float, up: float = 0.0, yaw: float = 0.0, pitch: float = 0.0, air: bool = False) -> B.Spot:

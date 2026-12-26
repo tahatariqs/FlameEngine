@@ -439,7 +439,7 @@ def _lines(shot) -> list[dict]:
             ts = sorted({start, stop, *(float(t) for t in shot.ts if start < t < stop)})
             path = [(round(t, 4), *map(_v, ends(t))) for t in ts]
             path = path[:1] if all(k[1:] == path[0][1:] for k in path) else path
-            out.append({**base, "kind": "thread", "t": round(start, 4), "until": round(stop, 4), "at": path[0][1], "way": [0, 1, 0], "speed": 0.0, "power": 0.2, "path": path, "thick": q["thick"], "drawn": q["drawn"], "cut": q["cut"], "share": q["share"], "fire": q["fire"], "burns": q["burns"]})
+            out.append({**base, "kind": "thread", "t": round(start, 4), "until": round(stop, 4), "stays": stop > shot.seconds - 0.03, "at": path[0][1], "way": [0, 1, 0], "speed": 0.0, "power": 0.2, "path": path, "thick": q["thick"], "drawn": q["drawn"], "cut": q["cut"], "share": q["share"], "fire": q["fire"], "burns": q["burns"]})
         if q["drawn"] and q["at"] < shot.seconds:
             a, b = ends(q["at"])
             far = float(np.linalg.norm(b - a))

@@ -190,6 +190,12 @@ function Choreo.strand(layer: any, t: number, a: Vector3, b: Vector3, out: any):
 	return 2
 end
 
+-- Seconds between two places a river is laid at. What is painted quickly and burns long gets its places close together, or its bends
+-- would be a few straight slabs.
+function Choreo.riverStep(layer: any): number
+	return math.max(0.02, math.min(layer.life, layer.stop - layer.start) / layer.pieces)
+end
+
 -- How far place number k of a river has wandered from where it was laid, `age` seconds after.
 function Choreo.riverDrift(layer: any, k: number, age: number): Vector3
 	local s, d = layer.sway * math.clamp(age / layer.life, 0, 1), layer.drift
