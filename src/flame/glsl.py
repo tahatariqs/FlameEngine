@@ -13,7 +13,7 @@ uniform mat4 u_vp; uniform vec3 u_eye; uniform float u_time; uniform vec4 u_clip
 uniform vec3 u_keyDir,u_keyCol,u_fillUp,u_fillDown,u_rimDir,u_rimCol,u_fogCol; uniform float u_fog,u_env;
 uniform int u_nl; uniform vec4 u_lp[16]; uniform vec4 u_lc[16];
 uniform vec3 u_skyTop,u_skyHor,u_skyGround,u_moonDir,u_moonCol,u_moonGlow,u_cloudCol,u_cloudLit; uniform float u_moonSize,u_stars,u_clouds,u_cloudT,u_cloudScale,u_horizonGlow,u_moonRim,u_moonHeat,u_painted;
-uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform float u_shadowOn;
+uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform float u_shadowOn,u_beyond;
 vec3 lin(vec3 c){return pow(max(c,vec3(0)),vec3(2.2));}
 """
 
@@ -56,8 +56,8 @@ vec3 sky(vec3 d, float detail){
 
 LIGHT = """
 float shade(vec3 wp){
-  if(u_shadowOn<.5)return 1.; vec4 q=u_shadowVP*vec4(wp,1); vec3 s=q.xyz/q.w*.5+.5; if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return 1.;
-  float t=1./2048.,r=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(s.z-.0016,texture(u_shadow,s.xy+vec2(x,y)*t*1.4).r); vec2 e=abs(s.xy-.5)*2.; return mix(r/9.,1.,smoothstep(.78,.98,max(e.x,e.y))); /* no hard line where the map ends */
+  if(u_shadowOn<.5)return 1.; vec4 q=u_shadowVP*vec4(wp,1); vec3 s=q.xyz/q.w*.5+.5; if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return u_beyond;
+  float t=1./2048.,r=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(s.z-.0016,texture(u_shadow,s.xy+vec2(x,y)*t*1.4).r); vec2 e=abs(s.xy-.5)*2.; return mix(r/9.,u_beyond,smoothstep(.78,.98,max(e.x,e.y))); /* no hard line where the map ends */
 }
 struct Lit{vec3 d;vec3 s;};
 Lit light(vec3 wp,vec3 N,vec3 V,float gloss,float wrap){
@@ -102,14 +102,14 @@ vec4 crystal(vec3 N,vec3 V,vec3 tint,float seed){
 vec3 bumped(vec3 N,float h,float k){ // a height painted on a surface tilts the light on it
   vec3 a=dFdx(wp),b=dFdy(wp); float x=dFdx(h),y=dFdy(h); vec3 r1=cross(b,N),r2=cross(N,a); float d=dot(a,r1); vec3 g=sign(d)*(x*r1+y*r2); return normalize(abs(d)*N-k*g+N*1e-9); }
 vec2 faceOf(vec3 p,vec3 n){vec3 a=abs(n);return a.x>a.y&&a.x>a.z?p.zy:a.y>a.z?p.xz:p.xy;}
-// what things are made of, worked out per pixel: 8 planks, 9 cloth, 10 carpet, 11 bark, 12 forest floor, 13 skin, 14 hair, 15 leaves, 16 plaster or paint
+// what things are made of, worked out per pixel: 8 planks, 9 cloth, 10 carpet, 11 bark, 12 forest floor, 13 skin, 14 hair, 15 leaves, 16 plaster or paint, 17 grass, 18 the land behind a train's window
 float seen(float f,float px){return smoothstep(.55,.12,f*px);} // detail of f waves a stud fades out where a pixel is too big for it
 void made(int mat,float seed,inout vec3 base,inout vec3 N,inout float gloss){
   vec2 q=faceOf(lp,ln); float px=max(length(dFdx(lp)),length(dFdy(lp)))+1e-5;
   if(mat==8){ vec3 a=abs(ln); vec2 s=a.x>a.y&&a.x>a.z?big.zy:a.y>a.z?big.xz:big.xy; if(s.y>s.x)q=q.yx; q+=seed*vec2(3.7,0.); float w=1.15,row=floor(q.y/w),r=h1(row*7.3+seed*13.+floor(dot(ln,vec3(3,5,7))+.5)),f=fract(q.y/w);
     float cut=fract(q.x/9.+r*5.),gap=min(min(f,1.-f)*w,min(cut,1.-cut)*9.); float wave=fbm3(vec2(q.x*.22,q.y*.9)+r*9.),k=seen(9.,px),grain=mix(.5,fbm(vec2(q.x*.55+r*20.,(q.y+wave*.55)*9.)),k),ring=mix(.5,sin((q.y+wave*1.3)*22.+r*30.)*.5+.5,seen(5.,px));
     float g=mix(.9,smoothstep(.0,.05,gap),seen(4.,px)); base*=(.62+.50*r)*(.70+.50*grain+.16*ring)*mix(.30,1.,g); N=bumped(N,g*.03+grain*.010*k,1.); gloss=.55-.3*grain; }
-  else if(mat==9){ float k=seen(9.,px),fold=fbm3(vec2(q.x*1.5+seed,q.y*.55)*1.3),fine=sin((q.x+q.y)*46.)*seen(20.,px); base*=.70+.60*fold; base*=1.+.05*fine; gloss=.08; }
+  else if(mat==9){ float fold=fbm3(vec2(q.x*1.5+seed,q.y*.55)*1.3),wash=mix(.5,fbm3(vec2(q.x*5.+q.y*2.+seed,q.y*3.4)),seen(5.,px)); base*=.66+.60*fold+.10*wash; gloss=.08; }
   else if(mat==10){ vec2 c=vec2(q.x/3.2,q.y/3.2); vec2 f=fract(c)-.5; float d=abs(f.x)+abs(f.y),r=length(f),e=px/3.2; float dia=smoothstep(.030+e,.012,abs(d-.40)),in1=smoothstep(.024+e,.010,abs(d-.29)),dot_=smoothstep(.15+e,.13-e,r)*(.4+.6*smoothstep(-.2,.2,cos(atan(f.y,f.x)*8.)));
     float k=seen(14.,px),fib=mix(.5,fbm(q*16.),k); float pat=clamp(dia+in1*.6+dot_*.8,0.,1.); base=mix(base,mix(base*2.1,vec3(.55,.36,.12),.45),pat*.55)*(.65+.70*fib); base*=.80+.4*fbm3(q*.5); gloss=.02; }
   else if(mat==11){ float a=atan(ln.z,ln.x),R=.25*(big.x+big.z); vec2 b=vec2(a*max(1.,floor(R*2.2+.5)),lp.y*.36+seed*9.); float w=fbm3(b*vec2(.7,1.3)+3.); float r1=1.-abs(sin(b.x*1.5+w*5.+sin(b.y*2.1)*.9)),n=mix(.5,fbm(vec2(b.x*2.,b.y*3.)+w*2.),seen(3.,px)),deep=smoothstep(.10,.90,r1*.65+n*.55);
@@ -122,6 +122,18 @@ void made(int mat,float seed,inout vec3 base,inout vec3 N,inout float gloss){
   else if(mat==17){ base*=(.22+.95*uv.y)*(.75+.5*fbm3(wp.xz*.3)); base+=base*vec3(1.1,1.,.3)*pow(max(dot(-normalize(u_eye-wp),u_keyDir),0.),2.)*uv.y; gloss=.12; }
   else if(mat==16){ float n=fbm3(q*.7+seed*3.),f=mix(.5,fbm3(q*5.),seen(5.,px)); base*=.80+.24*n+.12*f; gloss=.18; }
 }
+// 18, a window: what rushes by behind it. Five ridges at their true distances, so near things race and far ones hardly move
+vec3 view(vec3 at,vec3 N,vec3 tint){
+  vec3 d=normalize(at-u_eye); float into=max(-dot(d,N),.06),run=abs(N.x)>.5?u_time*62.:0.; vec3 T=abs(N.x)>.5?vec3(0,0,-1):vec3(1,0,0); vec3 c=sky(d,1.);
+  float far[5]=float[5](520.,210.,92.,40.,13.); float sun=pow(max(dot(d,u_keyDir),0.),6.); vec3 warm=u_skyHor+u_keyCol*.22*sun;
+  for(int i=0;i<5;i++){ float D=far[i]; vec3 p=at+d*(D/into); float u=dot(p,T)+run+float(i)*137.,h,px=D/into*.0016+62./48.*(i==4?.8:.35),a; float k=float(i);
+    if(i==0)h=8.+95.*pow(fbm(vec2(u*.0062,3.)),1.5)+9.*fbm3(vec2(u*.05,9.));
+    else if(i==1)h=-2.+34.*fbm3(vec2(u*.013,5.))+3.*fbm3(vec2(u*.3,1.));
+    else { float w=i==2?7.:i==3?9.:26.; float n=u/w,cell=floor(n),f=abs(fract(n)-.5)*2.,r=h1(cell*3.7+k*11.),tall=(i==2?17.:i==3?19.:5.)*(.45+.75*r)*step(i==3?.45:i==4?.75:.0,h1(cell*9.1+k)); float saw=i==4?0.:.10*fract(p.y*.42+r); h=-5.5+3.5*fbm3(vec2(u*.05,k))+max(0.,tall*(1.-f*(1.05+saw))); }
+    a=smoothstep(h+px*.6+.02,h-px*.6-.02,p.y); float haze=exp(-k*.72); vec3 q=mix(tint*mix(.05,.16,haze)+warm*.035,warm*.78+tint*.10,haze*.86); q*=.82+.36*fbm3(vec2(u*.11/(1.+k*.2),p.y*.16)); q+=u_keyCol*.05*(1.-haze)*smoothstep(3.,-.5,h-p.y);
+    c=mix(c,q,a); }
+  { vec3 p=at+d*(16./into); float u=dot(p,T)+run,f=fract(u/74.),s=(f-.5)*2.; for(int i=0;i<2;i++){ float y=12.5+float(i)*1.6-3.2*(1.-s*s),e=.05+16./into*.0014; c=mix(c,tint*.06,smoothstep(e*1.8,e*.4,abs(p.y-y))*.75); } c=mix(c,tint*.05,smoothstep(1.35,.25,min(f,1.-f)*74.)*step(p.y,15.)*.72); } // wires that dip from pole to pole
+  vec2 g=vec2(dot(at,T),at.y); float gl=g.x*.55+g.y; c+=(u_keyCol*.05+.012)*(smoothstep(.02,.0,abs(fract(gl*.17)-.5)-.09)+.6*smoothstep(.02,.0,abs(fract(gl*.17+.22)-.5)-.02)); c+=u_fillUp*.6*pow(1.-into,4.); return c; }
 vec3 inked(vec3 base,vec3 N,vec3 V,float gloss){ // light falls in flat steps, and the side away from the camera keeps a bright rim
   float sh=shade(wp+N*.05),nl=dot(N,u_keyDir); float q=(smoothstep(-.02,.04,nl)*.55+smoothstep(.45,.52,nl)*.45)*sh; vec3 c=base*(mix(u_fillDown,u_fillUp,N.y*.5+.5)+u_keyCol*q);
   for(int i=0;i<u_nl;i++){vec3 D=u_lp[i].xyz-wp;float d=length(D),R=u_lp[i].w;if(d>=R)continue;float k=1.-d/R,f=max(dot(N,D/max(d,1e-3))*.75+.25,0.);k*=k;float z=k*f;z=.45*z+.55*k*(smoothstep(.22,.30,f)*.5+smoothstep(.62,.70,f)*.5);c+=(base+.015)*u_lc[i].rgb*z;}
@@ -136,6 +148,7 @@ void main(){
   if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=ignite(base)*(par.x<.002?1.:par.x);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }
   if(u_hasSkin==1)base*=lin(tx.rgb);
+  if(mat==18){ o=vec4(view(wp,N,base),1.); return; }
   if(mat==7){ // molten: a crust that splits over something white hot
     float n=tri(lp*.9+seed*7.,ln,1.),n2=tri(lp*.9+seed*3.+vec3(0,-u_time*.12,0),ln,2.7),n3=tri(lp+seed,ln,6.5); float ridge=1.-abs(n2*2.-1.); float crack=smoothstep(.80,.97,ridge+.18*(n3-.5));
     float e=max(min(ed.x,min(ed.y,ed.z)),0.); float rim=exp(-e/max(u_edgeW*2.5,.05)); float heat=abs(par.x)*(.10+.75*smoothstep(.38,.72,n)*n3*1.6+1.5*crack+1.9*rim); Lit L=light(wp,N,V,.2,.2);

@@ -20,7 +20,7 @@ from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
 MATERIAL = {"SmoothPlastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
-            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "Plaster": 16, "Concrete": 16}
+            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16}
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
     "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},
              "floor": {"kind": "tiles", "color": "#22252F", "color2": "#30343F", "tile": 5, "reflect": 0.25, "gloss": 0.4}},
@@ -920,7 +920,7 @@ class Cinema(Stage):
                   "u_fogCol": L(S.get("fog", {}), "color"), "u_fog": S.get("fog", {}).get("density", 0.0), "u_env": S.get("env", 0.6), "u_nl": len(self.lights), "u_lp": lp, "u_lc": lc,
                   "u_skyTop": L(sk, "top"), "u_skyHor": L(sk, "horizon"), "u_skyGround": L(sk, "ground"), "u_moonDir": unit(moon.get("dir", (0, 0.4, -1))), "u_moonCol": L(moon, "color", "#DDE6FF") * moon.get("brightness", 1.2), "u_moonGlow": L(moon, "glow", "#3355AA"),
                   "u_moonSize": math.tan(math.radians(moon.get("size", 0) / 2)), "u_stars": sk.get("stars", 0.0), "u_clouds": sk.get("clouds", {}).get("cover", 0.0), "u_cloudCol": L(sk.get("clouds", {}), "color"), "u_cloudLit": L(sk.get("clouds", {}), "light"),
-                  "u_cloudT": t * sk.get("clouds", {}).get("speed", 0.02), "u_cloudScale": sk.get("clouds", {}).get("scale", 1.0), "u_horizonGlow": sk.get("glow", 0.0), "u_moonRim": moon.get("rim", 0.0), "u_moonHeat": moon.get("heat", 0.0), "u_painted": 1.0 if sk.get("style") == "painted" else 0.0, "u_shadowOn": 0.0, "u_shadowVP": np.eye(4)}
+                  "u_cloudT": t * sk.get("clouds", {}).get("speed", 0.02), "u_cloudScale": sk.get("clouds", {}).get("scale", 1.0), "u_horizonGlow": sk.get("glow", 0.0), "u_moonRim": moon.get("rim", 0.0), "u_moonHeat": moon.get("heat", 0.0), "u_painted": 1.0 if sk.get("style") == "painted" else 0.0, "u_shadowOn": 0.0, "u_beyond": float(key.get("beyond", 1.0)), "u_shadowVP": np.eye(4)}
         self._shadow(key, S)
         water, floor = S.get("water"), S.get("floor")
         y0 = (water or floor or {}).get("y", 0.0)

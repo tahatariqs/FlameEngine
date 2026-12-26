@@ -4,7 +4,7 @@ A study of rhythm: bursts of blows and answers, holds between them, and a camera
 Places are (right, up, forward) in studs. The carriage runs along forward."""
 from flame_motion import Fight
 
-f = Fight("corridor-fight", title="Corridor", about="two rivals fight their way through a night train, hand to hand, spear and knife", stage="day")
+f = Fight("corridor-fight", title="Corridor", about="two rivals fight their way through a night train, hand to hand, spear and knife", stage="indoors")
 
 vale = f.fighter("vale", stance="loose", skin="#F2CDA4", hair=("swept", "#ECE7DA"), shirt="#2F3850", arms="#2F3850", pants="#A9B0C0", shoes="#14161D", clothes=[
     dict(on="Waist", low=-0.8, high=0.62, start=-13, end=13, grow=0.02, color="#ECECF0"), dict(on="Waist", low=0.6, high=0.8, grow=0.05, color="#E07A2E"),
@@ -13,26 +13,7 @@ kestrel = f.fighter("kestrel", stance="fight", skin="#E9BE96", hair=("strips", "
     dict(on="Waist", low=-0.8, high=0.78, start=-9, end=9, grow=0.02, color="#D9A441"), dict(on="Root", low=-0.02, high=0.2, grow=0.03, color="#D9A441"),
     dict(on="Shoulder", low=-0.5, high=-0.34, grow=0.03, color="#D9A441"), dict(on="Neck", low=0.24, high=0.36, grow=0.135, color="#D9A441"), dict(on="Knee", low=-0.5, high=-0.2, grow=0.03, color="#D9A441")])
 
-# --- the carriage: along forward from -34 to 78, eight studs to each side. The camera stays in it ---
-f.box((0, -0.5, 22), (17, 1, 112), "#3A2A24", made="wood")
-f.box((0, 0.02, 22), (6.4, 0.06, 112), "#6E2430", made="carpet")
-for x in (-1, 1):
-    f.box((x * 3.3, 0.03, 22), (0.22, 0.07, 112), "#C08A3A", made="carpet")
-    f.box((x * 8.4, 1.8, 22), (0.8, 3.6, 112), "#5A3524", made="wood")
-    f.box((x * 8.4, 9.6, 22), (0.8, 3.0, 112), "#5A3524", made="wood")
-    f.box((x * 7.96, 3.7, 22), (0.24, 0.24, 112), "#B98238")
-    for z in range(-39, 87, 9):
-        f.box((x * 8.4, 5.9, z), (0.8, 4.6, 2.6), "#4A2A1D", made="wood")
-        f.box((x * 8.7, 5.9, z + 4.5), (0.1, 4.6, 6.6), "#26406B", glow=0.5, made="glass")
-        f.box((x * 7.9, 6.1, z + 1.7), (0.24, 4.4, 0.9), "#8C2E3A")
-        f.box((x * 7.9, 6.1, z + 7.3), (0.24, 4.4, 0.9), "#8C2E3A")
-f.box((0, 11.2, 22), (17, 0.5, 112), "#40302A")
-for z in range(-26, 78, 12):
-    f.box((0, 10.8, z), (2.2, 0.3, 1.0), "#FFE2A8", glow=1.6)
-for z in (-34, 78):
-    f.box((0, 5.5, z), (17, 11, 0.8), "#4A2A1D", made="wood")
-    f.box((0, 4.4, z - (0.5 if z > 0 else -0.5)), (4.4, 8.6, 0.3), "#7A4A2C", made="wood")
-f.inside((-7.5, 0.3, -33.2), (7.5, 10.4, 77.2))
+f.place("train")  # along forward from -34 to 78, eight studs to each side
 
 # 1: a stroll, and a door that flies open
 s = f.shot(1.5, "stroll")

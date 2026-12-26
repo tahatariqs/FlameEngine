@@ -93,15 +93,17 @@ STAGES = {
     "moon": {"sky": {"top": "#050A1C", "horizon": "#16315C", "ground": "#04070F", "stars": 0.7, "style": "painted", "moon": {"dir": [0.10, 0.36, -1.0], "size": 9, "color": "#EAF2FF", "glow": "#3E74D8", "brightness": 1.5, "rim": 0.5}, "clouds": {"cover": 0.42, "color": "#0B1730", "light": "#5C86C8", "speed": 0.02, "scale": 1.1}},
              "key": {"dir": [0.42, 0.80, -0.62], "color": "#A9C6FF", "strength": 1.05, "shadow": True, "radius": 34}, "fill": {"sky": "#1B2C55", "ground": "#0A0D18", "strength": 0.9}, "rim": {"dir": [0.1, 0.35, -1.0], "color": "#7FB0FF", "strength": 1.6},
              "fog": {"color": "#12264C", "density": 0.0125}, "env": 0.5, "vignette": 0.42, "bloom": {"strength": 0.17, "threshold": 0.9, "spread": 0.8}, "beams": {"color": "#7FA8FF", "power": 1.1, "reach": 90}, "lines": {"width": 1.1, "dark": 0.85, "far": 60}, "ink": 0.75, "soft": 0.6, "far": 900.0},
-    "indoors": {"sky": {"top": "#2A3E74", "horizon": "#D98A5A", "ground": "#1A1420", "glow": 0.5}, "key": {"dir": [0.75, 0.42, -0.35], "color": "#FFC27A", "strength": 1.9, "shadow": True, "radius": 30}, "fill": {"sky": "#4A3A48", "ground": "#22141A", "strength": 0.75},
-                "rim": {"dir": [0.3, 0.5, -1.0], "color": "#FFB070", "strength": 1.0}, "fog": {"color": "#3A2220", "density": 0.006}, "env": 0.55, "vignette": 0.40, "bloom": {"strength": 0.17, "threshold": 0.9, "spread": 0.8}, "beams": {"color": "#FFC080", "power": 1.0, "reach": 60}, "lines": {"width": 1.1, "dark": 0.85, "far": 60}, "ink": 0.75, "soft": 0.5, "far": 900.0},
+    "indoors": {"sky": {"top": "#27407E", "horizon": "#F0935A", "ground": "#1A1420", "glow": 0.5, "style": "painted", "clouds": {"cover": 0.5, "color": "#5A3A62", "light": "#FFB27A", "speed": 0.02, "scale": 1.3}},
+                "key": {"dir": [0.80, 0.50, -0.34], "color": "#FFB765", "strength": 3.4, "shadow": True, "radius": 38, "beyond": 0.25}, "fill": {"sky": "#5C5796", "ground": "#352A4A", "strength": 0.78},
+                "rim": {"dir": [0.5, 0.5, -0.8], "color": "#FFC48A", "strength": 1.5}, "fog": {"color": "#5E3A3C", "density": 0.0045}, "env": 0.6, "vignette": 0.34, "bloom": {"strength": 0.18, "threshold": 0.9, "spread": 0.8}, "beams": {"color": "#FFB870", "power": 1.5, "reach": 60},
+                "lines": {"width": 1.1, "dark": 0.85, "far": 60}, "ink": 0.75, "soft": 0.5, "far": 900.0},
     "day": {"sky": {"top": "#2F6FD0", "horizon": "#A9D4F5", "ground": "#6C7F86", "style": "painted", "clouds": {"cover": 0.45, "color": "#9DB9DA", "light": "#FFFFFF", "speed": 0.02, "scale": 0.9}}, "key": {"dir": [0.45, 0.85, 0.3], "color": "#FFF0D2", "strength": 1.7, "shadow": True, "radius": 34}, "fill": {"sky": "#7FA6DA", "ground": "#5A5148", "strength": 0.8},
             "rim": {"dir": [0.1, 0.4, -1.0], "color": "#FFFFFF", "strength": 0.6}, "fog": {"color": "#A9C8E6", "density": 0.003}, "env": 0.6, "vignette": 0.25, "bloom": {"strength": 0.15, "threshold": 0.95, "spread": 0.8}, "lines": {"width": 1.1, "dark": 0.8, "far": 60}, "ink": 0.75, "soft": 0.6, "far": 900.0},
 }
 STAGES["dusk"] = {**STAGES["moon"], "sky": {"top": "#1A1440", "horizon": "#E0705A", "ground": "#120E1C", "glow": 0.6, "style": "painted", "clouds": {"cover": 0.45, "color": "#3A2350", "light": "#FF9A70", "speed": 0.02, "scale": 1.0}}, "key": {"dir": [0.5, 0.45, -0.7], "color": "#FFB080", "strength": 1.4, "shadow": True, "radius": 34},
                   "fill": {"sky": "#4A3A70", "ground": "#1C1424", "strength": 0.9}, "rim": {"dir": [0.1, 0.3, -1.0], "color": "#FF9A60", "strength": 1.3}, "fog": {"color": "#4A2A4A", "density": 0.006}, "beams": {"color": "#FFA070", "power": 0.9, "reach": 90}}
 STAGES["night"] = {**STAGES["moon"], "key": {**STAGES["moon"]["key"], "strength": 0.7}, "beams": None}
-MADE = {"wood": "Wood", "stone": "Slate", "metal": "Metal", "carpet": "Carpet", "cloth": "Fabric", "grass": "Ground", "dirt": "Ground", "bark": "Bark", "leaves": "Leaves", "blades": "Blades", "skin": "Skin", "hair": "Hair", "glass": "Glass", "plaster": "Plaster", "paint": "SmoothPlastic", "steel": "Metal"}
+MADE = {"wood": "Wood", "stone": "Slate", "metal": "Metal", "carpet": "Carpet", "cloth": "Fabric", "grass": "Ground", "dirt": "Ground", "bark": "Bark", "leaves": "Leaves", "blades": "Blades", "skin": "Skin", "hair": "Hair", "glass": "Glass", "view": "View", "plaster": "Plaster", "paint": "SmoothPlastic", "steel": "Metal"}
 
 
 class Whole(Over):
@@ -112,6 +114,7 @@ class Whole(Over):
         super().__init__(data, plan, built, ctx)
         own = STAGES.get(stage, STAGES["moon"]) if isinstance(stage, str) else stage
         self.set = {**own, "key": dict(own["key"])}
+        self.lamps = list(own.get("lamps", []))  # as many as a place has: a picture is lit by the nearest
         self.kept: dict = {}
         self.fixed: list = []
         self.sight = 230.0  # studs, where the haze has taken everything
@@ -141,7 +144,8 @@ class Whole(Over):
             M = f.r * s
             key = mesh if isinstance(mesh, str) else self._own(mesh)
             em = float(glow) * 2.2 if glow >= 1 else -float(glow)
-            rows.setdefault((key, int(f.p[0] // cell), int(f.p[2] // cell)), []).append([*M[0], f.p[0], *M[1], f.p[1], *M[2], f.p[2], *(max(0.0, float(c)) for c in rgb(col)), 1.0, em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0), (i * 7 % 23) / 23, 0])
+            where = (key, em > 0, int(f.p[0] // cell), int(f.p[2] // cell))  # what shines throws no shadow, so it stays apart
+            rows.setdefault(where, []).append([*M[0], f.p[0], *M[1], f.p[1], *M[2], f.p[2], *(max(0.0, float(c)) for c in rgb(col)), 1.0, em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0), (i * 7 % 23) / 23, 0])
         self.fixed = []
         for (key, *_), r in rows.items():
             shape = self.vao(key)
@@ -182,4 +186,7 @@ class Whole(Over):
         self.moving = [(*s, None)[:5] for s in shapes]
         self.set["key"]["center"] = [round(float(x), 2) for x in focus]
         self.set["exposure"] = light
+        if self.lamps:
+            near = np.asarray(focus, float) * 0.7 + cam.p * 0.3
+            self.set["lamps"] = sorted(self.lamps, key=lambda q: float(np.linalg.norm(np.asarray(q["at"], float) - near)))[:9]
         return self.draw(t, *size)

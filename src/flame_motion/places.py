@@ -248,6 +248,74 @@ def land(seed: int, w: float, d: float, step: float, high: float, flat: float) -
     a, b, c, e = i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j
     return smooth(np.stack([X, Y, Z], -1).reshape(-1, 3), np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, e], 1)]))
 
+# --- rooms ----------------------------------------------------------------------------------------------------------------------
+
+
+@lru_cache(None)
+def frame(w: float, h: float, wide: float = 0.3, deep: float = 0.16) -> tuple:
+    """A moulded frame, w studs wide and h high outside, that stands out of a wall in the direction of +z."""
+    prof = [(0, 0), (0.06, 0.62), (0.22, 1.0), (0.45, 0.78), (0.62, 0.86), (0.86, 0.34), (1.0, 0.30), (1.0, 0.0)]  # (across the bar, out of the wall)
+    ring = lambda u, z: [(sx * (w / 2 - u * wide), sy * (h / 2 - u * wide), z * deep) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    V, T = [q for u, z in prof for q in ring(u, z)], []
+    for i in range(len(prof) - 1):
+        for j in range(4):
+            a, b, c, d = i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j
+            T += [(a, b, c), (a, c, d)]
+    return facets(V, T)
+
+
+@lru_cache(None)
+def turned(*profile, n: int = 18) -> tuple:
+    """Something made on a lathe, upright: profile = (radius, height), from bottom to top."""
+    V = [(r * math.cos(a), y, r * math.sin(a)) for r, y in profile for a in np.arange(n) * 2 * math.pi / n]
+    T = []
+    for i in range(len(profile) - 1):
+        for j in range(n):
+            a, b, c, d = i * n + j, i * n + (j + 1) % n, i * n + n + (j + 1) % n, i * n + n + j
+            T += [(a, c, b), (a, d, c)]
+    return smooth(V, T)
+
+
+@lru_cache(None)
+def curtain(h: float = 5.0, w: float = 1.5, tied: float = 0.42, folds: int = 6, side: int = 1, seed: int = 0) -> tuple:
+    """A heavy curtain that hangs from a rail and is held back by a cord: its top middle is at the origin, it hangs down, its folds stand out in +z."""
+    u, v = np.linspace(0, 1, folds * 8 + 1), np.linspace(0, 1, 27)
+    U, W = np.meshgrid(u, v, indexing="ij")
+    pull = np.exp(-(((W - (1 - tied)) / 0.17) ** 2)) + 0.45 * np.clip((W - (1 - tied)) / tied, 0, 1)
+    wide = w * (1 - 0.62 * pull)
+    X = side * (wide * U - w / 2) * 1.0
+    ph = folds * 2 * math.pi * U + 0.5 * np.sin(W * 3 + seed)
+    Z = 0.10 + (0.13 + 0.10 * W) * (np.sin(ph) + 0.30 * np.sin(2.3 * ph + seed)) * (1 - 0.35 * np.exp(-(((W - (1 - tied)) / 0.06) ** 2)))
+    n, m = X.shape
+    i, j = (q.ravel() for q in np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing="ij"))
+    a, b, c, d = i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j
+    T = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+    return smooth(np.stack([X, -h * W, Z], -1).reshape(-1, 3), T if side < 0 else T[:, ::-1])
+
+
+@lru_cache(None)
+def vault(w: float, high: float, long: float, thick: float = 0.0, n: int = 22) -> tuple:
+    """A round ceiling over a room, w wide, that rises by `high` to its middle. thick = a rib of that depth instead of a skin."""
+    a = np.linspace(-1, 1, n)
+    X, Y = a * w / 2, high * np.sqrt(np.maximum(0, 1 - (a * 0.985) ** 2))
+    if not thick:
+        V = [(x, y, z) for x, y in zip(X, Y) for z in (-long / 2, long / 2)]
+        T = [t for i in range(n - 1) for t in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))]
+        return smooth(V, T)
+    V, T = [], []
+    for x, y in zip(X, Y):
+        d = unit(np.array([x / (w / 2) ** 2, max(y, 0.02) / high**2, 0]))
+        V += [(x, y, -long / 2), (x - d[0] * thick, y - d[1] * thick, -long / 2), (x - d[0] * thick, y - d[1] * thick, long / 2), (x, y, long / 2)]
+    for i in range(n - 1):
+        for j in range(3):
+            q, r = i * 4 + j, i * 4 + j + 4
+            T += [(q, q + 1, r + 1), (q, r + 1, r)]
+    return facets(V, T)
+
+
+def _put(f, mesh, at, size, color, made=None, turn=(0, 0, 0), glow=0.0, tag=None) -> None:
+    f.pieces.append((mesh, CF(spot(at), euler_yxz(turn)), size, color, made, glow, tag))
+
 
 # --- places ---------------------------------------------------------------------------------------------------------------------
 
@@ -297,7 +365,84 @@ def forest(f, way=(-20.0, 140.0), wide=(-24.0, 20.0), seed: int = 7, trees: int 
     f.sky = {"moon": spot(moon) if moon else None}
 
 
-PLACES = {"forest": forest}
+def train(f, way=(-34.0, 78.0), seed: int = 3, wall="#27594E", wood="#6A3522", cloth="#9C2430", rug="#5A1A2C", lamp="#FFC98A") -> None:
+    """A carriage of an old luxury train at sunset: panelled walls with tall windows behind which the land rushes by, curtains, a long rug, brass lamps, a
+    round ceiling, a door at each end. It runs along forward, 16 studs wide and 11 high inside; the camera stays in it."""
+    a, b = way
+    mid, long, brass = (a + b) / 2, b - a, "#C9922F"
+    trim, dark = _shade(wood, 1.25), _shade(wood, 0.55)
+    f.box((0, -0.5, mid), (17, 1, long), _shade(wood, 0.95), made="wood")
+    f.box((0, 0.02, mid), (6.4, 0.06, long), rug, made="carpet")
+    for x in (-1, 1):  # what somebody can be thrown against
+        f.box((x * 8.4, 1.75, mid), (0.8, 3.5, long), wall, made="wood")
+        f.box((x * 8.4, 9.85, mid), (0.8, 2.7, long), wall, made="wood")
+        _put(f, "Block", (x * 3.32, 0.03, mid), (0.16, 0.075, long), brass, "metal")
+        _put(f, "Bevel", (x * 7.86, 0.32, mid), (0.3, 0.64, long), wood, "wood")
+        _put(f, "Bevel", (x * 7.80, 0.68, mid), (0.22, 0.12, long), trim, "wood")
+        _put(f, "Bevel", (x * 7.72, 3.46, mid), (0.62, 0.16, long), trim, "wood")  # the sill
+        _put(f, "Bevel", (x * 7.86, 3.26, mid), (0.32, 0.22, long), wood, "wood")
+        _put(f, "Bevel", (x * 7.84, 8.72, mid), (0.36, 0.34, long), wood, "wood")
+        _put(f, "Bevel", (x * 7.74, 8.94, mid), (0.5, 0.14, long), trim, "wood")
+        _put(f, "Bevel", (x * 7.70, 10.0, mid), (0.6, 0.5, long), wood, "wood")
+        _put(f, "Bevel", (x * 7.44, 10.28, mid), (0.36, 0.16, long), brass, "metal")
+        _put(f, "Cylinder", (x * 7.42, 2.55, mid), (0.16, long, 0.16), brass, "metal", turn=(90, 0, 0))
+        _put(f, "Cylinder", (x * 7.30, 8.30, mid), (0.12, long, 0.12), brass, "metal", turn=(90, 0, 0))
+        n0 = math.ceil((a - 5) / 9)
+        for n in range(n0, int((b + 5) // 9) + 1):
+            z, face = n * 9.0, -90.0 * x  # +z of a mesh points into the room
+            if a - 1 < z < b + 1:
+                f.box((x * 8.4, 6.0, z), (0.8, 5.2, 2.2), wall, made="wood")
+                _put(f, "Bevel", (x * 7.84, 5.95, z), (0.4, 5.4, 0.56), wood, "wood")
+                _put(f, "Bevel", (x * 7.62, 5.95, z), (0.12, 5.2, 0.24), trim, "wood")
+                _put(f, turned((0.0, -0.05), (0.34, 0.0), (0.38, 0.12), (0.20, 0.22), (0.10, 0.5), (0.13, 0.9), (0.06, 1.1), (0.0, 1.12)), (x * 7.55, 6.0, z), (0.8, 0.8, 0.8), brass, "metal")
+                _put(f, turned((0.16, 0.0), (0.42, 0.18), (0.50, 0.5), (0.40, 0.9), (0.26, 1.12), (0.30, 1.2)), (x * 7.36, 6.55, z), (0.72, 0.85, 0.72), lamp, glow=2.0)
+                _put(f, "Bevel", (x * 7.58, 2.55, z), (0.42, 0.12, 0.12), brass, "metal")
+                _put(f, "Bevel", (x * 7.56, 8.30, z), (0.5, 0.12, 0.12), brass, "metal")
+            z += 4.5
+            if not a < z < b:
+                continue
+            f.box((x * 8.62, 6.0, z), (0.12, 5.2, 7.0), "#26304A", made="glass", drawn=False)
+            _put(f, "Block", (x * 8.70, 6.0, z), (0.06, 5.4, 7.2), "#33485C", "view", glow=1.0)
+            _put(f, frame(7.3, 5.6, 0.42, 0.34), (x * 7.98, 6.0, z), 1.0, wood, "wood", turn=(0, face, 0))
+            _put(f, frame(6.5, 4.8, 0.16, 0.2), (x * 8.12, 6.0, z), 1.0, brass, "metal", turn=(0, face, 0))
+            _put(f, "Bevel", (x * 8.45, 6.95, z), (0.18, 0.16, 6.4), wood, "wood")
+            _put(f, "Bevel", (x * 8.45, 7.7, z), (0.18, 1.5, 0.14), wood, "wood")
+            for q in (-1, 1):
+                _put(f, curtain(5.1, 1.75, 0.42, 6, q * int(x), n % 4), (x * 7.52, 8.26, z + q * 2.62), 1.0, cloth, "cloth", turn=(0, face, 0))
+                _put(f, turned((0.0, 0.0), (0.10, 0.02), (0.12, 0.3), (0.05, 0.42), (0.09, 0.5), (0.0, 0.6)), (x * 7.2, 4.6, z + q * 2.95), 1.0, brass, "metal")
+                _put(f, "Bevel", (x * 7.44, 5.35, z + q * 2.92), (0.5, 0.16, 0.86), brass, "cloth")
+                _put(f, frame(3.0, 1.95, 0.2, 0.14), (x * 8.0, 1.92, z + q * 1.66), 1.0, trim, "wood", turn=(0, face, 0))
+            _put(f, frame(1.6, 1.95, 0.2, 0.14), (x * 8.0, 1.92, z + 4.5), 1.0, trim, "wood", turn=(0, face, 0))
+    f.box((0, 11.9, mid), (17, 0.4, long), "#E4D3B4", made="plaster", drawn=False)
+    _put(f, vault(15.6, 1.5, long), (0, 10.2, mid), 1.0, "#D8C29A", "plaster")
+    for z in np.arange(math.ceil(a / 9) * 9.0, b, 9.0):
+        _put(f, vault(15.5, 1.48, 0.5, 0.22), (0, 10.2, z), 1.0, wood, "wood")
+    for z in np.arange(math.ceil(a / 18) * 18.0 + 4.5, b, 18.0):  # lamps down the middle
+        _put(f, turned((0.5, 0.0), (0.55, 0.05), (0.16, 0.18), (0.08, 0.4), (0.08, 1.0), (0.3, 1.1), (0.42, 1.25)), (0, 10.35, z), (1, 1, 1), brass, "metal")
+        _put(f, turned((0.0, -0.75), (0.30, -0.70), (0.62, -0.45), (0.70, -0.15), (0.52, 0.02)), (0, 10.35, z), 1.0, lamp, glow=2.2)
+    for z, q in ((a, 1), (b, -1)):  # a door at each end
+        f.box((0, 6.2, z), (17, 13, 0.8), wall, made="wood")
+        f.box((0, 4.3, z + q * 0.42), (4.4, 8.6, 0.24), _shade(wood, 1.05), made="wood")
+        turn = 180.0 if q > 0 else 0.0
+        _put(f, frame(5.4, 9.2, 0.5, 0.5), (0, 4.5, z + q * 0.4), 1.0, wood, "wood", turn=(0, turn, 0))
+        _put(f, frame(3.3, 3.5, 0.24, 0.2), (0, 6.2, z + q * 0.54), 1.0, brass, "metal", turn=(0, turn, 0))
+        _put(f, "Block", (0, 6.2, z + q * 0.55), (2.9, 3.1, 0.05), "#33485C", "view", glow=1.0)
+        _put(f, frame(3.3, 2.7, 0.24, 0.2), (0, 2.3, z + q * 0.54), 1.0, trim, "wood", turn=(0, turn, 0))
+        _put(f, turned((0.0, 0.0), (0.16, 0.05), (0.2, 0.2), (0.1, 0.34), (0.0, 0.36)), (1.75, 4.1, z + q * 0.74), 1.0, brass, "metal", turn=(90 * q, 0, 0))
+        for x in (-1, 1):
+            for y, h in ((2.2, 3.0), (6.6, 5.0)):
+                _put(f, frame(4.0, h, 0.24, 0.18), (x * 5.2, y, z + q * 0.4), 1.0, trim, "wood", turn=(0, turn, 0))
+            _put(f, "Bevel", (x * 3.4, 3.9, z + q * 0.46), (0.5, 7.8, 0.16), dark, "wood")
+    f.inside((-7.0, 0.3, a + 0.9), (7.0, 10.2, b - 0.9))
+    lamps = [((0, 9.4, float(z)), 24.0, 1.1) for z in np.arange(math.ceil(a / 18) * 18.0 + 4.5, b, 18.0)] + [((x * 6.6, 7.0, n * 9.0), 9.0, 0.9) for x in (-1, 1) for n in range(math.ceil(a / 9), int(b // 9) + 1)]
+    f.light = {"lamps": [{"at": spot(p), "range": r, "color": lamp, "strength": k} for p, r, k in lamps], **f.light}
+
+
+def _shade(color: str, k: float) -> str:
+    return "#" + "".join(f"{max(0, min(255, round(int(color[i:i + 2], 16) * k))):02X}" for i in (1, 3, 5))
+
+
+PLACES = {"forest": forest, "train": train}
 
 
 def build(f, name: str, **k) -> None:
