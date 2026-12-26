@@ -178,30 +178,47 @@ class Powers:
         key = f"{round(tall * 100)}-{seed}"
         return {"hole": self.sculpt(f"tear-{key}", lens(whole, max(1.0, tall), max(1.0, tall))), "eye": self.sculpt(f"tear-eye-{key}-{round(eye * 100)}{'-lying' * abs(lying)}", lens(np.abs(y) * tall / 2 <= eye / 2, eye, eye)), "rim": self.sculpt(f"tear-rim-{key}", edge(1.0)), "torn": self.sculpt(f"tear-torn-{key}", edge(2.6)), "line": out}
 
-    def sun(self, at, seconds, where, size=24, palette="ember", power=1.0, split=None, angle=0.0, behind=0.0) -> None:
+    def sun(self, at, seconds, where, size=24, palette="ember", power=1.0, split=None, angle=0.0, behind=0.0, falls=None) -> None:
         """A boiling sun that hangs in the air: hot cells that tear open and close, tongues of fire all round it, light on everything near. `size` is its width with its flames, or keys
         [(seconds from `at`, width, ease)] for one that is fed and grows with every blow. `split` = the moment one cut goes through it at `angle`: its halves slide apart, and it dies.
+        `falls` = the height of the ground, for halves that drop out of the sky, land left and right and go on burning there, half sunk, until `seconds` are over: an ending one remembers.
         For fire gods, a charged fireball as big as a house, a star that is held in a hand, and in "frost", "violet" or "void" for a moon, a curse or a dead star."""
         from .kit import mix
         p, t, T = self.palette(palette), self.time(at), seconds
         keys = [[0, 0.1 * size, "back-out"], [min(0.35, T * 0.4), size], [T, size * 1.05]] if isinstance(size, (int, float)) else [list(k) for k in size]
         big = max(k[1] for k in keys)
-        ramp = [mix(p.dark, "#000000", 0.45), p.dark, p.main, mix(p.main, p.hot, 0.65), mix(p.hot, "#FFFFFF", 0.35), "#FFFFFF"]
-        self.glow(t, T, where, 1, p.main, 0.9 * power, 0.75, [[k[0], [k[1] * 1.7] * 2, *k[2:3]] for k in keys], behind=2 + behind)
+        ramp = [mix(p.dark, "#000000", 0.45), p.dark, p.main, mix(p.main, p.hot, 0.45), p.hot, "#FFFFFF"]
+        lit = T if falls is None or split is None else self.time(split) - t + 0.3  # what falls takes its light along
+        self.glow(t, lit, where, 1, p.main, 0.9 * power, 0.75, [[min(k[0], lit), [k[1] * 1.7] * 2, *k[2:3]] for i, k in enumerate(keys) if not i or keys[i - 1][0] < lit - 0.01], behind=2 + behind)
         self.light(t, T, where, 1, min(60, big * 2.4), mix(p.main, p.hot, 0.4), [[k[0], round(9 * power * k[1] / big, 2), *k[2:3]] for k in keys])
         cut = None if split is None else self.time(split) - t
         if cut is None or cut > 0.05:
             stop = T if cut is None else cut
             whole = [k for k in keys if k[0] < stop - 0.01]
             whole.append([stop, whole[-1][1] if cut is not None else keys[-1][1]])
-            self.film(t, stop, where, self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True), big, brightness=1.25 * power, loops=max(1.0, stop / 1.4), front=-behind, name="sun")
+            self.film(t, stop, where, self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True), big, brightness=1.05 * power, loops=max(1.0, stop / 1.4), front=-behind, name="sun")
             self.layers[-1]["size"] = [[round(k[0], 3), [round(k[1], 3)] * 2, *k[2:3]] for k in whole]
             self.layers[-1]["opacity"] = [[0, 0], [min(0.06, stop * 0.3), 1], [stop, 1]] if cut is not None else [[0, 0], [0.06, 1], [T - min(0.25, T * 0.2), 1], [T, 0]]
         if cut is not None:
             left, S, a = T - cut, whole[-1][1], math.radians(angle)
             n = (-math.sin(a), math.cos(a))
             for part in (1, -1):
-                self.film(t + cut, left, where, self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True, part=float(part)), S, angle, brightness=1.6 * power, loops=max(1.0, left / 1.4), front=-behind, grow=1.0, name="sun-half",
+                half = self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True, part=float(part))
+                if falls is not None and left > 1.0:
+                    x0, y0, z0 = self._spot(where)
+                    side, land = math.copysign(1.0, n[0] * part or part), min(1.05, left * 0.45)
+                    end = (side * S * 0.56, falls + S * 0.10 - y0, S * 0.05)
+                    self.film(t + cut, left, where, half, S, angle, brightness=1.15 * power, loops=max(1.0, left / 1.4), front=-behind, name="sun-half", opacity=[[0, 1], [left - 0.3, 1], [left, 0]],
+                              move=[[0, (0, 0, 0), "expo-out"], [min(0.30, land * 0.4), tuple(round(q * S * 0.12 * part, 3) for q in (*n, 0)), "ease-in"], [land, tuple(round(q, 3) for q in end), "ease-out"], [land + 0.12, (round(end[0], 3), round(end[1] + S * 0.025, 3), round(end[2], 3)), "ease-in"], [land + 0.24, tuple(round(q, 3) for q in end)]])
+                    self.layers[-1]["spin"] = [[0, round(angle, 2)], [min(0.30, land * 0.4), round(angle, 2), "ease-in"], [land, round(angle - side * 28, 2)], [left, round(angle - side * 30, 2)]]
+                    self.layers[-1]["size"] = [[0, [S, S]], [land, [S * 0.86] * 2], [left, [S * 0.80] * 2]]
+                    foot = (round(x0 + end[0], 3), falls, round(z0 + end[2] + S * 0.12, 3))
+                    self.shake(t + cut + land, 1.1 * power, 0.5)
+                    self.dust(t + cut + land, foot, S * 0.25, 10, (S * 0.3, S * 1.0), 1.2)
+                    self.embers(t + cut + land, max(0.4, left - land - 0.1), foot, 40, (S * 0.6, 1, S * 0.3), 0.36, [p.hot, p.main])
+                    self.light(t + cut + land, max(0.3, left - land), (foot[0], falls + S * 0.2, foot[2] + 4), 7 * power, 60, p.main)
+                    continue
+                self.film(t + cut, left, where, half, S, angle, brightness=1.35 * power, loops=max(1.0, left / 1.4), front=-behind, grow=1.0, name="sun-half",
                           opacity=[[0, 1], [left * 0.6, 1], [left, 0]], move=[[0, (0, 0, 0), "expo-out"], [min(0.35, left * 0.5), tuple(round(q * S * 0.13 * part, 3) for q in (*n, 0))], [left, tuple(round(q * S * 0.24 * part - (S * 0.05 if i == 1 else 0), 3) for i, q in enumerate((*n, 0)))]])
 
     def rift(self, at, seconds, where, size=50, wide=0.42, angle=0.0, turn=(0, 0, 0), inside="eye", palette=None, deep=None, power=1.0, open=0.55, close=0.35, look=((0.45, 0.10, 0.05), (0.62, -0.12, 0.0), (0.8, 0.0, -0.04)), seed=1, gaze=1.28) -> None:

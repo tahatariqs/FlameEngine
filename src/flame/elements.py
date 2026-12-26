@@ -353,9 +353,14 @@ class Element:
             s.mist(t + 0.3, rest, _over(ground, 2.5, -size * 0.15), size * 0.9, 5, (size, 3, size * 0.5), p, 1.0)
             s.light(t + 0.5, rest - 0.15, _over(ground, 4, size * 0.2), 4 * power, 60, p.main)
             if self.name == "fire":  # it goes on burning here and there
-                for i in range(4):
+                if wound == "trench" and not sea:  # out of the rift itself, all along it, no two alike
+                    along, high = (-0.42, -0.10, 0.16, 0.40, 0.66), (0.15, 0.30, 0.12, 0.24, 0.10)
+                    for i, (k, h) in enumerate(zip(along, high)):
+                        off = (0.07, -0.05, -0.08, 0.04, 0.02)[i] * size
+                        s.fire(t + 0.40 + 0.06 * i, rest - 0.4, (c[0] + d[0] * k * size - d[1] * off, floor - 0.5, c[2] + d[1] * k * size + d[0] * off), size * h * r.uniform(0.9, 1.1), p, 0.9, wide=1.5, seed=3 + i % 2)
+                for i in range(0 if wound == "trench" and not sea else 4):
                     a = 6.283 * (i + r.uniform(-0.3, 0.3)) / 4 + 0.6
-                    s.fire(t + 0.45 + 0.08 * i, rest - 0.4, (c[0] + math.cos(a) * size * 0.34, floor, c[2] + math.sin(a) * size * 0.30), size * r.uniform(0.10, 0.20), p, 0.9, seed=3 + i % 2)
+                    s.fire(t + 0.45 + 0.08 * i, rest - 0.4, (c[0] + math.cos(a) * size * 0.34, floor, c[2] + math.sin(a) * size * 0.30), size * (0.26, 0.10, 0.17, 0.08)[i] * r.uniform(0.9, 1.1), p, 0.9, seed=3 + i % 2)
             elif self.name == "lightning":  # it jumps about in the hole, less and less often
                 for i, d in enumerate((0.35, 0.7, 1.1, 1.6, 2.2, 2.9, 3.7)):
                     if d < rest - 0.2:

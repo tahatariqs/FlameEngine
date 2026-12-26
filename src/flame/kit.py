@@ -561,7 +561,7 @@ class Scene(Strands, Powers, Feats):
         track = lambda keys, f: compile_curve([{"t": q[0], "v": f(q[1]), "ease": q[2] if len(q) > 2 else "smooth"} for q in keys], len(f(keys[0][1])))
         names = list(l.get("shapes") or {"path": 0})
         if "tables" not in b:
-            b["tables"] = [choreo.bake_path(v, l["side"]) for v in (l["shapes"].values() if l.get("shapes") else [l["path"]])]
+            b["tables"] = [choreo.bake_path(v, None if l.get("side") == "up" else l.get("side", (0, 0, 1))) for v in (l["shapes"].values() if l.get("shapes") else [l["path"]])]
         go = sample(track(l["travel"], lambda v: [float(v)]), x)[0]
         w = sample(track(l["shapeKeys"], lambda v: [float(n == v) for n in names]), x) if l.get("shapes") else [1.0]
         got = [(k, *choreo.path_frames(t, go)) for k, t in zip(w, b["tables"]) if abs(k) > 1e-6]
@@ -2366,7 +2366,7 @@ class Scene(Strands, Powers, Feats):
             self.shake(t + d, 0.8 * k, 0.4)
         self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5))
         self.light(t, 0.75, _up(where, 4), 14, 60, p.hot, [[0, 14 * power], [0.07, 4], [0.09, 13 * power], [0.18, 5], [0.20, 15 * power], [0.75, 0]])
-        self.glow(t, 0.8, _up(where, 2), size * 2, p.main, 2.0 * power, 0.95, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.8, [size * 1.4] * 2]])
+        self.glow(t, 0.46, _up(where, 2), size * 2, p.main, 2.0 * power, 0.95, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.24, [size * 2.4] * 2, "ease-in"], [0.46, [size * 1.2] * 2]])
         self.ring(t + 0.02, _up(where, 0.15), size * 3.4, 0.7, p, "spike-ring")
         self.rays(t, _up(where, 1), int(36 * power), size * 0.3, (size * 2, size * 6), color=p.hot)
         self.sparks(t, _up(where, 0.6), int(110 * power), (size * 0.8, size * 3.2), (0.4, 1.3), size * 0.03, [*p.flecks, p.main], 46)

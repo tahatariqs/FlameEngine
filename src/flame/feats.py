@@ -77,7 +77,8 @@ class Feats:
         ramp, end = self._deep(p), B + left
         run = [[0, 0, "linear"], [end, round(-0.85 * end, 3)]]
         ripple = [{"amount": 0.030 * H, "along": 2.0, "across": 3.0, "speed": 1.1, "sharp": 0.4, "direction": [0.2, 0.7, 0.3]}, {"amount": 0.016 * H, "along": 6.0, "across": 5.0, "speed": 1.7, "sharp": 0.3, "direction": [0.3, 0.6, 0.3]}]
-        seen = [[0, 1], [end, 1]]
+        gone = min(0.34, left * 0.4)  # a wave that has broken is foam and spray; the sheet itself must not lie about like a cloth
+        seen = [[0, 1], [B + 0.10, 1], [B + 0.10 + gone, 0], [end, 0]]
         shared = dict(segments=72, across=26, pose=keys, folds=ripple, shapePhase=[[0, 0, "linear"], [end, round(end * 1.2, 3)]])
         self.add("surface", t, end, (0, 0, 0), "great-wave", asset=self.paint("water-fall", 1024, ramp, seed=4, torn=0.0, turned=1.0, rep=2.0), poses=poses, flow=run, brightness=1.15 * power, opacity=seen, importance=10, **shared)
         # the lip: claws of foam that reach out of the tip of the curl
@@ -129,18 +130,19 @@ class Feats:
         p, t, T, A, B = self.palette(palette or self.pal), self.time(at), seconds, self._spot(a), self._spot(b)
         d = [y - x for x, y in zip(A, B)]
         L = math.sqrt(sum(q * q for q in d)) or 1.0
-        turn, back = [round(float(q), 3) for q in _aim(d)], [-q / L for q in d]
+        back = [-q / L for q in d]
         open_, out = min(0.22, T * 0.3), min(0.3, T * 0.3)
-        for i, (k, o, br, run) in enumerate(((1.0, 0.50, 0.9, 0.10), (0.66, 0.45, 1.0, -0.16), (0.30, 0.30, 1.2, 0.24))):  # soft rays that shimmer; whoever stands in it stays readable
-            art = self.paint("light-shaft", 1024, ["#000000", mix(p.dark, "#000000", 0.35), p.main, p.hot, "#FFFFFF"], seed=7 + 4 * i, rays=(9, 7, 5)[i])
-            w = wide * k
-            self.add("shape", t, T, A, "shaft", asset=self.asset("flare-ring", base=0.10, curve=1.0, uneven=0.0, tiles=1, around=72), skin=art, blend="additive", material="Neon", color="#FFFFFF", rotation=turn, size=[[0, [w * 0.05, L * 2, w * 0.05], "expo-out"], [open_, [w * 1.1, L * 2, w * 1.1]], [open_ + 0.2, [w, L * 2, w]], [T - out, [w, L * 2, w], "ease-in"], [T, [w * 0.03, L * 2, w * 0.03]]],
-                     scroll=[[0, [0, 0], "linear"], [T, [round(0.06 * T * (-1) ** i, 3), round(-run * T, 3)]]], opacity=[[0, 0], [0.05, o], [T - out, o], [T, 0]], brightness=br * power, importance=9 - i, low=None if i < 2 else False)
+        gone = [[0, 0], [open_, 1], [T - out, 1], [T, 0]]
+        for i, (k, o, br, run, back_) in enumerate(((1.0, 0.70, 0.85, 0.16, -2.5), (0.52, 0.75, 1.15, 0.30, -1.5))):  # sheets of light that always face the camera and have no edge; they stand behind whoever is in them
+            art = self.paint("light-fall", 1024, ["#000000", mix(p.dark, "#000000", 0.35), p.main, p.hot, "#FFFFFF"], seed=7 + 4 * i, rays=(7, 4)[i], core=(0.55, 1.0)[i])
+            where, to = self._ends(A, b if isinstance(b, str) else B)  # it follows somebody who moves
+            self.add("strand", t, T, where, "shaft", to=to, asset=art, width=[[0, wide * k * 0.08, "expo-out"], [open_, wide * k * 1.2], [open_ + 0.2, wide * k], [T - out, wide * k, "ease-in"], [T, wide * k * 0.03]], taper=[0.12, 1.6], tile=round(L * (1.0, 0.6)[i], 2), flow=round(L * run, 2), pieces=10,
+                     opacity=[[q, v * o] for q, v in gone], color="#FFFFFF", brightness=br * power, blend="additive", zOffset=back_, importance=9 - i)
         self.star(t, A, wide * 1.6, 0.5, p, power=2.4 * power)
         self.pool(t, T, (B[0], B[1] + 0.08, B[2]), wide * 1.5, p, 1.6 * power, 0.9)
         self.motes(t, T, tuple(round(b + q * L * 0.18, 2) for b, q in zip(B, back)), 60, (wide * 0.8, L * 0.35, wide * 0.8), rise=3, colors=[p.hot, "#FFFFFF"])
         if lift:
-            self.add("stream", t, max(0.1, T - 0.2), B, "shaft-lift", asset=self.streak_art, rate=70 * power, lifetimeSeconds=[0.6, 1.2], speed=[L * 0.35, L * 0.9], spreadDegrees=[7, 7], rotation=[round(float(q), 3) for q in _aim(back)], size=[[0, 0], [0.2, 0.55], [1, 0.1]], squash=2.6, orientation="VelocityParallel", opacity=[[0, 0], [0.2, 1], [1, 0]], color=[[0, "#FFFFFF"], [1, p.hot]], brightness=2.6 * power,
+            self.add("stream", t, max(0.1, T - 0.2), B, "shaft-lift", asset=self.streak_art, rate=34 * power, lifetimeSeconds=[0.6, 1.2], speed=[L * 0.25, L * 0.6], spreadDegrees=[7, 7], rotation=[round(float(q), 3) for q in _aim(back)], size=[[0, 0], [0.2, 0.38], [1, 0.1]], squash=1.2, orientation="VelocityParallel", opacity=[[0, 0], [0.2, 1], [1, 0]], color=[[0, "#FFFFFF"], [1, p.hot]], brightness=2.6 * power,
                      lightEmission=1, lightInfluence=0, emitter={"shape": "Cylinder", "size": [wide * 0.8, 1, wide * 0.8]}, space="world", importance=6)
         self.light(t, T, (B[0], B[1] + 6, B[2]), 9 * power, min(60, wide * 3), p.hot)
 
@@ -162,7 +164,7 @@ class Feats:
         for i, (k, s, br) in enumerate(((1.42, 1, 1.0), (1.22, -1, 1.7))):  # its rim: strokes that turn against each other
             art = self.paint("torn-ring", 1024, p if i else black[1:], seed=5 + 6 * i, inner=0.62, outer=0.95, swirl=2.6, cover=0.62)
             self.add("card", t, T, (x, y + 0.10 + 0.06 * i, z), "gate-rim", asset=art, blend="additive" if i else "alpha", size=wide(k), spin=[[0, 70 * i, "linear"], [T, 70 * i + s * 160 * T]], opacity=[[0, 1], [T, 1]], brightness=br * power, importance=8 - i)
-        self.whirlpool(t, T, (x, y + 0.02, z), size * 1.5, p, 0.8 * power)
+        self.whirlpool(t, T, (x, y - 0.45 * D, z), size * 0.92, p, 0.8 * power)  # down in the throat, never over the people who stand in it
         self.pull(t, max(0.2, T - close), (x, y - 1, z), size * 1.5, 46 * power, p.hot)
         self.light(t, T, (x, y + 2.0, z), 7 * power, min(60, size * 2.2), p.main, [[0, 0], [open_, 8 * power], [T - close, 6 * power], [T, 0]])
         self.dust(t, (x, y + 0.2, z), size * 0.35, 12, (size * 0.4, size * 1.6), 0.9)
@@ -185,12 +187,12 @@ class Feats:
         r, grab, gone = stream(self.seed, "drag", who, str(round(t, 3))), 0.26 * T, T - close - 0.02
         for i in range(arms):
             q = 6.283 * (i + r.uniform(-0.2, 0.2)) / arms
-            foot = (feet[0] + math.cos(q) * size * 0.36, feet[1] - 0.6, feet[2] + math.sin(q) * size * 0.36)
-            hold = (who, ((0.5 * math.cos(q), (-2.2, 0.2, 1.1, -1.0)[i % 4], 0.5 * math.sin(q))))
+            foot = (feet[0] + math.cos(q) * size * 0.56, feet[1] - 2.8, feet[2] + math.sin(q) * size * 0.56)  # they come from behind the wall of the hole: no end is ever seen
+            hold = (who, ((0.5 * math.cos(q), (-2.2, 0.0, 0.7, -1.0)[i % 4], 0.5 * math.sin(q))))
             late, w = 0.10 * T + 0.025 * i, (1.5, 1.05, 0.8)[i % 3] * size / 16
             where, to = self._ends(foot, hold)
             L = gone - late
-            line = dict(to=to, taper=[1.4, 0.45], sag=[[0, round(-5.5 * size / 16, 2)], [grab - late + 0.1, round(-3.2 * size / 16, 2)], [L, -0.4]], bow=round(r.uniform(-2.4, 2.4), 2), sway=0.25, swayRate=1.6, pieces=14, reveal=[[0, 0, "expo-out"], [max(0.05, grab - late), 1], [L, 1]], pluck=[[0, 0], [grab - late, 1.6], [grab - late + 0.4, 0.1], [L, 0.1]])
+            line = dict(to=to, taper=[1.4, 0.45], point=[0.12, 0.0], sag=[[0, round(-5.5 * size / 16, 2)], [grab - late + 0.1, round(-3.2 * size / 16, 2)], [L, -0.4]], bow=round(r.uniform(-2.4, 2.4), 2), sway=0.25, swayRate=1.6, pieces=14, reveal=[[0, 0, "expo-out"], [max(0.05, grab - late), 1], [L, 1]], pluck=[[0, 0], [grab - late, 1.6], [grab - late + 0.4, 0.1], [L, 0.1]])
             self.add("strand", t + late, L, where, "drag-root", asset=bark[i % 2], width=round(w, 2), tile=round(w * 6, 2), flow=-3.0, opacity=[[0, 1], [L, 1]], brightness=1.5 * power, lit=0.25, blend="alpha", importance=9, **line)
             if i % 3 == 0:
                 self.add("strand", t + late, L, where, "drag-light", asset=vein, width=round(w * 0.9, 2), tile=round(w * 9, 2), flow=-22.0, opacity=[[0, 1], [L, 1]], color="#FFFFFF", brightness=1.5 * power, blend="additive", zOffset=0.1, importance=6, low=False, **line)
@@ -202,6 +204,8 @@ class Feats:
             q = grab + 0.22 + room * i / pulls
             deep = -1.0 - 3.6 * (i + 1) / pulls if i < pulls - 1 else -size * 0.85
             keys += [(q, (0, keys[-1][1][1] + 0.25, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (0, deep, 0), "ease-in-out")]
+            if i == pulls - 1 and room / pulls > 0.24:  # the last of them is two hands that reach over the rim, and lose it
+                keys.insert(-1, (q + room / pulls * 0.62, (0, -5.4, 0), "ease-in"))
             turn += [(q, (6 - 4 * i, 8 * (-1) ** i, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (-12, 14 * (-1) ** i, (-9, 9)[i % 2]), "ease-in-out")]
             self.shake(t + q, (0.5 + 0.35 * i) * power, 0.25)
             self.dust(t + q, (feet[0], feet[1] + 0.2, feet[2]), size * 0.3, 7, (8, 22), 0.6)
