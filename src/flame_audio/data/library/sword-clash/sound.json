@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "sword-clash",
+  "title": "Sword clash",
+  "about": "",
+  "seconds": 1.8,
+  "seed": 1,
+  "events": {"hit": 0.3},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [{"do": "climax", "at": "hit", "lift": 4}],
+  "layers": [
+    {
+      "name": "whoosh/air",
+      "source": "whoosh",
+      "at": "hit-0.2735",
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.4246,
+      "gain": -13.0,
+      "pan": -0.3,
+      "params": {"size": 1.2, "speed": 2.6, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "whoosh/real",
+      "source": "real",
+      "at": "hit-0.2735",
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.4246,
+      "gain": -17.0,
+      "pan": -0.3,
+      "params": {"of": "whoosh", "size": 0.6923076923076922, "peak": 0.55, "count": 2}
+    },
+    {
+      "name": "clash/blades",
+      "source": "clash",
+      "at": "hit",
+      "bus": "weapons",
+      "why": "edge on edge, two blades in two pitches",
+      "seconds": 2.0,
+      "chain": [{"fx": "dense", "amount": 0.55}],
+      "params": {"size": 1.15, "hard": 0.875, "ring": 0.7, "slide": 0.4}
+    },
+    {
+      "name": "clash/real",
+      "source": "real",
+      "at": "hit",
+      "bus": "weapons",
+      "why": "real steel on steel",
+      "seconds": 1.4,
+      "gain": -3.0,
+      "params": {"of": "metal", "size": 1.2, "count": 3}
+    },
+    {
+      "name": "clash/real-edge",
+      "source": "real",
+      "at": "hit",
+      "bus": "weapons",
+      "why": "a real edge",
+      "seconds": 1.0,
+      "gain": -9.0,
+      "params": {"of": "blade", "size": 1.0, "count": 2}
+    },
+    {
+      "name": "clash/bite",
+      "source": "crack",
+      "at": "hit",
+      "bus": "weapons",
+      "why": "the instant they meet",
+      "seconds": 0.16,
+      "gain": -11.7,
+      "params": {"size": 0.25, "bright": 0.95}
+    },
+    {
+      "name": "clash/arms",
+      "source": "punch",
+      "at": "hit+0.003",
+      "bus": "impacts",
+      "why": "grips, wrists and shoulders taking it",
+      "seconds": 0.3,
+      "gain": -13.4,
+      "params": {"power": 1.15, "size": 1.2, "bright": 0.2}
+    },
+    {
+      "name": "clash/weight",
+      "source": "drop",
+      "at": "hit+0.002",
+      "bus": "impacts",
+      "why": "the blow behind the steel",
+      "seconds": 0.4,
+      "gain": -13.4,
+      "params": {"material": "steel", "floor": "flesh", "size": 1.04, "hard": 0.7}
+    },
+    {
+      "name": "clash/sparks",
+      "source": "fire",
+      "at": "hit+0.01",
+      "bus": "abilities",
+      "why": "hot steel spitting",
+      "seconds": 0.5,
+      "gain": [[0, -17], [0.08, -20], [0.5, -34]],
+      "params": {"size": 0.4, "crackle": 1, "rough": 0.3}
+    }
+  ]
+}

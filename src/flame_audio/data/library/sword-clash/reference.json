@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "sword-clash",
+  "title": "Sword clash",
+  "category": "weapons",
+  "tags": ["clash", "parry", "block", "swords", "steel", "duel", "katana", "metal"],
+  "about": "Two blades meet, grate along each other, and part.",
+  "use": "Parries, blocks, two fighters who are equally strong.",
+  "direction": "Steel, not bells: a hard bite, two pitches that disagree, and grit.",
+  "why": [
+    "The two blades ring in different pitches and beat against each other. One pitch is a triangle.",
+    "The arms behind it are quiet and low, and make it a fight instead of cutlery."
+  ],
+  "mistakes": ["A long clean ring on every parry.", "Three the same in a row: change power, side and slide."],
+  "change": [
+    "power=0.5 for a light parry",
+    "slide=0.9 when they grate all the way down",
+    "add bind(...) when neither gives way"
+  ],
+  "seconds": 1.8,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {"hit": 0.3},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "whoosh/air",
+      "what": "whoosh",
+      "why": "air torn aside",
+      "at": "hit-0.2735",
+      "seconds": 0.4246,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"size": 1.2, "speed": 2.6, "peak": 0.55, "edge": 0.2},
+      "chain": []
+    },
+    {
+      "name": "whoosh/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": "hit-0.2735",
+      "seconds": 0.4246,
+      "gain": -17.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 0.6923076923076922, "peak": 0.55, "count": 2},
+      "chain": []
+    },
+    {
+      "name": "clash/blades",
+      "what": "clash",
+      "why": "edge on edge, two blades in two pitches",
+      "at": "hit",
+      "seconds": 2.0,
+      "gain": 0,
+      "group": "weapons",
+      "settings": {"size": 1.15, "hard": 0.875, "ring": 0.7, "slide": 0.4},
+      "chain": [{"fx": "dense", "amount": 0.55}]
+    },
+    {
+      "name": "clash/real",
+      "what": "real",
+      "why": "real steel on steel",
+      "at": "hit",
+      "seconds": 1.4,
+      "gain": -3.0,
+      "group": "weapons",
+      "settings": {"of": "metal", "size": 1.2, "count": 3},
+      "chain": []
+    },
+    {
+      "name": "clash/real-edge",
+      "what": "real",
+      "why": "a real edge",
+      "at": "hit",
+      "seconds": 1.0,
+      "gain": -9.0,
+      "group": "weapons",
+      "settings": {"of": "blade", "size": 1.0, "count": 2},
+      "chain": []
+    },
+    {
+      "name": "clash/bite",
+      "what": "crack",
+      "why": "the instant they meet",
+      "at": "hit",
+      "seconds": 0.16,
+      "gain": -11.7,
+      "group": "weapons",
+      "settings": {"size": 0.25, "bright": 0.95},
+      "chain": []
+    },
+    {
+      "name": "clash/arms",
+      "what": "punch",
+      "why": "grips, wrists and shoulders taking it",
+      "at": "hit+0.003",
+      "seconds": 0.3,
+      "gain": -13.4,
+      "group": "impacts",
+      "settings": {"power": 1.15, "size": 1.2, "bright": 0.2},
+      "chain": []
+    },
+    {
+      "name": "clash/weight",
+      "what": "drop",
+      "why": "the blow behind the steel",
+      "at": "hit+0.002",
+      "seconds": 0.4,
+      "gain": -13.4,
+      "group": "impacts",
+      "settings": {"material": "steel", "floor": "flesh", "size": 1.04, "hard": 0.7},
+      "chain": []
+    },
+    {
+      "name": "clash/sparks",
+      "what": "fire",
+      "why": "hot steel spitting",
+      "at": "hit+0.01",
+      "seconds": 0.5,
+      "gain": [[0, -17], [0.08, -20], [0.5, -34]],
+      "group": "abilities",
+      "settings": {"size": 0.4, "crackle": 1, "rough": 0.3},
+      "chain": []
+    }
+  ],
+  "materials": ["steel"],
+  "moments": [{"do": "climax", "at": "hit", "lift": 4}],
+  "master": {},
+  "measured": {
+    "loudness": -16.0,
+    "loudest": -14.2,
+    "range": 48.2,
+    "truePeak": -1.3,
+    "bands": {"sub": -14.7, "bass": -8.9, "low mids": -10.4, "mids": -14.8, "presence": -7.7, "air": -2.7}
+  },
+  "resembles": [
+    ["Keys jangling", 0.51],
+    ["Glass", 0.35],
+    ["Sliding door", 0.33],
+    ["Door", 0.22],
+    ["Chink, clink", 0.12],
+    ["Shatter", 0.12]
+  ],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}
