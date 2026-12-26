@@ -279,13 +279,14 @@ def settle(shot) -> None:
 def clear_view(shot) -> None:
     """Takes the tagged parts of the set out of a shot in which they stand between the camera and whoever it films."""
     ps, C, R, H = props_of(shot)
-    tagged = [k for k, p in enumerate(ps) if p.get("tag")]
+    breaks = {g for _, g in shot.broken}  # a door that is about to be kicked in has to be seen closed
+    tagged = [k for k, p in enumerate(ps) if p.get("tag") and p["tag"] not in breaks]
     shot.hidden = [frozenset()] * len(shot.ts)
     if not tagged:
         return
     C, R, H, tags = C[tagged], R[tagged], H[tagged], [ps[k]["tag"] for k in tagged]
     for i, t in enumerate(shot.ts):
-        pts = np.array([p for a, j, p, r, h in _boxes(shot, i) if j in ("Neck", "Waist", "Root", "RightWrist", "LeftWrist")] or [(0, 3, 0)])
+        pts = np.array([p for a, j, p, r, h in _boxes(shot, i) if j in ("Neck", "Waist", "Root", "RightWrist", "LeftWrist") and not a.absent(t)] or [(0, 3, 0)])
         X = np.zeros(len(tags), bool)
         for q in (t, (t + (shot.ts[i + 1] if i + 1 < len(shot.ts) else shot.seconds)) / 2):
             eye = shot.fight.camera(shot, q)[0].p
