@@ -84,3 +84,32 @@ def test_nobody_flickers():
     stage.calm(s)
     off = A.rows[7]["LeftShoulder"].r.T @ A.rows[8]["LeftShoulder"].r
     assert np.degrees(np.arccos(np.clip((np.trace(off) - 1) / 2, -1, 1))) < 8
+
+
+def test_out_of_a_deep_bow_the_blade_does_not_whip_round():
+    """A body that is only bent low was taken for one that lies on the floor: it came up over one knee, with the arms in front."""
+    f = Fight("bow")
+    a = f.fighter("a", weapon="katana")
+    behind = {"w_hold": 1, "w_plane": 90, "w_angle": -66, "w_lag": -72, "w_reach": 0.95, "w_high": -0.7, "w_side": 0.85}
+    s = f.shot(0.6, "bent low")
+    A = s.put(a, (0, 0), 0)
+    A.keys([(0.0, "stop", {"y": -1.3, "lean": 36, "bend": 34, **behind})], back=None, start=0.0)
+    s2 = f.shot(0.8, "up and away")
+    A = s2.put(a)
+    A.keys([(0.0, "stop", {"y": -0.2, "lean": 6, **behind})], back=None, start=0.0)
+    f.solve()
+    for i in range(6):
+        P, R = s2.frames(A, i), A.roots[i].r
+        assert (R.T @ (P["RightWrist"].p - P["Waist"].p))[2] > -0.6, i  # never out in front
+
+
+def test_a_broken_door_holds_nobody_back():
+    from flame_motion.solid import walls
+    f = Fight("door")
+    f.place("train")
+    s = f.shot(1.0, "in")
+    s.put(f.fighter("a"), (0, 0), 0)
+    s.solve()
+    whole = len(walls(s)[0])
+    s.breach(0.3)
+    assert len(walls(s)[0]) == whole - 1
