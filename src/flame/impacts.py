@@ -51,7 +51,7 @@ def _slam(s, m, c):
 
 def _scar(s, m, c):
     up = abs(m["normal"][1]) > 0.5
-    s.ruin(m["at"], m["normal"], size=(8.0 if up else 6.5) + 2.6 * m["power"], color="#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
+    s.ruin(m["at"], m["normal"], size=((8.0 if up else 6.5) + 2.6 * m["power"]) * (0.8 if m.get("burnt") else 1.0), color="#2B2320" if m.get("burnt") else "#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
 
 
 def _breach(s, m, c):
@@ -241,7 +241,7 @@ def _runs(s, m, seconds: float) -> None:
 def _bleed(s, m, c):
     """An edge that went into somebody: wet ropes of blood thrown out the way the blade went, beads that rain down, dark spots where they land."""
     if m.get("wounds"):
-        return _runs(s, m, min(2.4, max(0.5, s.seconds - m["t"])))
+        return _runs(s, m, 2.0)
     from .elements import Element
     t, p, k, w, floor = m["t"], m["at"], m["power"], m.get("way") or (1, 0, 0), m.get("floor", 0.0)
     e, r, n = Element(s, "blood"), s.rng, len(s.layers)

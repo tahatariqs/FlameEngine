@@ -151,7 +151,8 @@ class _Film:
 
 def simulate(wounds: list[dict], seconds: float, wide: float = 18.0, seed: int = 1, amount: float = 1.0, fps: int = 24, say=None) -> dict:
     """Blood out of wounds that move. A wound: {"t": [seconds], "p": [(right, up, back)], "n": [the way out of it], "half": (how wide, how deep), "way": the way it is thrown,
-    "spurt": how hard, "pour": how much goes on running, "for": seconds}; places from the middle of the ground, y = 0 is the ground. Gives back the rows of a liquid file."""
+    "spurt": how hard, "pour": how much goes on running, "for": seconds, "lid": seconds in which something still lies on it, so that it can only
+    get out at the sides}; places from the middle of the ground, y = 0 is the ground. Gives back the rows of a liquid file."""
     from scipy.spatial import cKDTree
     rng = np.random.default_rng(seed)
     P, V, R = np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0)
@@ -190,7 +191,8 @@ def simulate(wounds: list[dict], seconds: float, wide: float = 18.0, seed: int =
                 own = np.random.default_rng(seed + i * 31 + int(x / 0.09)).random((9, 3))[strand.astype(int) % 9]
                 force = w.get("spurt", 1.0) * first
                 out = side * np.cos(a)[:, None] + back * np.sin(a)[:, None]
-                speed = n * ((1.2 + 5.5 * force * own[:, 0] + 3.2 * beat * np.exp(-x / 0.6))[:, None]) + out * ((0.6 + 10.0 * force * own[:, 1])[:, None]) + w["way"] * ((force * (3 + 13 * own[:, 2]))[:, None])
+                free = 1.0 if x >= w.get("lid", 0.0) else 0.12 + 0.88 * (x / w["lid"]) ** 2
+                speed = n * free * ((1.2 + 5.5 * force * own[:, 0] + 3.2 * beat * np.exp(-x / 0.6))[:, None]) + out * ((0.6 + 10.0 * force * own[:, 1])[:, None]) + w["way"] * ((force * (3 + 13 * own[:, 2]))[:, None])
                 P = np.vstack([P, c + side * u[:, None] + back * v[:, None] + n * 0.04])
                 V = np.vstack([V, moves * 0.8 + speed + rng.normal(0, 0.55, (k, 3))])
                 R = np.append(R, 0.050 + 0.055 * rng.random(k) ** 2)

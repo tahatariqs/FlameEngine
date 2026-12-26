@@ -208,6 +208,8 @@ def come_apart(shot) -> None:
         here = [i for i, t in enumerate(shot.ts) if not any(x <= t + 1e-6 < y for x, y in a.gone)]
         h = a.halves
         if h and blood:
+            if h["in"] is not shot and a.who.cut is None:  # how it was cut is worked out where it was cut
+                h["in"].solve()
             if a.who.cut is None or a.who.cut["shot"] > n:
                 h["plane"] = plane(shot, a, h)
             for i in here:
@@ -418,7 +420,7 @@ def wounds(K: dict, seconds: float = 4.0) -> list[dict]:
                 q = state(K, float(x))
                 M = (q["down"] if body else q["loose"][S]) if up else q["up"] if body else q["up"] * q["P"][S + "Shoulder"] * K["P"][S + "Shoulder"].inverse()
                 rows.append((M.at(F.p), M.r @ F.r[:, 1] * (1 if up else -1)))
-            out.append({"t": [float(x) for x in ts], "p": [_l(p) for p, _ in rows], "n": [_l(v) for _, v in rows], "half": _l(half), "way": _l(hill * (0.8 if body else 0.4)), "spurt": (0.75 if up else 0.55) if body else 0.22, "pour": (0.9 if up else 1.1) if body else 0.35})
+            out.append({"t": [float(x) for x in ts], "p": [_l(p) for p, _ in rows], "n": [_l(v) for _, v in rows], "half": _l(half), "way": _l(hill * (0.8 if body else 0.4)), "spurt": (0.75 if up else 0.55) if body else 0.22, "pour": (0.9 if up else 1.1) if body else 0.35, **({"lid": 0.45} if body else {})})
     return out
 
 

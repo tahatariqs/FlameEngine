@@ -182,10 +182,13 @@ def effects(f, shot, folder: Path, fx: bool = True):
     from flame import impacts, over
     from flame.project import Project
 
-    from .moments import moments, scars
+    from .moments import running
     p = Project.find(folder)
-    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", scars(shot) + moments(shot), shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles, elements=f.elements, view=lambda t: f.view(shot, t)) if fx else None
-    return over.whole(p, s, {**over.STAGES.get(f.stage, over.STAGES["day"]), **f.light})
+    since, found = running(shot) if fx else (0.0, [])
+    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", found, since + shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles, elements=f.elements, view=lambda t: f.view(shot, max(0.0, t - since)), swings=12) if fx else None
+    out = over.whole(p, s, {**over.STAGES.get(f.stage, over.STAGES["day"]), **f.light})
+    out.since = since  # its clock starts that much before the shot
+    return out
 
 
 def standing(f, gone=()) -> list[tuple]:
@@ -207,7 +210,7 @@ def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, 
         if getattr(over, "gone", None) != gone:
             over.gone = set(gone)
             over.stand(standing(f, gone))
-        return over.scene(t, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t), was=(*before, _went(shot, i, t)) if before else None, day=shot.sun(t))
+        return over.scene(t + over.since, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t), was=(*before, _went(shot, i, t)) if before else None, day=shot.sun(t))
     S = set_mesh(f, gone, pieces=True)
     return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
 
@@ -271,7 +274,7 @@ def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: in
         n0, n1 = round(s.start * fps), round((s.start + s.length) * fps)
         for i in range(n1 - n0):
             t = s.to_shot(i / fps)
-            p.stdin.write(picture(room, f, s, t, cam=cam and cam(t), over=over, size=(w, h), before=cam(s.to_shot((i - 1) / fps)) if cam and i else None).tobytes())
+            p.stdin.write(picture(room, f, s, t, cam=cam and cam(t), over=over, size=(w, h), before=cam(s.to_shot((i - 1) / fps)) if cam and i and not any(s.to_shot((i - 1) / fps) < x <= t for x in s.jumps) else None).tobytes())
         p.stdin.close()
         if p.wait():
             raise FlameError("ffmpeg could not write the film.", "film", str(piece))
@@ -304,7 +307,7 @@ def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side
     out = []
     for t in ts:
         t = max(0.0, min(s.seconds - 1e-3, s.to_shot(round(s.to_film(t) * 24) / 24)))  # a picture that is in the film, not one between two
-        a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h), before=shaken(f, s)(t - 1 / 24) if over and t > 0.03 else None) if room or over else look.snapshot(f, s, t, w, h)
+        a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h), before=shaken(f, s)(t - 1 / 24) if over and t > 0.03 and not any(t - 1 / 24 < x <= t for x in s.jumps) else None) if room or over else look.snapshot(f, s, t, w, h)
         b = look.snapshot(f, s, t, w, h, cam=_beside(s, t), props=False, stage="day") if side else None
         out.append((t, a, b))
     return out

@@ -39,6 +39,10 @@ def carry_on(a) -> None:
     old = was.body()
     old.settle_hips(end)
     P = old.pose(end)[0]
+    g, h = was.ground(end), a.ground(0.0)
+    off = g.p - h.p
+    if np.linalg.norm(off) > 2.2:  # a real jump, on purpose
+        off = np.zeros(3)
     up = lambda q: (q.get("Root", CF()).r @ q.get("Waist", CF()).r)[1, 1]
     seconds = a.carry
     if up(P) < 0.45 and P.get("Root", CF()).p[1] < -1.5 and up(a.rows[0]) > 0.7:  # from lying (hips on the floor, not only bent low) to standing: off one knee
@@ -54,6 +58,7 @@ def carry_on(a) -> None:
         k = _smooth((t + 0.02) / seconds)
         new = a.rows[i]
         a.rows[i] = {j: CF((1 - k) * np.asarray(P.get(j, CF()).p) + k * np.asarray(new.get(j, CF()).p), slerp_matrix(P.get(j, CF()).r, new.get(j, CF()).r, k)) for j in {*P, *new}}
+        a.roots[i] = CF(a.roots[i].p + off * (1 - k), a.roots[i].r)  # and they stand where they stood
 
 
 def open_faces(shot) -> None:

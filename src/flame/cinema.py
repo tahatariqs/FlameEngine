@@ -1301,6 +1301,8 @@ class Cinema(Stage):
                 N = np.cross(d, self.cam.p - P)
                 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
                 s = q[:, 8:9] * (1.0 if D.get("thick") else 0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
+                if D.get("thick"):  # one that flies past the camera is not a plate
+                    s = np.minimum(s, 0.005 * np.linalg.norm(self.cam.p - P, axis=1, keepdims=True))
                 L = d * np.minimum(s * 0.9 + sp * 0.008, s * 7)
                 Q = np.stack([P - L - N * s, P - L + N * s, P + L + N * s, P + L - N * s], 1)
                 col = lin(sample(tr["foamColor"], t)) * 0.9 + lin(sample(tr["glowColor"], t)) * 0.25

@@ -20,7 +20,7 @@ from flame.motion import CHAINS, POLES, R15, STAND, forward, solve_limb
 from flame.xform import CF, axis_angle, euler_of, euler_yxz, look_at, slerp_matrix, unit
 
 from . import body as B
-from . import split
+from . import cuts, split
 from .kit import STANCES, WEAPONS, Move, _pick
 from .look import GRIP
 
@@ -90,6 +90,7 @@ class Act(Move):
         self.drops: list[tuple] = []  # what the hand lets go: when, what, with what push
         self.holds: list[tuple] = [(-1.0, weapon)]  # what is in the hand from when on
         self.unfolds: tuple | None = None
+        self.between: tuple | None = None  # (act before, act after) in a shot that only joins two others
         self.before = who.last  # what this one did in the shot before
         self.carry = 0.17  # seconds in which the pose of the last shot goes over into this one, so that a cut does not swallow half of a movement
 
@@ -287,7 +288,7 @@ class Act(Move):
         knees and over. Inside is flesh, gut and a backbone, and it bleeds; f.blood = False leaves all of that out. They lie there in the shots that follow, until they burn to
         ashes or the camera looks away."""
         t = self.time(at)
-        self.halves = {"t": t, "opens": self.time(t + opens), "side": -1 if to == "left" else 1, "by": by, "slope": slope, "high": high}
+        self.halves = {"t": t, "opens": self.time(t + opens), "side": -1 if to == "left" else 1, "by": by, "slope": slope, "high": high, "in": self.shot}
         go = self.halves["opens"]
         self.mood("wide", t)
         self.mood("closed", go + 0.55)
@@ -372,6 +373,10 @@ class Shot:
         self.hits: list[dict] = []
         self.own: list[dict] = []  # what blocks know will happen; a mark of the script for the same thing goes first
         self.without: set[str] = set()
+        self.link: tuple | None = None  # between which two shots this one stands, when nobody wrote it (cuts.py)
+        self.hold = 0.0
+        self.jumps: list[float] = []  # when the camera cuts inside the shot
+        self.fresh = False  # another time or place than the shot before: nothing goes on from there
         self.piece: str | None = None  # the finished piece this shot comes from (`flame motion beats`)
         self.free: tuple | None = (30.0, 14.0)  # how far the camera may be turned (sideways, up) until the faces and the blows can be seen
         self.broken: list[tuple] = []  # (seconds, tag): parts of the set that are gone from then on
@@ -418,7 +423,7 @@ class Shot:
         if facts:
             self.hits.append({"id": name, "t": t, **facts})
             hurt = self.fight.fighters.get(facts.get("on"))
-            if hurt and base == "hit" and facts.get("way") in ("cut", "thrust") and facts.get("power", 1.0) >= 0.8:  # an edge leaves something behind
+            if hurt and base == "hit" and facts.get("way") in ("cut", "thrust") and facts.get("power", 1.0) >= 0.8 and not ((c := self.acts.get(hurt.id)) and c.halves):  # an edge leaves something behind
                 split.gash(hurt, len(self.fight.shots) - 1, t, facts.get("spot", "chest"), facts.get("power", 1.0), (24, -30, 8, -14)[len(hurt.gashes) % 4] if facts["way"] == "cut" else 70)
         return name
 
@@ -657,7 +662,17 @@ class Shot:
                 a.roots.append(a.place * CF((r.p[0], STAND, r.p[2]), r.r))
             a.world = [None] * len(ts)
             a.body_made = b
-            stage.carry_on(a)
+            cuts.fit(a) if a.between else stage.carry_on(a)
+        if self.link:  # nothing here meets anything: it starts and ends on pictures that are worked out already
+            stage.calm(self)
+            for a in self.acts.values():
+                cuts.fit(a)
+            self._tear()
+            split.come_apart(self)
+            cuts.film(self)
+            from .camera import clear_view
+            clear_view(self)
+            return
         if self.open:
             stage.open_faces(self)
         for k in range(3):  # each one's hands move the other, so go round until it has settled
@@ -912,6 +927,8 @@ def load(script: Path) -> "Fight":
         f = MADE[-1]
     finally:
         MADE.clear()
+    if f is not None:
+        cuts.join(f)
     if f is None:
         raise FlameError(f"{script.name} makes no Fight.", "no-fight", str(script), 'Start it with f = Fight("id") and end it with f.save().')
     return f
@@ -945,6 +962,7 @@ class Fight:
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.where: str | None = None  # the finished place it stands in, for the sound
         self.elements: dict = {}  # what the blows of a fighter are made of, for Flame FX: {"red": "fire"}
+        self.flowing, self.joined = True, False  # what is missing between two shots is put there, see cuts.py
         self.done = False
 
     def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | None = None, wear: str | None = None, color: str | None = None, accent: str | None = None, **look) -> Fighter:
@@ -1000,12 +1018,15 @@ class Fight:
         k = float(min(1.0, np.min(k)))
         return at + d * k, min(100.0, 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) / max(k, 0.05))))
 
-    def shot(self, seconds: float, name: str = "", on: float | None = None) -> Shot:
-        """The next shot. `on` is how many drawings a second its bodies get: 12 is anime, 24 for a fast turn, 0 for as many as the screen shows."""
+    def shot(self, seconds: float, name: str = "", on: float | None = None, fresh: bool = False) -> Shot:
+        """The next shot. `on` is how many drawings a second its bodies get: 12 is anime, 24 for a fast turn, 0 for as many as the screen shows.
+        It goes on where the last one stopped: whoever has to be somewhere else, or up from the floor, is seen getting there first, in a short shot that is put in
+        between by itself. fresh=True is a real cut to another time or place."""
         on = self.on if on is None else on
         s = Shot(self, round(seconds * 24) / 24, name or f"shot-{len(self.shots) + 1}", on)
         s.start = round(sum(q.length for q in self.shots), 6)
         s.without |= self.gone
+        s.fresh = fresh
         if self.shots and (was := self.shots[-1].sun(1e9)) < 1.0:  # a tunnel goes on after the cut
             s.day((0.0, was))
         self.shots.append(s)
