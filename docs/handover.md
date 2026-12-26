@@ -11,7 +11,7 @@ Written on 25 December 2026, when the work moved from one long chat into a proje
 | Flame Audio 0.1.0 | Finished offline. All eight moves have sound, 37 library sounds, export for Roblox |
 | Tests | Before Motion: 760 passed, none skipped, with every optional tool present. With Motion: 831 passed, 3 skipped for want of Blender and Sculta, one fixed afterwards ([progress.md](progress.md#tests)) |
 | Roblox Studio, a phone | **Never run.** Only a simulated Roblox |
-| Flame Motion 0.1.0 | Finished offline: 52 blocks, a guide, six examples, export, and fights between two with everything that belongs to them. The owner called the first version "good as a base" and saw a first corridor fight; what they said is below. No critic round and no blind test yet ([motion.md](motion.md)) |
+| Flame Motion 0.1.0 | Works offline: the blocks for one body, and fights. One sentence writes a whole fight out of finished pieces (`flame motion start <id> --ask`, pieces in `beats.py` and `powers.py`, places in `places.py` and `sites.py`, clothes in `wear.py`), and `flame motion make <id> --fx --sound` films it. The owner rejected the first two fight films (26 Dec: animation "so mid", effects "terrible"); both were made again from the pieces and looked at by critic agents in rounds ([motion.md](motion.md)) |
 | Flame 2D, the control window (GUI), licence keys, a shop page | Not started, on purpose: the owner said to leave them for now |
 
 Everything is in `main`. Nothing lives only in the old chat, except the owner's own reference clips, which stay out of the repository: ask for them if you need them.
@@ -39,6 +39,8 @@ Their words, from the chat:
 - What they will not accept: a staff that goes through a body, arms that clip, walls that disappear, a kick that "feels weird". `solid.py`, `f.inside` and the notes of `flame motion make` are there because of it.
 - Somebody thrown into a wall needs a crater, cracks and dust, "not too much where it covers the screen".
 - Films show the blocky R15 rig the owner sent, not a rounded one. It is somebody else's work: `flame.rigs` reads it from Flame's tools folder, and it is never committed or shipped. Without it films use Flame's own block body.
+- People in films are real Roblox characters: that rig with real accessories, "regular roblox faces" and "classic roblox clothing" (26 Dec). Anything else was "ai slop". Those pictures are only for drawing our films, never in the repository or a product; what ships draws its own (`flame.classic`).
+- Critic agents look at every film before it is called finished, "5 to 31 times", and the owner is told the honest number. New films and pictures are shown while the work goes on, marked as unfinished.
 
 In short: exaggerated, dense, cinematic, with contrast and silence before the big hit. Big, medium and small debris. Craters with layers. Never one bass-heavy explosion for everything, and menu sounds that please and don't nag. The product they measure Flame against is Flare; learn from what it achieves, never from its code or its name.
 
