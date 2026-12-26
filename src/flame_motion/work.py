@@ -211,10 +211,10 @@ class Studio:
             self.run(mid)
         return look.Film(load_clip(self.root, mid), read_json(f))
 
-    def make(self, mid: str, film: bool = True, say=lambda text: None, fx: bool = False) -> dict:
+    def make(self, mid: str, film: bool = True, say=lambda text: None, fx: bool = False, draft: bool = False) -> dict:
         d = self.run(mid)
         if d.get("fight"):
-            return self._make_fight(mid, d, film, fx, say)
+            return self._make_fight(mid, d, film, fx, say, draft)
         f, out = look.Film(load_clip(self.root, mid), d), self.out(mid)
         d["picture"] = str(look.sheet(f, out / f"{mid}.jpg"))
         if film:
@@ -223,13 +223,13 @@ class Studio:
         d["version"] = self.keep(mid)
         return d
 
-    def _make_fight(self, mid: str, d: dict, film: bool, fx: bool, say) -> dict:
+    def _make_fight(self, mid: str, d: dict, film: bool, fx: bool, say, draft: bool = False) -> dict:
         from . import room
         script, out = self.home(mid) / "move.py", self.out(mid)
         d["picture"] = str(room.board(script, out / f"{mid}.jpg", [(k, [q["best"]]) for k, q in enumerate(d["shots"])]))
         if film:
-            say("Filming it. A long fight takes some minutes...")
-            d["film"] = str(room.film(script, out / f"{mid}{'' if fx else '-movement'}.mp4", fx=fx))
+            size = {"w": 640, "h": 360, "fps": 12, "draft": True} if draft else {}
+            d["film"] = str(room.film(script, out / f"{mid}{'' if fx else '-movement'}{'-draft' if draft else ''}.mp4", fx=fx, say=say, **size))
         d["version"] = self.keep(mid)
         return d
 

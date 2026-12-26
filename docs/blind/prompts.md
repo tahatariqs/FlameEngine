@@ -2,6 +2,16 @@
 
 Each block is the whole message a fresh agent received. `<game>` is the folder made by `scripts/blind_test.sh`, `<install>` the environment it made. What came back is in [audio-tests.md](../audio-tests.md) and [vfx-pass-3.md](../vfx-pass-3.md).
 
+## All three modules
+
+### A fight in one sentence
+
+The owner's own words for a buyer who knows nothing. The agent was told where the game folder is, that Flame is installed there and that nobody will answer questions; not one word about how Flame works.
+
+~~~text
+hey use flaem to amek me a cool anime demon slayer style animaiton with guy with a fire sword fighting a blood web woman
+~~~
+
 ## Flame FX
 
 ### Blind test: time-stop move

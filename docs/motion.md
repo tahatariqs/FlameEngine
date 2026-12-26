@@ -79,7 +79,7 @@ writes one move on one target, with the short camera and the crater such a move 
 | `flame motion start <id>` | A starter script; `--ask`, `--weapon`, `--stance` |
 | `flame motion blocks [names]` | What a script can call: blocks, `stances`, `weapons`, `channels`, `feel`, `arms`, `Move`; for fights `wear` and `places` |
 | `flame motion beats [names]` | The finished pieces a fight is made of |
-| `flame motion make <id> ...` | Script, clip, effect, picture, film, notes. `--all`, `--no-film`; for a fight `--fx` and `--sound` |
+| `flame motion make <id> ...` | Script, clip, effect, picture, film, notes. `--all`, `--no-film`; for a fight `--fx`, `--sound`, and `--draft` for a small quick film. Shots that did not change are not drawn again |
 | `flame motion look <id> --at hit-0.1,hit` | Some moments big, from any side; `--from 0.6 --to 0.8` shows every picture of a stretch; for a fight `--shot 3 --side`, or `--fx` |
 | `flame motion back <id> 2` | An older version again; none is lost |
 | `flame motion list --examples` | Your moves, or finished ones to read |

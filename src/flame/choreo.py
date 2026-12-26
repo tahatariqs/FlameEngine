@@ -45,6 +45,7 @@ def bake_debris(layer: dict, seed: int) -> list[dict]:
         big = 1 - i / max(1, layer["count"])  # importance order: a tier that trims the list keeps the large pieces
         size = lo + (hi - lo) * (0.35 * rng.random() + 0.65 * big**1.5)
         d = basis @ np.array(in_cone(rng, layer.get("spreadDegrees", 60)))
+        d = fling(d, direction, layer)
         s0, s1 = pair(layer["speed"])
         speed = (s0 + (s1 - s0) * rng.random()) * (0.75 + 0.5 * (1 - big))
         l0, l1 = pair(layer["lifetimeSeconds"])
@@ -59,10 +60,41 @@ def bake_debris(layer: dict, seed: int) -> list[dict]:
     return out
 
 
+def fling(d, direction, layer: dict):
+    """An explosion throws things away from itself. A stone that left almost straight up would stop at the top of its way and drop back onto the spot it came from,
+    so each one gets a share of its speed along the ground (`outward`, 0 to 1), and it still flies outward while it falls."""
+    if direction[1] < 0.9 or layer.get("gravity", 60) <= 0 or layer.get("spreadDegrees", 60) < 30:
+        return d
+    along, least = math.hypot(d[0], d[2]), 0.30 + 0.32 * layer.get("outward", 0.5)
+    if along >= least or along < 1e-6 or d[1] < 0:
+        return d
+    k = least / along
+    return np.array([d[0] * k, math.sqrt(1 - least * least), d[2] * k])
+
+
+LONGEST_CLIMB = 0.85  # seconds from the throw to the top of the way
+
+
+def brisk(climb: float) -> float:
+    """How much faster a throw has to play so that nothing seems to hang in the air: speeds times k and gravity times k squared leave every stone
+    its way and its height, and only the time it takes gets shorter. `climb` = speed upward / gravity of the fastest one."""
+    return max(1.0, climb / LONGEST_CLIMB)
+
+
+PIT = ((0.78, 0.22), (0.55, 0.48), (0.34, 0.75))  # the ledges of a crater: (from this share of its radius outward, the ground lies this share of its depth lower)
+
+
+def pit_depth(q: float) -> float:
+    """How deep the ground lies in a crater, 0..1, at a share of its radius from the middle."""
+    if q >= 1:
+        return 0.0
+    return next((low for out, low in PIT if q >= out), 1.0)
+
+
 def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> list:
     """What a thrown stone does after it meets the ground: a few shorter and shorter hops, then rest. Worked out once at compile time;
-    each entry is [time, x, y, z, vx, vy, vz, angle, spin, gravity on or off] and starts a plain arc. `hole` is [x, z, radius, depth]: a
-    stone that comes down there drops in and lands on the bottom."""
+    each entry is [time, x, y, z, vx, vy, vz, angle, spin, gravity on or off] and starts a plain arc. `hole` is [x, z, radius, depth, seconds
+    until it opens]: a stone that comes down there lands on its steps, and one that already lay there falls in when the ground opens."""
     if gravity >= -1e-3:
         return []
     lift = 0.32 * min(p.get("s", [0, 0, 0]))
@@ -70,12 +102,11 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
     lively = 0.70 + 0.55 * abs(p["a"][0])
     k = drag * LN2
 
-    def ground(x, z):
-        if hole is not None:
-            q = math.hypot(x - hole[0], z - hole[1]) / max(hole[2], 1e-6)
-            if q < 1:
-                return floor + lift - hole[3] * min(1.0, (1 - q) * 2.6)
-        return floor + lift
+    opens = p["d"] * -1 + (hole[4] if hole is not None and len(hole) > 4 else 0.0)
+
+    def ground(x, z, when):
+        low = hole[3] * pit_depth(math.hypot(x - hole[0], z - hole[1]) / max(hole[2], 1e-6)) if hole is not None and when >= opens else 0.0
+        return floor + lift - low
 
     out, t, life = [], 0.0, p["l"]
     P, V, angle, spin = np.asarray(p["o"], float), np.asarray(p["v"], float), 0.0, p["w"]
@@ -86,7 +117,7 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
         u, step, hit = 0.0, 1 / 60, None
         while t + u < life:
             q = at(u)
-            above = q[1] >= ground(q[0], q[2])
+            above = q[1] >= ground(q[0], q[2], t + u)
             if above:
                 was_above = True
             elif was_above and u > 0:
@@ -94,7 +125,7 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
                 for _ in range(14):
                     m = (a + b) / 2
                     q = at(m)
-                    a, b = (m, b) if q[1] >= ground(q[0], q[2]) else (a, m)
+                    a, b = (m, b) if q[1] >= ground(q[0], q[2], t + m) else (a, m)
                 hit = a
                 break
             u += step
@@ -108,14 +139,48 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
             W = V + g * hit
         t, angle = t + hit, angle + spin * hit
         up = -W[1] * 0.40 * lively
-        P = np.array([q[0], max(q[1], ground(q[0], q[2])), q[2]])
+        P = np.array([q[0], max(q[1], ground(q[0], q[2], t)), q[2]])
         first, was_above = False, True
         if up < -gravity * 0.045 or len(out) == 3:
             out.append([R(t), *(R(x) for x in P), 0, 0, 0, R(angle), 0, 0])
             break
         V, spin = np.array([W[0] * 0.55, up, W[2] * 0.55]), spin * 0.62
         out.append([R(t), *(R(x) for x in P), *(R(x) for x in V), R(angle), R(spin), 1])
+    if out and not out[-1][9] and hole is not None and out[-1][0] < opens < life:  # it lay there when the ground opened under it
+        bottom = ground(P[0], P[2], opens)
+        if bottom < P[1] - 1e-3:
+            fall, turn = math.sqrt(2 * (P[1] - bottom) / -gravity), p["w"] * 0.4
+            out.append([R(opens), *(R(x) for x in P), 0, 0, 0, R(angle), R(turn), 1])
+            if opens + fall < life:
+                out.append([R(opens + fall), R(P[0]), R(bottom), R(P[2]), 0, 0, 0, R(angle + turn * fall), 0, 0])
     return out
+
+
+ENDINGS = ("shrink", "melt", "sink")
+
+
+def lying(p: dict, up=(0, 1, 0)) -> list | None:
+    """[which of its own axes points up, how high its middle lies over the ground] for a piece that comes to rest, or None."""
+    if not p.get("b") or p["b"][-1][9]:
+        return None
+    up = np.abs(np.asarray(up, float) @ axis_angle(p["a"], p["b"][-1][7]))
+    return [int(np.argmax(up)), R(0.32 * min(p.get("s", [0, 0, 0])))]
+
+
+def leave(p: dict, ending: str, k: float) -> tuple[np.ndarray, float]:
+    """How a piece goes: (its size along its own three axes, how far it sinks) when a share k of its last moment is left. In the air it shrinks away. On the ground
+    ice melts: it slumps, runs out wide and is gone. Stone sinks into the ground. Everything else shrinks down onto the ground, never in the air over it."""
+    e = p.get("e")
+    if k >= 1 or not e:
+        return np.full(3, k if k < 1 else 1.0), 0.0
+    u = 1 - k
+    if ending == "melt":
+        size = np.full(3, (1 + 0.45 * u) * min(1.0, k / 0.25))
+        size[e[0]] = max(0.02, k**1.7)
+        return size, e[1] * (1 - k**1.7)
+    if ending == "sink":
+        return np.full(3, 1 - 0.25 * u), u * u * (e[1] + 0.7 * max(p["s"]))
+    return np.full(3, k), e[1] * u
 
 
 def own(layer: dict, t: float) -> float:
@@ -150,23 +215,26 @@ def clear(far: float, size: float) -> float:
     return min(1.0, max(0.0, (far / max(size, 1e-6) - 0.9) / 2.0))
 
 
-def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray, float] | None:
-    """Local position, rotation and fade 0..1 of one ballistic piece. None while waiting or finished."""
+def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray, float, np.ndarray] | None:
+    """Local position, rotation, what is left of its time to go (1..0) and its size (three shares) for one ballistic piece. None while waiting or finished."""
     t = age - p["d"]
     if t < 0 or t >= p["l"]:
         return None
-    pos = np.asarray(p["o"], float) + ballistic(p["v"], (0, plan["gravity"], 0), plan["drag"], t)
+    up = np.asarray(plan.get("up", (0, 1, 0)), float)  # which way is up for a piece of a thing that stands turned
+    pos = np.asarray(p["o"], float) + ballistic(p["v"], up * plan["gravity"], plan["drag"], t)
     spin = p["w"] * t
     b = p.get("b")
     if b and t >= b[0][0]:
         s = next(s for s in reversed(b) if s[0] <= t)
         u = t - s[0]
-        pos = np.array(s[1:4]) + np.array(s[4:7]) * u + np.array([0, 0.5 * plan["gravity"] * s[9] * u * u, 0])
+        pos = np.array(s[1:4]) + np.array(s[4:7]) * u + up * (0.5 * plan["gravity"] * s[9] * u * u)
         spin = s[7] + s[8] * u
     elif plan.get("floor") is not None and pos[1] < plan["floor"]:
         pos[1] = plan["floor"]  # cheap ground response: rest on the plane, no collision query
     f = plan["fade"] * p["l"]
-    return pos, axis_angle(p["a"], spin), min(1.0, (p["l"] - t) / f) if f > 0 else 1.0
+    k = min(1.0, (p["l"] - t) / f) if f > 0 else 1.0
+    size, low = leave(p, plan.get("ending", "shrink"), k)
+    return pos - up * low, axis_angle(p["a"], spin), k, size
 
 
 def half_pose(p: dict, plan: dict, t: float) -> tuple[np.ndarray, np.ndarray]:

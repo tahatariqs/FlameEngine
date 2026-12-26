@@ -159,9 +159,11 @@ class Strands:
                          sag=round(math.dist(a, b) * float(rng.uniform(0.07, 0.15)), 3), sway=0.12, swayRate=0.4, pieces=4, reveal=[[0, 0.02, "ease-out"], [0.07, 1]], opacity=[[0, 1], [T - d, 1]] if gone is not None or t0 + seconds >= self.seconds - 0.05 else [[0, 1], [T - d - 0.18, 1], [T - d, 0]], brightness=1.25, lit=0.35, importance=5, low=False if i % 2 else None, **({"pluck": hits} if len(hits) > 1 else {}), **loose)
         return ends
 
-    def cocoon(self, who, at, seconds, crush=None, size=(5.6, 8.4, 5.2), palette="blood", power=1.0, beats=2) -> None:
+    def cocoon(self, who, at, seconds, crush=None, size=(5.6, 8.4, 5.2), palette="blood", power=1.0, beats=2, squash=None, silk=None) -> None:
         """Threads close over somebody until nothing of them is to be seen: a wound, wet bundle grows from their feet over their head in a quarter of a second, is pulled tight at `crush` (a
-        moment) and throbs `beats` times. For webs, spiders, silk, mummies, roots, chains. `wrap` with `crush` makes one by itself. `size` = width, height, depth when it closes."""
+        moment) and throbs `beats` times. For webs, spiders, silk, mummies, roots, chains. `wrap` with `crush` makes one by itself. `size` = width, height, depth when it closes. `squash` (a moment)
+        = the hand that holds the threads closes: in a quarter of a second it is pressed to less than half its width and what is inside squirts out between the threads. Give that a close shot
+        of its own, half a second, and land the big blow at its end. It is paler than the threads round it, or nobody sees it in its web; `silk` = its own colour."""
         import numpy as np
 
         from .kit import mix
@@ -175,14 +177,15 @@ class Strands:
             r = 0.40 * body * (1 + rope * np.minimum(1, body * 2)) * (1 + 0.05 * np.sin(2 * a + 5 * v))
             m.sheet(np.stack([r * np.cos(a), v - 0.5, r * np.sin(a)], 2), uv=np.stack([u * 2, v], 2), both=False)
             self._cocoon = self.sculpt("wound-cocoon", m)
-        skin = self.paint("wound-thread", 1024, self._wet(p), seed=3)
+        pale = silk or mix(p.hot, "#FFFFFF", 0.55)
+        skin = self.paint("wound-thread", 1024, [mix(p.dark, "#000000", 0.45), mix(p.dark, p.main, 0.55), mix(p.main, pale, 0.45), mix(pale, p.hot, 0.25), pale, "#FFFFFF"], seed=3)
         shut, up, (w, h, d) = min(0.26, T * 0.4), 3.0 if who == "caster" else 0.0, size
         tight = None if crush is None else max(shut, self.time(crush) - t)
         keys = [[0, [w * 0.86, h * 0.10, d * 0.86], "ease-out"], [shut, [w, h, d], "ease-in-out"]]
         low = [[0, [0, -h * 0.45, 0], "ease-out"], [shut, [0, 0, 0]]]
         full = [w, h, d]
         if tight is not None and tight + 0.06 < T:
-            full = [w * 0.74, h * 0.80, d * 0.74]
+            full = [w * 0.86, h * 0.84, d * 0.84]
             keys += [[tight, [w * 1.03, h, d * 1.03], "expo-out"], [min(T, tight + 0.07), full, "ease-in-out"]]
             left = T - tight - 0.07
             for i in range(beats):  # something in it still fights
@@ -190,28 +193,43 @@ class Strands:
                 if q + 0.10 < T:
                     keys += [[q, full, "expo-out"], [q + 0.04, [full[0] * 1.10, full[1] * 1.02, full[2] * 1.08], "ease-out"], [q + 0.10, full, "linear"]]
                     self.shake(t + q, 0.25 * power, 0.12)
+        if squash is not None:
+            q = max((tight or shut) + 0.08, self.time(squash) - t)
+            keys = [k for k in keys if k[0] < q - 0.02]
+            now = keys[-1][1]
+            thin = [w * 0.34, h * 0.92, d * 0.34]
+            keys = [*keys, [q, now, "ease-in"], [q + 0.05, [now[0] * 0.70, now[1] * 1.06, now[2] * 0.70], "linear"], [q + 0.09, [now[0] * 0.74, now[1] * 1.03, now[2] * 0.74], "expo-in"], [q + 0.24, thin, "linear"]]
+            for a in self.actors:  # nobody comes out of that, and no arm may stick out of it
+                if a.get("binding") == who and "visible" in a:
+                    a["visible"][1] = min(a["visible"][1], t + (tight or shut) + 0.05)
+            wet = self.element("shadow" if p.dark == self.palette("violet").dark else "blood")
+            for i, (e, big) in enumerate(((0.03, 0.55), (0.14, 0.8), (0.21, 1.2))):
+                wet.jets(t + q + e, (who, (0, up + (0.6, -0.8, 0.3)[i], 0)), 7.5 * big * power, 6 + 2 * i, 0.42, seed=20 + i)
+                self.shake(t + q + e, (0.4 + 0.3 * i) * power, 0.14)
         if keys[-1][0] < T - 1e-3:
-            keys.append([T, full])
+            keys.append([T, keys[-1][1] if squash is not None else full])
         self.add("shape", t, T, (who, (0, up, 0)), "cocoon", asset=self._cocoon, skin=skin, material="SmoothPlastic", color="#FFFFFF", size=keys, move=low, spin=[[0, -40, "ease-out"], [shut, 0], [T, 6]], edgeColor=p.hot, importance=9)
         self.light(t, T, (who, (-3.5, up + 2.5, 4.5)), 4.0 * power, 16, mix(p.hot, "#FFFFFF", 0.4))
         self.light(t, T, (who, (2.5, up - 1.0, -4.0)), 6.0 * power, 18, p.main)
 
-    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5, art="thread") -> None:
-        """Threads wind round somebody from the feet to the head, coil over coil, and pull tight; at `crush` (a moment) they bite in: they have closed to a `cocoon`, and nobody inside is to be seen any more. Roots fold the body up instead. Works on a
-        victim or on "caster". `art="root"` makes them roots or tentacles (give `width` about 2). For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`."""
+    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5, art="thread", squash=None, silk=None) -> None:
+        """Threads wind round somebody from the feet to the neck, coil over coil, and pull tight, but leave the face free, because the fear in it is half the picture; at `crush` (a moment) they bite in: they have closed to a `cocoon`, and nobody inside is to be seen any more. Roots fold the body up instead. Works on a
+        victim or on "caster". `art="root"` makes them roots or tentacles (give `width` about 2). For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`,
+        or after `squash`, a second moment, in which the bundle is pressed flat and squirts."""
         p, t, T = self.palette(palette), self.time(at), seconds
         rope, light, squeeze = self.paint("blood-cord", 512, self._wet(p)), self.paint("blood-pulse", 512, p), None if crush is None else self.time(crush) - t
         if art == "root":
             rope = self.paint("thorn-root", 1024, self._bark(p), seed=11)
         up = 3.0 if who == "caster" else 0.0
+        flat = None if squash is None else self.time(squash) + 0.14 - t
         for i in range(coils):
             d = min(T * 0.5, 0.09 * i)
-            for tight in (False, True) if squeeze is not None else (False,):
-                a, b = (d, T if squeeze is None else squeeze + 0.03) if not tight else (squeeze, T)
+            for tight in ((False,) if squeeze is None else (False, True) if flat is None else (False, True, 2)):  # 2: pressed flat
+                a, b = (d, T if squeeze is None else squeeze + 0.03) if not tight else (squeeze, T if flat is None else flat + 0.02) if tight is True else (flat, T)
                 if b - a < 0.05:
                     continue
-                r, side = (1.95 - 0.13 * i) * (0.60 if tight else 1.0), 1 if i % 2 else -1
-                low, high = (-2.7 + 0.25 * i, 2.35 - 0.2 * i) if not tight else (-1.9 + 0.2 * i, 1.7 - 0.2 * i)
+                r, side = (1.95 - 0.13 * i) * (1.0 if not tight else 0.60 if tight is True else 0.36), 1 if i % 2 else -1
+                low, high = (-2.7 + 0.25 * i, 1.15 - 0.1 * i) if not tight else (-1.9 + 0.2 * i, 1.7 - 0.2 * i)
                 foot, head = (who, (0.25 * side, up + low, 0.1)), (who, (-0.25 * side, up + high, -0.1))
                 where, to = self._ends(foot, head)
                 shared = dict(to=to, spiral=[round(r, 3), side * (2.1 + 0.3 * i), 0.0], phase=round(0.21 * i, 3), pieces=24, importance=7, reveal=[[0, 0.02, "ease-out"], [min(0.30, (b - a) * 0.7), 1]] if not tight else None, opacity=[[0, 1], [b - a, 1]])
@@ -225,7 +243,7 @@ class Strands:
             hidden = art == "thread" and T - squeeze > 0.12
             if hidden and not any(q["binding"] == who and q["id"].startswith("cocoon") for q in self.layers):
                 early = min(0.24, squeeze)
-                self.cocoon(who, t + squeeze - early, T - squeeze + early, crush, palette=palette, power=power)
+                self.cocoon(who, t + squeeze - early, T - squeeze + early, crush, palette=palette, power=power, squash=squash, silk=silk)
             person = next((a for a in self.actors if a.get("binding") == who), None)
             if person is not None:
                 person.setdefault("acts", []).append([round(t + squeeze, 3), {j: v for j, v in _poses()["bound" if hidden else "crushed"].items() if j != "Root"}, "expo-in"])
@@ -277,10 +295,11 @@ class Strands:
             self.add("light", t0, L, head, "fire-light", color=mix(p.main, p.hot, 0.35), brightness=lit, range=round(min(60, 18 + 5 * w)))
             self.add("card", t0, L, head, "fire-glow", asset=self.glow_art, faceCamera=True, size=[[0, [w * 2.4] * 2], [T, [w * 3.6] * 2], [L, [w * 2] * 2]], opacity=[[0, 0], [0.05, 0.42], [T, 0.42], [L, 0]], color=p.main, brightness=0.9, zOffset=-1.2, importance=4)
 
-    def explosion(self, at, where, size=14, power=1.0, palette="ember", smoke="#1A1014", seconds=None, jets=7, floor=None, seed=1) -> None:
+    def explosion(self, at, where, size=14, power=1.0, palette="ember", smoke="#1A1014", seconds=None, jets=7, floor=None, seed=1, cloud=True) -> None:
         """An explosion as animators paint one: two pictures of white light, billows of fire in flat tones that swell fast and roll slowly, dark smoke
         lit from below that swallows them, and fingers of fire that shoot out, bend down and burn away. `size` = studs across when the fire is
-        biggest, `floor` = height of the ground, over which dust runs outward."""
+        biggest, `floor` = height of the ground, over which dust runs outward. On the ground it leaves a real simulated cloud that glows, rolls up and thins
+        out (`cloud=False` leaves only the drawn smoke)."""
         from .kit import mix
         from .rng import stream
         rng, p, t, S = stream(self.seed + seed, "explosion", self._name("explosion")), self.palette(palette), self.time(at), size
@@ -288,10 +307,13 @@ class Strands:
         fire = [mix(p.dark, "#000000", 0.88), mix(p.dark, "#000000", 0.66), mix(p.dark, "#000000", 0.12), mix(p.main, p.dark, 0.18), mix(p.main, p.hot, 0.45), mix(p.hot, "#FFFFFF", 0.35)]
         dark = [mix(smoke, "#000000", 0.55), smoke, mix(smoke, p.dark, 0.35), mix(smoke, p.dark, 0.8), mix(p.dark, p.main, 0.6), p.main]
         puffs, fume = [self.flipbook("fire-puff", 1024, 4, 1.0, fire, seed=q) for q in (3, 11)], self.flipbook("smoke-puff", 1024, 4, 1.0, dark, seed=7)
-        up = [180, 86] if floor is not None and y - floor < S * 0.4 else [180, 180]
+        low = floor is not None and y - floor < S
+        if low and cloud and self.seconds - t > 1.2:
+            self.smoke(t + 0.10 * T, None, (x, floor, z), "burst", S * 2.1, power=1.0, glow=3.6 * min(power, 1.4), palette=p, color=mix(smoke, "#A8A4AE", 0.36), shade=mix(smoke, "#000000", 0.55), count=90, floor=floor, soaks=0.45)
+        up, seat = ([180, 78], max(y, floor + S * 0.20)) if floor is not None and y - floor < S * 0.4 else ([180, 180], y)  # billows rise from the ground: one that stands half in it has a straight lower edge
         for n, late, big, fast, life, art, front in ((9, 0.07, 0.62, 2.3, 1.0, fume, -0.22), (7, 0.16, 0.46, 1.5, 0.95, fume, -0.08), (7, 0.0, 0.66, 1.9, 0.50, puffs[0], 0.02), (9, 0.03, 0.46, 2.7, 0.62, puffs[1], 0.08), (5, 0.0, 0.70, 0.7, 0.66, puffs[1], 0.18)):
             hot = art != fume
-            self.add("burst", t + late * T, None, (x, y, z), "explosion-fire" if hot else "explosion-smoke", asset=art, count=n, lifetimeSeconds=[T * life * 0.78, T * life], speed=[S * fast * 0.45, S * fast], spreadDegrees=up, drag=5.2, acceleration=[0, S * (0.10 if hot else 0.22), 0], size=[[0, S * big * 0.30], [0.10, S * big * 0.86], [1, S * big * 1.25]],
+            self.add("burst", t + late * T, None, (x, seat, z), "explosion-fire" if hot else "explosion-smoke", asset=art, count=n, lifetimeSeconds=[T * life * 0.78, T * life], speed=[S * fast * 0.45, S * fast], spreadDegrees=up, drag=5.2, acceleration=[0, S * (0.10 if hot else 0.22), 0], size=[[0, S * big * 0.30], [0.10, S * big * 0.86], [1, S * big * 1.25]],
                      rotationDegrees=[-180, 180] if hot else [-22, 22], rotationSpeed=[-26, 26] if hot else [-9, 9], opacity=1, color="#FFFFFF", brightness=(1.12 if hot else 1.0) * (0.85 + 0.15 * power), lightEmission=0, lightInfluence=0, zOffset=round(min(20, S * abs(front)) * (1 if front > 0 else -1), 2), importance=9 if hot else 7)
         for i in range(jets):
             a, lift, far, L = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / max(1, jets), rng.uniform(0.15, 1.1), S * rng.uniform(0.75, 1.25), T * rng.uniform(0.34, 0.5)
@@ -334,7 +356,7 @@ class Strands:
         if isinstance(where, str) or len(where) == 2 and isinstance(where[0], str):
             name, off = (where, (0, 0, 0)) if isinstance(where, str) else where
             b = next((b for b in self.bindings if b["id"] == name), {})
-            return tuple(q + o for q, o in zip(b.get("offset", (0, 0, 0)), off))
+            return tuple(q + o for q, o in zip(b.get("offset") or (self.caster_at if name == "caster" else None) or (0, 0, 0), off))
         return tuple(float(q) for q in where)
 
     def blade_fire(self, at, path, power=1.0, palette="ember", size=1.6, root=0.0, light=1.0) -> None:

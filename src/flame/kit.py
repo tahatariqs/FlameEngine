@@ -29,6 +29,9 @@ from .glb import write_glb
 from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
+from .endings import Endings
+from .vehicles import Vehicles
+from .volumes import Volumes
 from .feats import Feats
 from .powers import Powers
 from .strands import Strands
@@ -242,6 +245,14 @@ POSES = _Named("pose", {
     "slam": pose((34, -8, 0), 0.80, 0.4, (26, -8, 0), (-20, 8, 0), (58, 0, -18), 20, (74, 0, 4), 4, (74, -30), (-86, -46), wrist=-48),
     "thrust": pose((16, -34, 0), 0.34, 0.6, (10, -22, 0), (-6, 44, 0), (8, 0, -40), 60, (94, 0, -4), 0, (52, -38), (-52, -8)),
     "slash": pose((10, -46, 0), 0.30, 0.3, (8, -34, 0), (0, 56, 0), (20, 0, -44), 50, (70, 0, -52), 14, (40, -30), (-40, -16), wrist=-62),
+    # the other ways of a sword. Each has the pose it comes from, so that no two cuts of a run are alike: raise > slash-down, low > slash-up, backhand > slash-back
+    "raise": pose((-14, 12, 0), 0.10, -0.2, (-12, 8, 0), (18, -14, 0), (64, 0, -34), 40, (158, 0, 16), 46, (26, -20), (-20, -18), wrist=-10),
+    "slash-down": pose((28, -10, 0), 0.55, 0.45, (24, -12, 0), (-24, 14, 0), (16, 0, -46), 44, (52, 0, -10), 6, (64, -36), (-66, -24), wrist=-66),
+    "low": pose((16, -48, 0), 0.62, 0.0, (12, -34, 0), (-6, 58, 0), (40, 0, -30), 60, (34, 0, -56), 46, (48, -28), (-60, -44), wrist=-96),
+    "slash-up": pose((-14, 28, 0), 0.02, 0.35, (-12, 24, 0), (12, -34, 0), (10, 0, -52), 40, (150, 0, 44), 8, (30, -34), (-14, -12), wrist=-24),
+    "backhand": pose((4, -44, 0), 0.34, -0.1, (4, -36, 0), (0, 60, 0), (30, 0, -40), 60, (100, 0, -66), 84, (32, -26), (-36, -26), wrist=-30),
+    "slash-back": pose((8, 42, 0), 0.30, 0.35, (6, 32, 0), (0, -52, 0), (34, 0, -50), 60, (84, 0, 74), 6, (42, -30), (-42, -14), wrist=-62),
+    "turn-away": pose((-4, 158, 0), 0.04, waist=(-6, 10, 0), neck=(6, 14, 0), left=(10, 0, -16), left_elbow=22, right=(30, 0, 34), right_elbow=12, hips=(12, -12), knees=(-8, -14), wrist=-40),  # his back to what he has done, the blade low beside him: the last picture
     "brace": pose((16, 6, 0), 0.50, 0.3, (12, 4, 0), (4, -6, 0), (92, 0, 14), 96, (92, 0, -14), 96, (46, -32), (-50, -44)),
     "lean-back": pose((-18, 10, 0), 0.22, -0.3, (-10, 6, 0), (18, -8, 0), (60, 0, -50), 30, (60, 0, 50), 30, (30, -4), (-30, -30)),
     "stand-tall": pose((-3, 0, 0), 0.0, waist=(-4, 0, 0), neck=(4, 0, 0), left=(6, 0, -10), left_elbow=8, right=(6, 0, 10), right_elbow=8, hips=(4, -4), knees=(-2, -2)),
@@ -277,7 +288,7 @@ class _Shot:
 _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 
-class Scene(Strands, Powers, Feats):
+class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -289,7 +300,7 @@ class Scene(Strands, Powers, Feats):
         self.root = Path(root) if root else next((p for p in here.parents if (p / "flame.json").is_file()), Path.cwd())
         self.world(world)
         self.marks: dict[str, float] = {"start": 0.0}
-        self.layers, self.assets, self.bindings, self.shots, self.shakes, self.actors, self.props, self.holes = [], {}, [{"id": "root", "kind": "transform", "required": True, "label": "The ground under the caster. Its front (-Z) is where the move goes."}], [], [], [], [], []
+        self.layers, self.assets, self.bindings, self.shots, self.shakes, self.actors, self.props = [], {}, [{"id": "root", "kind": "transform", "required": True, "label": "The ground under the caster. Its front (-Z) is where the move goes."}], [], [], [], []
         self._hosts: dict[str, dict] = {}
         self._beasts: dict[str, dict] = {}  # creatures, so that a later block can change how they move
         self.caster_at, self._names, self.low, self._clip, self.preview, self._bind = tuple(caster) if caster else None, {}, {}, None, {}, {}
@@ -444,7 +455,7 @@ class Scene(Strands, Powers, Feats):
         """Use a recipe from `flame recipes`. The same request twice gives the same asset."""
         if resolution:
             resolution = 1 << max(4, min(11, round(math.log2(resolution) + 0.2)))  # textures come in powers of two
-        extra = {k: params.pop(k) for k in ("source", "palette", "values", "origin", "license") if k in params}
+        extra = {k: params.pop(k) for k in ("source", "palette", "values", "origin", "license", "hollow") if k in params}
         key = json.dumps([recipe, resolution, params, extra], sort_keys=True)
         if key not in self.assets:
             base = Path(extra["source"].split(":")[-1]).stem if "source" in extra else recipe
@@ -534,6 +545,36 @@ class Scene(Strands, Powers, Feats):
         if until is None:
             self.end_film(min(end, self.seconds - 0.1))
 
+    def last_face(self, at, where, side=-1, who="caster", fov=54, until=None) -> None:
+        """The other view a move ends on: low before the face of the one who did it, who has turned their back to it (`act` pose "turn-away", reached just before `at`), and behind them, large,
+        what is left. 1.1 s and the film stops (`until`). Take it after a wide shot of the hit, or after `last_look`."""
+        t, c, me = self.time(at), self._spot(where), self._spot(who)
+        aside = math.copysign(1.0, (c[0] - me[0]) or 1.0) * (1 if side < 0 else -1)  # the camera stands on the far side, so that what is left fills the other half of the picture
+        spot = lambda back, x, up: (me[0] - aside * x, me[1] + up, me[2] + back)
+        end = min(self.seconds, self.time(until) if until is not None else t + 1.15)
+        self.cut(t, spot(10.4, 3.2, 1.5), spot(-2.0, -1.1, 5.2), fov, -4 * side)
+        self.shot(end, spot(8.8, 2.6, 1.7), spot(-2.0, -0.9, 5.0), fov - 6, -1 * side, "ease-out")
+        self.portrait(max(0.0, t - 0.2), end - t + 0.4, who, power=1.3)
+        self.end_film(min(end, self.seconds - 0.1))
+
+    def hit_shot(self, at, who, hold=0.4, side=1, tall=0.55, lead=0.12, fov=42, up=0.0) -> float:
+        """The shot that is most often missing: the one who is hit, seen from the side and close, while it happens. A hard cut `lead` before `at`, square to the line the blow comes along, so that the blow
+        crosses the picture and the body fills `tall` of its height; it creeps nearer for `hold` seconds, their face and edges lit. Returns the time it ends: cut to the wide view there
+        (`end = s.hit_shot(hit, "target"); s.cut(end, ...)`). `side` = 1 or -1 picks the side, `up` lifts the camera. Without it a blow is something bright far away."""
+        t = self.time(at)
+        c, me = self._place_at(who, t), self._spot("caster")
+        dx, dz = np_unit((c[0] - me[0], c[2] - me[2])) if math.hypot(c[0] - me[0], c[2] - me[2]) > 0.1 else (0.0, -1.0)
+        far = 5.6 / (tall * 2 * math.tan(math.radians(fov) / 2))
+        look = (c[0], c[1] + 0.4, c[2])
+        eye = lambda k: (c[0] + (-dz * side - dx * 0.32) * far * k, max(1.0, c[1] - 0.9 + up), c[2] + (dx * side - dz * 0.32) * far * k)  # a little behind the blow, so that it comes in from the edge of the picture
+        a, end = max(0.0, t - lead), min(self.seconds, t + hold)
+        self.cut(a, eye(1.0), look, fov, 5 * side)
+        self.shot(end - 0.02, eye(0.86), look, fov - 3, 2 * side, "ease-out")
+        x, z = (eye(1.0)[0] - c[0]) / far, (eye(1.0)[2] - c[2]) / far
+        self.light(max(0.0, a - 0.05), end - a + 0.1, (c[0] + x * 6 - dx * 3, c[1] + 2.5, c[2] + z * 6 - dz * 3), 4.5, 18, "#FFF0DC")
+        self.light(max(0.0, a - 0.05), end - a + 0.1, (c[0] - x * 4, c[1] + 3.2, c[2] - z * 4), 8.0, 15, self.pal.main)
+        return end
+
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
         self._film_out = self.time(at)
@@ -608,10 +649,11 @@ class Scene(Strands, Powers, Feats):
         T = seconds
         self.add("post", at, T, where, "punch", low=False, zoom=[[0, 0], [T * 0.12, round(0.10 * power, 4), "ease-out"], [T, 0]], split=[[0, 0], [T * 0.10, round(0.010 * power, 4), "ease-out"], [T, 0]], importance=6, flash=True)
 
-    def flash(self, at, power=1.0, seconds=0.22, color="#FFFFFF") -> None:
-        """The whole picture blows out for two frames, then the bright things stay overexposed while the black is black again."""
+    def flash(self, at, power=1.0, seconds=0.22, color="#FFFFFF", veil=1.0) -> None:
+        """The whole picture blows out for two frames, then the bright things stay overexposed while the black is black again. `veil=0` leaves out the white that lies over
+        everything, also over the black: right after an ink frame, or when the thing itself is dark, that is only a grey picture."""
         T, e = seconds, min(0.012, seconds * 0.12)
-        self.add("post", at, T, None, "flash", brightness=[[0, 0], [e, round(min(0.98, 0.95 * power), 3)], [e + 0.018, round(min(0.6, 0.45 * power), 3), "ease-out"], [e + 0.055, 0]], exposure=[[0, 1], [e, round(1 + 1.9 * power, 3), "ease-out"], [T, 1]], tint=[[0, "#FFFFFF"], [e, color], [T * 0.6, color], [T, "#FFFFFF"]], flash=True, importance=7)
+        self.add("post", at, T, None, "flash", brightness=[[0, 0], [e, round(min(0.98, 0.95 * power) * veil, 3)], [e + 0.018, round(min(0.6, 0.45 * power) * veil, 3), "ease-out"], [e + 0.055, 0]], exposure=[[0, 1], [e, round(1 + 1.9 * power, 3), "ease-out"], [T, 1]], tint=[[0, "#FFFFFF"], [e, color], [T * 0.6, color], [T, "#FFFFFF"]], flash=True, importance=7)
 
     def impact_frame(self, at, seconds=0.10, dark=0.10, color=None) -> None:
         """Two or three frames of hard black and white right at the hit, the way anime sells a blow. `color` makes them black and that colour."""
@@ -732,12 +774,13 @@ class Scene(Strands, Powers, Feats):
     # ==== people ======================================================================================================
     def act(self, keys, weight=1.0) -> None:
         """What the caster does: [(time, "pose name" or pose(...), ease)]. The time is when that pose is reached, the ease says how. The blows,
-        "slash", "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
-        before it, and then the body snaps through, so that the arm and the effect always meet."""
+        "slash" (from "wind-up"), "slash-down" (from "raise"), "slash-up" (from "low"), "slash-back" (from "backhand"), "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
+        before it, and then the body snaps through, so that the arm and the effect always meet. Every pose brings its face; a fourth entry in a key is another
+        one: calm, focus, angry, grin, shout, hurt, pain, closed, wide, weary. "turn-away" is for the end: his back to what he has done."""
         out, fixed, blows, said = [], [], self.__dict__.setdefault("_blows", []), list(keys)
         for i, k in enumerate(keys):
             t, name = round(self.time(k[0]), 3), k[1] if isinstance(k[1], str) else f"key {i + 1}"
-            if name in ("slash", "slam", "thrust", "push") and i:
+            if name.startswith(("slash", "slam", "thrust", "push")) and i:
                 blows.append(t)
                 before, after = out[-1]["t"], round(self.time(keys[i + 1][0]), 3) if i + 1 < len(keys) else self.seconds
                 if t - 0.06 > before + 0.08:  # the pose before goes on loading a little: nothing alive stands quite still
@@ -874,7 +917,8 @@ class Scene(Strands, Powers, Feats):
     def _faces(self, keys, rest=None) -> list:
         """The face that goes with every pose: [seconds, mood]. It changes a moment before the body is there."""
         from .people import MOODS
-        return [[round(max(0.0, self.time(k[0]) - 0.08), 3), (rest if k[1] in ("ready", "stand-tall") and rest else None) or MOODS[k[1]]] for k in keys if isinstance(k[1], str) and k[1] in MOODS]
+        mood = lambda k: k[3] if len(k) > 3 else (rest if k[1] in ("ready", "stand-tall") and rest else None) or MOODS[k[1]]
+        return [[round(max(0.0, self.time(k[0]) - 0.08), 3), mood(k)] for k in keys if len(k) > 3 or isinstance(k[1], str) and k[1] in MOODS]
 
 
     def flinch(self, who: str, at, power=1.0, way=None) -> None:
@@ -923,7 +967,7 @@ class Scene(Strands, Powers, Feats):
 
     def prop(self, asset: str | None = None, at=(0, 0, 0), scale=1.0, turn=(0, 0, 0), color="#5A5E70", material="Slate", **k) -> None:
         """Set dressing for the preview only. It never ships with the effect."""
-        self.props.append({**({"asset": asset, "scale": scale} if asset else {"size": list(scale) if isinstance(scale, (list, tuple)) else [scale] * 3}), "position": _round(at), "rotation": _round(turn), "color": color, "material": material, **k})
+        self.props.append({**({"asset": asset, "scale": scale} if asset else {"size": list(scale) if isinstance(scale, (list, tuple)) else [scale] * 3}), "position": _round(at), "rotation": _round(turn), **({} if color is None else {"color": color}), "material": material, **k})
 
     # ==== light and particles =========================================================================================
     def light(self, at, seconds, where, power=4.0, reach=45, color=None, shape=None) -> None:
@@ -1026,9 +1070,10 @@ class Scene(Strands, Powers, Feats):
         T = seconds
         self.add("card", at, T, _up(where, 0.1) if flat else where, "ring", asset=a, faceCamera=None if flat else True, size=burst([size, size], T), spin=[[0, 0], [T, spin]], opacity=[[0, 1], [T * 0.35, 0.9], [T, 0]], brightness=power, zOffset=0.5, flash=True, importance=6)
 
-    def debris(self, at, where, count=30, size=(0.4, 2.4), speed=(24, 70), up=0.7, gravity=70, life=(1.2, 2.0), floor=0.0, radius=4, glow=0.0, colors=None, spread=70, material="Slate", kind="mixed", spin=(90, 620), delay=0.0, direction=None, low=None) -> None:
+    def debris(self, at, where, count=30, size=(0.4, 2.4), speed=(24, 70), up=0.7, gravity=70, life=(1.2, 2.0), floor=0.0, radius=4, glow=0.0, colors=None, spread=70, material="Slate", kind="mixed", spin=(90, 620), delay=0.0, direction=None, low=None, ending=None) -> None:
         """Real chunks of stone thrown up, spinning, bouncing down and lying there. `glow` lights their broken edges.
-        kind: mixed | crag (huge torn-out rocks) | stone | plate (flat broken floor) | splinter (long thin pieces) | gravel | gem (cut stones that glow)."""
+        kind: mixed | crag (huge torn-out rocks) | stone | plate (flat broken floor) | splinter (long thin pieces) | gravel | gem (cut stones that glow).
+        They fly outward all the way down and never hang in the air. `ending` = how they go: "sink" into the ground (stone does), "melt" (ice does), "shrink"."""
         colors = self._colours(colors, "rock")
         p = self.pal
         off = self._where(where).get("offset", [0, 0, 0])
@@ -1041,7 +1086,7 @@ class Scene(Strands, Powers, Feats):
         if kind == "gem":
             material, colors, glow = "Glass" if material == "Slate" else material, colors or [p.main, mix(p.main, p.hot, 0.4), mix(p.main, p.dark, 0.5)], glow or 1.0
         self.add("debris", at, None, where, "debris", asset=arts[0], variants=arts[1:], material=material, count=min(80, count), sizeRange=list(size), originRadius=radius, speed=list(speed), spreadDegrees=spread, outward=1 - up * 0.7, direction=list(direction or [0, 1, 0]), gravity=gravity, drag=0.25, staggerSeconds=delay,
-                 floor=None if floor is None else round(floor - off[1], 3), spin=list(spin), lifetimeSeconds=list(life), fadeFraction=0.12, tint=list(colors or p.rock), importance=7, low=low, **({"edgeGlow": [[0, glow * 3], [0.4, glow * 1.6], [life[1], 0]], "edgeColor": p.main, "edgeWidth": 0.10} if glow else {}))
+                 floor=None if floor is None else round(floor - off[1], 3), spin=list(spin), lifetimeSeconds=list(life), fadeFraction=0.12, ending=ending or ("melt" if kind == "gem" and self._icy(self._tinted(colors, p)) else None), tint=list(colors or p.rock), importance=7, low=low, **({"edgeGlow": [[0, glow * 3], [0.4, glow * 1.6], [life[1], 0]], "edgeColor": p.main, "edgeWidth": 0.10} if glow else {}))
 
     def debris_storm(self, at, where, size=50, power=1.0, floor=0.0, radius=None, colors=None, glow=1.0, seconds=6.0, lens=None, gravity=None) -> None:
         """An explosion's worth of stone in every size at once: a few huge torn-out crags that turn slowly and come down hard, big rocks,
@@ -1074,6 +1119,7 @@ class Scene(Strands, Powers, Feats):
         if spare and self.caster_at is not None and o["binding"] == "root":
             far = math.hypot(o["offset"][0] - self.caster_at[0], o["offset"][2] - self.caster_at[2]) - spare
             far = far if far > size * 0.12 else None  # the caster stands in the middle of it: nothing to spare
+        self.__dict__.setdefault("_torn", []).append({"t": t, "at": self._spot(where), "r": size / 2 if far is None else min(size / 2, far)})
         for i in range(steps):
             k = start + (1 - start) * i / max(1, steps - 1)
             h, D = height * (1.0 - 0.13 * i), size * k
@@ -1109,7 +1155,6 @@ class Scene(Strands, Powers, Feats):
             q = lambda m, v: [round(W * m, 3), round(W * v, 3), round(W * m, 3)]
             self.add("shape", t + d, T - d, (w["binding"], (o[0], Y, o[2])), "crater-layer", asset=a, material="Slate", color=cs[i % len(cs)], rotation=[0, 47 * i, 0], size=[[0, q(0.12, 0.3), "expo-out"], [e * 0.6, q(1.05, 1.1)], [e, q(1.0, 1.0)], [T - d, q(1.0, 1.0)]], move=[[0, [0, y * D * 0.8, 0], "expo-out"], [e, [0, 0, 0]]], importance=9 - i,
                      edgeGlow=[[0, 5 * glow], [0.35, (0.3 + 0.35 * i * i) * glow], [T * 0.6, (0.02 + 0.22 * i * i) * glow], [T - d, 0.16 * i * i * glow]], edgeColor=p.main if i < layers - 1 else p.hot, edgeWidth=round(size * (0.0030 + 0.0012 * i), 3))
-        self.holes.append((t, w["binding"], o, size * 0.5, D))
         floor = self.set.get("floor")
         if floor is not None:  # the stage floor is really opened; in a game the runtime is handed the floor part to open
             floor.setdefault("holes", []).append({"at": [round(o[0], 3), round(o[2], 3)], "radius": [[round(t, 3), 0], [round(t + 0.002, 3), size * 0.06], [round(t + open * 0.6, 3), size * 0.535], [self.seconds, size * 0.535]]})
@@ -1136,6 +1181,7 @@ class Scene(Strands, Powers, Feats):
             if l["kind"] in ("shape", "card", "light", "stream", "burst") and l.get("offset", [0, 0, 0])[1] < o[1] - 0.1:
                 l["sunken"] = round(D, 3)
         self.layers[before]["opensFloor"], self.layers[before]["sunken"] = round(size * 0.535, 3), round(D, 3)
+        self._ground_opens(t, (w["binding"], o), size * 0.5, D, before)
         if crumble and T > 1.2:  # the edge is not finished falling
             for i in range(3):
                 a = self.rng.uniform(0, 2 * math.pi)
@@ -1212,6 +1258,7 @@ class Scene(Strands, Powers, Feats):
                 l["sunken"] = round(D, 3)
         top = self.layers[before]
         top["opensFloor"], top["opensLength"], top["sunken"] = half, round(L, 3), round(D, 3)
+        self._ground_opens(t, (a[0], a[1], a[2]), width * 0.5, D, before, line=(tuple(a), tuple(b), width * 0.5))
         if crumble and T > 1.4:
             for i in range(4):
                 f, s = self.rng.uniform(0.2, 0.8), self.rng.choice((-1, 1))
@@ -2068,6 +2115,10 @@ class Scene(Strands, Powers, Feats):
 
     def _size(self, a) -> float:
         """The longest side of a mesh in studs, before any scale."""
+        return max(self._box(a))
+
+    def _box(self, a) -> list:
+        """Width, height and depth of a mesh in studs, before any scale."""
         import numpy as np
         if "source" in a and (self.root / a["source"]).is_file():
             from .glb import load
@@ -2076,9 +2127,9 @@ class Scene(Strands, Powers, Feats):
             from . import forms
             from .assets import params_of
             if a["recipe"] not in forms.RECIPES:
-                return 4.0
+                return [4.0] * 3
             m = forms.RECIPES[a["recipe"]][0](params_of(a), 1)["parts"].values()
-        return float((np.max([q["max"] for q in m], 0) - np.min([q["min"] for q in m], 0)).max())
+        return [float(x) for x in np.max([q["max"] for q in m], 0) - np.min([q["min"] for q in m], 0)]
 
     def helix(self, at, seconds, where, radius=6, height=40, turns=3.5, strands=2, palette=None, power=2.0, turn=300, grow=0.7) -> None:
         """Ropes of burning light that wind up round a column, thick and torn, spinning faster as they climb. `where` is the foot."""
@@ -2105,15 +2156,20 @@ class Scene(Strands, Powers, Feats):
         return name
 
     # ==== crystal =====================================================================================================
-    def crystal(self, at, seconds, where, height=18, radius=4.2, count=26, palette=None, grow=0.4, out=0.3, edge=1.6, star=True, end="shrink", hold=1.0) -> None:
+    def crystal(self, at, seconds, where, height=18, radius=4.2, count=26, palette=None, grow=0.4, out=0.3, edge=1.6, star=True, end=None, hold=1.0) -> None:
         """A great cut stone rising out of a crown of smaller ones, lit from inside: bright facet edges, veins of light, a star in its heart.
-        It shoots up past its height and settles, breathes, and ends by falling into a point ("shrink"), just going out ("cut"), or bursting into great splinters of itself ("shatter")."""
+        It shoots up past its height and settles, breathes, and ends by melting into a puddle ("melt", what ice does unless you say something else), falling into a point ("shrink"), just going out ("cut"),
+        or bursting into great splinters of itself ("shatter")."""
         p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
+        end = end or ("melt" if self._icy(p) else "shrink")
+        out = max(out, min(0.9, T * 0.3)) if end == "melt" else out
         a = self.asset("gem-cluster", height=height, radius=radius, count=count)
         X = [[0, [0.35, 0.02, 0.35], "expo-out"], [grow * 0.40, [0.86, 1.16, 0.86]], [grow * 0.70, [1.07, 0.93, 1.07]], [grow, [1, 1, 1], "ease-in-out"], [max(grow + 0.02, (T - out) * 0.6), [1.02 * hold] * 3, "ease-in-out"], [T - out, [1, 1, 1], "back-in"]]
-        X += [[T, [0.02, 0.02, 0.02]]] if end == "shrink" else [[T, [1.04, 1.04, 1.04]]]
+        X = [*X[:-1], *self._melting((1, 1, 1), T, out, True)] if end == "melt" else X + ([[T, [0.02, 0.02, 0.02]]] if end == "shrink" else [[T, [1.04, 1.04, 1.04]]])
+        if end == "melt":
+            self.puddle(t + T - out, out, _up(where, 0.02), radius * 5.0, p)
         lift = [[0, [0, 0, 0]], [T - out, [0, 0, 0], "back-in"], [T, [0, height * 0.45, 0]]] if end == "shrink" else None
-        self.add("shape", at, T, where, "crystal", asset=a, material="Glass", color=mix(p.main, p.dark, 0.30), brightness=[[0, 1.2], [grow, 0.05], [T - out, 0.10], [T, 3]], size=X, **({"move": lift} if lift else {}), edgeGlow=[[0, edge * 4], [grow, edge], [T - out, edge * 1.4], [T, edge * 5]], edgeColor=p.hot, edgeWidth=round(max(0.05, height * 0.006), 3), importance=9)
+        self.add("shape", at, T, _up(where, round(-0.07 * height, 3)), "crystal", asset=a, material="Glass", color=mix(p.main, p.dark, 0.30), brightness=[[0, 1.2], [grow, 0.05], [T - out, 0.10], [T, 3]], size=X, **({"move": lift} if lift else {}), edgeGlow=[[0, edge * 4], [grow, edge], [T - out, edge * (0.8 if end == "melt" else 1.4)], [T, 0.1 if end == "melt" else edge * 5]], edgeColor=p.hot, edgeWidth=round(max(0.05, height * 0.006), 3), importance=9)
         if end == "shatter" and self.seconds - t - T > 0.3:
             L = min(1.8, self.seconds - t - T - 0.05)
             self.add("fracture", t + T, None, where, "crystal-breaks", asset=self.asset("broken-mesh", of=a, cells=30, clean=1), scale=1, material="Glass", color=mix(p.main, p.dark, 0.20), seamColor=p.core, seamGlow=[[0, 5.0], [0.3, 2.0], [L, 0.4]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.10,
@@ -2126,11 +2182,12 @@ class Scene(Strands, Powers, Feats):
 
     def crystals(self, at, where, size=50, count=26, seconds=3.0, height=12, inner=0.25, palette=None, wave=0.22, lean=30, edge=1.4) -> None:
         """Crystals burst out of the ground in a wave running outward from the middle: tall near the hit, smaller and further apart outside,
-        all leaning away. Each one overshoots, rings bright on its edges and cools."""
+        all leaning away. Each one overshoots, rings bright on its edges and cools. At the end ice melts into puddles, other stones draw back into the ground."""
         p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
         r = stream(self.seed, "crystals", str(t))
+        icy = self._icy(p)
         arts = [self.asset("gem-cluster", height=1.0, radius=k, count=n, seed=q) for k, n, q in ((0.17, 0, 3), (0.20, 3, 8), (0.14, 0, 12))]
         for i in range(count):
             q = ((i + 0.5) / count) ** 0.8
@@ -2140,8 +2197,10 @@ class Scene(Strands, Powers, Feats):
             d = wave * q + r.uniform(0, 0.03)
             L = T - d
             tilt = lean * (0.55 + 0.75 * q) * r.uniform(0.8, 1.2)
-            self.add("shape", t + d, L, (w["binding"], (o[0] + math.sin(a) * D, o[1], o[2] - math.cos(a) * D)), "spike", asset=arts[i % 3], material="Glass", color=mix(p.main, p.dark, (0.40, 0.20, 0.32, 0.05)[i % 4]), rotation=_round((-tilt, -math.degrees(a), r.uniform(-8, 8)), 2),
-                     size=[[0, [h * 0.6, 0.05, h * 0.6], "expo-out"], [0.09, [h * 1.05, h * 1.25, h * 1.05]], [0.18, [h, h * 0.93, h]], [0.28, [h, h, h]], [L - 0.35, [h, h, h], "back-in"], [L, [h * 0.3, 0.05, h * 0.3]]], brightness=[[0, 1.8], [0.35, 0.05], [L, 0.02]], edgeGlow=[[0, edge * 5], [0.4, edge * 1.2], [L, edge * 0.6]], edgeColor=p.hot, edgeWidth=round(max(0.03, h * 0.008), 3), importance=7, low=False if i % 2 else None)
+            self.add("shape", t + d, L, (w["binding"], (o[0] + math.sin(a) * D, round(o[1] - 0.15 * h * math.cos(math.radians(tilt)), 3), o[2] - math.cos(a) * D)), "spike", asset=arts[i % 3], material="Glass", color=mix(p.main, p.dark, (0.40, 0.20, 0.32, 0.05)[i % 4]), rotation=_round((-tilt, -math.degrees(a), r.uniform(-8, 8)), 2),
+                     size=[[0, [h * 0.6, 0.05, h * 0.6], "expo-out"], [0.09, [h * 1.05, h * 1.25, h * 1.05]], [0.18, [h, h * 0.93, h]], [0.28, [h, h, h]], *self._melting((h, h, h), L, min(0.35 if not icy else 0.75 + 0.3 * r.uniform(0, 1), L * 0.4), icy)], brightness=[[0, 1.8], [0.35, 0.05], [L, 0.02]], edgeGlow=[[0, edge * 5], [0.4, edge * 1.2], [L, edge * 0.6]], edgeColor=p.hot, edgeWidth=round(max(0.03, h * 0.008), 3), importance=7, low=False if i % 2 else None)
+            if icy and i < 10 and L > 1.2:
+                self.puddle(t + T - 0.9, 0.9, (w["binding"], (o[0] + math.sin(a) * D, o[1] + 0.01 * i, o[2] - math.cos(a) * D)), h * 0.95, p)
 
     def frost(self, at, seconds, where, size=40, palette="frost", grow=0.35, power=1.3) -> None:
         """Frost races over the ground: feathers of ice, frozen plates, a torn rim, cold air lying on it."""
@@ -2171,15 +2230,15 @@ class Scene(Strands, Powers, Feats):
         up = lambda k, late: [[0, [0.5, 0.03, 0.5], "expo-out"], [0.11 + late, [1.06 * k, 1.16 * k, 1.06 * k]], [0.20 + late, [0.98, 0.95, 0.98]], [0.30 + late, [1, 1, 1]], [T, [1, 1, 1]]]
         rise = [[0, [0, -h * 0.46, 0], "expo-out"], [0.11, [0, h * 0.04, 0]], [0.20, [0, 0, 0]], [T, [0, 0, 0]]]
         crack = max(0.32, T - 0.16)
-        ring = lambda a, b: [[0, 6 * power], [0.30, a], [crack, b, "ease-in"], [T, 5 * power]]
-        self.add("shape", t, T, who, "ice-block", asset=block, material="Glass", color=mix(p.main, p.hot, 0.35), opacity=[[0, 0.85], [0.3, 0.17], [crack, 0.17], [T, 0.8]], size=up(1, 0), move=rise, brightness=[[0, 2.0 * power], [0.35, 0.10], [crack, 0.10], [T, 1.2]], edgeGlow=ring(1.3, 1.0), edgeColor=p.hot, edgeWidth=round(h * 0.010, 3), importance=9)
+        ring = lambda a, b: [[0, 3.4 * power], [0.18, a], [crack, b, "ease-in"], [T, 3.4 * power]]
+        self.add("shape", t, T, who, "ice-block", asset=block, material="Glass", color=mix(p.main, p.hot, 0.35), opacity=[[0, 0.55], [0.18, 0.13], [crack, 0.13], [T, 0.8]], size=up(1, 0), move=rise, brightness=[[0, 1.2 * power], [0.18, 0.06], [crack, 0.06], [T, 1.2]], edgeGlow=ring(0.85, 0.7), edgeColor=p.hot, edgeWidth=round(h * 0.010, 3), importance=9)
         self.add("shape", t + 0.03, T - 0.03, who, "ice-spikes", asset=spikes, material="Glass", color=mix(p.main, p.dark, 0.25), size=[*up(1.05, 0.04)[:-1], [T - 0.03, [1, 1, 1]]], brightness=[[0, 2.4 * power], [0.35, 0.06], [T - 0.03, 0.3]], edgeGlow=[[0, 7 * power], [0.35, 1.5], [crack, 1.2, "ease-in"], [T - 0.03, 5 * power]], edgeColor=p.core, edgeWidth=round(h * 0.009, 3), importance=8)
         for a in self.actors:
             if a.get("binding") == (who if isinstance(who, str) else None):
                 a.setdefault("still", []).append([round(t, 4), round(T, 4)])
-        self.star(t, who, h * 2.4, 0.4, p, power=2.0 * power)
+        self.star(t, who, h * 1.7, 0.2, p, power=1.4 * power)
         self.sparks(t, who, 26, (12, 40), (0.3, 0.8), 0.32, [p.core, p.hot], 18)
-        self.glow(t, min(T, 0.9), who, h * 1.9, p.main, 1.0 * power, 0.8)
+        self.glow(t, min(T, 0.35), who, h * 1.7, p.main, 0.5 * power, 0.6)  # short: whoever is in there must be seen, eyes open, a moment after it has closed
         self.dust(t + 0.02, (who, (0, -h * 0.4, 0)) if isinstance(who, str) else _up(who, -h * 0.4), h * 0.7, 5, (8, 20), 0.9, p, mix(p.hot, "#FFFFFF", 0.3), 0.35)
         if T > 0.9:  # it glints now and then while it holds
             for k in range(min(3, int(T / 0.8))):
@@ -2189,17 +2248,17 @@ class Scene(Strands, Powers, Feats):
             return
         L = min(1.7, self.seconds - end - 0.05)
         if isinstance(who, str) and any(a.get("binding") == who and a.get("pose") is not None for a in self.actors):
-            self.shatter_body(who, end, p, power, mixed=0.55)
+            self.shatter_body(who, end, p, power, mixed=0.22)
         for part, col, k in ((block, mix(p.main, p.hot, 0.45), 1.0), (spikes, mix(p.main, p.dark, 0.15), 1.25)):
             a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7), clean=1)
-            self.add("fracture", end, None, who, "ice-breaks", asset=a, scale=1, material="Glass", color=col, seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 1.2], [L, 0.3]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05, separate=round(h * 0.25 * power, 3), speed=_round([h * 1.6 * power * k, h * 5.5 * power * k]), outward=1,
-                     crackDirection=_round([0, h * 0.45 * power, 0]), spin=[80, 620], gravity=round(h * 6.0, 2), drag=0.35, lifetimeSeconds=[round(L * 0.55, 3), round(L, 3)], fadeFraction=0.3, edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.35, 1.4], [L, 0.4]], edgeWidth=round(h * 0.009, 3), importance=8)
+            self.add("fracture", end, None, who, "ice-breaks", asset=a, scale=1, material="Glass", color=col, seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 1.2], [L, 0.3]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05, separate=round(h * 0.25 * power, 3), speed=_round([h * 1.6 * power * k, h * 5.5 * power * k]), outward=1, ending="melt" if self._icy(p) else "shrink",
+                     crackDirection=_round([0, h * 0.45 * power, 0]), spin=[80, 620], gravity=round(h * 6.0, 2), drag=0.35, lifetimeSeconds=[round(L * 0.55, 3), round(L, 3)], fadeFraction=0.3, edgeColor=p.core, edgeGlow=[[0, 2.6 * power], [0.35, 0.6], [L, 0.25]], edgeWidth=round(h * 0.009, 3), importance=8)
         feet = self._where(who).get("offset", [0, 0, 0])[1] - h * 0.5
-        self.debris(end, who, 30, (0.12, 0.7), (h * 2.2, h * 8), 0.75, 55, (0.8, 1.6), None if isinstance(who, str) else feet, w * 0.3, 1.2 * power, [p.core, p.hot, mix(p.main, p.hot, 0.4)], 90, kind="gem")
+        self.debris(end, who, 30, (0.12, 0.7), (h * 2.2, h * 8), 0.75, 55, (0.8, 1.6), None if isinstance(who, str) else feet, w * 0.3, 0.6 * power, [p.hot, p.main, mix(p.main, p.dark, 0.4)], 90, kind="gem")
         self.sparks(end, who, 40, (18, 70), (0.3, 0.9), 0.36, [p.core, p.hot], 24)
         self.star(end, who, h * 3.2, 0.42, p, power=2.6 * power)
-        self.glow(end, 0.5, who, h * 2.6, p.hot, 1.5 * power, 0.9, [[0, [h] * 2, "expo-out"], [0.1, [h * 2.7] * 2], [0.5, [h * 3.2] * 2]])
-        self.dust(end, who, h * 1.0, 9, (14, 38), 1.3, p, mix(p.hot, "#FFFFFF", 0.4), 0.45)
+        self.glow(end, 0.28, who, h * 2.2, p.hot, 0.9 * power, 0.7, [[0, [h] * 2, "expo-out"], [0.1, [h * 2.7] * 2], [0.28, [h * 3.0] * 2]])
+        self.dust(end, who, h * 1.0, 5, (14, 38), 1.3, p, mix(p.hot, "#FFFFFF", 0.4), 0.45)
         self.shake(end, 0.5 * power, 0.35)
 
     def nucleus(self, at, seconds, where, size=10, palette=None, rings=3, grow=0.12, out=0.12, spin=900) -> None:
@@ -2439,7 +2498,7 @@ class Scene(Strands, Powers, Feats):
             self.add("bolt", t + d, T, top, "strike", to=to, segments=34, roughness=0.17, branches=10, branchDepth=2, branchLength=0.26, branchAngleDegrees=44, strands=2, variants=4, restrikeRate=0 if i else 24, width=[[0, 2.3 * k], [T, 0.5 * k]], haloWidth=7, haloOpacity=0.75, color="#FFFFFF", haloColor=p.main if i % 2 == 0 else p.accent, opacity=[[0, 1], [T * 0.6, 1], [T, 0]], importance=10, flash=True)
             self.star(t + d, _up(where, 1.5), size * (0.8 + 0.4 * i), 0.24, p, power=3)
             self.shake(t + d, 0.8 * k, 0.4)
-        self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5))
+        self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5), veil=0.3)
         self.light(t, 0.75, _up(where, 4), 14, 60, p.hot, [[0, 14 * power], [0.07, 4], [0.09, 13 * power], [0.18, 5], [0.20, 15 * power], [0.75, 0]])
         self.glow(t, 0.46, _up(where, 2), size * 2, p.main, 1.0 * power, 0.55, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.24, [size * 2.4] * 2, "ease-in"], [0.46, [size * 1.2] * 2]])
         self.ring(t + 0.02, _up(where, 0.15), size * 3.4, 0.7, p, "spike-ring")
@@ -2474,7 +2533,7 @@ class Scene(Strands, Powers, Feats):
         if hit:
             c = (b[0], b[1] + size * 0.4, b[2])
             self.impact_frame(t, 0.07)
-            self.flash(t + 0.05, 0.9 * power, 0.26, mix(p.hot, "#FFFFFF", 0.5))
+            self.flash(t + 0.05, 0.9 * power, 0.26, mix(p.hot, "#FFFFFF", 0.5), veil=0.3)
             self.fireball(t + 0.02, c, size * 2.6, 2.1, p, floor=b[1])
             self.blast(t, c, size * 2.0, p, b[1], power, lens=lens)
             self.crater_pit(t + 0.02, b, size * 1.5)
@@ -2643,7 +2702,7 @@ class Scene(Strands, Powers, Feats):
         keys = []
         for i, q in enumerate(shots):
             nxt = shots[i + 1] if i + 1 < len(shots) else None
-            keys.append([q.t, q, nxt.ease if nxt and not nxt.cut else "ease-out"])
+            keys.append([q.t, q, nxt.ease if nxt and not nxt.cut else "constant" if nxt else "ease-out"])  # before a cut it holds: one that glides on would fly past everything in the last picture
             stop = (nxt.t - 0.004) if nxt and nxt.cut else self.seconds if nxt is None and self.seconds > q.t + 0.05 else None
             if stop is not None and stop > q.t + 0.05:  # a held shot never sits still: it leans in a little until the cut
                 k = min(0.10, 0.045 * (stop - q.t))
@@ -2743,12 +2802,7 @@ class Scene(Strands, Powers, Feats):
         for v in getattr(self, "_floats", {}):
             if v not in getattr(self, "_moved", ()):
                 self.move(v, 0, [(0, (0, 0, 0)), (self.seconds, (0, 0, 0))])
-        for l in self.layers:  # stones that come down over a crater fall into it
-            if l["kind"] == "debris" and l.get("floor") is not None:
-                for t, b, o, r, d in self.holes:
-                    if b == l["binding"] and self.time(l["startMarker"]) + 1.5 >= t:
-                        q = l.get("offset", [0, 0, 0])
-                        l.setdefault("hole", _round([o[0] - q[0], o[2] - q[2], r, d]))
+        self._tidy_ground()
         still = self._held()
         used = json.dumps([self.layers, self.props])
         used += json.dumps([a["params"]["of"] for a in self.assets.values() if a["recipe"] == "broken-mesh"])

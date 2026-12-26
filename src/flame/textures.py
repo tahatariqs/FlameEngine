@@ -940,6 +940,20 @@ def fade_border(im: Image.Image, part: float = 0.07) -> Image.Image:
     return Image.fromarray(a, "RGBA")
 
 
+def hollow(im: Image.Image, place, seed: int = 1) -> Image.Image:
+    """The picture with a torn hole in it: `place` = middle (share of the width, share of the height) and radius. For a mark on the floor round an open crater."""
+    w, h = im.size
+    x, y = (np.arange(w) + 0.5) / w - place[0], ((np.arange(h) + 0.5) / h - place[1])[:, None]
+    a, r = np.arctan2(y, x), np.hypot(x, y)
+    rng = np.random.default_rng(int(seed) % 2**32)
+    torn = sum(rng.uniform(0.4, 1.0) / k**0.6 * np.sin(k * a + rng.uniform(0, 6.283)) for k in (3, 5, 8, 13, 21))
+    rim = place[2] * (1 + 0.035 * torn)
+    q = np.clip((r - rim) / max(0.05 * place[2], 1.5 / w), 0, 1)
+    out = np.asarray(im.convert("RGBA")).copy()
+    out[..., 3] = np.round(out[..., 3] * (q * q * (3 - 2 * q)))
+    return Image.fromarray(out, "RGBA")
+
+
 def problems(m: dict, tiles: str = "") -> list[str]:
     out = []
     if m["peakAlpha"] < 0.05 or m["coverage"] < 0.001:

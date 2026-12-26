@@ -44,9 +44,9 @@ def build_assets(project: Project, eff: Effect, tiers, builder) -> dict[str, dic
     used = {l.get("asset") for l in eff.data["layers"]} | {o.get("asset") for q in eff.data.get("quality", {}).values() for o in q.values()}
     used |= {p.get(k) for p in eff.data.get("preview", {}).get("props", []) for k in ("asset", "skin")}
     for l in [*eff.data["layers"], *(o for q in eff.data.get("quality", {}).values() for o in q.values())]:
-        used |= {l.get("skin"), l.get("seamSkin"), l.get("accent"), l.get("finSkin"), l.get("bellySkin"), l.get("mouthSkin"), *(v if isinstance(v := l.get("variants"), list) else []), *l.get("wear", [])}
+        used |= {l.get("skin"), l.get("seamSkin"), l.get("accent"), l.get("finSkin"), l.get("bellySkin"), l.get("mouthSkin"), l["flow"] if isinstance(l.get("flow"), str) else None, *(v if isinstance(v := l.get("variants"), list) else []), *l.get("wear", [])}
     torn = {l["asset"] for l in eff.data["layers"] if l["kind"] == "ribbon" and "asset" in l}
-    banded = {l[k] for l in eff.data["layers"] if l["kind"] == "surface" for k in ("asset", "accent") if k in l}
+    banded = {l[k] for l in eff.data["layers"] if l["kind"] in ("surface", "volume") for k in ("asset", "accent") if k in l}
     out: dict = {}
     builder.effect = eff
     for t in tiers:
@@ -115,6 +115,8 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
                     row["flipbook"] = {"layout": p["layout"], "mode": p["mode"], "startRandom": p["startRandom"], "frames": p["frames"], "lifetime": p["lifetimeSeconds"]}
             elif r["status"] == "ready" and r["kind"] == "liquid":
                 state |= {"hash": file_digest(r["files"]["liquid"])[:16], "file": str(r["files"]["liquid"]), "roblox": "a run of baked meshes, one per moment, once imported; painted splashes until then"}
+            elif r["status"] == "ready" and r["kind"] == "flow":
+                state |= {"hash": file_digest(r["files"]["flow"])[:16], "file": str(r["files"]["flow"]), "roblox": "carried inside the effect, nothing to import"}
             elif r["status"] == "ready":
                 state |= {"hash": file_digest(r["files"]["glb"])[:16], "file": str(r["files"]["glb"]), "roblox": "built from packaged vertices when EditableMesh allows, else imported template, else primitive"}
                 row["mesh"] = True
@@ -149,24 +151,28 @@ def native_meshes(plan: dict, art: dict[str, dict], cache) -> dict[str, dict]:
             out[a + "-edges"] = {"kind": "mesh", "status": "ready", "standIn": "", "evidence": f"glowing edges cut from '{a}'", "files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb"}, "info": {**info, "of": a}}
     for a, r in ready.items():
         if r["kind"] == "liquid":
-            def make(d, r=r):
-                w = native.water_meshes(r["files"]["liquid"])
+            look = native.water_look(plan, a)
+
+            def make(d, r=r, look=look):
+                w = native.water_meshes(r["files"]["liquid"], **look)
                 write_json(d / "mesh.json", w)
                 write_glb(w["parts"], d / "mesh.glb")
+                write_json(d / "light.json", native.lighter(w))  # fewer moments, fewer triangles: what the game builds by itself while nobody has imported the real one
                 return {"times": w["times"], "triangles": sum(len(p["triangles"]) for p in w["parts"].values())}
-            path, info = cache.get(digest("water-meshes", native.SOURCE, file_digest(r["files"]["liquid"])), "water-meshes", a, make)
-            out[a + "-frames"] = {"kind": "mesh", "status": "ready", "standIn": "", "evidence": f"'{a}' as a run of meshes", "files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb"}, "info": {**info, "of": a}}
+            path, info = cache.get(digest("water-meshes", native.SOURCE, file_digest(r["files"]["liquid"]), look), "water-meshes", a, make)
+            out[a + "-frames"] = {"kind": "mesh", "status": "ready", "standIn": "", "evidence": f"'{a}' as a run of meshes", "files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb", "light": path / "light.json"}, "info": {**info, "of": a}}
     return out
 
 
 def mesh_payload(r: dict) -> dict:
-    data = read_json(r["files"].get("mesh") or r["files"]["fracture"], 128 << 20)
+    data = read_json(r["files"].get("light") or r["files"].get("mesh") or r["files"]["fracture"], 128 << 20)
     parts = data["parts"] if "parts" in data else {p["id"]: p for p in data["pieces"]}
     out = {}
     for name, p in parts.items():
         out[name] = {"v": [round(x, 3) for v in p["vertices"] for x in v], "c": [round(x, 3) for c in p["corners"] for x in c],
                      "t": [i + 1 for t in p["triangles"] for pair in t for i in pair], "s": p["slots"] if any(p["slots"]) else None,
-                     "size": [round(x, 4) for x in p["size"]], "center": [round((a + b) / 2, 4) for a, b in zip(p["min"], p["max"])], "color": p.get("color")}
+                     "size": [round(x, 4) for x in p["size"]], "center": [round((a + b) / 2, 4) for a, b in zip(p["min"], p["max"])], "color": p.get("color"),
+                     "k": [round(x, 2) for c in p["colors"] for x in c] if p.get("colors") else None}
     return out
 
 
@@ -219,10 +225,12 @@ def run(project: Project, eid: str, tiers=TIERS, maker=None, owner: str | None =
         write_text(pkg / "Assets.luau", luau.module(table, head + "\nImage IDs come from owners/<owner>.json. Entries without one use their stand-in."))
         top = art[tiers[0] if "high" not in tiers else "high"]
         for aid, r in top.items():
-            if r["status"] == "ready" and r["kind"] in ("mesh", "fracture") and "times" not in r["info"]:  # water is too heavy for a script: it comes as an imported mesh
-                write_text(pkg / f"Mesh_{aid}.luau", luau.compact_module(mesh_payload(r), head))
+            if r["status"] == "ready" and r["kind"] in ("mesh", "fracture"):
+                for name, text in luau.data_modules(mesh_payload(r), f"Mesh_{aid}", head).items():
+                    write_text(pkg / f"{name}.luau", text)
             if r["status"] == "ready" and r["kind"] in ("texture", "flipbook"):
-                write_text(stage / "localart" / f"{aid}.luau", luau.compact_module(art_payload(r["files"]["image"], r["kind"] == "flipbook"), "Studio preview copy. Never ship this folder."))
+                for name, text in luau.data_modules(art_payload(r["files"]["image"], r["kind"] == "flipbook"), aid, "Studio preview copy. Never ship this folder.").items():
+                    write_text(stage / "localart" / f"{name}.luau", text)
         rev_inputs = digest({k: v for k, v in eff.data.items()}, {t: keys[t] for t in tiers})
         write_text(pkg / "init.luau", _init_source(eff, tiers, head, rev_inputs[:12]))
         for t, assets in art.items():

@@ -13,7 +13,7 @@ MADE = {  # what a layer is, in words a person understands: (one, several)
     "river": ("a stream of living art", "streams of living art"), "strand": ("a living thread", "living threads"), "swarm": ("a swarm of flecks", "swarms of flecks"), "burst": ("a burst of particles", "bursts of particles"),
     "stream": ("a particle stream", "particle streams"), "card": ("a painted picture in the world", "painted pictures in the world"), "shape": ("a mesh with a painted skin", "meshes with painted skins"), "spine": ("a sculpted beast", "sculpted beasts"),
     "light": ("a real light", "real lights"), "debris": ("a throw of real stones", "throws of real stones"), "fracture": ("a body that breaks", "bodies that break"), "bolt": ("a lightning bolt", "lightning bolts"), "ring": ("a ring", "rings"),
-    "trail": ("a trail", "trails"), "ribbon": ("a ribbon", "ribbons"), "surface": ("a sheet of moving cloth or water", "sheets of moving cloth or water"), "liquid": ("simulated 3D water", "simulated 3D water"), "beam": ("a beam", "beams"),
+    "trail": ("a trail", "trails"), "ribbon": ("a ribbon", "ribbons"), "surface": ("a sheet of moving cloth or water", "sheets of moving cloth or water"), "liquid": ("simulated 3D liquid", "simulated 3D liquids"), "volume": ("volumetric smoke or fog", "clouds of volumetric smoke and fog"), "beam": ("a beam", "beams"),
     "post": ("a change of the whole picture", "changes of the whole picture"), "sprite": ("a picture that faces you", "pictures that face you")}
 
 

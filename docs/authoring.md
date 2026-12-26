@@ -62,7 +62,8 @@ Particle fields such as `size`, `color` and `opacity` on `burst` and `stream` ru
 | `surface` | A wide painted sheet. Torn pieces keep their own part of the picture and the speed they had |
 | `spine` | One long bending body with a head and jaw, driven along a path |
 | `highlight` | Colour and outline over a character or part |
-| `liquid` | Simulated water from a `body-splash` asset, around a creature's true motion or a falling body. It opens before the creature's face; `tear` (0 to 1) says how far, offline only |
+| `liquid` | Liquid with a body, from a `liquid-flow` asset (simulated by Flame) or water from a `body-splash` asset round a creature's true motion or a falling body (Blender). It opens before the creature's face; `tear` (0 to 1) says how far, offline only |
+| `volume` | Volumetric smoke, fog and light: up to 400 pieces of simulated cloud that shade each other and light up in `lamps`. `mode`: `trail` (born behind what moves), `flow` (carried along a run of `smoke-flow`), `fog` (a box of drifting banks), `beam` (dust that is seen only where a lamp shines) |
 | `lens` | Bends the picture round a hole or along a wave. Offline render only |
 | `light`, `post` | A light; brief local colour grading, flash, zoom punch and colour split |
 | `camera` | Directed camera or shake. Used only when the game asks for it |

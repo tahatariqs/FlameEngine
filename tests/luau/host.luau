@@ -93,6 +93,12 @@ local function implement()
 		table.insert(current.emits, { time = current.time, name = e.Name, count = n, emitter = e })
 	end)
 	M("ParticleEmitter", "Clear", function() end)
+	M("Lighting", "GetSunDirection", function()
+		return roblox.Vector3.new(0.36, 0.8, 0.48)
+	end)
+	M("Lighting", "GetMoonDirection", function()
+		return roblox.Vector3.new(-0.36, 0.8, -0.48)
+	end)
 	M("Beam", "SetTextureOffset", function(b, x)
 		assert(x == x, "texture offset is not a number")
 		slot(b, "offset", function()
@@ -184,7 +190,14 @@ local function implement()
 			self.positions[i] = v
 			return i
 		end
-		m.AddNormal, m.AddUV, m.AddColor = id, id, id
+		m.AddNormal, m.AddUV = id, id
+		function m.AddColor(self, color, alpha)
+			assert(typeof(color) == "Color3" and alpha >= 0 and alpha <= 1, "a colour and how solid it is")
+			return id(self)
+		end
+		function m.SetFaceColors(_, _, ids)
+			assert(#ids == 3)
+		end
 		function m.AddTriangle(self, a, b, c)
 			assert(self.positions[a] and self.positions[b] and self.positions[c], "triangle uses an unknown vertex")
 			assert(a ~= b and b ~= c and a ~= c, "degenerate triangle")
@@ -251,6 +264,10 @@ local function implement()
 		assert(content, "no content")
 		local part = Instance.new("MeshPart")
 		return part
+	end)
+	M("AssetService", "CreateDataModelContentAsync", function(_, content)
+		assert(content, "no content")
+		return Enum.CreateContentResult.Success, content
 	end)
 	M("AssetService", "CreateSurfaceAppearanceAsync", function()
 		return Instance.new("SurfaceAppearance")

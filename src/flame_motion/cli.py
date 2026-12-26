@@ -175,7 +175,7 @@ def _told(d: dict) -> list[str]:
     return t
 
 
-@command("motion make", "run a move's script: write the clip and the effect, draw it, film it, measure it, keep the version", arg("ids", nargs="*", help="one move ID or several"), arg("--all", action="store_true", help="every move of the project"), arg("--no-film", action="store_true"), arg("--fx", action="store_true", help="a fight: film it with the effects of Flame FX. Without this you see the movement alone"), arg("--sound", action="store_true", help="a fight: put sound on the film with Flame Audio"))
+@command("motion make", "run a move's script: write the clip and the effect, draw it, film it, measure it, keep the version", arg("ids", nargs="*", help="one move ID or several"), arg("--all", action="store_true", help="every move of the project"), arg("--no-film", action="store_true"), arg("--draft", action="store_true", help="a fight: a small film with half as many pictures, several times quicker, to judge a change by"), arg("--fx", action="store_true", help="a fight: film it with the effects of Flame FX. Without this you see the movement alone"), arg("--sound", action="store_true", help="a fight: put sound on the film with Flame Audio"))
 def make(a):
     s = studio(a)
     ids = s.ids() if a.all else list(dict.fromkeys(a.ids))
@@ -189,7 +189,7 @@ def make(a):
         return Result("motion make", data={"dryRun": True}, text=[f"Would make {', '.join(ids)}: a clip, an effect, a picture and a film each."])
     for i in ids:
         try:
-            d = s.make(i, film=not a.no_film, fx=a.fx, say=lambda t: print(t, file=sys.stderr, flush=True))
+            d = s.make(i, film=not a.no_film, fx=a.fx, draft=a.draft, say=lambda t: print(t, file=sys.stderr, flush=True))
             if a.sound and d.get("fight") and "film" in d:
                 d["silent"], d["film"] = d["film"], s.sounding(i, Path(d["film"]), d["title"] if "title" in d else None, lambda t: print(t, file=sys.stderr, flush=True))
         except FlameError as e:

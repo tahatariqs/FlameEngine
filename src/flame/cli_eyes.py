@@ -155,7 +155,10 @@ def brief_cmd(a):
     text = [f'They said: "{ask}"', ""]
     if q["fight"] and "flame-motion" in have:
         text += ["This is a FIGHT between people: Flame Motion choreographs and films it, Flame FX answers every blow, Flame Audio makes it sound.",
-                 '  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id}               the movement alone, until it works", f"  4. flame motion make {id} --fx          with effects"]
+                 '  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id} --fx --draft  the whole fight, small and rough, in minutes; after a change only the changed shots are drawn", f"  4. flame motion look {id} --shot 3 --fx any shot, picture by picture. Make it theirs, draft, look, again", f"  5. flame motion make {id} --fx --sound  the finished film"]
+        done = _fights(ask)
+        if done:
+            text.append("     Finished fights whose script you can read: " + "; ".join(f"flame guide {n} ({about})" for n, about in done))
         if q["elements"]:
             text.append("     Give each fighter their element and every blow of theirs is made of it: " + "; ".join(f'f.fighter("...", element="{e["name"]}") for "{e["word"]}"' for e in q["elements"][:2]))
         text.append('     Big moves inside the fight take one line: s.mark("charge" | "storm" | "tear" | "rift" | "finish", at, who=..., where=...). flame guide effects-in-a-fight')
@@ -172,10 +175,28 @@ def brief_cmd(a):
     near = library.near(ask)
     if near:
         text += ["", "Reference pieces close to this. Look at the strip, read how it works, take what you need:"] + [f"  flame library {n:18} {about}" for n, about in near]
+    yes, no = craft.features(ask)
+    show = lambda f: [f"  {f['name']}: {f['what']}", f"      {f['line']}"]
+    if yes:
+        text += ["", "USE THESE. Their words call for them, Flame has them built in, and a plain picture instead looks cheap:"] + [x for f in yes for x in show(f)]
+    text += ["", "Flame also has (take what makes it better; flame kit lists every block): " + "; ".join(f"{f['name']} ({f['line'].split('(')[0].removeprefix('power.').removeprefix('s.')})" for f in no)]
     text += ["", "Before you show anything, go through every word of their sentence and point at the picture where it can be seen: large, clear, for most of the film."]
     if "flame-audio" in have:
         text.append("Then give it sound: flame guide audio.")
     return Result("brief", data=q | {"id": id, "library": [n for n, _ in near]}, text=text, next_action=f'flame motion start {id} --ask "{ask}"' if q["fight"] and "flame-motion" in have else f'flame make {id} --ask "{ask}"')
+
+
+def _fights(ask: str) -> list[tuple[str, str]]:
+    """The finished fights of Flame Motion, the ones that share a word with the sentence first."""
+    from flame_motion import examples
+    out = []
+    for f in sorted(examples().glob("*/move.py")):
+        text = f.read_text("utf-8")
+        about = re.search(r"\bFight\([^\n]*about=\"([^\"]*)\"", text)
+        if about:
+            words = {w[:5] for w in re.findall(r"[a-z]{4,}", f"{f.parent.name} {text[:1500]}".lower())}
+            out.append((-sum(w[:5] in words for w in set(re.findall(r"[a-z]{4,}", ask.lower()))), f.parent.name, about[1]))
+    return [(n, a) for _, n, a in sorted(out)][:2]
 
 
 def elements_about(name: str) -> str:

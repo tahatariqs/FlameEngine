@@ -309,11 +309,13 @@ void main(){
   vec2 az=normalize(u_moonDir.xz+1e-5); vec3 H=normalize(u_moonDir+V); float sp=pow(max(dot(N,H),0.),90.); vec2 toe=normalize(wp.xz-u_eye.xz); float col=pow(max(dot(toe,az),0.),420.); float gz=log2(max(dist,8.)/16.); float g0=floor(gz),gf=fract(gz); float k0=exp2(-g0); vec2 gp=vec2(dot(rest,vec2(-az.y,az.x)),dot(rest,az));
   float gl=mix(fbm(vec2(gp.x*1.1*k0+warp.x,gp.y*3.2*k0-u_waveT*.9)),fbm(vec2(gp.x*.55*k0+warp.x,gp.y*1.6*k0-u_waveT*.9)),gf);
   c+=u_moonCol*sp*.75*(.10+.90*smoothstep(.47,.62,gl)); c+=u_moonCol*col*smoothstep(.55,.70,gl)*.42*pow(1.-clamp(V.y,0.,1.),2.)*smoothstep(8.,40.,dist)*clamp(.35+dot(N,H),0.,1.);
-  Lit L=light(wp,N,V,.8,.4); for(int i=0;i<u_nl;i++){vec3 Q=u_lp[i].xyz-wp;float d=length(Q),r=u_lp[i].w;if(d<r){float a=1.-d/r;c+=u_lc[i].rgb*a*a*(.10+.55*smoothstep(.45,.7,n))*.55;}}
+  Lit L=light(wp,N,V,.8,.4); vec3 pl=vec3(0); for(int i=0;i<u_nl;i++){vec3 Q=u_lp[i].xyz-wp;float d=length(Q),r=u_lp[i].w;if(d<r){float a=1.-d/r;pl+=u_lc[i].rgb*a*a*(.08+.57*smoothstep(.45,.7,n))*.55;}} c+=pl/(1.+1.3*max(pl.r,max(pl.g,pl.b)))*mix(u_mid*1.6+.04,u_light,.35+.45*band)*1.25; // water takes a light in its own colour, and does not turn to snow under it
   c+=L.s*.10; if(u_reflect>0.){vec2 s=gl_FragCoord.xy/u_res+N.xz*vec2(.05,.13);vec3 m=vec3(0);for(int i=0;i<5;i++)m+=texture(u_mirror,s+vec2((h1(float(i))-.5)*.01,(float(i)-2.)*.012)).rgb;c+=m/5.*u_reflect*(.22+.78*fr);}
   float foam=0.,arcs=0.; for(int i=0;i<u_nr;i++){vec4 r=u_ring[i],k=u_ring2[i];vec2 q=(rest-r.xy)*vec2(1.,k.w);float d=length(q);float ang=atan(q.y,q.x);float rag=fbm3(vec2(ang*2.3+float(i),d*.35-u_waveT*.25))*2.-1.;float ring=exp(-pow((d-r.z+rag*k.y)/k.y,2.));float fill=smoothstep(r.z+rag*k.y,r.z*.45,d)*k.z;float m=(ring+fill)*r.w; foam+=m; if(m>.02)arcs+=m*fbm(vec2(ang*1.6+float(i)*3.1,d*.85-u_waveT*.5)+warp*.6);}
   vec2 fw=rest*.42; float cells=1.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=floor(fw+warp*1.4)+vec2(x,y);vec2 of=vec2(h2(g),h2(g+31.));cells=min(cells,length(g+of-fw-warp*1.4));}
-  float ridge=1.-abs(arcs/max(foam,.02)*2.-1.); float lace=smoothstep(.70,1.0,ridge+.55*(fbm(rest*1.3-warp)-.5)+.10*cells); float fm=clamp(foam,0.,1.6); float a=smoothstep(.0,.55,fm*(.10+.95*lace)-.12)*clamp(fm*1.6,0.,1.); c=mix(c,u_foamCol*(.55+.6*n+L.d*.35),clamp(a,0.,1.)); c+=u_foamCol*fm*.05;
+  float ridge=1.-abs(arcs/max(foam,.02)*2.-1.); float lace=smoothstep(.70,1.0,ridge+.55*(fbm(rest*1.3-warp)-.5)+.10*cells); float fm=clamp(foam,0.,1.6); float a=smoothstep(.0,.55,fm*(.10+.95*lace)-.12)*clamp(fm*1.6,0.,1.); // where many rings lie over each other it stays foam on water, a net with holes, and never closes to a white sheet
+  float net=smoothstep(.42,.80,cells+.55*(fbm(rest*.9+warp*2.)-.5))*.75+.55*smoothstep(.50,.68,n)*smoothstep(.40,.62,n2+.1); a=mix(a,min(a,net*.92),smoothstep(.45,1.1,foam));
+  c=mix(c,u_foamCol*(.42+.5*n+min(L.d,vec3(1.6))*.28),clamp(a,0.,1.)); c+=u_glowCol*fm*.035;
   o=vec4(fogged(c,wp),1);
 }
 """
@@ -367,10 +369,10 @@ void main(){ vec3 p=in_pos+in_vel*u_dt; wp=p; nr=in_nrm; ve=in_vel; fo=in_foam; 
 """
 
 LIQUID_FS = COMMON + NOISE + SKY + LIGHT + """
-in vec3 wp; in vec3 nr; in vec3 ve; in float fo; out vec4 o; uniform vec3 u_deep,u_mid,u_light,u_foamCol,u_glowCol; uniform float u_glow,u_foam,u_op,u_level,u_lt; uniform vec4 u_box; uniform float u_phase[2]; uniform vec4 u_face; uniform float u_tear,u_thick;
+in vec3 wp; in vec3 nr; in vec3 ve; in float fo; out vec4 o; uniform vec3 u_deep,u_mid,u_light,u_foamCol,u_glowCol; uniform float u_glow,u_foam,u_op,u_level,u_lt,u_fine; uniform vec4 u_box; uniform float u_phase[2]; uniform vec4 u_face; uniform float u_tear,u_thick;
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1,57,113));return mix(mix(mix(h1(n),h1(n+1.),f.x),mix(h1(n+57.),h1(n+58.),f.x),f.y),mix(mix(h1(n+113.),h1(n+114.),f.x),mix(h1(n+170.),h1(n+171.),f.x),f.y),f.z);}
 float f3(vec3 p){return n3(p)*.5+n3(p*2.1+3.)*.27+n3(p*4.3+9.)*.15+n3(p*8.9+1.)*.08;}
-float torn(vec3 p,vec3 d,float s){ vec3 q=p-d*dot(p,d)*.80; return f3(q*s); } // stretched along the flow
+float torn(vec3 p,vec3 d,float s){ vec3 q=p-d*dot(p,d)*.80; return f3(q*s*u_fine); } // stretched along the flow
 void main(){
   if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N;
   if(u_thick>.5){ // blood: thick and dark, the colour lives in what is thin, a hard wet light on its back, a dark line where it turns away
@@ -389,14 +391,15 @@ void main(){
   float sh=max(g_least,shade(wp+N*lift(N))),nl=dot(N,u_keyDir),nv=clamp(dot(N,V),0.,1.); float thin=pow(1.-nv,1.6); float back=pow(max(dot(-V,u_keyDir),0.),2.);
   float tone=.50*nl*sh+.34*N.y+1.3*(n-.5)+.35*thin+.16; float q=smoothstep(.10,.13,tone)*.34+smoothstep(.34,.37,tone)*.33+smoothstep(.60,.63,tone)*.33;
   vec3 c=mix(u_deep,u_mid,smoothstep(0.,.5,q)); c=mix(c,u_light,smoothstep(.5,1.,q)); vec3 lit=u_keyCol*.55+mix(u_fillDown,u_fillUp,N.y*.5+.5)*.8+.25; c*=lit;
-  float h=smoothstep(u_level,u_level+9.,wp.y); c+=u_glowCol*u_glow*((.16+.95*thin*thin)*(.35+.65*smoothstep(.40,.62,n))+.45*back+.30*(1.-h)*smoothstep(.35,.6,m));
+  float h=smoothstep(u_level,u_level+9./u_fine,wp.y); c+=u_glowCol*u_glow*((.16+.95*thin*thin)*(.35+.65*smoothstep(.40,.62,n))+.45*back+.30*(1.-h)*smoothstep(.35,.6,m));
   // foam lives in streaks along the flow and on torn edges; fast water stays water: blue, lit from inside
   float f=min(fo*u_foam,.55)*.62+.12*h+.10*smoothstep(20.,90.,sp)+1.55*(m-.5)+1.75*(n-.5)+.16*N.y+.30*thin+.5*lip; float white=smoothstep(.56,.585,f); float mist=smoothstep(.36,.56,f)*.30;
   c+=u_glowCol*u_glow*.55*smoothstep(.30,.50,f)*(1.-white); // a lit band just inside every crest
   c=mix(c,mix(u_foamCol,u_light,.25)*(lit*.50+.42),mist); c=mix(c,u_foamCol*(lit*.62+.50),white); c=mix(c,mix(u_light,u_foamCol,.35)*(lit*.45+.30)+u_glowCol*u_glow*.18,white*(1.-smoothstep(.66,.70,f+.20*nl))*.75);
-  float rim=smoothstep(.62,.70,1.-nv); c+=u_rimCol*rim*smoothstep(-.1,.4,dot(N,u_rimDir))*.35; c*=1.-.55*smoothstep(.80,.92,1.-nv)*(1.-white)*(1.-smoothstep(-.1,.4,dot(N,u_rimDir)));
+  float rim=smoothstep(.62,.70,1.-nv); c+=u_rimCol*(u_light*.9+.08)*rim*smoothstep(-.1,.4,dot(N,u_rimDir))*.35; c*=1.-.55*smoothstep(.80,.92,1.-nv)*(1.-white)*(1.-smoothstep(-.1,.4,dot(N,u_rimDir)));
   c+=vec3(1)*smoothstep(.985,.990,dot(N,normalize(u_keyDir+V)))*sh*.9;
-  for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float r=length(L),R=u_lp[i].w;if(r<R){float k=1.-r/R;c+=u_lc[i].rgb*k*k*(.25+.5*max(dot(N,L/r),0.))*mix(u_mid*2.+.1,vec3(.8),white);}}
+  vec3 pl=vec3(0); for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float r=length(L),R=u_lp[i].w;if(r<R){float k=1.-r/R;pl+=u_lc[i].rgb*k*k*(.12+.63*max(dot(N,L/r),0.));}}
+  pl/=1.+.75*max(pl.r,max(pl.g,pl.b)); c+=pl*(.30+.70*q)*mix(u_mid*2.+.1,vec3(.8),white); // the flash of a blow shows its folds, it does not wash them out
   o=vec4(fogged(c,wp),1);
 }
 """

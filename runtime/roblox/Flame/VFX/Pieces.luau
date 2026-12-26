@@ -125,23 +125,24 @@ local function ballistic(cast: any, layer: any, live: any, count: number, parts:
 			local color = if tr.color then cast:color(layer, tr.color, t) else nil
 			for i = 1, count do
 				local q, p = layer.pieces[i], parts[i]
-				local at, fade = Choreo.piece(q, layer, age)
+				local at, fade, size = Choreo.piece(q, layer, age)
 				if not at and early and age < q.d then
-					at, fade = early(q), 1
+					at, fade, size = early(q), 1, Vector3.one
 				end
-				local k = fade * cast.alpha
+				local k = cast.alpha
 				if at and k > 0 and not early then
 					k *= near(pose * at, q.s, k)
 				end
-				if not at or k <= 0.02 then
+				size *= k
+				if not at or fade * k <= 0.02 then
 					poses[i] = HIDDEN
-					live.scale[i] = 0
+					live.scale[i] = Vector3.zero
 				else
 					local offset = live.offsets and live.offsets[i]
 					local world = pose * (if layer.normal then Choreo.half(q, layer, t) * at else at)
-					live.base[i], live.scale[i] = world, k
-					poses[i] = if offset then world * CFrame.new(offset * k) else world
-					p.Size = (live.sizes and live.sizes[i] or v3(q.s)) * k
+					live.base[i], live.scale[i] = world, size
+					poses[i] = if offset then world * CFrame.new(offset * size) else world
+					p.Size = (live.sizes and live.sizes[i] or v3(q.s)) * size
 					p.Transparency = 0
 					if color then
 						p.Color = color
@@ -226,10 +227,10 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 		local glow = math.clamp(Curve.value(layer.tracks.seamGlow, t), 0, 1)
 		color = Color3.new(color.R * glow, color.G * glow, color.B * glow)
 		for _, h in hot do
-			local k = live.scale and live.scale[h.index] or 0
+			local k = live.scale and live.scale[h.index] or Vector3.zero
 			h.part.Color = color
-			h.part.CFrame = if k > 0 then live.base[h.index] * CFrame.new(h.offset * k) else HIDDEN
-			h.part.Size = h.size * math.max(k, 0.01)
+			h.part.CFrame = if k ~= Vector3.zero then live.base[h.index] * CFrame.new(h.offset * k) else HIDDEN
+			h.part.Size = h.size * k:Max(Vector3.one * 0.01)
 		end
 	end
 	return object

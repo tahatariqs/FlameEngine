@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 
-from . import avatar, choreo, classic, flesh, glsl, people, worn
+from . import avatar, choreo, classic, flesh, glsl, people, volume, worn
 from .core import FlameError
 from .curves import sample, value
 from .stage import Stage, _cross, _dot, bolt_start
@@ -203,6 +203,8 @@ PRIMS = {"Block": lambda: _box(), "Ball": _sphere, "Cylinder": _cylinder, "Wedge
 
 
 class Cinema(Stage):
+    smooth = 4  # samples in every pixel for its edges; 0 for a quick film
+
     def __init__(self, effect: dict, plan: dict, built: dict, art: bool = True, backdrop: str | None = None, scale: float = 1.0, ctx=None):
         os.environ.setdefault("LP_NUM_THREADS", "4")
         try:
@@ -240,7 +242,7 @@ class Cinema(Stage):
         c, W, H = self.ctx, int(w * self.scale), int(h * self.scale)
         self.size, self.res = (w, h), (W, H)
         T = lambda s: c.texture(s, 4, dtype="f2")
-        self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=4, dtype="f2")], c.depth_renderbuffer((W, H), samples=4))
+        self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=self.smooth, dtype="f2")], c.depth_renderbuffer((W, H), samples=self.smooth))
         self.hdr, self.depth = T((W, H)), c.depth_texture((W, H))
         self.depth.compare_func = ""
         self.one = c.framebuffer([self.hdr], self.depth)
@@ -533,7 +535,7 @@ class Cinema(Stage):
         for i, q in enumerate(l["pieces"]):
             r = choreo.eval_piece(q, l, t - l["start"])
             if r:
-                pos, rot, k = r
+                pos, rot, _, k = r
                 col = sample(l["tracks"]["color"], t) if "color" in l["tracks"] else l["tint"][q["c"]]
                 self._piece(c, l, CF(f.at(pos), f.r @ rot), np.array(q["s"]) * k, col, mesh, 1.0 if l["material"] == "Neon" else 0, 1.0, i)
 
@@ -545,10 +547,10 @@ class Cinema(Stage):
         for i, q in enumerate(l["pieces"]):
             r = choreo.eval_piece(q, {**l, "gravity": l["gravity"] * q["g"]}, t - l["start"])
             if r is None:
-                r = (np.array(q["o"]), np.eye(3), 1.0) if t - l["start"] < q["d"] else None
+                r = (np.array(q["o"]), np.eye(3), 1.0, np.ones(3)) if t - l["start"] < q["d"] else None
             if r is None:
                 continue
-            pos, rot, k = r
+            pos, rot, _, k = r
             if "normal" in l:
                 off, H = choreo.half_pose(q, l, t)
                 pos, rot = H @ pos + off, H @ rot
@@ -904,6 +906,8 @@ class Cinema(Stage):
         if "visible" in a and not a["visible"][0] <= t < a["visible"][1]:
             return
         P = self._joints(a, t)
+        if a.get("eaten") and a["eaten"]["at"][0] <= t:
+            return self._eaten(a, P, t)
         mark, amount = self.marks.get(a.get("binding", "character" if a.get("main") else None), (None, 0))
         marked = mark is not None and amount > 0.003
         for i, (key, data, cf, size, c, em, mat, skin, paint) in enumerate(self._on(a, P, t)):
@@ -917,6 +921,32 @@ class Cinema(Stage):
                 self.put(key, cf, size, c, em, mat, skin=skin)
             if marked and not paint:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
                 self.put(key, cf, np.asarray(size, float) + 0.02 if isinstance(key, str) else np.asarray(size, float) * (1.02 if data is None else 1), mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
+
+    def _eaten(self, a, P, t):
+        """Somebody who is coming apart: what is above (or under) a line that wanders over them is gone, and its edge glows."""
+        e = a["eaten"]
+        (t0, t1), up = e["at"], bool(e.get("up"))
+        mid = P["Waist"].p if "Waist" in P else P["Root"].p
+        q = min(1.0, (t - t0) / max(1e-3, t1 - t0)) * 6.4 - 3.4  # from below the soles to above the hair
+        n = np.array([0.16 * math.sin(9 * t), 1.0 if up else -1.0, 0.16 * math.cos(7 * t)])
+        n, edge, hot = n / np.linalg.norm(n), mid + np.array([0, (q if up else -q) * a.get("scale", 1.0), 0]), rgb(e["color"])
+        for i, (key, data, f, size, c, em, mat, skin, _) in enumerate(self._on(a, P, t)):
+            D = np.array(data if data is not None else people.corners(key[1]) if not isinstance(key, str) else PRIMS[key](), float)[:, :8]
+            D[:, :3] = (D[:, :3] * np.broadcast_to(np.asarray(size, float), (3,))) @ f.r.T + f.p
+            D[:, 3:6] = D[:, 3:6] @ f.r.T
+            D = clipped(D.reshape(-1, 3, 8), n, edge)
+            if not len(D):
+                continue
+            rim = clipped(D.reshape(-1, 3, 8), -n, edge + n * 0.28)
+            for j, part in enumerate((D, rim)):
+                if len(part):
+                    name = ("eaten", a["binding"], i, j)
+                    raw = np.hstack([part, np.zeros((len(part), 1)), np.ones((len(part), 3))]).astype(np.float32)
+                    if name in self.meshes_gl:
+                        for x in self.meshes_gl.pop(name).values():
+                            getattr(x, "release", lambda: None)()
+                    self.meshes_gl[name] = self._make(raw)
+                    self.put(name, CF(), (1, 1, 1), *((c, em, mat, 1.0) if not j else (hot, 2.6, 0, 1.0)), **({"skin": skin} if not j else {}))
 
     def _on(self, a, P, t):
         """Everything one sees of somebody whose joints stand like P: the body, real clothes and hair if this computer has them, a face, and what Flame draws:
@@ -973,6 +1003,8 @@ class Cinema(Stage):
             if "visible" in p and not p["visible"][0] <= t < p["visible"][1]:
                 continue
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
+            if "spin" in p:  # a wheel: it turns about its own axle
+                cf = cf * CF((0, 0, 0), euler_yxz((keyed(p["spin"], t) % 360, 0, 0)))
             mat, em = MATERIAL[p.get("material", "SmoothPlastic")], keyed(p.get("glow", 0), t)
             col = rgb(p["color"]) if "color" in p else None
             if p.get("asset") and (m := self.mesh(p["asset"])):
@@ -1287,7 +1319,7 @@ class Cinema(Stage):
         i = int(math.floor(x + 1e-6))
         if 0 <= i < len(D["frames"]):
             self.waters.append((l, D, i, (x - i) / D["fps"], t))
-        q, at = D["drops"], self.placed(l, t).p
+        q, at, k = D["drops"], self.placed(l, t), l.get("size", 1.0)
         if len(q):
             age = x / D["fps"] - q[:, 0]
             m = (age > 0) & (age < q[:, 1])
@@ -1295,12 +1327,12 @@ class Cinema(Stage):
                 m &= bool(D.get("thick")) | ((np.arange(len(q)) * 0.6180339887) % 1 < 0.55)  # thinner than the solver's own spray, and of very different sizes
                 a, q, mixed = age[m][:, None], q[m], ((np.arange(len(q)) * 0.754877666) % 1)[m][:, None]
                 g = np.array([0, -D["gravity"], 0])
-                P, v = at + q[:, 2:5] + q[:, 5:8] * a + g * a * a / 2, q[:, 5:8] + g * a
+                P, v = at.p + (q[:, 2:5] + q[:, 5:8] * a + g * a * a / 2) * k @ at.r.T, (q[:, 5:8] + g * a) * k @ at.r.T
                 sp = np.linalg.norm(v, axis=1, keepdims=True)
                 d = v / np.maximum(sp, 1e-6)
                 N = np.cross(d, self.cam.p - P)
                 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-                s = q[:, 8:9] * (1.0 if D.get("thick") else 0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
+                s = q[:, 8:9] * k * (1.0 if D.get("thick") else 0.22 + 0.95 * mixed ** 5) * np.minimum(1, 3 * (1 - a / q[:, 1:2]))
                 if D.get("thick"):  # one that flies past the camera is not a plate
                     s = np.minimum(s, 0.005 * np.linalg.norm(self.cam.p - P, axis=1, keepdims=True))
                 L = d * np.minimum(s * 0.9 + sp * 0.008, s * 7)
@@ -1308,14 +1340,66 @@ class Cinema(Stage):
                 col = lin(sample(tr["foamColor"], t)) * 0.9 + lin(sample(tr["glowColor"], t)) * 0.25
                 self._sheet_quads("~drop", Q, np.broadcast_to(np.array([(0, 1), (0, 0), (1, 0), (1, 1)], float), (len(Q), 4, 2)), np.tile([*col, value(tr["opacity"], t)], (len(Q), 1)), 0.0)
 
+    def _volume(self, c, l, t, glow):
+        """A cloud: every piece a picture of simulated smoke with its bright side to the light, plus the light that stands in it."""
+        k = ("born", l["id"])
+        laid = self.tex.setdefault(k, {})
+
+        def frame(b):
+            b = round(float(b), 6)
+            if b not in laid:
+                laid[b] = self.frame(l, b)
+            return laid[b]
+        places = []
+        for a in l["lamps"]:
+            f = self.binding(a["binding"] or self.plan.get("anchor"), choreo.wall(l, t)) * CF(a["offset"])
+            D = f.r @ np.array(a["toward"])
+            if a.get("to"):
+                D = unit(self.binding(a["to"], choreo.wall(l, t)).p - f.p)
+            places.append((f.p, D))
+        q = volume.pieces(l, t, frame if l["mode"] == "trail" else (lambda b: self.placed(l, t)) if l["mode"] == "fog" else (lambda b: self.start_frames[l["id"]]), self.cam.p, places)
+        if q is None:
+            return
+        keep = q["op"] > 0.004
+        if not keep.any():
+            return
+        q = {k: v[keep] for k, v in q.items()}
+        S = self.set.get("key", {})
+        e = volume.lit(l, t, q, self.cam.p, (self.cam.r[:, 0], self.cam.r[:, 1]), unit(S.get("dir", (0.4, 0.9, 0.3))), places)
+        P, axis, size = q["P"], e["axis"], q["size"][:, None]
+        side = np.cross(axis, self.cam.r[:, 2])
+        A, B, W = P - axis * size / 2, P + axis * size / 2, side * size / 2
+        Q = np.stack([A + W, A - W, B - W, B + W], 1)
+        col, row, n = q["cell"] % volume.CELLS, q["cell"] // volume.CELLS, volume.CELLS
+        UV = np.stack([np.stack([(col + u) / n, (row + v) / n], 1) for u, v in ((0.01, 0.01), (0.01, 0.99), (0.99, 0.99), (0.99, 0.01))], 1)
+        tint, dark = lin(sample(l["tracks"]["color"], t)), lin(np.array(l["shade"]))
+        env = (self.lit(P) + 0.5 * lin(rgb(S.get("color", "#FFFFFF"))) * keyed(S.get("strength", 1), t)) * l["sunlit"] + (1 - l["sunlit"])  # smoke takes the light of the sun from all sides, a card only what faces it
+        C = np.zeros((len(P), 4, 4))
+        C[..., 3] = q["op"][:, None]
+        for i, (L, _) in enumerate(e["ends"]):
+            C[:, 2 * i:2 * i + 2, :3] = ((dark + (1 - dark) * np.minimum(L, 1)[:, None]) * np.maximum(L, 1)[:, None] * tint * env)[:, None]
+        C[..., 3] *= l["body"]
+        self._sheet_quads(l["asset"], Q, UV, C, 0.0)
+        G = np.stack([g for _, g in e["ends"]], 1)
+        most = np.maximum(G.max((1, 2)), 1e-6)[:, None, None]
+        G, shines = lin(G / most) * most, most[:, 0, 0] > 0.01
+        if shines.any():  # light in the smoke is added over it: one more picture of the same piece
+            C2 = np.zeros((int(shines.sum()), 4, 4))
+            C2[:, 0:2, :3], C2[:, 2:4, :3] = G[shines, 0][:, None], G[shines, 1][:, None]
+            C2[..., 3] = q["op"][shines][:, None]
+            self._sheet_quads(l["asset"], Q[shines], UV[shines], C2, 1.0, 0.05)
+
     def _water(self, q, vp, clip):
         l, D, i, dt, t = q
-        k, c, tr = ("liquid", l["asset"], i), self.ctx, l["tracks"]
+        k, c, tr = ("liquid", l["id"], i), self.ctx, l["tracks"]
         if k not in self.meshes_gl:
-            for old in [x for x in self.meshes_gl if x[0] == "liquid" and x[1] == l["asset"]]:  # one moment at a time is enough
+            for old in [x for x in self.meshes_gl if x[0] == "liquid" and x[1] == l["id"]]:  # one moment at a time is enough
                 for b in self.meshes_gl.pop(old)[1:]:
                     b.release()
             V, T = D["frames"][i]
+            if D["own"]:  # of size 1: it gets its size and its turn here
+                r = self.placed(l, t).r.T.astype(np.float32)
+                V = np.hstack([V[:, :3] @ r * l["size"], V[:, 3:6] @ r, V[:, 6:9] @ r * l["size"], V[:, 9:]]).astype(np.float32)
             vb, ib = c.buffer(V.astype("f4").tobytes()), c.buffer(T.astype("i4").tobytes())
             self.meshes_gl[k] = (c.vertex_array(self.p["liquid"], [(vb, "3f 3f 3f 1f", "in_pos", "in_nrm", "in_vel", "in_foam")], ib), vb, ib)
         at = self.placed(l, t).p
@@ -1328,7 +1412,7 @@ class Cinema(Stage):
         if "u_lp" in p:
             p["u_lp"].write(lp.astype("f4").tobytes())
         C = lambda n: lin(sample(tr[n], t))
-        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_thick=1.0 if D.get("thick") else 0.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6), u_shadowOn=0.0)
+        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_thick=1.0 if D.get("thick") else 0.0, u_fine=min(4.0, max(1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0)
         p["u_phase"].write(np.array([3.7, 19.1], "f4").tobytes())
         face, tear = self._face(l, D, t)
         self.uni(p, u_face=(*(face[0] - at), face[1]), u_tear=tear)

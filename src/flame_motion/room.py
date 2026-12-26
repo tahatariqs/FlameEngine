@@ -4,12 +4,15 @@ Needs the optional `moderngl` package. Without it `look.snapshot` draws the same
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
@@ -263,8 +266,77 @@ def shaken(f, shot):
     return cam
 
 
-def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int, fx: bool) -> list[dict]:
-    """One worker: works out some shots, films each into its own piece, and gives back what happens in them."""
+def _sum(h, x, known: dict) -> None:
+    """Adds anything a picture is made of to a checksum: numbers, tables, meshes, objects."""
+    if isinstance(x, np.ndarray):
+        h.update(str((x.dtype, x.shape)).encode())
+        h.update(np.ascontiguousarray(x).tobytes() if x.dtype != object else repr(x.tolist()).encode())
+    elif isinstance(x, (str, bytes, int, float, bool, type(None), np.generic)):
+        h.update((repr(x) if not isinstance(x, bytes) else x.hex()).encode() + b";")
+    elif isinstance(x, dict):
+        for k in x:
+            _sum(h, k, known), _sum(h, x[k], known)
+        h.update(b"}")
+    elif isinstance(x, (set, frozenset)):
+        _sum(h, sorted(map(repr, x)), known)
+    elif isinstance(x, (list, tuple)):
+        big = any(isinstance(q, np.ndarray) for q in x) and not isinstance(x, CF)
+        if big and id(x) in known:
+            h.update(known[id(x)][0])
+            return
+        g = hashlib.sha256() if big else h
+        for q in x:
+            _sum(g, q, known)
+        for name in ("uv", "picture"):  # cloth with a picture on it
+            if getattr(x, name, None) is not None:
+                _sum(g, getattr(x, name), known)
+        g.update(b"]")
+        if big:
+            known[id(x)] = g.digest(), x  # kept, so that its number is not given to another
+            h.update(g.digest())
+    elif isinstance(x, Path):
+        _sum(h, [str(x), x.stat().st_size, x.stat().st_mtime_ns] if x.exists() else str(x), known)
+    elif hasattr(x, "tobytes"):  # a picture
+        h.update(x.tobytes())
+    elif hasattr(x, "__dict__") or hasattr(x, "__slots__"):
+        _sum(h, vars(x) if hasattr(x, "__dict__") else [getattr(x, n, None) for n in x.__slots__], known)
+    else:
+        h.update(repr(x).encode())
+
+
+def _makers() -> str:
+    """The code and the body, clothes and faces a picture is drawn with."""
+    import flame
+
+    from flame import rigs
+    here, h = [Path(flame.__file__).parent, Path(__file__).parent], hashlib.sha256()
+    for f in sorted(q for d in here for q in d.rglob("*") if q.suffix in (".py", ".glsl", ".json")):
+        h.update(f.name.encode() + f.read_bytes())
+    for f in sorted(q for q in rigs.folder().rglob("*") if q.is_file()) if rigs.folder().is_dir() else ():
+        h.update(f"{f.name} {f.stat().st_size} {f.stat().st_mtime_ns};".encode())
+    return h.hexdigest()
+
+
+def shot_key(f, shot, over, cam, how: list) -> str:
+    """What the pictures of a shot depend on. The same key is the same film, whatever else in the script has changed."""
+    from .look import scene_shapes
+    w, h, fps, n = how[:4]
+    c, known, seen = hashlib.sha256(json.dumps(how).encode()), {}, set()
+    _sum(c, [f.stage, f.light, shot.name, over and {k: v for k, v in over.plan.items() if k != "id"}, over and over.own, over and {k: q.get("files") for k, q in (getattr(over, "built", None) or {}).items()}], known)
+    for i in range(n):
+        t = shot.to_shot(i / fps)
+        k = shot.drawing(t)
+        gone = shot.away(k)
+        if frozenset(gone) not in seen:
+            seen.add(frozenset(gone))
+            _sum(c, standing(f, gone) if over else [f.props, sorted(gone)], known)
+        _sum(c, [cam(t) if cam else f.camera(shot, t), shot.lit(t), shot.sun(t), _went(shot, k, t) if cam else 0, list(scene_shapes(shot, k, t, lines=not (over and over.plan["layers"])))], known)
+    return c.hexdigest()[:40]
+
+
+def _shots(script: str, numbers: list[int], folder: str, notes: str, w: int, h: int, fps: int, fx: bool, makers: str = "", draft: bool = False) -> list[dict]:
+    """One worker: works out some shots, films each into its own piece, and gives back what happens in them. A shot that is as it was before is not
+    drawn again: the pieces stay in the folder under a name that says what they depend on, and `notes`/NNNN.txt tells which one a shot is."""
     os.environ["LP_NUM_THREADS"] = "1"
     from . import kept
     from .moments import in_film
@@ -275,18 +347,49 @@ def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: in
         s.solve()
         out += in_film(f, s)
         over, cam = effects(f, s, Path(script).parent, fx), shaken(f, s) if fx else None  # without effects the camera is calm, so that the movement can be judged
+        if draft and over is not None:
+            over.smooth = 0
+        n0, n1 = round(s.start * fps), round((s.start + s.length) * fps)
+        told = Path(notes) / f"{k:04d}.txt"
+        done = Path(folder) / f"{shot_key(f, s, over, cam, [w, h, fps, n1 - n0, fx, makers, draft])}.mp4"
+        if done.is_file():
+            done.touch()
+            told.write_text(f"{done.name} {n1 - n0} {n1 - n0} 0")
+            continue
         room = room or (Room(w, h) if over is None else None)
-        piece = Path(folder) / f"{k:04d}.mp4"
+        piece = done.with_name(f"{done.stem}.{os.getpid()}.part.mp4")
         p = subprocess.Popen([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "17", "-preset", "fast", "-threads", "1",
                               "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", str(piece)], stdin=subprocess.PIPE)
-        n0, n1 = round(s.start * fps), round((s.start + s.length) * fps)
         for i in range(n1 - n0):
+            if i % 6 == 0:
+                told.write_text(f"{done.name} {i} {n1 - n0} 1")
             t = s.to_shot(i / fps)
             p.stdin.write(picture(room, f, s, t, cam=cam and cam(t), over=over, size=(w, h), before=cam(s.to_shot((i - 1) / fps)) if cam and i and not any(s.to_shot((i - 1) / fps) < x <= t for x in s.jumps) else None).tobytes())
         p.stdin.close()
         if p.wait():
             raise FlameError("ffmpeg could not write the film.", "film", str(piece))
+        os.replace(piece, done)
+        told.write_text(f"{done.name} {n1 - n0} {n1 - n0} 1")
     return out
+
+
+def _told(notes: Path) -> dict[int, list]:
+    """How far the shots are: {number: [name of the piece, pictures done, pictures, drawn now or as before]}."""
+    out = {}
+    for q in notes.glob("[0-9]*.txt"):
+        words = q.read_text().split()
+        if len(words) == 4:
+            out[int(q.stem)] = [words[0], *map(int, words[1:])]
+    return out
+
+
+def _forget(folder: Path, keep_mb: int = 900) -> None:
+    """Keeps the pieces that were used last, up to a size."""
+    total = 0
+    for q in sorted(folder.glob("*.mp4"), key=lambda q: -q.stat().st_mtime):
+        total += q.stat().st_size
+        if total > keep_mb << 20 or (".part." in q.name and time.time() - q.stat().st_mtime > 86400):
+            q.unlink(missing_ok=True)
 
 
 def _beside(shot, t: float):
@@ -365,12 +468,14 @@ def boards(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 27
     return made
 
 
-def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None) -> Path:
+def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None, draft: bool = False) -> Path:
     """The whole fight, or some of its shots, as one film without sound. `fx` = with the shaking camera and the effects of Flame FX, where that is installed: always
-    look at the movement without them first. Next to the film goes moments.json: what happens when, for the sound."""
-    import json
+    look at the movement without them first. Next to the film goes moments.json: what happens when, for the sound. Shots that did not change since the last
+    film of the same kind are taken over from it. `draft` = rough edges, for a quick look."""
     import multiprocessing
-    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures import ProcessPoolExecutor, wait
+
+    from flame.project import Project
 
     from . import fight, kept
     if not shutil.which("ffmpeg"):
@@ -378,21 +483,46 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     f = fight.load(Path(script))
     ks = sorted(only if only is not None else range(len(f.shots)), key=lambda k: -f.shots[k].length)
     cores = max(1, min(8, os.cpu_count() or 2))
-    work = tempfile.mkdtemp(prefix="flame-fight-")
+    try:
+        keep = Project.find(Path(script).parent).state / "tmp" / "fight"
+    except FlameError:
+        keep = out.parent / ".pieces"
+    work = keep / f"{f.id}"
+    work.mkdir(parents=True, exist_ok=True)
+    notes = Path(tempfile.mkdtemp(prefix="flame-fight-"))
     out.parent.mkdir(parents=True, exist_ok=True)
+    makers, whole = _makers(), sum(round((f.shots[k].start + f.shots[k].length) * fps) - round(f.shots[k].start * fps) for k in ks)
+    began, last = time.time(), 0.0
+    say(f"Filming {whole} pictures in {len(ks)} shots at {w}x{h}. Shots that did not change since the last film are not drawn again.")
     try:
         with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
             kept.ready(pool, script, f, ks)
-            jobs = [pool.submit(_shots, str(script), [k], work, w, h, fps, fx) for k in ks]
+            jobs = [pool.submit(_shots, str(script), [k], str(work), str(notes), w, h, fps, fx, makers, draft) for k in ks]
+            left = set(jobs)
+            while left:
+                over, left = wait(left, timeout=5, return_when="FIRST_EXCEPTION")
+                if any(j.exception() for j in over):
+                    for j in left:
+                        j.cancel()
+                    break
+                if left and time.time() - last > 20:
+                    now, last = _told(notes), time.time()
+                    new, old = sum(q[1] for q in now.values() if q[3]), sum(q[1] for q in now.values() if not q[3])
+                    if new + old:
+                        pace = (time.time() - began) / max(1, new)
+                        say(f"  {new + old} of {whole} pictures" + (f", {old} of them as before" if old else "") + (f", about {max(1, round((whole - new - old) * pace / 60))} min to go at most" if new > 8 else ""))
             seen = sorted((m for j in jobs for m in j.result()), key=lambda m: m["t"])
         out.with_name(out.stem + ".moments.json").write_text(json.dumps({"fight": f.id, "place": f.where, "seconds": round(f.seconds, 4), "cuts": [round(s.start, 4) for s in f.shots], "moments": seen}, indent=0) + "\n", "utf-8")
-        rows = "".join(f"file '{(Path(work) / f'{k:04d}.mp4').as_posix()}'\n" for k in sorted(ks))
-        (Path(work) / "all.txt").write_text(rows)
-        r = subprocess.run([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(Path(work) / "all.txt"), "-c", "copy", "-movflags", "+faststart", str(out)], capture_output=True, text=True)
+        now = _told(notes)
+        (notes / "all.txt").write_text("".join(f"file '{(work / now[k][0]).as_posix()}'\n" for k in sorted(ks)))
+        r = subprocess.run([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(notes / "all.txt"), "-c", "copy", "-movflags", "+faststart", str(out)], capture_output=True, text=True)
         if r.returncode:
             raise FlameError("ffmpeg could not write the film.", "film", r.stderr[-300:])
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(notes, ignore_errors=True)
+    new = sum(1 for q in now.values() if q[3])
+    say(f"  {new} of {len(ks)} shots drawn, the rest as before, in {time.time() - began:.0f} s")
+    _forget(work)
     return out
 
 

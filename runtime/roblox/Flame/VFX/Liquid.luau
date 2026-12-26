@@ -1,6 +1,7 @@
--- Simulated water, played as a short run of baked meshes: one is visible at a time, like the pages of a flip book.
--- The meshes come from an import of art/<asset>-frames.glb at FlameEffects/<effect>/Templates/<asset>-frames. Until that is
--- there the painted splashes around it carry the moment, and this layer shows nothing.
+-- Simulated liquid, played as a short run of baked meshes: one is visible at a time, like the pages of a flip book.
+-- The best ones come from an import of art/<asset>-frames.glb at FlameEffects/<effect>/Templates/<asset>-frames. Until that
+-- is there, a lighter run is built from the package where the game allows editable meshes; where it does not, the painted
+-- splashes around it carry the moment and this layer shows nothing. A part called f07 is the seventh moment.
 local Curve = require(script.Parent.Parent.Core.Curve)
 local Meshes = require(script.Parent.Meshes)
 
@@ -19,10 +20,13 @@ function Liquid.liquid(cast: any, layer: any, live: any)
 		return a.name < b.name
 	end)
 	local folder, tr, pages = cast:folder(), layer.tracks, {}
-	for i, entry in frames do
+	local size = layer.size or 1
+	for _, entry in frames do
+		local i = (tonumber(string.match(entry.name, "%d+")) or 0) + 1
 		local p = Meshes.clone(entry, live.scope, folder)
 		p.Material, p.Transparency = Enum.Material.Glass, 1
-		pages[i] = { part = p, offset = entry.offset }
+		p.Size = entry.size * size
+		pages[i] = { part = p, offset = entry.offset.Rotation + entry.offset.Position * size }
 	end
 	local shown = 0
 	return {

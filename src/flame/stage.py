@@ -358,7 +358,7 @@ class Stage:
         for q in l["pieces"]:
             r = choreo.eval_piece(q, l, t - l["start"])
             if r:
-                pos, rot, k = r
+                pos, rot, _, k = r
                 col = sample(l["tracks"]["color"], t) if "color" in l["tracks"] else l["tint"][q["c"]]
                 self._piece(c, l, CF(f.at(pos), f.r @ rot), np.array(q["s"]) * k, col, mesh, 1.0 if l["material"] == "Neon" else 0)
 
@@ -369,10 +369,10 @@ class Stage:
         for q in l["pieces"]:
             r = choreo.eval_piece(q, {**l, "gravity": l["gravity"] * q["g"]}, t - l["start"])
             if r is None:
-                r = (np.array(q["o"]), np.eye(3), 1.0) if t - l["start"] < q["d"] else None
+                r = (np.array(q["o"]), np.eye(3), 1.0, np.ones(3)) if t - l["start"] < q["d"] else None
             if r is None:
                 continue
-            pos, rot, k = r
+            pos, rot, _, k = r
             if "normal" in l:
                 off, H = choreo.half_pose(q, l, t)
                 pos, rot = H @ pos + off, H @ rot

@@ -105,6 +105,16 @@ class Element:
         """Its liquid flung apart: thick ropes that bead and tear, with a wet light on them."""
         return self.s.flipbook("liquid-burst", 1024, 4, seconds, self._ramp(), seed=seed)
 
+    @property
+    def wet(self) -> bool:
+        """Water, blood and poison are liquids: their hits, finishes and throws are simulated in three dimensions."""
+        return self.name in ("water", "blood", "poison")
+
+    def pour(self, at, where, kind="burst", size=16, **k) -> str:
+        """Real 3D liquid of this element: `s.liquid` in its own colours and as thick as it is. Every element has it; blood is thicker than water, poison is slime, fire is lava."""
+        thick, glow = {"water": (0.0, 0.24), "blood": (0.3, 0.08), "poison": (0.5, 0.5), "fire": (0.6, 2.6), "shadow": (0.3, 0.6), "light": (0.1, 3.0), "lightning": (0.0, 2.2)}.get(self.name, (0.0, 0.3))
+        return self.s.liquid(at, where, kind, size, **{"palette": self.pal, "thick": thick, "glow": glow, **k})
+
     # -- what it does ----------------------------------------------------------------------------------------------------
     def trail(self, at, path, power=1.0, width=None, lasts=0.5, rise=None) -> None:
         """Its body streams where something went, in the world: a sword, a fist, a flying thing. path = [(seconds from `at`, place)] or, for a blade,
@@ -158,16 +168,18 @@ class Element:
         """A sword cut in this element, facing the viewer: a hard inked crescent, and the element itself racing along the same arc, thrown off and dying
         slowly after it. `angle` turns it on the screen (0 = an arch, 90 = upright, 180 = a bowl)."""
         s, t, S = self.s, self.s.time(at), size
-        s.ink_slash(t, where, S, angle, seconds, self.pal if not self.black else "violet", power, flip, thick=0.13 if not self.black else 0.18, shards=self.black, front=0.5)
+        torn = {"fire": 1.0, "lightning": 1.0, "ice": 1.0, "wind": 0.8, "light": 0.7, "blossom": 0.4, "water": 0.25, "poison": 0.2, "blood": 0.1}.get(self.name)
+        s.ink_slash(t, where, S, angle, seconds, self.pal if not self.black else "violet", power, flip, thick=0.17 if torn is not None else 0.18, shards=self.black, front=0.5, torn=torn, bend=0.62 if torn is None else 0.90)
         c, a0, w = s._spot(where), math.radians(angle), -1 if flip else 1
         R, n = S * 0.46, 14
-        mid = (c[0] + math.sin(a0) * S * 0.24, c[1] - math.cos(a0) * S * 0.24)
+        low, tall = (0.24, 0.80) if torn is None else (0.36, 0.88)  # the stream runs along the back of the drawn cut
+        mid = (c[0] + math.sin(a0) * S * low, c[1] - math.cos(a0) * S * low)
         T = min(0.16, seconds * 0.4)
         path = []
         for i in range(n + 1):
             q = i / n
             a = math.radians(90 + angle) + w * math.radians(sweep) * (0.5 - q)
-            path.append((round(T * q, 4), (mid[0] + math.cos(a) * R * 1.04, mid[1] + math.sin(a) * R * 0.80, c[2] + 1.0 + 1.4 * math.sin(math.pi * q))))
+            path.append((round(T * q, 4), (mid[0] + math.cos(a) * R * 1.04, mid[1] + math.sin(a) * R * tall, c[2] + 1.0 + 1.4 * math.sin(math.pi * q))))
         self.trail(t + 0.02, path, power, S * 0.20, max(0.35, seconds * 1.1))
 
     def hit(self, at, where, power=1.0, size=None, floor=None, way=None) -> None:
@@ -181,8 +193,10 @@ class Element:
         else:
             T = 0.50 + 0.02 * S
             self.jets(t, where, S * 1.25, round(9 + 4 * power), T, floor)
-            if self.name in ("blood", "poison"):  # and the splash it makes in the air
-                s.film(t, T * 1.45, where, self.splat(0.9, 5), S * 2.3, angle=40, brightness=1.1, grow=1.2, front=-0.8, name=f"{self.name}-splat")
+            if self.wet:  # a real one, simulated: it flies apart in fingers and sheets, falls and runs out over the floor
+                self.pour(t, where, "burst", S * 1.45 if S < 18 else 26 + 0.25 * (S - 18), power=min(1.3, 0.85 + 0.15 * power))
+            if self.name in ("blood", "poison"):  # and the fine splash round it
+                s.film(t, T * 1.45, where, self.splat(0.9, 5), S * 2.0, angle=40, brightness=1.1, grow=1.2, front=-2.0, name=f"{self.name}-splat", importance=5)
             elif self.name == "shadow":  # and a cloud that blooms behind them
                 s.film(t + 0.03, T * 1.5, where, self.cloud_art(0.8, 5, "ink"), S * 1.7, angle=40, brightness=1.8 if self.black else 1.0, begin=0.34, grow=1.35, front=-0.8, opacity=[[0, 0], [0.05, 0.9], [T, 0.8], [T * 1.5, 0]], name=f"{self.name}-cloud", importance=6, low=False)
             s.star(t, where, S * 1.25, 0.16, p, power=2.2)
@@ -262,25 +276,29 @@ class Element:
         s.light(t, T, near(2.5, radius * 0.6), 5 * power, min(60, radius * 7), p.main)
         s.shake(t, 0.25 * power, T)
 
-    def unmake(self, who, at, seconds=1.6, power=1.0, way=(6, 3, -4)) -> None:
-        """Somebody comes apart into this element, from the head down: into petals, embers, drops of water or blood, sparks, smoke; ice shatters them. A white-hot outline of the body for a
-        blink, then the wind takes it along `way`. The stand-in is gone from then on (in the game, hide your real character at that moment)."""
+    def unmake(self, who, at, seconds=1.6, power=1.0, way=(6, 3, -4), up=False) -> None:
+        """Somebody comes apart into this element: into petals, embers, drops of water or blood, sparks, smoke; ice shatters them. It eats them from the head down (`up=True`: from the feet, their
+        face last) behind a glowing edge for half of `seconds`, while the wind takes along `way` what is gone. The stand-in is gone from then on (in the game, hide your real character at that moment)."""
         s, p, t = self.s, self.pal, self.s.time(at)
         if self.name == "ice":
             return s.shatter_body(who, t, p, power)
         T = min(seconds, s.seconds - t - 0.05)
-        s.dissolve(t, who, T, "up", p, 700 if self.name != "blossom" else 260, power=0.8 * power)
+        E = 0.5 * T
+        for a in s.actors:
+            if a["binding"] == who:
+                a["visible"][1] = min(a["visible"][1], t + E)
+                a["eaten"] = {"at": [round(t, 3), round(t + E, 3)], "up": bool(up), "color": p.hot}
         c = s._place_at(who, t) if who != "caster" else s._spot((who, (0, 3, 0)))
         r, grain = stream(s.seed, "unmake", str(who), str(round(t, 3))), {"blossom": 4.0, "ice": 2.0, "shadow": 2.0}.get(self.name, 1.6)
-        for i, y in enumerate((1.7, 0.6, -0.6, -2.0)):  # it eats its way down, and each part flies off when its turn comes
-            d = T * 0.11 * i
+        for y in (2.0, 1.2, 0.3, -0.7, -1.7, -2.6):  # each part flies off when its turn comes
+            d = E * ((y + 3.4) if up else (3.0 - y)) / 6.4
             spot = (round(c[0], 3), round(c[1] + y, 3), round(c[2], 3))
-            self.bits(t + d, None, spot, 1.5, power, T * 0.75, burst=int(26 * power), grain=grain)
-            self.bits(t + d, max(0.1, T * 0.35), spot, 1.8, 1.3 * power, T * 0.7, grain=grain)
+            self.bits(t + d, None, spot, 1.4, power, T * 0.75, burst=int(20 * power), grain=grain)
+            self.bits(t + d, max(0.1, T * 0.25), spot, 1.7, 1.2 * power, T * 0.7, grain=grain)
         for i in range(3):  # and streams of it carry them away
-            a, y = r.uniform(-1, 1), 1.6 - 1.7 * i
+            a, y = r.uniform(-1, 1), (1.6 - 1.7 * i) * (-1 if up else 1)
             path = [(T * 0.50 * k / 8, (c[0] + way[0] * (k / 8) ** 1.3 * 1.6 + 1.2 * math.sin(k * 0.9 + 2 * i), c[1] + y + way[1] * (k / 8) * (1.4 + 0.3 * a) + 0.8 * math.sin(k * 1.3 + i), c[2] + way[2] * (k / 8) * 1.4 + 1.2 * math.cos(k * 0.8 + 2 * i))) for k in range(9)]
-            self.trail(t + 0.08 + 0.10 * i, path, 0.8 * power, 1.5, T * 0.42, 1.5)
+            self.trail(t + E * (0.25 + 0.25 * i), path, 0.8 * power, 1.5, T * 0.42, 1.5)
         s.light(t, T * 0.7, (c[0], c[1], c[2] + 2), 8 * power, 34, p.main)
 
     def sever(self, who, at, open=0.5, angle=28, eye=None, power=1.0, lasts=1.7, high=0.5) -> None:
@@ -293,9 +311,17 @@ class Element:
         T, spot = t + open, (round(c[0], 3), round(c[1] + high, 3), round(c[2] - 0.6, 3))
         left = min(lasts, s.seconds - T - 0.05)
         q, side = math.radians(angle), 1 if (eye is None or eye[2] > c[2]) else -1
-        self.bits(T, None, spot, 1.6, power, min(0.9, left), burst=int(46 * power), grain=grain)
-        self.bits(T + 0.04, max(0.1, left * 0.6), spot, 1.4, 1.5 * power, min(1.0, left * 0.7), grain=grain)
-        for i in range(4):  # it shoots out along the cut, to both sides, and falls
+        look = (c[0], c[1], c[2] + 14) if eye is None else eye  # what sprays goes behind them: two halves with a gap between them are the picture, nothing may lie over it
+        away = [(c[0] - look[0]), (c[2] - look[2])]
+        far = math.hypot(*away) or 1.0
+        away = [2.2 * x / far for x in away]
+        self.bits(T, None, (round(spot[0] + away[0], 3), spot[1], round(spot[2] + away[1], 3)), 1.6, power, min(0.9, left), burst=int(30 * power), grain=grain)
+        if left > 0.7:
+            self.bits(T + 0.40, max(0.1, left * 0.5), (round(spot[0] + away[0], 3), spot[1], round(spot[2] + away[1], 3)), 1.4, 1.2 * power, min(1.0, left * 0.6), grain=grain)
+        s.light(T - 0.12, min(1.1, left + 0.1), (round(c[0] - away[0] * 1.8 + 2.5, 3), round(c[1] + 3.5, 3), round(c[2] - away[1] * 1.8, 3)), 4.0, 15, "#FFF0E2")  # so that it can be read on a dark night
+        s.light(T - 0.12, min(1.1, left + 0.1), (round(c[0] + away[0] * 1.6, 3), round(c[1] + 4.0, 3), round(c[2] + away[1] * 1.6, 3)), 6.0, 13, self.pal.hot)
+        spot = (round(spot[0] + 0.45 * away[0], 3), spot[1], round(spot[2] + 0.45 * away[1], 3))
+        for i in range(2):  # it shoots out along the cut, to both sides, and falls
             k, w = (1, -1, 1, -1)[i] * side, 0.6 + 0.25 * i
             path = [(0.030 * j, (spot[0] + k * math.cos(q) * j * 0.95 * w, spot[1] + k * side * math.sin(q) * j * 0.95 * w + 0.24 * j * (1 + 0.5 * i) - 0.040 * j * j, spot[2] - 0.12 * j * (i - 1.5))) for j in range(11)]
             self.trail(T + 0.03 * i, path, 0.9 * power, 1.5 - 0.2 * i, min(0.55, left * 0.5))
@@ -307,7 +333,23 @@ class Element:
     def throw(self, at, a, b, width=6.0, seconds=0.9, power=1.0) -> None:
         """A roaring stream of it from one place to another, that ends in a hit."""
         s, t = self.s, self.s.time(at)
-        s.breath(t, seconds, a, b, width, self.pal if not self.black else self._ramp(), power) if self.name in ("fire", "poison", "ice", "shadow", "wind", "water") else s.ray(t, seconds, a, b, width * 0.7, self.pal, power)
+        if self.name in ("blood", "blossom"):  # neither burns nor shines: thick gushes, one after the other, each on a way of its own
+            A, B, n, r = s._spot(a), s._spot(b), 8, stream(s.seed, "gush")
+            L = math.dist(A, B) or 1.0
+            side = ((B[2] - A[2]) / L, 0.0, -(B[0] - A[0]) / L)
+            fly = min(0.24, 0.06 + L / 160)
+            count = max(4, round(seconds / 0.11))
+            for i in range(count):
+                k, out, up = i * (seconds - fly) / count, r.uniform(-0.55, 0.55) * width, r.uniform(-0.35, 0.60) * width
+                path = [(round(fly * q / n, 4), tuple(A[j] + (B[j] - A[j]) * q / n + (side[j] * out + (up if j == 1 else 0)) * math.sin(math.pi * q / n) for j in range(3))) for q in range(n + 1)]
+                self.trail(t + k, path, power * (1.2 - 0.1 * (i % 3)), width * (0.95 - 0.13 * (i % 4)), 0.34)
+            self.bits(t, seconds, a, width * 0.35, power)
+        elif self.name in ("fire", "poison", "ice", "shadow", "wind", "water"):
+            s.breath(t, seconds, a, b, width, self.pal if not self.black else self._ramp(), power)
+        else:
+            s.ray(t, seconds, a, b, width * 0.7, self.pal, power)
+        if self.wet:
+            self.pour(t, a, "jet", toward=b, who=b if isinstance(b, str) and b != "caster" else None)
         self.hit(t + 0.22, b, 0.8 * power, width * 1.7)
 
     def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None, wound="crater") -> None:
@@ -342,7 +384,7 @@ class Element:
             s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
         s.shake(t + 0.12, 1.7 * power, 0.8)
         s.punch(t + 0.12, 0.8 * power, 0.35)
-        s.flash(t + 0.13, 0.5, 0.18, p.hot)
+        s.flash(t + 0.13, 0.5, 0.18, p.hot, veil=0.25)  # the ink frame was the white one
         if not wet and not sea and wound == "crater":
             s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
         rest = min(4.6, s.seconds - t - 0.4)
@@ -382,6 +424,36 @@ class Element:
                     self.bits(t + 0.5 + 0.35 * i, min(1.6, rest - 0.2), _over(ground, size * 0.55), size * 0.4, 1.2, 1.0)
 
 
+    def aftermath(self, where, size=18, power=1.0, age=0.0, at=0.0, seconds=None) -> None:
+        """What this element leaves where it struck, for the shots after the blow and the end of a scene: burnt ground that glows and smokes, frost and
+        broken ice, a pool that still spreads. `where` lies on the ground, `age` = seconds since the blow (it cools and burns out)."""
+        s, p, t = self.s, self.pal, self.s.time(at)
+        T, c, old = round((seconds or s.seconds - t) - 0.02, 3), s._spot(where), min(1.0, age / 9.0)
+        if T < 0.1:
+            return
+        r = stream(s.seed, "aftermath", str(round(c[0] + c[2], 1)))
+        flat = lambda k: (c[0] + r.uniform(-k, k) * size, c[1], c[2] + r.uniform(-k, k) * size)
+        if self.name in ("fire", "lightning", "light"):
+            art = s.paint("scorch", 1024, [p.dark, p.main, p.hot, "#FFFFFF"], seed=2, glow=round(0.95 - 0.75 * old, 1))
+            s.add("card", t, T, _over(c, 0.07), "scorch", asset=art, rotation=[0, round(float(r.uniform(0, 360)), 1), 0], size=[size * 1.7] * 2, opacity=1, color="#FFFFFF", brightness=[[0, 1.7 - 0.7 * old], [T, 1.5 - 0.7 * old]], blend="alpha", importance=8)
+            for i in range(round((4 if self.name == "fire" else 0) * (1 - old))):
+                s.fire(t, T, flat(0.36), size * (0.20, 0.10, 0.15, 0.08)[i] * (1.1 - 0.5 * old), p, 0.9, seed=3 + i % 2)
+            if self.name == "fire":
+                s.embers(t, T, c, round(26 * (1.2 - old)), (size, 1, size), 0.26, [p.hot, p.main])
+                s.puff(t, _over(c, 0.6), size * 0.10, 5, (0.4, 1.6), min(T, 2.5), "#2A2424", 0.45, rise=2.2)
+            if self.name == "lightning" and T > 0.4:
+                s.bolts(t + T * 0.3, 0.3, _over(c, 1.0), size * 0.45, 4, p)
+            s.light(t, T, _over(c, size * 0.12), (2.6 if self.name == "fire" else 1.2) * (1 - 0.8 * old) * power, min(60, size * 1.5), p.main)
+        elif self.name == "ice":
+            s.frost(t, T, c, size * 2.0, p)
+            s.crystals(t, c, size * 1.2, 10, T, size * 0.16, palette=p, wave=0.0)
+        elif self.name in ("blood", "poison", "water") or self.black:
+            s.lake(t, T, c, size * 0.8, p if not self.black else "violet", 0.45, 0.03, rings=2)
+        elif self.name == "blossom":
+            self.bits(t, T, _over(c, 1.5), size * 0.3, 0.6, 1.6)
+        else:
+            s.veins(t, T, c, size * 1.4, p, 0.5 * (1 - old), accent=False, grow=0.02)
+
     def _crown(self, t, where, ground, size, power) -> None:
         """The one big shape a finish is remembered by. Every element has its own, so that no two of them look like the same burst in another colour."""
         s, p = self.s, self.pal
@@ -394,11 +466,13 @@ class Element:
             s.crystal(t + 0.02, min(left, 5.0), _over(ground, 0, -size * 0.30), size * 0.95, size * 0.2, palette=p)
         elif self.name == "water":
             s.geyser(t, _over(ground, 0, -size * 0.1), size * 1.35, size * 0.36, 1.7, power, p)
+            if "water" not in s.set:
+                self.pour(t, ground, "crown", min(size * 0.75, 32))
             s.splash(t + 0.05, ground, size * 1.5, size * 0.55, 1.4, 1.2 * power, p)
             s.splash(t + 1.5, ground, size * 1.0, size * 0.25, 0.9, 0.8 * power, p)
         elif self.name in ("blood", "poison"):
-            s.film(t, 1.05, where, self.splat(1.05, 3), size * 2.1, angle=20, brightness=1.15, grow=1.25, front=-1.5)
-            s.film(t + 0.05, 0.85, where, self.splat(1.05, 8), size * 1.35, angle=-70, brightness=1.0, grow=1.3, front=1.0)
+            s.film(t, 1.05, where, self.splat(1.05, 3), size * 2.1, angle=20, brightness=1.15, grow=1.25, front=-3.5)
+            self.pour(t + 0.02, ground, "crown", min(size * 0.72, 30))
             s.splash(t + 0.03, ground, size * 1.25, size * 0.62, 1.5, power, p, wet=self._ramp())
             for i, a in enumerate((-64, -28, 8, 41, 72)):  # ropes of it that are flung up, hang and fall
                 q = math.radians(a)

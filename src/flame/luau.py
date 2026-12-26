@@ -107,3 +107,44 @@ def split_module(v: dict, name: str, header: str, lists=("layers", "events"), mo
 def compact_module(v, header: str) -> str:
     """For bulk vertex data: one line per top-level entry."""
     return "--!nocheck\n" + "".join(f"-- {x}\n" for x in header.splitlines()) + "return " + value(v, 0, 10**9) + "\n"
+
+
+def data_modules(v: dict, name: str, header: str, most: int = LETTERS) -> dict[str, str]:
+    """{script name: source} for bulk data such as meshes and pictures. What is too long for one script is cut into `name__2`, `name__3` ... (two lines, because a mesh may itself be called `rock-2`), and put together again when `name` is required."""
+    whole = compact_module(v, header)
+    if len(whole) <= most:
+        return {name: whole}
+    head, room = "".join(f"-- {x}\n" for x in header.splitlines()), most - 2000
+    parts, size = [[]], 0
+
+    def bare(x, at):
+        nonlocal size
+        if isinstance(x, dict):
+            return {k: bare(q, [*at, k]) for k, q in x.items()}
+        if not isinstance(x, (list, str)) or len(x) < 400:
+            return x
+        items = [value(q, 0, 10**9) for q in x] if isinstance(x, list) else None
+        i = 0
+        while i < len(x):
+            if size > room - 5000:
+                parts.append([])
+                size = 0
+            j, n = i, 0
+            if items is None:
+                j = min(len(x), i + (room - size) // 2)  # a letter may need a mark before it
+                text = string(x[i:j])
+            else:
+                while j < len(x) and size + n + len(items[j]) + 2 < room:
+                    n += len(items[j]) + 2
+                    j += 1
+                text = "{ " + ", ".join(items[i:j]) + " }"
+            row = f"{{ at = {value(at, 0, 10**9)}, v = {text} }}"
+            parts[-1].append(row)
+            size += len(row) + 3
+            i = j
+        return "" if items is None else []
+    left = bare(v, [])
+    out = {f"{name}__{i + 2}": f"--!nocheck\n{head}return {{\n" + "".join(f"\t{x},\n" for x in p) + "}\n" for i, p in enumerate(parts)}
+    out[name] = (f"--!nocheck\n{head}local data: any = {value(left, 0, 10**9)}\nfor i = 2, {len(parts) + 1} do\n\tfor _, piece in require(script.Parent:WaitForChild({string(name + '__')} .. i)) :: any do\n\t\tlocal home, last = data, #piece.at\n"
+                 "\t\tfor k = 1, last - 1 do\n\t\t\thome = home[piece.at[k]]\n\t\tend\n\t\tlocal key = piece.at[last]\n\t\tif type(piece.v) == \"string\" then\n\t\t\thome[key] ..= piece.v\n\t\telse\n\t\t\ttable.move(piece.v, 1, #piece.v, #home[key] + 1, home[key])\n\t\tend\n\tend\nend\nreturn data\n")
+    return out

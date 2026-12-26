@@ -375,12 +375,13 @@ def _closest(a, b, c, d) -> tuple[np.ndarray, np.ndarray]:
 
 LASTS = {"wall", "slam", "blast", "scar"}  # what a place never gets over: the hole is there in every shot that comes after
 AFTER = 2.4  # seconds in which what a blow has thrown up is still in the air
+BURNT = {"finish", "burnt"}  # ground that a great blow has opened: it goes on glowing and cools
 OVER = {"thread", "string", "impact", "sever", "burn", "pool", "scar", "steam", "clash", "swing"}  # what the next shot has by itself, or what is over with the cut
 
 
 def _marks(s) -> list[dict]:
     """The holes a shot leaves behind. Working out a shot takes seconds and every later one asks, so the answer is kept for the next time."""
-    if not any(_kind(h["id"]) in LASTS for h in s.hits + s.own):
+    if not any(_kind(h["id"]) in LASTS | BURNT for h in s.hits + s.own):
         return []
     import hashlib
     import json
@@ -398,6 +399,12 @@ def _marks(s) -> list[dict]:
         kept = None
     out = []
     for m in moments(s):
+        if m["kind"] in BURNT:  # a finish, or ground marked as burnt: Flame FX draws what is left of it, in the element it was made of
+            fl = m.get("floor", m["at"][1])
+            if m["at"][1] - fl < 9:
+                out.append({"kind": "burnt", "was": m["kind"], "t": 0.0, "at": [m["at"][0], fl + 0.02, m["at"][2]], "normal": [0.0, 1.0, 0.0], "way": [0.0, 1.0, 0.0], "power": m["power"], "speed": 0.0, "surface": m.get("surface"), "floor": fl, "struck": m["t"],
+                            "older": m.get("age", 0.0), **{k: m[k] for k in ("made", "who", "size", "element", "hole") if m.get(k) is not None}})
+            continue
         if m["kind"] not in LASTS or m["kind"] == "blast" and m["at"][1] - m.get("floor", 0.0) > 3.5:
             continue
         up = abs(m["normal"][1]) > 0.5 or m["kind"] == "blast"
@@ -421,12 +428,12 @@ def scars(shot, since: float = 0.0) -> list[dict]:
     back = 0.0
     for s in reversed(f.shots[:f.shots.index(shot)]):
         for m in reversed(_marks(s)):
-            if back + s.seconds - m["struck"] <= since + 1e-6 and m["was"] != "scar":
+            if back + s.seconds - m["struck"] <= since + 1e-6 and m["was"] not in ("scar", "burnt"):
                 continue
             p = np.array(m["at"])
             if any(np.linalg.norm(p - q["at"]) < 4 for q in out) or not here or min(np.linalg.norm(p - q) for q in here) > 60:
                 continue
-            out.append(m)
+            out.append({**m, "age": round(m["older"] + back + s.seconds - m["struck"], 2)} if m["kind"] == "burnt" else m)
         back += s.seconds
     near = lambda m: min(np.linalg.norm(np.array(m["at"]) - q) for q in here) - 6 * m["power"]
     return sorted(out, key=near)[:7]

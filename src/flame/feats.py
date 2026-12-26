@@ -36,6 +36,85 @@ class Feats:
         from .kit import mix
         return ["#000000", mix(p.dark, "#000000", 0.80), mix(p.dark, "#000000", 0.45), mix(p.dark, p.main, 0.35), p.main, p.hot]
 
+    def liquid(self, at, where, kind="burst", size=16, seconds=None, palette=None, toward=None, until=None, who=None, power=1.0, lean=0.0, thick=0.0, glow=None, turn=None, variant=None, puddle=True, detail=64) -> str:
+        """REAL 3D LIQUID, simulated: it is thrown, tears into sheets and threads, falls, hits the floor and runs out. Water, blood, lava, slime, poison, milk: only the palette
+        differs. Needs no Blender; a run takes under a minute, once, and is kept for every size and colour. kind:
+          "burst"  something is hit and it flies to all sides   (`where` = the middle of the blow)
+          "crown"  something falls in: a torn ring and a column  (`where` = on the floor)
+          "pillar" a geyser out of the floor                     (on the floor)
+          "jet"    a hard stream from `where` at `toward`; `who` = the one it splashes against
+          "pour"   it falls from above onto `where`
+          "orb"    streams fly in and hold together as a trembling ball at `where`; at `until` it bursts
+          "whirl"  a spinning wall that climbs round whoever stands at `where`; at `until` it is flung out
+          "wave"   a wall that rushes over `where` toward `toward`, curls and breaks
+          "slash"  a crescent thrown from `where` toward `toward`
+        `size` = roughly how wide it gets, in studs: 8 a splash on a sword, 16 a hit, 40 fills the picture. `thick` 0.3 blood, 0.7 lava or slime. `glow` 2 to 4 for lava and magic."""
+        from . import flow3d
+        from .core import FlameError
+        from .kit import mix
+        if kind not in flow3d.KINDS:
+            raise FlameError(f"There is no liquid '{kind}'.", "unknown-kind", fix="Use one of " + ", ".join(flow3d.KINDS))
+        p, t, S = self.palette(palette or self.pal), self.time(at), float(size)
+        name = where if isinstance(where, str) and where not in ("root", "caster") else None
+        x, y, z = self._place_at(name, t) if name else self._spot(where)
+        q, sea = {"kind": kind, "variant": int(variant if variant is not None else self.rng.integers(0, 3)), "detail": int(detail)}, "water" in self.set
+        way = None
+        if toward is not None:
+            b = self._place_at(toward, t) if isinstance(toward, str) and toward not in ("root", "caster") else self._spot(toward)
+            way = (b[0] - x, b[2] - z)
+            far = math.hypot(*way)
+            if kind == "jet":
+                S = max(3.0, far / 2.72)
+                q |= {"aim": round(max(0.05, b[1] / S), 1)}
+        yaw = float(turn) if turn is not None else math.degrees(math.atan2(-way[0], -way[1])) if way and far > 0.1 else 0.0
+        ground, base = 0.0, flow3d.HIGH[kind]
+        if kind == "pour":
+            ground = y
+        elif base:  # it begins in the air: the floor of the simulation has to be the floor of the scene
+            up = y / S
+            if up > base + 0.45 or sea and up > 0.1:
+                q["floor"], ground = 0, y - base * S
+            else:
+                q["high"] = round(max(0.15, up), 1) if up > 0.15 else 0.15
+                ground = max(0.0, y - q["high"] * S)
+        else:
+            ground = y
+        if sea and ground < 0.5:
+            q["floor"] = 0  # it falls back into the sea
+        if who and kind in ("jet", "whirl", "wave"):
+            c = self._place_at(who, t) if who != "caster" else self._feet()
+            a = math.radians(yaw)
+            dx, dz = c[0] - x, c[2] - z
+            if kind == "jet":  # the space reaches 1.72 behind its middle
+                dx, dz = dx + math.sin(a) * 1.72 * S, dz + math.cos(a) * 1.72 * S
+            q |= {"personX": round((dx * math.cos(a) - dz * math.sin(a)) / S, 2), "personZ": round((dx * math.sin(a) + dz * math.cos(a)) / S, 2), "personRadius": round(1.5 / S, 2), "personHeight": round(5.4 / S, 2)}
+        if kind == "jet":
+            x, z = x - math.sin(math.radians(yaw)) * 1.72 * S, z - math.cos(math.radians(yaw)) * 1.72 * S
+        if kind == "slash":
+            x, z = x - math.sin(math.radians(yaw)) * 0.95 * S, z - math.cos(math.radians(yaw)) * 0.95 * S
+        span, free = flow3d.KINDS[kind][0], flow3d.KINDS[kind][5]
+        if until is not None and free:
+            q["loose"] = round(max(0.3, self.time(until) - t), 2)
+            span = span + max(0.0, q["loose"] - free)
+        if power != 1.0:
+            q["power"] = round(power, 1)
+        if lean:
+            q["lean"] = round(lean, 1)
+        if thick:
+            q["thick"] = round(thick, 1)
+        T = min(seconds or span, self.seconds - t - 0.02)
+        pace = span / (seconds or span)
+        deep = [mix(p.dark, "#000000", 0.62), mix(p.dark, p.main, 0.36 if thick else 0.42), mix(p.main, p.dark, 0.18) if thick else mix(p.main, p.hot, 0.25), mix(p.main, p.hot, 0.4) if thick else mix(p.hot, "#FFFFFF", 0.6)]
+        a = self.asset("liquid-flow", tint=",".join(deep), **q)
+        shine = glow if glow is not None else 0.10 if thick else 0.24
+        id = self.add("liquid", t, T, (round(x, 3), round(ground, 3), round(z, 3)), f"{kind}-liquid", asset=a, size=round(S, 3), rotation=[0, round(yaw, 1), 0], time=[[0, 0, "linear"], [T, round(T * pace, 3)]], deepColor=deep[0], midColor=deep[1], lightColor=deep[2], foamColor=deep[3], glow=shine, glowColor=p.main, foam=0.55 if thick else 1.0,
+                      opacity=[[0, 1], [T, 1]], importance=9)
+        lands = {"burst": 0.35, "crown": 0.5, "pillar": 0.9, "jet": 0.6, "pour": 0.55, "orb": 0.75, "whirl": 0.8, "wave": 0.6}.get(kind)
+        if puddle and lands and ground < 0.6 and q.get("floor", 1) and self.seconds - t - T * lands > 0.8:
+            d = min(self.seconds - t - T * lands - 0.02, T * (1 - lands) + 2.0)
+            self.puddle(t + T * lands, d, (x, ground, z) if kind != "jet" else tuple(b[:1]) + (0, b[2]), S * (1.5 if kind != "jet" else 0.8), p)
+        return id
+
     def great_wave(self, at, seconds, a, b, height=30, width=64, breaks=None, palette=None, power=1.0, floor=0.0) -> float:
         """A giant wave: the water swells at `a`, rears up into a wall, rolls toward `b`, its lip curls over with claws of foam and comes down on `b` at the moment
         `breaks` (default: 0.72 of the way), then runs out flat. A moving surface that changes shape, with streaks racing up its face, spray off its lip and foam at its foot. For
@@ -158,7 +237,7 @@ class Feats:
         tall = lambda k, h: [[0, [size * k * 0.05, h * 0.2, size * k * 0.05], "back-out"], [open_, [size * k, h, size * k]], [T - close, [size * k * 1.03, h, size * k * 1.03], "ease-in"], [T, [size * k * 0.02, h * 0.3, size * k * 0.02]]]
         if self.set.get("floor") is not None:  # the stage floor is really opened; in a game the runtime is handed the floor part to open
             self.set["floor"].setdefault("holes", []).append({"at": [round(x, 3), round(z, 3)], "radius": [[round(t, 3), 0], [round(t + open_, 3), size * 0.44], [round(t + T - close, 3), size * 0.45], [round(t + T, 3), 0]]})
-        self.holes.append((t, "root", [x, y, z], size * 0.44, D))
+        before = len(self.layers)
         self.add("shape", t, T, (x, y - D, z), "gate-throat", asset=self.asset("flare-ring", base=0.16, curve=0.6, uneven=0.0, tiles=2, around=72), skin=self.paint("water-fall", 1024, black, seed=9, torn=0.0, lean=2.0), blend="alpha", material="Neon", color="#FFFFFF", size=tall(1.0, D), spin=[[0, 0, "linear"], [T, 130 * T]],
                  scroll=[[0, [0, 0], "linear"], [T, [0, round(0.8 * T, 3)]]], opacity=[[0, 1], [T, 1]], brightness=1.3 * power, importance=8)
         self.add("card", t, T, (x, y - D * 0.96, z), "gate-deep", asset=self.glow_art, size=wide(0.5), color=p.main, opacity=[[0, 0.8], [T, 0.8]], brightness=1.6 * power, importance=5)
@@ -168,6 +247,7 @@ class Feats:
         self.whirlpool(t, T, (x, y - 0.45 * D, z), size * 0.92, p, 0.8 * power)  # down in the throat, never over the people who stand in it
         self.pull(t, max(0.2, T - close), (x, y - 1, z), size * 1.5, 46 * power, p.hot)
         self.light(t, T, (x, y + 2.0, z), 7 * power, min(60, size * 2.2), p.main, [[0, 0], [open_, 8 * power], [T - close, 6 * power], [T, 0]])
+        self._ground_opens(t, (x, y, z), size * 0.44, D, before, until=t + T)
         self.dust(t, (x, y + 0.2, z), size * 0.35, 12, (size * 0.4, size * 1.6), 0.9)
         self.debris(t + 0.02, (x, y + 0.3, z), 22, (0.2, 1.1), (14, 40), 0.8, radius=size * 0.42, colors=p.rock)
         self.shake(t, 0.7 * power, 0.4)
@@ -201,19 +281,21 @@ class Feats:
         # up with a start, then down in jerks, each deeper, each let go a little
         keys, turn = [(0, (0, 0, 0)), (grab, (0, 0, 0), "expo-out"), (grab + 0.10, (0, 1.6, 0.4), "ease-in-out")], [(0, (0, 0, 0)), (grab, (0, 0, 0)), (grab + 0.10, (-14, 0, 6), "ease-in-out")]
         room = gone - grab - 0.22
+        last = room * (0.44 if pulls > 1 else 1.0)  # the last pull is the one people remember: it gets the most time
         for i in range(pulls):
-            q = grab + 0.22 + room * i / pulls
+            q = grab + 0.22 + ((room - last) * i / max(1, pulls - 1) if i < pulls - 1 else room - last)
+            span = last if i == pulls - 1 else (room - last) / (pulls - 1)
             deep = -1.0 - 3.6 * (i + 1) / pulls if i < pulls - 1 else -size * 0.85
-            keys += [(q, (0, keys[-1][1][1] + 0.25, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (0, deep, 0), "ease-in-out")]
-            if i == pulls - 1 and room / pulls > 0.24:  # the last of them is two hands that reach over the rim, and lose it
-                keys.insert(-1, (q + room / pulls * 0.62, (0, -5.4, 0), "ease-in"))
-            turn += [(q, (6 - 4 * i, 8 * (-1) ** i, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (-12, 14 * (-1) ** i, (-9, 9)[i % 2]), "ease-in-out")]
+            keys += [(q, (0, keys[-1][1][1] + 0.25, 0), "expo-out"), (q + min(0.13, span * 0.5) if i < pulls - 1 else gone, (0, deep, 0), "ease-in-out")]
+            if i == pulls - 1 and span > 0.24:  # the last of them is two hands that reach over the rim, and lose it
+                keys[-1:] = [(q + span * 0.30, (0, -4.6, 0), "linear"), (q + span * 0.74, (0, -5.5, 0), "ease-in"), keys[-1]]
+            turn += [(q, (6 - 4 * i, 8 * (-1) ** i, 0), "expo-out"), (q + min(0.13, span * 0.5) if i < pulls - 1 else gone, (-12, 14 * (-1) ** i, (-9, 9)[i % 2]), "ease-in-out")]
             self.shake(t + q, (0.5 + 0.35 * i) * power, 0.25)
             self.dust(t + q, (feet[0], feet[1] + 0.2, feet[2]), size * 0.3, 7, (8, 22), 0.6)
             self.light(t + q, 0.28, (feet[0], feet[1] + 3, feet[2]), (8 + 4 * i) * power, 40, p.hot)
         o = [x - y for x, y in zip(c, self._spot(who))]
         self.move(who, t, [(k[0], tuple(round(v + w, 3) for v, w in zip(k[1], o)), *k[2:]) for k in keys], turn=turn)
-        self.react(who, [(max(0.0, t - 0.3), "ready"), (t + 0.10 * T, "brace", "back-out"), (t + grab + 0.06, "struggle", "expo-out"), (t + grab + 0.24 + room * (pulls - 1) / pulls, "both-up", "expo-out")])
+        self.react(who, [(max(0.0, t - 0.3), "ready"), (t + 0.10 * T, "brace", "back-out"), (t + grab + 0.06, "struggle", "expo-out"), (t + grab + 0.24 + room - last, "both-up", "expo-out")])
         a["visible"][1] = min(a["visible"][1], t + gone + 0.02)
 
     def shatter_body(self, who, at, palette="frost", power=1.0, mixed=0.35, way=None) -> None:
@@ -393,6 +475,142 @@ class Feats:
     def _floor_under(self, who, c) -> float:
         """How high the ground is under somebody: their own feet if they stood there from the start, else 0."""
         return min(float(c[1]) - 3.0, max(0.0, float(self._spot(who)[1]) - 3.0))
+
+    def left_behind(self, who, at, where=None, what=None, until=None, size=1.3) -> tuple:
+        """All that is left of somebody: something they wore is thrown out of the blow, turns over in the air, rings on the stone, bounces and lies still, or their blade comes down point first and stays
+        standing in the ground. It tells what became of them without a body, and it is a last picture: low camera 5 studs before it, the winner behind it. `where` = where it lands (else before
+        the caster's feet, in the picture of `last_face`), `what` = "crown", "horn", "beads", "hood", "scarf", "bow", "plate", "collar" or a weapon such as "katana" (else what tells most about them). Lands 1.1 s after `at`. Returns the place."""
+        import numpy as np
+        from . import people
+        from .outfits import REACH, weapon
+        from .sculpt import Model
+        a, t = self._stand_in(who), self.time(at)
+        has = [x for x in a.get("wears", []) if x.get("mesh")]
+        arms = [k for k in ("greatsword", "katana", "scythe", "spear", "staff", "dagger")]
+        if what is None:
+            armed = any(x["mesh"] in ("blade", "sword", "sickle") for x in has)
+            what = next((m for m in ("crown", "horn") if any(x["mesh"] == m for x in has)), None) or ("katana" if armed else next((m for m in ("beads", "scarf", "hood", "bow", "plate", "collar") if any(x["mesh"] == m for x in has)), "scarf"))
+        c, me = self._place_at(who, t), self._spot("caster")
+        P = tuple(where) if where is not None else (me[0] + math.copysign(0.8, c[0] - me[0]), 0.0, me[2] + 4.0) if self.caster_at is not None else (c[0] * 0.4 + 2.0, 0.0, c[2] * 0.4)
+        m, stuck = Model(3), what in arms
+        def put(x, k):
+            m.part(f"p{k}", x["color"])
+            o = np.array(x.get("offset", (0, 0, 0)), float)
+            if "mesh" in x:
+                V, _, T = people.shape(people._key("mesh", x["mesh"], **{q: v for q, v in x.items() if q not in people.KEEP})[1])
+            else:
+                V, _, T = None, None, None
+            return o, V, T
+        if stuck:
+            with m.place(turn=(-90, 0, 0)):
+                for k, x in enumerate(weapon(what, next((q["color"] for q in has if q.get("tag") == "hilt"), None))):
+                    o, V, T = put(x, k)
+                    o = o + (0, 0.45, 0)
+                    if V is None:
+                        m.box(x["size"], at=tuple(o))
+                    else:
+                        for q in T:
+                            m._sink.poly(V[q] + o, [(0.5, 0.5)] * len(q))
+            deep = REACH.get(what, 4.8) * 0.72
+        else:
+            x = next((q for q in has if q["mesh"] == what), {"mesh": what, "color": a["colors"].get("all") or self.pal.main})
+            _, V, T = put(x, 0)
+            V = V - (V.min(axis=0) + V.max(axis=0)) / 2
+            size = size * max(1.0, 1.15 / float(np.ptp(V, axis=0).max()))
+            for q in T:
+                m._sink.poly(V[q], [(0.5, 0.5)] * len(q))
+            deep = float(np.ptp(V[:, 1])) / 2 * size + 0.04
+        asset = self.sculpt(f"{self.id}-left-{what}", m)
+        L = min(self.seconds - 0.02, self.time(until) if until is not None else self.seconds - 0.02) - t
+        Q = (round(P[0], 3), round(P[1] + deep, 3), round(P[2], 3))
+        up = [round(c[0] - Q[0], 3), max(1.0, c[1] - Q[1]), round(c[2] - Q[2], 3)]
+        mid = [round(up[0] * 0.45, 3), 13.0, round(up[2] * 0.45, 3)]
+        lands = [[1.10, [0, 0, 0]]] if stuck else [[1.10, [0.0, 0.05, 0.0], "ease-out"], [1.32, [0.25, 1.5, 0.2], "ease-in"], [1.54, [0.1, 0.03, 0.1], "ease-out"], [1.66, [0.05, 0.3, 0], "ease-in"], [1.78, [0, 0, 0]]]
+        hot = next((q.get("color") for q in has if q["mesh"] == what), "#C9D6EE")
+        metal = stuck or what in ("crown", "plate")
+        self.add("shape", t, L, Q, "left-of", asset=asset, material="Metal" if metal else "SmoothPlastic", color="#FFFFFF", size=[size if not stuck else 1.15] * 3, spinAxis=[1, 0.12, 0] if stuck else [0.45, 0.9, 0.1], edgeColor=self.pal.hot, edgeGlow=0.16, edgeWidth=0.007, importance=10,
+                 move=[[0, up, "ease-out"], [0.55, mid, "ease-in"], *lands, *([[L, [0, 0, 0]]] if L > 1.8 else [])], spin=[[0, 0, "linear"], [1.10, 706 if stuck else 700, "ease-out"], [1.24 if stuck else 1.9, 726 if stuck else 1060, "ease-out"], [max(L, 1.95), 720 if stuck else 1080]])
+        for late, k in ((1.10, 1.0), *(() if stuck else ((1.54, 0.6), (1.78, 0.35)))):
+            if t + late < self.seconds - 0.1:
+                if metal:
+                    self.clang(t + late, (Q[0], P[1] + 0.3, Q[2]), power=0.55 * k)
+                self.dust(t + late, (Q[0], P[1] + 0.2, Q[2]), 2.4 * k, 6, (4, 12), 0.5)
+                self.shake(t + late, 0.35 * k, 0.2)
+        if L > 1.3:
+            self.light(t + 1.0, L - 1.0, (Q[0] + 1.8, P[1] + 3.4, Q[2] - 2.6), 5, 13, hot if metal else "#FFE9D0")
+        return P
+
+    def giant_hand(self, who, at, seconds, size=9, grab=0.45, let=None, palette=None, power=1.0, face=None, down=False, solid=False) -> str:
+        """A huge clawed hand breaks out of the ground behind somebody, stands open over them for a moment and shuts round them `grab` seconds after `at`; it holds them until the end, trembling, or opens again at
+        the moment `let`. `down` = it sinks into the ground at the end and takes them along. For shadows, demons, stone, water, blood: black with burning edges, or `solid` in the thick colours of the palette.
+        `size` = how wide the palm is, `face` = the direction (x, z) the palm looks (else toward the caster). Film it from the front and low, the fingers against the sky. Returns its place, for lights and moves."""
+        from .kit import mix
+        from .sculpt import Model
+        p, t, S = self.palette(palette or self.pal), self.time(at), float(size)
+        T = min(seconds, self.seconds - 0.03 - t)
+        c, me = self._place_at(who, t), self._spot("caster")
+        fx, fz = face if face is not None else (me[0] - c[0], me[2] - c[2])
+        n = math.hypot(fx, fz) or 1.0
+        fx, fz = fx / n, fz / n
+        W = lambda x, y, z: (x * fz + z * fx, y, -x * fx + z * fz)  # across, up, forward out of the palm
+        way = lambda pts: [W(*(S * v for v in q)) for q in pts]
+        name, floor = self._name("giant-hand"), c[1] - 3.0
+        place = self.point(name, (round(c[0], 3), round(c[1], 3), round(c[2], 3)))
+        skin = self.paint("thorn-root", 1024, self._deep(p) if solid else self._bark(p), seed=23)
+        shut, sink = min(grab, T * 0.5), min(0.75, T * 0.35)
+        deep = -1.9 * S - (c[1] - floor)
+        rise = [(0, (0, deep, 0), "expo-out"), (shut * 0.62, (0, 0.20 * S, 0), "ease-in-out"), (shut, (0, 0.08 * S, 0), "linear")]
+        for i in range(max(1, int((T - shut - sink - 0.02) / 0.12))):  # it trembles with the force it uses
+            rise.append((shut + 0.12 * (i + 1), (round(0.05 * (-1) ** i, 3), round(0.08 * S + 0.06 * (i % 3 - 1), 3), 0), "linear"))
+        rise += [(T - sink, (0, 0.10 * S, 0), "ease-in"), (T, (0, deep, 0))] if down or let is None or self.time(let) - t < T - 0.4 else [(T, (0, 0.08 * S, 0))]
+        self.move(place, t, rise)
+        opens = None if let is None else self.time(let) - t
+        def bend(wide, late):  # the angle of a finger: thrown open, shut with a snap, a little deeper while it squeezes
+            keys = [[0, round(wide * 0.35, 1), "ease-out"], [round(shut * 0.62, 3), wide, "expo-in"], [round(shut + late, 3), -5, "ease-out"], [round(min(T, shut + late + 0.10), 3), 2, "ease-in-out"]]
+            if opens is not None:
+                return [q for q in keys if q[0] < opens - 0.01] + [[round(opens, 3), 0, "expo-out"], [round(min(T, opens + 0.22), 3), wide], [T + 0.001, wide]]
+            return [*keys, [T, -7]]
+        look = dict(material="Slate", color="#FFFFFF", skin=skin, edgeColor=p.main, edgeGlow=1.5 * power, edgeWidth=0.05, importance=10)
+        m = Model(5).part("arm", "#FFFFFF")
+        m.tube(way([(0.02, -2.6, -0.62), (-0.03, -1.6, -0.56), (0.02, -0.95, -0.50), (0, -0.62, -0.46)]), [0.27 * S, 0.24 * S, 0.19 * S, 0.20 * S], 16, smooth_path=6)
+        with m.place(W(0, 0, -0.46 * S), (0, math.degrees(math.atan2(fx, fz)), 0), (1, 1, 0.36)):  # the palm is wide and flat
+            m.tube([(0, y * S, 0) for y in (-0.70, -0.48, -0.20, 0.06, 0.22, 0.28)], [q * S for q in (0.17, 0.30, 0.42, 0.50, 0.47, 0.30)], 18, smooth_path=4)
+        for i in range(7):  # thorns down the forearm
+            y, q = -0.8 - 0.22 * i, (i % 2 * 2 - 1)
+            a = W(0.20 * S * q, y * S, -0.52 * S)
+            m.spike(a, tuple(u + v for u, v in zip(a, W(0.26 * S * q, 0.24 * S, -0.10 * S))), 0.05 * S, 5)
+        self.add("shape", t, T, place, "giant-palm", asset=self.sculpt(f"{self.id}-{name}-palm", m), size=[1, 1, 1], **look)
+        long = (0.86, 1.0, 0.96, 0.78)
+        for i in range(5):
+            m = Model(7 + i).part("finger", "#FFFFFF")
+            if i < 4:
+                k, base = long[i], W(S * (-0.36 + 0.24 * i), S * (0.12 + 0.05 * (i in (1, 2))), -0.42 * S)
+                pts = [(0, -0.10, -0.02), (0.0, 0.14, -0.03), (0, 0.32, 0.06), (0, 0.42, 0.24), (0, 0.36, 0.47), (0, 0.14, 0.64), (0, -0.20, 0.68)]
+                axis, wide, late = W(1, 0, 0), -62 - 5 * i, 0.03 * i
+            else:
+                k, base = 0.95, W(-0.40 * S, -0.30 * S, -0.40 * S)
+                pts = [(0.05, -0.05, -0.02), (-0.16, 0.04, 0.10), (-0.20, 0.12, 0.32), (-0.08, 0.17, 0.55), (0.16, 0.17, 0.70), (0.34, 0.14, 0.72)]
+                axis, wide, late = W(0, 1, 0), -58, 0.05
+            pts = [tuple(k * v for v in q) for q in pts]
+            r = [0.105, 0.115, 0.092, 0.108, 0.082, 0.058, 0.004] if i < 4 else [0.10, 0.10, 0.084, 0.080, 0.050, 0.004]
+            m.tube(way(pts), [S * v for v in r], 16, smooth_path=6)
+            m.spike(way([pts[2]])[0], tuple(u + v for u, v in zip(way([pts[2]])[0], W(0, 0.10 * S, -0.12 * S))), 0.045 * S, 5)
+            self.add("shape", t, T, place, "giant-finger", offset=[round(v, 3) for v in base], asset=self.sculpt(f"{self.id}-{name}-finger-{i}", m), size=[1, 1, 1], spinAxis=[round(v, 4) for v in axis], spin=bend(wide, late), **look)
+        ground = (c[0] - fx * 0.5 * S, floor, c[2] - fz * 0.5 * S)
+        self.debris(t + 0.03, ground, int(26 * power), (0.3, 1.5), (22, 60), 0.85, radius=0.35 * S)
+        self.dust(t + 0.02, ground, 0.5 * S, 10, (10, 30), 0.9)
+        self.shake(t + 0.03, 0.9 * power, 0.35)
+        self.shake(t + shut, 1.1 * power, 0.35)
+        self.ring(t + shut, (c[0], c[1], c[2]), 2.4 * S, 0.35, p, flat=False)
+        self.light(t, T, (place, W(0.9 * S, 0.7 * S, -1.1 * S)), 4.5 * power, 3.0 * S, p.main)  # from behind: its outline is what is seen
+        self.light(t, T, (place, W(-0.6 * S, 0.2 * S, 1.1 * S)), 2.6, 2.2 * S, mix(p.hot, "#FFFFFF", 0.4))
+        self.flinch(who, t + shut, 1.4, (-fx, 0.3, -fz))
+        self.react(who, [(max(0.0, t - 0.2), "ready"), (t + shut * 0.5, "lean-back", "back-out", "wide"), (t + shut, "crushed", "expo-out"), (t + shut + 0.3, "struggle", "back-out", "shout"), (t + max(shut + 0.7, T * 0.8), "crushed", "ease-in-out", "shout")])
+        if down:
+            self.move(who, t, [(0, (0, 0, 0)), (T - sink, (0, 0.3, 0), "ease-in"), (T, (0, deep, 0))])
+            a = self._stand_in(who)
+            a["visible"][1] = min(a["visible"][1], t + T)
+        return place
 
     def portrait(self, at, seconds, who="caster", color=None, power=1.0, side=1) -> None:
         """Light for a face: a warm key from the front and the power's own colour along the edge behind them. For every shot where somebody fills the picture: dark clothes before a dark sky are a

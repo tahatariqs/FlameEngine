@@ -86,26 +86,30 @@ def _slide(s, m, c):
 
 
 def _skid(s, m, c):
-    """Tyres that slide: white smoke rolls up behind them and hangs in the air, thicker the faster they go."""
+    """Tyres that slide or spin: thick volumetric smoke boils up behind them, stays where it was made and shades itself; black marks lie where they went."""
     p, path = m["power"], m["path"]
-    s.scuff(m["t"], path, 1.15 * p, "#E6E8EC")
-    n = max(2, min(9, int((path[-1][0] - path[0][0]) / 0.12)))
-    for i in range(n):
-        t, at = path[min(len(path) - 1, int((i + 0.5) / n * len(path)))]
-        s.puff(t, (at[0], at[1] + 0.8, at[2]), 2.2 + 1.5 * p, 3, (2, 7 + 3 * p), 0.8 + 0.3 * p, "#E6E8EC", 0.42, way=(0, 1, 0), spread=100, reach=0.9)
+    t, T = path[0][0], path[-1][0] - path[0][0]
+    if T < 0.12:
+        return s.scuff(m["t"], path, 1.15 * p, "#E6E8EC")
+    tyre = s.point(s._name("tyre"), (0, 0, 0))
+    s.move(tyre, t, [(round(q[0] - t, 4), tuple(round(v, 3) for v in q[1]), "linear") for q in path])
+    far = sum(math.dist(a[1], b[1]) for a, b in zip(path, path[1:]))
+    s.smoke(t, T, tyre, "tire", 7.5 + 4.0 * p, "#EDEEF1", power=min(1.4, 0.7 + 0.4 * p), count=round(min(120, max(46 * T, 40, far / 0.9))), opacity=0.78, floor=m.get("floor", 0.0))  # so close together that a fast car drags a wall behind it, not a row of balls
+    s.skid(t, T, (tyre, (0, 0.05, 0)), 1.1)
+    s.add("stream", t, T, tyre, "rubber", asset=s.fleck_art, rate=22 * p, lifetimeSeconds=[0.3, 0.7], speed=[8, 22], spreadDegrees=[70, 30], acceleration=[0, -60, 0], size=[[0, 0.15], [1, 0.07]], color="#15161A", lightEmission=0, lightInfluence=1, importance=3)
 
 
 def _crash(s, m, c):
-    """Metal into something hard: a burst of glass and paint, sparks, dirty dust, and steam out of the front."""
+    """Metal into something hard: a burst of glass and paint, sparks, a rolling ring of dust, and smoke that goes on climbing out of the front."""
     n, p, at = m["normal"], m["power"], m["at"]
-    down = m.get("floor", 0.0) - at[1]
-    s.debris(m["t"], at, int(24 * p), (0.06, 0.3), (18, 44 * p), 0.35, 62, (0.8, 1.7), down, 2.4, colors=["#DCE8F2", "#A9BACB", "#3A3F4B"], direction=[n[0], 0.5, n[2]], spread=75, low=False)
+    floor = m.get("floor", 0.0)
+    s.debris(m["t"], at, int(24 * p), (0.06, 0.3), (18, 44 * p), 0.35, 62, (0.8, 1.7), floor - at[1], 2.4, colors=["#DCE8F2", "#A9BACB", "#3A3F4B"], direction=[n[0], 0.5, n[2]], spread=75, low=False)
     s.rays(m["t"], at, int(20 * p), 2.6, (40, 95), (0.12, 0.3), "#FFC46A", 2.2, (70, 70), n)
-    s.puff(m["t"], at, 4.0 * p, int(9 * p), (10, 26 * p), 0.6, "#8D8A86", 0.55, way=(n[0], 0.3, n[2]), spread=95, reach=1.2)
-    s.puff(m["t"] + 0.04, (at[0], m.get("floor", 0.0) + 0.5, at[2]), 3.2 * p, int(8 * p), (8, 22), 0.8, "#A79F94", 0.4, way=(n[0], 0.05, n[2]), spread=130, reach=1.4)
+    s.puff(m["t"], at, 3.2 * p, int(6 * p), (10, 26 * p), 0.45, "#8D8A86", 0.5, way=(n[0], 0.3, n[2]), spread=95, reach=1.2)
+    s.smoke(m["t"] + 0.02, None, (at[0] + n[0], floor, at[2] + n[2]), "ring", 13 * p, "#A79F94", opacity=0.5, floor=floor)
     s.light(m["t"], 0.16, [a + b * 3 for a, b in zip(at, n)], 3.2 * p, 24, "#FFE2B0")
-    for i in range(6):
-        s.puff(m["t"] + 0.25 + 0.28 * i, (at[0] + n[0] * 2.4, at[1] + 1.2, at[2] + n[2] * 2.4), 1.6 + 0.25 * i, 2, (3, 8), 0.9, "#E8EBEF", 0.34, way=(0, 1, 0), spread=30, reach=1.6)
+    if s.seconds - m["t"] > 0.5:
+        s.smoke(m["t"] + 0.15, s.seconds - m["t"] - 0.2, (round(at[0] + n[0] * 2.4, 3), round(at[1] + 1.0, 3), round(at[2] + n[2] * 2.4, 3)), "plume", 7 + 2 * p, "#A9ACB4", count=110, floor=floor)
 
 
 def _swing(s, m, c):
@@ -344,6 +348,14 @@ def _pool(s, m, c):
     _puddle(s, m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], 0.05)
 
 
+def _burnt(s, m, c):
+    """The ground where something great struck before this picture: broken, and still full of what it was made of."""
+    S, at = _size(m, 18), (m["at"][0], m.get("floor", 0.0), m["at"][2])
+    if m.get("hole", True):
+        s.ruin(at, (0, 1, 0), size=S * 0.8, color=m.get("surface") or c["dust"], floor=at[1], made=m.get("made") or "stone")
+    _of(s, m).aftermath(at, S, min(1.5, m["power"]), m.get("age", 0.0), m["t"])
+
+
 def _ashes(s, m, c):
     """Somebody who has lost burns away: tongues of fire run up every part of them, then glowing flakes keep the shape of the body for a moment and the
     wind takes them. `body` = where its parts are, `over` = how many seconds it takes until nothing is left of them (Flame Motion lets them char and crumble meanwhile)."""
@@ -445,7 +457,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "rift": "the sky or the air tears open and something looks out (inside=\"eye\", \"fire\", \"void\", \"nebula\"; seconds=)", "charge": "the element gathers round somebody (seconds=)", "ring": "a shock ring over the ground",
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
-BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "burnt": _burnt, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "split": _split, "pool": _pool, "ignite": _ignite}
 
 
@@ -526,7 +538,7 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
         while name in names:
             name, i = f"{m['kind']}-{i}", i + 1
         names.add(name)
-        if len(s.marks) < 60 and name != "scar":
+        if len(s.marks) < 60 and name not in ("scar", "burnt"):
             s.mark(name, m["t"])
         n = len(s.layers)
         if m["kind"] in POWERS and m["kind"] != "blast" and m.get("who") in power:

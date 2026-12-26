@@ -177,6 +177,12 @@ def test_a_film_with_effects_and_its_moments(duel, tmp_path):
         m = json.loads((tmp_path / f"{fx}.moments.json").read_text())
         assert m["cuts"] == [0.0, 1.0, 2.0] and any(q["kind"] == "wall" for q in m["moments"])
     assert size[True] > 1.05 * size[False]  # there is more to see
+    said = []
+    room.film(script, tmp_path / "again.mp4", only=[2], w=320, h=180, say=said.append)
+    assert "0 of 1 shots drawn" in said[-1], "nothing changed, so nothing is drawn again"
+    script.write_text(script.read_text() + '\nf.light = {"fog": {"color": "#FF0000", "density": 0.03}}\n')
+    room.film(script, tmp_path / "red.mp4", only=[2], w=320, h=180, say=said.append)
+    assert "1 of 1 shots drawn" in said[-1]
 
 
 def test_a_fight_sounds_as_hard_as_it_is():
@@ -188,7 +194,7 @@ def test_a_fight_sounds_as_hard_as_it_is():
         s.fight(list(ms))
         return s.d["layers"]
     hit = lambda t, p, **k: {"kind": "hit", "t": t, "power": p, "at": [0, 3, 0], "made": "wood", **k}
-    top = lambda g: max(k[1] for k in g) if isinstance(g, list) else g  # one that swells has a line of its own
+    top = lambda g: max(q[1] for q in g) if isinstance(g, list) else g  # a gain that moves counts with its loudest moment
     loud = lambda L: max(top(l.get("gain", l.get("db", 0))) for l in L)
     assert layers(hit(1, 1.6)) and loud(layers(hit(1, 1.8))) > loud(layers(hit(1, 0.6)))
     assert loud(layers(hit(1, 1.2, far=60))) < loud(layers(hit(1, 1.2, far=5)))

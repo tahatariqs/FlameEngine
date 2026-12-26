@@ -184,7 +184,7 @@ def run(project, b: dict, look=True, say=lambda text: None) -> dict:
         out += plan_checks(plans[t])
         cost = b["manifest"]["budgets"][t]
         for k, top in LIMITS[t].items():
-            if cost[k] > top:
+            if cost.get(k, 0) > top:
                 out.append(finding("warning", "over-budget", t, f"{cost[k]} {NAMES[k]}", f"about {top}, a provisional target", "Cut background layers in this tier first."))
         if not [l for l in plans[t]["layers"] if l["kind"] not in ("light", "post", "camera")]:
             out.append(finding("error", "empty-tier", t, "nothing left to see", "the main shape", "Keep at least the focal layer in every tier."))

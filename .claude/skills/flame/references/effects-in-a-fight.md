@@ -23,6 +23,7 @@ One line in a shot, at a time in seconds. It takes the element of `who`. It happ
 | `s.mark("tear", 0.9, who="hiro", where=(0, 4, 2), angle=78)` | the whole picture is cut in two |
 | `s.mark("ink", 0.9, where=(0, 3, 2))` | a drawn black and white impact frame |
 | `s.mark("finish", 1.3, who="hiro", where=(0, 3.4, 3), power=1.2)` | everything: impact frame, crossed cuts, the element's great burst, a crater, what goes on burning |
+| `s.mark("burnt", 0, who="hiro", where=(0, 0, 3), size=20, age=2)` | the ground where it struck: broken, scorched, still glowing (frost for ice, a pool for blood). After a `finish` or a `blast` the next shots get it by themselves; mark it yourself after a big cut of your own |
 | `s.mark("rift", 0.2, who="mira", where=(0, 26, 60), size=44, seconds=2)` | the sky tears open and an eye looks out |
 | `s.mark("roots", 0.4, who="mira", where=(0, 0, 5), seconds=2)` | roots burst out of the ground round somebody |
 | `s.mark("cloud", 0.5, who="mira", where=(0, 4, 5))` | blood, ink or poison that blooms |
@@ -45,6 +46,8 @@ s.mark("spider", 0.4, where=(0, 4, 5))
 ```
 
 Inside that function the scene is Flame FX's own: X right, Y up, **−Z forward**, and `m["at"]` is already in it. Any block works: `flame kit`.
+
+What is worth it most, because nothing flat comes near it: real liquid (`scene.element("water").pour(m["t"], (x, 0, z), "burst", 20)`, or `scene.liquid(...)`), volumetric smoke (`scene.smoke(m["t"], 1.6, (x, 0, z), "ring", 24)` for a landing or a slam) and light one can see in the air (`scene.god_rays`, `scene.fog(lamps=...)`).
 
 ## How to dose it
 

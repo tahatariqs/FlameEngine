@@ -94,15 +94,6 @@ class Powers:
         r = stream(self.seed + seed, "fire-light")
         self.light(t, T, _up_by(where, (0, S * 0.5, 0)), 4 * power, min(60, S * 4.5), p.main, [[0, 0], *[[round(0.1 + (T - 0.3) * i / n, 3), round(power * r.uniform(2.6, 4.6), 2)] for i in range(n)], [T, 0]] if T > 0.6 else None)
 
-    def smoke(self, at, seconds, where, size=10, palette=("#16161E", "#2C2C38", "#55535F", "#8D8993", "#CFC9CE"), rise=6.0, thick=1.0, seed=4) -> None:
-        """Simulated smoke that curls as it climbs: after a blast, out of a barrel, off a body, from a wreck. `where` = where it comes from."""
-        T, S = seconds, size
-        arts = [self.fluid("smoke", palette, 1024, 4, 2.0, seed=seed + i) for i in range(2)]
-        for i, a in enumerate(arts):
-            L = max(0.8, 1.9 + 0.3 * i)
-            self.add("stream", at, T, where, "smoke", asset=a, rate=round(5.0 * thick, 2), lifetimeSeconds=[L * 0.8, L], speed=[rise * 0.6, rise], spreadDegrees=[16, 16], drag=0.4, size=[[0, S * 0.35], [0.4, S * 0.85], [1, S * 1.35]], rotationDegrees=[-25, 25], rotationSpeed=[-14, 14], opacity=[[0, 0], [0.12, 0.9], [0.6, 0.65], [1, 0]], color="#FFFFFF", brightness=1.0, lightEmission=0.05,
-                     lightInfluence=0.55, importance=5, zOffset=-0.5 * i, low={"rate": 2} if i == 0 else False)
-
     def ink_cloud(self, at, where, size=16, seconds=1.8, palette="blood", power=1.0, count=2, drift=(0, 1.0, 0), seed=5, begin=0.22) -> None:
         """A drop of ink, blood or shadow that blooms in the air as it does in water: threads, mushrooms and curls that keep unrolling. For poison,
         a curse, blood that hangs in the air, a demon that dissolves. `begin` (0..1) is how
@@ -256,12 +247,12 @@ class Powers:
             self.add("shape", t, T, at_(0, 0, 0.10 + 0.10 * i), "rift-deep", asset=made["hole"], skin=art, blend="additive", material="Neon", color="#FFFFFF", size=gape(), scroll=[[0, [0.31 * i, 0], "linear"], [T, [round(0.31 * i + slide[0] * T * fast, 4), round(slide[1] * T * fast * (2 if inside == "fire" else 1), 4)]]],
                      brightness=[[0, 5 * br * power], [open, 1.5 * br * power], [c, 1.2 * br * power], [T, 5 * br * power]], opacity=seen, importance=9 - 2 * i, **spin)
         if inside == "eye":
-            art = self.paint("rift-eye", 1024, list(q.ramp), seed=seed, slit=0.13)
+            art = self.paint("rift-eye", 1024, list(q.ramp), seed=seed, slit=0.13, heat=0.70)
             ways = [[0, [0, 0.16], "expo-out"], [round(open + 0.1, 3), [0, 0], "smooth"]]
             for x, right, up in look:
                 z = open + 0.15 + (c - open - 0.15) * x
                 ways += [[round(max(ways[-1][0] + 0.02, z - 0.10), 3), list(ways[-1][1]), "expo-out"], [round(max(ways[-1][0] + 0.12, z), 3), [-right, up], "smooth"]]
-            self.add("shape", t + crack, T - crack, at_(0, 0, 0.32), "rift-eye", asset=made["eye"], skin=art, blend="alpha", material="Neon", color="#FFFFFF", size=[[max(0, round(k[0] - crack, 4)), *k[1:]] for k in gape() if k[0] >= crack], scroll=[[max(0, round(k[0] - crack, 3)), *k[1:]] for k in ways if k[0] >= crack] or None, brightness=[[0, 0.4], [open - crack, 1.7 * power], [T - crack, 2.2 * power]], opacity=[[0, 0], [0.15, 1], [T - crack - 0.05, 1], [T - crack, 0]], importance=10, **spin)
+            self.add("shape", t + crack, T - crack, at_(0, 0, 0.32), "rift-eye", asset=made["eye"], skin=art, blend="alpha", material="Neon", color="#FFFFFF", size=[[max(0, round(k[0] - crack, 4)), *k[1:]] for k in gape() if k[0] >= crack], scroll=[[max(0, round(k[0] - crack, 3)), *k[1:]] for k in ways if k[0] >= crack] or None, brightness=[[0, 0.3], [open - crack, 1.1 * power], [T - crack, 1.3 * power]], opacity=[[0, 0], [0.15, 1], [T - crack - 0.05, 1], [T - crack, 0]], importance=10, **spin)
         rim, torn = self.paint("tear-rim", 1024, list(p.ramp), seed=seed), self.paint("tear-rim", 1024, [mix(p.dark, "#000000", 0.7), p.dark, p.main, p.hot], seed=seed + 5, hooks=13, heat=0.72)
         for i, (part, art, br, slide, low) in enumerate((("rim", rim, 2.4, 0.045, None), ("torn", torn, 1.5, -0.03, False))):
             self.add("shape", t, T, at_(0, 0, 0.5 - 0.6 * i), "rift-edge", asset=made[part], skin=art, blend="additive", material="Neon", color="#FFFFFF", size=gape(1.0, 0.05), scroll=[[0, [0.3 * i, 0], "linear"], [T, [round(0.3 * i + slide * T, 3), 0]]], brightness=[[0, 8 * power], [open, br * 1.5 * power], [open + 0.4, br * power], [c, br * power], [T, 8 * power]], opacity=seen, importance=9 - 3 * i, low=low, **spin)
@@ -375,8 +366,8 @@ class Powers:
             if a["binding"] == who:
                 a["visible"][0] = max(a["visible"][0], t + seconds - 0.05)
         self.swarm(t, seconds + 0.35, who, [(0, start, {"seconds": 0.02}), (0.05, f"body:{who}", {"seconds": round(seconds * 0.8, 3), "stagger": 0.6, "order": "rise", "bundle": 0.5, "ropes": 5, "turns": 1.2, "coil": 2.5})], count, p, (0.05, 0.20), 1.4 * power, appear=0.15, vanish=0.3, name="assemble")
-        self.star(t + seconds, who, 18, 0.4, p)
-        self.ring(t + seconds, who, 26, 0.45, p)
+        self.star(t + seconds, who, 11, 0.24, p, power=1.4)  # small and short: their face is the news
+        self.ring(t + seconds, (who, (0, 0.2 if who == "caster" else -2.8, 0)), 26, 0.45, p)
 
     # ==== ink =========================================================================================================
     @staticmethod
@@ -385,16 +376,19 @@ class Powers:
         from .kit import mix
         return ["#000000", mix(p.dark, "#000000", 0.25), p.main, mix(p.main, p.hot, 0.6), "#FFFFFF"]
 
-    def ink_slash(self, at, where, size=30, angle=0.0, seconds=0.55, palette=None, power=1.0, flip=False, bend=0.62, thick=0.24, shards=True, front=2.0, turn=None) -> None:
+    def ink_slash(self, at, where, size=30, angle=0.0, seconds=0.55, palette=None, power=1.0, flip=False, bend=0.62, thick=0.24, shards=True, front=2.0, turn=None, torn=None) -> None:
         """A sword cut as an animator inks it: a white-hot crescent with a coloured rim races along its arc over black strokes that run dry, throws
         black splinters and drops, and is eaten away from behind. `angle` turns it on the screen (0 = an arch, 90 = upright, 180 = a bowl), `flip`
-        lets it run the other way, `turn` lays it in the scene instead of facing the camera. Lay two or three over each other at odd angles."""
+        lets it run the other way, `turn` lays it in the scene instead of facing the camera. Lay two or three over each other at odd angles.
+        `torn` = the cut is made of something that burns or sprays, and tears tongues out behind it: 1 = pointed like fire, 0 = round like blood."""
         p, t, S = self.palette(palette or self.pal), self.time(at), size
         r = stream(self.seed, "ink-slash", str(len(self.layers)))
         self._hurts(t, where, S * 0.55, 0.7 * power)
-        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=int(r.integers(1, 3)), bend=bend, thick=thick, flip=int(flip))
+        n = int(r.integers(1, 3))
+        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=n, bend=bend, thick=thick, flip=int(flip)) if torn is None else self.flipbook("torn-slash", 2048 if S > 26 else 1024, 4, seconds, self._inked(p), seed=n, bend=bend, thick=thick, flip=int(flip), sharp=torn)
         a, w = math.radians(angle), -1 if flip else 1
-        seat = _up_by(where, (math.sin(a) * S * 0.20, -math.cos(a) * S * 0.20, 0)) if turn is None else where  # the painted arc lies above the middle of its picture; the cut goes through the place you named
+        k = S * (0.20 if torn is None else 0.12)
+        seat = _up_by(where, (math.sin(a) * k, -math.cos(a) * k, 0)) if turn is None else where  # the painted arc lies above the middle of its picture; the cut goes through the place you named
         self.add("card", t, seconds, seat, "ink-slash", asset=art, faceCamera=True if turn is None else None, rotation=list(turn) if turn is not None else None, blend="alpha", size=[[0, [S * 0.94, S * 0.94], "expo-out"], [seconds, [S * 1.12, S * 1.12]]], spin=[[0, angle - 9 * w, "expo-out"], [seconds * 0.4, angle], [seconds, angle + 3]],
                  brightness=[[0, 2.6 * power], [seconds * 0.35, 1.5 * power], [seconds, 1.0]], opacity=1, zOffset=front, importance=9, flash=True)
         mid = where
