@@ -177,6 +177,12 @@ def test_a_film_with_effects_and_its_moments(duel, tmp_path):
         m = json.loads((tmp_path / f"{fx}.moments.json").read_text())
         assert m["cuts"] == [0.0, 1.0, 2.0] and any(q["kind"] == "wall" for q in m["moments"])
     assert size[True] > 1.05 * size[False]  # there is more to see
+    said = []
+    room.film(script, tmp_path / "again.mp4", only=[2], w=320, h=180, say=said.append)
+    assert "0 of 1 shots drawn" in said[-1], "nothing changed, so nothing is drawn again"
+    script.write_text(script.read_text() + '\nf.light = {"fog": {"color": "#FF0000", "density": 0.03}}\n')
+    room.film(script, tmp_path / "red.mp4", only=[2], w=320, h=180, say=said.append)
+    assert "1 of 1 shots drawn" in said[-1]
 
 
 def test_a_fight_sounds_as_hard_as_it_is():

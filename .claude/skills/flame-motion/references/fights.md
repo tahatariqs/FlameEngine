@@ -6,7 +6,8 @@
 
 ```bash
 flame motion start corridor --ask "make me a cool corridor fight"   # their exact words
-flame motion make corridor --fx --sound                             # the film with effects and sound; takes some minutes
+flame motion make corridor --fx --draft                             # small and rough, a few minutes; again after a change: only the changed shots are drawn
+flame motion make corridor --fx --sound                             # the finished film with effects and sound; the first time 10 to 20 minutes, it says how far it is
 ```
 
 `start` reads who fights, with what, in what clothes, with which powers and where, fills in what the sentence leaves out, and writes a script that is a finished fight already:
@@ -28,7 +29,7 @@ Never build a fight from bare boxes and single punches when a sentence like this
 1. **Read their words again.** Is everybody they named there, with the weapon, the power, the colours, the place? Change `wear`, `weapon`, `element`, `color`, `accent`, `f.place(...)`. `flame motion blocks wear places` lists clothes and places.
 2. **Look at stills with everything in them, which is quick:** `flame motion look corridor --fx` is one picture of every shot, `--shot 3,4 --fx` more of some, `--at 12.4,12.6 --fx` of any second.
 3. **Tell a story of your own** by calling the pieces one after the other instead of `f.whole_fight(...)`. `flame motion beats` lists all of them. Each goes on where the one before left the two, what they hold and what is broken. `f.whole_fight(..., seed=7)` first, then replace what does not fit.
-4. `flame motion make corridor --fx --sound`, watch the film's pictures around every blow, change, make again. Three rounds at least.
+4. `flame motion make corridor --fx --draft`, watch the film's pictures around every blow, change, make again. Three rounds at least, then once `--fx --sound` for the finished film.
 5. `flame build corridor`, and [into the game](roblox.md#a-whole-fight).
 
 ### Pieces: what a piece is for

@@ -203,6 +203,8 @@ PRIMS = {"Block": lambda: _box(), "Ball": _sphere, "Cylinder": _cylinder, "Wedge
 
 
 class Cinema(Stage):
+    smooth = 4  # samples in every pixel for its edges; 0 for a quick film
+
     def __init__(self, effect: dict, plan: dict, built: dict, art: bool = True, backdrop: str | None = None, scale: float = 1.0, ctx=None):
         os.environ.setdefault("LP_NUM_THREADS", "4")
         try:
@@ -240,7 +242,7 @@ class Cinema(Stage):
         c, W, H = self.ctx, int(w * self.scale), int(h * self.scale)
         self.size, self.res = (w, h), (W, H)
         T = lambda s: c.texture(s, 4, dtype="f2")
-        self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=4, dtype="f2")], c.depth_renderbuffer((W, H), samples=4))
+        self.ms = c.framebuffer([c.renderbuffer((W, H), 4, samples=self.smooth, dtype="f2")], c.depth_renderbuffer((W, H), samples=self.smooth))
         self.hdr, self.depth = T((W, H)), c.depth_texture((W, H))
         self.depth.compare_func = ""
         self.one = c.framebuffer([self.hdr], self.depth)
