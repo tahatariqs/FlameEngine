@@ -55,6 +55,6 @@ Open the `harness.rbxl` it names, press Play, press F, and read the calibration 
 
 ## Tests
 
-With Flame Motion, on 26 December 2026, on a machine without Blender and Sculta: 831 passed, 3 skipped for those two tools, 1 failed because a list in `tests/test_kit.py` did not name the new scene block. The list was corrected and that test passed; the whole suite was not run a second time.
+With the two fights of Flame Motion, on 26 December 2026, on a machine without Blender and Sculta: the suite was run in parts, not in one clean go. Every test that failed on the way (block lists that lacked the new blocks, an old schema file, a package without `rigs.py`, a wrong assumption in a new test) was corrected and then passed; tests that had passed were not all run again after the last small changes. Three were skipped for the two missing tools.
 
 `pytest tests -n 4 --dist loadfile` on 25 December 2026, with Blender 5.3.1, Sculta 0.5.0, Lune, Rojo and StyLua present: 760 passed, none skipped or failed. The Luau code also passes luau-lsp's type check against real Roblox types.

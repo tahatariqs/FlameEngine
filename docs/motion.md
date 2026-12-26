@@ -51,6 +51,7 @@ writes a script with two fighters, a set and five shots. A `Fight` is bodies, a 
 | `flame motion back <id> 2` | An older version again; none is lost |
 | `flame motion list --examples` | Your moves, or finished ones to read |
 | `flame motion export <id>` | An `.rbxmx` for Roblox's Animation Editor. Nothing is uploaded |
+| `flame motion rig <file>` | Draws the pictures with an R15 rig of your own, read by Blender; only for pictures, it never goes into a clip or a game |
 | `flame build`, `flame install`, `flame history`, `flame restore` | The base's own: pack it, put it in a game, go back in time |
 
 ## How it is built

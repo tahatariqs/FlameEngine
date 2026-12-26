@@ -74,7 +74,9 @@ def bring(file: Path, name: str | None = None) -> str:
     from . import resource
     from .tools import need, run
     file = Path(file)
-    if file.suffix.lower() not in KINDS or not file.is_file():
+    if not file.is_file():
+        raise FlameError(f"There is no file {file}.", "no-file", str(file), "Give the path of the rig's file.")
+    if file.suffix.lower() not in KINDS:
         raise FlameError(f"{file.name} is not a rig Flame can read.", "bad-rig", str(file), "Give it a " + ", ".join(KINDS) + " file with the fifteen parts of an R15 character.")
     name = re.sub(r"[^a-z0-9]+", "-", (name or file.stem).lower()).strip("-")[:40] or "rig"
     with tempfile.TemporaryDirectory(prefix="flame-rig-") as t:

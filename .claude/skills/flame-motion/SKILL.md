@@ -88,6 +88,7 @@ Feet stay planted by themselves and never slide. To move one: `m.foot("left", 0.
 ## Say what is true
 
 - The pictures and the film are drawings of the finished clip on Roblox's block body, made on this computer. They are not Roblox. Say so until it has run in Studio.
+- The person sent a rig of their own (.blend, .fbx, .glb, .obj)? `flame motion rig <file>` and every picture shows it. It is only for the pictures: nothing of it goes into a clip or a game.
 - Flame checks sliding feet, the floor, snaps, balance and loops. It does not know whether a move is cool.
 - Flame plays clips itself, without uploading anything. Uploading an exported animation is the person's step; never invent an asset ID.
 - Damage, hitboxes, cooldowns and a player's own movement belong to the game.

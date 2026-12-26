@@ -272,3 +272,29 @@ def test_a_sound_starts_from_the_moments_of_a_move(played):
 def test_standing_height_is_the_shared_one():
     clip = made("a", lambda m: m.idle())[1]
     assert abs(look.Film(clip, {}).parts(0)["LeftAnkle"].p[1] - 0.15) < 0.08 and STAND == 3.0
+
+
+def test_a_rig_of_your_own_takes_the_place_of_the_block_body(tmp_path, monkeypatch):
+    import numpy as np
+
+    from flame import avatar, rigs
+    from flame.core import FlameError
+    from flame.motion import STAND, forward
+    monkeypatch.setenv("FLAME_RIGS", str(tmp_path / "rigs"))
+    assert avatar.usual() == "block" and rigs.names() == []
+    rest, raw = forward({})[1], {}
+    for part, joint in rigs.JOINT.items():  # a file with the block body in it, twice the size and looking the other way
+        v, n, t = avatar.part(joint, "block")
+        about = np.array([-1, 1, -1])
+        raw |= {f"{part}/v": (v + rest[joint].p + (0, STAND, 0)) * 2 * about, f"{part}/n": n * about, f"{part}/t": t}
+    assert rigs.keep(raw, "mine") == "mine" and avatar.usual() == "mine" and avatar.usual("block") == "block"
+    size = lambda b: np.concatenate([avatar.part(j, b)[0] + rest[j].p for j in rigs.JOINT.values()])
+    mine, block = size("mine"), size("block")
+    assert np.ptp(mine[:, 1]) == pytest.approx(5.1, abs=0.05) and np.allclose(mine / np.ptp(mine[:, 1]), block / np.ptp(block[:, 1]), atol=0.03)
+    del raw["Head/v"]
+    with pytest.raises(FlameError, match="Head is missing"):
+        rigs.keep(raw, "half")
+    with pytest.raises(FlameError, match="no file"):
+        rigs.bring(tmp_path / "gone.blend")
+    avatar.part.cache_clear()
+    rigs.load.cache_clear()

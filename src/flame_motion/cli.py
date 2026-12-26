@@ -207,6 +207,18 @@ def list_cmd(a):
     return Result("motion list", data={"moves": ids}, text=[f"  {i}  versions: {', '.join(str(v['n']) for v in s.versions(i)) or 'not made yet'}" for i in ids] or ["There are no moves yet."], next_action="" if ids else "flame motion start my-move")
 
 
+@command("motion rig", "draw pictures and films with your own R15 rig from now on, or list the bodies there are", arg("file", nargs="?", help="a .blend, .fbx, .glb, .gltf or .obj file with the fifteen parts of an R15 character; Blender reads it"), arg("--name", help="what to call it"))
+def rig_cmd(a):
+    from flame import avatar, rigs
+    if a.file and a.dry_run:
+        return Result("motion rig", data={"dryRun": True}, text=[f"Would read {a.file} with Blender and keep its fifteen parts in {rigs.folder()}."])
+    if a.file:
+        name = rigs.bring(Path(a.file), a.name)
+        return Result("motion rig", data={"rig": name}, text=[f"Pictures and films show the body \"{name}\" from now on.", "It is only for pictures. Nothing of the file goes into a clip, an effect or a game; there the game's own characters move."], next_action="flame motion make <id>")
+    mine = rigs.names()
+    return Result("motion rig", data={"rigs": mine, "drawn": avatar.usual()}, text=[f"Drawn now: {avatar.usual()}", "Your own: " + (", ".join(mine) or "none yet"), f"They lie in {rigs.folder()}. Take a file out of there to go back to Flame's block body."], next_action="flame motion rig <file>")
+
+
 @command("motion export", "write an .rbxmx for Roblox's Animation Editor, for games that play animations by asset ID", ID, arg("--fps", type=int, default=30))
 def export_cmd(a):
     s = studio(a)

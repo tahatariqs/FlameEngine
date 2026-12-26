@@ -67,7 +67,7 @@ def test_every_block_writes_a_valid_recipe(name):
     import inspect
     s = Sound("x", 6).impact(5, 1)
     need = [p for p in list(inspect.signature(getattr(Sound, name)).parameters.values())[1:] if p.default is inspect.Parameter.empty and p.kind is p.POSITIONAL_OR_KEYWORD]
-    getattr(s, name)(*[{"at": 1.0, "start": 0.5, "until": 2.0, "seconds": 1.0, "kind": "night", "line": "woah", "end": 2.0, "hit": 2.0}.get(p.name, 1.0) for p in need])
+    getattr(s, name)(*[{"at": 1.0, "start": 0.5, "until": 2.0, "seconds": 1.0, "kind": "night", "line": "woah", "end": 2.0, "hit": 2.0, "moments": [{"kind": "hit", "t": 1.0, "power": 1.4}, {"kind": "step", "t": 1.5, "power": 0.5}]}.get(p.name, 1.0) for p in need])
     assert not [str(q) for q in recipe.problems(s.d) if q.severity == "error"]
 
 

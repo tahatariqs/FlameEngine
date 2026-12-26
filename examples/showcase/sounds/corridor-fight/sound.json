@@ -1870,18 +1870,6 @@
     {
       "name": "slide-4",
       "source": "scrape",
-      "at": 2.0833,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.27,
-      "gain": -9.72,
-      "pan": 0.32,
-      "fade": [0.02, 0.09],
-      "params": {"material": "cloth", "size": 1.4, "speed": 2.666666666666667, "rough": 0.55}
-    },
-    {
-      "name": "slide-5",
-      "source": "scrape",
       "at": 2.1667,
       "bus": "movement",
       "why": "soles over the floor",
@@ -1947,7 +1935,7 @@
       "params": {"size": 1.2, "speed": 3}
     },
     {
-      "name": "slide-6",
+      "name": "slide-5",
       "source": "scrape",
       "at": 2.5,
       "bus": "movement",
@@ -1959,7 +1947,7 @@
       "params": {"material": "cloth", "size": 1.4, "speed": 2.588888888888889, "rough": 0.55}
     },
     {
-      "name": "slide-7",
+      "name": "slide-6",
       "source": "scrape",
       "at": 3.0833,
       "bus": "movement",
@@ -2059,7 +2047,7 @@
       "params": {"size": 0.48999999999999994, "speed": 2.2, "peak": 0.75}
     },
     {
-      "name": "slide-8",
+      "name": "slide-7",
       "source": "scrape",
       "at": 4.8333,
       "bus": "movement",
@@ -2126,7 +2114,7 @@
       "params": {"size": 0.9239999999999999, "speed": 2.2, "peak": 0.75}
     },
     {
-      "name": "slide-9",
+      "name": "slide-8",
       "source": "scrape",
       "at": 5.0833,
       "bus": "movement",
@@ -2138,7 +2126,7 @@
       "params": {"material": "cloth", "size": 1.4, "speed": 2.7333333333333334, "rough": 0.55}
     },
     {
-      "name": "slide-10",
+      "name": "slide-9",
       "source": "scrape",
       "at": 5.625,
       "bus": "movement",
@@ -2172,7 +2160,7 @@
       "params": {"material": "wood", "size": 1.198, "speed": 1.832}
     },
     {
-      "name": "slide-11",
+      "name": "slide-10",
       "source": "scrape",
       "at": 6.625,
       "bus": "movement",
@@ -2261,7 +2249,7 @@
       "params": {"material": "wood", "size": 1.056, "speed": 1.544}
     },
     {
-      "name": "slide-12",
+      "name": "slide-11",
       "source": "scrape",
       "at": 6.875,
       "bus": "movement",
@@ -2269,18 +2257,6 @@
       "seconds": 0.4533,
       "gain": -6.6,
       "pan": 0.15,
-      "fade": [0.02, 0.1999800000000002],
-      "params": {"material": "cloth", "size": 1.4, "speed": 5.0, "rough": 0.55}
-    },
-    {
-      "name": "slide-13",
-      "source": "scrape",
-      "at": 6.875,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.4533,
-      "gain": -6.6,
-      "pan": 0.16,
       "fade": [0.02, 0.1999800000000002],
       "params": {"material": "cloth", "size": 1.4, "speed": 5.0, "rough": 0.55}
     },
@@ -2351,7 +2327,7 @@
       "params": {"size": 1.2, "speed": 3}
     },
     {
-      "name": "slide-14",
+      "name": "slide-12",
       "source": "scrape",
       "at": 8.0,
       "bus": "movement",
@@ -2359,18 +2335,6 @@
       "seconds": 0.4533,
       "gain": -6.6,
       "pan": 0.05,
-      "fade": [0.02, 0.19997999999999969],
-      "params": {"material": "cloth", "size": 1.4, "speed": 5.0, "rough": 0.55}
-    },
-    {
-      "name": "slide-15",
-      "source": "scrape",
-      "at": 8.0,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.4533,
-      "gain": -6.6,
-      "pan": -0.06,
       "fade": [0.02, 0.19997999999999969],
       "params": {"material": "cloth", "size": 1.4, "speed": 5.0, "rough": 0.55}
     },
@@ -2609,7 +2573,7 @@
       "params": {"power": 1.0, "rate": 26, "size": 0.4, "rough": 0.7}
     },
     {
-      "name": "slide-16",
+      "name": "slide-13",
       "source": "scrape",
       "at": 12.4167,
       "bus": "movement",
@@ -2619,18 +2583,6 @@
       "pan": 0.17,
       "fade": [0.02, 0.09],
       "params": {"material": "cloth", "size": 1.4, "speed": 3.5999999999999996, "rough": 0.55}
-    },
-    {
-      "name": "slide-17",
-      "source": "scrape",
-      "at": 12.4583,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.2867,
-      "gain": -8.5,
-      "pan": -0.37,
-      "fade": [0.02, 0.1000200000000003],
-      "params": {"material": "cloth", "size": 1.4, "speed": 3.411111111111111, "rough": 0.55}
     },
     {
       "name": "step-5",
@@ -2679,7 +2631,7 @@
       "params": {"material": "wood", "size": 1.17, "speed": 1.7200000000000002}
     },
     {
-      "name": "slide-18",
+      "name": "slide-14",
       "source": "scrape",
       "at": 12.75,
       "bus": "movement",
@@ -2737,7 +2689,7 @@
       "params": {"material": "cloth", "size": 0.9, "speed": 5.0, "rough": 0.8}
     },
     {
-      "name": "slide-19",
+      "name": "slide-15",
       "source": "scrape",
       "at": 13.125,
       "bus": "movement",
@@ -2760,7 +2712,7 @@
       "params": {"material": "wood", "size": 1.3439999999999999, "speed": 2.136}
     },
     {
-      "name": "slide-20",
+      "name": "slide-16",
       "source": "scrape",
       "at": 13.5417,
       "bus": "movement",
@@ -2770,18 +2722,6 @@
       "pan": -0.22,
       "fade": [0.02, 0.15],
       "params": {"material": "cloth", "size": 1.4, "speed": 4.144444444444444, "rough": 0.55}
-    },
-    {
-      "name": "slide-21",
-      "source": "scrape",
-      "at": 13.5417,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.37,
-      "gain": -7.72,
-      "pan": -0.5,
-      "fade": [0.02, 0.15],
-      "params": {"material": "cloth", "size": 1.4, "speed": 3.7777777777777777, "rough": 0.55}
     },
     {
       "name": "stab-in",
@@ -2817,19 +2757,7 @@
       "params": {"size": 2.6, "ring": 1.2, "hard": 0.4}
     },
     {
-      "name": "slide-22",
-      "source": "scrape",
-      "at": 14.5417,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.27,
-      "gain": -9.72,
-      "pan": 0.69,
-      "fade": [0.02, 0.09],
-      "params": {"material": "cloth", "size": 1.4, "speed": 2.655555555555556, "rough": 0.55}
-    },
-    {
-      "name": "slide-23",
+      "name": "slide-17",
       "source": "scrape",
       "at": 14.625,
       "bus": "movement",
@@ -2852,7 +2780,7 @@
       "params": {"material": "wood", "size": 1.214, "speed": 1.8960000000000001}
     },
     {
-      "name": "slide-24",
+      "name": "slide-18",
       "source": "scrape",
       "at": 15.375,
       "bus": "movement",
@@ -2910,7 +2838,7 @@
       "params": {"material": "wood", "size": 1.026, "speed": 1.7040000000000002}
     },
     {
-      "name": "slide-25",
+      "name": "slide-19",
       "source": "scrape",
       "at": 15.7083,
       "bus": "movement",
@@ -2944,19 +2872,7 @@
       "params": {"material": "wood", "size": 1.154, "speed": 1.6560000000000001}
     },
     {
-      "name": "slide-26",
-      "source": "scrape",
-      "at": 16.0833,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.27,
-      "gain": -8.44,
-      "pan": 0.17,
-      "fade": [0.02, 0.09],
-      "params": {"material": "cloth", "size": 1.4, "speed": 3.3666666666666667, "rough": 0.55}
-    },
-    {
-      "name": "slide-27",
+      "name": "slide-20",
       "source": "scrape",
       "at": 16.125,
       "bus": "movement",
@@ -3023,7 +2939,7 @@
       "params": {"material": "wood", "size": 5.044, "hard": 0.25, "ring": 0.5}
     },
     {
-      "name": "slide-28",
+      "name": "slide-21",
       "source": "scrape",
       "at": 17.3333,
       "bus": "movement",
@@ -3348,7 +3264,7 @@
       "params": {"material": "wood", "size": 1.062, "speed": 1.848}
     },
     {
-      "name": "slide-29",
+      "name": "slide-22",
       "source": "scrape",
       "at": 23.5417,
       "bus": "movement",
@@ -3809,9 +3725,9 @@
       "bus": "footsteps",
       "why": "both feet",
       "seconds": 0.5,
-      "gain": -3.14,
+      "gain": -3.17,
       "pan": 0.01,
-      "params": {"material": "wood", "size": 2.384, "speed": 2}
+      "params": {"material": "wood", "size": 2.3744, "speed": 2}
     },
     {
       "name": "landing-6/weight",
@@ -3820,9 +3736,9 @@
       "bus": "footsteps",
       "why": "knees taking it",
       "seconds": 0.5,
-      "gain": -11.14,
+      "gain": -11.17,
       "pan": 0.01,
-      "params": {"size": 1.49}
+      "params": {"size": 1.484}
     },
     {
       "name": "landing-6/cloth",
@@ -3831,21 +3747,9 @@
       "bus": "footsteps",
       "why": "clothes catching up",
       "seconds": 0.4,
-      "gain": -17.14,
+      "gain": -17.17,
       "pan": 0.01,
-      "params": {"size": 1.49, "speed": 2}
-    },
-    {
-      "name": "slide-30",
-      "source": "scrape",
-      "at": 28.875,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.27,
-      "gain": -9.91,
-      "pan": -0.06,
-      "fade": [0.02, 0.09],
-      "params": {"material": "cloth", "size": 1.4, "speed": 2.7222222222222223, "rough": 0.55}
+      "params": {"size": 1.484, "speed": 2}
     },
     {
       "name": "step-24",
@@ -3870,7 +3774,7 @@
       "params": {"material": "wood", "size": 1.3199999999999998, "speed": 2.04}
     },
     {
-      "name": "slide-31",
+      "name": "slide-23",
       "source": "scrape",
       "at": 31.2917,
       "bus": "movement",
@@ -3917,7 +3821,7 @@
       "params": {"power": 1.0, "rate": 26, "size": 0.4, "rough": 0.7}
     },
     {
-      "name": "slide-32",
+      "name": "slide-24",
       "source": "scrape",
       "at": 31.4583,
       "bus": "movement",
@@ -4196,7 +4100,7 @@
       "params": {"size": 1.412, "speed": 2}
     },
     {
-      "name": "slide-33",
+      "name": "slide-25",
       "source": "scrape",
       "at": 33.0833,
       "bus": "movement",
@@ -4205,18 +4109,6 @@
       "gain": -9.68,
       "pan": -0.36,
       "fade": [0.02, 0.10001999999999923],
-      "params": {"material": "cloth", "size": 1.4, "speed": 2.677777777777778, "rough": 0.55}
-    },
-    {
-      "name": "slide-34",
-      "source": "scrape",
-      "at": 33.1667,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.27,
-      "gain": -9.68,
-      "pan": -0.07,
-      "fade": [0.02, 0.09],
       "params": {"material": "cloth", "size": 1.4, "speed": 2.677777777777778, "rough": 0.55}
     },
     {
@@ -4286,19 +4178,7 @@
       "params": {"size": 1.4, "ring": 0.4, "hard": 0.7}
     },
     {
-      "name": "slide-35",
-      "source": "scrape",
-      "at": 33.3333,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.37,
-      "gain": -6.6,
-      "pan": 0.17,
-      "fade": [0.02, 0.15],
-      "params": {"material": "cloth", "size": 1.4, "speed": 5.0, "rough": 0.55}
-    },
-    {
-      "name": "slide-36",
+      "name": "slide-26",
       "source": "scrape",
       "at": 33.3333,
       "bus": "movement",
@@ -4310,7 +4190,7 @@
       "params": {"material": "cloth", "size": 1.4, "speed": 5.0, "rough": 0.55}
     },
     {
-      "name": "slide-37",
+      "name": "slide-27",
       "source": "scrape",
       "at": 33.7083,
       "bus": "movement",
@@ -4362,18 +4242,6 @@
       "params": {"size": 0.875, "speed": 2.2, "peak": 0.75}
     },
     {
-      "name": "slide-38",
-      "source": "scrape",
-      "at": 33.875,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.27,
-      "gain": -6.98,
-      "pan": 0.08,
-      "fade": [0.02, 0.09],
-      "params": {"material": "cloth", "size": 1.4, "speed": 4.666666666666666, "rough": 0.55}
-    },
-    {
       "name": "landing-8/feet",
       "source": "step",
       "at": 33.9167,
@@ -4414,7 +4282,7 @@
       "params": {"material": "wood", "size": 4.836, "hard": 0.25, "ring": 0.5}
     },
     {
-      "name": "slide-39",
+      "name": "slide-28",
       "source": "scrape",
       "at": 33.9167,
       "bus": "movement",
@@ -4514,19 +4382,7 @@
       "params": {"material": "wood", "size": 1.21, "speed": 1.8800000000000001}
     },
     {
-      "name": "slide-40",
-      "source": "scrape",
-      "at": 34.25,
-      "bus": "movement",
-      "why": "soles over the floor",
-      "seconds": 0.27,
-      "gain": -9.95,
-      "pan": -0.11,
-      "fade": [0.02, 0.09],
-      "params": {"material": "cloth", "size": 1.4, "speed": 2.833333333333333, "rough": 0.55}
-    },
-    {
-      "name": "slide-41",
+      "name": "slide-29",
       "source": "scrape",
       "at": 34.25,
       "bus": "movement",
@@ -4839,7 +4695,7 @@
       "params": {"material": "cloth", "size": 0.9, "speed": 4.13, "rough": 0.8}
     },
     {
-      "name": "slide-42",
+      "name": "slide-30",
       "source": "scrape",
       "at": 40.0,
       "bus": "movement",
@@ -4874,7 +4730,7 @@
       "params": {"material": "wood", "size": 1.224, "speed": 1.6560000000000001}
     },
     {
-      "name": "slide-43",
+      "name": "slide-31",
       "source": "scrape",
       "at": 40.75,
       "bus": "movement",
@@ -4897,7 +4753,7 @@
       "params": {"material": "wood", "size": 1.158, "speed": 1.6720000000000002}
     },
     {
-      "name": "slide-44",
+      "name": "slide-32",
       "source": "scrape",
       "at": 41.0,
       "bus": "movement",
@@ -4920,7 +4776,7 @@
       "params": {"material": "wood", "size": 1.12, "speed": 1.8}
     },
     {
-      "name": "slide-45",
+      "name": "slide-33",
       "source": "scrape",
       "at": 41.25,
       "bus": "movement",
@@ -4943,7 +4799,7 @@
       "params": {"material": "wood", "size": 1.0859999999999999, "speed": 1.944}
     },
     {
-      "name": "slide-46",
+      "name": "slide-34",
       "source": "scrape",
       "at": 41.7083,
       "bus": "movement",

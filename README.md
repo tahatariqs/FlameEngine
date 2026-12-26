@@ -46,6 +46,7 @@ The guide takes it from there: study the clip, write the beats, build, look, wat
 | `flame motion make <id>` | Clip, picture, film, and what is wrong with it |
 | `flame motion look <id> --at hit` | One moment, big |
 | `flame motion export <id>` | A file for Roblox's own Animation Editor |
+| `flame motion rig <file>` | Pictures and films with an R15 rig of your own |
 
 More in [docs/motion.md](docs/motion.md).
 
