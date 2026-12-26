@@ -96,12 +96,12 @@ def buzz(n: int, rng, hz, rough: float = 0.6, load=1.0) -> np.ndarray:
     return x * level * load
 
 
-def relight(n: int, rng, hz, late: float = 0.1, deep: float = 300.0) -> np.ndarray:
-    """The buzz of an arc that burns on alternating current: twice a cycle it goes out and the air has to break down again, a little late
-    and never as hard as last time. Only its edges are heard; left with its low notes it is a rude noise. Stereo, loudness 1 (rms)."""
-    p = np.cumsum(2 * np.broadcast_to(np.asarray(hz, float), (n,)) * (1 + 0.004 * wander(n, rng, 3))) / RATE
+def relight(n: int, rng, hz, late: float = 0.02, deep: float = 500.0) -> np.ndarray:
+    """The buzz of an arc that burns on alternating current: twice a cycle it goes out and the air has to break down again, a hair
+    late and never quite as hard as last time. Only its edges are heard, and it has to be steady: low or wavering it is a rude noise. Stereo, loudness 1 (rms)."""
+    p = np.cumsum(2 * np.broadcast_to(np.asarray(hz, float), (n,)) * (1 + 0.0006 * wander(n, rng, 3))) / RATE
     turn, u = np.floor(p).astype(int), p % 1.0
-    wait, hard = np.abs(rng.normal(0, late, turn[-1] + 2))[turn], np.exp(rng.normal(0, 0.35, turn[-1] + 2))[turn]
+    wait, hard = np.abs(rng.normal(0, late, turn[-1] + 2))[turn], np.exp(rng.normal(0, 0.14, turn[-1] + 2))[turn]
     lit = np.exp(-6 * np.maximum(u - wait, 0)) * (u >= wait) * hard
     edge = cut(np.maximum(np.diff(lit, prepend=0), 0), "high", deep)
     out = []

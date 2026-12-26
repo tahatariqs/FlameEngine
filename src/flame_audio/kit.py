@@ -300,6 +300,33 @@ class Sound:
             self.layer(f"{base}/{part}", source, w + plus, seconds, [[q[0], q[1] + gain, *q[2:]] for q in g] if isinstance(g, (list, tuple)) else g + gain, pan if pan_ is None else pan_, why, k, bus_ or bus, distance=distance, **kw)
         return add, w, base
 
+    def _made_of(self, add, mood: str, t, secs: float, way: str, g: float, size: float):
+        """What a power is made of has to be heard in it, or every spell is the same spell: fire burns, ice cracks, water runs, the dark
+        breathes. `way` is how it moves: rise (gathering), fall (let go) or hold."""
+        env = {"rise": [[0, g - 16], [secs * 0.6, g - 5], [secs, g]], "fall": [[0, g], [secs * 0.25, g - 3], [secs, g - 16]], "hold": g}[way]
+        rate = {"rise": lambda a, b: [[0, a], [secs, b]], "fall": lambda a, b: [[0, b], [secs, a]], "hold": lambda a, b: (a + b) / 2}[way]
+        f = {"rise": (min(0.1, secs * 0.2), 0.02), "fall": (0.0, min(0.4, secs * 0.4)), "hold": (min(0.4, secs * 0.25), min(0.4, secs * 0.25))}[way]
+        z, k = size ** 0.5, {"fade": f}
+        if mood == "fire":
+            add("flames", "fire", t, secs, env, "it burns", size=1.2 * size, crackle=0.6, rough=0.8, **k)
+        elif mood == "ice":
+            add("frost", "fracture", t, secs, env, "ice growing and splitting", material="ice", size=0.35 * z, rate=rate(4, 60), rough=0.2, **k)
+        elif mood == "water":
+            add("water", "stream", t, secs, env, "water running through it", size=0.8 * size, rough=0.6, **k)
+        elif mood == "nature":
+            add("leaves", "rubble", t, secs, env, "twigs and leaves dragged along", material="wood", size=0.12 * z, rate=rate(20, 160), hard=0.15, **k)
+            add("breeze", "wind", t, secs, (env if way == "hold" else [[a, b - 3] for a, b in env]), "wind in the branches", speed=2.0, howl=0.0, bright=0.7, **k)
+        elif mood == "dark":
+            add("breath", "growl", t, secs, env, "something breathes in it", who="void", size=2 + size, rough=0.7, breath=1.6, **k)
+        elif mood == "gravity":
+            add("bend", "warp", t, secs, env, "space leans in", size=size, turn=0.6 if way == "rise" else -0.6, rough=0.6, **k)
+        elif mood == "tech":
+            add("coils", "motor", t, secs, (env if way == "hold" else [[a, b - 6] for a, b in env]), "coils spinning", pitch=[[0, 160], [secs, 620]] if way == "rise" else [[0, 620], [secs, 150]] if way == "fall" else 240, size=0.6 * z, rough=0.4, load=0.7, **k)
+        elif mood == "arcane":
+            add("grains", "rubble", t, secs, env, "crystal grains humming in the air", material="crystal", size=0.1 * z, rate=rate(8, 90), hard=0.25, **k)
+        elif mood == "holy":
+            add("voices", "aura", t, secs, (env if way == "hold" else [[a, b + 2] for a, b in env]), "a far choir", mood="holy", size=size, pitch=196, rate=0.3, chain=[{"fx": "eq", "hz": 720, "gain": 12, "q": 3}, {"fx": "eq", "hz": 1180, "gain": 10, "q": 4}, {"fx": "eq", "hz": 2700, "gain": 9, "q": 4}, {"fx": "highpass", "hz": 240}], **k)
+
     def _weigh(self, at, weight: float):
         """Remembers how big a hit is, so that the biggest can lead the mix."""
         self._big.append((weight * 10 ** (self._level / 20), at))
@@ -651,8 +678,10 @@ class Sound:
             add("pull", "suck", secs - min(1.3, secs * 0.6), min(1.3, secs * 0.6), -7, "the air is drawn in", size=size, power=power)
         if mood in ("electric", "arcane") and secs > 0.4:
             add("sparks", "arc", 0, None, [[0, -30], [secs, -14 if mood == "electric" else -20]], "it spits as it fills", until=end, rate=[[0, 4], [secs, 40]], size=min(6, size), power=power)
-        if mood in ("dark", "gravity") and secs > 0.4:  # the dark does not spit. It groans, and leans on you
-            add("groan", "warp", 0, None, [[0, -24], [secs, -8]], "something under it bends", until=end, size=size, turn=0.5, rough=0.7, fade=(0.1, 0.02))
+        if secs > 0.3:
+            self._made_of(add, mood, 0, secs, "rise", -3, size)
+        if mood == "dark" and secs > 0.4:  # the dark does not spit. It groans, and leans on you
+            add("groan", "warp", 0, None, [[0, -24], [secs, -10]], "something under it bends", until=end, size=size, turn=0.5, rough=0.7, fade=(0.1, 0.02))
         if hush:
             self.hush(end, hush, -34)
         return self
@@ -665,6 +694,7 @@ class Sound:
         add("snap", "crack", 0, 0.25, -11, "its edge", size=size * 0.3, bright=0.85)
         add("wave", "shockwave", 0.01, 1.0 + 0.15 * size, -9, "the push of it", size=size, bright=0.6)
         add("sub", "sub", 0, 1.0, -9, "weight under the light", size=size)
+        self._made_of(add, mood, 0.01, 1.1 + 0.2 * size, "fall", -3, size)
         if mood in ("holy", "ice", "nature", "arcane"):
             add("dust", "sparkle", 0.08, 1.4 + 0.2 * size, -15, "glitter left in the air", ring=0.8, turn=-0.5)
         return self
@@ -673,11 +703,15 @@ class Sound:
     def aura(self, start, seconds: float = 3.0, mood: str = "arcane", size: float = 2, gain=0, pan=0, name="aura"):
         add, w, _ = self._set(name, start, gain, pan, "abilities")
         f = min(0.5, seconds * 0.25)
-        add("hum", "aura", 0, seconds, -20 if mood == "electric" else -9, "it hums to itself", mood=mood, size=size, fade=(f, f), loop=seconds > 8)
+        if mood == "electric":
+            add("hum", "mains", 0, seconds, -17, "it hums to itself", pitch=100 / size ** 0.1, rough=0.8, bright=0.7, fade=(f, f), loop=seconds > 8)
+        else:
+            add("hum", "aura", 0, seconds, -9, "it hums to itself", mood=mood, size=size, fade=(f, f), loop=seconds > 8)
+            self._made_of(add, mood, 0, seconds, "hold", -11, size)
         if mood == "electric":
             add("sparks", "arc", 0, seconds, -9, "the current in it, and stray sparks", rate=8, power=0.5, rough=1.0, size=size, fade=(f, f), loop=seconds > 4)
-        if mood in ("dark", "gravity"):  # sparks here are rain on a roof. The dark breathes
-            add("breath", "warp", 0, seconds, -15, "it bends whatever is near", size=size * 1.5, turn=-0.12, rough=0.6, fade=(f, f), loop=seconds > 4)
+        if mood == "dark":  # sparks here are rain on a roof. The dark breathes
+            add("bend", "warp", 0, seconds, -15, "it bends whatever is near", size=size * 1.5, turn=-0.12, rough=0.6, fade=(f, f), loop=seconds > 4)
         return self
 
     @block("magic", "a beam or breath of force held on")
@@ -687,6 +721,7 @@ class Sound:
         add("snap", "crack", 0, 0.25, -21, "its very first instant", size=size * 0.3, bright=0.8)
         add("body", "beam", 0, seconds, -2, "the stream itself", mood=mood, size=size, fade=(0.01, min(0.25, seconds * 0.3)))
         add("air", "whoosh", 0, seconds, -11, "air burning along it", size=size, speed=2, peak=0.3)
+        self._made_of(add, mood, 0, seconds, "hold", -5, size)
         add("ground", "rumble", 0, seconds + 0.6, -11, "what it does to the floor", "destruction", size=size, fade=(0.03, 0.6))
         add("end", "blink", seconds - 0.25, 0.6, -13, "it cuts out", mood=mood, size=size * 0.5, turn=-2)
         return self

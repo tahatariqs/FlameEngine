@@ -91,17 +91,20 @@ def release(n, rng, mood="arcane", size=2.0, power=1.0, pitch=None):
 
 @source("energy", "a steady presence: an aura, a portal, a glowing weapon, a held spell", ("Hum", "Synthesizer", "Vibration", "Sound effect", "Mains hum", "Ambient music", "Chant"), 4.0, True, mood=list(MOODS), pitch=(20, 2000), rough=(0, 1), size=(0.2, 10), rate=(0.05, 30))
 def aura(n, rng, mood="arcane", pitch=None, rough=None, size=2.0, rate=0.6):
-    _, _, r, bright, glow = MOODS[mood]
+    """A crowd of voices that nearly agree: one after another they drift off the chord and are drawn back, so it is never the same for two breaths."""
+    ratios, _, r, bright, glow = MOODS[mood]
     r, t = r if rough is None else rough, times(n)
     low = bright < 0.65  # a deep drone with soft noise over it is a road with cars on it: these stand higher, without the noise, with glass far above
     f = (pitch or settle((196 if low else 130) / size ** 0.45)) * 2 ** (0.02 * wander(n, rng, 0.5))
-    x = cut(chord(n, rng, f, mood), "low", (400 + 2600 * bright) * 2 ** (0.9 * np.sin(TAU * rate * t) * 0.5 + 0.4 * wander(n, rng, 0.8)), 1.3)
+    pull = np.clip(0.86 - 0.3 * r + 0.16 * wander(240, rng, 0.7 * n / 240), 0, 1)
+    x = discharge.swarm(n, rng, pull, f, 36, 0.5 + 0.8 * r, _spread(ratios), 0.15 + 0.9 * r, 0.9)
+    x = cut(x / max(x.std(), 1e-9) * 0.2, "low", (400 + 2600 * bright) * 2 ** (0.9 * np.sin(TAU * rate * t) * 0.5 + 0.4 * wander(n, rng, 0.8)), 1.3)
     x *= (0.75 + 0.25 * np.sin(TAU * rate * 1.31 * t + 1))[:, None]
     x += wide(lambda: cut(noise(n, rng, -2), "band", (900 + 2400 * bright) * 2 ** (0.8 * wander(n, rng, 1.1)), 2.2)) * (0.02 if low else 0.22)
     if low:
         level = 0.35 * x.std()
-        for i, r in enumerate((5.33, 7.1, 11.3, 14.2)):
-            y = np.sin(TAU * (np.cumsum(f * r * 2 ** (0.05 * wander(n, rng, 0.4))) / RATE + rng.random())) * np.clip(0.3 + wander(n, rng, 0.9), 0, 2)
+        for i, up in enumerate((5.33, 7.1, 11.3, 14.2)):
+            y = np.sin(TAU * (np.cumsum(f * up * 2 ** (0.05 * wander(n, rng, 0.4))) / RATE + rng.random())) * np.clip(0.3 + wander(n, rng, 0.9), 0, 2)
             side = 0.35 * np.sin(TAU * (0.2 * t + i / 4))
             x += level * y[:, None] * np.stack([0.5 - side, 0.5 + side], 1)
     if r > 0.3:

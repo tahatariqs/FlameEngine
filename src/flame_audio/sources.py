@@ -687,4 +687,4 @@ def cloth(n, rng, size=1.0, speed=1.0, peak=0.4, bright=0.5):
             place(x, brush[rng.integers(24)], at, rng.lognormal(0, 0.12))
         return 3.0 * air + 0.37 * x / max(np.abs(x).std() * 6, 1e-9)
     y = wide(side)
-    return soft(y / max(np.abs(y).max(), 1e-9), 0.96)
+    return soft(y / max(np.abs(y).max(), 1e-9), 0.96) * 0.5 / max(loudest(y / max(np.abs(y).max(), 1e-9)), 1e-9) + 0.5 * even(flesh.flutter(n, rng, peak, 0.7 * speed ** 0.7, 1.3 * size, 0.2 + 0.6 * bright))  # and the folds of it turn over
