@@ -88,6 +88,9 @@ def kick(m: Move, at, leg="right", way="round", power=1.0, charge=0.0, through=F
         base = STANCES[m._stance_at(t)][0].get("turn", 0)
         turned = {"turn": -s * 230, "twist": -s * 20, "y": -0.3, "look": -s * 40, **arm("chin")}
         over = {**hit, "turn": -s * 268, "tilt": s * 44, "twist": s * 34}
+        if through:  # the arm over the leg swings back against it, out of the picture of the kick
+            g = "r" if leg == "right" else "l"
+            over |= {f"{g}_raise": -46, f"{g}_out": 44, f"{g}_roll": 0, f"{g}_elbow": 24}
         rows = [(top - w, "stop", {"turn": s * 34, "twist": s * 26, "y": -0.42, **arm("guard")}), (top, "flow", turned), (t, "hit", over), (t + 0.10, "stop", {**over, "tilt": s * 38, "turn": -s * 290}),
                 (t + 0.36, "stop", {"turn": -s * 360 + base}), (t + 0.37, "wrap", {})]
         m.flow(top - w, t)

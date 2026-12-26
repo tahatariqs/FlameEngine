@@ -1211,8 +1211,8 @@
       "bus": "movement",
       "why": "air torn aside",
       "seconds": 0.26,
-      "gain": -5.11,
-      "pan": -0.13,
+      "gain": -5.09,
+      "pan": 0.15,
       "params": {"size": 1.25, "speed": 4.0, "peak": 0.55, "edge": 0.15}
     },
     {
@@ -2167,9 +2167,9 @@
       "bus": "footsteps",
       "why": "a foot comes down",
       "seconds": 0.4,
-      "gain": -6.5,
-      "pan": 0.42,
-      "params": {"material": "wood", "size": 1.19, "speed": 1.8}
+      "gain": -6.4,
+      "pan": 0.43,
+      "params": {"material": "wood", "size": 1.198, "speed": 1.832}
     },
     {
       "name": "slide-11",
