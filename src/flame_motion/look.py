@@ -381,31 +381,23 @@ def worn(P: dict, clothes, body: str, lost=(), wind=(0.0, 0.0, 0.0)):
         yield f, mesh, rgb(x["color"]), x.get("glow", 0.0), made
 
 
-@lru_cache(None)
-def _slim(j: str, body: str) -> tuple:
-    """A part of the body under real cloth: a little thinner, so that it does not come through."""
-    v, n, t = avatar.part(j, body)
-    return np.asarray(v) * ((0.86, 0.98, 0.84) if j in ("Waist", "Root") else (0.93, 1, 0.93)), n, t
-
-
 def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0, lost=(), wind=(0.0, 0.0, 0.0)):
-    """Everything one character is drawn with: (frame, mesh, colour, own light, what it is made of).
-    look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, eyeGlow, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}],
-    pieces with a shape {"mesh": "cape", "joint", "color", ...} (flame.people lists them) or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
-    skin, body = look.get("skin", "#F0C49C"), avatar.usual(look.get("body"))
-    from flame import worn as real  # clothes, hair and shoes out of real model files, if this computer has them: only pictures and films show them
-    shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
+    """Everything one character is drawn with: (frame, mesh, colour, own light, what it is made of). A Roblox body with a classic shirt, trousers and a flat face
+    painted on it (flame.classic), and what is worn over them.
+    look: what `wear=` gives, or by hand: skin, shirt, pants, sleeves, shoes, hands, classic={"shirt": "hoodie", "pants": "jeans", "c": colour, "a": second colour},
+    hair=("strips", colour), and clothes = pieces with a shape {"mesh": "cape", "joint", "color", ...} (flame.people lists them), bands of cloth
+    [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}] or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
+    from flame import classic
+    from flame import worn as real  # hair and clothes out of real model files, if this computer has them: only pictures and films show them
+
+    from .wear import actor
+    who, body = actor(look), avatar.usual(look.get("body"))
     brought, clothes = real.dressed({"wears": look.get("clothes", []), "outfit": look.get("outfit")})
     made = [real.shape(x, P) for x in brought]
-    under = {j: c for x, (_, c) in zip(brought, made) for j in real.load(x["worn"])["covers"]}  # what is under cloth has its colour: a gap in a fold is no hole then
     replaced = {n for x in brought for n in x.get("instead", ())}
-    zone = {"Neck": skin, "Waist": shirt, "Root": pants, "Shoulder": look.get("sleeves", shirt), "Elbow": look.get("arms", skin), "Wrist": look.get("hands", skin), "Hip": pants, "Knee": look.get("shins", pants), "Ankle": look.get("shoes", "#17181D")}
     for j in R15:
-        c = zone[j.replace("Left", "").replace("Right", "")]
-        yield P[j], _slim(j, body) if j in under else avatar.part(j, body), under.get(j) or rgb(c), 0.0, "skin" if c == skin or j == "Neck" else "cloth"
-    eyes = look.get("eyes", avatar.INK)
-    for m, c in avatar.face(mood, eyes):
-        yield P["Neck"], m, rgb(c), look.get("eyeGlow", 0.0) if c == eyes else 0.0, "paint"
+        mesh, c = classic.shape(who, j, mood if j == "Neck" else None, body)
+        yield P[j], mesh, c, 0.0, "skin" if j == "Neck" else "cloth"
     for x, (mesh, c) in zip(brought, made):
         yield CF(), mesh, c, float(x.get("glow", 0.0)), "cloth"
     if look.get("hair", True) and "hair" not in replaced:
