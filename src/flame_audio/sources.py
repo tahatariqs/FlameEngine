@@ -575,7 +575,7 @@ def tear(n, rng, material="cloth", size=1.0, speed=1.5, rough=0.6):
         air = wide(lambda: cut(noise(n, rng, -2), "band", 300 + 3400 * u ** 1.6, 1.1))
         low = cut(noise(n, rng, -4), "low", 130)
         y += 0.35 * min(1.0, 0.6 / t[-1]) * (apart * (1 - 0.7 * rough * np.abs(wander(n, rng, 40))))[:, None] + 0.6 * air / max(np.abs(air).max(), 1e-9) + (0.5 * low / max(np.abs(low).max(), 1e-9))[:, None]
-        y = y * e[:, None]
+        y = y * (e * np.minimum(1, (1 - u) / 0.35) ** 1.5)[:, None]  # it closes again: a rip that stops at its loudest is a zip
         return soft(y / max(np.abs(y).max(), 1e-9), 1.6)
     f = {"cloth": 365, "paper": 480}[material] * (speed / 1.5) ** 0.6 / size ** 0.2 * (1 - 0.5 * u) * 2 ** (0.76 * (0.5 + 0.8 * rough) * wander(n, rng, 31))
     ticks = np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.1, 1, n) ** 3.6

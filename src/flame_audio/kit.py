@@ -158,7 +158,7 @@ SETTINGS = [
     "  space=     the place everything rings in (outdoor); none for menus. space_size= 0.3 small to 3 vast, wet= 0 dry to 2",
     "  loop=      True for a sound that goes round without a seam",
     "  seed=      other dice for everything at once",
-    "  loudness=  LUFS. Left out, Flame aims at -14 for action, -20 for menus, -26 for places, and lands 1 to 4 lower where quiet parts are worth more; a number you give is met",
+    "  loudness=  LUFS. Left out, Flame aims at -14 for action, -20 for menus, -26 for places, and lands 1 to 4 lower where quiet parts are worth more; a number you give is met within 1 dB, unless that would crush the peaks",
     "  width=     1; 0 is mono, 1.5 is wide. tilt= -1 dark to 1 bright. glue= 0.3, how much the mix is held together",
     "  phones=    0.5; 0 to 1.5, how much of the deep end is made audible on small speakers",
     "  duck=      12; dB that others step back when a big sound leads, 0 is off",
@@ -394,14 +394,14 @@ class Sound:
             add("fire", "fire", 0.1, 1.2 + 0.2 * size, [[0, -5], [0.35, -4], [0.7 + 0.08 * size, -13], [1.2 + 0.2 * size, -22]], "burning air", "destruction", fade=(0.06, 0.9), size=min(8, size), crackle=0.12)
         if debris:
             self._real(add, BREAKS.get(debris, "stone"), 0.2, 1.8 + 0.3 * size, -12, "real pieces among them", "real-debris", size=0.9 + 0.3 * size, rate=[[0, 3], [0.4, 9], [1.8 + 0.3 * size, 1.2]])
-            add("torn", "fracture", 0.004, 0.5 + 0.1 * size, -8, "what stood there comes apart", "destruction", material=debris if debris in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal") else "stone", size=size, rate=[[0, 200], [0.12, 60], [0.5, 4]])
+            add("torn", "fracture", 0.004, 0.4 + 0.03 * size, [[0, -7], [0.4 + 0.03 * size, -20]], "what stood there comes apart", "destruction", material=debris if debris in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal") else "stone", size=size, rate=[[0, 160], [0.12, 60], [0.4, 8]])
             add("debris", "rubble", 0.12, 2.2 + 0.4 * size, -8, "what was thrown up comes down", "destruction", material=debris, size=1 + size * 0.35, hard=0.9)
         add("roll", "rumble", 0.25, 2.0 + 0.45 * size, -15, "it rolls away into the distance", "destruction", size=size, fade=(0.3, 1.6))
         if mood:
             add("magic", "release", 0.01, 1.8 + 0.12 * size, -5, "the energy let go", mood=mood, size=size)
         return self
 
-    @block("hits", "a punch or kick landing; a flurry is several of these")
+    @block("hits", "a punch or kick landing; a flurry is several of these. power 0.5 a jab, 1 a clean hit, 2 one that moves the body, 3 the most")
     def punch(self, at, power: float = 1.0, size: float = 1.0, mood: str | None = None, into: str = "flesh", gain=0, pan=0, name="punch"):
         add, w, _ = self._set(name, at, gain, pan, "impacts")
         add("sleeve", "sleeve", -0.2, 0.3, -15, "cloth snapping along the arm", "movement", size=size, speed=1.2 + 0.7 * power, peak=0.66, snap=1 if power > 0.7 else 0)

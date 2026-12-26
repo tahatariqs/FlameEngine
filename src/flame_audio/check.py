@@ -339,6 +339,29 @@ def swing(x: np.ndarray) -> float:
     return float(np.percentile(np.abs(v[4:] - v[:-4]), 95)) if len(v) > 8 else 0.0
 
 
+def strike(x: np.ndarray, at: float) -> dict:
+    """How hard the blow at `at` is, in numbers a script can be changed by: how far it jumps out of what came before, how quickly it is
+    there, how much of it a phone can play, and how long it stands before it has fallen by 10 dB."""
+    k = samples(0.01)
+
+    def level(y):
+        m = (np.asarray(y) ** 2).mean(1) if np.ndim(y) == 2 else np.asarray(y) ** 2
+        return np.sqrt(np.convolve(m, np.ones(k) / k, "same"))
+    i = samples(at)
+    e = level(x)
+    near = e[max(0, i - samples(0.01)):i + samples(0.12)]
+    if not len(near) or near.max() < 1e-6:
+        return {}
+    top = max(0, i - samples(0.01)) + int(near.argmax())
+    was = float(np.median(e[max(0, i - samples(0.2)):max(1, i - samples(0.015))])) if i > samples(0.03) else 0.0
+    soft = np.flatnonzero(e[:top + 1] < 0.32 * e[top])
+    after = np.flatnonzero(e[top:] < 0.32 * e[top])
+    y = x[max(0, i - samples(0.005)):i + samples(0.25)]
+    small = np.stack([dsp.highpass(y[:, [c]].repeat(2, 1), 250)[:, 0] for c in (0, 1)], 1)
+    return {"at": round(at, 3), "jump": round(min(60.0, 20 * np.log10(e[top] / max(was, 1e-4 * e[top]))), 1), "rise": round((top - (int(soft[-1]) if len(soft) else 0)) / RATE * 1000), "phone": round(float(20 * np.log10(max(level(small).max(), 1e-9) / max(level(y).max(), 1e-9))), 1),
+            "stands": round((int(after[0]) if len(after) else len(e) - top) / RATE, 2)}
+
+
 def moment_at(mo: dict, d: dict) -> float:
     from .recipe import moment
     try:

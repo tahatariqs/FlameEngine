@@ -120,12 +120,21 @@ def _likes(rows) -> str:
     return ", ".join(f"{n} {v:.2f} at {t:g} s" + (f" ({', '.join(who[0])})" if who and who[0] else "") for n, v, t, *who in rows)
 
 
+def _blow(h: dict) -> str:
+    """The numbers of the biggest hit, with what they mean."""
+    much = "a hard one" if h["jump"] >= 14 else "soft: quieter before it, or a blink of silence" if h["jump"] < 8 else "firm"
+    small = "a phone plays nearly all of it" if h["phone"] > -4 else "a phone loses much of it: more body between 300 Hz and 2 kHz" if h["phone"] < -9 else "a phone still has it"
+    return f"the hit at {h['at']:g} s: jumps {h['jump']:g} dB in {h['rise']} ms ({much}), {h['phone']:g} dB on a phone ({small}), stands for {h['stands']:g} s"
+
+
 def _told(s: Studio, r: Result, d: dict) -> Result:
     p, b = d["report"], d["report"]["bands"]
     r.data |= {k: v for k, v in d.items() if k not in ("diagnostics", "result", "recipe")}
     r.outputs += [rel(Path(d[k])) for k in ("film", "wav", "picture", "layerPicture") if k in d]
     r.text += [f"{d['id']}: {d['seconds']:g} s, {d['layers']} layers ({d['cache']['made']} made, {d['cache']['reused']} unchanged), version {d['version']}",
                f"  loudness {p['loudness']} LUFS, loudest moment {p['loudest']}, moves by {p['range']} dB, peak {p['truePeak']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in b.items())]
+    if d.get("hit"):
+        r.text.append("  " + _blow(d["hit"]))
     if d.get("takenFor"):
         r.text.append("  a listening machine takes it for: " + _likes(d["takenFor"]) + "  (what it resembles, not how good it is)")
     r.diagnostics += d["diagnostics"]
@@ -163,8 +172,7 @@ def _several(s: Studio, ids: list[str], a) -> Result:
     def no(i, e):
         failed.append(i)
         r.diagnostics.extend(e.diagnostics)
-        for q in e.diagnostics[:3]:
-            _progress(f"  {i}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else ""))
+        _progress(f"  {i} stopped: {e.diagnostics[0].message}" if e.diagnostics else f"  {i} stopped")
     for i in ids:
         try:
             ds[i] = s.run(i)
@@ -182,13 +190,14 @@ def _several(s: Studio, ids: list[str], a) -> Result:
         r.outputs += [rel(Path(d[k])) for k in ("film", "wav", "picture") if k in d]
         p = d["report"]
         told = [f"{i}: {d['seconds']:g} s, {d['layers']} layers, {p['loudness']} LUFS" + (f"; taken for {_likes(d['takenFor'][:3])}" if d.get("takenFor") else "")]
+        told += ["    " + _blow(d["hit"])] if d.get("hit") else []
         told += [f"    {q.code}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else "") for q in d["diagnostics"]]
-        _progress(f"[{n + 1}/{len(ds)}] " + "\n".join(told))
-        r.text.append(told[0] + (f"  ({len(told) - 1} notes, told above and in its report.json)" if len(told) > 1 else ""))
+        _progress(f"[{n + 1}/{len(ds)}] {i}")
+        r.text += [*told, f"    pictures: {rel(Path(d['picture']))}, {rel(Path(d['layerPicture']))}"]
     if failed:
         r.status = "failed"
-        r.text.append(f"Not made: {', '.join(failed)}. The reasons stand above, under each name.")
-    r.next_action = f"flame audio make {(failed or ids)[0]}"
+        r.text.append(f"Not made: {', '.join(failed)}. What stopped them stands below.")
+    r.next_action = f"flame audio make {failed[0]}" if failed else f"flame audio check {ids[0]} --layers"
     return r
 
 

@@ -73,6 +73,10 @@ class Studio:
         x = r["mix"]
         wav = files.write(out / f"{sid}.wav", x)
         data = {"id": sid, "wav": str(wav), "seconds": d["seconds"], "layers": len([l for l in d["layers"] if not l.get("mute")]), "cache": r["cache"], "report": meters.report(x)}
+        ev = d.get("events") or {}
+        blow = next((recipe.moment(m["at"], ev, "hit") for m in d.get("moments") or [] if m["do"] == "climax"), recipe.moment(ev["hit"], ev, "hit") if "hit" in ev else None)
+        if blow is not None and (hard := check.strike(x, float(blow))):
+            data["hit"] = hard
         notes = check.faults(x, d) + check.sound(x, d) + check.contrast(x, d.get("events") or {}) + check.growth(d, r["layers"], r["stems"]) + check.layers(d, r["stems"], x)
         notes += check.breaths(x, d) + check.rivals(x, d, r["stems"])
         if listen:
@@ -220,7 +224,7 @@ MENU = (("level-up", {"level", "levelup", "rank"}), ("coin", {"coin", "coins", "
         ("error", {"error", "denied", "wrong"}), ("notify", {"notify", "notification", "alert"}), ("hover", {"hover"}), ("open", {"open", "popup"}), ("close", {"close"}), ("press", {"click", "button", "press", "tap", "menu", "ui", "interface"}))
 ONE = (  # what a single sound for a game starts from: words, seconds, where the blow sits, the first lines
     ({"energy", "ki", "laser", "plasma", "beam"}, 2.4, 0.6, "s.energy_blast(hit, mood=\"tech\", size=5, charge=0.55)  # charge=0 if the game has a charging sound of its own"),
-    ({"clash", "parry", "block", "deflect"}, 1.8, 0.1, "s.clash(hit, power=1.2)"), ({"punch", "kick", "uppercut", "jab", "fist", "fists"}, 1.4, 0.25, "s.punch(hit, power=1.8)  # 0.5 a jab, 1 a clean hit, 2 one that moves the body"),
+    ({"clash", "parry", "block", "deflect"}, 1.8, 0.1, "s.clash(hit, power=1.2)"), ({"punch", "kick", "uppercut", "jab", "fist", "fists"}, 1.4, 0.25, "s.punch(hit, power=1.8)  # 0.5 a jab, 1 a clean hit, 2 one that moves the body, 3 the most", "s.hush(hit - 0.035, 0.035, depth=-14)  # a blink before it, not a hole: cut to nothing, a punch is heard as a gun"),
     ({"sword", "slash", "katana", "swing", "cut", "slice", "blade"}, 1.4, 0.3, "s.slash(hit, size=2)  # into=\"flesh\" or \"steel\" when it meets something; mood= for a magic blade"),
     ({"explosion", "explode", "bomb", "grenade", "nuke", "missile"}, 5.0, 0.3, "s.layer(\"breath\", \"suck\", \"hit-0.28\", 0.24, -10, size=6, why=\"the air goes first\")", "s.explosion(hit, size=6)", "s.boulders(hit + 0.9, 2.0, count=4, size=4, gain=-6)"),
     ({"rock", "wall", "stone", "boulder", "rubble", "destruction", "smash"}, 4.0, 0.25, "s.layer(\"warning\", \"fracture\", 0, 0.24, [[0, -20], [0.24, -8]], material=\"stone\", size=3, rate=[[0, 15], [0.24, 90]], why=\"a crack races through it\")", "s.impact(hit, size=5, material=\"stone\", power=1.5)", "s.crumble(hit + 0.2, 1.8, size=5, gain=-3)", "s.boulders(hit + 0.5, 2.0, count=5, size=4, gain=-4)"),
@@ -269,6 +273,8 @@ def lanes(d: dict, stems: render.Stems, marks: dict, width: int = 1400):
             free[row] = xx + 8 + 6 * len(text)
     step = next(s for s in (0.1, 0.25, 0.5, 1, 2, 5, 10, 30) if d["seconds"] / s <= 24)
     for k in range(int(d["seconds"] / step) + 1):
-        g.text((left + k * step / d["seconds"] * w, 38 + h * len(rows)), f"{k * step:g}", picture.DIM, picture.font(11))
+        xx, t = left + k * step / d["seconds"] * w, f"{k * step:g}"
+        g.line([(xx, 34 + h * len(rows)), (xx, 38 + h * len(rows))], picture.DIM)
+        g.text((xx - 3 * len(t), 39 + h * len(rows)), t, picture.DIM, picture.font(11))
     return img
 

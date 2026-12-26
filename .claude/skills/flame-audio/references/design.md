@@ -22,7 +22,7 @@ s.layer("fall/tone", "osc", 1.0, 1.4, gain=[[0, -24], [1.3, -8]], pitch=[[0, 900
         chain=[{"fx": "lowpass", "hz": [[0, 5000], [1.4, 500]]}, {"fx": "chorus"}])
 ```
 
-Any number may be a curve, `[[seconds, value], ...]`, counted from the start of the layer; a third item (`"exp"`, `"smooth"`, `"hold"`) shapes the way there.
+Any number may be a curve, `[[seconds, value], ...]`, counted from the start of the layer. On a whole block, `gain` and `pan` count from its `at`, the hit, so what comes before it has negative seconds: `pan=[[-0.2, -0.5], [0.4, 0.5]]`. In a curve a third item (`"exp"`, `"smooth"`, `"hold"`) shapes the way there.
 
 **One key.** Everything Flame tunes by itself (glows, chimes, bells, menu sounds) is in D major without its fourth and seventh. Take your own `pitch` and `notes` from D E F# A B (587, 659, 740, 880, 988 Hz; halve or double at will) and nothing will clash. Clash on purpose for horror.
 
