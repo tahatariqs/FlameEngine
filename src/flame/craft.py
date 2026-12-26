@@ -328,7 +328,7 @@ def starter(id: str, title: str, ask: str) -> str:
     if up or down or "encase" in blocks:
         pass
     elif falls:
-        L.append('power.sever("target", hit, 0.75, 24, eye=(X + 12.5, 3.4, Z + 1), lasts=1.8)   # the line is in them at the hit, for three quarters of a second nobody knows it, then they slide apart')
+        L.append('power.sever("target", hit, 0.75, 24, eye=(X + 5.5, 3.4, Z + 11), lasts=1.8)   # the line is in them at the hit, for three quarters of a second nobody knows it, then they slide apart')
         if wet and "web" in blocks:
             L.append(f'{"other" if len(names) > 1 and wet == names[1] else "power"}.pour(hit + 0.72, (X, 4.5, Z), "burst", 17)   # and then it all comes out of them: real 3D liquid')
     elif "unmake" in blocks:
@@ -366,7 +366,7 @@ def starter(id: str, title: str, ask: str) -> str:
                   "s.cut(hit + 1.92, (X - 7.0, 4.6, Z + 12.6), (X + 0.2, 2.6, Z - 1), 50, -5)   # and down it goes with them", 's.shot(hit + 2.76, (X - 5.8, 4.8, Z + 10.6), (X + 0.2, 0.8, Z - 1), 46, 0, "ease-in")', "s.cut(hit + 2.80, (-3, 2.6, 8), (1, 5, -26), 56, -3)",
                   "power.finish(hit + 2.74, (X, 1, Z), 30, cuts=False)", 's.shot(8.5, (-1, 2.2, 5.5), (0, 6, -26), 46, 2, "ease-in-out")', "s.end_film(8.1)   # stop while it is still beautiful"]
         elif falls:
-            L += [wide[0], 's.shot(hit + 0.58, (-2, 2.8, 8), (0, 9, -30), 59, -2, "ease-out")', "s.cut(hit + 0.60, (X + 12.5, 3.4, Z + 1), (X - 0.5, 3.4, Z - 0.4), 46, -4)   # now look at them: this is what the sentence is about", 's.shot(hit + 1.72, (X + 10.6, 2.8, Z + 0.6), (X - 0.2, 2.2, Z - 0.2), 42, 0, "ease-out")',
+            L += [wide[0], 's.shot(hit + 0.58, (-2, 2.8, 8), (0, 9, -30), 59, -2, "ease-out")', "s.cut(hit + 0.60, (X + 5.5, 3.4, Z + 11), (X - 0.3, 3.4, Z), 46, -4)   # now look at them: this is what the sentence is about", 's.shot(hit + 1.72, (X + 4.8, 2.8, Z + 9.6), (X - 0.2, 2.2, Z), 42, 0, "ease-out")',
                   *(["s.cut(hit + 1.75, (-1, 2.4, 7), (0, 8, -30), 58, 3)", *low[1:]] if sea or blocks & {"rift", "hydra", "creature", "tornado"} else ["s.last_look(hit + 1.75, C, 38, until=hit + 2.55)   # from above, down into the wound it left, with the caster small at its edge", face])]
         else:
             L += [*wide, *(low if sea or blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve"} else ["s.last_look(hit + 1.6, C, 38, until=hit + 2.5)   # from above, down into the wound it left, with the caster small at its edge", face])]

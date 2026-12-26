@@ -6,16 +6,18 @@ What was checked, by whom, and what came of it. Every score is one opinion of on
 
 Made with one sentence each, then changed after every round. A new critic every time, who knew nothing of the earlier rounds.
 
-| Film | Round 4 | Round 5 |
-|---|---|---|
-| `black-garden` | 7.5 | |
-| `sun-cutter` | 7 | |
-| `winter-crown` | 7 | |
-| `petal-step` | 7 | |
-| `storm-serpent` | 7 | |
-| `red-loom` | 6.5 | |
-| `tide-breaker` | 6.5 | |
-| `sky-witness` | 6.5 | |
+| Film | Round 4 | Round 5 | Round 6 | Round 7 |
+|---|---|---|---|---|
+| `black-garden` | 7.5 | 7 |  | 7 |
+| `sun-cutter` | 7 | 7 |  | 7.5 |
+| `winter-crown` | 7 | 7 | 7 | 7.5 |
+| `petal-step` | 7 | 7 | 7 | 7 |
+| `storm-serpent` | 7 | 7 | 7.5 | 7 |
+| `red-loom` | 6.5 | 7 |  | 7 |
+| `tide-breaker` | 6.5 | 6.5 |  | 6.5 |
+| `sky-witness` | 6.5 | 7.5 | 7.5 | 7.5 |
+
+The scores hardly move, although every named fault was changed: a new critic finds the next one. What rounds 5 to 7 kept finding was always the same moment, the blow itself.
 
 What round 4 kept finding, in all eight, and where it went:
 
@@ -28,6 +30,12 @@ What round 4 kept finding, in all eight, and where it went:
 | Grey flash instead of a bright one | `flash(veil=)`, used by every `finish` and `strike` |
 | Somebody who turns into petals is simply gone | `unmake` eats them behind a glowing edge |
 | `"caster"` as a place was the middle of the world | fixed |
+| A stray picture before every cut, the camera on its way to the next place | the last key before `s.cut` holds (round 6) |
+| The hand neither black nor huge, and he stands before it instead of in it | `giant_hand` has two joints in every finger, a palm right behind the back, blacker skin, size 13 (round 7) |
+| The cut face of a body is a flat bright board | `cut_body`: the edge burns, the middle is dark (round 7) |
+| Nobody sees who is cut, only a back | "The victim's face at the blow" in `directing.md` (round 7) |
+| A great splash of blood in smooth lobes, like ketchup | the bigger a liquid, the thinner it is simulated; big ones also finer (round 7) |
+| The ice mountain melted just before the blow that should break it | `crystals(end="shatter")`, `crystal(end="shatter")` (round 7) |
 
 ## Blind test 1
 

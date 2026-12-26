@@ -1039,7 +1039,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         p = self.palette(palette or self.pal)
         for i in range(2):
             a = self.paint("torn-fog", 512, [p.ramp[0], mix(p.ramp[1], "#000000", 0.45), p.ramp[1], mix(p.ramp[1], p.main, 0.7)], seed=11 + i * 5, cover=0.55)
-            self.add("burst", at, None, where, "mist", asset=a, count=max(1, count // 2 + (i == 0 and count % 2)), lifetimeSeconds=[seconds * 0.9, seconds], speed=[0, 1.5], spreadDegrees=[180, 20], acceleration=list(drift), size=[[0, size * 0.8], [1, size * 1.25]], rotationDegrees=[-14, 14], rotationSpeed=[-2.5, 2.5], opacity=[[0, 0], [0.12, opacity], [0.8, opacity * 0.8], [1, 0]], color="#FFFFFF", brightness=power,
+            self.add("burst", at, None, where, "mist", asset=a, count=max(1, count // 2 + (i == 0 and count % 2)), lifetimeSeconds=[seconds * 0.9, seconds], speed=[0, 1.5], spreadDegrees=[180, 20], acceleration=list(drift), size=[[0, min(200.0, size * 0.8)], [1, min(200.0, size * 1.25)]], rotationDegrees=[-14, 14], rotationSpeed=[-2.5, 2.5], opacity=[[0, 0], [0.12, opacity], [0.8, opacity * 0.8], [1, 0]], color="#FFFFFF", brightness=power,
                      lightEmission=1 if additive else 0, lightInfluence=0, emitter={"shape": "Box", "size": _round(box)}, importance=4)
 
     # ==== ground ======================================================================================================
@@ -2159,9 +2159,9 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
     def crystal(self, at, seconds, where, height=18, radius=4.2, count=26, palette=None, grow=0.4, out=0.3, edge=1.6, star=True, end=None, hold=1.0) -> None:
         """A great cut stone rising out of a crown of smaller ones, lit from inside: bright facet edges, veins of light, a star in its heart.
         It shoots up past its height and settles, breathes, and ends by melting into a puddle ("melt", what ice does unless you say something else), falling into a point ("shrink"), just going out ("cut"),
-        or bursting into great splinters of itself ("shatter")."""
+        or bursting into great splinters of itself ("shatter": when a blow lands on it)."""
         p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
-        end = end or ("melt" if self._icy(p) else "shrink")
+        end = end or ("cut" if out < 0.12 else "melt" if self._icy(p) else "shrink")  # who asks for a sudden end has something that ends it
         out = max(out, min(0.9, T * 0.3)) if end == "melt" else out
         a = self.asset("gem-cluster", height=height, radius=radius, count=count)
         X = [[0, [0.35, 0.02, 0.35], "expo-out"], [grow * 0.40, [0.86, 1.16, 0.86]], [grow * 0.70, [1.07, 0.93, 1.07]], [grow, [1, 1, 1], "ease-in-out"], [max(grow + 0.02, (T - out) * 0.6), [1.02 * hold] * 3, "ease-in-out"], [T - out, [1, 1, 1], "back-in"]]
@@ -2172,17 +2172,18 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         self.add("shape", at, T, _up(where, round(-0.07 * height, 3)), "crystal", asset=a, material="Glass", color=mix(p.main, p.dark, 0.30), brightness=[[0, 1.2], [grow, 0.05], [T - out, 0.10], [T, 3]], size=X, **({"move": lift} if lift else {}), edgeGlow=[[0, edge * 4], [grow, edge], [T - out, edge * (0.8 if end == "melt" else 1.4)], [T, 0.1 if end == "melt" else edge * 5]], edgeColor=p.hot, edgeWidth=round(max(0.05, height * 0.006), 3), importance=9)
         if end == "shatter" and self.seconds - t - T > 0.3:
             L = min(1.8, self.seconds - t - T - 0.05)
-            self.add("fracture", t + T, None, where, "crystal-breaks", asset=self.asset("broken-mesh", of=a, cells=30, clean=1), scale=1, material="Glass", color=mix(p.main, p.dark, 0.20), seamColor=p.core, seamGlow=[[0, 5.0], [0.3, 2.0], [L, 0.4]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.10,
-                     separate=round(height * 0.10, 3), speed=_round([height * 0.5, height * 1.6]), crackDirection=_round([0, height * 0.35, 0]), spin=[40, 260], gravity=round(height * 1.5, 2), drag=0.3, lifetimeSeconds=[round(L * 0.7, 3), round(L, 3)], fadeFraction=0.25, edgeColor=p.core, edgeGlow=[[0, 5], [0.35, 1.6], [L, 0.5]], edgeWidth=round(height * 0.006, 3), importance=9)
+            self.add("fracture", t + T, None, where, "crystal-breaks", asset=self.asset("broken-mesh", of=a, cells=30, clean=1), scale=1, material="Glass", color=mix(p.main, p.dark, 0.20), seamColor=p.core, seamGlow=[[0, 5.0], [0.3, 2.0], [L, 0.4]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05,
+                     separate=round(height * 0.10, 3), speed=_round([height * 1.0, height * 2.8]), crackDirection=_round([0, height * 0.35, 0]), spin=[40, 260], gravity=round(height * 1.5, 2), drag=0.3, lifetimeSeconds=[round(L * 0.7, 3), round(L, 3)], fadeFraction=0.25, edgeColor=p.core, edgeGlow=[[0, 5], [0.35, 1.6], [L, 0.5]], edgeWidth=round(height * 0.006, 3), importance=9)
         heart = _up(where, height * 0.62)
         self.glow(at, T, _up(where, height * 0.5), height * 1.5, p.main, 0.9, 0.75, behind=2)
         self.light(at, T, heart, 5, min(60, height * 2.6), p.main, [[0, 9], [grow, 4], [T - out, 5], [T, 0]])
         if star:
             self.add("card", t + grow * 0.5, T - grow * 0.5, heart, "crystal-star", asset=self.paint("star-cross", 512, p), faceCamera=True, size=[[0, [1, 1], "back-out"], [0.25, [height * 0.8] * 2], [T - grow * 0.5 - out, [height * 0.9] * 2, "ease-in"], [T - grow * 0.5, [height * 0.2] * 2]], spin=[[0, 0, "linear"], [T - grow * 0.5, 50]], opacity=flicker(T - grow * 0.5, 7, 0.6, 3), brightness=2.4, zOffset=radius * 1.3, importance=6)
 
-    def crystals(self, at, where, size=50, count=26, seconds=3.0, height=12, inner=0.25, palette=None, wave=0.22, lean=30, edge=1.4) -> None:
+    def crystals(self, at, where, size=50, count=26, seconds=3.0, height=12, inner=0.25, palette=None, wave=0.22, lean=30, edge=1.4, end=None) -> None:
         """Crystals burst out of the ground in a wave running outward from the middle: tall near the hit, smaller and further apart outside,
-        all leaning away. Each one overshoots, rings bright on its edges and cools. At the end ice melts into puddles, other stones draw back into the ground."""
+        all leaning away. Each one overshoots, rings bright on its edges and cools. At the end ice melts into puddles, other stones draw back into the ground; end="shatter" keeps them
+        whole until `seconds` are over and then breaks them all at once (for a blow that lands on them)."""
         p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
@@ -2198,8 +2199,11 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
             L = T - d
             tilt = lean * (0.55 + 0.75 * q) * r.uniform(0.8, 1.2)
             self.add("shape", t + d, L, (w["binding"], (o[0] + math.sin(a) * D, round(o[1] - 0.15 * h * math.cos(math.radians(tilt)), 3), o[2] - math.cos(a) * D)), "spike", asset=arts[i % 3], material="Glass", color=mix(p.main, p.dark, (0.40, 0.20, 0.32, 0.05)[i % 4]), rotation=_round((-tilt, -math.degrees(a), r.uniform(-8, 8)), 2),
-                     size=[[0, [h * 0.6, 0.05, h * 0.6], "expo-out"], [0.09, [h * 1.05, h * 1.25, h * 1.05]], [0.18, [h, h * 0.93, h]], [0.28, [h, h, h]], *self._melting((h, h, h), L, min(0.35 if not icy else 0.75 + 0.3 * r.uniform(0, 1), L * 0.4), icy)], brightness=[[0, 1.8], [0.35, 0.05], [L, 0.02]], edgeGlow=[[0, edge * 5], [0.4, edge * 1.2], [L, edge * 0.6]], edgeColor=p.hot, edgeWidth=round(max(0.03, h * 0.008), 3), importance=7, low=False if i % 2 else None)
-            if icy and i < 10 and L > 1.2:
+                     size=[[0, [h * 0.6, 0.05, h * 0.6], "expo-out"], [0.09, [h * 1.05, h * 1.25, h * 1.05]], [0.18, [h, h * 0.93, h]], [0.28, [h, h, h]], *([[L, [h, h, h]]] if end == "shatter" else self._melting((h, h, h), L, min(0.35 if not icy else 0.75 + 0.3 * r.uniform(0, 1), L * 0.4), icy))], brightness=[[0, 1.8], [0.35, 0.05], [L, 0.02]], edgeGlow=[[0, edge * 5], [0.4, edge * 1.2], [L, edge * 0.6]], edgeColor=p.hot, edgeWidth=round(max(0.03, h * 0.008), 3), importance=7, low=False if i % 2 else None)
+            if end == "shatter":
+                if i < 14 and self.seconds - t - T > 0.4:
+                    self.debris(t + T, (w["binding"], (o[0] + math.sin(a) * D * 1.05, round(o[1] + 0.45 * h, 3), o[2] - math.cos(a) * D * 1.05)), 7, (round(0.05 * h, 3), round(0.30 * h, 3)), (1.2 * h, 4.5 * h), 0.8, colors=[p.hot, mix(p.main, p.hot, 0.3), p.main], kind="gem", glow=0.6, radius=0.3 * h)
+            elif icy and i < 10 and L > 1.2:
                 self.puddle(t + T - 0.9, 0.9, (w["binding"], (o[0] + math.sin(a) * D, o[1] + 0.01 * i, o[2] - math.cos(a) * D)), h * 0.95, p)
 
     def frost(self, at, seconds, where, size=40, palette="frost", grow=0.35, power=1.3) -> None:
