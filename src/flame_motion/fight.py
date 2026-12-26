@@ -206,7 +206,7 @@ class Act(Move):
             self.foot(side, up, land - up, spot, lift, "smooth", peel, when=t0 + seconds if last else land)
             if not last or i < n - 1:
                 rows.append((land, "flow", {"lean": lean, "bend": lean * 0.35, "twist": -twist * k * -1, "turn": -twist * 0.5 * k, "y": base.get("y", 0) * 0.4 - bob, "nod": -lean * 0.2, "tilt": 2.0 * k,
-                                            "l_raise": swing * k + 6, "r_raise": -swing * k + 6, "l_elbow": elbow + 12 * k, "r_elbow": elbow - 12 * k, "l_out": 9, "r_out": 9, "l_roll": 14, "r_roll": 14, **({"w_hold": 1, "w_plane": 30, "w_angle": -70, "w_lag": -30, "w_reach": 0.95, "w_high": -0.7} if self.weapon and way in ("run", "sprint") else {})}))
+                                            "l_raise": swing * k + 6, "r_raise": -swing * k + 6, "l_elbow": elbow + 12 * k, "r_elbow": elbow - 12 * k, "l_out": 9, "r_out": 9, "l_roll": 14, "r_roll": 14, **({"w_hold": 1, "w_plane": 90, "w_angle": -62, "w_lag": -94, "w_reach": 0.9, "w_high": -0.75, "w_side": 1.5} if self.weapon and way in ("run", "sprint") else {})}))
                 rows.append((land + each * 0.45, "flow", {**rows[-1][2], "y": base.get("y", 0) * 0.4 + bob, "twist": 0, "turn": 0, "tilt": 0, "l_raise": 6, "r_raise": 6, "l_elbow": elbow, "r_elbow": elbow}))
             self.shot.mark("step", land, who=self.who.id, side=side, power=0.4 if way in ("stroll", "walk") else 0.8)
         rows = [r for r in rows if r[0] < t0 + seconds]

@@ -138,7 +138,7 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
     if way == "stab":
         a.stab(t, power=power, charge=charge)
     else:
-        a.slash(t, way, power=power, step=False, charge=charge, high={"duck": 0.55, "hop": -1.5}.get(answer, 0.0) if way in ("across", "back") else 0.0)
+        a.slash(t, way, power=power, step=False, charge=charge, high={"duck": 0.8, "hop": -1.5}.get(answer, 0.0) if way in ("across", "back") else 0.0)
     if answer == "take":
         spot = spot or {"stab": "belly", "over": "head", "up": "chin"}.get(way, "chest")
         far = tip * (0.96 if way == "stab" else 0.8)
@@ -247,20 +247,21 @@ def tumble(s: Shot, a: Act, b: Act, at, seconds=0.7, turns=1.0, far=6.0) -> None
     t, T = a.time(at), seconds
     a.close(t, b, 1.5, 0.22)
     dive = {"y": -0.5, "lean": 58, "bend": 4, "nod": -40, "turn": 0, "twist": 0, **arm("ahead", out=16, elbow=30)}
-    grab = {"bend": 6, "nod": 10, "turn": 0, "twist": 0, "l_raise": 74, "r_raise": 74, "l_out": 10, "r_out": 10, "l_roll": 40, "r_roll": 40, "l_elbow": 64, "r_elbow": 64}
+    grab = {"bend": 2, "nod": 4, "turn": 0, "twist": 0, "l_roll": 0, "r_roll": 0}
+    arms = {a: {"l_raise": 62, "r_raise": 62, "l_out": 40, "r_out": 40, "l_elbow": 34, "r_elbow": 34}, b: {"l_raise": 30, "r_raise": 24, "l_out": 74, "r_out": 80, "l_elbow": 40, "r_elbow": 30}}
     n = max(6, round(8 * turns))
-    lead = 0.8
+    lead = 0.95
     rows = {a: [(t, "hit", dive)], b: [(t, "stop", {"lean": -8, "bend": 10, "nod": 10, **arm("open", out=40)})]}
     for i in range(n + 1):
         u = i / n
         q = 90 + 360 * turns * u  # which way up the one on top is: 90 lies on the chest
         for who, k in ((a, 0), (b, 180)):
             ang = math.radians(q - 90 + k)
-            rows[who].append((t + 0.12 + (T - 0.12) * u, "flow" if i < n else "stop", {**grab, "tilt": 90 if who is a else -90, "lean": q - 90 if who is a else q - 90, "side": 0, "y": -1.95 + lead * 0.85 * math.cos(ang), "fwd": (lead * math.sin(ang)) * (1 if who is a else -1) + (0.75 if who is a else -0.0)}))
+            rows[who].append((t + 0.12 + (T - 0.12) * u, "flow" if i < n else "stop", {**grab, **arms[who], "tilt": 90 if who is a else -90, "lean": q - 90 if who is a else q - 90, "side": 0, "y": -1.95 + lead * 0.85 * math.cos(ang), "fwd": (lead * math.sin(ang)) * (1 if who is a else -1) + (0.75 if who is a else -0.0)}))
     for who in (a, b):
         who.act("tumble", rows[who], back=None, moment=t, start=max(0.0, t - (0.22 if who is a else 0.02)))
         for side, x in (("left", -0.5), ("right", 0.5)):
-            who.foot(side, t + 0.01, 0.16, Spot(x, 0.5 if x > 0 else -0.1, 0.4 if x > 0 else 0.15, 0, 30, True), 0.0)
+            who.foot(side, t + 0.01, 0.16, Spot(x, -0.5 - 0.3 * (x > 0), 0.3, 0, 60, True) if who is a else Spot(x * 2.3, 0.5, 0.35 + 0.3 * (x > 0), -20 * x, 10, True), 0.0)
         who.go(t + 0.02, T, far if who is a else -far, ease="out")
     s.rate(t, t + T)
     s.mark("hit", t, who=a.who.id, on=b.who.id, power=1.0, way="tackle")
@@ -299,10 +300,10 @@ def wrestle(s: Shot, a: Act, b: Act, at, seconds=1.0, power=1.0, grips=(1.9, 2.9
         u = (1 if i % 2 else -1) * sway
         rows.append((t + T * i / n, "flow" if i < n else "stop", {**base, "fwd": 0.45 * u, "lean": -12 * u, "twist": 18 * u, "turn": 10 + 8 * u, "x": 0.2 * u, "y": -0.7 - 0.12 * (i % 2)}))
     b.act("wrestle", rows, back=0.2, moment=t, start=max(0.0, t - 0.2))
-    held = [(t, "flow", {"w_plane": 0, "w_angle": 0, "w_lag": 0, "w_reach": 1.05, "w_high": 0.1, "y": -0.6, "lean": 8, "bend": 8, "turn": -20, "twist": -10})]
+    held = [(t, "flow", {"w_plane": 90, "w_angle": -14, "w_lag": 24, "w_reach": 1.15, "w_high": 0.1, "w_side": 0.7, "y": -0.6, "lean": 8, "bend": 8, "turn": -20, "twist": -10, **arm("open", "left", out=44)})]
     for i in range(1, n + 1):
         u = (1 if i % 2 else -1) * sway
-        held.append((t + T * i / n, "flow" if i < n else "stop", {**held[0][2], "fwd": -0.4 * u, "lean": 8 + 12 * u, "twist": -10 - 16 * u, "w_lag": 16 * u, "w_high": 0.1 + 0.3 * u}))
+        held.append((t + T * i / n, "flow" if i < n else "stop", {**held[0][2], "fwd": -0.4 * u, "lean": 8 + 12 * u, "twist": -10 - 16 * u, "w_lag": 24 + 9 * u, "w_high": 0.1 + 0.25 * u}))
     a.act("wrestle", held, back=0.2, moment=t, start=max(0.0, t - 0.1))
     for h, d in zip(("left", "right"), grips):
         b.touch(h, t, (a, "blade", d), hold=T, ease_in=0.1, ease_out=0.1, gap=0.0, assist=0.4)
@@ -312,20 +313,20 @@ def wrestle(s: Shot, a: Act, b: Act, at, seconds=1.0, power=1.0, grips=(1.9, 2.9
 
 
 @pair("two weapons meet between the two; way = how each one cuts, seconds = how long they stay locked and push")
-def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power=1.0, gap=6.2, step=0.25) -> None:
+def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power=1.0, gap=None, step=0.25) -> None:
     t = a.time(at)
+    from .fight import blade  # the second blade meets the first one, and in a lock it stays there, wherever that is pushed
+    la, lb = (min(1.9, max(q[1] for q in WEAPONS[x.weapon][0])) for x in (a, b))
     if step:
-        a.close(t, b, gap, step)
+        a.close(t, b, gap or 4.5 + 0.64 * (la + lb), step)
     for who, way in zip((a, b), ways):
-        who.slash(t, way, power=power)
+        who.slash(t, way, power=power, stopped=True)
         if seconds:
             lock = {"y": -0.7, "lean": 17, "bend": 10, "nod": -4, "turn": -14, "twist": -10, "fwd": 0.3, "w_plane": 84, "w_angle": 6, "w_lag": 58, "w_reach": 1.36, "w_high": -0.1, **arm("back", "left", elbow=50, out=34)}
             n = max(2, round(seconds / 0.4))
             rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 17 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.3 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": 0.1 * (i % 2), "twist": -10 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
             who.act("lock", rows, back=0.25, moment=t + 0.05, start=t + 0.03)
             who.tremble(t + 0.1, seconds, 1.2 * power)
-    from .fight import blade  # the second blade meets the first one, and in a lock it stays there, wherever that is pushed
-    la, lb = (min(1.9, max(q[1] for q in WEAPONS[x.weapon][0])) for x in (a, b))
     b.touch("right", t + (0.084 if seconds else 0), lambda i: blade(a, s.frames(a, i)).at((0, 0, -la)) + blade(b, s.frames(b, i)).r[:, 2] * lb, hold=max(0.04, seconds - 0.08), ease_in=0.1, ease_out=0.2, assist=0.4, gap=0, keep=True)
     s.mark("clash", t, who=a.who.id, on=b.who.id, power=power)
 

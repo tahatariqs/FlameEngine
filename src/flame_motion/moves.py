@@ -215,11 +215,11 @@ def lunge(m: Move, at, hand="right", power=1.0):
     s = 1 if hand == "right" else -1
     begin, top = m.room(t, t - 0.3, t - 0.085)
     coil = {"y": -1.25, "lean": 36, "bend": 22, "nod": -14, "turn": -34 * s, "twist": -30 * s, "fwd": -0.3, f"{h}_raise": -16, f"{h}_out": 16, f"{h}_roll": 0, f"{h}_elbow": 118, f"{h}_wrist": 40, **arm("ahead", o, out=18, elbow=40)}
-    line = {"y": -0.6, "lean": 34 + 5 * power, "bend": 6, "nod": -10, "turn": 24 * s, "twist": 26 * s, "fwd": 1.0 + 0.25 * power, "x": 0.1 * s, f"{h}_raise": 92, f"{h}_out": -4, f"{h}_roll": 0, f"{h}_elbow": 0, f"{h}_wrist": 72, **arm("back", o, out=34, elbow=16)}
+    line = {"y": -0.42, "lean": 28 + 4 * power, "bend": 8, "nod": -14, "turn": 24 * s, "twist": 26 * s, "fwd": 1.0 + 0.25 * power, "x": 0.1 * s, f"{h}_raise": 92, f"{h}_out": -4, f"{h}_roll": 0, f"{h}_elbow": 0, f"{h}_wrist": 72, **arm("back", o, out=34, elbow=16)}
     m.act("lunge", [(top, "stop", coil), (t, "hit", line), (t + 0.12, "stop", {**line, "fwd": line["fwd"] + 0.25, "lean": line["lean"] + 3}), (t + 0.3 + 0.08 * power, "stop", {**line, "fwd": line["fwd"] + 0.2})], back=0.34, moment=t, start=begin)
     front, back_ = ("left", "right") if s > 0 else ("right", "left")
     m.foot(front, top, t - top, Spot(-0.55 * s, 1.75, yaw=-4 * s), 0.16, "in")
-    m.foot(back_, top + 0.02, t - top, Spot(0.5 * s, -0.15, yaw=-20 * s, pitch=-52), 0.05, "in")
+    m.foot(back_, top + 0.02, t - top, Spot(0.5 * s, 0.05, yaw=-20 * s, pitch=-48), 0.05, "in")
     for f in (front, back_):
         m.foot(f, t + 0.36 + 0.08 * power, 0.26, None, 0.16)
     m.pause(t, 0.06 * power)
@@ -234,15 +234,18 @@ def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, 
     end = t + A
     v = 4 * height / A
     fold = {"y": height * 0.4, "lean": 14, "bend": 44, "nod": 34, "fwd": -0.3, **arm("ahead", out=14, elbow=16)}
-    fly = {"y": height, "lean": -34, "bend": 30, "nod": 40, **arm("ahead", out=26, elbow=12), "_slope": {"y": (0.0, 0.0)}}
+    fly = {"y": height, "lean": 14, "bend": 46, "nod": 36, "fwd": -0.2, **arm("ahead", out=22, elbow=10), "_slope": {"y": (0.0, 0.0)}}
     spin = -360 * turns
     if land == "feet":
-        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": spin * 0.5 - (20 if turns else 34), "bend": 40 if turns else 30}), (end, "flow", {"y": -0.35, "lean": spin + 24, "bend": 20, "nod": -12, "_slope": {"y": (-v, -v)}, **arm("wide", out=54, elbow=30)})]
+        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": spin * 0.5 + (0 if turns else 14)}), (end, "flow", {"y": -0.35, "lean": spin + 24, "bend": 20, "nod": -12, "_slope": {"y": (-v, -v)}, **arm("wide", out=54, elbow=30)})]
         rows += [(end + 0.09, "stop", {"y": -1.35, "lean": spin + 40, "bend": 26, "nod": -26, **arm("back", out=50)})] + ([(end + 0.1, "wrap", {"y": -1.35, "lean": 40, "bend": 26, "nod": -26, **arm("back", out=50)})] if turns else []) + [(end + 0.36, "stop", {"y": -1.2, "lean": 34, "bend": 22, "nod": -24, **arm("back", out=40)})]
-    elif land == "wall":
-        slam = {"y": height * 0.55, "lean": -4, "bend": -10, "nod": -26, **arm("wide", out=74, elbow=30)}
-        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": -12}), (end, "hit", slam), (end + 0.09, "stop", {**slam, "bend": 8, "nod": 26, "y": height * 0.5}), (end + 0.45, "in", {})]
-        rows = rows[:-1] + [(end + 0.5, "stop", {"y": -1.75, "lean": -14, "bend": 26, "nod": 30, "l_raise": 20, "r_raise": 26, "l_out": 34, "r_out": 40, "l_elbow": 14, "r_elbow": 10}), (end + 0.9, "stop", {"y": -1.8, "lean": -14, "bend": 28, "nod": 38, "l_raise": 18, "r_raise": 24, "l_out": 32, "r_out": 36, "l_elbow": 12, "r_elbow": 10})]
+    elif land == "wall":  # flat against it, arms and legs thrown wide, a moment stuck in it, and only then the weight comes back
+        slam = {"y": height * 0.55, "lean": -6, "bend": -14, "nod": -34, "fwd": -0.12, **arm("wide", out=78, elbow=26)}
+        stuck = {**slam, "bend": 10, "nod": 30, "y": height * 0.5, "l_out": 70, "r_out": 62, "l_raise": 40, "r_raise": 50, "l_elbow": 34, "r_elbow": 44}
+        s0 = 0.26 + 0.12 * power
+        sit = {"y": -1.75, "lean": -14, "bend": 26, "nod": 30, "l_raise": 20, "r_raise": 26, "l_out": 34, "r_out": 40, "l_elbow": 14, "r_elbow": 10}
+        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", fly), (end, "hit", slam), (end + 0.1, "stop", stuck), (end + s0, "stop", {**stuck, "y": height * 0.44, "nod": 34}), (end + s0 + 0.3, "hit", sit), (end + s0 + 0.42, "stop", {**sit, "y": -1.6, "bend": 34, "nod": 44}), (end + s0 + 0.62, "stop", {**sit, "y": -1.8, "bend": 28, "nod": 38})]
+        m.stays = True
     else:
         _pick({"feet": 1, "back": 1, "wall": 1}, land, "landing")
         flat = {"lean": -90, "bend": -3, "nod": -80, "y": -2.6, "l_raise": 10, "r_raise": 24, "l_out": 62, "r_out": 74, "l_elbow": 14, "r_elbow": 34}
@@ -254,12 +257,13 @@ def launched(m: Move, at, back=10.0, height=2.0, air=0.6, land="feet", turns=0, 
         m.go(end, 0.35, -back * 0.16, ease="out")
     for side, x in (("left", -0.5), ("right", 0.5)):
         s = 1 if x > 0 else -1
-        m.foot(side, t + 0.03, 0.1, Spot(x, 0.75, 0.35, 0, -20, True), 0.0, "out")
-        m.foot(side, t + 0.13, A * 0.5, Spot(x * 1.1, 0.95 if s > 0 else 0.55, 0.75 if s > 0 else 0.3, 0, -14, True), 0.0)
+        m.foot(side, t + 0.03, 0.1, Spot(x, 1.05, 0.5, 0, -10, True), 0.0, "out")
+        m.foot(side, t + 0.13, A * 0.5, Spot(x * 1.1, 1.75 if s > 0 else 1.45, 1.15 if s > 0 else 0.8, 0, 10, True), 0.0)
         if land == "feet":
             m.foot(side, end - A * 0.3, A * 0.3, Spot(x * 1.5, 0.7 if s < 0 else -0.65, yaw=-20 * s), 0.0)
         elif land == "wall":
-            m.foot(side, end + 0.12, 0.36, Spot(x * 1.2, 1.5 + 0.2 * s, yaw=-14 * s, pitch=-10), 0.0, "in", when=end + 0.5)
+            m.foot(side, end - A * 0.25, A * 0.25, Spot(x * 1.7, 0.3 if s > 0 else 0.1, 0.15, -14 * s, -24, True), 0.0, "in")
+            m.foot(side, end + s0 + 0.04, 0.26, Spot(x * 1.2, 1.5 + 0.2 * s, yaw=-14 * s, pitch=-10), 0.0, "in", when=end + s0 + 0.3)
         else:
             m.foot(side, end - 0.05, 0.2, Spot(x * 1.2, 0.0, 0.1, -10 * s, -40, True), 0.0)
     m.flow(t + 0.08, end)
@@ -274,13 +278,16 @@ def twirl(m: Move, at, seconds=0.8, turns=2, way="front", hand_high=0.0):
     _armed(m, "twirl")
     t, T = m.time(at), seconds
     long = max(along + size[2] / 2 for size, along, _ in WEAPONS[m.weapon][0]) > 3.4
-    base = _pick({"front": {"w_plane": 90, "w_turn": 90, "w_ahead": 2.0, "w_side": 0.7, "w_high": (0.75 if long else 0.15) + hand_high, "turn": -16, "twist": -10, "lean": -5, "bend": -3},
+    base = _pick({"front": {"w_plane": 90, "w_turn": 90, "w_ahead": 2.0, "w_side": 0.7, "w_high": (0.75 if long else 0.15) + hand_high, "turn": 4, "twist": 6, "lean": -5, "bend": -3},
                   "side": {"w_plane": 90, "w_turn": 0, "w_ahead": 0.9, "w_side": 2.6, "w_high": (0.7 if long else 0.1) + hand_high, "turn": 10, "twist": -14, "lean": 0, "bend": 0, "tilt": 3},
                   "over": {"w_plane": 0, "w_turn": 0, "w_ahead": 0.3, "w_side": 0.7, "w_high": 2.15 + hand_high, "turn": -8, "twist": -6, "lean": -3, "bend": -5, "nod": -12}}, way, "way to twirl")
     body = {"y": -0.2 if long else -0.34, "w_hold": 1, "w_reach": 0.0, "w_angle": 0, "w_free": 1, **base, **arm("back", "left", out=46, elbow=36)}
     n = max(3, round(4 * turns))
     rows = [(t + T * i / n, "stop" if i in (0, n) else "flow", {**body, "w_lag": 360 * turns * i / n, "side": 5 * math.sin(2 * math.pi * i / n), "y": body["y"] - 0.12 * math.sin(math.pi * i / n) ** 2, "twist": base["twist"] + 9 * math.sin(4 * math.pi * i / n)}) for i in range(n + 1)]
     m.act("twirl", rows + [(t + T + 0.005, "wrap", {**body, "w_lag": 0})], back=0.24, moment=t, start=max(0, t - 0.2))
+    if way != "over" and STANCES[m._stance_at(t)][1].fwd > 0.5:
+        m.foot("left", max(0, t - 0.2), 0.18, Spot(-0.6, 0.35, yaw=4), 0.1)
+        m.foot("left", t + T + 0.02, 0.2, None, 0.1)
     m.flow(t - 0.17, t + T + 0.2)
     m.mark("twirl", t)
 
@@ -289,7 +296,7 @@ def twirl(m: Move, at, seconds=0.8, turns=2, way="front", hand_high=0.0):
 def stomp(m: Move, at, leg="right", forward=2.0, power=1.2):
     t = m.time(at)
     p = lambda q: _for(leg, q)
-    m.act("stomp", [(t - 0.12, "stop", p({"y": -0.1, "lean": -10, "bend": 14, "turn": 8, "nod": 24, **arm("open", out=44)})), (t, "hit", p({"y": -0.75, "lean": 20, "bend": 20, "fwd": 0.7, "nod": 20, **arm("back", out=40)})), (t + 0.2, "stop", p({"y": -0.85, "lean": 24, "bend": 22, "fwd": 0.8, "nod": 18, **arm("back", out=36)}))], back=0.3, moment=t, start=max(0, t - 0.36))
+    m.act("stomp", [(t - 0.12, "stop", p({"y": -0.1, "lean": -10, "bend": 14, "turn": 8, "nod": 24, **arm("open", out=44)})), (t, "hit", p({"y": -0.42, "lean": 16, "bend": 16, "fwd": 0.7, "nod": 20, **arm("back", out=40)})), (t + 0.2, "stop", p({"y": -0.5, "lean": 19, "bend": 18, "fwd": 0.8, "nod": 18, **arm("back", out=36)}))], back=0.3, moment=t, start=max(0, t - 0.36))
     m.foot(leg, t - 0.34, 0.24, _spot(leg, Spot(0.5, 1.4, 1.5, 0, -12)), 0.1)
     m.foot(leg, t - 0.09, 0.09, _spot(leg, Spot(0.45, forward, yaw=0)), 0.0, "in")
     m.pause(t, 0.03 * power)
@@ -464,8 +471,8 @@ def _armed(m: Move, what: str) -> tuple[bool, float]:
     return WEAPONS[m.weapon][1] == 2, m.weight
 
 
-@block("weapon", "a cut: way = down, up, across, back (left to right), over (straight down); step puts a foot into it, charge holds the wind-up, high moves the whole cut up or down")
-def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True, high=0.0):
+@block("weapon", "a cut: way = down, up, across, back (left to right), over (straight down); step puts a foot into it, charge holds the wind-up, high moves the whole cut up or down, stopped = something hard stops it and it springs back")
+def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True, high=0.0, stopped=False):
     two, W = _armed(m, "slash")
     t = m.time(at)
     plane, a0, a1, a2, wound, hit, after = _pick(WAYS, way, "cut")
@@ -476,12 +483,15 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True, high=0.0):
     off = lambda name, **k: {} if two else arm(name, "left", **k)
     hi = {"over": 0.35, "down": 0.1, "up": -0.3}.get(way, 0.0) - (0.15 if two else 0)
     wound, hit, after = ({**q, "y": min(0.1, q["y"] + 0.35 * high)} for q in (wound, hit, after))
-    P0 = {**wound, "w_plane": plane, "w_angle": a0 if not two else a0 * 0.86, "w_lag": 62 * sgn, "w_reach": 1.12, "w_high": hi + high * 0.7, **off("ahead", elbow=24, out=10)}
-    P1 = {**hit, "w_plane": plane, "w_angle": a1, "w_lag": 6 * sgn, "w_reach": out, "w_high": hi * 0.6 + high, **off("open", out=52)}
+    P0 = {**wound, "w_plane": plane, "w_angle": a0 if not two else a0 * 0.86, "w_lag": 62 * sgn, "w_reach": 1.12, "w_high": hi + high * 0.7, **(off("back", out=50) if way == "back" else off("ahead", elbow=24, out=10))}
+    P1 = {**hit, "w_plane": plane, "w_angle": a1, "w_lag": 6 * sgn, "w_reach": out, "w_high": hi * 0.6 + high, **(off("back", out=62) if way == "back" else off("open", out=52))}
     P2 = {**after, "w_plane": plane, "w_angle": a2 if not two else a2 * 0.84, "w_lag": -46 * sgn, "w_reach": 1.16, "w_high": hi * 0.4 - 0.1 + high * 0.8, **off("back")}
+    if stopped:  # the edge arrives slanted, not stretched out, and nothing follows through
+        P1 = {**P1, "w_lag": 52 * sgn, "w_angle": a1 + 4 * sgn, "y": P1["y"] + 0.1, "w_high": P1["w_high"] + 0.1}
+        P2 = {**P1, "w_angle": a1 + 34 * sgn, "w_lag": 66 * sgn, "w_reach": 1.2, "w_high": P1["w_high"] + 0.25, "fwd": P1["fwd"] - 0.4, "lean": P1["lean"] - 14, "bend": P1["bend"] - 6, "turn": P1["turn"] - 14 * sgn, "twist": P1["twist"] - 12 * sgn}
     base = STANCES[m._stance_at(t)][0]
     rows = [(top - charge, "stop", P0)] if charge else []
-    rows += [(top, "stop", _more(P0, base, 1.05) if charge else P0), (t, "hit", P1), (t + r * 1.15, "stop", P2), (t + r * 1.15 + m.rest(0.09 + 0.08 * power), "stop", {**P2, "w_angle": P2["w_angle"] - 9 * sgn, "w_lag": -30 * sgn})]
+    rows += [(top, "stop", _more(P0, base, 1.05) if charge else P0), (t, "hit", P1), (t + r * 1.15, "stop", P2), (t + r * 1.15 + m.rest(0.09 + 0.08 * power), "stop", {**P2, "w_angle": P2["w_angle"] - 9 * sgn, "w_lag": -30 * sgn} if not stopped else P2)]
     m.act(f"slash {way}", rows, back=m.rest(0.34 + 0.12 * power), moment=t, start=begin)
     if step:
         s = STANCES[m._stance_at(t)][1]

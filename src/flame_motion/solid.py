@@ -10,7 +10,7 @@ import math
 import numpy as np
 
 from flame.motion import R15, SIZES
-from flame.xform import CF, slerp_matrix
+from flame.xform import CF, euler_yxz, slerp_matrix
 
 from .kit import WEAPONS
 
@@ -76,10 +76,27 @@ def weapon_boxes(name: str | None, out: float = 1.0) -> list[tuple]:
     return [(along * out, np.array([max(0.05, size[0] / 2), max(0.05, size[1] / 2), size[2] / 2 * (out if size[2] > 0.8 else 1)])) for size, along, _ in WEAPONS[name][0] if size[2] > 0.45 or size[0] > 0.9]
 
 
+def walls(shot) -> tuple:
+    """Everything of the set that nobody can stand in, without what lies flat on the floor: middles, turns, half sizes."""
+    ps = [p for p in shot.fight.props if p.get("tag") not in shot.without and p.get("shape", "box") == "box" and p["position"][1] + p["size"][1] / 2 > 0.2]
+    if not ps:
+        return np.zeros((0, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3))
+    return np.array([p["position"] for p in ps], float), np.array([euler_yxz(p["rotation"]) for p in ps]), np.array([p["size"] for p in ps], float) / 2
+
+
+def _near(W: tuple, places: np.ndarray, far: float = 3.6) -> tuple:
+    """The walls within reach of some places."""
+    if not len(W[0]) or not len(places):
+        return W[0][:0], W[1][:0], W[2][:0]
+    q = np.abs(np.einsum("wji,pwj->pwi", W[1], places[:, None] - W[0][None])) - W[2]
+    keep = (np.linalg.norm(np.maximum(q, 0), axis=2) < far).any(0)
+    return W[0][keep], W[1][keep], W[2][keep]
+
+
 class Scene:
     """All boxes of a shot at one drawing, as arrays."""
 
-    def __init__(self, shot, i: int):
+    def __init__(self, shot, i: int, W: tuple | None = None):
         from .fight import blade
         self.acts, self.C, self.R, self.H, self.who, self.what = [], [], [], [], [], []
         t = shot.ts[i]
@@ -94,7 +111,9 @@ class Scene:
             if w:
                 g = blade(a, P)
                 for along, h in weapon_boxes(w, k):
-                    self._add(g.at((0, 0, -along)), g.r, h, n, 100 + (WEAPONS[w][1] == 2 or w == "spear"))
+                    self._add(g.at((0, 0, -along)), g.r, h, n, 100 + (WEAPONS[w][1] == 2))
+        for c, r, h in zip(*_near(W, np.array([shot.frames(a, i)["Root"].p for a in shot.acts.values()]), 4.5)) if W else ():
+            self._add(c, r, h, -1, 200)
         self.C, self.R, self.H, self.who, self.what = (np.array(x) for x in (self.C, self.R, self.H, self.who, self.what))
 
     def _add(self, c, r, h, who, what):
@@ -107,6 +126,11 @@ def _pairs(who, what) -> tuple:
     for i in range(len(who)):
         for k in range(i + 1, len(who)):
             a, b, same = what[i], what[k], who[i] == who[k]
+            if b == 200:
+                if a >= 100:
+                    continue
+                I.append(i), K.append(k), S.append(0.08)
+                continue
             if same:
                 if a >= 100 and b >= 100:
                     continue
@@ -139,12 +163,13 @@ def meant(shot, t: float) -> dict:
 
 
 def name(shot, who: int, what: int) -> str:
-    return f"{list(shot.acts.values())[who].who.id} {'weapon' if what >= 100 else JOINTS[what]}"
+    return "the set" if what == 200 else f"{list(shot.acts.values())[who].who.id} {'weapon' if what >= 100 else JOINTS[what]}"
 
 
 def clips(shot, least: float = 0.0) -> list[tuple]:
     """Every overlap that shows: (drawing, seconds, what, what, how deep beyond what is forgiven, on the way to the next drawing or not)."""
-    out, scenes = [], [Scene(shot, i) for i in range(len(shot.ts))]
+    W = walls(shot)
+    out, scenes = [], [Scene(shot, i, W) for i in range(len(shot.ts))]
     for i, s in enumerate(scenes):
         if not len(s.who):
             continue
@@ -152,18 +177,19 @@ def clips(shot, least: float = 0.0) -> list[tuple]:
         d = depth(s.C[I], s.R[I], s.H[I], s.C[K], s.R[K], s.H[K]) - S
         for n in np.nonzero(d > least)[0]:
             out.append((i, shot.ts[i], name(shot, s.who[I[n]], s.what[I[n]]), name(shot, s.who[K[n]], s.what[K[n]]), round(float(d[n]), 2), False))
-        if i + 1 == len(scenes) or len(scenes[i + 1].who) != len(s.who):
+        if i + 1 == len(scenes) or (scenes[i + 1].who >= 0).sum() != (s.who >= 0).sum():
             continue
         z = scenes[i + 1]
-        far = (s.what[I] >= 100) != (s.what[K] >= 100)
+        far = ((s.what[I] >= 100) != (s.what[K] >= 100)) & (s.what[K] != 200)
         if not far.any():
             continue
         I, K, S = I[far], K[far], S[far]
         ends = np.maximum(d[far], depth(z.C[I], z.R[I], z.H[I], z.C[K], z.R[K], z.H[K]) - S)
         worst = np.full(len(I), -9.0)
+        n_ = int((s.who >= 0).sum())
         for x in (0.2, 0.4, 0.6, 0.8):
-            C = s.C * (1 - x) + z.C * x
-            R = np.array([slerp_matrix(p, q, x) for p, q in zip(s.R, z.R)])
+            C = s.C[:n_] * (1 - x) + z.C[:n_] * x
+            R = np.array([slerp_matrix(p, q, x) for p, q in zip(s.R[:n_], z.R[:n_])])
             worst = np.maximum(worst, depth(C[I], R[I], s.H[I], C[K], R[K], s.H[K]) - S)
         for n in np.nonzero((worst > max(least, 0.1)) & (ends <= 0.1))[0]:
             out.append((i, shot.ts[i], name(shot, s.who[I[n]], s.what[I[n]]), name(shot, s.who[K[n]], s.what[K[n]]), round(float(worst[n]), 2), True))
@@ -323,7 +349,7 @@ def _anchors(shot, bodies, i: int) -> list[tuple]:
 BETWEEN = (0.3, 0.6, 0.85)
 
 
-def _solve(shot, i: int, start, before, after, tries: int = 9, beside=()):
+def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None):
     """The turns for one drawing. `start` = where to begin, before and after = the turns of the drawings next to it, beside = the boxes of
     those drawings, so that a blade goes round a body on its way too."""
     t = shot.ts[i]
@@ -336,6 +362,9 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=()):
     who = np.concatenate([[n] * len(b.what) for n, b in enumerate(bodies)])
     what, H = np.concatenate([b.what for b in bodies]), np.concatenate([b.H for b in bodies])
     first = np.cumsum([0, *[len(b.what) for b in bodies]])
+    n_all = len(who)
+    Wc, Wr, Wh = _near(W, np.array([b.C[0] for b in bodies])) if W else (np.zeros((0, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3)))
+    who, what, H = np.append(who, [-1] * len(Wc)), np.append(what, [200] * len(Wc)), np.concatenate([H, Wh])
     I, K, S = _pairs(who, what)
     hold = _anchors(shot, bodies, i)
     stiff = np.tile(STIFF, N)
@@ -343,12 +372,13 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=()):
 
     def boxes(Q):
         X = [b.bend(Q[:, n * NP:(n + 1) * NP]) for n, b in enumerate(bodies)]
-        return np.concatenate([x[0] for x in X], 1), np.concatenate([x[1] for x in X], 1)
+        still = lambda a: np.broadcast_to(a, (len(Q), *a.shape))
+        return np.concatenate([*[x[0] for x in X], still(Wc)], 1), np.concatenate([*[x[1] for x in X], still(Wr)], 1)
 
     # the way of every blade from the drawing before and to the one after
     ways = []
     for old in beside:
-        if old is None or len(old[0]) != len(who):
+        if old is None or len(old[0]) != n_all:
             continue
         for n, b in enumerate(bodies):
             ps = np.arange(first[n] + 15, first[n + 1])
@@ -416,19 +446,43 @@ def part(shot, rounds: int = 2) -> None:
     n = len(shot.ts)
     if not shot.acts:
         return
+    W = walls(shot)
     turns: list[dict] = [{} for _ in range(n)]
     seen: list = [None] * n
+    deep = np.zeros(n)
+
+    def keep(i, bodies, q, left):
+        X = [b.bend(q[None, m * NP:(m + 1) * NP]) for m, b in enumerate(bodies)]
+        seen[i] = np.concatenate([x[0][0] for x in X]), np.concatenate([x[1][0] for x in X])
+        turns[i], deep[i] = {b.act.who.id: q[m * NP:(m + 1) * NP] for m, b in enumerate(bodies)}, left
+
     for k in range(rounds):
         order = range(n) if k % 2 == 0 else range(n - 1, -1, -1)
         for i in order:
             before = turns[i - 1] if i and (k or turns[i - 1]) else None
             after = turns[i + 1] if k and i + 1 < n else None
             beside = (seen[i - 1] if i else None, seen[i + 1] if k and i + 1 < n else None)
-            bodies, q, left = _solve(shot, i, turns[i] or (before or {}), before, after, 9 if k == 0 else 5, beside)
+            bodies, q, left = _solve(shot, i, turns[i] or (before or {}), before, after, 9 if k == 0 else 5, beside, W)
             if q is not None:
-                X = [b.bend(q[None, m * NP:(m + 1) * NP]) for m, b in enumerate(bodies)]
-                seen[i] = np.concatenate([x[0][0] for x in X]), np.concatenate([x[1][0] for x in X])
-                turns[i] = {b.act.who.id: q[m * NP:(m + 1) * NP] for m, b in enumerate(bodies)}
+                keep(i, bodies, q, left)
+    for i in np.nonzero(deep > 0.1)[0]:  # stuck on the wrong side of something: begin again with the arms somewhere else
+        found = None
+        around = [turns[j] for j in (i - 1, i + 1) if 0 <= j < n and turns[j]]
+        near = {w: np.mean([x[w] for x in around if w in x], axis=0) for w in turns[i] if any(w in x for x in around)}
+        for raise_, out in ((0, 0), (0.9, 0), (-0.9, 0), (0, 0.8), (0, -0.8), (0.8, 0.7)):
+            start = {}
+            for w, q in turns[i].items():
+                start[w] = near.get(w, q).copy()
+                for m, side in ((0, -1), (1, 1)):
+                    start[w][P_ARM[m]] += (raise_, 0, out * side)
+            bodies, q, left = _solve(shot, i, start, *(turns[j] if 0 <= j < n and turns[j] else None for j in (i - 1, i + 1)), 9, tuple(seen[j] if 0 <= j < n else None for j in (i - 1, i + 1)), W)
+            if q is None:
+                continue
+            far = sum(float(np.linalg.norm(q[m * NP:(m + 1) * NP] - near[b.act.who.id])) for m, b in enumerate(bodies) if b.act.who.id in near)
+            if left < deep[i] - 0.02 and (found is None or max(left, 0.04) + 0.03 * far < found[0]):
+                found = max(left, 0.04) + 0.03 * far, bodies, q, left
+        if found:
+            keep(i, *found[1:])
     for i in range(n):
         for a in shot.acts.values():
             q = turns[i].get(a.who.id)

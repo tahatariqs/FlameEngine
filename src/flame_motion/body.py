@@ -25,6 +25,7 @@ SOLE = float(forward({})[1]["LeftAnkle"].p[1]) + STAND  # height of a flat foot'
 HIP_Y = STAND + R15["Root"][1][1]  # height of the point the hips turn about
 BALL = np.array([0.0, -0.15, -0.36])  # the ball of the foot, from the foot's middle
 LEG = float(np.linalg.norm(np.subtract(R15["LeftKnee"][1], R15["LeftHip"][2])) + np.linalg.norm(np.subtract(R15["LeftAnkle"][1], R15["LeftKnee"][2]))) * 0.994
+STRIDE = 1.12  # how far beside its hip a foot may stand before it is pulled along
 BLADE = np.array([0.0, -math.cos(math.radians(57)), -math.sin(math.radians(57))])  # where a held blade points, seen from the hand; Flame FX draws its blades the same way
 SIDES = ("left", "right")
 _HALF = {j: [(-v / 2, v / 2) for v in size] for j, size in SIZES.items()}
@@ -220,6 +221,16 @@ class Body:
             lo, hi = (lo, mid) if far(roll(mid)) <= want else (mid, hi)
         return roll(hi), hi
 
+    def _dragged(self, f: CF, side: str, hips: CF) -> tuple[CF, float]:
+        """A leg that carries weight never lies down along the floor: when the body goes on without it, the foot slides after."""
+        hip, ankle = hips.at((-0.5 if side == "left" else 0.5, 0, 0)), f.at(np.array(R15["LeftAnkle"][2]))
+        d = (hip - ankle) * np.array([1.0, 0, 1.0])
+        far = float(np.linalg.norm(d))
+        if far <= STRIDE:
+            return f, 0.0
+        pulled = far - STRIDE - 0.3 * math.tanh((far - STRIDE) / 0.3)
+        return CF(f.p + d / far * pulled, f.r), pulled
+
     def foot(self, side: str, t: float, hips: CF, frames=None) -> tuple[CF, bool, float]:
         """(frame of the foot, planted, how far its heel is up)."""
         F = self.feet[side]
@@ -229,15 +240,16 @@ class Body:
             f = self._on(spot, hips, t)
             if spot.air or spot.y > 0.02:
                 return _above(f), False, 0.0
+            f, pulled = self._dragged(f, side, hips)
             f, heel = self._heel(f, side, hips)
-            return f, spot.pitch < 1, heel
+            return f, spot.pitch < 1 and pulled < 0.03, heel
         s = F.swings[i]
         old = F.home if i == 0 else F.swings[i - 1].to
         if old.air:
             a = self._on(old, hips, t)
         else:  # it leaves the floor from the exact place and angle it had
             h0 = frames(s.t0) if frames else hips
-            a, _ = self._heel(self._on(old, h0, s.t0), side, h0)
+            a, _ = self._heel(self._dragged(self._on(old, h0, s.t0), side, h0)[0], side, h0)
         b = self._on(s.to, hips, t)
         x = (t - s.t0) / (s.t1 - s.t0)
         u = EASE[s.ease](x)
