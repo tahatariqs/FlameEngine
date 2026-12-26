@@ -135,13 +135,13 @@
   "moments": [{"do": "hush", "at": 0.62, "seconds": 0.3, "depth": -40}, {"do": "climax", "at": 0.95, "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -15.5,
-    "loudest": -12.0,
-    "range": 14.9,
-    "truePeak": -1.5,
-    "bands": {"sub": -5.4, "bass": -6.9, "low mids": -7.1, "mids": -12.5, "presence": -9.3, "air": -8.7}
+    "loudness": -15.3,
+    "loudest": -11.6,
+    "range": 15.8,
+    "truePeak": -1.28,
+    "bands": {"sub": -5.6, "bass": -7.3, "low mids": -7.6, "mids": -10.3, "presence": -8.8, "air": -8.8}
   },
-  "resembles": [["Chime", 0.94], ["Wind chime", 0.93], ["Bell", 0.85], ["Shatter", 0.8], ["Glass", 0.78], ["Breaking", 0.45]],
+  "resembles": [["Chime", 0.99], ["Wind chime", 0.98], ["Bell", 0.98], ["Shatter", 0.7], ["Glass", 0.59], ["Drum machine", 0.28]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

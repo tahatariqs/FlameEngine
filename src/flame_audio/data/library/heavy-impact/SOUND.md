@@ -37,15 +37,17 @@ Stone hit so hard that the floor gives.
 - `impact/real-debris` at hit+0.06, -15.0 dB, real: real pieces among them
 - `impact/debris` at hit+0.05, -9.0 dB, rubble: pieces thrown up, landing and settling
 - `impact/dust` at hit+0.12, -19.0 dB, rumble: the ground still shaking
-- `crumble/cracks` at hit+0.12, -13.0 dB, fracture: cracks running
-- `crumble/falling` at hit+0.22, -16.0 dB, rubble: pieces coming loose
-- `crumble/real` at hit+0.17, -16.0 dB, real: real stones, in the same rushes
-- `crumble/real-rubble` at hit+0.22, -23.0 dB, real: real rubble
-- `crumble/ground` at hit+0.12, -17.0 dB, rumble: the ground moving
+- `crumble/cracks` at hit+0.15, moving level, fracture: what is still up there splitting
+- `crumble/rocks` at hit+0.18, -12.0 dB, rubble: rocks landing one by one, each with its own bounces
+- `crumble/falling` at hit+0.2, moving level, rubble: chips between them
+- `crumble/slide` at hit+0.15, moving level, scrape: the mass of it sliding
+- `crumble/real` at hit+0.2, -16.0 dB, real: a real stone, dropped again and again, among them
+- `crumble/real-rubble` at hit+0.2, -21.0 dB, real: real rubble, crushed
+- `crumble/ground` at hit+0.15, moving level, rumble: the ground moving
 
 ## Measured
 
-2.8 s. -16.2 LUFS, moves by 20.7 dB. Balance in dB: sub -2.7, bass -5.2, low mids -11.1, mids -15.4, presence -13.9, air -18.5.
-A listening machine takes it for Glass (0.63), Shatter (0.61), Bicycle (0.42), Breaking (0.22). That says what it resembles, not how good it is.
+2.8 s. -18.5 LUFS, moves by 14.4 dB. Balance in dB: sub -2.8, bass -8.4, low mids -8.4, mids -10.7, presence -11.4, air -15.8.
+A listening machine takes it for Gunshot, gunfire (0.83), Explosion (0.78), Fireworks (0.73), Crackle (0.69). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

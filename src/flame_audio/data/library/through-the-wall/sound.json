@@ -36,9 +36,24 @@
       "at": "hit",
       "bus": "impacts",
       "why": "skin, meat and ribs",
-      "seconds": 0.5,
+      "seconds": 0.42,
       "gain": -5.0,
+      "chain": [{"fx": "saturate", "drive": 11.6}],
+      "send": 0.14,
       "params": {"power": 1.4, "size": 1.0}
+    },
+    {
+      "name": "punch/tok",
+      "source": "sub",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "seconds": 0.16,
+      "gain": -12.6,
+      "chain": [{"fx": "saturate", "drive": 10}],
+      "send": 0.1,
+      "fade": [0, 0.08],
+      "params": {"size": 0.9, "pitch": 150.0, "turn": 3, "rough": 0.7}
     },
     {
       "name": "punch/real",
@@ -65,9 +80,9 @@
       "source": "crack",
       "at": "hit+0.001",
       "bus": "impacts",
-      "why": "makes it sting",
+      "why": "makes it sting; much louder and it is a gun",
       "seconds": 0.2,
-      "gain": -13.6,
+      "gain": -17.6,
       "params": {"size": 0.35, "bright": 0.5}
     },
     {
@@ -87,7 +102,7 @@
       "bus": "impacts",
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "seconds": 0.22,
-      "gain": -13.43,
+      "gain": -10.86,
       "params": {"material": "flesh", "size": 0.7, "hard": 1.0}
     },
     {
@@ -96,8 +111,10 @@
       "at": "hit",
       "bus": "impacts",
       "why": "the whole body takes it",
-      "seconds": 0.5,
-      "gain": -15.86,
+      "seconds": 0.3,
+      "gain": -16.43,
+      "send": 0.14,
+      "fade": [0, 0.15],
       "params": {"material": "flesh", "floor": "stone", "size": 2.5199999999999996, "hard": 0.7}
     },
     {
@@ -128,7 +145,7 @@
       "bus": "impacts",
       "why": "weight behind it",
       "seconds": 0.26,
-      "gain": -16.2,
+      "gain": -18.6,
       "fade": [0, 0.16],
       "params": {"size": 0.7, "pitch": 72.0, "turn": 0.8}
     },
@@ -148,10 +165,11 @@
       "at": "hit+0.07",
       "bus": "impacts",
       "why": "a deeper blow inside the first: it goes on through",
-      "seconds": 0.5375,
-      "gain": [[0, -18.5], [0.12, -22.75], [0.5375, -39]],
+      "seconds": 0.34,
+      "gain": [[0, -18.75], [0.1, -24.0], [0.33999999999999997, -43]],
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}],
-      "params": {"size": 3.1799999999999997, "hard": 0.35, "bright": 0.22, "rough": 0.5}
+      "send": 0.12,
+      "params": {"size": 3.1799999999999997, "hard": 0.35, "bright": 0.3, "rough": 0.5}
     },
     {
       "name": "whoosh/air",
@@ -335,31 +353,31 @@
     {
       "name": "bodyfall/shoulder",
       "source": "drop",
-      "at": "wall+1.2038",
+      "at": "wall+1.2315",
       "bus": "impacts",
       "why": "shoulder",
       "seconds": 0.7,
-      "gain": -14.9,
+      "gain": -12.2,
       "params": {"material": "flesh", "floor": "concrete", "size": 1.2, "hard": 0.55}
     },
     {
       "name": "bodyfall/arm",
       "source": "drop",
-      "at": "wall+1.262",
+      "at": "wall+1.292",
       "bus": "impacts",
       "why": "an arm",
       "seconds": 0.7,
-      "gain": -20.9,
+      "gain": -16.3,
       "params": {"material": "flesh", "floor": "concrete", "size": 0.55, "hard": 0.55}
     },
     {
       "name": "bodyfall/legs",
       "source": "drop",
-      "at": "wall+1.3861",
+      "at": "wall+1.3681",
       "bus": "impacts",
       "why": "the legs",
       "seconds": 0.7,
-      "gain": -25.5,
+      "gain": -20.1,
       "params": {"material": "flesh", "floor": "concrete", "size": 0.8, "hard": 0.55}
     },
     {

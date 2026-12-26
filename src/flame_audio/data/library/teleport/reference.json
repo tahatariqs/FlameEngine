@@ -71,17 +71,17 @@
   "measured": {
     "loudness": -15.8,
     "loudest": -14.7,
-    "range": 31.1,
+    "range": 31.2,
     "truePeak": -1.3,
-    "bands": {"sub": -11.2, "bass": -9.3, "low mids": -5.2, "mids": -4.3, "presence": -10.3, "air": -14.3}
+    "bands": {"sub": -12.2, "bass": -11.0, "low mids": -5.2, "mids": -3.9, "presence": -9.9, "air": -14.0}
   },
   "resembles": [
-    ["Thump, thud", 0.31],
-    ["Thunk", 0.27],
-    ["Explosion", 0.26],
-    ["Arrow", 0.25],
-    ["Gunshot, gunfire", 0.24],
-    ["Mechanisms", 0.15]
+    ["Thunk", 0.47],
+    ["Thump, thud", 0.43],
+    ["Arrow", 0.31],
+    ["Door", 0.19],
+    ["Whack, thwack", 0.18],
+    ["Explosion", 0.18]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

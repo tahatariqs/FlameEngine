@@ -102,11 +102,22 @@
       "what": "punch",
       "why": "skin, meat and ribs",
       "at": 0.05,
-      "seconds": 0.5,
+      "seconds": 0.42,
       "gain": -3.0,
       "group": "impacts",
       "settings": {"power": 1.8, "size": 2.2},
-      "chain": []
+      "chain": [{"fx": "saturate", "drive": 13.2}]
+    },
+    {
+      "name": "punch/tok",
+      "what": "sub",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "at": 0.05,
+      "seconds": 0.16,
+      "gain": -10.2,
+      "group": "impacts",
+      "settings": {"size": 1.9800000000000002, "pitch": 123.16451155029579, "turn": 3, "rough": 0.7},
+      "chain": [{"fx": "saturate", "drive": 10}]
     },
     {
       "name": "punch/real",
@@ -133,10 +144,10 @@
     {
       "name": "punch/snap",
       "what": "crack",
-      "why": "makes it sting",
+      "why": "makes it sting; much louder and it is a gun",
       "at": 0.051,
       "seconds": 0.2,
-      "gain": -11.2,
+      "gain": -15.2,
       "group": "impacts",
       "settings": {"size": 0.77, "bright": 0.5},
       "chain": []
@@ -158,7 +169,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": 0.053,
       "seconds": 0.22,
-      "gain": -9.14,
+      "gain": -6.29,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 1.54, "hard": 1.0},
       "chain": []
@@ -168,8 +179,8 @@
       "what": "drop",
       "why": "the whole body takes it",
       "at": 0.05,
-      "seconds": 0.5,
-      "gain": -11.29,
+      "seconds": 0.3,
+      "gain": -12.14,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "stone", "size": 6.248, "hard": 0.7},
       "chain": []
@@ -202,7 +213,7 @@
       "why": "weight behind it",
       "at": 0.056,
       "seconds": 0.26,
-      "gain": -13.4,
+      "gain": -16.2,
       "group": "impacts",
       "settings": {"size": 1.9800000000000002, "pitch": 61.496154656261666, "turn": 0.8},
       "chain": []
@@ -223,10 +234,10 @@
       "what": "boom",
       "why": "a deeper blow inside the first: it goes on through",
       "at": 0.12,
-      "seconds": 0.7125,
-      "gain": [[0, -13.5], [0.12, -18.25], [0.7125, -37]],
+      "seconds": 0.42,
+      "gain": [[0, -14.25], [0.1, -20.0], [0.42000000000000004, -41]],
       "group": "impacts",
-      "settings": {"size": 8.052000000000001, "hard": 0.35, "bright": 0.22, "rough": 0.5},
+      "settings": {"size": 8.052000000000001, "hard": 0.35, "bright": 0.3, "rough": 0.5},
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}]
     },
     {
@@ -278,20 +289,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.9,
-    "loudest": -10.7,
-    "range": 14.0,
-    "truePeak": -1.16,
-    "bands": {"sub": -8.3, "bass": -6.0, "low mids": -5.2, "mids": -7.2, "presence": -12.1, "air": -13.2}
+    "loudness": -17.0,
+    "loudest": -9.9,
+    "range": 20.5,
+    "truePeak": -1.2,
+    "bands": {"sub": -7.9, "bass": -6.5, "low mids": -4.9, "mids": -7.2, "presence": -12.4, "air": -13.7}
   },
-  "resembles": [
-    ["Boat, Water vehicle", 0.3],
-    ["Shatter", 0.27],
-    ["Crack", 0.22],
-    ["Glass", 0.21],
-    ["Sailboat, sailing ship", 0.21],
-    ["Rowboat, canoe, kayak", 0.19]
-  ],
+  "resembles": [["Crack", 0.26], ["Shatter", 0.19], ["Mechanisms", 0.16], ["Glass", 0.14], ["Explosion", 0.13], ["Squish", 0.12]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

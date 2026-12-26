@@ -58,16 +58,16 @@
     "loudness": -25.9,
     "loudest": -25.3,
     "range": 1.1,
-    "truePeak": -15.72,
-    "bands": {"sub": -45.8, "bass": -36.9, "low mids": -20.1, "mids": -6.4, "presence": -3.5, "air": -5.1}
+    "truePeak": -15.64,
+    "bands": {"sub": -43.8, "bass": -35.1, "low mids": -20.1, "mids": -6.4, "presence": -3.7, "air": -4.9}
   },
   "resembles": [
-    ["Water", 1.0],
-    ["Stream", 0.99],
-    ["Rain", 0.92],
-    ["Waterfall", 0.77],
-    ["Rain on surface", 0.76],
-    ["Raindrop", 0.46]
+    ["Water", 0.99],
+    ["Stream", 0.98],
+    ["Waterfall", 0.9],
+    ["Rain", 0.66],
+    ["Gurgling", 0.52],
+    ["Rain on surface", 0.49]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

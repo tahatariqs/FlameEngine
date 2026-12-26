@@ -36,8 +36,23 @@
       "at": 0.06,
       "bus": "impacts",
       "why": "skin, meat and ribs",
-      "seconds": 0.5,
+      "seconds": 0.42,
+      "chain": [{"fx": "saturate", "drive": 9.0}],
+      "send": 0.14,
       "params": {"power": 0.75, "size": 1.0}
+    },
+    {
+      "name": "punch/tok",
+      "source": "sub",
+      "at": 0.06,
+      "bus": "impacts",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "seconds": 0.16,
+      "gain": -8.25,
+      "chain": [{"fx": "saturate", "drive": 10}],
+      "send": 0.1,
+      "fade": [0, 0.08],
+      "params": {"size": 0.9, "pitch": 150.0, "turn": 3, "rough": 0.7}
     },
     {
       "name": "punch/real",
@@ -76,7 +91,7 @@
       "bus": "impacts",
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "seconds": 0.22,
-      "gain": -12.14,
+      "gain": -10.04,
       "params": {"material": "flesh", "size": 0.7, "hard": 1.0}
     },
     {
@@ -85,8 +100,10 @@
       "at": 0.06,
       "bus": "impacts",
       "why": "the whole body takes it",
-      "seconds": 0.5,
-      "gain": -15.04,
+      "seconds": 0.3,
+      "gain": -15.14,
+      "send": 0.14,
+      "fade": [0, 0.15],
       "params": {"material": "flesh", "floor": "stone", "size": 2.0, "hard": 0.7}
     },
     {
@@ -96,7 +113,7 @@
       "bus": "impacts",
       "why": "weight behind it",
       "seconds": 0.26,
-      "gain": -12.5,
+      "gain": -14.25,
       "fade": [0, 0.16],
       "params": {"size": 0.375, "pitch": 72.0, "turn": 0.8}
     },

@@ -46,7 +46,7 @@ A weapon the size of a tower falls out of heaven and the ground rings with it.
 
 ## Measured
 
-4.6 s. -17.0 LUFS, moves by 20.7 dB. Balance in dB: sub -3, bass -4.9, low mids -9.7, mids -14.3, presence -16.6, air -21.5.
-A listening machine takes it for Glass (0.63), Boom (0.61), Breaking (0.60), Shatter (0.58). That says what it resembles, not how good it is.
+4.6 s. -18.7 LUFS, moves by 18.9 dB. Balance in dB: sub -2.9, bass -6.5, low mids -8.3, mids -12.3, presence -14.1, air -18.7.
+A listening machine takes it for Explosion (0.63), Gunshot, gunfire (0.55), Fusillade (0.51), Glass (0.47). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

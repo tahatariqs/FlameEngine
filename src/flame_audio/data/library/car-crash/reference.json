@@ -335,14 +335,14 @@
     "loudest": -10.2,
     "range": 45.8,
     "truePeak": -1.28,
-    "bands": {"sub": -17.2, "bass": -11.2, "low mids": -8.2, "mids": -3.6, "presence": -7.0, "air": -9.9}
+    "bands": {"sub": -17.2, "bass": -11.2, "low mids": -8.2, "mids": -3.5, "presence": -7.1, "air": -9.8}
   },
   "resembles": [
-    ["Glass", 0.99],
-    ["Chink, clink", 0.97],
-    ["Shatter", 0.8],
-    ["Breaking", 0.64],
-    ["Explosion", 0.29],
+    ["Glass", 0.98],
+    ["Chink, clink", 0.83],
+    ["Shatter", 0.82],
+    ["Breaking", 0.66],
+    ["Explosion", 0.45],
     ["Groan", 0.27]
   ],
   "variation": {"takes": 3, "amount": 0.5},

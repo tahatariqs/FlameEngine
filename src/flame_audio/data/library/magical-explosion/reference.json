@@ -247,12 +247,19 @@
   "master": {},
   "measured": {
     "loudness": -15.6,
-    "loudest": -10.6,
-    "range": 16.1,
-    "truePeak": -1.27,
-    "bands": {"sub": -6.7, "bass": -5.0, "low mids": -8.0, "mids": -13.2, "presence": -8.5, "air": -9.2}
+    "loudest": -11.2,
+    "range": 15.7,
+    "truePeak": -1.29,
+    "bands": {"sub": -5.9, "bass": -7.7, "low mids": -7.6, "mids": -11.7, "presence": -7.6, "air": -8.2}
   },
-  "resembles": [["Chime", 0.99], ["Wind chime", 0.99], ["Bell", 0.95], ["Explosion", 0.75], ["Glass", 0.57], ["Boom", 0.52]],
+  "resembles": [
+    ["Chime", 1.0],
+    ["Wind chime", 1.0],
+    ["Bell", 0.99],
+    ["Gunshot, gunfire", 0.88],
+    ["Explosion", 0.85],
+    ["Fusillade", 0.71]
+  ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

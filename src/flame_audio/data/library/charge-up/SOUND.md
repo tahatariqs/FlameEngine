@@ -35,6 +35,6 @@ Power being pulled together until it can hardly be held.
 ## Measured
 
 2 s. -14.3 LUFS, moves by 14.0 dB. Balance in dB: sub -6.3, bass -6, low mids -6.3, mids -7.9, presence -12.3, air -12.7.
-A listening machine takes it for Splash, splatter (0.31), Slosh (0.29), Speech (0.28), Arrow (0.16). That says what it resembles, not how good it is.
+A listening machine takes it for Speech (0.28), Slosh (0.25), Splash, splatter (0.24), Arrow (0.16). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

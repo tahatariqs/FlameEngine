@@ -114,18 +114,18 @@
   "master": {},
   "measured": {
     "loudness": -14.3,
-    "loudest": -10.5,
+    "loudest": -10.6,
     "range": 14.0,
-    "truePeak": -1.25,
+    "truePeak": -1.24,
     "bands": {"sub": -6.3, "bass": -6.0, "low mids": -6.3, "mids": -7.9, "presence": -12.3, "air": -12.7}
   },
   "resembles": [
-    ["Splash, splatter", 0.31],
-    ["Slosh", 0.29],
     ["Speech", 0.28],
+    ["Slosh", 0.25],
+    ["Splash, splatter", 0.24],
     ["Arrow", 0.16],
-    ["Water", 0.16],
-    ["Walk, footsteps", 0.14]
+    ["Walk, footsteps", 0.15],
+    ["Thump, thud", 0.12]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

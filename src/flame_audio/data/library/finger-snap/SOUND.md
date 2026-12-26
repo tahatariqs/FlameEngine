@@ -36,7 +36,7 @@ One dry snap, a breath of nothing, and the world answers.
 
 ## Measured
 
-3.6 s. -15.5 LUFS, moves by 14.9 dB. Balance in dB: sub -5.4, bass -6.9, low mids -7.1, mids -12.5, presence -9.3, air -8.7.
-A listening machine takes it for Chime (0.94), Wind chime (0.93), Bell (0.85), Shatter (0.80). That says what it resembles, not how good it is.
+3.6 s. -15.3 LUFS, moves by 15.8 dB. Balance in dB: sub -5.6, bass -7.3, low mids -7.6, mids -10.3, presence -8.8, air -8.8.
+A listening machine takes it for Chime (0.99), Wind chime (0.98), Bell (0.98), Shatter (0.70). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

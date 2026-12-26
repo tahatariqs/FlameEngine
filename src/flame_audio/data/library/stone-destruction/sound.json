@@ -194,13 +194,25 @@
       "source": "fracture",
       "at": "fall+0.35",
       "bus": "destruction",
-      "why": "cracks running ahead of each fall",
+      "why": "what is still up there splitting",
       "seconds": 2.2,
-      "gain": -16.0,
+      "gain": [[0, -16], [0.8800000000000001, -26], [2.2, -37]],
+      "params": {"material": "stone", "size": 6, "rate": [[0, 26], [2.2, 3]]}
+    },
+    {
+      "name": "crumble/rocks",
+      "source": "rubble",
+      "at": "fall+0.38",
+      "bus": "destruction",
+      "why": "rocks landing one by one, each with its own bounces",
+      "seconds": 2.75,
+      "gain": -8.0,
       "params": {
         "material": "stone",
         "size": 6,
-        "rate": [[0, 16], [0.04, 16], [0.3, 3], [0.571, 16], [0.831, 3], [1.17, 16], [1.43, 3]]
+        "hard": 0.3,
+        "lumps": 1,
+        "rate": [[0, 10.6], [0.55, 8.7], [1.32, 5.0], [2.75, 0.6]]
       }
     },
     {
@@ -208,26 +220,14 @@
       "source": "rubble",
       "at": "fall+0.4",
       "bus": "destruction",
-      "why": "pieces coming loose, a rush at a time",
+      "why": "chips between them",
       "seconds": 2.75,
-      "gain": -10.0,
+      "gain": [[0, -14], [0.77, -20], [2.75, -25]],
       "params": {
         "material": "stone",
         "size": 2.5999999999999996,
         "hard": 0.15,
-        "rate": [
-          [0, 3],
-          [0.1, 4],
-          [0.17, 34.0],
-          [0.424, 4],
-          [0.631, 4],
-          [0.701, 36.9],
-          [0.931, 4],
-          [1.23, 4],
-          [1.3, 29.6],
-          [1.506, 4],
-          [2.75, 2]
-        ]
+        "rate": [[0, 26], [0.8800000000000001, 12.600000000000001], [2.75, 2]]
       }
     },
     {
@@ -235,21 +235,10 @@
       "source": "scrape",
       "at": "fall+0.35",
       "bus": "destruction",
-      "why": "the mass of it sliding, a lurch at a time",
-      "seconds": 2.2,
-      "gain": [
-        [0, -27],
-        [0.12, -23],
-        [0.22, -8.0, "smooth"],
-        [0.52, -23, "smooth"],
-        [0.651, -24],
-        [0.751, -9.5, "smooth"],
-        [1.051, -24, "smooth"],
-        [1.25, -25],
-        [1.35, -11.0, "smooth"],
-        [1.65, -25, "smooth"]
-      ],
-      "fade": [0.1, 0.66],
+      "why": "the mass of it sliding",
+      "seconds": 1.54,
+      "gain": [[0, -18], [0.264, -15], [0.77, -27], [1.54, -39]],
+      "fade": [0.05, 0.66],
       "params": {"material": "stone", "size": 5.4, "speed": 0.7, "rough": 0.9}
     },
     {
@@ -257,33 +246,18 @@
       "source": "real",
       "at": "fall+0.4",
       "bus": "destruction",
-      "why": "real stones, in the same rushes",
+      "why": "a real stone, dropped again and again, among them",
       "seconds": 2.64,
-      "gain": -10.0,
-      "params": {
-        "of": "stone",
-        "size": 2.4000000000000004,
-        "rate": [
-          [0, 1.7999999999999998],
-          [0.1, 2.4],
-          [0.17, 20.4],
-          [0.424, 2.4],
-          [0.631, 2.4],
-          [0.701, 22.139999999999997],
-          [0.931, 2.4],
-          [1.23, 2.4],
-          [1.3, 17.76],
-          [1.506, 2.4]
-        ]
-      }
+      "gain": -12.0,
+      "params": {"of": "stone", "size": 2.4000000000000004, "rate": [[0, 8.48], [0.55, 6.96], [1.32, 4.0], [2.75, 0.48]]}
     },
     {
       "name": "crumble/real-rubble",
       "source": "real",
-      "at": "fall+0.45",
+      "at": "fall+0.4",
       "bus": "destruction",
-      "why": "real rubble",
-      "seconds": 2.4,
+      "why": "real rubble, crushed",
+      "seconds": 1.2,
       "gain": -17.0,
       "params": {"of": "rubble", "size": 3.5999999999999996}
     },
@@ -294,7 +268,7 @@
       "bus": "destruction",
       "why": "the ground moving",
       "seconds": 2.86,
-      "gain": -11.0,
+      "gain": [[0, -13], [0.8800000000000001, -19], [2.8600000000000003, -29]],
       "fade": [0.4, 1.1],
       "params": {"size": 6}
     },

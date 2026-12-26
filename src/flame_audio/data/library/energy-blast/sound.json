@@ -49,7 +49,7 @@
       "bus": "impacts",
       "why": "the kick of letting go",
       "seconds": 1.1,
-      "gain": [[0, -2], [0.2, -8], [1.1, -28]],
+      "gain": [[0, -2], [0.12, -9], [1.1, -32]],
       "chain": [{"fx": "dense", "amount": 0.5}],
       "params": {"size": 5, "hard": 0.9, "bright": 0.4}
     },
@@ -70,7 +70,7 @@
       "bus": "abilities",
       "why": "the power itself, tearing downward as it leaves",
       "seconds": 1.2,
-      "gain": 2.0,
+      "gain": 4.0,
       "params": {"mood": "tech", "size": 5}
     },
     {
@@ -90,7 +90,7 @@
       "bus": "abilities",
       "why": "all that was gathered, let go",
       "seconds": 1.4,
-      "gain": -8.0,
+      "gain": [[0, -9], [0.2, -18], [1.4, -36]],
       "params": {"mood": "tech", "size": 5, "power": 1.4}
     },
     {
@@ -100,7 +100,7 @@
       "bus": "abilities",
       "why": "it pours away from the hands",
       "seconds": 1.4,
-      "gain": [[0, -7], [0.54, -10], [1.4, -32]],
+      "gain": [[0, -12], [0.36, -18], [1.4, -40]],
       "pan": [[0, 0.0], [1.2, 0.45]],
       "fade": [0.02, 0.2],
       "params": {"mood": "tech", "size": 5, "rough": 0.6}
@@ -112,7 +112,7 @@
       "bus": "movement",
       "why": "the air torn open behind it",
       "seconds": 1.5,
-      "gain": -11.0,
+      "gain": [[0, -13], [0.48, -18], [1.5, -36]],
       "pan": [[0, 0.0], [1.2, 0.45]],
       "params": {"size": 7.5, "ring": 0.4, "turn": -1.4}
     },
@@ -123,7 +123,7 @@
       "bus": "abilities",
       "why": "coils spinning",
       "seconds": 0.72,
-      "gain": [[0, -14], [0.18, -17], [0.72, -30]],
+      "gain": [[0, -17], [0.18, -20], [0.72, -33]],
       "fade": [0.0, 0.288],
       "params": {"pitch": [[0, 620], [0.72, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
     }

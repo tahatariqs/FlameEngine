@@ -48,11 +48,22 @@
       "what": "punch",
       "why": "skin, meat and ribs",
       "at": "hit",
-      "seconds": 0.5,
+      "seconds": 0.42,
       "gain": -5.0,
       "group": "impacts",
       "settings": {"power": 1.4, "size": 1.0},
-      "chain": []
+      "chain": [{"fx": "saturate", "drive": 11.6}]
+    },
+    {
+      "name": "punch/tok",
+      "what": "sub",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "at": "hit",
+      "seconds": 0.16,
+      "gain": -12.6,
+      "group": "impacts",
+      "settings": {"size": 0.9, "pitch": 150.0, "turn": 3, "rough": 0.7},
+      "chain": [{"fx": "saturate", "drive": 10}]
     },
     {
       "name": "punch/real",
@@ -79,10 +90,10 @@
     {
       "name": "punch/snap",
       "what": "crack",
-      "why": "makes it sting",
+      "why": "makes it sting; much louder and it is a gun",
       "at": "hit+0.001",
       "seconds": 0.2,
-      "gain": -13.6,
+      "gain": -17.6,
       "group": "impacts",
       "settings": {"size": 0.35, "bright": 0.5},
       "chain": []
@@ -104,7 +115,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": "hit+0.003",
       "seconds": 0.22,
-      "gain": -13.43,
+      "gain": -10.86,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 0.7, "hard": 1.0},
       "chain": []
@@ -114,8 +125,8 @@
       "what": "drop",
       "why": "the whole body takes it",
       "at": "hit",
-      "seconds": 0.5,
-      "gain": -15.86,
+      "seconds": 0.3,
+      "gain": -16.43,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "stone", "size": 2.5199999999999996, "hard": 0.7},
       "chain": []
@@ -148,7 +159,7 @@
       "why": "weight behind it",
       "at": "hit+0.006",
       "seconds": 0.26,
-      "gain": -16.2,
+      "gain": -18.6,
       "group": "impacts",
       "settings": {"size": 0.7, "pitch": 72.0, "turn": 0.8},
       "chain": []
@@ -169,10 +180,10 @@
       "what": "boom",
       "why": "a deeper blow inside the first: it goes on through",
       "at": "hit+0.07",
-      "seconds": 0.5375,
-      "gain": [[0, -18.5], [0.12, -22.75], [0.5375, -39]],
+      "seconds": 0.34,
+      "gain": [[0, -18.75], [0.1, -24.0], [0.33999999999999997, -43]],
       "group": "impacts",
-      "settings": {"size": 3.1799999999999997, "hard": 0.35, "bright": 0.22, "rough": 0.5},
+      "settings": {"size": 3.1799999999999997, "hard": 0.35, "bright": 0.3, "rough": 0.5},
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}]
     },
     {
@@ -377,9 +388,9 @@
       "name": "bodyfall/shoulder",
       "what": "drop",
       "why": "shoulder",
-      "at": "wall+1.2038",
+      "at": "wall+1.2315",
       "seconds": 0.7,
-      "gain": -14.9,
+      "gain": -12.2,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "concrete", "size": 1.2, "hard": 0.55},
       "chain": []
@@ -388,9 +399,9 @@
       "name": "bodyfall/arm",
       "what": "drop",
       "why": "an arm",
-      "at": "wall+1.262",
+      "at": "wall+1.292",
       "seconds": 0.7,
-      "gain": -20.9,
+      "gain": -16.3,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "concrete", "size": 0.55, "hard": 0.55},
       "chain": []
@@ -399,9 +410,9 @@
       "name": "bodyfall/legs",
       "what": "drop",
       "why": "the legs",
-      "at": "wall+1.3861",
+      "at": "wall+1.3681",
       "seconds": 0.7,
-      "gain": -25.5,
+      "gain": -20.1,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "concrete", "size": 0.8, "hard": 0.55},
       "chain": []
@@ -466,19 +477,19 @@
   "moments": [{"do": "climax", "at": "wall", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -15.5,
-    "loudest": -10.8,
-    "range": 33.0,
-    "truePeak": -1.3,
-    "bands": {"sub": -6.9, "bass": -1.9, "low mids": -11.6, "mids": -15.4, "presence": -13.5, "air": -19.5}
+    "loudness": -16.4,
+    "loudest": -11.8,
+    "range": 34.4,
+    "truePeak": -1.29,
+    "bands": {"sub": -5.3, "bass": -3.8, "low mids": -9.2, "mids": -11.8, "presence": -10.9, "air": -17.0}
   },
   "resembles": [
-    ["Crushing", 0.82],
-    ["Crackle", 0.7],
-    ["Shuffling cards", 0.59],
-    ["Fire", 0.58],
-    ["Crack", 0.54],
-    ["Shatter", 0.51]
+    ["Crack", 0.79],
+    ["Crumpling, crinkling", 0.6],
+    ["Thump, thud", 0.55],
+    ["Crushing", 0.55],
+    ["Crackle", 0.51],
+    ["Shatter", 0.47]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

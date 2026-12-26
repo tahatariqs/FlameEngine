@@ -30,15 +30,16 @@ The held power let go in one instant.
 - `punch/sleeve` at 0.0, -18.0 dB, sleeve: cloth snapping along the arm
 - `punch/arm` at 0.0, -14.2 dB, whoosh: the arm coming in
 - `punch/fist` at 0.05, -3.0 dB, punch: skin, meat and ribs
+- `punch/tok` at 0.05, -10.2 dB, sub: the hard knock in the middle: the skin of a chest, tight and let go
 - `punch/real` at 0.05, -9.0 dB, real: a real hit under it
 - `punch/real-sleeve` at 0.0, -18.0 dB, real: a real sleeve
-- `punch/snap` at 0.051, -11.2 dB, crack: makes it sting
+- `punch/snap` at 0.051, -15.2 dB, crack: makes it sting; much louder and it is a gun
 - `punch/meat` at 0.058, -15.2 dB, strike: the body behind the skin gives
-- `punch/smack` at 0.053, -9.14 dB, strike: skin, right in the middle of the ear: this is what a phone plays
-- `punch/knock` at 0.05, -11.29 dB, drop: the whole body takes it
+- `punch/smack` at 0.053, -6.29 dB, strike: skin, right in the middle of the ear: this is what a phone plays
+- `punch/knock` at 0.05, -12.14 dB, drop: the whole body takes it
 - `punch/real-bone` at 0.06, -17.4 dB, real: a real crack
 - `punch/ribs` at 0.062, -16.4 dB, gristle: something inside gives way
-- `punch/sub` at 0.056, -13.4 dB, sub: weight behind it
+- `punch/sub` at 0.056, -16.2 dB, sub: weight behind it
 - `punch/cloth` at 0.09, -27.0 dB, sleeve: the clothes of whoever was hit
 - `punch/second` at 0.12, moving level, boom: a deeper blow inside the first: it goes on through
 - `whoosh/air` at 0.0, -8.0 dB, whoosh: air torn aside
@@ -48,7 +49,7 @@ The held power let go in one instant.
 
 ## Measured
 
-1.8 s. -15.9 LUFS, moves by 14.0 dB. Balance in dB: sub -8.3, bass -6, low mids -5.2, mids -7.2, presence -12.1, air -13.2.
-A listening machine takes it for Boat, Water vehicle (0.30), Shatter (0.27), Crack (0.22), Glass (0.21). That says what it resembles, not how good it is.
+1.8 s. -17.0 LUFS, moves by 20.5 dB. Balance in dB: sub -7.9, bass -6.5, low mids -4.9, mids -7.2, presence -12.4, air -13.7.
+A listening machine takes it for Crack (0.26), Shatter (0.19), Mechanisms (0.16), Glass (0.14). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

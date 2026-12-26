@@ -47,7 +47,7 @@ A blast of light instead of fire: it blooms, rings and falls as glitter.
 
 ## Measured
 
-3.4 s. -15.6 LUFS, moves by 16.1 dB. Balance in dB: sub -6.7, bass -5, low mids -8, mids -13.2, presence -8.5, air -9.2.
-A listening machine takes it for Chime (0.99), Wind chime (0.99), Bell (0.95), Explosion (0.75). That says what it resembles, not how good it is.
+3.4 s. -15.6 LUFS, moves by 15.7 dB. Balance in dB: sub -5.9, bass -7.7, low mids -7.6, mids -11.7, presence -7.6, air -8.2.
+A listening machine takes it for Chime (1.00), Wind chime (1.00), Bell (0.99), Gunshot, gunfire (0.88). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

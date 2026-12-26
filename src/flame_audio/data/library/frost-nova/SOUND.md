@@ -66,7 +66,7 @@ Cold is drawn together, lets go in one crack, and ice shoots up in a ring.
 
 ## Measured
 
-4 s. -16.1 LUFS, moves by 20.0 dB. Balance in dB: sub -4.4, bass -6.9, low mids -7.7, mids -11, presence -9.8, air -11.7.
-A listening machine takes it for Glass (0.81), Breaking (0.50), Chink, clink (0.46), Squeal (0.40). That says what it resembles, not how good it is.
+4 s. -16.4 LUFS, moves by 20.1 dB. Balance in dB: sub -4.4, bass -6, low mids -8.5, mids -11.3, presence -9.9, air -11.9.
+A listening machine takes it for Glass (0.75), Chink, clink (0.52), Shatter (0.42), Breaking (0.40). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

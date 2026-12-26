@@ -36,7 +36,7 @@ Two blades meet, grate along each other, and part.
 
 ## Measured
 
-1.8 s. -16.0 LUFS, moves by 48.2 dB. Balance in dB: sub -14.7, bass -8.9, low mids -10.4, mids -14.8, presence -7.7, air -2.7.
-A listening machine takes it for Keys jangling (0.51), Glass (0.35), Sliding door (0.33), Door (0.22). That says what it resembles, not how good it is.
+1.8 s. -16.0 LUFS, moves by 49.0 dB. Balance in dB: sub -16.8, bass -11, low mids -10.6, mids -13.1, presence -7.4, air -2.4.
+A listening machine takes it for Shatter (0.40), Glass (0.29), Door (0.22), Keys jangling (0.21). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

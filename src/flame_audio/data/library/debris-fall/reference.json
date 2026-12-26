@@ -66,13 +66,20 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.2,
-    "loudest": -12.5,
-    "range": 16.7,
-    "truePeak": -1.23,
-    "bands": {"sub": -4.7, "bass": -3.6, "low mids": -11.2, "mids": -11.2, "presence": -13.0, "air": -16.6}
+    "loudness": -17.0,
+    "loudest": -14.3,
+    "range": 10.7,
+    "truePeak": -1.24,
+    "bands": {"sub": -8.1, "bass": -5.9, "low mids": -8.5, "mids": -6.5, "presence": -7.7, "air": -13.1}
   },
-  "resembles": [["Vehicle", 0.71], ["Crushing", 0.58], ["Glass", 0.41], ["Crackle", 0.4], ["Scrape", 0.29], ["Fire", 0.29]],
+  "resembles": [
+    ["Fireworks", 0.98],
+    ["Firecracker", 0.96],
+    ["Explosion", 0.95],
+    ["Fire", 0.55],
+    ["Crackle", 0.52],
+    ["Crack", 0.36]
+  ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

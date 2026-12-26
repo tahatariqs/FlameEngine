@@ -51,11 +51,22 @@
       "what": "punch",
       "why": "skin, meat and ribs",
       "at": "hit",
-      "seconds": 0.5,
+      "seconds": 0.42,
       "gain": 0,
       "group": "impacts",
       "settings": {"power": 1.9, "size": 1.3},
-      "chain": []
+      "chain": [{"fx": "saturate", "drive": 13.6}]
+    },
+    {
+      "name": "punch/tok",
+      "what": "sub",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "at": "hit",
+      "seconds": 0.16,
+      "gain": -7.1,
+      "group": "impacts",
+      "settings": {"size": 1.1700000000000002, "pitch": 140.47706373073206, "turn": 3, "rough": 0.7},
+      "chain": [{"fx": "saturate", "drive": 10}]
     },
     {
       "name": "punch/real",
@@ -82,10 +93,10 @@
     {
       "name": "punch/snap",
       "what": "crack",
-      "why": "makes it sting",
+      "why": "makes it sting; much louder and it is a gun",
       "at": "hit+0.001",
       "seconds": 0.2,
-      "gain": -8.1,
+      "gain": -12.1,
       "group": "impacts",
       "settings": {"size": 0.45499999999999996, "bright": 0.5},
       "chain": []
@@ -107,7 +118,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": "hit+0.003",
       "seconds": 0.22,
-      "gain": -5.57,
+      "gain": -2.64,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 0.9099999999999999, "hard": 1.0},
       "chain": []
@@ -117,8 +128,8 @@
       "what": "drop",
       "why": "the whole body takes it",
       "at": "hit",
-      "seconds": 0.5,
-      "gain": -7.64,
+      "seconds": 0.3,
+      "gain": -8.57,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "stone", "size": 3.796, "hard": 0.7},
       "chain": []
@@ -151,7 +162,7 @@
       "why": "weight behind it",
       "at": "hit+0.006",
       "seconds": 0.26,
-      "gain": -10.2,
+      "gain": -13.1,
       "group": "impacts",
       "settings": {"size": 1.2349999999999999, "pitch": 68.31936576394195, "turn": 0.8},
       "chain": []
@@ -172,10 +183,10 @@
       "what": "boom",
       "why": "a deeper blow inside the first: it goes on through",
       "at": "hit+0.07",
-      "seconds": 0.7562,
-      "gain": [[0, -9.75], [0.12, -14.625], [0.75625, -34]],
+      "seconds": 0.44,
+      "gain": [[0, -10.625], [0.1, -16.5], [0.43999999999999995, -38]],
       "group": "impacts",
-      "settings": {"size": 4.914, "hard": 0.35, "bright": 0.22, "rough": 0.5},
+      "settings": {"size": 4.914, "hard": 0.35, "bright": 0.3, "rough": 0.5},
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}]
     }
   ],
@@ -183,13 +194,13 @@
   "moments": [{"do": "hush", "at": "hit-0.04", "seconds": 0.04, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -16.5,
-    "loudest": -14.1,
-    "range": 35.6,
-    "truePeak": -1.2,
-    "bands": {"sub": -7.0, "bass": -3.4, "low mids": -6.8, "mids": -10.6, "presence": -15.5, "air": -19.5}
+    "loudness": -14.5,
+    "loudest": -12.9,
+    "range": 44.0,
+    "truePeak": -1.3,
+    "bands": {"sub": -9.3, "bass": -6.0, "low mids": -4.1, "mids": -7.7, "presence": -12.7, "air": -18.6}
   },
-  "resembles": [["Thump, thud", 0.3], ["Arrow", 0.3], ["Door", 0.24], ["Drum", 0.23], ["Timpani", 0.23], ["Percussion", 0.2]],
+  "resembles": [["Knock", 0.73], ["Slam", 0.69], ["Door", 0.56], ["Thump, thud", 0.52], ["Arrow", 0.47], ["Thunk", 0.46]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

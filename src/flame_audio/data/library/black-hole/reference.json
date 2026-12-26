@@ -389,19 +389,19 @@
   "moments": [{"do": "hush", "at": "burst-0.18", "seconds": 0.18, "depth": -60}, {"do": "climax", "at": "burst", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -16.3,
-    "loudest": -9.6,
+    "loudness": -16.4,
+    "loudest": -9.7,
     "range": 18.2,
     "truePeak": -1.28,
-    "bands": {"sub": -5.0, "bass": -4.5, "low mids": -7.2, "mids": -11.3, "presence": -15.0, "air": -17.3}
+    "bands": {"sub": -5.0, "bass": -4.5, "low mids": -7.2, "mids": -11.3, "presence": -14.9, "air": -17.3}
   },
   "resembles": [
-    ["Explosion", 0.82],
-    ["Gunshot, gunfire", 0.78],
-    ["Boom", 0.48],
-    ["Burst, pop", 0.46],
-    ["Fusillade", 0.43],
-    ["Artillery fire", 0.42]
+    ["Gunshot, gunfire", 0.69],
+    ["Explosion", 0.68],
+    ["Fusillade", 0.49],
+    ["Eruption", 0.41],
+    ["Burst, pop", 0.35],
+    ["Boom", 0.34]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

@@ -46,7 +46,7 @@ A latch, a hinge that sticks, a long wait, and the slam.
 
 ## Measured
 
-5.2 s. -15.8 LUFS, moves by 27.1 dB. Balance in dB: sub -8.1, bass -5.7, low mids -6.8, mids -6, presence -9.7, air -18.7.
-A listening machine takes it for Drawer open or close (0.67), Thump, thud (0.64), Cupboard open or close (0.58), Slam (0.54). That says what it resembles, not how good it is.
+5.2 s. -15.7 LUFS, moves by 27.1 dB. Balance in dB: sub -8.2, bass -5.7, low mids -6.8, mids -6, presence -9.7, air -18.6.
+A listening machine takes it for Drawer open or close (0.67), Cupboard open or close (0.58), Explosion (0.49), Door (0.44). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

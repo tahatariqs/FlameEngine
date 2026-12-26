@@ -29,7 +29,7 @@ Here, a tuck in the air, there.
 
 ## Measured
 
-1.2 s. -15.8 LUFS, moves by 31.1 dB. Balance in dB: sub -11.2, bass -9.3, low mids -5.2, mids -4.3, presence -10.3, air -14.3.
-A listening machine takes it for Thump, thud (0.31), Thunk (0.27), Explosion (0.26), Arrow (0.25). That says what it resembles, not how good it is.
+1.2 s. -15.8 LUFS, moves by 31.2 dB. Balance in dB: sub -12.2, bass -11, low mids -5.2, mids -3.9, presence -9.9, air -14.
+A listening machine takes it for Thunk (0.47), Thump, thud (0.43), Arrow (0.31), Door (0.19). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

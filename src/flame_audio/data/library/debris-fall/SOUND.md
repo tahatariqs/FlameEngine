@@ -28,7 +28,7 @@ What a blast threw up, coming down again.
 
 ## Measured
 
-3 s. -15.2 LUFS, moves by 16.7 dB. Balance in dB: sub -4.7, bass -3.6, low mids -11.2, mids -11.2, presence -13, air -16.6.
-A listening machine takes it for Vehicle (0.71), Crushing (0.58), Glass (0.41), Crackle (0.40). That says what it resembles, not how good it is.
+3 s. -17.0 LUFS, moves by 10.7 dB. Balance in dB: sub -8.1, bass -5.9, low mids -8.5, mids -6.5, presence -7.7, air -13.1.
+A listening machine takes it for Fireworks (0.98), Firecracker (0.96), Explosion (0.95), Fire (0.55). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

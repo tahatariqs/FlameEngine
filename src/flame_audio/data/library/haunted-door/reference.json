@@ -224,19 +224,19 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -15.8,
+    "loudness": -15.7,
     "loudest": -11.1,
     "range": 27.1,
     "truePeak": -1.27,
-    "bands": {"sub": -8.1, "bass": -5.7, "low mids": -6.8, "mids": -6.0, "presence": -9.7, "air": -18.7}
+    "bands": {"sub": -8.2, "bass": -5.7, "low mids": -6.8, "mids": -6.0, "presence": -9.7, "air": -18.6}
   },
   "resembles": [
     ["Drawer open or close", 0.67],
-    ["Thump, thud", 0.64],
     ["Cupboard open or close", 0.58],
-    ["Slam", 0.54],
-    ["Arrow", 0.53],
-    ["Door", 0.52]
+    ["Explosion", 0.49],
+    ["Door", 0.44],
+    ["Sliding door", 0.42],
+    ["Thump, thud", 0.34]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

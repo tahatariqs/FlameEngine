@@ -42,17 +42,18 @@ A wall cracks, holds for a moment, and comes down.
 - `shatter/weight` at fall+0.01, -15.0 dB, sub: the mass of it
 - `shatter/body` at fall+0.012, -9.0 dB, boom: how much of it there was
 - `shatter/chunks` at fall+0.1, -10.0 dB, rubble: the big pieces come down
-- `crumble/cracks` at fall+0.35, -16.0 dB, fracture: cracks running ahead of each fall
-- `crumble/falling` at fall+0.4, -10.0 dB, rubble: pieces coming loose, a rush at a time
-- `crumble/slide` at fall+0.35, moving level, scrape: the mass of it sliding, a lurch at a time
-- `crumble/real` at fall+0.4, -10.0 dB, real: real stones, in the same rushes
-- `crumble/real-rubble` at fall+0.45, -17.0 dB, real: real rubble
-- `crumble/ground` at fall+0.35, -11.0 dB, rumble: the ground moving
+- `crumble/cracks` at fall+0.35, moving level, fracture: what is still up there splitting
+- `crumble/rocks` at fall+0.38, -8.0 dB, rubble: rocks landing one by one, each with its own bounces
+- `crumble/falling` at fall+0.4, moving level, rubble: chips between them
+- `crumble/slide` at fall+0.35, moving level, scrape: the mass of it sliding
+- `crumble/real` at fall+0.4, -12.0 dB, real: a real stone, dropped again and again, among them
+- `crumble/real-rubble` at fall+0.4, -17.0 dB, real: real rubble, crushed
+- `crumble/ground` at fall+0.35, moving level, rumble: the ground moving
 - `last` at fall+2.9, -17.0 dB, strike: the last stone
 
 ## Measured
 
-4.2 s. -17.4 LUFS, moves by 19.8 dB. Balance in dB: sub -3.3, bass -4.5, low mids -11, mids -13.8, presence -14.5, air -20.5.
-A listening machine takes it for Boom (0.70), Explosion (0.65), Coin (dropping) (0.48), Gears (0.47). That says what it resembles, not how good it is.
+4.2 s. -18.7 LUFS, moves by 21.0 dB. Balance in dB: sub -3.3, bass -6.6, low mids -10, mids -8.9, presence -11.9, air -18.4.
+A listening machine takes it for Crack (0.76), Crackle (0.66), Explosion (0.63), Crushing (0.63). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

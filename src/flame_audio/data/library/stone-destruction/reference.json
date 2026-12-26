@@ -212,64 +212,54 @@
     {
       "name": "crumble/cracks",
       "what": "fracture",
-      "why": "cracks running ahead of each fall",
+      "why": "what is still up there splitting",
       "at": "fall+0.35",
       "seconds": 2.2,
-      "gain": -16.0,
+      "gain": [[0, -16], [0.8800000000000001, -26], [2.2, -37]],
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 6, "rate": [[0, 26], [2.2, 3]]},
+      "chain": []
+    },
+    {
+      "name": "crumble/rocks",
+      "what": "rubble",
+      "why": "rocks landing one by one, each with its own bounces",
+      "at": "fall+0.38",
+      "seconds": 2.75,
+      "gain": -8.0,
       "group": "destruction",
       "settings": {
         "material": "stone",
         "size": 6,
-        "rate": [[0, 16], [0.04, 16], [0.3, 3], [0.571, 16], [0.831, 3], [1.17, 16], [1.43, 3]]
+        "hard": 0.3,
+        "lumps": 1,
+        "rate": [[0, 10.6], [0.55, 8.7], [1.32, 5.0], [2.75, 0.6]]
       },
       "chain": []
     },
     {
       "name": "crumble/falling",
       "what": "rubble",
-      "why": "pieces coming loose, a rush at a time",
+      "why": "chips between them",
       "at": "fall+0.4",
       "seconds": 2.75,
-      "gain": -10.0,
+      "gain": [[0, -14], [0.77, -20], [2.75, -25]],
       "group": "destruction",
       "settings": {
         "material": "stone",
         "size": 2.5999999999999996,
         "hard": 0.15,
-        "rate": [
-          [0, 3],
-          [0.1, 4],
-          [0.17, 34.0],
-          [0.424, 4],
-          [0.631, 4],
-          [0.701, 36.9],
-          [0.931, 4],
-          [1.23, 4],
-          [1.3, 29.6],
-          [1.506, 4],
-          [2.75, 2]
-        ]
+        "rate": [[0, 26], [0.8800000000000001, 12.600000000000001], [2.75, 2]]
       },
       "chain": []
     },
     {
       "name": "crumble/slide",
       "what": "scrape",
-      "why": "the mass of it sliding, a lurch at a time",
+      "why": "the mass of it sliding",
       "at": "fall+0.35",
-      "seconds": 2.2,
-      "gain": [
-        [0, -27],
-        [0.12, -23],
-        [0.22, -8.0, "smooth"],
-        [0.52, -23, "smooth"],
-        [0.651, -24],
-        [0.751, -9.5, "smooth"],
-        [1.051, -24, "smooth"],
-        [1.25, -25],
-        [1.35, -11.0, "smooth"],
-        [1.65, -25, "smooth"]
-      ],
+      "seconds": 1.54,
+      "gain": [[0, -18], [0.264, -15], [0.77, -27], [1.54, -39]],
       "group": "destruction",
       "settings": {"material": "stone", "size": 5.4, "speed": 0.7, "rough": 0.9},
       "chain": []
@@ -277,35 +267,20 @@
     {
       "name": "crumble/real",
       "what": "real",
-      "why": "real stones, in the same rushes",
+      "why": "a real stone, dropped again and again, among them",
       "at": "fall+0.4",
       "seconds": 2.64,
-      "gain": -10.0,
+      "gain": -12.0,
       "group": "destruction",
-      "settings": {
-        "of": "stone",
-        "size": 2.4000000000000004,
-        "rate": [
-          [0, 1.7999999999999998],
-          [0.1, 2.4],
-          [0.17, 20.4],
-          [0.424, 2.4],
-          [0.631, 2.4],
-          [0.701, 22.139999999999997],
-          [0.931, 2.4],
-          [1.23, 2.4],
-          [1.3, 17.76],
-          [1.506, 2.4]
-        ]
-      },
+      "settings": {"of": "stone", "size": 2.4000000000000004, "rate": [[0, 8.48], [0.55, 6.96], [1.32, 4.0], [2.75, 0.48]]},
       "chain": []
     },
     {
       "name": "crumble/real-rubble",
       "what": "real",
-      "why": "real rubble",
-      "at": "fall+0.45",
-      "seconds": 2.4,
+      "why": "real rubble, crushed",
+      "at": "fall+0.4",
+      "seconds": 1.2,
       "gain": -17.0,
       "group": "destruction",
       "settings": {"of": "rubble", "size": 3.5999999999999996},
@@ -317,7 +292,7 @@
       "why": "the ground moving",
       "at": "fall+0.35",
       "seconds": 2.86,
-      "gain": -11.0,
+      "gain": [[0, -13], [0.8800000000000001, -19], [2.8600000000000003, -29]],
       "group": "destruction",
       "settings": {"size": 6},
       "chain": []
@@ -338,19 +313,19 @@
   "moments": [{"do": "climax", "at": "fall", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -17.4,
-    "loudest": -10.3,
-    "range": 19.8,
-    "truePeak": -1.29,
-    "bands": {"sub": -3.3, "bass": -4.5, "low mids": -11.0, "mids": -13.8, "presence": -14.5, "air": -20.5}
+    "loudness": -18.7,
+    "loudest": -11.5,
+    "range": 21.0,
+    "truePeak": -1.27,
+    "bands": {"sub": -3.3, "bass": -6.6, "low mids": -10.0, "mids": -8.9, "presence": -11.9, "air": -18.4}
   },
   "resembles": [
-    ["Boom", 0.7],
-    ["Explosion", 0.65],
-    ["Coin (dropping)", 0.48],
-    ["Gears", 0.47],
-    ["Chink, clink", 0.44],
-    ["Boat, Water vehicle", 0.44]
+    ["Crack", 0.76],
+    ["Crackle", 0.66],
+    ["Explosion", 0.63],
+    ["Crushing", 0.63],
+    ["Fire", 0.59],
+    ["Gunshot, gunfire", 0.53]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

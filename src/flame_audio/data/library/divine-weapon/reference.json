@@ -235,19 +235,19 @@
   "moments": [{"do": "hush", "at": "land-0.1", "seconds": 0.1, "depth": -40}, {"do": "climax", "at": "land", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -17.0,
-    "loudest": -10.1,
-    "range": 20.7,
-    "truePeak": -1.29,
-    "bands": {"sub": -3.0, "bass": -4.9, "low mids": -9.7, "mids": -14.3, "presence": -16.6, "air": -21.5}
+    "loudness": -18.7,
+    "loudest": -11.5,
+    "range": 18.9,
+    "truePeak": -1.07,
+    "bands": {"sub": -2.9, "bass": -6.5, "low mids": -8.3, "mids": -12.3, "presence": -14.1, "air": -18.7}
   },
   "resembles": [
-    ["Glass", 0.63],
-    ["Boom", 0.61],
-    ["Breaking", 0.6],
-    ["Shatter", 0.58],
-    ["Explosion", 0.51],
-    ["Gunshot, gunfire", 0.33]
+    ["Explosion", 0.63],
+    ["Gunshot, gunfire", 0.55],
+    ["Fusillade", 0.51],
+    ["Glass", 0.47],
+    ["Boom", 0.44],
+    ["Keys jangling", 0.37]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

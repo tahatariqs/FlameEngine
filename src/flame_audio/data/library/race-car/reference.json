@@ -1191,14 +1191,14 @@
     "loudest": -9.0,
     "range": 11.6,
     "truePeak": -1.2,
-    "bands": {"sub": -9.8, "bass": -7.6, "low mids": -3.7, "mids": -6.3, "presence": -13.2, "air": -20.6}
+    "bands": {"sub": -9.8, "bass": -7.6, "low mids": -3.7, "mids": -6.2, "presence": -13.2, "air": -20.6}
   },
   "resembles": [
-    ["Vehicle", 0.93],
-    ["Car", 0.8],
-    ["Motor vehicle (road)", 0.76],
+    ["Vehicle", 0.95],
+    ["Car", 0.88],
+    ["Motor vehicle (road)", 0.85],
     ["Tire squeal", 0.35],
-    ["Race car, auto racing", 0.31],
+    ["Race car, auto racing", 0.35],
     ["Car passing by", 0.29]
   ],
   "variation": {"takes": 3, "amount": 0.5},

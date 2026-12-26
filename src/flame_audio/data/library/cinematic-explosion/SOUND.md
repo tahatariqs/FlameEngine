@@ -43,7 +43,7 @@ A film explosion: silence, a crack, two bodies of fire, an echo rolling off the 
 
 ## Measured
 
-5 s. -15.5 LUFS, moves by 18.5 dB. Balance in dB: sub -5, bass -3.7, low mids -7.5, mids -13, presence -16.4, air -20.9.
-A listening machine takes it for Boom (0.75), Explosion (0.71), Fireworks (0.70), Burst, pop (0.61). That says what it resembles, not how good it is.
+5 s. -15.6 LUFS, moves by 22.4 dB. Balance in dB: sub -6, bass -4.3, low mids -6.3, mids -10.7, presence -13.3, air -19.5.
+A listening machine takes it for Chink, clink (0.89), Glass (0.88), Explosion (0.81), Boom (0.50). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

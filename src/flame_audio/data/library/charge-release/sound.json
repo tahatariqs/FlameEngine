@@ -87,9 +87,24 @@
       "at": 0.05,
       "bus": "impacts",
       "why": "skin, meat and ribs",
-      "seconds": 0.5,
+      "seconds": 0.42,
       "gain": -3.0,
+      "chain": [{"fx": "saturate", "drive": 13.2}],
+      "send": 0.14,
       "params": {"power": 1.8, "size": 2.2}
+    },
+    {
+      "name": "punch/tok",
+      "source": "sub",
+      "at": 0.05,
+      "bus": "impacts",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "seconds": 0.16,
+      "gain": -10.2,
+      "chain": [{"fx": "saturate", "drive": 10}],
+      "send": 0.1,
+      "fade": [0, 0.08],
+      "params": {"size": 1.9800000000000002, "pitch": 123.16451155029579, "turn": 3, "rough": 0.7}
     },
     {
       "name": "punch/real",
@@ -116,9 +131,9 @@
       "source": "crack",
       "at": 0.051,
       "bus": "impacts",
-      "why": "makes it sting",
+      "why": "makes it sting; much louder and it is a gun",
       "seconds": 0.2,
-      "gain": -11.2,
+      "gain": -15.2,
       "params": {"size": 0.77, "bright": 0.5}
     },
     {
@@ -138,7 +153,7 @@
       "bus": "impacts",
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "seconds": 0.22,
-      "gain": -9.14,
+      "gain": -6.29,
       "params": {"material": "flesh", "size": 1.54, "hard": 1.0}
     },
     {
@@ -147,8 +162,10 @@
       "at": 0.05,
       "bus": "impacts",
       "why": "the whole body takes it",
-      "seconds": 0.5,
-      "gain": -11.29,
+      "seconds": 0.3,
+      "gain": -12.14,
+      "send": 0.14,
+      "fade": [0, 0.15],
       "params": {"material": "flesh", "floor": "stone", "size": 6.248, "hard": 0.7}
     },
     {
@@ -179,7 +196,7 @@
       "bus": "impacts",
       "why": "weight behind it",
       "seconds": 0.26,
-      "gain": -13.4,
+      "gain": -16.2,
       "fade": [0, 0.16],
       "params": {"size": 1.9800000000000002, "pitch": 61.496154656261666, "turn": 0.8}
     },
@@ -199,10 +216,11 @@
       "at": 0.12,
       "bus": "impacts",
       "why": "a deeper blow inside the first: it goes on through",
-      "seconds": 0.7125,
-      "gain": [[0, -13.5], [0.12, -18.25], [0.7125, -37]],
+      "seconds": 0.42,
+      "gain": [[0, -14.25], [0.1, -20.0], [0.42000000000000004, -41]],
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}],
-      "params": {"size": 8.052000000000001, "hard": 0.35, "bright": 0.22, "rough": 0.5}
+      "send": 0.12,
+      "params": {"size": 8.052000000000001, "hard": 0.35, "bright": 0.3, "rough": 0.5}
     },
     {
       "name": "whoosh/air",

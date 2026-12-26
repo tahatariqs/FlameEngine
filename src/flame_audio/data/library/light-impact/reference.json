@@ -47,11 +47,22 @@
       "what": "punch",
       "why": "skin, meat and ribs",
       "at": 0.06,
-      "seconds": 0.5,
+      "seconds": 0.42,
       "gain": 0,
       "group": "impacts",
       "settings": {"power": 0.75, "size": 1.0},
-      "chain": []
+      "chain": [{"fx": "saturate", "drive": 9.0}]
+    },
+    {
+      "name": "punch/tok",
+      "what": "sub",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "at": 0.06,
+      "seconds": 0.16,
+      "gain": -8.25,
+      "group": "impacts",
+      "settings": {"size": 0.9, "pitch": 150.0, "turn": 3, "rough": 0.7},
+      "chain": [{"fx": "saturate", "drive": 10}]
     },
     {
       "name": "punch/real",
@@ -92,7 +103,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": 0.063,
       "seconds": 0.22,
-      "gain": -12.14,
+      "gain": -10.04,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 0.7, "hard": 1.0},
       "chain": []
@@ -102,8 +113,8 @@
       "what": "drop",
       "why": "the whole body takes it",
       "at": 0.06,
-      "seconds": 0.5,
-      "gain": -15.04,
+      "seconds": 0.3,
+      "gain": -15.14,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "stone", "size": 2.0, "hard": 0.7},
       "chain": []
@@ -114,7 +125,7 @@
       "why": "weight behind it",
       "at": 0.066,
       "seconds": 0.26,
-      "gain": -12.5,
+      "gain": -14.25,
       "group": "impacts",
       "settings": {"size": 0.375, "pitch": 72.0, "turn": 0.8},
       "chain": []
@@ -168,20 +179,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -16.4,
-    "loudest": -13.0,
-    "range": 9.5,
-    "truePeak": -1.28,
-    "bands": {"sub": -6.7, "bass": -2.5, "low mids": -7.8, "mids": -17.4, "presence": -16.9, "air": -20.3}
+    "loudness": -16.2,
+    "loudest": -14.5,
+    "range": 20.4,
+    "truePeak": -1.21,
+    "bands": {"sub": -9.2, "bass": -4.6, "low mids": -4.0, "mids": -9.7, "presence": -16.0, "air": -21.3}
   },
-  "resembles": [
-    ["Whack, thwack", 0.46],
-    ["Explosion", 0.44],
-    ["Gunshot, gunfire", 0.4],
-    ["Burst, pop", 0.21],
-    ["Arrow", 0.18],
-    ["Thump, thud", 0.17]
-  ],
+  "resembles": [["Thunk", 0.87], ["Knock", 0.83], ["Door", 0.73], ["Thump, thud", 0.7], ["Arrow", 0.52], ["Slam", 0.47]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
