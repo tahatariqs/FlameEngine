@@ -159,7 +159,7 @@ def save(s, sid: str, notes: dict, name: str | None = None, to: str = "project",
     recs = [str(l["params"]["file"]) for l in made["recipe"]["layers"] if l["source"] == "recording"]
     r = made["recipe"]
     notes = {"title": notes.get("title") or r.get("title") or name.replace("-", " ").capitalize(), "about": notes.get("about") or r.get("about") or "", **{k: v for k, v in notes.items() if k not in ("title", "about")}}
-    d = write(s, sid, out, made, notes, notes.get("author", ""), notes.get("licence", "") or ("Contains recordings; see sources." if recs else "Made from nothing with Flame Audio; it belongs to the person who made it."))
+    d = write(s, sid, out, made, notes, notes.get("author", ""), notes.get("licence", "") or ("Contains recordings; see sources." if recs else "Made with Flame Audio; it belongs to the person who made it."))
     if recs:  # the file itself may only travel if its owner allows that
         for f in recs:
             k = rights.of(s.path(f)).get("licence", "unknown")

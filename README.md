@@ -6,7 +6,7 @@ Effects and sound for Roblox games, made by a coding agent. You describe a momen
 |---|---|
 | **Flame Engine** | The base: the `flame` command, projects, tool setup. Comes with every module |
 | **Flame FX** | Effects, creatures, water, destruction, cameras and finished films |
-| **Flame Audio** | Sound design: every sound synthesized, layered, mixed, checked and packed. No recordings, no licences |
+| **Flame Audio** | Sound design: every sound worked out from what a thing is made of, with free real recordings under it, then mixed, checked and packed. No licences to buy |
 
 Each module works without the other. With both, one project holds a move and its sound, and the sound follows the move's own markers.
 
