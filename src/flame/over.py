@@ -169,9 +169,24 @@ class Whole(Over):
 
     def _set(self, c, t):
         from .cinema import MATERIAL, rgb
-        for cf, mesh, col, glow, made, *size in self.moving:
+        from .people import Loose
+        for k in [k for k in self.meshes_gl if isinstance(k, tuple) and k[0] == "loose"]:  # what moved for the last picture
+            for q in self.meshes_gl.pop(k).values():
+                q.release() if hasattr(q, "release") else None
+        for i, (cf, mesh, col, glow, made, *size) in enumerate(self.moving):
             em = float(glow) * 2.2 if glow >= 1 else -float(glow) - self.set.get("lift", 0.16)
-            self.put(mesh if isinstance(mesh, str) else self._own(mesh), cf, size[0] if size else 1.0, rgb(col), em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0))
+            if isinstance(mesh, Loose):
+                key = ("loose", i)
+                T = np.asarray(mesh[2], int).ravel()
+                if mesh.picture:  # corner by corner already, and it needs no search for its hard edges
+                    self.meshes_gl[key] = self._make(np.hstack([mesh[0], mesh[1], mesh.uv, np.zeros((len(T), 1)), np.ones((len(T), 3))]).astype(np.float32))
+                    self.put(key, cf, 1.0, (1, 1, 1), em, MATERIAL["Fabric"], skin=mesh.picture)
+                    continue
+                self.meshes_gl[key] = self._make(np.hstack([mesh[0][T], mesh[1][T], np.zeros((len(T), 2))]).astype(np.float32))
+                self.kept[key] = mesh
+            else:
+                key = mesh if isinstance(mesh, str) else self._own(mesh)
+            self.put(key, cf, size[0] if size else 1.0, rgb(col), em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0))
         look, wide = -self.cam.r[:, 2], math.hypot(1, self.view[2]) * math.tan(math.radians(self.view[1]) / 2)
         focus, r = np.array(self.set["key"].get("center", (0, 0, 0))), self.set["key"].get("radius", 30)
         for (name, rows, mid, far), _ in self.fixed:

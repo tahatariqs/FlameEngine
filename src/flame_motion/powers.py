@@ -434,7 +434,7 @@ def ward(f: Fight, a, b, cuts: int = 4, color: str | None = None) -> list[Shot]:
         if not end:
             A.touch("right", t, lambda i: far(i) + blade(A, s.frames(A, i)).r[:, 2] * tip * 0.72, hold=0.08, ease_in=0.1, ease_out=0.14, assist=0.5, stretch=0.4, gap=0, keep=True)
         for j in range(3):
-            s.line((B, near, (0, 0.24 * (j - 1), 0)), (B, other, (0, 0.24 * (j - 1), 0)), at=last, until=t + 0.3, drawn=0.06, cut=t if end or j == k % 3 else t + 0.06, share=0.4 + 0.1 * j, color=color, thick=0.075, tears=False)
+            s.line((B, near, (0, 0.24 * (j - 1), 0)), (B, other, (0, 0.24 * (j - 1), 0)), at=last, until=t + 0.3, drawn=0.06, cut=t if end or j == k % 3 else t + 0.06, share=0.4 + 0.1 * j, color=color, thick=0.13, tears=False)
         s.mark("clash", t, who=a.id, on=b.id, where=far, power=1.1 + 0.15 * k if not end else 2.2)
         B.go(t, 0.24, -(1.2 + 1.0 * k if not end else 7.0), ease="out")
         s.shake(t, 0.35 + 0.15 * k if not end else 1.2)
@@ -589,12 +589,12 @@ def _low(X: Act, L: Lens, seconds: float | None = None) -> None:
 def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     color = color or _color(f, b)
     out = []
-    hands = ((0.5, 6.9), (1.7, 2.7))  # far one over the head, near one low: the threads run right before the neck
+    hands, wide = ((0.75, 4.15), (0.75, 3.75)), (-1.65, 1.65)  # one to the left and one to the right of her: the threads run right before the throat, and the face stands free over them
     s = f.shot(2.3, "it does not go through")
     A, B = _pair(f, s, a, b, 16.0, stance=(None, "loose"))
     L = Lens(s, A, B)
     near = "l" if L.toward(B) > 0 else "r"
-    see = {"look": 30 * L.toward(B), "cock": -8 * L.toward(B)}  # the face goes away from the edge, towards the camera
+    see = {"look": 12 * L.toward(B), "cock": -8 * L.toward(B)}  # the face goes away from the edge, towards the camera
     s.mark("scar", 0.0, where=L.at(0, 0.0, 17.0), power=1.2)
     for x, z in ((-2.4, 17.5), (2.6, 15.6)):
         s.mark("puff", 0.0, where=L.at(x, 0.2, z), power=1.6)
@@ -603,7 +603,7 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     B.keys([(0.0, "stop", {"y": -1.9, "lean": 44, "bend": 34, "nod": 10, "l_raise": 40, "r_raise": 30, "l_out": 20, "r_out": 24, f"{near}_raise": 6}), (0.30, "stop", {"y": -1.7, "lean": 36, "bend": 28, "nod": -30, "l_raise": 30, "r_raise": 30, "l_out": 26, "r_out": 26, f"{near}_raise": 0}), (0.62, "stop", {"y": -1.0, "lean": 10, "bend": 14, "nod": -12, "l_raise": 40, "r_raise": 40, "l_out": 30, "r_out": 30}),
             (0.80, "snap", {"y": -0.5, "lean": -6, "bend": 2, "nod": -4}), (0.98, "stop", {"y": -0.5, "lean": -6, "bend": 2, "nod": -4}), (1.06, "hit", {"y": -0.6, "lean": -14, "bend": -2, "nod": 2, **see}), (1.40, "flow", {"y": -0.7, "lean": -20, "bend": -4, "nod": 6, **see}), (1.72, "flow", {"y": -0.7, "lean": -15, "bend": -2, "nod": 2, **see}), (2.3, "stop", {"y": -0.8, "lean": -22, "bend": -6, "nod": 6, **see})], back=None, start=0.0)
     A.travel(0.0, L.at(0, 0, 9.0)[::2], 0.80, "sprint", ready=False)
-    _taut(s, L, A, B, 1.0, 1.3, hands, color, since=0.72, share=0.62, side=(-0.9, 0.5))
+    _taut(s, L, A, B, 1.0, 1.3, hands, color, since=0.72, share=0.60, side=wide, n=4, thick=0.10)
     _against(A, 1.0, 1.3)
     A.close(1.0, B, 4.3, 0.22)
     s.mark("press", 1.0, who=a.id, on=b.id, spot="throat", power=1.2, way="cut")
@@ -622,18 +622,19 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     s.shake(1.0, 1.2)
     s.slow(1.0, 1.05, 0.25)
     # first she alone, then over his shoulder: her face, the blade across before her neck, and the threads that hold it
-    L.cam((0, (4.6, 1.5, 9.8), (0, 2.6, 16.2), 40, -5), (0.66, (4.8, 2.0, 9.0), (0, 3.6, 16.0), 44, -5, "even"), (0.98, (5.6, 3.6, 7.0), (0, 4.0, 14.4), 50, -7, "in"), (1.10, (5.4, 4.2, 10.6), (B, "face"), 42, -8, "out"), (2.3, (4.6, 3.9, 12.4), (B, "face"), 34, -10, "even"))
+    L.cam((0, (4.6, 1.5, 9.8), (0, 2.6, 16.2), 40, -5), (0.66, (4.8, 2.0, 9.0), (0, 3.6, 16.0), 44, -5, "even"), (0.98, (6.4, 3.0, 9.6), (0, 3.8, 14.4), 50, -7, "in"), (1.10, (B, 4.6, 3.9, -6.0), (B, 0.1, 3.7, -0.6), 44, -8, "out"), (2.3, (B, 4.0, 3.7, -5.0), (B, 0.1, 3.7, -0.5), 38, -10, "even"))
+    s.tune(10, 6)
     out.append(s)
     s = f.shot(1.3, "driven back")
     A, B = _pair(f, s, a, b, 4.3, stance=(None, "loose"))
     L = Lens(s, A, B)
     _burns(A, 0.0, 0.9)
-    _taut(s, L, A, B, 0.0, 1.3, hands, color, cut=(0.42, 0.92, None), share=0.62, side=(-0.9, 0.5))
+    _taut(s, L, A, B, 0.0, 1.3, hands, color, cut=(0.30, 0.60, 0.92, None), share=0.60, side=wide, n=4, thick=0.10)
     _against(A, 0.0, 1.3, landed=True)
     s.mark("press", 0.0, who=a.id, on=b.id, spot="throat", power=1.5, way="cut")
     held = {"y": -0.8, "lean": -20, "bend": -6, "nod": 6, **see}
     B.keys([(0.0, "stop", held), (0.40, "flow", {**held, "lean": -16}), (0.48, "hit", {**held, "lean": -26, "y": -0.95}), (0.90, "flow", {**held, "lean": -20}), (0.98, "hit", {**held, "lean": -30, "bend": -10, "nod": 12, "y": -1.1}), (1.3, "stop", {**held, "lean": -31, "bend": -10, "nod": 12, "y": -1.15})], back=None, start=0.0)
-    for t in (0.42, 0.92):
+    for t in (0.30, 0.60, 0.92):
         s.mark("clash", t, who=a.id, on=b.id, where=_held(s, B), power=1.0)
         s.shake(t, 0.7)
     for X, k in ((A, 1), (B, -1)):
@@ -645,13 +646,14 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     B.mood("pain")
     B.mood("wide", 0.92)
     s.light((0, 0.95), (1.3, 0.95))
-    L.track(0, 1.3, (-8, 10), (0, -4), 46, (6, -6), fill=1.02)
+    z = float(L.along @ (np.array(B.at(0.0)) - L.p))
+    L.cam((0, (8.6, 1.5, z + 2.0), (0, 3.0, z - 1.6), 50, 6), (1.3, (7.4, 1.3, z + 8.0), (0, 2.9, z + 8.6), 46, -5, "even"))  # they come past the camera, not along with it
     out.append(s)
     s = f.shot(1.5, "and through")
     A, B = _pair(f, s, a, b, 4.3, stance=(None, "loose"))
     L = Lens(s, A, B)
     _burns(A, 0.0, 1.5)
-    _taut(s, L, A, B, 0.0, 0.42, hands, color, cut=0.42, share=0.62, n=1, thick=0.075, off=0.04, side=(-0.9, 0.5))
+    _taut(s, L, A, B, 0.0, 0.42, hands, color, cut=0.42, share=0.60, n=1, thick=0.12, off=0.04, side=wide)
     _against(A, 0.0, 0.42, landed=True)
     s.mark("press", 0.0, who=a.id, on=b.id, spot="throat", power=2.0, way="cut")
     # the thread is gone and the blade goes on, right where it stood, and he with it, past her on the far side
@@ -666,14 +668,16 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     B.tremble(0.0, 0.42, 2.0)
     B.mood("angry")
     B.mood("wide", 0.22)
+    B.mood("hurt", 0.60)
     A.mood("shout")
     A.mood("angry", 0.8)
     s.light((0, 0.9), (0.40, 0.75), (0.50, 1.1), (1.5, 0.95))
-    s.mark("cut", 0.43, who=a.id, on=b.id, power=2.0, way="across")
-    s.mark("sever", 0.44, who=a.id, on=b.id, where=(B, "throat"), power=2.0, burning=1.5, way=(1.0, 0.10, 0.0))
-    s.slow(0.42, 0.50, 0.3)
-    s.shake(0.44, 1.5)
-    L.cam((0, (6.0, 4.6, 0.2), (B, "face"), 34, -10), (0.41, (5.6, 4.5, 0.6), (B, "face"), 28, -12, "in"), (0.50, (6.2, 3.8, -0.6), (0, 3.7, 4.6), 44, 6, "out"), (1.5, (4.2, 3.9, -1.4), (0, 4.0, 4.6), 34, 3, "even"))
+    s.mark("cut", 0.44, who=a.id, on=b.id, power=2.0, way="across")
+    s.mark("sever", 0.60, who=a.id, on=b.id, where=(B, "throat"), power=2.0, burning=1.5, way=(1.0, 0.10, 0.0))
+    s.slow(0.56, 0.62, 0.3)
+    s.shake(0.60, 1.5)
+    L.cam((0, (4.4, 3.6, -0.9), (0.1, 3.7, 3.8), 38, -10), (0.41, (3.9, 3.5, -0.2), (0.1, 3.7, 3.9), 32, -12, "in"), (0.54, (10.5, 2.6, 7.0), (0, 3.1, 7.2), 50, 5, "even"), (0.72, (10.0, 2.6, 7.0), (0, 3.1, 7.2), 48, 5, "even"), (0.86, (3.6, 3.7, -1.2), (0, 3.7, 4.8), 40, 3, "smooth"), (1.5, (3.0, 3.6, -0.4), (0, 3.7, 4.8), 36, 2, "even"))
+    s.tune(10, 6)
     out.append(s)
     return out
 
@@ -684,6 +688,7 @@ def _against(A: Act, at: float, seconds: float, landed: bool = False) -> None:
     drive = {"y": -0.9, "lean": 26, "bend": 10, "nod": -4, "turn": 10, "twist": 26, "fwd": 0.3, "w_plane": 6, "w_angle": 34, "w_lag": 24, "w_reach": 1.3, "w_high": -0.1, "l_raise": 70, "l_out": -10, "l_elbow": 40}
     if not landed:
         A.keys([(t - 0.24, "stop", {"y": -0.8, "lean": 10, "bend": 0, "turn": -30, "twist": -44, "w_hold": 1, "w_plane": 10, "w_angle": 130, "w_lag": 50, "w_reach": 1.1, "w_high": 0.2, "l_raise": 60, "l_out": 10, "l_elbow": 50})], back=None)
+    drive |= {"w_plane": 58, "w_angle": 30, "w_lag": 10}  # across the threads, its point up beside the head of the other one
     n = max(1, round(seconds / 0.36))
     rows = [(t + (0.0 if landed else 0.03), "stop" if landed else "hit", drive)]
     for i in range(1, n + 1):
@@ -715,9 +720,9 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     A.keys([(0.0, "stop", start), (0.34, "hit", done), (1.5, "stop", {**done, "y": -1.5, "lean": 39})], back=None, start=0.0)
     still = {"y": -0.35, "nod": -6, "lean": -2, "bend": -6, "l_raise": 6, "r_raise": 6, "l_out": 26, "r_out": 26, "l_elbow": 14, "r_elbow": 14}
     B.keys([(0.0, "stop", still), (0.92, "stop", {**still, "nod": -2}), (1.02, "hit", {**still, "nod": -30, "bend": -20, "l_out": 50, "r_out": 50}), (1.5, "stop", {**still, "nod": -20, "bend": -12, "l_out": 44, "r_out": 44, "y": -0.6})], back=None, start=0.0)
-    B.mood("wide")
-    B.mood("pain", 1.0)
-    B.mood("weary", 1.26)
+    B.mood("hurt")
+    B.mood("pain", 0.98)
+    B.mood("weary", 1.30)
     A.mood("focus")
     s.mark("wound", 0.98, who=a.id, on=b.id, where=(B, "chest", (0, 0.1, 0)), power=1.6, burning=1.2)
     s.light((0, 1.0), (0.4, 1.15), (1.5, 1.05))

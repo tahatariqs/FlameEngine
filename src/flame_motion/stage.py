@@ -197,3 +197,81 @@ def clear_faces(shot) -> None:
                 if abs(roll) >= 1 or side == "right" and a.held(ts[i])[0]:  # the hand, and what it holds, stays turned as it was
                     row[H] = CF(was[H].p, (T @ low.r).T @ hand.r)
                 a.rows[i], a.world[i] = row, None
+
+
+TURNS = np.array([0, -8, 8, -16, 16, -25, 25, -35, 35, -47, 47, -60, 60, -75, 75], float)  # a blade led round the hand, in the picture
+
+
+def clear_blades(shot) -> None:
+    """A blade that crosses a face in the picture looks as if it went through the head, however far in front of it it is, and so does a shaft whose other end pokes into
+    somebody. So weapons are turned in the hand, as little as it takes, until heads are free and nobody stands in the steel. A blow that is meant to land still does."""
+    from .kit import WEAPONS
+    from .look import GRIP
+    from .solid import AT, HALF, JOINTS
+    ts, acts = shot.ts, list(shot.acts.values())
+    for me, a in enumerate(acts):
+        armed = [a.held(t) for t in ts]
+        if not any(w for w, _ in armed):
+            continue
+        cost, turns = np.zeros((len(ts), len(TURNS))), []
+        for i, t in enumerate(ts):
+            w, out = armed[i]
+            turns.append(None)
+            if not w or any(x <= t + 1e-6 < y for x, y in a.gone):
+                cost[i] = np.abs(TURNS) * 0.05
+                continue
+            low, high = min(m - s[2] / 2 for s, m, _ in WEAPONS[w][0]) * out, max(m + s[2] / 2 for s, m, _ in WEAPONS[w][0]) * out
+            cam, fov = shot.fight.camera(shot, t)
+            F = shot.frames(a, i)
+            grip = F["RightWrist"].p
+            way = F["RightWrist"].r @ GRIP @ np.array([0, 0, -1.0])
+            look = unit(grip - cam.p)
+            along = np.linspace(low, high, 16)
+            along = along[np.abs(along) > 0.35]
+            T = np.array([axis_angle(look, math.radians(q)) @ way for q in TURNS])
+            P = grip + T[:, None, :] * along[None, :, None]  # turns, places along the weapon
+            flat = P.reshape(-1, 3)
+            q = cam.inverse()
+            seen = flat @ q.r.T + q.p
+            wide = 0.95 if any(what == "blade" and at <= t < at + (seconds or 1e9) for at, seconds, what, _ in a.burns) else 0.74
+            fast = np.linalg.norm(shot.frames(a, min(i + 1, len(ts) - 1))["RightWrist"].r[:, 2] - shot.frames(a, max(0, i - 1))["RightWrist"].r[:, 2])
+            hits = any(abs(h["t"] - t) < 0.10 and h.get("who") == a.who.id and h.get("on") for h in shot.hits + shot.own)
+            for k, b in enumerate(acts):
+                if any(x <= t + 1e-6 < y for x, y in b.gone):
+                    continue
+                B = shot.frames(b, i)
+                head = q.at(B["Neck"].p)
+                if -head[2] > 0.5:
+                    d = np.linalg.norm(seen[:, :2] / np.maximum(0.2, -seen[:, 2:3]) * -head[2] - head[:2], axis=1)
+                    front = np.clip((seen[:, 2] - head[2] + 0.75) / 0.4, 0, 1) * np.clip((6.0 - (seen[:, 2] - head[2])) / 3, 0, 1)  # nearer to the lens than the back of the head
+                    cover = (np.clip((wide - d) / 0.3, 0, 1) * front).reshape(len(TURNS), -1)
+                    cost[i] += (70 if k == me else 95) * np.minimum(1.0, cover.sum(1) / 2.2) * (0.45 if fast > 0.8 else 1.0)
+                for j in JOINTS:
+                    if k == me and j in ("RightWrist", "RightElbow", "LeftWrist", "LeftElbow") or k != me and hits and j != "Neck":
+                        continue
+                    r = np.abs((flat - B[j].p) @ B[j].r) - HALF[AT[j]] - 0.05
+                    cost[i] += (55 if j == "Neck" else 30) * np.minimum(1.0, (r.max(1) < 0).reshape(len(TURNS), -1).sum(1) / 2.0)
+            held = max([0.0] + [q["weight"] for q in a.touches if q["aim"] is not None and q["at"] - 0.03 <= t <= q["at"] + q["hold"] + 0.03])
+            cost[i] += np.abs(TURNS) * (0.42 + 0.5 * held + (0.3 if hits else 0.0))
+            turns[-1] = look
+        if cost[:, 0].max() < 8:
+            continue
+        gap = np.abs(TURNS[:, None] - TURNS[None, :])
+        total, back = cost[0].copy(), []
+        for i in range(1, len(ts)):
+            step = total[:, None] + gap * min(1.0, 0.05 / max(0.03, ts[i] - ts[i - 1])) * 0.6
+            back.append(step.argmin(axis=0))
+            total = step.min(axis=0) + cost[i]
+        way = [int(total.argmin())]
+        for b in reversed(back):
+            way.append(int(b[way[-1]]))
+        soft = TURNS[way[::-1]]
+        if len(soft) > 2:
+            soft = np.convolve(np.pad(soft, 1, mode="edge"), (0.22, 0.56, 0.22), "valid")
+        for i, d in enumerate(soft):
+            if abs(d) < 1 or turns[i] is None:
+                continue
+            F, was = shot.frames(a, i), a.rows[i].get("RightWrist", CF())
+            a.rows[i] = {**a.rows[i], "RightWrist": CF(was.p, F["RightElbow"].r.T @ axis_angle(turns[i], math.radians(d)) @ F["RightWrist"].r)}
+            a.world[i] = None
+

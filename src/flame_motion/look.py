@@ -1,6 +1,7 @@
 """Pictures and films of a move, drawn on the processor. They judge poses, timing and arcs; they are not what Roblox renders."""
 from __future__ import annotations
 
+import json
 import math
 import multiprocessing
 import os
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -342,36 +344,91 @@ def carried_shapes(P: dict, weapon: str):
         yield frame * CF((0.0, 0.0, -along * out), np.diag([1.0, 1.0, out])), mesh, rgb(c), 0.0, made
 
 
-def worn(P: dict, clothes, body: str, lost=()):
-    """Clothes on the parts they belong to."""
-    for x in clothes:
-        if x.get("tag") in lost and lost:
+OF = {"Fabric": "cloth", "Carpet": "cloth", "Metal": "metal", "Hair": "hair", "SmoothPlastic": "plastic", "Wood": "wood", "Glass": "glass"}
+
+
+def _solid(shape: str, size) -> tuple:
+    """A ball or a round disc that fills a box, for buttons, beads and buckles."""
+    from .places import turned
+    v, m, t, *_ = turned((0.0, -0.5), (0.25, -0.43), (0.43, -0.25), (0.5, 0.0), (0.43, 0.25), (0.25, 0.43), (0.0, 0.5)) if shape == "Ball" else turned((0.0, -0.5), (0.49, -0.5), (0.5, -0.49), (0.5, 0.49), (0.49, 0.5), (0.0, 0.5))
+    if (shape, tuple(size)) not in _SOLID:
+        if shape == "Cylinder":  # Roblox lays it along its x
+            v, m = v[:, [1, 0, 2]] * (1, -1, 1), m[:, [1, 0, 2]] * (1, -1, 1)
+        n = m / np.asarray(size, float)
+        _SOLID[shape, tuple(size)] = (v * np.asarray(size, float), n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9), t)
+    return _SOLID[shape, tuple(size)]
+
+
+_SOLID: dict = {}
+
+
+def worn(P: dict, clothes, body: str, lost=(), wind=(0.0, 0.0, 0.0)):
+    """Clothes on the parts they belong to: cloth that lies on them, pieces with a shape of their own (flame.people), blocks. Robes give way to the legs, and
+    what hangs trails behind whoever moves (`wind`, seen from the body)."""
+    from flame import people
+    clothes = [x for x in clothes if not (lost and x.get("tag") in lost)]
+    for x in people.pieces({"wears": clothes}, None, body):
+        f = P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0))))
+        made = x.get("made") or OF.get(x.get("material", "Fabric"), "cloth")
+        if "key" not in x:
+            yield f, avatar.block(tuple(x["size"])) if x.get("shape", "Block") not in ("Ball", "Cylinder") else _solid(x["shape"], x["size"]), rgb(x["color"]), x.get("glow", 0.0), made
             continue
-        if "size" in x:
-            yield P[x["joint"]] * CF(x.get("offset", (0, 0, 0)), euler_yxz(x.get("rotation", (0, 0, 0)))), avatar.block(tuple(x["size"])), rgb(x["color"]), x.get("glow", 0.0), x.get("made", "cloth")
-        else:
-            for j in ([x["on"]] if x["on"] in R15 else ["Left" + x["on"], "Right" + x["on"]]):
-                yield P[j], avatar.shell(j, x["low"], x["high"], x.get("grow", 0.03), x.get("start", 0.0), x.get("end", 360.0), x.get("flare", 0.0), body), rgb(x["color"]), x.get("glow", 0.0), x.get("made", "cloth")
+        mesh = people.shape(x["key"][1])
+        if x.get("mesh") == "robe" and x["joint"] == "Root" and "LeftKnee" in P and P["LeftKnee"] is not P["Root"]:
+            mesh = people.skirt(mesh, P, x.get("offset", (0, 0, 0)), wind)
+        elif x.get("mesh") in ("cape", "scarf") and any(abs(q) > 0.02 for q in wind):
+            mesh = people.blown(mesh, wind, 0.7, x.get("length", 2.4))
+        yield f, mesh, rgb(x["color"]), x.get("glow", 0.0), made
 
 
-def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0, lost=()):
+@lru_cache(None)
+def _slim(j: str, body: str) -> tuple:
+    """A part of the body under real cloth: a little thinner, so that it does not come through."""
+    v, n, t = avatar.part(j, body)
+    return np.asarray(v) * ((0.86, 0.98, 0.84) if j in ("Waist", "Root") else (0.93, 1, 0.93)), n, t
+
+
+def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0, lost=(), wind=(0.0, 0.0, 0.0)):
     """Everything one character is drawn with: (frame, mesh, colour, own light, what it is made of).
-    look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
-    or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
+    look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, eyeGlow, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}],
+    pieces with a shape {"mesh": "cape", "joint", "color", ...} (flame.people lists them) or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
     skin, body = look.get("skin", "#F0C49C"), avatar.usual(look.get("body"))
+    from flame import worn as real  # clothes, hair and shoes out of real model files, if this computer has them: only pictures and films show them
     shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
+    brought, clothes = real.dressed({"wears": look.get("clothes", []), "outfit": look.get("outfit")})
+    made = [real.shape(x, P) for x in brought]
+    under = {j: c for x, (_, c) in zip(brought, made) for j in real.load(x["worn"])["covers"]}  # what is under cloth has its colour: a gap in a fold is no hole then
+    replaced = {n for x in brought for n in x.get("instead", ())}
     zone = {"Neck": skin, "Waist": shirt, "Root": pants, "Shoulder": look.get("sleeves", shirt), "Elbow": look.get("arms", skin), "Wrist": look.get("hands", skin), "Hip": pants, "Knee": look.get("shins", pants), "Ankle": look.get("shoes", "#17181D")}
     for j in R15:
         c = zone[j.replace("Left", "").replace("Right", "")]
-        yield P[j], avatar.part(j, body), rgb(c), 0.0, "skin" if c == skin or j == "Neck" else "cloth"
-    for m, c in avatar.face(mood, look.get("eyes", avatar.INK)):
-        yield P["Neck"], m, rgb(c), 0.0, "paint"
-    if look.get("hair", True):
+        yield P[j], _slim(j, body) if j in under else avatar.part(j, body), under.get(j) or rgb(c), 0.0, "skin" if c == skin or j == "Neck" else "cloth"
+    eyes = look.get("eyes", avatar.INK)
+    for m, c in avatar.face(mood, eyes):
+        yield P["Neck"], m, rgb(c), look.get("eyeGlow", 0.0) if c == eyes else 0.0, "paint"
+    for x, (mesh, c) in zip(brought, made):
+        yield CF(), mesh, c, float(x.get("glow", 0.0)), "cloth"
+    if look.get("hair", True) and "hair" not in replaced:
         style, c = look.get("hair", ("strips", "#6B4326"))
-        yield P["Neck"], avatar.hair(style), rgb(c), 0.0, "hair"
-    yield from worn(P, look.get("clothes", []), body, lost)
+        if style in ("wild", "long", "tail"):
+            from flame import people
+            yield P["Neck"], people.shape(("mesh", "hair", json.dumps({"style": style}))), rgb(c), 0.0, "hair"
+        else:
+            yield P["Neck"], avatar.hair(style), rgb(c), 0.0, "hair"
+    yield from worn(P, clothes, body, lost, wind)
     if weapon:
         yield from held_shapes(P, weapon, out)
+
+
+def _wind(shot, a, i: int, t: float) -> np.ndarray:
+    """How far the end of what hangs on somebody trails behind them, seen from their body: the way of the last two drawings, and a little of the air."""
+    j = max(0, i - 1)
+    k = min(len(shot.ts) - 1, j + 2)
+    R = shot.frames(a, i)["Root"]
+    v = (shot.frames(a, k)["Root"].p - shot.frames(a, j)["Root"].p) / max(1 / 24, shot.ts[k] - shot.ts[j]) if k > j else np.zeros(3)
+    w = -0.040 * v + np.array([0.10 * math.sin(2.1 * t + a.who.id.__len__()), 0.0, 0.08 * math.sin(3.3 * t)])
+    n = float(np.linalg.norm(w))
+    return (w * min(1.0, 1.1 / max(n, 1e-6))) @ R.r
 
 
 def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
@@ -390,7 +447,7 @@ def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
         P, go = shot.frames(a, i), shot.glide(a, i, now)
         if go is not None:
             P = {j: CF(f.p + go, f.r) for j, f in P.items()}
-        yield from dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6})
+        yield from dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6}, _wind(shot, a, i, t))
         for weapon, until, at in a.who.carried:
             if number < until or number == until and t < at - 1e-6:
                 yield from carried_shapes(P, weapon)

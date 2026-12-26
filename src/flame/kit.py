@@ -282,6 +282,7 @@ class Scene(Strands, Powers, Feats):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
         self._freezes: list = []
+        self.view = None  # where somebody else's camera is, for sheets that fill the picture: view(t) -> (place, aim, field of view)
         self.rng = stream(self.seed, "kit")
         self.pal = self.palette(palette)
         here = Path(inspect.stack()[1].filename).resolve()

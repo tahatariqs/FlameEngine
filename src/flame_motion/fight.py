@@ -621,6 +621,8 @@ class Shot:
             from .solid import part
             part(self)
         self._aim()
+        if self.clear:
+            stage.clear_blades(self)
         self._tear()
         from .camera import settle
         settle(self)
@@ -936,6 +938,11 @@ class Fight:
             if only is None or s in only or s.name in only:
                 s.solve()
         return self
+
+    def view(self, s: Shot, t: float) -> tuple[list, list, float]:
+        """The camera of a shot at a time as three plain things: where it is, what it looks at, its field of view."""
+        c, fov = self.camera(s, min(t, s.seconds))
+        return c.p.tolist(), (c.p - c.r[:, 2] * 10).tolist(), fov
 
     def camera(self, s: Shot, t: float) -> tuple[CF, float]:
         """The camera of a shot at a time, without any shake."""

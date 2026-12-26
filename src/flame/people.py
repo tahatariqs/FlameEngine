@@ -19,6 +19,65 @@ from .motion import SIZES
 PARTS = tuple(SIZES)
 
 
+class Loose(tuple):
+    """A mesh that is good for one picture only, because it has moved: cloth over legs that run. `uv` and `picture`: real cloth with a picture on it (flame.worn)."""
+    uv = picture = None
+
+
+def mix(a: str, b: str, k: float) -> str:
+    """A colour between two."""
+    p = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * k):02X}" for x, y in zip(p(a), p(b)))
+
+
+def _soft(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def skirt(mesh: tuple, P: dict, at=(0, 0, 0), wind=(0, 0, 0)) -> Loose:
+    """A robe, a skirt or the lower half of a coat over legs that move: each leg pushes the cloth ahead of it and the rest hangs. P = the parts of the body, `at` = the piece's
+    place on the Root, `wind` = how the hem is blown, in studs, seen from the body."""
+    V, R = mesh[0] + np.asarray(at, float), P["Root"]
+    if len(V) > 200 and (len(V) % 2 == 0):  # both faces of the cloth move as one
+        outer = V[: len(V) // 2]
+    else:
+        outer = V
+    x, y, z = outer.T
+    own = lambda p: (p - R.p) @ R.r
+    legs, ahead = [], []
+    for side in ("Left", "Right"):
+        hip, shin = P[side + "Hip"], P[side + "Knee"]
+        top, knee, foot = own(hip.at((0, 0.61, 0))), own((hip.at((0, -0.40, 0)) + shin.at((0, 0.38, 0))) / 2), own(shin.at((0, -0.62, 0)))
+        turn = [R.r.T @ hip.r, R.r.T @ shin.r]
+        lines = [(q - p) / max(1e-6, np.linalg.norm(q - p)) for p, q in ((top, knee), (knee, foot))]
+        d, long = np.maximum(0.0, top[1] - y), float(np.linalg.norm(knee - top))
+        rest = -0.5 if side == "Left" else 0.5
+        off = np.stack([x - rest, np.minimum(0.0, y * 0) + np.maximum(0.0, y - top[1]), z], 1)
+        upper, lower = top + lines[0] * d[:, None] + off @ turn[0].T, knee + lines[1] * (d - long)[:, None] + off @ turn[1].T
+        k = _soft((d - long + 0.35) / 0.7)[:, None]
+        legs.append(upper * (1 - k) + lower * k)
+        ahead.append(-(knee[2] - 0.0))
+    front = np.clip(-z / 0.45, -1, 1)
+    lead = np.clip(ahead[1] - ahead[0], -1.2, 1.2)
+    right = _soft(0.5 + (x + 0.42 * lead * front) / 1.1)[:, None]
+    leg = legs[0] * (1 - right) + legs[1] * right
+    push = (z - leg[:, 2]) * front + (leg[:, 0] - x) * np.sign(x) * (1 - np.abs(front))
+    deep = _soft(-y / 0.5)
+    k = (_soft(push / 0.30 + 0.12) * deep)[:, None]
+    down = np.clip(-y / 2.2, 0, 1.2)[:, None] ** 1.5
+    moved = outer * (1 - k) + leg * k + np.asarray(wind, float) * down
+    if outer is not V:
+        moved = np.concatenate([moved, moved + (V[len(V) // 2:] - outer)])
+    return Loose(avatar.smooth(moved - np.asarray(at, float), mesh[2]))
+
+
+def blown(mesh: tuple, wind, top: float = 0.6, long: float = 3.0) -> Loose:
+    """A cape, a scarf or long hair that trails behind whoever moves: `wind` in studs at its lower end."""
+    k = np.clip((top - mesh[0][:, 1]) / long, 0, 1.2)[:, None] ** 1.5
+    return Loose((mesh[0] + np.asarray(wind, float) * k, mesh[1], mesh[2]))
+
+
 def _skin(rows, closed=True, thick=0.05) -> tuple:
     """Cloth through rows of points (top to bottom), seen from both sides, its inside a little further in."""
     R = np.asarray(rows, float)

@@ -440,10 +440,11 @@ class Powers:
         self.shake(t, 1.1 * power, 0.45)
         self.punch(t, 0.7 * power, 0.22)
 
-    def ink_frame(self, at, where, seconds=0.13, style="burst", palette=None, behind=7.0, floor=0.0, hold=True) -> None:
+    def ink_frame(self, at, where, seconds=0.13, style="burst", palette=None, behind=7.0, floor=0.0, hold=True, deep=None) -> None:
         """Drawn impact frames: for a few frames the world is gone and there is only ink. "burst" = black lines on white that run at the blow, then
         the same turned inside out; "swirl" = hard bands going down a drain. `where` is the blow: the people in front of it stand there as cut-out
-        shapes, and the ink runs on over the ground (`floor` = its height, None = there is none). Every frame is drawn anew, so it buzzes. One or
+        shapes, and the ink runs on over the ground (`floor` = its height, None = there is none). `deep` = the sheet stands that many times as far
+        away as the blow (2.5), for somebody who runs on behind it. Every frame is drawn anew, so it buzzes. One or
         two in a whole film, on the hits that matter."""
         p, t, T = self.palette(palette or self.pal), self.time(at), seconds
         ink = ["#050506", "#050506", p.main, "#F4F2EE", "#FFFFFF"]
@@ -456,7 +457,7 @@ class Powers:
         L, foot = T / len(arts), self._spot(where)
         for i, a in enumerate(arts):
             look = dict(asset=a, blend="alpha", spin=17 * i, brightness=1.25, opacity=1, importance=10, flash=True, size=[[0, [1, 1], "linear"], [L, [1.07, 1.07]]])
-            self._in_view(self.add("card", t + L * i, L, where, "ink-frame", faceCamera=True, zOffset=-min(20, behind), **look), where, t, 2.4)
+            self._in_view(self.add("card", t + L * i, L, where, "ink-frame", faceCamera=True, zOffset=0 if deep else -min(20, behind), **look), where, t, 2.4, deep)
             if floor is not None:
                 self._in_view(self.add("card", t + L * i, L, (foot[0], floor + 0.08, foot[2]), "ink-ground", **look), where, t, 3.4)
         self.add("post", t, T, None, "ink-look", saturation=[[0, -0.35], [T, -0.35]], contrast=[[0, 0.5], [T, 0.5]], flash=True, importance=7)
@@ -475,11 +476,15 @@ class Powers:
             l, at = next(q for q in self.layers if q["id"] == lid), self._spot(where)
             k, long, eye = 0.0, l.get("durationSeconds", 0.1), None
             for u in (t, t + long * 0.5, t + long * 0.95):  # the camera may cut or turn while it is up: the widest of its views counts
-                eye_, fov = (sample(curve(cam["position"], 3), u), sample(curve(cam["fov"], 1), u)[0]) if cam else ((at[0], at[1] + 3, at[2] + 28), 60)
+                if self.view and not cam:
+                    eye_, aim, fov = self.view(u)
+                else:
+                    eye_, fov = (sample(curve(cam["position"], 3), u), sample(curve(cam["fov"], 1), u)[0]) if cam else ((at[0], at[1] + 3, at[2] + 28), 60)
+                    aim = sample(curve(cam["lookAt"], 3), u) if cam and "lookAt" in cam else None
                 eye = eye or eye_
                 far, high, off = math.dist(eye_, at), math.tan(math.radians(fov) / 2), 0.0
-                if cam and near is None and "lookAt" in cam:  # and whatever is not in the middle of the picture needs a wider sheet
-                    look = [q - e for q, e in zip(sample(curve(cam["lookAt"], 3), u), eye_)]
+                if aim is not None and near is None:  # and whatever is not in the middle of the picture needs a wider sheet
+                    look = [q - e for q, e in zip(aim, eye_)]
                     n = math.sqrt(sum(q * q for q in look)) or 1.0
                     ahead = sum((p - e) * q / n for p, e, q in zip(at, eye_, look))
                     side = math.sqrt(max(0.0, far * far - ahead * ahead))

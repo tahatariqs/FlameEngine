@@ -43,7 +43,7 @@ def _powers(text: str) -> list[str]:
 def _people(text: str) -> list[tuple[int, str, bool]]:
     """(where, clothes, more than one) for everybody the text names."""
     out = []
-    for name, (_, _, _, words) in WEAR.items():
+    for name, (_, _, words) in WEAR.items():
         for w in words.split():
             for m in re.finditer(rf"\b{w}(s|es)?\b", text):
                 out.append((m.start(), name, bool(m.group(1)) or w in ("samurai", "ninjas", "knights", "monks", "robots", "mages", "wizards", "demons", "swordsmen") and bool(re.search(r"\b(?:two|2|both|twin|pair of)\b[\w ]{0,20}$", text[:m.start()]))))
@@ -71,7 +71,7 @@ def _one(text: str, usual: str) -> dict:
     weapon = next((WEAPON[w.rstrip("s") if w.rstrip("s") in WEAPON else w] for w in re.findall(r"[a-z]+", text) if w in WEAPON or w.rstrip("s") in WEAPON), None)
     color = next((COLOR[w] for w in re.findall(r"[a-z]+", text) if w in COLOR), None)
     weaves = bool(re.search(WEAVES, text))
-    wear = "weaver" if weaves else next((n for _, n, _ in people if n not in ("street", "brawler", "weaver")), None) or next((n for _, n, _ in people if n == "weaver" and not weapon), None) or (people[0][1] if people and people[0][1] != "weaver" and not (weapon or powers) else None)
+    wear = "weaver" if weaves else next((n for _, n, _ in people if n not in ("street", "fighter", "weaver")), None) or next((n for _, n, _ in people if n == "weaver" and not weapon), None) or (people[0][1] if people and people[0][1] != "weaver" and not (weapon or powers) else None)
     if not wear:
         wear = {"katana": "swordsman", "sword": "swordsman", "greatsword": "knight", "hammer": "knight", "axe": "knight", "spear": "samurai", "rod": "street", "dagger": "ninja", "knife": "ninja", "staff": "mage"}.get(weapon) or ("swordsman" if powers else usual)
     return {"wear": wear, "weapon": None if weaves else weapon, "element": powers[0] if powers else None, "color": color, "weaves": weaves, "named": bool(people or weapon or powers or weaves)}
@@ -101,14 +101,14 @@ def heard(text: str) -> dict:
     left, right = _halves(t)
     bare = bool(re.search(BARE, t))
     twice = any(more for *_, more in _people(t)) or bool(re.search(r"\b(?:two|2|both|twin|pair of|dual?ing)\b", t))
-    pair = [("brawler", "coat"), ("street", "coat"), ("ninja", "samurai"), ("brawler", "ninja")][seed % 4]
+    pair = [("fighter", "gentleman"), ("street", "gentleman"), ("ninja", "samurai"), ("fighter", "ninja")][seed % 4]
     a = _one(left, pair[0])
     if right:
         b = _one(right, pair[1])
     elif (twice or re.search(r"\bwith (?:swords|katanas|blades|spears|axes|knives|daggers|hammers|staffs|weapons|powers|magic)\b", t)) and a["named"]:
         b = {**a, "color": None}
     else:
-        b = {"wear": {"swordsman": "demon", "samurai": "ninja", "ninja": "samurai", "knight": "demon", "mage": "knight", "demon": "knight", "robot": "ninja", "weaver": "swordsman", "monk": "ninja"}.get(a["wear"], pair[1] if pair[1] != a["wear"] else "coat"),
+        b = {"wear": {"swordsman": "demon", "samurai": "ninja", "ninja": "samurai", "knight": "demon", "mage": "knight", "demon": "knight", "king": "swordsman", "robot": "ninja", "weaver": "swordsman", "monk": "ninja"}.get(a["wear"], pair[1] if pair[1] != a["wear"] else "gentleman"),
              "weapon": None, "element": None, "color": None, "weaves": False, "named": False}
     if a["weaves"] and not b["weaves"]:  # whoever pulls the threads is the one to be reached
         a, b = b, a
@@ -124,7 +124,7 @@ def heard(text: str) -> dict:
         a["weapon"] = a["weapon"] or (None if bare else "katana")
         a["element"] = a["element"] or ("fire" if _can_draw() else None)
         b["element"] = b["element"] or ("blood" if _can_draw() else None)
-    fits = {"swordsman": "katana", "samurai": "katana", "ninja": "dagger", "knight": "greatsword", "mage": "staff", "demon": "axe", "robot": "spear", "weaver": "dagger", "monk": "rod", "coat": "katana", "brawler": "spear", "street": "rod"}
+    fits = {"swordsman": "katana", "samurai": "katana", "ninja": "dagger", "knight": "greatsword", "mage": "staff", "demon": "axe", "robot": "spear", "weaver": "dagger", "king": "greatsword", "monk": "rod", "gentleman": "katana", "fighter": "spear", "street": "rod"}
     armed = bool(a["weapon"] or b["weapon"])
     if armed and not bare:  # one with a weapon against bare hands is no fight
         for x in (a, b):
@@ -132,7 +132,7 @@ def heard(text: str) -> dict:
                 x["weapon"] = fits[x["wear"]] if x["wear"] in fits else "katana"
     draws = None if bare or powers or armed else (fits[a["wear"]] if fits[a["wear"]] not in ("dagger", "staff") else "katana", "spear" if fits[a["wear"]] != "spear" else "katana")
     if a["wear"] == b["wear"] and not (a["color"] and b["color"] and a["color"] != b["color"]):  # two of a kind are told apart by their colours
-        a["color"], b["color"] = a["color"] or WEAR[a["wear"]][1], "#2C4E8C" if a["color"] != "#2C4E8C" else "#A3243B"
+        a["color"], b["color"] = a["color"] or WEAR[a["wear"]][0], "#2C4E8C" if a["color"] != "#2C4E8C" else "#A3243B"
     words = set(re.findall(r"[a-z]+", t))
     place = next((p for p, w in PLACE.items() if words & set(w.split())), None)
     if not place:
