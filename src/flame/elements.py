@@ -263,12 +263,14 @@ class Element:
         ground = (c[0], floor, c[2])
         self._crown(t + 0.12, where, ground, size, power)
         s.ring(t + 0.14, _over(ground, 0.3), size * 2.2, 0.6, p)
-        s.crater_pit(t + 0.14, ground, size * 0.62, palette=p, molten=self.name in ("fire", "lightning"))
+        wet = self.name in ("blood", "poison", "water") or self.black
+        s.crater_pit(t + 0.14, ground, size * 0.62, palette=p, molten=self.name in ("fire", "lightning"), glow=0.35 if wet else 1.0, filled=self._ramp() if wet else None)
         s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
         s.shake(t + 0.12, 1.7 * power, 0.8)
         s.punch(t + 0.12, 0.8 * power, 0.35)
         s.flash(t + 0.13, 0.5, 0.18, p.hot)
-        s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
+        if not wet:
+            s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
         rest = min(4.6, s.seconds - t - 0.4)
         if rest > 0.4:
             r = stream(s.seed, "after", str(t))
@@ -294,8 +296,11 @@ class Element:
                 s.motes(t + 0.4, rest, _over(ground, size * 0.3), 60, (size, size * 0.6, size), colors=[p.hot, p.main])
             elif self.name == "blossom":  # petals keep coming down
                 s.swarm(t + 0.3, rest, _over(ground, size * 0.5), [(0, "burst"), (0.2, "dust", {"seconds": min(2.4, rest * 0.6), "stir": 6, "order": "random"})], 260, p, (0.5, 1.3), 0.9, vanish=1.0)
-            elif self.black or self.name in ("blood", "poison"):
-                s.ink_cloud(t + 0.5, _over(ground, size * 0.2), size * 0.7, rest - 0.2, self._ramp(), 1.4 if self.black else 0.9, drift=(0, 3.0, 0))
+            elif self.black:
+                s.ink_cloud(t + 0.5, _over(ground, size * 0.2), size * 0.7, rest - 0.2, self._ramp(), 1.4, drift=(0, 3.0, 0))
+            elif self.name in ("blood", "poison"):  # it rains back down
+                for i in range(3):
+                    self.bits(t + 0.5 + 0.35 * i, min(1.6, rest - 0.2), _over(ground, size * 0.55), size * 0.4, 1.2, 1.0)
 
 
     def _crown(self, t, where, ground, size, power) -> None:

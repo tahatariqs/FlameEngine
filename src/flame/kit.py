@@ -510,6 +510,25 @@ class Scene(Strands, Powers):
         """A hard cut to a new view. The shot before it keeps drifting forward until the cut. `look` works as in `shot`."""
         self._shot(at, eye, look, fov, roll, "constant", True)
 
+    def last_look(self, at, where, size=36, side=1, fov=50, until=None) -> None:
+        """The view a move is remembered by: a hard cut, about a second after the blow, to a high place behind the caster, who stands small at the
+        edge of what they did. It looks down into the wound in the ground and sinks towards it slowly until the end. `size` is the
+        `size` of the finish, `side` 1 or -1 the shoulder it looks over. Without it the wound a `finish` leaves is never seen."""
+        t, c, me = self.time(at), self._spot(where), self._spot("caster")
+        dx, dz = me[0] - c[0], me[2] - c[2]
+        far = math.hypot(dx, dz) or 1.0
+        dx, dz = dx / far, dz / far
+        back = max(far * 1.12, size * 0.62)
+        g = (c[0] + dx * back * 0.22, 0.5, c[2] + dz * back * 0.22)
+        eye = lambda k, up: (c[0] + (dx * back - dz * side * size * 0.24) * k, up * size, c[2] + (dz * back + dx * side * size * 0.24) * k)
+        self.cut(t, eye(1.16, 0.54), g, fov, 3 * side)
+        self.shot(until if until is not None else self.seconds, eye(0.96, 0.40), g, fov - 7, 0, "ease-out")
+        self.end_film(self.seconds - 0.4)
+
+    def end_film(self, at) -> None:
+        """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
+        self._film_out = self.time(at)
+
     def _shot(self, at, eye, look, fov, roll, ease, cut) -> None:
         many = isinstance(look, (str, list)) and not all(isinstance(q, (int, float)) for q in look)
         self.shots.append(_Shot(self.time(at), tuple(eye), (0, 0, 0) if many else tuple(look), fov, roll, ease, cut, tuple([look] if isinstance(look, str) else look) if many else ()))
@@ -891,6 +910,15 @@ class Scene(Strands, Powers):
         """A pool of light lying on the floor."""
         self.add("card", at, seconds, _up(where, 0.06), "pool", asset=self.paint("floor-pool", 512, palette), size=spring([size, size], seconds, out=min(0.4, seconds * 0.4)), opacity=fade(seconds, 0.08, min(0.5, seconds * 0.4), opacity), brightness=power)
 
+    def lake(self, at, seconds, where, size=16, palette=None, power=1.0, grow=0.5, rings=5, loop=2.0, fade=0.5) -> None:
+        """Real liquid lying there, seen from above: blood, water, slime, molten metal. Its folds turn slowly into each other, drops make rings
+        in it, its rim is wet. It runs out from its middle in `grow` seconds and dries up in the last `fade` seconds. For a pool under somebody, a domain's floor,
+        or the bottom of a crater (`crater_pit(filled=...)`). A camera at least a quarter of its width high sees it best."""
+        T = seconds
+        art = self.flipbook("liquid-lake", 1024, 4, loop, palette, loop=True, rings=float(rings))
+        grow = min(grow, T * 0.5)
+        self.add("card", at, T, _up(where, 0.07), "lake", asset=art, blend="alpha", size=[[0, [size * 0.12] * 2, "expo-out"], [grow, [size] * 2], [T, [size * 1.03] * 2]], opacity=[[0, 1], [T - min(fade, T * 0.3), 1], [T, 0]], brightness=power, importance=7)
+
     def veins(self, at, seconds, where, size=50, palette=None, power=1.25, accent=True, grow=0.35, rate=10, glow=0.35, thick=0.6) -> None:
         """Lightning that crawls out over the floor, flickers, and answers itself in the accent colour."""
         p = self.palette(palette or self.pal)
@@ -963,9 +991,10 @@ class Scene(Strands, Powers):
             y = h / 0.10 / D
             self.add("shape", t + 0.055 * i, T, _up(where, -0.05), "upheaval", asset=a, material="Slate", color=(colors or self.pal.rock)[i % len(colors or self.pal.rock)], rotation=[0, round(r.uniform(0, 360), 1), 0], size=[[0, [D * 0.90, 0.05, D * 0.90], "expo-out"], [T * 0.16, [D * 1.0, D * y, D * 1.0], "ease-out"], [T * 0.30, [D * 1.03, D * y * 1.08, D * 1.03], "ease-in"], [T * 0.72, [D * 1.05, D * y * 0.10, D * 1.05]], [T, [D * 1.05, 0.03, D * 1.05]]], importance=6, low=False if i % 2 else None, edgeGlow=[[0, glow * 2.2], [T * 0.4, glow * 0.4], [T, 0]], edgeColor=self.pal.main, edgeWidth=round(size * 0.0012, 3))
 
-    def crater_pit(self, at, where, size=44, depth=None, layers=4, seconds=None, palette=None, colors=None, glow=1.0, open=0.20, molten=True, crumble=True) -> None:
+    def crater_pit(self, at, where, size=44, depth=None, layers=4, seconds=None, palette=None, colors=None, glow=1.0, open=0.20, molten=True, crumble=True, filled=None) -> None:
         """A real crater blasted into the ground: the floor is gone, broken plates stand up round the lip, and inside it steps down
         through layer after layer of ground (paving, packed earth, rock, burning rock) to a glowing bottom. `size` is its width.
+        `filled` (a palette) lets a moving lake of that liquid rise in it: blood, water, slime.
         Look into it from above, or its layers stay hidden: a camera at least a third of its width high."""
         colors = self._colours(colors, "rock")
         p, t = self.palette(palette or self.pal), self.time(at)
@@ -974,6 +1003,7 @@ class Scene(Strands, Powers):
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
         rock, before = p.rock, len(self.layers)
+        layers = min(layers, 3) if filled is not None else layers  # nobody sees the deepest step under a lake
         cs = colors or [mix(rock[0], "#8A90A8", 0.55), mix(mix(rock[0], "#7A5A4E", 0.62), p.main, 0.06), mix(rock[-1], "#4A4458", 0.45), mix(p.dark, "#000000", 0.62), mix(p.dark, "#000000", 0.4), mix(p.dark, "#000000", 0.2)]
         wide = [1.0, 0.78, 0.55, 0.34, 0.22, 0.14][:layers]
         low_y = [0.0, 0.22, 0.48, 0.75, 0.88, 0.95][:layers]
@@ -995,6 +1025,10 @@ class Scene(Strands, Powers):
             W = size * k
             q = lambda m, v: [round(W * m, 3), round(W * v, 3), round(W * m, 3)]
             self.add("shape", t + 0.02 + 0.03 * i, T - 0.02 - 0.03 * i, (w["binding"], (o[0], o[1] - 0.15, o[2])), "crater-lip", asset=a, material="Slate", color=cs[0] if i else mix(cs[0], cs[1], 0.4), size=[[0, q(0.5, 0.05), "expo-out"], [open * 0.7, q(1.03, 1.45)], [open * 1.3, q(0.99, 0.88)], [open * 1.9, q(1.0, 1.0)], [T - 0.05 - 0.03 * i, q(1.0, 0.97)]], importance=8, edgeGlow=[[0, 5 * glow], [0.4, 0.5 * glow], [T * 0.4, 0]], edgeColor=p.main, edgeWidth=round(size * 0.0030, 3))
+        if filled is not None and T > 0.6:
+            q = self.palette(filled)
+            self.lake(t + open * 1.2, T - open * 1.2, (w["binding"], (o[0], o[1] - D * 0.36, o[2])), size * 0.84, q, 1.5, grow=min(1.1, T * 0.4), fade=0.04)
+            self.light(t + 0.1, T - 0.1, (w["binding"], (o[0], o[1] + size * 0.10, o[2])), 6, min(60, size * 1.2), q.main, [[0, 10 * glow, "ease-out"], [0.5, 5 * glow], [T - 0.1, 2.5 * glow]])
         if molten:
             deep = (w["binding"], (o[0], o[1] - D * 0.97, o[2]))
             W = size * wide[-1] * 1.12
@@ -2529,7 +2563,7 @@ class Scene(Strands, Powers):
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},
              "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {**({"low": self.low} if self.low else {}), **({"medium": medium} if medium else {})},
-             "preview": {"stage": "dusk", "in": 0, "out": round(T, 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **({"caster": {"position": _round(self.caster_at)}} if self.caster_at and any(b["id"] == "caster-ground" for b in self.bindings) else {}), **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
+             "preview": {"stage": "dusk", "in": 0, "out": round(min(T, getattr(self, "_film_out", T)), 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **({"caster": {"position": _round(self.caster_at)}} if self.caster_at and any(b["id"] == "caster-ground" for b in self.bindings) else {}), **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
                          "views": {"player": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "side": {"eye": [48, 12, -18], "target": [0, 8, -20], "fov": 55}, "phone": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "three-quarter": {"eye": [28, 16, 12], "target": [0, 7, -18], "fov": 58}}, **self.preview}}
         if still:
             e["preview"]["still"] = still

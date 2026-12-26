@@ -25,11 +25,11 @@
 
 ## Beasts, things, people
 
-`s.creature` a sculpted dragon that swims a path · `s.hydra` a beast with several heads · `s.roar` · `s.thing` and `s.sculpt` anything you model · `s.act` poses of the caster, `s.perform` a clip of Flame Motion · `s.victim`, `s.move` the others · `s.look_of(..., wears=[...])` hair, armour, capes, masks.
+`s.creature` a sculpted dragon that swims a path · `s.hydra` a beast with several heads · `s.roar` · `s.thing` and `s.sculpt` anything you model · `s.act` poses of the caster, `s.perform` a clip of Flame Motion · `s.victim`, `s.move` the others · `s.look_of(outfit="swordsman")`, `s.victim(name, where, outfit="demon")` dressed at once: swordsman, weaver, mage, king, monk, demon, with `color`, `accent`, `hair` of your own; `wears=[...]` single pieces. · `s.energy_blade(wake="fire" | "clean" | "torn")` a blade whose trail is only there during a cut.
 
 ## Ground, air, light, camera
 
-`s.crater_pit`, `s.chasm`, `s.upheaval`, `s.debris_storm(lens=camera place)`, `s.veins`, `s.scar`, `s.frost` · `s.mist`, `s.embers`, `s.motes`, `s.floaters`, `s.pull` · `s.light`, `s.glow`, `s.beam`, `s.dim`, `s.flash`, `s.grey` · `s.shot`, `s.cut`, `s.shake`, `s.punch` · `s.world`, `s.domain` a place of the move's own.
+`s.crater_pit(filled="blood")` a crater with a moving lake in it, `s.lake` that liquid on any floor, `s.chasm`, `s.upheaval`, `s.debris_storm(lens=camera place)`, `s.veins`, `s.scar`, `s.frost` · `s.mist`, `s.embers`, `s.motes`, `s.floaters`, `s.pull` · `s.light`, `s.glow`, `s.beam`, `s.dim`, `s.flash`, `s.grey` · `s.shot`, `s.cut`, `s.last_look` (the crater from above, once the hit is over), `s.end_film`, `s.shake`, `s.punch` · `s.world`, `s.domain` a place of the move's own.
 
 ## Kinds of move
 
@@ -59,6 +59,8 @@ Missing something? Paint or sculpt it ([painting](painting.md)), play it with `s
 - `s.shot(t, eye, look=["caster", *heads])` aims and opens the lens so that all of it is in the picture. `s.spot(heads[1], t)` tells where something will be at a moment.
 - `palette` may be a name (`"ember"`), one colour of the person's own (`"#FF2E88"`), or a list of 3 to 8 from nothing to white hot. `s.element("fire", "sea")` is blue fire.
 - Move people with `s.move(v, at, [(seconds, (x, y, z), ease)], turn=[...])`; they keep floating by themselves. Dress them: `s.look_of(torso="#241040", wears=[...])`.
+- A fire that belongs to a person burns behind them: `s.fire(t, seconds, "caster", behind=2.4)`; it never covers a face.
+- Liquids: `s.fluid("burst", look="liquid")` has glossy folds (blood, slime, shadow); `look="fire"` flat hot steps.
 - Things that end near the end of the scene are cut short by themselves. A scene needs 1.5 to 3 s after its hit.
 - `s.dim` darkens the world, not the effect's own glow. `s.shake` strengths add up.
 - `debris_storm(lens=(x, y, z))` with your camera's place makes stones fly past the lens. The strongest cheap trick there is.

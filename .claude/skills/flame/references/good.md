@@ -38,7 +38,9 @@ Read this once before your first scene. It is what separates a clip people send 
 - **The same burst for everything**, only recoloured.
 - **Everything at once and equally bright**, so nothing leads. Or everything at eye level in the middle of the picture.
 - **The camera stands and watches.** It should duck, race along, get knocked back, and cut to a lower, wider place at the hit.
-- **No aftermath.** The film ends when the light goes out. The best picture often comes one second after the hit: a small person, back to us, low camera, the world still burning.
+- **No aftermath.** The film ends when the light goes out. The best picture often comes one second after the hit. Give it a view of its own: `s.last_look(hit + 1.5, where)` cuts to a high place and looks down into the crater, with the caster small at its edge; or the camera sinks low behind them, with a beast, a tower of ice or a torn sky still standing.
+- **The end drags, or goes out like a lamp.** 2 to 3 s after the hit are enough. Stop the film while the picture is still at its best (`s.end_film(t)`; `last_look` does it by itself).
+- **The star is hidden by their own effect.** Water, fire or threads that circle somebody run high behind them and low in front of them.
 - **The person is a doll.** Wind up, follow through, brace against the wind of it.
 - **Stopping at the first version that runs.** Look at every strip, find the weakest half second, fix that one, look again.
 - **Judging from the code.** Only the pictures count. Open them, large.

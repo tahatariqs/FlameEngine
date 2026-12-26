@@ -108,7 +108,7 @@ def kit_cmd(a):
     return Result("kit", data={"blocks": data, "palettes": list(kit.PALETTES), "worlds": list(kit.WORLDS), "poses": list(kit.POSES)}, text=text)
 
 
-@command("paint", "list the paintings that come with Flame, or look at one (yours too) before you use it", arg("names", nargs="*", help="library names, or paths to your own .glsl"), arg("--palette", default="#000000,#1C1C6A,#4A6CFF,#BFD8FF,#FFFFFF", help="dark to hot, separated by commas"), arg("--size", type=int, default=420), arg("--seed", type=int, default=1), arg("--out"))
+@command("paint", "list the paintings that come with Flame, or look at one (yours too) before you use it", arg("names", nargs="*", help="library names, or paths to your own .glsl"), arg("--palette", default="#000000,#1C1C6A,#4A6CFF,#BFD8FF,#FFFFFF", help="a palette name (ember, blood, ...) or colours from dark to hot, separated by commas"), arg("--size", type=int, default=420), arg("--seed", type=int, default=1), arg("--out"))
 def paint_cmd(a):
     from PIL import Image, ImageDraw
     from . import paint
@@ -118,6 +118,11 @@ def paint_cmd(a):
     if not a.names:
         return Result("paint", data={"paintings": {n: about(f) for n, f in lib.items()}}, text=[f"  {n:14} {about(f)}" for n, f in lib.items()] + ["", "flame paint <name> ... draws them. Copy one from " + rel(paint.LIBRARY) + " to art/ in your project to change it."])
     pal, tiles = a.palette.split(","), []
+    if not a.palette.startswith("#"):  # by name, as in a scene
+        from . import kit
+        if a.palette not in kit.PALETTES:
+            raise FlameError(f"There is no palette '{a.palette}'.", "unknown-palette", fix="Use one of " + ", ".join(kit.PALETTES) + ", or colours from dark to hot such as \"#000000,#7A0010,#FF2038,#FFFFFF\".")
+        pal = list(kit.PALETTES[a.palette].ramp)
     for n in a.names:
         n = n.removeprefix("flame:")
         f = lib.get(n) or (Path(n) if Path(n).is_file() else p.root / "art" / (n if n.endswith(".glsl") else n + ".glsl"))

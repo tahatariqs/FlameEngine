@@ -16,7 +16,7 @@ Times are for a 5 to 8 second move. Write the beats as markers (`hit = s.mark("h
 `ink_frame(hit, where)` (or `impact_frame(hit, .08)`) → `flash` → `power.finish` / `screen_cut` / `blast` / `feathers` / `explosion` / `cleave` → `rays`, `star` → `debris_storm(..., lens=camera place)`, `upheaval`, `crater_pit` → `ring` ×2 in two colours → `veins` in the second colour. With `shake` 1.2 to 2.2 and `punch`. `power.finish` already brings the frame, the cuts, the burst, the ring, the crater and the shake; add only what is special to this move. Cut the camera one frame after the impact frame to a wider, lower shot.
 A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
-**5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. The camera rises to show the crater, or sinks low behind the caster with the burning place in front of them. End on a picture worth pausing on, not on black.
+**5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. A new view is worth more than the same view longer: `s.last_look(hit + 1.5, where, size)` cuts high and looks down into the crater (molten for fire, a moving lake for blood, water and shadow, a crown of crystals for ice); or sink low behind the caster when something still stands in the sky. The film stops at `s.end_film(t)`, before things fade out for the game. End on a picture worth pausing on, not on black.
 
 ## Movement
 
@@ -25,7 +25,7 @@ A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 - Overshoot: grow to 115 %, settle to 100 %. `back-out` for things that snap open, `elastic-out` for things that ring, `expo-out` for things that explode, `ease-in` or `back-in` for things that charge.
 - Speed up repeats: turns at 0.5, 0.35, 0.25, 0.17, 0.12 s; never the same gap twice.
 - Offset everything by 0.02 to 0.1 s. Nothing starts on the same frame except the hit.
-- Bodies: anticipation the other way first, then the strike in 0.08 to 0.12 s, then follow-through with waist and neck late. Raise hips off the ground when power peaks.
+- Bodies: anticipation the other way first, then the strike in 0.08 to 0.12 s, then follow-through with waist and neck late. Raise hips off the ground when power peaks. In `s.act` the poses `slash`, `slam`, `thrust` and `push` land exactly on the time you give them: put the pose and its effect on the same number, and the wind-up pose 0.1 to 0.4 s before it.
 
 ## Picture
 
