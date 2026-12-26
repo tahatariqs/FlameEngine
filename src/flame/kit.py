@@ -469,7 +469,10 @@ class Scene(Strands, Powers):
         a = next(x for x in self.assets.values() if x["id"] == still)
         key = json.dumps(["flip", a["source"], a["palette"], grid, seconds, loop, seed, values, size], sort_keys=True)
         if key not in self.assets:
-            self.assets[key] = {"id": self._name("flip-" + a["id"]), "recipe": "shader-flipbook", "source": a["source"], "palette": a["palette"], "resolution": size, "quality": {"low": {"resolution": size // 2}},
+            used, name = {q["id"] for q in self.assets.values()}, self._name("flip-" + a["id"])
+            while name in used:
+                name = self._name("flip-" + a["id"])
+            self.assets[key] = {"id": name, "recipe": "shader-flipbook", "source": a["source"], "palette": a["palette"], "resolution": size, "quality": {"low": {"resolution": size // 2}},
                                 **({"values": values} if values else {}), "params": {"grid": grid, "lifetimeSeconds": seconds, "loop": int(loop), **({"seed": seed} if seed is not None else {})}}
         self._drop_unused = True
         return self.assets[key]["id"]
@@ -1310,13 +1313,16 @@ class Scene(Strands, Powers):
             t, o = self.time(at), self._where(where).get("offset", [0, 0, 0])
             self.set["water"].setdefault("bumps", []).append({"at": [o[0], o[2]], "height": [[round(t, 3), 0], [round(t + seconds * 0.35, 3), height, "ease-out"], [round(t + seconds * 0.6, 3), -height * 0.25], [round(t + seconds, 3), 0]], "width": width})
 
-    def splash(self, at, where, size=30, height=14, seconds=1.2, power=1.0, palette=None, lean=0.0, sheets=2, drops=70, tint="#E4F7FF") -> None:
+    def splash(self, at, where, size=30, height=14, seconds=1.2, power=1.0, palette=None, lean=0.0, sheets=2, drops=70, tint="#E4F7FF", wet=None) -> None:
         """Painted water thrown up in a torn crown: it shoots up, hangs for a breath, falls faster and faster while its tips bend
         outward, and lands in a low ring of foam."""
         t0, turn = self.time(at), self.rng.uniform(0, 360)
         T = min(seconds, self.seconds - t0 - 0.02)
         up, hang, land = min(0.18, T * 0.16), T * 0.30, T * 0.76
-        skin = lambda i: self.paint("water-crown", 1024, seed=3 + 4 * (i % 2), jag=0.75)
+        skin = lambda i: self.paint("liquid-crown" if wet else "water-crown", 1024, wet, seed=3 + 4 * (i % 2), jag=0.75)
+        own = self.pal if not wet else self.palette(palette or self.pal)
+        if wet:
+            tint = "#FFFFFF"
         ring = lambda i: self.asset("flare-ring", base=(0.42, 0.55)[i % 2], curve=(1.25, 1.5)[i % 2], uneven=0.8, tiles=(2, 1)[i % 2], around=72)
         for i in range(sheets):
             w, h, d = size * (1 - 0.30 * i), height * (1 + 0.45 * i), 0.05 * i
@@ -1327,12 +1333,12 @@ class Scene(Strands, Powers):
         L = min(max(0.45, T * 0.5), self.seconds - t1 - 0.02)
         if size >= 24 and L > 0.25:  # what fell comes back up as a low, wide ring
             self.add("shape", t1, L, _up(where, -0.5), "crown-ring", asset=ring(1), skin=skin(1), blend="alpha", material="Neon", color=tint, rotation=[0, round(turn + 140, 1), 0], size=[[0, [size * 0.95, height * 0.08, size * 0.95], "expo-out"], [L * 0.25, [size * 1.30, height * 0.62, size * 1.30], "ease-in"], [L, [size * 1.75, height * 0.04, size * 1.75]]], opacity=[[0, 0.9], [L * 0.7, 0.8], [L, 0]], brightness=0.95 * power, importance=5, low=False)
-            self.add("burst", t1, None, where, "slap", asset=self.streak_art, count=max(6, drops // 3), lifetimeSeconds=[L * 0.6, L * 1.1], speed=[height * 0.7, height * 2.0], spreadDegrees=[66, 66], drag=0.8, acceleration=[0, -height * 3.4, 0], size=[[0, 0.2], [0.3, 0.5], [1, 0.1]], squash=2.0, orientation="VelocityParallel", opacity=[[0, 1], [0.7, 0.8], [1, 0]], color=[[0, "#FFFFFF"], [1, self.pal.hot]], brightness=1.5 * power, lightEmission=0.8, lightInfluence=0.1, emitter={"shape": "Cylinder", "size": [size * 1.1, 1, size * 1.1]}, importance=3)
+            self.add("burst", t1, None, where, "slap", asset=self.streak_art, count=max(6, drops // 3), lifetimeSeconds=[L * 0.6, L * 1.1], speed=[height * 0.7, height * 2.0], spreadDegrees=[66, 66], drag=0.8, acceleration=[0, -height * 3.4, 0], size=[[0, 0.2], [0.3, 0.5], [1, 0.1]], squash=2.0, orientation="VelocityParallel", opacity=[[0, 1], [0.7, 0.8], [1, 0]], color=[[0, "#FFFFFF" if not wet else own.hot], [1, own.hot if not wet else own.main]], brightness=1.5 * power, lightEmission=0.8, lightInfluence=0.1, emitter={"shape": "Cylinder", "size": [size * 1.1, 1, size * 1.1]}, importance=3)
         if drops:
             for name, share, big, thin in (("drops", 0.25, 1.0, 1.6), ("fine-drops", 0.75, 0.42, 2.6)):  # a few heavy ones among many fine streaks
-                self.add("burst", at, None, where, name, asset=self.streak_art, count=max(1, round(drops * share)), lifetimeSeconds=[T * 0.5, T * 1.05], speed=[height * 1.6, height * 4.4], spreadDegrees=[52, 52], drag=0.6, acceleration=[0, -height * 4.2, 0], size=[[0, 0.4 * big], [0.3, big], [1, 0.25 * big]], squash=thin, orientation="VelocityParallel", opacity=[[0, 1], [0.7, 0.85], [1, 0]], color=[[0, "#FFFFFF"], [0.5, self.pal.hot], [1, self.pal.main]], brightness=1.7 * power,
+                self.add("burst", at, None, where, name, asset=self.streak_art, count=max(1, round(drops * share)), lifetimeSeconds=[T * 0.5, T * 1.05], speed=[height * 1.6, height * 4.4], spreadDegrees=[52, 52], drag=0.6, acceleration=[0, -height * 4.2, 0], size=[[0, 0.4 * big], [0.3, big], [1, 0.25 * big]], squash=thin, orientation="VelocityParallel", opacity=[[0, 1], [0.7, 0.85], [1, 0]], color=[[0, "#FFFFFF" if not wet else own.hot], [0.5, own.hot if not wet else own.main], [1, own.main]], brightness=1.7 * power,
                          lightEmission=0.8, lightInfluence=0.1, emitter={"shape": "Cylinder", "size": [size * 0.5, 1, size * 0.5]})
-            self.add("burst", t0 + 0.04, None, where, "spray", asset=self.paint("torn-fog", 512, ["#000000", "#3FA8DC", "#B4EEFF", "#FFFFFF"], seed=31, cover=0.5), count=max(4, int(size / 4)), lifetimeSeconds=[T * 0.9, T * 1.5], speed=[height * 0.4, height * 1.2], spreadDegrees=[70, 70], drag=1.8, acceleration=[0, -height * 0.4, 0], size=[[0, size * 0.10], [0.4, size * 0.36], [1, size * 0.5]], rotationDegrees=[-180, 180], opacity=[[0, 0], [0.1, 0.5], [0.5, 0.28], [1, 0]], color="#FFFFFF", lightEmission=0.8, lightInfluence=0, brightness=1.2 * power, importance=4)
+            self.add("burst", t0 + 0.04, None, where, "spray", asset=self.paint("torn-fog", 512, ["#000000", "#3FA8DC", "#B4EEFF", "#FFFFFF"] if not wet else ["#000000", own.dark, own.main, own.hot], seed=31, cover=0.5), count=max(4, int(size / 4)), lifetimeSeconds=[T * 0.9, T * 1.5], speed=[height * 0.4, height * 1.2], spreadDegrees=[70, 70], drag=1.8, acceleration=[0, -height * 0.4, 0], size=[[0, size * 0.10], [0.4, size * 0.36], [1, size * 0.5]], rotationDegrees=[-180, 180], opacity=[[0, 0], [0.1, 0.5], [0.5, 0.28], [1, 0]], color="#FFFFFF", lightEmission=0.8, lightInfluence=0, brightness=1.2 * power, importance=4)
 
     def water_body(self, at, layer, where, seconds=2.0, start=None, size=(64, 32, 42), depth=8, resolution=64, thickness=0.35, gravity=90, drag=0.12, glow=0.9, palette=None, droplets=60, look=None) -> str:
         """Real 3D water, simulated around the true motion of a creature layer: it climbs the body, tears, falls and slops back.

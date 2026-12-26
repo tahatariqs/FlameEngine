@@ -340,7 +340,7 @@ class Powers:
         lets it run the other way, `turn` lays it in the scene instead of facing the camera. Lay two or three over each other at odd angles."""
         p, t, S = self.palette(palette or self.pal), self.time(at), size
         r = stream(self.seed, "ink-slash", str(len(self.layers)))
-        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=int(r.integers(1, 5)), bend=bend, thick=thick, flip=int(flip))
+        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=int(r.integers(1, 3)), bend=bend, thick=thick, flip=int(flip))
         a, w = math.radians(angle), -1 if flip else 1
         seat = _up_by(where, (math.sin(a) * S * 0.20, -math.cos(a) * S * 0.20, 0)) if turn is None else where  # the painted arc lies above the middle of its picture; the cut goes through the place you named
         self.add("card", t, seconds, seat, "ink-slash", asset=art, faceCamera=True if turn is None else None, rotation=list(turn) if turn is not None else None, blend="alpha", size=[[0, [S * 0.94, S * 0.94], "expo-out"], [seconds, [S * 1.12, S * 1.12]]], spin=[[0, angle - 9 * w, "expo-out"], [seconds * 0.4, angle], [seconds, angle + 3]],

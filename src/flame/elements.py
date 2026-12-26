@@ -62,7 +62,7 @@ class Element:
         from .kit import mix
         p = self.pal
         if self.name == "blood" and p is self.s.palette("blood"):
-            return ["#120003", "#45030B", "#94061A", "#C80A22", "#F0303C", "#FFD8CE"]
+            return ["#120003", "#3A0209", "#7E0415", "#B8081E", "#E8222F", "#FFD8CE"]
         if self.black:
             return ["#000000", "#07030F", mix(p.dark, "#000000", 0.5), p.main, p.hot]
         return [mix(p.dark, "#000000", 0.45 + dark * 0.4), mix(p.dark, "#000000", dark * 0.5), p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
@@ -251,9 +251,9 @@ class Element:
         self.cut(t + 0.09, where, size, 24, 0.75, power)
         self.cut(t + 0.17, where, size * 0.8, -48, 0.65, power * 0.85, flip=True)
         self.hit(t + 0.13, where, power * 1.4, size * 0.85, floor)
-        s.feathers(t + 0.12, where, size * 1.25, 0.8, 8, 170, p, 1.6 * power, second=False)
         c = s._spot(where)
         ground = (c[0], floor, c[2])
+        self._crown(t + 0.12, where, ground, size, power)
         s.ring(t + 0.14, _over(ground, 0.3), size * 2.2, 0.6, p)
         s.crater_pit(t + 0.14, ground, size * 0.62, palette=p, molten=self.name in ("fire", "lightning"))
         s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
@@ -261,7 +261,7 @@ class Element:
         s.punch(t + 0.12, 0.8 * power, 0.35)
         s.flash(t + 0.13, 0.5, 0.18, p.hot)
         s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
-        rest = min(2.6, s.seconds - t - 0.4)
+        rest = min(4.6, s.seconds - t - 0.4)
         if rest > 0.4:
             r = stream(s.seed, "after", str(t))
             self.bits(t + 0.35, rest, _over(ground, 5), size * 0.35, 1.0, 1.6)
@@ -272,8 +272,63 @@ class Element:
                 for i in range(4):
                     a = 6.283 * (i + r.uniform(-0.3, 0.3)) / 4 + 0.6
                     s.fire(t + 0.45 + 0.08 * i, rest - 0.4, (c[0] + math.cos(a) * size * 0.34, floor, c[2] + math.sin(a) * size * 0.30), size * r.uniform(0.10, 0.20), p, 0.9, seed=3 + i % 2)
+            elif self.name == "lightning":  # it jumps about in the hole, less and less often
+                for i, d in enumerate((0.35, 0.7, 1.1, 1.6, 2.2, 2.9, 3.7)):
+                    if d < rest - 0.2:
+                        at_ = (c[0] + float(r.uniform(-0.3, 0.3)) * size, floor + 1.5, c[2] + float(r.uniform(-0.2, 0.25)) * size)
+                        s.bolts(t + d, 0.42 - 0.03 * i, at_, size * (0.62 - 0.05 * i), 5, p)
+                        s.veins(t + d, 0.6, _over(ground, 0.08), size * 1.3, p, accent=False)
+                        s.light(t + d, 0.3, at_, 6, 50, p.main)
+            elif self.name == "ice":
+                s.frost(t + 0.3, rest, _over(ground, 0.05), size * 1.7, p)
+            elif self.name == "light":
+                s.beam(t + 0.4, rest, ground, size * 2.4, size * 0.9, p, 0.8)
+                s.motes(t + 0.4, rest, _over(ground, size * 0.3), 60, (size, size * 0.6, size), colors=[p.hot, p.main])
+            elif self.name == "blossom":  # petals keep coming down
+                s.swarm(t + 0.3, rest, _over(ground, size * 0.5), [(0, "burst"), (0.2, "dust", {"seconds": min(2.4, rest * 0.6), "stir": 6, "order": "random"})], 260, p, (0.5, 1.3), 0.9, vanish=1.0)
             elif self.black or self.name in ("blood", "poison"):
                 s.ink_cloud(t + 0.5, _over(ground, size * 0.2), size * 0.7, rest - 0.2, self._ramp(), 1.4 if self.black else 0.9, drift=(0, 3.0, 0))
+
+
+    def _crown(self, t, where, ground, size, power) -> None:
+        """The one big shape a finish is remembered by. Every element has its own, so that no two of them look like the same burst in another colour."""
+        s, p = self.s, self.pal
+        left = max(0.6, s.seconds - t - 0.3)
+        if self.name == "lightning":
+            for i, (d, x, z) in enumerate(((0.0, 0.0, 0.0), (0.16, -0.34, -0.2), (0.27, 0.36, -0.1))):
+                s.strike(t + d, _over(ground, 0, z * size) if not x else (ground[0] + x * size, ground[1], ground[2] + z * size), size * 2.6, power * (1.0 if not i else 0.6), p, size * (0.9 if not i else 0.5), 2, crack=not i)
+        elif self.name == "ice":
+            s.crystals(t, _over(ground, 0, -size * 0.12), size * 1.5, 26, min(left, 5.0), size * 0.62, 0.12, p, 0.16, 34, 1.7)
+            s.crystal(t + 0.02, min(left, 5.0), _over(ground, 0, -size * 0.30), size * 0.95, size * 0.2, palette=p)
+        elif self.name == "water":
+            s.geyser(t, _over(ground, 0, -size * 0.1), size * 1.35, size * 0.36, 1.7, power, p)
+            s.splash(t + 0.05, ground, size * 1.5, size * 0.55, 1.4, 1.2 * power, p)
+            s.splash(t + 1.5, ground, size * 1.0, size * 0.25, 0.9, 0.8 * power, p)
+        elif self.name in ("blood", "poison"):
+            s.film(t, 0.8, where, self.cloud_art(1.0, 3, "burst"), size * 1.5, angle=20, brightness=1.1, begin=0.05, grow=1.5, front=-1.5)
+            s.splash(t + 0.03, ground, size * 1.25, size * 0.62, 1.5, power, p, wet=self._ramp())
+            for i, a in enumerate((-64, -28, 8, 41, 72)):  # ropes of it that are flung up, hang and fall
+                q = math.radians(a)
+                far = size * (0.85 - 0.12 * (i % 2))
+                path = [ground, (ground[0] + math.sin(q) * far * 0.6, ground[1] + math.cos(q) * far * 0.9 + 3, ground[2] + 2), (ground[0] + math.sin(q) * far * 1.15, ground[1] + math.cos(q) * far * 0.8, ground[2] + 5)]
+                self.trail(t + 0.02 * i, [(0.0, path[0]), (0.14, path[1]), (0.34, path[2])], power, size * 0.085, 0.75, -14)
+        elif self.name == "shadow":
+            s.feathers(t, where, size * 1.35, 0.9, 9, 190, p, 1.5 * power, second=False)
+            s.film(t + 0.02, 1.0, where, self.cloud_art(1.0, 2, "burst"), size * 1.7, angle=-15, brightness=2.4, begin=0.05, grow=1.4, front=-1.5)
+        elif self.name == "wind":
+            s.whirl(t, 0.75, where, size * 1.25, 12, p, 1.5 * power)
+            s.tornado(t + 0.1, min(left, 4.4), _over(ground, 0, -size * 0.1), size * 1.3, size * 0.30, p, power, 24)
+        elif self.name == "light":
+            s.beam(t, 0.9, ground, size * 3, size * 0.8, p, 3.2 * power)
+            s.star(t, where, size * 2.0, 0.55, p, power=2.8)
+            s.rays(t, where, 46, size * 0.7, (size * 3, size * 7), (0.2, 0.45), p.hot, 3.0)
+            s.ring(t + 0.05, where, size * 1.7, 0.55, p)
+            s.ring(t + 0.16, where, size * 2.6, 0.7, p)
+        elif self.name == "blossom":
+            s.feathers(t, where, size * 1.1, 0.7, 6, 170, p, 1.3 * power, second=False)
+            s.swarm(t, min(left, 3.4), where, [(0, "ball"), (0.02, "lotus", {"seconds": 0.35, "order": "out"}), (min(left, 3.4) * 0.45, "dust", {"seconds": 1.6, "stir": 5})], 900, p, (0.25, 0.9), 1.0, vanish=1.2)
+        else:
+            s.feathers(t, where, size * 1.25, 0.8, 8, 170, p, 1.6 * power, second=False)
 
 
 def _over(c, y, z=0.0):
