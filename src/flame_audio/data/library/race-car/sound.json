@@ -1137,6 +1137,17 @@
       "params": {"size": 4, "speed": 2.4, "peak": 0.55, "edge": 0.2}
     },
     {
+      "name": "whoosh/real",
+      "source": "real",
+      "at": 6.8737,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.5933,
+      "gain": -10.0,
+      "pan": 0.7,
+      "params": {"of": "whoosh", "size": 2.5, "peak": 0.55, "count": 2}
+    },
+    {
       "name": "whoosh/low",
       "source": "whoosh",
       "at": 6.844,

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -109,7 +110,8 @@ def blocks(a):
             text += [f"processor {n}: {e[1]}", "  defaults: " + ", ".join(f"{k}={v}" for k, v in dsp.controls(n).items()), "  limits: " + limits(e[2])]
         else:
             import difflib
-            near = difflib.get_close_matches(n, ["sources", "processors", "places", "words", "Sound", "layer", "bus", *{g for g, _, _ in kit.BLOCKS.values()}, *kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
+            from .work import ONE
+            near = [k for words, _, _, *lines in ONE if n.lower() in words for k in re.findall(r"s\.(\w+)\(", " ".join(lines)) if k in kit.BLOCKS and k != "hush"] or difflib.get_close_matches(n, ["sources", "processors", "places", "words", "Sound", "layer", "bus", *{g for g, _, _ in kit.BLOCKS.values()}, *kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
             raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=("Did you mean " + ", ".join(near) + "?") if near else "flame audio blocks lists everything.")
         text.append("")
     return Result("audio blocks", data=data, text=text)
@@ -120,12 +122,21 @@ def _likes(rows) -> str:
     return ", ".join(f"{n} {v:.2f} at {t:g} s" + (f" ({', '.join(who[0])})" if who and who[0] else "") for n, v, t, *who in rows)
 
 
+def _blow(h: dict) -> str:
+    """The numbers of the biggest hit, with what they mean."""
+    much = "a hard one" if h["jump"] >= 14 else "soft: quieter before it, or a blink of silence" if h["jump"] < 8 else "firm"
+    small = "a phone plays nearly all of it" if h["phone"] > -4 else "a phone loses much of it: more body between 300 Hz and 2 kHz" if h["phone"] < -9 else "a phone still has it"
+    return f"the hit at {h['at']:g} s: jumps {h['jump']:g} dB in {h['rise']} ms ({much}), {h['phone']:g} dB on a phone ({small}), stands for {h['stands']:g} s"
+
+
 def _told(s: Studio, r: Result, d: dict) -> Result:
     p, b = d["report"], d["report"]["bands"]
     r.data |= {k: v for k, v in d.items() if k not in ("diagnostics", "result", "recipe")}
     r.outputs += [rel(Path(d[k])) for k in ("film", "wav", "picture", "layerPicture") if k in d]
     r.text += [f"{d['id']}: {d['seconds']:g} s, {d['layers']} layers ({d['cache']['made']} made, {d['cache']['reused']} unchanged), version {d['version']}",
                f"  loudness {p['loudness']} LUFS, loudest moment {p['loudest']}, moves by {p['range']} dB, peak {p['truePeak']} dB", "  balance (dB): " + "  ".join(f"{k} {v:.0f}" for k, v in b.items())]
+    if d.get("hit"):
+        r.text.append("  " + _blow(d["hit"]))
     if d.get("takenFor"):
         r.text.append("  a listening machine takes it for: " + _likes(d["takenFor"]) + "  (what it resembles, not how good it is)")
     r.diagnostics += d["diagnostics"]
@@ -148,7 +159,7 @@ def make(a):
     r.text.append(f"Look at {rel(Path(d['picture']))} and {rel(Path(d['layerPicture']))}: hits should stand up from what is around them.")
     if d["diagnostics"] and all(q.severity == "info" for q in d["diagnostics"]):
         r.text.append("No faults. The info lines below are questions, not orders: act on one only if the clip agrees with it.")
-    r.next_action = f"flame audio critic {ids[0]}" if not any(q.severity != "info" for q in d["diagnostics"]) else f"flame audio make {ids[0]}"
+    r.next_action = f"flame audio check {ids[0]} --layers" if d["seconds"] <= 5 and not d["recipe"].get("clip") and not any(q.severity != "info" for q in d["diagnostics"]) else f"flame audio critic {ids[0]}" if not any(q.severity != "info" for q in d["diagnostics"]) else f"flame audio make {ids[0]}"
     return r
 
 
@@ -163,8 +174,7 @@ def _several(s: Studio, ids: list[str], a) -> Result:
     def no(i, e):
         failed.append(i)
         r.diagnostics.extend(e.diagnostics)
-        for q in e.diagnostics[:3]:
-            _progress(f"  {i}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else ""))
+        _progress(f"  {i} stopped: {e.diagnostics[0].message}" if e.diagnostics else f"  {i} stopped")
     for i in ids:
         try:
             ds[i] = s.run(i)
@@ -182,13 +192,14 @@ def _several(s: Studio, ids: list[str], a) -> Result:
         r.outputs += [rel(Path(d[k])) for k in ("film", "wav", "picture") if k in d]
         p = d["report"]
         told = [f"{i}: {d['seconds']:g} s, {d['layers']} layers, {p['loudness']} LUFS" + (f"; taken for {_likes(d['takenFor'][:3])}" if d.get("takenFor") else "")]
+        told += ["    " + _blow(d["hit"])] if d.get("hit") else []
         told += [f"    {q.code}: {q.message}" + (f"  Fix: {q.fix}" if q.fix else "") for q in d["diagnostics"]]
-        _progress(f"[{n + 1}/{len(ds)}] " + "\n".join(told))
-        r.text.append(told[0] + (f"  ({len(told) - 1} notes, told above and in its report.json)" if len(told) > 1 else ""))
+        _progress(f"[{n + 1}/{len(ds)}] {i}")
+        r.text += [*told, f"    pictures: {rel(Path(d['picture']))}, {rel(Path(d['layerPicture']))}"]
     if failed:
         r.status = "failed"
-        r.text.append(f"Not made: {', '.join(failed)}. The reasons are below.")
-    r.next_action = f"flame audio make {(failed or ids)[0]}"
+        r.text.append(f"Not made: {', '.join(failed)}. What stopped them stands below.")
+    r.next_action = f"flame audio make {failed[0]}" if failed else f"flame audio check {ids[0]} --layers"
     return r
 
 
@@ -272,9 +283,20 @@ def feel_cmd(a):
 
 
 # --- judging ----------------------------------------------------------------------------------------------------------
-@command("audio check", "what a careful ear would complain about, for a sound here or any sound file or film", arg("what", help="a sound ID or a file"), arg("--layers", action="store_true", help="also say what each layer is taken for by itself"), arg("--from", dest="start", type=float, metavar="S", help="look closely at one part only"), arg("--to", dest="end", type=float, metavar="S"))
+@command("audio check", "what a careful ear would complain about, for a sound here or any sound file or film", arg("what", help="a sound ID or a file"), arg("more", nargs="*", help="more of them"), arg("--layers", action="store_true", help="also say what each layer is taken for by itself"), arg("--from", dest="start", type=float, metavar="S", help="look closely at one part only"), arg("--to", dest="end", type=float, metavar="S"))
 def check_cmd(a):
     from . import check, files, meters, picture, render
+    if a.more:
+        import copy
+        every, a.more = [a.what, *a.more], []
+        got = []
+        for w in every:
+            b = copy.copy(a)
+            b.what = w
+            got.append(check_cmd(b))
+        r = Result("audio check", data={"sounds": {w: g.data for w, g in zip(every, got)}}, outputs=[o for g in got for o in g.outputs], diagnostics=[q for g in got for q in g.diagnostics])
+        r.text = [line for g in got for line in g.text]
+        return r
     p = Path(a.what)
     if a.start is not None or a.end is not None:
         return _closely(a, p)
@@ -377,11 +399,14 @@ def takes_cmd(a):
     fine = {k for l in mine for k in src[l["source"]]["like"]} | check.DULL
     for f in (("Animal", "Wild animals", "Domestic animals, pets", "Roar", "Bird", "Dog"), ("Water", "Liquid", "Splash, splatter", "Ocean"), ("Music", "Musical instrument", "Bell", "Chime"), ("Vehicle", "Engine"), ("Explosion", "Boom"), ("Human voice", "Speech", "Shout", "Screaming")):
         fine |= set(f) if fine & set(f[2:] or f) else set()  # a lion that is also heard as an animal is no mistake
-    rest = render.render({**d, "moments": [], "layers": [l for l in d["layers"] if l not in mine]}, s.root, s.cache, keep=True)["stems"] if len(mine) < len(d["layers"]) else None
+    alone = len(mine) == len(d["layers"])
+    names_mine = {l["name"] for l in mine}
     first = min(recipe.moment(l.get("at", 0), d.get("events") or {}, l["name"]) for l in mine)
     got = []
-    for i in range(1, a.count + 1):
-        one = {**d, "moments": [], "layers": retake(mine, d.get("seed", 1), i)}
+    now_ = next((i for i in range(1, 200) if [l["seed"] for l in retake(mine, d.get("seed", 1), i)] == [l.get("seed") for l in mine]), 0)  # 0: the dice it was born with
+    for i in dict.fromkeys([now_, *range(1, a.count + 1)]):
+        new = {l["name"]: l for l in (mine if i == now_ else retake(mine, d.get("seed", 1), i))}
+        one = {**d, "moments": [], "layers": list(new.values())}
         done = render.render(one, s.root, s.cache, keep=True)
         x, last = done["mix"], max(at + len(y) for at, y in done["stems"].parts.values()) / RATE
 
@@ -391,13 +416,13 @@ def takes_cmd(a):
             m = sc[now].max(0) if now.any() else sc.max(0)
             return m, max((float(m[names.index(k)]) for k in want), default=0.0)
         m, good = heard(x)
-        among = heard(done["stems"].sum() + rest.sum())[1] if rest else good  # a take that is sure of itself alone may still drown in this scene
+        among = good if alone and not d.get("moments") else heard(render.render({**d, "layers": [new.get(l["name"], l) if l["name"] in names_mine else l for l in d["layers"]]}, s.root, s.cache)["mix"])[1]  # the whole sound exactly as it would be made: a take that is sure of itself alone may still drown in it
         k, wrong = next(((names[j], float(m[j])) for j in np.argsort(-m) if names[j] not in fine), ("nothing", 0.0))
-        got.append({"take": i, "is": round(good, 2), "inTheMix": round(among, 2), "takenFor": k, "wrong": round(wrong, 2), "file": str(write(s.out(a.id) / "takes" / f"{a.name.replace('/', '-')}-{i}.wav", x))})
+        got.append({"take": i, "now": i == now_, "is": round(good, 2), "inTheMix": round(among, 2), "takenFor": k, "wrong": round(wrong, 2), "file": str(write(s.out(a.id) / "takes" / f"{a.name.replace('/', '-')}-{i}.wav", x))})
     got.sort(key=lambda g: g["wrong"] - g["is"] - 1.5 * g["inTheMix"])
     r = Result("audio takes", data={"wanted": want, "takes": got}, outputs=[rel(Path(got[0]["file"]).parent)])
-    r.text = [f"{a.name}, {len(got)} takes, best first. How surely it is heard as {' or '.join(want[:2]) or 'itself'}:"] + [f"  take {g['take']:2}  alone {g['is']:.2f}  in the mix {g['inTheMix']:.2f}  mistaken for {g['takenFor']} {g['wrong']:.2f}" for g in got]
-    r.text.append(f'Use one: s.take("{a.name}", {got[0]["take"]}) anywhere after the line that adds it. Differences under 0.1 mean nothing.')
+    r.text = [f"{a.name}, {len(got)} takes, best first. How surely it is heard as {' or '.join(want[:2]) or 'itself'}:"] + [f"  {'as it is' if g['take'] == now_ else 'take ' + format(g['take'], '3')}  alone {g['is']:.2f}  in the mix {g['inTheMix']:.2f}  mistaken for {g['takenFor']} {g['wrong']:.2f}" for g in got]
+    r.text.append(("What you have is already the best of these. " if got[0]["take"] == now_ else f'Use one: s.take("{a.name}", {got[0]["take"]}) anywhere after the line that adds it. ') + "Differences under 0.1 mean nothing.")
     return r
 
 

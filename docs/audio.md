@@ -97,7 +97,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 **A sound for one action.** No clip: `flame audio library find heavy impact`, `library use heavy-impact slam colder=0.6`, `make slam`.
 
-**The recordings that come with it.** 165 clips, cut into 251 single sounds in 27 families (`flame audio blocks real`). Blocks lay them 4 to 17 dB under what Flame makes, as layers called `real`: the dirt and accidents no formula has. They never lead. `Sound(..., recordings=False)` leaves them out. They were chosen by measuring and by the listening machine out of 4,682 CC0 clips; a family stayed only where the block came out better with it, so wind, for one, has none.
+**The recordings that come with it.** 156 clips, cut into 246 single sounds in 27 families (`flame audio blocks real`). Blocks lay them 4 to 17 dB under what Flame makes, as layers called `real`: the dirt and accidents no formula has. They never lead. `Sound(..., recordings=False)` leaves them out. They were chosen by measuring and by the listening machine out of 4,682 CC0 clips; a family stayed only where the block came out better with it, so wind, for one, has none.
 
 **Use your own recordings.** `import` them, then `s.play("audio/door.wav", 1.2)` and build on top. Every sound is brought to the same loudness first, so `gain` means the same everywhere; `even=False` plays a finished file exactly as it is. Flame refuses to export a file whose licence is unknown or forbids it, and lists the credits you owe.
 
@@ -162,7 +162,7 @@ These are times on a computer that makes sounds. What the sounds cost inside Rob
 
 - **Measured offline:** levels, peaks, loops without a seam, timing against the clip, licences, file limits, the same result from the same seed. `tests/test_audio.py`, `tests/test_audio_game.py`.
 - **Simulated Roblox:** the shipped Luau plays every packed sound, engine, zone and track against stand-in instances. Not Studio.
-- **Listening:** the "ear" is a small network, [YAMNet](../src/flame_audio/data/NOTICE.md), that says what a sound resembles. It has no taste, and Flame never claims to have listened. One person has: the owner of Flame first called the clips good (25 December 2026), then found the sounds cheap, "like a phone speaker" (26 December). The physics and the recordings are the answer to that, and the owner has not judged them yet. No listening test.
+- **Listening:** the "ear" is a small network, [YAMNet](../src/flame_audio/data/NOTICE.md), that says what a sound resembles. It has no taste, and Flame never claims to have listened. One person has: the owner of Flame first called the clips good (25 December 2026), then found the sounds cheap, "like a phone speaker" (26 December). The physics and the recordings are the answer to that. In a first A or B test against plain Python (26 December) the answer was "B mostly", where B was Flame for two sounds of five, and falling rocks sounded "like bubbles". Stones, punch and energy blast were remade after that; the owner has not judged those yet. So it is not shown that Flame Audio beats plain Python.
 - **Roblox Studio, a phone: open.**
 
 ## Limits

@@ -23,15 +23,18 @@ A pane goes, and the pieces keep falling.
 ## Layers
 
 - `shatter/burst` at 0.05, 0 dB, shatter: glass giving way
-- `shatter/snap` at 0.05, -3.0 dB, crack: the break itself
-- `shatter/body` at 0.05, -6.0 dB, boom: how much of it there was
-- `shatter/dust` at 0.17, -17.0 dB, sparkle: the last crumbs
+- `shatter/real` at 0.05, -4.0 dB, real: real glass
+- `shatter/snap` at 0.05, -7.0 dB, crack: the break itself
+- `shatter/contact` at 0.051, -8.0 dB, strike: the blow that did it
+- `shatter/body` at 0.062, -7.0 dB, boom: how much of it there was
+- `shatter/dust` at 0.17, -20.0 dB, sparkle: the last crumbs
 - `frame` at 0.05, -11.0 dB, strike: the frame takes the hit
 - `debris/pieces` at 0.5, -17.0 dB, rubble: landing, bouncing, settling
+- `debris/real` at 0.5, -20.0 dB, real: real ones among them
 
 ## Measured
 
-2.4 s. -15.8 LUFS, moves by 28.7 dB. Balance in dB: sub -15.8, bass -17.1, low mids -20.1, mids -14.2, presence -4.1, air -3.
-A listening machine takes it for Shatter (0.94), Glass (0.93), Breaking (0.83), Chink, clink (0.67). That says what it resembles, not how good it is.
+2.4 s. -14.6 LUFS, moves by 10.7 dB. Balance in dB: sub -23.7, bass -15.6, low mids -12.6, mids -13.1, presence -4.6, air -3.3.
+A listening machine takes it for Glass (0.99), Chink, clink (0.97), Shatter (0.76), Breaking (0.75). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

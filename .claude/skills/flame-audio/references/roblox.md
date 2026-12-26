@@ -11,6 +11,7 @@ Everything expensive happens here, on the developer's machine. The game only pla
 local Audio = require(game.ReplicatedStorage.FlameAudio)
 Audio.play("explosion", part)                       -- LocalScript: here. Server Script: for everyone
 Audio.play("explosion", position, { size = 1.5 })   -- deeper, louder, farther
+Audio.play("punch", part, { from = "hit" })          -- starts on the blow, without the swing before it: for a hit found by a hitbox
 Audio.hit("sword", raycastResult, position)         -- picks sword-metal, sword-wood, ... if packed
 local hum = Audio.loop("shield", part); hum:stop(0.5)
 Audio.footsteps(character)                          -- matches the floor, replaces Roblox's own

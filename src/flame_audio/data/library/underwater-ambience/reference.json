@@ -48,24 +48,24 @@
   "master": {},
   "measured": {
     "loudness": -25.9,
-    "loudest": -23.9,
+    "loudest": -24.0,
     "range": 3.2,
-    "truePeak": -12.81,
-    "bands": {"sub": -6.6, "bass": -4.9, "low mids": -4.5, "mids": -10.5, "presence": -62.2, "air": -90.0}
+    "truePeak": -12.76,
+    "bands": {"sub": -6.6, "bass": -4.9, "low mids": -4.4, "mids": -10.7, "presence": -62.2, "air": -90.0}
   },
   "resembles": [
-    ["Whale vocalization", 0.94],
-    ["Turkey", 0.89],
-    ["Gobble", 0.8],
-    ["Gurgling", 0.75],
-    ["Animal", 0.74],
-    ["Bird", 0.69]
+    ["Bird", 0.97],
+    ["Animal", 0.96],
+    ["Wild animals", 0.96],
+    ["Whale vocalization", 0.95],
+    ["Turkey", 0.91],
+    ["Pigeon, dove", 0.91]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

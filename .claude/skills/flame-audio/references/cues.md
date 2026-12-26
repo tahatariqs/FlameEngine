@@ -1,6 +1,6 @@
 # What you see, what to call
 
-Look things up here while writing the cue sheet. Everything takes `gain` (dB), `pan` (-1 left to 1 right), `name` and `end` (the second at which it is over). `flame audio blocks <name>` shows the rest.
+Look things up here while writing the cue sheet. Everything takes `gain` (dB), `pan` (-1 left to 1 right; both may be curves, `[[seconds, value], ...]`, counted from the block's own `at`), `name` and `end` (the second at which it is over). `flame audio blocks <name>` shows the rest.
 
 | On screen | Call | Notes |
 |---|---|---|
@@ -18,6 +18,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | beam, breath of fire | `beam(start, seconds, mood=)`, `ignite(at)` | |
 | projectile | `flight(start, hit, mood=)` then a hit | |
 | blaster, bolt, energy shot | `shot(at, mood=, size)` | a volley: one each, size and side a little different |
+| an energy blast out of the hands, a big ki shot | `energy_blast(at, mood=, size, charge=)` | gathers, a breath, then all of it at once; `at` is when it leaves. `beam` for one that stays on |
 | power gathering | `charge(start, until, mood=, size)` | the release goes at `until` |
 | spell goes off without smoke | `burst(at, mood=, size)` | |
 | glowing blade, shield, aura, crystal | `aura(start, seconds, mood=)` | very quiet, always there |
@@ -29,7 +30,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | glitter, healing, reward | `sparkle(at, seconds)` | |
 | glass, crystal, ice bursts | `shatter(at, material=, size)` | |
 | one rock, body, crate, trunk lands | `thud(at, size, material, bounces=)` | dull and heavy; `impact` is for blows with force behind them |
-| boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud; an even stream of small pieces is heard as rain |
+| boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud, for a few big ones. For a wall or a crater full of broken rock `debris` or `crumble` leads |
 | spikes, crystals, pillars shoot up | `spikes(at, seconds, count, size, material=)` | |
 | wall or ground gives way | `crumble(start, seconds, size)` | `debris(at, seconds, material=)` for pieces after a blast |
 | a weapon, wheel or vortex spins up | `spin(start, seconds, size, turns=(2, 8), mood=)` | end it on a hit or a hush |

@@ -27,12 +27,14 @@ Power being pulled together until it can hardly be held.
 - `charge/ground` at 0.0, moving level, rumble: the floor starts to feel it
 - `charge/pull` at 0.72, -7.0 dB, suck: the air is drawn in
 - `charge/sparks` at 0.0, moving level, arc: it spits as it fills
+- `charge/real-sparks` at 0.0, moving level, real: real sparks in it
 - `electricity/arcs` at 0.8, -16.0 dB, arc: snaps and buzz
+- `electricity/real` at 0.8, -20.0 dB, real: real sparks
 - `stones` at 0.9, moving level, rubble: pebbles begin to lift
 
 ## Measured
 
-2 s. -14.0 LUFS, moves by 20.1 dB. Balance in dB: sub -4.4, bass -3.7, low mids -10.2, mids -13.7, presence -12.5, air -16.4.
-A listening machine takes it for Music (0.60), White noise (0.16), Electronic music (0.10), Pink noise (0.09). That says what it resembles, not how good it is.
+2 s. -14.3 LUFS, moves by 14.0 dB. Balance in dB: sub -6.3, bass -6, low mids -6.3, mids -7.9, presence -12.3, air -12.7.
+A listening machine takes it for Speech (0.28), Slosh (0.25), Splash, splatter (0.24), Arrow (0.16). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

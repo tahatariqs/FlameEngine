@@ -155,6 +155,46 @@ def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
     return soft(top_(cry, 0.9) + top_(snap, 0.6 * min(1.4, s)) + top_(arc_, 0.35 + 0.3 * r) + top_(tear, 0.7) + top_(core, 0.4), 0.9 + 0.8 * r)
 
 
+@source("energy", "all of a power leaving at once: one voice made of dozens, tearing downward, snarling and spitting as it goes. The heart of an energy blast", ("Sound effect", "Synthesizer", "Whoosh, swoosh, swish", "Roar", "Zing", "Buzz"), 1.2, mood=list(MOODS), size=(0.2, 10), pitch=(80, 4000), turn=(-5, 3), rough=(0, 1))
+def surge(n, rng, mood="tech", size=3.0, pitch=None, turn=-2.6, rough=0.6):
+    """What says energy, and not wind, is a voice you can follow: it starts high, falls fast and then slower, and is chopped by its own
+    current. The sparks fly on the same beats, so the ear hears one thing and not a tone with noise beside it."""
+    t, s = times(n), size ** 0.4
+    ratios, _, r, bright, _ = MOODS[mood]
+    secs = t[-1]
+    fall = 1 - np.exp(-t / (0.13 * s))
+    f = (pitch or 1150 / size ** 0.35) * 2 ** (turn * (0.8 * fall + 0.2 * t / secs)) * (1 + 0.05 * rough * wander(n, rng, 26))
+    beat = (22 + 60 * np.exp(-t / (0.25 * s))) * 2 ** (0.45 * wander(n, rng, 9))
+    turns = np.cumsum(beat) / RATE
+    frac = turns % 1
+    chop = 1 - (0.35 + 0.45 * rough) * (1 - np.exp(-3.2 * frac)) * np.minimum(1, (1 - frac) / 0.06)  # every beat strikes and sags
+    voice = even(discharge.swarm(n, rng, np.linspace(0.97, 0.55, 40), f, 40, 1.1, _spread(ratios), 1.6 + 1.4 * rough, 0.7))
+    voice = even(air.steepen(voice, 0.55 + 0.3 * rough))
+    mouth_ = np.clip(f * (3.0 + 2.5 * bright), 300, 9000)
+    voice = 0.55 * voice + 1.0 * even(cut(voice, "band", mouth_, 1.1))
+    on = np.flatnonzero(np.diff(np.floor(turns), prepend=-1) > 0) / RATE
+    keep = on[rng.random(len(on)) < 0.35 + 0.5 * bright]
+    spit = discharge.arcs(n, rng, keep, rng.lognormal(-0.4, 0.6, len(keep)) * np.exp(-keep / (0.22 * secs)), 0.35 * s) if len(keep) else np.zeros((n, 2))
+    body = np.minimum(1, t / 0.0015) * np.exp(-np.maximum(t - 0.07 * s, 0) / (0.24 * secs))
+    # under the cry the beam itself: a low growl with teeth, whose mouth closes. It stays when the cry has gone by, and it is what has size
+    root = 96 / s ** 0.35 * (1 + 0.8 * np.exp(-t / 0.06) - 0.28 * np.clip(t / (1.3 * secs), 0, 1)) * (1 + 0.012 * wander(n, rng, 9))
+    growl = even(air.steepen(even(discharge.swarm(n, rng, np.full(8, 1.0), root, 16, 0.2, (0.5, 1, 1, 1.5, 2, 3, 4, 5), 1.8, 0.15)), 0.6))  # few and close together: teeth, not fog
+    growl = even(cut(growl, "low", np.clip(420 + 5200 * np.exp(-t / (0.12 * s)) + 1500 * np.exp(-t / (0.4 * secs)), 200, 9000), 1.0)) * chop[:, None]
+    hold = np.minimum(1, t / 0.003) * np.exp(-np.maximum(t - 0.16 * s, 0) / (0.2 * secs))
+    # and now and then a piece of it jumps out and dives: few, each one heard
+    dives = np.zeros((n, 2))
+    for u in np.sort(rng.beta(1.0, 2.0, int(6 + 10 * bright * rough))) * 0.75 * secs + 0.04:
+        k = samples(rng.uniform(0.025, 0.09))
+        v = np.arange(k) / k
+        hz = rng.uniform(2600, 7000) * rng.uniform(0.1, 0.32) ** v
+        z = np.sin(TAU * np.cumsum(hz) / RATE + 1.2 * np.sin(TAU * np.cumsum(hz * 0.503) / RATE)) + 0.3 * rng.standard_normal(k)
+        z *= np.sin(np.pi * v ** 0.4) ** 1.3 * (0.35 + 0.65 * (np.sin(TAU * rng.uniform(90, 220) * np.arange(k) / RATE) > 0))
+        place(dives, cut(z, "low", 9000), u, rng.uniform(0.3, 1) * np.exp(-u / (0.45 * secs)), rng.uniform(-0.9, 0.9))
+    out = even(voice * chop[:, None]) + 0.55 * even(spit) + (0.5 + 0.5 * rough) * 0.8 * even(dives)
+    x = soft(even(out * body[:, None]) + 1.0 * even(growl * hold[:, None]), 1.0 + rough)
+    return x * np.minimum(1, (secs - t) / (0.25 * secs))[:, None]
+
+
 @source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))
 def sparkle(n, rng, rate=None, notes=None, ring=0.7, turn=0.0, bright=0.6):
     secs, notes = n / RATE, sorted([notes] if isinstance(notes, (int, float)) else notes or CHIMES)
@@ -284,7 +324,7 @@ def arc(n, rng, power=1.0, rate=11, size=1.0, rough=0.7):
         x = np.stack([cut(x[:, c], "high", 300) for c in (0, 1)], 1)
         out += 0.7 * x / max(np.quantile(np.abs(x), 1 - min(0.0004, 0.02 * len(at) / n * 10)), 1e-9)
     live = (np.interp(np.arange(n), grid, fits) ** 1.2)[:, None]
-    out += 0.034 * (0.25 + rough) * power ** 0.5 * live * discharge.relight(n, rng, 170 / size ** 0.2)
+    out += 0.034 * (0.25 + rough) * power ** 0.5 * live * discharge.relight(n, rng, 170 / size ** 0.2, deep=1500)
     fizz = air.living(n, rng, lambda c, t: (c / 7000) ** 1.5 / (1 + (c / 8000) ** 3), 0.5, 0.4, 200, 3)
     out += 0.012 * (0.25 + rough) * live * fizz / max(fizz.std(), 1e-9)
     return soft(out, 0.6 + 0.4 * power)

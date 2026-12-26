@@ -197,8 +197,17 @@ def _bake(s, it: dict, out: Path, old: dict) -> tuple[dict, list, dict]:
     big = grp in ("Combat", "Abilities", "Destruction", "Cinematic") and m["seconds"] > 0.8
     entry = {"files": names, "group": grp, "volume": round(min(4.0, vol), 3), "near": float(o.get("near", round(8 + 3 * size))), "far": float(o.get("far", round(90 + 60 * size))), "seconds": m["seconds"], "loop": loop, "flat": flat or None,
              "priority": int(o.get("priority", g[1])), "vary": float(o.get("pitch", 0 if loop or flat else 0.05)), "gap": float(o.get("gap", 0.03)), "limit": int(o.get("limit", 2 if grp == "Cinematic" else 4)), "lead": min(3.0, m["lead"]) if big and g[1] >= 4 else 0,
-             "travel": o.get("travel", True if big and size >= 5 and not flat else None)}
+             "hit": None if loop else _hit(first, m["seconds"]), "travel": o.get("travel", True if big and size >= 5 and not flat else None)}
     return {k: v for k, v in entry.items() if v is not None}, notes, {"key": key, "files": {n: file_digest(p) for n, p in zip(names, paths)}, "measured": m, "bytes": sum(p.stat().st_size for p in paths)}
+
+
+def _hit(d: dict, seconds: float) -> float | None:
+    """When the blow lands inside the file, so a game can start on it: an event called hit, or else the climax the script named."""
+    from .recipe import moment
+    ev = d.get("events") or {}
+    at = ev.get("hit") if "hit" in ev else next((m["at"] for m in d.get("moments") or [] if m["do"] == "climax"), None)
+    t = None if at is None else round(float(moment(at, ev, "hit")), 3)
+    return t if t and 0.02 < t < seconds - 0.05 else None
 
 
 def _own(r: dict, s) -> list:

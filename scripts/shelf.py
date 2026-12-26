@@ -31,8 +31,8 @@ PICKS = {
     "flesh": (0.6, 45, "hit", {"187136": 2, "346693": 1, "346695": 1, "346692": 1, "346694": 1, "389990": 1, "388274": 1, "326954": 3, "148995": 1, "148997": 1, "369115": 1, "369116": 1}),
     "gore": (0.8, 70, "hit", {"234237": 3, "178021": 2, "360942": 1, "361030": 1, "402402": 1, "269271": 1}),
     "bone": (0.7, 90, "hit", {"249811": 3, "160828": 3, "382258": 3, "360794": 2, "336619": 1}),
-    "stone": (0.9, 40, "hit", {"369981": 5, "369075": 1, "369096": 1, "369074": 1, "369120": 1, "369079": 1, "248321": 2}),
-    "rubble": (2.4, 60, "long", {"267903": 2, "267904": 2, "391882": 1, "321143": 1, "249922": 2}),
+    "stone": (0.5, 40, "hit", {"369981": 9}),  # one stone dropped nine times. Fists on a wall and dragged blocks were here before: under falling rocks they were bubbles
+    "rubble": (2.4, 60, "long", {"164747": [[0.0, 1.05], [2.2, 3.2], [4.35, 5.3], [10.4, 11.6]], "249922": 2}),
     "wood": (0.7, 45, "hit", {"349264": 1, "349266": 1, "386224": 1, "256857": 1, "378636": 2, "96471": 1, "349296": 1, "151088": 1}),
     "splinter": (1.4, 70, "hit", {"354104": 3, "354098": 2, "183450": 2, "378292": 4, "378287": 3, "219042": 2}),
     "glass": (2.2, 80, "hit", {"328611": 1, "422240": 3, "199906": 1, "163364": 3, "112213": 2, "376462": 1, "164329": 2}),
@@ -123,7 +123,7 @@ def main(folder: Path) -> None:
             if info[i]["license"] != licence:
                 raise SystemExit(f"{i} is not CC0")
             x = sosfiltfilt(butter(2, low, "high", fs=RATE, output="sos"), load(folder, i))
-            spans = [bed(x, longest)] if how == "bed" else events(x, longest, want)
+            spans = [bed(x, longest)] if how == "bed" else [(int(a * RATE), int(b * RATE)) for a, b in want] if isinstance(want, list) else events(x, longest, want)
             for a, b in spans:
                 y = x[a:b].copy()
                 if len(y) < 0.03 * RATE:

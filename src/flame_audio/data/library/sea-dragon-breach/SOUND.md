@@ -29,6 +29,7 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 - `breach/below` at 0.0, moving level, underwater: something is coming
 - `breach/push` at 0.0, moving level, rumble: the sea bed shakes
 - `breach/burst` at up, -2.0 dB, splash: the surface breaks
+- `breach/real` at up, -7.0 dB, real: real water
 - `breach/second` at up+0.16, -7.0 dB, splash: the rest of it follows
 - `breach/weight` at up, -8.0 dB, boom: tons of water thrown aside
 - `breach/sub` at up+0.01, -10.0 dB, sub: you feel it in the boat
@@ -47,7 +48,7 @@ The sea bursts, something enormous comes out of it, it roars, and people lose th
 
 ## Measured
 
-5.2 s. -14.3 LUFS, moves by 25.2 dB. Balance in dB: sub -17, bass -8.4, low mids -3.1, mids -4.9, presence -17, air -23.6.
-A listening machine takes it for Roaring cats (lions, tigers) (0.77), Animal (0.70), Roar (0.62), Wild animals (0.59). That says what it resembles, not how good it is.
+5.2 s. -14.2 LUFS, moves by 25.7 dB. Balance in dB: sub -16.8, bass -8.5, low mids -3.3, mids -4.6, presence -16.7, air -23.2.
+A listening machine takes it for Roaring cats (lions, tigers) (0.71), Rowboat, canoe, kayak (0.66), Animal (0.57), Stream (0.56). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

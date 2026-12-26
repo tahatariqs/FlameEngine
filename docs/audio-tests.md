@@ -23,6 +23,9 @@ Flame Audio is judged by what a stranger gets out of it. Each tester here was a 
 | 5 | Fishing game with a dragon in the lake, no clip | 15 sounds, a 31 s demo of 186 layers, packed for Roblox | -17.8 | 17.2 | Animal .98, Wind chime .98 |
 | 6 | Red Moon clip: *"make some cool sounds for it"* | 83 layers | -15.5 | 13.3 | Shatter .97, Glass .92 |
 | 6 | The dragon again, nearly the same words, new stranger | 152 layers | -15.5 | 13.8 | Music .93, Groan .80, Speech .77 |
+| 7 | Five fight sounds for a game, no clip (message below), three strangers one after another | punch, sword, explosion, rock wall, energy blast each | | | see below |
+
+Round 7 also had a fourth stranger with the same message and only Python and its audio libraries, no Flame. The third Flame stranger needed about 7 minutes. The owner got the pairs as A or B videos without being told which was which: against the first two Flame strangers the answer was *"B mostly"*, and B was Flame for two sounds of the five in either video. **So Flame Audio had not beaten plain Python.** The third Flame stranger worked with what was remade after that; the owner has not answered that video yet.
 
 Asked to score their own work, the three of round 5 gave 68, 65 and 65 of 100, the two of round 6 gave 72 and 70. That is their judgement from pictures and numbers.
 
@@ -65,7 +68,7 @@ The dragon is an original voice. Flame's own recordings are listed one by one an
 | I said how far the dragon carries, and it played in both ears everywhere | A sound with `near` or `far` stands somewhere in the world |
 | A 31 second dragon catch started as a menu button, because the request said "legendary" | Only short sounds, or ones named after a button, start as a menu |
 | It is slow | The filter that moves was 40 % of a build. It gives the same samples (to 14 decimal places) about five times faster; a 57 layer sound on one core went from 23.7 s to 13.9 s |
-| Falling rubble is taken for rain | `crumble` lets go in rushes with a held breath between them, on a mass that slides. Water was .47 by itself and is no longer among its first six guesses. It can still be taken for shots (.59 at size 4, .44 at size 6) |
+| Falling rubble is taken for rain | `crumble` let go in rushes with a held breath between them, on a mass that slides (changed again in round 7). Water was .47 by itself and is no longer among its first six guesses. It can still be taken for shots (.59 at size 4, .44 at size 6) |
 | My sword cut was a gunshot in the mix (.83) and nothing warned me | `stray` also listens for gunfire where nothing that bangs is starting |
 | No ready-made energy slash that hangs in the air; held magic tones are a car horn | `slash(..., hang=0.8)`: air and breathy metal, no chord. Heard as Whoosh .60, Arrow .53; the horn is gone |
 | A dark glow is a car | It was: low noise under a deep drone is a road. Dark, gravity and arcane glows stand higher, with glass far above: Vehicle .86 before, Music .96 now |
@@ -77,3 +80,11 @@ The dragon is an original voice. Flame's own recordings are listed one by one an
 | It told me to turn up the very roar that covered the new one | It names the block whose loudest part starts there, not one whose echo happens to |
 | Results of an earlier `try` lie among the new ones; `blocks roar` does not show the void one's parts | Cleared each time; `flame audio blocks "roar(who='void')"` |
 | It said my mix was almost mono | It measured the deep end too, which is in the middle on purpose. Width is now read above 250 Hz |
+| **The owner:** the rock wall sounds good at first, then the falling pieces are bubbles | Each big stone landed as three or four soft low taps, rang with one tone and had a soft low note under it; and among the recordings filed under stone were fists on a wall and a dragged block. Now one hard knock, over in a hundredth of a second, compared with a real stone dropped nine times. `test_stones_knock_and_never_bubble` holds the line. The plain Python rock wall has the same fault, more of it: .28 of each knock in one tone, Flame .13, a real stone .11 |
+| **The owner:** "B mostly" | Beside the plain sounds, Flame's punch was a spike with a long rumble and its energy blast was hiss. The punch is now a dense wall for a tenth of a second and short; the blast has a growl under its cry and pieces that dive out of it |
+| Swords, energy and hits have no starting point of their own; a sound for a game starts like a clip | `flame audio start heavy-punch` begins with the right block, with the blow named `hit`, and a game can start right on it |
+| A blink of full silence turns a punch into a gun | The starter and the guide use one that dips 14 dB |
+| Big rocks sound like a basketball | A rock tips over, meets the ground with a smaller edge and grinds to a stop |
+| Is it hard enough? | `make` says how far the hit jumps out, how much of it a phone keeps and how long it stands |
+| Several sounds at once are told twice; `check` takes only one | Once, at the end; `check a b c` |
+| `s.level` cannot reach "the weight of every boulder" | `s.level("boulders*/weight", -3)` |

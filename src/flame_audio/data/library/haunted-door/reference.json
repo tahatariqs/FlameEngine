@@ -78,24 +78,35 @@
     },
     {
       "name": "door/leaf2",
-      "what": "strike",
+      "what": "drop",
       "why": "the door against its frame",
       "at": 2.3,
-      "seconds": 0.6,
+      "seconds": 0.8,
       "gain": -17.0,
       "group": "impacts",
-      "settings": {"material": "wood", "size": 1.7999999999999998, "hard": 0.2, "ring": 0.35},
+      "settings": {"material": "wood", "floor": "wood", "size": 1.7999999999999998, "hard": 0.2},
       "chain": []
     },
     {
       "name": "door/frame2",
-      "what": "strike",
+      "what": "drop",
       "why": "the wall behind it",
       "at": 2.304,
-      "seconds": 0.5,
-      "gain": -18.0,
+      "seconds": 0.6,
+      "gain": -23.0,
       "group": "impacts",
-      "settings": {"material": "dirt", "size": 2.88, "hard": 0.25, "ring": 0.5},
+      "settings": {"material": "wood", "floor": "stone", "size": 2.5199999999999996, "hard": 0.25},
+      "chain": []
+    },
+    {
+      "name": "door/real2",
+      "what": "real",
+      "why": "a real one",
+      "at": 2.3,
+      "seconds": 1.0,
+      "gain": -22.0,
+      "group": "impacts",
+      "settings": {"of": "slam", "size": 0.72, "count": 2},
       "chain": []
     },
     {
@@ -122,24 +133,35 @@
     },
     {
       "name": "door-2/leaf0",
-      "what": "strike",
+      "what": "drop",
       "why": "the door against its frame",
       "at": "slam",
-      "seconds": 0.6,
+      "seconds": 0.8,
       "gain": 0,
       "group": "impacts",
-      "settings": {"material": "wood", "size": 5.2, "hard": 0.6, "ring": 0.35},
+      "settings": {"material": "wood", "floor": "wood", "size": 5.2, "hard": 0.6},
       "chain": []
     },
     {
       "name": "door-2/frame0",
-      "what": "strike",
+      "what": "drop",
       "why": "the wall behind it",
       "at": "slam+0.004",
-      "seconds": 0.5,
-      "gain": -1.0,
+      "seconds": 0.6,
+      "gain": -6.0,
       "group": "impacts",
-      "settings": {"material": "dirt", "size": 8.32, "hard": 0.25, "ring": 0.5},
+      "settings": {"material": "wood", "floor": "stone", "size": 7.279999999999999, "hard": 0.25},
+      "chain": []
+    },
+    {
+      "name": "door-2/real0",
+      "what": "real",
+      "why": "a real one",
+      "at": "slam",
+      "seconds": 1.0,
+      "gain": -5.0,
+      "group": "impacts",
+      "settings": {"of": "slam", "size": 2.08, "count": 2},
       "chain": []
     },
     {
@@ -198,29 +220,29 @@
       "chain": []
     }
   ],
-  "materials": ["armor", "dirt", "metal", "wood"],
+  "materials": ["armor", "metal", "wood"],
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -16.4,
-    "loudest": -11.5,
-    "range": 25.7,
-    "truePeak": -1.26,
-    "bands": {"sub": -8.9, "bass": -7.3, "low mids": -5.6, "mids": -5.4, "presence": -9.7, "air": -19.7}
+    "loudness": -15.7,
+    "loudest": -11.1,
+    "range": 27.1,
+    "truePeak": -1.27,
+    "bands": {"sub": -8.2, "bass": -5.7, "low mids": -6.8, "mids": -6.0, "presence": -9.7, "air": -18.6}
   },
   "resembles": [
-    ["Explosion", 0.84],
-    ["Boom", 0.57],
-    ["Whack, thwack", 0.52],
-    ["Fireworks", 0.41],
-    ["Smash, crash", 0.35],
-    ["Thump, thud", 0.33]
+    ["Drawer open or close", 0.67],
+    ["Cupboard open or close", 0.58],
+    ["Explosion", 0.49],
+    ["Door", 0.44],
+    ["Sliding door", 0.42],
+    ["Thump, thud", 0.34]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

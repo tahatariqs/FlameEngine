@@ -34,7 +34,7 @@ Somebody gasps, half a second of nothing, then the whole server loses it.
 
 ## Measured
 
-6 s. -14.0 LUFS, moves by 18.8 dB. Balance in dB: sub -56.6, bass -43.9, low mids -21.7, mids -2.8, presence -5.3, air -9.4.
-A listening machine takes it for Applause (0.58), Clapping (0.57), Hands (0.55), Cheering (0.36). That says what it resembles, not how good it is.
+6 s. -14.1 LUFS, moves by 18.9 dB. Balance in dB: sub -56.5, bass -44.1, low mids -21.8, mids -2.7, presence -5.2, air -9.3.
+A listening machine takes it for Whip (0.65), Clapping (0.56), Hands (0.54), Applause (0.49). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

@@ -62,23 +62,33 @@
     },
     {
       "name": "door/leaf2",
-      "source": "strike",
+      "source": "drop",
       "at": 2.3,
       "bus": "impacts",
       "why": "the door against its frame",
-      "seconds": 0.6,
+      "seconds": 0.8,
       "gain": -17.0,
-      "params": {"material": "wood", "size": 1.7999999999999998, "hard": 0.2, "ring": 0.35}
+      "params": {"material": "wood", "floor": "wood", "size": 1.7999999999999998, "hard": 0.2}
     },
     {
       "name": "door/frame2",
-      "source": "strike",
+      "source": "drop",
       "at": 2.304,
       "bus": "impacts",
       "why": "the wall behind it",
-      "seconds": 0.5,
-      "gain": -18.0,
-      "params": {"material": "dirt", "size": 2.88, "hard": 0.25, "ring": 0.5}
+      "seconds": 0.6,
+      "gain": -23.0,
+      "params": {"material": "wood", "floor": "stone", "size": 2.5199999999999996, "hard": 0.25}
+    },
+    {
+      "name": "door/real2",
+      "source": "real",
+      "at": 2.3,
+      "bus": "impacts",
+      "why": "a real one",
+      "seconds": 1.0,
+      "gain": -22.0,
+      "params": {"of": "slam", "size": 0.72, "count": 2}
     },
     {
       "name": "draught",
@@ -102,22 +112,32 @@
     },
     {
       "name": "door-2/leaf0",
-      "source": "strike",
+      "source": "drop",
       "at": "slam",
       "bus": "impacts",
       "why": "the door against its frame",
-      "seconds": 0.6,
-      "params": {"material": "wood", "size": 5.2, "hard": 0.6, "ring": 0.35}
+      "seconds": 0.8,
+      "params": {"material": "wood", "floor": "wood", "size": 5.2, "hard": 0.6}
     },
     {
       "name": "door-2/frame0",
-      "source": "strike",
+      "source": "drop",
       "at": "slam+0.004",
       "bus": "impacts",
       "why": "the wall behind it",
-      "seconds": 0.5,
-      "gain": -1.0,
-      "params": {"material": "dirt", "size": 8.32, "hard": 0.25, "ring": 0.5}
+      "seconds": 0.6,
+      "gain": -6.0,
+      "params": {"material": "wood", "floor": "stone", "size": 7.279999999999999, "hard": 0.25}
+    },
+    {
+      "name": "door-2/real0",
+      "source": "real",
+      "at": "slam",
+      "bus": "impacts",
+      "why": "a real one",
+      "seconds": 1.0,
+      "gain": -5.0,
+      "params": {"of": "slam", "size": 2.08, "count": 2}
     },
     {
       "name": "door-2/boom",

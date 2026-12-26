@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "energy-blast",
+  "title": "Energy blast",
+  "category": "abilities",
+  "tags": ["energy", "blast", "ki", "beam", "cannon", "shot", "anime", "ultimate", "laser", "power", "release", "hands"],
+  "about": "Power gathered in two hands, a breath, and all of it gone at once.",
+  "use": "An anime energy attack, a mech's cannon, an ultimate.",
+  "direction": "The ear has to follow something: one torn voice that falls as the blast flies away.",
+  "why": [
+    "It gathers for half a second and stops dead a tenth before it leaves.",
+    "One falling voice carries it. Noise alone is wind, and a tone alone is a toy.",
+    "It moves to one side as it goes, so it has gone somewhere."
+  ],
+  "mistakes": ["A steady hum for the blast: it is heard as a machine.", "No kick at the start. The hands have to take it."],
+  "change": [
+    "mood=\"fire\", \"dark\" or \"holy\"",
+    "charge=0 when the game has its own charging sound",
+    "end it with explosion(...) where it lands"
+  ],
+  "seconds": 2.6,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {"hit": 0.65},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "energy-blast-gather/rise",
+      "what": "charge",
+      "why": "it climbs and quickens",
+      "at": "hit-0.6",
+      "seconds": null,
+      "gain": [[0, -13], [0.5, -3]],
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 5, "power": 1.4},
+      "chain": []
+    },
+    {
+      "name": "energy-blast-gather/ground",
+      "what": "rumble",
+      "why": "the floor starts to feel it",
+      "at": "hit-0.6",
+      "seconds": null,
+      "gain": [[0, -29], [0.5, -14]],
+      "group": "destruction",
+      "settings": {"size": 5},
+      "chain": []
+    },
+    {
+      "name": "energy-blast-gather/coils",
+      "what": "motor",
+      "why": "coils spinning",
+      "at": "hit-0.6",
+      "seconds": 0.5,
+      "gain": [[0, -28], [0.3, -17], [0.5, -12]],
+      "group": "abilities",
+      "settings": {"pitch": [[0, 160], [0.5, 620]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/kick",
+      "what": "boom",
+      "why": "the kick of letting go",
+      "at": "hit",
+      "seconds": 1.1,
+      "gain": [[0, -2], [0.12, -9], [1.1, -32]],
+      "group": "impacts",
+      "settings": {"size": 5, "hard": 0.9, "bright": 0.4},
+      "chain": [{"fx": "dense", "amount": 0.5}]
+    },
+    {
+      "name": "energy-blast/weight",
+      "what": "sub",
+      "why": "you feel it in the chest",
+      "at": "hit+0.005",
+      "seconds": 1.1,
+      "gain": -8.0,
+      "group": "impacts",
+      "settings": {"size": 5, "pitch": 75, "turn": 1.6},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/cry",
+      "what": "surge",
+      "why": "the power itself, tearing downward as it leaves",
+      "at": "hit",
+      "seconds": 1.2,
+      "gain": 4.0,
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 5},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/crack",
+      "what": "bolt",
+      "why": "the air breaks where it starts",
+      "at": "hit",
+      "seconds": 0.6,
+      "gain": -5.0,
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 3.0851693136000478},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/light",
+      "what": "release",
+      "why": "all that was gathered, let go",
+      "at": "hit+0.004",
+      "seconds": 1.4,
+      "gain": [[0, -9], [0.2, -18], [1.4, -36]],
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 5, "power": 1.4},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/stream",
+      "what": "beam",
+      "why": "it pours away from the hands",
+      "at": "hit+0.03",
+      "seconds": 1.4,
+      "gain": [[0, -12], [0.36, -18], [1.4, -40]],
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 5, "rough": 0.6},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/rush",
+      "what": "crescent",
+      "why": "the air torn open behind it",
+      "at": "hit+0.02",
+      "seconds": 1.5,
+      "gain": [[0, -13], [0.48, -18], [1.5, -36]],
+      "group": "movement",
+      "settings": {"size": 7.5, "ring": 0.4, "turn": -1.4},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/coils",
+      "what": "motor",
+      "why": "coils spinning",
+      "at": "hit+0.02",
+      "seconds": 0.72,
+      "gain": [[0, -17], [0.18, -20], [0.72, -33]],
+      "group": "abilities",
+      "settings": {"pitch": [[0, 620], [0.72, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [{"do": "hush", "at": "hit-0.1", "seconds": 0.1, "depth": -34}, {"do": "climax", "at": "hit", "lift": 4}],
+  "master": {},
+  "measured": {
+    "loudness": -14.8,
+    "loudest": -11.3,
+    "range": 40.1,
+    "truePeak": -1.2,
+    "bands": {"sub": -9.1, "bass": -3.9, "low mids": -5.9, "mids": -7.8, "presence": -14.4, "air": -21.1}
+  },
+  "resembles": [
+    ["Gunshot, gunfire", 0.67],
+    ["Explosion", 0.56],
+    ["Whoosh, swoosh, swish", 0.49],
+    ["Fusillade", 0.43],
+    ["Arrow", 0.35],
+    ["Roar", 0.33]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

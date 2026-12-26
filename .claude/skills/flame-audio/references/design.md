@@ -22,7 +22,7 @@ s.layer("fall/tone", "osc", 1.0, 1.4, gain=[[0, -24], [1.3, -8]], pitch=[[0, 900
         chain=[{"fx": "lowpass", "hz": [[0, 5000], [1.4, 500]]}, {"fx": "chorus"}])
 ```
 
-Any number may be a curve, `[[seconds, value], ...]`, counted from the start of the layer; a third item (`"exp"`, `"smooth"`, `"hold"`) shapes the way there.
+Any number may be a curve, `[[seconds, value], ...]`, counted from the start of the layer. On a whole block, `gain` and `pan` count from its `at`, the hit, so what comes before it has negative seconds: `pan=[[-0.2, -0.5], [0.4, 0.5]]`. In a curve a third item (`"exp"`, `"smooth"`, `"hold"`) shapes the way there.
 
 **One key.** Everything Flame tunes by itself (glows, chimes, bells, menu sounds) is in D major without its fourth and seventh. Take your own `pitch` and `notes` from D E F# A B (587, 659, 740, 880, 988 Hz; halve or double at will) and nothing will clash. Clash on purpose for horror.
 
@@ -34,11 +34,16 @@ Any number may be a curve, `[[seconds, value], ...]`, counted from the start of 
 
 | You get | Because | Do |
 |---|---|---|
-| rain or frying instead of rubble | many tiny even clicks | fewer, bigger, in uneven rushes (`rubble` does; keep `rate` low) |
+| rain or frying instead of rubble | many tiny even clicks | fewer and bigger: `rubble` with `lumps=1` and a low `rate` that thins out |
+| bubbles or drops instead of falling rocks | each stone has one clean short tone, or a soft low blip (`sub`) under it | `crumble`, `boulders`, `drop`: rough knocks. No tuned `strike` and no `sub` under small stones |
+| a punch that is a bang with a rumble | long lows and extra booms laid on top | leave `punch` nearly alone: thick for a tenth of a second, then gone. More `power`, not more layers |
+| an energy blast that is only hiss | noise on noise | the voice and the growl of `energy_blast` lead; no extra `whoosh` or `boom` over them |
 | a music box instead of magic | tuned bells ringing on | `ring` under 0.3, `crystal` under 0.5, noise mixed in |
 | a car instead of a monster or a force | a low tone held steady | let pitch, mouth and strength heave together every half second, or shorten it |
 | machine gun | a regular rate | let `rate` be a curve, or place each by hand |
 | a car horn, a telephone, an organ | clean tones that hold still | `ring` down, more `rough` or `hard`, or a material that clacks: stone, wood |
+| water in a collapse | `shatter` and falling pieces both long, on top of each other | `end=hit + 0.6` on the shatter, the fall starts after 0.4 s |
+| gunfire | a loud sharp snap in front of a boom | the block's `snap` 6 dB down: `s.level("impact/snap", -6)` |
 | gunfire | bare knocks in the open, all alike | `thud` and `boulders`, which drag and settle; fewer, uneven |
 | hiss | noise as the body of everything | give it a pitch: a band that moves |
 | nothing on a phone | all of it under 200 Hz | body and character at 300 Hz to 2 kHz; `phones=1` in `Sound(...)` (0 to 1.5, normally 0.5) adds overtones a phone can play |

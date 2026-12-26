@@ -87,7 +87,7 @@ def test_dice_are_ranked_alone_and_in_the_mix(demo):
     with open(demo.root / "sounds/duo/sound.py", "a") as f:
         f.write("\ns.roar(0.1, 0.8, size=6)\ns.save()\n")
     r = demo("audio", "takes", "duo", "roar", "-n", "3")
-    assert len(r["takes"]) == 3 and all({"is", "inTheMix", "wrong"} <= set(t) for t in r["takes"])
+    assert len(r["takes"]) == 4 and sum(t["now"] for t in r["takes"]) == 1 and all({"is", "inTheMix", "wrong"} <= set(t) for t in r["takes"])
 
 
 def test_help_answers_for_everything_a_script_can_say(demo):
@@ -193,6 +193,7 @@ def test_a_dry_run_writes_nothing(made):
     assert set(was) == set(now) and not [p for p in was if was[p] != now[p]]
 
 
+@need("lune")
 def test_the_pack_plays_in_a_simulated_client(made):
     p = subprocess.run([str(tools.find("lune")), "run", "tests/luau/run.luau", "audiopack", "runtime/roblox/FlameAudio", str(made.root / "effects"), str(pack(made))], cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert p.stdout.strip(), p.stderr[-3000:]

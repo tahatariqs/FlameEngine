@@ -136,6 +136,7 @@ def answer(force: np.ndarray, floor: str, rng, damp: float = 1.0) -> np.ndarray:
 
 
 GRIT, DEAD, CLICK, UNDER, DULL, EVEN = 0.06, 200.0, 0.5, 0.35, 8500, 0.42
+ROTTEN = 6.0  # broken stone is full of cracks and has no note left. A lump that keeps one clean tone for 10 ms is heard as a bubble
 
 
 def _crumbly(rng, f: np.ndarray, seconds: float) -> np.ndarray:
@@ -180,7 +181,7 @@ def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "s
             rough = GRIT * crush * size ** 0.4
             if rough > 0.0002:
                 f = _crumbly(rng, f, rough)
-            lost = DEAD * (m["crush"] + 0.02)
+            lost = DEAD * (m["crush"] + 0.02) * (1 if thin or m["crush"] < 0.5 else ROTTEN)
             secs = min(1.6, 0.02 + 7 / float(np.min(B.dies(b.hz[:6], stuff, damp)) + lost))
             k = samples(secs)
             spots = rng.integers(len(b.spots), size=1 if crush < 0.3 else 3)  # rough things touch in several places
@@ -201,7 +202,7 @@ def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "s
             q = min(len(f), k)
             force_in[late:late + q, int(np.clip((side + 1) / 2 * ZONES + rng.normal(0, 0.8), 0, ZONES - 1))] += f[:q] * amp
         mass = m["rho"] * d ** 3 * 0.45
-        if mass > 0.02:
+        if mass > 1.5:  # lighter ones do not move the ground; giving each a soft low blip of its own makes a pot of bubbles
             thuds.append((at + dist / 343, mass, strong * near / dist))
     under = answer(force_in, floor, rng)
     if DULL and not thin and stuff not in ("metal", "steel", "armor"):  # dust and broken edges: nothing about a stone is brilliant

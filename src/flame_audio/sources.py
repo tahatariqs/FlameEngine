@@ -183,6 +183,8 @@ def hit(n: int, rng, material: str, size: float = 1.0, hard: float = 0.6, ring: 
         s, k = bodies.STUFF[stuff], min(n, samples(0.03 + 9 / float(np.min(bodies.dies(b.hz[:4], stuff, 1 / max(ring, 0.05))))))
         f = bodies.push(rng, min(long, 0.02), 0.25 + s["crush"] * (0.4 + 0.6 * hard))
         lies = (6 if loose else 0) + 4 * s["crush"] / max(ring, 0.2)  # what lies on something gives its sound away
+        if s["crush"] >= 0.5:  # stone is grains and hairline cracks: the corner crumbles as it lands, and no pitch lives long enough to be a note. A stone with a note is a bubble
+            f, lies = breakage._crumbly(rng, f, 0.014 * s["crush"] * z ** 0.5), lies + 190 / max(ring, 0.2) ** 0.4 / z ** 0.3
         hits, metal = [(0, int(rng.integers(len(b.spots))), f, 1.0)], stuff in ("metal", "steel", "armor") and not loose
         if metal and hard > 0.4:  # metal on metal chatters: it springs apart and meets again before you know it
             for q in range(int(rng.integers(1, 4))):
@@ -290,9 +292,10 @@ def punch(n, rng, power=1.0, bright=0.5, size=1.0):
     z, f0 = size ** 0.4 * (0.8 + 0.14 * power), 130 / size ** 0.3
 
     def whack(c, t):
-        dies = np.maximum(0.11 * z * (c / 200) ** -0.6, 0.005)
-        return np.minimum(1, t / 0.0008 + 0.3) * np.exp(-t / dies) * (c / f0) ** 0.9 / (1 + (c / f0) ** (2.45 - 0.7 * bright))
-    x = even(air.living(n, rng, whack, 0.4, 0.75, 300, 40, True, 0.6))
+        dies = np.maximum(0.085 * z * (c / 200) ** -0.33, 0.012)
+        hold = (0.008 + 0.02 * min(power, 2.5)) * z  # it stays pressed in: a wall for a few hundredths of a second. A spike with nothing behind it is a door
+        return np.minimum(1, t / 0.0008 + 0.3) * np.exp(-np.maximum(t - hold, 0) / dies) * (c / f0) ** 0.9 / (1 + (c / f0) ** (2.05 - 0.7 * bright))
+    x = 1.25 * even(air.living(n, rng, whack, 0.3, 0.55, 300, 40, True, 0.8))
     x += (0.2 + 0.4 * bright) * even(flesh.slap(n, rng, 0.0045 * size ** 0.4, 0.35 + 0.6 * bright, 26, 1150 / size ** 0.4))
     x += (0.1 * even(skin) + 0.3 * even(cut(meat, "low", 2400)) + (0.25 + 0.1 * power) * even(chest))[:, None]
     x += (0.03 + 0.09 * power) * flesh.crunch(n, rng, 0.022 + 0.016 * power, 0.55, size ** 0.5, 2600)
@@ -318,6 +321,9 @@ def drop(n, rng, material="stone", floor="stone", size=1.0, hard=0.5):
     for q in range(int(rng.integers(2, 5))):
         at.append(at[-1] + rng.uniform(0.007, 0.02) * w * (1 + 0.6 * q))
         big.append((1.0, 0.45, 0.25, 0.13)[q] * rng.uniform(0.7, 1.1))
+    dull = "stuff" in m and m["stuff"] in ("stone", "concrete", "brick", "ice", "bone")
+    if dull:  # rock is over at once: one hard knock, then hardly anything. Several soft low ones in a row are a bubble, or a pig
+        at, big = at[:3], [1.0, *(0.4 * b for b in big[1:3])]
     below = breakage.FLOORS[floor][1]
     gives = {"dirt": 2.2, "wood": 1.3, "flesh": 3.0}.get(floor, 1.0)
     force, out = np.zeros((n, breakage.ZONES)), np.zeros((n, 2))
@@ -334,7 +340,14 @@ def drop(n, rng, material="stone", floor="stone", size=1.0, hard=0.5):
             hits.append((t, int(rng.integers(len(b.spots))), f, g))
             place(force[:, int(rng.integers(breakage.ZONES))], f, t, g)
         k = min(n, samples(1.2))
-        out[:k] = (0.8 if tinny else 0.5) * even(bodies.ring(b, "armor" if tinny else stuff, k, hits, 1.6, 9 if tinny else 70))
+        out[:k] = (0.8 if tinny else 0.5) * even(bodies.ring(b, "armor" if tinny else stuff, k, hits, 1.6, 9 if tinny else 190 / z ** 0.3 if dull else 70))
+        if dull:  # the edge that is crushed: this is what says rock, up to the top of the ear
+            for t, g in zip(at, big):
+                q = samples(t)
+                e = samples(0.03 * w)
+                bite = rng.standard_normal((e, 2))
+                bite = np.stack([cut(bite[:, c], "high", 700, 0.6) for c in (0, 1)], 1) * (np.exp(-times(e) / (0.0016 * w)) + 0.05 * np.exp(-times(e) / (0.009 * w)))[:, None]
+                out[q:q + e] += (0.2 + 0.35 * hard) * g * bite[:max(0, min(e, n - q))] / max(np.abs(bite).max(), 1e-9) * max(np.abs(out).max(), 1e-9)
         heavy = min(b.mass, 400 * size)
     else:  # soft: meat, cloth, sand. It hardly has a voice, it has a push
         _, meat, chest = flesh.blow(n, rng, 3 + 6 * size, 2.5 + 4 * hard, 0.7, min(size, 6) ** 0.5)
@@ -342,13 +355,13 @@ def drop(n, rng, material="stone", floor="stone", size=1.0, hard=0.5):
             place(force[:, int(rng.integers(breakage.ZONES))], bodies.push(rng, 0.006 * size ** 0.3 * (1.6 - hard), 0.4), t, g)
         out += 0.5 * (even(cut(meat, "low", 1500)) + 0.8 * even(chest))[:, None]
         heavy = 40 * size
-    out += even(breakage.answer(force, floor, rng, 0.45))
+    out += even(breakage.answer(force, floor, rng, 1.2 if dull else 0.45))
     f0 = 170 / w
 
     def whump(c, t):  # the air under it has to go somewhere
-        e = sum(g * (t >= q) * np.minimum(1, np.maximum(t - q, 0) / 0.002) * np.exp(-np.maximum(t - q, 0) / (0.05 * w * (c / 200) ** -0.5)) for q, g in zip(at, big))
+        e = sum(g * (t >= q) * np.minimum(1, np.maximum(t - q, 0) / 0.002) * np.exp(-np.maximum(t - q, 0) / ((0.016 if dull else 0.05) * w * (c / 200) ** -0.5)) for q, g in zip(at, big))
         return e * (c / f0) ** 0.8 / (1 + (c / f0) ** (2.6 - 0.6 * hard))
-    out += 0.6 * even(air.living(n, rng, whump, 0.6, 0.8, 300, 30))
+    out += (0.35 if dull else 0.6) * even(air.living(n, rng, whump, 0.6, 0.8, 300, 30))
     out += 0.5 * even(bodies.ground(n, [(t, heavy, g) for t, g in zip(at, big)]))[:, None]
     t = times(n)
     rate = 3500 * size ** 0.2 * sum(g * (t >= q) * np.exp(-np.maximum(t - q, 0) / (0.035 * w)) for q, g in zip(at, big))
@@ -515,21 +528,20 @@ def shatter(n, rng, material="glass", size=1.5, count=None, hard=0.85, ring=1.0)
     return soft(x + 0.55 * even(fall), 0.5)
 
 
-@source("breaking", "stones falling, tumbling and settling; also debris, coins, bones or planks", ("Crushing", "Breaking", "Crack", "Crackle", "Smash, crash", "Clatter", "Rattle", "Coin (dropping)", "Crunch"), 2.5, material=list(MATERIALS), size=(0.1, 10), rate=(0, 400), hard=(0, 1))
-def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
-    """Every piece is thrown, falls, bounces and comes to rest; rate, if given, is how many come loose each second."""
+@source("breaking", "stones falling, tumbling and settling; also debris, coins, bones or planks", ("Crushing", "Breaking", "Crack", "Crackle", "Smash, crash", "Clatter", "Rattle", "Coin (dropping)", "Crunch"), 2.5, material=list(MATERIALS), size=(0.1, 10), rate=(0, 400), hard=(0, 1), lumps=(0, 1))
+def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6, lumps=0.0):
+    """Every piece is thrown, falls, bounces and comes to rest; rate, if given, is how many come loose each second. `lumps`: 0 many
+    chips and few rocks, 1 mostly rocks, each heard landing and bouncing by itself."""
     secs, s = n / RATE, size ** 0.5
     if rate is None:
         x = _thrown(n, rng, material, size, min(400, 65 * s), 2.5 + 3 * hard, 0.12 * s, 0.6 * s)
     else:
         x, stuff = np.zeros((n, 2)), _stuff(material)
         when = scatter(rng, secs, rate if isinstance(rate, (list, tuple)) else [[0, rate], [secs, rate]])[:1500]
-        if not len(when):
-            return x + 1e-9
-        d = breakage.sizes(rng, len(when), 0.014, 0.4 * s)
-        rush = np.sort(rng.choice(when, len(when)))  # some moments get many, some none: it lets go in rushes
-        h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], secs, 1.2 + 1.5 * hard, height=0.25 * s, start=0.0001, drop=False)
-        x = breakage.patter(n, rng, h._replace(at=h.at + rush[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"), damp=7.0 if stuff in ("metal", "steel", "armor") else 1.6)
+        when = when if len(when) else np.array([0.0])  # at least one always comes loose
+        d = breakage.sizes(rng, len(when), 0.014 + 0.03 * lumps, 0.4 * s, 2.1 - 1.3 * lumps)
+        h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], secs, 1.2 + 1.5 * hard, height=0.5 * s, start=0.0001, drop=False)  # each comes loose by itself, far enough up to be heard bouncing
+        x = breakage.patter(n, rng, h._replace(at=h.at + when[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"), damp=7.0 if stuff in ("metal", "steel", "armor") else 1.6)
     if material in ("stone", "concrete", "dirt"):  # and the grit that runs after them
         e = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.07)), 0))
         x = even(x) + SLIDE * even(breakage.grind(n, rng, "stone", 0.3 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))
@@ -575,7 +587,7 @@ def tear(n, rng, material="cloth", size=1.0, speed=1.5, rough=0.6):
         air = wide(lambda: cut(noise(n, rng, -2), "band", 300 + 3400 * u ** 1.6, 1.1))
         low = cut(noise(n, rng, -4), "low", 130)
         y += 0.35 * min(1.0, 0.6 / t[-1]) * (apart * (1 - 0.7 * rough * np.abs(wander(n, rng, 40))))[:, None] + 0.6 * air / max(np.abs(air).max(), 1e-9) + (0.5 * low / max(np.abs(low).max(), 1e-9))[:, None]
-        y = y * e[:, None]
+        y = y * (e * np.minimum(1, (1 - u) / 0.35) ** 1.5)[:, None]  # it closes again: a rip that stops at its loudest is a zip
         return soft(y / max(np.abs(y).max(), 1e-9), 1.6)
     f = {"cloth": 365, "paper": 480}[material] * (speed / 1.5) ** 0.6 / size ** 0.2 * (1 - 0.5 * u) * 2 ** (0.76 * (0.5 + 0.8 * rough) * wander(n, rng, 31))
     ticks = np.maximum(0, np.diff(np.floor(np.cumsum(f) / RATE), prepend=0)) * rng.uniform(0.1, 1, n) ** 3.6

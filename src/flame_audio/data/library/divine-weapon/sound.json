@@ -68,18 +68,8 @@
       "bus": "impacts",
       "why": "the first instant: cuts through everything",
       "seconds": 0.35,
-      "gain": -5.0,
-      "params": {"size": 4.0, "bright": 0.65}
-    },
-    {
-      "name": "impact/body",
-      "source": "boom",
-      "at": "land",
-      "bus": "impacts",
-      "why": "the weight in the middle",
-      "seconds": 4.0,
-      "gain": [[0, -1], [0.44, -1], [1.51, -9, "smooth"]],
-      "params": {"size": 8, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+      "gain": -6.0,
+      "params": {"size": 4.0, "bright": 0.6}
     },
     {
       "name": "impact/contact",
@@ -87,24 +77,64 @@
       "at": "land",
       "bus": "impacts",
       "why": "what was hit: stone",
+      "seconds": 1.6,
+      "gain": -5.0,
+      "params": {"material": "stone", "size": 5.6, "hard": 0.75, "ring": 0.9}
+    },
+    {
+      "name": "impact/real",
+      "source": "real",
+      "at": "land",
+      "bus": "impacts",
+      "why": "the same thing, for real",
       "seconds": 1.2,
-      "gain": -9.0,
-      "params": {"material": "stone", "size": 4.0, "hard": 0.75, "ring": 0.8}
+      "gain": -4.0,
+      "params": {"of": "stone", "size": 4.0, "count": 3}
+    },
+    {
+      "name": "impact/mass",
+      "source": "drop",
+      "at": "land+0.002",
+      "bus": "impacts",
+      "why": "all of its weight arriving, corner first",
+      "seconds": 1.8,
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"material": "stone", "floor": "stone", "size": 8, "hard": 0.98}
+    },
+    {
+      "name": "impact/body",
+      "source": "boom",
+      "at": "land+0.0145",
+      "bus": "impacts",
+      "why": "the push behind it",
+      "seconds": 1.78,
+      "gain": [[0, -6], [0.44, -6], [1.51, -14, "smooth"]],
+      "params": {"size": 5.6, "hard": 0.6, "bright": 0.35, "rough": 0.45}
+    },
+    {
+      "name": "impact/splits",
+      "source": "fracture",
+      "at": "land+0.004",
+      "bus": "destruction",
+      "why": "it splits under the blow",
+      "seconds": 1.04,
+      "gain": -8.0,
+      "params": {"material": "stone", "size": 8, "rate": [[0, 120], [0.05, 60], [0.12, 14], [0.4, 3]]}
     },
     {
       "name": "impact/sub",
       "source": "sub",
-      "at": "land+0.004",
+      "at": "land+0.008",
       "bus": "impacts",
       "why": "pressure in the chest",
       "seconds": 1.86,
-      "gain": -3.6,
+      "gain": -5.6,
       "params": {"size": 8}
     },
     {
       "name": "impact/wave",
       "source": "shockwave",
-      "at": "land+0.03",
+      "at": "land+0.0539",
       "bus": "impacts",
       "why": "air pushed outward",
       "seconds": 2.6,
@@ -112,14 +142,24 @@
       "params": {"size": 8}
     },
     {
+      "name": "impact/real-debris",
+      "source": "real",
+      "at": "land+0.06",
+      "bus": "impacts",
+      "why": "real pieces among them",
+      "seconds": 3.6,
+      "gain": -15.0,
+      "params": {"of": "stone", "size": 2.0, "rate": [[0, 26], [0.5, 10], [3.5999999999999996, 1]]}
+    },
+    {
       "name": "impact/debris",
       "source": "rubble",
-      "at": "land+0.1",
+      "at": "land+0.05",
       "bus": "destruction",
       "why": "pieces thrown up, landing and settling",
-      "seconds": 4.4,
-      "gain": -12.0,
-      "params": {"material": "stone", "size": 2.8}
+      "seconds": 4.6,
+      "gain": -9.0,
+      "params": {"material": "stone", "size": 3.2, "hard": 0.6799999999999999}
     },
     {
       "name": "impact/dust",
@@ -128,18 +168,18 @@
       "bus": "destruction",
       "why": "the ground still shaking",
       "seconds": 4.2,
-      "gain": -21.0,
+      "gain": -19.0,
       "fade": [0.1, 1.0],
       "params": {"size": 8}
     },
     {
       "name": "impact/magic",
       "source": "release",
-      "at": "land",
+      "at": "land+0.008",
       "bus": "impacts",
       "why": "the spell in the hit",
       "seconds": 2.2,
-      "gain": -9.0,
+      "gain": -8.0,
       "params": {"mood": "holy", "size": 8}
     },
     {
