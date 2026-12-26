@@ -23,6 +23,8 @@ A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
 **5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. A new view is worth more than the same view longer: `s.last_face(hit + 1.0, where)` (with the pose `"turn-away"` in `act` just before it) stands low before the face of the one who did it, and all of it burns behind them; `s.last_look(hit + 1.5, where, size)` cuts high and looks down into the crater (molten for fire, a moving lake for blood, water and shadow, a crown of crystals for ice); or sink low behind the caster when something still stands in the sky. The film stops at `s.end_film(t)`, before things fade out for the game. End on a picture worth pausing on, not on black.
 
+**How things leave.** Nothing just gets see-through. Ice melts and shrinks, stone sinks or shrinks, liquid runs out and is drawn up, smoke thins and drifts; only threads and light may fade. Flying pieces go outward in one arc and never stop in the air. No flat crack, glow or scorch lies over an open crater. The blocks do all of this by themselves: do not write a fade over them.
+
 ## Where the camera stands
 
 Learned from critics who looked at finished films frame by frame. Numbers are studs from the victim, who stands at `(X, 0, Z)`.

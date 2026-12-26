@@ -28,13 +28,13 @@ class Volumes:
             self._film_out = getattr(self, "_film_out", self.seconds)
             self.seconds = round(end + 0.05, 3)
 
-    def smoke(self, at, seconds, where, kind="plume", size=None, color=None, shade=None, power=1.0, opacity=None, glow=None, palette=None, lamps=(), wind=(0, 0, 0), floor=0.0, count=None, amount=None, thick=None, turn=0.0, variant=None, rise=None) -> str:
+    def smoke(self, at, seconds, where, kind="plume", size=None, color=None, shade=None, power=1.0, opacity=None, glow=None, palette=None, lamps=(), wind=(0, 0, 0), floor=0.0, count=None, amount=None, thick=None, turn=0.0, variant=None, rise=None, soaks=None) -> str:
         """REAL VOLUMETRIC SMOKE: simulated clouds with a bright side, a dark belly and an edge that glows against the light; lamps and fires light it from inside.
         It leaves something that moves (`where` = that thing; it stays behind in the air and curls):
           "plume" climbs and curls: after a blast, off a body   "tire" burnout and drift smoke   "dust" wheels or feet on dry ground   "exhaust"   "rocket" hot, then white   "fire" black smoke over flames   "magic" in the palette, glowing
         or it is one simulated event at `where`, on the floor:
           "burst" an explosion's mushroom   "ring" dust rolling outward from a landing   "column" a plume that climbs   "gust" a blast along the floor (toward -Z, turn it with `turn`)   "vortex" smoke wound round a middle
-        `size` = how wide it gets in studs (an event 24 to 60, a trail 3 to 14). `amount` = keys [[seconds, 0..1]] of how much comes. `glow` = heat inside, 0 to 6. `lamps` = [s.lamp(...)]. `count` pieces, each one Beam in the game
+        `size` = how wide it gets in studs (an event 24 to 60, a trail 3 to 14). `amount` = keys [[seconds, 0..1]] of how much comes. `glow` = heat inside, 0 to 6. `lamps` = [s.lamp(...)]. `soaks` 0 to 1 = how much it takes the colour of the lights round it (1; less keeps the smoke of a fire black instead of pink). `count` pieces, each one Beam in the game
         (two where light stands in it)."""
         from . import gas3d
         from .core import FlameError
@@ -57,7 +57,7 @@ class Volumes:
             hot = glow if glow is not None else (3.0 if heat else 0.0)
             return self.add("volume", t, T, where, f"smoke-{kind}", mode="trail", asset=art(*((0.8, 0.2) if op > 0.5 else (0.35, 0.75)) if thick is None else (thick, 0.2)), count=n, lifeSeconds=round(life, 3), pieceSize=[round(a * k, 3), round(b * k, 3)], launch=[round(x * k**0.5 * power, 3) for x in launch], scatter=0.75 if kind in ("tire", "dust") else 0.45, shadow=0.34 if kind in ("tire", "exhaust") else 0.5, spread=round(0.35 * k, 3),
                             drag=drag, rise=round(rise * k**0.5, 3), wind=list(wind), swirl=round(swirl * k, 3), grain=round(13 * k, 2), floor=floor, opacity=opacity if opacity is not None else op, rate=amount or [[0, 0], [min(0.15, T * 0.3), 1], [max(T * 0.6, T - 0.4), 1], [T, 0]], color=c, shadeColor=dark,
-                            **({"heatSeconds": heat, "glow": hot, "glowColor": p.main if kind == "magic" else "#FF8A2A"} if hot and heat else {}), **({"lamps": lamps} if lamps else {}), importance=7, low={"count": max(16, int(n * 0.35)), "pieceSize": [round(a * k * 1.3, 3), round(b * k * 1.3, 3)]})
+                            **({"heatSeconds": heat, "glow": hot, "glowColor": p.main if kind == "magic" else "#FF8A2A"} if hot and heat else {}), **({"lamps": lamps} if lamps else {}), **({} if soaks is None else {"sunlit": soaks}), importance=7, low={"count": max(16, int(n * 0.35)), "pieceSize": [round(a * k * 1.3, 3), round(b * k * 1.3, 3)]})
         S, n = float(size or 24), int(count or {"burst": 120, "ring": 110, "column": 90, "gust": 100, "vortex": 90}[kind])
         natural = gas3d.FLOWS[kind][0]
         T = min(T or natural, self.seconds - t - 0.01)
@@ -67,7 +67,7 @@ class Volumes:
         small, large = {"burst": (0.10, 0.30), "column": (0.07, 0.24), "ring": (0.07, 0.22), "gust": (0.07, 0.24), "vortex": (0.07, 0.18)}[kind]
         return self.add("volume", t, T, where, f"smoke-{kind}", mode="flow", flow=way, asset=art(0.8 if thick is None else thick, 0.2), count=n, pieceSize=[round(small * S, 3), round(large * S, 3)], reach=round(S / 2, 3), rotation=[0, turn, 0], swirl=round(0.02 * S, 3), grain=round(0.5 * S, 2), floor=floor, wind=list(wind),
                         opacity=opacity if opacity is not None else 0.8, color=c, shadeColor=shade or mix(c, "#0A0C12", 0.72), thins=0.45, heatSeconds=1.0 if hot else 0, **({"glow": hot, "glowColor": "#FF8A2A" if kind in ("burst", "column") and palette is None else p.main} if hot else {}), **({"lamps": lamps} if lamps else {}),
-                        importance=7, low={"count": max(20, int(n * 0.4)), "pieceSize": [round(small * S * 1.3, 3), round(large * S * 1.3, 3)]})
+                        **({} if soaks is None else {"sunlit": soaks}), importance=7, low={"count": max(20, int(n * 0.4)), "pieceSize": [round(small * S * 1.3, 3), round(large * S * 1.3, 3)]})
 
     def fog(self, at, seconds, where=None, area=(110, 9, 110), color="#AEBBD0", shade=None, density=0.24, lamps=(), drift=(2.2, 0, 0.8), count=70, follow=False) -> str:
         """REAL FOG with a body: banks that lie on the floor, slide by, hide what is far and light up where a lamp shines (`lamps` = [s.lamp(...)]). `area` = how wide, high, deep.

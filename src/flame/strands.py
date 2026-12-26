@@ -309,7 +309,7 @@ class Strands:
         puffs, fume = [self.flipbook("fire-puff", 1024, 4, 1.0, fire, seed=q) for q in (3, 11)], self.flipbook("smoke-puff", 1024, 4, 1.0, dark, seed=7)
         low = floor is not None and y - floor < S
         if low and cloud and self.seconds - t > 1.2:
-            self.smoke(t + 0.10 * T, None, (x, floor, z), "burst", S * 2.1, power=1.0, glow=3.6 * min(power, 1.4), palette=p, color=mix(smoke, "#C9C2C8", 0.42), shade=mix(smoke, "#000000", 0.35), count=90, floor=floor)
+            self.smoke(t + 0.10 * T, None, (x, floor, z), "burst", S * 2.1, power=1.0, glow=3.6 * min(power, 1.4), palette=p, color=mix(smoke, "#A8A4AE", 0.36), shade=mix(smoke, "#000000", 0.55), count=90, floor=floor, soaks=0.45)
         up, seat = ([180, 78], max(y, floor + S * 0.20)) if floor is not None and y - floor < S * 0.4 else ([180, 180], y)  # billows rise from the ground: one that stands half in it has a straight lower edge
         for n, late, big, fast, life, art, front in ((9, 0.07, 0.62, 2.3, 1.0, fume, -0.22), (7, 0.16, 0.46, 1.5, 0.95, fume, -0.08), (7, 0.0, 0.66, 1.9, 0.50, puffs[0], 0.02), (9, 0.03, 0.46, 2.7, 0.62, puffs[1], 0.08), (5, 0.0, 0.70, 0.7, 0.66, puffs[1], 0.18)):
             hot = art != fume

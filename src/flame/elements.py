@@ -194,7 +194,7 @@ class Element:
             T = 0.50 + 0.02 * S
             self.jets(t, where, S * 1.25, round(9 + 4 * power), T, floor)
             if self.wet:  # a real one, simulated: it flies apart in fingers and sheets, falls and runs out over the floor
-                self.pour(t, where, "burst", S * 1.55 if S < 18 else 28 + 0.4 * (S - 18), power=min(1.3, 0.85 + 0.15 * power))
+                self.pour(t, where, "burst", S * 1.45 if S < 18 else 26 + 0.25 * (S - 18), power=min(1.3, 0.85 + 0.15 * power))
             if self.name in ("blood", "poison"):  # and the fine splash round it
                 s.film(t, T * 1.45, where, self.splat(0.9, 5), S * 2.0, angle=40, brightness=1.1, grow=1.2, front=-2.0, name=f"{self.name}-splat", importance=5)
             elif self.name == "shadow":  # and a cloud that blooms behind them
@@ -459,12 +459,12 @@ class Element:
         elif self.name == "water":
             s.geyser(t, _over(ground, 0, -size * 0.1), size * 1.35, size * 0.36, 1.7, power, p)
             if "water" not in s.set:
-                self.pour(t, ground, "crown", size * 0.95)
+                self.pour(t, ground, "crown", min(size * 0.75, 32))
             s.splash(t + 0.05, ground, size * 1.5, size * 0.55, 1.4, 1.2 * power, p)
             s.splash(t + 1.5, ground, size * 1.0, size * 0.25, 0.9, 0.8 * power, p)
         elif self.name in ("blood", "poison"):
             s.film(t, 1.05, where, self.splat(1.05, 3), size * 2.1, angle=20, brightness=1.15, grow=1.25, front=-3.5)
-            self.pour(t + 0.02, ground, "crown", size)
+            self.pour(t + 0.02, ground, "crown", min(size * 0.72, 30))
             s.splash(t + 0.03, ground, size * 1.25, size * 0.62, 1.5, power, p, wet=self._ramp())
             for i, a in enumerate((-64, -28, 8, 41, 72)):  # ropes of it that are flung up, hang and fall
                 q = math.radians(a)
