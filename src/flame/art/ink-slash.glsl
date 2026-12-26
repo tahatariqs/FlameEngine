@@ -3,7 +3,8 @@ uniform float thick; // = 0.24
 uniform float black; // = 1.0
 uniform float bend; // = 0.62
 uniform float splash; // = 1.0
-vec4 paint(vec2 uv, vec2 p){
+uniform float flip; // = 0.0
+vec4 paint(vec2 uv, vec2 p){ if(flip>.5){ uv.x=1.-uv.x; p.x=-p.x; }
   float R=mix(2.6,.80,bend), top=.46; vec2 c=vec2(0.,top-R); vec2 q=p-c; float r=length(q), a=atan(q.x,q.y);
   float half_=asin(min(.97,.90/R)); float u=a/half_*.5+.5; // 0 tail, 1 head
   float run=T<.0001?1.:1.-pow(1.-clamp(T/.26,0.,1.),3.); float gone=pow(clamp((T-.28)/.72,0.,1.),1.5);

@@ -1,4 +1,5 @@
-// The burning edge of a tear or a hole, for a strip along its outline: a thin white wound (v = 0) that swells and dies away, with torn hooks and splinters licking outward (v = 1). wraps: u
+// The burning edge of a tear or a hole, for a strip along its outline: a thin white wound (v = 0) that swells and dies away, with torn hooks and splinters licking outward (v = 1).
+// wraps: u
 uniform float hooks; // = 22.0
 uniform float heat; // = 1.0
 float ink(vec2 uv, vec2 p){

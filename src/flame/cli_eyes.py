@@ -83,7 +83,7 @@ def paint_cmd(a):
     from . import paint
     p = Project.find(Path(a.project or "."))
     lib = {f.stem: f for f in sorted(paint.LIBRARY.glob("*.glsl"))}
-    about = lambda f: next((x[2:].strip() for x in f.read_text("utf-8").splitlines() if x.startswith("//")), "")
+    about = lambda f: next((x[2:].strip() for x in f.read_text("utf-8").splitlines() if x.startswith("//") and not x[2:].strip().startswith("wraps:")), "")
     if not a.names:
         return Result("paint", data={"paintings": {n: about(f) for n, f in lib.items()}}, text=[f"  {n:14} {about(f)}" for n, f in lib.items()] + ["", "flame paint <name> ... draws them. Copy one from " + rel(paint.LIBRARY) + " to art/ in your project to change it."])
     pal, tiles = a.palette.split(","), []

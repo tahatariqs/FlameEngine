@@ -186,15 +186,19 @@ def chosen(moments: list[dict], swings: int = 9) -> list[dict]:
             continue  # the hand that swings a burning blade needs no trail of its own
         elif m["with"] == "blade" and not m.get("blow") and far(m) < 8:
             continue  # a blade that is only lifted
-        elif m["with"] == "blade" and m["power"] >= (0.55 if m.get("burning") else 0.95) or m.get("blow") and m["power"] >= 0.6:
+        elif m["with"] == "blade" and m["power"] >= (0.55 if m.get("burning") or m.get("element") else 0.95) or m.get("blow") and m["power"] >= 0.6:
             sw.append(m)
     sw = sorted(sw, key=lambda m: -(m["power"] + (1 if m["with"] == "blade" else 0)))[:swings]
     return sorted(out + sw, key=lambda m: m["t"])
 
 
-def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: dict | None = None, swings: int = 9) -> list[dict]:
+def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: dict | None = None, swings: int = 9, elements: dict | None = None) -> list[dict]:
     """Puts an effect on every moment that deserves one and gives back which ones got it. `colors` changes "dust", "trail", "hit" or "sparks";
-    `styles` = {kind: function(scene, moment, colors)} makes a kind your own, {kind: None} leaves it out."""
+    `styles` = {kind: function(scene, moment, colors)} makes a kind your own, {kind: None} leaves it out. `elements` = {who: "fire"} lets the
+    blows of that fighter answer in an element (see flame.elements)."""
+    from . import elements as E
+    power = {who: E.Element(s, *([e] if isinstance(e, str) else e)) for who, e in (elements or {}).items() if e}
+    moments = [{**m, "element": power[m["who"]].name} if m.get("who") in power else m for m in moments]
     c, how, got = {**QUIET, **(colors or {})}, {**BLOCKS, **(styles or {})}, []
     names, dust, threads = set(s.marks), [], [m for m in moments if m["kind"] == "thread" and m["t"] < s.seconds - 0.05]
     if threads and how.get("thread", _threads):
@@ -219,7 +223,8 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
         if len(s.marks) < 60 and name != "scar":
             s.mark(name, m["t"])
         n = len(s.layers)
-        f(s, m, c)
+        if m.get("burning") or not m.get("element") or m["kind"] in (styles or {}) or not E.answer(power[m["who"]], m):
+            f(s, m, c)
         for l in s.layers[n:]:
             if l.get("lightInfluence") == 0.25 and m["kind"] != "blast":  # dust in a fight has the light of the place, or it shines at night
                 l["lightInfluence"] = 0.85

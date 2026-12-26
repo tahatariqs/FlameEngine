@@ -150,7 +150,7 @@ def simulate(kind: str, count: int, seed: int, n: int = 192, wild: float = 1.0, 
             else:
                 push = (stir[0] * 0.8 * wild, stir[1] * 0.8 * wild)
         elif kind == "swirl":
-            d, a = np.hypot(f.x, f.y) + 1e-4, np.arctan2(f.y, f.x)
+            d = np.hypot(f.x, f.y) + 1e-4
             want = 2.6 * power * np.exp(-((d - 0.42) / 0.30) ** 2)
             tx, ty = -f.y / d, f.x / d
             push = (6 * (want * tx - f.u) - 3.4 * f.x * want + (stir[0] + fine[0]) * 3 * wild, 6 * (want * ty + f.v) - 3.4 * f.y * want + (stir[1] + fine[1]) * 3 * wild)

@@ -1,4 +1,5 @@
-// A long ribbon of light for a strand or a river: a few silk-fine threads that cross each other, glow between them, beads of light that race along. wraps: u
+// A long ribbon of light for a strand or a river: a few silk-fine threads that cross each other, glow between them, beads of light that race along.
+// wraps: u
 uniform float threads; // = 6.0
 uniform float haze; // = 0.35
 float ink(vec2 uv, vec2 p){

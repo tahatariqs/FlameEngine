@@ -1,4 +1,5 @@
-// A root or tendril that burns from inside, for a strand: white-hot veins under a dark split bark, knots, small side shoots. wraps: u
+// A root or tendril that burns from inside, for a strand: white-hot veins under a dark split bark, knots, small side shoots.
+// wraps: u
 uniform float bark; // = 0.6
 vec4 paint(vec2 uv, vec2 p){
   float y=p.y; float wob=.12*sin(TAU*uv.x)+.07*sin(TAU*(3.*uv.x+.3)); float knot=.10*pow(.5+.5*sin(TAU*(2.*uv.x+.2)),4.); float w=.50+knot+.10*noise(vec2(uv.x*10.,2.),10.); float d=abs(y-wob); float in_=cut(w-d,0.);

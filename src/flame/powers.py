@@ -10,6 +10,13 @@ from .rng import stream
 
 
 class Powers:
+    def element(self, name: str, palette=None):
+        """What a power is made of: "fire", "water", "blood", "lightning", "ice", "shadow", "wind", "light", "poison" or "blossom" (or any words that
+        name one). The element knows how to `cut(at, where, size, angle)`, `hit(at, where)`, `charge(at, seconds, who)`, `throw(at, a, b)`,
+        `trail(at, path)` and `finish(at, where)`, all in its own moving art. `palette` recolours it: `s.element("fire", "violet")`."""
+        from .elements import Element
+        return Element(self, name, palette)
+
     # ==== fluids ======================================================================================================
     def fluid(self, kind="burst", palette=None, size=1024, grid=4, seconds=0.9, seed=3, look="auto", steps=0, wild=1.0, power=1.0) -> str:
         """A real fluid simulation as a moving picture (a flipbook for `add`, `card` or a stream): "burst" an explosion that rolls and tears open,
@@ -58,13 +65,13 @@ class Powers:
         return made
 
     # ==== moving pictures =============================================================================================
-    def film(self, at, seconds, where, art, size=20, angle=0.0, face=True, turn=(0, 0, 0), brightness=1.0, blend="alpha", loops=1.0, opacity=None, grow=1.12, front=0.0, move=None, name="film", **k) -> str:
-        """An animated painting in the world, as big as you like: any flipbook of `fluid` or `flipbook` plays on it once (or `loops` times). It faces
+    def film(self, at, seconds, where, art, size=20, angle=0.0, face=True, turn=(0, 0, 0), brightness=1.0, blend="alpha", loops=1.0, begin=0.0, opacity=None, grow=1.12, front=0.0, move=None, name="film", **k) -> str:
+        """An animated painting in the world, as big as you like: any flipbook of `fluid` or `flipbook` plays on it once (or `loops` times, or from `begin`, 0..1). It faces
         the camera, or lies in the scene with `face=False` and `turn`. `front` pulls it toward the viewer. For slashes, explosions, ink, portals."""
         T = seconds
         w, h = (size, size) if isinstance(size, (int, float)) else size
         return self.add("card", at, T, where, name, asset=art, faceCamera=face or None, rotation=list(turn) if any(turn) else None, blend=blend, size=[[0, [round(w, 3), round(h, 3)], "ease-out"], [T, [round(w * grow, 3), round(h * grow, 3)]]],
-                        spin=angle, brightness=brightness, opacity=opacity or [[0, 1], [T - min(0.05, T * 0.2), 1], [T, 0]], zOffset=front or None, play=None if loops == 1 else [[0, 0, "linear"], [T, loops]], move=move, **k)
+                        spin=angle, brightness=brightness, opacity=opacity or [[0, 1], [T - min(0.05, T * 0.2), 1], [T, 0]], zOffset=front or None, play=None if loops == 1 and not begin else [[0, begin, "linear"], [T, loops]], move=move, **k)
 
     # ==== fluids as blocks ============================================================================================
     def fire(self, at, seconds, where, size=8, palette="ember", power=1.0, wide=1.0, lean=0.0, steps=0, seed=3) -> None:
@@ -333,10 +340,10 @@ class Powers:
         lets it run the other way, `turn` lays it in the scene instead of facing the camera. Lay two or three over each other at odd angles."""
         p, t, S = self.palette(palette or self.pal), self.time(at), size
         r = stream(self.seed, "ink-slash", str(len(self.layers)))
-        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=int(r.integers(1, 5)), bend=bend, thick=thick)
+        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=int(r.integers(1, 5)), bend=bend, thick=thick, flip=int(flip))
         a, w = math.radians(angle), -1 if flip else 1
         seat = _up_by(where, (math.sin(a) * S * 0.20, -math.cos(a) * S * 0.20, 0)) if turn is None else where  # the painted arc lies above the middle of its picture; the cut goes through the place you named
-        self.add("card", t, seconds, seat, "ink-slash", asset=art, faceCamera=True if turn is None else None, rotation=list(turn) if turn is not None else None, blend="alpha", size=[[0, [w * S * 0.94, S * 0.94], "expo-out"], [seconds, [w * S * 1.12, S * 1.12]]], spin=[[0, angle - 9 * w, "expo-out"], [seconds * 0.4, angle], [seconds, angle + 3]],
+        self.add("card", t, seconds, seat, "ink-slash", asset=art, faceCamera=True if turn is None else None, rotation=list(turn) if turn is not None else None, blend="alpha", size=[[0, [S * 0.94, S * 0.94], "expo-out"], [seconds, [S * 1.12, S * 1.12]]], spin=[[0, angle - 9 * w, "expo-out"], [seconds * 0.4, angle], [seconds, angle + 3]],
                  brightness=[[0, 2.6 * power], [seconds * 0.35, 1.5 * power], [seconds, 1.0]], opacity=1, zOffset=front, importance=9, flash=True)
         mid = where
         self.glow(t, seconds * 0.7, mid, S * 1.0, p.main, 0.8 * power, 0.5, [[0, [S * 0.7, S * 0.7]], [0.06, [S * 1.35, S * 1.35]], [seconds * 0.7, [S * 1.1, S * 1.1]]], behind=3)
