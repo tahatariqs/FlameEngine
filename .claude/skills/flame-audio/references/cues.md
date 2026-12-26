@@ -1,6 +1,6 @@
 # What you see, what to call
 
-Look things up here while writing the cue sheet. Everything takes `gain` (dB), `pan` (-1 left to 1 right), `name` and `end` (the second at which it is over). `flame audio blocks <name>` shows the rest.
+Look things up here while writing the cue sheet. Everything takes `gain` (dB), `pan` (-1 left to 1 right; both may be curves, `[[seconds, value], ...]`, counted from the block's own `at`), `name` and `end` (the second at which it is over). `flame audio blocks <name>` shows the rest.
 
 | On screen | Call | Notes |
 |---|---|---|
@@ -18,6 +18,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | beam, breath of fire | `beam(start, seconds, mood=)`, `ignite(at)` | |
 | projectile | `flight(start, hit, mood=)` then a hit | |
 | blaster, bolt, energy shot | `shot(at, mood=, size)` | a volley: one each, size and side a little different |
+| an energy blast out of the hands, a big ki shot | `energy_blast(at, mood=, size, charge=)` | gathers, a breath, then all of it at once; `at` is when it leaves. `beam` for one that stays on |
 | power gathering | `charge(start, until, mood=, size)` | the release goes at `until` |
 | spell goes off without smoke | `burst(at, mood=, size)` | |
 | glowing blade, shield, aura, crystal | `aura(start, seconds, mood=)` | very quiet, always there |

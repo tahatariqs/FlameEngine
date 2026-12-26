@@ -29,6 +29,16 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 - **Do what they name, exactly.** "The people should go woahhh" is `s.say(t, "woahhhh", who="people")`. Go through their words before you finish; a missed one is the first thing they notice.
 - When they name another game's sound, make your own with the same feeling. Never copy the original.
 
+## One sound for the game, no clip
+
+"Make me a punch, a sword and an explosion" is one script each, not a scene. `flame audio start heavy-punch --ask "their words"` begins with the right block. Then:
+
+- **Name the blow `hit`** and give it only the lead-in it needs: 0.1 to 0.3 s for a swing, 0.6 s for a power that gathers. The game plays the whole file with the animation, or `{ from = "hit" }` when a hitbox found the hit.
+- **No bed, no wind, `space="outdoor"` or a small one.** It plays a hundred times over the game's own places.
+- **Build it out of two or three blocks, then move the parts.** `flame audio blocks punch` lists the parts of a block; `s.level("punch/smack", 3)` is quicker and better than new layers on top. Reach for `s.layer` when the picture shows a hole.
+- **Heavy is not loud.** A second, deeper hit 0.07 s after the first, a blink of silence before it (`s.hush(hit - 0.04, 0.04)`), and body at 300 Hz to 2 kHz that a phone can play.
+- `flame audio make a b c` builds several at once; `flame audio check <id>` tells the details of one.
+
 ## What makes it hit
 
 - **Build, breath, hit, tail.** `s.charge(start, until)` gathers and leaves a breath of silence in *everything*; put the hit at `until`, and give small charges `hush=0`: the whole sound stopping four times is a broken cable. No charge? `s.hush(hit - 0.2, 0.2)`; `keep="click"` lets one small sound through it. A hit out of silence is twice as big.

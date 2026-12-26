@@ -277,7 +277,7 @@ def recognised(d: dict, stems: Stems, wet=lambda x: x, limit: int = 40) -> dict[
     return out
 
 
-SNAPS = {"arc", "zap", "bolt", "fire", "crack", "thunder", "fracture", "rubble", "shatter", "drops", "clockwork", "click", "loot", "step", "engine", "motor", "scrape"}
+SNAPS = {"arc", "zap", "bolt", "fire", "crack", "thunder", "fracture", "rubble", "shatter", "drops", "clockwork", "click", "loot", "step", "engine", "motor", "scrape", "real", "surge", "aura", "charge", "sparkle", "gristle", "clash", "strike", "drop"}
 
 
 def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
@@ -301,9 +301,13 @@ def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
             back = abs(m[min(j + 3, len(m) - 1)] - m[max(j - 4, 0)]) < 0.25 * bend[j]
             clicks.append((j / RATE, back and bend[j] > 6 * lone))  # a broken sample is gone at once, a spark rings on
     snaps = [(moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9)) for l in d.get("layers") or [] if l.get("source") in SNAPS and not l.get("mute")]
-    clicks = [c for c, lone in clicks if lone or not any(a - 0.02 < c < b + 0.3 for a, b in snaps)]  # sparks and embers are meant to snap
+    edges = [(l["name"], at) for l in d.get("layers") or [] if not l.get("mute") for at in (moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9))]
+    edges += [("a hush", at) for mo in d.get("moments") or [] if mo.get("do") == "hush" for at in (moment_at(mo, d), moment_at(mo, d) + mo.get("seconds", 0.2))]
+    clicks = [c for c, lone in clicks if not any(a - 0.02 < c < b + 0.3 for a, b in snaps) or (lone and any(abs(at - c) < 0.012 for _, at in edges))]  # sparks and embers are meant to snap
+    whose = list(dict.fromkeys(name for c in clicks for name, at in edges if abs(at - c) < 0.012))
     if clicks and len(clicks) < 12 * len(m) / RATE:  # more than that is no fault, it is a tone with an edge
-        out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s.", "A layer starts or stops mid-wave: give it fade=(0.005, 0.02)."))
+        out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s." + (" What starts or stops right there: " + ", ".join(whose[:4]) + "." if whose else " Nothing starts or stops there, so it sits inside a layer."),
+                        "Give that layer fade=(0.005, 0.02)." if whose else "flame audio render <id> --stems writes every layer by itself, so you can see which one it is; then s.take(name, n) or a lowpass in its chain."))
     quiet = np.array([level[i:i + 12].max() for i in range(0, max(1, n - 12), 6)]) < max(level.max() * 10 ** (-55 / 20), 1e-5)
     hush = [(moment_at(mo, d), moment_at(mo, d) + mo.get("seconds", 0.2)) for mo in d.get("moments") or [] if mo.get("do") == "hush"]
     loud = np.flatnonzero(~quiet)

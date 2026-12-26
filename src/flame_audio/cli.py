@@ -187,7 +187,7 @@ def _several(s: Studio, ids: list[str], a) -> Result:
         r.text.append(told[0] + (f"  ({len(told) - 1} notes, told above and in its report.json)" if len(told) > 1 else ""))
     if failed:
         r.status = "failed"
-        r.text.append(f"Not made: {', '.join(failed)}. The reasons are below.")
+        r.text.append(f"Not made: {', '.join(failed)}. The reasons stand above, under each name.")
     r.next_action = f"flame audio make {(failed or ids)[0]}"
     return r
 
@@ -377,11 +377,14 @@ def takes_cmd(a):
     fine = {k for l in mine for k in src[l["source"]]["like"]} | check.DULL
     for f in (("Animal", "Wild animals", "Domestic animals, pets", "Roar", "Bird", "Dog"), ("Water", "Liquid", "Splash, splatter", "Ocean"), ("Music", "Musical instrument", "Bell", "Chime"), ("Vehicle", "Engine"), ("Explosion", "Boom"), ("Human voice", "Speech", "Shout", "Screaming")):
         fine |= set(f) if fine & set(f[2:] or f) else set()  # a lion that is also heard as an animal is no mistake
-    rest = render.render({**d, "moments": [], "layers": [l for l in d["layers"] if l not in mine]}, s.root, s.cache, keep=True)["stems"] if len(mine) < len(d["layers"]) else None
+    alone = len(mine) == len(d["layers"])
+    names_mine = {l["name"] for l in mine}
     first = min(recipe.moment(l.get("at", 0), d.get("events") or {}, l["name"]) for l in mine)
     got = []
-    for i in range(1, a.count + 1):
-        one = {**d, "moments": [], "layers": retake(mine, d.get("seed", 1), i)}
+    now_ = next((i for i in range(1, 200) if [l["seed"] for l in retake(mine, d.get("seed", 1), i)] == [l.get("seed") for l in mine]), 0)  # 0: the dice it was born with
+    for i in dict.fromkeys([now_, *range(1, a.count + 1)]):
+        new = {l["name"]: l for l in (mine if i == now_ else retake(mine, d.get("seed", 1), i))}
+        one = {**d, "moments": [], "layers": list(new.values())}
         done = render.render(one, s.root, s.cache, keep=True)
         x, last = done["mix"], max(at + len(y) for at, y in done["stems"].parts.values()) / RATE
 
@@ -391,13 +394,13 @@ def takes_cmd(a):
             m = sc[now].max(0) if now.any() else sc.max(0)
             return m, max((float(m[names.index(k)]) for k in want), default=0.0)
         m, good = heard(x)
-        among = heard(done["stems"].sum() + rest.sum())[1] if rest else good  # a take that is sure of itself alone may still drown in this scene
+        among = good if alone and not d.get("moments") else heard(render.render({**d, "layers": [new.get(l["name"], l) if l["name"] in names_mine else l for l in d["layers"]]}, s.root, s.cache)["mix"])[1]  # the whole sound exactly as it would be made: a take that is sure of itself alone may still drown in it
         k, wrong = next(((names[j], float(m[j])) for j in np.argsort(-m) if names[j] not in fine), ("nothing", 0.0))
-        got.append({"take": i, "is": round(good, 2), "inTheMix": round(among, 2), "takenFor": k, "wrong": round(wrong, 2), "file": str(write(s.out(a.id) / "takes" / f"{a.name.replace('/', '-')}-{i}.wav", x))})
+        got.append({"take": i, "now": i == now_, "is": round(good, 2), "inTheMix": round(among, 2), "takenFor": k, "wrong": round(wrong, 2), "file": str(write(s.out(a.id) / "takes" / f"{a.name.replace('/', '-')}-{i}.wav", x))})
     got.sort(key=lambda g: g["wrong"] - g["is"] - 1.5 * g["inTheMix"])
     r = Result("audio takes", data={"wanted": want, "takes": got}, outputs=[rel(Path(got[0]["file"]).parent)])
-    r.text = [f"{a.name}, {len(got)} takes, best first. How surely it is heard as {' or '.join(want[:2]) or 'itself'}:"] + [f"  take {g['take']:2}  alone {g['is']:.2f}  in the mix {g['inTheMix']:.2f}  mistaken for {g['takenFor']} {g['wrong']:.2f}" for g in got]
-    r.text.append(f'Use one: s.take("{a.name}", {got[0]["take"]}) anywhere after the line that adds it. Differences under 0.1 mean nothing.')
+    r.text = [f"{a.name}, {len(got)} takes, best first. How surely it is heard as {' or '.join(want[:2]) or 'itself'}:"] + [f"  {'as it is' if g['take'] == now_ else 'take ' + format(g['take'], '3')}  alone {g['is']:.2f}  in the mix {g['inTheMix']:.2f}  mistaken for {g['takenFor']} {g['wrong']:.2f}" for g in got]
+    r.text.append(("What you have is already the best of these. " if got[0]["take"] == now_ else f'Use one: s.take("{a.name}", {got[0]["take"]}) anywhere after the line that adds it. ') + "Differences under 0.1 mean nothing.")
     return r
 
 
