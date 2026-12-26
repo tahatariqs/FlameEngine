@@ -31,7 +31,7 @@ CALLS = {
     "ray": lambda s: s.ray(1, 0.8, (0, 4, -2), (0, 4, -40), charge=0.6), "aura": lambda s: s.aura(0.5, 1.5), "strike": lambda s: s.strike(1, AT), "frost": lambda s: s.frost(1, 1.5, AT), "encase": lambda s: s.encase(s.victim("cold", UP), 0.8, 1.6), "chasm": lambda s: s.chasm(1, (0, -6), (3, -40), 8, line="#FFC860"), "meteor": lambda s: s.meteor(1.2, AT), "tornado": lambda s: s.tornado(0, 2, AT), "geyser": lambda s: s.geyser(0.4, AT), "spot": lambda s: s.star(1, s.spot(UP, 1)),
     "shatter": lambda s: s.shatter(1, s.asset("seal-relief"), UP, turn=(90, 0, 0), since=0.2),
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
-    "hydra": None, "roar": None, "sculpt": None, "data": None, "save": None,
+    "hydra": None, "perform": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
 

@@ -103,7 +103,7 @@ def _far(pts: np.ndarray) -> float:
     return float((pts.max(0) - pts.min(0)).max())
 
 
-def draw(f: Film, t: float, view="front", w=320, h=320, arc: float = 0.0, stage="dusk", over=1, frame=None) -> np.ndarray:
+def draw(f: Film, t: float, view="front", w=320, h=320, arc: float = 0.0, stage="dusk", over=1, frame=None, soft=False) -> np.ndarray:
     turn, up = VIEWS[view] if isinstance(view, str) else view
     pts = f.frame() if frame is None else frame
     a, e = math.radians(turn), math.radians(up)
@@ -123,7 +123,13 @@ def draw(f: Film, t: float, view="front", w=320, h=320, arc: float = 0.0, stage=
     cam = look_at(eye, c)
     cv = Canvas(w * over, h * over, cam, fov, stage)
     if k not in f.still:
-        cv.background(0.0)
+        if soft:  # a camera that moves needs a new floor for every picture, and half the detail is plenty for one that rushes by
+            far_ = Canvas((w * over + 1) // 2, (h * over + 1) // 2, cam, fov, stage)
+            far_.background(0.0)
+            big = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1)[:h * over, :w * over]
+            cv.img, cv.z = big(far_.img).copy(), big(far_.z).copy()
+        else:
+            cv.background(0.0)
         f.still = {q: v for q, v in list(f.still.items())[-3:]} | {k: (cv.img.copy(), cv.z.copy())}
     cv.img, cv.z = (x.copy() for x in f.still[k])
     P = f.parts(t)
@@ -195,25 +201,36 @@ def sheet(f: Film, out: Path, n: int = 0, views=("front", "side"), size: int = 3
     return out
 
 
+def _best_second(f: Film) -> tuple[float, float]:
+    """The stretch round the last blow, landing or release; without one, round the fastest hand."""
+    if f.seconds <= 1.7:
+        return 0.0, f.seconds
+    at = [m["t"] for m in f.clip["markers"] if m["id"].split("-")[0] in ("hit", "cast", "release", "floor", "land", "drawn", "strike")]
+    n = 60
+    mid = at[-1] if at else f.seconds * max(range(1, n), key=lambda i: np.linalg.norm(f.tip(f.seconds * i / n) - f.tip(f.seconds * (i - 1) / n))) / n
+    a = min(max(0.0, mid - 0.7), f.seconds - 1.4)
+    return a, a + 1.4
+
+
 def _strip(job) -> list[bytes]:
     """Some frames of a film, ready to be written. Runs in a process of its own."""
     f, times, views, w0, h, w, stage, title, wide = job
     out, whole = [], f.frame()
     for t, label in times:
-        fr = whole if wide <= 11 else f.near(t, min(6.5, wide * 0.42), 0.3)
-        row = np.concatenate([draw(f, t, v, w0, h, arc=0.12, stage=stage, frame=fr) for v in views], 1)
+        fr = whole if wide <= 11 else f.near(t, min(5.2, wide * 0.42), 0.3)
+        row = np.concatenate([draw(f, t, v, w0, h, arc=0.12, stage=stage, frame=fr, soft=wide > 11) for v in views], 1)
         if row.shape[1] < w:
             row = np.pad(row, ((0, 0), (0, w - row.shape[1]), (0, 0)))
         im = Image.fromarray(row)
         d = ImageDraw.Draw(im)
-        d.text((24, 20), title, fill=(255, 255, 255), font=_font(26))
-        d.text((24, 54), label, fill=(200, 206, 220), font=_font(18))
+        d.text((24, 20), title, fill=(20, 26, 40), font=_font(26))
+        d.text((24, 54), label, fill=(40, 50, 70), font=_font(18))
         out.append(np.asarray(im).tobytes())
     return out
 
 
-def film(f: Film, out: Path, title: str = "", w=1280, h=720, fps=60, views=("front", "side"), plays=((1.0, 2), (0.25, 1)), stage="dusk") -> Path:
-    """An .mp4 for a phone: at full speed, then slowly, from two sides."""
+def film(f: Film, out: Path, title: str = "", w=1280, h=720, fps=60, views=("front", "side"), plays=((1.0, 2), (0.25, 1)), stage="day") -> Path:
+    """An .mp4 for a phone, from two sides: at full speed, then slowly the moment that matters most."""
     exe = shutil.which("ffmpeg")
     if not exe:
         raise FlameError("ffmpeg is needed to make a film.", "missing-tool", fix="flame setup, or make pictures only: flame motion make ID --no-film")
@@ -222,9 +239,10 @@ def film(f: Film, out: Path, title: str = "", w=1280, h=720, fps=60, views=("fro
     for speed, times in plays:
         if f.loop:
             times = max(1, math.ceil((2.4 if speed == 1 else 1.0) / f.seconds)) if times else 0
-        n = max(1, round(f.seconds / speed * fps)) + (0 if f.loop else round(fps * 0.35))
+        a, b = (0.0, f.seconds) if speed == 1 or f.loop else _best_second(f)
+        n = max(1, round((b - a) / speed * fps)) + (0 if f.loop else round(fps * 0.35))
         held = 1 if speed > 0.6 else 2  # slow parts do not need sixty different pictures a second
-        order += [(round(min(f.seconds, i // held * held / fps * speed), 4), speed) for _ in range(times) for i in range(n)]
+        order += [(round(min(b, a + i // held * held / fps * speed), 4), speed) for _ in range(times) for i in range(n)]
     todo = [(t, v, f"{t:4.2f} s" + ("" if v == 1 else f"   {v:g}x speed")) for t, v in sorted(set(order), key=lambda q: (-q[1], q[0]))]
     size = 12
     f.still, f.poses = {}, {}
