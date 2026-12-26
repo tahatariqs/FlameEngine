@@ -120,8 +120,10 @@ def starter(id: str, title: str, ask: str) -> str:
     if "hydra" in blocks:
         L.append('s.hydra("beast", grow, 8.4 - grow, (X, 0, Z - 30), heads=3, height=52)')
     elif "creature" in blocks:
-        L.append('s.swarm(grow, 8.4 - grow, (0, 0, 0), [(0, "burst"), (0.5, points.dragon([(-40, 8, -60), (-10, 26, -50), (14, 16, -34), (30, 24, -50), (10, 34, -64), (-24, 22, -52)], length=70, fat=3.2), {"seconds": 0.9, "order": "head"})], 2200, travel=[[0, 0], [8.4 - grow, 130]])')
-        L[1] = "from flame import points\nfrom flame.kit import Scene"
+        L += ["# It comes out of the dark behind, circles over them, dives into the target exactly on the hit and rises again. `travel` = studs along the path.",
+              "way = [(-90, -20, -120), (-60, 22, -100), (-18, 40, -78), (26, 38, -66), (44, 24, -48), (30, 12, -34), (X, 6, Z), (-24, 16, -40), (-52, 40, -66), (-30, 58, -92), (30, 60, -110), (90, 70, -130)]",
+              f's.creature("beast", 8.4 - gather, way, [[0, 30], [grow - gather, 118, "ease-out"], [quiet - gather, 172, "ease-in-out"], [hit - gather + 0.04, 236, "expo-in"], [5.2, 330, "ease-out"], [8.4 - gather, 372]],',
+              f'           jaw=[[0, 8], [quiet - gather - 0.2, 14], [hit - gather - 0.08, 62, "back-out"], [hit - gather + 0.5, 12]], at=gather, scale=1.35, length=104, colors={pal})']
     elif "swarm" in blocks:
         L.append('s.swarm(grow, quiet - grow + 0.4, (X, 11, Z), [(0, "galaxy"), (0.7, "wings"), (quiet - grow + 0.1, "burst")], 1600)')
     if "meteor" in blocks:
@@ -141,6 +143,8 @@ def starter(id: str, title: str, ask: str) -> str:
     L += ["power.finish(hit, C, 38)   # drawn impact frame, crossed cuts, burst, crater, ring, and what goes on burning"]
     if "dissolve" in blocks:
         L.append('s.dissolve(hit + 0.9, "target", 2.4)   # they come apart into light')
+    else:
+        L.append('s.move("target", hit + 0.12, [(0, (0, 0, 0)), (0.10, (0.6, 1.5, -3), "expo-out"), (0.9, (9, 13, -46), "ease-out"), (1.7, (15, -2, -78), "ease-in")], turn=[(0, (0, 0, 0)), (1.7, (-420, 60, 200), "ease-out")])   # the blow throws them out of the picture')
     L += ["", "# 5. The camera is part of the move: low, close, turning, one hard cut at the hit, then low behind them, with what is left burning in front of them.",
           "s.shot(0, (-14, 2.6, 7), (-4, 5, -8), 50, 4)", 's.shot(grow, (-7, 2.4, 9), (-1, 7, -16), 58, -3, "ease-in-out")', 's.shot(quiet, (-1.5, 2.6, 7), (-1, 7, -26), 50, 4, "ease-in-out")',
           "s.cut(hit + 0.02, (-1, 2.4, 9), (0, 10, -30), 66, -5)", 's.shot(hit + 0.9, (-2, 3.6, 11), (0, 9, -30), 60, 0, "ease-out")',
