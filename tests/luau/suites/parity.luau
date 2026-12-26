@@ -124,6 +124,31 @@ return function(o)
 						end
 					end
 				end
+				if row.runs then
+					local out = { p = {}, w = {}, o = {}, u = {} }
+					local n = Choreo.strand(l, t, FRAME.Position, V3.new(table.unpack(row.to)), out)
+					U.check(n == #row.runs, `{at}: {n} runs instead of {#row.runs}`)
+					for k, want in row.runs do
+						local first, flat, w, o, u = (k - 1) * (l.pieces + 1), {}, {}, {}, {}
+						for i = 1, #want.w do
+							local p = out.p[first + i]
+							table.insert(flat, p.X)
+							table.insert(flat, p.Y)
+							table.insert(flat, p.Z)
+							w[i], o[i], u[i] = out.w[first + i], out.o[first + i], out.u[first + i]
+						end
+						same(flat, want.p, 6e-3, `{at} thread {k}`)
+						same(w, want.w, 1e-3, `{at} thread {k} width`)
+						same(o, want.o, 1e-4, `{at} thread {k} opacity`)
+						same(u, want.u, 1e-4, `{at} thread {k} u`)
+					end
+				end
+				if row.drift then
+					for i, want in row.drift do
+						local d = Choreo.riverDrift(l, i - 1, (t - l.start) * (i - 1) / 4)
+						same({ d.X, d.Y, d.Z }, want, 2e-3, `{at} drift {i}`)
+					end
+				end
 				if row.u then
 					local out = { p = { {}, {} }, u = {} }
 					Choreo.ribbon(l, t, l.segments, l.across, out)

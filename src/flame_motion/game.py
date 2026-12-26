@@ -56,7 +56,8 @@ def piece(f: Fight, s: Shot) -> dict:
         out["problems"] += [(id, tuple(p)) for p in a.problems]
         out["short"] += [(id, q["chain"], round(q["at"], 3), round(q["miss"], 2)) for q in a.touches if q.get("miss", 0) > 0.45 and q["weight"] > 0.9]
     out["lines"] = [_line(s, q) for q in s.lines]
-    out["things"] = [_thing(q) for q in s.things]
+    out["things"] = [_thing(q) for q in s.things if not any(q is w for _, w in f.wreck)]  # what broke in an earlier shot is laid down once for the whole fight, see `_wreck`
+    out["days"] = [(round(t, 4), round(s.sun(t), 3)) for t in sorted({0.0, s.seconds, *(min(max(k[0], 0.0), s.seconds) for k in s.days)})] if s.days or s.sun(0.0) != 1 else []
     return out
 
 
@@ -68,7 +69,7 @@ def _slowed(s: Shot, p: dict) -> dict:
     first = lambda rows: [(o(r[0]), *r[1:]) for r in rows]
     for w in p["who"].values():
         w |= {k: first(w[k]) for k in ("poses", "road", "held")}
-    p |= {"camera": first(p["camera"]), "lights": first(p["lights"]), "shakes": [(o(t), k, n) for t, k, n in p["shakes"]], "things": [{**q, "keys": first(q["keys"])} for q in p["things"]],
+    p |= {"camera": first(p["camera"]), "lights": first(p["lights"]), "days": first(p["days"]), "shakes": [(o(t), k, n) for t, k, n in p["shakes"]], "things": [{**q, "keys": first(q["keys"])} for q in p["things"]],
           "lines": [{**q, **{k: o(q[k]) for k in ("from", "until", "since", "cut", "fire") if q[k] is not None}} for q in p["lines"]]}
     p["moments"] = [{**m, **{k: o(m[k]) for k in ("t", "until", "peak") if k in m}, **({"path": first(m["path"])} if "path" in m else {})} for m in p["moments"]]
     return p
@@ -283,6 +284,8 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
             d["bindings"].append({"id": names[key], "kind": "prop", "parent": e.get("who", "root"), "offset": e.get("offset") or e["at"], **({"part": e["part"]} if "part" in e else {})})
         return names[key]
 
+    _wreck(f, add)
+    spun = importlib.util.find_spec("flame.impacts") is not None and f.styles.get("thread", True) is not None  # Flame FX draws every thread itself, as a living one
     grips = set()
     for i, (s, p) in enumerate(zip(f.shots, P)):
         for id, w in p["who"].items():  # what is in the hand, as long as it is the same
@@ -303,7 +306,7 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
                         more = {"size": [[round(t - a, 5), r3((size[0], size[1], size[2] * k)), "constant"] for t, _, k in ks], "move": [[round(t - a, 5), r3((0, 0, -along * k)), "constant"] for t, _, k in ks]} if grows else {"size": r3((size[0], size[1], size[2] * k0)), "offset": r3((0, 0, -along * k0))}
                         add("shape", f"{id}-weapon-{i + 1}-{at + 1}-{j + 1}", s.start + a, s.start + b, binding=f"{id}-grip", shape="Block", material="Metal" if j == 0 else "SmoothPlastic", color=color, castShadow=True, **more)
                 at = z
-        for q in p["lines"]:
+        for q in p["lines"] if not spun else ():
             _thread(s, q, point, add, n)
         for q in p["things"]:
             n[0] += 1
@@ -313,10 +316,33 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
             add("path", f"{name}-way", s.start + a, s.start + b, binding=name, face=False, keys=[[round(t - a, 4), x, "linear"] for t, x, _ in K], turn=[[round(t - a, 4), e, "linear"] for t, _, e in K])
             for j, x in enumerate(q["boxes"]):
                 add("shape", f"{name}-{j + 1}", s.start + a, s.start + b, binding=name, shape="Block", material="SmoothPlastic", color=x["color"], size=x["size"], offset=x["at"], rotation=x["turn"], castShadow=True)
-        if p["lights"]:
-            ks = [[round(min(max(t, 0), s.length), 4), round(k, 3), "linear"] for t, k in p["lights"]]
+        if p["lights"] or p["days"]:
+            L, D = p["lights"] or [(0.0, 1.0)], p["days"] or [(0.0, 1.0)]
+            look = lambda K, t: float(np.interp(t, [k[0] for k in K], [k[1] for k in K]))
+            ks = [[round(t, 4), round(look(L, t) * (0.38 + 0.62 * look(D, t)), 3), "linear"] for t in sorted({min(max(k[0], 0.0), s.length) for k in [*L, *D]} | {0.0})]  # a game cannot switch off the sun of somebody's place, but the picture can go dark
             ks = [k for j, k in enumerate(ks) if not j or k[0] > ks[j - 1][0]]
             add("post", f"light-{i + 1}", s.start, s.start + s.length, exposure=ks)
+
+
+def _broken(f: Fight) -> dict:
+    """Parts of the set that break one day: {tag: seconds from the start of the fight}."""
+    return {g: s.start + s.to_film(t) for s in f.shots for t, g in s.broken}
+
+
+def _wreck(f: Fight, add) -> None:
+    """What can break is not part of the set model, which stays as it is: it stands there until it breaks, and what is left of it lies there from the end
+    of that shot to the end of the fight, or until somebody picks it up."""
+    when = _broken(f)
+    for i, p in enumerate(q for q in f.props if q.get("tag") in when):
+        add("shape", f"{slug(p['tag'])}-{i + 1}", 0.0, when[p["tag"]], binding="root", shape={"ball": "Ball", "post": "Cylinder"}.get(p.get("shape"), "Block"), material="Neon" if p.get("glow") else {"wood": "WoodPlanks", "metal": "Metal", "stone": "Slate", "glass": "Glass"}.get(p.get("made"), "SmoothPlastic"), color=p["color"], size=r3(p["size"]), offset=r3(p["position"]), rotation=r2(p["rotation"]), castShadow=True)
+    for i, (k, q) in enumerate(f.wreck):
+        x = _thing(q)
+        _, at, turn = x["keys"][0]
+        a = CF(tuple(at), euler_yxz(turn))
+        until = f.shots[q["taken"] - 1].start if q.get("taken") else f.seconds
+        for j, b in enumerate(x["boxes"]):
+            c = a * CF(tuple(b["at"]), euler_yxz(b["turn"]))
+            add("shape", f"left-{i + 1}-{j + 1}", f.shots[k - 1].start + f.shots[k - 1].length, until, binding="root", shape="Block", material="Wood" if q.get("made") == "wood" else "SmoothPlastic", color=b["color"], size=b["size"], offset=r3(c.p), rotation=r2(euler_of(c.r)), castShadow=True)
 
 
 def _thread(s: Shot, q: dict, point, add, n: list) -> None:
@@ -343,7 +369,8 @@ def _thread(s: Shot, q: dict, point, add, n: list) -> None:
 
 def set_model(f: Fight) -> str:
     """The set as an .rbxmx model of plain parts, its middle where the fight's `root` belongs."""
-    items = [(0, {"position": [0, 0, 0], "size": [0.2, 0.2, 0.2], "color": "#FFFFFF", "rotation": [0, 0, 0], "name": "Root", "clear": 1})] + [(i + 1, p) for i, p in enumerate(f.props)]
+    breaks = _broken(f) if importlib.util.find_spec("flame.impacts") is not None else {}  # Flame FX shows those until they break
+    items = [(0, {"position": [0, 0, 0], "size": [0.2, 0.2, 0.2], "color": "#FFFFFF", "rotation": [0, 0, 0], "name": "Root", "clear": 1})] + [(i + 1, p) for i, p in enumerate(q for q in f.props if q.get("tag") not in breaks)]
     made = {"wood": 512, "stone": 816, "concrete": 816, "metal": 1088, "steel": 1088, "grass": 1280, "carpet": 1312, "cloth": 1312, "glass": 1568, "ice": 1536, "sand": 1296, "tiles": 272, "gravel": 1392, "dirt": 1360, "mud": 1344}
     out = []
     for i, p in items:

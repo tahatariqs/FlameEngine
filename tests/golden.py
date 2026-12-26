@@ -44,6 +44,11 @@ def layer_rows(l: dict) -> list:
             for line in l["variants"][0]:
                 pts, w, grow = choreo.eval_bolt(line, choreo.bolt_frame(a, b), roll, reveal)
                 row["lines"].append({"p": F(pts), "w": F(w), "grow": round(grow, 6)})
+        elif k == "strand":
+            a, b = FRAME.p, FRAME.at((2, -9, 4))
+            row["to"], row["runs"] = F(b), [{x: F(r[x]) for x in ("p", "u", "w", "o")} for r in choreo.eval_strand(l, t, a, b)]
+        elif k == "river":
+            row["drift"] = [F(choreo.river_drift(l, i, (t - l["start"]) * i / 4)) for i in range(5)]
         elif k == "ribbon":
             P, UV = choreo.eval_ribbon(l, t)
             row["p"], row["u"] = [F(P[0]), F(P[1])], F(UV[0][:, 0, 0])

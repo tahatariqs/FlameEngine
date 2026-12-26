@@ -13,7 +13,7 @@ uniform mat4 u_vp; uniform vec3 u_eye; uniform float u_time; uniform vec4 u_clip
 uniform vec3 u_keyDir,u_keyCol,u_fillUp,u_fillDown,u_rimDir,u_rimCol,u_fogCol; uniform float u_fog,u_env;
 uniform int u_nl; uniform vec4 u_lp[16]; uniform vec4 u_lc[16];
 uniform vec3 u_skyTop,u_skyHor,u_skyGround,u_moonDir,u_moonCol,u_moonGlow,u_cloudCol,u_cloudLit; uniform float u_moonSize,u_stars,u_clouds,u_cloudT,u_cloudScale,u_horizonGlow,u_moonRim,u_moonHeat,u_painted;
-uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform float u_shadowOn,u_beyond,u_day;
+uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform float u_shadowOn,u_beyond,u_lift,u_least,u_day;
 vec3 lin(vec3 c){return pow(max(c,vec3(0)),vec3(2.2));}
 """
 
@@ -55,13 +55,15 @@ vec3 sky(vec3 d, float detail){
 """
 
 LIGHT = """
+float g_least=0.; /* how much of the main light somebody who acts gets even in the shadow of leaves */
+float lift(vec3 N){ return .05+u_lift*(1.-clamp(dot(N,u_keyDir),0.,1.)); } /* what the light only grazes is asked a little further out, or its own shadow lies on it in stripes */
 float shade(vec3 wp){
   if(u_shadowOn<.5)return 1.; vec4 q=u_shadowVP*vec4(wp,1); vec3 s=q.xyz/q.w*.5+.5; if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return u_beyond;
   float t=1./2048.,r=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(s.z-.0016,texture(u_shadow,s.xy+vec2(x,y)*t*1.4).r); vec2 e=abs(s.xy-.5)*2.; return mix(r/9.,u_beyond,smoothstep(.78,.98,max(e.x,e.y))); /* no hard line where the map ends */
 }
 struct Lit{vec3 d;vec3 s;};
 Lit light(vec3 wp,vec3 N,vec3 V,float gloss,float wrap){
-  Lit o; float sh=shade(wp+N*.05); float nl=clamp((dot(N,u_keyDir)+wrap)/(1.+wrap),0.,1.)*sh;
+  Lit o; float sh=max(g_least,shade(wp+N*lift(N))); float nl=clamp((dot(N,u_keyDir)+wrap)/(1.+wrap),0.,1.)*sh;
   o.d=u_keyCol*nl+mix(u_fillDown,u_fillUp,N.y*.5+.5); vec3 H=normalize(u_keyDir+V); float pw=mix(8.,160.,gloss*gloss);
   o.s=u_keyCol*pow(max(dot(N,H),0.),pw)*nl*(.3+3.*gloss);
   float rm=pow(1.-clamp(dot(N,V),0.,1.),2.6)*smoothstep(-.2,.7,dot(N,u_rimDir)); o.d+=u_rimCol*rm;
@@ -137,18 +139,23 @@ vec3 view(vec3 at,vec3 N,vec3 tint){
   if(u_day<1.){ float u=dot(at,T)+run*2.2,l=smoothstep(.10,.02,abs(fract(u/58.)-.5))*smoothstep(1.6,.2,abs(at.y-6.9)); vec3 rock=u_fillUp*(.10+.16*fbm3(vec2(u*.02,at.y*1.3))); c=mix(rock+vec3(1.,.55,.20)*l*2.4,c,u_day); } // in a tunnel: black rock, and its lamps that shoot past
   c+=u_fillUp*.6*pow(1.-into,4.); return c; }
 vec3 inked(vec3 base,vec3 N,vec3 V,float gloss){ // light falls in flat steps, and the side away from the camera keeps a bright rim
-  float sh=shade(wp+N*.05),nl=dot(N,u_keyDir); float q=(smoothstep(-.02,.04,nl)*.55+smoothstep(.45,.52,nl)*.45)*sh; vec3 c=base*(mix(u_fillDown,u_fillUp,N.y*.5+.5)+u_keyCol*q);
+  float sh=max(g_least,shade(wp+N*lift(N))),nl=dot(N,u_keyDir); float q=(smoothstep(-.02,.04,nl)*.55+smoothstep(.45,.52,nl)*.45)*sh; vec3 c=base*(mix(u_fillDown,u_fillUp,N.y*.5+.5)+u_keyCol*q);
   for(int i=0;i<u_nl;i++){vec3 D=u_lp[i].xyz-wp;float d=length(D),R=u_lp[i].w;if(d>=R)continue;float k=1.-d/R,f=max(dot(N,D/max(d,1e-3))*.75+.25,0.);k*=k;float z=k*f;z=.45*z+.55*k*(smoothstep(.22,.30,f)*.5+smoothstep(.62,.70,f)*.5);c+=(base+.015)*u_lc[i].rgb*z;}
   float g=1.-clamp(dot(N,V),0.,1.),toRim=smoothstep(-.10,.45,dot(N,u_rimDir)); c+=u_rimCol*smoothstep(.52,.64,g)*toRim*(.12+base*1.2);
   c+=u_keyCol*(.04+base)*smoothstep(.93,.95,dot(N,normalize(u_keyDir+V)))*sh*gloss*1.6; return c; }
 void main(){
-  if(dot(u_clip.xyz,wp)<u_clip.w)discard; int mat=int(par.y+.5);
+  int mat=int(par.y+.5);
+#ifndef SOLID
+  if(dot(u_clip.xyz,wp)<u_clip.w)discard;
   if(mat==17&&length(wp-u_eye)<2.6+1.2*h2(gl_FragCoord.xy))discard; // grass right before the lens gives way
-  vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.&&mat!=17&&mat!=15)N=-N; float seed=par.z;
+#endif
+  vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.&&mat!=17&&mat!=15)N=-N; float seed=par.z; if(par.x<0.&&par.x>-.5)g_least=u_least;
   vec4 tx=u_hasSkin==1?texture(u_skin,uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
+#ifndef SOLID
   if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(base); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
   if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=ignite(base)*(par.x<.002?1.:par.x);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }
+#endif
   if(u_hasSkin==1)base*=lin(tx.rgb);
   if(mat==18){ o=vec4(view(wp,N,base),1.); return; }
   if(mat==7){ // molten: a crust that splits over something white hot
@@ -157,7 +164,7 @@ void main(){
     c=base*L.d*.35+u_hot*heat; c=burn(c,clamp(heat*.35-.25,0.,1.6)); }
   else if(par.x>0.){ c=(u_hasSkin==1?ignite(base):base)*par.x; float f=pow(1.-clamp(dot(N,V),0.,1.),2.); c*=mix(1.,.72,f); }
   else if(mat==6){ // inked: light falls in flat steps, edges go dark, and the moonlit side keeps a bright rim
-    float sh=shade(wp+N*.05),nl=dot(N,u_keyDir); float q=(smoothstep(-.10,-.04,nl)*.40+smoothstep(.30,.36,nl)*.35+smoothstep(.70,.75,nl)*.35)*mix(.3,1.,sh);
+    float sh=max(g_least,shade(wp+N*lift(N))),nl=dot(N,u_keyDir); float q=(smoothstep(-.10,-.04,nl)*.40+smoothstep(.30,.36,nl)*.35+smoothstep(.70,.75,nl)*.35)*mix(.3,1.,sh);
     c=base*(mix(u_fillDown,u_fillUp,N.y*.5+.5)+u_keyCol*q);
     for(int i=0;i<u_nl;i++){vec3 D=u_lp[i].xyz-wp;float d=length(D),R=u_lp[i].w;if(d>=R)continue;float k=1.-d/R;k*=k*max(dot(N,D/max(d,1e-3))*.7+.3,0.);k=.35*k+.65*floor(k*4.+.5)/4.;c+=(base+.03)*u_lc[i].rgb*k;}
     float g=1.-clamp(dot(N,V),0.,1.),toRim=smoothstep(-.15,.35,dot(N,u_rimDir)); float rim=smoothstep(.60,.70,g)*toRim; c*=1.-.72*smoothstep(.78,.90,g)*(1.-toRim); c+=u_rimCol*rim*(.10+base*1.4);
@@ -186,6 +193,9 @@ void main(){
   o=vec4(fogged(c,wp)*a,a);
 }
 """
+
+# the same for what is solid all through: a pixel that never throws itself away need not be painted where something else stands in front
+SOLID_FS = MESH_FS.replace("#version 450\n", "#version 450\n#define SOLID\nlayout(early_fragment_tests) in;\n", 1)
 
 SHADOW_FS = "#version 450\nvoid main(){}"
 
@@ -369,7 +379,7 @@ void main(){
   if(side*u_op<n*1.35-.12)discard; // it ends in torn shapes, never in a straight wall or in dots
   float lip=0.; if(u_tear>0.){ vec3 way=u_face.xyz-u_eye; float far=length(way); way/=far; float along=dot(wp-u_eye,way); // a hole torn in the curtain between the eye and a creature's face
     if(along<far+u_face.w*.3){ float k=length(wp-u_eye-way*along)*far/max(along,1.)/u_face.w+(n-.5)*1.5+(m-.5)*.5; if(k<u_tear)discard; lip=smoothstep(.16,.03,k-u_tear); } }
-  float sh=shade(wp+N*.05),nl=dot(N,u_keyDir),nv=clamp(dot(N,V),0.,1.); float thin=pow(1.-nv,1.6); float back=pow(max(dot(-V,u_keyDir),0.),2.);
+  float sh=max(g_least,shade(wp+N*lift(N))),nl=dot(N,u_keyDir),nv=clamp(dot(N,V),0.,1.); float thin=pow(1.-nv,1.6); float back=pow(max(dot(-V,u_keyDir),0.),2.);
   float tone=.50*nl*sh+.34*N.y+1.3*(n-.5)+.35*thin+.16; float q=smoothstep(.10,.13,tone)*.34+smoothstep(.34,.37,tone)*.33+smoothstep(.60,.63,tone)*.33;
   vec3 c=mix(u_deep,u_mid,smoothstep(0.,.5,q)); c=mix(c,u_light,smoothstep(.5,1.,q)); vec3 lit=u_keyCol*.55+mix(u_fillDown,u_fillUp,N.y*.5+.5)*.8+.25; c*=lit;
   float h=smoothstep(u_level,u_level+9.,wp.y); c+=u_glowCol*u_glow*((.16+.95*thin*thin)*(.35+.65*smoothstep(.40,.62,n))+.45*back+.30*(1.-h)*smoothstep(.35,.6,m));

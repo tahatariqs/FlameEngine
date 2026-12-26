@@ -123,6 +123,86 @@ function Choreo.boltStart(layer: any, strand: number, t: number, frame: CFrame):
 	return frame * Vector3.new(math.cos(a) * layer.fromRadius, 0, math.sin(a) * layer.fromRadius), a
 end
 
+-- Strands and rivers ------------------------------------------------------------------------------------------------
+-- A living thread between two places. Fills out.p, out.w, out.o and out.u with its nodes (places, widths, opacities, shares of
+-- the way) and returns how many runs there are: one while it is whole, two once it is cut and each half whips back to its own
+-- end. The nodes of the second run follow those of the first.
+function Choreo.strand(layer: any, t: number, a: Vector3, b: Vector3, out: any): number
+	local f = Choreo.boltFrame(a, b)
+	local c, n = layer.tracks, layer.pieces
+	local grown, loose, wide = value(c.reveal, t), value(c.loose, t), value(c.width, t)
+	if not f or grown <= 0 or loose >= 1 then
+		return 0
+	end
+	local sag, pluck, away, age = value(c.sag, t), value(c.pluck, t), layer.phase * TAU, t - layer.start
+	local r, turns, speed = layer.spiral[1], layer.spiral[2], layer.spiral[3]
+	local w0, w1, p0, p1 = layer.taper[1], layer.taper[2], layer.point[1], layer.point[2]
+	local beat = age * layer.swayRate * TAU + away
+	local shiver, shiver2 = pluck * math.sin(age * 138), pluck * 0.6 * math.sin(age * 171 + 1)
+	local function at(u: number): Vector3
+		local s, e = math.sin(math.pi * u), math.min(1, 6 * u, 6 * (1 - u)) * r
+		local g = TAU * (turns * u + speed * age) + away
+		local ox = layer.sway * s * math.sin(beat + 3.1 * u) + layer.bow * s + shiver * math.sin(TAU * u) + e * math.cos(g)
+		local oy = layer.sway * 0.7 * s * math.sin(1.37 * beat + 2 + 4.3 * u) + shiver2 * math.sin(1.5 * TAU * u) + e * math.sin(g)
+		return f.a + f.d * (u * f.l) + f.x * ox + f.y * oy - Vector3.yAxis * (sag * 4 * u * (1 - u))
+	end
+	local function thick(u: number): number
+		local tip = 1
+		if p0 > 0 or p1 > 0 then
+			tip = math.sqrt(math.clamp(u / math.max(p0, 1e-6), 0, 1) * math.clamp((1 - u) / math.max(p1, 1e-6), 0, 1))
+		end
+		return tip * wide * (w0 + (w1 - w0) * u) * (1 + layer.flare * (math.exp(-9 * u) + math.exp(-9 * (1 - u))))
+	end
+	if loose <= 0 then
+		for i = 0, n do
+			local u = i / n * math.min(1, grown)
+			out.p[i + 1], out.w[i + 1], out.o[i + 1], out.u[i + 1] = at(u), thick(u), 1, u
+		end
+		return 1
+	end
+	for k = 0, 1 do
+		local home = if k == 0 then f.a else f.a + f.d * f.l
+		local long = (if k == 0 then layer.cutAt else 1 - layer.cutAt) * f.l
+		for i = 0, n do
+			local q = i / n
+			local u, far = k + (layer.cutAt - k) * q, q ^ 1.5
+			local whip, g = long * loose * (1 - loose) * far, 5 * q - 9 * loose + away + 2 * k
+			local j = k * (n + 1) + i + 1
+			out.p[j] = home
+				+ (at(u) - home) * (1 - 0.82 * loose)
+				+ f.x * (whip * math.sin(g))
+				+ f.y * (whip * math.cos(g))
+				- Vector3.yAxis * (0.5 * long * loose * loose * far)
+			out.w[j], out.o[j], out.u[j] = thick(u) * (1 - 0.6 * loose * q), 1 - loose ^ 3, u
+		end
+	end
+	return 2
+end
+
+-- How far place number k of a river has wandered from where it was laid, `age` seconds after.
+function Choreo.riverDrift(layer: any, k: number, age: number): Vector3
+	local s, d = layer.sway * math.clamp(age / layer.life, 0, 1), layer.drift
+	return Vector3.new(
+		d[1] * age + s * math.sin(1.7 * k + 7 * age),
+		d[2] * age + 0.6 * s * math.sin(2.3 * k + 1 + 6 * age),
+		d[3] * age + s * math.cos(1.9 * k + 8 * age)
+	)
+end
+
+-- Which way a curve through the nodes first..last leaves node i, never longer than the shorter neighbour, so that it cannot loop.
+function Choreo.tangent(p: { Vector3 }, i: number, first: number, last: number): Vector3
+	if first == last then
+		return Vector3.zero
+	elseif i == first then
+		return p[i + 1] - p[i]
+	elseif i == last then
+		return p[i] - p[i - 1]
+	end
+	local m = (p[i + 1] - p[i - 1]) / 2
+	local most = math.min((p[i] - p[i - 1]).Magnitude, (p[i + 1] - p[i]).Magnitude)
+	return m * math.min(1, most / math.max(m.Magnitude, 1e-9))
+end
+
 -- Ribbon ------------------------------------------------------------------------------------------------------------
 -- Fills out.p[strip][i * (across + 1) + j + 1] with local positions and out.u[i + 1] with the along-length texture
 -- coordinate. Both halves share the middle line exactly until the tear opens, so the first torn frame matches the last

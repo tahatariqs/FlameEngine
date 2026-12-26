@@ -395,20 +395,29 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None
                 foe = np.array([k for k in range(len(who)) if what[k] < 100 and not (who[k] == n and (what[k] in (AT["RightWrist"], AT["RightElbow"]) or what[p] > 100 and what[k] in (AT["LeftWrist"], AT["LeftElbow"])))])
                 ways.append((old, p, first[n] + AT["RightWrist"], b.pieces[p - first[n] - 15][0], foe))
 
-    def sweep(C, R):
-        for (C_, R_), p, rw, along, foe in ways:
+    def sweep(C, R, close=None):
+        """How deep blades are in somebody on their way. close = for every way and every place on it, whom to look at: whoever is far off costs time and changes nothing."""
+        m = -1
+        for (C_, R_), p, rw, along, foes in ways:
+            if close is not None and not any(len(close[m + 1 + n]) for n in range(len(BETWEEN))):
+                m += len(BETWEEN)
+                continue
             rel = _vector(R_[p].T @ R[:, p])
             for x in BETWEEN:
+                m += 1
+                foe = foes if close is None else close[m]
+                if not len(foe):
+                    continue
                 G = R_[p] @ _turns(rel * x)
                 c = C_[rw] * (1 - x) + C[:, rw] * x - G[:, :, 2] * along
                 cb, rb = C_[foe] * (1 - x) + C[:, foe] * x, (np.broadcast_to(R_[foe], (len(C), len(foe), 3, 3)) if x < 0.5 else R[:, foe])
                 yield depth(c[:, None], G[:, None], H[p], cb, rb, H[foe]) - 0.05
 
-    def off(Q, use):
+    def off(Q, use, close):
         C, R = boxes(Q)
         i_, k_, s_ = I[use], K[use], S[use]
         D = depth(C[:, i_], R[:, i_], H[i_], C[:, k_], R[:, k_], H[k_]) - s_ + 0.015
-        rows = [np.maximum(0, D) * 9.0] + [np.maximum(0, d) * 5.0 for d in sweep(C, R)]
+        rows = [np.maximum(0, D) * 9.0] + [np.maximum(0, d) * 5.0 for d in sweep(C, R, close)]
         for n, j, m, k, place, w in hold:
             P = C[:, first[n] + j]
             goal = place if m < 0 else C[:, first[m] + k] + np.einsum("bij,j->bi", R[:, first[m] + k], place)
@@ -420,22 +429,27 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None
 
     C, R = boxes(q[None])
     d0 = depth(C[:, I], R[:, I], H[I], C[:, K], R[:, K], H[K])[0] - S
-    if d0.max(initial=-1) <= 0.0 and not any((d > 0).any() for d in sweep(C, R)) and not np.abs(q).any() and not any(np.abs(x).any() for x, _ in ties):
+    d1 = list(sweep(C, R))
+    if d0.max(initial=-1) <= 0.0 and not any((d > 0).any() for d in d1) and not np.abs(q).any() and not any(np.abs(x).any() for x, _ in ties):
         return bodies, q, 0.0
     lam = 1e-3
     eye = np.eye(N * NP) * 1e-4
     use = d0 > -0.9
-    r, _ = off(q[None], use)
-    cost = float((r**2).sum())
+    cost = None
     for n_ in range(tries):
-        rr, _ = off(np.concatenate([q[None], q + eye]), use)
+        if n_:
+            C, R = boxes(q[None])
+            d1 = list(sweep(C, R))
+        close = [ways[m // len(BETWEEN)][4][d[0] > -1.5] for m, d in enumerate(d1)]
+        rr, _ = off(np.concatenate([q[None], q + eye]), use, close)
+        cost = float((rr[0] ** 2).sum())
         J = (rr[1:] - rr[0]).T / 1e-4
         A, g = J.T @ J, J.T @ rr[0]
         for _ in range(4):
             step = -np.linalg.solve(A + lam * np.diag(np.diag(A) + 1e-3), g)
             step = np.clip(step, -0.5, 0.5)
             z = np.clip(q + step, lo, hi)
-            r2, _ = off(z[None], use)
+            r2, _ = off(z[None], use, close)
             c2 = float((r2**2).sum())
             if c2 < cost:
                 break
@@ -443,7 +457,7 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None
         else:
             break
         gain, q, cost, lam = cost - c2, z, c2, max(1e-5, lam / 4)
-        if gain < 1e-3 * max(1.0, cost):
+        if gain < 0.01 * max(0.3, cost):
             break
     C, R = boxes(q[None])
     left = float((depth(C[:, I], R[:, I], H[I], C[:, K], R[:, K], H[K])[0] - S).max(initial=-1))
@@ -474,8 +488,12 @@ def part(shot, rounds: int = 2) -> None:
             bodies, q, left = _solve(shot, i, turns[i] or (before or {}), before, after, 9 if k == 0 else 5, beside, W)
             if q is not None:
                 keep(i, bodies, q, left)
+    hopeless = 0
     for i in np.nonzero(deep > 0.1)[0]:  # stuck on the wrong side of something: begin again with the arms somewhere else
         found = None
+        if hopeless >= 3 and hopeless % 6 and deep[i - 1] > 0.1:  # nothing helped in the drawings before this one either
+            hopeless += 1
+            continue
         around = [turns[j] for j in (i - 1, i + 1) if 0 <= j < n and turns[j]]
         near = {w: np.mean([x[w] for x in around if w in x], axis=0) for w in turns[i] if any(w in x for x in around)}
         for raise_, out in ((0, 0), (0.9, 0), (-0.9, 0), (0, 0.8), (0, -0.8), (0.8, 0.7)):
@@ -490,6 +508,9 @@ def part(shot, rounds: int = 2) -> None:
             far = sum(float(np.linalg.norm(q[m * NP:(m + 1) * NP] - near[b.act.who.id])) for m, b in enumerate(bodies) if b.act.who.id in near)
             if left < deep[i] - 0.02 and (found is None or max(left, 0.04) + 0.03 * far < found[0]):
                 found = max(left, 0.04) + 0.03 * far, bodies, q, left
+            if found and found[3] < 0.03:
+                break
+        hopeless = 0 if found else hopeless + 1
         if found:
             keep(i, *found[1:])
     for i in range(n):

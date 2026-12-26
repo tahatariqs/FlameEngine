@@ -408,8 +408,12 @@ def moments(shot) -> list[dict]:
 
 def _placed(shot, h: dict, S: _Set) -> dict:
     """A mark with a place of its own, or one that belongs to nobody."""
-    from .fight import spot3
-    p = np.asarray(spot3(h["where"]), float) if "where" in h else np.mean([shot.frames(a, shot.drawing(h["t"]))["Waist"].p for a in shot.acts.values()] or [np.zeros(3)], 0)
+    from .fight import Act, spot3
+    own = "where" in h and isinstance(h["where"], tuple) and isinstance(h["where"][0], Act)  # a place on a body: (act, "face")
+    if own:
+        i = shot.drawing(h["t"])
+        h = {"way": _v(-shot.frames(h["where"][0], i)["Neck"].r[:, 2]), **h}
+    p = np.asarray(shot.where(h["where"], i), float) if own else np.asarray(spot3(h["where"]), float) if "where" in h else np.mean([shot.frames(a, shot.drawing(h["t"]))["Waist"].p for a in shot.acts.values()] or [np.zeros(3)], 0)
     g, c = S.floor(p)
     return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [0, 1, 0], "floor": round(g, 3), "surface": c, "speed": 0.0}
 

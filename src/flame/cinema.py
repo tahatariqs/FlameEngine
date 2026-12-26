@@ -21,6 +21,7 @@ from .xform import CF, axis_angle, euler_yxz, look_at, unit
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
 MATERIAL = {"SmoothPlastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
             "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16}
+GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
     "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},
              "floor": {"kind": "tiles", "color": "#22252F", "color2": "#30343F", "tile": 5, "reflect": 0.25, "gloss": 0.4}},
@@ -200,7 +201,7 @@ class Cinema(Stage):
         self.set = {**LOOKS.get(self.backdrop, LOOKS["dusk"]), **self.cfg.get("set", {})}
         self.scale, self.size = scale, None
         c, P = self.ctx, lambda v, f: self.ctx.program(vertex_shader=v, fragment_shader=f)
-        self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
+        self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "solid": P(glsl.MESH_VS, glsl.SOLID_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
                   "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS), "line": P(glsl.FULL_VS, glsl.LINE_FS), "shaft": P(glsl.FULL_VS, glsl.SHAFT_FS)}
         tri = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
         self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp", "line", "shaft")}
@@ -297,9 +298,9 @@ class Cinema(Stage):
         c = self.ctx
         vb, ib = c.buffer(data.tobytes(), dynamic=dynamic), c.buffer(reserve=80 * 256, dynamic=True)
         inst = (ib, "4f 4f 4f 4f 4f/i", "i0", "i1", "i2", "i_col", "i_par")
-        a = c.vertex_array(self.p["mesh"], [(vb, "3f 3f 2f 1f 3f", "in_pos", "in_nrm", "in_uv", "in_rest", "in_edge"), inst])
+        a, s = (c.vertex_array(self.p[k], [(vb, "3f 3f 2f 1f 3f", "in_pos", "in_nrm", "in_uv", "in_rest", "in_edge"), inst]) for k in ("mesh", "solid"))
         b = c.vertex_array(self.p["shadow"], [(vb, "3f 36x", "in_pos"), (ib, "4f 4f 4f 32x/i", "i0", "i1", "i2")])
-        return {"vb": vb, "ib": ib, "main": a, "shadow": b, "n": len(data)}
+        return {"vb": vb, "ib": ib, "main": a, "solid": s, "shadow": b, "n": len(data)}
 
     # -- gathering what is on screen -------------------------------------------------------------------------------------
     def put(self, key, cf: CF, size, color, em=0.0, mat=0, op=1.0, mode=0, skin=None, seed=0.0, **extra):
@@ -920,7 +921,7 @@ class Cinema(Stage):
                   "u_fogCol": L(S.get("fog", {}), "color"), "u_fog": S.get("fog", {}).get("density", 0.0), "u_env": S.get("env", 0.6), "u_nl": len(self.lights), "u_lp": lp, "u_lc": lc,
                   "u_skyTop": L(sk, "top"), "u_skyHor": L(sk, "horizon"), "u_skyGround": L(sk, "ground"), "u_moonDir": unit(moon.get("dir", (0, 0.4, -1))), "u_moonCol": L(moon, "color", "#DDE6FF") * moon.get("brightness", 1.2), "u_moonGlow": L(moon, "glow", "#3355AA"),
                   "u_moonSize": math.tan(math.radians(moon.get("size", 0) / 2)), "u_stars": sk.get("stars", 0.0), "u_clouds": sk.get("clouds", {}).get("cover", 0.0), "u_cloudCol": L(sk.get("clouds", {}), "color"), "u_cloudLit": L(sk.get("clouds", {}), "light"),
-                  "u_cloudT": t * sk.get("clouds", {}).get("speed", 0.02), "u_cloudScale": sk.get("clouds", {}).get("scale", 1.0), "u_horizonGlow": sk.get("glow", 0.0), "u_moonRim": moon.get("rim", 0.0), "u_moonHeat": moon.get("heat", 0.0), "u_painted": 1.0 if sk.get("style") == "painted" else 0.0, "u_shadowOn": 0.0, "u_beyond": float(key.get("beyond", 1.0)), "u_day": S.get("day", 1.0), "u_shadowVP": np.eye(4)}
+                  "u_cloudT": t * sk.get("clouds", {}).get("speed", 0.02), "u_cloudScale": sk.get("clouds", {}).get("scale", 1.0), "u_horizonGlow": sk.get("glow", 0.0), "u_moonRim": moon.get("rim", 0.0), "u_moonHeat": moon.get("heat", 0.0), "u_painted": 1.0 if sk.get("style") == "painted" else 0.0, "u_shadowOn": 0.0, "u_beyond": float(key.get("beyond", 1.0)), "u_lift": float(key.get("lift", 0.0)), "u_least": float(key.get("least", 0.0)), "u_day": S.get("day", 1.0), "u_shadowVP": np.eye(4)}
         self._shadow(key, S)
         water, floor = S.get("water"), S.get("floor")
         y0 = (water or floor or {}).get("y", 0.0)
@@ -969,19 +970,21 @@ class Cinema(Stage):
             v["ib"].orphan(a.nbytes * 2)
         v["ib"].write(a.tobytes())
 
-    def _meshes(self, items, vp, clip):
-        p = self.common("mesh", vp, clip)
+    def _meshes(self, items, vp, clip, solid=False):
+        ps = {"mesh": self.common("mesh", vp, clip), **({"solid": self.common("solid", vp)} if solid else {})}
         for (k, skin, _), (rows, extra, _p) in items:
             v = self.vao(k)
             if not v:
                 continue
+            way = "solid" if solid and not skin and rows[0][17] != GRASS else "mesh"
+            p = ps[way]
             tx = self.gltex(skin) if skin else None
             (tx or self.blank).use(0)
             pu = extra.get("pulse")
             self.uni(p, u_ink=self.set.get("ink", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
                      u_edgeCol=extra.get("edge", (0, 0, 0, 0, 0.1))[:4], u_edgeW=extra.get("edge", (0, 0, 0, 0, 0.1))[4], u_hot=extra.get("hot", (0, 0, 0)))
             self._instances(v, rows)
-            v["main"].render(instances=len(rows))
+            v["solid" if way == "solid" else "main"].render(instances=len(rows))
 
     def _world(self, vp, clip, t, ground, mirrored=False, near=0.3, far=2500.0):
         c, gl = self.ctx, self.gl
@@ -989,7 +992,9 @@ class Cinema(Stage):
         c.depth_func = "<="
         self.sky_vp = vp
         self._sky(vp)
-        self._meshes(self.batch[0].items(), vp, clip)
+        if not mirrored:
+            self._depths(vp)
+        self._meshes(self.batch[0].items(), vp, clip, not mirrored)
         for s in self.sheets:
             if not s[0].get("glass"):
                 self._sheet(s, vp, clip)
@@ -1016,6 +1021,26 @@ class Cinema(Stage):
             self._sprites(vp, clip, src, mirrored, near, far)
         c.fbo.depth_mask = True
         c.disable(gl.BLEND)
+
+    def _depths(self, vp):
+        """How far away everything solid is, before anything is painted: then what stands behind something else is not painted for nothing. In a room full of things
+        this halves the time a picture takes and changes nothing in it."""
+        todo = [(k, rows) for (k, skin, _), (rows, extra, _p) in self.batch[0].items() if not skin and extra.get("seen", True) and rows[0][17] != GRASS]
+        if len(todo) < 12:
+            return
+        c = self.ctx
+        self.common("shadow", vp)
+        c.fbo.color_mask = False, False, False, False
+        c.enable_direct(0x8037)  # GL_POLYGON_OFFSET_FILL: a hair further back, so that the painted surface always wins
+        c.polygon_offset = 1.0, 2.0
+        for k, rows in todo:
+            v = self.vao(k)
+            if v:
+                self._instances(v, rows)
+                v["shadow"].render(instances=len(rows))
+        c.polygon_offset = 0.0, 0.0
+        c.disable_direct(0x8037)
+        c.fbo.color_mask = True, True, True, True
 
     def _air(self, vp, near, far):
         """Dark lines round whatever stands in front of something, and beams of light through the haze: set["lines"] and set["beams"]."""

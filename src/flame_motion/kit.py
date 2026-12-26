@@ -24,7 +24,7 @@ SPINE = ("at", "hips", "chest", "head")
 UPPER = ("chest", "head", "right", "left", "swing")
 UPPER_JOINTS = ["Waist", "Neck", *(s + j for s in ("Left", "Right") for j in ("Shoulder", "Elbow", "Wrist"))]
 LATE = {"elbow": 0.014, "wrist": 0.03, "flick": 0.03}  # the end of a limb arrives after its root
-ARMS = {"hang": (3, 9, 12, 16), "guard": (60, 2, 34, 108), "chin": (50, 0, 40, 126), "cocked": (28, 34, 8, 132), "hip": (-34, 14, 0, 104), "open": (26, 30, 6, 48), "back": (-46, 26, 0, 40),
+ARMS = {"hang": (3, 9, 12, 16), "guard": (48, 8, 34, 90), "chin": (34, 8, 38, 116), "cocked": (28, 34, 8, 132), "hip": (-34, 14, 0, 104), "open": (26, 30, 6, 48), "back": (-46, 26, 0, 40),
         "wide": (74, 78, 0, 14), "up": (170, 14, 0, 14), "fists": (16, 26, 16, 74), "fold": (56, -14, 72, 104), "akimbo": (-26, 46, 66, 92), "cover": (96, -10, 26, 122), "chest": (44, 4, 66, 112), "ahead": (88, 6, 0, 8)}
 
 
@@ -49,7 +49,7 @@ STANCES = {
     "sword": ({"y": -0.24, "lean": 6, "bend": 6, "turn": -20, "twist": -6, "nod": 4, "w_plane": 64, "w_angle": 34, "w_lag": 40, "w_reach": 1.12, "w_hold": 1, "w_high": -0.25, **arm("open", "left", elbow=74, roll=30)}, Spot(-0.55, 0.72, yaw=-4), Spot(0.6, -0.66, yaw=-42), "one-handed weapon ready"),
     "greatsword": ({"y": -0.34, "lean": 9, "bend": 9, "turn": -26, "twist": -10, "nod": 4, "w_plane": 76, "w_angle": 28, "w_lag": 44, "w_reach": 1.08, "w_hold": 1, "w_high": -0.4}, Spot(-0.65, 0.8, yaw=-4), Spot(0.68, -0.74, yaw=-46), "a big weapon in both hands"),
     "spear": ({"y": -0.36, "lean": 7, "bend": 6, "turn": -34, "twist": -10, "nod": 5, "w_plane": 90, "w_angle": -50, "w_lag": 56, "w_reach": 0.9, "w_hold": 1, "w_high": -0.45, "w_side": 1.15, **arm("open", "left", elbow=70, out=12, roll=24)}, Spot(-0.55, 0.95, yaw=-4), Spot(0.62, -0.85, yaw=-48), "a long shaft under the arm, the point at the enemy, the other hand free"),
-    "knife": ({"y": -0.5, "lean": 16, "bend": 14, "turn": -24, "twist": -10, "nod": 2, "w_plane": 60, "w_angle": 6, "w_lag": 20, "w_reach": 1.2, "w_hold": 1, "w_high": -0.35, **arm("cover", "left", out=4)}, Spot(-0.6, 0.95, yaw=-4), Spot(0.62, -0.9, yaw=-46), "low and coiled, the short blade in front"),
+    "knife": ({"y": -0.5, "lean": 16, "bend": 14, "turn": -24, "twist": -10, "nod": 2, "w_plane": 60, "w_angle": 6, "w_lag": 20, "w_reach": 1.2, "w_hold": 1, "w_high": -0.35, **arm("open", "left", elbow=84, roll=34, out=16)}, Spot(-0.6, 0.95, yaw=-4), Spot(0.62, -0.9, yaw=-46), "low and coiled, the short blade in front"),
     "loose": ({"y": -0.16, "lean": -2, "bend": 3, "turn": -26, "twist": -8, "nod": 2, "l_raise": 34, "l_out": 16, "l_roll": 16, "l_elbow": 34, "l_wrist": 24, "r_raise": 14, "r_out": 14, "r_roll": 30, "r_elbow": 66}, Spot(-0.52, 0.7, yaw=-6), Spot(0.52, -0.62, yaw=-44), "an open hand in front, in no hurry"),
     "mage": ({"y": -0.14, "bend": -3, "turn": -10, **arm("open")}, Spot(-0.56, 0.42, yaw=4), Spot(0.56, -0.38, yaw=-26), "hands open and ready to cast"),
     "power": ({"y": -0.46, "lean": 8, "bend": 6, "nod": -6, **arm("fists")}, Spot(-1.0, 0.1, yaw=22), Spot(1.0, -0.1, yaw=-22), "wide and low, gathering strength"),
