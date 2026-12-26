@@ -31,6 +31,7 @@ MET = {"hit", "slap", "blocked", "clinch", "hook", "catch", "throw", "press"}
 KICKS = {"kick", "round", "front", "side", "low", "spin", "lunge-kick", "sweep", "knee", "axe-kick", "spin-kick", "stomp"}
 BLADED = {"cut", "thrust", "stab", "down", "up", "across", "back"}
 SET = {"stab", "stuck", "scrape", "wall"}
+BLOWS = ("hit", "clash", "cut", "press", "blocked", "parry", "sever", "stab", "slam")
 
 
 def _v(p) -> list[float]:
@@ -171,6 +172,38 @@ def _swings(shot, a) -> list[dict]:
                 out.append({"kind": "swing", "t": ts[i], "until": ts[k + 1], "peak": ts[j + 1], "who": a.who.id, "with": what, "speed": round(top, 1), "power": round(min(2.0, top / (FAST[kind] * 2)), 2), "at": _v(P[len(P) // 2]), "way": _v(unit(P[-1] - P[0])) if np.linalg.norm(P[-1] - P[0]) > 1e-3 else [0, 0, -1], "path": path})
             i = k + 1
     return out
+
+
+def _wound_up(shot, a, swings: list[dict]) -> None:
+    """Marks the swings that only draw back for a blow with "wind": what is drawn behind them would stand before the one who strikes, on the wrong side."""
+    when = sorted(h["t"] for h in shot.hits if h.get("who") == a.who.id and (h.get("way") or h["id"].startswith(BLOWS)))
+    for what in {q["with"] for q in swings}:
+        own = sorted((q for q in swings if q["with"] == what), key=lambda q: q["t"])
+        real = [max((q for q in own if q["t"] - 0.02 <= t <= q["until"] + 0.1), key=lambda q: q["t"], default=None) for t in when]
+        for q in own:
+            if not any(q is r for r in real) and any(r is not None and q["t"] < r["t"] and t - q["until"] < 0.45 for r, t in zip(real, when)):
+                q["wind"] = True
+        if what != "blade":
+            continue
+        for r, t in zip(real, when):  # a swift hand draws back and strikes in one go: only what turns the way of the blow belongs to it
+            if r is None or len(r["path"]) < 6:
+                continue
+            P = r["path"]
+            d = [unit(np.subtract(k[2], k[1])) for k in P]
+            w = [np.cross(x, y) for x, y in zip(d, d[1:])]
+            at = max((i for i in range(len(w)) if P[i][0] < t + 0.01), default=0)
+            most = max(range(max(0, at - 7), at + 1), key=lambda i: float(np.linalg.norm(w[i])))
+            i = k = most
+            while i > 0 and float(w[i - 1] @ w[most]) > 0:
+                i -= 1
+            while k + 1 < len(w) and float(w[k + 1] @ w[most]) > 0:
+                k += 1
+            if k + 2 - i >= 3 and (i > 0 or k + 2 < len(P)):
+                r["path"] = P[i:k + 2]
+                r["t"], r["until"] = P[i][0], P[k + 1][0]
+                r["at"], r["peak"] = r["path"][len(r["path"]) // 2][2], min(max(r["peak"], r["t"]), r["until"])
+                far = np.subtract(P[k + 1][2], P[i][2])
+                r["way"] = _v(unit(far)) if np.linalg.norm(far) > 1e-3 else r["way"]
 
 
 def _feet(shot, a, S: _Set) -> list[dict]:
@@ -383,6 +416,7 @@ def moments(shot) -> list[dict]:
                 ahead = shot.frames(a, shot.drawing(h["t"]))["Waist"].r @ [0, 0, -1.0]
                 if near:
                     max(near, key=lambda q: q["speed"] * (1.2 + float(np.dot(q["way"], ahead)) + 3 * (q["with"] == told)))["blow"] = h["way"]
+        _wound_up(shot, a, sw)
         out += sw
         for q in sw:
             if q["with"] == "blade":
@@ -425,6 +459,9 @@ def _placed(shot, h: dict, S: _Set) -> dict:
         h = {"way": _v(-shot.frames(h["where"][0], i)["Neck"].r[:, 2]), **h}
     p = np.asarray(shot.where(h["where"], i), float) if own else np.asarray(spot3(h["where"]), float) if "where" in h else np.mean([shot.frames(a, shot.drawing(h["t"]))["Waist"].p for a in shot.acts.values()] or [np.zeros(3)], 0)
     g, c = S.floor(p)
+    if h["id"].startswith("ashes") and h.get("who"):  # who falls to ashes: where every part of them is at that moment
+        body = next((shot.frames(a, i) for a in shot.acts.values() if a.who.id == h["who"]), {})
+        h = {**h, "body": [_v(f.p) for j, f in body.items() if j != "Root"]}
     return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 

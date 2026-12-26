@@ -1363,7 +1363,7 @@ class Scene(Strands, Powers, Feats):
                 for q, i, o in run:
                     w = tuple(round(u + (v - u) * x, 3) for u, v in zip(i, o))
                     if not keys or w != keys[-1][1]:
-                        keys.append((q - run[0][0], w, "constant"))
+                        keys.append((max(0.0, q - run[0][0] - 0.004), w, "constant"))
                 self.move(b, t, keys if len(keys) > 1 else [keys[0], (T, keys[0][1], "constant")])
                 spots.append(b)
             for i, (b, k) in enumerate(zip(spots, (0.7, 1.0, 1.0, 0.8))):

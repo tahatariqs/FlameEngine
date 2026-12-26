@@ -244,7 +244,7 @@ class Strands:
         """Fire that streams where something hot went: a burning blade, a kick, a dragon's flight, a fuse. It lies in the world, keeps flowing, throws
         tongues to both sides, tears open and rises as it dies, and it lights what is near. path = [(seconds from `at`, place)], or the
         [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs, `tip` = its last
-        seconds run out to a point. `behind` = so many studs
+        seconds run out to a point (left out: about a width and a half of it). `behind` = so many studs
         further from the camera than it is, so that whoever swings it stands in front of their own fire and not inside it."""
         from .kit import _soften, _thin, mix
         back = lambda z: round(z - behind, 2)
@@ -256,11 +256,15 @@ class Strands:
         n = max(8, min(24, round(burns / max(T, burns) * far / (w * 0.8)) + 6, round(burns * 40)))
         late = self.seconds - 0.02 - t0 - T
         life = lambda k: round(max(0.06, min(burns * k, late)), 3)
+        # its head comes in as a point, however fast it goes: the newest stretch, a good width long, is the thinnest
+        point = min(0.4 * T, 1.5 * w / speed)
+        head_in = lambda L, *keys: [[0, 0.03], [round(min(0.3, 0.45 * point / L), 4), 0.55 * keys[0][1]], [round(min(0.5, point / L), 4), keys[0][1]], *[q for q in keys[1:] if q[0] > min(0.5, point / L) + 0.02]]
+        tip = tip or round(point, 3)
         new, old = self._fire(palette), self._fire(palette, eats=(0.05, 0.4), seed=8, dark=True, fat=0.5)
         base = {"tile": round(w * 2.6, 2), "pieces": n, "blend": "alpha", "importance": 9, **({"tipSeconds": tip} if tip else {})}
-        self.add("river", t0, T, head, "fire-back", asset=old[0], wear=old[1:], width=round(w * 1.35, 2), lifeSeconds=life(1.15), widthScale=[[0, 0.5], [0.2, 1], [1, 1.15]], opacity=[[0, 0.92], [0.55, 0.85], [1, 0]], drift=[0, rise * 1.1, 0], sway=w * 0.10, flow=-w * 1.4, brightness=0.9, zOffset=back(-min(3.0, w * 0.4)), low=False, **{**base, "tile": round(w * 3.6, 2)})
-        self.add("river", t0, T, head, "fire-body", asset=new[0], wear=new[1:], width=round(w, 2), lifeSeconds=life(1), widthScale=[[0, 0.42], [0.14, 0.95], [0.6, 1.08], [1, 0.8]], opacity=[[0, 1], [0.86, 1], [1, 0]], drift=[0, rise, 0], sway=w * 0.12, flow=-w * 2.2, brightness=1.35, zOffset=back(0), **base)
-        self.add("river", t0, T, head, "fire-heart", asset=self.paint("fire-heart", 512, p), width=round(w * 0.62, 2), lifeSeconds=life(0.42), widthScale=[[0, 0.6], [0.2, 1], [1, 0.25]], opacity=[[0, 1], [0.5, 0.7], [1, 0]], drift=[0, rise * 0.6, 0], sway=w * 0.05, flow=-w * 4, brightness=2.2 * power, zOffset=back(min(1.5, w * 0.2)), **{**base, "tile": round(w * 3, 2), "blend": "additive", "importance": 7})
+        self.add("river", t0, T, head, "fire-back", asset=old[0], wear=old[1:], width=round(w * 1.35, 2), lifeSeconds=life(1.15), widthScale=head_in(life(1.15), (0.2, 1), (1, 1.15)), opacity=[[0, 0.92], [0.55, 0.85], [1, 0]], drift=[0, rise * 1.1, 0], sway=w * 0.10, flow=-w * 1.4, brightness=0.9, zOffset=back(-min(3.0, w * 0.4)), low=False, **{**base, "tile": round(w * 3.6, 2)})
+        self.add("river", t0, T, head, "fire-body", asset=new[0], wear=new[1:], width=round(w, 2), lifeSeconds=life(1), widthScale=head_in(life(1), (0.14, 0.95), (0.6, 1.08), (1, 0.8)), opacity=[[0, 1], [0.86, 1], [1, 0]], drift=[0, rise, 0], sway=w * 0.12, flow=-w * 2.2, brightness=1.35, zOffset=back(0), **base)
+        self.add("river", t0, T, head, "fire-heart", asset=self.paint("fire-heart", 512, p), width=round(w * 0.62, 2), lifeSeconds=life(0.42), widthScale=head_in(life(0.42), (0.2, 1), (1, 0.25)), opacity=[[0, 1], [0.5, 0.7], [1, 0]], drift=[0, rise * 0.6, 0], sway=w * 0.05, flow=-w * 4, brightness=2.2 * power, zOffset=back(min(1.5, w * 0.2)), **{**base, "tile": round(w * 3, 2), "blend": "additive", "importance": 7})
         rate = lambda per, most: round(min(most, max(12, speed * per * power)))
         self.add("stream", t0, T, head, "fire-licks", asset=self._licks(palette, 4, True), rate=rate(0.9, 150), lifetimeSeconds=[burns * 0.35, burns * 0.9], speed=[1, 6], spreadDegrees=[180, 180], acceleration=[0, 10, 0], drag=2, space="world", emitter={"shape": "Sphere", "size": [w * 0.7] * 3, "partial": 1},
                  size=[[0, w * 0.16], [0.35, w * 0.36], [1, w * 0.12]], squash=0.6, rotationDegrees=[-60, 60], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.4, lightInfluence=0, zOffset=back(0.3), importance=6, low=False)
@@ -349,7 +353,7 @@ class Strands:
             a, b, m = (self.point(self._name(f"blaze-{k}"), (0, 0, 0)) for k in ("root", "tip", "middle"))
             over = lambda k, x: tuple(i + (o - i) * x for i, o in zip(k[1], k[2]))
             for name, x in ((a, -root), (b, 1.3), (m, 0.5)):
-                keys = [(round(k[0] - run[0][0], 4), tuple(round(v, 3) for v in over(k, x)), "constant") for k in run]
+                keys = [(round(max(0.0, k[0] - run[0][0] - 0.004), 4), tuple(round(v, 3) for v in over(k, x)), "constant") for k in run]  # a hair early: rounded up, a picture would still show the place of the one before
                 keys = [k for i, k in enumerate(keys) if not i or k[1] != keys[i - 1][1]]
                 self.move(name, t, keys if len(keys) > 1 else [keys[0], (T, keys[0][1], "constant")])
             see = 1  # it burns from the first picture on: a blade that is bare for one picture after every cut flickers

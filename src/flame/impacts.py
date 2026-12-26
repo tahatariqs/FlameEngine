@@ -218,6 +218,23 @@ def _wound(s, m, c):
     s.light(t, 0.7, p, 2.6 * k, 14, q.main)
 
 
+def _ashes(s, m, c):
+    """Somebody who has lost burns away: tongues of fire run up every part of them, then glowing flakes keep the shape of the body for a moment and the
+    wind takes them. `body` = where its parts are; who it is has to be gone from the picture a moment later (Flame Motion does that)."""
+    t, p, k = m["t"], m["at"], m["power"]
+    q = s.palette(c["fire"] if m.get("burning") else c["hit"])
+    body, art, T = m.get("body") or [p], s._licks(c["fire"] if m.get("burning") else c["hit"], 4, True), min(2.6, max(0.6, s.seconds - t - 0.05))
+    n = len(body)
+    s.glow(t - 0.04, 0.55, p, 11 * k, q.main, 1.2, 0.8, behind=1.5)
+    for i, b in enumerate(body):
+        s.add("burst", t - 0.05, None, tuple(b), "ashes-fire", asset=art, count=max(3, round(42 * k / n)), lifetimeSeconds=[0.22, 0.62], speed=[1, 7], spreadDegrees=[70, 70], acceleration=[0, 16, 0], drag=1.6, space="world", emitter={"shape": "Box", "size": [1.0, 1.1, 1.0]},
+              size=[[0, 0.7 * k], [0.3, 1.5 * k], [1, 0.3 * k]], squash=0.6, rotationDegrees=[-40, 40], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.4, lightEmission=0.4, lightInfluence=0, zOffset=0.6, importance=8)
+        for color, many, light, big in (([[0, "#FFFFFF"], [0.15, q.hot], [0.6, q.main], [1, q.dark]], 420, 3.4, 0.34), ([[0, q.main], [0.2, "#4A3A38"], [1, "#1A1416"]], 320, 1.0, 0.42)):
+            s.add("burst", t, None, tuple(b), "ashes-flakes", asset=s.fleck_art, count=max(6, min(110, round(many * k / n))), lifetimeSeconds=[T * 0.45, T], speed=[0.2, 2.6], spreadDegrees=[180, 180], acceleration=[2.4, 3.4, 0.8], drag=0.5, space="world", emitter={"shape": "Box", "size": [1.1, 1.4, 1.0]},
+                  size=[[0, big], [0.7, big * 0.7], [1, 0]], opacity=[[0, 1], [0.8, 0.9], [1, 0]], color=color, brightness=light, lightEmission=1 if light > 1 else 0, lightInfluence=0 if light > 1 else 0.6, importance=8 if light > 1 else 5, rotationDegrees=[0, 360], rotationSpeed=[-160, 160])
+    s.light(t, min(T, 1.2), p, 4.5 * k, 24, q.main)
+
+
 def _ignite(s, m, c):
     """Fire that breaks out of somebody: a flash behind them, a ring over the ground, embers. No ball of fire: they stay in sight."""
     t, p, k, q = m["t"], m["at"], m["power"], s.palette(c["fire"])
@@ -290,7 +307,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
 BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
-          "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ignite": _ignite}
+          "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "ignite": _ignite}
 
 
 def _powered(s, e, m, c) -> bool:
@@ -328,6 +345,8 @@ def chosen(moments: list[dict], swings: int = 9) -> list[dict]:
     for m in moments:
         if m["kind"] != "swing":
             out.append(m)
+        elif m.get("wind"):
+            continue  # it only draws back for the blow
         elif m["with"] != "blade" and any(q["who"] == m["who"] and q["t"] < m["until"] and m["t"] < q["until"] for q in hot):
             continue  # the hand that swings a burning blade needs no trail of its own
         elif m["with"] == "blade" and not m.get("blow") and far(m) < 8:

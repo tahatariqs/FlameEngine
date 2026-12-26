@@ -203,6 +203,9 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
             s.hush(round(s.when(t) - 0.16, 3), 0.14, -26)
             s.slash(t, size=2.6, into="flesh", hang=0.5, gain=g + 2, pan=pan, name="sever")
             s.layer(s._name("sever-low"), "sub", s.when(t) + 0.1, 0.9, g - 4, 0, "it goes through everything", size=2.6, turn=1.4, bus="impacts")
+        elif kind == "ashes":
+            s.ignite(t, size=2.4, gain=g - 2, pan=pan, name="ashes")
+            s.layer(s._name("ashes-fall"), "fire", s.when(t) + 0.05, 1.6, g - 11, pan, "flakes lift off and go out", size=0.8, crackle=0.9, rough=0.3, fade=(0.05, 1.2), bus="weapons")
         elif kind == "wound":  # a cut that opens late
             s.slash(t, size=1.6, into="flesh", metal=False, gain=g, pan=pan, name="wound")
             if m.get("burning"):

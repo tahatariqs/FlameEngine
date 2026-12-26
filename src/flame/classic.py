@@ -1108,7 +1108,7 @@ def look(a: dict) -> dict:
     if name:
         from .worn import wardrobe
         for x in wardrobe().get(name, []):  # pictures the user brought for this outfit
-            dressed.update({k: x[k] for k in ("shirt", "pants", "tshirt", "face", "faces") if k in x})
+            dressed.update({k: x[k] for k in ("shirt", "pants", "tshirt", "face", "faces", "stays") if k in x})
         out["own"] = own[:2]
     return {**out, **{k: v for k, v in dressed.items() if v}}
 
@@ -1169,6 +1169,11 @@ def head(spec: str) -> np.ndarray:
     f = theirs("face", d.get("picture"))
     if f is None:
         f = face(d.get("mood", "calm"), d.get("kind", "plain"), glow=d.get("eyes"))
+    first = theirs("face", d.get("from")) if d.get("stays") else None
+    if first is not None and first.shape == f.shape:
+        (x0, y0, x1, y1), (h, w) = d["stays"], f.shape[:2]
+        f, part = f.copy(), (slice(int(y0 * h), int(y1 * h)), slice(int(x0 * w), int(x1 * w)))
+        f[part] = np.where(first[part][..., 3:] > f[part][..., 3:], first[part], f[part])
     if f.shape[:2] != (512, 512):
         from PIL import Image
         f = np.asarray(Image.fromarray((f * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS), np.float32) / 255
@@ -1183,13 +1188,16 @@ def names(a: dict, joint: str, mood: str | None) -> str:
     if joint != "Neck":
         d.pop("face", None)
         d.pop("faces", None)
+        d.pop("stays", None)
         return "classic:" + json.dumps(d, sort_keys=True)
     mood = (mood or "calm").partition("-")[0]
     faces = d.get("faces") or {}
-    own = faces.get(mood) or (d.get("face") if mood in ("calm", "focus", "angry", "grin") else None)
+    own = faces.get(mood) or (d.get("face") if mood in ("calm", "focus", "grin") else None)  # an angry one looks angry, whatever face they came with
     q = {"skin": d["skin"]["head"], "mood": mood, "kind": d.get("kind", "plain"), "eyes": a.get("eyes") if a.get("eyeGlow") else None}
     if own or theirs("face", MOODS.get(mood, "").lower()) is not None:
         q["picture"] = own or MOODS[mood].lower()
+        if d.get("stays") and d.get("face") and q["picture"] != d["face"]:  # a scar is there in every mood
+            q["stays"], q["from"] = d["stays"], d["face"]
     return "face:" + json.dumps({k: v for k, v in q.items() if v}, sort_keys=True)
 
 

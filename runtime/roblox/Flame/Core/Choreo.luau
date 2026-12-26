@@ -193,7 +193,7 @@ end
 -- Seconds between two places a river is laid at. What is painted quickly and burns long gets its places close together, or its bends
 -- would be a few straight slabs.
 function Choreo.riverStep(layer: any): number
-	return math.max(0.02, math.min(layer.life, layer.stop - layer.start) / layer.pieces)
+	return math.max(0.006, math.min(layer.life, layer.stop - layer.start) / layer.pieces)
 end
 
 -- How far place number k of a river has wandered from where it was laid, `age` seconds after.
