@@ -18,6 +18,8 @@
 | `s.sun` | a boiling sun that grows with every blow and can be cut in two (`split=hit`; then leave 0.5 s in which the halves slide apart before anything explodes) | fire gods, spirit bombs, moons and dead stars in other palettes |
 | `s.light_ribbons`, `s.veil` | silk of light, sheets of magical cloth | charging, blessings, ghosts, puppeteers |
 | `s.great_wave(at, seconds, a, b)` | a wall of water that swells, rears up, curls over with claws of foam and breaks on `b`; in other palettes lava, blood, sand, shadow | tsunamis, a sea that strikes. Film it from the side, or let it come at the camera |
+| `s.giant_hand(who, at, seconds, size, down=True)` | a huge clawed hand breaks out of the ground behind somebody, stands open over them, shuts round them, trembles, and takes them down with it (`solid=True` for blood, water, stone; `let=` opens it again) | shadows, demons, "it grabs him". Film it low from the front, then close, then from the rim |
+| `s.left_behind(who, at)` | what became of them: their crown, horn, hood or beads falls, rings and lies there, or their blade stands in the ground | the last picture of almost every move, with `s.last_face` |
 | `s.ground_portal`, `s.drag_under(who, ...)` | a dark gate in the floor; roots wind round somebody and tear them down in jerks until it snaps shut | curses, graves, shadows. Film it from above |
 | `s.shaft(at, seconds, a, b)` | a widening shaft of light, flecks rising in it | a giant eye, a god, a UFO that looks for somebody and takes them |
 | `s.rift` | the sky or the air tears open and something looks out; `gaze=1.95` makes the eye so big that the edges of the wound close over it like lids | bosses, portals, curses, domains |
@@ -53,7 +55,7 @@ Real clothes: the person has model files (.fbx, .blend, .glb, .obj) of Roblox ha
 | lightning, storm, thunder god | `element("lightning")`, `strike`, `tornado`, `aura`, `bolts` | `solar-decree` |
 | ice, freeze people | `element("ice")`, `frost`, `encase(until=...)` one after another, `crystals` | `winter-crown`, `gilded-verdict` |
 | water, waves | `element("water")`, `great_wave`, `geyser`, `splash`, `ripple`, `heave` | `tide-breaker`, `moonlit-breach` |
-| shadow that grabs, curse, grave | `element("shadow")`, `roots`, `drag_under`, `ground_portal` | `black-garden` |
+| shadow that grabs, curse, grave | `element("shadow")`, `ground_portal` + `giant_hand(down=True)`, `roots`, `drag_under` | `black-garden` |
 | an eye, a god or a ship that takes somebody | `rift(inside="eye")`, `shaft`, `s.move` upward faster and faster, `floaters` | `sky-witness` |
 | magic circle, holy, summon | `seal`, `shatter_seal`, `beam`, `light_ribbons`, `assemble` | `solar-decree` |
 | charge, aura, transformation | `power.charge`, `aura`, `light_ribbons`, `whirlpool`, `floaters`, then `swarm` or `assemble` | `crownfall` |

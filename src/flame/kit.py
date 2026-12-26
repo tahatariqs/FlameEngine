@@ -554,6 +554,24 @@ class Scene(Strands, Powers, Feats):
         self.portrait(max(0.0, t - 0.2), end - t + 0.4, who, power=1.3)
         self.end_film(min(end, self.seconds - 0.1))
 
+    def hit_shot(self, at, who, hold=0.4, side=1, tall=0.55, lead=0.12, fov=42, up=0.0) -> float:
+        """The shot that is most often missing: the one who is hit, seen from the side and close, while it happens. A hard cut `lead` before `at`, square to the line the blow comes along, so that the blow
+        crosses the picture and the body fills `tall` of its height; it creeps nearer for `hold` seconds, their face and edges lit. Returns the time it ends: cut to the wide view there
+        (`end = s.hit_shot(hit, "target"); s.cut(end, ...)`). `side` = 1 or -1 picks the side, `up` lifts the camera. Without it a blow is something bright far away."""
+        t = self.time(at)
+        c, me = self._place_at(who, t), self._spot("caster")
+        dx, dz = np_unit((c[0] - me[0], c[2] - me[2])) if math.hypot(c[0] - me[0], c[2] - me[2]) > 0.1 else (0.0, -1.0)
+        far = 5.6 / (tall * 2 * math.tan(math.radians(fov) / 2))
+        look = (c[0], c[1] + 0.4, c[2])
+        eye = lambda k: (c[0] + (-dz * side - dx * 0.32) * far * k, max(1.0, c[1] - 0.9 + up), c[2] + (dx * side - dz * 0.32) * far * k)  # a little behind the blow, so that it comes in from the edge of the picture
+        a, end = max(0.0, t - lead), min(self.seconds, t + hold)
+        self.cut(a, eye(1.0), look, fov, 5 * side)
+        self.shot(end - 0.02, eye(0.86), look, fov - 3, 2 * side, "ease-out")
+        x, z = (eye(1.0)[0] - c[0]) / far, (eye(1.0)[2] - c[2]) / far
+        self.light(max(0.0, a - 0.05), end - a + 0.1, (c[0] + x * 6 - dx * 3, c[1] + 2.5, c[2] + z * 6 - dz * 3), 4.5, 18, "#FFF0DC")
+        self.light(max(0.0, a - 0.05), end - a + 0.1, (c[0] - x * 4, c[1] + 3.2, c[2] - z * 4), 8.0, 15, self.pal.main)
+        return end
+
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
         self._film_out = self.time(at)

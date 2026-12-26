@@ -194,7 +194,8 @@ def test_a_fight_sounds_as_hard_as_it_is():
         s.fight(list(ms))
         return s.d["layers"]
     hit = lambda t, p, **k: {"kind": "hit", "t": t, "power": p, "at": [0, 3, 0], "made": "wood", **k}
-    loud = lambda L: max(l.get("gain", l.get("db", 0)) for l in L)
+    top = lambda g: max(q[1] for q in g) if isinstance(g, list) else g  # a gain that moves counts with its loudest moment
+    loud = lambda L: max(top(l.get("gain", l.get("db", 0))) for l in L)
     assert layers(hit(1, 1.6)) and loud(layers(hit(1, 1.8))) > loud(layers(hit(1, 0.6)))
     assert loud(layers(hit(1, 1.2, far=60))) < loud(layers(hit(1, 1.2, far=5)))
     two = layers(hit(1, 1.2), hit(2, 1.2))

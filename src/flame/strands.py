@@ -159,11 +159,11 @@ class Strands:
                          sag=round(math.dist(a, b) * float(rng.uniform(0.07, 0.15)), 3), sway=0.12, swayRate=0.4, pieces=4, reveal=[[0, 0.02, "ease-out"], [0.07, 1]], opacity=[[0, 1], [T - d, 1]] if gone is not None or t0 + seconds >= self.seconds - 0.05 else [[0, 1], [T - d - 0.18, 1], [T - d, 0]], brightness=1.25, lit=0.35, importance=5, low=False if i % 2 else None, **({"pluck": hits} if len(hits) > 1 else {}), **loose)
         return ends
 
-    def cocoon(self, who, at, seconds, crush=None, size=(5.6, 8.4, 5.2), palette="blood", power=1.0, beats=2, squash=None) -> None:
+    def cocoon(self, who, at, seconds, crush=None, size=(5.6, 8.4, 5.2), palette="blood", power=1.0, beats=2, squash=None, silk=None) -> None:
         """Threads close over somebody until nothing of them is to be seen: a wound, wet bundle grows from their feet over their head in a quarter of a second, is pulled tight at `crush` (a
         moment) and throbs `beats` times. For webs, spiders, silk, mummies, roots, chains. `wrap` with `crush` makes one by itself. `size` = width, height, depth when it closes. `squash` (a moment)
         = the hand that holds the threads closes: in a quarter of a second it is pressed to less than half its width and what is inside squirts out between the threads. Give that a close shot
-        of its own, half a second, and land the big blow at its end."""
+        of its own, half a second, and land the big blow at its end. It is paler than the threads round it, or nobody sees it in its web; `silk` = its own colour."""
         import numpy as np
 
         from .kit import mix
@@ -177,7 +177,8 @@ class Strands:
             r = 0.40 * body * (1 + rope * np.minimum(1, body * 2)) * (1 + 0.05 * np.sin(2 * a + 5 * v))
             m.sheet(np.stack([r * np.cos(a), v - 0.5, r * np.sin(a)], 2), uv=np.stack([u * 2, v], 2), both=False)
             self._cocoon = self.sculpt("wound-cocoon", m)
-        skin = self.paint("wound-thread", 1024, self._wet(p), seed=3)
+        pale = silk or mix(p.hot, "#FFFFFF", 0.55)
+        skin = self.paint("wound-thread", 1024, [mix(p.dark, "#000000", 0.45), mix(p.dark, p.main, 0.55), mix(p.main, pale, 0.45), mix(pale, p.hot, 0.25), pale, "#FFFFFF"], seed=3)
         shut, up, (w, h, d) = min(0.26, T * 0.4), 3.0 if who == "caster" else 0.0, size
         tight = None if crush is None else max(shut, self.time(crush) - t)
         keys = [[0, [w * 0.86, h * 0.10, d * 0.86], "ease-out"], [shut, [w, h, d], "ease-in-out"]]
@@ -211,7 +212,7 @@ class Strands:
         self.light(t, T, (who, (-3.5, up + 2.5, 4.5)), 4.0 * power, 16, mix(p.hot, "#FFFFFF", 0.4))
         self.light(t, T, (who, (2.5, up - 1.0, -4.0)), 6.0 * power, 18, p.main)
 
-    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5, art="thread", squash=None) -> None:
+    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5, art="thread", squash=None, silk=None) -> None:
         """Threads wind round somebody from the feet to the neck, coil over coil, and pull tight, but leave the face free, because the fear in it is half the picture; at `crush` (a moment) they bite in: they have closed to a `cocoon`, and nobody inside is to be seen any more. Roots fold the body up instead. Works on a
         victim or on "caster". `art="root"` makes them roots or tentacles (give `width` about 2). For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`,
         or after `squash`, a second moment, in which the bundle is pressed flat and squirts."""
@@ -242,7 +243,7 @@ class Strands:
             hidden = art == "thread" and T - squeeze > 0.12
             if hidden and not any(q["binding"] == who and q["id"].startswith("cocoon") for q in self.layers):
                 early = min(0.24, squeeze)
-                self.cocoon(who, t + squeeze - early, T - squeeze + early, crush, palette=palette, power=power, squash=squash)
+                self.cocoon(who, t + squeeze - early, T - squeeze + early, crush, palette=palette, power=power, squash=squash, silk=silk)
             person = next((a for a in self.actors if a.get("binding") == who), None)
             if person is not None:
                 person.setdefault("acts", []).append([round(t + squeeze, 3), {j: v for j, v in _poses()["bound" if hidden else "crushed"].items() if j != "Root"}, "expo-in"])

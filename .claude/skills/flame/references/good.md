@@ -45,6 +45,7 @@ Read this once before your first scene. It is what separates a clip people send 
 - **The end drags, or goes out like a lamp.** 2 to 3 s after the hit are enough. Stop the film while the picture is still at its best (`s.end_film(t)`; `last_look` does it by itself).
 - **The star is hidden by their own effect.** Water, fire or threads that circle somebody run high behind them and low in front of them.
 - **The person is a doll.** Wind up, follow through, brace against the wind of it. The other one too: `s.react("target", [(t, "run"), (t2, "hung", "back-out"), (t3, "crushed", "expo-in")])`. Cuts and hits near a victim jerk them by themselves; `s.flinch` does it for everything else.
-- **The verb is missing.** "Catches", "crushes", "cuts in two", "freezes": the thing they asked for must be *seen happening* (`power.sever`, `s.wrap`, `s.encase`, `s.drag_under`), in its own shot, close, for half a second or more. An explosion that replaces it is not it.
+- **The one who is hit is a speck.** They stand 30 studs away, a flash covers them, and then they are gone. `s.hit_shot(hit, "target")` first, the wide burst after it, and `s.left_behind` so that everybody knows what became of them.
+- **The verb is missing.** "Catches", "crushes", "cuts in two", "freezes": the thing they asked for must be *seen happening* (`power.sever`, `s.wrap`, `s.encase`, `s.giant_hand`, `s.drag_under`), in its own shot, close, for half a second or more. An explosion that replaces it is not it.
 - **Stopping at the first version that runs.** Look at every strip, find the weakest half second, fix that one, look again.
 - **Judging from the code.** Only the pictures count. Open them, large.
