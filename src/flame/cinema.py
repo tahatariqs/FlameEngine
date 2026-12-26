@@ -183,7 +183,7 @@ PRIMS = {"Block": lambda: _box(), "Ball": _sphere, "Cylinder": _cylinder, "Wedge
 
 
 class Cinema(Stage):
-    def __init__(self, effect: dict, plan: dict, built: dict, art: bool = True, backdrop: str | None = None, scale: float = 1.0):
+    def __init__(self, effect: dict, plan: dict, built: dict, art: bool = True, backdrop: str | None = None, scale: float = 1.0, ctx=None):
         os.environ.setdefault("LP_NUM_THREADS", "4")
         try:
             import moderngl
@@ -192,7 +192,7 @@ class Cinema(Stage):
         super().__init__(effect, plan, built, art, backdrop)
         self.gl = moderngl
         try:
-            self.ctx = moderngl.create_standalone_context(backend="egl")
+            self.ctx = ctx or moderngl.create_standalone_context(backend="egl")
         except Exception:
             self.ctx = moderngl.create_standalone_context()
         self.still = {"hold": self.cfg.get("still", [])}  # when sky, sea and idle bodies stand still
@@ -694,7 +694,7 @@ class Cinema(Stage):
         t0, t1 = max(l["start"], t - l["trail"]), min(t, l["stop"])
         if t1 - t0 < 1e-3:
             return
-        ts = np.linspace(t0, t1, max(8, min(80, int((t1 - t0) * 110))))
+        ts = np.linspace(t0, t1, max(8, min(80, int((t1 - t0) * 300))))
         A, B = np.array([self.frame(l, x).p for x in ts]), np.array([self.binding(l["to"], choreo.wall(l, x)).p for x in ts])
         q = (t - ts) / l["trail"]
         ws = life(l["widthScale"], q)[:, :1]
@@ -912,12 +912,8 @@ class Cinema(Stage):
         c, gl = self.ctx, self.gl
         c.disable(gl.BLEND)
         c.depth_func = "<="
-        p = self.common("sky", vp)
-        p["u_ivp"].write(np.linalg.inv(vp).astype("f4").T.tobytes())
         self.sky_vp = vp
-        c.fbo.depth_mask = False
-        self.full["sky"].render()
-        c.fbo.depth_mask = True
+        self._sky(vp)
         self._meshes(self.batch[0].items(), vp, clip)
         for s in self.sheets:
             if not s[0].get("glass"):
@@ -943,6 +939,14 @@ class Cinema(Stage):
             self._sprites(vp, clip, src, mirrored, near, far)
         c.fbo.depth_mask = True
         c.disable(gl.BLEND)
+
+    def _sky(self, vp):
+        """What stands behind everything."""
+        c, p = self.ctx, self.common("sky", vp)
+        p["u_ivp"].write(np.linalg.inv(vp).astype("f4").T.tobytes())
+        c.fbo.depth_mask = False
+        self.full["sky"].render()
+        c.fbo.depth_mask = True
 
     def _sheet(self, s, vp, clip):
         l, me, wear, op, n, m, data, t = s

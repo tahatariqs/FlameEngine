@@ -1,0 +1,346 @@
+"""What there is to see and hear in a finished shot: where every blow lands, which way and how hard, every foot that comes down, every slide,
+every swing with the road its tip takes. Found in the movement itself, so that an effect or a sound hung on it always fits the body.
+
+`moments(shot)` gives plain dicts, sorted by time, in studs and seconds of the scene (Roblox axes: up is Y, forward is -Z):
+
+    kind    hit, slap, blocked, clash, wall, stab, stuck, scrape, clinch, throw, catch, press, unfold, ...: what the shot was told to do
+            step, land, fall, slide, swing: what the movement does by itself
+    t, until    when, and for something that lasts how long
+    at          where: the place they touch
+    way         which way the blow or the body went, normal = straight out of the surface it met
+    power       0.2 a step, 1 a clean blow, 2 as hard as it gets;  speed = studs a second just before
+    who, on     whose it was, who took it;  with = the hand, foot or blade;  surface = colour of the set there
+    path        for a swing or a slide: [(seconds, inner place, outer place), ...], close enough together to draw a trail through
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from flame.motion import R15, forward
+from flame.xform import CF, euler_yxz, slerp_matrix, unit
+
+from .solid import AT, HALF, JOINTS
+
+ENDS = {"right-hand": "RightWrist", "left-hand": "LeftWrist", "right-foot": "RightAnkle", "left-foot": "LeftAnkle"}
+FAST = {"hand": 21.0, "foot": 23.0, "blade": 30.0}  # studs a second past the body from which on a swing leaves a trace
+MET = {"hit", "slap", "blocked", "clinch", "hook", "catch", "throw", "press"}
+KICKS = {"kick", "round", "lunge-kick", "sweep", "knee", "axe-kick", "spin-kick", "stomp"}
+BLADED = {"cut", "thrust", "stab", "down", "up", "across", "back"}
+SET = {"stab", "stuck", "scrape", "wall"}
+
+
+def _v(p) -> list[float]:
+    return [round(float(x), 3) for x in p]
+
+
+class _Set:
+    """The surfaces of the set, to ask what is where."""
+
+    def __init__(self, shot):
+        ps = [p for p in shot.fight.props if p.get("tag") not in shot.without]
+        self.C = np.array([p["position"] for p in ps], float).reshape(-1, 3)
+        self.R = np.array([euler_yxz(p["rotation"]) for p in ps]).reshape(-1, 3, 3)
+        self.H = np.array([p["size"] for p in ps], float).reshape(-1, 3) / 2
+        self.color = [p["color"] for p in ps]
+
+    def floor(self, p) -> tuple[float, str | None]:
+        """How high the ground is under a place, and its colour."""
+        best = (0.0, None)
+        if len(self.C):
+            q = np.einsum("wji,wj->wi", self.R, p - self.C)
+            top = self.C[:, 1] + self.H[:, 1]
+            under = (np.abs(q[:, 0]) <= self.H[:, 0]) & (np.abs(q[:, 2]) <= self.H[:, 2]) & (top <= p[1] + 0.5)
+            if under.any():
+                k = int(np.where(under, top, -1e9).argmax())
+                best = (float(top[k]), self.color[k])
+        return best
+
+    def wall(self, p, way=None):
+        """The nearest upright surface: (place on it, straight out of it, how far, colour)."""
+        if not len(self.C):
+            return None
+        q = np.einsum("wji,wj->wi", self.R, p - self.C)
+        d = np.abs(q) - self.H
+        ax = d.argmax(1)
+        n = self.R[np.arange(len(ax)), :, ax] * np.sign(q[np.arange(len(ax)), ax])[:, None]
+        far = np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
+        ok = (np.abs(n[:, 1]) < 0.5) & (self.H[:, 1] > 0.9)
+        if way is not None:
+            ok &= n @ np.asarray(way, float) < 0.2
+        if not ok.any():
+            return None
+        k = int(np.where(ok, far, 1e9).argmin())
+        on = self.C[k] + self.R[k] @ np.clip(q[k], -self.H[k], self.H[k])
+        return on, n[k], float(far[k]), self.color[k]
+
+
+def _nearest(P: dict, p) -> tuple[np.ndarray, float, np.ndarray]:
+    """The place on a body closest to p: (place, how far, straight out of the body)."""
+    best = (None, 1e9, None)
+    for j in JOINTS:
+        q, h = P[j].r.T @ (p - P[j].p), HALF[AT[j]]
+        c = np.clip(q, -h, h)
+        d = float(np.linalg.norm(q - c))
+        if d < best[1]:
+            if d < 1e-6:  # inside: out through the nearest side
+                k = int((np.abs(q) - h).argmax())
+                c[k] = math.copysign(h[k], q[k])
+                n = P[j].r[:, k] * math.copysign(1, q[k])
+            else:
+                n = unit(P[j].r @ (q - c))
+            best = (P[j].at(c), d, n)
+    return best
+
+
+def _between(shot, a, i: int, x: float) -> tuple[dict, float]:
+    """A body on its way from drawing i to the next one, and the time."""
+    k = min(i + 1, len(shot.ts) - 1)
+    t = shot.ts[i] + (shot.ts[k] - shot.ts[i]) * x
+    if x <= 0 or k == i:
+        return shot.frames(a, i), t
+    if x >= 1:
+        return shot.frames(a, k), t
+    A, B, f, g = a.rows[i], a.rows[k], a.roots[i], a.roots[k]
+    none = CF()
+    P = {j: CF(A.get(j, none).p * (1 - x) + B.get(j, none).p * x, slerp_matrix(A.get(j, none).r, B.get(j, none).r, x)) for j in R15}
+    return forward(P, root=CF(f.p * (1 - x) + g.p * x, slerp_matrix(f.r, g.r, x)))[1], t
+
+
+def _tip(a, P: dict, what: str, t: float) -> tuple[np.ndarray, np.ndarray] | None:
+    """The inner and the outer edge of what swings."""
+    from .fight import blade
+    from .kit import WEAPONS
+    if what == "blade":
+        w, k = a.held(t)
+        if not w:
+            return None
+        f, z = blade(a, P), max(x + s[2] / 2 for s, x, _ in WEAPONS[w][0]) * k
+        return f.at((0, 0, -max(0.6, z * 0.45))), f.at((0, 0, -z))
+    f = P[ENDS[what]]
+    if "foot" in what:  # from the shin to the toes
+        return f.at((0, 0.8, 0.0)), f.at((0, -0.15, -0.55))
+    return f.at((0, 0.45, 0)), f.at((0, -0.36, 0))
+
+
+def _swings(shot, a) -> list[dict]:
+    out = []
+    ts = shot.ts
+    for what in (*ENDS, "blade"):
+        kind = what.split("-")[-1]
+        row = []
+        for i, t in enumerate(ts):
+            q = _tip(a, shot.frames(a, i), what, t)
+            row.append(None if q is None or any(x <= t + 1e-6 < y for x, y in a.gone) else q[1] - shot.frames(a, i)["Root"].p)
+        speed = [0.0 if row[i] is None or row[i + 1] is None else float(np.linalg.norm(row[i + 1] - row[i])) / (ts[i + 1] - ts[i]) for i in range(len(ts) - 1)]
+        i = 0
+        while i < len(speed):
+            if speed[i] < FAST[kind]:
+                i += 1
+                continue
+            k = i
+            while k + 1 < len(speed) and speed[k + 1] >= FAST[kind] * 0.7:
+                k += 1
+            path = []
+            for d in range(i, k + 1):
+                n = max(2, min(12, math.ceil(speed[d] * (ts[d + 1] - ts[d]) / 0.8)))
+                for x in range(n + (d == k)):
+                    P, t = _between(shot, a, d, x / n)
+                    q = _tip(a, P, what, t)
+                    if q:
+                        path.append((round(t, 4), _v(q[0]), _v(q[1])))
+            top = max(speed[i:k + 1])
+            j = i + int(np.argmax(speed[i:k + 1]))
+            if len(path) > 2:
+                P = [np.array(q[2]) for q in path]
+                out.append({"kind": "swing", "t": ts[i], "until": ts[k + 1], "peak": ts[j + 1], "who": a.who.id, "with": what, "speed": round(top, 1), "power": round(min(2.0, top / (FAST[kind] * 2)), 2), "at": _v(P[len(P) // 2]), "way": _v(unit(P[-1] - P[0])) if np.linalg.norm(P[-1] - P[0]) > 1e-3 else [0, 0, -1], "path": path})
+            i = k + 1
+    return out
+
+
+def _feet(shot, a, S: _Set) -> list[dict]:
+    """Feet that come down, feet that slide, a body that meets the floor."""
+    out, ts = [], shot.ts
+    here = [not any(x <= t + 1e-6 < y for x, y in a.gone) for t in ts]
+    for foot in ("left-foot", "right-foot"):
+        F = [shot.frames(a, i)[ENDS[foot]] for i in range(len(ts))]
+        h = HALF[AT[ENDS[foot]]]
+        low = [f.p[1] - float(np.abs(f.r[1]) @ h) for f in F]
+        g = [S.floor(f.p)[0] for f in F]
+        on = [low[i] - g[i] < 0.13 for i in range(len(ts))]
+        slide = None
+        for i in range(1, len(ts)):
+            if not here[i] or not here[i - 1]:
+                slide = None
+                continue
+            dt = ts[i] - ts[i - 1]
+            v = (F[i].p - F[i - 1].p) / dt
+            if on[i] and not on[i - 1]:
+                back = max(0, i - 2)
+                fall = max(0.0, (max(low[back:i]) - low[i])) / max(dt, ts[i] - ts[back])
+                hip = max(0.0, -(shot.frames(a, i)["Root"].p[1] - shot.frames(a, i - 1)["Root"].p[1]) / dt)
+                if fall > 2.0:
+                    c = S.floor(F[i].p)
+                    drop = hip > 7 and not on[i - 1]
+                    out.append({"kind": "land" if drop else "step", "t": ts[i], "who": a.who.id, "with": foot, "at": _v((F[i].p[0], c[0], F[i].p[2])), "normal": [0, 1, 0], "way": _v(unit(v * [1, 0, 1])) if np.hypot(v[0], v[2]) > 1 else [0, 0, 0],
+                                "speed": round(float(np.linalg.norm(v)), 1), "power": round(float(min(2.0, 0.2 + fall / 30 + (hip / 16 if drop else 0) + float(np.hypot(v[0], v[2])) / 90)), 2), "surface": c[1]})
+            fast = float(np.hypot(v[0], v[2])) if on[i] and on[i - 1] else 0.0
+            if fast > 6.0:
+                if slide is None:
+                    slide = {"kind": "slide", "t": ts[i - 1], "who": a.who.id, "with": foot, "speed": 0.0, "path": [(ts[i - 1], _v((F[i - 1].p[0], g[i - 1], F[i - 1].p[2])))], "surface": S.floor(F[i].p)[1], "normal": [0, 1, 0]}
+                slide["path"].append((ts[i], _v((F[i].p[0], g[i], F[i].p[2]))))
+                slide["speed"] = max(slide["speed"], round(fast, 1))
+            if slide and (fast <= 6.0 or i == len(ts) - 1):
+                p, q = np.array(slide["path"][0][1]), np.array(slide["path"][-1][1])
+                if np.linalg.norm(q - p) > 0.8:
+                    out.append({**slide, "until": slide["path"][-1][0], "at": _v(p), "way": _v(unit(q - p)), "power": round(min(2.0, 0.3 + slide["speed"] / 20), 2)})
+                slide = None
+    low = []
+    for i in range(len(ts)):
+        P = shot.frames(a, i)
+        low.append(min(P[j].p[1] - float(np.abs(P[j].r[1]) @ HALF[AT[j]]) for j in ("Root", "Waist", "Neck")) - S.floor(P["Waist"].p)[0])
+    for i in range(1, len(ts)):
+        if low[i] < 0.35 <= low[i - 1] and here[i] and here[i - 1]:
+            k = max(0, i - 2)
+            v = (max(low[k:i]) - low[i]) / (ts[i] - ts[k])
+            P = shot.frames(a, i)["Waist"].p
+            u = (P - shot.frames(a, i - 1)["Waist"].p) / (ts[i] - ts[i - 1])
+            c = S.floor(P)
+            if v > 3:
+                out.append({"kind": "fall", "t": ts[i], "who": a.who.id, "with": "body", "at": _v((P[0], c[0], P[2])), "normal": [0, 1, 0], "way": _v(unit(u * [1, 0, 1])) if np.hypot(u[0], u[2]) > 1 else [0, 0, 0], "speed": round(float(np.linalg.norm(u)), 1), "power": round(float(min(2.0, 0.4 + v / 34)), 2), "surface": c[1]})
+    return out
+
+
+def _scrapes(sw: dict, S: _Set) -> list[dict]:
+    """Where the tip of a blade runs along a wall or the floor."""
+    out, run = [], []
+    for q in [*sw["path"], None]:
+        hit = None
+        if q:
+            p = np.array(q[2])
+            w, (g, c) = S.wall(p), S.floor(p + [0, 1.0, 0])
+            if w and w[2] < 0.3:
+                hit = (q[0], _v(w[0]), _v(w[1]), w[3])
+            elif p[1] - g < 0.22:
+                hit = (q[0], _v((p[0], g, p[2])), [0.0, 1.0, 0.0], c)
+        if hit and (not run or run[-1][2] == hit[2]):
+            run.append(hit)
+            continue
+        if len(run) > 2:
+            far = float(np.linalg.norm(np.subtract(run[-1][1], run[0][1])))
+            if far > 1.0:
+                T = run[-1][0] - run[0][0]
+                out.append({"kind": "scrape", "t": run[0][0], "until": run[-1][0], "who": sw["who"], "with": "blade", "at": run[0][1], "normal": run[0][2], "surface": run[0][3], "way": _v(unit(np.subtract(run[-1][1], run[0][1]))), "speed": round(far / max(T, 0.02), 1),
+                            "power": round(min(2.0, 0.5 + far / 6), 2), "path": [(t, p) for t, p, _, _ in run]})
+        run = [hit] if hit else []
+    return out
+
+
+def _met(shot, h: dict, S: _Set) -> dict:
+    """Puts something the shot was told to do in its place."""
+    acts = {a.who.id: a for a in shot.acts.values()}
+    a, b = acts[h["who"]], acts.get(h.get("on"))
+    t = h["t"]
+    i = shot.drawing(t)
+    P = shot.frames(a, i)
+    out = {**{k: v for k, v in h.items() if k not in ("id", "way")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "blow": h.get("way")}
+    was = max(0, i - 1)
+    kind = out["kind"]
+    if kind == "clash" and b:
+        p, q = _tip(a, P, "blade", t), _tip(b, shot.frames(b, i), "blade", t)
+        if p and q:
+            f, g = _hand(a, P), _hand(b, shot.frames(b, i))
+            f, g = f + (p[1] - f) * 0.28, g + (q[1] - g) * 0.28  # past the hands
+            x, y = _closest(f, p[1], g, q[1])
+            m = (x + y) / 2
+            before = _tip(a, shot.frames(a, was), "blade", shot.ts[was])[1]
+            return {**out, "at": _v(m), "way": _v(unit(p[1] - before) if np.linalg.norm(p[1] - before) > 1e-3 else P["Waist"].r @ [0, 0, -1.0]), "normal": _v(unit(P["Waist"].p - shot.frames(b, i)["Waist"].p)), "with": "blade", "speed": round(float(np.linalg.norm(p[1] - before)) / max(1e-3, shot.ts[i] - shot.ts[was]), 1)}
+    if kind in MET and b:
+        Q = shot.frames(b, i)
+        best = None
+        for what in (*ENDS, "blade"):
+            for d in range(i, min(i + 2, len(shot.ts))):
+                q = _tip(a, shot.frames(a, d), what, t)
+                if q is None:
+                    continue
+                on, far, n = _nearest(shot.frames(b, d), q[1])
+                far += 0.0 if what != "blade" or out.get("blow") in ("cut", "thrust") else 1.0
+                if best is None or far < best[0] - 0.05:
+                    best = (far, what, on, n, q[1], d)
+        far, what, on, n, tip, d = best
+        e = _tip(a, shot.frames(a, max(0, d - 1)), what, shot.ts[max(0, d - 1)])[1]
+        v = tip - e
+        way = Q["Waist"].p - P["Waist"].p
+        if np.linalg.norm(v) > 0.4 and v @ way > 0:
+            way = unit(v) + unit(way) * 0.6
+        return {**out, "at": _v(on), "way": _v(unit(way)), "normal": _v(n), "with": what, "speed": round(float(np.linalg.norm(v)) / max(1e-3, shot.ts[d] - shot.ts[max(0, d - 1)]), 1)}
+    body, prev = P["Waist"].p, shot.frames(a, was)["Waist"].p
+    v = (body - prev) / max(1e-3, shot.ts[i] - shot.ts[was])
+    if kind in SET:
+        q = _tip(a, P, "blade", t) if kind != "wall" else None
+        p = q[1] if q else body
+        w, (g, c) = S.wall(p, v if kind == "wall" and np.linalg.norm(v) > 1 else None), S.floor(p)
+        if kind == "wall" and w:
+            return {**out, "at": _v(w[0]), "normal": _v(w[1]), "way": _v(-w[1]), "surface": w[3], "speed": round(float(np.linalg.norm(v)), 1), "with": "body", "floor": round(S.floor(w[0] + w[1])[0], 3)}
+        if w and w[2] < p[1] - g:
+            return {**out, "at": _v(w[0]), "normal": _v(w[1]), "way": _v(-w[1]), "surface": w[3], "with": "blade", "speed": 0.0, "floor": round(g, 3)}
+        return {**out, "at": _v((p[0], g, p[2])), "normal": [0, 1, 0], "way": [0, -1, 0], "surface": c, "with": "blade", "speed": 0.0}
+    g, c = S.floor(body)
+    if kind in ("land", "fall", "stomp"):
+        return {**out, "at": _v((body[0], g, body[2])), "normal": [0, 1, 0], "way": _v(unit(v * [1, 0, 1])) if np.hypot(v[0], v[2]) > 1 else [0, 0, 0], "surface": c, "speed": round(float(np.linalg.norm(v)), 1)}
+    q = _tip(a, P, "blade", t)
+    return {**out, "at": _v(q[1] if q else P["RightWrist"].p), "way": _v(P["Waist"].r @ [0, 0, -1.0]), "speed": 0.0}
+
+
+def _hand(a, P) -> np.ndarray:
+    from .fight import blade
+    return blade(a, P).p
+
+
+def _closest(a, b, c, d) -> tuple[np.ndarray, np.ndarray]:
+    """The two places where the stretches a-b and c-d come closest."""
+    u, v, w = b - a, d - c, a - c
+    A, B, C, D, E = u @ u, u @ v, v @ v, u @ w, v @ w
+    k = A * C - B * B
+    s = min(1.0, max(0.0, (B * E - C * D) / k)) if k > 1e-9 else 0.0
+    t = min(1.0, max(0.0, (B * s + E) / max(C, 1e-9)))
+    s = min(1.0, max(0.0, (B * t - D) / max(A, 1e-9)))
+    return a + u * s, c + v * t
+
+
+def moments(shot) -> list[dict]:
+    """Everything in a solved shot that can be seen or heard, in order."""
+    if not getattr(shot, "ts", None):
+        shot.solve()
+    S = _Set(shot)
+    out = [_met(shot, h, S) for h in shot.hits if h["who"] in {a.who.id for a in shot.acts.values()} and not h["id"].startswith(("step", "whoosh", "scrape"))]
+    said = [(m["t"], m["who"]) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]
+    for a in shot.acts.values():
+        sw = _swings(shot, a)
+        for h in shot.hits:  # the swing that a blow is: of all limbs the fastest one just before it
+            if h["who"] == a.who.id and h.get("way") and not h["id"].startswith("step"):
+                near = [q for q in sw if q["t"] - 0.02 <= h["t"] and q["until"] >= h["t"] - 0.1 and (q["with"] != "blade" or h["way"] in BLADED) and (h["way"] not in KICKS or "foot" in q["with"]) and (h["way"] in KICKS or "foot" not in q["with"])]
+                told = next((m.get("with") for m in out if m.get("id") == h["id"]), None)
+                ahead = shot.frames(a, shot.drawing(h["t"]))["Waist"].r @ [0, 0, -1.0]
+                if near:
+                    max(near, key=lambda q: q["speed"] * (1.2 + float(np.dot(q["way"], ahead)) + 3 * (q["with"] == told)))["blow"] = h["way"]
+        out += sw
+        for q in sw:
+            if q["with"] == "blade":
+                out += _scrapes(q, S)
+        for m in _feet(shot, a, S):
+            if m["kind"] in ("land", "fall") and any(abs(m["t"] - t) < 0.13 and who == m["who"] for t, who in said):
+                continue
+            out.append(m)
+    last: dict = {}
+    for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
+        was = last.get(m["who"])
+        if was and m["t"] - was["t"] < (0.1 if m["kind"] == "land" else 0.4) and m["kind"] == was["kind"]:
+            if m["kind"] == "land" and m["t"] == was["t"]:
+                was["at"] = _v((np.array(was["at"]) + m["at"]) / 2)
+            was["power"] = max(was["power"], m["power"])
+            out.remove(m)
+            continue
+        last[m["who"]] = m
+    return sorted(out, key=lambda m: (m["t"], m["kind"]))

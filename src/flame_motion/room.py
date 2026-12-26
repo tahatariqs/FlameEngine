@@ -23,7 +23,7 @@ in vec3 p; in vec3 n; in vec4 c;
 out vec3 at; out vec3 way; out vec4 col; out vec4 lit;
 void main() { at = p; way = n; col = c; lit = sun * vec4(p + n * 0.05, 1); gl_Position = cam * vec4(p, 1); }"""
 FS = """#version 330
-uniform sampler2DShadow dark; uniform vec3 eye; uniform vec3 key; uniform vec3 fill; uniform vec4 power; uniform vec3 haze; uniform vec2 far; uniform float shine;
+uniform sampler2DShadow dark; uniform vec3 eye; uniform vec3 key; uniform vec3 fill; uniform vec4 power; uniform vec3 haze; uniform vec2 far; uniform float shine; uniform int lamps; uniform vec4 lamp[6]; uniform vec3 glow[6];
 in vec3 at; in vec3 way; in vec4 col; in vec4 lit;
 out vec4 o;
 void main() {
@@ -38,6 +38,10 @@ void main() {
     float light = power.x * mix(0.62, 1.0, up) * mix(0.72, 1.0, s) + power.y * max(0.0, dot(n, key)) * s + power.z * max(0.0, dot(n, fill));
     float rim = power.w * pow(1.0 - max(0.0, dot(n, v)), 3.0) * (0.35 + 0.65 * up);
     vec3 a = col.rgb * mix(light, shine, col.a) + rim * (0.35 + 0.65 * col.rgb) * (1.0 - col.a);
+    for (int i = 0; i < lamps; i++) {  // flashes and sparks light up who is near
+        vec3 l = lamp[i].xyz - at; float k = 1.0 - length(l) / lamp[i].w;
+        if (k > 0.0) a += (col.rgb * 0.75 + 0.06) * glow[i] * k * k * max(0.0, 0.25 + 0.75 * dot(n, normalize(l))) * (1.0 - col.a) * 0.42;
+    }
     float d = clamp((length(at - eye) - far.x) / far.y, 0.0, 1.0);
     o = vec4(mix(a, haze, d * 0.55 * (1.0 - col.a)), 1);
 }"""
@@ -84,7 +88,9 @@ class Room:
         self.sky_va = c.vertex_array(self.sky, [(c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes()), "2f", "p")])
         n = min(4, c.max_samples)
         self.many = c.framebuffer([c.renderbuffer((w, h), 4, samples=n)], c.depth_renderbuffer((w, h), samples=n))
-        self.one = c.framebuffer([c.renderbuffer((w, h), 4)])
+        self.flat, self.deep = c.texture((w, h), 4), c.depth_texture((w, h))
+        self.deep.compare_func = ""
+        self.one = c.framebuffer([self.flat], self.deep)
         self.dark = c.depth_texture((2048, 2048))
         self.dark.compare_func = "<="
         self.dark.repeat_x = self.dark.repeat_y = False
@@ -104,8 +110,8 @@ class Room:
             self.sets[key] = self._load(V.reshape(-1, 3), np.repeat(N, 4, 0), np.repeat(np.column_stack([C, np.minimum(1, G * 1.6)]), 4, 0), np.concatenate([k + (0, 1, 2), k + (0, 2, 3)]))
         return self.sets[key]
 
-    def draw(self, cam: CF, fov: float, shapes, room=None, stage: str = "day", focus=None, light: float = 1.0, key=(0.28, 1.0, 0.2)) -> np.ndarray:
-        """shapes = (frame, (points, normals, triangles), colour, own light); room = what set_of gave; focus = the middle of the shadows."""
+    def draw(self, cam: CF, fov: float, shapes, room=None, stage: str = "day", focus=None, light: float = 1.0, key=(0.28, 1.0, 0.2), over=None, now: float = 0.0) -> np.ndarray:
+        """over = effects that go on top at the time `now`, with their light on the scene (flame.over, part of Flame FX). shapes = (frame, (points, normals, triangles), colour, own light); room = what set_of gave; focus = the middle of the shadows."""
         c, gl = self.ctx, self.gl
         V, N, C, T, n = [], [], [], [], 0
         for f, (v, m, t), col, glow in shapes:
@@ -152,25 +158,43 @@ class Room:
         b["haze"].value = tuple(x * light for x in haze)
         b["far"].value = (45.0, 160.0)
         b["shine"].value = min(1.0, light)
+        lamps = over.lights_at(now) if over else []
+        b["lamps"].value = len(lamps)
+        b["lamp"].value = [(*p, r) for p, r, _ in lamps] + [(0, 0, 0, 1)] * (6 - len(lamps))
+        b["glow"].value = [tuple(x) for _, _, x in lamps] + [(0, 0, 0)] * (6 - len(lamps))
         if room:
             room[0].render()
         if dyn:
             dyn[0].render()
         c.copy_framebuffer(self.one, self.many)
-        out = np.frombuffer(self.one.read(components=3), np.uint8).reshape(self.h, self.w, 3)[::-1]
+        out = over.over(now, cam, fov, self.flat, self.deep, (self.w, self.h), light, near, far) if over else np.frombuffer(self.one.read(components=3), np.uint8).reshape(self.h, self.w, 3)[::-1]
         for x in dyn or ():
             x.release()
         return out
 
 
-def picture(room: Room, f, shot, t: float, cam=None, light: float = 1.0) -> np.ndarray:
+def effects(room: Room, f, shot, folder: Path):
+    """The effects of a shot, hung on what happens in it; None without Flame FX, or when nothing in the shot asks for one."""
+    import importlib.util
+    if not importlib.util.find_spec("flame.over"):
+        return None
+    from flame import impacts, over
+    from flame.project import Project
+
+    from .moments import moments
+    p = Project.find(folder)
+    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", moments(shot), shot.seconds, root=p.root, colors=f.colors, styles=f.styles)
+    return over.make(p, s, room.ctx) if s else None
+
+
+def picture(room: Room, f, shot, t: float, cam=None, light: float = 1.0, over=None) -> np.ndarray:
     """The picture of a shot at a time, as the film has it."""
     from .look import scene_shapes, set_mesh
     c, fov = cam or f.camera(shot, t)
     gone = shot.away(shot.drawing(t))
     S = set_mesh(f, gone)
     at = [shot.frames(a, shot.drawing(t))["Root"].p for a in shot.acts.values()]
-    return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t))
+    return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
 
 
 def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int) -> list[str]:

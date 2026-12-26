@@ -606,6 +606,8 @@ class Fight:
         if MADE:
             MADE.append(self)
         self.space: tuple | None = None
+        self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
+        self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.done = False
 
     def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, **look) -> Fighter:
