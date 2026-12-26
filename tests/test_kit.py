@@ -7,7 +7,6 @@ import pytest
 from conftest import ROOT
 
 from flame import assets, kit, paint
-from flame.cli_eyes import STARTER
 from flame.core import FlameError
 from flame.project import Project, layer_span, validate
 from flame.sculpt import Model
@@ -21,6 +20,7 @@ CALLS = {
     "world": lambda s: s.world("night-arena", fog={"near": 40}), "mark": lambda s: s.mark("extra", 1), "time": lambda s: s.time("hit+0.1"), "point": lambda s: s.point("spot", UP), "hand": lambda s: s.hand("left"),
     "add": lambda s: s.add("light", 0, 1, UP, "raw", brightness=2, range=20, color="#FFFFFF"), "asset": lambda s: s.add("card", 0, 1, UP, "own", asset=s.asset("radial-glow"), size=4),
     "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
+    "lake": lambda s: s.lake(0.5, 1.5, AT), "last_look": lambda s: s.last_look(1.4, AT), "end_film": lambda s: s.end_film(2.0),
     "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),
     "act": lambda s: s.act([(0, "ready"), (1, "slam", "expo-out")]), "look_of": lambda s: s.look_of(torso="#101010", glow=1), "victim": lambda s: s.victim("someone", UP), "move": lambda s: s.move(s.victim("thrown", UP), 1, [(0, (0, 0, 0)), (0.5, (6, 4, 0), "expo-out")]),
     "prop": lambda s: s.prop(at=(0, 1, -20), scale=2),
@@ -186,7 +186,7 @@ def test_the_starter_runs(demo):
 def test_a_broken_script_names_the_line(demo):
     demo("make", "oops")
     f = demo.root / "effects/oops/scene.py"
-    f.write_text(f.read_text().replace("s.star(gather", "s.stars(gather"))
+    f.write_text(f.read_text().replace("s.star(quiet", "s.stars(quiet"))
     r = demo("make", "oops", ok=False)
     assert "stars" in json.dumps(r) and "scene.py" in json.dumps(r) and "line" in json.dumps(r)
 
@@ -195,19 +195,18 @@ def test_the_guide_names_real_things():
     root = ROOT / ".claude/skills/flame"
     text = "\n".join(p.read_text() for p in [root / "SKILL.md", *sorted((root / "references").glob("*.md"))])
     for name in re.findall(r"\bs\.([a-z_]+)\(", text):
-        assert name in BLOCKS, name
-    table = (root / "references/moves.md").read_text()
+        assert hasattr(kit.Scene, name), name
+    table = (root / "references/toolbox.md").read_text()
     for name in re.findall(r"`([a-z_]+)(?:\([^`]*\))?`", table.split("## Notes")[0]):
-        if "_" in name or name in BLOCKS:
-            assert name in BLOCKS, name
+        if "_" in name:
+            assert hasattr(kit.Scene, name), name
     for eid in re.findall(r"`([a-z]+-[a-z]+)`", table.split("## Notes")[0]):
         assert (ROOT / "examples/showcase/effects" / eid / "scene.py").exists() or (paint.LIBRARY / f"{eid}.glsl").exists(), eid
-    assert "ID" not in STARTER.replace('"ID"', "").replace(" ID`", "`").replace("scene.py", "")
 
 
 def test_guide_and_painting_example(demo):
     pytest.importorskip("moderngl")
-    assert "Making a move" in demo("guide")["text"] and "sculpt" in demo("guide", "painting")["text"]
+    assert "Making VFX with Flame" in demo("guide")["text"] and "sculpt" in demo("guide", "painting")["text"]
     code = re.search(r"```glsl\n(.*?)```", (ROOT / ".claude/skills/flame/references/painting.md").read_text(), re.S).group(1)
     (demo.root / "art").mkdir(exist_ok=True)
     (demo.root / "art/claw.glsl").write_text(code)

@@ -1,0 +1,187 @@
+"""Flame FX's big blocks: elements, simulated pictures, swarms, threads; blows that land on their time; what a first-time agent gets out of one sentence."""
+import json
+
+import pytest
+from conftest import ROOT, need
+
+from flame import craft, elements, kit, library, outfits
+from flame.core import FlameError
+from flame.powers import Powers
+from flame.project import Project, validate
+from flame.strands import Strands
+
+C, G = (4, 7, -26), (4, 0, -26)
+ROAD = [(0.06 * i, (i * 2 - 6, 4 + (i % 3), -14 - 2 * i)) for i in range(7)]
+CALLS = {
+    "cord": lambda s: s.cord(0.4, 1.4, (0, 4, -4), C, sag=0.4, pluck=[0.9], cut=1.5), "web": lambda s: s.web(0.4, 1.4, [((-9, 0, -30), C), ((12, 14, -30), C, {"at": 0.1, "width": 2})], cut=[(0, 1.5)]),
+    "fire_river": lambda s: s.fire_river(0.5, ROAD), "explosion": lambda s: s.explosion(1, G, floor=0), "ruin": lambda s: s.ruin(G), "blade_fire": lambda s: s.blade_fire(0.5, [(0.05 * i, (i, 3, -8), (i * 1.5, 5, -10)) for i in range(6)]),
+    "element": lambda s: s.element("fire").hit(1, C), "fluid": lambda s: s.film(0.5, 1, C, s.fluid("smoke")), "swarm": lambda s: s.swarm(0.3, 2.4, C, [(0, "burst"), (0.6, "wings"), (1.8, "dust")], 300), "film": lambda s: s.film(0.5, 1, C, s.fluid("ink", look="liquid"), 12, loops=2),
+    "fire": lambda s: s.fire(0.3, 2, G, 9, behind=2), "smoke": lambda s: s.smoke(0.3, 2, G), "ink_cloud": lambda s: s.ink_cloud(0.5, C), "whirlpool": lambda s: s.whirlpool(0.3, 2, G), "breath": lambda s: s.breath(0.5, 1.2, (0, 5, -4), C),
+    "rift": lambda s: s.rift(0.2, 2.6, (0, 20, -60), 40), "light_ribbons": lambda s: s.light_ribbons(0.2, 2, C), "roots": lambda s: s.roots(0.3, 2.4, G, reach=C), "dissolve": lambda s: s.dissolve(0.6, s.victim("prey", C)), "assemble": lambda s: s.assemble(0.4, s.victim("ghost", C)),
+    "ink_slash": lambda s: s.ink_slash(0.6, C), "slash_storm": lambda s: s.slash_storm(0.4, 1.2, C), "screen_cut": lambda s: s.screen_cut(1, C), "ink_frame": lambda s: s.ink_frame(1, C),
+}
+
+
+def scene(root, seconds=3.2, **k):
+    s = kit.Scene("trial", "Trial", seconds, palette="ember", world="night-arena", caster=(-6, 0, -4), root=root, **k)
+    s.mark("hit", 1.0)
+    s.shot(0, (0, 5, 14), (0, 6, -20), 60)
+    return s
+
+
+def good(s, root):
+    s.save()
+    p = Project.find(root)
+    e = p.load("trial")
+    bad = [d for d in validate(e, p) if d.severity == "error"]
+    assert not bad, bad
+    return e.data
+
+
+def test_every_big_block_is_tried_and_explained():
+    names = [n for c in (Strands, Powers) for n, f in vars(c).items() if callable(f) and not n.startswith("_")]
+    assert sorted(names) == sorted(CALLS)
+    for n in names:
+        assert (getattr(kit.Scene, n).__doc__ or "").strip(), f"{n} does not say what it is for"
+
+
+@pytest.mark.parametrize("name", CALLS)
+def test_big_block_makes_a_valid_effect(name, demo):
+    s = scene(demo.root)
+    CALLS[name](s)
+    assert good(s, demo.root)["layers"]
+
+
+@pytest.mark.parametrize("name", elements.ELEMENTS)
+def test_an_element_does_everything_in_its_own_art(name, demo):
+    s = scene(demo.root, 5.0)
+    e = s.element(name)
+    e.charge(0.1, 0.8)
+    e.cut(0.6, C, 18, 30)
+    e.throw(0.5, (-5, 5, -6), C)
+    e.trail(0.4, ROAD)
+    e.finish(1.0, C, 34)
+    d = good(s, demo.root)
+    assert len(d["layers"]) <= 400
+    moving = {a["id"] for a in d["assets"] if a["recipe"] in ("shader-flipbook", "fluid-flipbook")}
+    alive = [l for l in d["layers"] if l.get("asset") in moving or l.get("skin") in moving or l["kind"] in ("river", "strand", "swarm")]
+    assert len(alive) >= 8, "most of an element is a surface that moves"
+
+
+def test_a_wet_finish_fills_its_crater_and_a_hot_one_does_not(demo):
+    for name, wet in (("blood", True), ("shadow", True), ("fire", False)):
+        s = scene(demo.root, 5.0)
+        s.element(name).finish(1.0, C, 34)
+        lakes = [l for l in s.data()["layers"] if l["id"].startswith("lake")]
+        assert bool(lakes) == wet, name
+        assert all(l["offset"][1] < 0 for l in lakes)  # it lies inside the hole, not on the floor
+
+
+def test_blows_land_exactly_on_their_time(demo):
+    """The pose of a blow is reached on the second it is given, coming from a held wind-up, so that arm and effect meet."""
+    s = scene(demo.root)
+    s.act([(0, "ready"), (0.6, "wind-up"), (1.0, "slash"), (2.0, "stand-tall")])
+    good(s, demo.root)
+    keys = {k["t"]: k for k in s._clip["keys"]}
+    assert s._blows == [1.0] and {0.94, 1.12} <= set(keys)  # held, loaded, until a breath before; through it a breath after
+    assert keys[0.94]["ease"] == "expo-out" and "loaded" in keys[0.94]["label"] and keys[1.12]["pose"] == kit.POSES["slash"]
+
+
+def test_the_last_look_sees_the_wound_and_ends_the_film_in_time(demo):
+    s = scene(demo.root, 5.0)
+    s.element("fire").finish(1.0, C, 34)
+    s.last_look(2.5, C, 34)
+    d = good(s, demo.root)
+    assert d["preview"]["out"] == 4.6 and d["durationSeconds"] == 5.0
+    last = s.shots[-1]
+    assert last.eye[1] > 34 * 0.62 / 3 and last.look[1] < 2
+    s = scene(demo.root)
+    s.star(0.5, C)
+    s.end_film(2.0)
+    assert s.data()["preview"]["out"] == 2.0
+
+
+def test_streams_may_fly_backwards_but_stones_may_not(demo):
+    s = scene(demo.root)
+    s.add("stream", 0.2, 1, C, "in", asset=s.asset("radial-glow"), rate=20, lifetimeSeconds=[0.2, 0.4], speed=[-60, -40], size=1.0, space="world")
+    s.debris(0.5, C, speed=(-5, 900))
+    by = {l["kind"]: l for l in good(s, demo.root)["layers"]}
+    assert by["stream"]["speed"] == [-60, -40]
+    assert by["debris"]["speed"][0] >= 0 and by["debris"]["speed"][1] <= 500
+
+
+@pytest.mark.parametrize("name", outfits.OUTFITS if hasattr(outfits, "OUTFITS") else ("swordsman", "weaver", "mage", "king", "monk", "demon"))
+def test_people_come_dressed(name, demo):
+    s = scene(demo.root)
+    s.look_of(outfit=name, color="#223355", accent="#FFCC44")
+    s.victim("other", C, outfit=name, hair="#AA2222")
+    s.star(1, C)
+    good(s, demo.root)
+    with pytest.raises(FlameError):
+        s.look_of(outfit="astronaut")
+
+
+ASKS = {
+    "make some cool vfx": ([], False), "a fire sword slash": (["fire"], False), "blood web woman catches a guy": (["blood"], False), "black hole move": (["shadow"], False), "ice queen freezes everybody": (["ice"], False),
+    "hey use flaem to amek me a cool anime demon slayer style animaiton with guy with a fire sword fighting a blood web woman": (["fire", "blood"], True), "lightning dragon": (["lightning"], False), "portal with an eye": ([], False), "hydra": ([], False),
+}
+
+
+@pytest.mark.parametrize("ask", ASKS)
+def test_one_sentence_becomes_a_whole_first_scene(ask, demo):
+    names, fight = ASKS[ask]
+    q = craft.heard(ask)
+    assert [e["name"] for e in q["elements"]] == names and q["fight"] == fight
+    (demo.root / "effects/trial").mkdir(parents=True)
+    f = demo.root / "effects/trial/scene.py"
+    f.write_text(craft.starter("trial", "Trial", ask), "utf-8")
+    exec(compile(f.read_text("utf-8").replace("s.save()", "s.root = ROOT; s.save()"), str(f), "exec"), {"ROOT": demo.root, "__name__": "scene"})
+    p = Project.find(demo.root)
+    e = p.load("trial")
+    assert not [d for d in validate(e, p) if d.severity == "error"]
+    moving = {a["id"] for a in e.data["assets"] if a["recipe"] in ("shader-flipbook", "fluid-flipbook")}
+    missing = [r["what"] for r in craft.check(e.data, moving, {m["id"]: m["time"] for m in e.data["markers"]}) if not r["has"]]
+    assert not missing, missing
+
+
+def test_brief_and_library(demo):
+    t = demo("brief", "guy with a fire sword fighting a blood web woman")
+    assert {"fire", "blood"} <= {e["name"] for e in t["elements"]} and "motion start" in t["nextAction"]
+    all_ = library.pieces()
+    assert len(all_) >= 8
+    for n, p in all_.items():
+        assert library.script(n).is_file(), n
+        for key in ("title", "how", "why", "frames", "words"):
+            assert p.get(key), (n, key)
+        times = [f["t"] for f in p["frames"]]
+        assert times == sorted(times) and all(f["name"] for f in p["frames"]), n
+        for f in ("strip.jpg", "clip.mp4", "frames.pdf"):
+            assert (p["at"] / f).stat().st_size > 20_000, (n, f)
+    first = next(n for n, p in all_.items() if not p.get("scene")) if any(not p.get("scene") for p in all_.values()) else next(iter(all_))
+    r = demo("library", first, "--use", "mine")
+    assert (demo.root / "effects/mine/scene.py").is_file(), r
+    code = (demo.root / "effects/mine/scene.py").read_text("utf-8")
+    assert '"mine"' in code
+
+
+def test_a_painting_can_be_seen_in_a_named_palette(demo):
+    pytest.importorskip("moderngl")
+    demo("paint", "liquid-lake", "--palette", "blood", "--size", "96")
+    r = demo("paint", "liquid-lake", "--palette", "blod", ok=False)
+    assert "blood" in json.dumps(r)
+
+
+@need("ffmpeg")
+def test_explain_makes_a_book_of_an_effect(demo):
+    pytest.importorskip("moderngl")
+    s = scene(demo.root, 1.6)
+    s.star(0.2, C)
+    s.ring(1.0, G)
+    s.save()
+    (demo.root / "effects/trial/about.json").write_text(json.dumps({"title": "Trial", "words": ["x"], "one": "A star.", "how": ["A star, then a ring."], "why": ["It is short."], "frames": [{"t": 0.3, "name": "Star", "what": "A star.", "how": "s.star"}, {"t": 1.1, "name": "Ring", "what": "A ring.", "how": "s.ring"}]}), "utf-8")
+    r = demo("explain", "trial", "--out", str(demo.root / "book.pdf"))
+    assert (demo.root / "book.pdf").read_bytes()[:4] == b"%PDF", r
+
+
+def test_the_library_lies_where_the_package_looks():
+    assert library.home() == ROOT / "examples/library"

@@ -228,7 +228,67 @@ def _ignite(s, m, c):
     s.light(t, 0.6, p, 4 * k, 26, q.main)
 
 
-BLOCKS = {"hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+# --- big moves inside a fight: s.mark("finish", 0.6, who="red", on="blue", power=1.4) or with where=(right, up, forward) ------------------
+def _of(s, m):
+    """The element of whoever does it; light when they have none."""
+    from .elements import Element
+    q = m.get("element")
+    return q if isinstance(q, Element) else Element(s, q or "light")
+
+
+def _size(m, usual):
+    return round(m.get("size", usual * max(0.5, m["power"])), 2)
+
+
+def _finish(s, m, c):
+    _of(s, m).finish(m["t"], m["at"], _size(m, 20), m["power"], m.get("floor", 0.0))
+
+
+def _slash(s, m, c):
+    _of(s, m).cut(m["t"], m["at"], _size(m, 12), m.get("angle", 20), 0.5, m["power"], m.get("flip", False))
+
+
+def _storm(s, m, c):
+    s.slash_storm(m["t"], m.get("seconds", 1.0), m["at"], _size(m, 13), m.get("count", 8), _of(s, m).pal, m["power"])
+
+
+def _tear(s, m, c):
+    s.screen_cut(m["t"], m["at"], m.get("seconds", 0.45), m.get("angle", 78), palette=_of(s, m).pal, power=m["power"], behind=m.get("behind", 3.0))
+
+
+def _ink(s, m, c):
+    s.ink_frame(m["t"], m["at"], m.get("seconds", 0.13), m.get("style", "burst"), _of(s, m).pal, floor=m.get("floor", 0.0))
+
+
+def _rift(s, m, c):
+    s.rift(m["t"], m.get("seconds", 3.0), m["at"], _size(m, 40), angle=m.get("angle", 90), inside=m.get("inside", "eye"), palette=_of(s, m).pal)
+
+
+def _charge(s, m, c):
+    at = (m["at"][0], m.get("floor", 0.0) + 3.0, m["at"][2])
+    _of(s, m).charge(m["t"], m.get("seconds", 1.0), at, m["power"], 3.6, 7.0)
+
+
+def _ring(s, m, c):
+    s.ring(m["t"], (m["at"][0], m.get("floor", 0.0) + 0.2, m["at"][2]), _size(m, 30), m.get("seconds", 0.6), _of(s, m).pal)
+
+
+def _roots(s, m, c):
+    s.roots(m["t"], m.get("seconds", 2.0), (m["at"][0], m.get("floor", 0.0), m["at"][2]), _size(m, 7), _size(m, 8), palette=_of(s, m).pal, reach=m["at"])
+
+
+def _cloud(s, m, c):
+    e = _of(s, m)
+    s.ink_cloud(m["t"], m["at"], _size(m, 9), m.get("seconds", 1.6), e._ramp(), m["power"])
+
+
+# what each does, for people who list them
+POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the element's own great burst, a crater, what goes on burning", "slash": "one sword cut of the element, drawn big (angle=, flip=)",
+          "storm": "cut after cut on somebody, faster and faster, one great one last (seconds=, count=)", "tear": "the whole picture is cut by a band of light (angle=)", "ink": "a drawn black and white impact frame (style=\"burst\" or \"swirl\")",
+          "rift": "the sky or the air tears open and something looks out (inside=\"eye\", \"fire\", \"void\", \"nebula\"; seconds=)", "charge": "the element gathers round somebody (seconds=)", "ring": "a shock ring over the ground",
+          "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
+
+BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ignite": _ignite}
 
 
@@ -283,7 +343,9 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
         if len(s.marks) < 60 and name != "scar":
             s.mark(name, m["t"])
         n = len(s.layers)
-        if m.get("burning") or not m.get("element") or m["kind"] in (styles or {}) or not E.answer(power[m["who"]], m):
+        if m["kind"] in POWERS and m["kind"] != "blast" and m.get("who") in power:
+            f(s, {**m, "element": power[m["who"]]}, c)
+        elif m.get("burning") or not m.get("element") or m["kind"] in (styles or {}) or not E.answer(power[m["who"]], m):
             f(s, m, c)
         for l in s.layers[n:]:
             if l.get("lightInfluence") == 0.25 and m["kind"] != "blast":  # dust in a fight has the light of the place, or it shines at night

@@ -1,0 +1,129 @@
+{
+ "title": "Black Hole",
+ "scene": "event-horizon",
+ "words": [
+  "black_hole",
+  "space",
+  "void",
+  "cosmic",
+  "gravity",
+  "galaxy",
+  "blue",
+  "star",
+  "portal",
+  "domain"
+ ],
+ "idea": "A black hole tears open in front of somebody, drinks everything into a spinning disk, folds into one star, and blows up.",
+ "made": [
+  "black_hole",
+  "domain",
+  "pool",
+  "veins",
+  "mist",
+  "dim",
+  "star",
+  "crater_pit",
+  "upheaval",
+  "blast",
+  "debris"
+ ],
+ "how": [
+  "s.black_hole draws one thing out of many: a truly black ball, a ring of bent light round it, a painted disk that turns at different speeds, and long streaks that cross in front of it.",
+  "The floor answers from the first second: s.pool under the feet, s.veins running outward, both mirrored in a dark, wet floor.",
+  "s.debris with a gravity below zero lifts stones out of the ground towards the hole. They fly near the lens.",
+  "At \"last-star\" everything goes out: s.impact_frame turns the picture black and white, and a single s.star stands there for a quarter of a second.",
+  "The blow is a crater with real depth (s.crater_pit), slabs that stand up (s.upheaval) and s.blast. After it the camera flies up and looks down into the hole."
+ ],
+ "why": [
+  "Black is the subject. The bright ring is only there so that you can see it.",
+  "It gets big by being near something small: he stands in front of it in almost every shot.",
+  "Everything turns the same way and into the same point. One movement, many layers.",
+  "It ends with proof: a crater that was not there before."
+ ],
+ "frames": [
+  {
+   "t": 0.25,
+   "name": "Dark",
+   "what": "Only a pool of light under a dark figure.",
+   "how": "s.domain(cover=0.62), s.pool.",
+   "why": "Start with almost nothing, so that everything after it counts."
+  },
+  {
+   "t": 0.7,
+   "name": "A star",
+   "what": "Light runs through the floor, a star stands above him.",
+   "how": "s.veins and s.star at the place of the hole.",
+   "why": "It shows where to look before it opens."
+  },
+  {
+   "t": 1.15,
+   "name": "It opens",
+   "what": "The hole tears open in a jerk, rings fly outward.",
+   "how": "s.black_hole(tear, …) and a shot with \"back-out\".",
+   "why": "The camera is thrown back a little, as we would be."
+  },
+  {
+   "t": 2.2,
+   "name": "It drinks",
+   "what": "Stones rise from the floor and pass the camera.",
+   "how": "s.debris with gravity -7 to -9.",
+   "why": "Near, middle and far move at different speeds."
+  },
+  {
+   "t": 3.2,
+   "name": "Close",
+   "what": "We are at its edge; white streaks cross the whole picture.",
+   "how": "s.cut(2.9) to a place high beside it, tilted by 13 degrees.",
+   "why": "A second, very different view keeps a long build-up alive."
+  },
+  {
+   "t": 4.4,
+   "name": "All black",
+   "what": "The hole fills the picture.",
+   "how": "A slow shot towards it.",
+   "why": "Threat by size alone."
+  },
+  {
+   "t": 5.0,
+   "name": "Back to him",
+   "what": "Behind him it begins to shake and shrink.",
+   "how": "s.cut(back) and the mark \"collapse\".",
+   "why": "Remember who is standing there."
+  },
+  {
+   "t": 5.72,
+   "name": "One star",
+   "what": "Black and white, and one star.",
+   "how": "s.impact_frame, s.star with a white palette, s.dim.",
+   "why": "The quiet moment. It makes the next frame the loudest."
+  },
+  {
+   "t": 6.1,
+   "name": "It blows",
+   "what": "Rings of light and a wall of slabs run at us.",
+   "how": "s.blast, s.upheaval, s.crater_pit.",
+   "why": "The camera flies back 46 studs in half a second. We are pushed by it."
+  },
+  {
+   "t": 6.9,
+   "name": "Stones",
+   "what": "Slabs of every size fly past the lens.",
+   "how": "Debris in four sizes, with bright edges.",
+   "why": "Three sizes at least. One size looks like confetti."
+  },
+  {
+   "t": 8.0,
+   "name": "The hole in the ground",
+   "what": "From above: rings of broken floor, blue light in the middle.",
+   "how": "s.shot(blow + 2.05) up and over.",
+   "why": "The reveal of what it has done."
+  },
+  {
+   "t": 9.2,
+   "name": "It cools",
+   "what": "Dust sinks, the light in the crater breathes.",
+   "how": "s.embers, and a last linear shot.",
+   "why": "Time to look at it."
+  }
+ ]
+}

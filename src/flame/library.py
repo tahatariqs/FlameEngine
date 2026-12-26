@@ -29,3 +29,17 @@ def near(ask: str, count: int = 4) -> list[tuple[str, str]]:
         if score:
             rows.append((-score, n, p["title"]))
     return [(n, t) for _, n, t in sorted(rows)[:count]]
+
+
+def script(name: str) -> Path:
+    """The scene of a piece. The great moves of the showcase keep theirs where it was."""
+    p = pieces()[name]
+    from . import resource
+    return resource("examples") / "showcase" / "effects" / p["scene"] / "scene.py" if p.get("scene") else p["at"] / "scene.py"
+
+
+def art(name: str) -> list[Path]:
+    """Paintings and meshes of its own that the script asks for."""
+    from . import resource
+    f = script(name)
+    return [x for w in dict.fromkeys(re.findall(r'art/([\w.-]+)"', f.read_text("utf-8"))) if (x := resource("examples") / "showcase" / "art" / w).exists()]

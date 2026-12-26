@@ -1,0 +1,123 @@
+{
+ "title": "Crownfall",
+ "scene": "crownfall",
+ "words": [
+  "sword",
+  "sky",
+  "giant",
+  "golden",
+  "gold",
+  "blue",
+  "wings",
+  "fall",
+  "judgement",
+  "holy",
+  "meteor",
+  "whirl"
+ ],
+ "idea": "A gold thread finds a place on the ground. High above it a winged sword is whipped round faster and faster, hangs still for a breath, and drops.",
+ "made": [
+  "thing",
+  "whirl",
+  "seal",
+  "pull",
+  "star",
+  "beam",
+  "crater",
+  "feathers",
+  "upheaval",
+  "cooling"
+ ],
+ "how": [
+  "The sword is a mesh with a shape of its own (winged-sword) moved by s.thing: keys for the place, the turn and the size, all with their own easing.",
+  "s.whirl puts painted strokes on many tilted planes round it, and a flat dial behind it gives the storm an edge.",
+  "At \"swallow\" everything is drawn into the sword (s.pull). At \"hang\" there is only the sword and a star at its tip.",
+  "The drop takes 0.14 s. The hit has a crater, rising slabs, two rows of s.feathers in two colours, rings and rays.",
+  "Afterwards orange strokes hang round the blade and cool, and the crater glows like metal."
+ ],
+ "why": [
+  "Cold blue against hot gold from the first to the last frame.",
+  "The speed of the turning grows with every turn, so the stillness afterwards is felt in the stomach.",
+  "The thing that hits stays in the picture. It has fallen and it stands there.",
+  "Everything that shines has a dark shape in front of it: arches, slabs, the man."
+ ],
+ "frames": [
+  {
+   "t": 0.15,
+   "name": "A thread",
+   "what": "Gold light curls out of a hand.",
+   "how": "s.point on a path with a trail.",
+   "why": "A tiny beginning that leads the eye."
+  },
+  {
+   "t": 0.55,
+   "name": "It appears",
+   "what": "A blue flash behind a clock face of gold; the sword unfolds.",
+   "how": "s.thing(form), s.star, the dial.",
+   "why": "The silhouette is clear before the storm covers it."
+  },
+  {
+   "t": 1.1,
+   "name": "Whirled round",
+   "what": "Blue and gold strokes wind round it.",
+   "how": "s.whirl, 17 strokes.",
+   "why": "Painted strokes, each with a direction."
+  },
+  {
+   "t": 1.55,
+   "name": "From the side",
+   "what": "The storm fills the picture.",
+   "how": "s.cut(1.40), tilted by 14 degrees.",
+   "why": "A new angle when the first has been understood."
+  },
+  {
+   "t": 2.05,
+   "name": "Too fast",
+   "what": "Only a blur with a bright middle.",
+   "how": "Turn keys that grow: 330, 690, 1130 degrees and on.",
+   "why": "At the top of the speed comes the stop."
+  },
+  {
+   "t": 2.45,
+   "name": "Hang",
+   "what": "Black. The sword stands still, a star at its tip.",
+   "how": "s.dim, s.star(hang).",
+   "why": "One breath of nothing."
+  },
+  {
+   "t": 2.75,
+   "name": "The hit",
+   "what": "White and orange feathers of light, slabs rise.",
+   "how": "s.feathers twice, s.upheaval, s.beam, s.crater_pit.",
+   "why": "Two colours in one burst: cold in front, hot behind."
+  },
+  {
+   "t": 3.4,
+   "name": "Stones",
+   "what": "Dark slabs with bright edges fly past.",
+   "how": "s.blast with `lens`, which sends some right by the camera.",
+   "why": "Dark shapes over light make depth."
+  },
+  {
+   "t": 4.3,
+   "name": "It stands",
+   "what": "The sword in a ring of raised rock, red strokes cool round it.",
+   "how": "s.scar, s.veins, cards of the painting \"whip\".",
+   "why": "The picture you would frame."
+  },
+  {
+   "t": 5.1,
+   "name": "From above",
+   "what": "Molten gold in the crater.",
+   "how": "The camera rises.",
+   "why": "It shows how deep."
+  },
+  {
+   "t": 5.65,
+   "name": "It leaves",
+   "what": "The sword goes up into one star.",
+   "how": "s.star(5.55) and s.sparks.",
+   "why": "An end with a gesture."
+  }
+ ]
+}

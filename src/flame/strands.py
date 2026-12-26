@@ -44,7 +44,7 @@ class Strands:
             T, a, b, grow = min(T, shut + burn[1]), b, a, 0
         where, to = self._ends(a, b)
         for q in sorted(self.time(x) - t0 for x in ([pluck] if isinstance(pluck, (int, float, str)) else pluck)):
-            if shiver[-1][0] < q < T - 0.05:
+            if shiver[-1][0] + 0.01 < q < T - 0.05:
                 shiver += [[q, 0, "linear"], [q + 0.03, 0.45 * width], [min(T, q + 0.5), 0, "linear"]]
         reveal = [[0, 1], [shut, 1, "linear"], [shut + burn[1], max(0.0, 1 - 0.98 * (T - shut) / burn[1])]] if shut is not None else [[0, 0.02, "expo-out"], [max(0.02, grow), 1]] if grow else None
         shared = {"to": to, "sag": sag, "swayRate": 0.35, "reveal": reveal, "cutAt": cut_at, "importance": 7, "loose": [[0, 0], [gone, 0, "expo-out"], [min(T, gone + 0.5), 1]] if gone is not None else None, "pluck": shiver if len(shiver) > 1 else None}
@@ -110,6 +110,71 @@ class Strands:
             self.move(n, t, keys)
             self.add("stream", t, max(0.1, z - t), n, "web-drops", asset=self.paint(DROP, 128, p), rate=round(7 * drip), lifetimeSeconds=[0.5, 0.9], speed=[0, 0.6], spreadDegrees=[180, 180], acceleration=[0, -34, 0], space="world", size=[[0, 0.05], [0.15, round(0.24 * w, 3)], [1, round(0.16 * w, 3)]], squash=[[0, 0], [1, 1.4]], orientation="VelocityParallel",
                      opacity=[[0, 1], [0.85, 1], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.1, lightInfluence=0.3, importance=3, low=False)
+
+    def spider_web(self, at, seconds, where, size=30, spokes=9, rings=4, palette="blood", width=1.0, power=1.0, turn=(0, 0, 0), cut=None, pluck=(), floor=0.0, seed=1) -> list:
+        """A whole spider's web of living threads, spun before your eyes: spokes shoot out from the middle, then ring after ring is laid between them. It stands facing the
+        viewer behind `where` (`turn` tips it), hangs a little, shivers at every `pluck`, and tears to pieces at `cut`. Hang somebody in its middle and add
+        `wrap`. Returns the outer ends of the spokes, for more threads."""
+        from .rng import stream
+        from .xform import euler_yxz
+        rng, p, t0, c, M = stream(self.seed + seed, "spider-web"), self.palette(palette), self.time(at), self._spot(where), euler_yxz(turn)
+        gone = None if cut is None else self.time(cut) - t0
+        T = seconds if gone is None else min(seconds, gone + 0.55)
+        ends, angles = [], [2 * math.pi * (i + float(rng.uniform(-0.22, 0.22))) / spokes for i in range(spokes)]
+        far = [size * 0.5 * float(rng.uniform(0.86, 1.25)) for _ in angles]
+        out = lambda i, f: tuple(round(q + float(d), 3) for q, d in zip(c, M @ (math.cos(angles[i % spokes]) * far[i % spokes] * f, math.sin(angles[i % spokes]) * far[i % spokes] * f, -1.2 * f * f)))
+        for i in range(spokes):
+            f = 1.0
+            while out(i, f)[1] < floor + 0.15 and f > 0.2:  # a spoke that would go through the ground is tied to it
+                f -= 0.05
+            far[i] *= f
+            ends.append(out(i, 1.0))
+            self.cord(t0 + 0.025 * i, T - 0.025 * i if gone is None else seconds - 0.025 * i, tuple(c), ends[-1], width * float(rng.uniform(0.8, 1.25)), palette, power, 0.13, 0 if t0 + seconds >= self.seconds - 0.05 else 0.18, round(size * 0.012, 3), cut=None if gone is None else t0 + gone, cut_at=round(float(rng.uniform(0.3, 0.7)), 2), pluck=pluck, seed=i, plain=True, low=None if i % 2 == 0 else False)
+        rope, shiver = self.paint("blood-cord", 512, self._wet(p)), [[0, 0]]
+        for k in range(1, rings + 1):
+            f = (k / (rings + 0.55)) ** 0.92
+            for i in range(spokes):
+                a, b = out(i, f * float(rng.uniform(0.94, 1.06))), out(i + 1, f * float(rng.uniform(0.94, 1.06)))
+                d = 0.16 + 0.10 * (k - 1) + 0.016 * i
+                if T - d < 0.2:
+                    continue
+                loose = {} if gone is None else {"cutAt": round(float(rng.uniform(0.2, 0.8)), 2), "loose": [[0, 0], [max(0.02, gone - d), 0, "expo-out"], [T - d, 1]]}
+                hits = [[0, 0]]
+                for q in sorted(self.time(x) - t0 - d for x in ([pluck] if isinstance(pluck, (int, float, str)) else pluck)):
+                    if hits[-1][0] + 0.01 < q < T - d - 0.55:
+                        hits += [[q, 0, "linear"], [q + 0.03, 0.35], [q + 0.5, 0, "linear"]]
+                self.add("strand", t0 + d, T - d, a, "web-ring", to=[round(y - x, 3) for x, y in zip(a, b)], asset=rope, width=round(width * float(rng.uniform(0.26, 0.42)), 3), taper=[1.15, 1.15], flare=0.6, tile=round(4 * width, 2), flow=round(float(rng.uniform(-1.5, 1.5)), 2), phase=round(float(rng.uniform(0, 1)), 3),
+                         sag=round(math.dist(a, b) * float(rng.uniform(0.07, 0.15)), 3), sway=0.12, swayRate=0.4, pieces=4, reveal=[[0, 0.02, "ease-out"], [0.07, 1]], opacity=[[0, 1], [T - d, 1]] if gone is not None or t0 + seconds >= self.seconds - 0.05 else [[0, 1], [T - d - 0.18, 1], [T - d, 0]], brightness=1.25, lit=0.35, importance=5, low=False if i % 2 else None, **({"pluck": hits} if len(hits) > 1 else {}), **loose)
+        return ends
+
+    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5) -> None:
+        """Threads wind round somebody from the feet to the head, coil over coil, and pull tight; at `crush` (a moment) they bite in: the body is folded up by them. Works on a
+        victim or on "caster". For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`."""
+        p, t, T = self.palette(palette), self.time(at), seconds
+        rope, light, squeeze = self.paint("blood-cord", 512, self._wet(p)), self.paint("blood-pulse", 512, p), None if crush is None else self.time(crush) - t
+        up = 3.0 if who == "caster" else 0.0
+        for i in range(coils):
+            d = min(T * 0.5, 0.09 * i)
+            for tight in (False, True) if squeeze is not None else (False,):
+                a, b = (d, T if squeeze is None else squeeze + 0.03) if not tight else (squeeze, T)
+                if b - a < 0.05:
+                    continue
+                r, side = (1.95 - 0.13 * i) * (0.60 if tight else 1.0), 1 if i % 2 else -1
+                low, high = (-2.7 + 0.25 * i, 2.35 - 0.2 * i) if not tight else (-1.9 + 0.2 * i, 1.7 - 0.2 * i)
+                foot, head = (who, (0.25 * side, up + low, 0.1)), (who, (-0.25 * side, up + high, -0.1))
+                where, to = self._ends(foot, head)
+                shared = dict(to=to, spiral=[round(r, 3), side * (2.1 + 0.3 * i), 0.0], phase=round(0.21 * i, 3), pieces=24, importance=7, reveal=[[0, 0.02, "ease-out"], [min(0.30, (b - a) * 0.7), 1]] if not tight else None, opacity=[[0, 1], [b - a, 1]])
+                shared = {k: v for k, v in shared.items() if v is not None}
+                self.add("strand", t + a, b - a, where, "wrap", asset=rope, width=round(width * (0.62 - 0.05 * i) * (1.25 if tight else 1), 3), tile=3.0, flow=2.0, sway=0.05, brightness=1.3, lit=0.35, **shared)
+                if i < 3:
+                    self.add("strand", t + a, b - a, where, "wrap-light", asset=light, width=round(width * 0.9, 3), tile=9, flow=26, color="#FFFFFF", brightness=(2.2 if not tight else 3.4) * power, blend="additive", zOffset=0.1, low=False, **shared)
+        if squeeze is not None:
+            self.shake(t + squeeze, 0.6 * power, 0.3)
+            self.light(t + squeeze, T - squeeze, who, 8 * power, 34, p.main)
+            person = next((a for a in self.actors if a.get("binding") == who), None)
+            if person is not None:
+                person.setdefault("acts", []).append([round(t + squeeze, 3), {j: v for j, v in _poses()["crushed"].items() if j != "Root"}, "expo-in"])
+                person["acts"].sort(key=lambda q: q[0])
 
     def _fire(self, palette, art="fire-river", eats=(0.10, 0.34, 0.58, 0.80), seed=3, dark=False, **k) -> list:
         """The pictures of a stream of fire from new to dying."""
@@ -246,3 +311,8 @@ vec4 paint(vec2 uv, vec2 p){
   float w=.42*smoothstep(-1.,.35,-p.y*1.+.1)+.02; float d=length(vec2(p.x,(p.y+.35)*(p.y>-.35?.45:1.)))-.40; float a=smoothstep(.03,-.03,d); float s=smoothstep(.14,.04,length(p-vec2(-.12,-.24)));
   return vec4(ramp(clamp(.42+.25*(-p.y-.2)-.25*smoothstep(-.18,.0,d)+.55*s,0.,1.)),a); }
 """
+
+
+def _poses():
+    from .kit import POSES
+    return POSES

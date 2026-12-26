@@ -108,7 +108,7 @@ def kit_cmd(a):
     return Result("kit", data={"blocks": data, "palettes": list(kit.PALETTES), "worlds": list(kit.WORLDS), "poses": list(kit.POSES)}, text=text)
 
 
-@command("paint", "list the paintings that come with Flame, or look at one (yours too) before you use it", arg("names", nargs="*", help="library names, or paths to your own .glsl"), arg("--palette", default="#000000,#1C1C6A,#4A6CFF,#BFD8FF,#FFFFFF", help="dark to hot, separated by commas"), arg("--size", type=int, default=420), arg("--seed", type=int, default=1), arg("--out"))
+@command("paint", "list the paintings that come with Flame, or look at one (yours too) before you use it", arg("names", nargs="*", help="library names, or paths to your own .glsl"), arg("--palette", default="#000000,#1C1C6A,#4A6CFF,#BFD8FF,#FFFFFF", help="a palette name (ember, blood, ...) or colours from dark to hot, separated by commas"), arg("--size", type=int, default=420), arg("--seed", type=int, default=1), arg("--out"))
 def paint_cmd(a):
     from PIL import Image, ImageDraw
     from . import paint
@@ -118,6 +118,11 @@ def paint_cmd(a):
     if not a.names:
         return Result("paint", data={"paintings": {n: about(f) for n, f in lib.items()}}, text=[f"  {n:14} {about(f)}" for n, f in lib.items()] + ["", "flame paint <name> ... draws them. Copy one from " + rel(paint.LIBRARY) + " to art/ in your project to change it."])
     pal, tiles = a.palette.split(","), []
+    if not a.palette.startswith("#"):  # by name, as in a scene
+        from . import kit
+        if a.palette not in kit.PALETTES:
+            raise FlameError(f"There is no palette '{a.palette}'.", "unknown-palette", fix="Use one of " + ", ".join(kit.PALETTES) + ", or colours from dark to hot such as \"#000000,#7A0010,#FF2038,#FFFFFF\".")
+        pal = list(kit.PALETTES[a.palette].ramp)
     for n in a.names:
         n = n.removeprefix("flame:")
         f = lib.get(n) or (Path(n) if Path(n).is_file() else p.root / "art" / (n if n.endswith(".glsl") else n + ".glsl"))
@@ -150,12 +155,13 @@ def brief_cmd(a):
     text = [f'They said: "{ask}"', ""]
     if q["fight"] and "flame-motion" in have:
         text += ["This is a FIGHT between people: Flame Motion choreographs and films it, Flame FX answers every blow, Flame Audio makes it sound.",
-                 f'  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id}               the movement alone, until it works", f"  4. flame motion make {id} --fx          with effects"]
+                 '  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id}               the movement alone, until it works", f"  4. flame motion make {id} --fx          with effects"]
         if q["elements"]:
             text.append("     Give each fighter their element and every blow of theirs is made of it: " + "; ".join(f'f.fighter("...", element="{e["name"]}") for "{e["word"]}"' for e in q["elements"][:2]))
-        text.append("     A special move of its own inside the fight: f.styles, see flame guide effects-in-a-fight")
+        text.append('     Big moves inside the fight take one line: s.mark("charge" | "storm" | "tear" | "rift" | "finish", at, who=..., where=...). flame guide effects-in-a-fight')
     else:
         text += ["This is a MOVE or a scene: one Python file made of Flame's blocks."] + (["  They want a fight, but Flame Motion is not installed: stage it with s.act for the caster and s.victim for the other one."] if q["fight"] else [])
+        text += ["  0. flame guide good                     what makes VFX great, one page; then look at the pieces of flame library that are named below"] if library.pieces() else []
         text += [f'  1. flame make {id} --ask "{ask}"      writes a first scene that already has every beat, in their element', f"  2. flame look {id}, then change it, then flame watch {id}; flame guide says how"]
     if q["elements"]:
         text += ["", "Elements in their words:"] + [f"  {e['word']:12} s.element(\"{e['name']}\")   {elements_about(e['name'])}" for e in q["elements"]]

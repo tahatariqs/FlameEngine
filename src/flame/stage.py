@@ -55,7 +55,7 @@ class Stage:
             return self.placed(host, t) * CF(P[0, 0] + y * h, np.column_stack([x, y, np.cross(x, y)]))
         if "parent" in spec:  # carried by another binding, for example a blade's tip
             who = motion.JOINT.get(spec.get("part", ""))
-            here = (self.character(t, spec["parent"])[1][who] if who else self.binding(spec["parent"], t)) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
+            here = (self.character(t, spec["parent"])[1][who] if who else self.binding(spec["parent"], t) * CF((0, motion.STAND if spec.get("part") == "HumanoidRootPart" else 0, 0))) * CF(spec.get("offset", (0, 0, 0)), np.array(spec["rotation"]).reshape(3, 3) if "rotation" in spec else None)
             drive = next((l for l in self.plan["layers"] if l["kind"] == "path" and l["binding"] == bid), None)
             return here * path_pose(drive, max(choreo.own(drive, t), drive["start"])) if drive else here
         path = b.get("path")
@@ -587,7 +587,7 @@ def path_pose(l, t) -> CF:
 
 def directed_camera(l, t, frame: CF, base: CF, base_fov: float, shake_scale=1.0) -> tuple[CF, float]:
     tr = l["tracks"]
-    w = value(tr["weight"], t)
+    w = value(tr["weight"], min(t, l["finish"] - 0.26))  # in a game the last quarter second gives the camera back to the player; a picture stays in the shot
     cam = look_at(frame.at(sample(tr["position"], t)), frame.at(sample(tr["lookAt"], t)))
     dx, dy, roll = choreo.shake_offset(t, value(tr["shake"], t) * shake_scale)
     pitch, yaw = choreo.shake_turn(t, value(tr["shakeTurn"], t) * shake_scale)
