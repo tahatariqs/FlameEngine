@@ -158,16 +158,18 @@ class Element:
         """A sword cut in this element, facing the viewer: a hard inked crescent, and the element itself racing along the same arc, thrown off and dying
         slowly after it. `angle` turns it on the screen (0 = an arch, 90 = upright, 180 = a bowl)."""
         s, t, S = self.s, self.s.time(at), size
-        s.ink_slash(t, where, S, angle, seconds, self.pal if not self.black else "violet", power, flip, thick=0.13 if not self.black else 0.18, shards=self.black, front=0.5)
+        torn = {"fire": 1.0, "lightning": 1.0, "ice": 1.0, "wind": 0.8, "light": 0.7, "blossom": 0.4, "water": 0.25, "poison": 0.2, "blood": 0.1}.get(self.name)
+        s.ink_slash(t, where, S, angle, seconds, self.pal if not self.black else "violet", power, flip, thick=0.17 if torn is not None else 0.18, shards=self.black, front=0.5, torn=torn, bend=0.62 if torn is None else 0.90)
         c, a0, w = s._spot(where), math.radians(angle), -1 if flip else 1
         R, n = S * 0.46, 14
-        mid = (c[0] + math.sin(a0) * S * 0.24, c[1] - math.cos(a0) * S * 0.24)
+        low, tall = (0.24, 0.80) if torn is None else (0.36, 0.88)  # the stream runs along the back of the drawn cut
+        mid = (c[0] + math.sin(a0) * S * low, c[1] - math.cos(a0) * S * low)
         T = min(0.16, seconds * 0.4)
         path = []
         for i in range(n + 1):
             q = i / n
             a = math.radians(90 + angle) + w * math.radians(sweep) * (0.5 - q)
-            path.append((round(T * q, 4), (mid[0] + math.cos(a) * R * 1.04, mid[1] + math.sin(a) * R * 0.80, c[2] + 1.0 + 1.4 * math.sin(math.pi * q))))
+            path.append((round(T * q, 4), (mid[0] + math.cos(a) * R * 1.04, mid[1] + math.sin(a) * R * tall, c[2] + 1.0 + 1.4 * math.sin(math.pi * q))))
         self.trail(t + 0.02, path, power, S * 0.20, max(0.35, seconds * 1.1))
 
     def hit(self, at, where, power=1.0, size=None, floor=None, way=None) -> None:
@@ -307,7 +309,21 @@ class Element:
     def throw(self, at, a, b, width=6.0, seconds=0.9, power=1.0) -> None:
         """A roaring stream of it from one place to another, that ends in a hit."""
         s, t = self.s, self.s.time(at)
-        s.breath(t, seconds, a, b, width, self.pal if not self.black else self._ramp(), power) if self.name in ("fire", "poison", "ice", "shadow", "wind", "water") else s.ray(t, seconds, a, b, width * 0.7, self.pal, power)
+        if self.name in ("blood", "blossom"):  # neither burns nor shines: thick gushes, one after the other, each on a way of its own
+            A, B, n, r = s._spot(a), s._spot(b), 8, stream(s.seed, "gush")
+            L = math.dist(A, B) or 1.0
+            side = ((B[2] - A[2]) / L, 0.0, -(B[0] - A[0]) / L)
+            fly = min(0.24, 0.06 + L / 160)
+            count = max(4, round(seconds / 0.11))
+            for i in range(count):
+                k, out, up = i * (seconds - fly) / count, r.uniform(-0.55, 0.55) * width, r.uniform(-0.35, 0.60) * width
+                path = [(round(fly * q / n, 4), tuple(A[j] + (B[j] - A[j]) * q / n + (side[j] * out + (up if j == 1 else 0)) * math.sin(math.pi * q / n) for j in range(3))) for q in range(n + 1)]
+                self.trail(t + k, path, power * (1.2 - 0.1 * (i % 3)), width * (0.95 - 0.13 * (i % 4)), 0.34)
+            self.bits(t, seconds, a, width * 0.35, power)
+        elif self.name in ("fire", "poison", "ice", "shadow", "wind", "water"):
+            s.breath(t, seconds, a, b, width, self.pal if not self.black else self._ramp(), power)
+        else:
+            s.ray(t, seconds, a, b, width * 0.7, self.pal, power)
         self.hit(t + 0.22, b, 0.8 * power, width * 1.7)
 
     def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None, wound="crater") -> None:

@@ -385,16 +385,19 @@ class Powers:
         from .kit import mix
         return ["#000000", mix(p.dark, "#000000", 0.25), p.main, mix(p.main, p.hot, 0.6), "#FFFFFF"]
 
-    def ink_slash(self, at, where, size=30, angle=0.0, seconds=0.55, palette=None, power=1.0, flip=False, bend=0.62, thick=0.24, shards=True, front=2.0, turn=None) -> None:
+    def ink_slash(self, at, where, size=30, angle=0.0, seconds=0.55, palette=None, power=1.0, flip=False, bend=0.62, thick=0.24, shards=True, front=2.0, turn=None, torn=None) -> None:
         """A sword cut as an animator inks it: a white-hot crescent with a coloured rim races along its arc over black strokes that run dry, throws
         black splinters and drops, and is eaten away from behind. `angle` turns it on the screen (0 = an arch, 90 = upright, 180 = a bowl), `flip`
-        lets it run the other way, `turn` lays it in the scene instead of facing the camera. Lay two or three over each other at odd angles."""
+        lets it run the other way, `turn` lays it in the scene instead of facing the camera. Lay two or three over each other at odd angles.
+        `torn` = the cut is made of something that burns or sprays, and tears tongues out behind it: 1 = pointed like fire, 0 = round like blood."""
         p, t, S = self.palette(palette or self.pal), self.time(at), size
         r = stream(self.seed, "ink-slash", str(len(self.layers)))
         self._hurts(t, where, S * 0.55, 0.7 * power)
-        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=int(r.integers(1, 3)), bend=bend, thick=thick, flip=int(flip))
+        n = int(r.integers(1, 3))
+        art = self.flipbook("ink-slash", 1024, 4, seconds, self._inked(p), seed=n, bend=bend, thick=thick, flip=int(flip)) if torn is None else self.flipbook("torn-slash", 2048 if S > 26 else 1024, 4, seconds, self._inked(p), seed=n, bend=bend, thick=thick, flip=int(flip), sharp=torn)
         a, w = math.radians(angle), -1 if flip else 1
-        seat = _up_by(where, (math.sin(a) * S * 0.20, -math.cos(a) * S * 0.20, 0)) if turn is None else where  # the painted arc lies above the middle of its picture; the cut goes through the place you named
+        k = S * (0.20 if torn is None else 0.12)
+        seat = _up_by(where, (math.sin(a) * k, -math.cos(a) * k, 0)) if turn is None else where  # the painted arc lies above the middle of its picture; the cut goes through the place you named
         self.add("card", t, seconds, seat, "ink-slash", asset=art, faceCamera=True if turn is None else None, rotation=list(turn) if turn is not None else None, blend="alpha", size=[[0, [S * 0.94, S * 0.94], "expo-out"], [seconds, [S * 1.12, S * 1.12]]], spin=[[0, angle - 9 * w, "expo-out"], [seconds * 0.4, angle], [seconds, angle + 3]],
                  brightness=[[0, 2.6 * power], [seconds * 0.35, 1.5 * power], [seconds, 1.0]], opacity=1, zOffset=front, importance=9, flash=True)
         mid = where
