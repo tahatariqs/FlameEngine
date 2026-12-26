@@ -122,15 +122,31 @@ def slab(floor: str) -> tuple[B.Body, str, float, float]:
     return B.plate(a, b, c, stuff, orders=(13, 11), keep=120), stuff, dead, heard
 
 
-def answer(force: np.ndarray, floor: str, rng) -> np.ndarray:
+def answer(force: np.ndarray, floor: str, rng, damp: float = 1.0) -> np.ndarray:
     """What the floor under it all says back: every contact is also a knock on a big, dead slab, and most of the middle of the sound comes from there."""
     b, stuff, dead, heard = slab(floor)
     out = np.zeros((len(force), 2))
     for z in range(ZONES):  # it is hit all over, and no two places on it answer alike
         a = (0.8 * (z / (ZONES - 1) * 2 - 1) + 1) * math.pi / 4
-        x = B.through(force[:, z], b, stuff, int(rng.integers(len(b.spots))), dead * rng.uniform(0.8, 1.3), 0.4)
+        x = B.through(force[:, z], b, stuff, int(rng.integers(len(b.spots))), dead * damp * rng.uniform(0.8, 1.3), 0.4)
         out += x * np.array([math.cos(a), math.sin(a)]) * 1.414
     return out * heard
+
+
+GRIT, DEAD, CLICK, UNDER, DULL = 0.03, 120.0, 1.0, 0.35, 8500
+
+
+def _crumbly(rng, f: np.ndarray, seconds: float) -> np.ndarray:
+    """Stone does not meet stone once. The corner that touches is crushed, slips and catches again: dozens of small contacts in a few
+    thousandths of a second. Without them a falling pebble is one clean note, and one clean note that dies fast is a drop of water."""
+    k = max(len(f), samples(seconds))
+    out = np.zeros(k + len(f))
+    out[:len(f)] += f
+    for u in rng.beta(0.8, 2.2, int(rng.integers(8, 22))):
+        i = int(u * k)
+        w = min(len(f), k + len(f) - i)
+        out[i:i + w] += f[:w] * rng.lognormal(-1.2, 0.8) * (1 - u) * rng.choice((1.0, -0.6))
+    return out[:k] / max(np.abs(out[:k]).sum(), 1e-9)
 
 
 def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "stone", near: float = 3.0, damp: float = 1.6, thin: bool | None = None, weight: float = 1.0, takes: int = 3) -> np.ndarray:
@@ -143,7 +159,7 @@ def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "s
     bank = _bank(stuff, thin)
     crush = max(m["crush"], 0.7 * B.STUFF.get(floor, m)["crush"])
     cache: dict = {}
-    force = (h.jolt * h.speed) ** 0.27  # what a contact carries, on the scale an ear uses: in the open, one boulder would hide every pebble
+    force = (h.jolt * h.speed) ** 0.33  # what a contact carries, on the scale an ear uses: in the open, one boulder would hide every pebble
     force = force / force.max()
     for at, i, strong, speed, x, y in zip(h.at, h.piece, force, h.speed, h.x, h.y):
         i = int(i)
@@ -159,12 +175,16 @@ def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "s
             b = _pitched(bank[i % SHAPES], size, stuff, thin)
             long = B.touch(max(b.mass, 1e-7), size * 0.12, (0.5, 1.8, 6.0)[hard], stuff, floor)
             f = B.push(rng, min(long, 0.03), crush * (0.4 + 0.3 * hard), 0.6)
-            secs = min(1.6, 0.02 + 7 / float(np.min(B.dies(b.hz[:6], stuff, damp)) + 30 * (m["crush"] + 0.05)))
+            rough = GRIT * crush * size ** 0.4
+            if rough > 0.0002:
+                f = _crumbly(rng, f, rough)
+            lost = DEAD * (m["crush"] + 0.02)
+            secs = min(1.6, 0.02 + 7 / float(np.min(B.dies(b.hz[:6], stuff, damp)) + lost))
             k = samples(secs)
-            spot = int(rng.integers(len(b.spots)))
-            g = B.ring(b, stuff, k, [(0, spot, f, 1.0)], damp, floor=30 * (m["crush"] + 0.05), cut_at=1e-3)
+            spots = rng.integers(len(b.spots), size=1 if crush < 0.3 else 3)  # rough things touch in several places
+            g = B.ring(b, stuff, k, [(0.0004 * q, int(sp), f if not q else rng.permutation(f), 1.0 / (1 + q)) for q, sp in enumerate(spots)], damp, floor=lost, cut_at=1e-3)
             c = B.click(max(b.mass, 1e-9), size, stuff, f, k)
-            g = g + c[:, None]
+            g = g / max(np.abs(g).max(), 1e-12) + CLICK * crush * c[:, None] / max(np.abs(c).max(), 1e-12)
             cache[key] = g / max(math.sqrt(float((g[:samples(0.004)] ** 2).mean())), np.abs(g).max() * 0.25, 1e-12), f / np.abs(f).max()
         g, f = cache[key]
         dist = max(0.8, math.hypot(x, y))
@@ -182,10 +202,12 @@ def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "s
         if mass > 0.02:
             thuds.append((at + dist / 343, mass, strong * near / dist))
     under = answer(force_in, floor, rng)
-    out = even(out) + 0.9 * even(under)
+    if DULL and not thin and stuff not in ("metal", "steel", "armor"):  # dust and broken edges: nothing about a stone is brilliant
+        out = np.stack([cut(out[:, c], "low", DULL, 0.6, order=1) for c in (0, 1)], 1)
+    out = even(out) + UNDER * even(under)
     if thuds and weight:
         low = B.ground(n, sorted(thuds, key=lambda q: -q[2])[:220])
-        out += 0.75 * weight * even(low)[:, None]
+        out += 0.4 * weight * even(low)[:, None]
     return out
 
 
@@ -235,10 +257,13 @@ def cracks(n: int, rng, at: np.ndarray, big: np.ndarray, stuff: str, metres: flo
             b = _pitched(bank[int(rng.integers(SHAPES))], size, stuff, thin)
             long = np.clip(size / 2600 * rng.uniform(0.6, 1.6), 0.00004, 0.004)  # a crack runs at a good part of the speed of sound in stone
             f = B.push(rng, long, 0.5 + 0.5 * m["crush"], 1.4)
-            k = samples(min(0.5, 0.015 + 6 / (float(np.min(B.dies(b.hz[:6], stuff, damp))) + 60 * (m["crush"] + 0.1))))
-            x = B.ring(b, stuff, k, [(0, int(rng.integers(len(b.spots))), f, 1)], damp, floor=60 * (m["crush"] + 0.1), cut_at=2e-3)
+            if m["crush"] > 0.2:
+                f = _crumbly(rng, f, 0.035 * m["crush"] * size ** 0.5)
+            lost = 1.3 * DEAD * (m["crush"] + 0.05)
+            k = samples(min(0.5, 0.015 + 6 / (float(np.min(B.dies(b.hz[:6], stuff, damp))) + lost)))
+            x = B.ring(b, stuff, k, [(0.0003 * q, int(rng.integers(len(b.spots))), f, 1 / (1 + q)) for q in range(3)], damp, floor=lost, cut_at=2e-3)
             c = B.click(max(b.mass, 1e-9), size, stuff, f, k)
-            x = x / max(np.abs(x).max(), 1e-12) + 0.55 * c[:, None] / max(np.abs(c).max(), 1e-12)
+            x = x / max(np.abs(x).max(), 1e-12) + (0.4 + 0.8 * m["crush"]) * c[:, None] / max(np.abs(c).max(), 1e-12)
             grains[key] = x / max(np.abs(x).max(), 1e-12)
         x = grains[key]
         k = min(len(x), n - i)

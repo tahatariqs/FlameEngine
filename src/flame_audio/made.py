@@ -59,7 +59,7 @@ def charge(n, rng, mood="arcane", power=1.0, pitch=None, turn=1.6, rough=None, s
     out += 0.35 * power * even(deep)
     if glow:
         at = scatter(rng, secs, [[0, 2], [secs, 26 * glow, "in"]])  # more, and something is breaking
-        out += 0.3 * glow * even(glints(n, rng, at, 0.12 + 0.4 * (at / secs) ** 2, ring=0.28)) if len(at) else 0
+        out += 0.14 * glow * even(glints(n, rng, at, 0.12 + 0.4 * (at / secs) ** 2, ring=0.12, kind="crystal")) if len(at) else 0
     return soft(even(out) * (0.8 + 0.3 * power), 0.6 + 0.8 * r)
 
 
@@ -85,7 +85,7 @@ def release(n, rng, mood="arcane", size=2.0, power=1.0, pitch=None):
         out += (0.7 if mood == "electric" else 0.3) * even(discharge.arcs(n, rng, at, np.exp(-at / (0.3 * s)) * rng.lognormal(0, 0.5, len(at)), 0.7 * s))
     if glow:
         at = rng.exponential(0.22 * s, int(22 * glow * s))
-        out += 0.3 * glow * even(glints(n, rng, at, 0.5 * np.exp(-at / (0.4 * s)) * rng.uniform(0.3, 1, len(at)), ring=0.7))
+        out += 0.16 * glow * even(glints(n, rng, at, 0.5 * np.exp(-at / (0.4 * s)) * rng.uniform(0.3, 1, len(at)), ring=0.3))
     return soft(even(out), 0.6 + 0.6 * r + 0.3 * power)
 
 

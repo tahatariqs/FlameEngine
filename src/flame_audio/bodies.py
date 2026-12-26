@@ -14,7 +14,7 @@ from numpy.polynomial import legendre
 from scipy.linalg import eigh
 from scipy.signal import fftconvolve
 
-from .synth import NYQUIST, RATE, TAU, samples
+from .synth import NYQUIST, RATE, TAU, cut, samples
 
 AIR = 343.0
 
@@ -259,17 +259,15 @@ def ring(b: Body, stuff: str, n: int, hits: list[tuple[float, int, np.ndarray, f
 
 
 def click(b_mass: float, metres: float, stuff: str, f: np.ndarray, n: int, strength: float = 1.0) -> np.ndarray:
-    """The knock of a whole body stopping dead: air squeezed by the sudden stop, nothing to do with ringing (after Chadwick 2012).
-    For small stones and chips it is most of what you hear."""
-    jerk = np.diff(np.concatenate([[0, 0], f, [0, 0]]))
-    vol = metres ** 3 * 0.5
-    x = jerk * RATE * vol / max(b_mass, 1e-9) * 1.2 / AIR * strength * 0.6
-    out = np.zeros(n)
-    out[:min(n, len(x))] = x[:n]
-    d = max(1, int(metres / AIR * RATE))  # round the body and back
-    if d + 1 < n:
-        out[d:] -= 0.45 * out[:-d].copy()
-    return out
+    """The knock of a whole body stopping dead: the air around it is shoved and swings back, nothing to do with ringing. A ball that is
+    pushed gives off exp(-t) (cos t - sin t), counted in the time sound needs to cross half of it (Kirchhoff; Chadwick 2012), so a
+    pebble knocks at 3000 Hz and a boulder at 200. For stones it is most of what you hear."""
+    late = max(metres * 0.32, 0.0008) / AIR
+    k = min(n, max(8, samples(late * 7)))
+    u = np.arange(k) / RATE / late
+    h = np.exp(-u) * (np.cos(u) - np.sin(u))
+    x = cut(np.convolve(f, h)[:n], "high", 40) * metres ** 3 / max(b_mass, 1e-9) * strength
+    return np.concatenate([x, np.zeros(n - len(x))])
 
 
 def ground(n: int, hits: list[tuple[float, float, float]], give: float = 1.0) -> np.ndarray:
@@ -285,7 +283,7 @@ def ground(n: int, hits: list[tuple[float, float, float]], give: float = 1.0) ->
         i = samples(at) if at > 0 else 0
         t = np.arange(k) / RATE
         w = TAU * hz
-        out[i:i + k] += jolt * w ** 1.5 * np.exp(-0.34 * w * t) * np.sin(w * t * (1 + 0.25 * np.exp(-w * t * 0.4))) * np.minimum(1, t * hz * 5)
+        out[i:i + k] += jolt * w ** 1.5 * np.exp(-0.5 * w * t) * np.sin(w * t * (1 + 0.25 * np.exp(-w * t * 0.4))) * np.minimum(1, t * hz * 5)
     return out
 
 

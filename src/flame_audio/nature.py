@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import math
 import re
+from functools import lru_cache
 
 import numpy as np
+from scipy.ndimage import uniform_filter1d
 from scipy.signal import lfilter, sosfilt
 
 from . import air, bodies, breakage, discharge
 from .sources import MATERIALS, hit, pieces, soft, source, wide  # noqa: F401
-from .synth import RATE, TAU, biquad, bubbles, curve, cut, even, folds, noise, place, resonate, ringing, samples, scatter, swell, times, tract, wander
+from .synth import RATE, TAU, biquad, bubbles, curve, cut, even, folds, noise, place, resonate, samples, scatter, swell, times, tract, wander
 
 GLOW = [493.88, 587.33, 739.99, 880.0, 987.77, 1174.66, 1479.98, 1760.0, 1975.5, 2349.3, 2960.0, 3520.0]  # D major without its fourth and seventh: any of them fits any other
 CHIMES = [round(4 * f, 1) for f in GLOW if 3000 < 4 * f < 9500]  # the same tuning where wind chimes live. Small bells one after another between 1 and 3 kHz are a telephone
@@ -17,17 +19,26 @@ GLASS = [round(4 * f, 1) for f in GLOW if 4 * f < 9500]
 
 
 # --- water ------------------------------------------------------------------------------------------------------------------
-def glints(n, rng, at, gain, notes=GLASS, ring=0.5):
-    """Droplets that ring like tiny glasses."""
-    out = np.zeros((n, 2))
+@lru_cache(4)
+def _shards(kind: str) -> list:
+    """Small bodies that ring: slivers of glass or crystal, no two the same shape. One metre long here, cut to size when they are played."""
+    return [bodies.plate(1.0, 0.16 + 0.09 * (k % 4), 0.03 + 0.012 * (k % 3), kind, taper=0.5 * (k % 2), chipped=k + 1 if k % 3 else 0, orders=(11, 6), keep=26) for k in range(10)]
+
+
+def glints(n, rng, at, gain, notes=GLASS, ring=0.5, kind="glass"):
+    """Tiny bodies of glass touched one after another. Each is a real sliver with all its own pitches, touched by something hard for a
+    few millionths of a second. Pure tones in their place are a toy glockenspiel."""
+    out, shards, bank = np.zeros((n, 2)), _shards(kind), {}
     for t, g in zip(at, gain):
-        f = notes[rng.integers(len(notes))]
-        k = samples(ring * rng.uniform(0.5, 1.5))
-        parts = [(r, a, b) for r, a, b in ((1, 0.7, 1), (2.76, 1, 0.6), (5.4, 0.7, 0.35)) if f * r < 20000]
-        x = ringing(k, [f * r for r, _, _ in parts], [ring * b for _, _, b in parts], [a for _, a, _ in parts], rng)
-        a = samples(0.0015)
-        x[:a] *= np.linspace(0, 1, a)
-        place(out, x, t, g, rng.uniform(-0.9, 0.9))
+        i, j, take = int(rng.integers(len(notes))), int(rng.integers(len(shards))), int(rng.integers(3))
+        if (i, j, take) not in bank:
+            b = shards[j]
+            k = notes[i] * rng.uniform(0.985, 1.015) / b.hz[0]
+            b = b._replace(hz=b.hz * k, spots=b.spots * k ** 1.5, out=b.out * k ** -0.5, mass=b.mass / k ** 3)
+            long = samples(min(ring * 2.2, 3.0))
+            x = bodies.ring(b, kind, long, [(0, int(rng.integers(len(b.spots))), bodies.push(rng, rng.uniform(0.00006, 0.00022), 0.3), 1.0)], 1.0, 4.5 / max(ring, 0.02), 1e-3)
+            bank[i, j, take] = x / max(np.abs(x).max(), 1e-12)
+        place(out, bank[i, j, take] * rng.uniform(0.6, 1), t, g, rng.uniform(-0.9, 0.9))
     return out
 
 
@@ -213,10 +224,17 @@ def thunder(n, rng, size=2.0, bright=0.7, height=600):
     near = max(height * 0.28, 12.0)
     up = 500 + 900 * size
     way = rng.uniform(-0.5, 0.5, 2) * up
-    path = discharge.crooked(rng, (near * 0.7, near * 0.7, 0), (near + way[0], near + abs(way[1]) + 0.6 * up, up), 10, 0.2, 1.6)
-    x, _ = discharge.spark(n, path, 0.0006 + 0.0011 * size ** 0.5, air=False)
+    path = discharge.crooked(rng, (near * 0.7, near * 0.7, 0), (near + way[0], near + abs(way[1]) + 0.6 * up, up), 12, 0.21, 2.2)
+    x, _ = discharge.spark(n, path, 0.0003 + 0.0007 * size ** 0.5, air=False)
     x = discharge.far(x, near * (1.6 - bright))
-    out = even(air.steepen(even(x), 0.7 * bright))
+    loud = np.sqrt(uniform_filter1d((x ** 2).sum(1), samples(0.03)))
+    loud = np.interp(np.arange(0, n / RATE + 0.01, 0.005), np.arange(n) / RATE, np.maximum(loud / max(loud.max(), 1e-12), 0) ** 0.75)
+    f0 = 105 / size ** 0.25
+
+    def churn(c, t):  # every clap sets the air behind it rolling
+        e = np.interp(t, np.arange(len(loud)) * 0.005, loud)
+        return e * ((c / f0) ** 0.8 / (1 + (c / f0) ** (2.7 - 0.7 * bright)))
+    out = even(air.steepen(even(x), 0.5 * bright)) + 0.6 * even(air.steepen(air.living(n, rng, churn, 0.5, 0.8, 60, 4), 0.6))
     for _ in range(9):  # hills and clouds hand it back
         late, k = rng.uniform(0.12, 1.9), rng.uniform(0.1, 0.42)
         i = samples(late)
@@ -667,7 +685,7 @@ def roll(n, rng, material="stone", size=2.0, speed=1.0):
 @source("ground", "deep rumbling: an earthquake, something huge moving below", ("Rumble", "Thunder", ), 4.0, True, size=(0.3, 10), rough=(0, 1), rate=(0.2, 20))
 def rumble(n, rng, size=3.0, rough=0.5, rate=6.0):
     f0 = 62 / size ** 0.25
-    x = air.living(n, rng, lambda c, t: (c / f0) ** 0.7 / (1 + (c / f0) ** 3.0) + 0.05 * rough / (1 + (c / 420) ** 3), 0.5 + 0.8 * rough, 0.7, max(8.0, rate * 5), max(0.3, rate / 9))
+    x = air.living(n, rng, lambda c, t: (c / f0) ** 0.9 / (1 + (c / f0) ** 3.4) + 0.05 * rough / (1 + (c / 420) ** 3), 0.8 + 0.8 * rough, 0.88, max(16.0, rate * 7), max(0.5, rate / 5))
     at = scatter(rng, n / RATE, 1.2 + 0.7 * rate)
     jolts = bodies.ground(n, [(float(a), 1500 * size * m, m) for a, m in zip(at, rng.lognormal(-0.4, 0.7, len(at)))]) if len(at) else np.zeros(n)
-    return soft(even(x) + 0.5 * rough * even(jolts)[:, None], 0.6 + rough)
+    return soft(even(x) + (0.3 + 0.8 * rough) * even(jolts)[:, None], 0.6 + rough)

@@ -113,6 +113,25 @@ def multiband(x, above=-22.0, ratio=3.0, low=180, high=3200):
     return compress(lo, above, ratio, 0.02, 0.2) + compress(mid, above, ratio, 0.008, 0.12) + compress(hi, above - 6, ratio, 0.002, 0.08)
 
 
+@fx("brings up what is hidden behind the loud parts, in four pitch regions: grit, air and tail come forward and the hit stays as it is. This is the thickness finished sounds have", amount=(0, 1), reach=(3, 40))
+def dense(x, amount=0.5, reach=20.0):
+    """Loud moments are left alone; quieter ones are lifted toward them, each pitch region by itself, down to `reach` dB below."""
+    s, two = stereo(x), np.ndim(x) == 2
+    lows = [np.stack([cut(s[:, c], "low", hz, order=1) for c in (0, 1)], 1) for hz in (160, 900, 4500)] + [s]
+    out, before = np.zeros_like(s), 0.0
+    for low in lows:
+        band = low - before
+        before = low
+        e = follow(np.sqrt((band ** 2).sum(1)), 0.003, 0.09)
+        top = e.max()
+        if top < 1e-9:
+            continue
+        down = -20 * np.log10(np.maximum(e / top, 1e-6))
+        up = np.where(down < reach, down, np.maximum(reach - 1.6 * (down - reach), 0)) * 0.55 * amount  # what is nearly silence stays silence
+        out += band * (10 ** (up / 20))[:, None]
+    return out if two else out.mean(1)
+
+
 @fx("closes when it gets quiet, which removes hiss between sounds", below=(-90, 0), release=(0.005, 2), floor=(-90, 0))
 def gate(x, below=-50.0, release=0.08, floor=-60.0):
     e = 20 * np.log10(np.maximum(follow(x, 0.001, release), 1e-7))

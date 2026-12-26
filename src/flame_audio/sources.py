@@ -25,7 +25,7 @@ WORDS = {
     "mood": "its character", "crystal": "0 plain, 1 magical and glassy", "notes": "pitches in hertz to use", "edge": "whistle of a thin edge cutting the air", "scream": "how much shriek is on top of the chest voice",
     "breath": "air in the voice", "who": "who is making it", "say": "what they say: stretch it by repeating letters", "height": "how high the water is thrown, in studs", "open": "how wide the mouth opens",
     "rpm": "engine speed, or a curve", "load": "how hard the engine is pushed", "gust": "how much it comes and goes", "howl": "how much it whistles", "crackle": "snaps and pops on top", "foam": "hiss left behind",
-    "ring": "how long it rings, 1 is natural", "turn": "how it bends in pitch", "wet": "how wet the ground is"}
+    "ring": "how long it rings, 1 is natural", "turn": "how it bends in pitch", "wet": "how wet it is"}
 
 
 def source(group: str, about: str, like: tuple = (), length: float = 1.0, loops: bool = False, **ranges):
@@ -182,12 +182,16 @@ def hit(n: int, rng, material: str, size: float = 1.0, hard: float = 0.6, ring: 
         long = bodies.touch(max(b.mass * 0.3, 1e-4), 0.02 * z, 5.0, stuff, "steel" if hard > 0.8 else "stone") * (0.35 + 2.6 * (1 - hard) ** 1.3)
         s, k = bodies.STUFF[stuff], min(n, samples(0.03 + 9 / float(np.min(bodies.dies(b.hz[:4], stuff, 1 / max(ring, 0.05))))))
         f = bodies.push(rng, min(long, 0.02), 0.25 + s["crush"] * (0.4 + 0.6 * hard))
-        lies = (6 if loose else 0) + 30 * s["crush"] / max(ring, 0.2)  # what lies on something gives its sound away
+        lies = (6 if loose else 0) + 4 * s["crush"] / max(ring, 0.2)  # what lies on something gives its sound away
         y = bodies.ring(b, stuff, k, [(0, int(rng.integers(len(b.spots))), f, 1.0)], 1 / max(ring, 0.05), lies)
         c = bodies.click(b.mass, 0.3 * z, stuff, f, k)
-        y = y + c[:, None] * (0.8 if stuff in ("stone", "concrete", "ice", "bone") else 0.35) * np.abs(y).max() / max(np.abs(c).max(), 1e-12)
+        y = y + c[:, None] * 0.35 * np.abs(y).max() / max(np.abs(c).max(), 1e-12)
         x = np.zeros((n, 2))
         x[:k] = y
+        if stuff in ("stone", "concrete", "wood", "ice", "bone") and not loose:  # nothing dull is struck in mid-air: what it lies on, or is part of, speaks with it
+            under = np.zeros((n, breakage.ZONES))
+            under[:min(n, len(f)), int(rng.integers(breakage.ZONES))] = f[:n]
+            x = even(x) + 0.55 * even(breakage.answer(under, "wood" if stuff == "wood" else "stone", rng, 0.3))
         if size > 1.2 and stuff in ("stone", "concrete", "wood", "ice"):
             x = even(x) + 0.35 * min(size, 5) ** 0.3 * even(bodies.ground(n, [(0, 60 * size ** 1.5, 1.0)]))[:, None]
     if bend:  # hit hard, thin metal starts sharp and settles
@@ -227,10 +231,16 @@ def _soft_hit(n, rng, material, size, hard):
 @source("hits", "an explosion's body: the shock, a churning ball of fire, the ground taking it", ("Explosion", "Boom", "Eruption", "Burst, pop", "Artillery fire", "Thunder"), 2.8, size=(0.2, 10), hard=(0, 1), bright=(0, 1), rough=(0, 1))
 def boom(n, rng, size=2.0, hard=0.7, bright=0.5, rough=0.4):
     shock = discharge.blast(n, rng, size, hard)
-    ball = discharge.fireball(n, rng, size, bright, 0.6 + 0.8 * rough, 1.0)
+    ball = discharge.fireball(n, rng, size, bright, 0.3 + 0.45 * rough, 1.0)
     low = bodies.ground(n, [(0, 700 * size ** 1.3, 1.0), (rng.uniform(0.03, 0.07), 1500 * size ** 1.3, 0.8), (rng.uniform(0.09, 0.16), 900 * size ** 1.3, 0.5)])
-    x = 0.75 * hard * even(shock) + even(ball) + 0.55 * even(low)[:, None]
-    return air.steepen(even(x), 0.25 + 0.7 * rough, 3)
+    z, f0 = size ** 0.4, 210 / size ** 0.22
+
+    def mass(c, t):  # the churning middle of it: what is left when the crack has gone and the floor has not started yet
+        return np.minimum(1, t / 0.005) * (np.exp(-t / (0.19 * z)) + 0.3 * np.exp(-t / (0.6 * z))) * (c / f0) ** 0.9 / (1 + (c / f0) ** (2.35 - 0.9 * bright))
+    churn = air.steepen(even(air.living(n, rng, mass, 0.35 + 0.3 * rough, 0.6, 90, 8)), 0.8)
+    x = 0.45 * hard * even(shock) + 0.75 * even(ball) + 0.8 * even(churn) + 0.4 * even(low)[:, None]
+    x = x / max(np.abs(x).max(), 1e-9)
+    return soft(air.steepen(x, 0.25 + 0.7 * rough, 3), 2.6 + 1.6 * rough)  # that much pressure bends whatever it goes through: it is dense, not spiky
 
 
 @source("hits", "weight under a hit: something enormous pushed once, felt more than heard", ("Boom", "Thump, thud", "Bass drum"), 1.4, size=(0.2, 10), pitch=(20, 400), turn=(0, 3), rough=(0, 1))
@@ -252,7 +262,8 @@ def sub(n, rng, size=2.0, pitch=None, turn=1.2, rough=0.4):
 def crack(n, rng, size=1.0, hard=0.9, bright=0.7):
     """Something gives all at once: a shock, and the splits that run out of it in the next hundredth of a second."""
     s = size ** 0.4
-    at, big = breakage.avalanche(rng, min(n / RATE, 0.12 * s), 0.0, after=3800)
+    at, big = breakage.avalanche(rng, min(n / RATE, 0.12 * s), 0.0, after=5200, p=1.9)
+    big = big * np.exp(-at / (0.022 * s))
     x = breakage.cracks(n, rng, at, big, "bone" if bright > 0.4 else "stone", 0.22 * s, 2.5)
     shock = discharge.blast(n, rng, 0.25 * size, hard)
     return air.steepen(even(shock) * (0.6 + 0.5 * hard) + even(x) * (0.35 + 0.65 * bright), 0.5, 3)
@@ -265,11 +276,29 @@ def strike(n, rng, material="metal", size=1.0, hard=0.7, ring=1.0, turn=0.0):
 
 @source("hits", "a fist, a kick, a body: skin, meat, ribs and what gives way under it", ("Slap, smack", "Whack, thwack", "Thump, thud", "Smash, crash"), 0.4, power=(0, 3), bright=(0, 1), size=(0.3, 6))
 def punch(n, rng, power=1.0, bright=0.5, size=1.0):
+    """A fist runs into skin over meat over a rib cage (flesh.py), and everything that is squeezed in between, folds, fat, cloth, air,
+    makes the thick noise a foley artist gets out of a leather jacket and a slab of meat. Deep pitches of it hold on, high ones are gone at once."""
     skin, meat, chest = flesh.blow(n, rng, 2.4 * size + 1.4 * power, 6 + 4 * power, 1 + 0.4 * power, size ** 0.5)
-    x = 0.55 * even(flesh.slap(n, rng, 0.0045 * size ** 0.4, 0.35 + 0.6 * bright, 26, 1150 / size ** 0.4))
-    x += (0.35 * even(skin) + 0.8 * even(cut(meat, "low", 2400)) + (0.45 + 0.2 * power) * even(chest))[:, None]
-    x += (0.18 + 0.3 * power) * flesh.crunch(n, rng, 0.05 + 0.035 * power, 0.55, size ** 0.5, 1100)
+    z, f0 = size ** 0.4 * (0.8 + 0.14 * power), 130 / size ** 0.3
+
+    def whack(c, t):
+        dies = np.maximum(0.11 * z * (c / 200) ** -0.6, 0.005)
+        return np.minimum(1, t / 0.0008 + 0.3) * np.exp(-t / dies) * (c / f0) ** 0.9 / (1 + (c / f0) ** (2.45 - 0.7 * bright))
+    x = even(air.living(n, rng, whack, 0.4, 0.75, 300, 40, True, 0.6))
+    x += (0.2 + 0.4 * bright) * even(flesh.slap(n, rng, 0.0045 * size ** 0.4, 0.35 + 0.6 * bright, 26, 1150 / size ** 0.4))
+    x += (0.1 * even(skin) + 0.3 * even(cut(meat, "low", 2400)) + (0.25 + 0.1 * power) * even(chest))[:, None]
+    x += (0.03 + 0.09 * power) * flesh.crunch(n, rng, 0.022 + 0.016 * power, 0.55, size ** 0.5, 2600)
     return air.steepen(even(x), 0.3 + 0.25 * power, 3)
+
+
+@source("hits", "what gives way inside: gristle, small bones, wet flesh parting", ("Crunch", "Crack", "Crushing", "Breaking", "Squish", "Chewing, mastication"), 0.3, size=(0.3, 6), wet=(0, 1), power=(0, 3))
+def gristle(n, rng, size=1.0, wet=0.5, power=1.0):
+    return flesh.crunch(n, rng, min(0.03 + 0.03 * power, 0.5 * n / RATE), wet, size ** 0.5, 1500 + 700 * power)
+
+
+@source("air", "a sleeve, trouser leg or coat in a fast move: folds that flap and crack, and with `snap` the crack when the limb stops", ("Rustle", "Flap", "Whoosh, swoosh, swish", "Whip", "Crumpling, crinkling"), 0.4, size=(0.3, 6), speed=(0.2, 6), peak=(0.05, 0.95), snap=(0, 1))
+def sleeve(n, rng, size=1.0, speed=1.5, peak=0.55, snap=0.0):
+    return flesh.flutter(n, rng, peak, speed, size, 0.6, snap >= 0.5)
 
 
 @source("hits", "a shockwave rolling outward: a wall of air that opens and passes", ("Boom", "Explosion", "Whoosh, swoosh, swish", "Thunder", "Wind"), 2.0, size=(0.2, 10), bright=(0, 1))
@@ -304,7 +333,7 @@ FLOOR = {"wood": "wood", "metal": "concrete", "steel": "concrete", "armor": "con
 def _thrown(n, rng, material, size, count, power, late=0.03, height=0.5, drop=False, ring=1.0, weight=1.0, near=3.0):
     stuff = _stuff(material)
     big = {"glass": 0.14, "crystal": 0.12, "ice": 0.3, "metal": 0.35, "steel": 0.35, "armor": 0.35, "bone": 0.16, "plastic": 0.15}.get(material, 0.42) * size ** 0.5
-    d = breakage.sizes(rng, int(count), 0.012 if stuff not in ("glass", "crystal") else 0.007, big)
+    d = breakage.sizes(rng, int(count), 0.02 if stuff not in ("glass", "crystal") else 0.007, big, 1.7)
     h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], n / RATE - 0.05, power, height=height, start=late, near=near, drop=drop, wide=0.6 + 0.25 * size ** 0.5)
     return breakage.patter(n, rng, h, d, stuff, FLOOR.get(material, "stone"), near, 1.6 / ring, None, weight)
 
@@ -312,11 +341,12 @@ def _thrown(n, rng, material, size, count, power, late=0.03, height=0.5, drop=Fa
 @source("breaking", "something brittle bursts and its pieces rain down", ("Shatter", "Glass", "Breaking", "Smash, crash", "Chink, clink", "Crushing"), 1.8, material=["glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic"], size=(0.2, 10), count=(5, 1500), hard=(0, 1), ring=(0.1, 4))
 def shatter(n, rng, material="glass", size=1.5, count=None, hard=0.85, ring=1.0):
     s, stuff = size ** 0.5, _stuff(material)
-    at, big = breakage.avalanche(rng, min(n / RATE, 0.5 * s), 0.0, after=5200 * (0.5 + hard))
+    at, big = breakage.avalanche(rng, min(n / RATE, 0.5 * s), 0.0, after=6500 * (0.5 + hard), p=1.9)
+    big = big * np.exp(-at / (0.09 * s))
     x = even(breakage.cracks(n, rng, at, big, stuff, 0.3 * s, 1.8 / ring)) * 1.1
     x += 0.4 * hard * even(discharge.blast(n, rng, 0.35 * size, hard))
     fall = _thrown(n, rng, material, size, min(count or 240 * s, 900), 2.6 + 1.6 * hard, 0.05 * s, 0.9 * s, ring=ring, weight=0.35 if stuff in ("glass", "crystal") else 0.8)
-    return soft(x + 0.8 * even(fall), 0.5)
+    return soft(x + 0.55 * even(fall), 0.5)
 
 
 @source("breaking", "stones falling, tumbling and settling; also debris, coins, bones or planks", ("Crushing", "Breaking", "Crack", "Crackle", "Smash, crash", "Clatter", "Rattle", "Coin (dropping)", "Crunch"), 2.5, material=list(MATERIALS), size=(0.1, 10), rate=(0, 400), hard=(0, 1))
@@ -324,7 +354,7 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
     """Every piece is thrown, falls, bounces and comes to rest; rate, if given, is how many come loose each second."""
     secs, s = n / RATE, size ** 0.5
     if rate is None:
-        x = _thrown(n, rng, material, size, min(700, 170 * s), 2.5 + 3 * hard, 0.12 * s, 0.6 * s)
+        x = _thrown(n, rng, material, size, min(600, 130 * s), 2.5 + 3 * hard, 0.12 * s, 0.6 * s)
     else:
         x, stuff = np.zeros((n, 2)), _stuff(material)
         when = scatter(rng, secs, rate if isinstance(rate, (list, tuple)) else [[0, rate], [secs, rate]])[:1500]
@@ -336,7 +366,7 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
         x = breakage.patter(n, rng, h._replace(at=h.at + rush[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"))
     if material in ("stone", "concrete", "dirt"):  # and the grit that runs after them
         e = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.07)), 0))
-        x = even(x) + 0.35 * even(breakage.grind(n, rng, "stone", 0.12 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))
+        x = even(x) + 0.16 * even(breakage.grind(n, rng, "stone", 0.3 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))
     return x
 
 
@@ -401,7 +431,7 @@ def whoosh(n, rng, size=1.0, speed=1.5, peak=0.5, edge=0.25, rough=0.2):
     out = np.zeros((n, 2))
     if edge > 0.04:
         thin = 0.0045 + 0.022 * (1 - edge) ** 2 * size ** 0.4
-        out += (0.35 + 0.9 * edge) * even(air.swing(n, rng, 0.62 * size ** 0.55, thin, 15 + 13 * speed ** 0.9, peak, 1.5 + 0.7 * speed ** 0.4, 1.2 + 0.25 * size ** 0.5, 0.03 * size ** 0.5, 0.35 + 0.6 * edge, side))
+        out += (0.5 + 1.0 * edge) * even(air.swing(n, rng, 0.62 * size ** 0.55, thin, 15 + 13 * speed ** 0.9, peak, 1.5 + 0.7 * speed ** 0.4, 1.2 + 0.25 * size ** 0.5, 0.03 * size ** 0.5, 0.35 + 0.6 * edge, side))
     a = np.where(t / secs < peak, np.sin(np.clip(t / secs / peak, 0, 1) * math.pi / 2) ** 2.4, np.cos(np.clip((t / secs - peak) / (1 - peak), 0, 1) * math.pi / 2) ** 1.8)
 
     def bulk(c, tt):  # a body of air shoved aside: its pitch is its speed over its width
@@ -410,7 +440,7 @@ def whoosh(n, rng, size=1.0, speed=1.5, peak=0.5, edge=0.25, rough=0.2):
         return v ** 1.5 * ((c / f0) ** 0.8 / (1 + (c / f0) ** 2.3) + 0.09 * speed ** 0.3 * v * (c / (f0 * 7)) ** 0.7 / (1 + (c / (f0 * 7)) ** 2.6))
     x = air.living(n, rng, bulk, 0.55 + 0.7 * rough, 0.7, 240, 3)
     p = (0.8 * side * np.tanh((t / secs - peak) * 4) + 1) * math.pi / 4  # it crosses in front of you
-    out += (1.15 - 0.75 * edge) * even(x * np.stack([np.cos(p), np.sin(p)], 1))
+    out += (1.1 - 1.0 * edge ** 0.45) * even(x * np.stack([np.cos(p), np.sin(p)], 1))
     if rough > 0.5:
         out += 0.5 * rough * even(flesh.flutter(n, rng, peak, speed, size))
     return out
