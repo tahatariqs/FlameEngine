@@ -356,7 +356,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
         with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
             jobs = [pool.submit(_shots, str(script), [k], work, w, h, fps, fx) for k in ks]
             seen = sorted((m for j in jobs for m in j.result()), key=lambda m: m["t"])
-        out.with_name(out.stem + ".moments.json").write_text(json.dumps({"fight": f.id, "seconds": round(f.seconds, 4), "cuts": [round(s.start, 4) for s in f.shots], "moments": seen}, indent=0) + "\n", "utf-8")
+        out.with_name(out.stem + ".moments.json").write_text(json.dumps({"fight": f.id, "place": f.where, "seconds": round(f.seconds, 4), "cuts": [round(s.start, 4) for s in f.shots], "moments": seen}, indent=0) + "\n", "utf-8")
         rows = "".join(f"file '{(Path(work) / f'{k:04d}.mp4').as_posix()}'\n" for k in sorted(ks))
         (Path(work) / "all.txt").write_text(rows)
         r = subprocess.run([shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(Path(work) / "all.txt"), "-c", "copy", "-movflags", "+faststart", str(out)], capture_output=True, text=True)

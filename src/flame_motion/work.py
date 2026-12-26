@@ -224,6 +224,18 @@ class Studio:
         d["version"] = self.keep(mid)
         return d
 
+    def sounding(self, mid: str, film: Path, title: str | None = None, say=lambda text: None) -> str:
+        """The film of a fight with its sound, by Flame Audio: sounds/<id>/sound.py is written once and is the person's own from then on."""
+        import importlib.util
+        if importlib.util.find_spec("flame_audio") is None:
+            raise FlameError("Flame Audio is not installed, so the film stays silent.", "missing-module", fix=f"The film is {film}. Flame Audio is a module of its own.")
+        from flame_audio.work import Studio as Sounds
+        s, clip = Sounds(self.root), film.resolve().relative_to(self.root).as_posix() if film.resolve().is_relative_to(self.root) else str(film)
+        if not (s.home(mid) / "sound.py").is_file():
+            s.starter(mid, None, clip, None, title)
+        say("Putting sound on it...")
+        return s.make(mid, clip=clip, say=say)["film"]
+
     def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480, fx: bool = False) -> Path:
         """Drawings of some shots as the film's camera sees them, and with `side` from beside as well. Times count from the start of the
         fight, or of the shot when one shot is asked for."""

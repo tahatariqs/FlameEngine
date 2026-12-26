@@ -850,6 +850,7 @@ class Fight:
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
+        self.where: str | None = None  # the finished place it stands in, for the sound
         self.elements: dict = {}  # what the blows of a fighter are made of, for Flame FX: {"red": "fire"}
         self.done = False
 
@@ -888,6 +889,7 @@ class Fight:
         """A finished place round the fight: "forest" (way=(from, to) along forward, wide=(left, right) free of trees)."""
         from . import places
         places.build(self, name, **k)
+        self.where = name
 
     def inside(self, low, high) -> None:
         """The room the camera never leaves, corner to corner in (right, up, forward): put it a little inside the walls. A camera asked for

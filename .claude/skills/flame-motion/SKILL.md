@@ -18,7 +18,7 @@ You see pictures, not motion. Look at every picture Flame draws, and never say a
 5. **Change and make again**, 3 to 6 times. Every version is kept: `flame motion back <id> 2`.
 6. **Hand over** `build/motion/<id>/<id>.mp4`. For the game: `flame build <id>`, then `flame install <id> --into <game>`, see [roblox](references/roblox.md).
 
-**Two or more people in one scene** (a fight, a duel, a chase, a throw) are a `Fight`, not a `Move`: shots, a camera, hands that land on bodies. Read [fights](references/fights.md) before you start; the way there is the same.
+**A fight, a duel, two or more people in one scene:** this is a `Fight`, not a `Move`. Do not build it from single punches. `flame motion start <id> --ask "their exact words"` writes a whole choreographed fight with dressed people, a place, a camera, powers and an ending; `flame motion make <id> --fx --sound` films it with effects and sound. Then read [fights](references/fights.md) and make it theirs.
 
 ## One short sentence is a full commission
 
@@ -82,13 +82,13 @@ Feet stay planted by themselves and never slide. To move one: `m.foot("left", 0.
 ## With the other modules
 
 - **Flame Audio:** every named moment is already there. `flame audio start <id> --clip build/motion/<id>/<id>.mp4 --effect <id>`.
-- **A fight** brings both along by itself: `--fx` for the effects, `s.fight("<id>.moments.json")` in the sound script.
+- **A fight** brings both along by itself: `flame motion make <id> --fx --sound`.
 - **Flame FX:** in a scene, `s.perform("<id>", at=0)` puts the move on the caster and names its moments, so `s.blast("hit")` lands on the fist. The scene then owns `effects/<id>`; `flame motion make` changes only the clip.
 
 ## Say what is true
 
 - The pictures and the film are drawings of the finished clip on Roblox's block body, made on this computer. They are not Roblox. Say so until it has run in Studio.
-- The person sent a rig of their own (.blend, .fbx, .glb, .obj)? `flame motion rig <file>` and every picture shows it. It is only for the pictures: nothing of it goes into a clip or a game.
+- The person sent a rig of their own (.blend, .fbx, .glb, .obj)? `flame motion rig <file>` and every picture shows it. It is only for the pictures: nothing of it goes into a clip or a game. Clothes, hair and hats out of model files the same way: `flame wear <file>`.
 - Flame checks sliding feet, the floor, snaps, balance and loops. It does not know whether a move is cool.
 - Flame plays clips itself, without uploading anything. Uploading an exported animation is the person's step; never invent an asset ID.
 - Damage, hitboxes, cooldowns and a player's own movement belong to the game.

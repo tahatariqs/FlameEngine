@@ -25,7 +25,7 @@ def start(a):
         return Result("motion start", data={"dryRun": True}, text=[f"{rel(f)} is already there; nothing would change." if f.exists() else f"Would write {rel(f)}."])
     f = s.starter(a.id, a.ask, a.weapon, a.stance, a.title)
     if s.is_fight(a.id):
-        return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places."], next_action=f"flame motion make {a.id} --fx")
+        return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places."], next_action=f"flame motion make {a.id} --fx --sound")
     return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}, a first draft. Turn it into your move: flame motion blocks lists what there is."], next_action=f"flame motion make {a.id}")
 
 
@@ -129,7 +129,7 @@ def _told(d: dict) -> list[str]:
     return t
 
 
-@command("motion make", "run a move's script: write the clip and the effect, draw it, film it, measure it, keep the version", arg("ids", nargs="*", help="one move ID or several"), arg("--all", action="store_true", help="every move of the project"), arg("--no-film", action="store_true"), arg("--fx", action="store_true", help="a fight: film it with the effects of Flame FX. Without this you see the movement alone, and that has to be good first"))
+@command("motion make", "run a move's script: write the clip and the effect, draw it, film it, measure it, keep the version", arg("ids", nargs="*", help="one move ID or several"), arg("--all", action="store_true", help="every move of the project"), arg("--no-film", action="store_true"), arg("--fx", action="store_true", help="a fight: film it with the effects of Flame FX. Without this you see the movement alone"), arg("--sound", action="store_true", help="a fight: put sound on the film with Flame Audio"))
 def make(a):
     s = studio(a)
     ids = s.ids() if a.all else list(dict.fromkeys(a.ids))
@@ -144,6 +144,8 @@ def make(a):
     for i in ids:
         try:
             d = s.make(i, film=not a.no_film, fx=a.fx, say=lambda t: print(t, file=sys.stderr, flush=True))
+            if a.sound and d.get("fight") and "film" in d:
+                d["silent"], d["film"] = d["film"], s.sounding(i, Path(d["film"]), d["title"] if "title" in d else None, lambda t: print(t, file=sys.stderr, flush=True))
         except FlameError as e:
             if len(ids) == 1:
                 raise
@@ -160,7 +162,7 @@ def make(a):
         r.next_action = f"flame motion make {failed[0]}"
     elif r.data["moves"][ids[0]].get("fight"):
         r.text.append(f"Open {r.outputs[-1]}: is it clear in every shot who does what to whom? Then every drawing of the shots that matter: flame motion look {ids[0]} --shot 3 --side")
-        r.next_action = f"flame build {ids[0]}" if a.fx else f"flame motion make {ids[0]} --fx, once the movement alone is good"
+        r.next_action = f"flame build {ids[0]}" if a.fx else f"flame motion make {ids[0]} --fx --sound, once the movement alone is good"
     else:
         r.text.append(f"Open {r.outputs[-1]} and look at every pose: can you tell what it is from the shape alone? Then `flame motion look {ids[0]} --at 0.4,0.5` for one moment up close.")
         r.next_action = f"flame build {ids[0]}"
