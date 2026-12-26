@@ -153,10 +153,11 @@ def starter(id: str, title: str, ask: str) -> str:
     arm = next((k for k, w in ARMS.items() if re.search(rf"\b(?:{w})\b", low)), None)
     swings = not blocks & {"shaft", "ray", "breath"}  # the cuts of the build are really swung, by whoever makes them
     move = "slash" if arm or "cuts" in blocks else "push"
+    back, down_ = (("backhand", "slash-back"), ("raise", "slash-down")) if move == "slash" else (("wind-up", move), ("wind-up", move))  # no two cuts of a run come the same way
     crew = ["target"] + [f"target-{i}" for i in range(2, q["crowd"] + 1)]
     L += ["", "# 2. People act. The caster winds up and follows through; the target floats, struggles and is thrown.",
           f's.look_of(outfit="{who}", accent=power.pal.main)   # or ' + ", ".join(k for k in OUTFITS if k != who) + '; shirt=, pants=, face= change a part',
-          's.act([(0, "ready"), (gather, "gather", "back-out"), ' + (f'(grow + 0.1, "wind-up", "ease-in-out"), (grow + 0.3, "{move}", "expo-out"), ' + ("" if len(names) > 1 else f'(grow + 0.65, "wind-up"), (grow + 0.85, "{move}", "expo-out"), ') + f'(grow + 1.05, "wind-up"), (grow + 1.2, "{move}", "expo-out"), ' if swings else '(grow, "both-up", "ease-in-out"), ') + '(quiet, "wind-up", "ease-in-out"), (hit, "' + blow + '", "expo-out"), (hit + 1.4, "brace", "ease-in-out")])',
+          's.act([(0, "ready"), (gather, "gather", "back-out"), ' + (f'(grow + 0.1, "wind-up", "ease-in-out"), (grow + 0.3, "{move}", "expo-out"), ' + ("" if len(names) > 1 else f'(grow + 0.65, "{back[0]}"), (grow + 0.85, "{back[1]}", "expo-out"), ') + f'(grow + 1.05, "{down_[0]}"), (grow + 1.2, "{down_[1]}", "expo-out"), ' if swings else '(grow, "both-up", "ease-in-out"), ') + '(quiet, "wind-up", "ease-in-out"), (hit, "' + blow + '", "expo-out"), (hit + 1.4, "brace", "ease-in-out"), (hit + 2.45, "turn-away", "ease-in-out")])',
           *([f's.victim("target", (X, 3, Z), pose="ready", outfit="{foe}", accent=other.pal.main, floats=0.2)   # the other fighter, with an element of their own', 's.react("target", [(0, "ready"), (gather + 0.3, "both-up", "back-out"), (grow + 0.65, "gather", "ease-in-out"), (grow + 0.85, "push", "expo-out"), (grow + 1.25, "both-up"), (grow + 1.42, "push", "expo-out"), (quiet, "brace", "back-out")])', 'other.charge(gather + 0.3, quiet - gather - 0.3, "target")']
             if duel else [f's.victim("target", (X, 3, Z), pose="struggle", outfit="{foe}")']), *([f'for i, (name, x, z) in enumerate({[(n, *CREW[i]) for i, n in enumerate(crew[1:])]!r}):   # the others they spoke of', f'    s.victim(name, (X + x, 3, Z + z), pose=("brace", "struggle")[i % 2], outfit="{foe}")'] if len(crew) > 1 else []), "s.portrait(0, grow, color=power.pal.main)   # light for their faces: dark clothes before a dark sky are a black hole in the picture", f's.portrait(grow - 0.5, 0.6, "target", color={"other" if duel else "power"}.pal.main)', "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]
     if re.search(r"\b(?:light ?sab[er]+s?|energy (?:swords?|blades?)|laser (?:swords?|blades?))\b", ask.lower()):
@@ -208,7 +209,7 @@ def starter(id: str, title: str, ask: str) -> str:
         L += ["for i, (t, angle) in enumerate(((grow + 0.3, -30), (grow + 0.85, 150), (grow + 1.2, 20), (grow + 1.42, 200))):   # cuts, each sooner after the last",
               f"    {'(other if i % 2 else power)' if len(names) > 1 else 'power'}.cut(t, (X - 1 + i, 6 + i % 2, Z), 17 + 3 * i, angle, flip=i % 2 == 1)", "    s.shake(t, 0.3 + 0.1 * i, 0.25)"]
     if "crystals" in blocks:
-        L.append("s.crystals(grow + 0.4, (X, 0, Z), 34, 20, 5.0)")
+        L.append("s.crystals(grow + 0.4, (X + 2, 0, Z - 10), 24, 18, 5.0)")
     L += ["", "# 4. One quiet breath: dark, almost still, everything pulled into one point. Then everything at once.", "s.dim(quiet, hit - quiet, 0.75, 0.10, 0.02)", "s.star(quiet + 0.08, C, 14, hit - quiet - 0.08)", "s.pull(quiet, hit - quiet, C, 30, 160)"]
     if "cuts" in blocks:
         L.append("s.screen_cut(hit - 0.10, C, 0.35, 80, behind=6)")
@@ -237,14 +238,17 @@ def starter(id: str, title: str, ask: str) -> str:
           "s.cut(grow, (-12.5, 2.4, 6.5), (-2, 6.5, -13), 58, 4)   # behind the one, the other small at the far end: now it can grow"]
     wide = ["s.cut(hit + 0.02, (-1.5, 2.2, 6.5), (1, 10, -30), 62, -5)   # the biggest picture of all: it has to leave the frame", 's.shot(hit + 0.9, (-2, 3.2, 8.5), (0, 9, -30), 58, 0, "ease-out")']
     low = ['s.shot(hit + 2.6, (2, 6, 5), (0, 6, -28), 52, 2, "ease-in-out")', 's.shot(8.5, (-0.5, 1.8, 4.5), (-4, 8, -28), 46, -2, "ease-in-out")', "s.end_film(hit + 3.6)   # stop while it is still beautiful"]
+    face = "s.last_face(hit + 2.6, (X, 0, Z))   # and their face, with all of it behind them: the film ends on somebody, not on smoke"
     if up:
         L += ['s.shot(grow + 0.88, (-5, 2.2, 7), (1, 14, -40), 64, 2, "ease-in-out")', "s.cut(grow + 0.90, (X + 0.8, 1.4, Z + 8), (X - 0.9, 13, Z - 9), 54, -4)   # right under them: a small dark body in front of the light", 's.shot(hit - 0.03, (X + 0.4, 3.0, Z + 6), (X - 1.4, 17, Z - 14), 46, 2, "ease-in-out")',
-              "s.cut(hit + 0.02, (-2, 2.2, 10), (2, 20, -60), 72, -6)", 's.shot(hit + 1.25, (-2.6, 3.0, 11), (2, 15, -56), 66, 0, "ease-out")', "s.cut(hit + 1.30, (-1.4, 2.6, 7), (1, 8, -36), 56, 4)   # the empty place, and the one who did it", 's.shot(8.5, (-1.2, 3.2, 4.5), (1, 9.5, -38), 52, -1, "ease-out")', "s.end_film(hit + 3.4)"]
+              "s.cut(hit + 0.02, (-2, 2.2, 10), (2, 20, -60), 72, -6)", 's.shot(hit + 1.25, (-2.6, 3.0, 11), (2, 15, -56), 66, 0, "ease-out")', "s.cut(hit + 1.30, (-1.4, 2.6, 7), (1, 8, -36), 56, 4)   # the empty place", 's.shot(hit + 2.5, (-1.2, 3.2, 4.5), (1, 9.5, -38), 52, -1, "ease-out")', face]
     else:
         if "great_wave" in blocks:
             L += ['s.shot(quiet - 0.32, (-1.5, 2.6, 7), (-1, 9, -26), 58, 4, "ease-in-out")', "s.cut(quiet - 0.30, (X + 15, 2.5, Z + 18), (X - 4, 11, Z - 3), 66, 6)   # beside the one it is for, looking into the curl: huge is only huge beside somebody small", 's.shot(hit - 0.03, (X + 14, 2.4, Z + 17), (X - 3, 11, Z - 3), 60, 3, "ease-in")']
         elif blocks & {"rift", "sun", "black_hole", "tornado", "hydra"}:
             L += ['s.shot(quiet - 0.57, (-3.5, 2.5, 8), (-1, 8, -22), 56, 2, "ease-in-out")', "s.cut(quiet - 0.55, (X + 5.5, 1.6, Z + 13), (X - 0.8, 10, Z - 6), 66, 5)   # beside the target, looking up past them: huge is only huge beside somebody small", 's.shot(quiet + 0.03, (X + 4.5, 1.8, Z + 12), (X - 0.6, 10.5, Z - 6), 60, 2, "ease-in-out")', "s.cut(quiet + 0.05, (-1.5, 2.6, 7), (-1, 8, -26), 54, 4)"]
+        elif "encase" in blocks:
+            L += ['s.shot(quiet - 0.80, (-3.5, 2.5, 8), (-1, 7, -24), 54, 3, "ease-in-out")', "s.cut(quiet - 0.78, (X + 4.5, 2.2, Z + 11), (X - 0.4, 3.8, Z), 52, -4)   # close: the ice goes up over them, and their faces are in it", 's.shot(quiet - 0.02, (X + 3.6, 2.3, Z + 9.5), (X - 0.4, 3.9, Z), 46, 0, "ease-in-out")', "s.cut(quiet, (-1.5, 2.6, 7), (-1, 7, -26), 50, 4)"]
         else:
             L.append('s.shot(quiet, (-1.5, 2.6, 7), (-1, 7, -26), 50, 4, "ease-in-out")')
         if down:
@@ -252,9 +256,9 @@ def starter(id: str, title: str, ask: str) -> str:
                   "power.finish(hit + 2.74, (X, 1, Z), 30, cuts=False)", 's.shot(8.5, (-1, 2.2, 5.5), (0, 6, -26), 46, 2, "ease-in-out")', "s.end_film(8.1)   # stop while it is still beautiful"]
         elif falls:
             L += [wide[0], 's.shot(hit + 0.58, (-2, 2.8, 8), (0, 9, -30), 59, -2, "ease-out")', "s.cut(hit + 0.60, (X + 12.5, 3.4, Z + 1), (X - 0.5, 3.4, Z - 0.4), 46, -4)   # now look at them: this is what the sentence is about", 's.shot(hit + 1.72, (X + 10.6, 2.8, Z + 0.6), (X - 0.2, 2.2, Z - 0.2), 42, 0, "ease-out")',
-                  *(["s.cut(hit + 1.75, (-1, 2.4, 7), (0, 8, -30), 58, 3)", *low[1:]] if sea or blocks & {"rift", "hydra", "creature", "tornado"} else ["s.last_look(hit + 1.75, C, 38)   # from above, down into the wound it left, with the caster small at its edge"])]
+                  *(["s.cut(hit + 1.75, (-1, 2.4, 7), (0, 8, -30), 58, 3)", *low[1:]] if sea or blocks & {"rift", "hydra", "creature", "tornado"} else ["s.last_look(hit + 1.75, C, 38, until=hit + 2.55)   # from above, down into the wound it left, with the caster small at its edge", face])]
         else:
-            L += [*wide, *(low if sea or blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve"} else ["s.last_look(hit + 1.6, C, 38)   # from above, down into the wound it left, with the caster small at its edge"])]
+            L += [*wide, *(low if sea or blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve"} else ["s.last_look(hit + 1.6, C, 38, until=hit + 2.5)   # from above, down into the wound it left, with the caster small at its edge", face])]
     L += ["s.save()", ""]
     return "\n".join(L)
 

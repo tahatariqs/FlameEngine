@@ -264,25 +264,29 @@ class Element:
         s.light(t, T, near(2.5, radius * 0.6), 5 * power, min(60, radius * 7), p.main)
         s.shake(t, 0.25 * power, T)
 
-    def unmake(self, who, at, seconds=1.6, power=1.0, way=(6, 3, -4)) -> None:
-        """Somebody comes apart into this element, from the head down: into petals, embers, drops of water or blood, sparks, smoke; ice shatters them. A white-hot outline of the body for a
-        blink, then the wind takes it along `way`. The stand-in is gone from then on (in the game, hide your real character at that moment)."""
+    def unmake(self, who, at, seconds=1.6, power=1.0, way=(6, 3, -4), up=False) -> None:
+        """Somebody comes apart into this element: into petals, embers, drops of water or blood, sparks, smoke; ice shatters them. It eats them from the head down (`up=True`: from the feet, their
+        face last) behind a glowing edge for half of `seconds`, while the wind takes along `way` what is gone. The stand-in is gone from then on (in the game, hide your real character at that moment)."""
         s, p, t = self.s, self.pal, self.s.time(at)
         if self.name == "ice":
             return s.shatter_body(who, t, p, power)
         T = min(seconds, s.seconds - t - 0.05)
-        s.dissolve(t, who, T, "up", p, 700 if self.name != "blossom" else 260, power=0.8 * power)
+        E = 0.5 * T
+        for a in s.actors:
+            if a["binding"] == who:
+                a["visible"][1] = min(a["visible"][1], t + E)
+                a["eaten"] = {"at": [round(t, 3), round(t + E, 3)], "up": bool(up), "color": p.hot}
         c = s._place_at(who, t) if who != "caster" else s._spot((who, (0, 3, 0)))
         r, grain = stream(s.seed, "unmake", str(who), str(round(t, 3))), {"blossom": 4.0, "ice": 2.0, "shadow": 2.0}.get(self.name, 1.6)
-        for i, y in enumerate((1.7, 0.6, -0.6, -2.0)):  # it eats its way down, and each part flies off when its turn comes
-            d = T * 0.11 * i
+        for y in (2.0, 1.2, 0.3, -0.7, -1.7, -2.6):  # each part flies off when its turn comes
+            d = E * ((y + 3.4) if up else (3.0 - y)) / 6.4
             spot = (round(c[0], 3), round(c[1] + y, 3), round(c[2], 3))
-            self.bits(t + d, None, spot, 1.5, power, T * 0.75, burst=int(26 * power), grain=grain)
-            self.bits(t + d, max(0.1, T * 0.35), spot, 1.8, 1.3 * power, T * 0.7, grain=grain)
+            self.bits(t + d, None, spot, 1.4, power, T * 0.75, burst=int(20 * power), grain=grain)
+            self.bits(t + d, max(0.1, T * 0.25), spot, 1.7, 1.2 * power, T * 0.7, grain=grain)
         for i in range(3):  # and streams of it carry them away
-            a, y = r.uniform(-1, 1), 1.6 - 1.7 * i
+            a, y = r.uniform(-1, 1), (1.6 - 1.7 * i) * (-1 if up else 1)
             path = [(T * 0.50 * k / 8, (c[0] + way[0] * (k / 8) ** 1.3 * 1.6 + 1.2 * math.sin(k * 0.9 + 2 * i), c[1] + y + way[1] * (k / 8) * (1.4 + 0.3 * a) + 0.8 * math.sin(k * 1.3 + i), c[2] + way[2] * (k / 8) * 1.4 + 1.2 * math.cos(k * 0.8 + 2 * i))) for k in range(9)]
-            self.trail(t + 0.08 + 0.10 * i, path, 0.8 * power, 1.5, T * 0.42, 1.5)
+            self.trail(t + E * (0.25 + 0.25 * i), path, 0.8 * power, 1.5, T * 0.42, 1.5)
         s.light(t, T * 0.7, (c[0], c[1], c[2] + 2), 8 * power, 34, p.main)
 
     def sever(self, who, at, open=0.5, angle=28, eye=None, power=1.0, lasts=1.7, high=0.5) -> None:
@@ -358,7 +362,7 @@ class Element:
             s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
         s.shake(t + 0.12, 1.7 * power, 0.8)
         s.punch(t + 0.12, 0.8 * power, 0.35)
-        s.flash(t + 0.13, 0.5, 0.18, p.hot)
+        s.flash(t + 0.13, 0.5, 0.18, p.hot, veil=0.25)  # the ink frame was the white one
         if not wet and not sea and wound == "crater":
             s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
         rest = min(4.6, s.seconds - t - 0.4)

@@ -201,19 +201,21 @@ class Feats:
         # up with a start, then down in jerks, each deeper, each let go a little
         keys, turn = [(0, (0, 0, 0)), (grab, (0, 0, 0), "expo-out"), (grab + 0.10, (0, 1.6, 0.4), "ease-in-out")], [(0, (0, 0, 0)), (grab, (0, 0, 0)), (grab + 0.10, (-14, 0, 6), "ease-in-out")]
         room = gone - grab - 0.22
+        last = room * (0.44 if pulls > 1 else 1.0)  # the last pull is the one people remember: it gets the most time
         for i in range(pulls):
-            q = grab + 0.22 + room * i / pulls
+            q = grab + 0.22 + ((room - last) * i / max(1, pulls - 1) if i < pulls - 1 else room - last)
+            span = last if i == pulls - 1 else (room - last) / (pulls - 1)
             deep = -1.0 - 3.6 * (i + 1) / pulls if i < pulls - 1 else -size * 0.85
-            keys += [(q, (0, keys[-1][1][1] + 0.25, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (0, deep, 0), "ease-in-out")]
-            if i == pulls - 1 and room / pulls > 0.24:  # the last of them is two hands that reach over the rim, and lose it
-                keys.insert(-1, (q + room / pulls * 0.62, (0, -5.4, 0), "ease-in"))
-            turn += [(q, (6 - 4 * i, 8 * (-1) ** i, 0), "expo-out"), (q + min(0.13, room / pulls * 0.5) if i < pulls - 1 else gone, (-12, 14 * (-1) ** i, (-9, 9)[i % 2]), "ease-in-out")]
+            keys += [(q, (0, keys[-1][1][1] + 0.25, 0), "expo-out"), (q + min(0.13, span * 0.5) if i < pulls - 1 else gone, (0, deep, 0), "ease-in-out")]
+            if i == pulls - 1 and span > 0.24:  # the last of them is two hands that reach over the rim, and lose it
+                keys[-1:] = [(q + span * 0.30, (0, -4.6, 0), "linear"), (q + span * 0.74, (0, -5.5, 0), "ease-in"), keys[-1]]
+            turn += [(q, (6 - 4 * i, 8 * (-1) ** i, 0), "expo-out"), (q + min(0.13, span * 0.5) if i < pulls - 1 else gone, (-12, 14 * (-1) ** i, (-9, 9)[i % 2]), "ease-in-out")]
             self.shake(t + q, (0.5 + 0.35 * i) * power, 0.25)
             self.dust(t + q, (feet[0], feet[1] + 0.2, feet[2]), size * 0.3, 7, (8, 22), 0.6)
             self.light(t + q, 0.28, (feet[0], feet[1] + 3, feet[2]), (8 + 4 * i) * power, 40, p.hot)
         o = [x - y for x, y in zip(c, self._spot(who))]
         self.move(who, t, [(k[0], tuple(round(v + w, 3) for v, w in zip(k[1], o)), *k[2:]) for k in keys], turn=turn)
-        self.react(who, [(max(0.0, t - 0.3), "ready"), (t + 0.10 * T, "brace", "back-out"), (t + grab + 0.06, "struggle", "expo-out"), (t + grab + 0.24 + room * (pulls - 1) / pulls, "both-up", "expo-out")])
+        self.react(who, [(max(0.0, t - 0.3), "ready"), (t + 0.10 * T, "brace", "back-out"), (t + grab + 0.06, "struggle", "expo-out"), (t + grab + 0.24 + room - last, "both-up", "expo-out")])
         a["visible"][1] = min(a["visible"][1], t + gone + 0.02)
 
     def shatter_body(self, who, at, palette="frost", power=1.0, mixed=0.35, way=None) -> None:

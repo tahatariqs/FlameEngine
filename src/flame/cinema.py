@@ -906,6 +906,8 @@ class Cinema(Stage):
         if "visible" in a and not a["visible"][0] <= t < a["visible"][1]:
             return
         P = self._joints(a, t)
+        if a.get("eaten") and a["eaten"]["at"][0] <= t:
+            return self._eaten(a, P, t)
         mark, amount = self.marks.get(a.get("binding", "character" if a.get("main") else None), (None, 0))
         marked = mark is not None and amount > 0.003
         for i, (key, data, cf, size, c, em, mat, skin, paint) in enumerate(self._on(a, P, t)):
@@ -919,6 +921,32 @@ class Cinema(Stage):
                 self.put(key, cf, size, c, em, mat, skin=skin)
             if marked and not paint:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
                 self.put(key, cf, np.asarray(size, float) + 0.02 if isinstance(key, str) else np.asarray(size, float) * (1.02 if data is None else 1), mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
+
+    def _eaten(self, a, P, t):
+        """Somebody who is coming apart: what is above (or under) a line that wanders over them is gone, and its edge glows."""
+        e = a["eaten"]
+        (t0, t1), up = e["at"], bool(e.get("up"))
+        mid = P["Waist"].p if "Waist" in P else P["Root"].p
+        q = min(1.0, (t - t0) / max(1e-3, t1 - t0)) * 6.4 - 3.4  # from below the soles to above the hair
+        n = np.array([0.16 * math.sin(9 * t), 1.0 if up else -1.0, 0.16 * math.cos(7 * t)])
+        n, edge, hot = n / np.linalg.norm(n), mid + np.array([0, (q if up else -q) * a.get("scale", 1.0), 0]), rgb(e["color"])
+        for i, (key, data, f, size, c, em, mat, skin, _) in enumerate(self._on(a, P, t)):
+            D = np.array(data if data is not None else people.corners(key[1]) if not isinstance(key, str) else PRIMS[key](), float)[:, :8]
+            D[:, :3] = (D[:, :3] * np.broadcast_to(np.asarray(size, float), (3,))) @ f.r.T + f.p
+            D[:, 3:6] = D[:, 3:6] @ f.r.T
+            D = clipped(D.reshape(-1, 3, 8), n, edge)
+            if not len(D):
+                continue
+            rim = clipped(D.reshape(-1, 3, 8), -n, edge + n * 0.28)
+            for j, part in enumerate((D, rim)):
+                if len(part):
+                    name = ("eaten", a["binding"], i, j)
+                    raw = np.hstack([part, np.zeros((len(part), 1)), np.ones((len(part), 3))]).astype(np.float32)
+                    if name in self.meshes_gl:
+                        for x in self.meshes_gl.pop(name).values():
+                            getattr(x, "release", lambda: None)()
+                    self.meshes_gl[name] = self._make(raw)
+                    self.put(name, CF(), (1, 1, 1), *((c, em, mat, 1.0) if not j else (hot, 2.6, 0, 1.0)), **({"skin": skin} if not j else {}))
 
     def _on(self, a, P, t):
         """Everything one sees of somebody whose joints stand like P: the body, real clothes and hair if this computer has them, a face, and what Flame draws:

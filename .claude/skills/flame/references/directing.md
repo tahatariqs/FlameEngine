@@ -19,7 +19,7 @@ A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
 **The verb gets its own shot.** Between the breath and the end, the thing they asked for (caught, dragged under, frozen, swallowed, cut in two) is seen happening for 0.5 to 2 s, close, from the side or from above, with nothing in front of it. Blocks that are a whole verb: `wrap(crush=)`, `drag_under`, `encase(until=)`, `power.unmake`, `shaft` with a rising `move`, `great_wave(breaks=)`, `cleave`, a `creature` whose jaws close on the hit.
 
-**5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. A new view is worth more than the same view longer: `s.last_look(hit + 1.5, where, size)` cuts high and looks down into the crater (molten for fire, a moving lake for blood, water and shadow, a crown of crystals for ice); or sink low behind the caster when something still stands in the sky. The film stops at `s.end_film(t)`, before things fade out for the game. End on a picture worth pausing on, not on black.
+**5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. A new view is worth more than the same view longer: `s.last_face(hit + 1.0, where)` (with the pose `"turn-away"` in `act` just before it) stands low before the face of the one who did it, and all of it burns behind them; `s.last_look(hit + 1.5, where, size)` cuts high and looks down into the crater (molten for fire, a moving lake for blood, water and shadow, a crown of crystals for ice); or sink low behind the caster when something still stands in the sky. The film stops at `s.end_film(t)`, before things fade out for the game. End on a picture worth pausing on, not on black.
 
 ## Where the camera stands
 
@@ -33,7 +33,11 @@ Learned from critics who looked at finished films frame by frame. Numbers are st
 - **Several victims: one shot each**, 0.25 s, the blows running from one to the next, then the wide one with everything.
 - **The aftermath from high up** keeps the caster whole in the picture. Nothing new grows after the end.
 - **Show what became of them.** The one who was hit is seen once more: falling in two, landing, gone into petals, two hands on the rim. A victim who is simply not there any more reads as a mistake.
-- **End on a place that has changed**: the caster small in front of a huge crater, a cut sun, a frozen crown. Two seconds of that is enough; four seconds of embers is where people stop watching.
+- **End on a face or on a place that has changed, within 2 to 2.5 s of the hit.** Every film whose last second was only smoke, a wide view of rubble or a back lost a point for it. Hero turned away, face lit, the wreck large behind them, 1.1 s, stop.
+- **Hold the bite.** When jaws, a fist, ice, a web or a gate closes on somebody, stay close for 0.3 to 0.5 s with the victim lit and in the gap, *then* the impact frame. A cut away on the same frame hides the only thing they asked for.
+- **Fear is half the picture.** One close shot of the victim's face just before the blow (`s.react(..., (t, "struggle", "ease-in-out", "wide"))`: the fourth item of a pose is another face), 0.3 s, nothing in front of it.
+- **The first half second holds both sides**: one small precise thing, or the wide shot of one against three. Never a sleeve or a fist against the lens.
+- **A place that has changed**: the caster small in front of a huge crater, a cut sun, a frozen crown. Two seconds of that is enough; four seconds of embers is where people stop watching.
 
 ## Movement
 
@@ -43,6 +47,7 @@ Learned from critics who looked at finished films frame by frame. Numbers are st
 - Speed up repeats: turns at 0.5, 0.35, 0.25, 0.17, 0.12 s; never the same gap twice.
 - Offset everything by 0.02 to 0.1 s. Nothing starts on the same frame except the hit.
 - Bodies: anticipation the other way first, then the strike in 0.08 to 0.12 s, then follow-through with waist and neck late. Raise hips off the ground when power peaks. In `s.act` the poses `slash`, `slam`, `thrust` and `push` land exactly on the time you give them: put the pose and its effect on the same number, and the wind-up pose 0.1 to 0.4 s before it.
+- **No two cuts of a run alike.** Each way of the sword has its own pose to come from: `wind-up` → `slash`, `backhand` → `slash-back`, `raise` → `slash-down`, `low` → `slash-up`. Chain them in that order and one blow flows into the next. The blade of `s.sword` throws its fire along every one of them.
 
 ## Picture
 

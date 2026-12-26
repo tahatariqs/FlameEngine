@@ -242,6 +242,14 @@ POSES = _Named("pose", {
     "slam": pose((34, -8, 0), 0.80, 0.4, (26, -8, 0), (-20, 8, 0), (58, 0, -18), 20, (74, 0, 4), 4, (74, -30), (-86, -46), wrist=-48),
     "thrust": pose((16, -34, 0), 0.34, 0.6, (10, -22, 0), (-6, 44, 0), (8, 0, -40), 60, (94, 0, -4), 0, (52, -38), (-52, -8)),
     "slash": pose((10, -46, 0), 0.30, 0.3, (8, -34, 0), (0, 56, 0), (20, 0, -44), 50, (70, 0, -52), 14, (40, -30), (-40, -16), wrist=-62),
+    # the other ways of a sword. Each has the pose it comes from, so that no two cuts of a run are alike: raise > slash-down, low > slash-up, backhand > slash-back
+    "raise": pose((-14, 12, 0), 0.10, -0.2, (-12, 8, 0), (18, -14, 0), (64, 0, -34), 40, (158, 0, 16), 46, (26, -20), (-20, -18), wrist=-10),
+    "slash-down": pose((28, -10, 0), 0.55, 0.45, (24, -12, 0), (-24, 14, 0), (16, 0, -46), 44, (52, 0, -10), 6, (64, -36), (-66, -24), wrist=-66),
+    "low": pose((16, -48, 0), 0.62, 0.0, (12, -34, 0), (-6, 58, 0), (40, 0, -30), 60, (34, 0, -56), 46, (48, -28), (-60, -44), wrist=-96),
+    "slash-up": pose((-14, 28, 0), 0.02, 0.35, (-12, 24, 0), (12, -34, 0), (10, 0, -52), 40, (150, 0, 44), 8, (30, -34), (-14, -12), wrist=-24),
+    "backhand": pose((4, -44, 0), 0.34, -0.1, (4, -36, 0), (0, 60, 0), (30, 0, -40), 60, (100, 0, -66), 84, (32, -26), (-36, -26), wrist=-30),
+    "slash-back": pose((8, 42, 0), 0.30, 0.35, (6, 32, 0), (0, -52, 0), (34, 0, -50), 60, (84, 0, 74), 6, (42, -30), (-42, -14), wrist=-62),
+    "turn-away": pose((-4, 158, 0), 0.04, waist=(-6, 10, 0), neck=(6, 14, 0), left=(10, 0, -16), left_elbow=22, right=(30, 0, 34), right_elbow=12, hips=(12, -12), knees=(-8, -14), wrist=-40),  # his back to what he has done, the blade low beside him: the last picture
     "brace": pose((16, 6, 0), 0.50, 0.3, (12, 4, 0), (4, -6, 0), (92, 0, 14), 96, (92, 0, -14), 96, (46, -32), (-50, -44)),
     "lean-back": pose((-18, 10, 0), 0.22, -0.3, (-10, 6, 0), (18, -8, 0), (60, 0, -50), 30, (60, 0, 50), 30, (30, -4), (-30, -30)),
     "stand-tall": pose((-3, 0, 0), 0.0, waist=(-4, 0, 0), neck=(4, 0, 0), left=(6, 0, -10), left_elbow=8, right=(6, 0, 10), right_elbow=8, hips=(4, -4), knees=(-2, -2)),
@@ -534,6 +542,18 @@ class Scene(Strands, Powers, Feats):
         if until is None:
             self.end_film(min(end, self.seconds - 0.1))
 
+    def last_face(self, at, where, side=-1, who="caster", fov=54, until=None) -> None:
+        """The other view a move ends on: low before the face of the one who did it, who has turned their back to it (`act` pose "turn-away", reached just before `at`), and behind them, large,
+        what is left. 1.1 s and the film stops (`until`). Take it after a wide shot of the hit, or after `last_look`."""
+        t, c, me = self.time(at), self._spot(where), self._spot(who)
+        aside = math.copysign(1.0, (c[0] - me[0]) or 1.0) * (1 if side < 0 else -1)  # the camera stands on the far side, so that what is left fills the other half of the picture
+        spot = lambda back, x, up: (me[0] - aside * x, me[1] + up, me[2] + back)
+        end = min(self.seconds, self.time(until) if until is not None else t + 1.15)
+        self.cut(t, spot(10.4, 3.2, 1.5), spot(-2.0, -1.1, 5.2), fov, -4 * side)
+        self.shot(end, spot(8.8, 2.6, 1.7), spot(-2.0, -0.9, 5.0), fov - 6, -1 * side, "ease-out")
+        self.portrait(max(0.0, t - 0.2), end - t + 0.4, who, power=1.3)
+        self.end_film(min(end, self.seconds - 0.1))
+
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
         self._film_out = self.time(at)
@@ -608,10 +628,11 @@ class Scene(Strands, Powers, Feats):
         T = seconds
         self.add("post", at, T, where, "punch", low=False, zoom=[[0, 0], [T * 0.12, round(0.10 * power, 4), "ease-out"], [T, 0]], split=[[0, 0], [T * 0.10, round(0.010 * power, 4), "ease-out"], [T, 0]], importance=6, flash=True)
 
-    def flash(self, at, power=1.0, seconds=0.22, color="#FFFFFF") -> None:
-        """The whole picture blows out for two frames, then the bright things stay overexposed while the black is black again."""
+    def flash(self, at, power=1.0, seconds=0.22, color="#FFFFFF", veil=1.0) -> None:
+        """The whole picture blows out for two frames, then the bright things stay overexposed while the black is black again. `veil=0` leaves out the white that lies over
+        everything, also over the black: right after an ink frame, or when the thing itself is dark, that is only a grey picture."""
         T, e = seconds, min(0.012, seconds * 0.12)
-        self.add("post", at, T, None, "flash", brightness=[[0, 0], [e, round(min(0.98, 0.95 * power), 3)], [e + 0.018, round(min(0.6, 0.45 * power), 3), "ease-out"], [e + 0.055, 0]], exposure=[[0, 1], [e, round(1 + 1.9 * power, 3), "ease-out"], [T, 1]], tint=[[0, "#FFFFFF"], [e, color], [T * 0.6, color], [T, "#FFFFFF"]], flash=True, importance=7)
+        self.add("post", at, T, None, "flash", brightness=[[0, 0], [e, round(min(0.98, 0.95 * power) * veil, 3)], [e + 0.018, round(min(0.6, 0.45 * power) * veil, 3), "ease-out"], [e + 0.055, 0]], exposure=[[0, 1], [e, round(1 + 1.9 * power, 3), "ease-out"], [T, 1]], tint=[[0, "#FFFFFF"], [e, color], [T * 0.6, color], [T, "#FFFFFF"]], flash=True, importance=7)
 
     def impact_frame(self, at, seconds=0.10, dark=0.10, color=None) -> None:
         """Two or three frames of hard black and white right at the hit, the way anime sells a blow. `color` makes them black and that colour."""
@@ -732,12 +753,13 @@ class Scene(Strands, Powers, Feats):
     # ==== people ======================================================================================================
     def act(self, keys, weight=1.0) -> None:
         """What the caster does: [(time, "pose name" or pose(...), ease)]. The time is when that pose is reached, the ease says how. The blows,
-        "slash", "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
-        before it, and then the body snaps through, so that the arm and the effect always meet."""
+        "slash" (from "wind-up"), "slash-down" (from "raise"), "slash-up" (from "low"), "slash-back" (from "backhand"), "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
+        before it, and then the body snaps through, so that the arm and the effect always meet. Every pose brings its face; a fourth entry in a key is another
+        one: calm, focus, angry, grin, shout, hurt, pain, closed, wide, weary. "turn-away" is for the end: his back to what he has done."""
         out, fixed, blows, said = [], [], self.__dict__.setdefault("_blows", []), list(keys)
         for i, k in enumerate(keys):
             t, name = round(self.time(k[0]), 3), k[1] if isinstance(k[1], str) else f"key {i + 1}"
-            if name in ("slash", "slam", "thrust", "push") and i:
+            if name.startswith(("slash", "slam", "thrust", "push")) and i:
                 blows.append(t)
                 before, after = out[-1]["t"], round(self.time(keys[i + 1][0]), 3) if i + 1 < len(keys) else self.seconds
                 if t - 0.06 > before + 0.08:  # the pose before goes on loading a little: nothing alive stands quite still
@@ -874,7 +896,8 @@ class Scene(Strands, Powers, Feats):
     def _faces(self, keys, rest=None) -> list:
         """The face that goes with every pose: [seconds, mood]. It changes a moment before the body is there."""
         from .people import MOODS
-        return [[round(max(0.0, self.time(k[0]) - 0.08), 3), (rest if k[1] in ("ready", "stand-tall") and rest else None) or MOODS[k[1]]] for k in keys if isinstance(k[1], str) and k[1] in MOODS]
+        mood = lambda k: k[3] if len(k) > 3 else (rest if k[1] in ("ready", "stand-tall") and rest else None) or MOODS[k[1]]
+        return [[round(max(0.0, self.time(k[0]) - 0.08), 3), mood(k)] for k in keys if len(k) > 3 or isinstance(k[1], str) and k[1] in MOODS]
 
 
     def flinch(self, who: str, at, power=1.0, way=None) -> None:
@@ -2156,15 +2179,15 @@ class Scene(Strands, Powers, Feats):
         up = lambda k, late: [[0, [0.5, 0.03, 0.5], "expo-out"], [0.11 + late, [1.06 * k, 1.16 * k, 1.06 * k]], [0.20 + late, [0.98, 0.95, 0.98]], [0.30 + late, [1, 1, 1]], [T, [1, 1, 1]]]
         rise = [[0, [0, -h * 0.46, 0], "expo-out"], [0.11, [0, h * 0.04, 0]], [0.20, [0, 0, 0]], [T, [0, 0, 0]]]
         crack = max(0.32, T - 0.16)
-        ring = lambda a, b: [[0, 6 * power], [0.30, a], [crack, b, "ease-in"], [T, 5 * power]]
-        self.add("shape", t, T, who, "ice-block", asset=block, material="Glass", color=mix(p.main, p.hot, 0.35), opacity=[[0, 0.85], [0.3, 0.17], [crack, 0.17], [T, 0.8]], size=up(1, 0), move=rise, brightness=[[0, 2.0 * power], [0.35, 0.10], [crack, 0.10], [T, 1.2]], edgeGlow=ring(1.3, 1.0), edgeColor=p.hot, edgeWidth=round(h * 0.010, 3), importance=9)
+        ring = lambda a, b: [[0, 4 * power], [0.18, a], [crack, b, "ease-in"], [T, 5 * power]]
+        self.add("shape", t, T, who, "ice-block", asset=block, material="Glass", color=mix(p.main, p.hot, 0.35), opacity=[[0, 0.55], [0.18, 0.13], [crack, 0.13], [T, 0.8]], size=up(1, 0), move=rise, brightness=[[0, 1.2 * power], [0.18, 0.06], [crack, 0.06], [T, 1.2]], edgeGlow=ring(1.3, 1.0), edgeColor=p.hot, edgeWidth=round(h * 0.010, 3), importance=9)
         self.add("shape", t + 0.03, T - 0.03, who, "ice-spikes", asset=spikes, material="Glass", color=mix(p.main, p.dark, 0.25), size=[*up(1.05, 0.04)[:-1], [T - 0.03, [1, 1, 1]]], brightness=[[0, 2.4 * power], [0.35, 0.06], [T - 0.03, 0.3]], edgeGlow=[[0, 7 * power], [0.35, 1.5], [crack, 1.2, "ease-in"], [T - 0.03, 5 * power]], edgeColor=p.core, edgeWidth=round(h * 0.009, 3), importance=8)
         for a in self.actors:
             if a.get("binding") == (who if isinstance(who, str) else None):
                 a.setdefault("still", []).append([round(t, 4), round(T, 4)])
-        self.star(t, who, h * 2.4, 0.4, p, power=2.0 * power)
+        self.star(t, who, h * 1.7, 0.2, p, power=1.4 * power)
         self.sparks(t, who, 26, (12, 40), (0.3, 0.8), 0.32, [p.core, p.hot], 18)
-        self.glow(t, min(T, 0.9), who, h * 1.9, p.main, 1.0 * power, 0.8)
+        self.glow(t, min(T, 0.35), who, h * 1.7, p.main, 0.5 * power, 0.6)  # short: whoever is in there must be seen, eyes open, a moment after it has closed
         self.dust(t + 0.02, (who, (0, -h * 0.4, 0)) if isinstance(who, str) else _up(who, -h * 0.4), h * 0.7, 5, (8, 20), 0.9, p, mix(p.hot, "#FFFFFF", 0.3), 0.35)
         if T > 0.9:  # it glints now and then while it holds
             for k in range(min(3, int(T / 0.8))):
@@ -2424,7 +2447,7 @@ class Scene(Strands, Powers, Feats):
             self.add("bolt", t + d, T, top, "strike", to=to, segments=34, roughness=0.17, branches=10, branchDepth=2, branchLength=0.26, branchAngleDegrees=44, strands=2, variants=4, restrikeRate=0 if i else 24, width=[[0, 2.3 * k], [T, 0.5 * k]], haloWidth=7, haloOpacity=0.75, color="#FFFFFF", haloColor=p.main if i % 2 == 0 else p.accent, opacity=[[0, 1], [T * 0.6, 1], [T, 0]], importance=10, flash=True)
             self.star(t + d, _up(where, 1.5), size * (0.8 + 0.4 * i), 0.24, p, power=3)
             self.shake(t + d, 0.8 * k, 0.4)
-        self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5))
+        self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5), veil=0.3)
         self.light(t, 0.75, _up(where, 4), 14, 60, p.hot, [[0, 14 * power], [0.07, 4], [0.09, 13 * power], [0.18, 5], [0.20, 15 * power], [0.75, 0]])
         self.glow(t, 0.46, _up(where, 2), size * 2, p.main, 1.0 * power, 0.55, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.24, [size * 2.4] * 2, "ease-in"], [0.46, [size * 1.2] * 2]])
         self.ring(t + 0.02, _up(where, 0.15), size * 3.4, 0.7, p, "spike-ring")
@@ -2459,7 +2482,7 @@ class Scene(Strands, Powers, Feats):
         if hit:
             c = (b[0], b[1] + size * 0.4, b[2])
             self.impact_frame(t, 0.07)
-            self.flash(t + 0.05, 0.9 * power, 0.26, mix(p.hot, "#FFFFFF", 0.5))
+            self.flash(t + 0.05, 0.9 * power, 0.26, mix(p.hot, "#FFFFFF", 0.5), veil=0.3)
             self.fireball(t + 0.02, c, size * 2.6, 2.1, p, floor=b[1])
             self.blast(t, c, size * 2.0, p, b[1], power, lens=lens)
             self.crater_pit(t + 0.02, b, size * 1.5)

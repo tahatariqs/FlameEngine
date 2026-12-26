@@ -468,7 +468,7 @@ def mix(a: str, b: str, k: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * k):02X}" for x, y in zip(p(a), p(b)))
 
 
-MOODS = {"ready": "focus", "gather": "focus", "reach-up": "angry", "both-up": "angry", "spread": "focus", "push": "shout", "point": "angry", "call": "angry", "wind-up": "angry", "slam": "shout", "thrust": "shout", "slash": "shout", "brace": "wide", "lean-back": "wide", "stand-tall": "calm",
-         "recover": "weary", "limp": "closed", "struggle": "pain", "bound": "pain", "crushed": "hurt", "hung": "pain", "kneel": "weary", "run": "angry"}
+MOODS = {"ready": "focus", "gather": "focus", "reach-up": "angry", "both-up": "angry", "spread": "focus", "push": "shout", "point": "angry", "call": "angry", "wind-up": "angry", "slam": "shout", "thrust": "shout", "slash": "shout", "slash-down": "shout", "slash-up": "shout", "slash-back": "shout", "raise": "angry", "low": "angry", "backhand": "angry", "brace": "wide", "lean-back": "wide", "stand-tall": "calm",
+         "recover": "weary", "limp": "closed", "struggle": "pain", "bound": "pain", "crushed": "hurt", "hung": "pain", "kneel": "weary", "turn-away": "calm", "run": "angry"}
 
 __all__ = ["MESHES", "MOODS", "cloth", "corners", "folded", "mix", "pieces", "problem", "shape"]

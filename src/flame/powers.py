@@ -256,12 +256,12 @@ class Powers:
             self.add("shape", t, T, at_(0, 0, 0.10 + 0.10 * i), "rift-deep", asset=made["hole"], skin=art, blend="additive", material="Neon", color="#FFFFFF", size=gape(), scroll=[[0, [0.31 * i, 0], "linear"], [T, [round(0.31 * i + slide[0] * T * fast, 4), round(slide[1] * T * fast * (2 if inside == "fire" else 1), 4)]]],
                      brightness=[[0, 5 * br * power], [open, 1.5 * br * power], [c, 1.2 * br * power], [T, 5 * br * power]], opacity=seen, importance=9 - 2 * i, **spin)
         if inside == "eye":
-            art = self.paint("rift-eye", 1024, list(q.ramp), seed=seed, slit=0.13)
+            art = self.paint("rift-eye", 1024, list(q.ramp), seed=seed, slit=0.13, heat=0.70)
             ways = [[0, [0, 0.16], "expo-out"], [round(open + 0.1, 3), [0, 0], "smooth"]]
             for x, right, up in look:
                 z = open + 0.15 + (c - open - 0.15) * x
                 ways += [[round(max(ways[-1][0] + 0.02, z - 0.10), 3), list(ways[-1][1]), "expo-out"], [round(max(ways[-1][0] + 0.12, z), 3), [-right, up], "smooth"]]
-            self.add("shape", t + crack, T - crack, at_(0, 0, 0.32), "rift-eye", asset=made["eye"], skin=art, blend="alpha", material="Neon", color="#FFFFFF", size=[[max(0, round(k[0] - crack, 4)), *k[1:]] for k in gape() if k[0] >= crack], scroll=[[max(0, round(k[0] - crack, 3)), *k[1:]] for k in ways if k[0] >= crack] or None, brightness=[[0, 0.4], [open - crack, 1.7 * power], [T - crack, 2.2 * power]], opacity=[[0, 0], [0.15, 1], [T - crack - 0.05, 1], [T - crack, 0]], importance=10, **spin)
+            self.add("shape", t + crack, T - crack, at_(0, 0, 0.32), "rift-eye", asset=made["eye"], skin=art, blend="alpha", material="Neon", color="#FFFFFF", size=[[max(0, round(k[0] - crack, 4)), *k[1:]] for k in gape() if k[0] >= crack], scroll=[[max(0, round(k[0] - crack, 3)), *k[1:]] for k in ways if k[0] >= crack] or None, brightness=[[0, 0.3], [open - crack, 1.1 * power], [T - crack, 1.3 * power]], opacity=[[0, 0], [0.15, 1], [T - crack - 0.05, 1], [T - crack, 0]], importance=10, **spin)
         rim, torn = self.paint("tear-rim", 1024, list(p.ramp), seed=seed), self.paint("tear-rim", 1024, [mix(p.dark, "#000000", 0.7), p.dark, p.main, p.hot], seed=seed + 5, hooks=13, heat=0.72)
         for i, (part, art, br, slide, low) in enumerate((("rim", rim, 2.4, 0.045, None), ("torn", torn, 1.5, -0.03, False))):
             self.add("shape", t, T, at_(0, 0, 0.5 - 0.6 * i), "rift-edge", asset=made[part], skin=art, blend="additive", material="Neon", color="#FFFFFF", size=gape(1.0, 0.05), scroll=[[0, [0.3 * i, 0], "linear"], [T, [round(0.3 * i + slide * T, 3), 0]]], brightness=[[0, 8 * power], [open, br * 1.5 * power], [open + 0.4, br * power], [c, br * power], [T, 8 * power]], opacity=seen, importance=9 - 3 * i, low=low, **spin)
@@ -375,8 +375,8 @@ class Powers:
             if a["binding"] == who:
                 a["visible"][0] = max(a["visible"][0], t + seconds - 0.05)
         self.swarm(t, seconds + 0.35, who, [(0, start, {"seconds": 0.02}), (0.05, f"body:{who}", {"seconds": round(seconds * 0.8, 3), "stagger": 0.6, "order": "rise", "bundle": 0.5, "ropes": 5, "turns": 1.2, "coil": 2.5})], count, p, (0.05, 0.20), 1.4 * power, appear=0.15, vanish=0.3, name="assemble")
-        self.star(t + seconds, who, 18, 0.4, p)
-        self.ring(t + seconds, who, 26, 0.45, p)
+        self.star(t + seconds, who, 11, 0.24, p, power=1.4)  # small and short: their face is the news
+        self.ring(t + seconds, (who, (0, 0.2 if who == "caster" else -2.8, 0)), 26, 0.45, p)
 
     # ==== ink =========================================================================================================
     @staticmethod
