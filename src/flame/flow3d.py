@@ -23,7 +23,7 @@ from scipy import ndimage, sparse
 
 from .rng import stream
 
-VERSION, FPS = 2, 30
+VERSION, FPS = 4, 30
 #          seconds, pull downward, half width, height, half breadth of the space, when it is let go
 KINDS = {"burst": (1.6, 3.4, 1.15, 1.30, 1.15, 0.0), "crown": (1.5, 3.4, 1.05, 1.35, 1.05, 0.0), "pillar": (2.1, 3.2, 0.95, 2.10, 0.95, 0.8), "jet": (1.5, 2.2, 0.80, 0.95, 1.90, 0.9),
          "pour": (1.8, 3.2, 1.05, 1.45, 1.05, 0.9), "orb": (2.4, 3.0, 1.10, 1.70, 1.10, 1.5), "whirl": (2.4, 3.0, 1.05, 1.55, 1.05, 1.6), "wave": (2.0, 2.6, 1.35, 1.10, 1.70, 0.0), "slash": (1.1, 1.8, 1.25, 1.35, 1.40, 0.0)}
@@ -261,13 +261,13 @@ def _start(kind, T: Tank, rng, power, lean, loose, high, aim):
         T.fill(lambda P: np.abs(radius(P, c) - 0.19) < 0.065, speed, (c - 0.26, c + 0.26), 10)  # hollow: a full ball would swell up like jelly
         return None, fall
     if kind == "crown":
-        r1 = _rough(rng, 0.17)
+        r1, r2 = _rough(rng, 0.13), _rough(rng, 0.16, (7, 11, 16, 23, 31))
 
         def speed(P):
             w, r = np.arctan2(P[:, 2], P[:, 0]), np.hypot(P[:, 0], P[:, 2])
-            k = np.exp(-((r - 0.30) / 0.10) ** 2) * r1(w)
+            k = np.exp(-((r - 0.30 * r1(w)) / 0.062) ** 2) * np.clip(r1(w) * r2(w), 0.25, 1.7)  # a thin wall whose rim runs out into many points
             return np.stack([np.cos(w) * k * 0.95, 0.15 + 2.55 * k, np.sin(w) * k * 0.95], 1) * power
-        T.fill(lambda P: np.hypot(P[:, 0], P[:, 2]) < 0.55, speed, ((-0.56, 0, -0.56), (0.56, 0.11, 0.56)), 9)
+        T.fill(lambda P: np.hypot(P[:, 0], P[:, 2]) < 0.52, speed, ((-0.56, 0, -0.56), (0.56, 0.075, 0.56)), 9)
 
         def every(T, dt):
             if 0.42 < T.t < 0.60 and T.floor:  # the hole closes and throws up a column

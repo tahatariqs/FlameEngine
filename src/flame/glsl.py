@@ -387,7 +387,7 @@ void main(){
   float f=min(fo*u_foam,.55)*.62+.12*h+.10*smoothstep(20.,90.,sp)+1.55*(m-.5)+1.75*(n-.5)+.16*N.y+.30*thin+.5*lip; float white=smoothstep(.56,.585,f); float mist=smoothstep(.36,.56,f)*.30;
   c+=u_glowCol*u_glow*.55*smoothstep(.30,.50,f)*(1.-white); // a lit band just inside every crest
   c=mix(c,mix(u_foamCol,u_light,.25)*(lit*.50+.42),mist); c=mix(c,u_foamCol*(lit*.62+.50),white); c=mix(c,mix(u_light,u_foamCol,.35)*(lit*.45+.30)+u_glowCol*u_glow*.18,white*(1.-smoothstep(.66,.70,f+.20*nl))*.75);
-  float rim=smoothstep(.62,.70,1.-nv); c+=u_rimCol*rim*smoothstep(-.1,.4,dot(N,u_rimDir))*.35; c*=1.-.55*smoothstep(.80,.92,1.-nv)*(1.-white)*(1.-smoothstep(-.1,.4,dot(N,u_rimDir)));
+  float rim=smoothstep(.62,.70,1.-nv); c+=u_rimCol*(u_light*.9+.08)*rim*smoothstep(-.1,.4,dot(N,u_rimDir))*.35; c*=1.-.55*smoothstep(.80,.92,1.-nv)*(1.-white)*(1.-smoothstep(-.1,.4,dot(N,u_rimDir)));
   c+=vec3(1)*smoothstep(.985,.990,dot(N,normalize(u_keyDir+V)))*sh*.9;
   for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float r=length(L),R=u_lp[i].w;if(r<R){float k=1.-r/R;c+=u_lc[i].rgb*k*k*(.25+.5*max(dot(N,L/r),0.))*mix(u_mid*2.+.1,vec3(.8),white);}}
   o=vec4(fogged(c,wp),1);
