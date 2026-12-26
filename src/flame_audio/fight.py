@@ -177,6 +177,9 @@ def score(s, moments, ground: str = "wood", start: float = 0.0, gain: float = 0.
             s.layer(s._name("stab-in"), "strike", t, 0.7, g - 1, pan, f"the point goes into the {made}", material=made, size=1.8 + p, hard=0.7, ring=0.35, bus="weapons")
             s.layer(s._name("stab-split"), "fracture", t, 0.3, g - 8, pan, "fibres split", material=made if made in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal") else "wood", size=1.2, rate=70, rough=0.3, bus="destruction")
             s.layer(s._name("stab-hum"), "blade", s.when(t) + 0.01, 1.1, g - 11, pan, "the shaft shivers", size=2.6, ring=1.2, hard=0.4, bus="weapons")
+        elif kind == "clatter":  # a weapon that somebody let go comes down
+            s.layer(s._name("clatter-hit"), "strike", t, 0.6, g - 5, pan, "a weapon falls to the floor", material="steel", size=0.7, hard=0.8, ring=0.5, bus="weapons")
+            s.layer(s._name("clatter-again"), "strike", s.when(t) + 0.13, 0.5, g - 11, pan, "and once more", material="steel", size=0.6, hard=0.7, ring=0.4, bus="weapons")
         elif kind in ("clinch", "hook", "catch", "throw"):
             s.punch(t, power=0.8, size=1.1, gain=g - 5, pan=pan, name="grab")
             s.layer(s._name("grab-cloth"), "cloth", s.when(t) - 0.08, 0.6, g - 9, pan, "a fist full of coat", size=1.6, speed=3, bus="movement")
