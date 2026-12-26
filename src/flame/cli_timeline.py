@@ -94,7 +94,7 @@ def build_cmd(a):
     r = Result("build", effect=a.effect, outputs=[rel(b["out"])], diagnostics=b["warnings"],
                data={"revision": b["revision"], "newRevision": b["newRevision"], "tiers": b["manifest"]["tiers"], "budgets": b["manifest"]["budgets"], "stages": b["stages"], "assets": b["manifest"]["assets"], "pending": b["manifest"]["pending"]})
     r.text = [f"{a.effect} {b['revision']}{'' if b['newRevision'] else ' (unchanged)'}  {len(built)} stage(s) run, {len(b['stages']) - len(built)} reused  {b['seconds']:g} s"]
-    r.text += [f"  {t:9} particles {x['burstParticles']:4} burst / {x['peakParticlesEstimate']:4} peak   parts {x['parts']:3}  beams {x['beams']:3}  textures {x['textures']} ({x['textureBytesEstimate'] / 2**20:.2f} MiB est.)" for t, x in b["manifest"]["budgets"].items() if t in tiers(a)]
+    r.text += [f"  {t:9} particles {x['burstParticles']:4} burst / {x['peakParticlesEstimate']:4} peak   parts {x['parts']:3}  beams {x['beams']:3}{'  swarm ' + str(x['swarmFlecks']) if x.get('swarmFlecks') else ''}  textures {x['textures']} ({x['textureBytesEstimate'] / 2**20:.2f} MiB est.)" for t, x in b["manifest"]["budgets"].items() if t in tiers(a)]
     r.next_action = f"flame preview {a.effect} --offline" if modules.has("flame.assets") else f"flame install {a.effect} --into <your game folder>"
     return r
 

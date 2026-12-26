@@ -26,6 +26,17 @@ function Choreo.own(layer: any, t: number): (number, boolean)
 	return t - late, held
 end
 
+-- Which picture of a flipbook a surface shows at time t: share of the sheet, left, top. Nothing for a picture that stands still.
+function Choreo.cell(layer: any, t: number): (number?, number, number)
+	local g = layer.cells
+	if not g then
+		return nil, 0, 0
+	end
+	local n, q = g * g, value(layer.tracks.play, t)
+	local k = if q <= 1 then math.clamp((q * n + 1e-6) // 1, 0, n - 1) else (q * n + 1e-6) // 1 % n
+	return 1 / g, k % g / g, k // g / g
+end
+
 -- How large a loose stone may be this close to the lens: one that would bury the camera shrinks away before it does.
 function Choreo.clear(far: number, size: number): number
 	return math.clamp((far / math.max(size, 1e-6) - 0.55) / 0.55, 0, 1)
@@ -424,6 +435,8 @@ local function along(b: any, s: number): (Vector3, Vector3, Vector3)
 	x = (x - T * x:Dot(T)).Unit
 	return at(b.p) + T * (if q < 0 then s elseif q > n - 1 then s - (n - 1) * b.step else 0), T, x
 end
+
+Choreo.along = along
 
 function Choreo.spine(layer: any, t: number, d: number): CFrame
 	local c = layer.tracks

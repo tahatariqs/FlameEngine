@@ -103,6 +103,22 @@ class Stage:
                 pose = motion.solve_limb(pose, l["chain"], CF(tgt), value(l["tracks"]["weight"], t), root=root, pole=l.get("pole"))
         return motion.forward(pose, root=root)
 
+    def figure(self, bid: str, t: float) -> dict:
+        """{joint: (where the part is, its size)} of whoever stands behind a binding: a character of the plan, or an actor of the preview."""
+        who = self.cfg.get("character", {})
+        other = next((a for a in self.cfg.get("actors", []) if a.get("binding") == bid and not a.get("main")), None)
+        if bid not in ("caster", who.get("binding")) and any(l["kind"] == "pose" and l["binding"] == bid for l in self.plan["layers"]):
+            P, k = self.character(t, bid)[1], 1.0
+        elif other and bid != who.get("binding"):
+            pose = {j: CF((0, 0, 0), euler_yxz(r)) for j, r in other.get("pose", {}).items()}
+            for j, (r, amp, hz, ph) in other.get("idle", {}).items():
+                pose[j] = pose.get(j, CF()) * CF((0, 0, 0), euler_yxz(np.array(r) * amp * math.sin(2 * math.pi * hz * t + ph)))
+            root, k = self.binding(bid, t) * CF(other.get("offset", (0, 0, 0)), euler_yxz(other.get("rotation", (0, 0, 0)))), other.get("scale", 1.0)
+            P = {j: CF(root.at((p.p + (0, 3 if other.get("standing", True) else 0, 0)) * k), root.r @ p.r) for j, p in motion.forward(pose)[1].items()}
+        else:
+            P, k = self.character(t)[1], who.get("scale", 1.0)
+        return {j: (cf, np.array(R15_SIZES[j]) * k) for j, cf in P.items() if j in R15_SIZES}
+
     # -- art ------------------------------------------------------------------------------------
     def texture(self, aid, role="image"):
         b = self.built.get(aid) if aid else None
@@ -286,17 +302,20 @@ class Stage:
         op, col = value(tr["opacity"], t), np.array(sample(tr["color"], t)) * min(2.0, value(tr["brightness"], t))
         tex = self.texture(l.get("asset"))
         add = 1.0 if l["blend"] == "additive" else 0.0
+        q = choreo.cell(l, t) if tex is not None else None
+        show = lambda u, v: (u * q[0] + q[1], v * q[0] + q[2]) if q else (u, v)
         n = 1 if l["faceCamera"] or max(w, h) < 3 else 4  # split so a large disk sorts correctly around a solid core
         for i in range(n):
             for j in range(n):
                 u0, u1, v0, v1 = i / n, (i + 1) / n, j / n, (j + 1) / n
                 P = np.array([f.p + X * (u - 0.5) * w + Z * (v - 0.5) * h for u, v in ((u0, v1), (u1, v1), (u1, v0), (u0, v0))])
-                glow.append((float(np.linalg.norm(P.mean(0) - c.cam.p)), (P, tex if tex is not None else _ring(), [(u0, v1), (u1 - 1e-6, v1), (u1 - 1e-6, v0), (u0, v0)], col, op * (1 if tex is not None else 0.4), add, l["zOffset"] + 0.02)))
+                glow.append((float(np.linalg.norm(P.mean(0) - c.cam.p)), (P, tex if tex is not None else _ring(), [show(u0, v1 - 1e-6 if q else v1), show(u1 - 1e-6, v1 - 1e-6 if q else v1), show(u1 - 1e-6, v0), show(u0, v0)], col, op * (1 if tex is not None else 0.4), add, l["zOffset"] + 0.02)))
 
     def _shape(self, c, l, t, glow):
         tr = l["tracks"]
         s = np.array(sample(tr["size"], t))
-        f = self.placed(l, t) * CF(sample(tr["move"], t)) * CF((0, 0, 0), axis_angle(l["spinAxis"], math.radians(value(tr["spin"], t))))
+        f = self.placed(l, t)
+        f = (CF(f.p, c.cam.r) if l.get("faceCamera") else f) * CF(sample(tr["move"], t)) * CF((0, 0, 0), axis_angle(l["spinAxis"], math.radians(value(tr["spin"], t))))
         op, col, em = value(tr["opacity"], t), sample(tr["color"], t), 1.0 if l["material"] in ("Neon", "ForceField") else 0.0
         if op < 0.01 or s.max() < 0.01:
             return
@@ -456,6 +475,15 @@ class Stage:
         to = self.binding(l["to"], choreo.wall(l, t)).p if l.get("to") else f.at(l["toOffset"])
         for run in choreo.eval_strand(l, t, f.p, to):
             self._strip(c, glow, run["p"], run["w"], np.array(sample(tr["color"], t)), value(tr["opacity"], t) * float(run["o"][0]), 1.0 if l["blend"] == "additive" else 0.0, tex=self.texture(l["asset"]))
+
+    def _swarm(self, c, l, t, glow):
+        P, seen = choreo.eval_swarm(l, t, self.placed(l, t), self.figure)
+        op, col = value(l["tracks"]["opacity"], t), sample(l["tracks"]["color"], t)
+        if op < 0.01:
+            return
+        for p, k in list(zip(P, seen))[:260]:  # the quick look draws some of them, as dots
+            if k > 0.05:
+                self._sprite(c, glow, p, max(0.12, l["sizeRange"][1] * k * value(l["tracks"]["size"], t)), 0.0, None, 1.0, None, None, col, op, True)
 
     def _river(self, c, l, t, glow):
         ts = np.linspace(max(l["start"], t - l["life"]), min(t, l["stop"]), 12)

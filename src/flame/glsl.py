@@ -85,7 +85,7 @@ void main(){ rest=in_rest; ed=in_edge*(length(i0.xyz)+length(i1.xyz)+length(i2.x
 MESH_FS = COMMON + NOISE + SKY + LIGHT + """
 in vec3 wp; in vec3 nr; in vec2 uv; in vec3 lp; flat in vec4 col; flat in vec4 par; in vec3 ln; in float rest; in vec3 ed; flat in vec3 big; out vec4 o;
 uniform float u_ink; uniform vec4 u_edgeCol; uniform float u_edgeW; uniform vec3 u_hot;
-uniform sampler2D u_skin; uniform int u_hasSkin; uniform vec2 u_scroll; uniform vec4 u_pulse; uniform vec3 u_pulseCol; uniform float u_pulseOn;
+uniform sampler2D u_skin; uniform int u_hasSkin; uniform vec2 u_scroll; uniform vec3 u_cell; uniform vec4 u_pulse; uniform vec3 u_pulseCol; uniform float u_pulseOn;
 float tri(vec3 p,vec3 n,float k){vec3 a=abs(n);a/=a.x+a.y+a.z;return fbm(p.yz*k+5.)*a.x+fbm(p.xz*k+11.)*a.y+fbm(p.xy*k)*a.z;}
 vec3 burn(vec3 c,float k){float m=max(c.r,max(c.g,c.b))+1e-4;return pow(c/m,vec3(1./(1.+k)))*m;} // hotter keeps its hue but walks toward white
 vec3 ignite(vec3 c){float m=min(c.r,min(c.g,c.b));return c*(1.+2.6*m*m);} // painted white is the hottest part of glowing art, so it blooms first
@@ -143,7 +143,7 @@ void main(){
   if(dot(u_clip.xyz,wp)<u_clip.w)discard; int mat=int(par.y+.5);
   if(mat==17&&length(wp-u_eye)<2.6+1.2*h2(gl_FragCoord.xy))discard; // grass right before the lens gives way
   vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.&&mat!=17&&mat!=15)N=-N; float seed=par.z;
-  vec4 tx=u_hasSkin==1?texture(u_skin,uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
+  vec4 tx=u_hasSkin==1?texture(u_skin,u_cell.x>0.?clamp(uv,.01,.99)*u_cell.x+u_cell.yz:uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
   if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(base); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
   if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=ignite(base)*(par.x<.002?1.:par.x);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }

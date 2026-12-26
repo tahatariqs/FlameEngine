@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, forms, paint, textures, tools
+from . import atlas, fluid, forms, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 from .glb import write_glb
@@ -48,6 +48,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
     "shader-paint": ("texture", "paint", {}, ""),
     "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
+    "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
@@ -108,7 +109,7 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("missing-field", "A painting needs 'source': a shader file of the project, or one of Flame's own such as 'flame:torn-ring'.", "source", "Run: flame paint")
         else:
             out += paint.check(a, where, project)
-    elif a.get("palette") or a.get("values"):
+    elif a.get("values") or a.get("palette") and backend != "fluid":
         err("unknown-field", "Only shader paintings take 'palette' and 'values'.", "palette" if a.get("palette") else "values")
     if backend == "supplied":
         if not a.get("source"):
@@ -274,14 +275,26 @@ class Builder:
         count = p["grid"] ** 2
         if r == "shader-flipbook":
             _, text = paint.source_of(a, self.project)
-            design = digest("shader-frames", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, count, p["loop"], paint.PAINT_VERSION)
+            px = min(512, max(256, a.get("resolution", 1024) // p["grid"]))
+            design = digest("shader-frames", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, count, p["loop"], paint.PAINT_VERSION, *([px] if px != 256 else []))
 
             def make(d):
-                for i, f in enumerate(paint.frames(text, a.get("palette"), a.get("values", {}), seed, count, 256, bool(p["loop"]))):
+                for i, f in enumerate(paint.frames(text, a.get("palette"), a.get("values", {}), seed, count, px, bool(p["loop"]))):
                     f.save(d / f"frame_{i + 1:02d}.png")
                 return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)]}
             path, info = self._get("frames", a, design, "cpu", make)
             return path, info, "painted with shader code"
+        if r == "fluid-flipbook":
+            own = {k: p[k] for k in ("kind", "look", "steps", "wild", "power")}
+            design = digest("fluid-frames", own, a.get("palette"), seed, count, fluid.FLUID_VERSION)
+
+            def make(d):
+                pics = fluid.frames(p["kind"], a.get("palette") or paint.DEFAULT_RAMP, seed, count, 256 if count <= 16 else 160, None if p["look"] == "auto" else p["look"], int(p["steps"]), p["wild"], p["power"])
+                for i, f in enumerate(pics):
+                    f.save(d / f"frame_{i + 1:02d}.png")
+                return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fluid, two dimensions"}
+            path, info = self._get("frames", a, design, "cpu", make)
+            return path, info, "simulated"
         if r != "smoke-burst":
             design = digest("synthetic-frames", r, count, seed if r == "synthetic-puff" else 0, ATLAS_VERSION)
 

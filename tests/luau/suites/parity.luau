@@ -28,7 +28,7 @@ return function(o)
 	h.install(o.runtime, o.effects)
 	local root = h.game:GetService("ReplicatedStorage").Flame
 	local Curve, Choreo, Clock = h.require(root.Core.Curve), h.require(root.Core.Choreo), h.require(root.Core.Clock)
-	local Rig = h.require(root.Motion.Rig)
+	local Rig, Swarm = h.require(root.Motion.Rig), h.require(root.VFX.Swarm)
 	local g = serde.decode("json", fs.readFile(o.golden))
 	local FRAME = frame(g.frame)
 	for _, s in g.own do
@@ -180,6 +180,25 @@ return function(o)
 					Choreo.chain(l, t, V3.new(1, 3, 0), V3.new(4, 2.5, -14), function(i, p, d, roll)
 						same({ p.X, p.Y, p.Z, d.X, d.Y, d.Z, roll }, row.links[i], 6e-3, `{at} link {i}`)
 					end)
+				end
+				if row.swarm then
+					local rig = {}
+					for i, b in Swarm.BODY do
+						rig[i] = { FRAME * CF.new(b[3]), b[4] }
+					end
+					Swarm.places(
+						l,
+						Swarm.open(l),
+						t,
+						FRAME,
+						function()
+							return rig
+						end,
+						#row.swarm,
+						function(i, p, seen)
+							same({ p.X, p.Y, p.Z, seen }, row.swarm[i], 2e-2, `{at} fleck {i}`)
+						end
+					)
 				end
 				if row.cf then
 					same(list(Choreo.path(l, t)), row.cf, 2e-3, at .. " path")

@@ -29,6 +29,7 @@ from .glb import write_glb
 from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
+from .powers import Powers
 from .strands import Strands
 
 
@@ -270,7 +271,7 @@ class _Shot:
 _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 
-class Scene(Strands):
+class Scene(Strands, Powers):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -352,10 +353,17 @@ class Scene(Strands):
             self._bind[name] = {"joint": f"{side.capitalize()}Wrist", "offset": [0, -0.15, 0]}
         return name
 
+    def _caster(self) -> None:
+        """The character who casts is a place like any other: somebody only has to name it."""
+        if not any(b["id"] == "caster" for b in self.bindings):
+            self.bindings.append({"id": "caster", "kind": "character", "onMissing": "freeze", "label": "The R15 character who casts"})
+
     def _where(self, where) -> dict:
         if where is None:
             return {"binding": "root"}
         name, off = (where, (0, 0, 0)) if isinstance(where, str) else where if len(where) == 2 and isinstance(where[0], str) else (None, None)
+        if name == "caster":
+            self._caster()
         if name in self._hosts:  # something riding on a creature gets its own place on the body
             key = (name, tuple(_round(off)))
             if key not in self._hosts[name]:
@@ -690,8 +698,7 @@ class Scene(Strands):
         for a, b in zip(out, keys[1:]):
             a["ease"] = b[2] if len(b) > 2 else "ease-in-out"
         self._clip = {"id": f"{self.id}-act", "title": f"{self.title}: the caster", "rig": "r15", "durationSeconds": self.seconds, "keys": out}
-        if not any(b["id"] == "caster" for b in self.bindings):
-            self.bindings.append({"id": "caster", "kind": "character", "onMissing": "freeze", "label": "The R15 character who casts"})
+        self._caster()
         self.add("pose", 0, None, "caster", "act", clip=self._clip["id"], importance=8)
 
     def perform(self, clip: str, at=0.0, rate=1.0, seconds=None, travel=True) -> dict:
@@ -705,8 +712,7 @@ class Scene(Strands):
         if self._clip:
             raise FlameError("The caster already follows s.act in this scene.", "two-performances", fix="Use s.perform for all of it, or s.act for all of it.")
         t0 = self.time(at)
-        if not any(b["id"] == "caster" for b in self.bindings):
-            self.bindings.append({"id": "caster", "kind": "character", "onMissing": "freeze", "label": "The R15 character who casts"})
+        self._caster()
         T = seconds if seconds and c.get("loop") else c["durationSeconds"] / rate
         T = min(T, self.seconds - t0 - 1e-3)
         self.add("pose", t0, T, "caster", "perform", clip=clip, importance=8, **({"rate": rate} if rate != 1 else {}), weight=[[0, 1 if t0 < 0.01 else 0, "smooth"], [min(0.1, T * 0.3), 1], [max(T * 0.7, T - 0.15), 1, "smooth"], [T, 0 if self.seconds - t0 - T > 0.1 else 1]])
@@ -2439,6 +2445,7 @@ class Scene(Strands):
         """The finished effect as plain data."""
         self._camera()
         self._dry_lens()
+        self._fit_view()
         for v in getattr(self, "_floats", {}):
             if v not in getattr(self, "_moved", ()):
                 self.move(v, 0, [(0, (0, 0, 0)), (self.seconds, (0, 0, 0))])
@@ -2454,7 +2461,7 @@ class Scene(Strands):
         assets = [a for a in self.assets.values() if f'"{a["id"]}"' in used]
         T = self.seconds
         n = 16
-        medium = {l["id"]: {"count": max(5, round(l["count"] * 0.55))} for l in self.layers if l["kind"] in ("debris", "orbit") and l["count"] > 8}  # loose stones are the dearest part of a move
+        medium = {l["id"]: {"count": max(5, round(l["count"] * 0.55))} for l in self.layers if l["kind"] in ("debris", "orbit", "swarm") and l["count"] > 8}  # loose stones are the dearest part of a move
         character = None
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
