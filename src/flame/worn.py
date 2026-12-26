@@ -349,6 +349,15 @@ def posed(q: dict, joints: dict, k: float = 1.0) -> np.ndarray:
     return np.hstack([V, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9), q["uv"] * (1, -1) + (0, 1)]).astype(np.float32)
 
 
+def shape(x: dict, joints: dict) -> tuple:
+    """(mesh for one picture, its colour where nobody can draw pictures on cloth): a real thing on a body whose joints stand like this, for flame.over."""
+    from .people import Loose
+    D = posed(load(x["worn"]), joints)
+    mesh = Loose((D[:, :3], D[:, 3:6], np.arange(len(D)).reshape(-1, 3)))
+    mesh.uv, mesh.picture = D[:, 6:8], "worn:" + json.dumps([x["worn"], x.get("color")])
+    return mesh, tuple(float(q) for q in picture(x["worn"], x.get("color"))[::16, ::16, :3].reshape(-1, 3).mean(axis=0))
+
+
 @lru_cache(64)
 def _picture(name: str, stamp, color: str | None) -> np.ndarray:
     p = load(name)["picture"].astype(np.float32) / 255
@@ -362,4 +371,4 @@ def picture(name: str, color: str | None = None) -> np.ndarray:
     return _picture(name, (folder() / f"{name}.npz").stat().st_mtime_ns, color)
 
 
-__all__ = ["bring", "dressed", "folder", "give", "load", "names", "picture", "posed", "skin", "wardrobe"]
+__all__ = ["bring", "dressed", "folder", "give", "load", "names", "picture", "posed", "shape", "skin", "wardrobe"]

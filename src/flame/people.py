@@ -20,7 +20,8 @@ PARTS = tuple(SIZES)
 
 
 class Loose(tuple):
-    """A mesh that is good for one picture only, because it has moved: cloth over legs that run."""
+    """A mesh that is good for one picture only, because it has moved: cloth over legs that run. `uv` and `picture`: real cloth with a picture on it (flame.worn)."""
+    uv = picture = None
 
 
 def mix(a: str, b: str, k: float) -> str:

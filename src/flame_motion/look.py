@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -380,27 +381,41 @@ def worn(P: dict, clothes, body: str, lost=(), wind=(0.0, 0.0, 0.0)):
         yield f, mesh, rgb(x["color"]), x.get("glow", 0.0), made
 
 
+@lru_cache(None)
+def _slim(j: str, body: str) -> tuple:
+    """A part of the body under real cloth: a little thinner, so that it does not come through."""
+    v, n, t = avatar.part(j, body)
+    return np.asarray(v) * ((0.86, 0.98, 0.84) if j in ("Waist", "Root") else (0.93, 1, 0.93)), n, t
+
+
 def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0, lost=(), wind=(0.0, 0.0, 0.0)):
     """Everything one character is drawn with: (frame, mesh, colour, own light, what it is made of).
     look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, eyeGlow, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}],
     pieces with a shape {"mesh": "cape", "joint", "color", ...} (flame.people lists them) or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
     skin, body = look.get("skin", "#F0C49C"), avatar.usual(look.get("body"))
+    from flame import worn as real  # clothes, hair and shoes out of real model files, if this computer has them: only pictures and films show them
     shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
+    brought, clothes = real.dressed({"wears": look.get("clothes", []), "outfit": look.get("outfit")})
+    made = [real.shape(x, P) for x in brought]
+    under = {j: c for x, (_, c) in zip(brought, made) for j in real.load(x["worn"])["covers"]}  # what is under cloth has its colour: a gap in a fold is no hole then
+    replaced = {n for x in brought for n in x.get("instead", ())}
     zone = {"Neck": skin, "Waist": shirt, "Root": pants, "Shoulder": look.get("sleeves", shirt), "Elbow": look.get("arms", skin), "Wrist": look.get("hands", skin), "Hip": pants, "Knee": look.get("shins", pants), "Ankle": look.get("shoes", "#17181D")}
     for j in R15:
         c = zone[j.replace("Left", "").replace("Right", "")]
-        yield P[j], avatar.part(j, body), rgb(c), 0.0, "skin" if c == skin or j == "Neck" else "cloth"
+        yield P[j], _slim(j, body) if j in under else avatar.part(j, body), under.get(j) or rgb(c), 0.0, "skin" if c == skin or j == "Neck" else "cloth"
     eyes = look.get("eyes", avatar.INK)
     for m, c in avatar.face(mood, eyes):
         yield P["Neck"], m, rgb(c), look.get("eyeGlow", 0.0) if c == eyes else 0.0, "paint"
-    if look.get("hair", True):
+    for x, (mesh, c) in zip(brought, made):
+        yield CF(), mesh, c, float(x.get("glow", 0.0)), "cloth"
+    if look.get("hair", True) and "hair" not in replaced:
         style, c = look.get("hair", ("strips", "#6B4326"))
         if style in ("wild", "long", "tail"):
             from flame import people
             yield P["Neck"], people.shape(("mesh", "hair", json.dumps({"style": style}))), rgb(c), 0.0, "hair"
         else:
             yield P["Neck"], avatar.hair(style), rgb(c), 0.0, "hair"
-    yield from worn(P, look.get("clothes", []), body, lost, wind)
+    yield from worn(P, clothes, body, lost, wind)
     if weapon:
         yield from held_shapes(P, weapon, out)
 

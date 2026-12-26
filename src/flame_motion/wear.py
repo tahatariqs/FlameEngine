@@ -24,6 +24,7 @@ def dress(name: str, color: str | None = None, accent: str | None = None, hair: 
     every = z["all"]
     look = {"skin": z.get("head", "#F0C49C"), "shirt": z.get("torso", every), "sleeves": z.get("arms", every), "arms": z.get("arms", every), "hands": z.get("hands", every), "pants": z.get("legs", every), "shoes": z.get("feet", every), "hair": None}
     look |= {k: z[k] for k in ("eyes", "eyeGlow", "mood") if k in z}
+    look["outfit"] = [name, color or OUTFITS[name][1], accent or OUTFITS[name][2], hair or OUTFITS[name][3]]
     head = next((x for x in wears if x.get("mesh") == "hair"), None)
     if head:
         look["hair"] = (head.get("style", "wild"), head["color"])
