@@ -23,27 +23,7 @@ wisp = f.fighter("wisp", stance="loose", skin="#E8C9AE", hair=("bun", "#5A2E2A")
     dict(on="Neck", low=-0.02, high=0.02, start=179, end=181, grow=0.0, color="#5A2E2A"), dict(on="Waist", low=0.5, high=0.8, grow=0.06, color="#C98B3A"), dict(on="Root", low=-0.02, high=0.2, grow=0.04, color="#C98B3A")])
 
 # --- the forest: a clearing along forward, trunks to both sides, thin on the left, where the camera runs ---
-rnd = random.Random(7)
-f.box((0, -1, 50), (320, 2, 420), "#3A4A35", made="grass")
-for n in range(46):
-    x, z, w = rnd.uniform(-60, 80), rnd.uniform(-60, 170), rnd.uniform(7, 24)
-    f.ball((x, -0.55, z), (w, rnd.uniform(1.1, 1.5), w * rnd.uniform(0.5, 1.1)), rnd.choice(("#44563A", "#33432F", "#4C5B3C", "#3B4B3B")), made="grass")
-trunks = []
-while len(trunks) < 118:
-    x, z = rnd.uniform(-95, 100), rnd.uniform(-85, 200)
-    if -25 < x < 21 and -45 < z < 150 or any((x - a) ** 2 + (z - b) ** 2 < 36 for a, b in trunks):
-        continue
-    trunks.append((x, z))
-trunks += [(11.5, 111), (-13, 117), (3, 127), (22, 50), (23, 88), (-22, -14), (20, -4)]
-for n, (x, z) in enumerate(trunks):
-    w = rnd.uniform(2.2, 4.4)
-    f.post((x, 26, z), (w, 56, w), rnd.choice(("#4A3B30", "#3E332C", "#55453A", "#453A35")), turn=(rnd.uniform(-3, 3), 0, rnd.uniform(-3, 3)), tag=f"t{n}", made="wood")
-    f.ball((x, 0.1, z), (w * 1.9, 2.0, w * 1.9), "#3C4B34", tag=f"t{n}", made="grass")
-    if n % 3 == 0:
-        f.ball((x + rnd.uniform(-6, 6), rnd.uniform(38, 52), z), (rnd.uniform(16, 30), 12, rnd.uniform(16, 30)), "#24352F")
-f.ball((13, 118, 150), (34, 34, 34), "#F2E9CF", glow=2.0)  # the moon, for whoever looks up
-for x, z, w in ((7, 9, 3.0), (9.5, 31, 4.2), (-9.5, 47, 2.2), (12, 63, 5.0), (8, 96, 3.4), (-8, 104, 2.6)):
-    f.ball((x, 0.3, z), (w, w * 0.6, w * 0.8), "#66706C", turn=(0, 40 * w, 8), made="stone")
+f.place("forest", way=(-20, 140), wide=(-24, 20), seed=7)
 
 
 def web(s, at=0.0, near=(-6, 10), cut=None, n=9, seed=1, **k):

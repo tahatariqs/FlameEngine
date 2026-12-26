@@ -19,7 +19,8 @@ from .stage import R15_SIZES, Stage, _cross, _dot, bolt_start
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
-MATERIAL = {"SmoothPlastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0}
+MATERIAL = {"SmoothPlastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
+            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "Plaster": 16, "Concrete": 16}
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
     "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},
              "floor": {"kind": "tiles", "color": "#22252F", "color2": "#30343F", "tile": 5, "reflect": 0.25, "gloss": 0.4}},
@@ -200,9 +201,9 @@ class Cinema(Stage):
         self.scale, self.size = scale, None
         c, P = self.ctx, lambda v, f: self.ctx.program(vertex_shader=v, fragment_shader=f)
         self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
-                  "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS)}
+                  "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS), "line": P(glsl.FULL_VS, glsl.LINE_FS), "shaft": P(glsl.FULL_VS, glsl.SHAFT_FS)}
         tri = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
-        self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp")}
+        self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp", "line", "shaft")}
         quad = c.buffer(np.array([-1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1], "f4").tobytes())
         self.vg = c.vertex_array(self.p["ground"], [(quad, "2f", "in_p")])
         self.meshes_gl, self.tex_gl, self.grids = {}, {}, {}
@@ -895,6 +896,8 @@ class Cinema(Stage):
         self.u |= {"u_shadowOn": 1.0}
 
     def _instances(self, v, rows):
+        if v.get("filled"):  # it never moves, so it stays on the card
+            return
         a = np.array(rows, np.float32)
         if a.nbytes > v["ib"].size:
             v["ib"].orphan(a.nbytes * 2)
@@ -909,7 +912,7 @@ class Cinema(Stage):
             tx = self.gltex(skin) if skin else None
             (tx or self.blank).use(0)
             pu = extra.get("pulse")
-            self.uni(p, u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
+            self.uni(p, u_ink=self.set.get("ink", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
                      u_edgeCol=extra.get("edge", (0, 0, 0, 0, 0.1))[:4], u_edgeW=extra.get("edge", (0, 0, 0, 0, 0.1))[4], u_hot=extra.get("hot", (0, 0, 0)))
             self._instances(v, rows)
             v["main"].render(instances=len(rows))
@@ -936,6 +939,8 @@ class Cinema(Stage):
         c.enable(gl.BLEND)
         c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA
         c.fbo.depth_mask = False
+        if not mirrored:
+            self._air(vp, near, far)
         order = sorted(self.batch[1].items(), key=lambda q: -float(np.linalg.norm(q[1][2] - self.cam.p)))
         self._meshes(order, vp, clip)
         for s in self.sheets:
@@ -945,6 +950,24 @@ class Cinema(Stage):
             self._sprites(vp, clip, src, mirrored, near, far)
         c.fbo.depth_mask = True
         c.disable(gl.BLEND)
+
+    def _air(self, vp, near, far):
+        """Dark lines round whatever stands in front of something, and beams of light through the haze: set["lines"] and set["beams"]."""
+        c, L, B = self.ctx, self.set.get("lines"), self.set.get("beams")
+        if not L and not B:
+            return
+        c.disable(self.gl.DEPTH_TEST)
+        self.depth.use(0)
+        if L:
+            self.uni(self.p["line"], u_depth=0, u_px=(1 / self.res[0], 1 / self.res[1]), u_nf=(near, far), u_wide=L.get("width", 1.0) * self.res[1] / 720, u_dark=L.get("dark", 0.8), u_far=L.get("far", 70.0), u_line=lin(rgb(L.get("color", "#05060A"))))
+            self.full["line"].render()
+        if B:
+            p = self.common("shaft", vp)
+            self.depth.use(0)
+            p["u_ivp"].write(np.linalg.inv(vp).astype("f4").T.tobytes())
+            self.uni(p, u_depth=0, u_nf=(near, far), u_reach=B.get("reach", 90.0), u_power=B.get("power", 1.0), u_low=B.get("low", 0.0), u_beam=lin(rgb(B.get("color", "#9FB8FF"))))
+            self.full["shaft"].render()
+        c.enable(self.gl.DEPTH_TEST)
 
     def _sky(self, vp):
         """What stands behind everything."""

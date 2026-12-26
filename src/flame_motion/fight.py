@@ -642,7 +642,8 @@ class Fight:
         self.fighters: dict[str, Fighter] = {}
         self.shots: list[Shot] = []
         self.props: list[dict] = []
-        self.set: dict = {}
+        self.pieces: list = []  # what the place looks like where nobody can touch it (places.py)
+        self.sky: dict = {}
         if MADE:
             MADE.append(self)
         who = sys._getframe(1)
@@ -675,6 +676,11 @@ class Fight:
     def post(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
         """An upright round block: a trunk, a pillar, a barrel. size = (width, height, depth)."""
         self.box(at, size, color, turn, shape="post", **more)
+
+    def place(self, name: str, **k) -> None:
+        """A finished place round the fight: "forest" (way=(from, to) along forward, wide=(left, right) free of trees)."""
+        from . import places
+        places.build(self, name, **k)
 
     def inside(self, low, high) -> None:
         """The room the camera never leaves, corner to corner in (right, up, forward): put it a little inside the walls. A camera asked for
