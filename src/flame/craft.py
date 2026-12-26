@@ -122,7 +122,7 @@ def starter(id: str, title: str, ask: str) -> str:
     elif "creature" in blocks:
         L += ["# It comes out of the dark behind, circles over them, dives into the target exactly on the hit and rises again. `travel` = studs along the path.",
               "way = [(-90, -20, -120), (-60, 22, -100), (-18, 40, -78), (26, 38, -66), (44, 24, -48), (30, 12, -34), (X, 6, Z), (-24, 16, -40), (-52, 40, -66), (-30, 58, -92), (30, 60, -110), (90, 70, -130)]",
-              f's.creature("beast", 8.4 - gather, way, [[0, 30], [grow - gather, 118, "ease-out"], [quiet - gather, 172, "ease-in-out"], [hit - gather + 0.04, 236, "expo-in"], [5.2, 330, "ease-out"], [8.4 - gather, 372]],',
+              's.creature("beast", 8.4 - gather, way, [[0, 30], [grow - gather, 118, "ease-out"], [quiet - gather, 172, "ease-in-out"], [hit - gather + 0.04, 236, "expo-in"], [5.2, 330, "ease-out"], [8.4 - gather, 372]],',
               f'           jaw=[[0, 8], [quiet - gather - 0.2, 14], [hit - gather - 0.08, 62, "back-out"], [hit - gather + 0.5, 12]], at=gather, scale=1.35, length=104, colors={pal})']
     elif "swarm" in blocks:
         L.append('s.swarm(grow, quiet - grow + 0.4, (X, 11, Z), [(0, "galaxy"), (0.7, "wings"), (quiet - grow + 0.1, "burst")], 1600)')

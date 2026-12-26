@@ -150,7 +150,7 @@ def brief_cmd(a):
     text = [f'They said: "{ask}"', ""]
     if q["fight"] and "flame-motion" in have:
         text += ["This is a FIGHT between people: Flame Motion choreographs and films it, Flame FX answers every blow, Flame Audio makes it sound.",
-                 f'  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id}               the movement alone, until it works", f"  4. flame motion make {id} --fx          with effects"]
+                 '  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id}               the movement alone, until it works", f"  4. flame motion make {id} --fx          with effects"]
         if q["elements"]:
             text.append("     Give each fighter their element and every blow of theirs is made of it: " + "; ".join(f'f.fighter("...", element="{e["name"]}") for "{e["word"]}"' for e in q["elements"][:2]))
         text.append("     A special move of its own inside the fight: f.styles, see flame guide effects-in-a-fight")
