@@ -624,6 +624,55 @@ def whoosh(n, rng, size=1.0, speed=1.5, peak=0.5, edge=0.25, rough=0.2):
     return out
 
 
+@source("air", "a weapon swung hard past you: the shove, the torn middle and the thin edge climb and fall as one", ("Whoosh, swoosh, swish", "Arrow", "Whip", "Sound effect"), 0.55, size=(0.3, 12), speed=(0.4, 6), peak=(0.05, 0.95), edge=(0, 1))
+def swipe(n, rng, size=1.5, speed=2.6, peak=0.33, edge=0.6):
+    """What makes it a swing and not a gust: every part of the air rides on one curve, the speed of the blade. It climbs in pitch and level
+    together, is fullest for an instant, and is gone. The low part lags, because more air has to get moving."""
+    side, t = int(rng.choice((-1, 1))), times(n)
+    top, quick = peak * t[-1], (2.6 / speed) ** 0.75 * size ** 0.12
+    up, down = 0.075 * quick, 0.11 * quick
+    big = (1.5 / size) ** 0.35
+
+    def going(tt, late):
+        d = np.asarray(tt) - late - top
+        return np.where(d < 0, np.exp(-(d / up) ** 2), np.exp(-(np.abs(d) / down) ** 1.5))
+    # low, high, width in octaves, how steeply its level follows the speed, how much, how late it is
+    parts = ((68, 300, 0.6, 1.3, 1.75, 0.014), (170, 1250, 0.4, 1.5, 1.15, 0.006), (420, 3300, 0.33, 1.7, 0.95, 0.0), (1000, 7200, 0.4, 2.1, 0.35 + 0.5 * edge, -0.004))
+    out = np.zeros((n, 2))
+    for low, high, wide_, steep, much, late in parts:
+        def shape(c, tt, low=low * big, high=high * big ** 0.6, wide_=wide_, steep=steep, late=late):
+            v = going(tt, late)
+            return v ** steep * np.exp(-0.5 * (np.log2(c / (low * (high / low) ** v)) / wide_) ** 2)
+        x = even(air.living(n, rng, shape, 0.35 if low < 100 else 0.6, 0.6, 240, 6))
+        p = ((0.25 if low < 100 else 0.75) * side * np.tanh((t - top) / (1.2 * down)) + 1) * math.pi / 4
+        out += much * x * np.stack([np.cos(p), np.sin(p)], 1) * math.sqrt(2)
+    return soft(even(out), 1.0 + 0.5 * edge)
+
+
+@source("air", "the steel of a swung blade: it lights up from low to high as it passes, hangs, and settles", ("Clang", "Chink, clink", "Scrape", "Ding", "Whoosh, swoosh, swish"), 1.1, size=(0.3, 12), ring=(0.1, 5), peak=(0.02, 0.9))
+def shing(n, rng, size=1.5, ring=1.0, peak=0.14):
+    """Not a bell and not two clean notes: air brushes a whole edge, so dozens of its own tones wake, one after the other, close together."""
+    t = times(n)
+    top = peak * t[-1]
+    b = grown(bodies.plate(0.86, 0.036, 0.0058, "steel", taper=0.5, sharp=0.8, held=0.35, orders=(34, 5), keep=150), size ** 0.35)
+    own = np.concatenate([b.hz, b.hz * 1.037, b.hz * 0.971])  # flat, back and edge of one blade are not equally thick
+    own = np.sort(own[(own > 2000) & (own < 11000)])
+    own = own[np.linspace(0, len(own) - 1, min(len(own), 54)).astype(int)]
+    brush = noise(n, rng, 0) * (0.35 * np.exp(-((t - 0.6 * top) / max(0.45 * top, 0.02)) ** 2) + np.where(t < top, np.exp(-((t - top) / 0.014) ** 2), np.exp(-(t - top) / 0.035)) + 0.07 * np.exp(-((t - top) / 0.3) ** 2))  # and the air goes on brushing it a while: that keeps it from being a bell
+    out = np.zeros((n, 2))
+    climb = np.clip(t / (top + 0.1), 0, 1)
+    for hz in own:  # each of its tones, lit when the brush gets to it
+        f = hz * (1 + 0.018 * np.exp(-np.maximum(t - top, 0) / 0.1))  # it was bent by the swing and straightens
+        tau = 0.27 * ring * (2300 / hz) ** 0.55 * rng.uniform(0.6, 1.3)
+        lit = np.exp(-((np.log2(hz / 1900) / 2.6 - climb) / 0.5) ** 2)
+        turn = np.exp(1j * TAU * np.cumsum(f) / RATE)
+        env = lfilter([1], [1, -math.exp(-1 / (tau * RATE))], brush * np.conj(turn) * (0.3 + 0.7 * lit))
+        y = np.real(env * turn) * min(1, (5200 / hz) ** 0.7) * rng.uniform(0.5, 1) / tau ** 0.5
+        p = (rng.uniform(-0.75, 0.75) + 1) * math.pi / 4
+        out += y[:, None] * np.array([math.cos(p), math.sin(p)])
+    return out * np.minimum(1, (t[-1] - t) / 0.08)[:, None]
+
+
 @source("air", "a cut that stays in the air: an energy slash that hangs, burns down and lets go", ("Whoosh, swoosh, swish", "Arrow", "Sound effect", "Whip"), 1.1, size=(0.3, 12), ring=(0, 3), turn=(-2, 2))
 def crescent(n, rng, size=4.0, ring=1.0, turn=-0.23):
     """Air that rushes through a gap and falls from bright to dark, with metal in it that is more breath than tone. A chord held this long is a car horn."""

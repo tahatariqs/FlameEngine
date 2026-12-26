@@ -1,7 +1,8 @@
-"""Sword swing: A real blade through air: the swing, a thin ring, a clean end."""
+"""Sword swing: A real blade through air: low shove, torn middle and thin edge rise and fall as one, and the steel sings after it."""
 from flame_audio import Sound
 
-s = Sound("sword-swing", 0.8, space="outdoor")
-s.slash(0.22, size=2.2)
-s.layer("sleeve", "cloth", 0.12, 0.3, -22, size=0.6, speed=2, why="the arm behind it", bus="movement")
+s = Sound("sword-swing", 1.4, space="outdoor")
+hit = s.event("hit", 0.3)
+s.slash(hit, size=2)
+s.climax(hit)
 s.save()

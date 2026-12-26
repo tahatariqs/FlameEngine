@@ -50,7 +50,7 @@ s.clash(hit, power=1.3, slide=0.4)
 s.climax(hit)
 ''')
 entry("energy-blast", "Energy blast", "abilities", "energy blast ki beam cannon shot anime ultimate laser power release hands", "Power gathered in two hands, a breath, and all of it gone at once.", "An anime energy attack, a mech's cannon, an ultimate.",
-      "The ear has to follow something: one torn voice that falls as the blast flies away.", ["It gathers for half a second and stops dead a tenth before it leaves.", "One falling voice carries it. Noise alone is wind, and a tone alone is a toy.", "It moves to one side as it goes, so it has gone somewhere."],
+      "The ear has to follow something: one torn voice that falls as the blast flies away.", ["It gathers for half a second and stops dead a blink before it leaves.", "A voice you can follow falls out of it, over a chopped beam with teeth. Noise alone is wind, and forty voices are fog.", "It moves to one side as it goes, so it has gone somewhere."],
       ["A steady hum for the blast: it is heard as a machine.", "No kick at the start. The hands have to take it."], ["mood=\"fire\", \"dark\" or \"holy\"", "charge=0 when the game has its own charging sound", "end it with explosion(...) where it lands"], 2.6, "outdoor", '''
 hit = s.event("hit", 0.65)
 s.energy_blast(hit, mood="tech", size=5, charge=0.6)
@@ -102,10 +102,11 @@ s.punch(0.05, power=1.8, size=2.2, gain=-3)
 s.whoosh(0.2, size=4, speed=2.2, gain=-5)
 s.layer("after", "arc", 0.25, 0.9, -15, rate=[[0, 24], [0.9, 2]], size=0.8, why="what is left crawls away")
 ''')
-entry("sword-swing", "Sword swing", "weapons", "blade slash cut katana swoosh", "A real blade through air: the swing, a thin ring, a clean end.", "Sword attacks that miss, or the first half of ones that land.",
-      "Fast in the middle, quiet at both ends. The metal is a hint, not a bell.", ["The ring sits far under the air. Swords do not ring when they swing; players just want to know it is steel."], ["A loud metallic shing on every swing. By the tenth it hurts."], ["size=3 heavier=0.4 for a greatsword", "cuts=4 for a flurry"], 0.8, "outdoor", '''
-s.slash(0.22, size=2.2)
-s.layer("sleeve", "cloth", 0.12, 0.3, -22, size=0.6, speed=2, why="the arm behind it", bus="movement")
+entry("sword-swing", "Sword swing", "weapons", "blade slash cut katana swoosh", "A real blade through air: low shove, torn middle and thin edge rise and fall as one, and the steel sings after it.", "Sword attacks that miss, or the first half of ones that land.",
+      "Everything rides on one curve, the speed of the blade: pitch and level climb together, are full for an instant, and fall.", ["The steel is a whole edge of close tones that light up from low to high, never one or two clean notes: those are a bell."], ["Air alone, however real: without the low shove it is a stick, without steel it is a rope."], ["size=3 for a greatsword", "cuts=4 for a flurry"], 1.4, "outdoor", '''
+hit = s.event("hit", 0.3)
+s.slash(hit, size=2)
+s.climax(hit)
 ''')
 entry("divine-weapon", "Divine weapon impact", "weapons", "holy sword spear judgement crownfall gold heaven bell", "A weapon the size of a tower falls out of heaven and the ground rings with it.", "A summoned blade landing, a judgement skill, a boss's opening strike.",
       "Holy is a chord, heavy is a floor. Both land in the same instant, then the chord stays and the floor falls away.", ["It is heard falling for a second. Fear needs time.", "The bell is tuned to the chord of the blast, so the ring sounds like part of the hit.", "Gold needs highs: glitter falls long after the stones have stopped."],
