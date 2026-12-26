@@ -72,11 +72,12 @@ films it with the effects of Flame FX and the sound of Flame Audio, where they a
 For fights:
 
 - `fight.py`: `Fight`, `Shot`, `Act` (a `Move` that stands in a scene), and the meeting of hands with bodies, solved over the whole arm and body. `pairs.py`: what two do together.
-- `solid.py`: nobody goes through anybody. After every shot is posed, boxes of bodies, weapons and walls are pushed apart, with the hands that must touch held in place.
+- `solid.py`: nobody goes through anybody. After every shot is posed, boxes of bodies, weapons and walls are pushed apart, with the hands that must touch held in place. A door that breaks during the shot is no wall in it.
 - `beats.py`: the finished pieces of a fight, one to three shots each, and `whole_fight`, which puts them in order. `powers.py`: the pieces for people with powers and for weavers of threads. A new piece is a function with `@beat` above it; it shows up in `flame motion beats` by itself. `Lens` gives places as the two of them have them, so a piece works whichever way they stand.
 - `ask.py`: reads one sentence and says who fights, with what, in what clothes and where. `flame motion start` writes a whole fight from it.
 - `places.py`, `sites.py`: forest, train, corridor, dojo, rooftop. `wear.py`: the clothes by name, taken from the base (`flame.outfits`, `flame.people`, and `flame.worn` for real clothes out of model files).
-- `stage.py`: what every shot gets after its poses are solved: a cut continues the movement before it, arms leave faces free, blades turn in the hand so that they cross no head and stand in no body.
+- `stage.py`: what every shot gets after its poses are solved: a cut continues the movement before it, arms leave faces free, blades turn in the hand so that they cross no head and stand in no body. Last comes `calm`: a part that jumps out of its movement for one drawing and back again is led onto the way.
+- `split.py`: `Act.split` cuts somebody in two at the waist, `gash` leaves the wound of a sword hit on the body for the rest of the fight. `f.blood = False` leaves out wounds, blood and halves. In the game the clip moves the Waist joint, so it works on every R15 avatar.
 - `camera.py`: frames people by what the picture should show, finds the side that shows the blow, stays inside the room.
 - `moments.py`: everything that happens, found in the movement itself: blows, steps, slides, swings with the road of their tip. `flame.impacts` (FX) and `flame_audio.fight` (Audio) answer these; Motion knows neither.
 - `room.py`: the finished pictures, on the graphics card or by a software driver. `game.py`: the fight as one effect, the set as a model, and the notes.

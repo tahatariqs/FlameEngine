@@ -37,6 +37,7 @@ Their words, from the chat:
 
 - On fights: first the movement alone, without effects, sound or shaking. "If the fight looks terrible when you disable Flame FX, then Flame Motion isn't ready." Low frame rates are fine. Parts should "feel like OHHH power" and parts "feel fluid".
 - What they will not accept: a staff that goes through a body, arms that clip, walls that disappear, a kick that "feels weird". `solid.py`, `f.inside` and the notes of `flame motion make` are there because of it.
+- On the remade forest fight ("amazing wayy better than before") they still saw: an arm bent where no arm goes, twitching, a sword that jerks back in a run, people who seem to teleport, and a sword that went through somebody who stayed in one piece. So shoulders and wrists have limits (`body.py`), `stage.calm` takes out jumps, and a blade that goes right through splits the body, with dark red cut faces and blood (`split.py`).
 - Somebody thrown into a wall needs a crater, cracks and dust, "not too much where it covers the screen".
 - Films show the blocky R15 rig the owner sent, not a rounded one. It is somebody else's work: `flame.rigs` reads it from Flame's tools folder, and it is never committed or shipped. Without it films use Flame's own block body.
 - People in films are real Roblox characters: that rig with real accessories, "regular roblox faces" and "classic roblox clothing" (26 Dec). Anything else was "ai slop". Those pictures are only for drawing our films, never in the repository or a product; what ships draws its own (`flame.classic`).
