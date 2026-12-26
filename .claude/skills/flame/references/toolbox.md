@@ -14,8 +14,8 @@
 | `power.unmake(who, at)` | a person comes apart into the element itself: petals, water, fire, ash, blood | "she turns into petals", teleports, deaths with a colour |
 | `power.sever(who, at, open=0.6)` | the cut that is only felt later: a thin line through somebody, a pause, then two halves slide apart with light inside (no gore) and the element pours out. `eye=` your camera's place, so that the line faces it. `s.cut_body` is the same without an element | every sword sentence. Show it close, for a second |
 | `s.encase(who, at, until)`, `s.shatter_body` | ice shoots up round them, holds them, and they break into pieces of themselves | freezing, statues, glass |
-| `s.spider_web`, `s.wrap`, `s.web`, `s.cord` | living threads: wet, sagging, plucked, cut. `spider_web` spins a whole web behind somebody, `wrap` winds threads round them and crushes, `cord` runs from a hand to a wrist | blood webs, strings, chains of light, vines |
-| `s.sun` | a boiling sun that grows with every blow and can be cut in two | fire gods, spirit bombs, moons and dead stars in other palettes |
+| `s.spider_web`, `s.wrap`, `s.web`, `s.cord` | living threads: wet, sagging, plucked, cut. `spider_web` spins a whole web behind somebody, `close=(moment, 0.4)` shuts it like a fist, `wrap` winds threads round them and crushes, `cord` runs from a hand to a wrist | blood webs, strings, chains of light, vines |
+| `s.sun` | a boiling sun that grows with every blow and can be cut in two (`split=hit`; then leave 0.5 s in which the halves slide apart before anything explodes) | fire gods, spirit bombs, moons and dead stars in other palettes |
 | `s.light_ribbons`, `s.veil` | silk of light, sheets of magical cloth | charging, blessings, ghosts, puppeteers |
 | `s.great_wave(at, seconds, a, b)` | a wall of water that swells, rears up, curls over with claws of foam and breaks on `b`; in other palettes lava, blood, sand, shadow | tsunamis, a sea that strikes. Film it from the side, or let it come at the camera |
 | `s.ground_portal`, `s.drag_under(who, ...)` | a dark gate in the floor; roots wind round somebody and tear them down in jerks until it snaps shut | curses, graves, shadows. Film it from above |
@@ -28,7 +28,7 @@
 
 ## Hits, cuts, frames
 
-`s.ink_slash` one inked crescent · `s.slash_storm` cut after cut, faster and faster · `s.screen_cut` the whole picture is cut · `s.ink_frame` drawn impact frames, `"burst"` or `"swirl"` · `s.arc_cut` a cut that crosses the world · `s.cleave` something enormous falls in two · `s.feathers` blades of energy · `s.explosion`, `s.fireball` · `s.strike` lightning from the sky · `s.crystals`, `s.crystal` · `s.geyser`, `s.splash` (`wet=[colours]` for blood or slime) · `s.tornado` · `s.meteor` · `s.black_hole` · `s.hitstop`, `s.time_stop`, `s.freeze`.
+`s.ink_slash` one inked crescent · `s.slash_storm` cut after cut, faster and faster · `s.screen_cut` the whole picture is cut · `s.ink_frame` drawn impact frames, `"burst"` or `"swirl"` · `s.arc_cut` a cut that crosses the world · `s.cleave` something enormous falls in two · `s.feathers` blades of energy · `s.explosion`, `s.fireball` · `s.strike` lightning from the sky · `s.crystals`, `s.crystal(end="shatter")` · `s.geyser`, `s.splash` (`wet=[colours]` for blood or slime) · `s.tornado` · `s.meteor` · `s.black_hole` · `s.hitstop`, `s.time_stop`, `s.freeze`.
 
 ## Beasts, things, people
 
@@ -36,7 +36,7 @@
 
 ## Ground, air, light, camera
 
-`s.crater_pit(filled="blood")` a crater with a moving lake in it, `s.lake` that liquid on any floor, `s.chasm`, `s.upheaval`, `s.debris_storm(lens=camera place)`, `s.veins`, `s.scar`, `s.frost` · `s.mist`, `s.embers`, `s.motes`, `s.floaters`, `s.pull` · `s.light`, `s.glow`, `s.beam`, `s.dim`, `s.flash`, `s.grey` · `s.shot`, `s.cut`, `s.last_look` (the crater from above, once the hit is over), `s.end_film`, `s.shake`, `s.punch` · `s.world`, `s.domain` a place of the move's own.
+`s.crater_pit(filled="blood")` a crater with a moving lake in it, `power.finish(..., wound="trench")` a burning rift for cuts and beams, `s.lake` that liquid on any floor, `s.chasm`, `s.upheaval`, `s.debris_storm(lens=camera place)`, `s.veins`, `s.scar`, `s.frost` · `s.mist`, `s.embers`, `s.motes`, `s.floaters`, `s.pull` · `s.light`, `s.glow`, `s.beam`, `s.dim`, `s.flash`, `s.grey` · `s.shot`, `s.cut`, `s.last_look` (the crater from above, once the hit is over), `s.end_film`, `s.shake`, `s.punch` · `s.world`, `s.domain` a place of the move's own.
 
 ## Kinds of move
 

@@ -202,7 +202,7 @@ def starter(id: str, title: str, ask: str) -> str:
     elif down:
         L += ["s.ink_frame(hit, C)", "power.hit(hit + 0.03, C, 1.2)", "s.flash(hit, 0.6, color=power.pal.main)", 's.drag_under("target", hit + 0.05, 2.7, 18, power.pal, pulls=4)   # the gate opens, roots wind round them, down they go in jerks, and it snaps shut']
     else:
-        L += ["power.finish(hit, C, 38)   # drawn impact frame, crossed cuts, burst, crater, ring, and what goes on burning"]
+        L += [f"power.finish(hit, C, 38{', wound=' + chr(34) + 'trench' + chr(34) if falls and not sea else ''})   # drawn impact frame, crossed cuts, burst, crater, ring, and what goes on burning"]
     if up or down or "encase" in blocks:
         pass
     elif falls:
@@ -221,7 +221,12 @@ def starter(id: str, title: str, ask: str) -> str:
         L += ['s.shot(grow + 0.88, (-5, 2.2, 7), (1, 14, -40), 64, 2, "ease-in-out")', "s.cut(grow + 0.90, (X + 0.8, 1.4, Z + 8), (X - 0.9, 13, Z - 9), 54, -4)   # right under them: a small dark body in front of the light", 's.shot(hit - 0.03, (X + 0.4, 3.0, Z + 6), (X - 1.4, 17, Z - 14), 46, 2, "ease-in-out")',
               "s.cut(hit + 0.02, (-2, 2.2, 10), (2, 20, -60), 72, -6)", 's.shot(hit + 1.25, (-2.6, 3.0, 11), (2, 15, -56), 66, 0, "ease-out")', "s.cut(hit + 1.30, (-1.4, 2.6, 7), (1, 8, -36), 56, 4)   # the empty place, and the one who did it", 's.shot(8.5, (-1.2, 3.2, 4.5), (1, 9.5, -38), 52, -1, "ease-out")', "s.end_film(hit + 3.4)"]
     else:
-        L.append('s.shot(quiet, (-1.5, 2.6, 7), (-1, 7, -26), 50, 4, "ease-in-out")')
+        if "great_wave" in blocks:
+            L += ['s.shot(quiet - 0.32, (-1.5, 2.6, 7), (-1, 9, -26), 58, 4, "ease-in-out")', "s.cut(quiet - 0.30, (X + 15, 2.5, Z + 18), (X - 4, 11, Z - 3), 66, 6)   # beside the one it is for, looking into the curl: huge is only huge beside somebody small", 's.shot(hit - 0.03, (X + 14, 2.4, Z + 17), (X - 3, 11, Z - 3), 60, 3, "ease-in")']
+        elif blocks & {"rift", "sun", "black_hole", "tornado", "hydra"}:
+            L += ['s.shot(quiet - 0.57, (-3.5, 2.5, 8), (-1, 8, -22), 56, 2, "ease-in-out")', "s.cut(quiet - 0.55, (X + 5.5, 1.6, Z + 13), (X - 0.8, 10, Z - 6), 66, 5)   # beside the target, looking up past them: huge is only huge beside somebody small", 's.shot(quiet + 0.03, (X + 4.5, 1.8, Z + 12), (X - 0.6, 10.5, Z - 6), 60, 2, "ease-in-out")', "s.cut(quiet + 0.05, (-1.5, 2.6, 7), (-1, 8, -26), 54, 4)"]
+        else:
+            L.append('s.shot(quiet, (-1.5, 2.6, 7), (-1, 7, -26), 50, 4, "ease-in-out")')
         if down:
             L += ["s.cut(hit + 0.10, (X - 11, 13, Z + 13), (X, 1.5, Z), 48, -5)   # from above, or nobody sees that it is a hole", 's.shot(hit + 2.55, (X - 8, 14, Z + 9), (X, 0, Z), 44, 4, "ease-in-out")', "s.cut(hit + 2.80, (-3, 2.6, 8), (1, 5, -26), 56, -3)",
                   "power.finish(hit + 2.74, (X, 1, Z), 30, cuts=False)", 's.shot(8.5, (-1, 2.2, 5.5), (0, 6, -26), 46, 2, "ease-in-out")', "s.end_film(8.1)   # stop while it is still beautiful"]

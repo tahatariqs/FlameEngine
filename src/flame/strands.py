@@ -111,16 +111,16 @@ class Strands:
             self.add("stream", t, max(0.1, z - t), n, "web-drops", asset=self.paint(DROP, 128, p), rate=round(7 * drip), lifetimeSeconds=[0.5, 0.9], speed=[0, 0.6], spreadDegrees=[180, 180], acceleration=[0, -34, 0], space="world", size=[[0, 0.05], [0.15, round(0.24 * w, 3)], [1, round(0.16 * w, 3)]], squash=[[0, 0], [1, 1.4]], orientation="VelocityParallel",
                      opacity=[[0, 1], [0.85, 1], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.1, lightInfluence=0.3, importance=3, low=False)
 
-    def spider_web(self, at, seconds, where, size=30, spokes=9, rings=4, palette="blood", width=1.0, power=1.0, turn=(0, 0, 0), cut=None, pluck=(), floor=0.0, seed=1) -> list:
+    def spider_web(self, at, seconds, where, size=30, spokes=9, rings=4, palette="blood", width=1.0, power=1.0, turn=(0, 0, 0), cut=None, pluck=(), floor=0.0, seed=1, close=None) -> list:
         """A whole spider's web of living threads, spun before your eyes: spokes shoot out from the middle, then ring after ring is laid between them. It stands facing the
-        viewer behind `where` (`turn` tips it), hangs a little, shivers at every `pluck`, and tears to pieces at `cut`. Hang somebody in its middle and add
-        `wrap`. Returns the outer ends of the spokes, for more threads."""
+        viewer behind `where` (`turn` tips it), hangs a little, shivers at every `pluck`, and tears to pieces at `cut`. `close` = (moment, seconds): the web
+        shuts like a fist round whoever hangs in it, its spokes are hauled in until it is a knot. Hang somebody in its middle and add `wrap`. Returns the outer ends of the spokes, for more threads."""
         from .rng import stream
         from .xform import euler_yxz
         rng, p, t0, c, M = stream(self.seed + seed, "spider-web"), self.palette(palette), self.time(at), self._spot(where), euler_yxz(turn)
         gone = None if cut is None else self.time(cut) - t0
         T = seconds if gone is None else min(seconds, gone + 0.55)
-        ends, angles = [], [2 * math.pi * (i + float(rng.uniform(-0.22, 0.22))) / spokes for i in range(spokes)]
+        ends, angles, thick, snap = [], [2 * math.pi * (i + float(rng.uniform(-0.22, 0.22))) / spokes for i in range(spokes)], [], []
         far = [size * 0.5 * float(rng.uniform(0.86, 1.25)) for _ in angles]
         out = lambda i, f: tuple(round(q + float(d), 3) for q, d in zip(c, M @ (math.cos(angles[i % spokes]) * far[i % spokes] * f, math.sin(angles[i % spokes]) * far[i % spokes] * f, -1.2 * f * f)))
         for i in range(spokes):
@@ -129,8 +129,19 @@ class Strands:
                 f -= 0.05
             far[i] *= f
             ends.append(out(i, 1.0))
-            self.cord(t0 + 0.025 * i, T - 0.025 * i if gone is None else seconds - 0.025 * i, tuple(c), ends[-1], width * float(rng.uniform(0.8, 1.25)), palette, power, 0.13, 0 if t0 + seconds >= self.seconds - 0.05 else 0.18, round(size * 0.012, 3), cut=None if gone is None else t0 + gone, cut_at=round(float(rng.uniform(0.3, 0.7)), 2), pluck=pluck, seed=i, plain=True, low=None if i % 2 == 0 else False)
+            thick.append(rng.uniform(0.8, 1.25)), snap.append(round(float(rng.uniform(0.3, 0.7)), 2))
+        if close is not None:
+            shut, over = self.time(close[0]) - t0, close[1]
+            for i, e in enumerate(ends):
+                name = self.point(self._name("web-end"), e)
+                self.move(name, t0, [(0, (0, 0, 0)), (round(shut + 0.012 * i, 4), (0, 0, 0)), (round(shut + over * 0.35, 4), tuple(round((q - o) * -0.10, 3) for q, o in zip(e, c)), "ease-in"), (round(shut + over, 4), tuple(round((q - o) * -0.80, 3) for q, o in zip(e, c)), "ease-in")])
+                ends[i] = name
+        for i in range(spokes):
+            self.cord(t0 + 0.025 * i, T - 0.025 * i if gone is None else seconds - 0.025 * i, tuple(c), ends[i], width * float(thick[i]), palette, power, 0.13, 0 if t0 + seconds >= self.seconds - 0.05 else 0.18, round(size * 0.012, 3), cut=None if gone is None else t0 + gone, cut_at=float(snap[i]), pluck=pluck, seed=i, plain=True, low=None if i % 2 == 0 else False)
         rope = self.paint("blood-cord", 512, self._wet(p))
+        if close is not None:  # the rings snap one after another while the spokes are hauled in
+            gone = shut + 0.02 if gone is None else min(gone, shut + 0.02)
+            T = min(T, gone + 0.45)
         for k in range(1, rings + 1):
             f = (k / (rings + 0.55)) ** 0.92
             for i in range(spokes):

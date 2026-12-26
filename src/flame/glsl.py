@@ -149,7 +149,7 @@ void main(){
   if(dot(u_clip.xyz,wp)<u_clip.w)discard;
   if(mat==17&&length(wp-u_eye)<2.6+1.2*h2(gl_FragCoord.xy))discard; // grass right before the lens gives way
 #endif
-  vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.&&mat!=17&&mat!=15)N=-N; float seed=par.z; if(par.x<0.&&par.x>-.5)g_least=u_least;
+  vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); if(dot(N,V)<0.&&mat!=17&&mat!=15)N=-N; float seed=par.z; if(par.x<0.&&par.x>-.5)g_least=u_least;
   vec4 tx=u_hasSkin==1?texture(u_skin,u_cell.x>0.?clamp(uv,.01,.99)*u_cell.x+u_cell.yz:uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
 #ifndef SOLID
   if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(base); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
@@ -216,7 +216,7 @@ void main(){
     if(u_wear>0.){ float strands=vn(vec2(uv.x*5.+u_phase[0],uv.y*95.))*.6+vn(vec2(uv.x*17.,uv.y*31.))*.4; th=u_wear*u_seed[u_me].z*1.25*(.35+1.1*strands); }
     if(torn<=th)discard; torn-=th; }
   vec4 P=texture(u_paint,uv); if(P.a<(u_glass>0.?.06:.35))discard; float soft=u_glass>0.?smoothstep(.06,.75,P.a):1.;
-  vec3 N=normalize(nr),V=normalize(u_eye-wp); float face=dot(N,V); if(face<0.)N=-N; float graze=max(1.-abs(face),0.);
+  vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); float face=dot(N,V); if(face<0.)N=-N; float graze=max(1.-abs(face),0.);
   vec3 fire=vec3(0); float gone=0.;
   if(u_burn>0.){ // a front of heat eats across it: white line, then the art turns to embers, then only strips are left, then nothing
     float n=vn(uv*vec2(7.,5.)+u_phase[0])*.6+vn(uv*vec2(19.,13.)+u_phase[1])*.28+vn(vec2(uv.x*4.,uv.y*60.))*.12; float d=length((uv-u_burnAt)*vec2(1.25,.8)); float b=u_burn*1.35-d*.95-n*.62+.10;
@@ -371,7 +371,7 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1
 float f3(vec3 p){return n3(p)*.5+n3(p*2.1+3.)*.27+n3(p*4.3+9.)*.15+n3(p*8.9+1.)*.08;}
 float torn(vec3 p,vec3 d,float s){ vec3 q=p-d*dot(p,d)*.80; return f3(q*s); } // stretched along the flow
 void main(){
-  if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N;
+  if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N;
   vec2 e=min(wp.xz-u_box.xy,u_box.zw-wp.xz); float side=smoothstep(0.,9.,min(e.x,e.y));
   float sp=length(ve); vec3 d=sp>.5?ve/sp:vec3(0,1,0); d=normalize(d+vec3(0,.35,0)); float T=.35;
   float a=fract(u_lt/T),b=fract(u_lt/T+.5); float w=abs(a*2.-1.); // the pattern travels with the water and is renewed before it smears

@@ -20,6 +20,18 @@ A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
 **5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. A new view is worth more than the same view longer: `s.last_look(hit + 1.5, where, size)` cuts high and looks down into the crater (molten for fire, a moving lake for blood, water and shadow, a crown of crystals for ice); or sink low behind the caster when something still stands in the sky. The film stops at `s.end_film(t)`, before things fade out for the game. End on a picture worth pausing on, not on black.
 
+## Where the camera stands
+
+Learned from critics who looked at finished films frame by frame. Numbers are studs from the victim, who stands at `(X, 0, Z)`.
+
+- **Huge is only huge beside somebody small.** Put the camera at `(X + 5, 2, Z + 12)`, look up past the victim, and let the sun, the eye or the wave behind them leave the picture at the top. 0.4 to 0.6 s of this right before the hit is worth more than doubling its size.
+- **What falls or dives is seen from the side**, low, 20 to 27 studs away, victim at the bottom, so that the way down crosses the picture. From the front its own body hides its face.
+- **What goes down into the ground is seen from above** (`(X - 4, 13, Z + 8)`), after one shot at the rim with their face in it.
+- **A cut through something big: show the cut, then wait 0.5 s**, sun or body sliding apart in the dark, and only then let it explode. If both come at once, nobody has seen a cut.
+- **Show who does it.** Just before the crush, the snap or the slam, 0.3 s of their hands and face; at the slam a low shot in which the fists meet the floor.
+- **Several victims: one shot each**, 0.25 s, the blows running from one to the next, then the wide one with everything.
+- **The aftermath from high up** keeps the caster whole in the picture. Nothing new grows after the end.
+
 ## Movement
 
 - `s.shot(t, eye, look, fov, roll, ease)`: the ease is how that shot is *reached*. Same for the third item of an `act` pose. In raw layer keys the ease belongs to the segment that *leaves* the key.

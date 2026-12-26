@@ -227,7 +227,7 @@ class Feats:
             m = Model(3 + i).part("chunk", "#FFFFFF")
             for size, at_ in boxes:
                 m.box(size, at_)
-            broken = self.asset("broken-mesh", of=self.sculpt(f"body-{part}", m), cells=(9, 4, 9, 9)[i])
+            broken = self.asset("broken-mesh", of=self.sculpt(f"body-{part}", m), cells=(9, 4, 9, 9)[i], clean=1)
             self.add("fracture", t, None, who, "body-breaks", asset=broken, scale=1, material="Ice" if palette == "frost" else "Slate", color=mix(tint[part], p.hot, mixed), seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 0.8], [L, 0.1]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0, staggerSeconds=0.03, separate=round(9 * power, 2), speed=[round(5 * power, 2), round(17 * power, 2)], spreadDegrees=60,
                      crackDirection=[round(v, 2) for v in (way or (0, 9 * power, 0))], spin=[120, 760], gravity=52, drag=0.25, lifetimeSeconds=[round(L * 0.75, 3), round(L, 3)], fadeFraction=0.2, floor=round(-ground + 0.15, 3), edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.3, 0.9], [L, 0.2]], edgeWidth=0.05, importance=9, low=None if i < 2 else False)
         a["visible"][1] = min(a["visible"][1], t + 0.005)

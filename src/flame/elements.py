@@ -41,6 +41,22 @@ def heard(text: str) -> list[tuple[str, str]]:
     return out
 
 
+def _round_off(path, most=48) -> list:
+    """The same way without corners: a few points become a curve through all of them, or a stream of water would look like bent tape."""
+    n = len(path)
+    each = most // max(1, n - 1)
+    if n < 3 or each < 2:
+        return path
+    out = []
+    for i in range(n - 1):
+        (t0, a), (t1, b) = path[i], path[i + 1]
+        before, after = path[max(0, i - 1)][1], path[min(n - 1, i + 2)][1]
+        for j in range(each):
+            u = j / each
+            out.append((t0 + (t1 - t0) * u, tuple(round(0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3), 3) for p0, p1, p2, p3 in zip(before, a, b, after))))
+    return out + [path[-1]]
+
+
 class Element:
     """One element on one scene. Places are as everywhere: (x, y, z), a name, or (name, (x, y, z))."""
 
@@ -100,7 +116,7 @@ class Element:
             return s.fire_river(t0, path, power, p, w, lasts, 2.5 if rise is None else rise, tip=round(min(0.35, 0.4 * max(0.05, path[-1][0] - path[0][0])), 3))
         from .kit import _thin
         T = max(0.05, path[-1][0] - path[0][0])
-        q = _thin([(k[0], tuple(k[1]) if not blade else tuple(a + (b - a) * 0.62 for a, b in zip(k[1], k[2]))) for k in path], 60)
+        q = _thin(_round_off([(k[0], tuple(k[1]) if not blade else tuple(a + (b - a) * 0.62 for a, b in zip(k[1], k[2]))) for k in path]), 60)
         head, far = s.point(s._name("flow"), (0, 0, 0)), sum(math.dist(a[1], b[1]) for a, b in zip(q, q[1:]))
         s.move(head, t0, [(round(k[0] - path[0][0], 4), k[1], "linear") for k in q])
         life = round(max(0.06, min(lasts, s.seconds - 0.02 - t0 - T)), 3)
@@ -109,7 +125,7 @@ class Element:
         glow = self.name in ("lightning", "light")
         w *= {"lightning": 1.5, "wind": 1.5, "blossom": 1.5, "light": 1.2}.get(self.name, 1.1)
         n = max(8, min(24, round(far / (w * 0.8)) + 6))
-        base = {"tile": round(w * (4.2 if self.name == "water" else 2.6), 2), "tipSeconds": round(min(0.35, 0.45 * T), 3), "pieces": n, "importance": 9, "widthScale": [[0, 0.45], [0.14, 1], [0.6, 1.05], [1, 0.8]], "opacity": [[0, 1], [0.8, 1], [1, 0]], "drift": [0, fall, 0]}
+        base = {"tile": round(w * (4.2 if self.name == "water" else 2.6), 2), "tipSeconds": round(min(0.35, 0.45 * T), 3), "pieces": n, "importance": 9, "widthScale": [[0, 0.12], [0.07, 0.6], [0.2, 1], [0.6, 1.05], [0.86, 0.7], [1, 0.12]], "opacity": [[0, 1], [0.8, 1], [1, 0]], "drift": [0, fall, 0]}
         s.add("river", t0, T, head, f"{self.name}-body", asset=arts[0], wear=arts[1:], width=round(w, 2), lifeSeconds=life, flow=round(-w * (6 if glow else 2.2), 2), sway=round(w * (0.12 if glow else 0.04), 3), brightness=self.shine * (0.8 + 0.2 * power), blend="additive" if glow else "alpha", **base)
         again = self.stream_art(seed=8)
         s.add("river", t0, T, head, f"{self.name}-under", asset=again[0], wear=again[1:], width=round(w * (0.6 if glow else 1.35), 2), lifeSeconds=round(life * 0.8, 3), flow=round(-w * 3.4, 2), sway=round(w * 0.08, 3), brightness=self.shine * (0.9 if glow else 0.62), blend="additive" if glow else "alpha", zOffset=round((0.1 if glow else -0.35) * min(8.0, w), 2), low=False, **{**base, "tile": round(w * (5.6 if self.name == "water" else 3.5), 2), "importance": 6})
@@ -233,10 +249,10 @@ class Element:
             s.move(head, t + 0.1 * i, keys)
             w = radius * (0.42 - 0.07 * i) * (1.4 if self.name in ("wind", "blossom", "lightning") else 1)
             life = round(max(0.1, min(0.62, s.seconds - t - T - 0.03)), 3)
-            s.add("river", t + 0.1 * i, d, head, f"{self.name}-coil", asset=arts[0], wear=arts[1:], width=[[0, 0], [min(0.3, d * 0.3), round(w, 2)], [d, round(w * 1.15, 2)]], lifeSeconds=life, widthScale=[[0, 0.35], [0.2, 1], [1, 0.45]], opacity=[[0, 1], [0.8, 1], [1, 0]], tipSeconds=round(min(0.4, d * 0.3), 3), tile=round(w * (4.2 if self.name == "water" else 2.6), 2), flow=round(-w * 2, 2), pieces=22, brightness=self.shine * power, blend="additive" if glow else "alpha", importance=9 - i, low=None if i < 2 else False)
+            s.add("river", t + 0.1 * i, d, head, f"{self.name}-coil", asset=arts[0], wear=arts[1:], width=[[0, 0], [min(0.3, d * 0.3), round(w, 2)], [d, round(w * 1.15, 2)]], lifeSeconds=life, widthScale=[[0, 0.1], [0.1, 0.6], [0.25, 1], [0.8, 0.7], [1, 0.1]], opacity=[[0, 1], [0.8, 1], [1, 0]], tipSeconds=round(min(0.4, d * 0.3), 3), tile=round(w * (4.2 if self.name == "water" else 2.6), 2), flow=round(-w * 2, 2), pieces=22, brightness=self.shine * power, blend="additive" if glow else "alpha", importance=9 - i, low=None if i < 2 else False)
         ground = near(0.08)
         s.whirlpool(t, T, ground, radius * 4.4, self._ramp() if self.black else p, 0.7 * power)
-        s.pool(t, T, ground, radius * 3, p, 1.0 * power, 0.8)
+        s.pool(t, T, ground, radius * 3, p, (0.45 if self.name == "fire" else 1.0) * power, 0.8)
         s.pull(t, T, near(height * 0.4), radius * 3, 34 * power, p.hot)
         self.bits(t, T, near(2.0), radius * 0.8, 1.2 * power, 0.9)
         if self.name == "lightning":
@@ -294,10 +310,11 @@ class Element:
         s.breath(t, seconds, a, b, width, self.pal if not self.black else self._ramp(), power) if self.name in ("fire", "poison", "ice", "shadow", "wind", "water") else s.ray(t, seconds, a, b, width * 0.7, self.pal, power)
         self.hit(t + 0.22, b, 0.8 * power, width * 1.7)
 
-    def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None) -> None:
+    def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None, wound="crater") -> None:
         """The blow that ends it: a drawn impact frame, one great cut across the whole picture, its biggest burst, a wound in the ground, and what is left
         of it in the air afterwards (on a sea stage the water is thrown up instead). Give it 1.5 to 3 s of film after it, and a wider, lower shot one frame later. `cuts` = whether two crossed sword cuts
-        belong to it (blood and poison burst without them)."""
+        belong to it (blood and poison burst without them). `wound` = "crater", "trench" (a burning rift from the caster through the target and beyond: what a cut or a beam
+        leaves), or None."""
         s, p, t = self.s, self.pal, self.s.time(at)
         s.ink_frame(t, where, 0.13, palette=p, floor=floor)
         if cuts if cuts is not None else self.name not in ("blood", "poison"):
@@ -314,13 +331,19 @@ class Element:
             s.heave(t, ground, size * 0.20, size * 0.42, 1.8)
             s.splash(t + 0.14, ground, size * 1.1, size * 0.50, 1.7, power)
             s.ripple(t + 0.20, ground, size * 2.6, 3.0, size * 0.04, palette=p)
-        else:
+        elif wound == "trench":
+            me = s._spot("caster")
+            L = math.hypot(c[0] - me[0], c[2] - me[2]) or 1.0
+            d = ((c[0] - me[0]) / L, (c[2] - me[2]) / L)
+            s.chasm(t + 0.12, (me[0] + d[0] * 5, floor, me[2] + d[1] * 5), (c[0] + d[0] * size * 0.8, floor, c[2] + d[1] * size * 0.8), size * 0.30, palette=p, open=0.16)
+            s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
+        elif wound:
             s.crater_pit(t + 0.14, ground, size * 0.62, palette=p, molten=self.name in ("fire", "lightning"), glow=0.35 if wet else 1.0, filled=self._ramp() if wet else None)
             s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
         s.shake(t + 0.12, 1.7 * power, 0.8)
         s.punch(t + 0.12, 0.8 * power, 0.35)
         s.flash(t + 0.13, 0.5, 0.18, p.hot)
-        if not wet and not sea:
+        if not wet and not sea and wound == "crater":
             s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
         rest = min(4.6, s.seconds - t - 0.4)
         if rest > 0.4:

@@ -150,6 +150,9 @@ def test_anything_breaks_into_pieces_that_fit(demo):
     pts = np.concatenate([np.array(q["vertices"]) + q["center"] for q in r["pieces"]])
     back = 0.3 * (hi - lo).min() + 1e-3  # the backs may stick out behind a thin plate, by no more than they are thick
     assert (pts > lo - back).all() and (pts < hi + back).all()
+    neat = breakage.shatter(m["parts"], 12, 4, True)  # ice and glass: straight edges, nothing lost, far fewer triangles
+    assert sum(map(area, neat["pieces"])) == pytest.approx(sum(map(area, whole)), rel=1e-3) and sum(len(q["triangles"]) for q in neat["pieces"]) < sum(len(q["triangles"]) for q in r["pieces"])
+    assert all(q["topology"]["openEdges"] == q["topology"]["degenerateTriangles"] == 0 for q in neat["pieces"])
     s = kit.Scene("trial", "Trial", 4, root=demo.root)
     m = Model()
     m.part("face", "#889944")

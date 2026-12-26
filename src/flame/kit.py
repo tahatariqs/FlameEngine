@@ -529,7 +529,7 @@ class Scene(Strands, Powers, Feats):
         eye = lambda k, up, turn: (c[0] + (dx * back - dz * side * size * turn) * k, up * size, c[2] + (dz * back + dx * side * size * turn) * k)
         end = min(self.seconds, self.time(until) if until is not None else t + 1.8)
         self.cut(t, eye(1.20, 0.68, 0.08), g, fov + 2, 5 * side)
-        self.shot(end, eye(0.90, 0.40, 0.38), g, fov - 7, -1 * side, "ease-out")
+        self.shot(end, eye(0.98, 0.44, 0.28), (c[0] + dx * back * 0.38, 0.5, c[2] + dz * back * 0.38), fov - 4, -1 * side, "ease-out")  # nearer, but the one who did it stays whole in the picture
         if until is None:
             self.end_film(min(end, self.seconds - 0.1))
 
@@ -1040,7 +1040,7 @@ class Scene(Strands, Powers, Feats):
             h, D = height * (1.0 - 0.13 * i), size * k
             if far is not None and D / 2 > far:
                 D = far * 2 * (1 - 0.07 * (steps - 1 - i))
-            a = self.asset("slab-ring", count=int(26 + 7 * i), height=0.10, wide=0.95, leanDegrees=38, chips=3, seed=3 + i % 3)
+            a = self.asset("slab-ring", count=min(60, int(26 + 7 * i)), height=0.10, wide=0.95, leanDegrees=38, chips=3, seed=3 + i % 3)
             T = seconds * (1 + 0.15 * i)
             y = h / 0.10 / D
             self.add("shape", t + 0.055 * i, T, _up(where, -0.05), "upheaval", asset=a, material="Slate", color=(colors or self.pal.rock)[i % len(colors or self.pal.rock)], rotation=[0, round(r.uniform(0, 360), 1), 0], size=[[0, [D * 0.90, 0.05, D * 0.90], "expo-out"], [T * 0.16, [D * 1.0, D * y, D * 1.0], "ease-out"], [T * 0.30, [D * 1.03, D * y * 1.08, D * 1.03], "ease-in"], [T * 0.72, [D * 1.05, D * y * 0.10, D * 1.05]], [T, [D * 1.05, 0.03, D * 1.05]]], importance=6, low=False if i % 2 else None, edgeGlow=[[0, glow * 2.2], [T * 0.4, glow * 0.4], [T, 0]], edgeColor=self.pal.main, edgeWidth=round(size * 0.0012, 3))
@@ -2006,13 +2006,17 @@ class Scene(Strands, Powers, Feats):
     # ==== crystal =====================================================================================================
     def crystal(self, at, seconds, where, height=18, radius=4.2, count=26, palette=None, grow=0.4, out=0.3, edge=1.6, star=True, end="shrink", hold=1.0) -> None:
         """A great cut stone rising out of a crown of smaller ones, lit from inside: bright facet edges, veins of light, a star in its heart.
-        It shoots up past its height and settles, breathes, and ends by falling into a point ("shrink") or just going out ("cut")."""
+        It shoots up past its height and settles, breathes, and ends by falling into a point ("shrink"), just going out ("cut"), or bursting into great splinters of itself ("shatter")."""
         p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
         a = self.asset("gem-cluster", height=height, radius=radius, count=count)
         X = [[0, [0.35, 0.02, 0.35], "expo-out"], [grow * 0.40, [0.86, 1.16, 0.86]], [grow * 0.70, [1.07, 0.93, 1.07]], [grow, [1, 1, 1], "ease-in-out"], [max(grow + 0.02, (T - out) * 0.6), [1.02 * hold] * 3, "ease-in-out"], [T - out, [1, 1, 1], "back-in"]]
         X += [[T, [0.02, 0.02, 0.02]]] if end == "shrink" else [[T, [1.04, 1.04, 1.04]]]
         lift = [[0, [0, 0, 0]], [T - out, [0, 0, 0], "back-in"], [T, [0, height * 0.45, 0]]] if end == "shrink" else None
         self.add("shape", at, T, where, "crystal", asset=a, material="Glass", color=mix(p.main, p.dark, 0.30), brightness=[[0, 1.2], [grow, 0.05], [T - out, 0.10], [T, 3]], size=X, **({"move": lift} if lift else {}), edgeGlow=[[0, edge * 4], [grow, edge], [T - out, edge * 1.4], [T, edge * 5]], edgeColor=p.hot, edgeWidth=round(max(0.05, height * 0.006), 3), importance=9)
+        if end == "shatter" and self.seconds - t - T > 0.3:
+            L = min(1.8, self.seconds - t - T - 0.05)
+            self.add("fracture", t + T, None, where, "crystal-breaks", asset=self.asset("broken-mesh", of=a, cells=30, clean=1), scale=1, material="Glass", color=mix(p.main, p.dark, 0.20), seamColor=p.core, seamGlow=[[0, 5.0], [0.3, 2.0], [L, 0.4]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.10,
+                     separate=round(height * 0.10, 3), speed=_round([height * 0.5, height * 1.6]), crackDirection=_round([0, height * 0.35, 0]), spin=[40, 260], gravity=round(height * 1.5, 2), drag=0.3, lifetimeSeconds=[round(L * 0.7, 3), round(L, 3)], fadeFraction=0.25, edgeColor=p.core, edgeGlow=[[0, 5], [0.35, 1.6], [L, 0.5]], edgeWidth=round(height * 0.006, 3), importance=9)
         heart = _up(where, height * 0.62)
         self.glow(at, T, _up(where, height * 0.5), height * 1.5, p.main, 0.9, 0.75, behind=2)
         self.light(at, T, heart, 5, min(60, height * 2.6), p.main, [[0, 9], [grow, 4], [T - out, 5], [T, 0]])
@@ -2084,9 +2088,9 @@ class Scene(Strands, Powers, Feats):
             return
         L = min(1.7, self.seconds - end - 0.05)
         if isinstance(who, str) and any(a.get("binding") == who and a.get("pose") is not None for a in self.actors):
-            self.shatter_body(who, end, p, power)
+            self.shatter_body(who, end, p, power, mixed=0.55)
         for part, col, k in ((block, mix(p.main, p.hot, 0.45), 1.0), (spikes, mix(p.main, p.dark, 0.15), 1.25)):
-            a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7))
+            a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7), clean=1)
             self.add("fracture", end, None, who, "ice-breaks", asset=a, scale=1, material="Glass", color=col, seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 1.2], [L, 0.3]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05, separate=round(h * 0.25 * power, 3), speed=_round([h * 1.6 * power * k, h * 5.5 * power * k]), outward=1,
                      crackDirection=_round([0, h * 0.45 * power, 0]), spin=[80, 620], gravity=round(h * 6.0, 2), drag=0.35, lifetimeSeconds=[round(L * 0.55, 3), round(L, 3)], fadeFraction=0.3, edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.35, 1.4], [L, 0.4]], edgeWidth=round(h * 0.009, 3), importance=8)
         feet = self._where(who).get("offset", [0, 0, 0])[1] - h * 0.5

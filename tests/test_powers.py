@@ -216,3 +216,31 @@ def test_explain_makes_a_book_of_an_effect(demo):
 
 def test_the_library_lies_where_the_package_looks():
     assert library.home() == ROOT / "examples/library"
+
+
+def test_a_web_shuts_a_cut_leaves_a_trench_and_a_crystal_bursts(demo):
+    s = scene(demo.root)
+    s.spider_web(0.2, 2.2, C, 24, spokes=8, cut=1.9, close=(1.4, 0.4))
+    ends = [p for p in s.paths if p[0].startswith("web-end")] if hasattr(s, "paths") else [l for l in s.layers if l["kind"] == "path" and l["binding"].startswith("web-end")]
+    assert len(ends) == 8  # every spoke is hauled in
+    s.element("fire").finish(1.0, C, 30, wound="trench")
+    ids = [l["id"] for l in s.layers]
+    assert any("chasm" in i for i in ids) and not any(i.startswith("crater") for i in ids)
+    s.crystal(0.3, 1.2, G, 30, end="shatter")
+    assert any(l["kind"] == "fracture" and l["id"].startswith("crystal-breaks") and abs(s.time(l.get("startMarker", 0)) + l.get("offsetSeconds", 0) - 1.5) < 1e-6 for l in s.layers)
+    assert good(s, demo.root)["layers"]
+
+
+def test_a_sea_has_no_crater(demo):
+    s = kit.Scene("trial", "Trial", 4, palette="sea", world="moonlit-sea", caster=(-6, 0, -4), root=demo.root)
+    s.shot(0, (0, 5, 14), (0, 6, -20), 60)
+    s.element("water").finish(1.0, C, 30)
+    assert not any(l["id"].startswith(("crater", "slab", "debris")) for l in s.layers) and s.set["water"]["bumps"]
+
+
+def test_a_stream_is_a_curve_and_not_bent_tape():
+    from flame.elements import _round_off
+    way = [(0.0, (0, 0, 0)), (0.1, (4, 3, 0)), (0.2, (8, 0, 0)), (0.3, (12, 3, 0))]
+    fine = _round_off(way)
+    assert fine[0] == way[0] and fine[-1] == way[-1] and len(fine) > 30 and all(any(abs(t - q) < 1e-9 for q, _ in fine) for t, _ in way)
+    assert _round_off(way[:2]) == way[:2]
