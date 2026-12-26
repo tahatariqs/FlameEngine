@@ -6,7 +6,6 @@ import re
 from functools import lru_cache
 
 import numpy as np
-from scipy.ndimage import uniform_filter1d
 from scipy.signal import lfilter, sosfilt
 
 from . import air, bodies, breakage, discharge

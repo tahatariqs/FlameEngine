@@ -20,7 +20,7 @@ from .synth import NYQUIST, RATE, TAU, cut, even, samples
 
 G = 9.81
 SHAPES = 10
-THIN = ("glass", "crystal", "ice", "metal", "steel", "armor", "wood")
+FLAT = ("glass", "crystal", "metal", "steel", "armor")  # these break into sheets and slivers, the rest into lumps
 
 
 class Hits(NamedTuple):
@@ -135,7 +135,7 @@ def answer(force: np.ndarray, floor: str, rng, damp: float = 1.0) -> np.ndarray:
     return out * heard
 
 
-GRIT, DEAD, CLICK, UNDER, DULL, EVEN = 0.06, 120.0, 0.5, 0.35, 8500, 0.42
+GRIT, DEAD, CLICK, UNDER, DULL, EVEN = 0.06, 200.0, 0.5, 0.35, 8500, 0.42
 
 
 def _crumbly(rng, f: np.ndarray, seconds: float) -> np.ndarray:
@@ -157,7 +157,7 @@ def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "s
     if not len(h.at):
         return out
     m = B.STUFF[stuff]
-    thin = stuff in ("glass", "crystal") if thin is None else thin
+    thin = stuff in FLAT if thin is None else thin
     bank = _bank(stuff, thin)
     crush = max(m["crush"], 0.7 * B.STUFF.get(floor, m)["crush"])
     cache: dict = {}
@@ -241,7 +241,7 @@ def cracks(n: int, rng, at: np.ndarray, big: np.ndarray, stuff: str, metres: flo
     """Every crack is a sudden slip inside the body it runs through. The block it happens in rings for an instant, darker for a long crack
     than for a short one, and the crack travels from side to side as it runs."""
     out = np.zeros((n, 2))
-    m, thin = B.STUFF[stuff], stuff in ("glass", "crystal")
+    m, thin = B.STUFF[stuff], stuff in FLAT
     bank = _bank(stuff, thin)
     walk, last = rng.uniform(-0.4, 0.4), -1.0
     grains: dict = {}
@@ -310,7 +310,7 @@ def grind(n: int, rng, stuff: str, metres: float, speed, load=1.0) -> np.ndarray
     tick = (rng.random(n) < rate) * (1 - rng.random(n)) ** (-1 / 2.2)
     tick = np.minimum(tick, 14) * rng.choice((-1.0, 1.0), n) * np.sqrt(np.maximum(np.abs(v) * catch, 0))
     slip = cut(tick, "low", 9000)
-    thin = stuff in ("glass", "crystal")
+    thin = stuff in FLAT
     b = _pitched(_bank(stuff, thin)[int(rng.integers(SHAPES))], metres, stuff, thin)
     c = _pitched(_bank(stuff, thin)[int(rng.integers(SHAPES))], metres * 0.55, stuff, thin)
     x = B.through(slip, b, stuff, int(rng.integers(len(b.spots))), 3.0, 0.4) + 0.7 * B.through(slip, c, stuff, int(rng.integers(len(c.spots))), 3.0, 0.4)

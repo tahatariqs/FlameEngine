@@ -358,6 +358,112 @@ def drop(n, rng, material="stone", floor="stone", size=1.0, hard=0.5):
     return air.steepen(even(out), 0.2 + 0.3 * hard, 3)
 
 
+@lru_cache(8)
+def _swords(size: float) -> tuple:
+    """Two blades that are not twins: one longer, one thicker, each ground to an edge and held in a hand."""
+    return tuple(grown(bodies.plate(a, w, t, "steel", taper=0.5, sharp=0.75, held=0.45, orders=(30, 5), keep=110), size ** 0.6) for a, w, t in ((0.74, 0.031, 0.0062), (0.63, 0.036, 0.0075)))
+
+
+@source("hits", "blade on blade: the bite, both of them ringing in their own pitches, chattering apart, and a slide if they stay in touch", ("Clang", "Chink, clink", "Ding", "Cutlery, silverware", "Scrape", "Ping", "Glass"), 1.6, size=(0.3, 12), hard=(0, 1), ring=(0.1, 4), slide=(0, 1))
+def clash(n, rng, size=1.0, hard=0.8, ring=1.0, slide=0.35):
+    """Two edges meet for less than a tenth of a thousandth of a second, bend, spring apart and meet again two to six times while the arms
+    behind them still push. Hands on the grips take the deep notes out quickly; what is left is bright, rough and in no key."""
+    pair, out = _swords(size), np.zeros((n, 2))
+    hits, t, g = [], 0.0, 1.0
+    for _ in range(int(rng.integers(3, 7))):
+        hits.append((t, bodies.push(rng, (0.00005 + 0.00022 * (1 - hard)) * rng.uniform(0.8, 1.6) * size ** 0.3, 0.7), g))
+        t += rng.uniform(0.005, 0.021) * size ** 0.3
+        g *= rng.uniform(0.35, 0.75)
+    k = min(n, samples(3.0 * ring))
+    for i, b in enumerate(pair):
+        x = bodies.ring(b, "steel", k, [(a, int(rng.integers(len(b.spots))), f, q) for a, f, q in hits], 0.6 / ring, 1.0 / ring, 3e-4)
+        out[:k] += (1.0 if i else 0.85) * even(x if i else x[:, ::-1])
+    c = np.zeros(n)
+    for a, f, q in hits:  # the notch each edge cuts into the other
+        place(c, bodies.click(0.3 * size, 0.02, "steel", f, samples(0.01)), a, q)
+        m = samples(0.012)
+        place(c, 0.5 * np.abs(c).max() * cut(noise(m, rng), "band", 5200, 0.4) * np.exp(-times(m) / 0.0022), a, q)
+    out = even(out) + (0.1 + 0.15 * hard) * even(c)[:, None]
+    if slide:
+        long = min(n, samples(0.34 * size ** 0.3))
+        out[:long] += 0.9 * slide * even(edges(long, rng, size, 2.4, 0.5, 0.7) * np.minimum(1, times(long) / 0.02)[:, None] * np.exp(-times(long) / (0.1 * size ** 0.3))[:, None])
+    return out
+
+
+@source("hits", "two blades pressed together, or an edge dragged along steel: it grates, trembles and cries out where it sticks", ("Scrape", "Squeal", "Grind", "Clang", "Cutlery, silverware", "Filing (rasp)", "Scratch"), 1.4, True, size=(0.3, 12), speed=(0.05, 6), hard=(0, 1), rough=(0, 1))
+def edges(n, rng, size=1.0, speed=0.7, hard=0.6, rough=0.6):
+    """Every nick of one edge catches in the other: thousands of small hard pushes a second into both blades, in shudders, because two
+    people pushing are never still. Where the pressure is high it sticks and one of the blade's own notes cries out."""
+    pair = _swords(size)
+    shudder = np.exp(np.clip((0.5 + 0.9 * rough) * air.gusts(n, rng, 5, 90) - 0.2, -4, 1.4))
+    rate = np.clip(4200 * speed ** 0.7 * shudder, 0, 14000)
+    f = (rng.random(n) < rate / RATE) * np.minimum((1 - rng.random(n)) ** (-1 / 1.9), 12) * rng.choice((-1.0, 1.0), n) * shudder ** 0.5
+    f = np.convolve(f, (0.4, 1.0, 0.4))[:n]
+    out = even(bodies.through(f, pair[0], "steel", int(rng.integers(len(pair[0].spots))), 9.0, 0.6)) + 0.8 * even(bodies.through(f, pair[1], "steel", int(rng.integers(len(pair[1].spots))), 9.0, 0.6))[:, ::-1]
+    raw = cut(cut(f, "high", 2200), "low", 12000)
+    out = even(out) + 0.55 * even(raw)[:, None]
+    if hard > 0.2:
+        notes = [h for h in pair[1].hz if 1300 < h * 1.0 < 5200][:6] or [2400.0]
+        cry, u = np.zeros((n, 2)), 0.0
+        while u < n / RATE:
+            m = min(samples(rng.uniform(0.05, 0.3)), n - samples(u))
+            if m > 200 and rng.random() < 0.25 + 0.5 * hard:
+                h = float(notes[int(rng.integers(len(notes)))]) * np.exp(0.02 * wander(m, rng, 25) + 0.012 * wander(m, rng, 900))
+                p = np.cumsum(h) / RATE
+                w = np.sin(TAU * p) + 0.5 * np.sin(2 * TAU * p + 1) + 0.35 * np.sin(3 * TAU * p + 2)
+                place(cry, w * np.sin(np.pi * np.linspace(0, 1, m)) ** 0.7 * np.exp(1.1 * air.gusts(m, rng, 30, 2500) - 0.5), u, rng.uniform(0.3, 1), rng.uniform(-0.4, 0.4))
+            u += max(m / RATE, 0.01) + rng.exponential(0.07)
+        if np.abs(cry).max() > 0:
+            out = out + 0.24 * hard * even(cry)
+    return out
+
+
+@source("air", "a string, a wire, a thread: plucked, pulled tight until it groans, or snapping", ("Plucked string instrument", "Zing", "Boing", "Twang", "Whip", "Guitar", "Creak", "Sitar"), 1.0, how=["pluck", "pull", "snap"], pitch=(30, 4000), turn=(-2, 4), size=(0.2, 8), ring=(0.05, 5), hard=(0, 1))
+def wire(n, rng, how="pluck", pitch=320, turn=0.0, size=1.0, ring=1.0, hard=0.6):
+    """A real string: every partial a little sharper than the last because the wire is stiff, silent where the finger held it, gone from
+    the top down. A string alone is nearly mute; what you hear is the thing it is tied to."""
+    board = _board()
+
+    def string(m, hz, spot, bright, last):
+        k = np.arange(1, min(48, int(19000 / hz)) + 1)
+        f = hz * k * np.sqrt(1 + 0.0011 * k ** 2) * (1 + 0.004 * rng.standard_normal(len(k)))
+        a = np.sin(np.pi * k * spot) / k ** (1.5 - 0.9 * bright)
+        r = last * (hz / 300) ** -0.35 / (1 + (k / 7) ** 1.3)
+        amps = np.concatenate([a, 0.6 * a])[:, None] * np.stack([rng.uniform(0.5, 1, 2 * len(k)), rng.uniform(0.5, 1, 2 * len(k))], 1) * np.exp(1j * rng.uniform(0, TAU, 2 * len(k)))[:, None]
+        return bodies._sing(amps, np.concatenate([-1 / r + 1j * TAU * f, -1.6 / r + 1j * TAU * f * rng.uniform(1.001, 1.004)]), m)  # it swings up and down and side to side, not quite in step
+    out = np.zeros((n, 2))
+    if how == "pull":  # the fibres slip one after another, each slip a tiny pluck at the pitch of that moment, quicker and higher as it tightens
+        u = np.sort(rng.beta(1.7, 0.8, int(min(140, 60 * n / RATE * size ** 0.3 + 12))))
+        for q in u:
+            m = min(samples(0.16), n - samples(q * n / RATE))
+            if m > 64:
+                place(out, string(m, pitch * 2 ** (turn * q ** 1.5) * (1, 1.27, 1.61, 0.83)[int(rng.integers(4))] * rng.uniform(0.96, 1.04), rng.uniform(0.05, 0.45), 0.8, 0.045 * ring), q * n / RATE, rng.lognormal(-0.4, 0.7) * (0.25 + q ** 2))
+        dry = breakage.cracks(n, rng, u * n / RATE, 0.12 + 0.5 * rng.random(len(u)) ** 3, "bamboo", 0.05 * size ** 0.5, 2.5)
+        slip = air.living(n, rng, lambda c, t: (t / max(n / RATE, 1e-6)) ** 1.5 * (c / 2600) ** 1.2 / (1 + (c / 3600) ** 3), 1.2, 0.7, 300, 8)
+        out = 0.6 * even(out) + 0.6 * even(dry) + 0.4 * even(slip)
+    else:
+        broke = how == "snap"
+        x = string(n, pitch * (0.9 if broke else 1.0), rng.uniform(0.07, 0.2), 0.35 + 0.6 * hard, (0.07 if broke else 0.42) * ring)
+        bend = np.cumsum(2 ** ((1.6 if broke else 0.05 * hard) * np.exp(-times(n) / (0.045 if broke else 0.03)) + turn * times(n) / max(n / RATE, 1e-6)))
+        x = np.stack([np.interp(bend - bend[0], np.arange(n), x[:, c], right=0) for c in (0, 1)], 1)
+        m = samples(0.006)
+        nail = cut(noise(m, rng), "band", 3800, 0.5) * np.exp(-times(m) / 0.0009)
+        out = even(x)
+        place(out, 0.5 * np.abs(out).max() * nail / max(np.abs(nail).max(), 1e-9), 0, hard)
+        if broke:  # the load lets go at once: a whip crack, and the loose ends flail
+            c = np.zeros((n, 2))
+            for q in range(3):
+                place(c, air.n_wave(rng.uniform(0.00012, 0.0004) * size ** 0.4), 0.0 if not q else rng.uniform(0.008, 0.05) * q, 0.45 ** q, rng.uniform(-0.6, 0.6))
+            out = 0.7 * out + 0.8 * even(c) + 0.14 * even(flesh.flutter(n, rng, 0.08, 2.2, 0.3 * size, 0.9) * np.exp(-times(n) / 0.12)[:, None])
+    held = bodies.through(out.mean(1), board, "wood", int(rng.integers(len(board.spots))), 2.0, 0.25)
+    return even(out) + 0.6 * even(held)
+
+
+@lru_cache(1)
+def _board() -> bodies.Body:
+    return bodies.plate(0.62, 0.34, 0.006, "wood", orders=(12, 9), keep=90)
+
+
 @source("hits", "a shockwave rolling outward: a wall of air that opens and passes", ("Boom", "Explosion", "Whoosh, swoosh, swish", "Thunder", "Wind"), 2.0, size=(0.2, 10), bright=(0, 1))
 def shockwave(n, rng, size=3.0, bright=0.4):
     s = size ** 0.5
@@ -387,15 +493,15 @@ def _stuff(material: str) -> str:
 FLOOR = {"wood": "wood", "metal": "concrete", "steel": "concrete", "armor": "concrete", "dirt": "dirt", "mud": "dirt", "sand": "dirt", "snow": "dirt", "ice": "ice"}
 
 
-SLIDE = 0.35  # how much of a rockfall is grit running, next to stones landing
+SLIDE = 0.2  # how much of a rockfall is grit running, next to stones landing
 
 
 def _thrown(n, rng, material, size, count, power, late=0.03, height=0.5, drop=False, ring=1.0, weight=1.0, near=3.0):
     stuff = _stuff(material)
     big = {"glass": 0.14, "crystal": 0.12, "ice": 0.3, "metal": 0.35, "steel": 0.35, "armor": 0.35, "bone": 0.16, "plastic": 0.15}.get(material, 0.42) * size ** 0.5
-    d = breakage.sizes(rng, int(count), 0.02 if stuff not in ("glass", "crystal") else 0.007, big, 1.7)
+    d = breakage.sizes(rng, int(count), 0.02 if stuff not in ("glass", "crystal") else 0.007, big, 1.3)
     h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], n / RATE - 0.05, power, height=height, start=late, near=near, drop=drop, wide=0.6 + 0.25 * size ** 0.5)
-    return breakage.patter(n, rng, h, d, stuff, FLOOR.get(material, "stone"), near, 1.6 / ring, None, weight)
+    return breakage.patter(n, rng, h, d, stuff, FLOOR.get(material, "stone"), near, (7.0 if stuff in ("metal", "steel", "armor") else 1.6) / ring, None, weight)  # loose metal on a floor lies dead: it clatters, it does not chime
 
 
 @source("breaking", "something brittle bursts and its pieces rain down", ("Shatter", "Glass", "Breaking", "Smash, crash", "Chink, clink", "Crushing"), 1.8, material=["glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic"], size=(0.2, 10), count=(5, 1500), hard=(0, 1), ring=(0.1, 4))
@@ -414,7 +520,7 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
     """Every piece is thrown, falls, bounces and comes to rest; rate, if given, is how many come loose each second."""
     secs, s = n / RATE, size ** 0.5
     if rate is None:
-        x = _thrown(n, rng, material, size, min(600, 130 * s), 2.5 + 3 * hard, 0.12 * s, 0.6 * s)
+        x = _thrown(n, rng, material, size, min(400, 65 * s), 2.5 + 3 * hard, 0.12 * s, 0.6 * s)
     else:
         x, stuff = np.zeros((n, 2)), _stuff(material)
         when = scatter(rng, secs, rate if isinstance(rate, (list, tuple)) else [[0, rate], [secs, rate]])[:1500]
@@ -423,7 +529,7 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
         d = breakage.sizes(rng, len(when), 0.014, 0.4 * s)
         rush = np.sort(rng.choice(when, len(when)))  # some moments get many, some none: it lets go in rushes
         h = breakage.fall(rng, d, bodies.STUFF[stuff]["rho"], secs, 1.2 + 1.5 * hard, height=0.25 * s, start=0.0001, drop=False)
-        x = breakage.patter(n, rng, h._replace(at=h.at + rush[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"))
+        x = breakage.patter(n, rng, h._replace(at=h.at + rush[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"), damp=7.0 if stuff in ("metal", "steel", "armor") else 1.6)
     if material in ("stone", "concrete", "dirt"):  # and the grit that runs after them
         e = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.07)), 0))
         x = even(x) + SLIDE * even(breakage.grind(n, rng, "stone", 0.3 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))
