@@ -180,7 +180,7 @@ class Whole(Over):
                 T = np.asarray(mesh[2], int).ravel()
                 if mesh.picture:  # corner by corner already, and it needs no search for its hard edges
                     self.meshes_gl[key] = self._make(np.hstack([mesh[0], mesh[1], mesh.uv, np.zeros((len(T), 1)), np.ones((len(T), 3))]).astype(np.float32))
-                    self.put(key, cf, 1.0, (1, 1, 1), em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0), skin=mesh.picture)
+                    self.put(key, cf, 1.0, mesh.tint, em, MATERIAL.get(MADE.get(made, "SmoothPlastic"), 0), skin=mesh.picture)
                     continue
                 self.meshes_gl[key] = self._make(np.hstack([mesh[0][T], mesh[1][T], np.zeros((len(T), 2))]).astype(np.float32))
                 self.kept[key] = mesh

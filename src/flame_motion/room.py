@@ -303,7 +303,7 @@ def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side
         room = None
     out = []
     for t in ts:
-        t = max(0.0, min(s.seconds - 1e-3, t))
+        t = max(0.0, min(s.seconds - 1e-3, s.to_shot(round(s.to_film(t) * 24) / 24)))  # a picture that is in the film, not one between two
         a = picture(room, f, s, t, cam=shaken(f, s)(t) if over else None, over=over, size=(w, h), before=shaken(f, s)(t - 1 / 24) if over and t > 0.03 else None) if room or over else look.snapshot(f, s, t, w, h)
         b = look.snapshot(f, s, t, w, h, cam=_beside(s, t), props=False, stage="day") if side else None
         out.append((t, a, b))

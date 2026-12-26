@@ -474,6 +474,19 @@ def _placed(shot, h: dict, S: _Set) -> dict:
     return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 
+def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> bool:
+    """Whether a thread passes right in front of the camera, or the camera through the thread, while it is there."""
+    for t in np.arange(start, stop, 1 / 24):
+        c, _ = shot.fight.camera(shot, float(t))
+        a, b = ends(float(t))
+        d = b - a
+        x = float(np.clip((c.p - a) @ d / max(float(d @ d), 1e-9), 0, 1))
+        way = a + d * x - c.p
+        if np.linalg.norm(way) < near and way @ -c.r[:, 2] > -1.0:
+            return True
+    return False
+
+
 def _lines(shot) -> list[dict]:
     """What happens to threads, ropes and chains: shot out, cut, set on fire."""
     out = []
@@ -481,6 +494,8 @@ def _lines(shot) -> list[dict]:
         ends = lambda t: (np.asarray(shot.where(q["a"], shot.drawing(t)), float), np.asarray(shot.where(q["b"], shot.drawing(t)), float))
         base = {"with": "line", "color": q["color"], "normal": [0, 1, 0]}
         start, stop = max(0.0, q["at"]), min(shot.seconds, q["until"], 1e9 if q["cut"] is None else q["cut"] + 0.6, 1e9 if q["fire"] is None else q["fire"] + q["burns"])
+        if stop - start > 0.02 and _in_the_lens(shot, ends, start, stop):
+            continue  # as thick as a tree trunk from there, and all it does is hide what happens
         if stop - start > 0.02:
             ts = sorted({start, stop, *(float(t) for t in shot.ts if start < t < stop)})
             path = [(round(t, 4), *map(_v, ends(t))) for t in ts]
@@ -530,8 +545,9 @@ def _burns(shot, a, what: str, t: float, end: float, power: float) -> list[dict]
             out.append({"kind": "burn", "t": path[0][0], "until": round(min(end, path[-1][0] + 1 / 24), 4), "who": a.who.id, "with": what, "at": _v(P[len(P) // 2]), "way": [0, 1, 0], "normal": [0, 1, 0], "speed": round(far / T, 1), "power": power, "burning": power, "path": list(path)})
         path.clear()
 
-    for k in range(math.ceil(t * 24 - 1e-6), math.ceil(end * 24 - 1e-6)):
-        now = k / 24
+    # every picture of the film, also where time stands still or runs slowly, and every new drawing: else the fire is a drawing behind the blade
+    seen = {round(shot.to_shot(k / 24), 4) for k in range(math.ceil(shot.length * 24))} | {round(x, 4) for x in shot.ts}
+    for now in sorted(x for x in seen if t - 1e-6 <= x < end - 1e-6):
         i = shot.drawing(now)
         q = None if any(x <= now + 1e-6 < y for x, y in a.gone) else _tip(a, shot.frames(a, i), what, now)
         if q is None:

@@ -257,6 +257,9 @@ def clear_blades(shot) -> None:
                     r = np.abs((flat - B[j].p) @ B[j].r) - HALF[AT[j]] - 0.05
                     cost[i] += (55 if j == "Neck" else 30) * np.minimum(1.0, (r.max(1) < 0).reshape(len(TURNS), -1).sum(1) / 2.0)
             held = max([0.0] + [q["weight"] for q in a.touches if q["aim"] is not None and q["at"] - 0.03 <= t <= q["at"] + q["hold"] + 0.03])
+            if any(x <= t <= y for x, y in a.firm):
+                cost[i] = np.abs(TURNS) * 9.0
+                continue
             cost[i] += np.abs(TURNS) * (0.42 + 0.5 * held + (0.3 if hits else 0.0))
             turns[-1] = look
         if cost[:, 0].max() < 8:

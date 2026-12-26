@@ -272,31 +272,62 @@ def _split(s, m, c):
         path = _arc((p[0] + math.cos(a) * 0.7, p[1], p[2] + math.sin(a) * 0.4), (math.cos(a) * go, up, math.sin(a) * go), 0.8, floor)
         if len(path) > 2 and s.seconds - t > path[-1][0] + 0.1:
             e.trail(t + 0.02 * (i % 4), path, 0.7, 0.30 + 0.26 * r.random(), 0.26)
-    left = s.seconds - t - 0.62
+    left = s.seconds - t - 0.5
     if left > 0.3:
-        s.lake(t + 0.6, left, (p[0], floor, p[2]), 6.5, "blood", 0.8, min(1.4, left * 0.6), rings=3)
+        _puddle(s, t + 0.5, left, (p[0], floor, p[2]), 6.0, min(2.2, left * 0.9))
     _unlit(s, n)
+
+
+PUDDLE = """
+// What ran out of somebody and lies on the ground, seen from above: tongues that crept into every dip, a dark thin rim, a thick middle, a broken wet light on it.
+uniform float many; // = 5.0
+vec4 paint(vec2 uv, vec2 p){
+  vec2 w=vec2(fbm(p*1.5+3.),fbm(p*1.5+11.)); vec2 q=p+w*.34; float r=length(q*vec2(1.,1.18)), an=atan(q.y,q.x);
+  float reach=.50+.20*noise(vec2(cos(an),sin(an))*1.5+SEED)+.17*noise(vec2(cos(an),sin(an))*many*.8+SEED*2.); float depth=reach-r;
+  for(int i=0;i<7;i++){ float f=float(i); float a=TAU*hash(f*3.7); vec2 c=vec2(cos(a),sin(a))*(reach*.55+.30+.12*hash(f*5.1)); depth=max(depth,(.022+.05*hash(f*9.3))-length((p-c)*vec2(1.,1.3))); }
+  float thick=smoothstep(0.,.20,depth); float x=mix(.10,.22,thick); x+=.05*fbm(p*4.);
+  float wet=ridged(p*1.6+w,0.,3)+.35*(p.y-p.x); x=mix(x,.36,smoothstep(.98,1.06,wet)*thick); x=mix(x,.62,smoothstep(1.16,1.19,wet)*thick);
+  return vec4(ramp(clamp(x,.02,1.)),smoothstep(0.,.012,depth)*mix(.82,.97,thick)); }
+"""
+
+
+def _puddle(s, t: float, seconds: float, at, size: float, grow: float) -> None:
+    """Blood on the ground: uneven, dark, and it creeps outward for `grow` seconds. It lies there to the end."""
+    for i, (k, x, z, late) in enumerate(((1.0, 0.0, 0.0, 0.0), (0.66, 0.36, 0.20, 0.25), (0.52, -0.34, -0.26, 0.45))):
+        T = seconds - late
+        if T < 0.25:
+            continue
+        w, g = size * k, min(max(grow - late, 0.05), T)
+        s.add("card", t + late, T, (round(at[0] + x * size, 3), round(at[1] + 0.05 + 0.012 * i, 3), round(at[2] + z * size, 3)), "puddle", asset=s.paint(PUDDLE, 1024, "blood", seed=5 + 6 * i), blend="alpha", rotation=[0, 70 * i, 0],
+              size=[[0, [w * 0.10] * 2, "ease-out"], [round(g * 0.4, 3), [w * 0.62] * 2, "ease-out"], [round(g, 3), [w] * 2], [T, [w * 1.02] * 2]] if g > 0.1 else [[0, [w] * 2], [T, [w * 1.05] * 2]], opacity=[[0, 1], [T, 1]], brightness=0.75, importance=7)
 
 
 def _pool(s, m, c):
     """What ran out of somebody before the cut to this picture: it lies there and still spreads a little."""
-    s.lake(m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], "blood", 0.8, 0.05, rings=3)
+    _puddle(s, m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], 0.05)
 
 
 def _ashes(s, m, c):
     """Somebody who has lost burns away: tongues of fire run up every part of them, then glowing flakes keep the shape of the body for a moment and the
-    wind takes them. `body` = where its parts are; who it is has to be gone from the picture a moment later (Flame Motion does that)."""
-    t, p, k = m["t"], m["at"], m["power"]
+    wind takes them. `body` = where its parts are, `over` = how many seconds it takes until nothing is left of them (Flame Motion lets them char and crumble meanwhile)."""
+    t, p, k, over = m["t"], m["at"], m["power"], m.get("over", 0.0)
     q = s.palette(c["fire"] if m.get("burning") else c["hit"])
     body, art, T = m.get("body") or [p], s._licks(c["fire"] if m.get("burning") else c["hit"], 4, True), min(2.6, max(0.6, s.seconds - t - 0.05))
     n = len(body)
     s.glow(t - 0.04, 0.55, p, 11 * k, q.main, 1.2, 0.8, behind=1.5)
     for i, b in enumerate(body):
-        s.add("burst", t - 0.05, None, tuple(b), "ashes-fire", asset=art, count=max(3, round(42 * k / n)), lifetimeSeconds=[0.22, 0.62], speed=[1, 7], spreadDegrees=[70, 70], acceleration=[0, 16, 0], drag=1.6, space="world", emitter={"shape": "Box", "size": [1.0, 1.1, 1.0]},
-              size=[[0, 0.7 * k], [0.3, 1.5 * k], [1, 0.3 * k]], squash=0.6, rotationDegrees=[-40, 40], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.4, lightEmission=0.4, lightInfluence=0, zOffset=0.6, importance=8)
+        def thrown(at, name, count, **look):  # all at once, or as long as they go on crumbling
+            if over > 0.1 and s.seconds - at > 0.15:
+                L = min(over, s.seconds - at - 0.05)
+                s.add("stream", at, L, tuple(b), name, rate=max(4, round(count / L)), space="world", **look)
+            else:
+                s.add("burst", at, None, tuple(b), name, count=count, space="world", **look)
+        if m.get("burning"):
+            thrown(t - 0.05 - 0.25 * over, "ashes-fire", max(3, round(42 * k / n * (1.6 if over > 0.1 else 1))), asset=art, lifetimeSeconds=[0.22, 0.62], speed=[1, 7], spreadDegrees=[70, 70], acceleration=[0, 16, 0], drag=1.6, emitter={"shape": "Box", "size": [1.0, 1.1, 1.0]},
+                   size=[[0, 0.7 * k], [0.3, 1.5 * k], [1, 0.3 * k]], squash=0.6, rotationDegrees=[-40, 40], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.4, lightEmission=0.4, lightInfluence=0, zOffset=0.6, importance=8)
         for color, many, light, big in (([[0, "#FFFFFF"], [0.15, q.hot], [0.6, q.main], [1, q.dark]], 420, 3.4, 0.34), ([[0, q.main], [0.2, "#4A3A38"], [1, "#1A1416"]], 320, 1.0, 0.42)):
-            s.add("burst", t, None, tuple(b), "ashes-flakes", asset=s.fleck_art, count=max(6, min(110, round(many * k / n))), lifetimeSeconds=[T * 0.45, T], speed=[0.2, 2.6], spreadDegrees=[180, 180], acceleration=[2.4, 3.4, 0.8], drag=0.5, space="world", emitter={"shape": "Box", "size": [1.1, 1.4, 1.0]},
-                  size=[[0, big], [0.7, big * 0.7], [1, 0]], opacity=[[0, 1], [0.8, 0.9], [1, 0]], color=color, brightness=light, lightEmission=1 if light > 1 else 0, lightInfluence=0 if light > 1 else 0.6, importance=8 if light > 1 else 5, rotationDegrees=[0, 360], rotationSpeed=[-160, 160])
+            thrown(t, "ashes-flakes", max(6, min(110, round(many * k / n))), asset=s.fleck_art, lifetimeSeconds=[T * 0.45, T], speed=[0.2, 2.6], spreadDegrees=[180, 180], acceleration=[2.4, 3.4, 0.8], drag=0.5, emitter={"shape": "Box", "size": [1.1, 1.4, 1.0]},
+                   size=[[0, big], [0.7, big * 0.7], [1, 0]], opacity=[[0, 1], [0.8, 0.9], [1, 0]], color=color, brightness=light, lightEmission=1 if light > 1 else 0, lightInfluence=0 if light > 1 else 0.6, importance=8 if light > 1 else 5, rotationDegrees=[0, 360], rotationSpeed=[-160, 160])
     s.light(t, min(T, 1.2), p, 4.5 * k, 24, q.main)
 
 

@@ -82,6 +82,8 @@ class Act(Move):
         self.gone: list[tuple] = []  # stretches in which this one is not on screen at all
         self.moods: list[tuple] = []
         self.lost: list[tuple] = []  # clothes that have come off
+        self.firm: list[tuple] = []  # stretches in which the weapon stays exactly as it is posed, also where it hides something: (from, until)
+        self.eaten: tuple | None = None  # the fire takes them: (from when on, how many seconds)
         self.halves: dict | None = None  # cut in two: when, when it opens, to which side the upper half falls
         self.whole: dict = {}  # and the pose they would have in one piece, by drawing
         self.drops: list[tuple] = []  # what the hand lets go: when, what, with what push
@@ -269,9 +271,17 @@ class Act(Move):
         """Not on screen between two times."""
         self.gone.append((self.time(at), until))
 
+    def ashes(self, at, seconds: float = 1.1, power: float = 1.3, burning: float = 1.2) -> None:
+        """The fire takes somebody, whole or in two halves: they turn black, holes with glowing rims eat through them, what comes off flies away as flakes, and after
+        `seconds` nobody is there any more. burning=0: no fire, they only crumble. For the end of a fight."""
+        t = self.time(at)
+        self.eaten = (t, seconds)
+        self.shot.mark("ashes", t + 0.30 * seconds, who=self.who.id, where=(self, "chest"), power=power, over=round(0.6 * seconds, 3), **({"burning": burning} if burning else {}))
+        self.gone.append((t + seconds, 1e9))
+
     def split(self, at, opens: float = 0.35, to: str = "right", power: float = 1.6) -> None:
-        """Cut in two at the waist: a dark red seam runs round the body at `at`, `opens` seconds later the upper half slips off to their `to` side ("right" or "left"), tips
-        over and falls, and the lower half goes down the other way. The faces of the cut are dark red and it bleeds; f.blood = False leaves the blood out. Nobody puts
+        """Cut in two at the waist: a dark red seam runs round the body at `at`, `opens` seconds later the upper half slips off to their `to` side ("right" or "left"), falls
+        and lands on its back, the knees of the lower half give way and it falls forward. The faces of the cut are dark red and it bleeds; f.blood = False leaves the blood out. Nobody puts
         them together again: they lie there in the shots that follow, until they burn to ashes or the camera looks away."""
         t = self.time(at)
         self.halves = {"t": t, "opens": self.time(t + opens), "side": -1 if to == "left" else 1}

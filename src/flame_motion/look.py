@@ -441,9 +441,11 @@ def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
             P = {j: CF(f.p + go, f.r) for j, f in P.items()}
         rows = lambda P: dressed(P, a.who.look, mood, *a.held(t), {tag for q, tag in a.lost if q <= t + 1e-6}, _wind(shot, a, i, t))
         if i in a.whole:  # cut in two: drawn as if they were whole, then each half where it has got to
-            yield from split.shapes(rows(a.whole[i][0]), *a.whole[i])
+            seen = split.shapes(rows(a.whole[i][0]), *a.whole[i])
         else:
-            yield from rows(P)
+            seen = rows(P)
+        now_ = t if now is None else now
+        yield from split.eaten(seen, min(1.0, (now_ - a.eaten[0]) / a.eaten[1])) if a.eaten and now_ > a.eaten[0] else seen
         for weapon, until, at in a.who.carried:
             if number < until or number == until and t < at - 1e-6:
                 yield from carried_shapes(P, weapon)
@@ -487,6 +489,9 @@ def line_shapes(shot, q: dict, i: int, t: float):
 
 def thing_shapes(q: dict, t: float):
     """Something that moves by itself: a weapon by name, or blocks of its own."""
+    if q.get("eaten") and t > q["eaten"][0]:  # it sits on somebody the fire takes
+        yield from split.eaten(thing_shapes({**q, "eaten": None}, t), min(1.0, (t - q["eaten"][0]) / q["eaten"][1]))
+        return
     K = q["keys"]
     if not K[0][0] - 1e-6 <= t < K[-1][0] - 1e-6 and not q.get("stays"):
         return

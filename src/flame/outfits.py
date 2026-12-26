@@ -14,10 +14,10 @@ def _mesh(name, color, **k):
 
 
 def _sheath(c, a):
-    """A sword in its sheath, on the left hip."""
-    turn, at = (24, 6, 0), (-1.24, 0.02, 0.62)
-    return [_mesh("sword", c, joint="Root", offset=at, rotation=turn, material="SmoothPlastic"), {"joint": "Root", "size": (0.34, 0.34, 0.07), "offset": (-1.42, 0.72, -0.86), "rotation": turn, "color": a, "material": "Metal", "shape": "Cylinder", "tag": "hilt"},
-            _mesh("rod", mix(c, "#FFFFFF", 0.12), tag="hilt", joint="Root", size=(0.15, 0.20, 0.86), offset=(-1.47, 0.92, -1.28), rotation=turn)]
+    """A sword in its sheath, across the small of the back with its mouth at the left hip: behind the arms, so that a hanging arm never ends up in it."""
+    turn, at = (20, 74, 0), (0.15, 0.05, 0.92)
+    return [_mesh("sword", c, joint="Root", offset=at, rotation=turn, material="SmoothPlastic"), {"joint": "Root", "size": (0.34, 0.34, 0.07), "offset": (-1.34, 0.61, 0.49), "rotation": turn, "color": a, "material": "Metal", "shape": "Cylinder", "tag": "hilt"},
+            _mesh("rod", mix(c, "#FFFFFF", 0.12), tag="hilt", joint="Root", size=(0.15, 0.20, 0.86), offset=(-1.75, 0.77, 0.38), rotation=turn)]
 
 
 REACH = {"katana": 4.8, "greatsword": 6.0, "dagger": 1.75, "spear": 4.85, "scythe": 3.6, "staff": 3.8}  # from the fist to the tip

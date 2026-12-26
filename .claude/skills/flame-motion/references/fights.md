@@ -98,7 +98,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 | fire, light or ice breaks out of somebody | `s.mark("ignite", at, who="hero", power=1.5)`; from then on `f.arms` and every piece keep the blade burning |
 | the light of day goes and comes back | `s.day((0.4, 1), (1.0, 0))`: a tunnel, a cloud before the moon |
 | a door breaks | `s.breach(at)`, in a place that has doors |
-| the loser burns away to glowing flakes, for a fight with fire or magic | `s.mark("ashes", at, who="rival", where=(B, "chest"), power=1.3, burning=1)` and `B.hide(at + 0.05)` |
+| the loser burns away, whole or in two halves, for a fight with fire or magic | `B.ashes(at, seconds=1.1)`: they turn black, holes with glowing rims eat through them, flakes fly off, then nobody is there |
 | cut in two, when a blade goes right through | `B.split(at, opens=0.35, to="right")`: a dark red seam, a pause, then the upper half slips off to that side, the lower half goes down the other way, blood and a pool. Works on every avatar, because the clip moves the waist joint. Let the camera stand in front of B; `to` = away from the camera shows the cut. `f.finish` with a long blade does it by itself |
 | wounds and blood | every `s.mark("hit", ..., way="cut")` and every `s.cut(...)` that lands leaves a dark red gash that stays, and blood. `f.blood = False` leaves out all of it, and nobody is cut in two by the pieces |
 | one drawn picture on the cut that decides | `s.mark("sever", at, who="hero", on="rival", where=(B, "throat"), power=2)` |
