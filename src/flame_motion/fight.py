@@ -375,7 +375,10 @@ class Shot:
         self.without: set[str] = set()
         self.link: tuple | None = None  # between which two shots this one stands, when nobody wrote it (cuts.py)
         self.hold = 0.0
+        self.movers: list[str] = []
+        self.solved = False
         self.jumps: list[float] = []  # when the camera cuts inside the shot
+        self.plain = False  # the cut before it stays a cut
         self.fresh = False  # another time or place than the shot before: nothing goes on from there
         self.piece: str | None = None  # the finished piece this shot comes from (`flame motion beats`)
         self.free: tuple | None = (30.0, 14.0)  # how far the camera may be turned (sideways, up) until the faces and the blows can be seen
@@ -640,9 +643,20 @@ class Shot:
         self.lines = rows
 
     def solve(self) -> None:
-        from . import stage
+        """Where everybody is in every drawing. What has been worked out before comes out of a drawer (kept.py)."""
+        from . import kept
+        if self.solved:
+            return
+        self.solved = True
         self.leftovers()
         self._frayed()
+        was = kept.before(self)
+        if not kept.get(self, was):
+            self._solve()
+            kept.put(self, was)
+
+    def _solve(self) -> None:
+        from . import stage
         ts, warp = self.drawings(), self.warp()
         self.ts = ts
         for a in self.acts.values():
@@ -1018,15 +1032,15 @@ class Fight:
         k = float(min(1.0, np.min(k)))
         return at + d * k, min(100.0, 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) / max(k, 0.05))))
 
-    def shot(self, seconds: float, name: str = "", on: float | None = None, fresh: bool = False) -> Shot:
+    def shot(self, seconds: float, name: str = "", on: float | None = None, fresh: bool = False, plain: bool = False) -> Shot:
         """The next shot. `on` is how many drawings a second its bodies get: 12 is anime, 24 for a fast turn, 0 for as many as the screen shows.
         It goes on where the last one stopped: whoever has to be somewhere else, or up from the floor, is seen getting there first, in a short shot that is put in
-        between by itself. fresh=True is a real cut to another time or place."""
+        between by itself. fresh=True is a real cut to another time or place, plain=True leaves only this one cut as it is."""
         on = self.on if on is None else on
         s = Shot(self, round(seconds * 24) / 24, name or f"shot-{len(self.shots) + 1}", on)
         s.start = round(sum(q.length for q in self.shots), 6)
         s.without |= self.gone
-        s.fresh = fresh
+        s.fresh, s.plain = fresh, plain
         if self.shots and (was := self.shots[-1].sun(1e9)) < 1.0:  # a tunnel goes on after the cut
             s.day((0.0, was))
         self.shots.append(s)

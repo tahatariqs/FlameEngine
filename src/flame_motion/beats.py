@@ -931,7 +931,7 @@ def disarm(f: Fight, a, b) -> list[Shot]:
 @beat("somebody on the ropes finds something on the floor, flips it up with the toe and catches it in time to stop the next blow. a picks up, b attacks")
 def snatch(f: Fight, a, b, weapon: str = "rod") -> list[Shot]:
     _pick(WEAPONS, weapon, "weapon")
-    s = f.shot(0.8, "something on the floor")
+    s = f.shot(0.8, "something on the floor", plain=True)
     A, B = _pair(f, s, a, b, 15.0, weapon=(False, None), stance=("tired", _ready(b)))
     L = Lens(s, A, B)
     p = np.array(A.at(0.0))
@@ -1121,7 +1121,7 @@ def breath(f: Fight, a, b, gap: float = 13.0) -> list[Shot]:
 def charge_in(f: Fight, a, b, gap: float = 46.0) -> list[Shot]:
     out = []
     for i, (x, y, seconds) in enumerate(((a, b, 0.62), (b, a, 0.62))):
-        s = f.shot(seconds, "run")
+        s = f.shot(seconds, "run", plain=f.shots[-1].name == "run" if f.shots else False)
         P, Q = _pair(f, s, a, b, gap - 10 * i, stance=(_ready(a), _ready(b)))
         me, to = (P, Q) if x is a else (Q, P)
         p, q = np.array(me.at(0)), np.array(to.at(0))
@@ -1133,7 +1133,7 @@ def charge_in(f: Fight, a, b, gap: float = 46.0) -> list[Shot]:
         else:
             L.cam((0, (me, 3.6, 1.4, 7.6), (me, 0, 2.7, 0.4), 50, -6), (seconds, (me, 2.6, 1.8, 6.2), (me, 0, 2.9, 0.4), 48, -8, "even"))
         out.append(s)
-    s = f.shot(0.7, "the two of them")
+    s = f.shot(0.7, "the two of them", plain=True)
     P, Q = _pair(f, s, a, b, 27.0, stance=(_ready(a), _ready(b)))
     p, q = np.array(P.at(0)), np.array(Q.at(0))
     u = (q - p) / 27.0

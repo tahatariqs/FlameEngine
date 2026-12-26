@@ -528,18 +528,29 @@ def scene(id: str, moments: list[dict], seconds: float, tail: float = 0.0, **k) 
     return s if s.layers else None
 
 
+OWN = {"thread", "string", "burn", "impact", "sever", "steam", "swing"}  # belongs to one picture and ends with it
+LASTS = {"wall", "slam", "scar", "split", "pool"}  # is there until the end
+AFTER = 2.4  # seconds in which the rest is over
+
+
 def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prompt: str = "", tail: float = 0.6, view=None, **k) -> Scene:
-    """The effects of a film with cuts as one scene: `shots` = [(start, end, moments with seconds from the start of the film), ...]. At a cut
-    everything that is still in the air is gone, as in a film, and does not burn on in the next picture."""
+    """The effects of a film with cuts as one scene: `shots` = [(start, end, moments with seconds from the start of the film), ...]. What a blow has thrown up goes on
+    after a cut until it is over, and what it has broken or spilled lies there to the end. Only what belongs to a picture itself (threads, a burning blade, an impact frame)
+    ends with it. A fourth value True says that the next shot is another time or place: then nothing goes on in it."""
     total = shots[-1][1]
     s = Scene(id, seconds=total, world="void", caster=None, root=root, palette="#E8E2D8", title=title, prompt=prompt)
     s.view = view
     for i, (a, _, _) in enumerate(shots):
         s.mark(f"shot-{i + 1}", a)
-    for i, (_, b, moments) in enumerate(shots):
-        n, s.seconds = len(s.layers), min(total, b + tail)
-        answer(s, moments, **k)
-        for l in s.layers[n:] if b < total else ():
-            l["cutMarker"] = f"shot-{i + 2}"
+    for i, (_, b, moments, *more) in enumerate(shots):
+        fresh = bool(more and more[0])
+        for kinds, end, cut in ((lambda q: q in OWN, b + tail, True), (lambda q: q in LASTS, total, False), (lambda q: q not in OWN and q not in LASTS, b + (tail if fresh else AFTER), fresh)):
+            some = [m for m in moments if kinds(m["kind"])]
+            if not some:
+                continue
+            n, s.seconds = len(s.layers), min(total, end)
+            answer(s, some, **k)
+            for l in s.layers[n:] if b < total and cut else ():
+                l["cutMarker"] = f"shot-{i + 2}"
     s.seconds = total
     return s

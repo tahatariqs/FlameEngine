@@ -231,7 +231,7 @@ def run_through(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     out = []
 
     def leg(seconds: float, name: str):
-        s = f.shot(seconds, name)
+        s = f.shot(seconds, name, plain=not out)
         A, B = _pair(f, s, a, b, 40.0, stance=(None, None))
         B.hide(0.0)
         s.light((0, 0.85), (seconds, 0.85))

@@ -18,7 +18,7 @@ from flame.core import Diagnostic, FlameError
 from flame.motion import PART, R15
 from flame.xform import CF, euler_of, euler_yxz, look_at
 
-from . import solid
+from . import cuts, kept, solid
 from .camera import blind, buried
 from .fight import SPOTS, Act, Fight, Shot
 from .kit import WEAPONS
@@ -162,15 +162,12 @@ def _thing(q: dict) -> dict:
 
 def _work(script: str, k: int) -> dict:
     os.environ["LP_NUM_THREADS"] = "1"
-    from pathlib import Path
-
-    from . import fight
     from .moments import moments
-    f = fight.load(Path(script))
+    f = kept.load(script)
     s = f.shots[k]
     s.solve()
     found = moments(s)
-    return _slowed(s, {**piece(f, s), "found": found, "moments": found, "outside": _outside(f, s, found)})
+    return _slowed(s, {**piece(f, s), "jerks": cuts.jerks(s), "found": found, "moments": found, "outside": _outside(f, s, found)})
 
 
 def pieces(f: Fight, script: str) -> list[dict]:
@@ -181,6 +178,7 @@ def pieces(f: Fight, script: str) -> list[dict]:
     for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):  # one core each: many small matrices are slower on several
         os.environ.setdefault(v, "1")
     with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2)), mp_context=multiprocessing.get_context("spawn")) as pool:
+        kept.ready(pool, script, f, order)
         jobs = {k: pool.submit(_work, script, k) for k in order}
         return [jobs[k].result() for k in range(len(f.shots))]
 
@@ -236,7 +234,8 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
         def view(t):
             shot = next((q for q, e in zip(f.shots, ends) if t < e), f.shots[-1])
             return f.view(shot, max(0.0, t - shot.start))
-        s = whole(f.id, [(s.start, e, [shifted(s, m) for m in p["moments"]]) for s, e, p in zip(f.shots, ends, P)], root=root, view=view, title=f.title, prompt=f.about or f.title, colors=f.colors, styles=f.styles, elements=f.elements)
+        bled = {m["who"]: i for i, p in reversed(list(enumerate(P))) for m in p["moments"] if m["kind"] == "split"}
+        s = whole(f.id, [(s.start, e, [shifted(s, m) for m in p["moments"] if not (m["kind"] == "pool" and bled.get(m["who"], 1e9) < i)], i + 1 < len(f.shots) and f.shots[i + 1].fresh) for i, (s, e, p) in enumerate(zip(f.shots, ends, P))], root=root, view=view, title=f.title, prompt=f.about or f.title, colors=f.colors, styles=f.styles, elements=f.elements)
         d = s.data()
         d["preview"] = {"stage": "dusk", "bindings": {"root": {"position": [0, 0, 0]}}}
     else:
@@ -398,6 +397,8 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
     """What does not fit together, shot by shot. In a shot out of a finished piece only what is big enough to be seen is said: its hands reach half
     way on purpose and its blades graze, and a dozen such remarks would hide the one that matters."""
     out, small = [], 0
+    for n, code, what, fix in cuts.notes(f):
+        out.append(Diagnostic("info" if f.shots[n].piece else "warning", code, what, f"the cut before shot {n + 1}, {f.shots[n].name}", fix))
     for i, (s, p) in enumerate(zip(f.shots, P)):
         def say(code, what, fix, severity="warning", big=False):
             nonlocal small
@@ -411,6 +412,11 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
             say("too-far", f"At {at:g} s the {limb} of {who} stays {miss:g} studs short of what it reaches for.", "Stand them closer, or let one of them step in first.")
         for a, b, deep, at in p["through"]:
             say("goes-through", f"At {at:g} s {_limb(a)} is {deep:g} studs deep in {_limb(b)}.", "Give it another way (another block, hand or side), or more room between them.", big=deep > 0.6)
+        for at, who, code, what in p["jerks"]:
+            if code == "twitch":
+                say(code, f"{who}: the {_limb(what).strip()} flickers there and back from {at:g} s on.", "Two blocks pull at it: end one before the other begins, or give s.on = 24 to a fast stretch.", big=True)
+            else:
+                say(code, f"{who}: the whole body jumps at {at:g} s, {what}.", "Give the way there more time, or a leap (act.go with a height) that is seen.", big=True)
         if p["outside"]:
             say("out-of-picture", "The camera is not looking when it happens: " + ", ".join(" ".join(x for x in (who, kind) if x) + f" at {at:g} s" for at, kind, who in p["outside"]) + ".",
                 f"Take them along: s.follow({max(0.0, p['outside'][0][0] - 0.5):g}, {p['outside'][-1][0] + 0.2:g}, who=...), or a second s.film where it happens, or a new shot that shows it.")

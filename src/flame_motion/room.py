@@ -258,9 +258,9 @@ def shaken(f, shot):
 def _shots(script: str, numbers: list[int], folder: str, w: int, h: int, fps: int, fx: bool) -> list[dict]:
     """One worker: works out some shots, films each into its own piece, and gives back what happens in them."""
     os.environ["LP_NUM_THREADS"] = "1"
-    from . import fight
+    from . import kept
     from .moments import in_film
-    f = fight.load(Path(script))
+    f = kept.load(script)
     room, out = None, []
     for k in numbers:
         s = f.shots[k]
@@ -294,8 +294,8 @@ def _beside(shot, t: float):
 def _stills(script: str, k: int, times: list[float] | None, w: int, h: int, side: bool, most: int, fx: bool = False) -> list[tuple]:
     """One worker: (seconds, picture, picture from beside or None) of a shot. Without times: its drawings, evenly, at most so many."""
     os.environ["LP_NUM_THREADS"] = "1"
-    from . import fight, look
-    f = fight.load(Path(script))
+    from . import kept, look
+    f = kept.load(script)
     s = f.shots[k]
     s.solve()
     ts = times or [s.ts[round(i * (len(s.ts) - 1) / max(1, min(most, len(s.ts)) - 1))] for i in range(min(most, len(s.ts)))]
@@ -327,9 +327,10 @@ def boards(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 27
 
     from PIL import Image, ImageDraw
 
-    from . import fight, look
+    from . import fight, kept, look
     f = fight.load(Path(script))
     with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2, len(want))), mp_context=multiprocessing.get_context("spawn")) as pool:
+        kept.ready(pool, script, f, [k for k, _ in want])
         jobs = [(k, pool.submit(_stills, str(script), k, ts, w - 3, h - 3, side, most, fx)) for k, ts in want]
         rows = [(k, *q) for k, j in jobs for q in j.result()]
     per, H = min(per, len(rows)), h * (2 if side else 1)
@@ -362,7 +363,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
 
-    from . import fight
+    from . import fight, kept
     if not shutil.which("ffmpeg"):
         raise FlameError("ffmpeg is needed to make a film.", "missing-tool", fix="flame setup, or make pictures only: flame motion make ID --no-film")
     f = fight.load(Path(script))
@@ -372,6 +373,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
         with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
+            kept.ready(pool, script, f, ks)
             jobs = [pool.submit(_shots, str(script), [k], work, w, h, fps, fx) for k in ks]
             seen = sorted((m for j in jobs for m in j.result()), key=lambda m: m["t"])
         out.with_name(out.stem + ".moments.json").write_text(json.dumps({"fight": f.id, "place": f.where, "seconds": round(f.seconds, 4), "cuts": [round(s.start, 4) for s in f.shots], "moments": seen}, indent=0) + "\n", "utf-8")
