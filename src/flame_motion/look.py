@@ -549,9 +549,10 @@ def set_mesh(f, without=(), pieces: bool = False) -> tuple:
     k = tuple(sorted(without)), len(f.props), pieces
     if k not in keep:
         V, M, C, G = [], [], [], []
-        for (v, _, T, *_), cf, size, color, _, glow, tag in f.pieces if pieces else ():
+        for mesh, cf, size, color, _, glow, tag in f.pieces if pieces else ():
             if tag in without:
                 continue
+            v, _, T, *_ = avatar.block((1.0, 1.0, 1.0)) if isinstance(mesh, str) else mesh  # a plain beam goes by its name
             q = (cf.p + (np.asarray(v, float)[np.asarray(T, int).reshape(-1, 3)] * np.broadcast_to(np.asarray(size, float), (3,))) @ cf.r.T)
             V.append(q[:, (0, 1, 2, 2)])
             m = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])

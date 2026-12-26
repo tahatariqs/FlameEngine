@@ -113,3 +113,30 @@ def test_a_broken_door_holds_nobody_back():
     whole = len(walls(s)[0])
     s.breach(0.3)
     assert len(walls(s)[0]) == whole - 1
+
+
+def test_the_fire_leaves_nobody_behind():
+    f = Fight("gone", on=24)
+    a, b = f.fighter("red"), f.fighter("blue")
+    s = f.shot(2.0, "ashes")
+    A, B = s.put(a, (0, 0), 0), s.put(b, (0, 7), 180)
+    B.ashes(0.4, seconds=1.0)
+    f.solve()
+    from flame_motion.look import scene_shapes
+    whole = lambda t: [q for q in scene_shapes(s, s.drawing(t), t)]
+    size = lambda rows: sum(float(np.linalg.norm(np.cross(m[0][m[2]][:, 1] - m[0][m[2]][:, 0], m[0][m[2]][:, 2] - m[0][m[2]][:, 0]), axis=1).sum()) for _, m, *_ in rows if not isinstance(m, str))
+    before, black, half, after = (size(whole(t)) for t in (0.3, 0.6, 1.1, 1.5))
+    assert abs(black - before) < 0.02 * before and 0.55 * before < half < 0.97 * before and after < 0.55 * before
+    from flame_motion.moments import moments
+    m = next(m for m in moments(s) if m["kind"] == "ashes")
+    assert m["over"] == 0.6 and len(m["body"]) >= 14
+
+
+def test_a_seat_on_somebody_does_not_press_them_through_the_floor():
+    f = Fight("astride", on=24)
+    a, b = f.fighter("red", weapon="knife"), f.fighter("blue")
+    f.pounce(a, b)
+    s = next(s for s in f.shots if s.name == "beside the face")
+    s.solve()
+    B = s.acts["blue"]
+    assert min(_low(s.frames(B, i), ("Neck", "Waist", "Root")) for i in range(len(s.ts))) > -0.3
