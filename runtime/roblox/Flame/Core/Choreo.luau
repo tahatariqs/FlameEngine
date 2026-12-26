@@ -206,6 +206,15 @@ function Choreo.riverDrift(layer: any, k: number, age: number): Vector3
 	)
 end
 
+-- How wide a river is at a place laid at moment `born`: with a `tip` it runs out to a point where it stopped.
+function Choreo.riverTip(layer: any, born: number): number
+	if (layer.tip or 0) <= 0 then
+		return 1
+	end
+	local x = math.clamp((layer.stop - born) / layer.tip, 0, 1)
+	return 0.03 + 0.97 * x * (2 - x)
+end
+
 -- Which way a curve through the nodes first..last leaves node i, never longer than the shorter neighbour, so that it cannot loop.
 function Choreo.tangent(p: { Vector3 }, i: number, first: number, last: number): Vector3
 	if first == last then

@@ -42,7 +42,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
                                           "upperCells": (9, 1, 24), "lowerCells": (1, 1, 24)}, "Block"),
     **{k: ("mesh", "cpu", v[1], v[2]) for k, v in forms.RECIPES.items()},
     "split-solid": ("fracture", "cpu", forms.SOLIDS, "Block"),
-    "broken-mesh": ("fracture", "cpu", {"of": ("", None), "cells": (18, 2, 60)}, "Block"),
+    "broken-mesh": ("fracture", "cpu", {"of": ("", None), "cells": (18, 2, 60), "clean": (0, 0, 1)}, "Block"),
     "body-splash": ("liquid", "blender", {"layer": ("", None), "x": (0.0, -5000, 5000), "z": (0.0, -5000, 5000), "fromSeconds": (0.0, 0, 60), "seconds": (2.0, 0.2, 10), "width": (60.0, 2, 400), "breadth": (44.0, 2, 400), "height": (40.0, 2, 400),
                               "depth": (11.0, 1, 100), "resolution": (112, 24, 256), "meshScale": (2, 1, 3), "gravity": (80.0, 1, 600), "drag": (0.06, 0, 10), "thickness": (0.5, 0.05, 2), "cell": (0.5, 0.05, 10), "droplets": (40, 0, 400),
                               "dropRadius": (3.0, 0.1, 100), "dropSpeed": (90.0, 1, 1000), "slant": (0.0, -80, 80)}, ""),
@@ -479,10 +479,10 @@ class Builder:
             r = self.build(whole, self.effect.data["seed"], tier)
             if r["status"] != "ready":
                 raise FlameError(f"'{p['of']}' is not made, so it cannot be broken.", "missing-asset", a["id"], r.get("fix", ""), status=r["status"])
-            design = digest("broken-mesh", p["cells"], seed, file_digest(r["files"]["mesh"]), breakage.VERSION)
+            design = digest("broken-mesh", p["cells"], seed, file_digest(r["files"]["mesh"]), breakage.VERSION, *(["clean"] if p.get("clean") else []))
 
             def smash(d):
-                m = breakage.shatter(read_json(r["files"]["mesh"], 256 << 20)["parts"], int(p["cells"]), seed)
+                m = breakage.shatter(read_json(r["files"]["mesh"], 256 << 20)["parts"], int(p["cells"]), seed, bool(p.get("clean")))
                 write_text(d / "fracture.json", json.dumps(m, separators=(",", ":")))
                 write_glb({q["id"]: q for q in m["pieces"]}, d / "mesh.glb")
                 return {"pieces": len(m["pieces"]), "triangles": sum(len(q["triangles"]) for q in m["pieces"])}

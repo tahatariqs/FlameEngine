@@ -5,16 +5,17 @@ from __future__ import annotations
 import re
 
 from . import elements
+from .outfits import OUTFITS
 from .rng import stream
 
 # How the kit is listed: by what a block is for. Everything in here exists in Scene; what is not named here comes last.
 GROUPS = {
     "Made of an element (start here when they name fire, water, blood, lightning, ice, shadow, wind, light, poison, petals)": ["element"],
-    "The big thing itself, finished": ["rift", "sun", "black_hole", "domain", "creature", "hydra", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "breath", "aura", "strike", "explosion", "fireball", "crystal", "seal", "nucleus", "whirlpool", "cleave", "energy_blade"],
+    "The big thing itself, finished": ["rift", "sun", "black_hole", "domain", "creature", "hydra", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "shaft", "breath", "aura", "strike", "explosion", "fireball", "great_wave", "crystal", "seal", "nucleus", "whirlpool", "ground_portal", "cleave", "energy_blade"],
     "Simulated and moving pictures (what makes it look expensive)": ["fluid", "film", "fire", "smoke", "ink_cloud", "flipbook", "paint"],
     "Cuts and strokes": ["ink_slash", "slash_storm", "screen_cut", "slash", "arc_cut", "whirl", "feathers", "swing", "fire_arc", "blade_fire", "fire_river", "ablaze"],
     "Threads, ribbons, cloth": ["spider_web", "web", "wrap", "cord", "light_ribbons", "threads", "helix", "bolts", "veil", "scraps"],
-    "People and light": ["dissolve", "assemble", "encase", "charge", "act", "perform", "victim", "react", "flinch", "look_of", "hand"],
+    "People and light": ["dissolve", "assemble", "encase", "shatter_body", "cut_body", "drag_under", "act", "perform", "victim", "react", "flinch", "look_of", "portrait", "hand"],
     "The hit": ["ink_frame", "impact_frame", "blast", "flash", "star", "rays", "ring", "hit", "clang", "thud", "dent", "snap", "shatter", "shatter_seal"],
     "The ground": ["crater_pit", "chasm", "crater", "debris_storm", "debris", "upheaval", "veins", "scar", "pool", "lake", "crystals", "frost", "ripple", "heave", "splash", "dust", "puff", "ruin", "scuff", "grind"],
     "The air and what is left": ["embers", "motes", "mist", "pull", "beam", "glow", "light", "sparks", "floaters", "shed"],
@@ -26,16 +27,22 @@ GROUPS = {
 THINGS = [
     (r"dragons?|serpents?|leviathan", "creature", "s.creature: a sculpted beast that flies a path; or s.swarm(..., [(0, 'burst'), (0.8, 'dragon')]) for one of light"),
     (r"hydra|headed|heads", "hydra", "s.hydra(heads=...)"),
+    (r"(?:portals?|gates?|holes?|abyss|pits?) (?:\w+ )?(?:in|on|under|into|out of|from|below) (?:\w+ )?(?:ground|floor|earth|feet)|quicksand|grave", "ground_portal", "s.ground_portal: a dark gate whips open in the floor; s.drag_under takes somebody down into it. Film it from above"),
+    (r"beam\w* (?:\w+ )?up|abduct\w*|ufos?|aliens?|spotlights?|god ?rays?|heavenly light", "shaft", "s.shaft(at, seconds, a, b): a widening shaft of light from an eye, a ship or a god, with flecks drawn up in it; lift them with s.move"),
+    (r"grabs?|grabbed|grabbing|drags?|dragged|dragging|swallow\w*|devour\w*|pull\w* (?:\w+ )?(?:down|under|in|into)", "drag_under", "s.drag_under(who, at, seconds): roots wind round them and tear them down in jerks until the gate snaps shut"),
     (r"rift|portal|tear|tears|dimension|gate|crack(?:s)? in the sky|eye", "rift", "s.rift(inside='eye' | 'nebula' | 'void' | 'fire'): the sky tears open"),
     (r"suns?|solar|supernova|star ?ball|spirit ?bomb|giant fireball", "sun", "s.sun: a boiling sun that grows with every blow and can be cut in two"),
     (r"black hole|singularity|gravity", "black_hole", "s.black_hole"),
     (r"domain|realm", "domain", "s.domain for the sky and floor, s.rift in it"),
     (r"meteors?|comets?|asteroids?", "meteor", "s.meteor"),
+    (r"waves?|tsunamis?|tidal ?waves?|flood\w*|ocean|surf", "great_wave", "s.great_wave(at, seconds, a, b): a wall of water that rears up, curls over with claws of foam and breaks on b; other palettes for lava, blood, shadow"),
+    (r"fr[eo]e?z\w*|frozen|shatter\w*|statues?|petrif\w*|turn\w* to (?:stone|ice|glass)", "encase", "s.encase(who, at, until): ice shoots up round them, and at `until` they break into pieces with it; s.shatter_body alone for stone and glass"),
+    (r"(?:turns?|turning|burst\w*|becom\w*|dissolv\w*) into (?:\w+ )?(?:petals?|blossoms?|flowers?|water|ash(?:es)?|fire|flames?|smoke|blood|shadows?|ravens?|butterfl\w+|lightning|light)", "unmake", "element.unmake(who, at): they come apart into their element, bit by bit along its stream; bring them back with s.assemble or a second victim elsewhere"),
     (r"tornado|cyclone|twister|hurricane", "tornado", "s.tornado"),
     (r"explosions?|explode|explodes|boom|nuke|bomb|blast", "explosion", "s.explosion, or element.hit / element.finish"),
     (r"beams?|lasers?|ray|cannon|kame\w*", "ray", "s.ray, a hard beam; s.breath when it should billow"),
     (r"breath|breathes|breathing fire|flamethrower", "breath", "s.breath(a, b)"),
-    (r"swords?|katanas?|blades?|slash\w*|cuts?|slic\w*|scythe|samurai|ninja", "cuts", "element.cut two or three times, faster each time; s.slash_storm; s.screen_cut for the last one"),
+    (r"swords?|katanas?|blades?|slash\w*|cuts?|slic\w*|scythe|samurai|ninja", "cuts", "element.cut two or three times, faster each time; s.slash_storm; s.screen_cut for the last one; element.sever(who, at) when it goes right through somebody: a line, a pause, two halves"),
     (r"auras?|power ?ups?|charg\w*|transform\w*|awaken\w*|super", "charge", "element.charge(who='caster')"),
     (r"teleport\w*|vanish\w*|disappear\w*|ghost|soul|spirit|dissolv\w*|dies|death", "dissolve", "s.dissolve and s.assemble"),
     (r"roots?|trees?|vines?|tentacles?|plants?|nature|wood", "roots", "s.roots(reach=who)"),
@@ -47,9 +54,10 @@ THINGS = [
     (r"time ?stops?|frozen time|slow ?mo\w*", "time_stop", "s.time_stop"),
 ]
 FIGHT = r"\b(?:fights?|fighting|vs\.?|versus|duel\w*|battle\w*|brawl|clash\w*|against)\b"
-STAGE = {"fire": "dusk-arena", "water": "moonlit-sea", "blood": "night-arena", "lightning": "night-arena", "ice": "night-arena", "shadow": "blood-moon", "wind": "dusk-arena", "light": "dusk-arena", "poison": "night-arena", "blossom": "dusk-arena"}
+STAGE = {"fire": "night-arena", "water": "moonlit-sea", "blood": "night-arena", "lightning": "night-arena", "ice": "night-arena", "shadow": "night-arena", "wind": "dusk-arena", "light": "dusk-arena", "poison": "night-arena", "blossom": "dusk-arena"}
 
 
+CREW = [(-13, -5), (12, -8), (-7, -16), (8, -20), (20, -16), (-20, -18), (0, -28)]  # where the others stand, seen from the target
 WHO = {"fire": ("swordsman", "demon"), "water": ("monk", "demon"), "blood": ("weaver", "swordsman"), "lightning": ("mage", "demon"), "ice": ("mage", "swordsman"), "shadow": ("demon", "king"), "wind": ("monk", "swordsman"), "light": ("king", "demon"),
        "poison": ("mage", "swordsman"), "blossom": ("weaver", "demon")}  # who casts it, and at whom
 
@@ -77,6 +85,10 @@ def style(text: str) -> tuple[str, list[tuple[str, str]]]:
     return low, found[:1] if found and found[0][0] == "anime" else [q for q in found if q[0] != "anime"]
 
 
+def heard_of(low: str) -> set[str]:
+    return {key for pat, key, _ in THINGS if re.search(rf"\b(?:{pat})\b", low)}
+
+
 def heard(text: str) -> dict:
     """What somebody's sentence asks for."""
     low, looks = style(text)
@@ -86,7 +98,20 @@ def heard(text: str) -> dict:
         if (m := re.search(rf"\b(?:{pat})\b", low)) and key not in seen:
             seen.add(key)
             things.append({"word": m.group(0), "block": key, "how": how})
-    return {"elements": [{"name": n, "word": w} for n, w in elements.heard(text)], "things": things, "styles": looks, "fight": bool(re.search(FIGHT, low))}
+            if key == "drag_under" and "great_wave" in heard_of(low) and re.match(r"swallow|devour", m.group(0)):  # a wave that swallows somebody needs no hole in the ground
+                things.pop()
+            if key in ("ground_portal", "shaft"):  # "a portal in the ground" is no tear in the sky, and "beams him up" is no laser
+                text = low = low.replace(m.group(0), " ")
+    return {"elements": [{"name": n, "word": w} for n, w in elements.heard(low)], "things": things, "styles": looks, "fight": bool(re.search(FIGHT, low)), "crowd": crowd(low)}
+
+
+def crowd(low: str) -> int:
+    """How many others the sentence speaks of: "three enemies" are three, "everybody" is five, 1 when it does not say."""
+    m = re.search(r"\b(two|both|three|four|five|six|seven|eight|[2-9]|\d\d)\s+(?:\w+\s+)?(?:enem\w+|guys?|men|people|persons?|soldiers?|players?|demons?|warriors?|knights?|victims?|targets?|others)\b", low)
+    n = {"two": 2, "both": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
+    if m:
+        return min(8, n.get(m.group(1)) or int(m.group(1)))
+    return 5 if re.search(r"\b(?:everyone|everybody|army|crowd|horde|all (?:the |of )?(?:enemies|them|people))\b", low) else 1
 
 
 def pick(text: str) -> str:
@@ -109,10 +134,27 @@ def starter(id: str, title: str, ask: str) -> str:
     if len(names) > 1:
         L.append(f'other = s.element("{names[1]}")')
     who, foe = WHO.get(e1, ("swordsman", "demon"))
+    said = [n for n in re.findall(r"[a-z]+", ask.lower()) if n in OUTFITS]  # "a ninja", "the king": the people they named, in their order; one alone is the one who is hit when something is done to them
+    if said and re.search(rf"\b(?:a|the|my|as|is) {said[0]}\b", ask.lower()) and not re.search(rf"(?:grab|catch|catche|hit|cut|kill|freeze|crushe|trap|slice|drag|attack|fight)s? (?:a|the|an) {said[0]}", ask.lower()):
+        who = said[0]
+    elif said:
+        foe = said[0]
+    if len(said) > 1 and said[1] != who:
+        foe = said[1]
+    duel = q["fight"] and len(names) > 1  # "a fire sword against a blood web woman": the first element is the caster's, the second belongs to the one opposite
+    if duel and foe not in said:
+        foe = WHO.get(names[1], (foe,))[0]
+    if foe == who:
+        foe = "demon" if who != "demon" else "swordsman"
+    blow = "slash" if "cuts" in blocks else "push" if blocks & {"ray", "breath", "great_wave"} and "slam" not in blocks else "thrust" if re.search(r"\b(?:punch|fist)", ask.lower()) else "slam" if blocks & {"slam", "encase", "drag_under", "ground_portal"} else "slash"
+    crew = ["target"] + [f"target-{i}" for i in range(2, q["crowd"] + 1)]
     L += ["", "# 2. People act. The caster winds up and follows through; the target floats, struggles and is thrown.",
-          f's.look_of(outfit="{who}", accent=power.pal.main)   # or "swordsman", "weaver", "mage", "king", "monk", "demon", or your own `wears`',
-          's.act([(0, "ready"), (gather, "gather", "back-out"), (grow, "both-up", "ease-in-out"), (quiet, "wind-up", "ease-in-out"), (hit, "slash", "expo-out"), (hit + 1.4, "brace", "ease-in-out")])',
-          f's.victim("target", (X, 3, Z), pose="struggle", outfit="{foe}")', "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]
+          f's.look_of(outfit="{who}", accent=power.pal.main)   # or "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", or your own `wears`',
+          's.act([(0, "ready"), (gather, "gather", "back-out"), (grow, "both-up", "ease-in-out"), (quiet, "wind-up", "ease-in-out"), (hit, "' + blow + '", "expo-out"), (hit + 1.4, "brace", "ease-in-out")])',
+          *([f's.victim("target", (X, 3, Z), pose="ready", outfit="{foe}", accent=other.pal.main, floats=0.2)   # the other fighter, with an element of their own', 's.react("target", [(0, "ready"), (gather + 0.3, "both-up", "back-out"), (grow + 0.7, "gather", "ease-in-out"), (quiet, "brace", "back-out")])', 'other.charge(gather + 0.3, quiet - gather - 0.3, "target")']
+            if duel else [f's.victim("target", (X, 3, Z), pose="struggle", outfit="{foe}")']), *([f'for i, (name, x, z) in enumerate({[(n, *CREW[i]) for i, n in enumerate(crew[1:])]!r}):   # the others they spoke of', f'    s.victim(name, (X + x, 3, Z + z), pose=("brace", "struggle")[i % 2], outfit="{foe}")'] if len(crew) > 1 else []), "s.portrait(0, grow, color=power.pal.main)   # light for their face: dark clothes before a dark sky are a black hole in the picture", "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]
+    if re.search(r"\b(?:swords?|katanas?|blades?|samurai|swordsm[ae]n)\b", ask.lower()):
+        L.append("s.energy_blade(gather + 0.2, 7.6, length=6.6, palette=power.pal, cage=False)   # the blade itself is made of it")
     if "rift" in blocks:
         L.append('s.rift(gather + 0.3, 7.6 - gather, (4, 34, -80), 95, angle=100, inside="eye")')
     if "black_hole" in blocks:
@@ -121,10 +163,19 @@ def starter(id: str, title: str, ask: str) -> str:
         L.append('s.sun(grow, hit - grow + 1.6, (X, 13, Z - 9), [(0, 3, "back-out"), (0.5, 12), (1.1, 20, "back-out"), (hit - grow, 27)], split=hit, angle=70)')
     if "seal" in blocks:
         L.append("s.seal(gather + 0.2, quiet - gather, (X, 0.1, Z), 34)")
-    if "web" in blocks:
+    if "web" in blocks and duel:
+        L += ['s.spider_web(gather + 0.4, hit - gather, (X, 8, Z - 4), 40, palette=other.pal, cut=hit, pluck=[grow + 0.8, quiet])   # it is their web: it hangs behind them, and it is torn by the last blow',
+              'for i, (x, y) in enumerate(((-3.5, 1.5), (3.0, 7.5), (-1.0, 9.0))):   # threads shoot at the caster and are cut one after another', '    s.cord(gather + 0.8 + 0.12 * i, 1.8, "target", (-7 + x, y, -3), 0.8, other.pal, cut=grow + (0.3, 0.85, 1.2)[i], cut_at=0.8)']
+    elif "web" in blocks:
         L += ['s.cord(gather + 0.7, hit - gather - 0.7, s.hand("left"), "target", 0.9, power.pal, pluck=[grow, quiet])   # it comes out of the hand and takes them',
               's.spider_web(grow, hit - grow + 0.4, (X, 6, Z - 2), 32, palette=power.pal, cut=hit, pluck=[grow + 0.8, quiet])', 's.wrap("target", grow + 0.5, hit - grow - 0.45, power.pal, crush=quiet + 0.1)']
-    if "roots" in blocks:
+    if "shaft" in blocks:
+        L.append("s.shaft(grow, hit - grow + 0.3, (4, 34, -78), (X, 0, Z), 14)   # it finds them")
+    if "great_wave" in blocks:
+        L += ["# The wave comes in from the left while everything holds its breath, stands over them and breaks exactly on the hit.", 's.great_wave(quiet - 1.2, 8.3 - quiet + 1.2, (X - 52, 0, Z - 8), (X, 0, Z), 32, 60, breaks=hit)']
+    if "encase" in blocks:
+        L.append(f'for i, name in enumerate({crew!r}):   # frozen one after another, bang bang, and all break into pieces at once\n    s.encase(name, quiet - 0.75 + 0.13 * i, hit + 0.02 + 0.05 * i, shards=16)')
+    if "roots" in blocks and "drag_under" not in blocks:
         L.append('s.roots(grow, 6.6, (X, 0, Z), 11, 13, reach=(X, 5, Z))')
     if "hydra" in blocks:
         L.append('s.hydra("beast", grow, 8.4 - grow, (X, 0, Z - 30), heads=3, height=52)')
@@ -139,7 +190,11 @@ def starter(id: str, title: str, ask: str) -> str:
         L.append("s.meteor(hit, (X, 0, Z), seconds=1.6)")
     if "tornado" in blocks:
         L.append("s.tornado(grow, 6.4, (X, 0, Z - 10), 60, 18)")
-    if blocks & {"ray", "breath"}:
+    up = "shaft" in blocks
+    if up:
+        L += ["# They lose the ground, rise along the light, hang there for one breath and are gone into it on the hit.",
+              's.move("target", grow, [(0, (0, 0, 0)), (0.5, (0, 0.6, 0), "ease-in-out"), (quiet - grow, (-0.8, 9, -8), "ease-in-out"), (hit - grow - 0.1, (-0.9, 10, -9), "ease-out"), (hit - grow, (-2, 27, -46), "expo-in")], turn=[(0, (0, 0, 0)), (quiet - grow, (-46, 50, 8), "ease-in-out")])']
+    elif blocks & {"ray", "breath"}:
         L.append("power.throw(quiet - 0.55, (-5, 5, -6), C, 7, 0.9)")
     else:
         L += ["for i, (t, angle) in enumerate(((grow + 0.3, -30), (grow + 0.85, 150), (grow + 1.2, 20), (grow + 1.42, 200))):   # cuts, each sooner after the last",
@@ -149,22 +204,73 @@ def starter(id: str, title: str, ask: str) -> str:
     L += ["", "# 4. One quiet breath: dark, almost still, everything pulled into one point. Then everything at once.", "s.dim(quiet, hit - quiet, 0.75, 0.10, 0.02)", "s.star(quiet + 0.08, C, 14, hit - quiet - 0.08)", "s.pull(quiet, hit - quiet, C, 30, 160)"]
     if "cuts" in blocks:
         L.append("s.screen_cut(hit - 0.10, C, 0.35, 80, behind=6)")
-    L += ["power.finish(hit, C, 38)   # drawn impact frame, crossed cuts, burst, crater, ring, and what goes on burning"]
-    if "dissolve" in blocks:
+    down, sea, falls = bool(blocks & {"drag_under", "ground_portal"}), STAGE[e1] == "moonlit-sea", "cuts" in blocks and not blocks & {"encase", "unmake", "shaft", "drag_under", "ground_portal"}
+    if up:
+        L += ['s.dissolve(hit - 0.05, "target", 0.6, "burst", power.pal, 500)', "TOP = (4, 34, -76)   # the blow lands up there, where the light comes from; on the floor only a glowing spot is left", "s.ink_frame(hit, TOP, 0.13)",
+              "s.star(hit + 0.1, TOP, 150, 0.6, power=3.2)", "s.ring(hit + 0.12, TOP, 260, 1.0, flat=False, power=3)", "s.rays(hit + 0.1, TOP, 50, 50, (150, 340), (0.25, 0.6), power.pal.hot)", "power.hit(hit + 0.12, TOP, 1.6, 60)",
+              "s.shake(hit + 0.1, 1.8, 1.0)", "s.punch(hit + 0.1, 0.8, 0.35)", "s.dust(hit + 0.2, (X, 1, Z), 14, 16, (20, 60), 1.8)", 's.pool(hit + 0.1, 3.0, (X, 0.05, Z), 20)', "s.scar(hit + 0.2, 2.8, (X, 0.08, Z), 17)", "s.light(hit + 0.2, 2.8, (X, 3, Z), 6, 34, power.pal.main)"]
+    elif down:
+        L += ["s.ink_frame(hit, C)", "power.hit(hit + 0.03, C, 1.2)", "s.flash(hit, 0.6, color=power.pal.main)", 's.drag_under("target", hit + 0.05, 2.7, 18, power.pal, pulls=4)   # the gate opens, roots wind round them, down they go in jerks, and it snaps shut']
+    else:
+        L += [f"power.finish(hit, C, 38{', wound=' + chr(34) + 'trench' + chr(34) if falls and not sea else ''})   # drawn impact frame, crossed cuts, burst, crater, ring, and what goes on burning"]
+    if up or down or "encase" in blocks:
+        pass
+    elif falls:
+        L.append('power.sever("target", hit, 0.75, 24, eye=(X + 5.5, 4, Z + 12), lasts=1.8)   # the line is in them at the hit, for three quarters of a second nobody knows it, then they slide apart')
+    elif "unmake" in blocks:
+        L.append('power.unmake("target", hit + 0.5, 2.0, 1.4)   # they come apart into it, bit by bit')
+    elif "dissolve" in blocks:
         L.append('s.dissolve(hit + 0.9, "target", 2.4)   # they come apart into light')
     else:
         L.append('s.move("target", hit + 0.12, [(0, (0, 0, 0)), (0.10, (0.6, 1.5, -3), "expo-out"), (0.9, (9, 13, -46), "ease-out"), (1.7, (15, -2, -78), "ease-in")], turn=[(0, (0, 0, 0)), (1.7, (-420, 60, 200), "ease-out")])   # the blow throws them out of the picture')
     L += ["", "# 5. The camera is part of the move: low, close, turning, one hard cut at the hit, then a last look at what is left.",
-          "s.shot(0, (-14, 2.6, 7), (-4, 5, -8), 50, 4)", 's.shot(grow, (-7, 2.4, 9), (-1, 7, -16), 58, -3, "ease-in-out")', 's.shot(quiet, (-1.5, 2.6, 7), (-1, 7, -26), 50, 4, "ease-in-out")',
-          "s.cut(hit + 0.02, (-1, 2.4, 9), (0, 10, -30), 66, -5)", 's.shot(hit + 0.9, (-2, 3.6, 11), (0, 9, -30), 60, 0, "ease-out")',
-          *(['s.shot(hit + 2.6, (2, 6, 5), (0, 6, -28), 52, 2, "ease-in-out")', 's.shot(8.5, (-0.5, 1.8, 4.5), (-4, 8, -28), 46, -2, "ease-in-out")', "s.end_film(8.1)   # stop while it is still beautiful"]
-            if blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve"} else ["s.last_look(hit + 1.6, C, 38)   # from above, down into the wound it left, with the caster small at its edge"]), "s.save()", ""]
+          "s.shot(0, (-14, 2.6, 7), (-4, 5, -8), 50, 4)", 's.shot(grow, (-7, 2.4, 9), (-1, 7, -16), 58, -3, "ease-in-out")']
+    wide = ["s.cut(hit + 0.02, (-1, 2.4, 9), (0, 10, -30), 66, -5)", 's.shot(hit + 0.9, (-2, 3.6, 11), (0, 9, -30), 60, 0, "ease-out")']
+    low = ['s.shot(hit + 2.6, (2, 6, 5), (0, 6, -28), 52, 2, "ease-in-out")', 's.shot(8.5, (-0.5, 1.8, 4.5), (-4, 8, -28), 46, -2, "ease-in-out")', "s.end_film(hit + 3.6)   # stop while it is still beautiful"]
+    if up:
+        L += ['s.shot(grow + 0.88, (-5, 2.2, 7), (1, 14, -40), 64, 2, "ease-in-out")', "s.cut(grow + 0.90, (X + 0.8, 1.4, Z + 8), (X - 0.9, 13, Z - 9), 54, -4)   # right under them: a small dark body in front of the light", 's.shot(hit - 0.03, (X + 0.4, 3.0, Z + 6), (X - 1.4, 17, Z - 14), 46, 2, "ease-in-out")',
+              "s.cut(hit + 0.02, (-2, 2.2, 10), (2, 20, -60), 72, -6)", 's.shot(hit + 1.25, (-2.6, 3.0, 11), (2, 15, -56), 66, 0, "ease-out")', "s.cut(hit + 1.30, (-1.4, 2.6, 7), (1, 8, -36), 56, 4)   # the empty place, and the one who did it", 's.shot(8.5, (-1.2, 3.2, 4.5), (1, 9.5, -38), 52, -1, "ease-out")', "s.end_film(hit + 3.4)"]
+    else:
+        if "great_wave" in blocks:
+            L += ['s.shot(quiet - 0.32, (-1.5, 2.6, 7), (-1, 9, -26), 58, 4, "ease-in-out")', "s.cut(quiet - 0.30, (X + 15, 2.5, Z + 18), (X - 4, 11, Z - 3), 66, 6)   # beside the one it is for, looking into the curl: huge is only huge beside somebody small", 's.shot(hit - 0.03, (X + 14, 2.4, Z + 17), (X - 3, 11, Z - 3), 60, 3, "ease-in")']
+        elif blocks & {"rift", "sun", "black_hole", "tornado", "hydra"}:
+            L += ['s.shot(quiet - 0.57, (-3.5, 2.5, 8), (-1, 8, -22), 56, 2, "ease-in-out")', "s.cut(quiet - 0.55, (X + 5.5, 1.6, Z + 13), (X - 0.8, 10, Z - 6), 66, 5)   # beside the target, looking up past them: huge is only huge beside somebody small", 's.shot(quiet + 0.03, (X + 4.5, 1.8, Z + 12), (X - 0.6, 10.5, Z - 6), 60, 2, "ease-in-out")', "s.cut(quiet + 0.05, (-1.5, 2.6, 7), (-1, 8, -26), 54, 4)"]
+        else:
+            L.append('s.shot(quiet, (-1.5, 2.6, 7), (-1, 7, -26), 50, 4, "ease-in-out")')
+        if down:
+            L += ["s.cut(hit + 0.10, (X - 11, 13, Z + 13), (X, 1.5, Z), 48, -5)   # from above, or nobody sees that it is a hole", 's.shot(hit + 2.55, (X - 8, 14, Z + 9), (X, 0, Z), 44, 4, "ease-in-out")', "s.cut(hit + 2.80, (-3, 2.6, 8), (1, 5, -26), 56, -3)",
+                  "power.finish(hit + 2.74, (X, 1, Z), 30, cuts=False)", 's.shot(8.5, (-1, 2.2, 5.5), (0, 6, -26), 46, 2, "ease-in-out")', "s.end_film(8.1)   # stop while it is still beautiful"]
+        elif falls:
+            L += [wide[0], 's.shot(hit + 0.58, (-1.6, 3.0, 10), (0, 9, -30), 62, -2, "ease-out")', "s.cut(hit + 0.60, (X + 5.5, 4, Z + 12), (X - 0.5, 3.4, Z), 46, -4)   # now look at them: this is what the sentence is about", 's.shot(hit + 1.72, (X + 4.6, 3.2, Z + 10.4), (X - 0.2, 2.2, Z), 42, 0, "ease-out")',
+                  *(["s.cut(hit + 1.75, (-1, 2.4, 7), (0, 8, -30), 58, 3)", *low[1:]] if sea or blocks & {"rift", "hydra", "creature", "tornado"} else ["s.last_look(hit + 1.75, C, 38)   # from above, down into the wound it left, with the caster small at its edge"])]
+        else:
+            L += [*wide, *(low if sea or blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve"} else ["s.last_look(hit + 1.6, C, 38)   # from above, down into the wound it left, with the caster small at its edge"])]
+    L += ["s.save()", ""]
     return "\n".join(L)
 
 
 # --- the check ---------------------------------------------------------------------------------------------------------------
-def check(data: dict, moving: set[str], markers: dict) -> list[dict]:
-    """What strong effects have and whether this one has it: [{what, has, try}]. `moving` = the assets that are flipbooks. It counts parts; it cannot see."""
+# What counts as an answer to a word: calls in the script. A thing may also be painted or modelled, so its own name in the script counts too.
+ANSWERS = {
+    "cuts": r"\.(?:cut|cut_body|sever|slash\w*|ink_slash|screen_cut|arc_cut|whirl|feathers|swing|cleave|energy_blade|finish)\((?!hit|quiet)|\.(?:slash_storm|screen_cut|ink_slash|arc_cut|energy_blade|swing|feathers|cleave)\(", "charge": r"\.(?:charge|aura|light_ribbons|whirlpool|nucleus|pull)\(",
+    "creature": r"\.(?:creature|hydra)\(|dragon|serpent", "rift": r"\.(?:rift|domain|ground_portal|whirlpool|black_hole)\(", "dissolve": r"\.(?:dissolve|assemble|unmake|shatter_body)\(", "web": r"\.(?:web|spider_web|cord|wrap|threads)\(", "slam": r"\.(?:finish|crater_pit|upheaval|chasm|ruin|blast)\(",
+    "ray": r"\.(?:ray|beam|breath|throw|shaft)\(", "explosion": r"\.(?:explosion|finish|hit|blast|fireball)\(", "crystals": r"\.(?:crystals?|encase)\(", "swarm": r"\.(?:swarm|assemble|feathers)\(|wings", "seal": r"\.(?:seal|shatter_seal)\(", "encase": r"\.(?:encase|shatter_body|shatter)\(",
+    "unmake": r"\.(?:unmake|dissolve|sever)\(", "drag_under": r"\.(?:drag_under|roots|wrap)\(", "ground_portal": r"\.(?:ground_portal|drag_under)\(", "roots": r"\.(?:roots|drag_under)\(", "great_wave": r"\.(?:great_wave|heave)\(", "domain": r"\.(?:domain|rift)\(", "breath": r"\.(?:breath|throw)\(", "time_stop": r"\.(?:time_stop|freeze|hitstop)\(",
+}
+
+
+def named(ask: str, script: str) -> list[tuple[str, str]]:
+    """The words of a sentence that nothing in the scene's script answers: [(word, what already is that thing)]. It reads calls, it cannot see the picture."""
+    q, out = heard(ask), []
+    code = "\n".join(l.split("#")[0] for l in script.splitlines() if "prompt=" not in l)
+    for e in q["elements"]:
+        if not re.search(rf"element\(\s*[\"']{e['name']}", code) and not re.search(rf"[\"'][\w-]*{re.escape(e['name'])}", code):
+            out.append((e["word"], f's.element("{e["name"]}")'))
+    return out + [(t["word"], t["how"]) for t in q["things"] if not re.search(ANSWERS.get(t["block"], rf"\.{t['block']}\("), code)]
+
+
+def check(data: dict, moving: set[str], markers: dict, script: str = "") -> list[dict]:
+    """What strong effects have and whether this one has it: [{what, has, try}]. `moving` = the assets that are flipbooks, `script` = the text of scene.py. It counts parts; it cannot see."""
     L, T = [l for l in data["layers"] if l["kind"] not in ("camera", "path", "pose", "sound")], data["durationSeconds"]
     begin = lambda l: markers.get(l.get("startMarker"), 0.0) + l.get("offsetSeconds", 0.0)
     until = lambda l: begin(l) + (l.get("durationSeconds") or max(l.get("lifetimeSeconds", [0.5]) if isinstance(l.get("lifetimeSeconds"), list) else [0.5]))
@@ -183,7 +289,10 @@ def check(data: dict, moving: set[str], markers: dict) -> list[dict]:
     lights, kinds = [l for l in L if l["kind"] == "light"], {l["kind"] for l in burst}
     dim = any(l["kind"] == "post" and hit - 0.8 <= begin(l) <= hit for l in L)
     row = lambda what, has, fix: {"what": what, "has": bool(has), "try": fix}
+    asked = (data.get("request") or {}).get("prompt", "")
+    lost = named(asked, script) if script else []
     return [
+        *([row("everything their sentence names is in the scene" + (": nothing here is \"" + '", "'.join(w for w, _ in lost) + '"' if lost else ""), not lost, "; ".join(h for _, h in lost))] if script and asked and asked != data.get("title") else []),
         row(f"surfaces that move: simulated fluids, flipbooks, streams, swarms ({len(lives)} of {len(L)} layers)", len(lives) >= max(4, 0.12 * len(L)), 'power = s.element("fire"), then power.cut / charge / hit; s.fluid with s.film; s.swarm; s.web; s.light_ribbons'),
         row("no bare blocks standing in for light, blood or threads" + (f" ({len(flat)} found)" if flat else ""), len(flat) <= 1, "s.cord and s.web for threads, power.trail for streams, s.breath and s.ray for beams"),
         row("something gathers before the hit", hit > 0.9 and any(begin(l) < hit - 0.8 for l in L), "power.charge(at, seconds, who), s.pull, s.light_ribbons, s.seal, s.whirlpool"),
@@ -191,11 +300,11 @@ def check(data: dict, moving: set[str], markers: dict) -> list[dict]:
         row(f"many different things in the first half second of the hit ({len(burst)} layers of {len(kinds)} kinds)", len(burst) >= 12 and len(kinds) >= 5, "power.finish(hit, where), or s.ink_frame, s.explosion, s.feathers, s.ring, s.rays, s.debris together"),
         row("a drawn or inverted impact frame", any(l["id"].startswith(("ink-frame", "invert", "impact")) or l.get("invert") for l in L) or any(l["kind"] == "post" and l.get("flash") for l in burst), "s.ink_frame(hit, where), once or twice in the whole film"),
         row(f"light that falls on the ground and the people ({len(lights)} lights)", len(lights) >= max(2, T / 2.5), "s.light(at, seconds, where, power, reach) with every big thing"),
-        row("the ground is hurt", any(re.match(r"crater|slab|crust|chasm|scar|veins|spike|crack|debris|dent|pit|splash|frost", l["id"]) or l["kind"] in ("debris", "fracture") for l in L if begin(l) >= hit - 0.1), "s.crater_pit, s.debris, s.veins, s.scar"),
+        row("the ground is hurt", any(re.match(r"crater|slab|crust|chasm|scar|veins|spike|crack|debris|dent|pit|splash|ripple|foam|frost", l["id"]) or l["kind"] in ("debris", "fracture") for l in L if begin(l) >= hit - 0.1), "s.crater_pit, s.debris, s.veins, s.scar"),
         row(f"something goes on after it ({max(0.0, max((until(l) for l in after), default=hit) - hit):.1f} s)", len(after) >= 4 and T - hit >= 1.4, "leave 1.5 to 3 s: s.embers, s.mist, s.scar, a second smaller burst, s.last_look(hit + 1.5, where)"),
         row(f"a camera that directs ({turns} places in {T:g} s)", turns >= max(3, T / 2.2), "s.shot every 0.6 to 1.5 s, and s.cut one frame after the hit to a lower, wider place"),
         row("the picture shakes when it lands", any("shake" in l["id"] or l.get("shake") for l in data["layers"]), "s.shake(hit, 1.5, 0.7), s.punch(hit)"),
     ]
 
 
-__all__ = ["GROUPS", "THINGS", "heard", "starter", "check", "pick"]
+__all__ = ["GROUPS", "THINGS", "heard", "starter", "check", "named", "pick"]

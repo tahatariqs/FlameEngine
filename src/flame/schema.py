@@ -140,7 +140,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                  "accentColor": COLOR_T, "accentBrightness": track(num(0, 20)), "accentTiles": arr(num(0.05, 20), 2), "brightness": num(0, 20), "rimWidth": num(0, 1), "rimColor": COLOR_T,
                  "glass": num(0, 1), "foldGlow": track(num(0, 20)), "burn": track(num(0, 3)), "burnColor": COLOR_T, "burnFrom": arr(num(0, 1), 2)},
                 ["asset", "poses", "pose", "durationSeconds|endMarker"]),
-    "spine": ({"asset": ID, "skin": ID, "finSkin": ID, "bellySkin": ID, "mouthSkin": ID, "path": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}, "side": VEC3, "length": num(1, 1000), "segments": integer(4, 80),
+    "spine": ({"asset": ID, "skin": ID, "finSkin": ID, "bellySkin": ID, "mouthSkin": ID, "path": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}, "side": {"anyOf": [VEC3, {"const": "up"}]}, "length": num(1, 1000), "segments": integer(4, 80),
                "travel": track(num(-2000, 2000)), "jaw": track(num(-30, 120)), "headTurn": track(VEC3), "roll": SCALAR_T, "sway": SCALAR_T, "swayAmount": num(0, 20), "swayWaves": num(0, 6),
                "finLag": num(0, 2), "heaveAmount": num(0, 20), "heaveWaves": num(0, 6), "inked": BOOL, "drag": num(0, 2), "dragLimit": num(0, 100), "finGlow": num(0, 5),
                "shapes": {"type": "object", "minProperties": 2, "propertyNames": ID, "additionalProperties": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}},
@@ -156,7 +156,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                 "sag": track(num(-60, 60)), "bow": num(-60, 60), "sway": num(0, 30), "swayRate": num(0, 20), "pluck": track(num(0, 10)), "spiral": VEC3, "reveal": track(N01), "loose": track(N01), "cutAt": N01, "pieces": integer(2, 24),
                 "opacity": track(N01), "color": COLOR_T, "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)}, ["to", "asset", "durationSeconds|endMarker"]),
     "river": ({"asset": ID, "wear": {"type": "array", "items": ID, "maxItems": 6}, "width": track(num(0, 100)), "widthScale": life_keys(num(0, 10)), "opacity": life_keys(N01), "color": life_keys(HEX), "lifeSeconds": num(0.05, 10),
-               "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100), "drift": VEC3, "sway": num(0, 30), "pieces": integer(3, 24), "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)},
+               "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100), "drift": VEC3, "sway": num(0, 30), "tipSeconds": num(0, 5), "pieces": integer(3, 24), "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)},
               ["asset", "lifeSeconds", "durationSeconds|endMarker"]),
     "swarm": ({"asset": ID, "count": integer(8, 4000), "forms": {"type": "object", "minProperties": 1, "maxProperties": 12, "propertyNames": ID, "additionalProperties": {"anyOf": [
                    obj({"kind": {"const": "points"}, **PACKED, "mid": VEC3, "spin": num(-3000, 3000), "axis": VEC3}, ["kind", "pts", "low", "span"]),

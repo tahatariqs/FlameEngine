@@ -52,7 +52,7 @@ def stage(name: str, at: Path) -> None:
     elif name == "flame-fx":
         shutil.copytree(src / "flame", home, dirs_exist_ok=True, ignore=lambda d, fs: [f for f in fs if f == "__pycache__" or Path(d) == src / "flame" and f in BASE])
         put = home / "_bundled"
-        for a in (f"{RUNTIME}/{DRAWN}", "workers", ".claude/skills/flame", "examples/showcase/effects", "examples/showcase/clips", "examples/showcase/art"):
+        for a in (f"{RUNTIME}/{DRAWN}", "workers", ".claude/skills/flame", "examples/showcase/effects", "examples/showcase/clips", "examples/showcase/art", "examples/library"):
             shutil.copytree(ROOT / a, put / a, ignore=SKIP)
         (put / RIG).unlink()
         for a in ("docs/authoring.md", "docs/runtime.md", "docs/studio.md", "examples/showcase/flame.json"):

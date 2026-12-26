@@ -1,11 +1,13 @@
 """Flame FX's big blocks: elements, simulated pictures, swarms, threads; blows that land on their time; what a first-time agent gets out of one sentence."""
 import json
 
+import numpy as np
 import pytest
 from conftest import ROOT, need
 
-from flame import craft, elements, kit, library, outfits
+from flame import craft, elements, kit, library, outfits, people
 from flame.core import FlameError
+from flame.feats import Feats
 from flame.powers import Powers
 from flame.project import Project, validate
 from flame.strands import Strands
@@ -19,6 +21,9 @@ CALLS = {
     "fire": lambda s: s.fire(0.3, 2, G, 9, behind=2), "smoke": lambda s: s.smoke(0.3, 2, G), "ink_cloud": lambda s: s.ink_cloud(0.5, C), "whirlpool": lambda s: s.whirlpool(0.3, 2, G), "breath": lambda s: s.breath(0.5, 1.2, (0, 5, -4), C),
     "rift": lambda s: s.rift(0.2, 2.6, (0, 20, -60), 40), "light_ribbons": lambda s: s.light_ribbons(0.2, 2, C), "roots": lambda s: s.roots(0.3, 2.4, G, reach=C), "dissolve": lambda s: s.dissolve(0.6, s.victim("prey", C)), "assemble": lambda s: s.assemble(0.4, s.victim("ghost", C)),
     "ink_slash": lambda s: s.ink_slash(0.6, C), "slash_storm": lambda s: s.slash_storm(0.4, 1.2, C), "screen_cut": lambda s: s.screen_cut(1, C), "ink_frame": lambda s: s.ink_frame(1, C),
+    "sun": lambda s: s.sun(0.3, 2.2, C, [(0, 3), (1, 20, "back-out")], split=1.6), "spider_web": lambda s: s.spider_web(0.3, 2, C, 24, cut=1.8), "wrap": lambda s: s.wrap(s.victim("prey", C), 0.4, 1.6, crush=1.2),
+    "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
+    "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "cut_body": lambda s: s.cut_body(s.victim("prey", C, outfit="demon"), 0.8, 0.4), "portrait": lambda s: s.portrait(0, 1),
 }
 
 
@@ -39,7 +44,7 @@ def good(s, root):
 
 
 def test_every_big_block_is_tried_and_explained():
-    names = [n for c in (Strands, Powers) for n, f in vars(c).items() if callable(f) and not n.startswith("_")]
+    names = [n for c in (Strands, Powers, Feats) for n, f in vars(c).items() if callable(f) and not n.startswith("_")]
     assert sorted(names) == sorted(CALLS)
     for n in names:
         assert (getattr(kit.Scene, n).__doc__ or "").strip(), f"{n} does not say what it is for"
@@ -60,6 +65,8 @@ def test_an_element_does_everything_in_its_own_art(name, demo):
     e.cut(0.6, C, 18, 30)
     e.throw(0.5, (-5, 5, -6), C)
     e.trail(0.4, ROAD)
+    e.unmake(s.victim("other", (-4, 3, -20)), 1.4, 1.2)
+    e.sever(s.victim("third", (8, 3, -20)), 1.2, 0.4)
     e.finish(1.0, C, 34)
     d = good(s, demo.root)
     assert len(d["layers"]) <= 400
@@ -92,7 +99,7 @@ def test_the_last_look_sees_the_wound_and_ends_the_film_in_time(demo):
     s.element("fire").finish(1.0, C, 34)
     s.last_look(2.5, C, 34)
     d = good(s, demo.root)
-    assert d["preview"]["out"] == 4.6 and d["durationSeconds"] == 5.0
+    assert d["preview"]["out"] == 4.3 and d["durationSeconds"] == 5.0
     last = s.shots[-1]
     assert last.eye[1] > 34 * 0.62 / 3 and last.look[1] < 2
     s = scene(demo.root)
@@ -121,9 +128,29 @@ def test_people_come_dressed(name, demo):
         s.look_of(outfit="astronaut")
 
 
+def test_clothes_have_a_shape_and_faces_follow_the_body(demo):
+    s = scene(demo.root)
+    s.victim("other", C, outfit="demon")
+    s.react("other", [(0, "ready"), (0.5, "slash"), (1.0, "brace")])
+    a = s._stand_in("other")
+    assert [m for _, m in a["moods"]] == ["angry", "shout", "wide"] and a["eyeGlow"] > 1
+    for body in ("block", "round"):
+        for x in people.pieces(a, "shout", body):
+            if "key" in x:
+                P, N, T = people.shape(x["key"][1])
+                assert np.isfinite(P).all() and np.allclose(np.linalg.norm(N[np.unique(T)], axis=1), 1, atol=0.01) and len(people.corners(x["key"][1])) == 3 * len(T), x
+    blocks, _ = s._pieces("other", 0.6)
+    assert sum(q[5] is not None for q in blocks) > 20  # the cut goes through the hair and the clothes too
+    for wrong in ({"mesh": "wings", "color": "#FFFFFF"}, {"mesh": "cape", "color": "#FFFFFF", "wings": 2}, {"on": "Tail", "low": 0, "high": 1, "color": "#FFFFFF"}, {"mesh": "cape"}, {"joint": "Neck", "color": "#FFFFFF"}):
+        with pytest.raises(FlameError):
+            s.look_of(wears=[wrong])
+
+
 ASKS = {
     "make some cool vfx": ([], False), "a fire sword slash": (["fire"], False), "blood web woman catches a guy": (["blood"], False), "black hole move": (["shadow"], False), "ice queen freezes everybody": (["ice"], False),
     "hey use flaem to amek me a cool anime demon slayer style animaiton with guy with a fire sword fighting a blood web woman": (["fire", "blood"], True), "lightning dragon": (["lightning"], False), "portal with an eye": ([], False), "hydra": ([], False),
+    "shadow roots grab a king and drag him into a dark portal in the ground": (["shadow"], False), "ice slam that freezes three enemies and then everything shatters": (["ice"], False),
+    "the sky opens like a portal and a giant eye looks down and beams someone up": ([], False), "teleport slash where she turns into cherry petals and he gets cut after a pause": (["blossom"], False), "water punch and then a giant wave": (["water"], False),
 }
 
 
@@ -140,8 +167,31 @@ def test_one_sentence_becomes_a_whole_first_scene(ask, demo):
     e = p.load("trial")
     assert not [d for d in validate(e, p) if d.severity == "error"]
     moving = {a["id"] for a in e.data["assets"] if a["recipe"] in ("shader-flipbook", "fluid-flipbook")}
-    missing = [r["what"] for r in craft.check(e.data, moving, {m["id"]: m["time"] for m in e.data["markers"]}) if not r["has"]]
+    missing = [r["what"] for r in craft.check(e.data, moving, {m["id"]: m["time"] for m in e.data["markers"]}, f.read_text("utf-8")) if not r["has"]]
     assert not missing, missing
+
+
+def test_words_find_the_block_that_already_is_that_thing():
+    blocks = lambda ask: {t["block"] for t in craft.heard(ask)["things"]}
+    assert blocks("a dark portal in the ground") == {"ground_portal"} and blocks("a portal in the sky") == {"rift"}
+    assert "drag_under" not in blocks("a dragon") and "drag_under" in blocks("it drags him under")
+    assert {"shaft", "rift"} <= blocks("a giant eye beams someone up") and "ray" not in blocks("a giant eye beams someone up")
+    assert "encase" in blocks("they freeze and shatter") and "unmake" in blocks("he bursts into flames") and "great_wave" in blocks("a tsunami")
+    assert [craft.heard(q)["crowd"] for q in ("freeze three enemies", "kill everybody", "hit a guy", "both guys", "12 demons")] == [3, 5, 1, 2, 8]
+
+
+def test_a_forgotten_word_is_named(demo):
+    ask = "ice slam that freezes three enemies and a dragon"
+    assert craft.named(ask, craft.starter("trial", "Trial", ask)) == []
+    lost = [w for w, _ in craft.named(ask, 's.element("ice").finish(1, C)  # no dragon yet')]
+    assert "dragon" in lost and "freezes" in lost and "ice" not in lost
+
+
+def test_a_wave_breaks_when_it_is_told(demo):
+    s = scene(demo.root)
+    assert s.great_wave(0.4, 2.6, (-40, 0, -40), G, breaks=2.1) == 2.1
+    wave = next(l for l in good(s, demo.root)["layers"] if l["kind"] == "surface")
+    assert wave["pose"][-1][0] <= wave["durationSeconds"] + 1e-6  # its shapes are timed from its own start
 
 
 def test_brief_and_library(demo):
@@ -185,3 +235,31 @@ def test_explain_makes_a_book_of_an_effect(demo):
 
 def test_the_library_lies_where_the_package_looks():
     assert library.home() == ROOT / "examples/library"
+
+
+def test_a_web_shuts_a_cut_leaves_a_trench_and_a_crystal_bursts(demo):
+    s = scene(demo.root)
+    s.spider_web(0.2, 2.2, C, 24, spokes=8, cut=1.9, close=(1.4, 0.4))
+    ends = [p for p in s.paths if p[0].startswith("web-end")] if hasattr(s, "paths") else [l for l in s.layers if l["kind"] == "path" and l["binding"].startswith("web-end")]
+    assert len(ends) == 8  # every spoke is hauled in
+    s.element("fire").finish(1.0, C, 30, wound="trench")
+    ids = [l["id"] for l in s.layers]
+    assert any("chasm" in i for i in ids) and not any(i.startswith("crater") for i in ids)
+    s.crystal(0.3, 1.2, G, 30, end="shatter")
+    assert any(l["kind"] == "fracture" and l["id"].startswith("crystal-breaks") and abs(s.time(l.get("startMarker", 0)) + l.get("offsetSeconds", 0) - 1.5) < 1e-6 for l in s.layers)
+    assert good(s, demo.root)["layers"]
+
+
+def test_a_sea_has_no_crater(demo):
+    s = kit.Scene("trial", "Trial", 4, palette="sea", world="moonlit-sea", caster=(-6, 0, -4), root=demo.root)
+    s.shot(0, (0, 5, 14), (0, 6, -20), 60)
+    s.element("water").finish(1.0, C, 30)
+    assert not any(l["id"].startswith(("crater", "slab", "debris")) for l in s.layers) and s.set["water"]["bumps"]
+
+
+def test_a_stream_is_a_curve_and_not_bent_tape():
+    from flame.elements import _round_off
+    way = [(0.0, (0, 0, 0)), (0.1, (4, 3, 0)), (0.2, (8, 0, 0)), (0.3, (12, 3, 0))]
+    fine = _round_off(way)
+    assert fine[0] == way[0] and fine[-1] == way[-1] and len(fine) > 30 and all(any(abs(t - q) < 1e-9 for q, _ in fine) for t, _ in way)
+    assert _round_off(way[:2]) == way[:2]

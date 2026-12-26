@@ -363,6 +363,14 @@ def river_drift(plan: dict, k: float, age: float) -> np.ndarray:
     return np.array([dx * age + s * math.sin(1.7 * k + 7 * age), dy * age + 0.6 * s * math.sin(2.3 * k + 1 + 6 * age), dz * age + s * math.cos(1.9 * k + 8 * age)])
 
 
+def river_tip(plan: dict, born):
+    """How wide a river is at a place laid at moment `born`: with a `tip` it runs out to a point where it stopped, instead of ending like cut tape."""
+    if not plan.get("tip"):
+        return 1.0
+    x = np.clip((plan["stop"] - np.asarray(born, float)) / plan["tip"], 0, 1)
+    return 0.03 + 0.97 * x * (2 - x)
+
+
 def tangents(p: np.ndarray) -> np.ndarray:
     """Which way a curve through nodes leaves each of them, never longer than the shorter neighbour, so that it cannot loop."""
     d = np.diff(p, axis=0)

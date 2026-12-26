@@ -119,6 +119,12 @@ def guide_cmd(a):
         if a.chapter in moves:
             text = moves[a.chapter].read_text("utf-8")
             return Result("guide", data={"chapter": a.chapter, "text": text}, text=[f"# {moves[a.chapter]}", text])
+    if "flame" in first and a.chapter and a.chapter not in pages:
+        from . import library
+        have = library.pieces()
+        if f := library.script(a.chapter) if a.chapter in have else None:
+            text = f.read_text("utf-8")
+            return Result("guide", data={"chapter": a.chapter, "text": text}, text=[f"# {f}", text], next_action=f"flame library {a.chapter}")
     lead = next((n for n in ("flame", "flame-motion", "flame-audio") if n in first), None)
     start = first.get(lead)
     of = "flame" if not a.chapter else next((n for n in first if n != "flame" and a.chapter.split("-")[0] == n.removeprefix("flame-")), "flame")  # whose page this is

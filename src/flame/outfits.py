@@ -1,84 +1,104 @@
-"""Clothes for the people of a preview, out of simple parts: a swordsman, a weaver, a mage, a king, a monk, a demon. Someone in a costume lifts a
+"""Clothes for the people of a preview: a swordsman, a weaver, a mage, a king, a monk, a demon, a ninja, a fighter. Someone in a costume lifts a
 film more than one more effect does. They never ship: in a game it is the player's own avatar."""
 from __future__ import annotations
-
-import math
 
 from .core import FlameError
 from .kit import mix
 
 
-def _p(joint, size, offset, color, rotation=(0, 0, 0), **k):
-    return {"joint": joint, "size": size, "offset": offset, "color": color, **({"rotation": rotation} if any(rotation) else {}), **k}
+def _cloth(on, low, high, color, grow=0.05, **k):
+    return {"on": on, "low": low, "high": high, "color": color, "grow": grow, **k}
 
 
-def _eyes(c, glow=2.4, high=0.05, slant=0):
-    return [_p("Neck", (0.24, 0.13, 0.05), (x, high, -0.605), c, (0, 0, slant * (1 if x > 0 else -1)), glow=glow) for x in (-0.26, 0.26)]
+def _mesh(name, color, **k):
+    return {"mesh": name, "color": color, **k}
 
 
-def _spiky(c, tip=None):
-    out = [_p("Neck", (1.34, 0.42, 1.34), (0, 0.50, 0.03), c), _p("Neck", (1.30, 0.86, 0.34), (0, 0.22, 0.56), c), _p("Neck", (0.20, 0.66, 0.9), (-0.62, 0.28, 0.14), c), _p("Neck", (0.20, 0.66, 0.9), (0.62, 0.28, 0.14), c)]
-    for i, (x, y, z, tilt, roll, s) in enumerate(((-0.42, 0.86, 0.10, 28, 28, 0.62), (0.05, 0.98, 0.0, 18, -6, 0.72), (0.46, 0.84, 0.12, 28, -30, 0.60), (-0.34, 0.66, 0.62, 74, 22, 0.66), (0.30, 0.70, 0.64, 70, -18, 0.70), (0.0, 0.36, 0.78, 96, 4, 0.62), (-0.40, 0.44, -0.60, -46, 24, 0.40), (0.02, 0.50, -0.66, -40, -8, 0.46), (0.42, 0.44, -0.60, -46, -26, 0.38))):
-        out.append(_p("Neck", (0.44, s, 0.42), (x, y, z), tip if tip and i % 3 == 1 else c, (tilt, 0, roll), shape="Wedge"))
+def _sleeves(c, hem, wide=0.26, long=True):
+    """Sleeves that open towards the hand, with a hem in the second colour."""
+    out = [_cloth("Shoulder", -0.62, 0.585, c, 0.06)]
+    if long:
+        out += [_cloth("Elbow", -0.40, 0.56, c, 0.08, flare=wide), _cloth("Elbow", -0.46, -0.32, hem, 0.09 + wide * 0.86, flare=wide * 0.14)]
     return out
 
 
-def _long(c, tip=None, down=2.6):
-    return [_p("Neck", (1.36, 0.40, 1.36), (0, 0.50, 0.03), c), _p("Neck", (1.36, 1.2, 0.30), (0, 0.05, 0.60), c), _p("Neck", (0.24, 1.9, 0.62), (-0.66, -0.42, 0.10), c, (0, 0, -4)), _p("Neck", (0.24, 1.9, 0.62), (0.66, -0.42, 0.10), c, (0, 0, 4)),
-            _p("Neck", (1.30, down, 0.24), (0, -0.4 - down / 2, 0.78), c, (6, 0, 0)), _p("Neck", (1.10, 0.5, 0.22), (0, -0.5 - down, 0.92), tip or c, (8, 0, 0)), _p("Neck", (0.56, 0.36, 0.14), (-0.30, 0.36, -0.60), c, (0, 0, 12)), _p("Neck", (0.56, 0.36, 0.14), (0.32, 0.36, -0.60), c, (0, 0, -12))]
+def _coat(c, hem, bottom=-1.9, open=54, back=0.45, wide=0.26):
+    """An open coat: over the chest, sleeves, and a skirt that hangs from the hips and is blown back."""
+    return [_cloth("Waist", -0.82, 0.80, c, 0.09, start=26, end=334), *_sleeves(c, hem, wide),
+            _mesh("robe", c, joint="Root", top=0.28, bottom=bottom, size=(1.11, 0.62), hem=(1.55, 1.05), open=open, back=back), _mesh("robe", hem, joint="Root", top=bottom + 0.20, bottom=bottom - 0.02, size=(1.55, 1.05), hem=(1.60, 1.09), open=open + 2, back=0.02, offset=(0, 0, back * 0.95))]
 
 
-def _coat(c, hem, long=1.7):
-    """An open coat: a collar, sleeves, and flaps that hang from the hips."""
-    return [_p("Waist", (2.16, 1.50, 0.20), (0, 0.06, 0.50), c), _p("Waist", (0.62, 1.52, 0.18), (-0.76, 0.04, -0.50), c), _p("Waist", (0.62, 1.52, 0.18), (0.76, 0.04, -0.50), c), _p("Waist", (1.3, 0.30, 1.16), (0, 0.80, 0.04), hem),
-            *[_p(j, (1.16, 0.96, 1.16), (0, -0.06, 0), c) for j in ("LeftShoulder", "RightShoulder")], *[_p(j, (1.24, 0.66, 1.24), (0, 0.10, 0), c) for j in ("LeftElbow", "RightElbow")], *[_p(j, (1.28, 0.16, 1.28), (0, -0.28, 0), hem) for j in ("LeftElbow", "RightElbow")],
-            _p("Root", (2.2, long, 0.16), (0, -long / 2 + 0.1, 0.66), c, (-10, 0, 0)), _p("Root", (2.22, 0.18, 0.18), (0, -long + 0.12, 0.96), hem, (-10, 0, 0)),
-            *[_p("Root", (0.18, long, 0.92), (x, -long / 2 + 0.1, 0.12), c, (0, 0, 7 if x > 0 else -7)) for x in (-1.12, 1.12)], *[_p("Root", (0.20, 0.18, 0.94), (x * 1.09, -long + 0.12, 0.12), hem, (0, 0, 7 if x > 0 else -7)) for x in (-1.12, 1.12)]]
+def _trousers(c, wide=0.12, tight=None):
+    """Wide trousers; with `tight` they are bound below the knee in that colour."""
+    out = [_cloth("Hip", -0.60, 0.50, c, 0.05, flare=wide)]
+    return out + ([_cloth("Knee", 0.10, 0.60, c, 0.05 + wide, flare=-0.02), *[_cloth("Knee", -0.55 + 0.20 * i, -0.38 + 0.20 * i, tight, 0.045) for i in range(4)]] if tight else [_cloth("Knee", -0.50, 0.60, c, 0.05 + wide, flare=wide)])
 
 
-def _belt(c, knot=None):
-    return [_p("Root", (2.12, 0.42, 1.12), (0, 0.10, 0), c)] + ([_p("Root", (0.5, 0.5, 0.2), (0.3, 0.08, -0.60), knot), _p("Root", (0.26, 1.1, 0.10), (0.16, -0.5, -0.62), knot, (0, 0, -8)), _p("Root", (0.26, 0.9, 0.10), (0.46, -0.42, -0.62), knot, (0, 0, 9))] if knot else [])
+def _obi(c, knot=None):
+    return [_cloth("Root", -0.16, 0.20, c, 0.10), _cloth("Waist", -0.80, -0.56, c, 0.10)] + ([{"joint": "Root", "size": (0.34, 0.36, 0.20), "offset": (0.34, 0.02, -0.66), "color": knot}, {"joint": "Root", "size": (0.20, 1.0, 0.06), "offset": (0.24, -0.55, -0.70), "color": knot, "rotation": (6, 0, -9)}, {"joint": "Root", "size": (0.20, 0.8, 0.06), "offset": (0.48, -0.46, -0.70), "color": knot, "rotation": (6, 0, 10)}] if knot else [])
+
+
+def _sheath(c, a):
+    """A sword in its sheath, on the left hip."""
+    turn, at = (24, 6, 0), (-1.24, 0.02, 0.62)
+    return [_mesh("sword", c, joint="Root", offset=at, rotation=turn, material="SmoothPlastic"), {"joint": "Root", "size": (0.34, 0.34, 0.07), "offset": (-1.42, 0.72, -0.86), "rotation": turn, "color": a, "material": "Metal", "shape": "Cylinder"},
+            _mesh("rod", mix(c, "#FFFFFF", 0.12), joint="Root", size=(0.15, 0.20, 0.86), offset=(-1.47, 0.92, -1.28), rotation=turn)]
 
 
 def swordsman(c, a, hair):
-    return {"all": c, "head": "#E8C9A8", "hands": "#E8C9A8", "legs": mix(c, "#000000", 0.35)}, [*_spiky(hair, a), *_coat(mix(c, "#FFFFFF", 0.12), a), *_belt("#EDE6DA"), *_eyes(a, 1.6, slant=8),
-            _p("Root", (0.16, 0.22, 3.6), (-1.18, 0.1, 0.7), "#15121A", (16, 0, 0)), _p("Root", (0.24, 0.30, 0.16), (-1.18, 0.62, -1.06), a, (16, 0, 0), glow=0.4)]
+    return {"all": c, "head": "#F2CDA6", "hands": "#F2CDA6", "legs": mix(c, "#000000", 0.25), "feet": "#14141A", "mood": "focus", "eyes": mix(a, "#30100A", 0.35)}, [_mesh("hair", hair, style="wild"), *_coat(mix(a, "#FFFFFF", 0.04), "#F4EDE2"), _mesh("lapels", "#F4EDE2"), *_trousers(mix(c, "#000000", 0.25), 0.14, "#E9E2D4"), *_obi("#F4EDE2"), *_sheath("#15131A", "#D9B25A")]
 
 
 def weaver(c, a, hair):
-    skirt = [_p("Root", (0.86, 2.3, 0.16), (math.sin(q) * 0.98, -1.12, -math.cos(q) * 0.62), c if i % 2 else mix(c, a, 0.18), (12 * math.cos(q), -math.degrees(q), 0)) for i, q in enumerate(2 * math.pi * (i + 0.5) / 8 for i in range(8))]
-    return {"all": c, "head": "#EFE3E6", "hands": "#EFE3E6"}, [*_long(hair, a), *skirt, *_belt(a, mix(a, "#000000", 0.35)), *_eyes(a, 2.6, slant=10), *[_p(j, (1.4, 1.1, 1.3), (0, -0.1, 0), mix(c, a, 0.10)) for j in ("LeftElbow", "RightElbow")], *[_p(j, (1.44, 0.16, 1.34), (0, -0.62, 0), a) for j in ("LeftElbow", "RightElbow")],
-            _p("Waist", (1.3, 0.34, 1.2), (0, 0.78, 0.04), mix(c, "#FFFFFF", 0.2)), *[_p("Neck", (0.07, 0.07, 1.2), (x, 0.72, 0.5), a, (24, x * 60, 0), glow=0.8) for x in (-0.36, 0.36)]]
+    d = mix(c, a, 0.22)
+    return {"all": c, "head": "#F6E6E4", "hands": "#F6E6E4", "arms": "#F6E6E4", "feet": "#1A1014", "mood": "calm", "eyes": a, "eyeGlow": 1.1}, [_mesh("hair", hair, style="long"), _cloth("Waist", -0.82, 0.80, c, 0.06), *_sleeves(c, a, 0.40), _mesh("lapels", a), _mesh("robe", c, joint="Root", top=0.26, bottom=-2.42, size=(1.10, 0.62), hem=(1.46, 1.32), folds=11, open=26, back=0.10),
+            _mesh("robe", a, joint="Root", top=-2.22, bottom=-2.44, size=(1.45, 1.31), hem=(1.49, 1.35), folds=11, open=28, back=0.02, offset=(0, 0, 0.09)), _mesh("robe", mix(d, "#000000", 0.35), joint="Root", top=0.2, bottom=-2.40, size=(1.0, 0.56), hem=(1.24, 1.16), folds=7), _cloth("Waist", -0.80, -0.16, a, 0.12), _cloth("Waist", -0.56, -0.42, mix(a, "#000000", 0.45), 0.15), _mesh("bow", a),
+            *[_mesh("rod", "#F2D38A", joint="Neck", size=(0.06, 0.06, 1.5), offset=(x, 0.62, 0.52), rotation=(12, y, 0), material="Metal") for x, y in ((-0.28, 58), (0.28, -58), (0.0, 80))], {"joint": "Neck", "size": (0.22, 0.22, 0.22), "offset": (0.66, 0.60, 0.30), "color": a, "shape": "Ball", "glow": 1.2}]
 
 
 def mage(c, a, hair):
-    d = mix(c, "#000000", 0.25)
-    return {"all": c, "head": "#15131C", "hands": a}, [_p("Neck", (1.52, 1.0, 1.42), (0, 0.32, 0.16), c), _p("Neck", (1.52, 1.2, 0.36), (0, -0.05, 0.72), c), _p("Neck", (0.24, 1.36, 1.3), (-0.72, -0.12, 0.06), c), _p("Neck", (0.24, 1.36, 1.3), (0.72, -0.12, 0.06), c), _p("Neck", (0.8, 0.9, 0.7), (0, 0.72, 0.62), c, (58, 0, 0), shape="Wedge"),
-            *_eyes(a, 3.2), _p("Waist", (3.0, 0.62, 1.7), (0, 0.72, 0.05), d), _p("Waist", (3.06, 0.10, 1.76), (0, 0.42, 0.05), a, glow=0.5), *_coat(c, a, 2.4)[7:], *_belt(d, a), _p("Waist", (0.34, 0.34, 0.16), (0, 0.42, -0.84), a, (0, 0, 45), glow=2.0)]
+    d = mix(c, "#000000", 0.35)
+    return {"all": d, "head": "#17141F", "hands": mix(c, "#FFFFFF", 0.25), "mood": "angry", "eyes": a, "eyeGlow": 3.0}, [_mesh("hood", c), _mesh("robe", c, joint="Waist", top=0.86, bottom=0.02, size=(0.72, 0.62), hem=(1.72, 1.02), folds=13, open=20), _mesh("robe", a, joint="Waist", top=0.10, bottom=0.0, size=(1.70, 1.01), hem=(1.74, 1.04), folds=13, open=22, glow=0.35),
+            *_coat(c, a, -2.40, 70, 0.7, 0.28), _mesh("robe", d, joint="Root", top=0.2, bottom=-2.3, size=(1.04, 0.58), hem=(1.34, 1.20), folds=7), *_obi(mix(a, "#000000", 0.45)), {"joint": "Waist", "size": (0.34, 0.34, 0.16), "offset": (0, 0.62, -0.72), "rotation": (0, 0, 45), "color": a, "glow": 2.0}]
 
 
 def king(c, a, hair):
-    return {"all": c, "head": "#E8C9A8", "hands": mix(c, "#000000", 0.2)}, [*_long(hair, None, 0.8), _p("Neck", (1.42, 0.26, 1.42), (0, 0.62, 0), a, material="Metal", glow=0.3), *[_p("Neck", (0.22, 0.52, 0.14), (0.68 * math.sin(q), 0.94, 0.68 * math.cos(q)), a, (0, math.degrees(q), 0), material="Metal", glow=0.3) for q in (0, 1.047, 2.094, 3.1416, 4.189, 5.236)], *_eyes("#FFFFFF", 1.4),
-            *[_p("Waist", (1.1, 0.5, 1.4), (x, 0.80, 0), a, (0, 0, -14 if x > 0 else 14), material="Metal") for x in (-1.36, 1.36)], _p("Waist", (2.3, 3.6, 0.16), (0, -1.0, 0.86), mix(a, "#30060C", 0.72), (-9, 0, 0)), _p("Waist", (2.5, 0.4, 0.5), (0, 0.86, 0.52), "#EDE6DA"), *_belt(a), _p("Waist", (0.5, 0.5, 0.14), (0, 0.24, -0.54), a, (0, 0, 45), glow=0.6)]
+    red = mix(c, "#7A1024", 0.55)
+    return {"all": c, "head": "#EFC9A2", "hands": "#2A2430", "feet": mix(a, "#000000", 0.35), "mood": "angry", "eyes": mix(a, "#241A10", 0.5)}, [_mesh("hair", hair, style="long"), _mesh("crown", a, material="Metal", glow=0.12), *[{"joint": "Neck", "size": (0.15, 0.15, 0.15), "offset": (x, 0.60, z), "color": "#FF3A4E", "shape": "Ball", "glow": 0.8} for x, z in ((0, -0.76), (-0.54, -0.54), (0.54, -0.54))],
+            _mesh("cape", red, length=3.9, wide=(1.15, 1.95), away=1.1), _mesh("collar", "#F1ECE4", puff=0.24, open=50, material="Carpet"), *[_mesh("plate", a, joint=j, side=k, material="Metal") for j, k in (("LeftShoulder", -1), ("RightShoulder", 1))], _cloth("Waist", -0.82, 0.80, c, 0.05), _cloth("Waist", -0.82, 0.30, a, 0.075, start=-9, end=9),
+            _cloth("Elbow", -0.50, 0.10, a, 0.07, flare=-0.03, material="Metal"), *_obi(mix(a, "#000000", 0.25)), {"joint": "Root", "size": (0.46, 0.42, 0.16), "offset": (0, 0.04, -0.62), "color": a, "material": "Metal"}, _mesh("robe", c, joint="Root", top=0.2, bottom=-1.25, size=(1.08, 0.60), hem=(1.32, 0.90), folds=8, open=40), _cloth("Knee", -0.55, 0.32, a, 0.06, material="Metal")]
 
 
 def monk(c, a, hair):
-    return {"all": c, "head": "#E0B892", "arms": "#E0B892", "hands": "#EDE6DA", "torso": c}, [_p("Neck", (1.26, 0.22, 1.26), (0, 0.24, 0), a), _p("Neck", (0.24, 1.7, 0.08), (-0.18, -0.52, 0.82), a, (16, 0, 6)), _p("Neck", (0.24, 1.4, 0.08), (0.18, -0.40, 0.86), a, (22, 0, -8)), _p("Neck", (0.5, 0.5, 0.5), (0, 0.82, 0.14), hair, shape="Ball"), _p("Neck", (1.26, 0.36, 1.26), (0, 0.50, 0.02), hair), *_eyes("#1A1418", 0),
-            *_belt(a, a), _p("Waist", (0.5, 2.4, 1.12), (0.1, 0.0, 0), a, (0, 0, 38)), *[_p(j, (1.1, 0.5, 1.1), (0, -0.2, 0), "#EDE6DA") for j in ("LeftElbow", "RightElbow")]]
+    skin = "#E2B288"
+    return {"all": c, "head": skin, "arms": skin, "hands": "#F1EADC", "feet": "#F1EADC", "mood": "focus"}, [_mesh("hair", hair, style="bun"), _cloth("Neck", 0.20, 0.36, a, 0.085), *[{"joint": "Neck", "size": (0.20, s, 0.05), "offset": (x, -0.30 * s, 0.92), "rotation": (24, 0, r), "color": a} for x, s, r in ((-0.16, 1.5, 8), (0.18, 1.2, -10))],
+            _cloth("Waist", -0.82, 0.80, c, 0.07, start=16, end=344), _mesh("lapels", mix(c, "#FFFFFF", 0.25)), _cloth("Shoulder", 0.10, 0.60, c, 0.08, flare=0.10), _mesh("sash", a), _mesh("beads", "#5A2C1C"), *[_cloth("Elbow", -0.52 + 0.22 * i, -0.34 + 0.22 * i, "#F1EADC", 0.04) for i in range(4)], *_trousers(mix(c, "#FFFFFF", 0.06), 0.20, "#F1EADC"), *_obi(a, a), _mesh("robe", c, joint="Root", top=0.2, bottom=-0.8, size=(1.10, 0.62), hem=(1.34, 0.86), open=60, folds=6)]
 
 
 def demon(c, a, hair):
-    horns = [_p("Neck", (0.30, 0.9 - 0.26 * i, 0.30), (x * (0.46 + 0.20 * i), 0.84 + 0.56 * i, -0.08 - 0.10 * i), mix("#1A1016", a, 0.25 * i), (-10 - 16 * i, 0, (-26 if x > 0 else 26) * (1 - 0.9 * i)), **({"glow": 0.9} if i else {})) for x in (-1, 1) for i in (0, 1)]
-    return {"all": c, "hands": a, "head": mix(c, "#FFFFFF", 0.10)}, [*horns, *_eyes(a, 3.4, slant=16), _p("Neck", (0.7, 0.10, 0.05), (0, -0.30, -0.61), a, glow=2.2), *[_p("Waist", (0.9, 0.44, 1.3), (x, 0.84, 0), "#120C12", (0, 0, -20 if x > 0 else 20)) for x in (-1.3, 1.3)], *[_p("Waist", (0.26, 0.9, 0.26), (x, 1.3, 0.1), "#120C12", (0, 0, -34 if x > 0 else 34)) for x in (-1.5, 1.5)],
-            _p("Waist", (1.5, 0.12, 0.08), (0, 0.2, -0.52), a, (0, 0, 24), glow=1.6), _p("Waist", (1.2, 0.12, 0.08), (0.1, -0.2, -0.52), a, (0, 0, -18), glow=1.6), *_belt("#120C12"), *[_p("Root", (0.7, 1.5, 0.14), (x, -0.74, 0.62), "#120C12", (-12, 0, 6 * x)) for x in (-0.7, 0, 0.7)]]
+    bone = "#E8DCC8"
+    return {"all": mix(c, "#8A7A92", 0.35), "legs": "#17121A", "hands": "#17121A", "feet": "#17121A", "mood": "angry", "eyes": a, "eyeGlow": 3.0}, [_mesh("hair", hair, style="wild"), *[_mesh("horn", bone, side=k, long=1.35, bend=1.0, thick=0.21) for k in (-1, 1)], *[_mesh("horn", mix(bone, a, 0.35), side=k, long=0.55, bend=0.6, thick=0.13, at=(0.22, 0.44, -0.44)) for k in (-1, 1)], _mesh("marks", a, joint="Waist", glow=1.5), _mesh("marks", a, joint="Neck", kind="cheek", glow=1.2),
+            *[_mesh("claws", bone, joint=j) for j in ("LeftWrist", "RightWrist")], _cloth("Elbow", -0.53, 0.25, "#17121A", 0.03), *[_mesh("plate", "#1D1620", joint=j, side=k, rims=2, size=(0.70, 0.46, 0.68)) for j, k in (("LeftShoulder", -1), ("RightShoulder", 1))],
+            *[_mesh("horn", bone, joint=j, side=k, long=0.8, bend=0.5, thick=0.15, at=(0.30, 0.55, 0.0)) for j, k in (("LeftShoulder", -1), ("RightShoulder", 1))], *_obi("#2A1C20"), _mesh("robe", mix(a, "#0E0A10", 0.72), joint="Root", top=0.2, bottom=-1.9, size=(1.08, 0.60), hem=(1.50, 1.05), open=58, torn=0.9, back=0.35)]
 
 
-OUTFITS = {"swordsman": (swordsman, "#1C2030", "#FF7A2A", "#1A1418"), "weaver": (weaver, "#3A0A18", "#FF2A44", "#E9E4F2"), "mage": (mage, "#1C1638", "#A27CFF", "#15131C"), "king": (king, "#2A2030", "#FFC24A", "#C9A24A"),
-           "monk": (monk, "#C46A2A", "#F2C14A", "#1A1418"), "demon": (demon, "#2A1620", "#FF3A2A", "#15131C")}
+def ninja(c, a, hair):
+    d = mix(c, "#000000", 0.3)
+    return {"all": c, "head": "#EBC49C", "hands": d, "feet": d, "mood": "focus"}, [_mesh("hair", hair, style="wild"), _cloth("Neck", -0.60, -0.04, d, 0.05), _cloth("Neck", 0.20, 0.38, a, 0.085), _mesh("scarf", a), _cloth("Waist", -0.82, 0.80, c, 0.05), _mesh("sash", d, angle=-38, wide=0.16), _mesh("sash", d, wide=0.16), *[_cloth("Elbow", -0.52 + 0.24 * i, -0.33 + 0.24 * i, "#D9D2C6", 0.04) for i in range(4)], *_trousers(c, 0.14, "#D9D2C6"), *_obi(a, a),
+            _mesh("sword", "#15131A", joint="Waist", offset=(0.25, 0.25, 0.68), rotation=(62, 90, 0), material="SmoothPlastic"), _mesh("rod", a, joint="Waist", size=(0.16, 0.20, 0.9), offset=(1.22, 1.24, 0.68), rotation=(-40, 90, 0))]
+
+
+def fighter(c, a, hair):
+    """Street clothes: an open jacket over a shirt."""
+    return {"all": c, "head": "#F0C8A0", "hands": "#F0C8A0", "torso": "#ECE8E0", "legs": "#23263A", "feet": "#ECE8E0", "mood": "focus"}, [_mesh("hair", hair, style="wild"), _cloth("Waist", -0.84, 0.80, c, 0.09, start=34, end=326), *_sleeves(c, a, 0.06), _mesh("collar", c, high=0.40, out=0.18), _cloth("Waist", -0.86, -0.68, a, 0.105, start=34, end=326), _cloth("Root", -0.10, 0.16, "#15151C", 0.05), {"joint": "Root", "size": (0.34, 0.24, 0.10), "offset": (0, 0.03, -0.56), "color": "#D8DCE4", "material": "Metal"}, *_trousers("#23263A", 0.05), _cloth("Ankle", -0.15, -0.04, a, 0.03)]
+
+
+OUTFITS = {"swordsman": (swordsman, "#1C2030", "#FF7A2A", "#1E1A22"), "weaver": (weaver, "#3A0A18", "#FF2A44", "#ECE6F2"), "mage": (mage, "#2A2150", "#A27CFF", "#15131C"), "king": (king, "#2A2030", "#FFC24A", "#D9B45A"),
+           "monk": (monk, "#C46A2A", "#F2C14A", "#1E1A22"), "demon": (demon, "#5A3A52", "#FF3A2A", "#16121C"), "ninja": (ninja, "#262B3C", "#E0364A", "#1E1A22"), "fighter": (fighter, "#C22F3A", "#F2C14A", "#3A2418")}
 
 
 def outfit(name: str, color: str | None = None, accent: str | None = None, hair: str | None = None) -> tuple[dict, list]:
-    """(colours, parts) of a costume, for `look_of(outfit=...)` and `victim(outfit=...)`."""
+    """(colours and face, parts) of a costume, for `look_of(outfit=...)` and `victim(outfit=...)`."""
     if name not in OUTFITS:
         raise FlameError(f"There is no outfit called '{name}'.", "unknown-outfit", fix="There is: " + ", ".join(OUTFITS))
     f, c, a, h = OUTFITS[name]

@@ -214,7 +214,7 @@ def make_cmd(a):
     r.text[:0] = [f"  | {x}" for x in said[:60]]  # what the script printed
     if r.status == "ok":
         from . import craft
-        rows = craft.check(eff.data, {x["id"] for x in eff.data["assets"] if "flipbook" in x["recipe"]}, eff.markers)
+        rows = craft.check(eff.data, {x["id"] for x in eff.data["assets"] if "flipbook" in x["recipe"]}, eff.markers, f.read_text("utf-8"))
         r.data["craft"] = rows
         r.text += ["", f"  what strong effects have: {sum(q['has'] for q in rows)} of {len(rows)}. This only counts parts; whether it is good, your eyes decide."] + [f"  {'yes' if q['has'] else 'NO '}  {q['what']}" + ("" if q["has"] else f"\n         try: {q['try']}") for q in rows]
     r.next_action = f"flame look {a.effect} --times " + ",".join(f"{t:g}" for t in _plan_times(eff.markers, eff.data["durationSeconds"]))

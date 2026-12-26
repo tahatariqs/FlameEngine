@@ -16,7 +16,21 @@ Times are for a 5 to 8 second move. Write the beats as markers (`hit = s.mark("h
 `ink_frame(hit, where)` (or `impact_frame(hit, .08)`) → `flash` → `power.finish` / `screen_cut` / `blast` / `feathers` / `explosion` / `cleave` → `rays`, `star` → `debris_storm(..., lens=camera place)`, `upheaval`, `crater_pit` → `ring` ×2 in two colours → `veins` in the second colour. With `shake` 1.2 to 2.2 and `punch`. `power.finish` already brings the frame, the cuts, the burst, the ring, the crater and the shake; add only what is special to this move. Cut the camera one frame after the impact frame to a wider, lower shot.
 A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
+**The verb gets its own shot.** Between the breath and the end, the thing they asked for (caught, dragged under, frozen, swallowed, cut in two) is seen happening for 0.5 to 2 s, close, from the side or from above, with nothing in front of it. Blocks that are a whole verb: `wrap(crush=)`, `drag_under`, `encase(until=)`, `power.unmake`, `shaft` with a rising `move`, `great_wave(breaks=)`, `cleave`, a `creature` whose jaws close on the hit.
+
 **5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. A new view is worth more than the same view longer: `s.last_look(hit + 1.5, where, size)` cuts high and looks down into the crater (molten for fire, a moving lake for blood, water and shadow, a crown of crystals for ice); or sink low behind the caster when something still stands in the sky. The film stops at `s.end_film(t)`, before things fade out for the game. End on a picture worth pausing on, not on black.
+
+## Where the camera stands
+
+Learned from critics who looked at finished films frame by frame. Numbers are studs from the victim, who stands at `(X, 0, Z)`.
+
+- **Huge is only huge beside somebody small.** Put the camera at `(X + 5, 2, Z + 12)`, look up past the victim, and let the sun, the eye or the wave behind them leave the picture at the top. 0.4 to 0.6 s of this right before the hit is worth more than doubling its size.
+- **What falls or dives is seen from the side**, low, 20 to 27 studs away, victim at the bottom, so that the way down crosses the picture. From the front its own body hides its face.
+- **What goes down into the ground is seen from above** (`(X - 4, 13, Z + 8)`), after one shot at the rim with their face in it.
+- **A cut through something big: show the cut, then wait 0.5 s**, sun or body sliding apart in the dark, and only then let it explode. If both come at once, nobody has seen a cut.
+- **Show who does it.** Just before the crush, the snap or the slam, 0.3 s of their hands and face; at the slam a low shot in which the fists meet the floor.
+- **Several victims: one shot each**, 0.25 s, the blows running from one to the next, then the wide one with everything.
+- **The aftermath from high up** keeps the caster whole in the picture. Nothing new grows after the end.
 
 ## Movement
 
@@ -32,8 +46,9 @@ A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 - Never put the camera in one line with the caster and the target: their back would hide the hit. One at the left third, the other at the right.
 - Caster small in a lower corner, effect huge, camera low (2.5 to 5 studs) looking slightly up. Wide lens, 55 to 65.
 - Three depths: something passing close to the camera, the action, something far (mist, seal, moon, arches).
-- Dark world, bright effect. Give people a dark outfit with glowing hands (`look_of`) and a rim light, so they read as silhouettes against the light.
+- Dark world, bright effect. Dress everybody who is seen: `s.look_of(outfit="swordsman", color=…, accent=…, hair=…)` and `s.victim(…, outfit="demon")` give real hair, a face that follows what they do, and clothes with a shape of their own. A body without an outfit looks unfinished and spoils the best effect. Then a rim light (`s.portrait`), so they stand out from the dark.
 - For a crater the camera must end at least a third of its width up, or its layers stay hidden.
+- Light the face in every close shot: `s.portrait(at, seconds, who, color=...)`.
 - White is for the hottest 5 to 10 % of the picture. Big flashes last 2 to 4 frames.
 
 ## Checking yourself

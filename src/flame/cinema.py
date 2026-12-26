@@ -12,10 +12,10 @@ import os
 
 import numpy as np
 
-from . import choreo, glsl
+from . import avatar, choreo, glsl, people
 from .core import FlameError
 from .curves import sample, value
-from .stage import R15_SIZES, Stage, _cross, _dot, bolt_start
+from .stage import Stage, _cross, _dot, bolt_start
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
@@ -281,10 +281,12 @@ class Cinema(Stage):
         return np.hstack([V[T[:, 0]], C[T[:, 1]], V[T[:, 0], 2:3], hard_edges(V[T[:, 0]].astype(float).reshape(-1, 3, 3))]).astype(np.float32)  # the last number remembers where a vertex sat before it was bent
 
     def vao(self, key):
-        """Mesh buffers by key: a primitive name, (asset, part) or (asset, piece, slot)."""
+        """Mesh buffers by key: a primitive name, ("people", piece), (asset, part) or (asset, piece, slot)."""
         if key not in self.meshes_gl:
             if isinstance(key, str):
                 data = PRIMS[key]()
+            elif key[0] == "people":
+                data = people.corners(key[1])
             elif len(key) == 2:
                 data = self._corners(self.mesh(key[0])["parts"][key[1]])
             else:
@@ -615,10 +617,10 @@ class Cinema(Stage):
         even = step * l["pieces"] / l["life"]  # neighbours sway together, however close they lie
         P = np.array([p + choreo.river_drift(l, i * even, a) for p, i, a in zip(P, ids, age)])
         q = np.clip(age / l["life"], 0, 1)
-        P, S, q = choreo.through(P, S, q)
+        P, S, q, age = choreo.through(P, S, q, age)
         C = np.column_stack([lin(life(l["color"], q)) * l["brightness"], life(l["opacity"], q)])
         wide = value(l["tracks"]["width"], t)
-        W, U = wide * life(l["widthScale"], q)[:, 0] * (0.08 + 0.92 * np.clip(S / max(1.2 * wide, 1e-6), 0, 1)), (S - l["flow"] * (t - l["start"])) / l["tile"] + l["phase"]
+        W, U = wide * life(l["widthScale"], q)[:, 0] * (0.08 + 0.92 * np.clip(S / max(1.2 * wide, 1e-6), 0, 1)) * choreo.river_tip(l, t - age), (S - l["flow"] * (t - l["start"])) / l["tile"] + l["phase"]
         n = len(l["wear"])
         worn = np.minimum(n - 1, ((q[:-1] + q[1:]) / 2 * n).astype(int))
         for a in range(n):  # every stretch of it wears the picture of its age
@@ -880,24 +882,34 @@ class Cinema(Stage):
         k, col = a.get("scale", 1.0), a.get("colors", {})
         base = rgb(col.get("all", "#D9DCE4"))
         mark, amount = self.marks.get(a.get("binding", "character" if a.get("main") else None), (None, 0))
-        glow = a.get("glow", 0)
+        glow, body = a.get("glow", 0), avatar.usual()
+        marked = mark is not None and amount > 0.003
+
+        def draw(key, cf, size, c, em, mat):
+            if not marked or amount < 0.995:
+                self.put(key, cf, size, c, em, mat)
+            if marked:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
+                self.put(key, cf, np.asarray(size, float) + 0.02 if isinstance(key, str) else np.asarray(size, float) * 1.02, mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
         for j, cf in P.items():
             zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
             hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
             c = rgb(col.get(hand, col.get(zone, base)))
-            s = np.array(R15_SIZES[j]) * k
             em = keyed(glow, t) if not isinstance(glow, dict) else keyed(glow.get(hand, 0), t)
-            marked = mark is not None and amount > 0.003
-            if not marked or amount < 0.995:
-                self.put("Bevel", cf, s, c, -em, MATERIAL[a.get("material", "SmoothPlastic")])  # lit, plus its own light, so a glowing body keeps its shape
-            if marked:  # a highlight lies over the lit body, so a fading one gives the body back instead of passing through black
-                self.put("Bevel", cf, s + 0.02, mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
-        for x in a.get("wears", []):
+            draw(("people", ("body", j, json.dumps({"body": body}))), cf, (k, k, k), c, -em, MATERIAL[a.get("material", "SmoothPlastic")])  # lit, plus its own light, so a glowing body keeps its shape
+        mood = a.get("mood")
+        for q in a.get("moods", []) if mood else []:
+            if q[0] <= t + 1e-6:
+                mood = q[1]
+        for x in people.pieces(a, mood, body):
             part = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0))) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
-            size = np.array(x["size"], float) * k
-            self.put(x.get("shape", "Bevel"), part, size, rgb(x["color"]), x.get("glow", 0), MATERIAL[x.get("material", "SmoothPlastic")])
-            if mark is not None and amount > 0.003:
-                self.put(x.get("shape", "Bevel"), part, size + 0.02, mark, 0.9 + 1.7 * min(amount, 1.0), 0, min(amount, 1.0) ** 1.5)
+            mat = MATERIAL[x.get("material", "SmoothPlastic")]
+            if x.get("paint"):
+                if not marked or amount < 0.5:
+                    self.put(x["key"], part, (k, k, k), rgb(x["color"]), a.get("eyeGlow", 0) if x["eye"] else 0, mat)
+            elif "key" in x:
+                draw(x["key"], part, (k * x.get("scale", 1),) * 3, rgb(x["color"]), x.get("glow", 0), mat)
+            else:
+                draw(x.get("shape", "Bevel"), part, np.array(x["size"], float) * k, rgb(x["color"]), x.get("glow", 0), mat)
 
     def _set(self, c, t):
         if "character" in self.cfg:

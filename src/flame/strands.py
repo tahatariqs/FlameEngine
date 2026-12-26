@@ -112,16 +112,16 @@ class Strands:
             self.add("stream", t, max(0.1, z - t), n, "web-drops", asset=self.paint(DROP, 128, p), rate=round(7 * drip), lifetimeSeconds=[0.5, 0.9], speed=[0, 0.6], spreadDegrees=[180, 180], acceleration=[0, -34, 0], space="world", size=[[0, 0.05], [0.15, round(0.24 * w, 3)], [1, round(0.16 * w, 3)]], squash=[[0, 0], [1, 1.4]], orientation="VelocityParallel",
                      opacity=[[0, 1], [0.85, 1], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.1, lightInfluence=0.3, importance=3, low=False)
 
-    def spider_web(self, at, seconds, where, size=30, spokes=9, rings=4, palette="blood", width=1.0, power=1.0, turn=(0, 0, 0), cut=None, pluck=(), floor=0.0, seed=1) -> list:
+    def spider_web(self, at, seconds, where, size=30, spokes=9, rings=4, palette="blood", width=1.0, power=1.0, turn=(0, 0, 0), cut=None, pluck=(), floor=0.0, seed=1, close=None) -> list:
         """A whole spider's web of living threads, spun before your eyes: spokes shoot out from the middle, then ring after ring is laid between them. It stands facing the
-        viewer behind `where` (`turn` tips it), hangs a little, shivers at every `pluck`, and tears to pieces at `cut`. Hang somebody in its middle and add
-        `wrap`. Returns the outer ends of the spokes, for more threads."""
+        viewer behind `where` (`turn` tips it), hangs a little, shivers at every `pluck`, and tears to pieces at `cut`. `close` = (moment, seconds): the web
+        shuts like a fist round whoever hangs in it, its spokes are hauled in until it is a knot. Hang somebody in its middle and add `wrap`. Returns the outer ends of the spokes, for more threads."""
         from .rng import stream
         from .xform import euler_yxz
         rng, p, t0, c, M = stream(self.seed + seed, "spider-web"), self.palette(palette), self.time(at), self._spot(where), euler_yxz(turn)
         gone = None if cut is None else self.time(cut) - t0
         T = seconds if gone is None else min(seconds, gone + 0.55)
-        ends, angles = [], [2 * math.pi * (i + float(rng.uniform(-0.22, 0.22))) / spokes for i in range(spokes)]
+        ends, angles, thick, snap = [], [2 * math.pi * (i + float(rng.uniform(-0.22, 0.22))) / spokes for i in range(spokes)], [], []
         far = [size * 0.5 * float(rng.uniform(0.86, 1.25)) for _ in angles]
         out = lambda i, f: tuple(round(q + float(d), 3) for q, d in zip(c, M @ (math.cos(angles[i % spokes]) * far[i % spokes] * f, math.sin(angles[i % spokes]) * far[i % spokes] * f, -1.2 * f * f)))
         for i in range(spokes):
@@ -130,8 +130,19 @@ class Strands:
                 f -= 0.05
             far[i] *= f
             ends.append(out(i, 1.0))
-            self.cord(t0 + 0.025 * i, T - 0.025 * i if gone is None else seconds - 0.025 * i, tuple(c), ends[-1], width * float(rng.uniform(0.8, 1.25)), palette, power, 0.13, 0 if t0 + seconds >= self.seconds - 0.05 else 0.18, round(size * 0.012, 3), cut=None if gone is None else t0 + gone, cut_at=round(float(rng.uniform(0.3, 0.7)), 2), pluck=pluck, seed=i, plain=True, low=None if i % 2 == 0 else False)
-        rope, shiver = self.paint("blood-cord", 512, self._wet(p)), [[0, 0]]
+            thick.append(rng.uniform(0.8, 1.25)), snap.append(round(float(rng.uniform(0.3, 0.7)), 2))
+        if close is not None:
+            shut, over = self.time(close[0]) - t0, close[1]
+            for i, e in enumerate(ends):
+                name = self.point(self._name("web-end"), e)
+                self.move(name, t0, [(0, (0, 0, 0)), (round(shut + 0.012 * i, 4), (0, 0, 0)), (round(shut + over * 0.35, 4), tuple(round((q - o) * -0.10, 3) for q, o in zip(e, c)), "ease-in"), (round(shut + over, 4), tuple(round((q - o) * -0.80, 3) for q, o in zip(e, c)), "ease-in")])
+                ends[i] = name
+        for i in range(spokes):
+            self.cord(t0 + 0.025 * i, T - 0.025 * i if gone is None else seconds - 0.025 * i, tuple(c), ends[i], width * float(thick[i]), palette, power, 0.13, 0 if t0 + seconds >= self.seconds - 0.05 else 0.18, round(size * 0.012, 3), cut=None if gone is None else t0 + gone, cut_at=float(snap[i]), pluck=pluck, seed=i, plain=True, low=None if i % 2 == 0 else False)
+        rope = self.paint("blood-cord", 512, self._wet(p))
+        if close is not None:  # the rings snap one after another while the spokes are hauled in
+            gone = shut + 0.02 if gone is None else min(gone, shut + 0.02)
+            T = min(T, gone + 0.45)
         for k in range(1, rings + 1):
             f = (k / (rings + 0.55)) ** 0.92
             for i in range(spokes):
@@ -148,11 +159,13 @@ class Strands:
                          sag=round(math.dist(a, b) * float(rng.uniform(0.07, 0.15)), 3), sway=0.12, swayRate=0.4, pieces=4, reveal=[[0, 0.02, "ease-out"], [0.07, 1]], opacity=[[0, 1], [T - d, 1]] if gone is not None or t0 + seconds >= self.seconds - 0.05 else [[0, 1], [T - d - 0.18, 1], [T - d, 0]], brightness=1.25, lit=0.35, importance=5, low=False if i % 2 else None, **({"pluck": hits} if len(hits) > 1 else {}), **loose)
         return ends
 
-    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5) -> None:
+    def wrap(self, who, at, seconds, palette="blood", width=0.8, crush=None, power=1.0, coils=5, art="thread") -> None:
         """Threads wind round somebody from the feet to the head, coil over coil, and pull tight; at `crush` (a moment) they bite in: the body is folded up by them. Works on a
-        victim or on "caster". For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`."""
+        victim or on "caster". `art="root"` makes them roots or tentacles (give `width` about 2). For webs, ropes, chains of light, vines, snakes. The next blow (`power.finish`) should come 0.15 to 0.3 s after `crush`."""
         p, t, T = self.palette(palette), self.time(at), seconds
         rope, light, squeeze = self.paint("blood-cord", 512, self._wet(p)), self.paint("blood-pulse", 512, p), None if crush is None else self.time(crush) - t
+        if art == "root":
+            rope = self.paint("thorn-root", 1024, self._bark(p), seed=11)
         up = 3.0 if who == "caster" else 0.0
         for i in range(coils):
             d = min(T * 0.5, 0.09 * i)
@@ -166,8 +179,8 @@ class Strands:
                 where, to = self._ends(foot, head)
                 shared = dict(to=to, spiral=[round(r, 3), side * (2.1 + 0.3 * i), 0.0], phase=round(0.21 * i, 3), pieces=24, importance=7, reveal=[[0, 0.02, "ease-out"], [min(0.30, (b - a) * 0.7), 1]] if not tight else None, opacity=[[0, 1], [b - a, 1]])
                 shared = {k: v for k, v in shared.items() if v is not None}
-                self.add("strand", t + a, b - a, where, "wrap", asset=rope, width=round(width * (0.62 - 0.05 * i) * (1.25 if tight else 1), 3), tile=3.0, flow=2.0, sway=0.05, brightness=1.3, lit=0.35, **shared)
-                if i < 3:
+                self.add("strand", t + a, b - a, where, "wrap", asset=rope, width=round(width * (0.62 - 0.05 * i) * (1.25 if tight else 1), 3), tile=3.0 if art == "thread" else round(width * 4, 2), flow=2.0, sway=0.05, brightness=1.3, lit=0.35, **shared)
+                if i < (3 if art == "thread" else 1):
                     self.add("strand", t + a, b - a, where, "wrap-light", asset=light, width=round(width * 0.9, 3), tile=9, flow=26, color="#FFFFFF", brightness=(2.2 if not tight else 3.4) * power, blend="additive", zOffset=0.1, low=False, **shared)
         if squeeze is not None:
             self.shake(t + squeeze, 0.6 * power, 0.3)
@@ -186,10 +199,11 @@ class Strands:
             ramp = [mix(p.dark, "#000000", 0.75), mix(p.dark, "#000000", 0.5), mix(p.dark, "#000000", 0.2), p.dark, mix(p.dark, p.main, 0.6), p.main]
         return [self.paint(art, 512, ramp, seed=seed, eat=e, **k) for e in eats]
 
-    def fire_river(self, at, path, power=1.0, palette="ember", width=3.0, burns=0.55, rise=2.5, embers=1.0, light=1.0, behind=0.0) -> None:
+    def fire_river(self, at, path, power=1.0, palette="ember", width=3.0, burns=0.55, rise=2.5, embers=1.0, light=1.0, behind=0.0, tip=None) -> None:
         """Fire that streams where something hot went: a burning blade, a kick, a dragon's flight, a fuse. It lies in the world, keeps flowing, throws
         tongues to both sides, tears open and rises as it dies, and it lights what is near. path = [(seconds from `at`, place)], or the
-        [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs. `behind` = so many studs
+        [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs, `tip` = its last
+        seconds run out to a point. `behind` = so many studs
         further from the camera than it is, so that whoever swings it stands in front of their own fire and not inside it."""
         from .kit import _soften, _thin, mix
         back = lambda z: round(z - behind, 2)
@@ -202,10 +216,10 @@ class Strands:
         late = self.seconds - 0.02 - t0 - T
         life = lambda k: round(max(0.06, min(burns * k, late)), 3)
         new, old = self._fire(palette), self._fire(palette, eats=(0.05, 0.4), seed=8, dark=True, fat=0.5)
-        base = {"tile": round(w * 2.6, 2), "pieces": n, "blend": "alpha", "importance": 9}
-        self.add("river", t0, T, head, "fire-back", asset=old[0], wear=old[1:], width=round(w * 1.35, 2), lifeSeconds=life(1.15), widthScale=[[0, 0.5], [0.2, 1], [1, 1.15]], opacity=[[0, 0.92], [0.55, 0.85], [1, 0]], drift=[0, rise * 1.3, 0], sway=w * 0.10, flow=-w * 1.4, brightness=0.9, zOffset=back(-0.35), low=False, **{**base, "tile": round(w * 3.6, 2)})
+        base = {"tile": round(w * 2.6, 2), "pieces": n, "blend": "alpha", "importance": 9, **({"tipSeconds": tip} if tip else {})}
+        self.add("river", t0, T, head, "fire-back", asset=old[0], wear=old[1:], width=round(w * 1.35, 2), lifeSeconds=life(1.15), widthScale=[[0, 0.5], [0.2, 1], [1, 1.15]], opacity=[[0, 0.92], [0.55, 0.85], [1, 0]], drift=[0, rise * 1.1, 0], sway=w * 0.10, flow=-w * 1.4, brightness=0.9, zOffset=back(-min(3.0, w * 0.4)), low=False, **{**base, "tile": round(w * 3.6, 2)})
         self.add("river", t0, T, head, "fire-body", asset=new[0], wear=new[1:], width=round(w, 2), lifeSeconds=life(1), widthScale=[[0, 0.42], [0.14, 0.95], [0.6, 1.08], [1, 0.8]], opacity=[[0, 1], [0.86, 1], [1, 0]], drift=[0, rise, 0], sway=w * 0.12, flow=-w * 2.2, brightness=1.35, zOffset=back(0), **base)
-        self.add("river", t0, T, head, "fire-heart", asset=self.paint("fire-heart", 512, p), width=round(w * 0.62, 2), lifeSeconds=life(0.42), widthScale=[[0, 0.6], [0.2, 1], [1, 0.25]], opacity=[[0, 1], [0.5, 0.7], [1, 0]], drift=[0, rise * 0.6, 0], sway=w * 0.05, flow=-w * 4, brightness=2.2 * power, zOffset=back(0.2), **{**base, "tile": round(w * 3, 2), "blend": "additive", "importance": 7})
+        self.add("river", t0, T, head, "fire-heart", asset=self.paint("fire-heart", 512, p), width=round(w * 0.62, 2), lifeSeconds=life(0.42), widthScale=[[0, 0.6], [0.2, 1], [1, 0.25]], opacity=[[0, 1], [0.5, 0.7], [1, 0]], drift=[0, rise * 0.6, 0], sway=w * 0.05, flow=-w * 4, brightness=2.2 * power, zOffset=back(min(1.5, w * 0.2)), **{**base, "tile": round(w * 3, 2), "blend": "additive", "importance": 7})
         rate = lambda per, most: round(min(most, max(12, speed * per * power)))
         self.add("stream", t0, T, head, "fire-licks", asset=self._licks(palette, 4, True), rate=rate(0.9, 150), lifetimeSeconds=[burns * 0.35, burns * 0.9], speed=[1, 6], spreadDegrees=[180, 180], acceleration=[0, 10, 0], drag=2, space="world", emitter={"shape": "Sphere", "size": [w * 0.7] * 3, "partial": 1},
                  size=[[0, w * 0.16], [0.35, w * 0.36], [1, w * 0.12]], squash=0.6, rotationDegrees=[-60, 60], opacity=[[0, 1], [0.7, 1], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.4, lightInfluence=0, zOffset=back(0.3), importance=6, low=False)

@@ -36,7 +36,7 @@ It tells you what they ask for (a move or a fight), which elements and blocks al
 4. **Big.** The main shape is 5 to 10 times a person and runs out of the picture. The caster stands small in a corner.
 5. **The world answers.** Light falls on the ground and the people, the floor breaks, stones land late, the camera is thrown.
 
-`flame make` prints a check of eleven such parts and says what to try for each missing one. It counts parts; whether it is beautiful, only your eyes decide.
+`flame make` prints a check of such parts, first of all which words of their sentence nothing in your scene answers, and says what to try for each missing one. It counts parts; whether it is beautiful, only your eyes decide.
 
 ## One short sentence is a full commission
 

@@ -204,12 +204,13 @@ class Powers:
                 self.film(t + cut, left, where, self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True, part=float(part)), S, angle, brightness=1.6 * power, loops=max(1.0, left / 1.4), front=-behind, grow=1.0, name="sun-half",
                           opacity=[[0, 1], [left * 0.6, 1], [left, 0]], move=[[0, (0, 0, 0), "expo-out"], [min(0.35, left * 0.5), tuple(round(q * S * 0.13 * part, 3) for q in (*n, 0))], [left, tuple(round(q * S * 0.24 * part - (S * 0.05 if i == 1 else 0), 3) for i, q in enumerate((*n, 0)))]])
 
-    def rift(self, at, seconds, where, size=50, wide=0.42, angle=0.0, turn=(0, 0, 0), inside="eye", palette=None, deep=None, power=1.0, open=0.55, close=0.35, look=((0.45, 0.10, 0.05), (0.62, -0.12, 0.0), (0.8, 0.0, -0.04)), seed=1) -> None:
+    def rift(self, at, seconds, where, size=50, wide=0.42, angle=0.0, turn=(0, 0, 0), inside="eye", palette=None, deep=None, power=1.0, open=0.55, close=0.35, look=((0.45, 0.10, 0.05), (0.62, -0.12, 0.0), (0.8, 0.0, -0.04)), seed=1, gaze=1.28) -> None:
         """The sky (or a wall, or the air in front of somebody) tears open: a white line cracks through it, the wound gapes with a jerk, its edge
         burns, and behind it is another place with depth: `inside` = "eye" (something looks out and looks around), "nebula", "void" or "fire".
         Lightning crawls on the edge, dust and light are dragged in, and it slams shut to a line and a star. `size` = its height in studs, `wide`
         its width as a share of that, `angle` leans it on the screen (90 = lying), `turn` faces it. For a sky: size 90 and more, high up, with
-        `angle` 70 to 110. `look` moves the eye: [(share of the time, right, up)]."""
+        `angle` 70 to 110. `look` moves the eye: [(share of the time, right, up)]. `gaze` = how big the
+        eye is in the wound: 1.28 = the whole round iris is seen, 2 = so big that the edges of the wound close over it like lids."""
         from .kit import join, mix
         if inside not in ("eye", "nebula", "void", "fire"):
             raise ValueError('rift(inside=...) is "eye", "nebula", "void" or "fire".')
@@ -217,7 +218,7 @@ class Powers:
         q = self.palette(deep) if deep is not None else p
         W, tall = size * wide, 1 / wide
         lying = 0 if abs(math.sin(math.radians(angle))) < 0.7 else int(math.copysign(1, math.sin(math.radians(angle))))
-        made = self._tear(round(tall, 2), round(min(tall * 0.92, 1.28), 2), self.seed % 7 + seed, lying)
+        made = self._tear(round(tall, 2), round(min(tall * 0.92, gaze), 2), self.seed % 7 + seed, lying)
         c, crack = T - close, open * 0.45
         def gape(k=1.0, thin=0.012):
             v = lambda x, h: [round(W * x * k, 3), round(W * h, 3), round(W, 3)]
@@ -307,14 +308,13 @@ class Powers:
         self.light(t, T, where, 4 * power, min(60, radius * 5), p.main)
 
     def roots(self, at, seconds, where, radius=16, height=14, count=15, palette=None, power=1.0, thick=1.0, grow=0.5, curl=1.0, reach=None, seed=1) -> None:
-        """The ground splits and glowing roots burst out of it, bend over somebody and stay there, burning inside: living wood, tentacles, veins of
+        """The ground splits and black thorned roots with burning edges burst out of it, bend over somebody and stay there: living wood, tentacles, veins of
         a curse, a cage. `radius` = how far out they break through, `height` how high they stand, `curl` how much they bend back in (negative =
         outward), `reach` = a place they all bend to, such as a victim that they hold."""
-        from .kit import _up as up, mix
+        from .kit import _up as up
         p, t, T = self.palette(palette or self.pal), self.time(at), seconds
         r, C = stream(self.seed + seed, "roots"), self._spot(where)
-        ramp = [mix(p.dark, "#000000", 0.8), mix(p.dark, "#000000", 0.45), mix(p.dark, p.main, 0.35), p.main, p.hot, "#FFFFFF"]
-        arts = [self.paint("root-light", 1024, ramp, seed=seed + i, bark=0.75) for i in range(2)]
+        arts = [self.paint("thorn-root", 1024, self._bark(p), seed=seed + i) for i in range(2)]
         aim = self._spot(reach) if reach is not None else None
         for i in range(count):
             a = 6.283 * (i + r.uniform(-0.3, 0.3)) / count
@@ -327,9 +327,9 @@ class Powers:
             d = T - late
             grown = [[0, 0, "back-out"], [min(grow * k, d * 0.45), 1], [d - 0.35, 1, "ease-in"], [d, 0]]
             self.add("strand", t + late, d, foot, "root", to=to, asset=arts[i % 2], width=w, taper=[1.25, 0.10], tile=round(w * 7, 2), sag=round(-long * r.uniform(0.22, 0.42) * (1 if curl >= 0 else -0.6), 3), bow=round(long * r.uniform(-0.16, 0.16), 3), sway=round(long * 0.012, 3), swayRate=1.1, reveal=grown, pieces=14, brightness=1.25 * power, blend="alpha", importance=9 - i % 4, low=None if i % 2 == 0 else {"pieces": 8})
-            if i % 2 == 0:
+            if i % 3 == 0:
                 thread = self.paint("light-ribbon", 512, list(p.ramp), seed=seed + i % 3)
-                self.add("strand", t + late + 0.1, d - 0.1, foot, "root-light", to=to, asset=thread, width=round(w * 1.9, 3), taper=[1.1, 0.2], tile=round(w * 9, 2), flow=round(long * 0.9, 2), sag=self.layers[-1]["sag"], bow=self.layers[-1]["bow"], reveal=grown[:1] + [[max(0.02, q[0] - 0.1), *q[1:]] for q in grown[1:]], pieces=14, brightness=1.1 * power, blend="additive", importance=5, zOffset=0.3, low=False)
+                self.add("strand", t + late + 0.1, d - 0.1, foot, "root-light", to=to, asset=thread, width=round(w * 1.1, 3), taper=[1.1, 0.2], tile=round(w * 9, 2), flow=round(long * 0.9, 2), sag=self.layers[-1]["sag"], bow=self.layers[-1]["bow"], reveal=grown[:1] + [[max(0.02, q[0] - 0.1), *q[1:]] for q in grown[1:]], pieces=14, brightness=1.1 * power, blend="additive", importance=5, zOffset=0.3, low=False)
             self.dust(t + late, (foot[0], C[1] + 0.4, foot[2]), 3.5 + 0.12 * radius, 4, (5, 14), 0.8)
             self.sparks(t + late, (foot[0], C[1] + 0.4, foot[2]), 6, (10, 34), (0.3, 0.8), 0.16, [p.hot, "#FFFFFF"], 40, spread=(50, 50), direction=(0, 1, 0))
         self.debris(t + 0.04, up(C, 0.5), round(16 + radius * 0.8), (0.25, 1.5), (18, 46), 0.9, radius=radius, colors=p.rock)

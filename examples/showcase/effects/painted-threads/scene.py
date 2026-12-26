@@ -35,12 +35,13 @@ for n, h, to in (("hook-l", L, (X - 15, 15, Z + 3)), ("hook-r", R, (X - 4, 11, Z
 s.motes(unfurl, pull_ - unfurl, CORE, 60, (40, 22, 16), 1, (.5, 1.1), .5, ["#FFFFFF", "#FFC23C", "#B0B8FF"], 3.4)
 burn = [[0, 0], [pull_ - unfurl - .12, 0, "ease-in"], [pull_ - unfurl + .30, .62], [pull_ - unfurl + .66, 1.25, "ease-out"], [pull_ - unfurl + .95, 1.9]]
 P = pull_ - unfurl
-s.veil(unfurl, P + .95, [(0, S((X - 8, 9, Z + 4), 46, .8, .5, 1, roll=16), "expo-out"), (.30, S((X - 5, 16, Z), 58, 11, 6, 2, roll=10, sag=3), "ease-in-out"), (.62, S((X - 1, 21, Z - 2), 56, 24, 7, 3, yaw=10, pitch=-24, sag=8), "ease-in-out"), (1.05, S((X, 14, Z), 58, 25, 6, 4, yaw=20, curl=190), "ease-in"),
+def late(t0, poses): return [(t0 + q[0], *q[1:]) for q in poses]   # the approved film was drawn with its poses this much later
+s.veil(unfurl, P + .95, late(unfurl, [(0, S((X - 8, 9, Z + 4), 46, .8, .5, 1, roll=16), "expo-out"), (.30, S((X - 5, 16, Z), 58, 11, 6, 2, roll=10, sag=3), "ease-in-out"), (.62, S((X - 1, 21, Z - 2), 56, 24, 7, 3, yaw=10, pitch=-24, sag=8), "ease-in-out"), (1.05, S((X, 14, Z), 58, 25, 6, 4, yaw=20, curl=190), "ease-in"),
                           (1.42, S((X, 13, Z), 60, 25, 5, 5, yaw=80, curl=330), "back-out"), (P - .5, S((X, 13, Z), 60, 24, 6, 6, yaw=170, curl=345, waist=.25), "ease-in-out"), (P - .22, S((X, 13, Z), 62, 27, 7, 7, yaw=205, curl=345, waist=-.05), "back-in"), (P, S((X, 13, Z), 48, 25, 5, 8, yaw=300, curl=350, waist=.72), "elastic-out"),
-                          (P + .5, S((X, 13, Z), 60, 25, 9, 9, yaw=380, curl=330, waist=.1), "ease-in"), (P + .95, S((X, 13, Z), 24, 12, 5, 10, yaw=560, curl=330))],
+                          (P + .5, S((X, 13, Z), 60, 25, 9, 9, yaw=380, curl=330, waist=.1), "ease-in"), (P + .95, S((X, 13, Z), 24, 12, 5, 10, yaw=560, curl=330))]),
        power=1.6, folds=1.25, fold_glow=2.8, burn=burn, burn_color="#FF7A0A", burn_from=(.5, .5), speed=1.6)
-s.veil(unfurl + .14, P + .72, [(0, S((X - 10, 8, Z + 4), 40, .6, .4, 11, roll=-14), "expo-out"), (.35, S((X - 8, 9, Z + 6), 48, 6, 4, 12, roll=-12), "ease-in-out"), (.9, S((X, 10, Z), 84, 6, 3, 13, yaw=-40, curl=300, rise=8), "ease-in-out"), (1.4, S((X, 12, Z), 150, 5.5, 3, 14, yaw=-150, curl=620, rise=22), "ease-in-out"),
-                               (P - .36, S((X, 12.5, Z), 156, 6, 3, 14, yaw=-300, curl=660, rise=26), "back-in"), (P - .14, S((X, 13, Z), 104, 5, 2, 15, yaw=-400, curl=700, rise=20), "elastic-out"), (P + .72, S((X, 13, Z), 80, 4, 4, 16, yaw=-760, curl=720, rise=12))],
+s.veil(unfurl + .14, P + .72, late(unfurl + .14, [(0, S((X - 10, 8, Z + 4), 40, .6, .4, 11, roll=-14), "expo-out"), (.35, S((X - 8, 9, Z + 6), 48, 6, 4, 12, roll=-12), "ease-in-out"), (.9, S((X, 10, Z), 84, 6, 3, 13, yaw=-40, curl=300, rise=8), "ease-in-out"), (1.4, S((X, 12, Z), 150, 5.5, 3, 14, yaw=-150, curl=620, rise=22), "ease-in-out"),
+                               (P - .36, S((X, 12.5, Z), 156, 6, 3, 14, yaw=-300, curl=660, rise=26), "back-in"), (P - .14, S((X, 13, Z), 104, 5, 2, 15, yaw=-400, curl=700, rise=20), "elastic-out"), (P + .72, S((X, 13, Z), 80, 4, 4, 16, yaw=-760, curl=720, rise=12))]),
        power=1.5, fold_glow=2.6, folds=.7, burn=[[q[0] - .14 if q[0] else 0, *q[1:]] for q in burn], burn_color="#FF9A1E", burn_from=(.8, .4), speed=1.6, segments=90, across=12)
 s.light(unfurl, pull_ - unfurl, CORE, 3, 55, "#5A50FF", [[0, 0], [.4, 4], [1.6, 3], [pull_ - unfurl, 0]])
 s.glow(unfurl, pull_ - unfurl + .3, CORE, 60, "#2A20D0", .8, .7, behind=8)

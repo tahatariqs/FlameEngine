@@ -29,6 +29,7 @@ from .glb import write_glb
 from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
+from .feats import Feats
 from .powers import Powers
 from .strands import Strands
 
@@ -276,7 +277,7 @@ class _Shot:
 _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 
-class Scene(Strands, Powers):
+class Scene(Strands, Powers, Feats):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -517,18 +518,20 @@ class Scene(Strands, Powers):
 
     def last_look(self, at, where, size=36, side=1, fov=48, until=None) -> None:
         """The view a move is remembered by: a hard cut, about a second after the blow, to a high place behind the caster, who stands small at the
-        edge of what they did. It looks down into the wound in the ground and sinks towards it slowly until the end. `size` is the
-        `size` of the finish, `side` 1 or -1 the shoulder it looks over. Without it the wound a `finish` leaves is never seen."""
+        edge of what they did. It looks down into the wound in the ground, swings round and sinks towards it, and the film ends after 1.8 s (`until`),
+        before anybody has seen enough. `size` is the `size` of the finish, `side` 1 or -1 the shoulder it looks over. Without it the wound a `finish` leaves is never seen."""
         t, c, me = self.time(at), self._spot(where), self._spot("caster")
         dx, dz = me[0] - c[0], me[2] - c[2]
         far = math.hypot(dx, dz) or 1.0
         dx, dz = dx / far, dz / far
         back = far + max(9.0, size * 0.26)  # so far behind the caster that they are still in the picture
         g = (c[0] + dx * back * 0.27, 0.5, c[2] + dz * back * 0.27)
-        eye = lambda k, up: (c[0] + (dx * back - dz * side * size * 0.24) * k, up * size, c[2] + (dz * back + dx * side * size * 0.24) * k)
-        self.cut(t, eye(1.10, 0.58), g, fov, 3 * side)
-        self.shot(until if until is not None else self.seconds, eye(0.98, 0.46), g, fov - 6, 0, "ease-out")
-        self.end_film(self.seconds - 0.4)
+        eye = lambda k, up, turn: (c[0] + (dx * back - dz * side * size * turn) * k, up * size, c[2] + (dz * back + dx * side * size * turn) * k)
+        end = min(self.seconds, self.time(until) if until is not None else t + 1.8)
+        self.cut(t, eye(1.20, 0.68, 0.08), g, fov + 2, 5 * side)
+        self.shot(end, eye(0.98, 0.44, 0.28), (c[0] + dx * back * 0.38, 0.5, c[2] + dz * back * 0.38), fov - 4, -1 * side, "ease-out")  # nearer, but the one who did it stays whole in the picture
+        if until is None:
+            self.end_film(min(end, self.seconds - 0.1))
 
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
@@ -730,7 +733,7 @@ class Scene(Strands, Powers):
         """What the caster does: [(time, "pose name" or pose(...), ease)]. The time is when that pose is reached, the ease says how. The blows,
         "slash", "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
         before it, and then the body snaps through, so that the arm and the effect always meet."""
-        out, fixed, blows = [], [], self.__dict__.setdefault("_blows", [])
+        out, fixed, blows, said = [], [], self.__dict__.setdefault("_blows", []), list(keys)
         for i, k in enumerate(keys):
             t, name = round(self.time(k[0]), 3), k[1] if isinstance(k[1], str) else f"key {i + 1}"
             if name in ("slash", "slam", "thrust", "push") and i:
@@ -749,6 +752,7 @@ class Scene(Strands, Powers):
         self._clip = {"id": f"{self.id}-act", "title": f"{self.title}: the caster", "rig": "r15", "durationSeconds": self.seconds, "keys": out}
         self._caster()
         self.add("pose", 0, None, "caster", "act", clip=self._clip["id"], importance=8)
+        self._moods = said
 
     def perform(self, clip: str, at=0.0, rate=1.0, seconds=None, travel=True) -> dict:
         """The caster plays a finished body clip, `clips/<clip>.json`: one made with Flame Motion, or your own. Its named moments become
@@ -786,11 +790,14 @@ class Scene(Strands, Powers):
         extra parts for hair, hats, armour and capes, each `dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B")`
         with, if you like, rotation=(x, y, z), glow=0..3, material="Metal", shape="Bevel" | "Block" | "Ball" | "Wedge" | "Cylinder".
         Joints: Neck (the head), Waist (the chest), Root (the hips), LeftShoulder, LeftElbow, LeftWrist, LeftHip, LeftKnee, LeftAnkle, and the
-        same for Right. A dark body with one bright accent reads best. In the game it is the player's own avatar.
-        `outfit` = "swordsman", "weaver", "mage", "king", "monk" or "demon" is a finished costume, in your `color`, `accent` and `hair`."""
+        same for Right. In the game it is the player's own avatar.
+        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja" or "fighter" is a finished costume with hair and a face, in your `color`,
+        `accent` and `hair`; take one for everybody who is seen. `wears` can add real shapes too: `dict(mesh="cape", color=...)` with cape, robe, hood, collar,
+        crown, horn, scarf, plate, sash, beads, bow or hair (`style` = "wild", "long", "tail", "spikes", "swept", "short", "bun", "strips"), and cloth on a part:
+        `dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color=...)`. The face follows what they do; `mood` fixes the one at rest."""
         colors = self._costume(colors)
         self._dressed(colors.get("wears"))
-        extra = {k: colors.pop(k) for k in ("glow", "wears", "material") if k in colors}
+        extra = {k: colors.pop(k) for k in ("glow", "wears", "material", "mood", "eyes", "eyeGlow") if k in colors}
         self.preview["character"] = {**self.preview.get("character", {}), "colors": {**self.preview.get("character", {}).get("colors", {}), **colors}, **extra}
 
     @staticmethod
@@ -804,9 +811,10 @@ class Scene(Strands, Powers):
 
     @staticmethod
     def _dressed(wears) -> None:
+        from .people import problem
         for x in wears or []:
-            if not isinstance(x, dict) or not {"joint", "size", "color"} <= set(x) or x["joint"] not in JOINTS:
-                raise FlameError(f"This cannot be worn: {x!r}", "bad-costume", fix='Each entry is dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B"). Joints: ' + ", ".join(JOINTS))
+            if wrong := problem(x):
+                raise FlameError(f"This cannot be worn: {x!r}. {wrong}.", "bad-costume", fix='Each entry is dict(joint="Neck", size=(1.3, 0.5, 1.3), offset=(0, 0.7, 0), color="#FFD36B"), dict(mesh="cape", color="#7A1024") or dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color="#7A1024"). Joints: ' + ", ".join(JOINTS))
 
     def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color="#C9CEDA", floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
         """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about.
@@ -815,10 +823,11 @@ class Scene(Strands, Powers):
             look = self._costume({**look, "wears": wears})
             wears, color = look.pop("wears"), look.pop("all", color)
         self._dressed(wears)
+        face = {k: look.pop(k) for k in ("mood", "eyes", "eyeGlow") if k in look}
         T = seconds if seconds is not None else self.seconds - self.time(start)
         self.point(name, at, kind="target", label=f"Target: {name}")
         i = len(self.actors)
-        self.actors.append({"binding": name, "standing": False, "pose": {k: v for k, v in (POSES[pose] if isinstance(pose, str) else pose).items() if k != "Root"}, "colors": {"all": color, **look}, "glow": glow, "scale": scale, "rotation": list(turn), "visible": [self.time(start), self.time(start) + T], **({"wears": [_plain(x) for x in wears]} if wears else {}),
+        self.actors.append({"binding": name, "standing": False, "pose": {k: v for k, v in (POSES[pose] if isinstance(pose, str) else pose).items() if k != "Root"}, "colors": {"all": color, **look}, "glow": glow, "scale": scale, "rotation": list(turn), "visible": [self.time(start), self.time(start) + T], **face, **({"wears": [_plain(x) for x in wears]} if wears else {}),
                             "idle": {} if not floats else {"LeftShoulder": [[1, 0, 0.3], 12, 0.42, i], "RightShoulder": [[1, 0, -0.3], 13, 0.36, i * 1.7], "LeftHip": [[1, 0, 0], 9, 0.33, i * 0.6], "RightHip": [[1, 0, 0], 10, 0.29, i + 2], "Neck": [[0.6, 1, 0], 8, 0.25, i * 2.1]}})
         self._floats = {**getattr(self, "_floats", {}), name: (floats, i)}
         return name
@@ -834,6 +843,13 @@ class Scene(Strands, Powers):
         A pose is reached on its time. Somebody who holds one pose through a whole move looks like a doll. In a game your own enemy plays its own animation."""
         a = self._stand_in(who)
         a["acts"] = [[round(self.time(k[0]), 3), {j: v for j, v in (POSES[k[1]] if isinstance(k[1], str) else k[1]).items() if j != "Root"}, *k[2:3]] for k in keys]
+        a["moods"] = self._faces(keys, a.get("mood"))
+
+    def _faces(self, keys, rest=None) -> list:
+        """The face that goes with every pose: [seconds, mood]. It changes a moment before the body is there."""
+        from .people import MOODS
+        return [[round(max(0.0, self.time(k[0]) - 0.08), 3), (rest if k[1] in ("ready", "stand-tall") and rest else None) or MOODS[k[1]]] for k in keys if isinstance(k[1], str) and k[1] in MOODS]
+
 
     def flinch(self, who: str, at, power=1.0, way=None) -> None:
         """A blow jerks somebody: chest and head are thrown back, arms fly, and they swing back. Cuts and hits of an element, `ink_slash`, `slash_storm`, `screen_cut` and
@@ -1037,7 +1053,7 @@ class Scene(Strands, Powers):
             h, D = height * (1.0 - 0.13 * i), size * k
             if far is not None and D / 2 > far:
                 D = far * 2 * (1 - 0.07 * (steps - 1 - i))
-            a = self.asset("slab-ring", count=int(26 + 7 * i), height=0.10, wide=0.95, leanDegrees=38, chips=3, seed=3 + i % 3)
+            a = self.asset("slab-ring", count=min(60, int(26 + 7 * i)), height=0.10, wide=0.95, leanDegrees=38, chips=3, seed=3 + i % 3)
             T = seconds * (1 + 0.15 * i)
             y = h / 0.10 / D
             self.add("shape", t + 0.055 * i, T, _up(where, -0.05), "upheaval", asset=a, material="Slate", color=(colors or self.pal.rock)[i % len(colors or self.pal.rock)], rotation=[0, round(r.uniform(0, 360), 1), 0], size=[[0, [D * 0.90, 0.05, D * 0.90], "expo-out"], [T * 0.16, [D * 1.0, D * y, D * 1.0], "ease-out"], [T * 0.30, [D * 1.03, D * y * 1.08, D * 1.03], "ease-in"], [T * 0.72, [D * 1.05, D * y * 0.10, D * 1.05]], [T, [D * 1.05, 0.03, D * 1.05]]], importance=6, low=False if i % 2 else None, edgeGlow=[[0, glow * 2.2], [T * 0.4, glow * 0.4], [T, 0]], edgeColor=self.pal.main, edgeWidth=round(size * 0.0012, 3))
@@ -1493,11 +1509,12 @@ class Scene(Strands, Powers):
         return self.add("liquid", t, T, (x[0], x[1], x[2]), "water", asset=a, glow=glow, glowColor=p.main, opacity=[[0, 1], [T - 0.35, 1], [T, 0]], importance=9, **(look or {}))
 
     # ==== creatures ==================================================================================================
-    def creature(self, name, seconds, path=None, travel=(), shapes=None, shape_keys=None, scale=2.4, length=185, side=(0, 0, -1), jaw=(), head=(), roll=0, at=0, seed=None, glow=None, mouth=None, colors=None, **k) -> str:
+    def creature(self, name, seconds, path=None, travel=(), shapes=None, shape_keys=None, scale=2.4, length=185, side="up", jaw=(), head=(), roll=0, at=0, seed=None, glow=None, mouth=None, colors=None, **k) -> str:
         """A long inked dragon that swims along a path. `travel` is how far its neck has come along the path (studs), `jaw` how wide the
         mouth is (degrees) and `head` turns the head on its neck. Give the head keys that overshoot: the lag of fins, body and whiskers
         follows by itself. Things can ride on it: (name, (0, 0, 40)) is 40 studs behind the head. `colors` paints it in another palette
-        ("ember", "toxic", "holy", ... or your own); without it the dragon is midnight blue with cyan fins."""
+        ("ember", "toxic", "holy", ... or your own); without it the dragon is midnight blue with cyan fins. Its back stays up all along the
+        path; `side` = a direction keeps its right flank turned that way instead (for a path that is seen from one side)."""
         K = scale
         if colors:
             c = self.palette(colors)
@@ -1506,7 +1523,7 @@ class Scene(Strands, Powers):
         glow, mouth = glow or "#2BF0E0", mouth or "#18D8E8"
         self._hosts[name] = {}
         m = self.asset("leviathan", scale=K, length=length, rings=170, fins=15)
-        self.add("spine", at, seconds, None, name, asset=m, skin=k.pop("skin", None) or self.asset("armor-leaf", 1024), finSkin=k.pop("finSkin", None) or self.asset("feather-fin", 512), bellySkin=k.pop("bellySkin", None) or self.paint("bone-plate", 512, seed=9), mouthSkin=k.pop("mouthSkin", None) or self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
+        self.add("spine", at, seconds, None, name, asset=m, skin=k.pop("skin", None) or self.asset("armor-leaf", 1024), finSkin=k.pop("finSkin", None) or self.asset("feather-fin", 512), bellySkin=k.pop("bellySkin", None) or self.paint("bone-plate", 512, seed=9), mouthSkin=k.pop("mouthSkin", None) or self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=side if side == "up" else list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
                  **{**dict(sway=[[0, 0, "linear"], [seconds, seconds * 0.4]], swayAmount=3.6, swayWaves=1.5, heaveAmount=1.8, heaveWaves=2.1, finLag=0.5, finGlow=0.35, drag=0.10, inked=True, markGlow=2.4, markColor=glow, mouthGlow=1.2, mouthColor=mouth, importance=10,
                            whiskers=[{"at": [q * 1.9, -0.6 * K, -9.6 * K], "dir": [q * 0.35, -0.10, 1], "bend": [0, -0.12, 0], "length": 14 * K, "lag": 0.32, "curl": 0.14, "waves": 0.8, "speed": 0.5, "phase": q, "width": 0.16 * K} for q in (-1, 1)]), **k})
         self._beasts[name] = {"layer": self.layers[-1], "start": self.time(at), "scale": K}
@@ -2013,13 +2030,17 @@ class Scene(Strands, Powers):
     # ==== crystal =====================================================================================================
     def crystal(self, at, seconds, where, height=18, radius=4.2, count=26, palette=None, grow=0.4, out=0.3, edge=1.6, star=True, end="shrink", hold=1.0) -> None:
         """A great cut stone rising out of a crown of smaller ones, lit from inside: bright facet edges, veins of light, a star in its heart.
-        It shoots up past its height and settles, breathes, and ends by falling into a point ("shrink") or just going out ("cut")."""
+        It shoots up past its height and settles, breathes, and ends by falling into a point ("shrink"), just going out ("cut"), or bursting into great splinters of itself ("shatter")."""
         p, T, t = self.palette(palette or self.pal), seconds, self.time(at)
         a = self.asset("gem-cluster", height=height, radius=radius, count=count)
         X = [[0, [0.35, 0.02, 0.35], "expo-out"], [grow * 0.40, [0.86, 1.16, 0.86]], [grow * 0.70, [1.07, 0.93, 1.07]], [grow, [1, 1, 1], "ease-in-out"], [max(grow + 0.02, (T - out) * 0.6), [1.02 * hold] * 3, "ease-in-out"], [T - out, [1, 1, 1], "back-in"]]
         X += [[T, [0.02, 0.02, 0.02]]] if end == "shrink" else [[T, [1.04, 1.04, 1.04]]]
         lift = [[0, [0, 0, 0]], [T - out, [0, 0, 0], "back-in"], [T, [0, height * 0.45, 0]]] if end == "shrink" else None
         self.add("shape", at, T, where, "crystal", asset=a, material="Glass", color=mix(p.main, p.dark, 0.30), brightness=[[0, 1.2], [grow, 0.05], [T - out, 0.10], [T, 3]], size=X, **({"move": lift} if lift else {}), edgeGlow=[[0, edge * 4], [grow, edge], [T - out, edge * 1.4], [T, edge * 5]], edgeColor=p.hot, edgeWidth=round(max(0.05, height * 0.006), 3), importance=9)
+        if end == "shatter" and self.seconds - t - T > 0.3:
+            L = min(1.8, self.seconds - t - T - 0.05)
+            self.add("fracture", t + T, None, where, "crystal-breaks", asset=self.asset("broken-mesh", of=a, cells=30, clean=1), scale=1, material="Glass", color=mix(p.main, p.dark, 0.20), seamColor=p.core, seamGlow=[[0, 5.0], [0.3, 2.0], [L, 0.4]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.10,
+                     separate=round(height * 0.10, 3), speed=_round([height * 0.5, height * 1.6]), crackDirection=_round([0, height * 0.35, 0]), spin=[40, 260], gravity=round(height * 1.5, 2), drag=0.3, lifetimeSeconds=[round(L * 0.7, 3), round(L, 3)], fadeFraction=0.25, edgeColor=p.core, edgeGlow=[[0, 5], [0.35, 1.6], [L, 0.5]], edgeWidth=round(height * 0.006, 3), importance=9)
         heart = _up(where, height * 0.62)
         self.glow(at, T, _up(where, height * 0.5), height * 1.5, p.main, 0.9, 0.75, behind=2)
         self.light(at, T, heart, 5, min(60, height * 2.6), p.main, [[0, 9], [grow, 4], [T - out, 5], [T, 0]])
@@ -2054,9 +2075,10 @@ class Scene(Strands, Powers):
         self.mist(self.time(at) + grow * 0.4, max(0.5, T - grow * 0.4), _up(where, 0.8), size * 0.45, 5, (size * 0.8, 1, size * 0.8), p, 0.8, 0.30, (0.6, 0.1, 0))
         self.motes(self.time(at) + grow * 0.5, max(0.3, T - grow * 0.5), _up(where, 2), min(60, size * 0.8), (size * 0.8, 5, size * 0.8), 1.2, (0.8, 1.6), 0.22, [p.core, p.hot])
 
-    def encase(self, who, at, until=None, size=(5.0, 7.6, 4.4), palette="frost", power=1.0, seed=None, shards=26) -> None:
+    def encase(self, who, at, until=None, size=(5.2, 8.8, 4.6), palette="frost", power=1.0, seed=None, shards=26) -> None:
         """Ice closes round someone and holds them: a clear block with spikes bursting out of it, shooting up from the feet, ringing bright
-        and cooling. Inside, a `victim` stops moving. At `until` it cracks and flies apart; without it, it stays to the end. `who` is a
+        and cooling. Inside, a `victim` stops moving. At `until` it cracks and flies apart, and a `victim` inside breaks
+        into pieces with it (`shatter_body`); without it, it stays to the end. `who` is a
         victim, or any place (the middle of a body). Freeze several one after another, 0.05 to 0.1 s apart, and let them all break at once."""
         from . import ground
         p, t = self.palette(palette), self.time(at)
@@ -2067,7 +2089,7 @@ class Scene(Strands, Powers):
         n = sum(1 for q in self.layers if q["id"].startswith("ice-block")) + 1
         seed = seed if seed is not None else (n - 1) % 3 + 1  # three different blocks are enough for a crowd
         w, h, d = size
-        key = f"{self.id}-ice-{seed}" + ("" if tuple(size) == (5.0, 7.6, 4.4) else f"-{round(w * 10)}-{round(h * 10)}-{round(d * 10)}")
+        key = f"{self.id}-ice-{seed}" + ("" if tuple(size) == (5.2, 8.8, 4.6) else f"-{round(w * 10)}-{round(h * 10)}-{round(d * 10)}")
         block, spikes = (self.sculpt(f"{key}-{q}", m) for q, m in zip(("block", "spikes"), ground.ice_block(size, seed)))
         up = lambda k, late: [[0, [0.5, 0.03, 0.5], "expo-out"], [0.11 + late, [1.06 * k, 1.16 * k, 1.06 * k]], [0.20 + late, [0.98, 0.95, 0.98]], [0.30 + late, [1, 1, 1]], [T, [1, 1, 1]]]
         rise = [[0, [0, -h * 0.46, 0], "expo-out"], [0.11, [0, h * 0.04, 0]], [0.20, [0, 0, 0]], [T, [0, 0, 0]]]
@@ -2089,8 +2111,10 @@ class Scene(Strands, Powers):
         if until is None or self.seconds - end < 0.25:
             return
         L = min(1.7, self.seconds - end - 0.05)
+        if isinstance(who, str) and any(a.get("binding") == who and a.get("pose") is not None for a in self.actors):
+            self.shatter_body(who, end, p, power, mixed=0.55)
         for part, col, k in ((block, mix(p.main, p.hot, 0.45), 1.0), (spikes, mix(p.main, p.dark, 0.15), 1.25)):
-            a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7))
+            a = self.asset("broken-mesh", of=part, cells=int(shards if part is block else shards * 0.7), clean=1)
             self.add("fracture", end, None, who, "ice-breaks", asset=a, scale=1, material="Glass", color=col, seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 1.2], [L, 0.3]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0.02, staggerSeconds=0.05, separate=round(h * 0.25 * power, 3), speed=_round([h * 1.6 * power * k, h * 5.5 * power * k]), outward=1,
                      crackDirection=_round([0, h * 0.45 * power, 0]), spin=[80, 620], gravity=round(h * 6.0, 2), drag=0.35, lifetimeSeconds=[round(L * 0.55, 3), round(L, 3)], fadeFraction=0.3, edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.35, 1.4], [L, 0.4]], edgeWidth=round(h * 0.009, 3), importance=8)
         feet = self._where(who).get("offset", [0, 0, 0])[1] - h * 0.5
@@ -2141,13 +2165,12 @@ class Scene(Strands, Powers):
 
     def veil(self, at, seconds, poses, palette=None, glass=0.85, folds=1.0, power=1.3, fold_glow=2.2, burn=None, burn_color=None, burn_from=(0.5, 0.5), art="glass-cloth", segments=64, across=26, speed=1.0, out=0.15, **k) -> str:
         """A great sheet of magical cloth that flows from pose to pose: see-through, marbled, with white-hot light along every fold.
-        `poses` is [(seconds, Scene.sheet(...), ease)]. `burn` is a track 0..2: a front of fire eats across it, turns it to embers, strips, nothing."""
+        `poses` is [(seconds from `at`, Scene.sheet(...), ease)]. `burn` is a track 0..2: a front of fire eats across it, turns it to embers, strips, nothing."""
         p, T = self.palette(palette or self.pal), seconds
         a = self.paint(art, 1024, list(p.ramp))
         names = {f"p{i}": q[1] for i, q in enumerate(poses)}
-        t0 = self.time(at)
         b = {"burn": burn, "burnColor": burn_color or p.accent, "burnFrom": list(burn_from)} if burn is not None else {}
-        self.add("surface", at, T, (0, 0, 0), "veil", asset=a, segments=segments, across=across, poses=names, pose=[[round(t0 + q[0], 4), f"p{i}", *q[2:]] for i, q in enumerate(poses)], glass=glass, foldGlow=fold_glow, brightness=power, rimColor=p.hot, rimWidth=0.006,
+        self.add("surface", at, T, (0, 0, 0), "veil", asset=a, segments=segments, across=across, poses=names, pose=[[round(q[0], 4), f"p{i}", *q[2:]] for i, q in enumerate(poses)], glass=glass, foldGlow=fold_glow, brightness=power, rimColor=p.hot, rimWidth=0.006,
                  folds=[{"amount": 1.1 * folds, "along": 2.6, "across": 0.5, "speed": 0.55 * speed, "sharp": 0.45, "direction": [0.1, 0.8, 0.5]}, {"amount": 0.8 * folds, "along": -1.7, "across": 1.4, "speed": 0.42 * speed, "phase": 0.3, "sharp": 0.35, "direction": [0.2, 0.3, 1]}, {"amount": 0.32 * folds, "along": 7.0, "across": 2.2, "speed": 1.2 * speed, "phase": 0.6, "direction": [0, 0.5, 1]}],
                  shapePhase=[[0, 0, "linear"], [T, round(T * 1.3, 3)]], opacity=[[0, 0], [0.05, 1], [T - out, 1], [T, 0]], importance=9, **b, **k)
         return self.layers[-1]["id"]
@@ -2391,7 +2414,7 @@ class Scene(Strands, Powers):
         rise = lambda w, h: [[0, [w * 0.45, h * 0.05, w * 0.45], "expo-out"], [up, [w * 1.18, h * 2.10, w * 1.18], "ease-in-out"], [up + 0.16, [w * 0.90, h * 1.92, w * 0.90], "ease-in-out"], *[[round(up + 0.16 + (hold - up - 0.16) * i / 4, 3), [w * k, h * j, w * k], "ease-in-out"] for i, k, j in ((1, 1.06, 2.02), (2, 0.95, 1.95), (3, 1.04, 2.00))],
                              [hold, [w * 0.98, h * 1.94, w * 0.98], "ease-in"], [T, [w * 2.3, h * 0.10, w * 2.3]]]
         for i, (k, tall, twist, speed) in enumerate(((0.92, 1.0, 1.0, 210), (0.62, 1.10, -1.0, -260))):  # an outer wall with gaps and a second one seen through them
-            self.add("shape", t + 0.02 * i, T - 0.02 * i, _up(where, -0.6), "geyser", asset=self.asset("flare-ring", base=(0.62, 0.8)[i], curve=2.2, uneven=(0.30, 0.45)[i], tiles=1, around=72), skin=self.paint("water-rush", 1024, seed=5 + 6 * i, torn=(0.62, 0.15)[i], twist=twist), blend="alpha", material="Neon", color=tint, rotation=[0, round(turn + 90 * i, 1), 0],
+            self.add("shape", t + 0.02 * i, T - 0.02 * i, _up(where, -0.6), "geyser", asset=self.asset("flare-ring", base=(0.62, 0.8)[i], curve=2.2, uneven=(0.30, 0.45)[i], tiles=1, around=72), skin=self.paint("water-fall", 1024, self._deep(p), seed=5 + 6 * i, torn=(0.42, 0.05)[i], lean=twist), blend="alpha", material="Neon", color=tint, rotation=[0, round(turn + 90 * i, 1), 0],
                      size=[[min(q[0], T - 0.02 * i), *q[1:]] for q in rise(width * k, height * tall)], spin=[[0, 0, "linear"], [T - 0.02 * i, round(speed * T)]], scroll=[[0, [0, 0], "linear"], [T - 0.02 * i, [0, round(1.5 * T, 3)]]], opacity=[[0, 1], [T * 0.92, 1], [T - 0.02 * i, 0]], brightness=1.05 * power, importance=8 - i, low=None if i == 0 else False)
         gusts = max(2, min(6, round((hold - up) / 0.36)))
         for i in range(gusts):  # bursts of water racing up the outside, one after another: this is what makes it roar
@@ -2620,6 +2643,15 @@ class Scene(Strands, Powers):
                     hand = motion.forward(motion.pose_at(clip, x), root=CF((feet[0], feet[1] + 3, feet[2])))[1][b["joint"]]
                     path.append((round(x - t + 0.075, 4), *(tuple(round(float(q), 3) for q in hand.at([o + d * b["length"] * u for o, d in zip((0, -0.15, 0), b["way"])])) for u in (0.45, 1.12))))
                 run = [path[0]] + [q for p, q in zip(path, path[1:]) if math.dist(p[2], q[2]) > 0.05]
+                step = [[y - x for x, y in zip(p[2], q[2])] for p, q in zip(run, run[1:])]
+                fast = max(range(len(step)), key=lambda i: math.hypot(*step[i]), default=0)
+                same = lambda i: sum(x * y for x, y in zip(step[i], step[fast])) > 0  # only the blow itself streams: where the arm swings back, the stream would fold over itself
+                i0, i1 = fast, fast
+                while i0 > 0 and same(i0 - 1):
+                    i0 -= 1
+                while i1 + 1 < len(step) and same(i1 + 1):
+                    i1 += 1
+                run = run[i0:i1 + 2] if step else run
                 if len(run) > 3:
                     b["element"].trail(t - 0.075, run, 1.0, b["length"] * 0.72, 0.42)
 
@@ -2649,6 +2681,8 @@ class Scene(Strands, Powers):
         character = None
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
+            if character.get("mood") and getattr(self, "_moods", None):
+                character["moods"] = self._faces(self._moods, character["mood"])
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},
              "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {**({"low": self.low} if self.low else {}), **({"medium": medium} if medium else {})},
              "preview": {"stage": "dusk", "in": 0, "out": round(min(T, getattr(self, "_film_out", T)), 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **({"caster": {"position": _round(self.caster_at)}} if self.caster_at and any(b["id"] == "caster-ground" for b in self.bindings) else {}), **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
