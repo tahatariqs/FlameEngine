@@ -96,7 +96,7 @@ def _skid(s, m, c):
     far = sum(math.dist(a[1], b[1]) for a, b in zip(path, path[1:]))
     s.smoke(t, T, tyre, "tire", 7.5 + 4.0 * p, "#EDEEF1", power=min(1.4, 0.7 + 0.4 * p), count=round(min(120, max(46 * T, 40, far / 0.9))), opacity=0.78, floor=m.get("floor", 0.0))  # so close together that a fast car drags a wall behind it, not a row of balls
     s.skid(t, T, (tyre, (0, 0.05, 0)), 1.1)
-    s.add("stream", t, T, tyre, "rubber", asset=s.fleck_art, rate=22 * p, lifetimeSeconds=[0.3, 0.7], speed=[8, 22], spreadDegrees=[70, 30], acceleration=[0, -60, 0], size=[[0, 0.15], [1, 0.07]], color="#15161A", blend="alpha", lightInfluence=1, importance=3, low=False)
+    s.add("stream", t, T, tyre, "rubber", asset=s.fleck_art, rate=22 * p, lifetimeSeconds=[0.3, 0.7], speed=[8, 22], spreadDegrees=[70, 30], acceleration=[0, -60, 0], size=[[0, 0.15], [1, 0.07]], color="#15161A", lightEmission=0, lightInfluence=1, importance=3)
 
 
 def _crash(s, m, c):

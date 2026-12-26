@@ -449,3 +449,14 @@ def test_a_cut_is_a_cut(demo):
     s._camera()
     track = next(q for q in s.layers if q["kind"] == "camera")["position"]
     assert next(k for k in track if k[0] == 1.0)[2] == "constant"
+
+
+def test_a_car_that_slides_and_crashes_smokes_in_volume(demo):
+    from flame import impacts
+    way = [(0.2 + 0.1 * i, (4.0 * i, 0.0, -8.0)) for i in range(8)]
+    s = impacts.scene("slide", [{"kind": "skid", "t": 0.2, "until": 0.9, "at": [0, 0, -8], "path": way, "power": 1.3, "speed": 40.0, "floor": 0.0},
+                                {"kind": "crash", "t": 1.0, "at": [30, 2, -8], "normal": [-1.0, 0.0, 0.0], "power": 2.0, "floor": 0.0}], 2.4, root=demo.root)
+    assert {q["id"].split("-")[1] for q in s.layers if q["kind"] == "volume"} >= {"tire", "ring", "plume"}
+    s.save()
+    e = Project.find(demo.root).load("slide")
+    assert not [d for d in validate(e, Project.find(demo.root)) if d.severity == "error"]
