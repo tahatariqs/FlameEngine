@@ -113,6 +113,7 @@ class Whole(Over):
     def __init__(self, data: dict, plan: dict, built: dict, stage: str | dict = "moon", ctx=None):
         super().__init__(data, plan, built, ctx)
         own = STAGES.get(stage, STAGES["moon"]) if isinstance(stage, str) else stage
+        self.own = own
         self.set = {**own, "key": dict(own["key"])}
         self.lamps = list(own.get("lamps", []))  # as many as a place has: a picture is lit by the nearest
         self.kept: dict = {}
@@ -210,8 +211,13 @@ class Whole(Over):
         self.full["streak"].render()
         return self.blur[0]
 
-    def scene(self, t: float, cam: CF, fov: float, shapes, size: tuple[int, int], focus=(0, 0, 0), light: float = 1.0, was=None) -> np.ndarray:
+    def scene(self, t: float, cam: CF, fov: float, shapes, size: tuple[int, int], focus=(0, 0, 0), light: float = 1.0, was=None, day: float = 1.0) -> np.ndarray:
+        """day = how much of the sun and the sky there is: 0 is a tunnel, in which only lamps and effects give light."""
         self.was = was
+        if day != self.set.get("day", 1.0):
+            own, k = self.own, 0.22 + 0.78 * day
+            self.set |= {"day": day, "key": {**self.set["key"], "strength": own["key"]["strength"] * day}, "fill": {**own["fill"], "strength": own["fill"]["strength"] * k}, "rim": {**own["rim"], "strength": own["rim"]["strength"] * (0.35 + 0.65 * day)},
+                         "beams": {**own["beams"], "power": own["beams"]["power"] * day} if own.get("beams") else None}
         self.view = (cam, fov, size[0] / size[1])
         self.moving = [(*s, None)[:5] for s in shapes]
         self.set["key"]["center"] = [round(float(x), 2) for x in focus]

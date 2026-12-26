@@ -5,6 +5,7 @@ each other, sag, tremble when plucked and whip back when cut. `Scene` has them a
 from __future__ import annotations
 
 import math
+import random
 
 
 def _mix3(a, b, k):
@@ -180,6 +181,22 @@ class Strands:
         self.sparks(t, (x, y, z), round(40 + 30 * power), (S * 0.9, S * 3.0), (0.4, 1.2), max(0.14, S * 0.016), [p.hot, p.main, "#FFFFFF"], 30)
         if floor is not None:
             self.puff(t + 0.05, (x, floor + 0.2, z), S * 0.24, 12, (S * 1.4, S * 2.6), T * 0.6, mix("#5A4A44", smoke, 0.45), 0.7, reach=1.0)
+
+    def ruin(self, where, normal=(0, 1, 0), size=10, color="#8A7A6A", floor=0.0, seed=1) -> None:
+        """A hole that is there already: what `dent` and a slam leave behind, cracks, a crest of broken plates and the rubble below, still and cold.
+        For the shots after the one in which it broke."""
+        from .kit import mix, np_unit
+        T, turn, n, w = self.seconds - 0.01, self._facing(normal), np_unit(normal), self._where(where)
+        o, r = w.get("offset", [0, 0, 0]), random.Random(seed)
+        off = lambda k: (w["binding"], tuple(o[i] + n[i] * k for i in range(3)))
+        k = size * 0.60
+        self.add("card", 0.0, T, off(0.05), "scar-cracks", asset=self.paint("wall-crater", 1024, seed=1), rotation=turn, size=[size, size], opacity=1, color="#FFFFFF", brightness=1.0, blend="alpha", importance=8)
+        self.add("shape", 0.0, T, off(-0.05), "scar-crest", asset=self.asset("slab-ring", count=15, height=0.13, wide=1.15, leanDegrees=46, chips=2, seed=4), material="Slate", color=mix(color, "#FFFFFF", 0.06), rotation=turn, size=[k, k, k], importance=7)
+        side = (n[2], 0.0, -n[0]) if abs(n[1]) < 0.5 else (1.0, 0.0, 0.0)
+        for i in range(7):
+            u, far, z = r.uniform(-0.5, 0.5) * size, r.uniform(0.8, 3.4) if abs(n[1]) < 0.5 else r.uniform(-0.5, 0.5) * size, r.uniform(0.25, 0.8)
+            fwd = n if abs(n[1]) < 0.5 else (0.0, 0.0, 1.0)
+            self.add("shape", 0.0, T, (w["binding"], (o[0] + side[0] * u + fwd[0] * far, floor + z * 0.22, o[2] + side[2] * u + fwd[2] * far)), "scar-stone", asset=self.asset("boulder", seed=(5, 9, 14)[i % 3]), material="Slate", color=mix(color, "#000000" if i % 2 else "#FFFFFF", 0.2), rotation=[r.randrange(360), r.randrange(360), 0], size=[z, z * 0.8, z], importance=3)
 
     def _spot(self, where) -> tuple:
         """A place as plain numbers; something that moves counts as where it starts."""

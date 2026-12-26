@@ -22,7 +22,7 @@ def _dust(m: dict, colors: dict) -> str:
     """Dust has the colour of what it comes off, but pale and dry. Floors that are nearly alike share one: each colour is a picture of its own."""
     if not m.get("surface"):
         return colors["dust"]
-    c = mix(mix(m["surface"], "#B8A890", 0.62), "#FFFFFF", 0.12)
+    c = mix(mix(m["surface"], "#BCA88C", 0.88), "#FFFFFF", 0.10)
     return "#" + "".join(f"{min(255, round(int(c[i:i + 2], 16) / 20) * 20):02X}" for i in (1, 3, 5))
 
 
@@ -41,6 +41,26 @@ def _clash(s, m, c):
 
 def _wall(s, m, c):
     s.dent(m["t"], m["at"], m["normal"], size=6.5 + 2.6 * m["power"], power=m["power"], color=m.get("surface") or c["dust"], floor=m.get("floor", 0.0))
+
+
+def _slam(s, m, c):
+    s.dent(m["t"], (m["at"][0], m["at"][1] + 0.03, m["at"][2]), (0, 1, 0), size=8.0 + 2.6 * m["power"], power=m["power"], color=m.get("surface") or c["dust"], floor=m["at"][1])
+    s.light(m["t"], 0.22, (m["at"][0], m["at"][1] + 4, m["at"][2]), 2.4 * m["power"], 22, "#FFF1DC")
+
+
+def _scar(s, m, c):
+    up = abs(m["normal"][1]) > 0.5
+    s.ruin(m["at"], m["normal"], size=(8.0 if up else 6.5) + 2.6 * m["power"], color=m.get("surface") or c["dust"], floor=m.get("floor", 0.0))
+
+
+def _breach(s, m, c):
+    n, p, wood = m["normal"], m["power"], m.get("surface") or "#7A4028"
+    pale = mix(mix(wood, "#B8A890", 0.6), "#FFFFFF", 0.15)
+    s.debris(m["t"], m["at"], int(26 * p), (0.10, 0.55), (22, 46 * p), 0.4, 58, (0.9, 1.7), m.get("floor", 0.0) - m["at"][1], 2.0, colors=[wood, mix(wood, "#FFFFFF", 0.3), mix(wood, "#000000", 0.3)], direction=n, spread=52, kind="splinter", low=False)
+    s.puff(m["t"], m["at"], 4.6 * p, int(9 * p), (12, 30 * p), 0.55, pale, 0.5, way=(n[0], 0.15, n[2]), spread=70, reach=1.2)
+    s.puff(m["t"] + 0.05, (m["at"][0], m.get("floor", 0.0) + 0.6, m["at"][2]), 3.4 * p, int(8 * p), (6, 18), 0.7, pale, 0.42, way=(n[0], 0.05, n[2]), spread=110, reach=1.4)
+    s.rays(m["t"], m["at"], int(16 * p), 3.0, (50, 100), (0.10, 0.22), "#FFF1DC", 1.4, (50, 50), n)
+    s.light(m["t"], 0.24, [a + b * 3 for a, b in zip(m["at"], n)], 2.6 * p, 22, "#FFE2B0")
 
 
 def _step(s, m, c):
@@ -150,7 +170,7 @@ def _stab(s, m, c):
     s.debris(m["t"], [a + b * 0.2 for a, b in zip(m["at"], n)], int(8 + 8 * p), (0.06, 0.28), (8, 16 + 8 * p), 0.7, 60, (0.6, 1.2), (m.get("floor", 0.0) if abs(n[1]) < 0.5 else m["at"][1]) - m["at"][1] - n[1] * 0.2, 0.2, colors=[mix(m.get("surface") or d, "#FFFFFF", 0.25), m.get("surface") or d], direction=n, spread=48, kind="splinter", low=False)
 
 
-BLOCKS = {"hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+BLOCKS = {"hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact}
 
 
@@ -196,7 +216,7 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
         while name in names:
             name, i = f"{m['kind']}-{i}", i + 1
         names.add(name)
-        if len(s.marks) < 60:
+        if len(s.marks) < 60 and name != "scar":
             s.mark(name, m["t"])
         n = len(s.layers)
         f(s, m, c)
