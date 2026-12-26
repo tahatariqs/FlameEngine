@@ -493,7 +493,7 @@ def thing_shapes(q: dict, t: float):
         yield from split.eaten(thing_shapes({**q, "eaten": None}, t), min(1.0, (t - q["eaten"][0]) / q["eaten"][1]))
         return
     K = q["keys"]
-    if not K[0][0] - 1e-6 <= t < K[-1][0] - 1e-6 and not q.get("stays"):
+    if t < K[0][0] - 1e-6 or t >= K[-1][0] - 1e-6 and not q.get("stays"):
         return
     n = next((i for i in range(len(K) - 1, -1, -1) if K[i][0] <= t + 1e-6), 0)
     a, b = K[n], K[min(n + 1, len(K) - 1)]

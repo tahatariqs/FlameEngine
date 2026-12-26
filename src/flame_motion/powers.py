@@ -430,7 +430,7 @@ def ward(f: Fight, a, b, cuts: int = 4, color: str | None = None) -> list[Shot]:
     other = "right-hand" if near == "left-hand" else "left-hand"
     low, far = f"{near[0]}_", f"{other[0]}_"
     hands = [((1.8, 6.4), (2.1, 2.9)), ((1.5, 6.7), (2.3, 2.2))]  # (in front of her, up): the hand on the far side is always the high one, so that her face stands free
-    rows, last, held = [(0.0, "stop", {"y": -0.45, "lean": -4, "bend": 4, "nod": -4})], 0.0, 0
+    rows, held = [(0.0, "stop", {"y": -0.45, "lean": -4, "bend": 4, "nod": -4})], 0
     for k, (t, kind) in enumerate(zip(at, kinds)):
         u, c = (k + 1) / n, (-1) ** k  # each one harder than the last: she bends further, sinks deeper and loses more ground
         if kind in ("hold", "break"):  # threads drawn tight between both hands catch the edge
@@ -464,7 +464,6 @@ def ward(f: Fight, a, b, cuts: int = 4, color: str | None = None) -> list[Shot]:
             A.mood("pain", t)
             A.mood("shout", t + 0.24)
             s.shake(t, 0.6)
-        last = t
     down = {f"{low}raise": -20, f"{low}out": 36, f"{low}elbow": 30}  # the arm on the camera's side hangs, her face is seen
     rows += [(at[-1] + 0.22, "stop", {"y": -1.5, "lean": 12, "bend": 34, "nod": 14, "l_raise": 40, "r_raise": 40, "l_out": 60, "r_out": 60, "l_elbow": 30, "r_elbow": 30, **down}), (s.seconds, "stop", {"y": -1.3, "lean": 24, "bend": 24, "nod": -26, "l_raise": 34, "r_raise": 34, "l_out": 64, "r_out": 64, "l_elbow": 34, "r_elbow": 34, **down})]
     B.keys(rows, back=None, start=0.0)

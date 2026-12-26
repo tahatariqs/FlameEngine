@@ -2,7 +2,6 @@
 import pytest
 from conftest import need
 
-from flame import tools
 from flame.core import FlameError
 from flame_motion import Fight, beats, camera, game, room
 

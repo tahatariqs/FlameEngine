@@ -504,11 +504,12 @@ class Shot:
 
     def thing(self, id: str, keys: list, **box) -> None:
         """Something that moves by itself in this shot: a thrown weapon, a door. keys = [(seconds, (right, up, forward), (pitch, yaw, roll))].
-        weapon="spear" is a weapon, boxes=[(size, place, colour)] blocks of your own; stays=True leaves it lying there for the rest of the fight."""
+        weapon="spear" is a weapon, boxes=[(size, place, colour)] blocks of your own; stays=True leaves it lying there for the rest of the fight,
+        out_of=act lets it begin exactly where the hand of somebody has it at that moment, instead of at the first key."""
         q = {"id": id, "keys": keys, **box}
         self.things.append(q)
         if box.get("stays"):  # it lies there in the shots that follow too
-            self.fight.wreck.append((len(self.fight.shots), {**q, "keys": [(0.0, *keys[-1][1:]), (1e3, *keys[-1][1:])]}))
+            self.fight.wreck.append((len(self.fight.shots), {**q, "out_of": None, "keys": [(0.0, *keys[-1][1:]), (1e3, *keys[-1][1:])]}))
 
     def line(self, a, b, at=0.0, until=1e9, thick: float = 0.07, color: str = "#C8203A", glow: float = 0.5, cut=None, share: float = 0.5, drawn: float = 0.0, fire=None, burns: float = 0.4, tears: bool = True, by: str | None = None) -> None:
         """Something taut between two ends: a thread, a rope, a chain. An end is a place, or (act, "right-hand"). `drawn` = seconds in which it
@@ -704,30 +705,39 @@ class Shot:
 
     def _fall(self) -> None:
         """What a hand lets go falls from exactly where the hand had it, turning, and comes to rest flat on the floor."""
+        for q in self.things:
+            if q.get("out_of"):
+                F, K = blade(q["out_of"], self.frames(q["out_of"], self.drawing(q["keys"][0][0]))), q["keys"]
+                e = np.array(euler_of(F.r), float)
+                e += 360 * np.round((np.array(K[1][2], float) - e) / 360)  # the short way round to the next key
+                q["keys"] = [(K[0][0], (float(F.p[0]), float(F.p[1]), float(-F.p[2])), tuple(float(x) for x in e)), *K[1:]]
+                q["out_of"] = None
         for a in self.acts.values():
             for t, w, push in a.drops:
                 if not w:
                     continue
+                ends = [m + k * z[2] / 2 for z, m, _ in WEAPONS[w][0] for k in (-1, 1)]
+                low = lambda p, e: float(p[1]) - max(euler_yxz(e)[1, 2] * x for x in ends)  # its lowest point, not only the grip
                 i = self.drawing(t)
                 F = blade(a, self.frames(a, i))
                 now, was = F.p.copy(), blade(a, self.frames(a, max(0, i - 1))).p
                 v = (now - was) / max(1 / 24, self.ts[i] - self.ts[max(0, i - 1)]) * 0.4 + np.array(spot3(push), float)
                 e, spin = np.array(euler_of(F.r), float), np.array([-150.0, 90.0, 60.0])
-                keys, c, bounced = [], t, False
+                keys, c, bounced = [], t, 0.0
                 while c < t + 2.0:
                     keys.append((round(c, 4), (float(now[0]), float(now[1]), float(-now[2])), tuple(float(x) for x in e)))
-                    if now[1] <= 0.16 and bounced:
+                    if bounced and c > bounced + 0.24:
                         break
                     c += 1 / 24
                     v[1] -= 70 / 24
                     now, e = now + v / 24, e + spin / 24
-                    if now[1] <= 0.16:
-                        now[1] = 0.16
+                    if low(now, e) <= 0.16:
+                        now[1] += 0.16 - low(now, e)
                         if not bounced:  # flat, one short hop, and still
-                            v, bounced, spin = v * (0.45, -0.28, 0.45), True, np.array([0.0, 160.0, 0.0])
-                            e = np.array([0.0, e[1], 90.0 * round(e[2] / 90)])
+                            v, bounced = v * (0.45, -0.28, 0.45), c
+                            spin = np.array([(180.0 * round(e[0] / 180) - e[0]) * 4, 160.0, (90.0 * round(e[2] / 90) - e[2]) * 4])  # over onto its side within a quarter of a second
                             self.mark("clatter", c, who=a.who.id, power=0.8, where=(float(now[0]), 0.1, float(-now[2])))
-                self.things.append({"id": f"{w}-dropped", "keys": keys, "weapon": w})
+                self.things.append({"id": f"{w}-dropped", "keys": keys, "weapon": w, "stays": True})
             a.drops = []
 
     def _tear(self) -> None:

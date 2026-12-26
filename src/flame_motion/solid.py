@@ -465,6 +465,15 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None
     return bodies, q, left
 
 
+def _on_the_floor(shot, a, i: int) -> None:
+    """Whoever is pushed out of somebody who sits on them does not go down through the floor for it."""
+    P = shot.frames(a, i)
+    low = min(float(P[j].p[1] - np.abs(P[j].r[1]) @ HALF[AT[j]]) for j in ("Neck", "Waist", "Root"))
+    if low < -0.05:
+        a.roots[i] = CF((0.0, -low, 0.0)) * a.roots[i]
+        a.world[i] = None
+
+
 def part(shot, rounds: int = 2) -> None:
     """Gets everybody in a shot out of everybody, and everybody's arms and blade out of themselves."""
     n = len(shot.ts)
@@ -519,4 +528,5 @@ def part(shot, rounds: int = 2) -> None:
             q = turns[i].get(a.who.id)
             if q is not None and np.abs(q).max() > 1e-4:
                 _Body(shot, a, i).write(a, i, q)
+                _on_the_floor(shot, a, i)
     shot.apart = turns
