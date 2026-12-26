@@ -17,7 +17,7 @@ import numpy as np
 
 from flame.core import FlameError
 from flame.motion import CHAINS, POLES, R15, STAND, forward, solve_limb
-from flame.xform import CF, axis_angle, euler_yxz, look_at, slerp_matrix, unit
+from flame.xform import CF, axis_angle, euler_of, euler_yxz, look_at, slerp_matrix, unit
 
 from . import body as B
 from .kit import STANCES, WEAPONS, Move, _pick
@@ -79,6 +79,7 @@ class Act(Move):
         self.gone: list[tuple] = []  # stretches in which this one is not on screen at all
         self.moods: list[tuple] = []
         self.lost: list[tuple] = []  # clothes that have come off
+        self.drops: list[tuple] = []  # what the hand lets go: when, what, with what push
         self.holds: list[tuple] = [(-1.0, weapon)]  # what is in the hand from when on
         self.unfolds: tuple | None = None
         self.before = who.last  # what this one did in the shot before
@@ -270,6 +271,13 @@ class Act(Move):
     def wield(self, weapon: str | None, at=0.0) -> None:
         """What the hand holds from now on, for the pictures: taking something up, or letting it go (None)."""
         self.holds.append((self.time(at), weapon))
+
+    def drop(self, at, push=(0.0, 0.0, 0.0)) -> None:
+        """The hand opens and what it holds falls out of it: from where it really is, over and over, onto the floor, with one bounce. push = studs a second
+        (right, up, forward) on top of what the hand gives it."""
+        t = self.time(at)
+        self.drops.append((t, self.held(t - 1e-3)[0] or self.weapon, push))
+        self.wield(None, t)
 
     def unfold(self, at, seconds: float = 0.25, start: float = 0.12) -> None:
         """The weapon grows out of the hand to its full length."""
@@ -623,6 +631,7 @@ class Shot:
         self._aim()
         if self.clear:
             stage.clear_blades(self)
+        self._fall()
         self._tear()
         from .camera import settle
         settle(self)
@@ -631,7 +640,7 @@ class Shot:
         """A blade that is held against something keeps its line, whatever the arm had to do since: no edge that beats up and down like a wiper."""
         for a in self.acts.values():
             for q in a.touches:
-                if q["aim"] is None or q["hold"] < 0.25 or not a.weapon:
+                if q["aim"] is None or q["hold"] < 0.08 or not a.weapon:
                     continue
                 at = [i for i, t in enumerate(self.ts) if q["at"] - 1e-6 <= t <= q["at"] + q["hold"] + 1e-6]
                 e = CHAINS[q["chain"]][2]
@@ -647,6 +656,34 @@ class Shot:
                         a.rows[i] = {**a.rows[i], e: CF(a.rows[i][e].p if e in a.rows[i] else (0, 0, 0), P[b].r.T @ axis_angle(axis / n, math.atan2(n, float(now @ to))) @ P[e].r)}
                 for i in at:
                     a.world[i] = None
+
+    def _fall(self) -> None:
+        """What a hand lets go falls from exactly where the hand had it, turning, and comes to rest flat on the floor."""
+        for a in self.acts.values():
+            for t, w, push in a.drops:
+                if not w:
+                    continue
+                i = self.drawing(t)
+                F = blade(a, self.frames(a, i))
+                now, was = F.p.copy(), blade(a, self.frames(a, max(0, i - 1))).p
+                v = (now - was) / max(1 / 24, self.ts[i] - self.ts[max(0, i - 1)]) * 0.4 + np.array(spot3(push), float)
+                e, spin = np.array(euler_of(F.r), float), np.array([-150.0, 90.0, 60.0])
+                keys, c, bounced = [], t, False
+                while c < t + 2.0:
+                    keys.append((round(c, 4), (float(now[0]), float(now[1]), float(-now[2])), tuple(float(x) for x in e)))
+                    if now[1] <= 0.16 and bounced:
+                        break
+                    c += 1 / 24
+                    v[1] -= 70 / 24
+                    now, e = now + v / 24, e + spin / 24
+                    if now[1] <= 0.16:
+                        now[1] = 0.16
+                        if not bounced:  # flat, one short hop, and still
+                            v, bounced, spin = v * (0.45, -0.28, 0.45), True, np.array([0.0, 160.0, 0.0])
+                            e = np.array([0.0, e[1], 90.0 * round(e[2] / 90)])
+                            self.mark("clatter", c, who=a.who.id, power=0.8, where=(float(now[0]), 0.1, float(-now[2])))
+                self.things.append({"id": f"{w}-dropped", "keys": keys, "weapon": w})
+            a.drops = []
 
     def _tear(self) -> None:
         """Nobody runs through a taut thread as if it were air: it parts where the body meets it."""

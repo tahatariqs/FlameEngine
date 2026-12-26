@@ -170,8 +170,12 @@ def readable(shot, times) -> float:
             tall = max(tall, 5.0 / (max(0.4, -q[2]) * 2 * k))  # how much of the picture somebody standing there would fill
             s += (2.0 * v.get((a, "face"), 0) + 0.7 * v.get((a, "Neck"), 0) + 0.8 * float(np.mean([v.get((a, j), 0) for j in ("Waist", "RightElbow", "LeftElbow")]))) * inside / max(1, len(acts))
         s -= 1.2 * max(0.0, 0.5 - tall)  # so far away that nobody can feel it
-        for a, joints in blows.get(i, ()):
-            s += 1.6 * float(np.mean([v.get((a, j), 0) for j in joints])) / len(blows[i])
+        for a, joints in blows.get(i, ()):  # the hand or foot that lands comes first: whoever does not see it land does not feel it
+            end, other = shot.frames(a, i)[joints[0]].p, [b for b in acts if b is not a]
+            s += (1.9 * v.get((a, joints[0]), 0) + 0.4 * v.get((a, joints[1]), 0)) / len(blows[i])
+            if other:  # and it reads from the side, not along the arm
+                way = (shot.frames(other[0], i)["Waist"].p - shot.frames(a, i)["Waist"].p) * (1, 0, 1)
+                s += 0.9 * (1 - abs(float(unit3(way) @ unit3((c.p - end) * (1, 0, 1))))) / len(blows[i])
         for a, j, p, r, h in _boxes(shot, i):  # a limb that fills the lens
             q = c.inverse().at(p)
             if -q[2] > 0.05 and abs(q[0]) < -q[2] * k * WIDE + 0.7 and abs(q[1]) < -q[2] * k + 0.7:
@@ -179,7 +183,22 @@ def readable(shot, times) -> float:
                 s -= 1.6 * max(0.0, big - (0.62 if j == "Neck" else 0.42))
         w = 1.7 if i in blows else 1.0
         total, weight = total + s * w, weight + w
-    return total / max(1e-6, weight)
+    return total / max(1e-6, weight) - 4.0 * min(1.0, sum(x for _, x in inside_somebody(shot)))
+
+
+def inside_somebody(shot, room: float = 0.75, every: float = 1 / 12) -> list[tuple[float, float]]:
+    """When the camera of a shot goes through a body or brushes past it, so that a picture is nothing but cloth: (seconds, how deep, 0..1)."""
+    out = []
+    for k in range(int(shot.seconds / every) + 1):
+        t = min(shot.seconds, k * every)
+        eye = shot.fight.camera(shot, t)[0].p
+        deep = 0.0
+        for a, j, p, r, h in _boxes(shot, shot.drawing(t)):
+            gap = float(np.linalg.norm(np.maximum(np.abs(r.T @ (eye - p)) - h, 0)))
+            deep = max(deep, 1 - gap / room)
+        if deep > 0:
+            out.append((round(t, 3), round(deep, 2)))
+    return out
 
 
 def tune(shot) -> None:

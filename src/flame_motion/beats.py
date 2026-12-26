@@ -11,9 +11,10 @@ import math
 import numpy as np
 
 from flame.core import FlameError
+from flame.xform import unit
 
-from .fight import Act, Fight, Shot, heading
-from .kit import WEAPONS, _pick, arm
+from .fight import Act, Fight, Shot, blade, heading
+from .kit import WEAPONS, _pick, arm, mirrored
 
 BEATS: dict[str, tuple] = {}
 
@@ -173,6 +174,14 @@ def _hit(s: Shot, a: Act, b: Act, t: float, way: str, answer: str, hand: str = "
         s.trade(a, b, t, way, answer, hand, power=power, step=step, **k)
 
 
+EDGES = tuple(w for w in WEAPONS if w not in ("rod", "staff", "spear", "hammer", "club", "shield"))  # what cuts
+
+
+def _near(a: Act, b: Act) -> str:
+    """The hand on the camera's side, which strikes the blows that count: the other one lands behind the striker's own body. A weapon stays where it is held."""
+    return "left" if not a.weapon and Lens(a.shot, a, b).toward(a) > 0 else "right"
+
+
 def _past(A: Act, B: Act, t: float) -> None:
     """The fist or the foot shoots past right in front of the nose, and does not stop there."""
     if not A.weapon:
@@ -261,16 +270,17 @@ def flurry(f: Fight, a, b, blows: int = 7, every: float = 0.24, turnabout: bool 
         s.seconds = round((t + 0.95) * 24) / 24
         A.asked = B.asked = s.seconds
     last = t + 0.08
-    _hit(s, P, Q, last, "hook", "take", "right", power=1.5, step=0.2)
+    _hit(s, P, Q, last, "hook", "take", _near(P, Q), power=1.5, step=0.2)
     s.shake(last, 0.7)
     A.mood("angry")
     B.mood("angry")
     Q.mood("hurt", last)
     L = Lens(s, A, B)
     E = s.seconds
-    L.track(0, last, (-24, 20), (0, 5), 48, (-6, 5), fill=0.98)  # it swings round them and never loses one
-    L.both(last + 0.12, 26, -2, 46, 8, "in", fill=1.0)
-    L.both(E, 32, -3, 44, 9, "even", fill=0.94)
+    k = 1 if Q is A else -1  # it ends on the face of the one who is hit
+    L.track(0, last, (-24 * k, 18 * k), (0, 5), 48, (-6, 5), fill=0.98)  # it swings round them and never loses one
+    L.both(last + 0.12, 20 * k, -2, 46, 8, "in", fill=1.0)
+    L.both(E, 24 * k, -3, 44, 9, "even", fill=0.94)
     return [s]
 
 
@@ -291,11 +301,11 @@ def slip(f: Fight, a, b, answer: str = "uppercut", slow: float = 0.16) -> list[S
     L.cam((0, (3.6, 4.0, g - 2.6), (B, "face"), 44, 4), (0.27, (3.2, 3.9, g - 1.8), (B, "face"), 42, 6), (0.43, (3.0, 3.9, g - 0.6), (B, "face"), 38, 11, "even"), (0.62, (3.6, 3.9, g - 1.4), (B, "face"), 44, 8))
     s2 = f.shot(1.05, "the answer")
     B, A = _pair(f, s2, b, a, 3.6, stance=(_ready(b), _ready(a)))
-    _hit(s2, B, A, 0.25, answer, "take", power=1.7, step=0)
+    _hit(s2, B, A, 0.25, answer, "take", _near(B, A), power=1.7, step=0)
     B.mood("shout")
     A.mood("angry")
     A.mood("hurt", 0.25)
-    s2.impact(0.27, 0.8)
+    s2.impact(0.30, 0.8)
     L = Lens(s2, B, A)
     L.cam((0, (5.0, 1.2, 0.4), (0, 3.2, 1.8), 50, 4), (0.25, (4.6, 1.0, 1.0), (0, 3.9, 2.4), 48, 8), (1.05, (5.2, 0.9, 1.6), (0, 4.0, 2.8), 50, 11, "out"))
     return [s, s2]
@@ -307,9 +317,12 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     s = f.shot(0.72, "wind-up")
     A, B = _pair(f, s, a, b, 5.0, stance=(_ready(a), _ready(b)))
     wound = {"turn": -40, "twist": -34, "lean": 14, "bend": 12, "y": -0.95, "nod": -6, "r_raise": -48, "r_out": 16, "r_roll": 0, "r_elbow": 104, "l_raise": 74, "l_out": -8, "l_roll": 0, "l_elbow": 18}
+    hand = _near(A, B)
+    way_ = (lambda p: p) if hand == "right" else mirrored
     if not A.weapon:
-        A.keys([(0.0, "stop", {**wound, "turn": -10, "twist": 0, "y": -0.4, "lean": 4, "r_raise": 10, "r_elbow": 80, "l_raise": 40, "l_elbow": 60}), (0.34, "stop", wound), (0.7, "stop", {**wound, "turn": -54, "twist": -42, "lean": 18, "y": -1.2, "r_raise": -62, "r_elbow": 112})], back=None, start=0.0)
-        A.foot("right", 0.04, 0.24, f.spot(0.7, -1.5, yaw=-50), 0.1)
+        A.keys([(q0, how, way_(p)) for q0, how, p in [(0.0, "stop", {**wound, "turn": -10, "twist": 0, "y": -0.4, "lean": 4, "r_raise": 10, "r_elbow": 80, "l_raise": 40, "l_elbow": 60}), (0.34, "stop", wound), (0.7, "stop", {**wound, "turn": -54, "twist": -42, "lean": 18, "y": -1.2, "r_raise": -62, "r_elbow": 112})]], back=None, start=0.0)
+        k = 1 if hand == "right" else -1
+        A.foot(hand, 0.04, 0.24, f.spot(0.7 * k, -1.5, yaw=-50 * k), 0.1)
         A.tremble(0.25, 0.5, 0.6)
     A.mood("focus")
     A.mood("grin", 0.3)
@@ -323,18 +336,19 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     if A.weapon:
         s2.cut(A, B, t, "across", "take", power=1.8, step=0)
     else:
-        A.punch(t, "right", way, power=1.9)
-        A.keys([(0.0, "stop", {**wound, "turn": -46, "twist": -38, "y": -1.1})], back=None, start=0.0)
-        A.touch("right", t, (B, "chest" if way == "straight" else "chin"), hold=0.05, ease_in=0.08, stretch=0.6)
+        A.punch(t, hand, way, power=1.9)
+        A.keys([(0.0, "stop", way_({**wound, "turn": -46, "twist": -38, "y": -1.1}))], back=None, start=0.0)
+        A.touch(hand, t, (B, "chest" if way == "straight" else "chin"), hold=0.10, ease_in=0.08, stretch=0.6)
         s2.mark("hit", t, who=a.id, on=b.id, spot="chest", power=2.0, way=way)
-    B.keys([(0.0, "stop", {"lean": -6, "y": -0.3, "l_raise": -34, "r_raise": -30, "l_out": 34, "r_out": 40, "l_elbow": 24, "r_elbow": 30})], back=None, start=0.0)  # the guard is open: the fist and both faces are free
-    B.launched(t, back=far * 0.55, height=2.4, air=0.62, land="feet", power=1.9)
+    c = Lens(s2, A, B).toward(B)
+    B.keys([(0.0, "stop", {"lean": -6, "y": -0.3, "turn": 32 * c, "look": -16 * c, "l_raise": -38, "r_raise": -34, "l_out": 44, "r_out": 44, "l_elbow": 24, "r_elbow": 30})], back=None, start=0.0)  # the guard is open: the fist and both faces are free
+    B.launched(t, back=far * 0.55, height=2.4, air=0.62, land="feet", power=1.9, show=c)
     B.mood("wide")
     B.mood("hurt", t)
     A.mood("shout")
     s2.mark("charge", 0.0, who=a.id, power=1.2, seconds=0.5)  # what he gathered is still there when it lands
-    s2.impact(t + 0.02, 1.0)
-    s2.slow(t + 0.05, t + 0.10, 0.2)
+    s2.impact(t + 0.045, 1.0)
+    s2.slow(t + 0.045, t + 0.10, 0.2)
     L = Lens(s2, A, B)
     L.cam((0, (5.4, 1.6, -0.4), (0, 3.4, 2.6), 46, -7), (t, (5.0, 1.5, 0.6), (0, 3.4, 3.0), 44, -8), (0.6, (6.0, 1.7, 3.0), (0, 3.4, 8.0), 60, -4, "out"))
     s3 = f.shot(0.84, "the flight")
@@ -583,7 +597,7 @@ def ambush(f: Fight, a, b) -> list[Shot]:
 def undercut(f: Fight, a, b) -> list[Shot]:
     s = f.shot(1.05, "over the head")
     B, A = _pair(f, s, b, a, 4.1, stance=(_ready(b), _ready(a)))
-    s.trade(A, B, 0.5, "spin", "duck", "right", power=1.5, step=0)
+    s.trade(A, B, 0.5, "spin", "duck", _near(A, B), power=1.5, step=0)
     B.stance(0.5, "crouch", 0.2)
     B.mood("wide", 0.34)
     B.mood("focus", 0.8)
@@ -593,12 +607,12 @@ def undercut(f: Fight, a, b) -> list[Shot]:
     L.track(0, 1.05, (-6, 10), (-5, -2), 48, (-5, -10), fill=0.90)
     s2 = f.shot(1.0, "straight through")
     B, A = _pair(f, s2, b, a, 4.9, stance=("crouch", _ready(a)))
-    s2.trade(B, A, 0.25, "lunge", "take", "right", power=1.7, step=0)
+    s2.trade(B, A, 0.25, "lunge", "take", _near(B, A), power=1.7, step=0)
     A.skid(0.33, back=9, seconds=0.5)
     A.mood("hurt", 0.25)
     B.mood("shout")
     s2.shake(0.25, 0.8)
-    s2.slow(0.24, 0.30, 0.3)
+    s2.slow(0.29, 0.35, 0.3)
     L = Lens(s2, B, A)
     L.track(0, 1.0, (-8, 14), (-4, 0), 50, (5, 0), fill=0.92)
     return [s, s2]
@@ -725,7 +739,7 @@ def grapple(f: Fight, a, b, seconds: float = 1.2) -> list[Shot]:
     if any(_armed(x) and max(p[1] for p in WEAPONS[_armed(x)][0]) > 1.4 for x in (a, b)):
         raise FlameError("A long weapon has no room in a grapple.", "too-long", fix="Take f.lock(a, b) when both hold one, or f.assault(a, b). A grapple is for bare hands and knives.")
     s = f.shot(seconds, "a hand's breadth")
-    A, B = _pair(f, s, a, b, 4.0, stance=(None if _armed(a) else "fight", None if _armed(b) else "fight"))
+    A, B = _pair(f, s, a, b, 4.8, stance=(None if _armed(a) else "fight", None if _armed(b) else "fight"))
     s.clinch(A, B, 0.0, seconds=seconds, power=1.3)
     A.mood("angry")
     B.mood("angry")
@@ -734,17 +748,18 @@ def grapple(f: Fight, a, b, seconds: float = 1.2) -> list[Shot]:
     s.film(seconds, "waist", high=5, fov=34, roll=-10 * L.k, how="even", fill=0.94)
     s2 = f.shot(1.9, "swept away")
     B, A = _pair(f, s2, b, a, 3.0, stance=(None, None))
-    s2.trade(B, A, 0.3, "low", "miss", "right", power=1.2, step=0)
+    s2.trade(B, A, 0.3, "low", "miss", _near(B, A), power=1.2, step=0)
+    shin = "left-shin" if Lens(s2, B, A).toward(A) > 0 else "right-shin"
+    B.touch(_near(B, A) + "-foot", 0.3, (A, shin), hold=0.08, ease_in=0.12, ease_out=0.2, assist=0.6)
     A.knock_down(0.32, power=1.0, stay=0.2)
     A.get_up(1.12, 0.66, "kip")  # down, and up again in one go
-    s2.mark("hit", 0.3, who=b.id, on=a.id, spot="left-shin", power=1.4, way="low")
+    s2.mark("hit", 0.3, who=b.id, on=a.id, spot=shin, power=1.2, way="low")
     A.mood("hurt", 0.3)
     A.mood("angry", 1.2)
     B.mood("focus")
     L = Lens(s2, B, A)
-    L.both(0, 10, -5, 46, 5)
-    L.both(0.3, 16, -5, 46, 7)
-    L.both(1.1, 28, 2, 46, 5, "out", fill=0.90)
+    L.both(0, 10, -4, 46, 5)
+    L.track(0.3, 1.1, (14, 26), (-4, 1), 46, (7, 5), fill=0.88)
     L.both(1.9, 34, 4, 44, 2, "even", fill=0.90)
     return [s, s2]
 
@@ -770,7 +785,7 @@ def pin(f: Fight, a, b) -> list[Shot]:
     A.touch("right", 0.78, _spot(wall + L.side * 2.6 - L.along * 1.5, 3.9), hold=0.62, ease_in=0.1, assist=0.5, keep=True, aim=_spot(wall - L.side * 0.5 - L.along * 1.45, 4.55))
     flat = {"lean": -8, "bend": -6, "l_raise": -8, "r_raise": -8, "l_out": 38, "r_out": 38, "l_elbow": 12, "r_elbow": 12}
     B.keys([(0.70, "stop", {"y": -0.2, **flat}), (0.78, "snap", {"tilt": -12, "side": -10, "cock": -16, "y": -0.5, **flat}), (1.42, "stop", {"tilt": -11, "side": -9, "cock": -8, "look": 14 * (1 if L.k > 0 else -1), "y": -0.52, **flat, "nod": -8})], back=0.1)
-    s.trade(B, A, 1.6, "front", "take", "right", power=1.3, step=0)  # and out from the wall with one foot
+    s.trade(B, A, 1.6, "front", "take", _near(B, A), power=1.3, step=0)  # and out from the wall with one foot
     A.skid(1.64, back=6.0, seconds=0.4)
     s.shake(1.6, 0.6)
     s.mark("stuck", 0.78, who=a.id, power=1.4)
@@ -844,6 +859,7 @@ def dive(f: Fight, a, b) -> list[Shot]:
     s2 = f.shot(1.2, "point first")
     B, A = _pair(f, s2, b, a, 4.6, stance=("crouch", None))
     down = {"w_plane": 89, "w_reach": 1.0, "w_high": 0.2, "w_lag": -34}
+    long, there = max(p[1] + p[0][2] / 2 for p in WEAPONS[A.weapon][0]), np.array(B.at(0.0))
     stuck = {**down, "y": -1.1, "lean": 28, "bend": 24, "w_angle": 8, "nod": 14}
     tug = {**stuck, "lean": 6, "bend": 32, "fwd": -0.4, "nod": 0, "w_angle": 10}
     A.keys([(0.0, "stop", {**down, "y": 4.8, "lean": 30, "bend": 24, "w_angle": 60, "w_lag": -70, "w_reach": 0.9, "w_high": 0.3}), (0.33, "hit", {**down, "y": -0.8, "lean": 26, "bend": 22, "w_angle": 14, "nod": 14}), (0.42, "stop", stuck), (0.60, "stop", {**stuck, "y": -1.2}), (0.70, "hit", tug), (0.84, "stop", {**stuck, "lean": 24}), (0.94, "hit", {**tug, "lean": 2, "fwd": -0.5}), (1.2, "stop", {**stuck, "nod": -24, "look": 0})], back=None, start=0.0)
@@ -855,9 +871,13 @@ def dive(f: Fight, a, b) -> list[Shot]:
     A.tremble(0.94, 0.14, 1.1)
     L = Lens(s2, B, A)
     away = heading((0, 0), tuple(-L.along))
-    B.walk_to(0.12, B.at(0.0), 0.1, face=away)
-    B.roll(0.10, forward=7.5, seconds=0.46)  # out from under it, away from the one who comes down: the point goes in where he stood
-    B.walk_to(0.86, tuple(np.array(B.at(0.0)) - L.along * 7.6), 0.22, face=away + 180)
+    B = s2.put(b, B.at(0.0), away, stance="crouch")
+    L = Lens(s2, B, A)
+    tip = _spot(there + L.along * 0.5 + L.side * 0.6, -0.25)
+    A.touch("right", 0.33, lambda i: s2.where(tip, i) + unit(np.array([0, 1.0, 0]) + unit((s2.frames(A, i)["Waist"].p - s2.where(tip, i)) * [1, 0, 1]) * 0.62) * long * 0.97, hold=0.72, ease_in=0.12, ease_out=0.14, assist=0.6, gap=0, keep=True, aim=tip)
+    A.touch("left", 0.40, lambda i: s2.where((A, "blade", -0.8), i), hold=0.62, ease_in=0.1, ease_out=0.14, assist=0.3, gap=0)
+    B.roll(0.03, forward=7.5, seconds=0.46)  # out from under it, away from the one who comes down: the point goes in where he stood
+    B.walk_to(0.80, tuple(there - L.along * 7.6), 0.22, face=away + 180)
     B.mood("grin", 0.8)
     A.mood("shout")
     A.mood("angry", 0.5)
@@ -865,7 +885,7 @@ def dive(f: Fight, a, b) -> list[Shot]:
     s2.mark("stab", 0.33, who=a.id, power=1.8)
     s2.shake(0.33, 1.1)
     s2.slow(0.20, 0.30, 0.3)
-    L.track(0, 1.2, (-10, 6), (-2, 3), 50, (7, 3), fill=0.92)
+    L.track(0, 1.2, (-10, 6), (-2, 3), 50, (7, 3), fill=0.84)
     return [s, s2]
 
 
@@ -886,7 +906,7 @@ def disarm(f: Fight, a, b) -> list[Shot]:
     L = Lens(s, B, A)
     p, face = np.array(B.at(0.0)), heading((0, 0), tuple(-L.along))
     line = lambda side, up, along: _spot(p + L.side * side + L.along * along, up)
-    s.thing(w, [(1.27, line(0.7, 4.0, 1.7), (4, face, 0)), (1.36, line(1.3, 5.2, 0.6), (40, face, 0)), (1.48, line(1.6, 6.4, -1.8), (170, face, 0)), (1.62, line(-1.4, 5.4, -4.6), (300, face, 0)), (1.75, line(-4.4, 2.6, -6.8), (412, face, 0)), (1.8, line(-4.8, 2.2, -7.2), (418, face, 0)), (1.86, line(-4.8, 2.2, -7.2), (411, face, 0)), (2.1, line(-4.8, 2.2, -7.2), (415, face, 0))], weapon=w, stays=True)  # over the shoulder, twice round, point first into the floor, beside the way both still have to run
+    s.thing(w, [(1.27, line(1.2, 2.9, 2.4), (4, face, 0)), (1.36, line(1.7, 4.4, 1.0), (40, face, 0)), (1.48, line(1.7, 6.4, -1.8), (170, face, 0)), (1.62, line(-1.4, 5.4, -4.6), (300, face, 0)), (1.75, line(-4.4, 2.6, -6.8), (412, face, 0)), (1.8, line(-4.8, 2.2, -7.2), (418, face, 0)), (1.86, line(-4.8, 2.2, -7.2), (411, face, 0)), (2.1, line(-4.8, 2.2, -7.2), (415, face, 0))], weapon=w, stays=True)  # over the shoulder, twice round, point first into the floor, beside the way both still have to run
     s.mark("stab", 1.76, where=line(-4.8, 0.05, -7.6), power=0.9)
     s.mark("torn away", 1.33, who=b.id, power=1.0)
     a.last.weapon = None
@@ -1049,9 +1069,9 @@ def burst(f: Fight, a, b, into: str = "wall") -> list[Shot]:
     A.mood("shout")
     B.mood("angry")
     B.mood("hurt", 0.42)
-    s.impact(0.44, 0.9)
+    s.impact(0.465, 0.9)
     s.shake(0.42, 1.0)
-    s.slow(0.43, 0.50, 0.25)
+    s.slow(0.465, 0.52, 0.25)
     L = Lens(s, A, B)
     L.track(0, 0.42, (-10, -2), (-4, -3), 48, (6, 7), fill=0.94)
     L.track(0.56, 1.0, (4, 14), (-3, 0), 52, (6, 3), fill=0.90)
@@ -1183,13 +1203,15 @@ def last_clash(f: Fight, a, b, seconds: float = 3.0) -> list[Shot]:
 
 @beat("the last blow: they pass each other, silence, the cut opens late, one falls and the other does not turn round")
 def finish(f: Fight, a, b) -> list[Shot]:
+    if _armed(a) not in EDGES:
+        return _knock_out(f, a, b)
     s = f.shot(0.75, "the last blow")
     A, B = _pair(f, s, a, b, 9.0, stance=(_ready(a), _ready(b)))
     t = 0.3
     if A.weapon:
         A.slash(t, "across", power=1.8, step=False)
     else:
-        A.lunge(t, "right", power=1.8)
+        A.lunge(t, _near(A, B), power=1.8)
     A.go(t - 0.16, 0.26, 17.0, 1.3, ease="smooth")
     A.mood("shout")
     B.mood("shout")
@@ -1227,6 +1249,67 @@ def finish(f: Fight, a, b) -> list[Shot]:
     return [s, s2]
 
 
+def _knock_out(f: Fight, a, b) -> list[Shot]:
+    """The end without an edge: one blow with everything, straight into the body, and it stays there. The other one hangs on it, lets go of what he holds, and goes down."""
+    s = f.shot(0.95, "the last blow")
+    A, B = _pair(f, s, a, b, 10.5, stance=(_ready(a), _ready(b)))
+    t, n = 0.42, _near(A, B)
+    k = 1 if n == "right" else -1
+    long = max(p[1] + p[0][2] / 2 for p in WEAPONS[A.weapon][0]) if A.weapon else 0.0
+    B.go(0.0, t - 0.02, 2.4, ease="in")  # he runs into it
+    if A.weapon:
+        s.cut(A, B, t, "stab", "take", power=2.0, step=0.3, gap=2.9 + long * 0.9)
+    else:
+        s.trade(A, B, t, "lunge", "take", n, power=2.0, step=0.3)
+    held = {"y": -0.62, "lean": 24, "bend": 8, "nod": -10, "fwd": 0.6}
+    if A.weapon:
+        held |= {"w_hold": 1, "w_plane": 88, "w_angle": 2, "w_lag": 4, "w_reach": 1.5, "w_high": -0.1, "turn": 20, "twist": 16, **arm("back", "left", out=34)}
+    else:
+        held |= {"turn": 22 * k, "twist": 22 * k, **arm("ahead", n, elbow=2), **arm("back", "left" if k > 0 else "right", out=30)}
+    c = Lens(s, A, B).toward(B)
+    folded = {"turn": 26 * c, "y": -0.45, "lean": 8, "bend": 26, "nod": 42, "fwd": -0.3, **arm("hang", out=26, elbow=26)}
+
+    def stays(S, A, B, t0, hold, out):  # the end of it rests on the body, however the two move
+        if A.weapon:
+            A.touch("right", t0, lambda i: S.where((B, "chest", (0, -0.5, 0.12)), i) + blade(A, S.frames(A, i)).r[:, 2] * long, hold=hold, ease_in=0.0 if t0 <= 0 else 0.05, ease_out=out, assist=0.5, stretch=0.4, gap=0, keep=True, aim=(B, "chest", (0, -0.5, 0)))
+        else:
+            A.touch(n, t0, (B, "chest", (0, -0.4, 0)), hold=hold, ease_in=0.0 if t0 <= 0 else 0.05, ease_out=out, stretch=0.5)
+    A.keys([(t + 0.12, "stop", held), (0.95, "stop", held)], back=None, start=t + 0.05)
+    B.keys([(t + 0.3, "stop", folded), (0.95, "stop", folded)], back=None, start=t + 0.13)
+    stays(s, A, B, t + 0.1, 0.95 - t - 0.1, 0.0)
+    A.mood("shout", 0.2)
+    B.mood("shout")
+    B.mood("wide", t + 0.04)
+    B.mood("pain", t + 0.3)
+    s.impact(t + 0.045, 1.3)
+    s.shake(t, 1.3)
+    s.slow(t + 0.045, t + 0.11, 0.16)
+    L = Lens(s, A, B)
+    L.track(0, 0.95, (-8, 10), (-3, -1), 44, (-6, 4), every=0.1, fill=0.94)
+    s2 = f.shot(3.2, "silence")
+    if s2.sun(0.0) < 0.9:  # out of the tunnel
+        s2.day((0.5, s2.sun(0.0)), (0.9, 1.0))
+    A, B = _pair(f, s2, a, b, stance=(None, None))
+    A.keys([(0.0, "stop", held), (0.9, "stop", {**held, "lean": 25}), (1.3, "stop", {**held, "lean": 12, "y": -0.4, **({"w_reach": 1.1, "w_angle": -30} if A.weapon else {})})], back=0.6, start=0.0)
+    A.stance(1.35, "relaxed", 0.8)
+    stays(s2, A, B, 0.0, 0.95, 0.3)
+    B.keys([(0.0, "stop", folded), (0.95, "stop", {**folded, "y": -0.6, "bend": 31, "nod": 46})], back=0.2, start=0.0)
+    if B.weapon:
+        B.drop(0.62)
+    B.tremble(0.1, 0.9, 0.8)
+    B.die(1.45, way="knees", seconds=1.4)
+    A.mood("focus")
+    A.mood("calm", 1.5)
+    B.mood("pain")
+    B.mood("weary", 0.9)
+    B.mood("closed", 1.6)
+    L = Lens(s2, A, B)
+    L.both(0, 10, -1, 44, 4, fill=0.92)
+    L.both(1.3, 12, 0, 42, 2, "even", fill=0.92)
+    L.both(3.2, 16, 4, 44, 0, "even", fill=0.80)
+    return [s, s2]
+
+
 # --- a whole fight ---------------------------------------------------------------------------------------------------------------
 
 
@@ -1238,7 +1321,7 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
     armed = bool(wa and wb)
     rooms = _has_walls(f)
     out, n0 = [], len(f.shots)
-    do = lambda name, *q, **k: out.extend(BEATS[name][1](f, *q, **k))
+    do = lambda name, *q, **k: _piece(f, out, name, *q, **k)
     long = lambda: sum(s.length for s in f.shots[n0:])
     tail = 9.0 + (4.6 if armed else 3.4)  # what the end takes: the last charge and the last blow, and a lock or a grapple before it
     do(start or ("ambush" if seed % 2 else "standoff"), b, a)
@@ -1266,10 +1349,7 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
         for x, y, w in ((a, b, wa), (b, a, wb)):
             if not _armed(x):
                 do("arms", x, y, w)
-        try:
-            do("lock", a, b)
-        except FlameError:
-            pass
+        do("lock", a, b)
     elif not any(s.name == "swept away" for s in f.shots[n0:]):
         do("grapple", b, a)
     if seconds >= 30:
@@ -1277,6 +1357,23 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
     do("charge_in", a, b)
     do("finish", a, b)
     return out
+
+
+def _piece(f: Fight, out: list, name: str, *q, **k) -> bool:
+    """One piece of a whole fight. If it has no room here (no wall to be pinned to, nothing to grab), the fight goes on without it as if it had never been asked."""
+    who = [(x, x.last, dict(vars(x))) for x in f.fighters.values()]
+    n, wreck, gone, strung = len(f.shots), len(f.wreck), set(f.gone), len(f.strung)
+    try:
+        out.extend(BEATS[name][1](f, *q, **k))
+        return True
+    except FlameError:
+        del f.shots[n:], f.wreck[wreck:], f.strung[strung:]
+        f.gone.clear()
+        f.gone.update(gone)
+        for x, _, was in who:
+            vars(x).clear()
+            vars(x).update(was)
+        return False
 
 
 def _weaves(who) -> bool:
@@ -1291,7 +1388,7 @@ def _great_fight(f: Fight, a, b, seconds: float, seed: int, start: str) -> list[
     long = lambda: sum(s.length for s in f.shots[n0:])
 
     def do(name, *q, **k):
-        out.extend(BEATS[name][1](f, *q, **k))
+        return _piece(f, out, name, *q, **k)
 
     def fill(part, until):
         for name, *q in part:

@@ -44,6 +44,8 @@ Never build a fight from bare boxes and single punches when a sentence like this
 | rest | `breath`, `darkness`. After three loud pieces one of these |
 | the end | `charge_in`, then `last_clash` or `lock`, then `finish`, or `last_loop` for somebody with powers |
 
+The best blows are the ones that are seen to land: strike with the hand on the camera's side, and nobody's arm in front of it. The pieces do that by themselves, and `s.trade(..., "take")` turns whoever is hit to the camera; in shots of your own pick the hand.
+
 A good order: a still start, two or three pieces of pressing on, the first thing that breaks, a rest, weapons or powers come out, faster and harder, a second thing that breaks, `darkness`, `charge_in`, the end. The one who wins is on the ropes at least once. Never the same piece twice in a row.
 
 ### Powers
@@ -97,7 +99,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 | the light of day goes and comes back | `s.day((0.4, 1), (1.0, 0))`: a tunnel, a cloud before the moon |
 | a door breaks | `s.breach(at)`, in a place that has doors |
 | one drawn picture on the cut that decides | `s.mark("sever", at, who="hero", on="rival", where=(B, "throat"), power=2)` |
-| a weapon is lost, drawn, unfolds | `A.wield(None, at)`, `A.wield("sword", at)`, `A.unfold(at)` |
+| a weapon is lost, drawn, unfolds | `A.drop(at)` lets it fall out of the hand onto the floor, `A.wield(None, at)` (gone at once), `A.wield("sword", at)`, `A.unfold(at)` |
 
 ## Where the power comes from, and where the flow
 

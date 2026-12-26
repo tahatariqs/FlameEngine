@@ -1278,9 +1278,12 @@ class Scene(Strands, Powers, Feats):
         slap, 1 a clean punch, 2 as hard as it gets. It is gone within a fifth of a second."""
         p, w, t = self.palette(palette or self.pal), np_unit(way), self.time(at)
         self._hurts(at, where, 4 + 2 * power, 0.8 * power)
-        T, z, n = 0.10 + 0.04 * power, 1.4 + 1.5 * power, self._names.get("hit-star", 0)
-        star = self.paint("hit-star", 512, ["#000000", p.main, mix(p.main, "#FFFFFF", 0.7), "#FFFFFF"], seed=1 + n % 4 * 3)
-        self.add("card", t, T, where, "hit-star", asset=star, faceCamera=True, size=[[0, [z * 0.75] * 2, "expo-out"], [T * 0.4, [z * 1.25] * 2], [T, [z * 1.1] * 2]], opacity=[[0, 1], [T * 0.62, 1], [T, 0]], spin=[[0, 47 * n % 90], [T, 47 * n % 90 + 9]], brightness=[[0, 1.9], [T, 1.2]], blend="alpha", zOffset=3.0, flash=True, importance=8)
+        T, z, n = 0.10 + 0.05 * power, 1.0 + 0.75 * power, self._names.get("hit-star", 0)
+        inks, seed, turn = ["#000000", p.main, mix(p.main, "#FFFFFF", 0.7), "#FFFFFF"], 1 + n % 4 * 3, 47 * n % 90
+        star, burst_ = self.paint("hit-star", 512, inks, seed=seed), self.paint("hit-burst", 512, inks, seed=seed)
+        self.add("card", t, 0.045, where, "hit-star", asset=star, faceCamera=True, size=[[0, [z * 0.8] * 2, "expo-out"], [0.045, [z * 1.2] * 2]], opacity=[[0, 1], [0.045, 1]], spin=[[0, turn], [0.045, turn]], brightness=[[0, 1.9], [0.045, 1.7]], blend="alpha", zOffset=3.0, flash=True, importance=8)
+        z = 1.9 + 0.8 * power  # and at once it is torn open: what the blow does to the body is to be seen, not the star
+        self.add("card", t + 0.045, T, where, "hit-burst", asset=burst_, faceCamera=True, size=[[0, [z * 0.8] * 2, "expo-out"], [T * 0.5, [z * 1.15] * 2], [T, [z * 1.3] * 2]], opacity=[[0, 1], [T * 0.5, 0.9], [T, 0]], spin=[[0, turn], [T, turn + 9]], brightness=[[0, 1.7], [T, 1.1]], blend="alpha", zOffset=3.0, flash=True, importance=7)
         if power > 0.5:
             n = int(8 + 9 * power)
             self.rays(t, where, n, 1.5 + 1.5 * power, (26 + 14 * power, 52 + 34 * power), (0.10, 0.20 + 0.04 * power), p.hot, 1.7, (34, 34), w)
