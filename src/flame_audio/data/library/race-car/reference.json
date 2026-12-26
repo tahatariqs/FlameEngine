@@ -1161,6 +1161,17 @@
       "chain": []
     },
     {
+      "name": "whoosh/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": 6.8737,
+      "seconds": 0.5933,
+      "gain": -10.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 2.5, "peak": 0.55, "count": 2},
+      "chain": []
+    },
+    {
       "name": "whoosh/low",
       "what": "whoosh",
       "why": "the bulk behind it",
@@ -1176,25 +1187,25 @@
   "moments": [{"do": "climax", "at": "nitro", "lift": 4, "lead": 3}],
   "master": {},
   "measured": {
-    "loudness": -15.5,
-    "loudest": -10.0,
-    "range": 10.0,
-    "truePeak": -1.23,
-    "bands": {"sub": -11.7, "bass": -5.6, "low mids": -3.6, "mids": -7.6, "presence": -14.8, "air": -19.8}
+    "loudness": -15.4,
+    "loudest": -9.0,
+    "range": 11.6,
+    "truePeak": -1.2,
+    "bands": {"sub": -9.8, "bass": -7.6, "low mids": -3.7, "mids": -6.2, "presence": -13.2, "air": -20.6}
   },
   "resembles": [
-    ["Vehicle", 0.96],
-    ["Car", 0.87],
-    ["Motor vehicle (road)", 0.84],
-    ["Tire squeal", 0.43],
-    ["Skidding", 0.42],
-    ["Race car, auto racing", 0.41]
+    ["Vehicle", 0.95],
+    ["Car", 0.88],
+    ["Motor vehicle (road)", 0.85],
+    ["Tire squeal", 0.35],
+    ["Race car, auto racing", 0.35],
+    ["Car passing by", 0.29]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

@@ -57,18 +57,8 @@
       "bus": "impacts",
       "why": "the first instant: cuts through everything",
       "seconds": 0.35,
-      "gain": -5.0,
-      "params": {"size": 1.25, "bright": 0.65}
-    },
-    {
-      "name": "lock/body",
-      "source": "boom",
-      "at": 1.88,
-      "bus": "impacts",
-      "why": "the weight in the middle",
-      "seconds": 2.075,
-      "gain": [[0, -1], [0.33, -1], [1.125, -9, "smooth"]],
-      "params": {"size": 2.5, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+      "gain": -6.0,
+      "params": {"size": 1.25, "bright": 0.6}
     },
     {
       "name": "lock/contact",
@@ -76,24 +66,55 @@
       "at": 1.88,
       "bus": "impacts",
       "why": "what was hit: armor",
-      "seconds": 1.5,
-      "gain": -5.5,
-      "params": {"material": "armor", "size": 1.0, "hard": 0.75, "ring": 0.8}
+      "seconds": 1.9,
+      "gain": 2.0,
+      "params": {"material": "armor", "size": 1.5, "hard": 0.75, "ring": 0.9}
+    },
+    {
+      "name": "lock/real",
+      "source": "real",
+      "at": 1.88,
+      "bus": "impacts",
+      "why": "the same thing, for real",
+      "seconds": 1.2,
+      "gain": -5.0,
+      "params": {"of": "metal", "size": 1.25, "count": 3}
+    },
+    {
+      "name": "lock/mass",
+      "source": "drop",
+      "at": 1.882,
+      "bus": "impacts",
+      "why": "all of its weight arriving, corner first",
+      "seconds": 1.25,
+      "gain": -3.0,
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"material": "armor", "floor": "stone", "size": 2.5, "hard": 0.8999999999999999}
+    },
+    {
+      "name": "lock/body",
+      "source": "boom",
+      "at": 1.8907,
+      "bus": "impacts",
+      "why": "the push behind it",
+      "seconds": 0.9,
+      "gain": [[0, -11], [0.33, -11], [1.125, -19, "smooth"]],
+      "params": {"size": 1.75, "hard": 0.6, "bright": 0.35, "rough": 0.45}
     },
     {
       "name": "lock/sub",
       "source": "sub",
-      "at": 1.884,
+      "at": 1.888,
       "bus": "impacts",
       "why": "pressure in the chest",
       "seconds": 1.2,
-      "gain": -4.0,
+      "gain": -6.0,
       "params": {"size": 2.5}
     },
     {
       "name": "lock/wave",
       "source": "shockwave",
-      "at": 1.91,
+      "at": 1.919,
       "bus": "impacts",
       "why": "air pushed outward",
       "seconds": 1.5,

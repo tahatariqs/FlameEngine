@@ -125,41 +125,41 @@
       "what": "crack",
       "why": "the pressure front",
       "at": "burst",
-      "seconds": 0.4,
-      "gain": -3.0,
+      "seconds": 0.5,
+      "gain": -2.0,
       "group": "impacts",
-      "settings": {"size": 5.3999999999999995, "bright": 0.6},
+      "settings": {"size": 5.3999999999999995, "bright": 0.55},
       "chain": []
     },
     {
       "name": "black-hole-burst/body",
       "what": "boom",
       "why": "the blast",
-      "at": "burst",
-      "seconds": 5.15,
+      "at": "burst+0.002",
+      "seconds": 4.95,
       "gain": [[0, 1], [0.46, 1], [1.58, -7, "smooth"]],
       "group": "impacts",
-      "settings": {"size": 9, "hard": 0.9, "bright": 0.55, "rough": 0.5},
-      "chain": []
+      "settings": {"size": 9, "hard": 0.9, "bright": 0.6, "rough": 0.5},
+      "chain": [{"fx": "dense", "amount": 0.7}]
     },
     {
       "name": "black-hole-burst/second",
       "what": "boom",
-      "why": "a bigger, darker blast right behind it",
-      "at": "burst+0.09",
+      "why": "a bigger, darker one right behind it: the fuel catches",
+      "at": "burst+0.095",
       "seconds": 5.35,
-      "gain": [[0, -4], [0.46, -4], [1.58, -12, "smooth"]],
+      "gain": [[0, -2], [0.46, -2], [1.58, -10, "smooth"]],
       "group": "impacts",
-      "settings": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4},
-      "chain": []
+      "settings": {"size": 10, "hard": 0.3, "bright": 0.5, "rough": 0.6},
+      "chain": [{"fx": "dense", "amount": 0.7}]
     },
     {
       "name": "black-hole-burst/sub",
       "what": "sub",
       "why": "pressure in the chest",
-      "at": "burst+0.004",
-      "seconds": 2.28,
-      "gain": -3.0,
+      "at": "burst+0.01",
+      "seconds": 2.08,
+      "gain": -5.0,
       "group": "impacts",
       "settings": {"size": 10, "turn": 1.6},
       "chain": []
@@ -168,7 +168,7 @@
       "name": "black-hole-burst/wave",
       "what": "shockwave",
       "why": "the wave passing you",
-      "at": "burst+0.05",
+      "at": "burst+0.075",
       "seconds": 3.65,
       "gain": -7.0,
       "group": "impacts",
@@ -176,23 +176,56 @@
       "chain": []
     },
     {
+      "name": "black-hole-burst/real",
+      "what": "real",
+      "why": "a real one, further off",
+      "at": "burst",
+      "seconds": 3.5,
+      "gain": -4.0,
+      "group": "impacts",
+      "settings": {"of": "blast", "size": 5.3999999999999995, "count": 2},
+      "chain": []
+    },
+    {
+      "name": "black-hole-burst/real-debris",
+      "what": "real",
+      "why": "real pieces among them",
+      "at": "burst+0.2",
+      "seconds": 4.5,
+      "gain": -11.0,
+      "group": "impacts",
+      "settings": {"of": "stone", "size": 3.5999999999999996, "rate": [[0, 3], [0.4, 9], [4.5, 1.2]]},
+      "chain": []
+    },
+    {
+      "name": "black-hole-burst/torn",
+      "what": "fracture",
+      "why": "what stood there comes apart",
+      "at": "burst+0.004",
+      "seconds": 0.67,
+      "gain": [[0, -6], [0.67, -19]],
+      "group": "destruction",
+      "settings": {"material": "stone", "size": 9, "rate": [[0, 160], [0.12, 60], [0.4, 8]]},
+      "chain": []
+    },
+    {
       "name": "black-hole-burst/debris",
       "what": "rubble",
       "why": "what was thrown up comes down",
-      "at": "burst+0.28",
-      "seconds": 5.4,
-      "gain": -10.0,
+      "at": "burst+0.12",
+      "seconds": 5.8,
+      "gain": -7.0,
       "group": "destruction",
-      "settings": {"material": "stone", "size": 3.25},
+      "settings": {"material": "stone", "size": 4.15, "hard": 0.9},
       "chain": []
     },
     {
       "name": "black-hole-burst/roll",
       "what": "rumble",
       "why": "it rolls away into the distance",
-      "at": "burst+0.2",
+      "at": "burst+0.25",
       "seconds": 6.05,
-      "gain": -16.0,
+      "gain": -14.0,
       "group": "destruction",
       "settings": {"size": 9},
       "chain": []
@@ -201,9 +234,9 @@
       "name": "black-hole-burst/magic",
       "what": "release",
       "why": "the energy let go",
-      "at": "burst",
+      "at": "burst+0.01",
       "seconds": 2.88,
-      "gain": -6.0,
+      "gain": -4.0,
       "group": "impacts",
       "settings": {"mood": "gravity", "size": 9},
       "chain": []
@@ -231,6 +264,17 @@
       "chain": []
     },
     {
+      "name": "rock-by/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": 0.881,
+      "seconds": 0.58,
+      "gain": -16.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 2.3571428571428577, "peak": 0.55, "count": 2},
+      "chain": []
+    },
+    {
       "name": "rock-by-2/air",
       "what": "whoosh",
       "why": "air torn aside",
@@ -239,6 +283,17 @@
       "gain": -11.0,
       "group": "movement",
       "settings": {"size": 2.0, "speed": 1.7, "peak": 0.55, "edge": 0.2},
+      "chain": []
+    },
+    {
+      "name": "rock-by-2/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": 1.6114,
+      "seconds": 0.5247,
+      "gain": -15.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 1.7647058823529411, "peak": 0.55, "count": 2},
       "chain": []
     },
     {
@@ -253,6 +308,17 @@
       "chain": []
     },
     {
+      "name": "rock-by-3/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": 2.1827,
+      "seconds": 0.486,
+      "gain": -14.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 1.35, "peak": 0.55, "count": 2},
+      "chain": []
+    },
+    {
       "name": "rock-by-4/air",
       "what": "whoosh",
       "why": "air torn aside",
@@ -261,6 +327,17 @@
       "gain": -9.0,
       "group": "movement",
       "settings": {"size": 1.6, "speed": 2.3, "peak": 0.55, "edge": 0.2},
+      "chain": []
+    },
+    {
+      "name": "rock-by-4/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": 2.5984,
+      "seconds": 0.4574,
+      "gain": -13.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 1.0434782608695654, "peak": 0.55, "count": 2},
       "chain": []
     },
     {
@@ -275,6 +352,17 @@
       "chain": []
     },
     {
+      "name": "rock-by-5/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": 2.9105,
+      "seconds": 0.4354,
+      "gain": -12.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 0.8076923076923078, "peak": 0.55, "count": 2},
+      "chain": []
+    },
+    {
       "name": "rock-by-6/air",
       "what": "whoosh",
       "why": "air torn aside",
@@ -284,31 +372,42 @@
       "group": "movement",
       "settings": {"size": 1.2000000000000002, "speed": 2.9, "peak": 0.55, "edge": 0.2},
       "chain": []
+    },
+    {
+      "name": "rock-by-6/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": 3.1201,
+      "seconds": 0.4179,
+      "gain": -11.0,
+      "group": "movement",
+      "settings": {"of": "whoosh", "size": 0.6206896551724139, "peak": 0.55, "count": 2},
+      "chain": []
     }
   ],
   "materials": ["stone"],
   "moments": [{"do": "hush", "at": "burst-0.18", "seconds": 0.18, "depth": -60}, {"do": "climax", "at": "burst", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -17.2,
-    "loudest": -10.8,
-    "range": 13.7,
-    "truePeak": -1.23,
-    "bands": {"sub": -3.9, "bass": -4.7, "low mids": -10.1, "mids": -11.7, "presence": -13.1, "air": -14.4}
+    "loudness": -16.4,
+    "loudest": -9.7,
+    "range": 18.2,
+    "truePeak": -1.28,
+    "bands": {"sub": -5.0, "bass": -4.5, "low mids": -7.2, "mids": -11.3, "presence": -14.9, "air": -17.3}
   },
   "resembles": [
-    ["Ocean", 0.95],
-    ["Waves, surf", 0.92],
-    ["Water", 0.89],
-    ["Explosion", 0.73],
-    ["Wind noise (microphone)", 0.67],
-    ["Wind", 0.66]
+    ["Gunshot, gunfire", 0.69],
+    ["Explosion", 0.68],
+    ["Fusillade", 0.49],
+    ["Eruption", 0.41],
+    ["Burst, pop", 0.35],
+    ["Boom", 0.34]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

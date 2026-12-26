@@ -187,7 +187,7 @@ def _spread(jobs: list, n: int, say: Callable[[str], None] = lambda text: None) 
 def _version() -> str:
     """Changes whenever the code that makes sound changes, so an upgraded Flame never plays you an old layer."""
     here = Path(__file__).parent
-    return digest(ENGINE, *(file_digest(here / f"{m}.py") for m in ("synth", "bodies", "air", "breakage", "flesh", "discharge", "acoustics", "dsp", "sources", "nature", "made", "mouth", "recordings")))
+    return digest(ENGINE, *(file_digest(here / f"{m}.py") for m in ("synth", "bodies", "air", "breakage", "flesh", "discharge", "acoustics", "dsp", "sources", "nature", "made", "mouth", "recordings")), *(f"{f.name}{f.stat().st_size}" for f in sorted((here / "data/shelf").glob("*.flac"))))
 
 
 def key(l: dict, root: Path) -> str:

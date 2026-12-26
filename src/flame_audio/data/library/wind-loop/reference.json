@@ -34,24 +34,24 @@
   "master": {},
   "measured": {
     "loudness": -26.0,
-    "loudest": -21.3,
-    "range": 9.3,
-    "truePeak": -9.93,
-    "bands": {"sub": -17.2, "bass": -10.4, "low mids": -2.5, "mids": -5.0, "presence": -23.3, "air": -25.1}
+    "loudest": -21.2,
+    "range": 9.4,
+    "truePeak": -9.75,
+    "bands": {"sub": -17.1, "bass": -10.3, "low mids": -2.5, "mids": -5.0, "presence": -23.2, "air": -25.1}
   },
   "resembles": [
     ["Ocean", 0.96],
-    ["Waves, surf", 0.93],
-    ["Water", 0.91],
-    ["Wind", 0.86],
-    ["Wind noise (microphone)", 0.76],
-    ["Whoosh, swoosh, swish", 0.66]
+    ["Waves, surf", 0.94],
+    ["Water", 0.92],
+    ["Wind", 0.87],
+    ["Wind noise (microphone)", 0.79],
+    ["Rustling leaves", 0.61]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

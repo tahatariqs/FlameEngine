@@ -8,7 +8,7 @@ A real blade through air: the swing, a thin ring, a clean end.
 
 ## Why it is built this way
 
-- The ring sits 12 dB under the air. Swords do not ring when they swing; players just want to know it is steel.
+- The ring sits far under the air. Swords do not ring when they swing; players just want to know it is steel.
 
 ## Mistakes to avoid
 
@@ -21,14 +21,16 @@ A real blade through air: the swing, a thin ring, a clean end.
 
 ## Layers
 
-- `slash/swing` at 0.05, -2.0 dB, whoosh: the edge coming through
-- `slash/cut` at 0.22, -11.0 dB, crack: the instant it bites
-- `slash/ring` at 0.19, -10.0 dB, blade: the metal singing after
-- `sleeve` at 0.12, -18.0 dB, cloth: the arm behind it
+- `slash/swing` at 0.0, 0 dB, whoosh: the edge coming through
+- `slash/real` at 0.0, -6.0 dB, real: a real swing
+- `slash/wake` at 0.19, -7.0 dB, crescent: the air closing behind it and flying off
+- `slash/arm` at 0.02, -21.0 dB, sleeve: the arm behind it
+- `slash/ring` at 0.17, -15.0 dB, blade: the metal trembling after
+- `sleeve` at 0.12, -22.0 dB, cloth: the arm behind it
 
 ## Measured
 
-0.8 s. -14.3 LUFS, moves by 12.4 dB. Balance in dB: sub -9, bass -13.2, low mids -14.9, mids -5.4, presence -4.7, air -8.1.
-A listening machine takes it for Whoosh, swoosh, swish (0.29), Burst, pop (0.19), Arrow (0.10), Bang (0.10). That says what it resembles, not how good it is.
+0.8 s. -14.0 LUFS, moves by 11.2 dB. Balance in dB: sub -13.9, bass -11.7, low mids -6.1, mids -4.6, presence -6, air -13.2.
+A listening machine takes it for Whoosh, swoosh, swish (0.64), Arrow (0.50), Explosion (0.10), Whack, thwack (0.07). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

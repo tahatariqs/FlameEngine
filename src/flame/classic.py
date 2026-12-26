@@ -1247,7 +1247,7 @@ def names(a: dict, joint: str, mood: str | None) -> str:
         return "classic:" + json.dumps(d, sort_keys=True)
     mood = (mood or "calm").partition("-")[0]
     faces = d.get("faces") or {}
-    own = faces.get(mood) or (d.get("face") if mood in ("calm", "focus", "angry", "grin") else None)
+    own = faces.get(mood) or (d.get("face") if mood in ("calm", "focus", "grin") else None)  # an angry one looks angry, whatever face they came with
     q = {"skin": d["skin"]["head"], "mood": mood, "kind": d.get("kind", "plain"), "eyes": a.get("eyes") if a.get("eyeGlow") else None}
     if own or theirs("face", MOODS.get(mood, "").lower()) is not None:
         q["picture"] = own or MOODS[mood].lower()

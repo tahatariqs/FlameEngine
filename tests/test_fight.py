@@ -291,7 +291,8 @@ def _golden(f, shots, root) -> dict:
                 go = s.glide(a, i, t)
                 who[id] = {j: [float(x) for x in c.p + (0 if go is None else go) + np.array(root)] for j, c in s.frames(a, i).items() if j in ("Root", "Neck", "RightWrist", "LeftWrist", "RightAnkle", "LeftAnkle")}
             at.append({"t": s.start + t, "camera": [float(x) for x in cam.p + np.array(root)], "who": who})
-    return {"id": f.id, "root": root, "fighters": list(f.fighters), "tolerance": 0.12, "at": sorted(at, key=lambda q: q["t"])}
+    # the test clock goes in steps of 1/240 s, and in one of them somebody thrown at a wall covers 0.17 studs
+    return {"id": f.id, "root": root, "fighters": list(f.fighters), "tolerance": 0.18, "at": sorted(at, key=lambda q: q["t"])}
 
 
 @need("lune")

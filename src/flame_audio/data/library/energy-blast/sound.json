@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "id": "energy-blast",
+  "title": "Energy blast",
+  "about": "",
+  "seconds": 2.6,
+  "seed": 1,
+  "events": {"hit": 0.65},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [{"do": "hush", "at": "hit-0.1", "seconds": 0.1, "depth": -34}, {"do": "climax", "at": "hit", "lift": 4}],
+  "layers": [
+    {
+      "name": "energy-blast-gather/rise",
+      "source": "charge",
+      "at": "hit-0.6",
+      "bus": "abilities",
+      "why": "it climbs and quickens",
+      "end": "hit-0.1",
+      "gain": [[0, -13], [0.5, -3]],
+      "params": {"mood": "tech", "size": 5, "power": 1.4}
+    },
+    {
+      "name": "energy-blast-gather/ground",
+      "source": "rumble",
+      "at": "hit-0.6",
+      "bus": "destruction",
+      "why": "the floor starts to feel it",
+      "end": "hit-0.1",
+      "gain": [[0, -29], [0.5, -14]],
+      "fade": [0.1, 0.02],
+      "params": {"size": 5}
+    },
+    {
+      "name": "energy-blast-gather/coils",
+      "source": "motor",
+      "at": "hit-0.6",
+      "bus": "abilities",
+      "why": "coils spinning",
+      "seconds": 0.5,
+      "gain": [[0, -28], [0.3, -17], [0.5, -12]],
+      "fade": [0.1, 0.02],
+      "params": {"pitch": [[0, 160], [0.5, 620]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+    },
+    {
+      "name": "energy-blast/kick",
+      "source": "boom",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "the kick of letting go",
+      "seconds": 1.1,
+      "gain": [[0, -2], [0.12, -9], [1.1, -32]],
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"size": 5, "hard": 0.9, "bright": 0.4}
+    },
+    {
+      "name": "energy-blast/weight",
+      "source": "sub",
+      "at": "hit+0.005",
+      "bus": "impacts",
+      "why": "you feel it in the chest",
+      "seconds": 1.1,
+      "gain": -8.0,
+      "params": {"size": 5, "pitch": 75, "turn": 1.6}
+    },
+    {
+      "name": "energy-blast/cry",
+      "source": "surge",
+      "at": "hit",
+      "bus": "abilities",
+      "why": "the power itself, tearing downward as it leaves",
+      "seconds": 1.2,
+      "gain": 4.0,
+      "params": {"mood": "tech", "size": 5}
+    },
+    {
+      "name": "energy-blast/crack",
+      "source": "bolt",
+      "at": "hit",
+      "bus": "abilities",
+      "why": "the air breaks where it starts",
+      "seconds": 0.6,
+      "gain": -5.0,
+      "params": {"mood": "tech", "size": 3.0851693136000478}
+    },
+    {
+      "name": "energy-blast/light",
+      "source": "release",
+      "at": "hit+0.004",
+      "bus": "abilities",
+      "why": "all that was gathered, let go",
+      "seconds": 1.4,
+      "gain": [[0, -9], [0.2, -18], [1.4, -36]],
+      "params": {"mood": "tech", "size": 5, "power": 1.4}
+    },
+    {
+      "name": "energy-blast/stream",
+      "source": "beam",
+      "at": "hit+0.03",
+      "bus": "abilities",
+      "why": "it pours away from the hands",
+      "seconds": 1.4,
+      "gain": [[0, -12], [0.36, -18], [1.4, -40]],
+      "pan": [[0, 0.0], [1.2, 0.45]],
+      "fade": [0.02, 0.2],
+      "params": {"mood": "tech", "size": 5, "rough": 0.6}
+    },
+    {
+      "name": "energy-blast/rush",
+      "source": "crescent",
+      "at": "hit+0.02",
+      "bus": "movement",
+      "why": "the air torn open behind it",
+      "seconds": 1.5,
+      "gain": [[0, -13], [0.48, -18], [1.5, -36]],
+      "pan": [[0, 0.0], [1.2, 0.45]],
+      "params": {"size": 7.5, "ring": 0.4, "turn": -1.4}
+    },
+    {
+      "name": "energy-blast/coils",
+      "source": "motor",
+      "at": "hit+0.02",
+      "bus": "abilities",
+      "why": "coils spinning",
+      "seconds": 0.72,
+      "gain": [[0, -17], [0.18, -20], [0.72, -33]],
+      "fade": [0.0, 0.288],
+      "params": {"pitch": [[0, 620], [0.72, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+    }
+  ]
+}

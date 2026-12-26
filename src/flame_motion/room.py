@@ -208,7 +208,7 @@ def picture(room: Room | None, f, shot, t: float, cam=None, light: float = 1.0, 
             over.gone = set(gone)
             over.stand(standing(f, gone))
         return over.scene(t, c, fov, scene_shapes(shot, i, t, lines=not over.plan["layers"]), size or (room.w, room.h), np.mean(at, 0) if at else c.p - c.r[:, 2] * 12, light * shot.lit(t), was=(*before, _went(shot, i, t)) if before else None, day=shot.sun(t))
-    S = set_mesh(f, gone)
+    S = set_mesh(f, gone, pieces=True)
     return room.draw(c, fov, scene_shapes(shot, shot.drawing(t), t), room.set_of(gone, S) if S else None, f.stage, focus=np.mean(at, 0) if at else None, light=light * shot.lit(t), over=over, now=t)
 
 

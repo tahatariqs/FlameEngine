@@ -98,6 +98,9 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 | fire, light or ice breaks out of somebody | `s.mark("ignite", at, who="hero", power=1.5)`; from then on `f.arms` and every piece keep the blade burning |
 | the light of day goes and comes back | `s.day((0.4, 1), (1.0, 0))`: a tunnel, a cloud before the moon |
 | a door breaks | `s.breach(at)`, in a place that has doors |
+| the loser burns away to glowing flakes, for a fight with fire or magic | `s.mark("ashes", at, who="rival", where=(B, "chest"), power=1.3, burning=1)` and `B.hide(at + 0.05)` |
+| cut in two, when a blade goes right through | `B.split(at, opens=0.35, to="right")`: a dark red seam, a pause, then the upper half slips off to that side, the lower half goes down the other way, blood and a pool. Works on every avatar, because the clip moves the waist joint. Let the camera stand in front of B; `to` = away from the camera shows the cut. `f.finish` with a long blade does it by itself |
+| wounds and blood | every `s.mark("hit", ..., way="cut")` and every `s.cut(...)` that lands leaves a dark red gash that stays, and blood. `f.blood = False` leaves out all of it, and nobody is cut in two by the pieces |
 | one drawn picture on the cut that decides | `s.mark("sever", at, who="hero", on="rival", where=(B, "throat"), power=2)` |
 | a weapon is lost, drawn, unfolds | `A.drop(at)` lets it fall out of the hand onto the floor, `A.wield(None, at)` (gone at once), `A.wield("sword", at)`, `A.unfold(at)` |
 
@@ -126,7 +129,8 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - `made=` on a box ("wood", "stone", "carpet", "metal", "glass", "grass") tells both what happens there: steel sparks on stone but not on carpet, a step on metal rings.
 - `f.colors = {"dust": "#...", "trail": "#...", "hit": "#...", "sparks": "#..."}` for the colours of the effects; `f.styles = {"clash": None}` leaves a kind out, `{"clash": mine}` with `def mine(scene, moment, colors)` replaces it by blocks of Flame FX.
 - Sound: `--sound` writes `sounds/<id>/sound.py` once, with the air of the place and `s.fight("<film>.moments.json")` for everything that happens. Add your own layers there; it is never overwritten.
-- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash, wall, slam, stab, stuck, throw, land, fall, stomp, puff, steam, blast, ignite, wound, sever.
+- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash, wall, slam, stab, stuck, throw, land, fall, stomp, puff, steam, blast, ignite, wound, sever, split, ashes.
+- Blood and cutting people apart raise the age label of a game on Roblox. Tell the buyer once, in one line, and name `f.blood = False`; the rule itself is in Roblox's own page on content maturity (create.roblox.com/docs/production/promotion/content-maturity).
 
 ## What the notes mean
 

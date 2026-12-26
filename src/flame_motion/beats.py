@@ -174,6 +174,7 @@ def _hit(s: Shot, a: Act, b: Act, t: float, way: str, answer: str, hand: str = "
         s.trade(a, b, t, way, answer, hand, power=power, step=step, **k)
 
 
+SPLITS = tuple(w for w in ("sword", "katana", "greatsword", "scythe", "axe", "saber") if w in WEAPONS)  # long and sharp enough to go right through somebody
 EDGES = tuple(w for w in WEAPONS if w not in ("rod", "staff", "spear", "hammer", "club", "shield"))  # what cuts
 
 
@@ -618,7 +619,7 @@ def undercut(f: Fight, a, b) -> list[Shot]:
     return [s, s2]
 
 
-TRAILING = {"w_plane": 20, "w_angle": -104, "w_lag": -30, "w_reach": 1.0, "w_high": -0.3, "l_out": 40, "l_elbow": 60}  # a weapon that is drawn behind on a run
+TRAILING = {"w_plane": 90, "w_angle": -64, "w_lag": -92, "w_reach": 0.95, "w_high": -0.7, "w_side": 1.0, "l_out": 40, "l_elbow": 60}  # a weapon that is drawn behind on a run
 HIGH = {"w_plane": 86, "w_angle": 96, "w_lag": 30, "w_reach": 1.1, "w_high": 0.7}  # and one lifted over the head
 
 
@@ -838,7 +839,7 @@ def dive(f: Fight, a, b) -> list[Shot]:
         lie = {"tilt": 66 * k, "lean": 10, "bend": 12, "nod": -6, "look": 34 * k}
         A.keys([(0.0, "stop", {"y": -0.9, "lean": 34, "bend": 18, **TRAILING}), (0.12, "flow", {"y": 0.2, **lie, "tilt": 26 * k, **TRAILING}), (0.26, "flow", {"y": 2.0, **lie, **TRAILING, "l_raise": 60}), (0.42, "flow", {"y": 3.6, **lie, "tilt": 74 * k, **TRAILING, "l_raise": -20}), (0.56, "flow", {"y": 4.7, **lie, "tilt": 78 * k, "bend": 26, **TRAILING, "l_raise": 50}),
                 (0.68, "flow", {"y": 5.6, "tilt": 30 * k, "lean": -30, "bend": -24, "nod": -20, "look": 0, "l_raise": 120, "l_out": 40, "l_elbow": 10, **HIGH}), (1.0, "flow", {"y": 5.4, "tilt": 0, "lean": 24, "bend": 10, "nod": 20, "look": 0, "l_raise": 100, "l_out": 50, "l_elbow": 10, **HIGH})], back=None, start=0.0)
-        A.go(0.0, 0.14, 1.2, out * k, ease="in")
+        A.go(0.0, 0.14, 1.2, out * k, ease="even")
         A.go(0.14, 0.44, 5.6, 0, ease="even")
         A.go(0.58, 0.42, 3.0, -out * 0.8 * k, ease="even")
         for i in range(4):  # four steps on it, one foot after the other
@@ -984,7 +985,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     A, B = _pair(f, s, a, b, 9.0, stance=("fight", _ready(b)))
     L = Lens(s, A, B)
     c = L.toward(B)
-    A.close(0.0, B, 2.3, 0.26)
+    A.close(0.26, B, 2.3, 0.26, ease="in")
     low = {"y": -1.0, "lean": 52, "bend": 16, "nod": -34, "w_hold": 0, "r_raise": 74, "r_out": 30, "r_elbow": 40, "l_raise": 80, "l_out": 20, "l_elbow": 60}
     A.keys([(0.0, "stop", {**low, "lean": 40, "y": -0.7, "r_raise": 20}), (0.24, "hit", {**low, "look": -16 * c}), (0.46, "flow", {**low, "y": 0.5, "lean": 66, "nod": -44, "look": -30 * c}), (0.68, "hit", {**low, "y": -1.5, "lean": 74, "nod": -40, "look": -30 * c}), (0.92, "stop", {**low, "y": -1.4, "lean": 64, "nod": -20})], back=None, start=0.0)
     A.go(0.26, 0.42, 7.6, 0, ease="even")
@@ -1231,7 +1232,11 @@ def finish(f: Fight, a, b) -> list[Shot]:
     if not A.weapon:
         A.keys([(0.0, "stop", {"y": -0.8, "lean": 24, "bend": 10, **arm("ahead", "right", elbow=6), **arm("back", "left", out=36)}), (1.25, "stop", {"y": -0.84, "lean": 25, "bend": 10, **arm("ahead", "right", elbow=6), **arm("back", "left", out=36)}), (1.9, "flow", {"y": -0.05, "lean": 0, "bend": -4, **arm("hang")})], back=0.5, start=0.0)
     B.keys([(0.0, "stop", {"y": -0.5, "lean": 8, "bend": 6, "nod": 4}), (1.0, "stop", {"y": -0.52, "lean": 8, "bend": 7, "nod": 5})], back=0.2, start=0.0)
-    B.die(1.75, way="knees", seconds=1.3)
+    apart = f.blood and _armed(a) in SPLITS  # a long blade that goes right through somebody leaves two halves
+    if apart:
+        B.split(1.05, opens=0.45, to="right" if Lens(s2, B, A).toward(B) > 0 else "left")
+    else:
+        B.die(1.75, way="knees", seconds=1.3)
     if B.weapon:  # it slips out of the hand first
         L = Lens(s2, B, A)
         w, h, away = B.weapon, np.array(B.at(0.0)), -L.side if L.toward(B) > 0 else L.side
@@ -1240,8 +1245,8 @@ def finish(f: Fight, a, b) -> list[Shot]:
     A.mood("focus")
     A.mood("calm", 1.4)
     B.mood("wide")
-    B.mood("hurt", 1.05)
-    B.mood("closed", 1.7)
+    B.mood("hurt", 1.05 if not apart else 1.12)
+    B.mood("closed", 1.7 if not apart else 1.95)
     s2.mark("hit", 1.05, who=a.id, on=b.id, spot="chest", power=1.6, way="cut")
     s2.shake(1.05, 0.6)
     L = Lens(s2, B, A)

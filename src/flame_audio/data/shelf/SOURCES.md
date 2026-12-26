@@ -1,6 +1,6 @@
 # Real recordings on Flame Audio's shelf
 
-165 clips by 122 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
+156 clips by 120 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
 https://creativecommons.org/publicdomain/zero/1.0/): use it for anything, no credit needed. They are named here because they earned it.
 
 They were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
@@ -101,10 +101,7 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | night | crickets | FreethinkerAnon | https://freesound.org/s/129678/ |
 | night | nightsummer.wav | raoul_slayer | https://freesound.org/s/203597/ |
 | night | cricket.wav | ceich93 | https://freesound.org/s/263865/ |
-| rubble | bike_brake_gravel.aif | ChemiCatz | https://freesound.org/s/267903/ |
-| rubble | bike_brake2.wav | ChemiCatz | https://freesound.org/s/267904/ |
-| rubble | Concrete and Glass breaking in dumpster | rodincoil | https://freesound.org/s/321143/ |
-| rubble | Running with leather bag filled with rocks | Ephisus | https://freesound.org/s/391882/ |
+| rubble | stonecrushing | rucisko | https://freesound.org/s/164747/ |
 | slam | doorslamm_1-2.aif | wogelife | https://freesound.org/s/52154/ |
 | slam | Door open close int flat hard 1.wav | Adam_N | https://freesound.org/s/324509/ |
 | slam | Truck Door Open and Close | josepharaoh99 | https://freesound.org/s/361823/ |
@@ -134,12 +131,6 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | step | Footsteps_Running_Wooden Floor.wav | mlsulli | https://freesound.org/s/234860/ |
 | step | Footsteps boots.wav | gpag1 | https://freesound.org/s/392483/ |
 | step | WoodType_1_Footstep_Sneakers.wav | monte32 | https://freesound.org/s/405114/ |
-| stone | concrete_block2.wav | mannhawks | https://freesound.org/s/248321/ |
-| stone | VSH-03-fist-thump-concrete wall-long.wav | newagesoup | https://freesound.org/s/369074/ |
-| stone | VSH-02-fist-slam-concrete wall-long.wav | newagesoup | https://freesound.org/s/369075/ |
-| stone | VSH-06-fist-slam-concrete wall-dry.wav | newagesoup | https://freesound.org/s/369079/ |
-| stone | VSH-22-fist-slam-concrete wall-long.wav | newagesoup | https://freesound.org/s/369096/ |
-| stone | VSH-19-fist-thump-concrete wall-kick.wav | newagesoup | https://freesound.org/s/369120/ |
 | stone | Stone dropping to ground_northern87 | northern87 | https://freesound.org/s/369981/ |
 | tear | Fabric Rip.wav | fotoshop | https://freesound.org/s/93346/ |
 | tear | cloth_ripping.wav | reg7783 | https://freesound.org/s/133440/ |

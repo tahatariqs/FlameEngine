@@ -81,6 +81,17 @@
       "params": {"size": 6}
     },
     {
+      "name": "burst/grains",
+      "source": "rubble",
+      "at": 0.96,
+      "bus": "abilities",
+      "why": "crystal grains humming in the air",
+      "seconds": 2.3,
+      "gain": [[0, -3], [0.5750000000000001, -6], [2.3000000000000003, -19]],
+      "fade": [0.0, 0.4],
+      "params": {"material": "crystal", "size": 0.2449489742783178, "rate": [[0, 90], [2.3000000000000003, 8]], "hard": 0.25}
+    },
+    {
       "name": "burst/dust",
       "source": "sparkle",
       "at": 1.03,

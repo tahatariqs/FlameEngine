@@ -22,15 +22,16 @@ A wall of air running outward over the ground.
 
 ## Layers
 
-- `wave` at 0.05, 0 dB, shockwave: the wall of air
+- `wave` at 0.05, 0 dB, boom: the wall of air
 - `push` at 0.05, -5.0 dB, punch: where it began
-- `whoosh/air` at 0.0, -8.0 dB, whoosh: air torn aside
-- `whoosh/low` at 0.0, -13.0 dB, whoosh: the bulk behind it
-- `dust` at 0.25, -14.0 dB, rubble: what it carries along
+- `whoosh/air` at 0.0, -3.0 dB, whoosh: air torn aside
+- `whoosh/real` at 0.0, -7.0 dB, real: a real swing
+- `whoosh/low` at 0.0, -8.0 dB, whoosh: the bulk behind it
+- `dust` at 0.25, -20.0 dB, rubble: what it carries along
 
 ## Measured
 
-2 s. -14.5 LUFS, moves by 9.9 dB. Balance in dB: sub -4.4, bass -6.2, low mids -5.7, mids -10.6, presence -15.2, air -21.4.
-A listening machine takes it for Artillery fire (0.80), Explosion (0.71), Vehicle (0.51), Gunshot, gunfire (0.48). That says what it resembles, not how good it is.
+2 s. -15.0 LUFS, moves by 14.6 dB. Balance in dB: sub -11.2, bass -5.2, low mids -3.8, mids -7.8, presence -15, air -21.4.
+A listening machine takes it for Explosion (0.79), Boom (0.62), Bird (0.44), Wild animals (0.36). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

@@ -354,7 +354,7 @@ def eval_strand(plan: dict, t: float, a, b, n: int | None = None) -> list[dict]:
 
 def river_step(plan: dict) -> float:
     """Seconds between two places a river is laid at. What is painted quickly and burns long gets its places close together, or its bends would be a few straight slabs."""
-    return max(0.02, min(plan["life"], plan["stop"] - plan["start"]) / plan["pieces"])
+    return max(0.006, min(plan["life"], plan["stop"] - plan["start"]) / plan["pieces"])
 
 
 def river_drift(plan: dict, k: float, age: float) -> np.ndarray:

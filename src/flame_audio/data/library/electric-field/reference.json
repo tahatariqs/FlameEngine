@@ -45,31 +45,35 @@
         "rate": [[0, 6], [0.9, 22], [1.4, 3], [2.6, 18], [3.1, 2], [4.2, 26], [4.8, 4], [6, 6]]
       },
       "chain": []
+    },
+    {
+      "name": "electricity/real",
+      "what": "real",
+      "why": "real sparks",
+      "at": 0.0,
+      "seconds": 6.0,
+      "gain": -13.0,
+      "group": "abilities",
+      "settings": {"of": "spark", "size": 1.0, "rate": 11.200000000000001},
+      "chain": []
     }
   ],
   "materials": [],
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -14.2,
-    "loudest": -11.2,
-    "range": 5.3,
-    "truePeak": -1.16,
-    "bands": {"sub": -51.5, "bass": -16.9, "low mids": -13.0, "mids": -12.6, "presence": -2.7, "air": -4.7}
+    "loudness": -15.5,
+    "loudest": -12.0,
+    "range": 6.0,
+    "truePeak": -1.0,
+    "bands": {"sub": -49.6, "bass": -12.4, "low mids": -11.3, "mids": -10.7, "presence": -5.6, "air": -3.1}
   },
-  "resembles": [
-    ["Insect", 0.9],
-    ["Buzz", 0.89],
-    ["Cricket", 0.77],
-    ["Music", 0.72],
-    ["Wild animals", 0.71],
-    ["Fly, housefly", 0.62]
-  ],
+  "resembles": [["Music", 0.52], ["Mains hum", 0.31], ["Insect", 0.26], ["Hum", 0.2], ["Fireworks", 0.19], ["Animal", 0.19]],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

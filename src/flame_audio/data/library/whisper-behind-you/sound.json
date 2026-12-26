@@ -33,6 +33,17 @@
       "params": {"how": "out", "who": "woman", "power": 0.55, "rough": 0.15, "wet": 0.0}
     },
     {
+      "name": "breath/real-1",
+      "source": "real",
+      "at": 0.753,
+      "bus": "voices",
+      "why": "a real throat in it",
+      "seconds": 0.747,
+      "gain": -17.62,
+      "pan": -0.6,
+      "params": {"of": "breath", "size": 0.8}
+    },
+    {
       "name": "whisper/words",
       "source": "whisper",
       "at": 1.5,

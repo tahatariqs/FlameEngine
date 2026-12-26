@@ -21,6 +21,16 @@
       "params": {"material": "stone", "size": 2.4}
     },
     {
+      "name": "debris/real",
+      "source": "real",
+      "at": 0.05,
+      "bus": "destruction",
+      "why": "real ones among them",
+      "seconds": 2.6,
+      "gain": -9.0,
+      "params": {"of": "stone", "size": 2.4, "rate": [[0, 16], [2.6, 2]]}
+    },
+    {
       "name": "thud",
       "source": "strike",
       "at": 0.35,

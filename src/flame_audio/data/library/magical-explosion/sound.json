@@ -32,6 +32,17 @@
       "params": {"size": 4}
     },
     {
+      "name": "charge/grains",
+      "source": "rubble",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "crystal grains humming in the air",
+      "seconds": 0.38,
+      "gain": [[0, -27], [0.22799999999999998, -16], [0.38, -11]],
+      "fade": [0.07600000000000001, 0.02],
+      "params": {"material": "crystal", "size": 0.2, "rate": [[0, 8], [0.38, 90]], "hard": 0.25}
+    },
+    {
       "name": "burst/light",
       "source": "release",
       "at": "blast",
@@ -72,6 +83,17 @@
       "params": {"size": 6}
     },
     {
+      "name": "burst/grains",
+      "source": "rubble",
+      "at": "blast+0.01",
+      "bus": "abilities",
+      "why": "crystal grains humming in the air",
+      "seconds": 2.3,
+      "gain": [[0, -3], [0.5750000000000001, -6], [2.3000000000000003, -19]],
+      "fade": [0.0, 0.4],
+      "params": {"material": "crystal", "size": 0.2449489742783178, "rate": [[0, 90], [2.3000000000000003, 8]], "hard": 0.25}
+    },
+    {
       "name": "burst/dust",
       "source": "sparkle",
       "at": "blast+0.08",
@@ -88,18 +110,8 @@
       "bus": "impacts",
       "why": "the first instant: cuts through everything",
       "seconds": 0.35,
-      "gain": -12.0,
-      "params": {"size": 2.0, "bright": 0.65}
-    },
-    {
-      "name": "impact/body",
-      "source": "boom",
-      "at": "blast",
-      "bus": "impacts",
-      "why": "the weight in the middle",
-      "seconds": 2.6,
-      "gain": [[0, -8], [0.36, -8], [1.23, -16, "smooth"]],
-      "params": {"size": 4, "hard": 0.8, "bright": 0.45, "rough": 0.45}
+      "gain": -13.0,
+      "params": {"size": 2.0, "bright": 0.6}
     },
     {
       "name": "impact/contact",
@@ -107,24 +119,55 @@
       "at": "blast",
       "bus": "impacts",
       "why": "what was hit: stone",
+      "seconds": 1.6,
+      "gain": -12.0,
+      "params": {"material": "stone", "size": 2.8, "hard": 0.75, "ring": 0.9}
+    },
+    {
+      "name": "impact/real",
+      "source": "real",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "the same thing, for real",
       "seconds": 1.2,
-      "gain": -16.0,
-      "params": {"material": "stone", "size": 2.0, "hard": 0.75, "ring": 0.8}
+      "gain": -11.0,
+      "params": {"of": "stone", "size": 2.0, "count": 3}
+    },
+    {
+      "name": "impact/mass",
+      "source": "drop",
+      "at": "blast+0.002",
+      "bus": "impacts",
+      "why": "all of its weight arriving, corner first",
+      "seconds": 1.4,
+      "gain": -7.0,
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"material": "stone", "floor": "stone", "size": 4, "hard": 0.8999999999999999}
+    },
+    {
+      "name": "impact/body",
+      "source": "boom",
+      "at": "blast+0.012",
+      "bus": "impacts",
+      "why": "the push behind it",
+      "seconds": 1.14,
+      "gain": [[0, -13], [0.36, -13], [1.23, -21, "smooth"]],
+      "params": {"size": 2.8, "hard": 0.6, "bright": 0.35, "rough": 0.45}
     },
     {
       "name": "impact/sub",
       "source": "sub",
-      "at": "blast+0.004",
+      "at": "blast+0.008",
       "bus": "impacts",
       "why": "pressure in the chest",
       "seconds": 1.38,
-      "gain": -11.0,
+      "gain": -13.0,
       "params": {"size": 4}
     },
     {
       "name": "impact/wave",
       "source": "shockwave",
-      "at": "blast+0.03",
+      "at": "blast+0.044",
       "bus": "impacts",
       "why": "air pushed outward",
       "seconds": 1.8,
@@ -140,6 +183,16 @@
       "seconds": 0.9433,
       "gain": -12.0,
       "params": {"size": 5, "speed": 1.2, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "whoosh/real",
+      "source": "real",
+      "at": "blast-0.3988",
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.9433,
+      "gain": -16.0,
+      "params": {"of": "whoosh", "size": 6.25, "peak": 0.55, "count": 2}
     },
     {
       "name": "whoosh/low",

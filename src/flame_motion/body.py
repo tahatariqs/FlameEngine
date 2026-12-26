@@ -26,6 +26,7 @@ HIP_Y = STAND + R15["Root"][1][1]  # height of the point the hips turn about
 BALL = np.array([0.0, -0.15, -0.36])  # the ball of the foot, from the foot's middle
 LEG = float(np.linalg.norm(np.subtract(R15["LeftKnee"][1], R15["LeftHip"][2])) + np.linalg.norm(np.subtract(R15["LeftAnkle"][1], R15["LeftKnee"][2]))) * 0.994
 STRIDE = 1.12  # how far beside its hip a foot may stand before it is pulled along
+WRIST = 48.0  # degrees a hand with a weapon bends without giving way
 BLADE = np.array([0.0, -math.cos(math.radians(57)), -math.sin(math.radians(57))])  # where a held blade points, seen from the hand; Flame FX draws its blades the same way
 SIDES = ("left", "right")
 _HALF = {j: [(-v / 2, v / 2) for v in size] for j, size in SIZES.items()}
@@ -316,7 +317,10 @@ class Body:
         ang = math.degrees(math.acos(max(-1, min(1, (np.trace(neck) - 1) / 2))))
         P["Neck"] = CF((0, 0, 0), slerp_matrix(np.eye(3), neck, min(1.0, 68 / max(ang, 1e-6)) * max(0.0, min(1.0, (172 - ang) / 55))))  # upside down it goes with the body
         for side, c, m in (("Left", "l", -1), ("Right", "r", 1)):
-            P[side + "Shoulder"] = CF((0, 0, 0), euler_yxz((s[c + "_raise"], 0, m * s[c + "_out"])) @ axis_angle((0, 1, 0), math.radians(m * s[c + "_roll"])))
+            up = s[c + "_raise"]
+            if up < -40:  # an arm goes only so far behind the back
+                up = -40 - 14 * math.tanh((-40 - up) / 14)
+            P[side + "Shoulder"] = CF((0, 0, 0), euler_yxz((up, 0, m * s[c + "_out"])) @ axis_angle((0, 1, 0), math.radians(m * s[c + "_roll"])))
             P[side + "Elbow"] = CF((0, 0, 0), axis_angle((1, 0, 0), math.radians(max(0, min(150, s[c + "_elbow"])))))
             P[side + "Wrist"] = CF((0, 0, 0), euler_yxz((s[c + "_wrist"], 0, m * s[c + "_flick"])))
         facts = {"planted": {}, "heel": {}, "short": {}}
@@ -359,19 +363,25 @@ class Body:
         way = lambda q: f * math.cos(q) + e * math.sin(q)
         middle = np.array([(0.0 if self.two_hands else 0.42) + s["w_side"], 0.28 + s["w_high"], -0.12 - s["w_ahead"]])
         grip, d = chest.at(middle) + round_ @ way(th) * s["w_reach"], round_ @ way(th + lag)
+        if not self.two_hands:  # a shoulder lets the hand go only so far behind the back, the less the higher it is
+            own = chest.r.T @ (grip - chest.p)
+            far = 0.80 - 0.30 * max(0.0, min(1.0, own[1] + 0.4))
+            if own[2] > far - 0.3:
+                own[2] = far - 0.3 + 0.3 * math.tanh((own[2] - far + 0.3) / 0.3)
+                grip = chest.p + chest.r @ own
         if self.blade and STAND + grip[1] + d[1] * self.blade < 0.06:  # the floor stops a blade
             y = (0.06 - STAND - grip[1]) / self.blade
             flat = np.array([d[0], 0, d[2]]) + 0.35 * unit((round_ @ f) * (1, 0, 1))  # a blade that points straight down lies down forward, always the same way
             d = unit(flat if np.linalg.norm(flat) > 1e-3 else np.array([0, 0, -1.0])) * math.sqrt(max(0.05, 1 - min(1, y * y))) + np.array([0, max(-0.97, min(0.97, y)), 0])
             d = unit(d)
-        poles = {"right": (0.7, -0.75, 0.35), "left": (-0.7, -0.75, 0.35)}
+        poles = {"right": (0.8, -0.75, 0.15), "left": (-0.8, -0.75, 0.15)}
         off = 0.0
         for side, along in (("right", self.grips[0]), *((("left", self.grips[1]),) if self.two_hands else ())):
             goal = grip + d * along
             Q = solve_limb(P, f"{side}-hand", CF(goal), 1.0, pole=chest.r @ np.array(poles[side]))
             Side = side.capitalize()
             arm = forward(Q)[1][Side + "Elbow"].r
-            Q[Side + "Wrist"] = CF((0, 0, 0), arm.T @ _onto(arm @ BLADE, d) @ arm)
+            Q[Side + "Wrist"] = CF((0, 0, 0), arm.T @ _onto(arm @ BLADE, d, None if self.two_hands else WRIST) @ arm)
             hand = forward(Q)[1][Side + "Wrist"].p
             off = max(off, float(np.linalg.norm(hand - goal)))
             k = w * (1 - max(0.0, min(1.0, s["w_free"]))) if side == "left" else w  # the second hand can let go
@@ -386,9 +396,15 @@ def _above(f: CF) -> CF:
     return f if low >= 0 else CF(f.p + np.array([0, -low, 0]), f.r)
 
 
-def _onto(a, b) -> np.ndarray:
-    """The smallest turn that takes direction a to direction b."""
+def _onto(a, b, most: float | None = None) -> np.ndarray:
+    """The smallest turn that takes direction a to direction b. `most` = degrees from which on it gives way: a wrist bends only so far, the rest the blade stays behind."""
     a, b = unit(a), unit(b)
+    turn = math.degrees(math.atan2(float(np.linalg.norm(np.cross(a, b))), float(a @ b)))
+    if most and turn > most:
+        if turn > 179:
+            return np.eye(3)
+        fade = max(0.0, (turn - 140) / 39)  # close to pointing the wrong way there is no best side to turn to, so it does not turn, or it would flip over
+        return axis_angle(np.cross(a, b), math.radians((most + 22 * math.tanh((turn - most) / 40)) * (1 - fade * fade * (3 - 2 * fade))))
     x = np.cross(a, b)
     n = np.linalg.norm(x)
     if n < 1e-6:

@@ -31,6 +31,7 @@ MET = {"hit", "slap", "blocked", "clinch", "hook", "catch", "throw", "press"}
 KICKS = {"kick", "round", "front", "side", "low", "spin", "lunge-kick", "sweep", "knee", "axe-kick", "spin-kick", "stomp"}
 BLADED = {"cut", "thrust", "stab", "down", "up", "across", "back"}
 SET = {"stab", "stuck", "scrape", "wall"}
+BLOWS = ("hit", "clash", "cut", "press", "blocked", "parry", "sever", "stab", "slam")
 
 
 def _v(p) -> list[float]:
@@ -146,7 +147,7 @@ def _swings(shot, a) -> list[dict]:
         row = []
         for i, t in enumerate(ts):
             q = _tip(a, shot.frames(a, i), what, t)
-            row.append(None if q is None or any(x <= t + 1e-6 < y for x, y in a.gone) else q[1] - shot.frames(a, i)["Root"].p)
+            row.append(None if q is None or i in a.whole or any(x <= t + 1e-6 < y for x, y in a.gone) else q[1] - shot.frames(a, i)["Root"].p)
         speed = [0.0 if row[i] is None or row[i + 1] is None else float(np.linalg.norm(row[i + 1] - row[i])) / (ts[i + 1] - ts[i]) for i in range(len(ts) - 1)]
         i = 0
         while i < len(speed):
@@ -173,10 +174,42 @@ def _swings(shot, a) -> list[dict]:
     return out
 
 
+def _wound_up(shot, a, swings: list[dict]) -> None:
+    """Marks the swings that only draw back for a blow with "wind": what is drawn behind them would stand before the one who strikes, on the wrong side."""
+    when = sorted(h["t"] for h in shot.hits if h.get("who") == a.who.id and (h.get("way") or h["id"].startswith(BLOWS)))
+    for what in {q["with"] for q in swings}:
+        own = sorted((q for q in swings if q["with"] == what), key=lambda q: q["t"])
+        real = [max((q for q in own if q["t"] - 0.02 <= t <= q["until"] + 0.1), key=lambda q: q["t"], default=None) for t in when]
+        for q in own:
+            if not any(q is r for r in real) and any(r is not None and q["t"] < r["t"] and t - q["until"] < 0.45 for r, t in zip(real, when)):
+                q["wind"] = True
+        if what != "blade":
+            continue
+        for r, t in zip(real, when):  # a swift hand draws back and strikes in one go: only what turns the way of the blow belongs to it
+            if r is None or len(r["path"]) < 6:
+                continue
+            P = r["path"]
+            d = [unit(np.subtract(k[2], k[1])) for k in P]
+            w = [np.cross(x, y) for x, y in zip(d, d[1:])]
+            at = max((i for i in range(len(w)) if P[i][0] < t + 0.01), default=0)
+            most = max(range(max(0, at - 7), at + 1), key=lambda i: float(np.linalg.norm(w[i])))
+            i = k = most
+            while i > 0 and float(w[i - 1] @ w[most]) > 0:
+                i -= 1
+            while k + 1 < len(w) and float(w[k + 1] @ w[most]) > 0:
+                k += 1
+            if k + 2 - i >= 3 and (i > 0 or k + 2 < len(P)):
+                r["path"] = P[i:k + 2]
+                r["t"], r["until"] = P[i][0], P[k + 1][0]
+                r["at"], r["peak"] = r["path"][len(r["path"]) // 2][2], min(max(r["peak"], r["t"]), r["until"])
+                far = np.subtract(P[k + 1][2], P[i][2])
+                r["way"] = _v(unit(far)) if np.linalg.norm(far) > 1e-3 else r["way"]
+
+
 def _feet(shot, a, S: _Set) -> list[dict]:
     """Feet that come down, feet that slide, a body that meets the floor."""
     out, ts = [], shot.ts
-    here = [not any(x <= t + 1e-6 < y for x, y in a.gone) for t in ts]
+    here = [i not in a.whole and not any(x <= t + 1e-6 < y for x, y in a.gone) for i, t in enumerate(ts)]  # what lies there in two halves takes no steps
     for foot in ("left-foot", "right-foot"):
         F = [shot.frames(a, i)[ENDS[foot]] for i in range(len(ts))]
         h = HALF[AT[ENDS[foot]]]
@@ -281,7 +314,7 @@ def _met(shot, h: dict, S: _Set) -> dict:
         Q = shot.frames(b, i)
         best = None
         way = out.get("blow")
-        ends = (out["with"],) if out.get("with") in (*ENDS, "blade") else (*ENDS, "blade") if way is None or way in BLADED else [k for k in ENDS if ("foot" in k) == (way in KICKS)]
+        ends = (out["with"],) if out.get("with") in (*ENDS, "blade") else ("blade",) if way in ("cut", "thrust") and a.held(t)[0] else (*ENDS, "blade") if way is None or way in BLADED else [k for k in ENDS if ("foot" in k) == (way in KICKS)]
         for what in ends:
             for d in range(i, min(i + 2, len(shot.ts))):
                 q = _tip(a, shot.frames(a, d), what, t)
@@ -292,6 +325,9 @@ def _met(shot, h: dict, S: _Set) -> dict:
                 if best is None or far < best[0] - 0.05:
                     best = (far, what, on, n, q[1], d)
         far, what, on, n, tip, d = best
+        if far > 1.0 and way in ("cut", "thrust") and h.get("spot"):  # the point is past them already, or the cut opens late: it is where it was told to be
+            on = shot.where((b, h["spot"]), d)
+            n = unit((P["Waist"].p - Q["Waist"].p) * [1, 0, 1])
         e = _tip(a, shot.frames(a, max(0, d - 1)), what, shot.ts[max(0, d - 1)])[1]
         v = tip - e
         way = Q["Waist"].p - P["Waist"].p
@@ -383,6 +419,7 @@ def moments(shot) -> list[dict]:
                 ahead = shot.frames(a, shot.drawing(h["t"]))["Waist"].r @ [0, 0, -1.0]
                 if near:
                     max(near, key=lambda q: q["speed"] * (1.2 + float(np.dot(q["way"], ahead)) + 3 * (q["with"] == told)))["blow"] = h["way"]
+        _wound_up(shot, a, sw)
         out += sw
         for q in sw:
             if q["with"] == "blade":
@@ -399,6 +436,10 @@ def moments(shot) -> list[dict]:
                 if m.get("who") == a.who.id and m.get("with") == what and m["kind"] != "slide" and m.get("until", m["t"]) > t and m["t"] < end:
                     m["burning"] = power
             out += _burns(shot, a, what, t, end, power)
+    for a in shot.acts.values():
+        if shot.fight.blood and 0 in a.whole and a.halves["opens"] < -0.3:  # they came apart before this picture
+            p = (shot.frames(a, 0)["Waist"].p + shot.frames(a, 0)["Root"].p) / 2
+            out.append({"kind": "pool", "id": "pool", "who": a.who.id, "t": 0.0, "at": _v(p), "way": [0, 1, 0], "normal": [0.0, 1.0, 0.0], "floor": round(S.floor(p)[0], 3), "power": 1.0})
     last: dict = {}
     for m in sorted((m for m in out if m["kind"] in ("land", "fall")), key=lambda m: m["t"]):  # two feet at once are one landing, and a roll is one fall
         was = last.get(m["who"])
@@ -410,6 +451,8 @@ def moments(shot) -> list[dict]:
             continue
         last[m["who"]] = m
     for m in out:
+        if shot.fight.blood and (m["kind"] == "split" or m["kind"] == "hit" and m.get("on") in shot.fight.fighters and m.get("blow") in ("cut", "thrust")):
+            m["blood"] = True
         if getattr(m.get("surface"), "made", None):
             m["made"] = m["surface"].made
     return sorted(out, key=lambda m: (m["t"], m["kind"]))
@@ -425,6 +468,9 @@ def _placed(shot, h: dict, S: _Set) -> dict:
         h = {"way": _v(-shot.frames(h["where"][0], i)["Neck"].r[:, 2]), **h}
     p = np.asarray(shot.where(h["where"], i), float) if own else np.asarray(spot3(h["where"]), float) if "where" in h else np.mean([shot.frames(a, shot.drawing(h["t"]))["Waist"].p for a in shot.acts.values()] or [np.zeros(3)], 0)
     g, c = S.floor(p)
+    if h["id"].startswith("ashes") and h.get("who"):  # who falls to ashes: where every part of them is at that moment
+        body = next((shot.frames(a, i) for a in shot.acts.values() if a.who.id == h["who"]), {})
+        h = {**h, "body": [_v(f.p) for j, f in body.items() if j != "Root"]}
     return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 

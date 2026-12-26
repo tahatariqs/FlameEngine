@@ -47,6 +47,17 @@
       "chain": []
     },
     {
+      "name": "breath/real-1",
+      "what": "real",
+      "why": "a real throat in it",
+      "at": 0.753,
+      "seconds": 0.747,
+      "gain": -17.62,
+      "group": "voices",
+      "settings": {"of": "breath", "size": 0.8},
+      "chain": []
+    },
+    {
       "name": "whisper/words",
       "what": "whisper",
       "why": "I see you",
@@ -107,17 +118,17 @@
   "master": {"loudness": -21},
   "measured": {
     "loudness": -21.0,
-    "loudest": -17.4,
-    "range": 35.8,
-    "truePeak": -5.29,
-    "bands": {"sub": -39.6, "bass": -31.7, "low mids": -11.7, "mids": -4.7, "presence": -2.7, "air": -12.8}
+    "loudest": -17.5,
+    "range": 37.8,
+    "truePeak": -5.68,
+    "bands": {"sub": -39.5, "bass": -32.0, "low mids": -11.4, "mids": -4.9, "presence": -2.6, "air": -12.6}
   },
-  "resembles": [["Snort", 0.77], ["Gasp", 0.71], ["Breathing", 0.68], ["Cough", 0.59], ["Wheeze", 0.58], ["Speech", 0.54]],
+  "resembles": [["Wheeze", 0.77], ["Sneeze", 0.72], ["Babbling", 0.49], ["Breathing", 0.45], ["Gasp", 0.4], ["Cough", 0.36]],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",
