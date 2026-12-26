@@ -8,7 +8,7 @@ Written on 25 December 2026, when the work moved from one long chat into a proje
 |---|---|
 | Flame Engine (base) and Flame FX 0.1.0 | Finished offline. Eight showcase moves, delivered as films |
 | Flame Audio 0.1.0 | Finished offline. All eight moves have sound, 37 library sounds, export for Roblox |
-| Tests | 760 passed, none skipped, with every optional tool present ([progress.md](progress.md#tests)) |
+| Tests | Before Motion: 760 passed, none skipped, with every optional tool present. With Motion: 831 passed, 3 skipped for want of Blender and Sculta, one fixed afterwards ([progress.md](progress.md#tests)) |
 | Roblox Studio, a phone | **Never run.** Only a simulated Roblox |
 | Flame Motion 0.1.0 | Finished offline: about 45 blocks, a guide, six examples, export. No critic round, no blind test and no opinion of the owner yet ([motion.md](motion.md)) |
 | Flame 2D, the control window (GUI), licence keys, a shop page | Not started, on purpose: the owner said to leave them for now |
