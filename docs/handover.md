@@ -7,6 +7,7 @@ Written on 25 December 2026, when the work moved from one long chat into a proje
 | Part | State |
 |---|---|
 | Flame Engine (base) and Flame FX 0.1.0 | Finished offline. Eight showcase moves, delivered as films |
+| Flame FX for strangers | Rebuilt on 26 December so that an agent who has never seen it gets far with one sloppy sentence: elements, whole deeds (`powers.py`, `feats.py`, `strands.py`), a first scene out of the sentence (`craft.py`), a library of explained films (`flame library`), dressed avatars (`outfits.py`, `classic.py`). Eight new films made with it. Their critic scores and the blind tests are in [blind/fx.md](blind/fx.md) |
 | Flame Audio 0.1.0 | Finished offline. All eight moves have sound, 37 library sounds, export for Roblox |
 | Tests | Before Motion: 760 passed, none skipped, with every optional tool present. With Motion: 831 passed, 3 skipped for want of Blender and Sculta, one fixed afterwards ([progress.md](progress.md#tests)) |
 | Roblox Studio, a phone | **Never run.** Only a simulated Roblox |
@@ -64,6 +65,11 @@ Testers scored their own sound 68, 65, 65 and then 72, 70 of 100. That is their 
 - `src/flame/forms.py` and the files in `examples/showcase/art` are part of the key of finished art. Changing them makes the bakes in `examples/showcase/baked` stale, and new ones may look different from what the owner approved.
 - `workers/blender/fluids.py` has an unused `math` import. It was left alone for the same reason.
 - Baselines before each big pass are commits `b8cd0e4` (before pass 2) and `714377e` (before pass 3). The tags named in the notes existed only on the old machine.
+
+**People in films**
+
+- The owner wants real Roblox avatars: their R15 rig, real hair and accessories, regular Roblox faces, classic shirts and pants. Bodies made of bare blocks and drawn faces are "ai slop" to them.
+- Flame paints its own classic clothes and flat faces (`classic.py`), and those ship. The rig, Roblox's hair and Roblox's faces are other people's work: `flame wear` keeps them in Flame's tools folder on this computer, they are only for drawing our films, and they are never committed or shipped. Without them films fall back to Flame's own.
 
 **Fights**
 
