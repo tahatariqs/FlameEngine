@@ -181,7 +181,7 @@ LAYER = [
 
 LIKE = {  # what lies on the shelf of real recordings for a material
     "concrete": "stone", "crystal": "glass", "steel": "metal", "armor": "metal", "bell": None, "bamboo": "wood", "plastic": None, "rubber": None, "dirt": "gravel", "mud": "gore", "sand": "gravel",
-    "snow": "gravel", "grass": "gravel", "leaves": "gravel", "water": "splash"}
+    "snow": "gravel", "grass": "gravel", "leaves": "gravel", "water": "splash", "paper": None, "soft": None, "digital": None, "space": None}
 BREAKS = {"wood": "splinter", "bamboo": "splinter", "stone": "stone", "concrete": "stone", "glass": "glass", "crystal": "glass", "ice": "ice", "bone": "bone", "metal": "metal", "steel": "metal", "armor": "metal"}
 
 
@@ -431,7 +431,7 @@ class Sound:
         """`slide` is how long the edges stay on each other before they part: 0 they spring apart, 1 they grate all the way down."""
         add, w, _ = self._set(name, at, gain, pan, "weapons")
         self._weigh(w, 0.8 * power * size)
-        add("blades", "clash", 0, 1.3 + 0.7 * min(size, 3), 0, "edge on edge, two blades in two pitches", size=size * 1.15, hard=min(1.0, 0.55 + 0.25 * power), ring=0.5, slide=slide, chain=[{"fx": "dense", "amount": 0.55}])
+        add("blades", "clash", 0, 1.3 + 0.7 * min(size, 3), 0, "edge on edge, two blades in two pitches", size=size * 1.15, hard=min(1.0, 0.55 + 0.25 * power), ring=0.7, slide=slide, chain=[{"fx": "dense", "amount": 0.55}])
         self._real(add, "metal", 0, 1.4, -3, "real steel on steel", size=1.2 * size, count=3)
         self._real(add, "blade", 0, 1.0, -9, "a real edge", "real-edge", size=size, count=2)
         add("bite", "crack", 0, 0.16, -13 + min(power, 2), "the instant they meet", size=0.25 * size, bright=0.95)
@@ -1127,6 +1127,8 @@ class Sound:
             for part, at_, secs in (("in", t, inn), ("out", t + inn + 0.03 * whole, out)):
                 if at_ < seconds - 0.1:
                     add(f"{part}-{i + 1}", "breath", at_, min(secs, seconds - at_), g - (2 if part == "in" else 0), "in" if part == "in" else "out", how=part, who=who, power=hard, rough=min(1.0, 0.15 + 0.6 * scared), wet=wet)
+                    if who in ("man", "woman") and part == "out":
+                        self._real(add, "breath", at_, min(secs * 1.2, seconds - at_), g - 9, "a real throat in it", f"real-{i + 1}", size=1.0 if who == "man" else 0.8)
             t, i = t + whole, i + 1
         return self
 
@@ -1179,7 +1181,7 @@ class Sound:
             t = 0.0
             for i in range(max(1, count)):
                 add(f"knock-{i + 1}", "strike", t, 0.3, -8 - 1.2 * (i % 2), "knuckles", material=material if material in ("wood", "metal", "steel", "stone", "glass") else "wood", size=1.2 + 0.2 * size, hard=0.4, ring=0.35)
-                self._real(add, "wood" if hinge == "wood" else "metal", t, 0.5, -6 - 1.2 * (i % 2), "real knuckles", f"real-{i + 1}", take=7 + i % 2 if hinge == "wood" else None)
+                self._real(add, "wood" if hinge == "wood" else "metal", t, 0.5, -6 - 1.2 * (i % 2), "real knuckles", f"real-{i + 1}", take=3 + (i + 1) % 2 if hinge == "wood" else None)
                 add(f"panel-{i + 1}", "drop", t, 0.5, -2 - 1.2 * (i % 2), "the panel answers", material="bone", floor="metal" if hinge == "metal" else "stone" if material == "stone" else "wood", size=0.25 + 0.05 * size, hard=0.6)
                 t += 0.27 + 0.035 * ((i * 5) % 3 - 1)
         return self
@@ -1367,8 +1369,8 @@ class Sound:
     @block("cloth", "silk, a cape or a banner unfolding or sweeping by; `at` is its fullest moment")
     def cloth(self, at, seconds: float = 1.2, size: float = 2, magic: str | None = None, gain=0, pan=0, name="cloth"):
         add, w, _ = self._set(name, at, gain, pan, "movement")
-        add("fabric", "cloth", -seconds * 0.4, seconds, -4, "folds sliding over folds", size=size, peak=0.4)
-        self._real(add, "cloth", -seconds * 0.4, seconds, -1, "real cloth", size=0.7 * size, peak=0.4, count=2 + int(2 * seconds))
+        add("fabric", "cloth", -seconds * 0.4, seconds, -5, "folds sliding over folds", size=size, peak=0.4)
+        self._real(add, "cloth", -seconds * 0.4, seconds, -6, "real cloth", size=0.45 * size ** 0.5, peak=0.4, count=2 + int(2 * seconds), chain=[{"fx": "highpass", "hz": 150}])
         add("air", "whoosh", -seconds * 0.45, seconds, -17, "the air under it", size=size * 0.8, speed=0.8, peak=0.45, edge=0, chain=[{"fx": "highpass", "hz": 170}])
         if magic:
             add("glow", "aura", -seconds * 0.4, seconds * 1.3, -14, "light in the weave", "abilities", mood=magic, size=size, fade=(seconds * 0.4, seconds * 0.6))
@@ -1413,7 +1415,6 @@ class Sound:
         f = min(0.8, secs * 0.2)
         add("rain", "rain", 0, secs, -9, "rain on everything", size=1.5 * power + 0.5, fade=(f, f), loop=secs > 12)
         add("wind", "wind", 0, secs, -11, "wind leaning on it", speed=1.5 + power, howl=0.45, fade=(f, f), loop=secs > 16)
-        self._real(add, "wind", 0, secs, -14, "a real gale", "real-wind", size=1.0, fade=(f, f))
         for i in range(int(secs / 6) + 1):
             if i * 6 + 1.5 < secs:
                 self._real(add, "thunder", i * 6 + 1.1 + (i * 37 % 20) / 10, 6.5, -15, "a real one", f"real-thunder-{i + 1}", bus_="ambience", size=1.5, fade=(0.05, 2.5))
@@ -1425,7 +1426,6 @@ class Sound:
         secs = seconds or self.seconds - float(self.when(start))
         add, w, _ = self._set(name, start, gain, 0, "ambience")
         add("air", "wind", 0, secs, -11, "gusts", speed=speed, howl=howl, fade=(min(0.6, secs * 0.2),) * 2, loop=secs > 16)
-        self._real(add, "wind", 0, secs, -16, "real wind", size=1.0, fade=(min(0.6, secs * 0.2),) * 2)
         return self
 
     # --- interface ---

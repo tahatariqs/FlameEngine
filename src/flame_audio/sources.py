@@ -669,24 +669,30 @@ def flap(n, rng, size=2.0, rate=None):
 
 @source("air", "cloth moving: rustle, sleeves, silk unfolding", ("Rustle", "Rustling leaves", "Whoosh, swoosh, swish", "Crumpling, crinkling"), 1.0, size=(0.2, 6), speed=(0.2, 6), peak=(0.05, 0.95), bright=(0, 1))
 def cloth(n, rng, size=1.0, speed=1.0, peak=0.4, bright=0.5):
-    """Fibre over fibre: a thousand tiny brushes a second, thickest when the sheet is fullest, over the soft push of the air under it."""
+    """Folds, not hiss: the sheet turns over in a handful of uneven flaps. Each one is a rush of fibres brushing past each other, wide
+    from low to high, with a slap of air under it; between them it only whispers."""
     secs, t = n / RATE, np.arange(n) / n
     e = np.exp(-((t - peak) / (0.225 / speed ** 0.25)) ** 2)
-    brush = []
-    for _ in range(24):
-        k = samples(0.0265 * rng.uniform(0.4, 2.5))
-        u = np.arange(k) / k
-        brush.append(cut(noise(k, rng), "band", min(15000, (4400 + 5100 * bright) / size ** 0.12 * 2 ** rng.normal(0, 0.14)), 2.2) * np.minimum(1, u / 0.14) * np.exp(-3 * u))
+    flaps, at = [], rng.uniform(0, 0.03)
+    while at < secs:
+        flaps.append((at, float(e[min(int(at * RATE), n - 1)]) ** 1.3 * rng.lognormal(0, 0.35), 0.045 * size ** 0.35 * rng.uniform(0.6, 1.7)))
+        at += rng.gamma(3, 0.026) * size ** 0.4 / speed ** 0.6
+    many = np.linspace(0, secs, max(24, int(secs * 160)))
+    thick = 0.05 * np.interp(many, t * secs, e)
+    for f, g, d in flaps:
+        u = many - f
+        thick = thick + g * np.clip(u / 0.006 + 1, 0, 1) * np.exp(-np.maximum(u, 0) / d)
 
     def side():
-        air = cut(noise(n, rng, -3), "band", 150 / size ** 0.2 * (1 + 0.83 * e), 0.6) * e * (0.84 + 0.16 * wander(n, rng, 9.5 * speed))
-        many = np.linspace(0, secs, 60)
-        thick = e[np.minimum((many * RATE).astype(int), n - 1)] * np.clip(1 + 0.17 * wander(60, rng, RATE / 10), 0.2, 2)
-        x = np.zeros(n)
-        for at in scatter(rng, secs, [[float(a), float(1300 * b)] for a, b in zip(many, thick)]):
-            place(x, brush[rng.integers(24)], at, rng.lognormal(0, 0.12))
-        return 0.35 * air + 0.37 * x / max(np.abs(x).std() * 6, 1e-9)
+        x = noise(n, rng, -4.5 + 2.5 * bright)  # threads brushing threads: wide, soft on top, and rougher the faster they go
+        x = cut(x, "high", 300) * np.interp(t * secs, many, thick) * (1 + 0.35 * np.clip(wander(n, rng, 90), -2, 2))
+        air = np.zeros(n)
+        for f, g, d in flaps:
+            k = samples(2.2 * d)
+            u = np.arange(k) / k
+            place(air, cut(noise(k, rng, -3), "band", 230 / size ** 0.3 * rng.uniform(0.7, 1.5), 0.7) * np.sin(np.pi * u ** 0.45) ** 2, max(0.0, f - 0.4 * d), g)
+        return x / max(np.abs(x).std() * 6, 1e-9) + 0.75 * air / max(np.abs(air).std() * 6, 1e-9)
     y = wide(side)
     y = soft(y / max(np.abs(y).max(), 1e-9), 0.96)
-    y = y * 0.5 / max(loudest(y), 1e-9) + 0.16 * even(flesh.flutter(n, rng, peak, 0.7 * speed ** 0.7, 1.3 * size, 0.1 + 0.5 * bright))  # and the folds of it turn over
+    y = y * 0.5 / max(loudest(y), 1e-9) + 0.2 * even(flesh.flutter(n, rng, peak, 0.7 * speed ** 0.7, 1.3 * size, 0.1 + 0.5 * bright))
     return np.stack([cut(y[:, c], "high", 210 / size ** 0.3) for c in (0, 1)], 1)  # cloth pushes air about but it cannot thump

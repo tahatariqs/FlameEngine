@@ -47,7 +47,7 @@ def _takes(kind: str) -> tuple:
 
 SWEEPS = ("cloth", "whoosh", "breath")  # they swell and pass; what counts is when they are loudest
 SHELVES = ["cloth", "tear", "flesh", "gore", "bone", "stone", "rubble", "wood", "splinter", "glass", "metal", "blade", "ice", "flame", "ignite", "spark", "thunder", "blast", "splash", "whoosh", "gravel",
-           "step", "breath", "slam", "chain", "wind", "night", "train"]
+           "step", "breath", "slam", "chain", "night", "train"]
 
 
 def _bent(x: np.ndarray, by: float) -> np.ndarray:
@@ -76,9 +76,9 @@ def real(n, rng, of="stone", size=1.0, bright=0.5, count=1, rate=None, peak=None
         for c in (0, 1):
             x = one(order[0], 0.0)
             i = int(rng.integers(len(x))) if c else 0
-            out[:, c] = 0.75 * np.tile(np.roll(x, i), n // len(x) + 1)[:n]
+            out[:, c] = 0.35 * np.tile(np.roll(x, i), n // len(x) + 1)[:n]
         mid = np.tile(one(order[0], 0.0), n // max(1, int(len(takes[order[0]]) / by * 0.99)) + 2)[:n]
-        out = out * 0.7 + 0.5 * mid[:, None]
+        out = out + 0.85 * mid[:, None]
     elif rate is not None:
         at = scatter(rng, n / RATE, rate)
         for j, t in enumerate(at):

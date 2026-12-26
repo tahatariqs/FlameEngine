@@ -1,6 +1,6 @@
 # Real recordings on Flame Audio's shelf
 
-166 clips by 123 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
+165 clips by 122 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
 https://creativecommons.org/publicdomain/zero/1.0/): use it for anything, no credit needed. They are named here because they earned it.
 
 They were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
@@ -165,7 +165,6 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | whoosh | Arrows Fly By.mp3 | DigPro120 | https://freesound.org/s/394004/ |
 | whoosh | Whoosh | Locky_bee | https://freesound.org/s/398608/ |
 | whoosh | Whoosh #1 | Kinoton | https://freesound.org/s/427823/ |
-| wind | wind32.m4a | tonik-95 | https://freesound.org/s/420312/ |
 | wood | pine door shut - light.wav | Imitatia Dei | https://freesound.org/s/96471/ |
 | wood | wood door knock.wav | ripper351 | https://freesound.org/s/151088/ |
 | wood | Punching a Door | Kodack | https://freesound.org/s/256857/ |
