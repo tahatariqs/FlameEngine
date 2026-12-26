@@ -24,6 +24,8 @@ def start(a):
     if a.dry_run:
         return Result("motion start", data={"dryRun": True}, text=[f"{rel(f)} is already there; nothing would change." if f.exists() else f"Would write {rel(f)}."])
     f = s.starter(a.id, a.ask, a.weapon, a.stance, a.title)
+    if s.is_fight(a.id):
+        return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places."], next_action=f"flame motion make {a.id} --fx")
     return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}, a first draft. Turn it into your move: flame motion blocks lists what there is."], next_action=f"flame motion make {a.id}")
 
 
@@ -41,7 +43,7 @@ def blocks(a):
         for g in groups:
             text += [f"{g}:"] + [x for n, (q, _, _) in B.items() if q == g for x in lines(n)]
         text += ["", "Move(id, seconds=None, stance=None, weapon=None, title=None, about=''): seconds are worked out when left out", "the whole move: m.feel(bigger=0.5, heavier=0.3), m.pause(at, seconds) a hit stop, m.shake(at, power), m.camera([...]), m.mark(name, at), m.only_upper(), m.stay()",
-                 "more: flame motion blocks stances | weapons | channels | feel | arms | Move"]
+                 "more: flame motion blocks stances | weapons | channels | feel | arms | Move. For fights: flame motion beats, flame motion blocks wear | places"]
         return Result("motion blocks", data={"blocks": {n: {"group": g, "about": ab, "call": kit.signature(n)} for n, (g, ab, _) in B.items()}, "stances": list(kit.STANCES), "weapons": list(kit.WEAPONS), "feel": list(kit.FEEL)}, text=text)
     text = []
     for n in a.names:
@@ -65,13 +67,34 @@ def blocks(a):
             text += ["m.feel(word=0..1.5), over the whole move:"] + [f"  {k}: {v}" for k, v in kit.FEEL.items()]
         elif n == "arms":
             text += ["from flame_motion.kit import arm; arm(name, \"left\" | \"right\" | \"both\") gives an arm shape for a pose: " + ", ".join(kit.ARMS)]
+        elif n in ("wear", "clothes", "outfits"):
+            from .wear import WEAR
+            text += ['f.fighter("hero", wear="samurai", color="#A3243B", accent="#E2B23A") dresses somebody of a fight; in the game it is the player\'s own avatar:'] + [f"  {k}: for {', '.join(w.split()[1:9])}" for k, (_, _, w) in WEAR.items()]
+        elif n in ("place", "places"):
+            from .places import PLACES, about
+            text += ["f.place(name) builds everything round a fight:"] + [f"  {k}: {about(k)}" for k in PLACES]
         elif n in ("Move", "move", "moves"):
             text += ["Move" + str(inspect.signature(kit.Move.__init__)).replace("self, ", "").replace(" -> None", "")]
             text += [f"  m.{k}{str(inspect.signature(getattr(kit.Move, k))).replace('self, ', '').replace('self', '')}\n      {getattr(kit.Move, k).__doc__.splitlines()[0]}" for k in ("feel", "mark", "pause", "shake", "camera", "act", "foot", "go", "only_upper", "stay", "call_fine", "save")]
         else:
-            raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=_near(n, [*B, *groups, "stances", "weapons", "channels", "feel", "arms", "Move"]))
+            raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=_near(n, [*B, *groups, "wear", "places", "stances", "weapons", "channels", "feel", "arms", "Move"]))
         text.append("")
     return Result("motion blocks", text=text)
+
+
+@command("motion beats", "list the finished pieces a fight is made of: runs, blows, throws, clashes, powers, a whole fight in one line", arg("names", nargs="*", help="only these, for example: launch finish"))
+def beats(a):
+    from . import Fight, beats as pieces  # the fight first: the pieces hang on it
+    assert Fight
+    BEATS, signature = pieces.BEATS, pieces.signature
+    for n in a.names:
+        if n not in BEATS:
+            raise FlameError(f"There is no piece called '{n}'.", "unknown-beat", fix=_near(n, list(BEATS)).replace("blocks", "beats"))
+    names = a.names or list(BEATS)
+    text = ["Every line adds one to three shots to a fight f = Fight(...), bodies, camera, slow motion and what effects and sound answer to; the next goes on where it ends."] if not a.names else []
+    for n in names:
+        text += [f"  {signature(n)}", f"      {BEATS[n][0]}"]
+    return Result("motion beats", data={"beats": {n: {"about": BEATS[n][0], "call": signature(n)} for n in names}}, text=text)
 
 
 def _near(n, names) -> str:
@@ -144,7 +167,7 @@ def make(a):
     return r
 
 
-@command("motion look", "draw some moments of a move big, from any side", ID, arg("--at", help="seconds or moments, with commas: 0.4,hit,hit+0.1"), arg("--from", dest="start", type=float, metavar="S", help="every picture of one stretch"), arg("--to", dest="end", type=float, metavar="S"), arg("--view", default="front,side", help="front, side, back, or degrees round the character"), arg("--size", type=int, default=420), arg("--shot", help="a fight: every drawing of these shots, as the film has them: 3 or 3,4"), arg("--side", action="store_true", help="a fight: also from beside, to judge distances"))
+@command("motion look", "draw some moments of a move big, from any side", ID, arg("--at", help="seconds or moments, with commas: 0.4,hit,hit+0.1"), arg("--from", dest="start", type=float, metavar="S", help="every picture of one stretch"), arg("--to", dest="end", type=float, metavar="S"), arg("--view", default="front,side", help="front, side, back, or degrees round the character"), arg("--size", type=int, default=420), arg("--shot", help="a fight: every drawing of these shots, as the film has them: 3 or 3,4"), arg("--side", action="store_true", help="a fight: also from beside, to judge distances"), arg("--fx", action="store_true", help="a fight: with the place, the light, the clothes and the effects of the film, slower"))
 def look_cmd(a):
     from . import look
     s = studio(a)
@@ -192,8 +215,8 @@ def _look_fight(a, s: Studio) -> Result:
         t0, t1 = a.start or 0.0, a.end if a.end is not None else (a.start or 0.0) + 1.0
         n = max(2, min(24, round((t1 - t0) * 24) + 1))
         times = [t0 + (t1 - t0) * i / (n - 1) for i in range(n)]
-    p = s.look_fight(a.id, shots, times, a.side, max(240, min(960, a.size + 60)))
-    return Result("motion look", outputs=[rel(p)], text=[f"Wrote {rel(p)}: the shots as the film's camera sees them, without effects" + (", and below each one the same moment from beside." if a.side else ".") + " Seconds count from the cut."])
+    p = s.look_fight(a.id, shots, times, a.side, max(240, min(960, a.size + 60)), a.fx)
+    return Result("motion look", outputs=[rel(p)], text=[f"Wrote {rel(p)}: the shots as the film's camera sees them, " + ("with" if a.fx else "without") + " effects" + (", and below each one the same moment from beside." if a.side else ".") + " Seconds count from the cut."])
 
 
 @command("motion list", "the moves of this project, or finished examples to read", arg("--examples", action="store_true"))

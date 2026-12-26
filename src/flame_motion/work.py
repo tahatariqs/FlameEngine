@@ -13,6 +13,7 @@ from flame.core import Diagnostic, FlameError, digest, find_root, read_json, wri
 from flame.motion import compile_clip, keyframe_sequence, load_clip
 
 from . import check, look
+from .ask import draft, is_fight
 from .kit import STANCES, WEAPONS, Move, _pick
 
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
@@ -223,7 +224,7 @@ class Studio:
         d["version"] = self.keep(mid)
         return d
 
-    def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480) -> Path:
+    def look_fight(self, mid: str, shots: list[int] | None, times: list[float] | None, side: bool = False, size: int = 480, fx: bool = False) -> Path:
         """Drawings of some shots as the film's camera sees them, and with `side` from beside as well. Times count from the start of the
         fight, or of the shot when one shot is asked for."""
         from . import fight, room
@@ -243,7 +244,7 @@ class Studio:
                     want[-1][1].append(f.shots[k].to_shot(t - f.shots[k].start))
                 else:
                     want.append((k, [f.shots[k].to_shot(t - f.shots[k].start)]))
-        return room.board(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side)
+        return room.board(script, self.out(mid) / f"{mid}-look.jpg", want, size, round(size * 9 / 16), side=side, fx=fx)
 
     def export(self, mid: str, fps: int = 30) -> Path:
         """An .rbxmx for the Animation Editor, for games that play animations by their own asset ID."""
@@ -293,8 +294,8 @@ class Studio:
             _pick(STANCES, stance, "stance")
         words = set(re.findall(r"[a-z]+", f"{mid} {title or ''} {ask or ''}".lower()))
         weapon = weapon or next((w for w in WEAPONS if w in words or w + "s" in words), None) or ("sword" if words & {"slash", "stab", "blade", "cut", "swordfight"} else None)
-        if words & {"duel", "brawl", "versus", "vs", "swordfight", "choreography"} or (words & {"fight", "fights", "fighting", "battle"} and words & {"two", "both", "between", "against", "scene", "each"}):
-            return write_text(f, _fight_draft(mid, title, ask, weapon))
+        if ask_ := next((t for t in (ask, title, mid.replace("-", " ")) if t and is_fight(t)), None):
+            return write_text(f, draft(mid, title, ask or ask_))
         lines, st = _first_draft(words, weapon)
         stance = stance or st
         args = [repr(mid)] + ([f"weapon={weapon!r}"] if weapon else []) + ([f"stance={stance!r}"] if stance and not weapon else []) + ([f"title={title!r}"] if title else []) + ([f"about={ask!r}"] if ask else [])
@@ -305,63 +306,10 @@ class Studio:
 DRAFTS = [  # words in the request, what a first draft calls, its stance
     ({"idle", "breathing", "standing"}, ["m.idle()"], None), ({"sprint"}, ["m.run(speed=26)"], None), ({"run", "running", "jog"}, ["m.run(speed=18)"], None), ({"walk", "walking", "strut", "sneak"}, ['m.walk(speed=6, mood="normal")'], None),
     ({"dance", "dancing"}, ['m.dance("bounce", bpm=120)'], None), ({"wave", "hello", "greet"}, ["m.wave(0.5)"], None), ({"bow"}, ["m.bow(0.8)"], None), ({"cheer", "win", "victory", "celebrate"}, ["m.cheer(0.5)"], None), ({"laugh"}, ["m.laugh(0.5)"], None),
-    ({"combo", "punches", "kicks"}, ["m.combo([0.55, 0.95, 1.5])", "m.feel(bigger=0.5, heavier=0.3)"], "fight"), ({"kick"}, ['m.kick(0.7, way="round")', "m.feel(bigger=0.5)"], "fight"), ({"dash"}, ["m.dash(0.35, forward=10)"], None), ({"roll", "dodge"}, ["m.roll(0.3, forward=7)"], None),
+    ({"combo", "punches", "kicks"}, ["m.combo([0.55, 0.95, 1.5])", "m.feel(bigger=0.5, heavier=0.3)"], "fight"), ({"jab"}, ["m.punch(0.45, power=0.8)"], "fight"), ({"kick"}, ['m.kick(0.7, way="round")', "m.feel(bigger=0.5)"], "fight"), ({"dash"}, ["m.dash(0.35, forward=10)"], None), ({"roll", "dodge"}, ["m.roll(0.3, forward=7)"], None),
     ({"slam", "smash", "meteor"}, ['m.slam(1.4, height=6, way="fist", power=1.4)', "m.feel(bigger=0.6, heavier=0.5)"], None), ({"jump", "flip"}, ['m.jump(0.45, height=3.5, way="tuck")'], None), ({"death", "die", "dies", "dead"}, ['m.die(0.2, way="knees")'], None),
     ({"cast", "spell", "magic", "beam", "fireball"}, ['m.cast(1.1, way="push", charge=0.5)', "m.feel(bigger=0.5)"], "mage"), ({"punch", "fight", "attack", "hit"}, ["m.punch(0.6, charge=0.15, power=1.4)", "m.feel(bigger=0.5, heavier=0.3)"], "fight"),
 ]
-
-
-def _fight_draft(mid: str, title: str | None, ask: str | None, weapon: str | None) -> str:
-    """Two people, five shots: stillness, a run-up, an answer, the big one, quiet."""
-    args = "".join(f", {k}={v!r}" for k, v in (("title", title), ("about", ask)) if v)
-    arms, loose, ready = (f", weapon={weapon!r}", "", "") if weapon else ("", ', stance="loose"', ', stance="fight"')
-    first, second = ('s.cut(A, B, 0.9, "across", "duck", power=1.0)', 's.clash(A, B, 1.45, ("down", "across"), power=1.3)') if weapon else ('s.trade(A, B, 0.95, "straight", "slap", "right", power=0.8)', 's.trade(A, B, 1.35, "hook", "duck", "left", power=1.0)')
-    return f'''"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid}` after every change."""
-from flame_motion import Fight
-
-f = Fight({mid!r}{args}, stage="dusk")
-one = f.fighter("one", stance="fight"{arms}, shirt="#A3243B", pants="#2A2230", hair=("strips", "#6B4326"))
-two = f.fighter("two", stance="fight"{arms}, shirt="#2F3850", pants="#8D93A3", hair=("swept", "#ECE7DA"))
-
-# the set. Places are (right, up, forward) in studs, the floor is at 0. `made` decides about sparks, dust and sounds
-f.box((0, -0.5, 0), (60, 1, 44), "#4A4E58", made="stone")
-f.box((0, 7, 13.5), (60, 14, 1), "#6A4630", made="wood")
-for x in (-18, -6, 6, 18):
-    f.box((x, 7, 12.8), (1.2, 14, 0.6), "#3E2A20", made="wood")
-
-s = f.shot(1.4, "nobody moves")  # stillness, so that what comes is fast
-A, B = s.put(one, (0, -7), 0{loose}), s.put(two, (0, 1), 180{loose})
-A.mood("focus")
-B.mood("angry")
-s.film(0, "full", angle=-90, high=2, fov=30).film(1.4, "full", angle=-86, high=2, fov=27)
-
-s = f.shot(1.9, "the run")  # flow: a new drawing on every picture
-A, B = s.put(one, (0, -7), 0{ready}), s.put(two, (0, 1), 180{ready})
-A.travel(0.1, (0, -2.4), 0.55, "sprint")
-{first}
-{second}
-s.rate(0.1, 0.8, 24)
-s.follow(0, 0.95, "full", angle=-70, high=3, fov=46).film(1.9, "knee", angle=-60, high=2, fov=42)
-
-s = f.shot(1.2, "the answer")  # power: one hit, held long
-A, B = s.put(one, (0, -2.4), 0), s.put(two, (0, 1), 180)
-s.trade(B, A, 0.5, {'"front"' if weapon else '"gut"'}, "take", "right", power=1.6)
-A.mood("hurt", 0.5)
-s.film(0, "waist", angle=-80, high=0, fov=42, roll=-4).film(1.2, "waist", angle=-75, high=-2, fov=36, roll=-7)
-
-s = f.shot(2.0, "through the air")  # the biggest thing in it, and room after it
-A, B = s.put(one, (0, 1), 0), s.put(two, (0, 4), 180)
-s.blast(A, B, 0.45, air=0.4, land="wall", power=1.8)
-s.follow(0, 1.2, "full", angle=-68, high=5, fov=52, fill=0.8)
-
-s = f.shot(1.6, "quiet")
-A = s.put(one, (0, 3), 0{loose})
-A.look(0.2, up=-12)
-A.mood("focus")
-s.film(0, "waist", who=A, angle=(20, 60), high=0, fov=40).film(1.6, "close", who=A, high=0, fov=36)
-
-f.save()
-'''
 
 
 def _first_draft(words: set, weapon: str | None) -> tuple[list[str], str | None]:

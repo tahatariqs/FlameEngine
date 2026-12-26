@@ -484,6 +484,13 @@ def _more(name: str):
 PLACES = {"forest": forest, "train": train, "corridor": _more("corridor"), "dojo": _more("dojo"), "rooftop": _more("rooftop")}
 
 
+def about(name: str) -> str:
+    """What a place looks like, in a line or two."""
+    from . import sites
+    text = (PLACES[name] if name in ("forest", "train") else getattr(sites, name)).__doc__
+    return " ".join(text.split()).split(". Somebody")[0].split(". It runs")[0]
+
+
 def build(f, name: str, **k) -> None:
     if name not in PLACES:
         raise FlameError(f"There is no place called '{name}'.", "unknown-name", fix="There are: " + ", ".join(PLACES) + ". Or build one from f.box, f.ball and f.post.")

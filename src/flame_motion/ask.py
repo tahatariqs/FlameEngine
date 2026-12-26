@@ -23,6 +23,7 @@ NUMBER = {"two": 2, "2": 2, "both": 2, "twin": 2, "pair": 2}
 NOT_POWERS = "night dark darkness black death ghost sun moon star stars gold golden god love rose spring rain river sea ocean snow cold winter crystal air light storm hell heaven demon demonic curse cursed spider vampire crimson insect snake evil flower cherry cosmic angel"  # only a power when something follows that has one
 HAS_POWER = r"(?:s|al)?[ -]+(?:power|magic|sword|blade|katana|spear|axe|hammer|dagger|knife|fist|punch|web|thread|string|breath|element|attack|energy|user|bender|mage|wizard|witch|sorcer|samurai|ninja|knight|warrior|guy|girl|man|woman|boy|god|king|queen|monster|dragon)"
 STYLES = r"\b(?:demon[ -]?slayer|kimetsu\w*|jujutsu(?: kaisen)?|jjk|naruto|one piece|bleach|dragon ?ball(?: z)?|dbz|solo leveling|attack on titan|aot|my hero(?: academia)?|mha|chainsaw man|one punch man|john wick|matrix|spider-?man|batman|star wars)\b"  # somebody else's: only "like an anime" is taken from it
+LOUD = r"\b(?:anime|epic|crazy|insane|legendary|powers?|powered|magic\w*|super\w*|abilit\w+|ultimate|godly|mythic\w*|supernatural|vfx|effects?)\b"
 WEAVES = r"\b(?:web|webs|thread|threads|string|strings|silk|weav\w*|puppet\w*|wires?|marionette)\b"
 
 
@@ -63,7 +64,7 @@ def is_fight(text: str) -> bool:
 
 def _clean(text: str) -> str:
     t = " " + re.sub(r"[_/,.;:!?()\"]+", " ", text.lower().replace("’", "'")) + " "
-    return re.sub(r"\s+", " ", re.sub(STYLES, " anime ", t))
+    return re.sub(r"\s+", " ", re.sub(r"\bboss (?=fight|battle)", " ", re.sub(STYLES, " anime ", t)))
 
 
 def _one(text: str, usual: str) -> dict:
@@ -84,7 +85,10 @@ def _halves(t: str) -> tuple[str, str]:
         return t, ""
     strong = [m for m in re.finditer(rf"\b{FIGHTS}\w*(?: (?:with|against|a|an|the|scene|between))*\b", t)]
     said = lambda q: bool(_people(q) or _powers(q) or re.search(WEAVES, q) or any(w.rstrip("s") in WEAPON for w in re.findall(r"[a-z]+", q)))
+    kind = bool(re.search(r"\b(?:two|2|both|twin|pair of)\b", t)) or any(more for *_, more in people)
     for m in strong:
+        if kind and not _people(t[m.end():]) and _people(t[:m.start()]):  # "two samurai fighting with fire and lightning": what follows belongs to both
+            return t, ""
         if said(t[:m.start()]) and said(t[m.end():]):
             return t[:m.start()], t[m.end():]
     for m in re.finditer(r"\b(?:and|n|&|with|who|while)\b", t):  # "a ninja and a samurai fighting"
@@ -107,15 +111,22 @@ def heard(text: str) -> dict:
         b = _one(right, pair[1])
     elif (twice or re.search(r"\bwith (?:swords|katanas|blades|spears|axes|knives|daggers|hammers|staffs|weapons|powers|magic)\b", t)) and a["named"]:
         b = {**a, "color": None}
+        both = _powers(left)
+        if len(both) > 1:
+            b["element"] = both[1]
     else:
         b = {"wear": {"swordsman": "demon", "samurai": "ninja", "ninja": "samurai", "knight": "demon", "mage": "knight", "demon": "knight", "king": "swordsman", "robot": "ninja", "weaver": "swordsman", "monk": "ninja"}.get(a["wear"], pair[1] if pair[1] != a["wear"] else "gentleman"),
              "weapon": None, "element": None, "color": None, "weaves": False, "named": False}
     if a["weaves"] and not b["weaves"]:  # whoever pulls the threads is the one to be reached
         a, b = b, a
-    if a["element"] and not b["element"] and not b["weaves"] and not b["named"] or b["element"] and not a["element"] and not a["named"]:  # somebody with powers needs somebody to match
-        other = {"fire": "ice", "ice": "fire", "water": "lightning", "lightning": "shadow", "shadow": "light", "light": "shadow", "blood": "fire", "wind": "fire", "poison": "wind", "blossom": "shadow"}
-        x, y = (a, b) if a["element"] else (b, a)
-        y["element"] = other.get(x["element"])
+    if _can_draw() and not bare and not a["weaves"] and not b["weaves"]:
+        if not a["element"] and not b["element"] and (re.search(LOUD, t) or "mage" in (a["wear"], b["wear"])):  # they want to see something
+            x = b if b["wear"] == "mage" and a["wear"] != "mage" else a
+            x["element"] = {"demon": "shadow", "king": "shadow", "knight": "light", "robot": "lightning", "monk": "wind", "samurai": "blossom"}.get(x["wear"]) or ("fire", "lightning", "shadow", "ice")[seed % 4]
+        if bool(a["element"]) != bool(b["element"]):  # somebody with powers needs somebody to match
+            other = {"fire": "ice", "ice": "fire", "water": "lightning", "lightning": "shadow", "shadow": "light", "light": "shadow", "blood": "fire", "wind": "fire", "poison": "wind", "blossom": "shadow"}
+            x, y = (a, b) if a["element"] else (b, a)
+            y["element"] = other.get(x["element"])
     for x in (a, b):  # a swordsman without a sword would be none
         if (a["element"] or b["element"]) and not bare and not x["weapon"] and x["wear"] in ("swordsman", "samurai", "knight"):
             x["weapon"] = {"knight": "greatsword"}.get(x["wear"], "katana")
