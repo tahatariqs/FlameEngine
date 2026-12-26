@@ -51,7 +51,7 @@ def _slam(s, m, c):
 
 def _scar(s, m, c):
     up = abs(m["normal"][1]) > 0.5
-    s.ruin(m["at"], m["normal"], size=(8.0 if up else 6.5) + 2.6 * m["power"], color=m.get("surface") or c["dust"], floor=m.get("floor", 0.0))
+    s.ruin(m["at"], m["normal"], size=(8.0 if up else 6.5) + 2.6 * m["power"], color="#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
 
 
 def _breach(s, m, c):
@@ -292,6 +292,33 @@ BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "i
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ignite": _ignite}
 
 
+def _powered(s, e, m, c) -> bool:
+    """What burns, when it burns with something else than fire: the same moments in their own element, as a picture behind the fighter."""
+    kind, n = m["kind"], len(s.layers)
+    if kind == "blast" and e.name == "fire":
+        _blast(s, m, c)
+        return True
+    if not m.get("burning") or e.name == "fire" or kind not in ("swing", "stroke", "ignite", "burn"):
+        return False
+    if kind in ("swing", "stroke"):
+        long = sum(math.dist(k[1], k[2]) for k in m["path"]) / len(m["path"])
+        left = max(0.3, m["until"] - m["path"][-1][0]) if kind == "stroke" else max(0.26, min(0.5, 30 / max(1.0, m.get("speed", 60))))
+        e.trail(m["t"], m["path"], min(1.5, 0.6 * m["burning"] + 0.4 * m["power"]), max(1.6, long * (0.34 if m.get("thin") else 0.9)), round(left, 3))
+        for l in s.layers[n:]:
+            if l["type"] == "river":
+                l["zOffset"] = round(l.get("zOffset", 0) - 2.6, 2)
+        return True
+    (_ignite if kind == "ignite" else _burn)(s, m, {**c, "fire": e.pal})
+    if kind == "ignite":
+        e.bits(m["t"], None, m["at"], 3.0 * m["power"], 1.0, 0.9, burst=40)
+        if e.name == "lightning":
+            s.bolts(m["t"], 0.4, m["at"], 9 * m["power"], 5, e.pal)
+    elif m["until"] - m["t"] > 0.3:
+        P = [k[2] for k in m["path"]]
+        e.bits(m["t"], m["until"] - m["t"], P[len(P) // 2], 1.6, 0.5, 0.6)
+    return True
+
+
 def chosen(moments: list[dict], swings: int = 9) -> list[dict]:
     """The moments worth an effect. Every blow, but only the swings that carry one or are very fast: when everything has a trail, nothing has."""
     out, sw = [], []
@@ -345,8 +372,13 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
         n = len(s.layers)
         if m["kind"] in POWERS and m["kind"] != "blast" and m.get("who") in power:
             f(s, {**m, "element": power[m["who"]]}, c)
-        elif m.get("burning") or not m.get("element") or m["kind"] in (styles or {}) or not E.answer(power[m["who"]], m):
-            f(s, m, c)
+            got.append(m)
+            continue
+        e = power.get(m.get("who"))
+        if e and m["kind"] not in (styles or {}) and _powered(s, e, m, c):
+            pass
+        elif m.get("burning") or not e or m["kind"] in (styles or {}) or not E.answer(e, m):
+            f(s, m, {**c, "fire": e.pal} if e and e.name != "fire" else c)
         for l in s.layers[n:]:
             if l.get("lightInfluence") == 0.25 and m["kind"] != "blast":  # dust in a fight has the light of the place, or it shines at night
                 l["lightInfluence"] = 0.85

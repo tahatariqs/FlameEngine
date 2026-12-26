@@ -1298,7 +1298,7 @@ class Scene(Strands, Powers):
         have no edge to show."""
         p, t0, T = self.palette(palette or self.pal), self.time(at), max(0.05, path[-1][0] - path[0][0])
         a, b = self.point(self._name("swing"), (0, 0, 0)), self.point(self._name("swing-tip"), (0, 0, 0))
-        q = _thin(path, 60)
+        q = _thin(_soften(path), 60)
         self.move(a, t0, [(k[0] - path[0][0], tuple(o + (i - o) * wide for i, o in zip(k[1], k[2])), "linear") for k in q])
         self.move(b, t0, [(k[0] - path[0][0], k[2], "linear") for k in q])
         self.add("trail", t0, T, a, "swing-trail", to=b, asset=self.paint("speed-arc", 512, p, seed=5), trailSeconds=hold, color=[[0, "#FFFFFF"], [0.5, "#FFFFFF"], [1, p.main]], opacity=[[0, min(1.0, 0.45 + 0.3 * power)], [0.5, min(0.8, 0.3 + 0.2 * power)], [1, 0]], widthScale=[[0, 1], [1, 1]], blend="alpha", brightness=1.0, importance=6, faceCamera=True if face else None)
@@ -1380,7 +1380,8 @@ class Scene(Strands, Powers):
         head, far = self.point(self._name("fuse"), (0, 0, 0)), math.dist(a, b)
         self.move(head, t, [(0, tuple(a), "linear"), (seconds, tuple(b), "linear")])
         n = min(190, far * 1.7 * power / seconds)
-        self.add("stream", t, seconds, head, "fuse-fire", asset=self._licks(palette, 2 + self._names.get("fuse", 0) % 2 * 5), rate=round(max(12, n)), lifetimeSeconds=[0.16, 0.4], speed=[0.3, 2], spreadDegrees=[30, 30], acceleration=[0, 5, 0], space="world", size=[[0, size * 0.6], [0.3, size * 1.2], [1, size * 0.5]], squash=0.4, rotationDegrees=[-34, 34], opacity=[[0, 1], [0.8, 1], [1, 0]], color="#FFFFFF", brightness=1.25, lightEmission=0.35, lightInfluence=0, importance=6)
+        self.fire_river(t, [(round(seconds * k / 8, 4), tuple(x + (y - x) * k / 8 for x, y in zip(a, b))) for k in range(9)], power, palette, width=size * 1.7, burns=min(0.42, max(0.24, seconds * 0.8)), rise=1.8, embers=0.4, light=0.0)  # one line of fire, not a row of flames
+        self.glow(t, seconds, head, size * 4.5, p.main, 0.9)
         self.add("stream", t, seconds, head, "fuse-embers", asset=self.fleck_art, rate=round(max(10, n * 0.7)), lifetimeSeconds=[0.4, 1.0], speed=[1, 6], spreadDegrees=[180, 180], acceleration=[0, -5, 0], drag=1.4, space="world", size=[[0, 0.17], [0.7, 0.12], [1, 0]], color=[[0, "#FFFFFF"], [0.25, p.hot], [1, p.main]], brightness=3, lightEmission=1, lightInfluence=0, importance=3, low=False)
         self.add("light", t, seconds + 0.15, head, "fuse-light", color=mix(p.main, p.hot, 0.4), brightness=[[0, 1.0 * power], [seconds, 1.6 * power], [seconds + 0.15, 0]], range=14)
 
@@ -1390,6 +1391,12 @@ class Scene(Strands, Powers):
         self.star(at, where, 1.6 + 1.2 * power, 0.12, self.palette(color), power=1.6, light=False)
         for k in (1, -1):
             self.sparks(at, where, int(4 + 4 * power), (8, 24 + 10 * power), (0.18, 0.5), 0.13, ["#FFFFFF", c], 26, tuple(k * q for q in np_unit(way)), (34, 34), 2.0, 1.6)
+
+    def _crest(self, made="stone") -> str:
+        """What stands up round a hole: broken plates, or long torn planks where the ground is made of boards."""
+        if made in ("wood", "carpet", "cloth"):
+            return self.asset("slab-ring", count=26, height=0.16, wide=0.42, leanDegrees=56, chips=1, seed=6)
+        return self.asset("slab-ring", count=15, height=0.13, wide=1.15, leanDegrees=46, chips=2, seed=4)
 
     def dent(self, at, where, normal, size=10, power=1.0, color="#8A7A6A", floor=0.0, seconds=None, made="stone") -> None:
         """Somebody is thrown into a wall and the wall gives: the middle is pushed in, a crest of broken plates stands up round them, cracks run
@@ -1404,8 +1411,8 @@ class Scene(Strands, Powers):
         end = min(0.5, T * 0.2) if seconds else 0.0
         gone = [[max(0.2, T - end), 1], [T, 0]] if end else [[T, 1]]
         self.add("card", t, T, off(0.05), "dent-cracks", asset=self.paint("wall-crater", 1024, seed=1 + self._names.get("dent-cracks", 0)), rotation=turn, size=[[0, [size * 0.45] * 2, "expo-out"], [0.07, [size * 1.04] * 2], [0.14, [size] * 2]], opacity=[[0, 1], *gone], color="#FFFFFF", brightness=1.0, blend="alpha", importance=10)
-        ring, k = self.asset("slab-ring", count=15, height=0.13, wide=1.15, leanDegrees=46, chips=2, seed=4), size * 0.60
-        self.add("shape", t, T, off(-0.05), "dent-crest", asset=ring, material="Slate", color=mix(color, "#FFFFFF", 0.06), rotation=turn, size=[[0, [k * 0.7, 0.05, k * 0.7], "expo-out"], [0.06, [k * 1.08, k * 1.35, k * 1.08]], [0.13, [k, k * 0.92, k]], [0.2, [k, k, k]], *([[T - end, [k, k, k]], [T, [k, 0.05, k]]] if end else [])], importance=9)
+        ring, k = self._crest(made), size * 0.60
+        self.add("shape", t, T, off(-0.05), "dent-crest", asset=ring, material="Slate" if made not in ("wood", "carpet", "cloth") else "SmoothPlastic", color=mix(color, "#FFFFFF", 0.06), rotation=turn, size=[[0, [k * 0.7, 0.05, k * 0.7], "expo-out"], [0.06, [k * 1.08, k * 1.35, k * 1.08]], [0.13, [k, k * 0.92, k]], [0.2, [k, k, k]], *([[T - end, [k, k, k]], [T, [k, 0.05, k]]] if end else [])], importance=9)
         shades = [mix(color, "#000000", 0.35), color, mix(color, "#FFFFFF", 0.2)]
         low, dust = floor - o[1], mix(mix(color, "#BCA88C", 0.75), "#FFFFFF", 0.1) if made != "stone" else color
         bits = {"wood": ("splinter", "splinter"), "carpet": ("splinter", "splinter"), "cloth": ("splinter", "splinter"), "glass": ("plate", "splinter"), "ice": ("plate", "splinter")}.get(made, ("stone", "gravel"))
@@ -2702,6 +2709,21 @@ def _thin(path, most):
     """At most so many points of a path, its ends among them."""
     n = len(path)
     return list(path) if n <= most else [path[round(i * (n - 1) / (most - 1))] for i in range(most)]
+
+
+def _soften(path, each=3):
+    """A path drawn as a soft line through all its points: what swings goes in arcs, and few drawings a second would leave corners in them."""
+    n = len(path)
+    if n < 3 or n > 40:
+        return list(path)
+    out = []
+    for i in range(n - 1):
+        a, b, c, d = path[max(0, i - 1)], path[i], path[i + 1], path[min(n - 1, i + 2)]
+        for j in range(each):
+            x = j / each
+            soft = lambda p, q, r, s: tuple(0.5 * (2 * v + (w - u) * x + (2 * u - 5 * v + 4 * w - z) * x * x + (3 * v - u - 3 * w + z) * x**3) for u, v, w, z in zip(p, q, r, s))
+            out.append((b[0] + (c[0] - b[0]) * x, *(soft(a[k], b[k], c[k], d[k]) for k in range(1, len(b)))))
+    return [*out, path[-1]]
 
 
 def _aim(d):

@@ -190,10 +190,10 @@ class Strands:
         tongues to both sides, tears open and rises as it dies, and it lights what is near. path = [(seconds from `at`, place)], or the
         [(seconds, inner place, outer place)] of a blade, as `swing` takes them. `burns` = seconds every place burns, `width` in studs. `behind` = so many studs
         further from the camera than it is, so that whoever swings it stands in front of their own fire and not inside it."""
-        from .kit import _thin, mix
+        from .kit import _soften, _thin, mix
         back = lambda z: round(z - behind, 2)
         p, t0, T = self.palette(palette), self.time(at), max(0.05, path[-1][0] - path[0][0])
-        q = _thin([(k[0], tuple(k[1]) if len(k) == 2 else _mix3(k[1], k[2], 0.62)) for k in path], 60)
+        q = _thin(_soften([(k[0], tuple(k[1]) if len(k) == 2 else _mix3(k[1], k[2], 0.62)) for k in path]), 60)
         head, far = self.point(self._name("river"), (0, 0, 0)), sum(math.dist(a[1], b[1]) for a, b in zip(q, q[1:]))
         self.move(head, t0, [(round(k[0] - path[0][0], 4), k[1], "linear") for k in q])
         speed, w = far / T, width * (0.75 + 0.25 * power)
@@ -249,7 +249,7 @@ class Strands:
         if floor is not None:
             self.puff(t + 0.05, (x, floor + 0.2, z), S * 0.24, 12, (S * 1.4, S * 2.6), T * 0.6, mix("#5A4A44", smoke, 0.45), 0.7, reach=1.0)
 
-    def ruin(self, where, normal=(0, 1, 0), size=10, color="#8A7A6A", floor=0.0, seed=1) -> None:
+    def ruin(self, where, normal=(0, 1, 0), size=10, color="#8A7A6A", floor=0.0, seed=1, made="stone") -> None:
         """A hole that is there already: what `dent` and a slam leave behind, cracks, a crest of broken plates and the rubble below, still and cold.
         For the shots after the one in which it broke."""
         from .kit import mix, np_unit
@@ -258,12 +258,12 @@ class Strands:
         off = lambda k: (w["binding"], tuple(o[i] + n[i] * k for i in range(3)))
         k = size * 0.60
         self.add("card", 0.0, T, off(0.05), "scar-cracks", asset=self.paint("wall-crater", 1024, seed=1), rotation=turn, size=[size, size], opacity=1, color="#FFFFFF", brightness=1.0, blend="alpha", importance=8)
-        self.add("shape", 0.0, T, off(-0.05), "scar-crest", asset=self.asset("slab-ring", count=15, height=0.13, wide=1.15, leanDegrees=46, chips=2, seed=4), material="Slate", color=mix(color, "#FFFFFF", 0.06), rotation=turn, size=[k, k, k], importance=7)
+        self.add("shape", 0.0, T, off(-0.05), "scar-crest", asset=self._crest(made), material="Slate" if made not in ("wood", "carpet", "cloth") else "SmoothPlastic", color=mix(color, "#FFFFFF", 0.06), rotation=turn, size=[k, k, k], importance=7)
         side = (n[2], 0.0, -n[0]) if abs(n[1]) < 0.5 else (1.0, 0.0, 0.0)
         for i in range(7):
             u, far, z = r.uniform(-0.5, 0.5) * size, r.uniform(0.8, 3.4) if abs(n[1]) < 0.5 else r.uniform(-0.5, 0.5) * size, r.uniform(0.25, 0.8)
             fwd = n if abs(n[1]) < 0.5 else (0.0, 0.0, 1.0)
-            self.add("shape", 0.0, T, (w["binding"], (o[0] + side[0] * u + fwd[0] * far, floor + z * 0.22, o[2] + side[2] * u + fwd[2] * far)), "scar-stone", asset=self.asset("boulder", seed=(5, 9, 14)[i % 3]), material="Slate", color=mix(color, "#000000" if i % 2 else "#FFFFFF", 0.2), rotation=[r.randrange(360), r.randrange(360), 0], size=[z, z * 0.8, z], importance=3)
+            self.add("shape", 0.0, T, (w["binding"], (o[0] + side[0] * u + fwd[0] * far, floor + z * 0.22, o[2] + side[2] * u + fwd[2] * far)), "scar-stone", asset=self.asset("boulder", seed=(5, 9, 14)[i % 3]), material="Slate", color=mix(color, "#000000" if i % 2 else "#FFFFFF", 0.2), rotation=[r.randrange(360), r.randrange(360), 0] if made not in ("wood", "carpet", "cloth") else [0, r.randrange(360), r.randrange(-12, 12)], size=[z, z * 0.8, z] if made not in ("wood", "carpet", "cloth") else [z * 0.5, z * 0.22, z * 3.2], importance=3)
 
     def _spot(self, where) -> tuple:
         """A place as plain numbers; something that moves counts as where it starts."""
@@ -292,7 +292,7 @@ class Strands:
                 keys = [(round(k[0] - run[0][0], 4), tuple(round(v, 3) for v in over(k, x)), "constant") for k in run]
                 keys = [k for i, k in enumerate(keys) if not i or k[1] != keys[i - 1][1]]
                 self.move(name, t, keys if len(keys) > 1 else [keys[0], (T, keys[0][1], "constant")])
-            see = [[0, 0 if n == 0 else 1], [min(0.05, T * 0.3), 1], [T, 1]]
+            see = 1  # it burns from the first picture on: a blade that is bare for one picture after every cut flickers
             self.add("strand", t, T, a, "blaze-back", to=b, asset=old[0], width=round(z * 1.75, 2), taper=[0.7, 1.1], point=[0.2, 0.3], tile=round(z * 3.4, 2), flow=round(z * 4.5, 2), sway=z * 0.10, swayRate=2.2, pieces=6, opacity=see, brightness=0.95, zOffset=-0.25, importance=6, low=False)
             self.add("strand", t, T, a, "blaze-body", to=b, asset=new[0], width=round(z * 1.25, 2), taper=[0.6, 1.15], point=[0.16, 0.42], tile=round(z * 2.6, 2), flow=round(z * 7.5, 2), sway=z * 0.07, swayRate=2.8, pieces=6, opacity=see, brightness=1.35, zOffset=0.1, importance=9)
             self.add("strand", t, T, a, "blaze-heart", to=b, asset=heart, width=round(z * 0.7, 2), point=[0.1, 0.4], tile=round(z * 3, 2), flow=round(z * 12, 2), pieces=5, opacity=see, brightness=1.9 * power, blend="additive", zOffset=0.2, importance=7)

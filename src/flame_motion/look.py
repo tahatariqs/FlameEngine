@@ -386,7 +386,7 @@ def scene_shapes(shot, i: int, now: float | None = None, lines: bool = True):
             if q <= t + 1e-6 and m != mood:
                 mood, was, since = m, mood, q
         if since > 0 and t - since < 0.07 and t < shot.seconds - 0.2 and mood not in ("hurt", "wide", "pain") and was not in ("closed", None):
-            mood = "closed"  # nobody changes the face without a blink
+            mood += "-blink"  # nobody changes the face without a blink
         P, go = shot.frames(a, i), shot.glide(a, i, now)
         if go is not None:
             P = {j: CF(f.p + go, f.r) for j, f in P.items()}

@@ -131,7 +131,7 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
     k = 1.0
     if answer == "back":
         gap = gap or far - 0.9
-        k = min(1.6, max(0.6, (far + 1.15 - gap) / 1.9))
+        k = min(2.0, max(0.6, (far + 1.9 - gap) / 1.9))
     elif answer in ("left", "right"):
         gap, k = gap or max(3.6, far - 1.6), 1.25
     elif answer in ("duck", "hop"):
@@ -218,7 +218,14 @@ def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, sway=0.35) -
         who.foot("left", max(0.0, t - 0.2), 0.18, _floor(-0.75, 0.95 if k > 0 else 0.85, 4))
         who.foot("right", max(0.0, t - 0.1), 0.18, _floor(0.75, -0.95, -34))
         who.tremble(t + 0.05, T, 1.5 * power)
-    a.touch("right", t, (b, "face", (-0.45, -0.1, 1.15)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0.5)
+    # the armed hand comes nearer in jolts, loses ground once and comes nearer still: that is what is watched
+    far = 0.55 + (max(p[1] + p[0][2] / 2 for p in WEAPONS[a.weapon][0]) if a.weapon else 0.4)
+    k = 0.34 * T / 1.2
+    for i, (u, near) in enumerate(((0.0, far + 0.9), (0.24, far + 0.35), (0.52, far + 0.75), (0.74, far))):
+        end = (0.24, 0.52, 0.74, 1.0)[i]
+        a.touch("right", t + T * u, (b, "face", (-0.30, 0.05, near)), hold=max(0.04, T * (end - u) - 0.12), ease_in=0.10 if i else 0.12, ease_out=0.1, gap=0, assist=0.5, aim=(b, "face") if a.weapon else None, keep=True)
+        a.go(t + T * u, 0.12, (0.5, 0.45, -0.35, 0.55)[i] * k * 3, ease="out")
+        b.go(t + T * u, 0.12, -(0.5, 0.45, -0.35, 0.55)[i] * k * 3, ease="out")
     a.touch("left", t, (b, "belly", (0.75, -0.25, 1.1)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0)
     b.touch("left", t, (a, "right-wrist"), hold=T, ease_in=0.12, ease_out=0.1, gap=0.5, assist=0.3)
     b.touch("right", t, (a, "left-wrist"), hold=T, ease_in=0.12, ease_out=0.1, gap=0.5, assist=0.3)
@@ -332,7 +339,8 @@ def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power
     from .fight import blade  # the second blade meets the first one, and in a lock it stays there, wherever that is pushed
     la, lb = (min(1.9, max(q[1] for q in WEAPONS[x.weapon][0])) for x in (a, b))
     if step:
-        a.close(t, b, gap or 4.5 + 0.64 * (la + lb), step)
+        over = sum(max(q[1] + q[0][2] / 2 for q in WEAPONS[x.weapon][0]) for x in (a, b)) - la - lb  # what reaches on past the place where they meet
+        a.close(t, b, gap or 4.5 + 0.64 * (la + lb) + 0.45 * over, step)
     for who, way in zip((a, b), ways):
         who.slash(t, way, power=power, stopped=True)
         if seconds:

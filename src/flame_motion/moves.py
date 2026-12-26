@@ -376,7 +376,7 @@ def dodge(m: Move, at, way="back", far=1.0):
         m.act("duck", [(t - 0.06, "snap", low), (t + 0.14, "stop", _more(low, S[0], 1.03))], back=0.3, moment=t, start=t - 0.22)
     else:
         s = _pick({"back": 0, "left": 1, "right": -1}, way, "way to dodge")
-        lean = {"lean": -26, "bend": -10, "nod": -12, "y": -0.36, "fwd": -0.35, **arm("open", out=44)} if not s else {"tilt": 24 * s, "side": 18 * s, "y": -0.5, "x": -0.35 * s, "lean": 8, "cock": -8 * s, **arm("open", out=48, elbow=62)}
+        lean = {"lean": -26, "bend": -10, "nod": -12, "y": -0.36, "fwd": -0.35, **arm("open", out=52, elbow=26), "l_raise": 34, "r_raise": 34} if not s else {"tilt": 24 * s, "side": 18 * s, "y": -0.5, "x": -0.35 * s, "lean": 8, "cock": -8 * s, **arm("open", out=56, elbow=34), "l_raise": 30, "r_raise": 30}  # the hands stay under the chin: the face is what shows how close it was
         d = 2.2 * far
         m.go(t - 0.2, 0.3, *((-d, 0) if not s else (0, -d * s)), ease="out")
         m.act("dodge", [(t - 0.24, "stop", {"y": -0.55, "lean": 10 if not s else 6, "tilt": -8 * s, **arm("open", elbow=70)}), (t, "flow", lean), (t + 0.14, "stop", _more(lean, S[0], 0.8))], back=0.32, moment=t, start=t - 0.36)
