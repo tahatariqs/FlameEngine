@@ -377,8 +377,8 @@ def jerks(s) -> list[tuple]:
                 break
         for j in ("Neck", "LeftWrist", "RightWrist", "LeftAnkle", "RightAnkle"):
             v = np.diff(np.array([p[j].p for p in P]) - X, axis=0)
-            n = np.linalg.norm(v, axis=1)
-            back = [i for i in range(1, len(v)) if not off[i] and dt[i] < 0.1 and n[i] > 0.3 and n[i - 1] > 0.3 and v[i] @ v[i - 1] < -0.55 * n[i] * n[i - 1]]
+            n, least = np.linalg.norm(v, axis=1), 0.5 if "Ankle" in j else 0.3  # quick steps on the spot are steps
+            back = [i for i in range(1, len(v)) if not off[i] and dt[i] < 0.1 and min(n[i], n[i - 1]) > least and v[i] @ v[i - 1] < -0.55 * n[i] * n[i - 1]]
             many = next((i for i in back if sum(1 for k in back if 0 <= ts[k] - ts[i] <= 0.4) >= 3), None)
             if many is not None:
                 out.append((round(float(ts[many]), 2), a.who.id, "twitch", j))

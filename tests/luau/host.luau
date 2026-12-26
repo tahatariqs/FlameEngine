@@ -184,7 +184,7 @@ local function implement()
 			self.positions[i] = v
 			return i
 		end
-		m.AddNormal, m.AddUV = id, id
+		m.AddNormal, m.AddUV, m.AddColor = id, id, id
 		function m.AddTriangle(self, a, b, c)
 			assert(self.positions[a] and self.positions[b] and self.positions[c], "triangle uses an unknown vertex")
 			assert(a ~= b and b ~= c and a ~= c, "degenerate triangle")
@@ -195,6 +195,9 @@ local function implement()
 			assert(#ids == 3)
 		end
 		function m.SetFaceUVs(_, _, ids)
+			assert(#ids == 3)
+		end
+		function m.SetFaceColors(_, _, ids)
 			assert(#ids == 3)
 		end
 		function m.BatchAdd(self, _, data)
@@ -256,7 +259,7 @@ local function implement()
 		if not current.cut then
 			error("this floor cannot be cut")
 		end
-		assert(part.Parent and #cutters > 0, "nothing to cut")
+		assert(#cutters > 0, "nothing to cut") -- the part need not be in the scene
 		table.insert(current.cuts, {
 			part = part,
 			cutter = cutters[1].CFrame,

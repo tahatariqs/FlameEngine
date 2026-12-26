@@ -221,6 +221,19 @@ def tune(shot) -> None:
     shot.nudge, shot.reads = (wide * at[0], high * at[1], 0.3 * at[2]), tried[at]
 
 
+def _passed(shot, who, i: int) -> int:
+    """1, or -1 when the first two have changed places by running past each other since the cut. Two who circle each other have not."""
+    now, was = 1, None
+    for k in range(i + 1):
+        p, q = (shot.frames(a, k)["Waist"].p for a in who[:2])
+        d = (q - p) * (1, 0, 1)
+        d = d / (float(np.linalg.norm(d)) or 1.0)
+        if was is not None and float(d @ was) < 0:
+            now = -now
+        was = d
+    return now
+
+
 def _side(who, yaw, shot) -> int:
     p, q = (shot.frames(b, 0)["Waist"].p for b in who[:2])
     y = math.radians(yaw)
@@ -238,7 +251,7 @@ def settle(shot) -> None:
             shown = [a for a in who if not any(x <= shot.ts[i] + 1e-6 < y for x, y in a.gone)] or who
             if len(who) > 1:
                 p, n = (shot.frames(b, i)["Waist"].p for b in who[:2])
-                d = n - p
+                d = (n - p) * _passed(shot, who, i)  # whoever runs past the other one does not take the camera round with them
                 base = math.degrees(math.atan2(-d[0], -d[2]))
             else:
                 f = who[0].ground(0.0).r @ np.array([0, 0, -1.0])

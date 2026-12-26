@@ -336,7 +336,7 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     A.mood("focus")
     A.mood("grin", 0.3)
     A.mood("shout", 0.64)
-    s.mark("charge", 0.1, who=a.id, power=1.0)
+    s.mark("charge", 0.12, who=a.id, where=(A, f"{hand}-hand", (0, 0, 0)), small=True, power=1.0, seconds=0.56)
     L = Lens(s, A, B)
     L.cam((0, (4.6, 2.2, 5.6), (0.1, 3.0, 0.0), 46, 5), (0.72, (3.7, 2.0, 4.6), (0.1, 3.0, -0.2), 44, 10, "in"))
     s2 = f.shot(0.6, "it lands")
@@ -355,7 +355,6 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     B.mood("wide")
     B.mood("hurt", t)
     A.mood("shout")
-    s2.mark("charge", 0.0, who=a.id, power=1.2, seconds=0.5)  # what he gathered is still there when it lands
     s2.impact(t + 0.045, 1.0)
     s2.slow(t + 0.045, t + 0.10, 0.2)
     L = Lens(s2, A, B)
@@ -380,7 +379,7 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
 
 def crash(f: Fight, b, a, into: str = "floor") -> Shot:
     """How a flight ends. b is the one who flies, and is in the air already in the first picture."""
-    s = f.shot({"wall": 1.75, "floor": 1.6, "feet": 1.5}[into], "crash")
+    s = f.shot({"wall": 1.75, "floor": 1.6, "feet": 1.5}[into], "crash", plain=True)  # flown there since the last picture
     B, A = _pair(f, s, b, a, 26.0, stance=("lying" if into == "floor" else _ready(b), _ready(a)))
     A.hide(0.0)
     if into == "wall":
@@ -1205,8 +1204,8 @@ def last_clash(f: Fight, a, b, seconds: float = 3.0) -> list[Shot]:
     s.shake(dawn + 0.05, 1.2)
     L = Lens(s, A, B)
     L.both(0, -12, -4, 48, -8, fill=0.92)
-    L.both(0.24, -8, -4, 46, -8, fill=1.0)
-    L.both(dawn, 8, 0, 40, 6, "even", size="waist", fill=1.04)
+    L.track(0.24, dawn - 0.2, (-8, 6), (-4, 0), 44, (-8, 5), every=0.12, fill=0.9)  # with them, however far the one drives the other
+    L.both(dawn, 8, 0, 40, 6, "even", size="waist", fill=0.94)
     L.both(dawn + 0.16, 6, -5, 48, 5, "out", fill=0.98)
     L.both(0.3 + seconds, 2, -7, 50, 1, "even", fill=0.92)
     return [s]
@@ -1216,21 +1215,22 @@ def last_clash(f: Fight, a, b, seconds: float = 3.0) -> list[Shot]:
 def finish(f: Fight, a, b) -> list[Shot]:
     if _armed(a) not in EDGES:
         return _knock_out(f, a, b)
-    s = f.shot(0.75, "the last blow")
-    A, B = _pair(f, s, a, b, 9.0, stance=(_ready(a), _ready(b)))
-    t = 0.3
-    if A.weapon:
+    s = f.shot(1.25, "the last blow")
+    A, B = _pair(f, s, a, b, 11.0, stance=(_ready(a), _ready(b)))
+    t = 0.66
+    if A.weapon:  # low, a breath, and past them on the far side, so that everybody sees the edge come out on this one
+        A.keys([(0.0, "stop", {"y": -0.2}), (0.24, "stop", {"y": -0.75, "lean": 30, "bend": 10})], back=0.3, start=0.0)
         A.slash(t, "across", power=1.8, step=False)
     else:
         A.lunge(t, _near(A, B), power=1.8)
-    A.go(t - 0.16, 0.26, 17.0, 1.3, ease="smooth")
+    A.go(t - 0.34, 0.62, 19.0, 2.5 * Lens(s, A, B).toward(A), ease="smooth")
     A.mood("shout")
     B.mood("shout")
     s.mark("hit", t, who=a.id, on=b.id, spot="chest", power=2.0, way="cut" if A.weapon else "straight")
     s.impact(t, 1.3)
     s.slow(t - 0.03, t + 0.06, 0.16)
     L = Lens(s, A, B)
-    L.track(0, 0.75, (-10, 12), (-4, 0), 46, (8, 3), every=0.1, fill=0.94)
+    L.track(0, 1.25, (-14, 16), (-3, 1), 46, (8, 2), every=0.12, fill=0.86)
     s2 = f.shot(3.1, "silence")
     if s2.sun(0.0) < 0.9:  # out of the tunnel at the moment the cut opens
         s2.day((1.02, s2.sun(0.0)), (1.2, 1.0))
@@ -1253,7 +1253,7 @@ def finish(f: Fight, a, b) -> list[Shot]:
         B.wield(None, 1.5)
         s2.thing(w, [(1.5, _spot(h + away * 1.5 - L.along * 0.8, 2.4), (-10, 20, 0)), (1.66, _spot(h + away * 1.7 - L.along * 1.0, 1.7), (20, 34, 0)), (1.8, _spot(h + away * 1.9 - L.along * 1.2, 0.2), (4, 44, 0)), (1.9, _spot(h + away * 2.0 - L.along * 1.3, 0.55), (-12, 50, 0)), (2.02, _spot(h + away * 2.1 - L.along * 1.4, 0.16), (0, 55, 0))], weapon=w, stays=True, out_of=B)
     A.mood("focus")
-    A.mood("calm", 1.4)
+    A.mood("weary", 1.4)
     B.mood("wide")
     B.mood("hurt", 1.05 if not apart else 1.12)
     B.mood("closed", 1.7 if not apart else 1.95)
@@ -1316,7 +1316,7 @@ def _knock_out(f: Fight, a, b) -> list[Shot]:
     B.tremble(0.1, 0.9, 0.8)
     B.die(1.45, way="knees", seconds=1.4)
     A.mood("focus")
-    A.mood("calm", 1.5)
+    A.mood("weary", 1.5)
     B.mood("pain")
     B.mood("weary", 0.9)
     B.mood("closed", 1.6)

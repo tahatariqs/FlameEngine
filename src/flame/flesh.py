@@ -183,19 +183,31 @@ def tube(points, thick, name: str = "gut", around: int = 9, repeat: float = 1.6)
     return _loose(np.concatenate(V), np.concatenate(UV), T, name)
 
 
-def coils(outline, up: bool = True, seed: int = 1, thick: float = 0.12) -> list[Loose]:
+def coils(outline, up: bool = True, seed: int = 1, thick: float = 0.12, along: int = 60, around: int = 9) -> list[Loose]:
     """The gut in the hollow of a body: loops that lie over each other and swell a little out of it."""
     O, rng = np.asarray(outline, float), np.random.default_rng(seed)
     mid, half = (O.max(0) + O.min(0)) / 2, (O.max(0) - O.min(0)) / 2
     w, z = half[0] * 0.60, half[1] * 0.34
     out = []
     for layer, (high, turns, off) in enumerate(((-0.16, 3.5, 0.0), (0.02, 2.5, 0.9))):
-        t = np.linspace(0, 1, 60)
+        t = np.linspace(0, 1, along)
         x = np.cos(t * math.pi * 2 * turns + off) * w * (0.86 - 0.10 * layer) * (0.8 + 0.2 * np.sin(t * 9 + seed))
         y = high + 0.055 * np.sin(t * 31 + layer * 2 + seed) + 0.04 * rng.random()
         v = mid[1] - half[1] * 0.18 + (t - 0.5) * 2 * z + 0.05 * np.sin(t * 17 + off)
-        out.append(tube(np.stack([mid[0] + x, y if up else -y, v], 1), thick * (1 - 0.1 * layer)))
+        out.append(tube(np.stack([mid[0] + x, y if up else -y, v], 1), thick * (1 - 0.1 * layer), around=around))
     return out
+
+
+def plain(mesh) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The same mesh for a game that has no pictures: (corners, triangles, the colour of each corner, 0 to 1). Every corner is there once."""
+    X, uv = np.asarray(mesh[0], float), np.asarray(mesh.uv, float)
+    im = picture(mesh.picture)
+    h, w = im.shape[:2]
+    y, x = np.floor(uv[:, 1] * (h - 1)).astype(int) % h, np.floor(uv[:, 0] * (w - 1)).astype(int) % w
+    _, first, back = np.unique(np.round(X, 4), axis=0, return_index=True, return_inverse=True)
+    T = np.asarray(back).ravel()[np.asarray(mesh[2], int)].reshape(-1, 3)
+    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+    return X[first], T, np.clip(im[y[first], x[first], :3], 0, 1)
 
 
 def lump(seed: int, size: float) -> Loose:

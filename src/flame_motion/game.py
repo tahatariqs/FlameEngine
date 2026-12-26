@@ -18,7 +18,7 @@ from flame.core import Diagnostic, FlameError
 from flame.motion import PART, R15
 from flame.xform import CF, euler_of, euler_yxz, look_at
 
-from . import cuts, kept, solid
+from . import cuts, kept, solid, split
 from .camera import blind, buried
 from .fight import SPOTS, Act, Fight, Shot
 from .kit import WEAPONS
@@ -55,10 +55,19 @@ def piece(f: Fight, s: Shot) -> dict:
         out["who"][id] = {"poses": poses, "road": road, "held": [(round(t, 5), w, round(k, 3)) for t, (w, k) in zip(s.ts, held)]}
         out["problems"] += [(id, tuple(p)) for p in a.problems]
         out["short"] += [(id, q["chain"], round(q["at"], 3), round(q["miss"], 2)) for q in a.touches if q.get("miss", 0) > 0.45 and q["weight"] > 0.9]
+    n = f.shots.index(s)
+    out["cuts"] = {id: {**split.for_game(a.who.cut), "time": round(a.who.cut["at"], 5)} for id, a in s.acts.items() if f.blood and a.halves and a.who.cut and a.who.cut["shot"] == n}
     out["lines"] = [_line(s, q) for q in s.lines]
     out["things"] = [_thing(q) for q in s.things if not any(q is w for _, w in f.wreck)]  # what broke in an earlier shot is laid down once for the whole fight, see `_wreck`
     out["days"] = [(round(t, 4), round(s.sun(t), 3)) for t in sorted({0.0, s.seconds, *(min(max(k[0], 0.0), s.seconds) for k in s.days)})] if s.days or s.sun(0.0) != 1 else []
     return out
+
+
+def _set(cut: dict, to) -> dict:
+    """How somebody was cut in two, on another clock: the roads count from the moment itself until here, and from the start of the film once `to` has put them there."""
+    t = cut["time"]
+    roads = {S: [(to(k[0] if "clock" in cut else t + k[0]), *k[1:]) for k in rows] for S, rows in cut["roads"].items()}
+    return {**cut, "time": to(t), "roads": roads, "clock": "shot"}
 
 
 def _slowed(s: Shot, p: dict) -> dict:
@@ -71,6 +80,7 @@ def _slowed(s: Shot, p: dict) -> dict:
         w |= {k: first(w[k]) for k in ("poses", "road", "held")}
     p |= {"camera": first(p["camera"]), "lights": first(p["lights"]), "days": first(p["days"]), "shakes": [(o(t), k, n) for t, k, n in p["shakes"]], "things": [{**q, "keys": first(q["keys"])} for q in p["things"]],
           "lines": [{**q, **{k: o(q[k]) for k in ("from", "until", "since", "cut", "fire") if q[k] is not None}} for q in p["lines"]]}
+    p["cuts"] = {id: _set(c, o) for id, c in p["cuts"].items()}
     p["moments"] = [{**m, **{k: o(m[k]) for k in ("t", "until", "peak") if k in m}, **({"path": first(m["path"])} if "path" in m else {})} for m in p["moments"]]
     return p
 
@@ -210,7 +220,8 @@ def clip_of(f: Fight, who: str, P: list[dict]) -> dict:
         w = p["who"].get(who)
         for t, pose in w["poses"] if w else [(0.0, {j: ([0, 0, 0], [0, 0, 0]) for j in R15})]:
             keys.append((_due(s.start + t), pose))
-    return {"id": f"{f.id}-{who}", "title": f"{f.title}: {who}", "rig": "r15", "durationSeconds": round(f.seconds, 4),
+    cut = next((_set(p["cuts"][who], lambda t, s=s: round(s.start + t - EARLY, 4)) for s, p in zip(f.shots, P) if who in p.get("cuts", ())), None)
+    return {**({"cut": {k: v for k, v in cut.items() if k != "clock"}} if cut else {}), "id": f"{f.id}-{who}", "title": f"{f.title}: {who}", "rig": "r15", "durationSeconds": round(f.seconds, 4),
             "keys": [{"t": t, "ease": "constant", "pose": {j: {"rot": e, "move": m} if any(m) else e for j, (e, m) in pose.items()}} for t, pose in _late(keys)]}
 
 
@@ -270,6 +281,7 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
         for k, out in enumerate(cam):
             rows = [[_due(s.start + (s.length - STEP if j == len(p["camera"]) - 1 else t)), row[k], "linear"] for j, (t, *row) in enumerate(p["camera"])]
             rows[-1][2] = "constant"
+            rows = _late(rows)
             out += [r for j, r in enumerate(rows) if j in (0, len(rows) - 1) or not rows[j - 1][1] == r[1] == rows[j + 1][1]]
         if p["shakes"]:
             shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.length - 0.002)] + [[round(s.start + s.length - 0.001, 4), 0, "constant"]]
@@ -421,7 +433,7 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
             say("too-far", f"At {at:g} s the {limb} of {who} stays {miss:g} studs short of what it reaches for.", "Stand them closer, or let one of them step in first.")
         for a, b, deep, at in p["through"]:
             say("goes-through", f"At {at:g} s {_limb(a)} is {deep:g} studs deep in {_limb(b)}.", "Give it another way (another block, hand or side), or more room between them.", big=deep > 0.6)
-        for at, who, code, what in p["jerks"]:
+        for at, who, code, what in p.get("jerks", ()):
             if code == "twitch":
                 say(code, f"{who}: the {_limb(what).strip()} flickers there and back from {at:g} s on.", "Two blocks pull at it: end one before the other begins, or give s.on = 24 to a fast stretch.", big=True)
             else:

@@ -2,7 +2,7 @@
 
 `B.split(0.98, by=A)` cuts somebody in two exactly where the blade of A goes through at that moment: one straight cut through everything in its way, the clothes, the chest and both
 arms. A thin red line runs round all of it, then the upper half slides off along the cut, what was cut off the arms drops, the lower half goes down on its knees and over. Inside there is
-flesh, a hollow with gut in it, a backbone (flame.flesh); Flame FX lets the blood pour out and run together on the ground. In the game an avatar comes apart at the joint it has there.
+flesh, a hollow with gut in it, a backbone (flame.flesh); Flame FX lets the blood pour out and run together on the ground. The game does the same with the character that plays it (`for_game`).
 Every hit with an edge (`way="cut"` or "thrust") leaves a gash that stays to the end of the fight. `f.blood = False` leaves all of it out."""
 from __future__ import annotations
 
@@ -420,6 +420,41 @@ def wounds(K: dict, seconds: float = 4.0) -> list[dict]:
                 rows.append((M.at(F.p), M.r @ F.r[:, 1] * (1 if up else -1)))
             out.append({"t": [float(x) for x in ts], "p": [_l(p) for p, _ in rows], "n": [_l(v) for _, v in rows], "half": _l(half), "way": _l(hill * (0.8 if body else 0.4)), "spurt": (0.75 if up else 0.55) if body else 0.22, "pour": (0.9 if up else 1.1) if body else 0.35, **({"lid": 0.45} if body else {})})
     return out
+
+
+def for_game(K: dict, end: float = 1.6) -> dict:
+    """What the game needs to take a character apart where the blade went (runtime: Motion/Cut.luau): which parts are divided and by which plane, seen from the part;
+    what has come off whole; the road of what was cut off the arms, seen from the middle of the fight, in seconds since they came apart; the flesh on both sides."""
+    from flame.motion import PART as name
+    from flame.xform import quaternion
+    P = K["P"]
+
+    def q4(f):
+        w, x, y, z = quaternion(np.asarray(f.r))
+        return [round(float(v), 4) + 0.0 for v in (*f.p, x, y, z, w)]
+
+    parts, faces, roads = [], [], {}
+
+    def one(joint, c, n, road, at):
+        parts.append({"part": name[joint], "size": _l(SIZES[joint]), "c": _l(c), "n": _l(n), "at": q4(at), **({"road": road} if road else {})})
+
+    one("Waist", *K["plane"], None, P["Root"].inverse() * P["Waist"])
+    for S, w in K["arms"].items():
+        for j in w["rest"]:
+            if j == w["joint"]:
+                one(j, w["at"], w["n"], S, P[j])
+            else:
+                parts.append({"part": name[j], "size": _l(SIZES[j]), "road": S, "at": q4(P[j])})
+        roads[S] = [[round(float(x), 3), *q4(state(K, float(x))["loose"][S])] for x in np.linspace(0, end, 25)]
+    for face in K["faces"]:
+        j, body = face["joint"], face["joint"] == "Waist"
+        O = np.asarray(face["outline"], float)
+        for up in (True, False):
+            for mesh in (flesh.face(O, "body" if body else "limb", up, 1, *((36, 9) if body else (18, 5))), *(flesh.coils(O, up, 3, 0.115, 44, 5)[: 2 if up else 1] if body else ())):
+                V, T, tint = flesh.plain(mesh)
+                mid, tint = (V.max(0) + V.min(0)) / 2, np.round(tint * 255).astype(int)
+                faces.append({"part": name[j], "up": up, "at": q4(face["frame"] * CF(mid)), "v": [x for p, c in zip(np.round(V - mid, 3).tolist(), tint.tolist()) for x in (*p, *c)], "t": (T + 1).ravel().tolist()})
+    return {"from": "root", "hips": _l(SIZES["Root"]), "parts": parts, "roads": roads, "faces": faces}
 
 
 def _l(v) -> list[float]:

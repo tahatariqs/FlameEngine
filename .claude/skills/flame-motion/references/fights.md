@@ -23,6 +23,8 @@ f.save()
 
 Never build a fight from bare boxes and single punches when a sentence like this comes: it costs hours and looks poorer. Start from the finished one and make it theirs.
 
+A film holds at most two minutes. A longer fight is made in reels of 60 to 100 s, each a script of its own (`Fight("boss-1")`, `Fight("boss-2")`) with the same fighters and the same place, each beginning where the last one ended: the same weapons in the hands, the same spots. In the game play the next reel when the last one has finished.
+
 ## Make it theirs
 
 1. **Read their words again.** Is everybody they named there, with the weapon, the power, the colours, the place? Change `wear`, `weapon`, `element`, `color`, `accent`, `f.place(...)`. `flame motion blocks wear places` lists clothes and places.

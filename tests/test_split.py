@@ -1,9 +1,14 @@
 """Somebody cut in two, wounds that stay, and bodies that do nothing no body can do."""
+import json
+import subprocess
+
 import numpy as np
 import pytest
+from conftest import ROOT, Flame, need
 
-from flame.motion import SIZES
-from flame_motion import Fight
+from flame import tools
+from flame.motion import PART, SIZES
+from flame_motion import Fight, split
 
 
 def _duel(blood=True):
@@ -130,7 +135,7 @@ def test_the_fire_leaves_nobody_behind():
     f = Fight("gone", on=24)
     a, b = f.fighter("red"), f.fighter("blue")
     s = f.shot(2.0, "ashes")
-    A, B = s.put(a, (0, 0), 0), s.put(b, (0, 7), 180)
+    _, B = s.put(a, (0, 0), 0), s.put(b, (0, 7), 180)
     B.ashes(0.4, seconds=1.0)
     f.solve()
     from flame_motion.look import scene_shapes
@@ -151,3 +156,28 @@ def test_a_seat_on_somebody_does_not_press_them_through_the_floor():
     s.solve()
     B = s.acts["blue"]
     assert min(_low(s.frames(B, i), ("Neck", "Waist", "Root")) for i in range(len(s.ts))) > -0.3
+
+
+@need("lune")
+def test_the_game_takes_them_apart_at_the_same_place(tmp_path):
+    """The character in the simulated game is divided where the blade went, and its pieces lie where those of the film do."""
+    from flame_motion import fight
+    flame = Flame(tmp_path / "game")
+    flame("init")
+    (flame.root / "moves/two-halves").mkdir(parents=True)
+    (flame.root / "moves/two-halves/move.py").write_text('from flame_motion import Fight\nf = Fight("two-halves", on=24, stage="dusk")\na, b = f.fighter("red", weapon="katana"), f.fighter("blue", weapon="katana")\nf.finish(a, b)\nf.save()\n')
+    flame("motion", "make", "two-halves", "--no-film")
+    flame("build", "two-halves")
+    f = fight.load(flame.root / "moves/two-halves/move.py")
+    k = next(k for k, s in enumerate(f.shots) if s.solve() or f.fighters["blue"].cut)
+    s, K = f.shots[k], f.fighters["blue"].cut
+    t = K["at"] + 0.9
+    i = s.drawing(t)
+    q = split.state(K, s.ts[i] - K["at"])
+    want = {"id": "two-halves", "who": "blue", "fighters": ["red", "blue"], "cut": s.start + s.to_film(K["at"]), "t": s.start + s.to_film(s.ts[i]) + 0.004, "names": {j: PART[j] for j in SIZES}, "sizes": {PART[j]: list(map(float, v)) for j, v in SIZES.items()},
+            "up": list((q["up"] * q["P"]["Waist"]).p), "down": list((q["down"] * q["P"]["Waist"]).p), "loose": {S: {PART[j]: list((q["loose"][S] * K["P"][j]).p) for j in w["rest"]} for S, w in K["arms"].items()}}
+    (tmp_path / "g.json").write_text(json.dumps(want))
+    p = subprocess.run([str(tools.find("lune")), "run", "tests/luau/run.luau", "cut", "runtime/roblox/Flame", str(flame.root / "build"), str(tmp_path / "g.json")], cwd=ROOT, capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0, p.stderr[-1500:]
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    assert r["checks"] > 20 and not r["failures"], r["failures"][:8]

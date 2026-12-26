@@ -206,6 +206,15 @@ def clips(shot, least: float = 0.0) -> list[tuple]:
     return out
 
 
+def deepest(shot, i: int, W) -> float:
+    """How deep the worst thing is in another one at one drawing."""
+    s = Scene(shot, i, W)
+    if not len(s.who):
+        return 0.0
+    I, K, S = _pairs(s.who, s.what)
+    return max(0.0, float(np.max(depth(s.C[I], s.R[I], s.H[I], s.C[K], s.R[K], s.H[K]) - S, initial=0.0)))
+
+
 # --- apart -----------------------------------------------------------------------------------------------------------------------
 # One drawing after the other: which small turns of the joints get everything out of everything, with the hands, the feet and the blades as
 # close to their places as they can be. Gauss-Newton with all differences worked out at once.

@@ -944,9 +944,8 @@ def load(script: Path) -> "Fight":
         f = MADE[-1]
     finally:
         MADE.clear()
-    if f is not None and f.shots:
-        cars.park(f.shots[-1])
-        cuts.join(f)
+    if f is not None:
+        f._whole()
     if f is None:
         raise FlameError(f"{script.name} makes no Fight.", "no-fight", str(script), 'Start it with f = Fight("id") and end it with f.save().')
     return f
@@ -974,7 +973,7 @@ class Fight:
         self.gone: set[str] = set()  # tagged parts that are broken for good
         self.strung: list[dict] = []  # threads that hang in the place from a shot on, see `hang`
         self.embers: bool | str = False  # they burn: True, or who set them on fire
-        self.cars: dict = {}
+        self.loaded, self.cars = False, {}
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.blood = True  # wounds, blood and dark red cut faces; False for a game that must stay without them
@@ -1116,7 +1115,18 @@ class Fight:
         if MADE or self.again:  # only read
             return Path()
         from . import work
+        self._whole()
         return work.save_fight(self)
+
+    def _whole(self) -> None:
+        """What is done once, when the script has said everything: the cars stand where they were left, and the short shots between its shots are put in. The programs
+        that draw it, those that write it for the game and the one that runs the script must all have the same shots."""
+        if self.loaded:
+            return
+        self.loaded = True  # out of a script of its own: what is worked out for it may be kept
+        if self.shots:
+            cars.park(self.shots[-1])
+            cuts.join(self)
 
 
 def _tint(color: str, k: float) -> str:

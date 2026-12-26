@@ -416,6 +416,12 @@ def _rift(s, m, c):
 
 
 def _charge(s, m, c):
+    if m.get("small"):  # in one hand: drawn in from all sides, and the hand is the brightest thing there is
+        e, T, p = _of(s, m), m.get("seconds", 0.6), m["power"]
+        s.pull(m["t"], T, m["at"], 5.0 + p, 26 * p, e.pal.hot)
+        s.glow(m["t"], T, m["at"], 2.6 * p, e.pal.hot, 1.6)
+        s.light(m["t"], T, m["at"], 2.6 * p, 12, e.pal.main)
+        return
     at = (m["at"][0], m.get("floor", 0.0) + 3.0, m["at"][2])
     _of(s, m).charge(m["t"], m.get("seconds", 1.0), at, m["power"], 3.6, 7.0)
 

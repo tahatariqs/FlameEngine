@@ -217,9 +217,10 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
     color = next((COLOR[w] for w in re.findall(r"[a-z]+", t) if w in COLOR), None)
     two, small = has(r"chas\w+|rac(?:e|es|ing)|police|cops?|two cars|2 cars|versus|vs|escap\w+|getaway"), has(r"simple|small|short|just|quick|basic")
     day = "" if not has(r"day|daylight|sunny|noon|morning|sun") else ", day=True"
-    out = [f'\n# where: a city street of 420 studs; day=True is noon\nf.place("street"{day})\n\n# the cars: kind = sport, van, pickup; they stand where `at` = (right, forward) says until s.drive sends them off\nhero = f.car("hero", kind="{kind}", at=(-4, -60)' + (f', color="{color}"' if color else "") + ")"]
+    out = [f'\n# where: a city street of 420 studs; day=True is noon\nf.place("street"{day})\n\n# the cars: kind = sport, police, van, pickup; they stand where `at` = (right, forward) says until s.drive sends them off\nhero = f.car("hero", kind="{kind}", at=(-4, -60)' + (f', color="{color}"' if color else "") + ")"]
     if two:
-        out.append(f'rival = f.car("rival", kind="{"sport" if kind != "sport" else "pickup"}", at=(4, -84), color="{"#22242C" if color != "#22242C" else "#C4202E"}")')
+        cops = has(r"police|cops?|sheriff|escap\w+|getaway")
+        out.append('rival = f.car("rival", kind="police", at=(4, -84))' if cops else f'rival = f.car("rival", kind="{"sport" if kind != "sport" else "pickup"}", at=(4, -84), color="{"#22242C" if color != "#22242C" else "#C4202E"}")')
     z = -60
     def shot(seconds, name, *lines):
         out.append(f'\ns = f.shot({seconds}, "{name}", on=0)\n' + "\n".join(lines))

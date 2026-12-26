@@ -3,6 +3,7 @@
 local Bindings = require(script.Parent.Parent.Core.Bindings)
 local Choreo = require(script.Parent.Parent.Core.Choreo)
 local Curve = require(script.Parent.Parent.Core.Curve)
+local Cut = require(script.Parent.Cut)
 local Rig = require(script.Parent.Rig)
 local Spring = require(script.Parent.Spring)
 
@@ -126,7 +127,11 @@ function Layers.pose(cast: any, layer: any, live: any)
 			mask[name] = true
 		end
 	end
+	local apart = clip.cut and Cut.start(cast, clip.cut, d.model, live.scope)
 	return join(d, live, function(pose, weights, t)
+		if apart then
+			apart(t)
+		end
 		t = Choreo.own(layer, t)
 		local at = (t - layer.start) * layer.rate
 		if not clip.loop then

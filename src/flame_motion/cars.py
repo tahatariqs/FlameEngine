@@ -121,8 +121,15 @@ def _pickup(c: str, accent: str) -> list:
     return out
 
 
+def _police(c: str, accent: str) -> list:
+    """The same car in two colours, with a bar of lamps on its roof."""
+    out = [q for q in _sport(c, accent) if q[3] != accent and q[2][2] > -7.2 or q[2][1] < 3.5 and q[3] != accent]  # no stripes and no wing
+    out += _both("Block", (0.08, 1.3, 3.7), (3.54, 2.15, -0.7), accent) + [part("Block", (5.4, 0.12, 3.0), (0, 4.78, -2.2), accent), part("Block", (4.6, 0.2, 0.9), (0, 4.95, -1.9), DARK, made="metal")]
+    return out + [part("Block", (1.9, 0.42, 0.8), (-1.2, 5.2, -1.9), "#FF2338", glow=3.0), part("Block", (1.9, 0.42, 0.8), (1.2, 5.2, -1.9), "#2A5BFF", glow=3.0), part("Block", (0.4, 0.42, 0.8), (0, 5.2, -1.9), "#F2F2F2", glow=1.4)]
+
+
 KINDS = {  # name: (what draws it, half the way between the axles, how far out the wheels stand, radius, width of a wheel, how soft its springs are, colour, accent)
-    "sport": (_sport, 4.75, 3.0, 1.36, 1.05, 1.0, "#C4202E", "#F2F2F2"), "van": (_van, 4.9, 3.05, 1.45, 1.0, 1.7, "#E8E6DF", "#2C6FB5"), "pickup": (_pickup, 5.2, 3.15, 1.75, 1.2, 1.45, "#2F5C46", "#D9A92E")}
+    "sport": (_sport, 4.75, 3.0, 1.36, 1.05, 1.0, "#C4202E", "#F2F2F2"), "police": (_police, 4.75, 3.0, 1.36, 1.05, 1.05, "#1C2028", "#EDEFF2"), "van": (_van, 4.9, 3.05, 1.45, 1.0, 1.7, "#E8E6DF", "#2C6FB5"), "pickup": (_pickup, 5.2, 3.15, 1.75, 1.2, 1.45, "#2F5C46", "#D9A92E")}
 
 
 class Car:
@@ -538,7 +545,7 @@ def chase(self, car: Car, view: str = "behind", at: float = 0.0, until: float | 
 
 
 def car(self, id: str = "car", kind: str = "sport", at=(0.0, 0.0), yaw: float = 0.0, color: str | None = None, accent: str | None = None) -> Car:
-    """A car in the scene, at a place (right, forward), its nose `yaw` degrees to the left of forward: kind = sport, van, pickup. It stands there in every shot until
+    """A car in the scene, at a place (right, forward), its nose `yaw` degrees to the left of forward: kind = sport, police, van, pickup. It stands there in every shot until
     `s.drive(car, ...)` sends it off, and stays where that ends. The camera: `s.chase(car, "low")`."""
     c = Car(self, id, kind, at, yaw, color, accent)
     self.cars[id] = c

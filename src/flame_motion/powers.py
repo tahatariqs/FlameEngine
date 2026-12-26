@@ -159,7 +159,7 @@ def weave(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     quiet = {"y": -0.1, "lean": 6, "bend": 12, "l_raise": 12, "r_raise": 14, "l_out": 14, "r_out": 14, "l_elbow": 18, "r_elbow": 20}
     cross = {"y": -0.7, "lean": 20, "bend": 20, "nod": -12, "l_raise": 40, "r_raise": 46, "l_out": -30, "r_out": -34, "l_roll": 50, "r_roll": 50, "l_elbow": 40, "r_elbow": 34}
     s = f.shot(1.5, "looks up")
-    A, B = _pair(f, s, a, b, 46.0, stance=("loose", _ready(b)))
+    A, B = _pair(f, s, a, b, 13.0, stance=("loose", _ready(b)))
     B.hide(0.0)
     L = Lens(s, A, B)
     for x, u, v, z in ((-1, 9, 3, -7), (-1, 5, 11, -10), (-1, 2, 7, -5), (1, 10, 6, -9)):  # hers is the place: some hang there already
@@ -173,7 +173,7 @@ def weave(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     s.light((0, 1.25), (1.5, 1.25))
     s.film(0, "waist", angle=24 * -L.k, high=-10, fov=33, roll=-6 * L.k, fill=0.95).film(0.95, "close", high=-7, fov=29, roll=-8 * L.k, fill=1.02).film(1.24, "waist", high=-4, fov=36, roll=5 * L.k, fill=0.95, how="in").film(1.5, "waist", high=-4, fov=35, roll=6 * L.k, fill=1.0)
     s2 = f.shot(2.1, "threads")
-    A, B = _pair(f, s2, a, b, 13.0, stance=("loose", _ready(b)))
+    A, B = s2.put(a), s2.put(b)
     L = Lens(s2, A, B)
     wide = {"y": 0.0, "lean": -8, "bend": -16, "nod": -10, "l_raise": 40, "r_raise": 40, "l_out": 96, "r_out": 96, "l_roll": 0, "r_roll": 0, "l_elbow": 14, "r_elbow": 14}
     A.keys([(0.0, "stop", {**cross, "y": -0.9, "lean": 26}), (0.16, "snap", wide), (0.62, "stop", {**wide, "bend": -18}), (1.30, "stop", {**wide, "y": 7.6, "l_out": 102, "r_out": 102, "bend": -10, "nod": 6}), (2.1, "stop", {**wide, "y": 9.0, "l_out": 98, "r_out": 98, "bend": -8, "nod": 12})], back=None, start=0.0)
@@ -550,7 +550,7 @@ def snare(f: Fight, a, b, color: str | None = None) -> list[Shot]:
 @beat("the fire runs along the threads to the one who holds them, everything goes up at once, the weaver is thrown through the air and hits the ground, and the other one comes turning out of the flames. a comes through, b weaves")
 def burst_free(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     color = color or _color(f, b)
-    s = f.shot(1.7, "everything burns")
+    s = f.shot(1.95, "everything burns")
     B, A = _pair(f, s, b, a, 26.0, stance=("loose", None))
     A.hide(0.0)
     L = Lens(s, B, A)
@@ -722,7 +722,8 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     A.firm.append((0.40, 5.5))
     A.keys([(0.47, "hit", {**flat, "lean": 24, "turn": -6, "twist": -20, **w(60)}), (0.55, "flow", {**flat, "turn": 0, "twist": 6, **w(-10)}), (0.64, "hit", {**flat, **w(-92)}), (0.80, "flow", {**flat, **w(-112)}), (1.6, "stop", {**flat, "y": -1.6, "lean": 30, **w(-114)}), (up - 0.35, "stop", {**flat, "y": -1.55, "lean": 29, **w(-113)}),
             (up + 0.75, "flow", {**flat, "y": -0.6, "lean": 12, "bend": 8, "turn": 6, "twist": 8, "nod": 8, "l_raise": 0, "l_out": 20, **({"w_angle": -80, "w_high": -0.5, "w_reach": 1.2} if A.weapon else {"r_raise": 6, "r_out": 16})}), (5.5, "stop", {**flat, "y": -0.35, "lean": 8, "bend": 12, "turn": 0, "twist": 0, "nod": 22, "l_raise": 4, "l_out": 14, "l_elbow": 16, **({"w_hold": 1, "w_plane": 60, "w_angle": -74, "w_lag": 34, "w_high": -0.6, "w_reach": 1.3} if A.weapon else {"r_raise": 4, "r_out": 14, "r_elbow": 16})})], back=None)
-    A.go(0.40, 0.34, 11.0, right=3.0 * out, ease="even")
+    A.go(0.34, 0.20, 0.0, right=3.0 * out, ease="smooth")  # beside her before he is level with her, or their bodies push each other away
+    A.go(0.40, 0.34, 11.0, ease="even")
     A.go(0.74, 0.25, 1.4, right=-1.0 * out, ease="out")
     for side, t, x, z, lift in (("left", 0.42, -0.6, 1.4, 0.4), ("right", 0.56, 0.6, 1.4, 0.4), ("left", 0.70, -0.7, 2.0, 0.3), ("right", 0.80, 0.8, -1.8, 0.1)):
         A.foot(side, t, 0.14, f.spot(x, z), lift)

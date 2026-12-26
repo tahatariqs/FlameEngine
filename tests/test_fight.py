@@ -143,7 +143,7 @@ def test_a_wall_that_is_not_there_and_a_camera_that_looks_away(duel):
     s.cam((0, (0, 3, -6), (0, 3, -20), 50))
     s.solve()
     P = game.piece(f, s) | {"outside": game._outside(f, s, moments(s))}
-    found = {d.code: d for d in game.check(type("F", (), {"shots": [s], "id": "duel"})(), [P])}
+    found = {d.code: d for d in game.check(type("F", (), {"shots": [s], "id": "duel", "script": f.script, "loaded": False})(), [P])}
     assert "none" in found["no-wall"].message and "blue hit" in found["out-of-picture"].message
     assert not [m for m in moments(s) if m["kind"] == "wall"]
 
@@ -188,7 +188,8 @@ def test_a_fight_sounds_as_hard_as_it_is():
         s.fight(list(ms))
         return s.d["layers"]
     hit = lambda t, p, **k: {"kind": "hit", "t": t, "power": p, "at": [0, 3, 0], "made": "wood", **k}
-    loud = lambda L: max(l.get("gain", l.get("db", 0)) for l in L)
+    top = lambda g: max(k[1] for k in g) if isinstance(g, list) else g  # one that swells has a line of its own
+    loud = lambda L: max(top(l.get("gain", l.get("db", 0))) for l in L)
     assert layers(hit(1, 1.6)) and loud(layers(hit(1, 1.8))) > loud(layers(hit(1, 0.6)))
     assert loud(layers(hit(1, 1.2, far=60))) < loud(layers(hit(1, 1.2, far=5)))
     two = layers(hit(1, 1.2), hit(2, 1.2))
@@ -212,7 +213,7 @@ def test_make_says_what_it_wrote(duel):
     parts = [i for i in ET.parse(duel.root / "build/motion/duel/set.rbxmx").iter("Item") if i.get("class") == "Part"]
     assert len(parts) == 4  # the root and three blocks
     duel("motion", "look", "duel", "--shot", "1", "--side")
-    assert (duel.root / "build/motion/duel/duel-look.jpg").is_file()
+    assert [*(duel.root / "build/motion/duel").glob("duel-look*.jpg")]
     duel("motion", "export", "duel", ok=False)
 
 
@@ -251,6 +252,25 @@ def test_a_script_makes_the_same_fight_run_by_itself(duel, tmp_path):
     p = subprocess.run([sys.executable, "moves/duel/move.py"], cwd=duel.root, env=env, capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stderr[-800:]
     assert json.loads((duel.root / "effects/duel/effect.json").read_text()) == duel.effect
+
+
+def test_the_file_for_the_game_has_the_short_shots_between_the_shots_too(demo):
+    """The script that is run, the programs that work on its shots and the film must all count the same shots."""
+    d = demo.root / "moves/apart"
+    d.mkdir(parents=True)
+    (d / "move.py").write_text('''from flame_motion import Fight
+f = Fight("apart", on=24)
+a, b = f.fighter("one"), f.fighter("two")
+f.leap(a, b)
+f.launch(a, b)
+f.save()
+''')
+    made = demo("motion", "make", "apart", "--no-film")["moves"]["apart"]
+    f = fight.load(d / "move.py")
+    assert any(s.link for s in f.shots) and [s["name"] for s in made["shots"]] == [s.name for s in f.shots]
+    assert read_json(demo.root / "effects/apart/effect.json")["durationSeconds"] == pytest.approx(f.seconds, abs=0.01)
+    (d / "move.py").write_text((d / "move.py").read_text().replace("f.save()", "f.shot(125).put(a, (0, 0), 0)\nf.save()"))
+    assert "reels" in json.dumps(demo("motion", "make", "apart", "--no-film", ok=False))
 
 
 def test_a_fight_that_cannot_work_says_so(demo):

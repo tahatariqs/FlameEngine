@@ -469,7 +469,10 @@ def _compartment(f, x: int, z: float, wall: str, wood: str, brass: str, lamp: st
     w, h = 4.7, 7.9
     f.box((x * 8.3, h / 2, z), (0.3, h, w), _shade(wood, 1.1), made="wood", tag=tag)
     _put(f, frame(3.4, 3.4, 0.26, 0.2), (x * 8.14, 5.5, z), 1.0, brass, "metal", turn=(0, face, 0), tag=tag)
-    _put(f, "Block", (x * 8.12, 5.5, z), (0.05, 3.0, 3.0), lamp, glow=1.0, tag=tag)
+    _put(f, "Block", (x * 8.16, 5.5, z), (0.05, 3.0, 3.0), "#5A3A22", "glass", glow=0.25, tag=tag)  # dull glass, a drawn curtain behind it, two bars
+    _put(f, curtain(3.0, 4.2, -1.0, 7, 1, 2), (x * 8.13, 7.0, z), 1.0, "#8A4A34", "cloth", turn=(0, face, 0), tag=tag)
+    for size in ((0.12, 3.1, 0.12), (0.12, 0.12, 3.1)):
+        _put(f, "Bevel", (x * 8.06, 5.5, z), size, brass, "metal", tag=tag)
     _put(f, frame(3.4, 2.5, 0.26, 0.2), (x * 8.14, 2.0, z), 1.0, trim, "wood", turn=(0, face, 0), tag=tag)
     _put(f, "Ball", (x * 7.9, 3.7, z - 1.95), (0.34, 0.34, 0.34), brass, "metal", tag=tag)
 

@@ -200,6 +200,8 @@ def make(a):
             continue
         r.data["moves"][i] = d
         r.outputs += [rel(Path(d[k])) for k in ("film", "picture") if k in d]
+        if "film" in d:
+            r.text.append(f"The film to hand over: {rel(Path(d['film']))}" + (", with its sound" if "silent" in d else ", without sound" if d.get("fight") else ""))
         r.text += _told(d) + _also(s.home(i) / "move.py", f"{d.get('about') or ''} {d.get('title') or ''} {i.replace('-', ' ')}")
         r.diagnostics += [Diagnostic(**(n | {"path": ", ".join(x for x in (i, n.get("path")) if x)})) for n in d["notes"]]
     if failed:

@@ -122,6 +122,9 @@ def save_fight(f) -> Path:
     if not ID.match(f.id):
         raise FlameError(f"'{f.id}' is not a valid fight ID.", "invalid-id", fix="Use lowercase words joined by dashes.")
     game.ready(f)
+    if f.seconds > 118:  # one effect holds two minutes
+        raise FlameError(f"{f.id} is {f.seconds:.0f} s long. One film holds at most 118 s.", "too-long", fix=f'Make a long fight in reels of 60 to 100 s, each a script of its own: Fight("{f.id}-1"), Fight("{f.id}-2"), with the same fighters and the same place, the next one beginning where the last one ended. '
+                         "In the game play the next one when the last one has finished; the films are put one after the other with ffmpeg.")
     P = game.pieces(f, f.script)
     clips, d = game.assemble(f, P, root)
     for c in clips:
@@ -190,7 +193,7 @@ class Studio:
             at = next((x.strip() for x in reversed(tail) if "move.py" in x), "")
             raise FlameError(f"moves/{mid}/move.py stopped: {tail[-1] if tail else 'no message'}", "script", at, "\n".join(tail[-6:]) if len(tail) > 1 else "")
         if not report.is_file():
-            raise FlameError(f"moves/{mid}/move.py wrote no move called '{mid}'.", "no-move", fix=f'Start it with m = Move("{mid}") and end it with m.save().')
+            raise FlameError(f"moves/{mid}/move.py wrote no move called '{mid}'.", "no-move", fix=f'Start it with m = Move("{mid}") and end it with m.save(). A fight: f = Fight("{mid}") and f.save().')
         return read_json(report)
 
     def is_fight(self, mid: str) -> bool:

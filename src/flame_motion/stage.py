@@ -296,7 +296,35 @@ QUIET = ("Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightEl
 def calm(shot, rounds: int = 3) -> None:
     """Nobody twitches. A part that goes one way and in the very next drawing back again is not a movement, it is a flicker: such a drawing is led onto the way
     between its neighbours. It comes from solving every drawing by itself, hands that hold something and bodies that are kept apart. Feet stay where they are."""
-    ts = shot.ts
+    from .solid import deepest, walls
+    ts, W = shot.ts, (walls(shot) if shot.solid else None)
+
+    def restless(a, i: int) -> float:
+        """How much head, hands and feet change their way round a drawing."""
+        at = [np.array([shot.frames(a, k)[j].p for j in ("Neck", "LeftWrist", "RightWrist", "LeftAnkle", "RightAnkle", "Root")]) for k in range(max(0, i - 2), min(len(ts), i + 3))]
+        at = [np.concatenate([p, p - p[-1]]) for p in at]  # over the ground, and as seen from the hips
+        return sum(float(np.linalg.norm(p - 2 * q + r, axis=1).sum()) for p, q, r in zip(at, at[1:], at[2:]))
+
+    def smoother(a, i: int, new: dict) -> bool:
+        """Takes a calmer drawing, as much of it as goes without an arm ending up in somebody again, or a back in the floor."""
+        now = a.rows[i]
+        had, low = deepest(shot, i, W) if W is not None else 0.0, min(-0.12, _lowest(a, i) - 0.05)
+        shook = restless(a, i)
+        limbs = [[side + j for j in some] for some in (("Hip", "Knee", "Ankle"), ("Shoulder", "Elbow", "Wrist")) for side in ("Left", "Right")]
+        went = False
+        for some in (None, *limbs):  # all of it, or if that does not go whatever limb it goes for
+            for k in (1.0, 0.5, 0.25) if some is None else (1.0, 0.6):
+                was, js = a.rows[i], {*now, *new} if some is None else some
+                a.rows[i] = {**was, **{j: CF(np.asarray(now.get(j, CF()).p) * (1 - k) + np.asarray(new.get(j, CF()).p) * k, slerp_matrix(now.get(j, CF()).r, new.get(j, CF()).r, k)) for j in js}}
+                a.world[i] = None
+                if restless(a, i) < shook and _lowest(a, i) >= low and (W is None or deepest(shot, i, W) < max(0.16, had + 0.03)):
+                    if some is None:
+                        return True
+                    went = True
+                    break
+                a.rows[i], a.world[i] = was, None
+        return went
+
     for a in shot.acts.values():
         n = len(ts)
         if n < 4:
@@ -324,16 +352,15 @@ def calm(shot, rounds: int = 3) -> None:
                 if moved is not None:
                     fixed = True
                     new = _feet_stay(a, i, new)
-                a.rows[i] = new
-                a.world[i] = None
+                if moved is not None or any(new[j] is not now.get(j) for j in new):
+                    still[i] = not smoother(a, i, new)
             if not fixed:
                 break
         for i in range(1, n - 1):  # whoever lies does not dip into the ground for one drawing
             low = [_lowest(a, k) for k in (i - 1, i, i + 1)] if a.roots[i].at(a.rows[i].get("Root", CF()).p)[1] < 2.4 else [0, 0, 0]
             if low[1] < min(low[0], low[2]) - 0.15 and low[1] < -0.12:
                 p, r = a.rows[i - 1], a.rows[i + 1]
-                a.rows[i] = {**a.rows[i], **{j: CF((np.asarray(p.get(j, CF()).p) + np.asarray(r.get(j, CF()).p)) / 2, slerp_matrix(p.get(j, CF()).r, r.get(j, CF()).r, 0.5)) for j in ("Root", "Waist", "Neck")}}
-                a.world[i] = None
+                smoother(a, i, {**a.rows[i], **{j: CF((np.asarray(p.get(j, CF()).p) + np.asarray(r.get(j, CF()).p)) / 2, slerp_matrix(p.get(j, CF()).r, r.get(j, CF()).r, 0.5)) for j in ("Root", "Waist", "Neck")}})
 
 
 def _lowest(a, i: int) -> float:

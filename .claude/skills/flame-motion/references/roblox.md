@@ -47,6 +47,18 @@ local cast = Flame.Play("rooftop", {
 - Start the sound in the same line: `Audio.follow(cast, "rooftop")` with Flame Audio.
 - It plays on this player's screen. For everybody use `Flame.Net`, as above.
 
+**What comes with it by itself**
+
+| In the film | In the game |
+|---|---|
+| somebody cut in two (`act.split`, `f.finish` with a sword) | The character's own parts are divided along the blade's plane on this player's screen, with its shirt and trousers, flesh on both faces, and its arms where the blade crossed them. When the scene ends it is whole again. If Roblox refuses to divide a part, `cast.Warnings` says so and the body comes apart at the waist |
+| `f.blood = False` | No blood, no wounds, nobody is cut in two. Roblox allows heavy realistic blood only in experiences with the 18+ label, and very graphic gore in none: say this one line to the person when their fight has a cut like that |
+| a car (`f.car`) | Its body and its four wheels, made of plain parts that Flame moves. A car of the person's own cannot take their place yet |
+| holes, cracks, dust and blood | Stay through every later shot |
+| slow motion, shakes, light that goes out | Play as in the film |
+
+To look at first in Studio, because it could not be tried yet: the clothing on the two halves, and whether the hidden body flickers for a frame at the cut.
+
 ## Playing it by asset ID instead
 
 `flame motion export <id>` writes an `.rbxmx` with a KeyframeSequence: loop, priority and moments included, 30 poses a second. Open it in Studio, publish it from the Animation Editor under the right owner, and use the ID Roblox gives. An uploaded animation reaches all players by itself and can be mixed by speed with `AnimationTrack:AdjustSpeed`. That is the better way for the character's basic walk, run and idle. `track:GetMarkerReachedSignal("hit")` gives the moments; `Flame.Motion.Follow(track, cast, { "hit" })` ties them to an effect.

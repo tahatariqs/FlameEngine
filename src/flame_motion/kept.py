@@ -70,6 +70,8 @@ def before(shot) -> dict:
 
 
 def put(shot, was: dict) -> None:
+    if not shot.fight.loaded:
+        return
     try:
         number = {id(q): i for i, q in enumerate(was["lines"])}
         had = {id(q): i for i, (q, _) in enumerate(was["things"])}
@@ -94,6 +96,8 @@ def put(shot, was: dict) -> None:
 
 def get(shot, was: dict) -> bool:
     """Puts a shot into the state it had after it was worked out. False when nobody has done that yet."""
+    if not shot.fight.loaded:  # made by hand in some program: two of them may have the same name
+        return False
     p = folder() / "x"
     try:
         p = folder() / f"{key(shot)}.shot"
@@ -175,6 +179,8 @@ def load(script):
 def note(f, name: str, make):
     """Something about a whole fight that takes long to find out, as plain lists and numbers."""
     import json
+    if not f.loaded:
+        return make()
     try:
         p = folder() / (hashlib.sha256(Path(f.script).read_bytes() + f"{code()}{f.id}{len(f.shots)}{name}".encode()).hexdigest()[:32] + ".json")
         if p.is_file():

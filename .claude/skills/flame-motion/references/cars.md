@@ -11,7 +11,7 @@ flame motion make chase --fx --sound
 from flame_motion import Fight
 f = Fight("chase", about="their words", on=24)
 f.place("street")                                           # 420 studs of city street; way=(-90, 700) is longer, day=True is noon
-red = f.car("red", kind="sport", at=(-4, -60), color="#C4202E")   # sport, van, pickup; (right, forward) in studs, yaw= degrees to the left
+red = f.car("red", kind="sport", at=(-4, -60), color="#C4202E")   # sport, police, van, pickup; (right, forward) in studs, yaw= degrees to the left
 van = f.car("van", kind="van", at=(-2, 200), yaw=80)       # stands there until somebody drives it, or into it
 
 s = f.shot(1.8, "sideways", on=0)
