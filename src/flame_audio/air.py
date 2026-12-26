@@ -24,12 +24,15 @@ def centres(count: int = BANDS, low: float = 30.0, high: float = 19000.0) -> np.
 def gusts(n: int, rng, slow: float = 0.7, fast: float = 180.0, steep: float = 0.35) -> np.ndarray:
     """Gusts inside gusts: one random curve per octave of speed, each a little weaker than the one it rides on. Mean 0, spread 1."""
     octaves = max(1, int(math.log2(fast / slow)) + 1)
-    out, total = np.zeros(n), 0.0
+    step = max(1, int(RATE / (fast * 12)))  # nothing in it is quicker than `fast`, so it need not be worked out for every sample
+    m = n // step + 3
+    out, total = np.zeros(m), 0.0
     for o in range(octaves):
         g = 2 ** (-steep * o * 0.5)
-        out += g * wander(n, rng, slow * 2 ** o)
+        out += g * wander(m, rng, slow * 2 ** o * step)
         total += g * g
-    return out / math.sqrt(total * 0.3)
+    out /= math.sqrt(total * 0.3)
+    return out[:n] if step == 1 else np.interp(np.arange(n), np.arange(m) * step, out)
 
 
 def living(n: int, rng, shape, wild: float = 0.8, together: float = 0.55, fast: float = 180.0, slow: float = 0.7, stereo: bool = True, width: float = 0.8) -> np.ndarray:

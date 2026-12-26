@@ -227,7 +227,7 @@ def thunder(n, rng, size=2.0, bright=0.7, height=600):
     path = discharge.crooked(rng, (near * 0.7, near * 0.7, 0), (near + way[0], near + abs(way[1]) + 0.6 * up, up), 12, 0.21, 2.2)
     x, _ = discharge.spark(n, path, 0.0003 + 0.0007 * size ** 0.5, air=False)
     x = discharge.far(x, near * (1.6 - bright))
-    loud = np.sqrt(uniform_filter1d((x ** 2).sum(1), samples(0.03)))
+    loud = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.03)), 0))
     loud = np.interp(np.arange(0, n / RATE + 0.01, 0.005), np.arange(n) / RATE, np.maximum(loud / max(loud.max(), 1e-12), 0) ** 0.75)
     f0 = 105 / size ** 0.25
 

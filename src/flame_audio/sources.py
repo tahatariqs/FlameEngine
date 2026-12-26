@@ -128,7 +128,7 @@ def soft(x: np.ndarray, drive: float) -> np.ndarray:
 # --- what things are made of ----------------------------------------------------------------------------------------------------
 # stuff and form: what bodies.py solves for a thing of size 1 (metres). hz and ring: where it speaks and for how long, for things that rub and roll
 MATERIALS = {
-    "metal": dict(stuff="metal", form=("plate", 0.55, 0.075, 0.009), hz=420, ring=2.6),
+    "metal": dict(stuff="metal", form=("plate", 0.6, 0.23, 0.0065), hz=420, ring=2.6),
     "steel": dict(stuff="steel", form=("plate", 0.8, 0.034, 0.0065), hz=620, ring=3.8),
     "bell": dict(stuff="bell", form=("bell",), hz=360, ring=7.0),
     "armor": dict(stuff="armor", form=("plate", 0.44, 0.36, 0.0024), hz=330, ring=0.55),
@@ -183,7 +183,15 @@ def hit(n: int, rng, material: str, size: float = 1.0, hard: float = 0.6, ring: 
         s, k = bodies.STUFF[stuff], min(n, samples(0.03 + 9 / float(np.min(bodies.dies(b.hz[:4], stuff, 1 / max(ring, 0.05))))))
         f = bodies.push(rng, min(long, 0.02), 0.25 + s["crush"] * (0.4 + 0.6 * hard))
         lies = (6 if loose else 0) + 4 * s["crush"] / max(ring, 0.2)  # what lies on something gives its sound away
-        y = bodies.ring(b, stuff, k, [(0, int(rng.integers(len(b.spots))), f, 1.0)], 1 / max(ring, 0.05), lies)
+        hits, metal = [(0, int(rng.integers(len(b.spots))), f, 1.0)], stuff in ("metal", "steel", "armor") and not loose
+        if metal and hard > 0.4:  # metal on metal chatters: it springs apart and meets again before you know it
+            for q in range(int(rng.integers(1, 4))):
+                hits.append((rng.uniform(0.004, 0.014) * (q + 1), int(rng.integers(len(b.spots))), f, rng.uniform(0.25, 0.6) * 0.8 ** q))
+        y = bodies.ring(b, stuff, k, hits, 1 / max(ring, 0.05), lies)
+        if metal:  # and it takes two to clang: what it met rings as well, in its own pitches. One bar alone is a bell
+            d = grown(bodies.plate(0.63, 0.12, 0.011, "steel", taper=0.3, orders=(18, 6), keep=80), z * rng.uniform(0.8, 1.15))
+            w = bodies.ring(d, "steel", k, [(a, int(rng.integers(len(d.spots))), g, c) for a, _, g, c in hits], 2.2 / max(ring, 0.05), 3.0)
+            y = y / max(np.abs(y).max(), 1e-12) + 0.7 * w / max(np.abs(w).max(), 1e-12)
         c = bodies.click(b.mass, 0.3 * z, stuff, f, k)
         y = y + c[:, None] * 0.35 * np.abs(y).max() / max(np.abs(c).max(), 1e-12)
         x = np.zeros((n, 2))
@@ -330,6 +338,9 @@ def _stuff(material: str) -> str:
 FLOOR = {"wood": "wood", "metal": "concrete", "steel": "concrete", "armor": "concrete", "dirt": "dirt", "mud": "dirt", "sand": "dirt", "snow": "dirt", "ice": "ice"}
 
 
+SLIDE = 0.35  # how much of a rockfall is grit running, next to stones landing
+
+
 def _thrown(n, rng, material, size, count, power, late=0.03, height=0.5, drop=False, ring=1.0, weight=1.0, near=3.0):
     stuff = _stuff(material)
     big = {"glass": 0.14, "crystal": 0.12, "ice": 0.3, "metal": 0.35, "steel": 0.35, "armor": 0.35, "bone": 0.16, "plastic": 0.15}.get(material, 0.42) * size ** 0.5
@@ -366,7 +377,7 @@ def rubble(n, rng, material="stone", size=1.5, rate=None, hard=0.6):
         x = breakage.patter(n, rng, h._replace(at=h.at + rush[h.piece.astype(int)]), d, stuff, FLOOR.get(material, "stone"))
     if material in ("stone", "concrete", "dirt"):  # and the grit that runs after them
         e = np.sqrt(np.maximum(uniform_filter1d((x ** 2).sum(1), samples(0.07)), 0))
-        x = even(x) + 0.16 * even(breakage.grind(n, rng, "stone", 0.3 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))
+        x = even(x) + SLIDE * even(breakage.grind(n, rng, "stone", 0.3 * s, 0.05 + 2.2 * (e / max(e.max(), 1e-9)) ** 0.8))
     return x
 
 
@@ -474,7 +485,7 @@ def blade(n, rng, size=1.0, hard=0.7, ring=1.0, speed=1.0):
     teeth = np.zeros(n)
     rate = (1500 + 5200 * u ** 1.5) * np.exp(np.clip(0.9 * air.gusts(k, rng, 20, 400), -3, 1.5))
     teeth[:k] = (rng.random(k) < rate / RATE) * np.minimum((1 - rng.random(k)) ** (-1 / 2.0), 9) * rng.choice((-1.0, 1.0), k) * u ** 0.6
-    teeth[k - 1] += 26 * hard  # the tip leaves the mouth of the sheath
+    teeth[k - 1] += 9 * hard  # the tip leaves the mouth of the sheath
     f = np.convolve(teeth, np.sin(np.pi * np.arange(1, 5) / 5) ** 1.5)[:n]
     x = bodies.through(f, b, "steel", int(rng.integers(len(b.spots))), 1.6 / ring, min(3.0, n / RATE))
     y = bodies.through(f, b, "steel", int(rng.integers(len(b.spots))), 2.2 / ring, min(3.0, n / RATE))[:, ::-1]  # two places on it, one nearer each ear

@@ -21,9 +21,9 @@ AIR = 343.0
 # stiffness (GPa; stone as it lies about, full of small cracks, not as a polished sample), sideways squeeze, density (kg/m3), inner friction: the part of its energy a cycle costs, and how that grows with
 # pitch; crush: how much of a hard hit goes into breaking grains instead of ringing; soft: the skin of dust or give between two contacts
 STUFF = {
-    "steel": dict(E=205, nu=0.29, rho=7850, loss=0.0011, grow=0.15, crush=0.02, soft=1.0),
-    "metal": dict(E=110, nu=0.33, rho=7600, loss=0.0028, grow=0.2, crush=0.05, soft=1.2),
-    "armor": dict(E=190, nu=0.29, rho=7800, loss=0.012, grow=0.1, crush=0.15, soft=1.5),
+    "steel": dict(E=205, nu=0.29, rho=7850, loss=0.00035, grow=0.1, crush=0.02, soft=1.0),
+    "metal": dict(E=110, nu=0.33, rho=7600, loss=0.0010, grow=0.15, crush=0.05, soft=1.2),
+    "armor": dict(E=190, nu=0.29, rho=7800, loss=0.005, grow=0.1, crush=0.15, soft=1.5),
     "bell": dict(E=105, nu=0.34, rho=8600, loss=0.0004, grow=0.35, crush=0.0, soft=1.6),
     "glass": dict(E=70, nu=0.22, rho=2500, loss=0.0022, grow=0.1, crush=0.05, soft=0.8),
     "crystal": dict(E=78, nu=0.17, rho=2650, loss=0.0007, grow=0.2, crush=0.02, soft=0.8),
@@ -225,36 +225,52 @@ def push(rng, length: float, crush: float = 0.0, grains: float = 1.0) -> np.ndar
     return f / max(np.abs(f.sum()), f.max() * 0.2, 1e-9)
 
 
+def _sing(amps: np.ndarray, turns: np.ndarray, n: int) -> np.ndarray:
+    """Adds up fading tones: `amps` (tones, 2) and `turns` (tones,), which is -fade + i * 2 pi pitch. Every tone at every moment would be
+    a matrix as long as the sound; a short stretch times the starts of all stretches is the same thing for a twentieth of the work."""
+    if n <= 0 or not len(turns):
+        return np.zeros((max(n, 0), 2))
+    k = max(16, int(math.sqrt(n)))
+    m = -(-n // k)
+    near, far = np.exp(np.outer(np.arange(k) / RATE, turns)), np.exp(np.outer(turns, np.arange(m) * k / RATE))
+    return np.stack([(near @ (far * amps[:, c:c + 1])).real.T.ravel()[:n] for c in (0, 1)], 1)
+
+
 def ring(b: Body, stuff: str, n: int, hits: list[tuple[float, int, np.ndarray, float]], damp: float = 1.0, floor: float = 0.0, cut_at: float = 1e-4) -> np.ndarray:
     """What you hear when a body is hit: `hits` are (second, spot, push, strength). Stereo, `n` samples.
 
     `damp` above 1 is a hand on it or a pile around it; `floor` adds what it loses to whatever it lies on, whatever the pitch."""
     out = np.zeros((n, 2))
-    rate = dies(b.hz, stuff, damp) + floor
     use = np.flatnonzero((b.hz > 16) & (b.hz < NYQUIST * 0.95))
     if not len(use):
         return out
+    w = TAU * b.hz[use]
+    turn = -(dies(b.hz, stuff, damp) + floor)[use] + 1j * w
+    together: dict[int, np.ndarray] = {}
     for at, spot, f, strength in hits:
+        got = np.exp(-1j * np.outer(w, np.arange(len(f)) / RATE)) @ f  # how much of each pitch this push contains
+        a = (b.spots[spot % len(b.spots), use] * got * w)[:, None] * b.out[use] * strength
         i = samples(at) if at > 0 else 0
+        near = next((q for q in together if abs(q - i) < 0.0025 * RATE), None)  # contacts this close wake the same tones a little late: one sum does
+        if near is None:
+            together[i] = a
+        else:
+            together[near] = together[near] + a * np.exp(-1j * w * (i - near) / RATE)[:, None]
+    for i, a in together.items():
         if i >= n:
             continue
-        amp = b.spots[spot % len(b.spots), use]
-        w = TAU * b.hz[use]
-        t = np.arange(len(f)) / RATE
-        got = np.exp(-1j * np.outer(w, t)) @ f  # how much of each pitch this push contains
-        a = (amp * got * w)[:, None] * b.out[use] * strength
         level = np.abs(a).max(1)
         top = level.max()
         if top <= 0:
             continue
-        for j in np.flatnonzero(level > top * cut_at):
-            m = min(n - i, samples(math.log(level[j] / (top * cut_at)) / rate[use[j]]) + 8)
-            z = np.exp((-rate[use[j]] + 1j * w[j]) * np.arange(m) / RATE)
-            out[i:i + m, 0] += (a[j, 0] * z).real
-            out[i:i + m, 1] += (a[j, 1] * z).real
+        on = level > top * cut_at
+        long = int(min(n - i, max(np.log(level[on] / (top * cut_at)) / -turn.real[on]) * RATE + 8))
+        x = _sing(a[on], turn[on], long)
+        f = hits[0][2]
         if len(f) > 6:  # the ring begins inside the contact, not after a jump
-            k = min(len(f) // 2 + 1, n - i)
-            out[i:i + k] *= np.linspace(0, 1, k)[:, None] ** 0.5 if len(hits) == 1 else 1
+            k = min(len(f) // 2 + 1, long)
+            x[:k] *= np.linspace(0, 1, k)[:, None] ** 0.5
+        out[i:i + long] += x
     return out
 
 
@@ -291,8 +307,5 @@ def through(x: np.ndarray, b: Body, stuff: str, spot: int = 0, damp: float = 1.0
     """Any sound sent through a body, as if it were rubbed, blown or shaken by it. Stereo."""
     n = min(samples(seconds), samples(3))
     use = (b.hz > 16) & (b.hz < NYQUIST * 0.95)
-    rate = dies(b.hz[use], stuff, damp)
-    t = np.arange(n) / RATE
-    z = np.exp(np.outer(t, -rate + 1j * TAU * b.hz[use]))
-    ir = (z @ ((-1j * TAU * b.hz[use] * b.spots[spot % len(b.spots), use])[:, None] * b.out[use])).real
+    ir = _sing((-1j * TAU * b.hz[use] * b.spots[spot % len(b.spots), use])[:, None] * b.out[use], -dies(b.hz[use], stuff, damp) + 1j * TAU * b.hz[use], n)
     return np.stack([fftconvolve(x, ir[:, c])[:len(x)] for c in (0, 1)], 1)

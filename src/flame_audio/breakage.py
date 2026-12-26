@@ -127,13 +127,15 @@ def answer(force: np.ndarray, floor: str, rng, damp: float = 1.0) -> np.ndarray:
     b, stuff, dead, heard = slab(floor)
     out = np.zeros((len(force), 2))
     for z in range(ZONES):  # it is hit all over, and no two places on it answer alike
+        if not np.any(force[:, z]):
+            continue
         a = (0.8 * (z / (ZONES - 1) * 2 - 1) + 1) * math.pi / 4
         x = B.through(force[:, z], b, stuff, int(rng.integers(len(b.spots))), dead * damp * rng.uniform(0.8, 1.3), 0.4)
         out += x * np.array([math.cos(a), math.sin(a)]) * 1.414
     return out * heard
 
 
-GRIT, DEAD, CLICK, UNDER, DULL = 0.03, 120.0, 1.0, 0.35, 8500
+GRIT, DEAD, CLICK, UNDER, DULL, EVEN = 0.06, 120.0, 0.5, 0.35, 8500, 0.42
 
 
 def _crumbly(rng, f: np.ndarray, seconds: float) -> np.ndarray:
@@ -159,7 +161,7 @@ def patter(n: int, rng, h: Hits, metres: np.ndarray, stuff: str, floor: str = "s
     bank = _bank(stuff, thin)
     crush = max(m["crush"], 0.7 * B.STUFF.get(floor, m)["crush"])
     cache: dict = {}
-    force = (h.jolt * h.speed) ** 0.33  # what a contact carries, on the scale an ear uses: in the open, one boulder would hide every pebble
+    force = (h.jolt * h.speed) ** EVEN  # what a contact carries, on the scale an ear uses: in the open, one boulder would hide every pebble
     force = force / force.max()
     for at, i, strong, speed, x, y in zip(h.at, h.piece, force, h.speed, h.x, h.y):
         i = int(i)
