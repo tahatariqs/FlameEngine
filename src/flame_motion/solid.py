@@ -79,7 +79,8 @@ def weapon_boxes(name: str | None, out: float = 1.0) -> list[tuple]:
 def walls(shot) -> tuple:
     """Everything of the set that nobody can stand in, without what lies flat on the floor: middles, turns, half sizes. A thin wall counts as
     a thick one on the side where nobody is: whoever is pushed into it must come out where they came from."""
-    ps = [p for p in shot.fight.props if p.get("tag") not in shot.without and p.get("shape", "box") == "box" and p["position"][1] + p["size"][1] / 2 > 0.2]
+    open_ = shot.without | {tag for _, tag in shot.broken}  # a door that is kicked in during the shot holds nobody back: somebody comes through it
+    ps = [p for p in shot.fight.props if p.get("tag") not in open_ and p.get("shape", "box") == "box" and p["position"][1] + p["size"][1] / 2 > 0.2]
     if not ps:
         return np.zeros((0, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3))
     C, R, H = np.array([p["position"] for p in ps], float), np.array([euler_yxz(p["rotation"]) for p in ps]), np.array([p["size"] for p in ps], float) / 2

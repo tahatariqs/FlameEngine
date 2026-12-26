@@ -35,7 +35,6 @@ SPOTS = {  # places on a body that others can reach for: joint, offset in studs
     "left-thigh": ("LeftHip", (0, 0, 0)), "right-thigh": ("RightHip", (0, 0, 0)), "left-shin": ("LeftKnee", (0, 0, -0.5)), "right-shin": ("RightKnee", (0, 0, -0.5)), "left-calf": ("LeftKnee", (0, -0.2, 0.5)), "right-calf": ("RightKnee", (0, -0.2, 0.5)),
     "left-foot": ("LeftAnkle", (0, 0, 0)), "right-foot": ("RightAnkle", (0, 0, 0)),
 }
-LIMP = {"l_raise": 66, "r_raise": 78, "l_out": 4, "r_out": 4, "l_elbow": 26, "r_elbow": 20, "nod": 14, "cock": 0}  # arms and a head without strength
 LIMB = {"right": "right-hand", "left": "left-hand", "right-hand": "right-hand", "left-hand": "left-hand", "right-foot": "right-foot", "left-foot": "left-foot"}
 PLAYS = {}  # what two people do together; pairs.py adds to it
 
@@ -278,7 +277,7 @@ class Act(Move):
         self.halves = {"t": t, "opens": self.time(t + opens), "side": -1 if to == "left" else 1}
         go = self.halves["opens"]
         if go + 0.5 < self.shot.seconds:
-            self.keys([(go + 0.5, "flow", LIMP)], back=None)
+            self.keys([(go + 0.5, "flow", split.limp(self.halves["side"]))], back=None)
         self.mood("wide", t)
         self.mood("closed", go + 0.45)
         self.shot.mark("split", go, who=self.who.id, on=self.who.id, where=(self, "belly"), power=power)
@@ -395,7 +394,7 @@ class Shot:
             a.halves = {**last.halves, "t": last.halves["t"] - gone, "opens": last.halves["opens"] - gone}
         self.acts[who.id] = who.last = a
         if a.halves and a.halves["opens"] < 0:  # what lies there has no strength in its arms
-            a.keys([(max(0.0, a.halves["opens"] + 0.5), "flow", LIMP)], back=None, start=0.0)
+            a.keys([(max(0.0, a.halves["opens"] + 0.5), "flow", split.limp(a.halves["side"]))], back=None, start=0.0)
         return a
 
     def mark(self, name: str, at: float, **facts) -> str:

@@ -41,7 +41,7 @@ def carry_on(a) -> None:
     P = old.pose(end)[0]
     up = lambda q: (q.get("Root", CF()).r @ q.get("Waist", CF()).r)[1, 1]
     seconds = a.carry
-    if up(P) < 0.45 and up(a.rows[0]) > 0.7:  # from lying to standing: off one knee
+    if up(P) < 0.45 and P.get("Root", CF()).p[1] < -1.5 and up(a.rows[0]) > 0.7:  # from lying (hips on the floor, not only bent low) to standing: off one knee
         from .fight import Act
         b = Act(a.shot, a.who, a.at(0.0), a.faces(0.0), a._stance_at(0.0), None)
         b.keys([(0.0, "stop", KNEEL)], back=None, start=0.0)

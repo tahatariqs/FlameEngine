@@ -9,14 +9,13 @@ import random
 
 import numpy as np
 
-from .body import Spot
 from .beats import Lens, _armed, _pair, _ready, _wall, beat
 from .fight import Act, Fight, FlameError, Shot, blade, heading
 from .kit import WEAPONS, arm
 
 RED = "#C8203A"
-BEHIND = {"w_hold": 1, "w_plane": -24, "w_angle": 92, "w_lag": 44, "w_reach": 0.85, "w_high": -0.75}  # the blade held low beside the hip on the hand's own side, its point back, ready
-TRAIL = {"w_plane": -20, "w_angle": 104, "w_lag": 44, "w_reach": 0.95, "w_high": -0.6}  # the blade that is drawn behind on a run
+BEHIND = {"w_hold": 1, "w_plane": 90, "w_angle": -66, "w_lag": -72, "w_reach": 0.95, "w_high": -0.7, "w_side": 0.85}  # the arm hangs beside the hip and the blade points back and down, ready
+TRAIL = {"w_plane": 90, "w_angle": -64, "w_lag": -92, "w_reach": 0.95, "w_high": -0.7, "w_side": 1.0}  # the blade that is drawn behind on a run
 
 
 THREADS = {"lightning": "#7FC4FF", "shadow": "#8A4AE8", "ice": "#9ADCFF", "poison": "#7BE04A", "light": "#FFD86A", "wind": "#A8F0E0", "water": "#3AA0FF", "fire": "#FF7A2A", "blossom": "#FF8AC0"}
@@ -125,7 +124,7 @@ def kindle(f: Fight, a, b) -> list[Shot]:
     p = np.array(A.at(0.0))
     A.travel(0.0, tuple(p + L.along * 13.0), 0.72, "sprint", ready=False)
     if A.weapon:
-        A.act("blade behind", [(0.0, "stop", TRAIL), (0.7, "stop", {**TRAIL, "w_angle": 110})], groups=("swing",), back=None, start=0.0)
+        A.act("blade behind", [(0.0, "stop", TRAIL), (0.7, "stop", {**TRAIL, "w_angle": -68})], groups=("swing",), back=None, start=0.0)
         A.spin_slash(1.18, turns=2, seconds=0.72, high=-0.75)  # at the height of the hips: the head stays above the ring
     else:
         A.punch(1.05, "right", "hook", power=1.4)
@@ -316,7 +315,7 @@ def spiral(f: Fight, a, b, high: float = 9.0, color: str | None = None) -> list[
     L = Lens(s, A, B)
     B = s.put(b, (*B.at(0.0), high), B.faces(0.0), stance="hover")
     _burns(A, 0.0, 1.1)
-    w = {**TRAIL, "w_angle": 84, "w_lag": 30} if A.weapon else {}
+    w = {**TRAIL, "w_angle": -58} if A.weapon else {}
     # a crouch from the side, face up; then one long turn round the way up
     A.keys([(0.0, "stop", {"y": -1.5, "lean": 30, "bend": 20, "nod": -34, **w, "l_raise": 50, "l_out": 30}), (0.28, "stop", {"y": -2.0, "lean": 34, "bend": 26, "nod": -46, "twist": -24, **w, "l_raise": -40, "l_out": 40}), (0.46, "flow", {"y": 2.6, "lean": 10, "bend": -10, "nod": -34, "turn": 120, "w_turn": 120, **w, "w_reach": 1.4, "l_raise": 120, "l_out": 30}), (1.15, "flow", {"y": high - 1.0, "lean": 6, "bend": -14, "nod": -26, "turn": 700, "w_turn": 700, **w, "w_reach": 1.45, "l_raise": 150, "l_out": 30})], back=None, start=0.0)
     for side, x in (("left", -0.42), ("right", 0.42)):
@@ -435,7 +434,7 @@ def ward(f: Fight, a, b, cuts: int = 4, color: str | None = None) -> list[Shot]:
         for j in range(3):
             s.line((B, near, (0, 0.24 * (j - 1), 0)), (B, other, (0, 0.24 * (j - 1), 0)), at=last, until=t + 0.3, drawn=0.06, cut=t if end or j == k % 3 else t + 0.06, share=0.4 + 0.1 * j, color=color, thick=0.13, tears=False)
         s.mark("clash", t, who=a.id, on=b.id, where=far, power=1.1 + 0.15 * k if not end else 2.2)
-        B.go(t, 0.24, -(1.2 + 1.0 * k if not end else 7.0), ease="out")
+        B.go(t, 0.24 if not end else 0.42, -(1.2 + 1.0 * k if not end else 7.0), ease="out")
         s.shake(t, 0.35 + 0.15 * k if not end else 1.2)
         last = t + 0.12
     down = {f"{low}raise": -20, f"{low}out": 36, f"{low}elbow": 30}  # the arm on the camera's side hangs, her face is seen
@@ -728,7 +727,10 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     still = {"y": -0.35, "nod": -6, "lean": -2, "bend": -6, "l_raise": 6, "r_raise": 6, "l_out": 26, "r_out": 26, "l_elbow": 14, "r_elbow": 14}
     B.keys([(0.0, "stop", still), (0.40, "hit", {**still, "nod": -16, "bend": -12, "l_out": 40, "r_out": 40}), (0.90, "stop", {**still, "nod": -8, "bend": -4, "l_out": 30, "r_out": 30})], back=None, start=0.0)
     B.mood("hurt")
-    B.split(0.40, opens=0.62, to=to, power=1.7)
+    if f.blood:
+        B.split(0.40, opens=0.62, to=to, power=1.7)
+    else:
+        s.mark("wound", 0.98, who=a.id, on=b.id, where=(B, "chest", (0, 0.1, 0)), power=1.6, burning=1.2)
     A.mood("focus")
     s.light((0, 1.0), (0.4, 1.15), (1.5, 1.05))
     s.shake(0.42, 0.7)

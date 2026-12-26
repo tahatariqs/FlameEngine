@@ -374,7 +374,7 @@ class Body:
             flat = np.array([d[0], 0, d[2]]) + 0.35 * unit((round_ @ f) * (1, 0, 1))  # a blade that points straight down lies down forward, always the same way
             d = unit(flat if np.linalg.norm(flat) > 1e-3 else np.array([0, 0, -1.0])) * math.sqrt(max(0.05, 1 - min(1, y * y))) + np.array([0, max(-0.97, min(0.97, y)), 0])
             d = unit(d)
-        poles = {"right": (0.7, -0.75, 0.35), "left": (-0.7, -0.75, 0.35)}
+        poles = {"right": (0.8, -0.75, 0.15), "left": (-0.8, -0.75, 0.15)}
         off = 0.0
         for side, along in (("right", self.grips[0]), *((("left", self.grips[1]),) if self.two_hands else ())):
             goal = grip + d * along

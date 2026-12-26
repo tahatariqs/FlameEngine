@@ -314,7 +314,7 @@ def _met(shot, h: dict, S: _Set) -> dict:
         Q = shot.frames(b, i)
         best = None
         way = out.get("blow")
-        ends = (out["with"],) if out.get("with") in (*ENDS, "blade") else (*ENDS, "blade") if way is None or way in BLADED else [k for k in ENDS if ("foot" in k) == (way in KICKS)]
+        ends = (out["with"],) if out.get("with") in (*ENDS, "blade") else ("blade",) if way in ("cut", "thrust") and a.held(t)[0] else (*ENDS, "blade") if way is None or way in BLADED else [k for k in ENDS if ("foot" in k) == (way in KICKS)]
         for what in ends:
             for d in range(i, min(i + 2, len(shot.ts))):
                 q = _tip(a, shot.frames(a, d), what, t)
@@ -325,6 +325,9 @@ def _met(shot, h: dict, S: _Set) -> dict:
                 if best is None or far < best[0] - 0.05:
                     best = (far, what, on, n, q[1], d)
         far, what, on, n, tip, d = best
+        if far > 1.0 and way in ("cut", "thrust") and h.get("spot"):  # the point is past them already, or the cut opens late: it is where it was told to be
+            on = shot.where((b, h["spot"]), d)
+            n = unit((P["Waist"].p - Q["Waist"].p) * [1, 0, 1])
         e = _tip(a, shot.frames(a, max(0, d - 1)), what, shot.ts[max(0, d - 1)])[1]
         v = tip - e
         way = Q["Waist"].p - P["Waist"].p

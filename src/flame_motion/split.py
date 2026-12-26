@@ -10,7 +10,7 @@ import math
 import numpy as np
 
 from flame.motion import R15, SIZES, forward
-from flame.xform import CF, axis_angle, euler_of, look_at
+from flame.xform import CF, axis_angle, euler_of
 
 UPPER = frozenset(j for j in R15 if j.startswith(("Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftWrist", "RightWrist")))
 INSIDE, FLESH, RIM = "#3C0508", "#7E0D14", "#B3161E"  # the depth of a cut, its faces, its edge
@@ -25,6 +25,12 @@ def _put(f: CF, X: np.ndarray) -> np.ndarray:
 def _ease(x: float) -> float:
     x = max(0.0, min(1.0, x))
     return x * x * (3 - 2 * x)
+
+
+def limp(side: int) -> dict:
+    """Arms and a head without strength, lying on one side: the arm on top falls across in front of the chest."""
+    under, top = ("r", "l") if side > 0 else ("l", "r")
+    return {f"{under}_raise": 78, f"{under}_out": 2, f"{under}_elbow": 24, f"{top}_raise": 62, f"{top}_out": -38, f"{top}_elbow": 20, "nod": 14, "cock": 0}
 
 
 def _low(P: dict, joints) -> float:
