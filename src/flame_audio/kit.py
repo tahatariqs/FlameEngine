@@ -511,11 +511,14 @@ class Sound:
             if metal:
                 add("ring", "blade", -0.05, 0.8 + 0.2 * z, -15 if cuts == 1 else -17, "the metal trembling after", size=z, ring=0.45, speed=2, hard=0.35)
             if into:  # what it goes through says so
-                add("bite", "crack", 0, 0.2, -9, "the instant it bites", size=0.3 * z, bright=0.95)
+                add("bite", "crack", 0, 0.2, -15 if into in ("flesh", "cloth") else -9, "the instant it bites", size=0.3 * z, bright=0.95)
                 if into in ("flesh", "cloth"):
                     add("cut", "gristle", 0.004, 0.25, -5, "through skin and meat", "impacts", size=0.8 * z, wet=0.8, power=1.5)
                     add("open", "tear", 0.006, 0.18, -13, "cloth and skin opening", "impacts", size=0.6, speed=4)
                     add("meat", "strike", 0.01, 0.3, -11, "the body it stops in", "impacts", material="flesh", size=z, hard=0.4)
+                elif into in ("steel", "metal", "armor"):
+                    add("cut", "clash", 0, 1.4, -1, "steel into steel", "impacts", size=0.9 * z, hard=0.8, ring=0.8, slide=0.5)
+                    add("sparks", "fire", 0.01, 0.5, [[0, -17], [0.08, -20], [0.5, -34]], "hot steel spitting", "abilities", size=0.4, crackle=1, rough=0.3)
                 else:
                     add("cut", "strike", 0, 1.2, -2, f"against {into}", "impacts", material=into, size=0.8 * z, hard=0.95, ring=0.8)
                     add("sparks", "rubble", 0.02, 0.5, -17, "chips flying", "destruction", material=into, size=0.2, hard=0.9)
@@ -602,6 +605,8 @@ class Sound:
         """One heavy thing meets the ground. Only a little depth under it: more is a blast."""
         add("landing", "drop", t, 0.9, g, f"{material} on {floor}", material=material, floor=floor, size=z, hard=min(0.9, 0.35 + 0.05 * z))
         add("weight", "sub", t + 0.004, 0.4, g - 10, "weight", size=2, pitch=62, turn=0.9, rough=0.5)
+        if material in ("metal", "steel", "armor", "bell"):  # hollow or not, metal tells you so
+            add("clank", "strike", t, 0.9, g - 5, "the clank of it", material="armor" if material == "metal" else material, size=0.8 * z, hard=0.7, ring=0.35)
         if grit:
             add("grit", "rubble", t + 0.03, 0.5, g - 13, "what it knocks loose", material=material if material in ("wood", "glass", "ice", "crystal", "bone") else "stone", size=max(0.3, z * 0.2), rate=[[0, 40], [0.3, 4]], hard=0.2)
 
@@ -704,12 +709,12 @@ class Sound:
         add, w, _ = self._set(name, start, gain, pan, "abilities")
         f = min(0.5, seconds * 0.25)
         if mood == "electric":
-            add("hum", "mains", 0, seconds, -17, "it hums to itself", pitch=100 / size ** 0.1, rough=0.8, bright=0.7, fade=(f, f), loop=seconds > 8)
+            add("hum", "mains", 0, seconds, -27, "it hums to itself", pitch=120, rough=0.8, bright=1.0, fade=(f, f), loop=seconds > 8)
         else:
             add("hum", "aura", 0, seconds, -9, "it hums to itself", mood=mood, size=size, fade=(f, f), loop=seconds > 8)
             self._made_of(add, mood, 0, seconds, "hold", -11, size)
         if mood == "electric":
-            add("sparks", "arc", 0, seconds, -9, "the current in it, and stray sparks", rate=8, power=0.5, rough=1.0, size=size, fade=(f, f), loop=seconds > 4)
+            add("sparks", "arc", 0, seconds, -9, "the current in it, and stray sparks", rate=11, power=0.8, rough=0.5, size=min(size, 1.5), fade=(f, f), loop=seconds > 4)
         if mood == "dark":  # sparks here are rain on a roof. The dark breathes
             add("bend", "warp", 0, seconds, -15, "it bends whatever is near", size=size * 1.5, turn=-0.12, rough=0.6, fade=(f, f), loop=seconds > 4)
         return self
@@ -732,6 +737,8 @@ class Sound:
         add("bolt", "bolt", 0, 0.5 + 0.08 * size, 0, "the discharge", mood=mood, size=size)
         add("kick", "crack", 0, 0.2, -10, "the recoil", size=0.4 * size, bright=0.5)
         add("trail", "whoosh", 0.01, 0.4, -14, "it leaves", size=size, speed=4, peak=0.2)
+        if mood != "tech":
+            self._made_of(add, mood, 0, 0.5 + 0.1 * size, "fall", -7, size)
         return self
 
     @block("magic", "something thrown or fired travels from `start` and arrives at `hit`: it hisses past and swells")
@@ -869,7 +876,7 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "abilities")
         add("whoomp", "shockwave", -0.02, 0.9 + 0.1 * size, -4, "air catching", size=size, bright=0.5)
         add("rush", "whoosh", -0.1, seconds, -6, "flame rushing out", size=size, speed=1.2, peak=0.2, rough=0.8)
-        add("flames", "fire", 0, seconds + 0.5, -7, "and burning", size=size * 1.2, crackle=0.8, fade=(0.04, min(0.8, seconds * 0.5)))
+        add("flames", "fire", 0, seconds + 0.5, -7, "and burning", size=size * 1.2, crackle=0.45, rough=0.8, fade=(0.04, min(0.8, seconds * 0.5)))
         add("sub", "sub", 0, 0.8, -10, "weight in the flame", size=size)
         return self
 
@@ -1291,7 +1298,7 @@ class Sound:
     def cloth(self, at, seconds: float = 1.2, size: float = 2, magic: str | None = None, gain=0, pan=0, name="cloth"):
         add, w, _ = self._set(name, at, gain, pan, "movement")
         add("fabric", "cloth", -seconds * 0.4, seconds, -4, "folds sliding over folds", size=size, peak=0.4)
-        add("air", "whoosh", -seconds * 0.45, seconds, -9, "the air under it", size=size * 1.4, speed=0.8, peak=0.45, edge=0)
+        add("air", "whoosh", -seconds * 0.45, seconds, -17, "the air under it", size=size * 0.8, speed=0.8, peak=0.45, edge=0, chain=[{"fx": "highpass", "hz": 170}])
         if magic:
             add("glow", "aura", -seconds * 0.4, seconds * 1.3, -14, "light in the weave", "abilities", mood=magic, size=size, fade=(seconds * 0.4, seconds * 0.6))
         return self

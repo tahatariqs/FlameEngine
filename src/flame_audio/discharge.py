@@ -112,6 +112,25 @@ def relight(n: int, rng, hz, late: float = 0.02, deep: float = 500.0) -> np.ndar
     return x / max(x.std(), 1e-9)
 
 
+def tension(n: int, rng, low: float = 400.0, reach: float = 0.12, bounces: int = 5, top: float = 15000.0, keep: float = 0.62) -> np.ndarray:
+    """One hard touch running down a long steel cable and back. In a stiff wire the high notes travel faster than the low ones, so a click
+    arrives as a falling cry: this is what film blasters have been made of since the first one, and no falling oscillator has its
+    grain. `low` arrives after `reach` seconds; every further trip is longer, duller and weaker. Stereo, peak 1."""
+    m = 1 << (n + samples(0.5) - 1).bit_length()
+    f = np.fft.rfftfreq(m, 1 / RATE)
+    w = np.maximum(f, 20.0)
+    out = []
+    for side in (0, 1):
+        z, g = np.zeros(len(f), complex), 1.0
+        for b in range(bounces):
+            k = (2 * b + 1) * reach * low ** 0.5 * (1 + 0.03 * side * (b + 1) + 0.02 * rng.standard_normal())
+            z += g * np.exp(-1j * TAU * 2 * k * np.sqrt(w)) * np.exp(-(w / top) * (0.8 + 0.7 * b)) * np.exp(-((low * 0.55 / w) ** 3))
+            g *= -keep
+        out.append(np.fft.irfft(z * (w / 1000) ** 0.25, m)[:n])
+    x = np.stack(out, 1)
+    return x / max(np.abs(x).max(), 1e-9)
+
+
 def fireball(n: int, rng, size: float = 3.0, bright: float = 0.5, wild: float = 0.95, hold: float = 1.0, near: float = 1.0) -> np.ndarray:
     """The burning ball after the shock. As it swells it slows, so its roar slides from a hard tear to a deep churn: the pitch of a
     turbulent jet is its speed over its width, and here both change by the laws of a real blast. Stereo."""

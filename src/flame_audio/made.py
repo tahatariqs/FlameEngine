@@ -131,32 +131,58 @@ def beam(n, rng, mood="electric", size=2.0, pitch=None, rough=0.6):
 
 @source("energy", "a shot of energy: bolt, blaster, plasma", ("Sound effect", "Whoosh, swoosh, swish", "Beep, bleep", "Synthesizer", "Zing", "Gunshot, gunfire"), 0.5, mood=list(MOODS), pitch=(100, 8000), turn=(-5, 3), size=(0.2, 6))
 def bolt(n, rng, mood="tech", pitch=None, turn=-3.2, size=1.0):
+    """The gap breaks down, the air claps, and the whole launcher answers like a cable under tension: high first, low after. What it
+    throws tears away from you."""
     t, s = times(n), size ** 0.5
-    f = (pitch or 2400 / size ** 0.6) * 2 ** (turn * (1 - np.exp(-t / (0.07 * s))))
-    e = np.minimum(1, t / 0.0015) * np.exp(-t / (0.08 * s))
-    r = MOODS[mood][2]
-    x = 0.7 * tone(f, n, "saw") + 0.5 * fm(f * 0.5, 1.51, 4 * np.exp(-t / 0.05), n) + 0.35 * tone(f * 1.006, n, "square")
-    x = cut(x, "low", 700 + 9000 * np.exp(-t / (0.09 * s)), 1.5)
-    kick = np.sin(TAU * np.cumsum(70 + 260 * np.exp(-t / 0.012)) / RATE) * np.exp(-t / (0.05 * s))
-    puff = cut(noise(n, rng, -1.5), "band", 2600, 0.5) * np.exp(-t / 0.018)
-    return soft(x * e + kick * 0.8 * s + puff * 0.7, 1.5 + 1.5 * r)
+    _, _, r, bright, _ = MOODS[mood]
+    top = pitch or 2400 / size ** 0.6
+    low = float(np.clip(top * 2.0 ** -abs(turn), 70, 4000))
+    cry = discharge.tension(n, rng, low, 0.075 * s * (abs(turn) / 3.2) ** 0.5, 5, min(18000, 2600 + 4.2 * top * (0.4 + bright)))
+    if turn > 0:
+        k = min(n, samples(0.3 * s))
+        cry = np.concatenate([cry[:k][::-1], np.zeros((n - k, 2))])
+    snap = discharge.blast(n, rng, 0.12 * size, 0.95)
+    arc_ = discharge.arcs(n, rng, np.sort(rng.exponential(0.03 * s, 10)), rng.uniform(0.2, 1, 10), 0.4 * s)
+
+    def jet(c, tt):
+        f0 = 300 + (1500 + 5200 * bright) / size ** 0.2 * np.exp(-tt / (0.06 * s))
+        return np.minimum(1, tt / 0.002) * np.exp(-tt / (0.07 * s)) * (c / f0) ** 0.8 / (1 + (c / f0) ** 2.4)
+    tear = air.steepen(air.living(n, rng, jet, 1.0, 0.7, 300, 2), 0.7)
+    core = discharge.swarm(n, rng, 0.5, low * 0.5 * (1 + 3 * np.exp(-t / (0.03 * s))), 24, 1.0 + r, (1, 1.5, 2, 3, 4, 6), 0.6 + r, 0.9) * (np.minimum(1, t / 0.001) * np.exp(-t / (0.09 * s)))[:, None]
+
+    def top_(x, g):
+        return g * x / max(np.abs(x).max(), 1e-9)
+    return soft(top_(cry, 0.9) + top_(snap, 0.6 * min(1.4, s)) + top_(arc_, 0.35 + 0.3 * r) + top_(tear, 0.7) + top_(core, 0.4), 0.9 + 0.8 * r)
 
 
 @source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))
 def sparkle(n, rng, rate=None, notes=None, ring=0.7, turn=0.0, bright=0.6):
     secs, notes = n / RATE, sorted([notes] if isinstance(notes, (int, float)) else notes or CHIMES)
     rate = rate if rate is not None else [[0, 34], [secs * 0.5, 14], [secs, 3]]
-    out = np.zeros((n, 2))
-    for at in scatter(rng, secs, rate):
-        u = at / secs
-        k = (rng.random() if not turn else np.clip(u if turn > 0 else 1 - u, 0, 1) * abs(turn) + rng.random() * (1 - abs(turn) * 0.75)) * len(notes)
-        f = notes[int(np.clip(k, 0, len(notes) - 1))] 
-        d = ring * rng.uniform(0.5, 1.6) * min(1.3, (2500 / f) ** 0.3)
-        parts = [(r, a, b) for r, a, b in ((1, 1, 1), (2.76, 0.8, 0.45), (5.4, 0.9 * bright, 0.2), (8.9, 0.4 * bright, 0.1)) if f * r < 20000]  # a free bar has no octaves in it
-        x = ringing(samples(d * 1.2), [f * r for r, _, _ in parts], [d * b for _, _, b in parts], [a for _, a, _ in parts], rng)
-        a = samples(0.0008)
-        x[:a] *= np.linspace(0, 1, a)
-        place(out, x, at, rng.uniform(0.15, 1) ** 1.5, rng.uniform(-0.9, 0.9))
+    at = scatter(rng, secs, rate)
+    u = np.asarray(at) / secs
+    lean = np.clip(u if turn >= 0 else 1 - u, 0, 1) * abs(turn) * 0.9 + rng.random(len(at)) * (1 - 0.75 * abs(turn))
+    which = np.clip((lean * len(notes)).astype(int), 0, len(notes) - 1)
+    loud, bank, out = rng.uniform(0.1, 1, len(at)) ** 1.6, {}, np.zeros((n, 2))
+    for a, w, g in zip(at, which, loud):
+        k = (int(w), int(rng.integers(3)))
+        if k not in bank:  # a hanging bar: no octaves in it, and never quite round, so every note is two that beat
+            f, d = notes[k[0]] * rng.uniform(0.994, 1.006), ring * rng.uniform(0.6, 1.5) * min(1.3, (2500 / notes[k[0]]) ** 0.3)
+            r = np.array([q for q in (1, 2.76, 5.4, 8.93, 13.3) if f * q < 19000])
+            m = len(r)
+            spot = np.abs(np.sin(np.pi * np.arange(1, m + 1) * rng.uniform(0.2, 0.5))) + 0.15
+            amp = spot / r ** (0.9 - 0.7 * bright)
+            fall = 1 / (d * 0.15 / r ** 0.6)
+            hz = np.concatenate([f * r, f * r * (1 + rng.uniform(0.0006, 0.0035, m))])
+            amps = np.concatenate([amp, amp * rng.uniform(0.4, 0.9, m)])[:, None] * rng.uniform(0.6, 1, (2 * m, 2)) * np.exp(1j * rng.uniform(0, TAU, (2 * m, 1)))
+            x = bodies._sing(amps, np.concatenate([-fall, -fall * 1.3]) + 1j * TAU * hz, samples(min(d * 1.2, 3)))
+            c = samples(0.004)
+            x[:c] += 0.5 * np.abs(x).max() * cut(noise(c, rng), "high", 5000)[:, None] * np.exp(-times(c) / 0.0006)[:, None]
+            bank[k] = x / max(np.abs(x).max(), 1e-9)
+        place(out, bank[k] * rng.uniform(0.7, 1), a, g, rng.uniform(-0.9, 0.9))
+    dust = np.sort(np.concatenate([a + rng.exponential(0.05, 5) for a in at])) if len(at) else at  # and glass dust round every one
+    dust = dust[dust < secs]
+    out += 0.25 * glints(n, rng, dust, rng.uniform(0.1, 1, len(dust)) ** 2, [f * 2 for f in notes if f < 8000] or notes, 0.16 * ring ** 0.5, "crystal")
     return out + 0.05 * wide(lambda: cut(noise(n, rng), "high", 8000) * np.abs(wander(n, rng, 12))) * bright * swell(n, 0.2, 1)[:, None]
 
 
@@ -180,17 +206,21 @@ def warp(n, rng, size=4.0, turn=-0.35, rough=0.5, pitch=None):
 
 @source("energy", "gravity breathing: heavy pulses that swell backwards and snap shut, again and again, faster and faster if `rate` climbs", ("Throbbing", "Synthesizer", "Hum", "Sound effect", "Vibration", "Whoosh, swoosh, swish"), 3.0, mood=list(MOODS), size=(0.2, 10), rate=(0.2, 40), pitch=(20, 1000), bright=(0, 1), rough=(0, 1))
 def throb(n, rng, mood="gravity", size=4.0, rate=2.0, pitch=None, bright=0.5, rough=0.5):
-    r, p = curve(rate, n), 0.0
+    """Something enormous draws breath: a crowd of low voices pulled together until they snap, a rush of air into the same point, and the
+    room giving way under it."""
+    ratios = MOODS[mood][0]
+    r = curve(rate, n)
     turn = np.cumsum(r) / RATE
     u = turn % 1.0  # where we are inside one pulse
-    fold = np.exp(-4.2 * (1 - u)) * np.minimum(1, (1 - u) * r ** -1 / 0.008)  # grows like a held breath, then gone at once
-    f = (pitch or 92 / size ** 0.3) * (1 + 0.5 * fold)
-    x = chord(n, rng, f, mood)
-    x = cut(x, "low", 120 + (700 + 5200 * curve(bright, n)) * fold ** 1.5, 1.6)
-    metal = fm(f * 2, 1.414, 1 + 7 * fold * rough, n) * fold
-    x = x * (0.12 + fold)[:, None] + 0.35 * metal[:, None]
-    low = np.sin(TAU * np.cumsum(34 + 40 * (1 - u) ** 3) / RATE) * np.exp(-u * 5) * np.minimum(1, u / 0.02 + p)
-    return soft(x + (0.55 * low)[:, None], 1.5 + rough)
+    fold = np.exp(-4.2 * (1 - u)) * np.minimum(1, (1 - u) / np.maximum(r, 1e-6) / 0.008)  # grows like a held breath, then gone at once
+    f = (pitch or settle(92 / size ** 0.3)) * (1 + 0.5 * fold)
+    grid = np.linspace(0, n - 1, max(8, n // 512)).astype(int)
+    x = even(discharge.swarm(n, rng, 0.15 + 0.8 * np.sqrt(fold[grid]), f, 40, 1.6 + rough, _spread(ratios), 0.5 + 1.6 * rough, 0.9))
+    x = cut(x, "low", 140 + (700 + 6200 * curve(bright, n)) * fold ** 1.4, 0.9)
+    rush = even(air.living(n, rng, lambda c, tt: (c / 700) ** 0.5 / (1 + (c / 1400) ** 1.6), 0.8, 0.8, 200, 3)) * fold[:, None] ** 1.3
+    f0 = 44 / size ** 0.15
+    deep = even(air.living(n, rng, lambda c, tt: (c / f0) ** 1.5 / (1 + (c / f0) ** 4), 0.5, 0.5, 40, 2)) * (np.exp(-u * 4) * np.minimum(1, u / 0.03))[:, None]
+    return soft(x * (0.1 + fold)[:, None] + (0.25 + 0.5 * curve(bright, n))[:, None] * rush + 0.75 * deep, 0.9 + rough)
 
 
 @source("energy", "streaks of light or matter circling you: each one bends in pitch and slides from ear to ear as it goes by", ("Whoosh, swoosh, swish", "Synthesizer", "Sound effect", "Vehicle", "Zing", "Hum"), 3.0, size=(0.2, 10), rate=(0.05, 12), count=(1, 24), bright=(0, 1), pitch=(60, 6000), mood=list(MOODS))
@@ -201,14 +231,16 @@ def orbiters(n, rng, size=4.0, rate=0.8, count=7, bright=0.6, pitch=None, mood="
         near = 1 / (0.12 + rng.uniform(0.7, 1.1) * (1 - np.cos(a))) ** 1.25
         bend = 2 ** (0.42 * np.sin(a) * near ** 0.2)  # rising towards you, falling away
         f = np.clip((pitch or 760 / size ** 0.2) * ratios[i % len(ratios)] * 2 ** int(rng.integers(0, 3)) * bend, 30, 9000)
-        p = TAU * np.cumsum(f) / RATE
-        tone = (np.sin(p) + 0.5 * np.sin(2.76 * p) + 0.3 * bright * np.sin(5.4 * p)) * (0.7 + 0.3 * wander(n, rng, 9))  # thin and glassy: a hum here would be a car going by
+        f = f * (1 + 0.004 * wander(n, rng, 14))
+        p, q = TAU * np.cumsum(f) / RATE, TAU * np.cumsum(f * rng.uniform(1.002, 1.006)) / RATE
+        flick = np.exp(np.clip(0.8 * wander(n, rng, 23), -2.5, 1.2))  # it flickers as it burns: a steady tone is a machine
+        tone = (np.sin(p) + 0.8 * np.sin(q) + 0.5 * np.sin(2.76 * p) + 0.45 * np.sin(2.78 * q) + 0.3 * bright * np.sin(5.4 * p)) * flick * 0.6  # thin and glassy: a hum here would be a car going by
         air = cut(noise(n, rng, -1), "band", np.clip(f * 3.2, 80, 15000), 5)
         air = air / max(np.sqrt((air ** 2).mean()), 1e-9) * 0.5
         x = (0.32 * tone + air * (0.6 + bright)) * near / 6 * rng.uniform(0.5, 1)
         p = np.sin(a)
         out += x[:, None] * np.stack([np.sqrt(0.5 - 0.48 * p), np.sqrt(0.5 + 0.48 * p)], 1)
-    return soft(out, 1.2)
+    return soft(out / max(np.abs(out).max(), 1e-9) * 1.5, 0.6)
 
 
 @source("energy", "everything is pulled in: a backwards breath that ends in a cut", ("Whoosh, swoosh, swish", "Wind", "Reverberation", "Gasp", "Sound effect"), 1.2, size=(0.2, 10), power=(0, 3), bright=(0, 1))
@@ -227,8 +259,11 @@ def blink(n, rng, mood="arcane", size=1.0, turn=2.2):
     k = n - m
     t = times(k)
     f = 260 / size ** 0.4 * 2 ** (turn * np.exp(-t / 0.05))
-    x = cut(chord(k, rng, f, mood, 3), "low", 900 + 8000 * np.exp(-t / 0.08)) * np.exp(-t / 0.09)[:, None]
-    x += wide(lambda: cut(noise(k, rng, -1), "band", 2400, 0.5) * np.exp(-t / 0.03))
+    f = f * np.ones(k)
+    x = 0.6 * even(cut(discharge.swarm(k, rng, 0.8, f, 40, 1.2, _spread(MOODS[mood][0]), 0.8, 0.9), "low", 900 + 8000 * np.exp(-t / 0.08), 0.8) * np.exp(-t / 0.09)[:, None])
+    cry = discharge.tension(min(k, samples(0.4)), rng, 420 / size ** 0.3, 0.07 * size ** 0.3, 3, 12000)
+    x[:len(cry)] += (0.45 if turn > 0 else 0.3) * even(cry)
+    x += 0.7 * even(discharge.blast(k, rng, 0.15 * size, 0.9))  # the hole the body left fills with a clap
     x += glints(k, rng, rng.exponential(0.08, 14), rng.uniform(0.1, 0.5, 14), ring=0.4) * MOODS[mood][4]
     place(out, x, m / RATE, 0.9)
     return out

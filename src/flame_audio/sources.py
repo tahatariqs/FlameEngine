@@ -685,6 +685,8 @@ def cloth(n, rng, size=1.0, speed=1.0, peak=0.4, bright=0.5):
         x = np.zeros(n)
         for at in scatter(rng, secs, [[float(a), float(1300 * b)] for a, b in zip(many, thick)]):
             place(x, brush[rng.integers(24)], at, rng.lognormal(0, 0.12))
-        return 3.0 * air + 0.37 * x / max(np.abs(x).std() * 6, 1e-9)
+        return 0.35 * air + 0.37 * x / max(np.abs(x).std() * 6, 1e-9)
     y = wide(side)
-    return soft(y / max(np.abs(y).max(), 1e-9), 0.96) * 0.5 / max(loudest(y / max(np.abs(y).max(), 1e-9)), 1e-9) + 0.5 * even(flesh.flutter(n, rng, peak, 0.7 * speed ** 0.7, 1.3 * size, 0.2 + 0.6 * bright))  # and the folds of it turn over
+    y = soft(y / max(np.abs(y).max(), 1e-9), 0.96)
+    y = y * 0.5 / max(loudest(y), 1e-9) + 0.16 * even(flesh.flutter(n, rng, peak, 0.7 * speed ** 0.7, 1.3 * size, 0.1 + 0.5 * bright))  # and the folds of it turn over
+    return np.stack([cut(y[:, c], "high", 210 / size ** 0.3) for c in (0, 1)], 1)  # cloth pushes air about but it cannot thump
