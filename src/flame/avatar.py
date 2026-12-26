@@ -1,6 +1,7 @@
-"""A Roblox-like R15 body for pictures: fifteen parts, rounded or blocky, a head with a face, hair, and clothes that lie on the body.
+"""An R15 body for pictures: fifteen parts, blocky or rounded, a head with a face, hair, and clothes that lie on the body.
 
-Made by Flame, from numbers; no mesh of anybody else is in here. It has the joints and part sizes of the classic R15 scale, so what fits
+Made by Flame, from numbers; no mesh of anybody else is in here. Somebody's own rig takes its place once they have brought it (rigs.py).
+It has the joints and part sizes of the classic R15 scale, so what fits
 it fits the usual player. In a game nothing of this is used: there the clips move whoever the player is.
 A mesh is (points, normals, triangles) in studs, in the frame of its joint's part: x to the right, y up, the front towards -z.
 """
@@ -111,7 +112,7 @@ def _tube(y0, y1, prof, cap0, cap1, e=2.7, steps=5) -> list:
 
 # the outlines: (height, half width, half depth, squareness, x, z), from the bottom of the part to its top
 def _profile(j: str, body: str = "round") -> list:
-    if body == "block" and j != "Neck":
+    if body != "round" and j != "Neck":  # a rig that was brought along fills the same boxes
         w, h, d = BOX[j.replace("Left", "").replace("Right", "")]
         return [(-h, w, d, 24, 0, 0), (h, w, d, 24, 0, 0)]
     if j == "Waist":  # the chest: broad on top, narrower at the belly
@@ -139,9 +140,19 @@ def _profile(j: str, body: str = "round") -> list:
     raise KeyError(j)
 
 
+def usual(body: str | None = None) -> str:
+    """The body to draw: the one asked for, else the rig somebody brought last, else the blocky one."""
+    from . import rigs
+    mine = rigs.names()
+    return body if body in BODIES or body in mine else mine[0] if mine else "block"
+
+
 @lru_cache(None)
 def part(j: str, body: str = "round") -> tuple:
-    """The mesh of one joint's part. body = round, or block for the classic one that fills its whole box."""
+    """The mesh of one joint's part. body = block for the classic one that fills its whole box, round, or the name of a rig of your own."""
+    if body not in BODIES:
+        from . import rigs
+        return rigs.load(body)[j]
     if body == "block" and j != "Neck":
         k = j.replace("Left", "").replace("Right", "")
         return _slab(*BOX[k], up={"Elbow": 0.26, "Hip": 0.4, "Knee": 0.21}.get(k, 0.0), down={"Shoulder": 0.25, "Hip": 0.2}.get(k, 0.0))
@@ -172,14 +183,19 @@ def shell(j: str, low: float, high: float, grow: float = 0.03, start: float = 0.
     """Cloth that lies on a part between two heights: a sleeve, a belt, a collar; start and end in degrees round it (0 = the front, 90 = its
     left side) leave it open. flare makes it wider towards the bottom."""
     k, whole = max(3, int((high - low) / 0.12) + 2), end - start >= 359.9
-    n = N if whole else max(3, int((end - start) / 18) + 1)
-    rings = []
+    turn = np.linspace(start, end, N if whole else max(3, int((end - start) / 18) + 1), endpoint=not whole)
+    box = body != "round" and j != "Neck"
+    if box:  # cloth on a block folds at the edges
+        turn = np.unique(np.concatenate([turn, [q for q in range(-315, 361, 90) if start < q < end]]))
+    n, rings = len(turn), []
+    a = np.radians(turn)  # counted from the front to the left
+    s0, c0 = -np.sin(a), -np.cos(a)
     for y in np.linspace(low, high, k):
         w, d, e, x, z = _outline(j, float(y), body)
         g = grow + flare * (high - y) / max(1e-6, high - low)
-        a = np.radians(np.linspace(start, end, n, endpoint=not whole))  # counted from the front to the left
-        c, s = -np.sin(a), -np.cos(a)
-        rings.append(np.stack([x + (w + g) * np.sign(c) * np.abs(c) ** (2 / e), np.full(n, float(y)), z + (d + g) * np.sign(s) * np.abs(s) ** (2 / e)], 1))
+        c, s = (np.sign(q) * np.abs(q) ** (2 / (3.8 if box else e)) for q in (s0, c0))
+        far = np.maximum(np.abs(c), np.abs(s)) if box else 1.0
+        rings.append(np.stack([x + (w + g) * c / far, np.full(n, float(y)), z + (d + g) * s / far], 1))
     R = np.array(rings)
     V, T = R.reshape(-1, 3), []
     for i in range(k - 1):

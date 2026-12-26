@@ -68,9 +68,9 @@ class Film:
 
     def shapes(self, t: float):
         """The body, one colour for its left and one for its right side, so that a picture says which arm is which: (frame, mesh, colour, own light)."""
-        P = self.parts(t)
+        P, body = self.parts(t), avatar.usual()
         for j in R15:
-            yield P[j], avatar.part(j), color(j), 0.0
+            yield P[j], avatar.part(j, body), color(j), 0.0
         yield P["Neck"], avatar.hair("strips"), rgb("#6B4326"), 0.0
         for m, c in avatar.face("focus"):
             yield P["Neck"], m, rgb(c), 0.0
@@ -302,9 +302,9 @@ def held_shapes(P: dict, weapon: str, out: float = 1.0):
 
 def dressed(P: dict, look: dict, mood: str = "calm", weapon: str | None = None, out: float = 1.0):
     """Everything one character is drawn with: (frame, mesh, colour, own light).
-    look: body = round or block, skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
+    look: skin, shirt, sleeves, pants, shoes, hands, hair=("strips", colour), eyes, and clothes = [{"on": "Waist", "low", "high", "color", "grow", "start", "end", "flare"}]
     or blocks of your own {"joint", "size", "offset", "rotation", "color"}."""
-    skin, body = look.get("skin", "#F0C49C"), _pick({b: b for b in avatar.BODIES}, look.get("body", "round"), "body")
+    skin, body = look.get("skin", "#F0C49C"), avatar.usual(look.get("body"))
     shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
     zone = {"Neck": skin, "Waist": shirt, "Root": pants, "Shoulder": look.get("sleeves", shirt), "Elbow": look.get("arms", skin), "Wrist": look.get("hands", skin), "Hip": pants, "Knee": look.get("shins", pants), "Ankle": look.get("shoes", "#17181D")}
     for j in R15:
