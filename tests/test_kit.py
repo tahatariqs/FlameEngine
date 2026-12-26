@@ -35,6 +35,7 @@ CALLS = {
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
     "hit": lambda s: s.hit(1, UP, (0, 0, -1), 1.4), "clang": lambda s: s.clang(1, UP, floor=0), "thud": lambda s: s.thud(1, AT), "scuff": lambda s: s.scuff(0.8, SWEEP), "grind": lambda s: s.grind(0.8, SWEEP), "puff": lambda s: s.puff(1, AT),
     "swing": lambda s: s.swing(0.8, ARC), "ablaze": lambda s: s.ablaze(0.8, ARC), "fire_arc": lambda s: s.fire_arc(0.8, ARC), "fuse": lambda s: s.fuse(1, AT, UP), "snap": lambda s: s.snap(1, UP), "dent": lambda s: s.dent(1, UP, (0, 0, 1)),
+    "react": lambda s: s.react(s.victim("prey", UP), [(0.5, "brace"), (1, "struggle", "expo-out")]), "flinch": lambda s: s.flinch(s.victim("prey", UP), 1),
     "hydra": None, "perform": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
@@ -201,7 +202,7 @@ def test_the_guide_names_real_things():
         if "_" in name:
             assert hasattr(kit.Scene, name), name
     for eid in re.findall(r"`([a-z]+-[a-z]+)`", table.split("## Notes")[0]):
-        assert (ROOT / "examples/showcase/effects" / eid / "scene.py").exists() or (paint.LIBRARY / f"{eid}.glsl").exists(), eid
+        assert (ROOT / "examples/showcase/effects" / eid / "scene.py").exists() or (ROOT / "examples/library" / eid / "about.json").exists() or (paint.LIBRARY / f"{eid}.glsl").exists(), eid
 
 
 def test_guide_and_painting_example(demo):
@@ -222,7 +223,9 @@ def test_ice_holds_the_body_inside_it(demo):
     d = s.data()
     assert d["preview"]["bindings"]["prey"] and next(a for a in s.actors if a["binding"] == "prey")["still"] == [[0.5, 1.5]]
     by = {l["id"]: l for l in d["layers"]}
-    assert by["ice-block"]["durationSeconds"] == 1.5 and sum(l["kind"] == "fracture" for l in d["layers"]) == 2
+    assert by["ice-block"]["durationSeconds"] == 1.5 and sum(l["kind"] == "fracture" for l in d["layers"]) == 6  # the ice in two layers, and the four parts of the body
+    body = next(a for a in s.actors if a["binding"] == "prey")
+    assert body["visible"][1] == pytest.approx(2.0, abs=0.02)  # from then on they are only pieces
     with pytest.raises(Exception, match="0.15"):
         s.encase(v, 3, 3.05)
 

@@ -16,6 +16,8 @@ Times are for a 5 to 8 second move. Write the beats as markers (`hit = s.mark("h
 `ink_frame(hit, where)` (or `impact_frame(hit, .08)`) → `flash` → `power.finish` / `screen_cut` / `blast` / `feathers` / `explosion` / `cleave` → `rays`, `star` → `debris_storm(..., lens=camera place)`, `upheaval`, `crater_pit` → `ring` ×2 in two colours → `veins` in the second colour. With `shake` 1.2 to 2.2 and `punch`. `power.finish` already brings the frame, the cuts, the burst, the ring, the crater and the shake; add only what is special to this move. Cut the camera one frame after the impact frame to a wider, lower shot.
 A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 
+**The verb gets its own shot.** Between the breath and the end, the thing they asked for (caught, dragged under, frozen, swallowed, cut in two) is seen happening for 0.5 to 2 s, close, from the side or from above, with nothing in front of it. Blocks that are a whole verb: `wrap(crush=)`, `drag_under`, `encase(until=)`, `power.unmake`, `shaft` with a rising `move`, `great_wave(breaks=)`, `cleave`, a `creature` whose jaws close on the hit.
+
 **5. What is left, 1.5 to 3 s.** Things keep coming down while the light cools: `embers`, `mist` in the second colour, `floaters` that drop, `scar`, `pool`. A new view is worth more than the same view longer: `s.last_look(hit + 1.5, where, size)` cuts high and looks down into the crater (molten for fire, a moving lake for blood, water and shadow, a crown of crystals for ice); or sink low behind the caster when something still stands in the sky. The film stops at `s.end_film(t)`, before things fade out for the game. End on a picture worth pausing on, not on black.
 
 ## Movement
@@ -34,6 +36,7 @@ A second, smaller hit 0.3 to 0.5 s later makes it feel twice as heavy.
 - Three depths: something passing close to the camera, the action, something far (mist, seal, moon, arches).
 - Dark world, bright effect. Give people a dark outfit with glowing hands (`look_of`) and a rim light, so they read as silhouettes against the light.
 - For a crater the camera must end at least a third of its width up, or its layers stay hidden.
+- Light the face in every close shot: `s.portrait(at, seconds, who, color=...)`.
 - White is for the hottest 5 to 10 % of the picture. Big flashes last 2 to 4 frames.
 
 ## Checking yourself

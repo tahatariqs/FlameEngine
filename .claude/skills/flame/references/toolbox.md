@@ -11,9 +11,14 @@
 | a stream (`power.trail`, `s.fire_river`) | a body of fire, water, blood or light that runs along a path and is eaten away from behind | blades, fists, dashes, dragons' breath, anything that moves fast |
 | `s.swarm` | thousands of flecks that **are** things and turn into other things: `"dragon"`, `"sword"`, `"eye"`, `"wings"`, `"galaxy"`, `"words:GO"`, `"body:target"`, your own model | summoning, souls, transformation, teleport, a word in the sky |
 | `s.dissolve`, `s.assemble` | a person comes apart into light, or forms out of it | deaths, teleports, entrances |
+| `power.unmake(who, at)` | a person comes apart into the element itself: petals, water, fire, ash, blood | "she turns into petals", teleports, deaths with a colour |
+| `s.encase(who, at, until)`, `s.shatter_body` | ice shoots up round them, holds them, and they break into pieces of themselves | freezing, statues, glass |
 | `s.spider_web`, `s.wrap`, `s.web`, `s.cord` | living threads: wet, sagging, plucked, cut. `spider_web` spins a whole web behind somebody, `wrap` winds threads round them and crushes, `cord` runs from a hand to a wrist | blood webs, strings, chains of light, vines |
 | `s.sun` | a boiling sun that grows with every blow and can be cut in two | fire gods, spirit bombs, moons and dead stars in other palettes |
 | `s.light_ribbons`, `s.veil` | silk of light, sheets of magical cloth | charging, blessings, ghosts, puppeteers |
+| `s.great_wave(at, seconds, a, b)` | a wall of water that swells, rears up, curls over with claws of foam and breaks on `b`; in other palettes lava, blood, sand, shadow | tsunamis, a sea that strikes. Film it from the side, or let it come at the camera |
+| `s.ground_portal`, `s.drag_under(who, ...)` | a dark gate in the floor; roots wind round somebody and tear them down in jerks until it snaps shut | curses, graves, shadows. Film it from above |
+| `s.shaft(at, seconds, a, b)` | a widening shaft of light, flecks rising in it | a giant eye, a god, a UFO that looks for somebody and takes them |
 | `s.rift` | the sky or the air tears open and something looks out | bosses, portals, curses, domains |
 | `s.roots` | glowing roots or tentacles that burst out of the ground and hold somebody | nature, curses, cages |
 | moving skins | `skin=` or `asset=` of any `shape` or `thing` may be a `s.flipbook(...)` or a `s.fluid(...)`; still art can `scroll` | lava in cracks, energy in a blade, a barrier that boils |
@@ -39,15 +44,17 @@
 | sword, slash, anime cut | `power.cut` ×3 to 5, `slash_storm`, `screen_cut`, `power.finish`; `energy_blade`, `ablaze` on the blade | `crownfall`, `crimson-eclipse` |
 | blood, web, curse | `element("blood")`, `cord` from the hand, `spider_web`, `wrap(crush=...)`, `roots` | `red-loom`, `painted-threads` |
 | black hole, portal, domain, eye in the sky | `rift`, `black_hole`, `domain`, `pull`, `floaters` | `event-horizon` |
-| dragon, serpent, hydra, beast | `creature` or `hydra`, `roar`; `swarm` with `"dragon"` for one of light | `moonlit-breach` |
+| dragon, serpent, hydra, beast | `creature` or `hydra`, `roar`; `swarm` with `"dragon"` for one of light | `storm-serpent`, `moonlit-breach` |
 | beam, blast from the hands, breath | `power.throw`, `ray(charge=...)`, `breath`, then `power.finish` where it lands | `event-horizon` |
 | lightning, storm, thunder god | `element("lightning")`, `strike`, `tornado`, `aura`, `bolts` | `solar-decree` |
-| ice, freeze people | `element("ice")`, `frost`, `encase`, `crystals` | `gilded-verdict` |
-| water, waves | `element("water")`, `geyser`, `splash`, `ripple`, `heave` | `moonlit-breach` |
+| ice, freeze people | `element("ice")`, `frost`, `encase(until=...)` one after another, `crystals` | `winter-crown`, `gilded-verdict` |
+| water, waves | `element("water")`, `great_wave`, `geyser`, `splash`, `ripple`, `heave` | `tide-breaker`, `moonlit-breach` |
+| shadow that grabs, curse, grave | `element("shadow")`, `roots`, `drag_under`, `ground_portal` | `black-garden` |
+| an eye, a god or a ship that takes somebody | `rift(inside="eye")`, `shaft`, `s.move` upward faster and faster, `floaters` | `sky-witness` |
 | magic circle, holy, summon | `seal`, `shatter_seal`, `beam`, `light_ribbons`, `assemble` | `solar-decree` |
 | charge, aura, transformation | `power.charge`, `aura`, `light_ribbons`, `whirlpool`, `floaters`, then `swarm` or `assemble` | `crownfall` |
 | meteor, explosion, punch, slam | `meteor`, `explosion`, `power.finish`, `upheaval` | `painted-threads` |
-| teleport, death, ghost | `dissolve`, `assemble`, `ink_cloud`, `light_ribbons` | |
+| teleport, death, ghost, turning into something | `power.unmake`, `dissolve`, `assemble`, `ink_cloud`, `light_ribbons` | `petal-step` |
 | time stop, break the world | `time_stop`, `shatter`, `cleave`, `chasm`, `grey` | `gilded-verdict` |
 | cloth, threads, puppets | `veil`, `sheet`, `web`, `threads`, `scraps` | `living-silk` |
 
@@ -56,6 +63,7 @@ Missing something? Paint or sculpt it ([painting](painting.md)), play it with `s
 ## Notes that save time
 
 - Places are studs from the ground where the caster stands when the move begins: X right, Y up, and the scene lies toward −Z. `where` is a point `(x, y, z)`, a named place (`"caster"`, a victim, a creature), or `(name, (offset))`.
+- **Faces need light.** Dark clothes before a dark sky are a black hole in the picture: `s.portrait(at, seconds, who, color=...)` for every shot where somebody fills the frame.
 - The camera must not stand in one line with the caster and the target, or the caster's back hides everything. Step to the side until they are at the left and the right third.
 - `s.shot(t, eye, look=["caster", *heads])` aims and opens the lens so that all of it is in the picture. `s.spot(heads[1], t)` tells where something will be at a moment.
 - `palette` may be a name (`"ember"`), one colour of the person's own (`"#FF2E88"`), or a list of 3 to 8 from nothing to white hot. `s.element("fire", "sea")` is blue fire.

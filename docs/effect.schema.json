@@ -8373,10 +8373,15 @@
                 "maxItems": 40
               },
               "side": {
-                "type": "array",
-                "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
-                "minItems": 3,
-                "maxItems": 3
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  {"const": "up"}
+                ]
               },
               "length": {"type": "number", "minimum": 1, "maximum": 1000},
               "segments": {"type": "integer", "minimum": 4, "maximum": 80},
@@ -11492,6 +11497,7 @@
                 "maxItems": 3
               },
               "sway": {"type": "number", "minimum": 0, "maximum": 30},
+              "tipSeconds": {"type": "number", "minimum": 0, "maximum": 5},
               "pieces": {"type": "integer", "minimum": 3, "maximum": 24},
               "brightness": {"type": "number", "minimum": 0, "maximum": 20},
               "blend": {"enum": ["additive", "alpha"]},

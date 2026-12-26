@@ -1497,7 +1497,7 @@ class Scene(Strands, Powers, Feats):
         glow, mouth = glow or "#2BF0E0", mouth or "#18D8E8"
         self._hosts[name] = {}
         m = self.asset("leviathan", scale=K, length=length, rings=170, fins=15)
-        self.add("spine", at, seconds, None, name, asset=m, skin=k.pop("skin", None) or self.asset("armor-leaf", 1024), finSkin=k.pop("finSkin", None) or self.asset("feather-fin", 512), bellySkin=k.pop("bellySkin", None) or self.paint("bone-plate", 512, seed=9), mouthSkin=k.pop("mouthSkin", None) or self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
+        self.add("spine", at, seconds, None, name, asset=m, skin=k.pop("skin", None) or self.asset("armor-leaf", 1024), finSkin=k.pop("finSkin", None) or self.asset("feather-fin", 512), bellySkin=k.pop("bellySkin", None) or self.paint("bone-plate", 512, seed=9), mouthSkin=k.pop("mouthSkin", None) or self.paint("maw", 512, seed=4), **({"shapes": shapes, "shapeKeys": shape_keys} if shapes else {"path": path}), side=side if side == "up" else list(side), length=length, segments=60, travel=[list(q) for q in travel], jaw=[list(q) for q in jaw] or 0, headTurn=[list(q) for q in head] or [0, 0, 0], roll=roll,
                  **{**dict(sway=[[0, 0, "linear"], [seconds, seconds * 0.4]], swayAmount=3.6, swayWaves=1.5, heaveAmount=1.8, heaveWaves=2.1, finLag=0.5, finGlow=0.35, drag=0.10, inked=True, markGlow=2.4, markColor=glow, mouthGlow=1.2, mouthColor=mouth, importance=10,
                            whiskers=[{"at": [q * 1.9, -0.6 * K, -9.6 * K], "dir": [q * 0.35, -0.10, 1], "bend": [0, -0.12, 0], "length": 14 * K, "lag": 0.32, "curl": 0.14, "waves": 0.8, "speed": 0.5, "phase": q, "width": 0.16 * K} for q in (-1, 1)]), **k})
         self._beasts[name] = {"layer": self.layers[-1], "start": self.time(at), "scale": K}
@@ -2135,13 +2135,12 @@ class Scene(Strands, Powers, Feats):
 
     def veil(self, at, seconds, poses, palette=None, glass=0.85, folds=1.0, power=1.3, fold_glow=2.2, burn=None, burn_color=None, burn_from=(0.5, 0.5), art="glass-cloth", segments=64, across=26, speed=1.0, out=0.15, **k) -> str:
         """A great sheet of magical cloth that flows from pose to pose: see-through, marbled, with white-hot light along every fold.
-        `poses` is [(seconds, Scene.sheet(...), ease)]. `burn` is a track 0..2: a front of fire eats across it, turns it to embers, strips, nothing."""
+        `poses` is [(seconds from `at`, Scene.sheet(...), ease)]. `burn` is a track 0..2: a front of fire eats across it, turns it to embers, strips, nothing."""
         p, T = self.palette(palette or self.pal), seconds
         a = self.paint(art, 1024, list(p.ramp))
         names = {f"p{i}": q[1] for i, q in enumerate(poses)}
-        t0 = self.time(at)
         b = {"burn": burn, "burnColor": burn_color or p.accent, "burnFrom": list(burn_from)} if burn is not None else {}
-        self.add("surface", at, T, (0, 0, 0), "veil", asset=a, segments=segments, across=across, poses=names, pose=[[round(t0 + q[0], 4), f"p{i}", *q[2:]] for i, q in enumerate(poses)], glass=glass, foldGlow=fold_glow, brightness=power, rimColor=p.hot, rimWidth=0.006,
+        self.add("surface", at, T, (0, 0, 0), "veil", asset=a, segments=segments, across=across, poses=names, pose=[[round(q[0], 4), f"p{i}", *q[2:]] for i, q in enumerate(poses)], glass=glass, foldGlow=fold_glow, brightness=power, rimColor=p.hot, rimWidth=0.006,
                  folds=[{"amount": 1.1 * folds, "along": 2.6, "across": 0.5, "speed": 0.55 * speed, "sharp": 0.45, "direction": [0.1, 0.8, 0.5]}, {"amount": 0.8 * folds, "along": -1.7, "across": 1.4, "speed": 0.42 * speed, "phase": 0.3, "sharp": 0.35, "direction": [0.2, 0.3, 1]}, {"amount": 0.32 * folds, "along": 7.0, "across": 2.2, "speed": 1.2 * speed, "phase": 0.6, "direction": [0, 0.5, 1]}],
                  shapePhase=[[0, 0, "linear"], [T, round(T * 1.3, 3)]], opacity=[[0, 0], [0.05, 1], [T - out, 1], [T, 0]], importance=9, **b, **k)
         return self.layers[-1]["id"]

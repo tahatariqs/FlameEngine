@@ -67,8 +67,8 @@ class Feats:
         poses, keys = {}, []
         for i, (when, shape, other, k, along, tall) in enumerate(stages):
             poses[f"w{i}"] = grid(shape, other, k, along, tall, 0.0 if i < 6 else -0.12 * H)  # at the end it sinks into the water, or into the floor
-            keys.append([round(t + when, 4), f"w{i}", "linear" if i else "ease-in-out"])
-        keys = [[q[0], q[1]] for q in keys]
+            keys.append([round(when, 4), f"w{i}"])
+
         ramp, end = self._deep(p), B + left
         run = [[0, 0, "linear"], [end, round(-0.85 * end, 3)]]
         ripple = [{"amount": 0.030 * H, "along": 2.0, "across": 3.0, "speed": 1.1, "sharp": 0.4, "direction": [0.2, 0.7, 0.3]}, {"amount": 0.016 * H, "along": 6.0, "across": 5.0, "speed": 1.7, "sharp": 0.3, "direction": [0.3, 0.6, 0.3]}]
@@ -96,7 +96,7 @@ class Feats:
             for part, at_, what in (("tip", 7, "drops"), ("foot", 1, "foam")):
                 spot = self.point(self._name(f"{name}-{part}"), tuple(poses["w0"][j][at_]))
                 o = poses["w0"][j][at_]
-                self.move(spot, t, [(q[0] - t, tuple(round(v - w, 3) for v, w in zip(poses[q[1]][j][at_], o)), "linear") for q in keys])
+                self.move(spot, t, [(q[0], tuple(round(v - w, 3) for v, w in zip(poses[q[1]][j][at_], o)), "linear") for q in keys])
                 if what == "drops":
                     self.add("stream", t + 0.42 * B, 0.62 * B, spot, "wave-drops", asset=drop, rate=[[0, 10], [0.3 * B, 70 * power], [0.62 * B, 90 * power]], lifetimeSeconds=[0.5, 1.3], speed=[0.2 * H, 1.1 * H], spreadDegrees=[80, 80], acceleration=[round(d[0] * H * 0.3, 2), -1.9 * H, round(d[1] * H * 0.3, 2)], drag=1.2,
                              size=[[0, 0.018 * H], [0.5, 0.013 * H], [1, 0]], orientation="VelocityParallel", squash=1.2, color="#FFFFFF", brightness=1.5, lightInfluence=0, emitter={"shape": "Sphere", "size": [width * 0.16, H * 0.05, width * 0.16], "partial": 1}, space="world", importance=6, low=False if j in (1, 4) else None)
@@ -116,6 +116,28 @@ class Feats:
         self.shake(hit, 1.8 * power, 0.9)
         self.ripple(hit + 0.05, (E[0], floor + 0.1, E[2]), width * 1.5, palette=p)
         return hit
+
+    def shaft(self, at, seconds, a, b, wide=14, palette=None, power=1.0, lift=True) -> None:
+        """Light that falls from one place onto another and widens on its way: the look of a giant eye, a UFO, a god, a gate in the sky, a spotlight. Rays run down in it, dust
+        glitters, and with `lift` flecks are drawn up from `b` to `a`. For a hard beam that hurts take `ray`, for light from straight above `beam`. What it finds can be carried up with `s.move`."""
+        from .kit import _aim, mix
+        p, t, T, A, B = self.palette(palette or self.pal), self.time(at), seconds, self._spot(a), self._spot(b)
+        d = [y - x for x, y in zip(A, B)]
+        L = math.sqrt(sum(q * q for q in d)) or 1.0
+        turn, back = [round(float(q), 3) for q in _aim(d)], [-q / L for q in d]
+        open_, out = min(0.22, T * 0.3), min(0.3, T * 0.3)
+        for i, (k, o, br, run) in enumerate(((1.0, 0.55, 0.9, 0.9), (0.62, 0.75, 1.2, 1.5), (0.28, 0.9, 1.7, 2.2))):
+            art = self.paint("water-fall", 1024, ["#000000", "#000000", mix(p.dark, "#000000", 0.35), p.main, p.hot, "#FFFFFF"], seed=7 + 4 * i, torn=0.0)
+            w = wide * k
+            self.add("shape", t, T, A, "shaft", asset=self.asset("flare-ring", base=0.10, curve=1.0, uneven=0.0, tiles=1, around=72), skin=art, blend="additive", material="Neon", color="#FFFFFF", rotation=turn, size=[[0, [w * 0.05, L * 2, w * 0.05], "expo-out"], [open_, [w * 1.1, L * 2, w * 1.1]], [open_ + 0.2, [w, L * 2, w]], [T - out, [w, L * 2, w], "ease-in"], [T, [w * 0.03, L * 2, w * 0.03]]],
+                     scroll=[[0, [0, 0], "linear"], [T, [round(0.05 * T * (-1) ** i, 3), round(-run * T, 3)]]], opacity=[[0, 0], [0.05, o], [T - out, o], [T, 0]], brightness=br * power, importance=9 - i, low=None if i < 2 else False)
+        self.star(t, A, wide * 1.6, 0.5, p, power=2.4 * power)
+        self.pool(t, T, (B[0], B[1] + 0.08, B[2]), wide * 1.5, p, 1.6 * power, 0.9)
+        self.motes(t, T, tuple(round(b + q * L * 0.18, 2) for b, q in zip(B, back)), 60, (wide * 0.8, L * 0.35, wide * 0.8), rise=3, colors=[p.hot, "#FFFFFF"])
+        if lift:
+            self.add("stream", t, max(0.1, T - 0.2), B, "shaft-lift", asset=self.streak_art, rate=70 * power, lifetimeSeconds=[0.6, 1.2], speed=[L * 0.35, L * 0.9], spreadDegrees=[7, 7], rotation=[round(float(q), 3) for q in _aim(back)], size=[[0, 0], [0.2, 0.55], [1, 0.1]], squash=2.6, orientation="VelocityParallel", opacity=[[0, 0], [0.2, 1], [1, 0]], color=[[0, "#FFFFFF"], [1, p.hot]], brightness=2.6 * power,
+                     lightEmission=1, lightInfluence=0, emitter={"shape": "Cylinder", "size": [wide * 0.8, 1, wide * 0.8]}, space="world", importance=6)
+        self.light(t, T, (B[0], B[1] + 6, B[2]), 9 * power, min(60, wide * 3), p.hot)
 
     def ground_portal(self, at, seconds, where, size=16, palette=None, power=1.0, depth=None, close=0.35) -> None:
         """A dark gate in the floor: a black disk with a burning, torn rim whips open, light and threads turn down into it, and at the end it snaps shut. Whoever stands on it can be

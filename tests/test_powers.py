@@ -6,6 +6,7 @@ from conftest import ROOT, need
 
 from flame import craft, elements, kit, library, outfits
 from flame.core import FlameError
+from flame.feats import Feats
 from flame.powers import Powers
 from flame.project import Project, validate
 from flame.strands import Strands
@@ -19,6 +20,9 @@ CALLS = {
     "fire": lambda s: s.fire(0.3, 2, G, 9, behind=2), "smoke": lambda s: s.smoke(0.3, 2, G), "ink_cloud": lambda s: s.ink_cloud(0.5, C), "whirlpool": lambda s: s.whirlpool(0.3, 2, G), "breath": lambda s: s.breath(0.5, 1.2, (0, 5, -4), C),
     "rift": lambda s: s.rift(0.2, 2.6, (0, 20, -60), 40), "light_ribbons": lambda s: s.light_ribbons(0.2, 2, C), "roots": lambda s: s.roots(0.3, 2.4, G, reach=C), "dissolve": lambda s: s.dissolve(0.6, s.victim("prey", C)), "assemble": lambda s: s.assemble(0.4, s.victim("ghost", C)),
     "ink_slash": lambda s: s.ink_slash(0.6, C), "slash_storm": lambda s: s.slash_storm(0.4, 1.2, C), "screen_cut": lambda s: s.screen_cut(1, C), "ink_frame": lambda s: s.ink_frame(1, C),
+    "sun": lambda s: s.sun(0.3, 2.2, C, [(0, 3), (1, 20, "back-out")], split=1.6), "spider_web": lambda s: s.spider_web(0.3, 2, C, 24, cut=1.8), "wrap": lambda s: s.wrap(s.victim("prey", C), 0.4, 1.6, crush=1.2),
+    "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
+    "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "portrait": lambda s: s.portrait(0, 1),
 }
 
 
@@ -39,7 +43,7 @@ def good(s, root):
 
 
 def test_every_big_block_is_tried_and_explained():
-    names = [n for c in (Strands, Powers) for n, f in vars(c).items() if callable(f) and not n.startswith("_")]
+    names = [n for c in (Strands, Powers, Feats) for n, f in vars(c).items() if callable(f) and not n.startswith("_")]
     assert sorted(names) == sorted(CALLS)
     for n in names:
         assert (getattr(kit.Scene, n).__doc__ or "").strip(), f"{n} does not say what it is for"
@@ -60,6 +64,7 @@ def test_an_element_does_everything_in_its_own_art(name, demo):
     e.cut(0.6, C, 18, 30)
     e.throw(0.5, (-5, 5, -6), C)
     e.trail(0.4, ROAD)
+    e.unmake(s.victim("other", (-4, 3, -20)), 1.4, 1.2)
     e.finish(1.0, C, 34)
     d = good(s, demo.root)
     assert len(d["layers"]) <= 400
@@ -124,6 +129,8 @@ def test_people_come_dressed(name, demo):
 ASKS = {
     "make some cool vfx": ([], False), "a fire sword slash": (["fire"], False), "blood web woman catches a guy": (["blood"], False), "black hole move": (["shadow"], False), "ice queen freezes everybody": (["ice"], False),
     "hey use flaem to amek me a cool anime demon slayer style animaiton with guy with a fire sword fighting a blood web woman": (["fire", "blood"], True), "lightning dragon": (["lightning"], False), "portal with an eye": ([], False), "hydra": ([], False),
+    "shadow roots grab a king and drag him into a dark portal in the ground": (["shadow"], False), "ice slam that freezes three enemies and then everything shatters": (["ice"], False),
+    "the sky opens like a portal and a giant eye looks down and beams someone up": ([], False), "teleport slash where she turns into cherry petals and he gets cut after a pause": (["blossom"], False), "water punch and then a giant wave": (["water"], False),
 }
 
 
@@ -140,8 +147,31 @@ def test_one_sentence_becomes_a_whole_first_scene(ask, demo):
     e = p.load("trial")
     assert not [d for d in validate(e, p) if d.severity == "error"]
     moving = {a["id"] for a in e.data["assets"] if a["recipe"] in ("shader-flipbook", "fluid-flipbook")}
-    missing = [r["what"] for r in craft.check(e.data, moving, {m["id"]: m["time"] for m in e.data["markers"]}) if not r["has"]]
+    missing = [r["what"] for r in craft.check(e.data, moving, {m["id"]: m["time"] for m in e.data["markers"]}, f.read_text("utf-8")) if not r["has"]]
     assert not missing, missing
+
+
+def test_words_find_the_block_that_already_is_that_thing():
+    blocks = lambda ask: {t["block"] for t in craft.heard(ask)["things"]}
+    assert blocks("a dark portal in the ground") == {"ground_portal"} and blocks("a portal in the sky") == {"rift"}
+    assert "drag_under" not in blocks("a dragon") and "drag_under" in blocks("it drags him under")
+    assert {"shaft", "rift"} <= blocks("a giant eye beams someone up") and "ray" not in blocks("a giant eye beams someone up")
+    assert "encase" in blocks("they freeze and shatter") and "unmake" in blocks("he bursts into flames") and "great_wave" in blocks("a tsunami")
+    assert [craft.heard(q)["crowd"] for q in ("freeze three enemies", "kill everybody", "hit a guy", "both guys", "12 demons")] == [3, 5, 1, 2, 8]
+
+
+def test_a_forgotten_word_is_named(demo):
+    ask = "ice slam that freezes three enemies and a dragon"
+    assert craft.named(ask, craft.starter("trial", "Trial", ask)) == []
+    lost = [w for w, _ in craft.named(ask, 's.element("ice").finish(1, C)  # no dragon yet')]
+    assert "dragon" in lost and "freezes" in lost and "ice" not in lost
+
+
+def test_a_wave_breaks_when_it_is_told(demo):
+    s = scene(demo.root)
+    assert s.great_wave(0.4, 2.6, (-40, 0, -40), G, breaks=2.1) == 2.1
+    wave = next(l for l in good(s, demo.root)["layers"] if l["kind"] == "surface")
+    assert wave["pose"][-1][0] <= wave["durationSeconds"] + 1e-6  # its shapes are timed from its own start
 
 
 def test_brief_and_library(demo):
