@@ -281,7 +281,7 @@ def _met(shot, h: dict, S: _Set) -> dict:
         Q = shot.frames(b, i)
         best = None
         way = out.get("blow")
-        ends = (*ENDS, "blade") if way is None or way in BLADED else [k for k in ENDS if ("foot" in k) == (way in KICKS)]
+        ends = (out["with"],) if out.get("with") in (*ENDS, "blade") else (*ENDS, "blade") if way is None or way in BLADED else [k for k in ENDS if ("foot" in k) == (way in KICKS)]
         for what in ends:
             for d in range(i, min(i + 2, len(shot.ts))):
                 q = _tip(a, shot.frames(a, d), what, t)

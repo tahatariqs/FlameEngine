@@ -44,6 +44,24 @@ def _strike(a: Act, t: float, way: str, hand: str, power: float, charge: float, 
     return hand + "-foot"
 
 
+def _to_camera(x: Act, t: float) -> int:
+    """1 if somebody's left side looks at the camera's side of the fight, -1 if it is the right one."""
+    y, way = math.radians(x.faces(t)), x.shot.fight.way
+    return 1 if (np.array([-math.cos(y), -math.sin(y)]) @ np.array([way[1], -way[0]])) * (x.shot.fight.side or 1) > 0 else -1
+
+
+def _open_up(b: Act, t: float, spot: str, long: float = 0.34) -> None:
+    """Whoever is about to be hit turns the front to the camera's side and has the arm there out of the way, so that the blow is seen to land."""
+    if b.shot.fight.side is None:
+        return
+    c = _to_camera(b, t)
+    near = "left" if c > 0 else "right"
+    turn = {"turn": 30 * c, "twist": 6 * c, "look": -14 * c}
+    if near == "left" or not b.weapon:
+        b.act("open up", [(max(0.0, t - 0.09), "stop", {**turn, **arm("back", near, out=44, elbow=30)}), (t, "stop", {**turn, **arm("back", near, out=52, elbow=26)})], back=0.1, moment=t, start=max(0.0, t - 0.24))
+    b.keys([(max(0.0, t - 0.09), "stop", turn), (t + long, "stop", turn)], back=0.24, start=max(0.0, t - 0.24))
+
+
 @pair("a blow and what the other one does about it. way = straight, jab, hook, uppercut, hammer, palm, gut, lunge, front, round, low, side, spin; answer = " + ANSWERS)
 def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="right", power=1.0, charge=0.0, gap=None, step=0.3, side=0.0) -> str:
     """`at` is the contact. The one who strikes steps to the right distance first (step=0 leaves the feet alone)."""
@@ -59,8 +77,9 @@ def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="righ
     if spot == "shin":
         spot = "left-shin" if m > 0 else "right-shin"
     if answer == "take":
-        a.touch(limb, t, (b, spot), hold=0.06, ease_in=0.09, ease_out=0.2, stretch=0.6 if power > 1 else 0.45)
+        a.touch(limb, t, (b, spot), hold=0.10, ease_in=0.09, ease_out=0.2, stretch=0.6 if power > 1 else 0.45)
         where = "body" if spot in ("chest", "belly") else "head"
+        _open_up(b, t, spot)
         if way == "uppercut":
             b.lifted(t, power)
         elif way == "low":
@@ -143,9 +162,10 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
     else:
         a.slash(t, way, power=power, step=False, charge=charge, high={"duck": 0.8, "hop": -1.5}.get(answer, 0.0) if way in ("across", "back") else 0.0)
     if answer == "take":
-        spot = spot or {"stab": "belly", "over": "head", "up": "chin"}.get(way, "chest")
+        _open_up(b, t, spot)
+        spot = spot or {"over": "head", "up": "chin"}.get(way, "chest")
         far = tip * (0.96 if way == "stab" else 0.8)
-        a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * far, hold=0.05, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True)
+        a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * far, hold=0.10, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True, aim=(b, spot) if way == "stab" else None)
         b.hurt(t, "head" if spot in ("head", "chin", "face") else "body", power, {"across": "left", "back": "right"}.get(way, "front"))
         s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way="thrust" if way == "stab" else "cut")
     else:
@@ -206,8 +226,8 @@ def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, sway=0.35) -
     """`a` pushes, `b` holds. `sway` is how far they give way, now to one side, now to the other. The armed hand is held high, the other
     one low, so that from b's right side both faces can be seen with the blade between them. Stand about 4 studs apart."""
     t, T = a.time(at), seconds
-    push = {"y": -0.62, "lean": 20, "bend": 14, "nod": -8, "turn": 0, "twist": 0, "fwd": 0.3, "l_raise": 84, "r_raise": 88, "l_out": -10, "r_out": -14, "l_roll": 30, "r_roll": 30, "l_elbow": 38, "r_elbow": 34, "w_hold": 0}
-    hold = {"y": -0.72, "lean": -10, "bend": 6, "nod": -4, "turn": 0, "twist": 0, "fwd": -0.1, "l_raise": 78, "r_raise": 78, "l_out": 24, "r_out": 24, "l_roll": 10, "r_roll": 10, "l_elbow": 66, "r_elbow": 66, "w_hold": 0}
+    push = {"y": -0.5, "lean": 6, "bend": 8, "nod": 4, "turn": 0, "twist": 0, "fwd": 0.1, "l_raise": 84, "r_raise": 88, "l_out": -10, "r_out": -14, "l_roll": 30, "r_roll": 30, "l_elbow": 38, "r_elbow": 34, "w_hold": 0}
+    hold = {"y": -0.72, "lean": -14, "bend": 2, "nod": -4, "turn": 0, "twist": 0, "fwd": -0.1, "l_raise": 78, "r_raise": 78, "l_out": 24, "r_out": 24, "l_roll": 10, "r_roll": 10, "l_elbow": 66, "r_elbow": 66, "w_hold": 0}
     n = max(2, round(T / 0.45))
     for who, base, k in ((a, push, 1), (b, hold, -1)):
         rows = [(t, "stop", base)]
@@ -255,7 +275,8 @@ def blast(s: Shot, a: Act, b: Act, at, back=None, height=2.0, air=0.6, land="fee
     a.act("blast", [(t - 0.09, "stop", wind), (t, "hit", hit), (t + 0.1, "stop", {**hit, "lean": 22, "fwd": 0.75}), (t + 0.45, "stop", {**hit, "lean": 20, "fwd": 0.7})], back=0.4, moment=t, start=max(0.0, t - 0.34))
     a.foot("left", t - 0.1, 0.1, Spot(-0.7, 1.3), 0.15, "in")
     for h in ("right", "left"):
-        a.touch(h, t, (b, "chest", (0.3 if h == "left" else -0.3, -0.35, 0)), hold=0.03, ease_in=0.08, ease_out=0.12, stretch=0.6)
+        a.touch(h, t, (b, "chest", (0.3 if h == "left" else -0.3, -0.35, 0)), hold=0.09, ease_in=0.08, ease_out=0.12, stretch=0.6)
+    _open_up(b, t, "chest", 0.12)
     b.launched(t, back or (None if land == "wall" else 12.0), height, air, land, turns, power)
     a.pause(t, 0.07 * power)
     a.shake(t, 0.8 * power)
@@ -312,20 +333,30 @@ def flip_over(s: Shot, a: Act, b: Act, at, far=7.0, height=3.2, air=0.55) -> Non
 
 @pair("two hands on somebody else's shaft: the one holds the weapon, the other takes hold of it and both pull")
 def wrestle(s: Shot, a: Act, b: Act, at, seconds=1.0, power=1.0, grips=(1.9, 2.9), sway=0.7) -> None:
-    """`a` holds the weapon, `b` catches it at `at`."""
-    t, T = b.time(at), seconds
-    base = {"y": -0.7, "lean": 2, "bend": 8, "turn": 10, "twist": 6, "l_raise": 70, "r_raise": 70, "l_out": 10, "r_out": 10, "l_roll": 10, "r_roll": 10, "l_elbow": 60, "r_elbow": 60}
+    """`a` holds the weapon, `b` catches it at `at`. The shaft lies between them at the height of the belly, past b's side that looks at the camera, and rocks as they pull."""
+    t, T, f = b.time(at), seconds, s.fight
+    out = np.array([f.way[1], 0.0, f.way[0]]) * (f.side or 1)  # the camera's side
+    ca, cb = (_to_camera(x, t) for x in (a, b))
+    base = {"y": -0.7, "lean": 2, "bend": 6, "turn": 26 * cb, "twist": 4 * cb, "look": -18 * cb, "l_raise": 62, "r_raise": 62, "l_out": 12, "r_out": 12, "l_roll": 10, "r_roll": 10, "l_elbow": 60, "r_elbow": 60}
     n = max(2, round(T / 0.3))
     rows = [(t, "snap", base)]
     for i in range(1, n + 1):
         u = (1 if i % 2 else -1) * sway
-        rows.append((t + T * i / n, "flow" if i < n else "stop", {**base, "fwd": 0.45 * u, "lean": -12 * u, "twist": 18 * u, "turn": 10 + 8 * u, "x": 0.2 * u, "y": -0.7 - 0.12 * (i % 2)}))
+        rows.append((t + T * i / n, "flow" if i < n else "stop", {**base, "fwd": 0.45 * u, "lean": -14 * u, "twist": base["twist"] + 10 * u, "x": 0.2 * u, "y": -0.7 - 0.12 * (i % 2)}))
     b.act("wrestle", rows, back=0.2, moment=t, start=max(0.0, t - 0.2))
-    held = [(t, "flow", {"w_plane": 90, "w_angle": -14, "w_lag": 24, "w_reach": 1.15, "w_high": 0.1, "w_side": 0.7, "y": -0.6, "lean": 8, "bend": 8, "turn": -20, "twist": -10, **arm("open", "left", out=44)})]
+    pull = {"w_hold": 1, "w_plane": 90, "w_angle": 0, "w_lag": 4, "w_reach": 1.15, "w_high": -0.6, "y": -0.6, "lean": 8, "bend": 6, "turn": 20 * ca, "twist": 6 * ca, "look": -16 * ca, **arm("open", "left", out=30)}
+    held = [(t, "flow", pull)]
     for i in range(1, n + 1):
         u = (1 if i % 2 else -1) * sway
-        held.append((t + T * i / n, "flow" if i < n else "stop", {**held[0][2], "fwd": -0.4 * u, "lean": 8 + 12 * u, "twist": -10 - 16 * u, "w_lag": 24 + 9 * u, "w_high": 0.1 + 0.25 * u}))
+        held.append((t + T * i / n, "flow" if i < n else "stop", {**pull, "fwd": -0.4 * u, "lean": 8 + 12 * u, "twist": pull["twist"] - 8 * u}))
     a.act("wrestle", held, back=0.2, moment=t, start=max(0.0, t - 0.1))
+
+    def lies(end, i):
+        p, q = s.frames(a, i)["Root"].p, s.frames(b, i)["Root"].p
+        along, k = unit((q - p) * [1, 0, 1]), math.sin((s.ts[i] - t) / 0.3 * math.pi) * 0.5 * sway
+        return p + along * 1.35 + out * (0.45 * -ca) + [0, 0.35 - k, 0] if end == "hand" else q + out * 1.35 + [0, 0.45 + k, 0]
+    a.touch("right", t, lambda i: lies("hand", i), hold=T, ease_in=0.1, ease_out=0.1, gap=0.0, assist=0.3, keep=True, aim=lambda i: lies("tip", i))
+    a.touch("left", t + 0.06, (a, "blade", 0.95), hold=T - 0.06, ease_in=0.1, ease_out=0.1, gap=0.0, assist=0.0)
     for h, d in zip(("left", "right"), grips):
         b.touch(h, t, (a, "blade", d), hold=T, ease_in=0.1, ease_out=0.1, gap=0.0, assist=0.4)
     a.tremble(t, T, 1.0 * power)

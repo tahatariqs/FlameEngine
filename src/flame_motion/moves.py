@@ -258,31 +258,32 @@ def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, 
         back = back or (far if far and far >= 2 else None)
     back = back or 10.0
     v = 4 * height / A
+    dent = {"y": 0.12, "lean": 16, "bend": 46, "nod": 26, "fwd": -0.55, **arm("wide", out=62, elbow=30)}  # the body is bent round the fist before it leaves the ground
     fold = {"y": height * 0.4, "lean": 14, "bend": 44, "nod": 34, "fwd": -0.3, **arm("ahead", out=14, elbow=16)}
     fly = {"y": height, "lean": 14, "bend": 46, "nod": 36, "fwd": -0.2, **arm("ahead", out=22, elbow=10), "_slope": {"y": (0.0, 0.0)}}
     spin = -360 * turns
     if land == "feet":
-        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": spin * 0.5 + (0 if turns else 14)}), (end, "flow", {"y": -0.35, "lean": spin + 24, "bend": 20, "nod": -12, "_slope": {"y": (-v, -v)}, **arm("wide", out=54, elbow=30)})]
+        rows = [(t + 0.045, "snap", dent), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", {**fly, "lean": spin * 0.5 + (0 if turns else 14)}), (end, "flow", {"y": -0.35, "lean": spin + 24, "bend": 20, "nod": -12, "_slope": {"y": (-v, -v)}, **arm("wide", out=54, elbow=30)})]
         rows += [(end + 0.09, "stop", {"y": -1.35, "lean": spin + 40, "bend": 26, "nod": -26, **arm("back", out=50)})] + ([(end + 0.1, "wrap", {"y": -1.35, "lean": 40, "bend": 26, "nod": -26, **arm("back", out=50)})] if turns else []) + [(end + 0.36, "stop", {"y": -1.2, "lean": 34, "bend": 22, "nod": -24, **arm("back", out=40)})]
     elif land == "wall":  # flat against it, arms and legs thrown wide, a moment stuck in it, and only then the weight comes back
         slam = {"y": height * 0.55, "lean": -6, "bend": -14, "nod": -34, "fwd": -0.12, **arm("wide", out=78, elbow=26)}
         stuck = {**slam, "bend": 10, "nod": 30, "y": height * 0.5, "l_out": 70, "r_out": 62, "l_raise": 40, "r_raise": 50, "l_elbow": 34, "r_elbow": 44}
         s0 = 0.26 + 0.12 * power
         sit = {"y": -1.75, "lean": -14, "bend": 26, "nod": 30, "l_raise": 20, "r_raise": 26, "l_out": 34, "r_out": 40, "l_elbow": 14, "r_elbow": 10}
-        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", fly), (end, "hit", slam), (end + 0.1, "stop", stuck), (end + s0, "stop", {**stuck, "y": height * 0.44, "nod": 34}), (end + s0 + 0.3, "hit", sit), (end + s0 + 0.42, "stop", {**sit, "y": -1.6, "bend": 34, "nod": 44}), (end + s0 + 0.62, "stop", {**sit, "y": -1.8, "bend": 28, "nod": 38})]
+        rows = [(t + 0.045, "snap", dent), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", fly), (end, "hit", slam), (end + 0.1, "stop", stuck), (end + s0, "stop", {**stuck, "y": height * 0.44, "nod": 34}), (end + s0 + 0.3, "hit", sit), (end + s0 + 0.42, "stop", {**sit, "y": -1.6, "bend": 34, "nod": 44}), (end + s0 + 0.62, "stop", {**sit, "y": -1.8, "bend": 28, "nod": 38})]
         m.stays = True
     else:
         _pick({"feet": 1, "back": 1, "wall": 1}, land, "landing")
         flat = {"lean": -90, "bend": -3, "nod": -80, "y": -2.6, "l_raise": 10, "r_raise": 24, "l_out": 62, "r_out": 74, "l_elbow": 14, "r_elbow": 34}
-        rows = [(t + 0.06, "snap", fold), (t + A * 0.5, "flow", {**fly, "lean": -60}), (end, "hit", {**flat, "nod": -20, "bend": 10}), (end + 0.12, "flow", {**flat, "y": -2.0, "bend": 16, "nod": -30, "l_raise": 40, "r_raise": 50}), (end + 0.28, "hit", flat), (end + 0.7, "stop", flat)]
+        rows = [(t + 0.045, "snap", dent), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", {**fly, "lean": -60}), (end, "hit", {**flat, "nod": -20, "bend": 10}), (end + 0.12, "flow", {**flat, "y": -2.0, "bend": 16, "nod": -30, "l_raise": 40, "r_raise": 50}), (end + 0.28, "hit", flat), (end + 0.7, "stop", flat)]
         m.stays = True
     m.act("launched", rows, back=0.4 if land == "feet" else None, moment=t + 0.05, start=max(0, t - 0.01))
-    m.go(t + 0.03, A, -back, ease="even")
+    m.go(t + 0.07, A - 0.04, -back, ease="even")
     if land == "back":
         m.go(end, 0.35, -back * 0.16, ease="out")
     for side, x in (("left", -0.5), ("right", 0.5)):
         s = 1 if x > 0 else -1
-        m.foot(side, t + 0.03, 0.1, Spot(x, 1.05, 0.5, 0, -10, True), 0.0, "out")
+        m.foot(side, t + 0.07, 0.07, Spot(x, 1.05, 0.5, 0, -10, True), 0.0, "out")
         m.foot(side, t + 0.13, A * 0.5, Spot(x * 1.1, 1.75 if s > 0 else 1.45, 1.15 if s > 0 else 0.8, 0, 10, True), 0.0)
         if land == "feet":
             m.foot(side, end - A * 0.3, A * 0.3, Spot(x * 1.5, 0.7 if s < 0 else -0.65, yaw=-20 * s), 0.0)
@@ -395,20 +396,20 @@ def hurt(m: Move, at, where="head", power=1.0, side="front"):
         a = {"lean": -10 * p, "bend": -22 * p, "nod": -34 * p, "look": 46 * s * p, "twist": 26 * s * p, "side": 14 * s, "fwd": -0.3 * p, "y": -0.16, **arm("open", out=34 + 12 * p, elbow=54)}
         b = {"lean": 4, "bend": 14 * p, "nod": 22, "look": 14 * s, "twist": 12 * s, "fwd": -0.35 * p, "y": -0.36, **arm("open", out=20, elbow=70)}
     elif where == "body":
-        a = {"lean": 13 * p, "bend": 30 * p, "nod": 24 * p, "twist": 18 * s, "fwd": -0.55 * p, "y": -0.34, **arm("open", out=20, elbow=40), "l_raise": 62, "r_raise": 62}
+        a = {"lean": 13 * p, "bend": 30 * p, "nod": 24 * p, "twist": 18 * s, "fwd": -0.55 * p, "y": -0.34, **arm("wide", out=58, elbow=34)}  # the arms fly apart: what hit the body is to be seen
         b = {"lean": 14 * p, "bend": 32 * p, "nod": 30, "fwd": -0.5 * p, "y": -0.52, **arm("fold", elbow=118)}
     else:
         _pick({"head": 1, "body": 1, "back": 1}, where, "place")
         a = {"lean": 6, "bend": -30 * p, "nod": -30, "fwd": 0.5 * p, "y": -0.2, **arm("back", out=52)}
         b = {"lean": 18, "bend": 18 * p, "nod": 20, "fwd": 0.42 * p, "y": -0.45, **arm("open", out=30)}
-    m.act("hurt", [(t, "stop", {}), (t + 0.075, "snap", a), (t + 0.15, "stop", _more(a, {}, 0.94)), (t + 0.34 * p, "stop", b), (t + 0.5 * p, "stop", _more(b, {}, 0.85))], back=0.42, moment=t + 0.05, start=max(0, t - 0.02))
+    m.act("hurt", [(t, "stop", {}), (t + 0.045, "snap", a), (t + 0.13, "stop", _more(a, {}, 0.94)), (t + 0.34 * p, "stop", b), (t + 0.5 * p, "stop", _more(b, {}, 0.85))], back=0.42, moment=t + 0.05, start=max(0, t - 0.02))
     if power > 1.2:
         d = -1 if where != "back" else 1
         first, last = ("right", "left") if d < 0 else ("left", "right")  # it stumbles after its own weight
         m.go(t + 0.07, 0.46, 1.4 * p * d)
         m.foot(first, t + 0.03, 0.2, None, 0.26)
         m.foot(last, t + 0.14, 0.3, None, 0.26)
-    m.pause(t + 0.075, 0.045 * power)
+    m.pause(t + 0.045, 0.05 * power)  # it hangs where the body is bent round the fist, not where the fist only touches it
     m.mark("hurt", t)
 
 
