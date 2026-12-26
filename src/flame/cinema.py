@@ -445,7 +445,10 @@ class Cinema(Stage):
         UV = np.array([[(u0, v1), (u1, v1), (u1, v0), (u0, v0)] for u0, u1, v0, v1 in cell])
         P = f.p + (UV[..., :1] - 0.5) * w * X + (UV[..., 1:] - 0.5) * h * Z
         ready = self.texture(l.get("asset")) is not None
-        self._sheet_quads(l["asset"] if ready else "~dot", P, np.clip(UV, 0.001, 0.999), np.tile([*col, op], (len(P), 1)), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"] + 0.02)
+        UV = np.clip(UV, 0.001, 0.999)
+        if ready and (q := choreo.cell(l, t)):
+            UV = np.clip(UV, 0.01, 0.99) * q[0] + q[1:]
+        self._sheet_quads(l["asset"] if ready else "~dot", P, UV, np.tile([*col, op], (len(P), 1)), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"] + 0.02)
 
     def _shape(self, c, l, t, glow):
         tr = l["tracks"]
@@ -453,7 +456,9 @@ class Cinema(Stage):
         op, col = value(tr["opacity"], t), sample(tr["color"], t)
         if op < 0.01 or s.max() < 0.01:
             return
-        f = self.placed(l, t) * CF(sample(tr["move"], t)) * CF((0, 0, 0), axis_angle(l["spinAxis"], math.radians(value(tr["spin"], t))))
+        f = self.placed(l, t)
+        f = (CF(f.p, self.cam.r) if l.get("faceCamera") else f) * CF(sample(tr["move"], t)) * CF((0, 0, 0), axis_angle(l["spinAxis"], math.radians(value(tr["spin"], t))))
+        film = {"cell": [round(x, 5) for x in q]} if (q := choreo.cell(l, t)) else {}
         neon, br, mat = l["material"] in ("Neon", "ForceField"), value(tr["brightness"], t), MATERIAL[l["material"]]
         em, mode = (max(0.001, br * (1.0 if sum(col) < 0.1 else 1.6)) if neon else 0.0), 0
         if l.get("skin") and (l["blend"] == "additive" or neon):
@@ -463,9 +468,9 @@ class Cinema(Stage):
             mode, em = 1, 0.0
         m = self.mesh(l.get("asset"))
         if m:
-            self._mesh(c, m, f, s, col if neon or l.get("skin") or tuple(col) != (1, 1, 1) else None, em, op, l["asset"], mat, l.get("skin"), mode, 0.0, br, [round(x, 4) for x in sample(tr["scroll"], t)], self.edge(l, t))
+            self._mesh(c, m, f, s, col if neon or l.get("skin") or tuple(col) != (1, 1, 1) else None, em, op, l["asset"], mat, l.get("skin"), mode, 0.0, br, [round(x, 4) for x in sample(tr["scroll"], t)], {**self.edge(l, t), **film})
         else:
-            self.put(l["shape"], f, s, col, em, mat, op, mode, l.get("skin"), **self.edge(l, t))
+            self.put(l["shape"], f, s, col, em, mat, op, mode, l.get("skin"), **self.edge(l, t), **film)
 
     def edge(self, l, t) -> dict:
         """Glowing edges for any solid: how wide, how bright, what colour."""
@@ -620,6 +625,45 @@ class Cinema(Stage):
                 if len(j):
                     r = slice(j[0], j[-1] + 2)
                     self._band(l, P[r], W[r], C[r], U[r], l["wear"][a])
+
+    def _swarm(self, c, l, t, glow):
+        """Thousands of small neon parts, longer the faster they fly."""
+        tr = l["tracks"]
+        op, big = value(tr["opacity"], t), value(tr["size"], t)
+        if op < 0.01 or big < 1e-3:
+            return
+        P, seen = choreo.eval_swarm(l, t, self.placed(l, t), self.figure)
+        h = 1 / 60
+        Q, _ = choreo.eval_swarm(l, max(l["start"], t - h), self.placed(l, max(l["start"], t - h)), self.figure)
+        V = (P - Q) / h
+        speed = np.linalg.norm(V, axis=1)
+        b, (lo, hi) = choreo.unpack(l["bits"], choreo.SWARM_BITS), l["sizeRange"]
+        beat = 1 - l["twinkle"] * (0.5 + 0.5 * np.sin(t * (5 + 9 * b[:, 2]) + 40 * b[:, 1]))
+        size = (lo + (hi - lo) * b[:, 3] ** 3) * big * seen
+        m = size > 1e-3
+        if not m.any():
+            return
+        P, V, speed, size, beat, b = P[m], V[m], speed[m], size[m], beat[m], b[m]
+        heat = np.clip(speed / l["hotSpeed"], 0, 1)[:, None]
+        base = np.tile(np.array(sample(tr["color"], t)), (len(P), 1))
+        if l["tint"]:
+            base = np.array(l["tint"])[np.minimum((b[:, 2] * len(l["tint"])).astype(int), len(l["tint"]) - 1)]
+        col = lin(base) * (1 - heat) + lin(np.array(sample(tr["hotColor"], t))) * heat
+        col = col * (value(tr["brightness"], t) * beat * (1 + 0.8 * heat[:, 0]))[:, None]
+        long = size * np.minimum(l["longest"], 1.6 + l["stretch"] * speed / np.maximum(size, 1e-6))
+        UP = np.where(speed[:, None] > 0.5, V / np.maximum(speed, 1e-6)[:, None], np.stack([np.sin(20 * b[:, 1]), np.cos(20 * b[:, 1]), np.sin(13 * b[:, 2])], 1))
+        UP /= np.maximum(np.linalg.norm(UP, axis=1, keepdims=True), 1e-6)
+        RT = np.cross(UP, self.cam.p - P)
+        RT /= np.maximum(np.linalg.norm(RT, axis=1, keepdims=True), 1e-6)
+        far = np.linalg.norm(P - self.cam.p, axis=1)
+        thin = 1.3 * far / self.focal  # never thinner than a pixel: what is too small to draw gets fainter instead
+        o = op * np.clip(size / thin, 0.1, 1) * np.clip((far - 1.5) / 3, 0, 1)
+        w, k = np.maximum(size, thin)[:, None] * 0.5, long[:, None] * 0.5
+        k = np.maximum(k, w)
+        UV = np.broadcast_to(np.array([(0, 1), (1, 1), (1, 0), (0, 0)], float), (len(P), 4, 2)).copy()
+        for wide, power, add in ((1.5, 1.0, 0.75), (4.2, 0.16, 1.0)):
+            a, e = RT * w * wide, UP * (k + w * (wide - 1))
+            self._sheet_quads("~dot", np.stack([P - a - e, P + a - e, P + a + e, P - a + e], 1), UV, np.hstack([col, (o * power)[:, None]]), add, 0.05)
 
     def _ribbon(self, c, l, t, glow):
         P, UV = choreo.eval_ribbon({**l, "segments": l["segments"] * 2, "across": max(4, l["across"])}, t)
@@ -981,7 +1025,7 @@ class Cinema(Stage):
             tx = self.gltex(skin) if skin else None
             (tx or self.blank).use(0)
             pu = extra.get("pulse")
-            self.uni(p, u_ink=self.set.get("ink", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
+            self.uni(p, u_ink=self.set.get("ink", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_cell=extra.get("cell", (0.0, 0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
                      u_edgeCol=extra.get("edge", (0, 0, 0, 0, 0.1))[:4], u_edgeW=extra.get("edge", (0, 0, 0, 0, 0.1))[4], u_hot=extra.get("hot", (0, 0, 0)))
             self._instances(v, rows)
             v["solid" if way == "solid" else "main"].render(instances=len(rows))

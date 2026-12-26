@@ -19,7 +19,7 @@ from .timeline import sort_events
 from .xform import euler_yxz
 
 PLAN_FORMAT = 1
-COMPILER_VERSION = 10
+COMPILER_VERSION = 11
 
 DEFAULT_TRACKS = {
     "card": {"opacity": constant(1), "color": constant(1, 1, 1), "spin": constant(0), "move": constant(0, 0, 0), "brightness": constant(1)},
@@ -33,6 +33,7 @@ DEFAULT_TRACKS = {
                "drift": constant(0, 0, 0), "reveal": constant(1), "opacity": constant(1), "color": constant(1, 1, 1)},
     "strand": {"width": constant(1), "sag": constant(0), "pluck": constant(0), "reveal": constant(1), "loose": constant(0), "opacity": constant(1), "color": constant(1, 1, 1)},
     "river": {"width": constant(1)},
+    "swarm": {"travel": constant(0), "size": constant(1), "color": constant(1, 0.5, 0.2), "opacity": constant(1), "brightness": constant(1)},
     "chain": {"reveal": constant(1), "slack": constant(0.4), "tighten": constant(1), "scatter": constant(0), "color": constant(0.7, 0.9, 1), "opacity": constant(1)},
     "surface": {"shapePhase": constant(0), "flow": constant(0), "spread": constant(1), "tension": constant(0), "opacity": constant(1), "color": constant(1, 1, 1),
                 "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1), "foldGlow": constant(1), "burn": constant(0), "burnColor": constant(1, 0.55, 0.1)},
@@ -161,6 +162,9 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "river":
         out |= {"wear": [layer["asset"], *L("wear", [])], "widthScale": _life(L("widthScale", 1)), "opacity": _life(L("opacity", [[0, 1], [1, 0]])), "color": _life(L("color", "#FFFFFF"), True), "life": L("lifeSeconds"), "tile": L("tile", 8), "flow": L("flow", 0), "phase": L("phase", 0),
                 "drift": L("drift", [0, 0, 0]), "sway": L("sway", 0), "pieces": L("pieces", 10), "brightness": L("brightness", 1), "blend": L("blend", "alpha"), "lit": L("lit", 0), "zOffset": L("zOffset", 0)}
+    elif kind == "swarm":
+        out |= compile_swarm(layer, eff, seed, start)
+        out["tracks"].setdefault("hotColor", out["tracks"]["color"])
     elif kind == "chain":
         out |= {"to": L("to"), "links": L("links"), "linkSize": L("linkSize", [0.35, 0.22, 0.9]), "ringRadius": L("ringRadius", 3), "ringTurns": L("ringTurns", 1.15), "arc": L("arc", 5), "ringShare": L("ringShare", 0.45),
                 "material": L("material", "Ice"), "scatterDirs": choreo.bake_scatter(layer, seed)}
@@ -176,9 +180,56 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         out |= {"from": L("from"), "bank": L("bank", 0), "face": L("face", True), "hover": {"turn": [0, 0, 0], "phase": 0, **L("hover")} if L("hover") else None}
     elif kind == "spring":
         out |= {"stiffness": L("stiffness", 90), "damping": L("damping", 0.7), "limit": L("limitDegrees", 40), "joints": L("joints")}
+    film = next((a for a in eff.data.get("assets", []) if a["id"] == L("skin" if kind == "shape" else "asset")), None) if kind in ("card", "shape") else None
+    if film:
+        from .assets import asset_kind, params_of
+        if asset_kind(film, project) == "flipbook":  # its pictures play on this very surface, once over the layer unless `play` says otherwise
+            from .curves import compile_curve
+            out["cells"] = params_of(film)["grid"]
+            out["tracks"].setdefault("play", compile_curve([{"t": start, "v": [0.0], "ease": "linear"}, {"t": max(stop, start + 1e-3), "v": [1.0], "ease": "linear"}], 1))
+    if L("faceCamera") and kind == "shape":
+        out["faceCamera"] = True
     if "poseCurve" in out:
         out["tracks"]["pose"] = out.pop("poseCurve")
     return {k: v for k, v in out.items() if v is not None}
+
+
+def compile_swarm(layer: dict, eff: Effect, seed: int, start: float) -> dict:
+    from .curves import EASES
+    from .rng import stream
+    from .timeline import time_at
+    L, where, n = lambda k, d=None: layer.get(k, d), f"layers.{layer['id']}", layer["count"]
+    names, forms = list(layer["forms"]), []
+    for name, f in layer["forms"].items():
+        q, here = {**f}, f"{where}.forms.{name}"
+        if "pts" in f:  # a lower tier keeps the first flecks: they were shuffled, so any number of them still draws the whole shape
+            if len(f["pts"]) < 6 * n:
+                raise FlameError(f"The shape '{name}' has {len(f['pts']) // 6} places for {n} flecks.", "swarm-count", here, "Make every shape of a swarm with the same count.")
+            q["pts"] = f["pts"][:6 * n]
+        if "part" in f:
+            q["part"] = f["part"][:n]
+        if f["kind"] == "points":
+            q = {"mid": [round(a + b / 2, 4) for a, b in zip(f["low"], f["span"])], "spin": 0, "axis": [0, 1, 0], **q}
+        elif f["kind"] == "along":
+            q = {"wrap": False, "sway": 0, "waves": 1.2, "speed": 0.6, **{k: v for k, v in q.items() if k not in ("path", "side")}, "table": choreo.bake_path(f["path"], f.get("side"), 1.0)}
+        elif f["kind"] == "scatter":
+            q = {"lift": 0, "fall": 0, "out": 1, **q}
+        forms.append(q)
+    keys = []
+    for i, k in enumerate(layer["shapeKeys"]):
+        if k["form"] not in names:
+            raise FlameError(f"There is no shape '{k['form']}' in this swarm.", "swarm-form", f"{where}.shapeKeys[{i}]", "Shapes: " + ", ".join(names))
+        j = names.index(k["form"])
+        turn = choreo.swarm_turn(forms[j], k.get("order", "random"))
+        keys.append({"t": round(time_at(k["at"], eff.markers, start, f"{where}.shapeKeys[{i}]"), 9), "form": j, "seconds": k.get("seconds", 0.8), "stagger": k.get("stagger", 0.4), "ease": EASES.index({"monotone": "smooth", "hermite": "smooth"}.get(k.get("ease", "smooth"), k.get("ease", "smooth"))),
+                     "bundle": k.get("bundle", 0), "coil": k.get("coil", 0), "ropes": k.get("ropes", 3), "turns": k.get("turns", 1), "stir": k.get("stir", 0), "bow": k.get("bow", 0), **({"turn": turn} if turn else {})})
+    for a, b in zip(keys, keys[1:]):
+        if b["t"] <= a["t"]:
+            raise FlameError("The shapes of a swarm must follow each other in time.", "swarm-order", f"{where}.shapeKeys")
+        a["seconds"] = min(a["seconds"], round(b["t"] - a["t"], 6))  # it has to arrive before it leaves again
+    r = stream(seed, layer["id"], "swarm")
+    return {"count": n, "forms": forms, "keys": keys, "bits": choreo.pack(r.random((n, choreo.SWARM_BITS))), "alive": L("alive", 0.05), "grain": round(2 * math.pi / L("grain", 9.0), 6), "appear": L("appear", 0.3), "vanish": L("vanish", 0.4),
+            "sizeRange": L("sizeRange", [0.05, 0.16]), "stretch": L("stretch", 0.03), "longest": L("longest", 14), "hotSpeed": L("hotSpeed", 80), "tint": [rgb(c) for c in L("tint", [])], "twinkle": L("twinkle", 0.35)}
 
 
 def compile_surface(layer: dict, eff: Effect, seed: int, start: float) -> dict:
@@ -317,7 +368,7 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
     dur = plan["duration"]
     N = max(128, min(4096, int(dur * 24)))
     ts = np.linspace(0, dur, N)
-    parts, beams, lights, live, area = (np.zeros(N) for _ in range(5))
+    parts, beams, lights, live, area, flecks = (np.zeros(N) for _ in range(6))
     emitters = bursts = tris = dynamic = 0
     for l in plan["layers"]:
         k = l["kind"]
@@ -358,6 +409,8 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             dynamic += 1 + len(l["patches"])
         elif k == "spine":
             parts += here * l["segments"]
+        elif k == "swarm":
+            flecks += here * l["count"]
         elif k == "chain":
             parts += here * l["links"]
         elif k == "light":
@@ -370,7 +423,7 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
             topo = b["info"].get("topology")
             if topo:
                 tris += sum(t["triangles"] for t in topo.values())
-    return {"burstParticles": int(bursts), "peakParticlesEstimate": int(round(live.max())), "emitters": emitters, "parts": int(parts.max()), "beams": int(beams.max()), "lights": int(lights.max()), "meshTriangles": tris,
+    return {"burstParticles": int(bursts), "peakParticlesEstimate": int(round(live.max())), "emitters": emitters, "parts": int(parts.max()), "beams": int(beams.max()), **({"swarmFlecks": int(flecks.max())} if flecks.any() else {}), "lights": int(lights.max()), "meshTriangles": tris,
             "textures": len(tex), "textureBytesEstimate": int(sum(tex.values())), "peakTransparentStuds2": int(area.max()), "dynamicSurfaces": dynamic, "basis": "static estimate, not measured"}
 
 

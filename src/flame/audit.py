@@ -12,11 +12,11 @@ from .curves import sample, value
 from .project import TIERS, validate
 
 # Provisional planning limits, to be replaced by measurements on real devices.
-LIMITS = {"high": {"peakParticlesEstimate": 300, "parts": 140, "beams": 220, "lights": 6, "textureBytesEstimate": 12 << 20, "peakTransparentStuds2": 9000},
-          "medium": {"peakParticlesEstimate": 160, "parts": 80, "beams": 130, "lights": 4, "textureBytesEstimate": 8 << 20, "peakTransparentStuds2": 7500},
-          "low": {"peakParticlesEstimate": 70, "parts": 40, "beams": 50, "lights": 2, "textureBytesEstimate": 4 << 20, "peakTransparentStuds2": 5000},
-          "emergency": {"peakParticlesEstimate": 20, "parts": 20, "beams": 24, "lights": 1, "textureBytesEstimate": 3 << 20, "peakTransparentStuds2": 4000}}
-NAMES = {"peakParticlesEstimate": "live particles", "parts": "parts", "beams": "beams", "lights": "lights", "textureBytesEstimate": "bytes of texture", "peakTransparentStuds2": "square studs of see-through area"}
+LIMITS = {"high": {"peakParticlesEstimate": 300, "swarmFlecks": 2400, "parts": 140, "beams": 220, "lights": 6, "textureBytesEstimate": 12 << 20, "peakTransparentStuds2": 9000},
+          "medium": {"peakParticlesEstimate": 160, "swarmFlecks": 1300, "parts": 80, "beams": 130, "lights": 4, "textureBytesEstimate": 8 << 20, "peakTransparentStuds2": 7500},
+          "low": {"peakParticlesEstimate": 70, "swarmFlecks": 420, "parts": 40, "beams": 50, "lights": 2, "textureBytesEstimate": 4 << 20, "peakTransparentStuds2": 5000},
+          "emergency": {"peakParticlesEstimate": 20, "swarmFlecks": 80, "parts": 20, "beams": 24, "lights": 1, "textureBytesEstimate": 3 << 20, "peakTransparentStuds2": 4000}}
+NAMES = {"peakParticlesEstimate": "live particles", "swarmFlecks": "flecks in swarms", "parts": "parts", "beams": "beams", "lights": "lights", "textureBytesEstimate": "bytes of texture", "peakTransparentStuds2": "square studs of see-through area"}
 
 
 def finding(severity, code, where, seen, expected, fix, evidence="") -> dict:

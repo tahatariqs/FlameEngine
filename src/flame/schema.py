@@ -81,17 +81,19 @@ BALLISTIC = {
 SURFACE = {"material": {"enum": ["Neon", "SmoothPlastic", "Basalt", "Slate", "Rock", "Glass", "Ice", "Metal", "ForceField",
                                  "CrackedLava", "Granite", "DiamondPlate"]}}
 COLOR_T, SCALAR_T = track(HEX), track(num())
+PLAIN = {"type": "string", "maxLength": 40000}
+PACKED = {"pts": PLAIN, "low": VEC3, "span": VEC3}  # written by flame.points: places as short text
 
 KINDS: dict[str, tuple[dict, list[str]]] = {
     "burst": ({**EMISSION, "count": integer(0, 400)}, ["count"]),
     "stream": ({**EMISSION, "rate": track(num(0, 400))}, ["rate", "durationSeconds|endMarker"]),
     "card": ({"asset": ID, "blend": {"enum": ["additive", "alpha"]}, "faceCamera": BOOL,
               "size": track({"anyOf": [POS, arr(POS, 2)]}), "opacity": track(N01), "color": COLOR_T,
-              "spin": SCALAR_T, "move": track(VEC3), "brightness": track(num(0, 20)), "zOffset": num(-20, 20)},
+              "spin": SCALAR_T, "move": track(VEC3), "brightness": track(num(0, 20)), "zOffset": num(-20, 20), "play": SCALAR_T},
              ["asset", "size", "durationSeconds|endMarker"]),
     "shape": ({"opensFloor": num(0, 500), "opensLength": num(0, 1000), "edgeGlow": track(num(0, 20)), "edgeColor": COLOR_T, "edgeWidth": num(0.0005, 20), "asset": ID, "shape": {"enum": ["Ball", "Block", "Cylinder", "Wedge"]}, **SURFACE,
                "size": track({"anyOf": [POS, VEC3]}), "opacity": track(N01), "color": COLOR_T, "spin": SCALAR_T,
-               "spinAxis": VEC3, "move": track(VEC3), "castShadow": BOOL, "skin": ID, "blend": {"enum": ["alpha", "additive"]}, "brightness": track(num(0, 20)), "scroll": track(arr(num(), 2))}, ["size", "durationSeconds|endMarker"]),
+               "spinAxis": VEC3, "move": track(VEC3), "castShadow": BOOL, "skin": ID, "blend": {"enum": ["alpha", "additive"]}, "brightness": track(num(0, 20)), "scroll": track(arr(num(), 2)), "play": SCALAR_T, "faceCamera": BOOL}, ["size", "durationSeconds|endMarker"]),
     "orbit": ({"edgeGlow": track(num(0, 20)), "edgeColor": COLOR_T, "edgeWidth": num(0.0005, 20), "count": integer(1, 80), "asset": ID, "shape": {"enum": ["Ball", "Block", "Wedge"]}, **SURFACE,
                "radiusRange": arr(num(0.1, 500), 2), "heightJitter": num(0, 50), "sizeRange": arr(num(0.02, 50), 2),
                "delayRange": arr(num(0, 10), 2), "groundDrop": num(-200, 200), "groundSpread": num(0, 200),
@@ -156,6 +158,15 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
     "river": ({"asset": ID, "wear": {"type": "array", "items": ID, "maxItems": 6}, "width": track(num(0, 100)), "widthScale": life_keys(num(0, 10)), "opacity": life_keys(N01), "color": life_keys(HEX), "lifeSeconds": num(0.05, 10),
                "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100), "drift": VEC3, "sway": num(0, 30), "pieces": integer(3, 24), "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)},
               ["asset", "lifeSeconds", "durationSeconds|endMarker"]),
+    "swarm": ({"asset": ID, "count": integer(8, 4000), "forms": {"type": "object", "minProperties": 1, "maxProperties": 12, "propertyNames": ID, "additionalProperties": {"anyOf": [
+                   obj({"kind": {"const": "points"}, **PACKED, "mid": VEC3, "spin": num(-3000, 3000), "axis": VEC3}, ["kind", "pts", "low", "span"]),
+                   obj({"kind": {"const": "body"}, **PACKED, "part": PLAIN, "binding": ID}, ["kind", "pts", "low", "span", "part", "binding"]),
+                   obj({"kind": {"const": "along"}, **PACKED, "path": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}, "side": VEC3, "length": num(0.1, 2000), "wrap": BOOL, "sway": num(0, 50), "waves": num(0, 10), "speed": num(-10, 10)}, ["kind", "pts", "low", "span", "path", "length"]),
+                   obj({"kind": {"const": "scatter"}, "reach": num(0, 2000), "lift": num(-500, 500), "fall": num(-500, 500), "out": num(0, 10)}, ["kind", "reach"])]}},
+               "shapeKeys": {"type": "array", "minItems": 1, "maxItems": 40, "items": obj({"at": TIME, "form": ID, "seconds": num(0, 60), "stagger": num(0, 0.95), "order": {"enum": ["random", "rise", "fall", "out", "in", "head", "tail", "left", "right"]}, "ease": EASE,
+                             "bundle": N01, "coil": num(0, 200), "ropes": integer(1, 40), "turns": num(-20, 20), "stir": num(0, 100), "bow": num(-300, 300)}, ["at", "form"])},
+               "travel": track(num(-3000, 3000)), "alive": num(0, 20), "grain": num(0.05, 500), "appear": num(0, 20), "vanish": num(0, 20), "sizeRange": arr(num(0.005, 20), 2), "size": track(num(0, 20)), "stretch": num(0, 1), "longest": num(1, 60),
+               "color": COLOR_T, "hotColor": COLOR_T, "hotSpeed": num(0.1, 2000), "tint": arr(HEX, 1, 6), "opacity": track(N01), "brightness": track(num(0, 20)), "twinkle": N01}, ["forms", "shapeKeys", "count", "durationSeconds|endMarker"]),
     "chain": ({"to": ID, "links": integer(3, 60), "linkSize": VEC3, **SURFACE, "ringRadius": num(0.1, 100), "ringTurns": num(0, 6),
                "arc": num(-50, 50), "ringShare": num(0.05, 0.95), "reveal": track(N01), "slack": track(num(0, 2)),
                "tighten": track(num(0.05, 4)), "scatter": track(num(0, 1)), "color": COLOR_T, "opacity": track(N01)},
@@ -179,7 +190,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                 "joints": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 40}},
                ["joints", "durationSeconds|endMarker"]),
 }
-VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "strand", "river", "chain", "liquid", "lens", "light", "post"]
+VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "strand", "river", "swarm", "chain", "liquid", "lens", "light", "post"]
 MOTION_KINDS = ["pose", "reach", "path", "spring"]
 EMITTERS = {"burst", "stream"}
 BASE_KINDS = (*MOTION_KINDS, "camera")  # what the base plays by itself; every other kind is drawn by Flame FX

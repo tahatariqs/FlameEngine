@@ -184,7 +184,7 @@ def effects(f, shot, folder: Path, fx: bool = True):
 
     from .moments import moments, scars
     p = Project.find(folder)
-    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", scars(shot) + moments(shot), shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles) if fx else None
+    s = impacts.scene(f"{f.id}-{f.shots.index(shot) + 1}", scars(shot) + moments(shot), shot.seconds, tail=0.6, root=p.root, colors=f.colors, styles=f.styles, elements=f.elements) if fx else None
     return over.whole(p, s, {**over.STAGES.get(f.stage, over.STAGES["day"]), **f.light})
 
 

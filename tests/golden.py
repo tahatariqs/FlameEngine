@@ -63,6 +63,9 @@ def layer_rows(l: dict) -> list:
             row["spine"] = [cf(CF(a, b)) for a, b in zip(p, r)]
         elif k == "chain":
             row["links"] = [F(p) + F(tan) + [round(roll, 6)] for p, tan, roll, _ in choreo.eval_chain(l, t, (1, 3, 0), (4, 2.5, -14))]
+        elif k == "swarm":
+            P, seen = choreo.eval_swarm(l, t, FRAME, lambda bid, when: {j: (FRAME * c, np.array(motion.SIZES[j], float)) for j, c in motion.forward({})[1].items() if j in motion.SIZES})
+            row["swarm"] = [F(p) + [round(float(q), 6)] for p, q in list(zip(P, seen))[:40]]
         elif k == "path":
             row["cf"] = cf(path_pose(l, t))
         elif k == "pose":

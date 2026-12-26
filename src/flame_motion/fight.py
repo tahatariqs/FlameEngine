@@ -784,15 +784,19 @@ class Fight:
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
+        self.elements: dict = {}  # what the blows of a fighter are made of, for Flame FX: {"red": "fire"}
         self.done = False
 
-    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, **look) -> Fighter:
+    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | None = None, **look) -> Fighter:
+        """`element` = what their blows are made of when Flame FX draws them: fire, water, blood, lightning, ice, shadow, wind, light, poison, blossom."""
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", id) or id in ("root", "camera", *self.fighters):
             raise FlameError(f"A fighter cannot be called '{id}'.", "invalid-id", fix="One lowercase word, another for each: f.fighter(\"red\"). root and camera are taken.")
         _pick(STANCES, stance, "stance")
         if weapon:
             _pick(WEAPONS, weapon, "weapon")
         self.fighters[id] = Fighter(self, id, stance, weapon, look)
+        if element:
+            self.elements[id] = element
         return self.fighters[id]
 
     def box(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:

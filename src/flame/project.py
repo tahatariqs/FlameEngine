@@ -311,7 +311,7 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
             want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}, "liquid": {"liquid"}}.get(kind, {"texture", "flipbook"})
             if k not in want:
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
-    refs = [(f, full[f], {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
+    refs = [(f, full[f], {"texture", "flipbook"} if f == "skin" and kind == "shape" else {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
     refs += [("variants", v, {"mesh"}) for v in full.get("variants", [])] if isinstance(full.get("variants"), list) else []
     refs += [("wear", v, {"texture"}) for v in full.get("wear", [])]
     for f, aid, want in refs:
@@ -384,8 +384,8 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
 
 
 TRACKS = {
-    "stream": {"rate": 1}, "card": {"size": 2, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1},
-    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "scroll": 2, "edgeGlow": 1, "edgeColor": "c"},
+    "stream": {"rate": 1}, "card": {"size": 2, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "play": 1},
+    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "scroll": 2, "play": 1, "edgeGlow": 1, "edgeColor": "c"},
     "orbit": {"lift": 1, "radius": 1, "angle": 1, "lag": 1, "opacity": 1, "color": "c", "edgeGlow": 1, "edgeColor": "c"},
     "debris": {"color": "c", "edgeGlow": 1, "edgeColor": "c"}, "fracture": {"color": "c", "seamColor": "c", "open": 1, "hinge": 1, "seamGlow": 1, "edgeGlow": 1, "edgeColor": "c"},
     "bolt": {"width": 1, "color": "c", "haloColor": "c", "opacity": 1, "reveal": 1, "sweep": 1},
@@ -395,6 +395,7 @@ TRACKS = {
     "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c", "markGlow": 1, "markColor": "c", "mouthGlow": 1, "mouthColor": "c"},
     "highlight": {"color": "c", "outline": "c", "opacity": 1, "outlineOpacity": 1},
     "strand": {"width": 1, "sag": 1, "pluck": 1, "reveal": 1, "loose": 1, "opacity": 1, "color": "c"}, "river": {"width": 1},
+    "swarm": {"travel": 1, "size": 1, "color": "c", "hotColor": "c", "opacity": 1, "brightness": 1},
     "chain": {"reveal": 1, "slack": 1, "tighten": 1, "scatter": 1, "color": "c", "opacity": 1},
     "light": {"brightness": 1, "range": 1, "color": "c"},
     "post": {"brightness": 1, "contrast": 1, "saturation": 1, "tint": "c", "zoom": 1, "split": 1, "exposure": 1},

@@ -233,7 +233,7 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
         def shifted(s, m):
             go = lambda k: round(m[k] + s.start, 4)
             return {**m, **{k: go(k) for k in ("t", "until", "peak") if k in m}, **({"path": [(round(q[0] + s.start, 4), *q[1:]) for q in m["path"]]} if "path" in m else {})}
-        s = whole(f.id, [(s.start, e, [shifted(s, m) for m in p["moments"]]) for s, e, p in zip(f.shots, ends, P)], root=root, title=f.title, prompt=f.about or f.title, colors=f.colors, styles=f.styles)
+        s = whole(f.id, [(s.start, e, [shifted(s, m) for m in p["moments"]]) for s, e, p in zip(f.shots, ends, P)], root=root, title=f.title, prompt=f.about or f.title, colors=f.colors, styles=f.styles, elements=f.elements)
         d = s.data()
         d["preview"] = {"stage": "dusk", "bindings": {"root": {"position": [0, 0, 0]}}}
     else:

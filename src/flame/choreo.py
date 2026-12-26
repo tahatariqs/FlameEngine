@@ -6,6 +6,7 @@ compare both sides on shared fixtures.
 """
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -132,6 +133,16 @@ def wall(layer: dict, t: float) -> float:
 
 def alive(layer: dict, t: float) -> bool:
     return layer["start"] <= t and own(layer, t) < layer["finish"]
+
+
+def cell(plan: dict, t: float) -> tuple[float, float, float] | None:
+    """Which picture of a flipbook a surface shows at time t: (share of the sheet, left, top). None for a picture that does not move."""
+    g = plan.get("cells")
+    if not g:
+        return None
+    n, q = g * g, value(plan["tracks"]["play"], t)
+    k = max(0, min(n - 1, int(q * n + 1e-6))) if q <= 1 else int(math.floor(q * n + 1e-6)) % n
+    return 1 / g, k % g / g, k // g / g
 
 
 def clear(far: float, size: float) -> float:
@@ -616,9 +627,141 @@ def patch_bounds(plan: dict) -> None:
         p["bounds"] = [R(g[i.min()]), R(g[i.max()]), R(g[j.min()]), R(g[j.max()])] if len(i) else [0, 1, 0, 1]
 
 
+# --- swarms: thousands of flecks that hold a shape, fly apart, wind into ropes and become the next shape ---------------
+PACK = "".join(chr(c) for c in range(35, 127) if c != 92)  # 91 signs that need no escaping in JSON or Luau; two of them hold 0..8280
+UNPACK = np.full(128, -1)
+UNPACK[[ord(c) for c in PACK]] = np.arange(91)
+BODY = ("Neck", "Waist", "Root", "LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist", "LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle")
+SWARM_BITS = 7  # what each fleck was dealt: its turn, two phases, its size, and the way it is thrown
+
+
+def pack(v) -> str:
+    """Numbers from 0 to 1 as text, two signs each: ten thousand of them fit where JSON would need a hundred kilobytes."""
+    q = np.clip(np.round(np.asarray(v, float).reshape(-1) * 8280), 0, 8280).astype(int)
+    a = np.frombuffer(PACK.encode(), np.uint8)
+    return np.stack([a[q // 91], a[q % 91]], 1).tobytes().decode()
+
+
+@functools.lru_cache(256)
+def unpack(text: str, width: int = 1) -> np.ndarray:
+    q = UNPACK[np.frombuffer(text.encode(), np.uint8)].reshape(-1, 2)
+    return ((q[:, 0] * 91 + q[:, 1]) / 8280).reshape(-1, width)
+
+
+def _held(plan: dict, k: int, t: float, frame, figure) -> tuple[np.ndarray, np.ndarray]:
+    """Where every fleck sits once it has arrived at stop k, at time t, and the middle of that shape."""
+    at, bits = plan["keys"][k], unpack(plan["bits"], SWARM_BITS)
+    f = plan["forms"][at["form"]]
+    kind, age = f["kind"], t - at["t"]
+    if kind == "scatter":
+        P, mid = _held(plan, k - 1, t, frame, figure) if k else (np.tile(frame.p, (len(bits), 1)), frame.p)
+        away = P - mid
+        far = np.linalg.norm(away, axis=1, keepdims=True)
+        d = 2 * bits[:, 4:7] - 1 + f["out"] * away / np.maximum(far, 1e-6)
+        d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6) * (f["reach"] * (0.15 + 0.85 * bits[:, 3:4]))
+        d[:, 1] += f["lift"] - 0.5 * f["fall"] * max(0.0, age) ** 2
+        return P + d, mid
+    own = np.array(f["low"]) + unpack(f["pts"], 3) * np.array(f["span"])
+    if kind == "body":
+        rig, J = figure(f["binding"], t), UNPACK[np.frombuffer(f["part"].encode(), np.uint8)]
+        P = np.empty_like(own)
+        for j in range(len(BODY)):
+            m = J == j
+            if m.any():
+                cf, size = rig[BODY[j]]
+                P[m] = own[m] * np.asarray(size, float) @ cf.r.T + cf.p
+        return P, rig["Waist"][0].p
+    if kind == "along":
+        q, L = own, f["table"]["step"] * (f["table"]["count"] - 1)
+        s = value(plan["tracks"]["travel"], t) - q[:, 0]
+        if f["wrap"]:
+            s = np.mod(s, L)
+        p, F = path_frames(f["table"], s)
+        wag = f["sway"] * np.clip(q[:, 0] / max(f["length"], 1e-6), 0, 1) * np.sin(2 * math.pi * (f["waves"] * q[:, 0] / max(f["length"], 1e-6) - f["speed"] * age))
+        P = p + F[:, :, 0] * (q[:, 1] + wag)[:, None] + F[:, :, 1] * q[:, 2:3]
+        m = path_frames(f["table"], [value(plan["tracks"]["travel"], t) - f["length"] / 2 if not f["wrap"] else L / 2])[0][0]
+        return P @ frame.r.T + frame.p, frame.at(m)
+    P, mid = own, np.array(f["mid"], float)
+    if f["spin"]:
+        P = (P - mid) @ axis_angle(unit(f["axis"]), math.radians(f["spin"] * age)).T + mid
+    return P @ frame.r.T + frame.p, frame.at(mid)
+
+
+def swarm_stir(P: np.ndarray, t: float, k: float) -> np.ndarray:
+    """A smooth field that neighbours share, so that a stirred swarm draws threads and curls instead of a cloud."""
+    x, y, z = P[:, 0] * k, P[:, 1] * k, P[:, 2] * k
+    return np.stack([np.sin(y + 1.7 * t) + 0.5 * np.sin(2.3 * z - 2.1 * t + 1), np.sin(z + 1.3 * t + 2) + 0.5 * np.sin(2.3 * x - 1.9 * t), np.sin(x + 1.5 * t + 4) + 0.5 * np.sin(2.3 * y - 2.3 * t + 3)], 1)
+
+
+def eval_swarm(plan: dict, t: float, frame, figure=None) -> tuple[np.ndarray, np.ndarray]:
+    """World places of every fleck at time t, and how big each one is there (0..1): (n, 3), (n,). `frame` is where the layer sits,
+    `figure(binding, t)` answers {joint: (CF, size)} for shapes that are bodies."""
+    keys, b = plan["keys"], unpack(plan["bits"], SWARM_BITS)
+    k = max(0, sum(q["t"] <= t for q in keys) - 1)
+    at, age = keys[k], max(0.0, t - keys[k]["t"])
+    B, mb = _held(plan, k, t, frame, figure)
+    turn = unpack(at["turn"])[:, 0] if "turn" in at else b[:, 0]
+    q = np.clip((age / max(at["seconds"], 1e-6) - turn * at["stagger"]) / max(1e-6, 1 - at["stagger"]), 0, 1)
+    P, h = B, np.zeros(len(b))
+    if k:
+        A, ma = _held(plan, k - 1, t, frame, figure)
+        e = _eased(at["ease"], q)[:, None]
+        h = np.sin(np.pi * np.clip(e[:, 0], 0, 1))
+        P = A + (B - A) * e
+        axis = mb - ma
+        far = float(np.linalg.norm(axis))
+        d = axis / far if far > 0.5 else np.array([0, 1.0, 0])
+        x = unit(np.cross(d, (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0)))
+        y = np.cross(x, d)
+        if at["bundle"] or at["coil"]:
+            rope = np.floor(b[:, 1] * at["ropes"] * 0.9999) / at["ropes"]
+            g = 2 * math.pi * (rope + at["turns"] * e[:, 0])
+            line = ma + (mb - ma) * e + (x * np.cos(g)[:, None] + y * np.sin(g)[:, None]) * (at["coil"] * h)[:, None]
+            P = P + (line - P) * (at["bundle"] * h ** 0.6)[:, None] if at["bundle"] else P + (line - ma - (mb - ma) * e)
+        P = P + np.array([0, 1.0, 0]) * (at["bow"] * h)[:, None]
+    wild = plan["alive"] + at["stir"] * h
+    P = P + swarm_stir(P, t, plan["grain"]) * wild[:, None] * 0.6
+    a = 2 * math.pi * b[:, 1]
+    P = P + plan["alive"] * 0.4 * np.stack([np.sin(2.1 * t + a), np.sin(1.7 * t + 2 * a), np.cos(2.4 * t + a)], 1)
+    seen = np.clip((t - plan["start"] - plan["appear"] * (turn if k == 0 else 0)) / 0.12, 0, 1) if plan["appear"] or k == 0 else np.ones(len(b))
+    if plan["vanish"]:
+        seen = seen * np.clip((plan["finish"] - plan["vanish"] * b[:, 2] - t) / 0.16, 0, 1)
+    return P, seen
+
+
+def _eased(kind: int, q: np.ndarray) -> np.ndarray:
+    if kind == 2:
+        return q * q * (3 - 2 * q)
+    if kind in (3, 4):
+        return q * q if kind == 3 else 1 - (1 - q) ** 2
+    from .curves import ease
+    return np.array([ease(kind, float(x)) for x in q])
+
+
+def swarm_turn(form: dict, order: str) -> str | None:
+    """Who goes first: "random", or one end of the shape first: "rise", "fall" (from the feet up, from the top down), "out", "in" (from the
+    middle outward or back), "head" and "tail" along a path, "left", "right"."""
+    if order == "random" or "pts" not in form:
+        return None
+    P = np.array(form["low"]) + unpack(form["pts"], 3) * np.array(form["span"])
+    if form["kind"] == "body":
+        from . import motion
+        rig = motion.forward({})[1]
+        J = UNPACK[np.frombuffer(form["part"].encode(), np.uint8)]
+        P = np.array([rig[BODY[j]].at(q * np.array(motion.SIZES[BODY[j]])) for j, q in zip(J, P)])
+    if form["kind"] == "along":
+        v = P[:, 0] if order in ("head", "out", "rise") else -P[:, 0]
+    else:
+        v = {"rise": P[:, 1], "fall": -P[:, 1], "head": -P[:, 2], "tail": P[:, 2], "left": P[:, 0], "right": -P[:, 0]}.get(order)
+        if v is None:
+            far = np.linalg.norm(P - P.mean(0), axis=1)
+            v = far if order == "out" else -far
+    return pack(np.argsort(np.argsort(v)) / max(1, len(v) - 1))
+
+
 # --- spine -----------------------------------------------------------------------------------------------------
 def bake_path(points, side, step=1.0) -> dict:
-    """Arc-length samples of a smooth curve, with a frame that keeps the body's right side facing `side`."""
+    """Arc-length samples of a smooth curve, with a frame that keeps the body's right side facing `side` (without one, its back stays up)."""
     P = np.asarray(points, float)
     fine = rail_weights(np.linspace(0, 1, 80 * (len(P) - 1) + 1), len(P)) @ P
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))])
@@ -627,7 +770,15 @@ def bake_path(points, side, step=1.0) -> dict:
     Q = np.stack([np.interp(at, s, fine[:, k]) for k in range(3)], 1)
     T = np.gradient(Q, axis=0)
     T /= np.linalg.norm(T, axis=1, keepdims=True)
-    X = np.asarray(side, float) - T * (T @ np.asarray(side, float))[:, None]
+    if side is None:  # back up, belly down, all the way along; where it climbs straight up the last side is kept
+        X = np.cross(T, (0, 1.0, 0))
+        for i in range(1, n):
+            if np.linalg.norm(X[i]) < 0.35 or X[i] @ X[i - 1] < 0 and np.linalg.norm(X[i]) < 0.7:
+                X[i] = X[i - 1]
+            X[i] = X[i - 1] / max(np.linalg.norm(X[i - 1]), 1e-9) * 0.8 + X[i] / max(np.linalg.norm(X[i]), 1e-9) * 0.2
+        X = X - T * np.sum(X * T, 1, keepdims=True)
+    else:
+        X = np.asarray(side, float) - T * (T @ np.asarray(side, float))[:, None]
     X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
     return {"step": R(at[1]), "count": n, "p": [R(x) for x in Q.reshape(-1)], "f": [R(x) for x in T.reshape(-1)], "x": [R(x) for x in X.reshape(-1)]}
 
