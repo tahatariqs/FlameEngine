@@ -26,7 +26,7 @@ Flame Audio is judged by what a stranger gets out of it. Each tester here was a 
 
 Asked to score their own work, the three of round 5 gave 68, 65 and 65 of 100, the two of round 6 gave 72 and 70. That is their judgement from pictures and numbers.
 
-The dragon is an original voice. Flame ships no recordings, so there is nothing of Minecraft's in it.
+The dragon is an original voice. Flame's own recordings are listed one by one and none is from a game, so there is nothing of Minecraft's in it.
 
 ## What they complained about, and what changed
 

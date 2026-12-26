@@ -112,7 +112,7 @@ def corridor(f, way=(-36.0, 80.0), seed: int = 5, wall="#2C3550", wood="#4A2B20"
                "fill": {"sky": "#3E4C86", "ground": "#2A2236", "strength": 0.85}, "rim": {"dir": [-0.5, 0.5, -0.8], "color": "#9CC0FF", "strength": 1.9}, "hero": {"color": "#FFE2C4", "strength": 0.75}, "fog": {"color": "#1E2A4E", "density": 0.006}, "beams": {"color": "#8FB2FF", "power": 1.6, "reach": 60}, **f.light}
 
 
-def dojo(f, way=(-26.0, 26.0), seed: int = 2, wood="#6B4429", paper="#F3E6C8", mat="#8E8C5A", accent="#A3243B", lamp="#FFC987") -> None:
+def dojo(f, way=(-36.0, 36.0), seed: int = 2, wood="#6B4429", paper="#F3E6C8", mat="#8E8C5A", accent="#A3243B", lamp="#FFC987") -> None:
     """A training hall in the evening: a polished wooden floor with straw mats, paper walls that glow, dark pillars and beams, a rack of weapons, banners. 28 studs wide."""
     a, b = way
     mid, long, w = (a + b) / 2, b - a, 14.0

@@ -178,6 +178,15 @@ class Studio:
         if clip:
             w = self.watched(self.path(clip), effect)
             seconds, ev = seconds or w["seconds"], w["events"]
+            told = self.path(clip).with_suffix(".moments.json")
+            if told.is_file():  # a fight of Flame Motion wrote down what happens in it
+                from .fight import script
+                try:
+                    called = told.resolve().relative_to(self.root.resolve()).as_posix()
+                except ValueError:
+                    called = str(told)
+                write_text(f, script(sid, title, seconds, clip, effect, told, called, ask))
+                return f
         elif effect:  # no film of it yet: its own moments are enough to begin with
             fx = self.root / "effects" / effect / "effect.json"
             if not fx.is_file():

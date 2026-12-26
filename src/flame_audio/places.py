@@ -25,6 +25,11 @@ def _bed(add, secs, part, source, g, why, **kw):
     add(part, source, 0, secs, g, why, fade=(f, f), loop=secs > 9, **kw)
 
 
+def _real(s, add, secs, of, g, why, **kw):
+    f = min(1.0, secs * 0.2)
+    s._real(add, of, 0, secs, g, why, f"real-{of}", fade=(f, f), loop=secs > 9, **kw)
+
+
 def forest(s, add, w, secs):
     _bed(add, secs, "leaves", "wind", -20, "wind in the leaves", speed=0.7, howl=0.03, bright=0.9)
     _bed(add, secs, "birds", "birds", -17, "small birds, different sides", rate=0.7)
@@ -34,6 +39,7 @@ def forest(s, add, w, secs):
 
 def night(s, add, w, secs):
     _bed(add, secs, "air", "wind", -25, "cool still air", speed=0.4, howl=0.1, bright=0.3)
+    _real(s, add, secs, "night", -13, "a real night outdoors", take=1)
     _bed(add, secs, "crickets", "crickets", -19, "crickets near and far", count=7)
     _now_and_then(s, w, secs, 8, "owl", lambda i, t, p, r: add(f"owl-{i}", "screech", t, 0.6, -25, "far away", size=3, pitch=420, rough=0.05, turn=0.1, pan_=p, send=0.8), 3)
 
@@ -50,10 +56,27 @@ def beach(s, add, w, secs):
     _now_and_then(s, w, secs, 6, "gull", lambda i, t, p, r: add(f"gull-{i}", "screech", t, 0.45, -24, "a gull", size=1, pitch=1500, rough=0.25, turn=-0.5, pan_=p, send=0.5), 2)
 
 
+def night_forest(s, add, w, secs):
+    night(s, add, w, secs)
+    _bed(add, secs, "leaves", "wind", -26, "leaves moving in the dark", speed=0.5, howl=0.02, bright=0.8)
+    _now_and_then(s, w, secs, 6, "twig", lambda i, t, p, r: add(f"twig-{i}", "fracture", t, 0.25, -27, "something steps on a twig", material="wood", size=0.4, rate=12, rough=0, pan_=p, send=0.6), 2)
+
+
+def train(s, add, w, secs):
+    """Inside a carriage: the floor, the wheels finding every joint in the rail in pairs, and the carriage's own rattles."""
+    _real(s, add, secs, "train", -5, "a real carriage, from inside")
+    t, i = 0.35, 1
+    while t < secs - 0.4:
+        for k, (dt, g) in enumerate(((0, -17), (0.14, -20))):
+            add(f"joint-{i}{'ab'[k]}", "drop", t + dt, 0.35, g, "wheels over a joint in the rail", material="wood", floor="metal", size=3.2, hard=0.2)
+        t, i = t + 0.86, i + 1
+    _now_and_then(s, w, secs, 5, "rattle", lambda i, t, p, r: [add(f"rattle-{i}{c}", "strike", t + d, 0.15, -33 - g, "something loose in the carriage", material="wood", size=0.5, hard=0.5, pan_=p) for c, d, g in (("a", 0, 0), ("b", 0.07, 3), ("c", 0.12, 6))], 2)
+
+
 def cave(s, add, w, secs):
     _bed(add, secs, "deep", "rumble", -25, "the weight of rock", size=6, rough=0.1, rate=0.7)
     _bed(add, secs, "air", "wind", -26, "air finding its way through", speed=0.5, howl=0.7, bright=0.1)
-    _now_and_then(s, w, secs, 1.7, "drip", lambda i, t, p, r: add(f"drip-{i}", "drops", t, 0.6, -18 - 6 * float(r.random()), "a drop", size=1.6, rate=3, pan_=p, send=1.1), 0.8)
+    _now_and_then(s, w, secs, 1.7, "drip", lambda i, t, p, r: add(f"drip-{i}", "drops", t, 0.6, -23 - 6 * float(r.random()), "a drop", size=1.6, rate=3, pan_=p, send=1.1), 0.8)
     _now_and_then(s, w, secs, 9, "stone", lambda i, t, p, r: add(f"stone-{i}", "rubble", t, 0.9, -25, "a stone lets go somewhere", size=0.6, rate=5, pan_=p, send=1.0), 4)
 
 
@@ -102,6 +125,7 @@ def space_(s, add, w, secs):
 def dungeon(s, add, w, secs):
     cave(s, add, w, secs)
     _now_and_then(s, w, secs, 8, "chain", lambda i, t, p, r: add(f"chain-{i}", "loot", t, 0.8, -26, "a chain shifts", count=7, size=0.9, material="metal", pan_=p, send=1.0), 3)
+    _now_and_then(s, w, secs, 9, "links", lambda i, t, p, r: s._real(add, "chain", t, 1.4, -23, "real links dragging", f"links-{i}", pan_=p, send=1.0), 5)
     _bed(add, secs, "torch", "fire", -25, "a torch", size=0.6)
 
 
@@ -134,24 +158,12 @@ def magic(s, add, w, secs):
     _now_and_then(s, w, secs, 3.2, "glint", lambda i, t, p, r: add(f"glint-{i}", "sparkle", t, 1.4, -24, "motes of light", rate=9, ring=1.0, pan_=p, send=0.8), 1)
 
 
-def train(s, add, w, secs):
-    """Inside a carriage at speed: two axles over every rail joint, the body leaning, air along the windows."""
-    _bed(add, secs, "roll", "rumble", -15, "steel wheels under the floor", size=4, rough=0.35, rate=5)
-    _bed(add, secs, "air", "wind", -25, "air along the windows", speed=1.9, howl=0.12, bright=0.25)
-    t, i = 0.35, 1
-    while t < secs - 0.4:
-        for k, (d, g) in enumerate(((0.0, -19), (0.13, -21.5))):
-            add(f"joint-{i}-{k + 1}", "strike", t + d, 0.28, g - (i % 3) * 0.7, "wheels over a rail joint", material="wood", size=3.2 + 0.25 * (i % 2), hard=0.3, ring=0.25, pan_=-0.25 if k == 0 else 0.2, chain=[{"fx": "lowpass", "hz": 900}])
-        t, i = t + 0.98 + 0.03 * (i % 3), i + 1
-    _now_and_then(s, w, secs, 7, "creak", lambda i, t, p, r: add(f"creak-{i}", "creak", t, 0.8, -27, "the carriage leans", material="wood", size=3, speed=0.7, squeak=0.2, pan_=p), 3)
-
-
 PLACES = {k: (a, f) for k, a, f in (
-    ("forest", "leaves, birds, a twig now and then", forest), ("night", "crickets, still air, an owl", night), ("ocean", "long swells and wind", ocean), ("beach", "breaking waves, gulls", beach),
+    ("forest", "leaves, birds, a twig now and then", forest), ("night", "crickets, still air, an owl", night), ("night-forest", "the woods after dark: crickets, leaves, an owl, a twig", night_forest), ("train", "inside a moving carriage: rails, floor, rattles", train), ("ocean", "long swells and wind", ocean), ("beach", "breaking waves, gulls", beach),
     ("cave", "drips, deep air, falling stones", cave), ("hospital", "abandoned and unsettling: a dying light, ducts, a far door", hospital), ("city", "distant traffic, a car, voices", city),
     ("wind", "wind alone", windy), ("storm", "rain, wind, thunder", storm), ("factory", "belts, motors, steam", factory), ("space", "endless and slow", space_), ("dungeon", "a cave with chains and a torch", dungeon),
     ("room", "a quiet room with a clock", room), ("field", "wind over grass, larks, insects", field), ("underwater", "pressure, bubbles, a far call", underwater), ("volcano", "deep pressure, lava, fire", volcano),
-    ("magic", "a humming, glinting place", magic), ("train", "inside a carriage at speed: wheels, rail joints, air", train))}
+    ("magic", "a humming, glinting place", magic))}
 
 # --- interface: (part, source, offset, seconds, gain, why, params). Quiet and short on purpose: they are heard hundreds of times ---
 BUTTONS = {

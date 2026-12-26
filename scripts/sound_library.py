@@ -312,7 +312,7 @@ def main(only):
             if out.exists():
                 shutil.rmtree(out)
             notes = {k: e[k] for k in ("title", "category", "tags", "about", "use", "direction", "why", "mistakes", "change")}
-            library.write(s, n, out, d, notes, author="Flame Audio", licence="Made from nothing by Flame Audio. Use it in anything you make.")
+            library.write(s, n, out, d, notes, author="Flame Audio", licence="Made by Flame Audio. Use it in anything you make.")
             print(f"{n:22} {d['report']['loudness']:6} LUFS  range {d['report']['range']:5}  heard as {', '.join(f'{a} {b:.2f}' for a, b, *_ in d['takenFor'][:4])}  notes: {'; '.join(q['code'] + (':' + q['message'][:80] if q['severity'] != 'info' else '') for q in d['notes'])}", flush=True)
     _ = (json, dsp, files, meters, picture)
 

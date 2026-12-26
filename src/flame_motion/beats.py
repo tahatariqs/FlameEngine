@@ -5,6 +5,7 @@ the two, so that nobody seems to swap places. Put a dozen of them after each oth
 from __future__ import annotations
 
 import inspect
+import itertools
 import math
 
 import numpy as np
@@ -1231,6 +1232,8 @@ def finish(f: Fight, a, b) -> list[Shot]:
 
 @beat("a whole fight from one line: it starts tense, gets faster and harder, breathes once or twice, breaks things, and ends with one last blow. a wins. weapons = (what a draws, what b draws) or None for bare hands; seconds = about how long; seed = another fight")
 def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear"), seed: int = 1, start: str = "") -> list[Shot]:
+    if any(x.id in f.elements or _armed(x) or _weaves(x) for x in (a, b)):
+        return _great_fight(f, a, b, seconds, seed, start)
     wa, wb = weapons or (None, None)
     armed = bool(wa and wb)
     rooms = _has_walls(f)
@@ -1247,7 +1250,7 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
     second = [("arms", b, a, wb), ("assault", b, a), ("pin", b, a) if rooms else ("slip", b, a), ("dive", b, a), ("disarm", b, a), ("burst", a, b), ("breath", b, a), ("arms", a, b, wa), ("arms", b, a, wb), ("duel", a, b), ("pounce", b, a)] if armed else [
         ("breath", a, b), ("flurry", a, b), ("burst", b, a), ("grapple", b, a), ("rush", a, b), ("undercut", a, b), ("launch", b, a), ("slip", b, a), ("pounce", b, a)]
     share = 0.42 if armed else 0.5
-    ends = iter(["wall", "floor", "feet"] if rooms else ["floor", "feet", "floor"])
+    ends = itertools.cycle(["wall", "floor", "feet"] if rooms else ["floor", "feet", "floor"])
     for i, (part, until) in enumerate(((first, (seconds - tail) * share), (second, seconds - tail))):
         for name, x, y, *more in part:
             if long() > until - 1.0 and not (armed and i and name == "arms"):
@@ -1257,7 +1260,7 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
             if name == "duel" and not (_armed(x) and _armed(y)):
                 continue
             if name in ("launch", "burst"):
-                more = [next(ends, "floor")]
+                more = [next(ends)]
             do(name, x, y, *more)
     if armed:
         for x, y, w in ((a, b, wa), (b, a, wb)):
@@ -1267,12 +1270,71 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
             do("lock", a, b)
         except FlameError:
             pass
-    else:
+    elif not any(s.name == "swept away" for s in f.shots[n0:]):
         do("grapple", b, a)
     if seconds >= 30:
         do("darkness", a, b)
     do("charge_in", a, b)
     do("finish", a, b)
+    return out
+
+
+def _weaves(who) -> bool:
+    """Whether somebody fights with threads: dressed as a weaver, and with empty hands."""
+    return (who.look.get("outfit") or [""])[0] == "weaver" and not _armed(who)
+
+
+def _great_fight(f: Fight, a, b, seconds: float, seed: int, start: str) -> list[Shot]:
+    """The same for people who bring powers or weapons of their own: they show what they have, answer each other with it, and it ends in light."""
+    out, n0, rooms = [], len(f.shots), _has_walls(f)
+    powers = [x for x in (a, b) if x.id in f.elements]
+    long = lambda: sum(s.length for s in f.shots[n0:])
+
+    def do(name, *q, **k):
+        out.extend(BEATS[name][1](f, *q, **k))
+
+    def fill(part, until):
+        for name, *q in part:
+            if long() < until - 1.0:
+                do(name, *q)
+    if _weaves(b) and not _weaves(a):  # threads against a blade: the story of f.weave, f.snare and f.neck
+        tail = 15.5 if _armed(a) else 13.0
+        do(start or "awaken", a, b)
+        do("kindle", a, b)
+        do("weave", b, a)
+        fill([("run_through", a, b), ("spiral", a, b)] + ([("ward", a, b)] if _armed(a) else []) + [("undercut", a, b), ("leap", a, b), ("flurry", b, a), ("launch", a, b, "wall" if rooms else "floor")], seconds - tail)
+        do("snare", b, a)
+        do("burst_free", a, b)
+        if _armed(a):
+            do("neck", a, b)
+        do("last_loop", a, b)
+        return out
+    both = _armed(a) and _armed(b)
+    big = lambda x: _armed(x) and max(p[1] for p in WEAPONS[_armed(x)][0]) > 1.4
+    ends = itertools.cycle(["wall", "floor", "feet"] if rooms else ["floor", "feet", "floor"])
+    do(start or ("awaken" if a in powers and seed % 2 else "standoff"), *((a, b) if a in powers and seed % 2 and not start else (b, a)))
+    if b in powers and seconds >= 24:
+        do("kindle", b, a)
+    else:
+        do("rush", b, a)
+    tail = (5.6 if both else 4.4) + (4.2 if a in powers else 3.9) + 2.0 + (2.8 if seconds >= 30 else 0)
+    first = [("duel", b, a) if both else ("flurry", b, a), ("undercut", b, a), ("launch", b, a, next(ends)), ("leap", b, a)]
+    if seed % 3 == 0:
+        first = [("leap", b, a), ("duel", b, a) if both else ("flurry", b, a), ("slip", b, a), ("launch", b, a, next(ends))]
+    fill(first, 4 + (seconds - tail) * 0.45)
+    if a in powers:  # and now the one who was pressed shows what they have
+        do("kindle", a, b)
+    else:
+        do("breath", a, b)
+    second = [("assault", a, b) if big(a) else ("flurry", a, b), ("burst", a, b, next(ends)) if not both else ("launch", a, b, next(ends)), ("spiral", a, b) if a in powers and not rooms else ("slip", b, a), ("chase", a, b),
+              ("dive", b, a) if big(b) else ("leap", b, a), ("undercut", a, b), ("breath", b, a), ("flurry", b, a), ("launch", b, a, next(ends)), ("leap", a, b), ("duel", a, b) if both else ("slip", a, b)]
+    fill(second, seconds - tail)
+    if seconds >= 30:
+        do("darkness", a, b)
+    do("charge_in", a, b)
+    if both:
+        do("last_clash", a, b, 2.2)
+    do("last_loop" if a in powers else "finish", a, b)
     return out
 
 

@@ -179,14 +179,21 @@ LAYER = [
 ]
 
 
+LIKE = {  # what lies on the shelf of real recordings for a material
+    "concrete": "stone", "crystal": "glass", "steel": "metal", "armor": "metal", "bell": None, "bamboo": "wood", "plastic": None, "rubber": None, "dirt": "gravel", "mud": "gore", "sand": "gravel",
+    "snow": "gravel", "grass": "gravel", "leaves": "gravel", "water": "splash", "paper": None, "soft": None, "digital": None, "space": None}
+BREAKS = {"wood": "splinter", "bamboo": "splinter", "stone": "stone", "concrete": "stone", "glass": "glass", "crystal": "glass", "ice": "ice", "bone": "bone", "metal": "metal", "steel": "metal", "armor": "metal"}
+
+
 class Sound:
     def __init__(self, id: str, seconds: float, title: str = "", clip: str | None = None, effect: str | None = None, space: str = "outdoor", space_size: float = 1.0, wet: float = 1.0,  # noqa: A002
-                 loudness: float | None = None, seed: int = 1, about: str = "", loop: bool = False, tags: list | None = None, root: Path | None = None, **master):
+                 loudness: float | None = None, seed: int = 1, about: str = "", loop: bool = False, tags: list | None = None, root: Path | None = None, recordings: bool = True, **master):
         space = mean("space", space, (*SPACES, "none"))
         self.d = {"schemaVersion": VERSION, "id": id, "title": title or id.replace("-", " ").capitalize(), "about": about, "seconds": float(seconds), "seed": seed, "events": {}, "space": {"kind": space, "size": space_size, "wet": wet},
                   "master": ({} if loudness is None else {"loudness": loudness}) | master, "moments": [], "layers": []}
         self.d |= {k: v for k, v in (("clip", clip), ("effect", effect), ("loop", loop), ("tags", tags)) if v}
         self.seconds, self.root, self._big = float(seconds), Path(root) if root else None, []
+        self._shelf = recordings  # False: every block is made from nothing, with no real recording under it
         self._told = False  # has the script named the climax itself?
         self.now_and_then: dict = {}
 
@@ -300,6 +307,45 @@ class Sound:
             self.layer(f"{base}/{part}", source, w + plus, seconds, [[q[0], q[1] + gain, *q[2:]] for q in g] if isinstance(g, (list, tuple)) else g + gain, pan if pan_ is None else pan_, why, k, bus_ or bus, distance=distance, **kw)
         return add, w, base
 
+    def _real(self, add, of: str, t, secs, g, why: str, part: str = "real", **kw):
+        """A real recording under what Flame makes: dirt, air and accidents. It never leads."""
+        kind = LIKE.get(of, of)
+        if self._shelf and kind:
+            add(part, "real", t, secs, g, why, of=kind, **kw)
+
+    def _made_of(self, add, mood: str, t, secs: float, way: str, g: float, size: float):
+        """What a power is made of has to be heard in it, or every spell is the same spell: fire burns, ice cracks, water runs, the dark
+        breathes. `way` is how it moves: rise (gathering), fall (let go) or hold."""
+        env = {"rise": [[0, g - 16], [secs * 0.6, g - 5], [secs, g]], "fall": [[0, g], [secs * 0.25, g - 3], [secs, g - 16]], "hold": g}[way]
+        rate = {"rise": lambda a, b: [[0, a], [secs, b]], "fall": lambda a, b: [[0, b], [secs, a]], "hold": lambda a, b: (a + b) / 2}[way]
+        f = {"rise": (min(0.1, secs * 0.2), 0.02), "fall": (0.0, min(0.4, secs * 0.4)), "hold": (min(0.4, secs * 0.25), min(0.4, secs * 0.25))}[way]
+        z, k = size ** 0.5, {"fade": f}
+        shy = env - 6 if way == "hold" else [[a, b - 6] for a, b in env]
+        if mood == "fire":
+            add("flames", "fire", t, secs, env, "it burns", size=1.2 * size, crackle=0.6, rough=0.8, **k)
+            self._real(add, "flame", t, secs, shy, "real fire in it", "real-flames", size=size, **k)
+        elif mood == "ice":
+            add("frost", "fracture", t, secs, env, "ice growing and splitting", material="ice", size=0.35 * z, rate=rate(4, 60), rough=0.2, **k)
+            self._real(add, "ice", t, secs, shy, "real ice in it", "real-frost", size=0.6 * z, rate=rate(2, 24), **k)
+        elif mood == "water":
+            add("water", "stream", t, secs, env, "water running through it", size=0.8 * size, rough=0.6, **k)
+        elif mood == "nature":
+            add("leaves", "rubble", t, secs, env, "twigs and leaves dragged along", material="wood", size=0.12 * z, rate=rate(20, 160), hard=0.15, **k)
+            self._real(add, "splinter", t, secs, shy, "real twigs in it", "real-twigs", size=0.5 * z, rate=rate(1, 9), **k)
+            add("breeze", "wind", t, secs, (env if way == "hold" else [[a, b - 3] for a, b in env]), "wind in the branches", speed=2.0, howl=0.0, bright=0.7, **k)
+        elif mood == "dark":
+            add("breath", "growl", t, secs, env, "something breathes in it", who="void", size=2 + size, rough=0.7, breath=1.6, **k)
+        elif mood == "gravity":
+            add("bend", "warp", t, secs, env, "space leans in", size=size, turn=0.6 if way == "rise" else -0.6, rough=0.6, **k)
+        elif mood == "tech":
+            add("coils", "motor", t, secs, (env if way == "hold" else [[a, b - 6] for a, b in env]), "coils spinning", pitch=[[0, 160], [secs, 620]] if way == "rise" else [[0, 620], [secs, 150]] if way == "fall" else 240, size=0.6 * z, rough=0.4, load=0.7, **k)
+        elif mood == "electric":
+            self._real(add, "spark", t, secs, shy, "real sparks in it", "real-sparks", size=z, rate=rate(3, 26), **k)
+        elif mood == "arcane":
+            add("grains", "rubble", t, secs, env, "crystal grains humming in the air", material="crystal", size=0.1 * z, rate=rate(8, 90), hard=0.25, **k)
+        elif mood == "holy":
+            add("voices", "aura", t, secs, (env if way == "hold" else [[a, b + 2] for a, b in env]), "a far choir", mood="holy", size=size, pitch=196, rate=0.3, chain=[{"fx": "eq", "hz": 720, "gain": 12, "q": 3}, {"fx": "eq", "hz": 1180, "gain": 10, "q": 4}, {"fx": "eq", "hz": 2700, "gain": 9, "q": 4}, {"fx": "highpass", "hz": 240}], **k)
+
     def _weigh(self, at, weight: float):
         """Remembers how big a hit is, so that the biggest can lead the mix."""
         self._big.append((weight * 10 ** (self._level / 20), at))
@@ -309,50 +355,156 @@ class Sound:
     def impact(self, at, size: float = 3, material: str = "stone", power: float = 1.0, debris: bool = True, mood: str | None = None, gain=0, pan=0, name="impact", distance=None):
         add, w, _ = self._set(name, at, gain, pan, "impacts", distance)
         self._weigh(w, size * (0.7 + 0.3 * power))
-        add("snap", "crack", 0, 0.35, -5, "the first instant: cuts through everything", size=size * 0.5, bright=0.65)
-        add("body", "boom", 0, 1.2 + 0.35 * size, _clear(-1, size), "the weight in the middle", size=size, hard=0.8, bright=0.45, rough=0.45)
+        z = size ** 0.5
+        add("snap", "crack", 0, 0.35, -6, "the first instant: cuts through everything", size=size * 0.5, bright=0.6)
         rings = material in ("metal", "steel", "bell", "crystal", "glass", "ice", "armor")  # these must be heard through the blow, or every slam is the same slam
-        add("contact", "strike", 0, 1.2 + (0.12 * size if rings else 0), -5.5 if rings else -9, f"what was hit: {material}", material=material, size=max(0.6, size * (0.4 if rings else 0.5)), hard=0.75, ring=0.8)
-        add("sub", "sub", 0.004, 0.9 + 0.12 * size, -5 + min(power, 2), "pressure in the chest", size=size)
+        add("contact", "strike", 0, 1.6 + (0.12 * size if rings else 0), 2 if rings else -5, f"what was hit: {material}", material=material, size=max(0.6, size * (0.6 if rings else 0.7)), hard=0.75, ring=0.9)
+        self._real(add, material, 0, 1.2, -5 if rings else -4, "the same thing, for real", size=max(0.7, 0.5 * size), count=3)
+        add("mass", "drop", 0.002, 1.0 + 0.1 * size, -3 if rings else 0, "all of its weight arriving, corner first", material=material, floor=material if material in ("wood", "ice", "dirt", "concrete") else "dirt" if material in ("mud", "sand", "snow", "grass") else "stone", size=size, hard=min(1.0, 0.7 + 0.2 * power), chain=[{"fx": "dense", "amount": 0.5}])
+        add("body", "boom", 0.006 + 0.003 * z, 0.5 + 0.16 * size, _clear(-11 if rings else -6, size), "the push behind it", size=size * 0.7, hard=0.6, bright=0.35, rough=0.45)
+        cracked = {"dirt": None, "mud": None, "sand": None, "snow": None, "grass": None, "cloth": None, "flesh": None, "rubber": None}.get(material, material if material in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone") else None)
+        if cracked and debris:
+            add("splits", "fracture", 0.004, 0.4 + 0.08 * size, -8, "it splits under the blow", "destruction", material=cracked, size=size, rate=[[0, 120], [0.05, 60], [0.12, 14], [0.4, 3]])
+        add("sub", "sub", 0.008, 0.9 + 0.12 * size, -7 + min(power, 2), "pressure in the chest", size=size)
         if size >= 2:
-            add("wave", "shockwave", 0.03, 1.0 + 0.2 * size, -10, "air pushed outward", size=size)
+            add("wave", "shockwave", 0.02 + 0.012 * z, 1.0 + 0.2 * size, -10, "air pushed outward", size=size)
         if debris:
-            add("debris", "rubble", 0.1, 1.2 + 0.4 * size, -12, "pieces thrown up, landing and settling", "destruction", material=material if material in ("wood", "ice", "glass", "metal", "concrete", "crystal", "bone") else "stone", size=0.8 + size * 0.25)
-            add("dust", "rumble", 0.12, 1.4 + 0.35 * size, -21, "the ground still shaking", "destruction", size=size, fade=(0.1, 1.0))
+            if material in BREAKS and not rings:  # small metal pieces are a wind chime
+                self._real(add, BREAKS[material], 0.06, 1.2 + 0.3 * size, -12, "real pieces among them", "real-debris", size=0.4 + 0.2 * size, rate=[[0, 26], [0.5, 10], [1.2 + 0.3 * size, 1]])
+            add("debris", "rubble", 0.05, 1.4 + 0.4 * size, -15 if material in ("metal", "steel", "armor", "bell") else -9, "pieces thrown up, landing and settling", "destruction", material=material if material in ("wood", "ice", "glass", "metal", "steel", "concrete", "crystal", "bone", "dirt", "sand", "snow", "mud") else "stone", size=0.8 + size * 0.3, hard=0.4 + 0.2 * power)
+            add("dust", "rumble", 0.12, 1.4 + 0.35 * size, -19, "the ground still shaking", "destruction", size=size, fade=(0.1, 1.0))
         if mood:
-            add("magic", "release", 0, 1.4 + 0.1 * size, -9, "the spell in the hit", mood=mood, size=size)
+            add("magic", "release", 0.008, 1.4 + 0.1 * size, -8, "the spell in the hit", mood=mood, size=size)
         return self
 
     @block("hits", "an explosion: pressure front, two bodies, fire, a rolling echo and debris. `mood` makes it magical")
     def explosion(self, at, size: float = 5, mood: str | None = None, debris: str | None = "stone", fire: bool = True, gain=0, pan=0, name="explosion", distance=None):
         add, w, _ = self._set(name, at, gain, pan, "impacts", distance)
         self._weigh(w, size * 1.3)
-        add("front", "crack", 0, 0.4, -4, "the pressure front", size=size * 0.6, bright=0.6)
-        add("body", "boom", 0, 2.0 + 0.35 * size, _clear(0, size), "the blast", size=size, hard=0.9, bright=0.55, rough=0.5)
-        add("second", "boom", 0.09, 2.2 + 0.35 * size, _clear(-5, size), "a bigger, darker blast right behind it", size=min(10, size * 1.6), hard=0.3, bright=0.25, rough=0.4)
-        add("sub", "sub", 0.004, 1.2 + 0.12 * size, -4, "pressure in the chest", size=min(10, size * 1.2), turn=1.6)
-        add("wave", "shockwave", 0.05, 1.4 + 0.25 * size, -8, "the wave passing you", size=size)
+        z = size ** 0.5
+        thick = [{"fx": "dense", "amount": 0.7}]
+        add("front", "crack", 0, 0.5, -3, "the pressure front", size=size * 0.6, bright=0.55)
+        add("body", "boom", 0.002, 1.8 + 0.35 * size, _clear(0, size), "the blast", size=size, hard=0.9, bright=0.6, rough=0.5, chain=thick)
+        add("second", "boom", 0.035 + 0.02 * z, 2.2 + 0.35 * size, _clear(-3, size), "a bigger, darker one right behind it: the fuel catches", size=min(10, size * 1.6), hard=0.3, bright=0.5, rough=0.6, chain=thick)
+        add("sub", "sub", 0.01, 1.0 + 0.12 * size, -6, "pressure in the chest", size=min(10, size * 1.2), turn=1.6)
+        add("wave", "shockwave", 0.03 + 0.015 * z, 1.4 + 0.25 * size, -8, "the wave passing you", size=size)
+        self._real(add, "blast", 0, 3.5, -5, "a real one, further off", size=max(1.0, 0.6 * size), count=2)
         if fire:
-            add("fire", "fire", 0.06, 1.4 + 0.3 * size, -9, "burning air", "destruction", fade=(0.02, 1.2), size=min(8, size), crackle=0.12, chain=[{"fx": "lowpass", "hz": 1700}])
+            self._real(add, "ignite", 0.04, 2.0, -9, "real flames in it", "real-fire", size=max(0.8, 0.5 * size))
+            add("fire", "fire", 0.1, 1.4 + 0.3 * size, [[0, -3], [0.4, -1], [1.0 + 0.1 * size, -9], [1.4 + 0.3 * size, -15]], "burning air", "destruction", fade=(0.06, 1.2), size=min(8, size), crackle=0.35)
         if debris:
-            add("debris", "rubble", 0.28, 1.8 + 0.4 * size, -11, "what was thrown up comes down", "destruction", material=debris, size=1 + size * 0.25)
-        add("roll", "rumble", 0.2, 2.0 + 0.45 * size, -17, "it rolls away into the distance", "destruction", size=size, fade=(0.3, 1.6))
+            self._real(add, BREAKS.get(debris, "stone"), 0.2, 1.8 + 0.3 * size, -12, "real pieces among them", "real-debris", size=0.5 + 0.2 * size, rate=[[0, 8], [0.4, 24], [1.8 + 0.3 * size, 2]])
+            add("torn", "fracture", 0.004, 0.5 + 0.1 * size, -8, "what stood there comes apart", "destruction", material=debris if debris in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone", "metal") else "stone", size=size, rate=[[0, 200], [0.12, 60], [0.5, 4]])
+            add("debris", "rubble", 0.12, 2.2 + 0.4 * size, -8, "what was thrown up comes down", "destruction", material=debris, size=1 + size * 0.35, hard=0.9)
+        add("roll", "rumble", 0.25, 2.0 + 0.45 * size, -15, "it rolls away into the distance", "destruction", size=size, fade=(0.3, 1.6))
         if mood:
-            add("magic", "release", 0, 1.8 + 0.12 * size, -7, "the energy let go", mood=mood, size=size)
+            add("magic", "release", 0.01, 1.8 + 0.12 * size, -5, "the energy let go", mood=mood, size=size)
         return self
 
     @block("hits", "a punch or kick landing; a flurry is several of these")
-    def punch(self, at, power: float = 1.0, size: float = 1.0, mood: str | None = None, gain=0, pan=0, name="punch"):
+    def punch(self, at, power: float = 1.0, size: float = 1.0, mood: str | None = None, into: str = "flesh", gain=0, pan=0, name="punch"):
         add, w, _ = self._set(name, at, gain, pan, "impacts")
-        add("fist", "punch", 0, 0.45, 0, "skin, bone and cloth", power=power, size=size)
+        add("sleeve", "sleeve", -0.2, 0.3, -15, "cloth snapping along the arm", "movement", size=size, speed=1.2 + 0.7 * power, peak=0.66, snap=1 if power > 0.7 else 0)
+        add("arm", "whoosh", -0.2, 0.29, -13 + min(power, 2), "the arm coming in", "movement", size=0.7 * size, speed=1.6 + 0.5 * power, peak=0.68, edge=0.12)
+        add("fist", "punch", 0, 0.5, 0, "skin, meat and ribs", power=power, size=size)
+        self._real(add, "flesh", 0, 0.5, -6, "a real hit under it", size=size * (0.8 + 0.4 * power), count=3)
+        self._real(add, "cloth", -0.22, 0.34, -15, "a real sleeve", "real-sleeve", size=size, peak=0.62)
         if power > 0.8:
-            add("snap", "crack", 0, 0.25, -9, "makes it sting", size=0.4 * size, bright=0.55)
-            add("sub", "sub", 0.002, 0.5, -8, "weight behind it", size=size * power)
-        if power > 1.6:
-            add("body", "boom", 0, 1.2, -7, "more than a person could do", size=1.5 * size, hard=0.9, bright=0.35)
-        add("arm", "whoosh", -0.16, 0.24, -13, "the arm coming in", "movement", size=0.7 * size, speed=2.2, peak=0.75)
+            add("snap", "crack", 0.001, 0.2, -10 + min(power, 2), "makes it sting", size=0.35 * size, bright=0.5)
+        add("meat", "strike", 0.008, 0.25, -14 + min(power, 2), "the body behind the skin gives", material="flesh", size=1.2 * size + 0.4 * power, hard=0.25)
+        if power > 1.1:
+            self._real(add, "bone", 0.01, 0.4, -18 + 2 * min(power, 2), "a real crack", "real-bone", size=1.5 * size)
+            add("ribs", "gristle", 0.012, 0.16, -17 + 2 * min(power, 2), "something inside gives way", size=size, wet=0.45, power=power)
+        add("sub", "sub", 0.006, 0.26, -14 + 2 * min(power, 2), "weight behind it", size=0.5 * size * power, pitch=72 / size ** 0.2, turn=0.8, fade=(0, 0.16))
+        if into not in ("flesh", "cloth"):
+            add("into", "strike", 0.002, 0.9, -4, f"what it lands on: {into}", material=into, size=1.2 * size, hard=0.6, ring=0.6)
+        add("cloth", "sleeve", 0.04, 0.26, -24, "the clothes of whoever was hit", "movement", size=1.4 * size, speed=1.0, peak=0.15)
+        if power > 1.6:  # more than a person could do: the air itself is hit, a moment after the body
+            add("body", "boom", 0.022, 1.3, -4, "the blow goes on through", size=(1 + 0.5 * power) * size, hard=0.7, bright=0.4, rough=0.5, chain=[{"fx": "dense", "amount": 0.6}])
+            add("wave", "shockwave", 0.035, 1.1, -10, "the air pushed out of its way", size=1.5 * size * power)
         if mood:
-            add("magic", "release", 0, 0.9, -8, "power in the fist", mood=mood, size=size)
+            add("magic", "release", 0.012, 0.9, -8, "power in the fist", mood=mood, size=size)
+        return self
+
+    @block("hits", "blade on blade: the bite, both blades ringing and chattering apart, sparks, the arms behind it. power 0.5 a parry, 1 a real blow, 2 a blow that throws somebody back")
+    def clash(self, at, power: float = 1.0, size: float = 1.0, slide: float = 0.35, sparks: bool = True, gain=0, pan=0, name="clash"):
+        """`slide` is how long the edges stay on each other before they part: 0 they spring apart, 1 they grate all the way down."""
+        add, w, _ = self._set(name, at, gain, pan, "weapons")
+        self._weigh(w, 0.8 * power * size)
+        add("blades", "clash", 0, 1.3 + 0.7 * min(size, 3), 0, "edge on edge, two blades in two pitches", size=size * 1.15, hard=min(1.0, 0.55 + 0.25 * power), ring=0.7, slide=slide, chain=[{"fx": "dense", "amount": 0.55}])
+        self._real(add, "metal", 0, 1.4, -3, "real steel on steel", size=1.2 * size, count=3)
+        self._real(add, "blade", 0, 1.0, -9, "a real edge", "real-edge", size=size, count=2)
+        add("bite", "crack", 0, 0.16, -13 + min(power, 2), "the instant they meet", size=0.25 * size, bright=0.95)
+        add("arms", "punch", 0.003, 0.3, -16 + 2 * min(power, 2), "grips, wrists and shoulders taking it", "impacts", power=0.5 + 0.5 * power, size=1.2 * size, bright=0.2)
+        add("weight", "drop", 0.002, 0.4, -16 + 2 * min(power, 2), "the blow behind the steel", "impacts", material="steel", floor="flesh", size=0.8 * size * power, hard=0.7)
+        if sparks:
+            add("sparks", "fire", 0.01, 0.5, [[0, -17], [0.08, -20], [0.5, -34]], "hot steel spitting", "abilities", size=0.4, crackle=1, rough=0.3)
+        if power > 1.5:
+            add("wave", "shockwave", 0.015, 0.9, -10, "the air between them thrown out", "impacts", size=1.2 * size * power, bright=0.5)
+            add("sub", "sub", 0.006, 0.5, -11, "you feel it in the chest", "impacts", size=size * power)
+        return self
+
+    @block("hits", "two blades locked and pressed together: grating, trembling, crying out, tighter and tighter until they part. Put a clash at the start")
+    def bind(self, start, seconds: float = 1.2, size: float = 1.0, power: float = 1.0, part: bool = True, gain=0, pan=0, name="bind"):
+        add, w, _ = self._set(name, start, gain, pan, "weapons")
+        grow = [[0, -9], [seconds * 0.15, -5], [seconds * 0.9, -1 + min(power, 2)], [seconds, -6]]
+        add("edges", "edges", 0, seconds, grow, "edge grating on edge", size=size * 1.2, speed=[[0, 0.35], [seconds, 0.8 + 0.4 * power]], hard=min(1.0, 0.5 + 0.25 * power), rough=0.8, fade=(0.03, 0.06))
+        add("strain", "creak", 0, seconds, -17, "leather and wood of the grips", material="wood", size=0.35 * size, speed=1.6, squeak=0.25, fade=(0.1, 0.05))
+        add("sleeves", "cloth", 0, seconds, -21, "two bodies pushing", "movement", size=1.2, speed=1.0, fade=(0.1, 0.1))
+        if part:
+            add("part", "blade", seconds - 0.12, 1.2, -6, "they slide off each other and sing", size=size * 1.2, ring=0.9, hard=0.7, speed=2.6)
+            add("off", "whoosh", seconds - 0.08, 0.35, -9, "both swing free", "movement", size=size, speed=2.4, peak=0.45, edge=0.5)
+        return self
+
+    @block("hits", "a body is thrown into a wall, a crate, a pillar: it hits, the wall answers. through=True and it goes straight on through")
+    def slam(self, at, into: str = "wood", power: float = 1.0, size: float = 1.0, through: bool = False, gain=0, pan=0, name="slam"):
+        """`into` is what the wall is made of. Under `power` 1 it holds, above it cracks; `through` breaks it and leaves pieces falling behind."""
+        add, w, _ = self._set(name, at, gain, pan, "impacts")
+        self._weigh(w, (1.6 + power) * size * (1.5 if through else 1))
+        wall = {"cloth": "wood", "flesh": "wood"}.get(into, into)
+        z = size * (0.8 + 0.4 * power)
+        add("flight", "whoosh", -0.2, 0.3, -12, "the body coming through the air", "movement", size=1.6 * size, speed=2.2, peak=0.7, edge=0.05)
+        add("body", "punch", 0, 0.5, -2, "back and shoulders meet it flat", power=1 + 0.5 * power, size=1.5 * size, bright=0.35)
+        self._real(add, "flesh", 0, 0.5, -8, "a real body", size=1.8 * size, count=3)
+        self._real(add, "slam" if wall == "wood" else wall, 0.002, 1.2, -6, f"real {wall}", "real-wall", size=1.4 * z, count=3)
+        add("wall", "drop", 0.002, 1.1, 0, f"the whole wall answers: {into}", material="flesh", floor=wall if wall in ("stone", "concrete", "wood", "metal", "ice", "dirt") else "metal" if wall in ("steel", "armor") else "stone", size=2.2 * z, hard=min(1.0, 0.5 + 0.2 * power), chain=[{"fx": "dense", "amount": 0.5}])
+        add("knock", "strike", 0.004, 0.8, -8, "its own voice", material=wall, size=1.8 * z, hard=0.4, ring=0.35)
+        add("ribs", "gristle", 0.012, 0.18, -16 + 2 * min(power, 2), "it knocks the air out of them", size=size, wet=0.35, power=power)
+        add("clothes", "sleeve", 0.02, 0.35, -17, "clothes catching up", "movement", size=1.5 * size, speed=1.4, peak=0.15)
+        add("sub", "sub", 0.006, 0.6, -9 + min(power, 2), "weight", size=1.2 * z)
+        brittle = wall in ("stone", "ice", "wood", "concrete", "glass", "crystal", "bone")
+        if through or (power >= 1 and brittle):
+            add("splits", "fracture", 0.004, 0.45 + 0.15 * power, -3 if through else -8, "it gives", "destruction", material=wall if brittle else "metal", size=1.5 * z, rate=[[0, 140], [0.05, 70], [0.14, 14], [0.5, 3]])
+        if through:
+            self._real(add, BREAKS.get(wall, "stone"), 0.006, 1.6, -3, "it really breaks", "real-break", size=1.2 * z, count=5)
+            add("breaks", "shatter", 0.01, 1.6 + 0.3 * z, 0, "it bursts open around the body", "destruction", material=wall if wall in ("glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic") else "stone", size=1.8 * z, hard=0.9)
+            add("push", "boom", 0.012, 0.9, -6, "dust and air blown through the hole", "destruction", size=1.4 * z, hard=0.4, bright=0.3, rough=0.6)
+            add("pieces", "rubble", 0.3, 1.8 + 0.3 * z, -8, "what is left of it comes down", "destruction", material=wall if brittle or wall in ("metal", "steel") else "stone", size=1.0 * z, hard=0.5)
+        elif power >= 1:
+            add("dust", "rubble", 0.12, 1.2, -16, "bits of it trickle down", "destruction", material=wall if brittle else "stone", size=0.5 * z, rate=[[0, 30], [0.6, 6], [1.2, 1]], hard=0.3)
+        return self
+
+    @block("hits", "a body falls to the floor: hip and shoulder, then arms, legs and head, clothes, and it lies still")
+    def bodyfall(self, at, floor: str = "stone", size: float = 1.0, power: float = 1.0, armor: bool = False, gain=0, pan=0, name="bodyfall"):
+        add, w, _ = self._set(name, at, gain, pan, "impacts")
+        rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16))
+        on = floor if floor in ("stone", "concrete", "wood", "metal", "ice", "dirt") else "metal" if floor in ("steel", "armor") else "dirt" if floor in ("grass", "sand", "snow", "mud", "leaves", "gravel") else "stone"
+        add("clothes", "sleeve", -0.12, 0.4, -15, "clothes and air on the way down", "movement", size=1.4 * size, speed=1.2, peak=0.4)
+        t, g = 0.0, 0.0
+        for i, (part, z, why) in enumerate((("hip", 1.7, "hip and back"), ("shoulder", 1.2, "shoulder"), ("arm", 0.55, "an arm"), ("legs", 0.8, "the legs"))):
+            add(part, "drop", t, 0.7, round(g, 1), why, material="flesh", floor=on, size=z * size, hard=min(1.0, 0.3 + 0.25 * power))
+            t += float(rng.uniform(0.05, 0.13)) * size ** 0.3
+            g -= float(rng.uniform(3, 6))
+        add("skin", "punch", 0.002, 0.35, -9, "meat on the floor", power=0.5 + 0.5 * power, size=1.6 * size, bright=0.15)
+        self._real(add, "flesh", 0, 0.5, -6, "a real body", size=1.8 * size, count=3)
+        self._real(add, "cloth", 0.05, 0.5, -15, "real clothes", "real-cloth", size=1.4 * size, peak=0.3, count=2)
+        add("weight", "sub", 0.004, 0.45, -11 + 2 * min(power, 2), "weight", size=1.1 * size)
+        if armor:
+            for i in range(3):
+                add(f"plate-{i + 1}", "drop", 0.01 + 0.07 * i, 0.8, -6 - 4 * i, "armour on the floor", "weapons", material="armor", floor=on, size=0.5 * size * (1, 0.6, 0.35)[i], hard=0.7)
+        if floor in ("grass", "sand", "snow", "mud", "leaves", "gravel", "water"):
+            add("ground", "step", 0.0, 0.5, -5, f"the {floor} under it", "footsteps", material=floor, size=2.6 * size, speed=0.8)
+        add("settles", "cloth", 0.18, 0.6, -20, "and lies still", "movement", size=1.2 * size, speed=0.7)
         return self
 
     @block("hits", "a whole fight at once: every blow, clash, step, slide, swing and fall gets its sound from the moments.json that Flame Motion writes next to a film. ground: what they walk on where the set does not say. hush: before how many of the hardest blows everything holds its breath")
@@ -388,23 +540,41 @@ class Sound:
         secs = seconds or 0.36 + 0.14 * size / max(speed, 0.4)
         add, w, _ = self._set(name, at, gain, pan, "movement")
         add("air", "whoosh", -secs * 0.55, secs, -3, "air torn aside", size=size, speed=speed, peak=0.55, edge=edge)
+        self._real(add, "whoosh", -secs * 0.55, secs, -7, "a real swing", size=size * 1.5 / max(speed, 0.4), peak=0.55, count=2)
         if size > 2.5:
             add("low", "whoosh", -secs * 0.6, secs * 1.25, -8, "the bulk behind it", size=size * 2, speed=speed * 0.5, peak=0.5, edge=0)
         return self
 
     @block("air", "a blade cuts: swing, singing metal and, with `mood`, a tear in the air. cuts=5 makes a flurry; hang=0.8 leaves a glowing slash in the air for that many seconds")
-    def slash(self, at, size: float = 1.5, mood: str | None = None, cuts: int = 1, gap: float = 0.09, metal: bool = True, hang: float = 0.0, gain=0, pan=0, name="slash"):
+    def slash(self, at, size: float = 1.5, mood: str | None = None, cuts: int = 1, gap: float = 0.09, metal: bool = True, hang: float = 0.0, into: str | None = None, gain=0, pan=0, name="slash"):
         for i in range(int(cuts)):
             side = pan if cuts == 1 else (0.55 if i % 2 else -0.55)
             add, w, _ = self._set(name, self.when(at) + i * gap, gain, side, "weapons")
             z = size * (0.9 + 0.2 * ((i * 7) % 3) / 2)
-            add("swing", "whoosh", -0.17, 0.32 + 0.03 * z, -2, "the edge coming through", size=z, speed=2.6, peak=0.55, edge=0.55)
-            add("cut", "crack", 0, 0.22, -11, "the instant it bites", size=0.35 * z, bright=0.95)
+            add("swing", "whoosh", -0.22 - 0.02 * z, 0.4 + 0.05 * z, 0, "the edge coming through", size=z, speed=2.6, peak=0.55, edge=0.75)
+            self._real(add, "whoosh", -0.22 - 0.02 * z, 0.4 + 0.05 * z, -6, "a real swing", size=0.8 * z, peak=0.55, count=2)
+            add("arm", "sleeve", -0.2, 0.32, -17, "the arm behind it", "movement", size=0.8 * z, speed=1.8, peak=0.6)
             if metal:
-                add("ring", "blade", -0.03, 0.9 + 0.2 * z, -10 if cuts == 1 else -13, "the metal singing after", size=z, ring=0.7, speed=2)
+                add("ring", "blade", -0.05, 0.8 + 0.2 * z, -15 if cuts == 1 else -17, "the metal trembling after", size=z, ring=0.45, speed=2, hard=0.35)
+            if into:  # what it goes through says so
+                add("bite", "crack", 0, 0.2, -15 if into in ("flesh", "cloth") else -9, "the instant it bites", size=0.3 * z, bright=0.95)
+                if into in ("flesh", "cloth"):
+                    add("cut", "gristle", 0.004, 0.25, -5, "through skin and meat", "impacts", size=0.8 * z, wet=0.8, power=1.5)
+                    self._real(add, "gore", 0.002, 0.5, -7, "real, and wet", "real-cut", size=z, count=2)
+                    add("open", "tear", 0.006, 0.18, -13, "cloth and skin opening", "impacts", size=0.6, speed=4)
+                    add("meat", "strike", 0.01, 0.3, -11, "the body it stops in", "impacts", material="flesh", size=z, hard=0.4)
+                elif into in ("steel", "metal", "armor"):
+                    add("cut", "clash", 0, 1.4, -1, "steel into steel", "impacts", size=0.9 * z, hard=0.8, ring=0.8, slide=0.5)
+                    self._real(add, "metal", 0, 1.4, -8, "real steel", "real-cut", size=0.9 * z, count=2)
+                    add("sparks", "fire", 0.01, 0.5, [[0, -17], [0.08, -20], [0.5, -34]], "hot steel spitting", "abilities", size=0.4, crackle=1, rough=0.3)
+                else:
+                    add("cut", "strike", 0, 1.2, -2, f"against {into}", "impacts", material=into, size=0.8 * z, hard=0.95, ring=0.8)
+                    self._real(add, BREAKS.get(into, into), 0, 1.0, -7, f"real {into}", "real-cut", size=0.8 * z, count=3)
+                    add("sparks", "rubble", 0.02, 0.5, -17, "chips flying", "destruction", material=into, size=0.2, hard=0.9)
             if mood:
+                add("cut", "crack", 0, 0.22, -12, "the air gives", size=0.35 * z, bright=0.95)
                 add("tear", "tear", 0, 0.42 + 0.05 * z, -11, "the air ripping open", "abilities", material="space", size=z, speed=2.4)
-                add("magic", "release", 0, 0.9 + 0.1 * z, -10, "light in the wound", "abilities", mood=mood, size=z)
+                add("magic", "release", 0.01, 0.9 + 0.1 * z, -9, "light in the wound", "abilities", mood=mood, size=z)
             if hang:
                 add("hang", "crescent", 0.02, 0.25 + hang, 1, "the cut stays in the air and burns down", "abilities", size=z)
                 if mood in ("electric", "tech"):
@@ -417,6 +587,7 @@ class Sound:
     def draw(self, at, size: float = 1.5, ring: float = 1.4, gain=0, pan=0, name="draw"):
         add, w, _ = self._set(name, at, gain, pan, "weapons")
         add("steel", "blade", -0.1, 1.2 + ring, -3, "steel sliding free", size=size, ring=ring)
+        self._real(add, "blade", 0, 1.0, -9, "a real edge", size=0.8 * size, count=2)
         add("air", "whoosh", -0.12, 0.4, -14, "a breath of movement", size=size, speed=1.4)
         return self
 
@@ -437,11 +608,22 @@ class Sound:
     def shatter(self, at, material: str = "glass", size: float = 2, gain=0, pan=0, name="shatter"):
         add, w, _ = self._set(name, at, gain, pan, "destruction")
         self._weigh(w, size * 0.5)
-        add("burst", "shatter", 0, 1.4 + 0.3 * size, 0, f"{material} giving way", material=material if material in ("glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic") else "glass", size=size)
-        add("snap", "crack", 0, 0.3, -3, "the break itself", size=0.5 * size, bright=0.85)
+        clear = material in ("glass", "crystal", "ice")
+        add("burst", "shatter", 0, 1.8 + 0.35 * size, 0, f"{material} giving way", material=material if material in ("glass", "crystal", "ice", "stone", "wood", "bone", "metal", "steel", "concrete", "plastic") else "glass", size=size)
+        self._real(add, BREAKS.get(material, material), 0, 1.6 + 0.3 * size, -4, f"real {material}", size=max(0.5, 0.5 * size), count=4)
+        if not clear and size > 1.5 and material in ("stone", "concrete"):
+            self._real(add, "rubble", 0.08, 2.4, -12, "real rubble", "real-rubble", size=0.5 * size)
+        add("snap", "crack", 0, 0.3, -7 if clear else -5, "the break itself", size=0.5 * size, bright=0.85 if clear else 0.55)
+        add("contact", "strike", 0.001, 0.8, -8, "the blow that did it", material=material, size=max(0.5, 0.6 * size), hard=0.8, ring=0.5)
+        if not clear:
+            add("splits", "fracture", 0.006, 0.6 + 0.12 * size, -4, "cracks running through what is left", material=material if material in ("stone", "wood", "concrete", "bone", "metal") else "stone", size=size, rate=[[0, 200], [0.1, 60], [0.5, 5]])
+            add("weight", "sub", 0.01, 0.5 + 0.1 * size, -10, "the mass of it", size=size)
         if size > 2:
-            add("body", "boom", 0, 1.0 + 0.2 * size, -6, "how much of it there was", size=size * 0.7, bright=0.4)
-        add("dust", "sparkle", 0.12, 1.0 + 0.2 * size, -17, "the last crumbs", rate=[[0, 60], [0.8 + 0.2 * size, 2]], ring=0.18, bright=1.0) if material in ("glass", "crystal", "ice") else add("dust", "rubble", 0.25, 1.4, -14, "the last crumbs", material="stone", size=0.4)
+            add("body", "boom", 0.012, 0.8 + 0.2 * size, -7 if clear else -4, "how much of it there was", size=size * 0.7, hard=0.4, bright=0.4, chain=[{"fx": "dense", "amount": 0.5}])
+        if clear:
+            add("dust", "sparkle", 0.12, 1.0 + 0.2 * size, -20, "the last crumbs", rate=[[0, 60], [0.8 + 0.2 * size, 2]], ring=0.1, bright=1.0)
+        else:
+            add("chunks", "rubble", 0.1, 1.6 + 0.4 * size, -5, "the big pieces come down", material=material if material in MATERIALS else "stone", size=1 + 0.45 * size, hard=0.4)
         return self
 
     @block("breaking", "ground or a building gives way over time: a running crack, groans, falling stones")
@@ -463,6 +645,11 @@ class Sound:
             add("falling", "rubble", 0.05, seconds * 1.25, -7, "pieces coming loose, a rush at a time", material=material, size=0.8 + size * 0.3, hard=0.15, rate=[*falls, [round(max(seconds * 1.25, falls[-1][0] + 0.1), 3), 2]])
             if material in ("stone", "concrete", "dirt", "sand", "ice"):
                 add("slide", "scrape", 0, seconds, slides, "the mass of it sliding, a lurch at a time", material=material, size=min(10, size * 0.9), speed=0.7, rough=0.9, fade=(0.1, seconds * 0.3))
+        if cracked in ("stone", "concrete"):  # stones landing one by one are a horse
+            self._real(add, "stone", 0.05, seconds * 1.2, -7, "real stones, in the same rushes", size=0.4 * size, rate=[[a, 0.6 * b] for a, b in falls] if seconds >= 1.6 else [[0, 8], [seconds * 0.5, 24], [seconds * 1.2, 2]])
+            self._real(add, "rubble", 0.1, 2.4, -14, "real rubble", "real-rubble", size=0.6 * size)
+        else:
+            self._real(add, BREAKS.get(cracked, "stone"), 0.05, seconds * 1.2, -11, f"real {cracked}", size=0.5 + 0.2 * size, rate=[[0, 10], [seconds * 0.6, 14], [seconds * 1.2, 2]])
         add("ground", "rumble", 0, seconds * 1.3, -8, "the ground moving", size=size, fade=(min(0.4, seconds * 0.2), min(1.2, seconds * 0.5)))
         return self
 
@@ -470,36 +657,37 @@ class Sound:
     def debris(self, at, seconds: float = 2.0, material: str = "stone", size: float = 1.5, gain=0, pan=0, name="debris"):
         add, w, _ = self._set(name, at, gain, pan, "destruction")
         add("pieces", "rubble", 0, seconds, -6, "landing, bouncing, settling", material=material, size=size)
+        self._real(add, BREAKS.get(material, "stone"), 0, seconds, -9, "real ones among them", size=size, rate=[[0, 16], [seconds, 2]])
         return self
 
-    def _lands(self, add, t, z, material, g, grit=True):
-        """One heavy thing meets the ground. The ground gives a dull knock, the thing its own, and there is only a little depth: more is a blast."""
-        add("ground", "strike", t, 0.5, g + 2, "the ground takes it", material="dirt", size=z * 1.5, hard=0.2, ring=0.5)
-        ringing = material in ("metal", "steel", "bell", "armor")
-        add("knock", "strike", t, 0.5, g - (16 if ringing else 11), "its own voice", material=material, size=z * 1.5, hard=0.3, ring=0.15 if ringing else 0.4)
-        add("weight", "sub", t, 0.4, g - 6, "weight", size=2, pitch=62, turn=0.9, rough=0.5)
-        add("body", "boom", t, 0.5, g - 15, "the push of it", size=z * 0.45, hard=0.1, bright=0.05)
+    def _lands(self, add, t, z, material, g, floor="stone", grit=True):
+        """One heavy thing meets the ground. Only a little depth under it: more is a blast."""
+        add("landing", "drop", t, 0.9, g, f"{material} on {floor}", material=material, floor=floor, size=z, hard=min(0.9, 0.35 + 0.05 * z))
+        self._real(add, material, t, 1.0, g - 6, f"real {material}", size=max(0.6, 0.6 * z), count=3)
+        add("weight", "sub", t + 0.004, 0.4, g - 10, "weight", size=2, pitch=62, turn=0.9, rough=0.5)
+        if material in ("metal", "steel", "armor", "bell"):  # hollow or not, metal tells you so
+            add("clank", "strike", t, 0.9, g - 5, "the clank of it", material="armor" if material == "metal" else material, size=0.8 * z, hard=0.7, ring=0.35)
         if grit:
-            add("grit", "rubble", t + 0.02, 0.35, g - 9, "what it knocks loose", material="dirt" if material in ("stone", "concrete", "dirt", "mud") else material, size=max(0.3, z * 0.2), rate=[[0, 60], [0.25, 4]], hard=0.2)
+            add("grit", "rubble", t + 0.03, 0.5, g - 13, "what it knocks loose", material=material if material in ("wood", "glass", "ice", "crystal", "bone") else "stone", size=max(0.3, z * 0.2), rate=[[0, 40], [0.3, 4]], hard=0.2)
 
     @block("breaking", "one heavy thing lands and bounces once or twice: a rock, a crate, a slab, a helmet. `material` is what it is made of")
-    def thud(self, at, size: float = 3, material: str = "stone", bounces: int = 2, gain=0, pan=0, name="thud"):
+    def thud(self, at, size: float = 3, material: str = "stone", bounces: int = 2, floor: str = "stone", gain=0, pan=0, name="thud"):
         rng, t, g = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16)), 0.0, 0.0
         for i in range(1 + max(0, int(bounces))):
             add, w, _ = self._set(name, self.when(at) + round(t, 3), gain, pan, "destruction")
-            self._lands(add, 0, size, material, -1 + g)
+            self._lands(add, 0, size, material, -1 + g, floor, i == 0)
             t += 0.3 * (size / 3) ** 0.3 * 0.6 ** i * rng.uniform(0.85, 1.15)
             g -= 8
         return self
 
     @block("breaking", "big pieces landing one after another, each with its own weight, from every side: boulders, slabs, crates, chunks of ice")
-    def boulders(self, at, seconds: float = 2.0, count: int = 6, size: float = 4, material: str = "stone", gain=0, pan=0, name="boulders"):
+    def boulders(self, at, seconds: float = 2.0, count: int = 6, size: float = 4, material: str = "stone", floor: str = "stone", gain=0, pan=0, name="boulders"):
         """Uneven on purpose: an even stream of pieces is taken for rain, single landings are taken for stones."""
         rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16))
         for i, u in enumerate(np.sort(np.clip((np.arange(count) + rng.uniform(0.1, 0.9, count)) / count, 0, 1))):
             z, side = size * float(rng.choice([0.45, 0.6, 0.8, 1.0, 1.25]) if count > 2 else 1.0), float(np.clip(pan + rng.uniform(0.25, 0.75) * (-1) ** i, -1, 1))
             add, w, _ = self._set(name, self.when(at) + round(float(u) * seconds, 3), round(gain - 8 + 5 * (z / size - 0.45) - 5 * float(u), 1), round(side, 2), "destruction")
-            self._lands(add, 0, z, material, 0)
+            self._lands(add, 0, z, material, 0, floor)
         return self
 
     @block("breaking", "spikes shoot up out of the ground one after another: crystal, ice, stone, bone")
@@ -529,9 +717,11 @@ class Sound:
         if material in ("cloth", "paper", "space", *soft):
             material = soft.get(material, material)
             add("rip", "tear", 0, seconds, -2, "thread after thread giving way", material=material, size=size)
+            if material != "space":
+                self._real(add, "tear", 0, seconds + 0.3, -4, "a real rip", size=0.8 * size, count=2)
             add("cloth", "cloth", 0, seconds * 1.3, -12, "the two halves swinging free", "movement", size=size, speed=2)
         elif material in ("metal", "steel", "armor", "bell"):  # sheet metal pulled apart: it screams along the edge and pops where it was riveted
-            add("rip", "scrape", 0, seconds, [[0, -6], [seconds * 0.7, 0], [seconds, -9]], "metal screaming along the edge", material="metal", size=size, speed=3, rough=1.0, fade=(0.01, 0.08))
+            add("rip", "edges", 0, seconds, [[0, -6], [seconds * 0.7, 0], [seconds, -9]], "metal screaming along the edge", size=2 * size, speed=3, hard=0.6, rough=1.0, fade=(0.01, 0.08))
             add("give", "rubble", 0, seconds, -8, "it gives, bit by bit", material="armor", size=size, rate=[[0, 34], [seconds, 12]], hard=0.8)
             add("pop", "strike", 0, 0.35, -8, "the first rivet goes", material="armor", size=size * 1.3, hard=0.9, ring=0.2)
             add("off", "strike", seconds, 0.6, -9, "and it is off", material="armor", size=size * 1.6, hard=0.6, ring=0.35)
@@ -555,8 +745,10 @@ class Sound:
             add("pull", "suck", secs - min(1.3, secs * 0.6), min(1.3, secs * 0.6), -7, "the air is drawn in", size=size, power=power)
         if mood in ("electric", "arcane") and secs > 0.4:
             add("sparks", "arc", 0, None, [[0, -30], [secs, -14 if mood == "electric" else -20]], "it spits as it fills", until=end, rate=[[0, 4], [secs, 40]], size=min(6, size), power=power)
-        if mood in ("dark", "gravity") and secs > 0.4:  # the dark does not spit. It groans, and leans on you
-            add("groan", "warp", 0, None, [[0, -24], [secs, -8]], "something under it bends", until=end, size=size, turn=0.5, rough=0.7, fade=(0.1, 0.02))
+        if secs > 0.3:
+            self._made_of(add, mood, 0, secs, "rise", -3, size)
+        if mood == "dark" and secs > 0.4:  # the dark does not spit. It groans, and leans on you
+            add("groan", "warp", 0, None, [[0, -24], [secs, -10]], "something under it bends", until=end, size=size, turn=0.5, rough=0.7, fade=(0.1, 0.02))
         if hush:
             self.hush(end, hush, -34)
         return self
@@ -569,6 +761,7 @@ class Sound:
         add("snap", "crack", 0, 0.25, -11, "its edge", size=size * 0.3, bright=0.85)
         add("wave", "shockwave", 0.01, 1.0 + 0.15 * size, -9, "the push of it", size=size, bright=0.6)
         add("sub", "sub", 0, 1.0, -9, "weight under the light", size=size)
+        self._made_of(add, mood, 0.01, 1.1 + 0.2 * size, "fall", -3, size)
         if mood in ("holy", "ice", "nature", "arcane"):
             add("dust", "sparkle", 0.08, 1.4 + 0.2 * size, -15, "glitter left in the air", ring=0.8, turn=-0.5)
         return self
@@ -577,11 +770,15 @@ class Sound:
     def aura(self, start, seconds: float = 3.0, mood: str = "arcane", size: float = 2, gain=0, pan=0, name="aura"):
         add, w, _ = self._set(name, start, gain, pan, "abilities")
         f = min(0.5, seconds * 0.25)
-        add("hum", "aura", 0, seconds, -20 if mood == "electric" else -9, "it hums to itself", mood=mood, size=size, fade=(f, f), loop=seconds > 8)
         if mood == "electric":
-            add("sparks", "arc", 0, seconds, -9, "the current in it, and stray sparks", rate=8, power=0.5, rough=1.0, size=size, fade=(f, f), loop=seconds > 4)
-        if mood in ("dark", "gravity"):  # sparks here are rain on a roof. The dark breathes
-            add("breath", "warp", 0, seconds, -15, "it bends whatever is near", size=size * 1.5, turn=-0.12, rough=0.6, fade=(f, f), loop=seconds > 4)
+            add("hum", "mains", 0, seconds, -27, "it hums to itself", pitch=120, rough=0.8, bright=1.0, fade=(f, f), loop=seconds > 8)
+        else:
+            add("hum", "aura", 0, seconds, -9, "it hums to itself", mood=mood, size=size, fade=(f, f), loop=seconds > 8)
+            self._made_of(add, mood, 0, seconds, "hold", -11, size)
+        if mood == "electric":
+            add("sparks", "arc", 0, seconds, -9, "the current in it, and stray sparks", rate=11, power=0.8, rough=0.5, size=min(size, 1.5), fade=(f, f), loop=seconds > 4)
+        if mood == "dark":  # sparks here are rain on a roof. The dark breathes
+            add("bend", "warp", 0, seconds, -15, "it bends whatever is near", size=size * 1.5, turn=-0.12, rough=0.6, fade=(f, f), loop=seconds > 4)
         return self
 
     @block("magic", "a beam or breath of force held on")
@@ -591,6 +788,7 @@ class Sound:
         add("snap", "crack", 0, 0.25, -21, "its very first instant", size=size * 0.3, bright=0.8)
         add("body", "beam", 0, seconds, -2, "the stream itself", mood=mood, size=size, fade=(0.01, min(0.25, seconds * 0.3)))
         add("air", "whoosh", 0, seconds, -11, "air burning along it", size=size, speed=2, peak=0.3)
+        self._made_of(add, mood, 0, seconds, "hold", -5, size)
         add("ground", "rumble", 0, seconds + 0.6, -11, "what it does to the floor", "destruction", size=size, fade=(0.03, 0.6))
         add("end", "blink", seconds - 0.25, 0.6, -13, "it cuts out", mood=mood, size=size * 0.5, turn=-2)
         return self
@@ -601,6 +799,8 @@ class Sound:
         add("bolt", "bolt", 0, 0.5 + 0.08 * size, 0, "the discharge", mood=mood, size=size)
         add("kick", "crack", 0, 0.2, -10, "the recoil", size=0.4 * size, bright=0.5)
         add("trail", "whoosh", 0.01, 0.4, -14, "it leaves", size=size, speed=4, peak=0.2)
+        if mood != "tech":
+            self._made_of(add, mood, 0, 0.5 + 0.1 * size, "fall", -7, size)
         return self
 
     @block("magic", "something thrown or fired travels from `start` and arrives at `hit`: it hisses past and swells")
@@ -699,28 +899,52 @@ class Sound:
         self._weigh(w, size * 1.1)
         if height < 1500:
             add("strike", "zap", 0, 1.4, 0, "the bolt", size=size, power=1.2)
+            self._real(add, "spark", 0, 1.0, -9, "real sparks", "real-sparks", size=0.6 * size, rate=[[0, 40], [0.6, 4]])
             add("sub", "sub", 0.01, 1.2, -6, "the ground takes it", size=size)
         add("thunder", "thunder", 0.02, 3.0 + size * 0.4, -3, "the sky after it", size=min(6, size * 0.7), height=height)
+        self._real(add, "thunder", 0.03, 4.0 + size * 0.5, -5, "a real sky", size=max(0.6, 0.4 * size), fade=(0.01, 2.0))
         return self
 
     @block("electric", "electricity crawling over something")
     def electricity(self, start, seconds: float = 2.0, power: float = 1.0, size: float = 1.5, rate=14, gain=0, pan=0, name="electricity"):
         add, w, _ = self._set(name, start, gain, pan, "abilities")
         add("arcs", "arc", 0, seconds, -6, "snaps and buzz", power=power, size=size, rate=rate, fade=(0.03, 0.1))
+        self._real(add, "spark", 0, seconds, -10, "real sparks", size=size, rate=min(40, 0.8 * (rate if isinstance(rate, (int, float)) else 14)), fade=(0.03, 0.1))
         return self
 
     @block("fire", "a fire burning")
     def fire(self, start, seconds: float = 3.0, size: float = 2, gain=0, pan=0, name="fire"):
         add, w, _ = self._set(name, start, gain, pan, "ambience")
         add("flames", "fire", 0, seconds, -7, "licking and snapping", size=size, fade=(min(0.3, seconds * 0.2), min(0.8, seconds * 0.3)), loop=seconds > 8)
+        self._real(add, "flame", 0, seconds, -11, "a real fire", size=0.7 * size, fade=(min(0.3, seconds * 0.2), min(0.8, seconds * 0.3)))
+        return self
+
+    @block("fire", "fire that moves: a burning blade swung, a torch swept past, a stream of flame held on, a fireball roaring by. swings=0 is a steady stream")
+    def blaze(self, start, seconds: float = 1.5, size: float = 2, swings: int = 0, power: float = 1.0, gain=0, pan=0, name="blaze"):
+        """Moving air tears at the flames: with every swing they dip, then roar. `swings` spreads that many over the time."""
+        add, w, _ = self._set(name, start, gain, pan, "abilities")
+        fade = (min(0.12, seconds * 0.2), min(0.5, seconds * 0.35))
+        if swings:
+            step, dips = seconds / swings, []
+            for i in range(int(swings)):
+                m = (i + 0.5) * step
+                dips += [[round(max(0.0, m - 0.3 * step), 3), -13], [round(m, 3), -1], [round(m + 0.3 * step, 3), -10]]
+                add(f"tear-{i + 1}", "whoosh", m - 0.28 * step - 0.05, min(0.9, 0.6 * step + 0.1), -6 + min(power, 2), "the flames are torn along", size=1.6 * size, speed=1.6, peak=0.5, edge=0.0, rough=0.9, pan_=round(float(np.clip(pan + 0.5 * (-1) ** i, -1, 1)), 2))
+        else:
+            dips = [[0, -8], [min(0.15, seconds * 0.2), 0], [seconds * 0.8, -2], [seconds, -8]]
+        add("flames", "fire", 0, seconds, dips, "burning and spitting", size=size * 1.3, crackle=0.7, rough=0.7, fade=fade)
+        self._real(add, "flame", 0, seconds, [[p[0], p[1] - 6] for p in dips], "a real fire", size=size, fade=fade)
+        add("roar", "wind", 0, seconds, [[p[0], p[1] - 9 + min(power, 2)] for p in dips], "the roar of it", speed=2.2 + power, gust=0.8, howl=0, bright=0.35, fade=fade, chain=[{"fx": "tremolo", "rate": 13, "depth": 0.4, "shape": "random"}, {"fx": "lowpass", "hz": 900}])
+        add("push", "beam", 0, seconds, -16 + 2 * min(power, 2), "heat pushing", mood="fire", size=size, fade=fade)
         return self
 
     @block("fire", "flames burst to life or roar out: a fire breath, a fist catching light")
     def ignite(self, at, seconds: float = 1.6, size: float = 3, gain=0, pan=0, name="ignite"):
         add, w, _ = self._set(name, at, gain, pan, "abilities")
         add("whoomp", "shockwave", -0.02, 0.9 + 0.1 * size, -4, "air catching", size=size, bright=0.5)
+        self._real(add, "ignite", -0.02, 2.0, -5, "real flames catching", size=0.7 * size, count=2)
         add("rush", "whoosh", -0.1, seconds, -6, "flame rushing out", size=size, speed=1.2, peak=0.2, rough=0.8)
-        add("flames", "fire", 0, seconds + 0.5, -7, "and burning", size=size * 1.2, crackle=0.8, fade=(0.04, min(0.8, seconds * 0.5)))
+        add("flames", "fire", 0, seconds + 0.5, -7, "and burning", size=size * 1.2, crackle=0.45, rough=0.8, fade=(0.04, min(0.8, seconds * 0.5)))
         add("sub", "sub", 0, 0.8, -10, "weight in the flame", size=size)
         return self
 
@@ -729,6 +953,7 @@ class Sound:
     def splash(self, at, size: float = 2, height: float | None = None, crystal: float = 0.0, gain=0, pan=0, name="splash", distance=None):
         add, w, _ = self._set(name, at, gain, pan, "water", distance)
         add("water", "splash", 0, 1.8 + 0.45 * size, 0, "slap, gulp, spray and falling drops", size=size, height=height, crystal=crystal)
+        self._real(add, "splash", 0, 2.6, -5, "real water", size=0.8 * size, count=1 + (size > 1.5))
         if size > 2.5:
             add("weight", "boom", 0, 1.0 + 0.2 * size, -9, "how much water moved", size=size * 0.8, hard=0.2, bright=0.15, rough=0.2)
             add("rain", "rain", 0.35 + 0.05 * size, 1.4 + 0.35 * size, -18, "it rains back down", size=2, material="water", fade=(0.4, 1.2))
@@ -743,6 +968,7 @@ class Sound:
         add("below", "underwater", -0.9, 1.1, [[0, -20], [0.9, -5]], "something is coming", size=size, rough=0.9, fade=(0.2, 0.1))
         add("push", "rumble", -0.8, 1.6, [[0, -24], [0.8, -7]], "the sea bed shakes", "destruction", size=size)
         add("burst", "splash", 0, 2.4 + 0.3 * size, 1, "the surface breaks", size=size, hard=0.8, crystal=crystal)
+        self._real(add, "splash", 0, 3.0, -4, "real water", size=0.6 * size, count=4)
         add("second", "splash", 0.16, 2.6 + 0.25 * size, -4, "the rest of it follows", size=min(12, size * 1.3), hard=0.4, height=8 + 9 * size, crystal=crystal * 0.6)
         add("weight", "boom", 0, 1.8 + 0.2 * size, -5, "tons of water thrown aside", "impacts", size=size, hard=0.3, bright=0.2, rough=0.3)
         add("sub", "sub", 0.01, 1.4, -7, "you feel it in the boat", "impacts", size=size)
@@ -758,6 +984,7 @@ class Sound:
         add, w, _ = self._set(name, at, gain, pan, "water")
         self._weigh(w, size * 0.8)
         add("slap", "splash", 0, 2.2 + 0.35 * size, 0, "it hits the water", size=size, hard=0.9, crystal=crystal)
+        self._real(add, "splash", 0, 3.0, -4, "real water", size=0.6 * size, count=3)
         add("weight", "boom", 0, 1.4 + 0.15 * size, -6, "the weight of it", "impacts", size=size, hard=0.4, bright=0.2, rough=0.3)
         add("under", "underwater", 0.25, 2.2, -14, "going down", size=size, rate=60, fade=(0.2, 1.2))
         add("rain", "rain", 0.4, 2.0, -18, "drops falling back", size=2, material="water", fade=(0.3, 1.2))
@@ -832,6 +1059,8 @@ class Sound:
         add("jaw", "strike", 0.022, 0.6, -6, "the jaw behind them", material="wood", size=size * 0.9, hard=0.8)
         add("snap", "crack", 0, 0.25, -6, "the snap", size=size * 0.4, bright=0.6)
         add("meat", "punch", 0.01, 0.4, -7, "what was in the way", power=1.6, size=size * 0.5)
+        self._real(add, "bone", 0, 0.8, -5, "real bones", size=0.6 * size, count=3)
+        self._real(add, "gore", 0.02, 0.8, -9, "real, and wet", "real-meat", size=0.5 * size, count=2)
         add("sub", "sub", 0, 0.8, -7, "weight", size=size)
         if swallow:
             add("gulp", "drops", 0.36, 0.7, -13, "down it goes", size=3, rate=5, chain=[{"fx": "speed", "rate": [[0, 1], [0.5, 0.5]]}, {"fx": "lowpass", "hz": 600}])
@@ -907,6 +1136,8 @@ class Sound:
             for part, at_, secs in (("in", t, inn), ("out", t + inn + 0.03 * whole, out)):
                 if at_ < seconds - 0.1:
                     add(f"{part}-{i + 1}", "breath", at_, min(secs, seconds - at_), g - (2 if part == "in" else 0), "in" if part == "in" else "out", how=part, who=who, power=hard, rough=min(1.0, 0.15 + 0.6 * scared), wet=wet)
+                    if who in ("man", "woman") and part == "out":
+                        self._real(add, "breath", at_, min(secs * 1.2, seconds - at_), g - 9, "a real throat in it", f"real-{i + 1}", size=1.0 if who == "man" else 0.8)
             t, i = t + whole, i + 1
         return self
 
@@ -921,8 +1152,9 @@ class Sound:
         hinge = "metal" if material in ("metal", "steel", "armor", "bell") else "wood"
 
         def leaf(t, z, g, hard=0.35):  # the whole door meeting its frame: a flat, dull bang with no note in it
-            add(f"leaf{t:g}", "strike", t, 0.6, g, "the door against its frame", material="armor" if hinge == "metal" else "wood", size=z, hard=hard, ring=0.35)
-            add(f"frame{t:g}", "strike", t + 0.004, 0.5, g - 1, "the wall behind it", material="dirt", size=z * 1.6, hard=0.25, ring=0.5)
+            add(f"leaf{t:g}", "drop", t, 0.8, g, "the door against its frame", material="armor" if hinge == "metal" else "wood", floor="metal" if hinge == "metal" else "wood", size=z, hard=hard)
+            add(f"frame{t:g}", "drop", t + 0.004, 0.6, g - 6, "the wall behind it", material="wood", floor="stone", size=z * 1.4, hard=0.25)
+            self._real(add, "slam", t, 1.0, g - 5, "a real one", f"real{t:g}", size=0.4 * z, count=2)
 
         def latch(t, g=-9):
             add(f"latch{t:g}", "click", t, 0.2, g, "the latch", material="metal", size=2.2, hard=0.8)
@@ -957,8 +1189,9 @@ class Sound:
         else:
             t = 0.0
             for i in range(max(1, count)):
-                add(f"knock-{i + 1}", "strike", t, 0.4, -3 - 1.2 * (i % 2), "knuckles", material=material if material in ("wood", "metal", "steel", "stone", "glass") else "wood", size=1.6 + 0.3 * size, hard=0.55, ring=0.5)
-                add(f"panel-{i + 1}", "strike", t, 0.4, -9, "the panel answers", material="dirt", size=size * 1.6, hard=0.3, ring=0.5)
+                add(f"knock-{i + 1}", "strike", t, 0.3, -8 - 1.2 * (i % 2), "knuckles", material=material if material in ("wood", "metal", "steel", "stone", "glass") else "wood", size=1.2 + 0.2 * size, hard=0.4, ring=0.35)
+                self._real(add, "wood" if hinge == "wood" else "metal", t, 0.5, -6 - 1.2 * (i % 2), "real knuckles", f"real-{i + 1}", take=3 + (i + 1) % 2 if hinge == "wood" else None)
+                add(f"panel-{i + 1}", "drop", t, 0.5, -2 - 1.2 * (i % 2), "the panel answers", material="bone", floor="metal" if hinge == "metal" else "stone" if material == "stone" else "wood", size=0.25 + 0.05 * size, hard=0.6)
                 t += 0.27 + 0.035 * ((i * 5) % 3 - 1)
         return self
 
@@ -974,12 +1207,16 @@ class Sound:
         dry = 0.03 if (self.d.get("space") or {}).get("kind", "outdoor") in ("outdoor", "forest") else None  # nobody hears their own steps come back across a field
         for i in range(max(1, int(seconds * pace))):
             add(f"{i + 1}", "step", i / pace + 0.018 * ((i * 5) % 3 - 1) / pace, 0.45, -6 - 1.5 * (i % 2) - (i * 7 % 3) * 0.6, "left" if i % 2 == 0 else "right", material=material, size=size * (1 + 0.06 * ((i * 3) % 4 - 1.5)), speed=min(3, pace / 2), wet=wet, send=dry, pan_=(-0.12 if i % 2 == 0 else 0.12) + (pan if not isinstance(pan, (list, tuple)) else 0))
+            under = {"stone": "step", "concrete": "step", "wood": "step", "metal": None, "steel": None, "ice": None, "glass": None}.get(material, LIKE.get(material))
+            if under in ("step", "gravel"):
+                self._real(add, under, i / pace + 0.018 * ((i * 5) % 3 - 1) / pace, 0.4, -11 - 1.5 * (i % 2) - (i * 7 % 3) * 0.6, "a real foot", f"real-{i + 1}", size=size, send=dry, pan_=(-0.12 if i % 2 == 0 else 0.12) + (pan if not isinstance(pan, (list, tuple)) else 0))
         return self
 
     @block("ground", "someone lands from a jump")
     def land(self, at, material: str = "stone", size: float = 1.0, gain=0, pan=0, name="land"):
         add, w, _ = self._set(name, at, gain, pan, "footsteps")
         add("feet", "step", 0, 0.5, -2, "both feet", material=material, size=size * 1.6, speed=2)
+        self._real(add, "gravel" if LIKE.get(material) == "gravel" else "step", 0, 0.5, -6, "real feet", size=1.6 * size, count=2)
         add("weight", "sub", 0, 0.5, -10, "knees taking it", size=size)
         add("cloth", "cloth", -0.05, 0.4, -16, "clothes catching up", size=size, speed=2)
         return self
@@ -1141,21 +1378,32 @@ class Sound:
     @block("cloth", "silk, a cape or a banner unfolding or sweeping by; `at` is its fullest moment")
     def cloth(self, at, seconds: float = 1.2, size: float = 2, magic: str | None = None, gain=0, pan=0, name="cloth"):
         add, w, _ = self._set(name, at, gain, pan, "movement")
-        add("fabric", "cloth", -seconds * 0.4, seconds, -4, "folds sliding over folds", size=size, peak=0.4)
-        add("air", "whoosh", -seconds * 0.45, seconds, -9, "the air under it", size=size * 1.4, speed=0.8, peak=0.45, edge=0)
+        add("fabric", "cloth", -seconds * 0.4, seconds, -5, "folds sliding over folds", size=size, peak=0.4)
+        self._real(add, "cloth", -seconds * 0.4, seconds, -6, "real cloth", size=0.45 * size ** 0.5, peak=0.4, count=2 + int(2 * seconds), chain=[{"fx": "highpass", "hz": 150}])
+        add("air", "whoosh", -seconds * 0.45, seconds, -17, "the air under it", size=size * 0.8, speed=0.8, peak=0.45, edge=0, chain=[{"fx": "highpass", "hz": 170}])
         if magic:
             add("glow", "aura", -seconds * 0.4, seconds * 1.3, -14, "light in the weave", "abilities", mood=magic, size=size, fade=(seconds * 0.4, seconds * 0.6))
         return self
 
-    @block("cloth", "threads pulled tight: plucks and a rising strain")
-    def threads(self, start, seconds: float = 1.2, count: int = 8, size: float = 1.5, mood: str = "holy", gain=0, pan=0, name="threads"):
+    @block("cloth", "threads, wires or strings: pulled tight, plucked or snapped (how=tight, pluck, snap)")
+    def threads(self, start, seconds: float = 1.2, count: int = 8, size: float = 1.5, mood: str | None = "holy", how: str = "tight", gain=0, pan=0, name="threads"):
+        """how: tight (they fly out, are pulled taut and hold), pluck (somebody touches them, one after another), snap (they break, one after another)."""
         add, w, _ = self._set(name, start, gain, pan, "abilities")
+        rng = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16))
         notes = [220, 247, 330, 370, 440, 494, 554, 660, 740, 880]
         for i in range(int(count)):
-            f = notes[(i * 3) % len(notes)] / size ** 0.3
-            add(f"pluck-{i + 1}", "modal", seconds * (i / count) ** 0.8, 1.6, -10 - (i * 5 % 4), "a line snapping tight", modes=[f, f * 2.003, f * 3.01, f * 4.03, f * 5.06], rings=[1.1, 0.7, 0.5, 0.35, 0.2], gains=[1, 0.7, 0.5, 0.35, 0.25], turn=4, pan_=((i * 7) % 5 - 2) / 2.6)
-            add(f"flick-{i + 1}", "whoosh", seconds * (i / count) ** 0.8 - 0.09, 0.2, -17, "it flies out", "movement", size=0.4, speed=4, peak=0.6, edge=0.5, pan_=((i * 7) % 5 - 2) / 2.6)
-        add("strain", "charge", 0, seconds, -15, "all of them holding", mood=mood, size=size, power=0.4, turn=0.7)
+            f, side = notes[(i * 3) % len(notes)] / size ** 0.5 * float(rng.uniform(0.94, 1.06)), ((i * 7) % 5 - 2) / 2.6
+            t = seconds * (i / count) ** 0.8 + float(rng.uniform(0, 0.25)) * seconds / count
+            if how == "snap":
+                add(f"snap-{i + 1}", "wire", t, 0.7, -4 - (i * 5 % 4), "a line breaks", how="snap", pitch=f, size=size, hard=0.9, pan_=side)
+            else:
+                add(f"pluck-{i + 1}", "wire", t, 1.3, -9 - (i * 5 % 4), "a line snapping tight" if how == "tight" else "a line touched", how="pluck", pitch=f, size=size, ring=0.8, hard=0.8 if how == "tight" else 0.5, pan_=side)
+            if how == "tight":
+                add(f"flick-{i + 1}", "whoosh", t - 0.09, 0.2, -14, "it flies out", "movement", size=0.4, speed=4, peak=0.6, edge=0.6, pan_=side)
+        if how == "tight":
+            add("strain", "wire", 0, seconds + 0.2, -8, "all of them holding, tighter and tighter", how="pull", pitch=150 / size ** 0.4, turn=0.8, size=size)
+            if mood:
+                add("glow", "charge", 0, seconds, -19, "what runs along them", mood=mood, size=size, power=0.4, turn=0.7)
         return self
 
     # --- places ---
@@ -1178,6 +1426,7 @@ class Sound:
         add("wind", "wind", 0, secs, -11, "wind leaning on it", speed=1.5 + power, howl=0.45, fade=(f, f), loop=secs > 16)
         for i in range(int(secs / 6) + 1):
             if i * 6 + 1.5 < secs:
+                self._real(add, "thunder", i * 6 + 1.1 + (i * 37 % 20) / 10, 6.5, -15, "a real one", f"real-thunder-{i + 1}", bus_="ambience", size=1.5, fade=(0.05, 2.5))
                 add(f"thunder-{i + 1}", "thunder", i * 6 + 1.0 + (i * 37 % 20) / 10, 5, -12, "far off", "ambience", size=2 + power, height=3500, bright=0.4)
         return self
 

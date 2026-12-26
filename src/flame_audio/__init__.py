@@ -1,4 +1,4 @@
-"""Flame Audio: sound design from a coding agent. Sounds are made from nothing, layered, mixed, checked and packed for Roblox."""
+"""Flame Audio: sound design from a coding agent. Sounds are worked out from what a thing is made of, with real recordings under them, layered, mixed, checked and packed for Roblox."""
 from pathlib import Path
 
 __version__ = "0.1.0"

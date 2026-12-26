@@ -1,33 +1,71 @@
 # A fight between two or more
 
-`Move` is one body. A `Fight` is several bodies in one place, cut into shots, with a camera. Hands land where they should, weapons and bodies do not pass through each other, and everything that happens is written down, so that Flame FX and Flame Audio can answer it. The result is a film and one effect that plays all of it in the game.
+`Move` is one body. A `Fight` is several bodies in one place, cut into shots, with a camera. Hands land where they should, weapons and bodies do not pass through each other, faces stay free, and everything that happens is written down, so that Flame FX and Flame Audio answer it. The result is a film and one effect that plays all of it in the game.
 
-`flame motion start <id> --ask "two samurai duel with katanas"` writes a draft with two fighters, a set and five shots. It is a skeleton to build on, not the answer: change the people, the place, the beats and the ending to what the person asked for.
+## One sentence in, a whole fight out
+
+```bash
+flame motion start corridor --ask "make me a cool corridor fight"   # their exact words
+flame motion make corridor --fx --sound                             # the film with effects and sound; takes some minutes
+```
+
+`start` reads who fights, with what, in what clothes, with which powers and where, fills in what the sentence leaves out, and writes a script that is a finished fight already:
 
 ```python
 from flame_motion import Fight
-f = Fight("rooftop", about="their words", stage="dusk")     # stage: day, dusk, moon, night
-red = f.fighter("red", stance="fight", shirt="#A3243B", pants="#2A2230", hair=("strips", "#6B4326"))
-blue = f.fighter("blue", stance="loose", weapon="spear", shirt="#2F3850")
-f.box((0, -0.5, 0), (60, 1, 60), "#4A4E58", made="stone")   # places are (right, up, forward) in studs
-f.box((0, 6, 14), (30, 12, 1), "#5A3524", made="wood")
-
-s = f.shot(1.2, "first blow")
-A, B = s.put(red, (0, 0), 0), s.put(blue, (0, 5), 180)      # where, and which way they face in degrees
-s.trade(A, B, 0.5, "hook", "take", "right", power=1.6)      # 0.5 s into this shot the fist lands
-B.mood("hurt", 0.5)
-s.film(0, "full", angle=-80, high=4, fov=46).film(1.2, "waist", angle=-70, fov=40)
+f = Fight("corridor", about="make me a cool corridor fight", on=24)
+hero = f.fighter("hero", wear="ninja", color="#23283A", accent="#E8783A", element="lightning")
+rival = f.fighter("rival", wear="samurai", weapon="katana", element="fire")
+f.place("corridor")
+f.whole_fight(hero, rival, seconds=34, seed=22)     # hero wins; another seed is another fight
 f.save()
 ```
 
-## The order of work
+Never build a fight from bare boxes and single punches when a sentence like this comes: it costs hours and looks poorer. Start from the finished one and make it theirs.
 
-1. **Write the beats as a list with seconds.** One idea to a shot, 0.5 to 2 s each. A fight is rest, burst, rest: after three quick shots comes one that stands still.
-2. `flame motion make rooftop` works out every shot, writes a picture of each, films **the movement alone**, and says what misses, goes through something, or happens where the camera is not looking. If it does not work like this, no effect will save it.
-3. **Look at every drawing of the shots that matter:** `flame motion look rooftop --shot 3 --side`. The lower row shows the same moment from beside, for distances.
-4. `flame motion make rooftop --fx` films it with Flame FX: stars, dust, sparks, trails and craters land on what happens. You write none of them.
-5. **Then the sound:** `rooftop.moments.json` lies next to the film. In `sound.py`: `s.fight("build/motion/rooftop/rooftop.moments.json")`, then your own layers on top.
-6. `flame build rooftop`, and [into the game](roblox.md#a-whole-fight).
+## Make it theirs
+
+1. **Read their words again.** Is everybody they named there, with the weapon, the power, the colours, the place? Change `wear`, `weapon`, `element`, `color`, `accent`, `f.place(...)`. `flame motion blocks wear places` lists clothes and places.
+2. **Look at stills with everything in them, which is quick:** `flame motion look corridor --fx` is one picture of every shot, `--shot 3,4 --fx` more of some, `--at 12.4,12.6 --fx` of any second.
+3. **Tell a story of your own** by calling the pieces one after the other instead of `f.whole_fight(...)`. `flame motion beats` lists all of them. Each goes on where the one before left the two, what they hold and what is broken. `f.whole_fight(..., seed=7)` first, then replace what does not fit.
+4. `flame motion make corridor --fx --sound`, watch the film's pictures around every blow, change, make again. Three rounds at least.
+5. `flame build corridor`, and [into the game](roblox.md#a-whole-fight).
+
+### Pieces: what a piece is for
+
+| Part of the fight | Pieces |
+|---|---|
+| the start | `standoff`, `ambush` (out of a door that breaks), `awaken` (eyes open in the dark), `rush` |
+| pressing on | `flurry(a, b, blows=7)`, `undercut`, `slip` (time stands still, and the answer), `leap`, `chase`, `duel` (both with a blade), `assault` (a long weapon) |
+| something breaks | `launch(a, b, "wall")`, `burst(a, b, "wall")`: into = wall, floor, feet |
+| close | `grapple`, `lock`, `pounce`, `pin`, `disarm` |
+| weapons | `arms(a, b, "spear")` draws one, `snatch(a, b, "rod")` finds one on the floor, `dive` |
+| powers | `kindle` (the blade catches fire, or whatever their element is), `spiral` (up in a column of it), `weave`, `run_through`, `ward`, `snare`, `burst_free`, `neck` (against somebody dressed as `weaver`, who fights with threads) |
+| rest | `breath`, `darkness`. After three loud pieces one of these |
+| the end | `charge_in`, then `last_clash` or `lock`, then `finish`, or `last_loop` for somebody with powers |
+
+A good order: a still start, two or three pieces of pressing on, the first thing that breaks, a rest, weapons or powers come out, faster and harder, a second thing that breaks, `darkness`, `charge_in`, the end. The one who wins is on the ropes at least once. Never the same piece twice in a row.
+
+### Powers
+
+`element=` on a fighter: fire, water, lightning, ice, shadow, light, wind, blood, poison, blossom. Every blow, trail, blast and burning blade of theirs is made of it; you write no effects. Two elements that are far apart in colour read best (fire and ice, shadow and light). Give both one, or only one to somebody who fights a weaver. No powers wanted: leave `element` out, and stars, dust, sparks and craters still come.
+
+## Shots of your own between the pieces
+
+A shot is `f.shot(seconds, name)`; everybody in it is put somewhere, does something, and the camera looks.
+
+```python
+s = f.shot(1.2, "first blow")
+A, B = s.put(hero, (0, 0), 0), s.put(rival, (0, 5), 180)     # (right, forward) in studs, and which way they face in degrees
+s.trade(A, B, 0.5, "hook", "take", "right", power=1.6)       # 0.5 s into this shot the fist lands
+B.mood("hurt", 0.5)                                          # calm focus angry shout grin wide hurt pain weary closed
+s.slow(0.5, 0.56, 0.2)                                       # a fifth of the speed for a moment
+s.film(0, "full", angle=-80, high=4, fov=46).film(1.2, "waist", angle=-70, fov=40)
+```
+
+A place of your own: `f.box((right, up, forward), size, colour, made="stone")`, `f.ball`, `f.post`, with `stage="day"`, `"dusk"`, `"moon"`, `"night"` or `"indoors"` on the `Fight`. Finished places are richer: take one of those unless the person asked for something else.
+
+Build one idea to a shot, 0.5 to 2 s each: rest, burst, rest. `flame motion make corridor` without `--fx` films the movement alone and says what misses, goes through something, or happens where the camera is not looking. `flame motion look corridor --shot 3 --side` shows every drawing, and below it the same moment from beside, for distances.
 
 ## What two bodies can do together
 
@@ -55,6 +93,10 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 | one black and white picture on the biggest hit | `s.impact(at)`. Once or twice in a whole fight |
 | light that goes down or flares | `s.light((0, 1), (0.5, 0.4), (1.0, 1))` |
 | an explosion or a mark anywhere | `s.mark("blast", 0.4, where=(0, 3, 90), power=2)` |
+| fire, light or ice breaks out of somebody | `s.mark("ignite", at, who="hero", power=1.5)`; from then on `f.arms` and every piece keep the blade burning |
+| the light of day goes and comes back | `s.day((0.4, 1), (1.0, 0))`: a tunnel, a cloud before the moon |
+| a door breaks | `s.breach(at)`, in a place that has doors |
+| one drawn picture on the cut that decides | `s.mark("sever", at, who="hero", on="rival", where=(B, "throat"), power=2)` |
 | a weapon is lost, drawn, unfolds | `A.wield(None, at)`, `A.wield("sword", at)`, `A.unfold(at)` |
 
 ## Where the power comes from, and where the flow
@@ -72,6 +114,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 
 - `s.film(at, size, who, angle, high, fov, roll)` frames people: far, wide, full, knee, waist, close, face, hands, feet. Without `angle` it looks for the side that shows the blow. `s.cam((t, where from, what at, fov, roll), ...)` when you need an exact place.
 - One `s.film` stands where it was put. Whoever runs or flies needs `s.follow(0, 1.2, "full", fill=0.8)`; `fill` under 1 leaves room for what they fly into.
+- `s.film(...)` and the pieces look for a side where faces are free by themselves. `s.tune(0, 0)` keeps a `s.cam` exactly where you put it.
 - Keep both on the same side of the picture from shot to shot. If red is left in one shot, red is left in the next.
 - Indoors, `f.inside(low, high)` with two corners of the room keeps the camera in it, so walls never vanish.
 - Cut on movement. The camera moves on every picture, the bodies do not: it is the camera that makes 12 drawings feel smooth.
@@ -80,7 +123,8 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 
 - `made=` on a box ("wood", "stone", "carpet", "metal", "glass", "grass") tells both what happens there: steel sparks on stone but not on carpet, a step on metal rings.
 - `f.colors = {"dust": "#...", "trail": "#...", "hit": "#...", "sparks": "#..."}` for the colours of the effects; `f.styles = {"clash": None}` leaves a kind out, `{"clash": mine}` with `def mine(scene, moment, colors)` replaces it by blocks of Flame FX.
-- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash, wall, stab, stuck, throw, land, fall, stomp.
+- Sound: `--sound` writes `sounds/<id>/sound.py` once, with the air of the place and `s.fight("<film>.moments.json")` for everything that happens. Add your own layers there; it is never overwritten.
+- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash, wall, slam, stab, stuck, throw, land, fall, stomp, puff, steam, blast, ignite, wound, sever.
 
 ## What the notes mean
 
@@ -95,4 +139,4 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 
 ## Check before you hand it over
 
-Look at the drawings around every contact, big. Is a hand in a chest, a staff in a leg? Does anybody stand with a leg lying flat? Can you say in one word what each drawing shows? Then say honestly that the film was drawn on this computer and has not run in Roblox.
+Look at the drawings around every contact, big. Is a hand in a chest, a staff in a leg? Does anybody stand with a leg lying flat? Can you say in one word what each drawing shows? Is every face of the shot free, or does an arm or a blade cross it? Does the loser fall, and is it clear why? Then say honestly that the film was drawn on this computer and has not run in Roblox.

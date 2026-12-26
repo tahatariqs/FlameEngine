@@ -34,7 +34,7 @@ The full run takes 10 to 20 minutes on 4 cores, `tests/test_audio.py` alone a fe
 
 - **Never claim more than was checked.** Keep offline, simulated Roblox, Studio and device apart ([docs/evidence.md](docs/evidence.md)). Nothing has run in Roblox Studio yet. An agent cannot hear: never say you listened. Never invent scores, critics, tests or timings.
 - **Ask the owner first** before uploads, publishing, Robux or any cost, changing a live game, security settings, machine-wide installs, or throwing away somebody's changes.
-- **Everything Flame ships is made by Flame.** No outside sound or art, no game's assets, no other product's code or branding, no other people's characters. The owner's reference clips are for studying: never in the repository, a film or a product.
+- **Everything Flame ships is made by Flame.** No outside art, no game's assets, no other product's code or branding, no other people's characters. The owner's reference clips are for studying: never in the repository, a film or a product. **One exception, the owner's word of 26 Dec 2026:** Flame Audio may mix in free-licence recordings (CC0), found online, but only ones that are good and match its own sound; every one is listed with its maker in `src/flame_audio/data/shelf/SOURCES.md`.
 - No paid services, hidden model calls, telemetry or accounts in the product. No invented asset IDs.
 - Leave `docs/BRIEF.md` and `docs/briefs/` as they are; they are the owner's words. Where the owner's own words and a brief differ, the owner's words win.
 - Don't edit `src/flame/forms.py`, existing `examples/showcase/art/*.glsl` or `workers/blender/*` without need: their contents are part of the key of finished bakes, and re-baking is slow and can change approved looks.

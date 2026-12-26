@@ -21,12 +21,25 @@ def dress(name: str, color: str | None = None, accent: str | None = None, hair: 
     if name not in OUTFITS:
         raise FlameError(f"There are no clothes called '{name}'.", "unknown-name", fix="There are: " + ", ".join(OUTFITS) + '. Or dress somebody by hand: shirt="#A3243B", pants=..., clothes=[...].')
     z, wears = outfit(name, color, accent, hair)
-    every = z["all"]
-    look = {"skin": z.get("head", "#F0C49C"), "shirt": z.get("torso", every), "sleeves": z.get("arms", every), "arms": z.get("arms", every), "hands": z.get("hands", every), "pants": z.get("legs", every), "shoes": z.get("feet", every), "hair": None}
+    look = {"skin": z["head"], "colors": {k: v for k, v in z.items() if k in ("all", "head", "torso", "arms", "hands", "legs", "feet")}, "classic": z["classic"], "hair": None}
     look |= {k: z[k] for k in ("eyes", "eyeGlow", "mood") if k in z}
     look["outfit"] = [name, color or OUTFITS[name][1], accent or OUTFITS[name][2], hair or OUTFITS[name][3]]
     head = next((x for x in wears if x.get("mesh") == "hair"), None)
     if head:
         look["hair"] = (head.get("style", "wild"), head["color"])
-    # sleeves as wide as in a portrait would hide half of a fight
-    return {**look, "clothes": [{**x, "flare": round(x["flare"] * 0.45, 3)} if x.get("on") == "Elbow" and x.get("flare", 0) > 0.1 else {**x, "grow": 0.09 + (x["grow"] - 0.09) * 0.45} if x.get("on") == "Elbow" and x.get("grow", 0) > 0.2 else x for x in wears if x is not head]}
+    return {**look, "clothes": [x for x in wears if x is not head]}
+
+
+def actor(look: dict) -> dict:
+    """Somebody's look the way `flame.classic` reads it. Whoever is dressed by hand gets a plain shirt and jeans in the colours that were said: shirt=, pants=, skin=, sleeves=, shoes=, hands=."""
+    wear = look.get("classic")
+    skin = look.get("skin", "#F0C49C")
+    if "colors" in look:
+        was = look["colors"].get("head", skin)
+        col = {k: skin if v == was else v for k, v in look["colors"].items()}
+        wear = {**wear, "flesh": skin, **{to: look[k] for k, to in (("shirt", "c"), ("pants", "p")) if isinstance(look.get(k), str)}}
+    else:
+        shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")
+        col = {"all": shirt, "head": skin, "torso": shirt, "arms": look.get("arms", skin), "hands": look.get("hands", skin), "legs": pants, "feet": look.get("shoes", "#17181D")}
+        wear = {"shirt": "tee" if look.get("sleeves", shirt) != skin and look.get("arms", skin) == skin else "jacket", "pants": "jeans", "c": shirt, "a": look.get("accent", "#F1EEE8"), "p": pants, "flesh": skin, **(wear or {})}
+    return {"outfit": look.get("outfit"), "colors": col, "classic": wear, **{k: look[k] for k in ("eyes", "eyeGlow") if k in look}}
