@@ -30,7 +30,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | glitter, healing, reward | `sparkle(at, seconds)` | |
 | glass, crystal, ice bursts | `shatter(at, material=, size)` | |
 | one rock, body, crate, trunk lands | `thud(at, size, material, bounces=)` | dull and heavy; `impact` is for blows with force behind them |
-| boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud; an even stream of small pieces is heard as rain |
+| boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud, for a few big ones. For a wall or a crater full of broken rock `debris` or `crumble` leads |
 | spikes, crystals, pillars shoot up | `spikes(at, seconds, count, size, material=)` | |
 | wall or ground gives way | `crumble(start, seconds, size)` | `debris(at, seconds, material=)` for pieces after a blast |
 | a weapon, wheel or vortex spins up | `spin(start, seconds, size, turns=(2, 8), mood=)` | end it on a hit or a hush |

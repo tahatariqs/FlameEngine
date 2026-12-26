@@ -40,6 +40,7 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 - **A blink before it** that dips and does not go silent: `s.hush(hit - 0.035, 0.035, depth=-14)`. Cut to nothing, a punch is heard as a gun; explosions and energy can take the full silence.
 - **Read the line about the hit** that `make` prints: how far it jumps out of what came before (14 dB is hard), how much of it a phone keeps, how long it stands. That is "hits hard" in numbers.
 - No critic round for a sound of a second. Compare two or three versions with `flame audio try` or `compare`, and ask the person to listen.
+- **The words it is "taken for" are a hint, not a mark.** A good punch may read Door, Slam or Explosion; real stones read Fireworks. Act on a word only when it is absurd (Water, Animal, Music) and a second take says it too.
 - `--ask` takes only the part of their message about this sound; a critic reads it.
 - `flame audio make a b c` builds several at once; `flame audio check <id>` tells the details of one.
 

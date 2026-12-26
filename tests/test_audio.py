@@ -877,3 +877,11 @@ def test_a_swing_that_became_a_gunshot_is_named():
     assert any("a gunshot" in q and "cut" in q for q in said), said
     blast = [{"name": "blast/front", "source": "boom", "at": 1.0, "seconds": 0.8}]
     assert not any("a gunshot" in q.message for q in check.strays({}, blast, render.Stems(n, {"blast/front": (0, x)}), x))
+
+
+def test_a_star_takes_every_part_that_fits():
+    s = Sound("a", 5).boulders(0.2, 2, count=4, size=5)
+    before = {l["name"]: l["gain"] for l in s.d["layers"]}
+    s.level("boulders*/landing", -3)
+    moved = [l["name"] for l in s.d["layers"] if l["gain"] != before[l["name"]]]
+    assert len(moved) == 4 and all(n.endswith("/landing") for n in moved)

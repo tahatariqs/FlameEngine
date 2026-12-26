@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -109,7 +110,8 @@ def blocks(a):
             text += [f"processor {n}: {e[1]}", "  defaults: " + ", ".join(f"{k}={v}" for k, v in dsp.controls(n).items()), "  limits: " + limits(e[2])]
         else:
             import difflib
-            near = difflib.get_close_matches(n, ["sources", "processors", "places", "words", "Sound", "layer", "bus", *{g for g, _, _ in kit.BLOCKS.values()}, *kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
+            from .work import ONE
+            near = [k for words, _, _, *lines in ONE if n.lower() in words for k in re.findall(r"s\.(\w+)\(", " ".join(lines)) if k in kit.BLOCKS and k != "hush"] or difflib.get_close_matches(n, ["sources", "processors", "places", "words", "Sound", "layer", "bus", *{g for g, _, _ in kit.BLOCKS.values()}, *kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS], 3)
             raise FlameError(f"There is nothing called '{n}'.", "unknown-block", fix=("Did you mean " + ", ".join(near) + "?") if near else "flame audio blocks lists everything.")
         text.append("")
     return Result("audio blocks", data=data, text=text)
@@ -157,7 +159,7 @@ def make(a):
     r.text.append(f"Look at {rel(Path(d['picture']))} and {rel(Path(d['layerPicture']))}: hits should stand up from what is around them.")
     if d["diagnostics"] and all(q.severity == "info" for q in d["diagnostics"]):
         r.text.append("No faults. The info lines below are questions, not orders: act on one only if the clip agrees with it.")
-    r.next_action = f"flame audio critic {ids[0]}" if not any(q.severity != "info" for q in d["diagnostics"]) else f"flame audio make {ids[0]}"
+    r.next_action = f"flame audio check {ids[0]} --layers" if d["seconds"] <= 5 and not d["recipe"].get("clip") and not any(q.severity != "info" for q in d["diagnostics"]) else f"flame audio critic {ids[0]}" if not any(q.severity != "info" for q in d["diagnostics"]) else f"flame audio make {ids[0]}"
     return r
 
 
@@ -281,9 +283,20 @@ def feel_cmd(a):
 
 
 # --- judging ----------------------------------------------------------------------------------------------------------
-@command("audio check", "what a careful ear would complain about, for a sound here or any sound file or film", arg("what", help="a sound ID or a file"), arg("--layers", action="store_true", help="also say what each layer is taken for by itself"), arg("--from", dest="start", type=float, metavar="S", help="look closely at one part only"), arg("--to", dest="end", type=float, metavar="S"))
+@command("audio check", "what a careful ear would complain about, for a sound here or any sound file or film", arg("what", help="a sound ID or a file"), arg("more", nargs="*", help="more of them"), arg("--layers", action="store_true", help="also say what each layer is taken for by itself"), arg("--from", dest="start", type=float, metavar="S", help="look closely at one part only"), arg("--to", dest="end", type=float, metavar="S"))
 def check_cmd(a):
     from . import check, files, meters, picture, render
+    if a.more:
+        import copy
+        every, a.more = [a.what, *a.more], []
+        got = []
+        for w in every:
+            b = copy.copy(a)
+            b.what = w
+            got.append(check_cmd(b))
+        r = Result("audio check", data={"sounds": {w: g.data for w, g in zip(every, got)}}, outputs=[o for g in got for o in g.outputs], diagnostics=[q for g in got for q in g.diagnostics])
+        r.text = [line for g in got for line in g.text]
+        return r
     p = Path(a.what)
     if a.start is not None or a.end is not None:
         return _closely(a, p)

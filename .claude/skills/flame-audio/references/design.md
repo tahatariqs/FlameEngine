@@ -42,6 +42,8 @@ Any number may be a curve, `[[seconds, value], ...]`, counted from the start of 
 | a car instead of a monster or a force | a low tone held steady | let pitch, mouth and strength heave together every half second, or shorten it |
 | machine gun | a regular rate | let `rate` be a curve, or place each by hand |
 | a car horn, a telephone, an organ | clean tones that hold still | `ring` down, more `rough` or `hard`, or a material that clacks: stone, wood |
+| water in a collapse | `shatter` and falling pieces both long, on top of each other | `end=hit + 0.6` on the shatter, the fall starts after 0.4 s |
+| gunfire | a loud sharp snap in front of a boom | the block's `snap` 6 dB down: `s.level("impact/snap", -6)` |
 | gunfire | bare knocks in the open, all alike | `thud` and `boulders`, which drag and settle; fewer, uneven |
 | hiss | noise as the body of everything | give it a pitch: a band that moves |
 | nothing on a phone | all of it under 200 Hz | body and character at 300 Hz to 2 kHz; `phones=1` in `Sound(...)` (0 to 1.5, normally 0.5) adds overtones a phone can play |

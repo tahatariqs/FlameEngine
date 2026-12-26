@@ -16,6 +16,7 @@ swing, a charge, a fall) start early by themselves. Names given to `event` can b
 from __future__ import annotations
 
 import difflib
+import fnmatch
 import functools
 import inspect
 import re
@@ -185,6 +186,11 @@ LIKE = {  # what lies on the shelf of real recordings for a material
 BREAKS = {"wood": "splinter", "bamboo": "splinter", "stone": "stone", "concrete": "stone", "glass": "glass", "crystal": "glass", "ice": "ice", "bone": "bone", "metal": "metal", "steel": "metal", "armor": "metal"}
 
 
+def _called(layer: str, name: str) -> bool:
+    """Is this layer meant? A layer, everything in a block, or with a star all that fit: "boulders*/weight" is the weight of every boulder."""
+    return layer == name or layer.startswith(name + "/") or ("*" in name and (fnmatch.fnmatchcase(layer, name) or fnmatch.fnmatchcase(layer, name + "/*")))
+
+
 class Sound:
     def __init__(self, id: str, seconds: float, title: str = "", clip: str | None = None, effect: str | None = None, space: str = "outdoor", space_size: float = 1.0, wet: float = 1.0,  # noqa: A002
                  loudness: float | None = None, seed: int = 1, about: str = "", loop: bool = False, tags: list | None = None, root: Path | None = None, recordings: bool = True, **master):
@@ -234,7 +240,7 @@ class Sound:
         block, _, part = name.partition("/")
         inside = [n for n in every if part and n.startswith(block + "/")]
         near = difflib.get_close_matches(name, every + blocks, 2)
-        self._stop(f"There is no block or layer called '{name}' so far.", (f"In '{block}' there are: " + ", ".join(inside) if inside else (f"Did you mean {' or '.join(near)}? " if near else "") + "There are: " + ", ".join(blocks)) + ".")
+        self._stop(f"There is no block or layer called '{name}' so far.", (f"In '{block}' there are: " + ", ".join(inside) if inside else (f"Did you mean {' or '.join(near)}? " if near else "") + "There are: " + ", ".join(blocks)) + ". A star takes all that fit: \"boulders*/landing\".")
 
     # --- time and names ---
     def event(self, name: str, at: float) -> When:
@@ -411,7 +417,7 @@ class Sound:
         self._real(add, "flesh", 0, 0.5, -6, "a real hit under it", size=size * (0.8 + 0.4 * power), count=3)
         self._real(add, "cloth", -0.22, 0.34, -15, "a real sleeve", "real-sleeve", size=size, peak=0.62)
         if power > 0.8:
-            add("snap", "crack", 0.001, 0.2, -10 + min(power, 2), "makes it sting", size=0.35 * size, bright=0.5)
+            add("snap", "crack", 0.001, 0.2, -14 + min(power, 2), "makes it sting; much louder and it is a gun", size=0.35 * size, bright=0.5)
         add("meat", "strike", 0.008, 0.25, -14 + min(power, 2), "the body behind the skin gives", material="flesh", size=1.2 * size + 0.4 * power, hard=0.25)
         hard = min(1.0, max(0.0, (power - 0.6) / 1.4))  # how far past ordinary it is: everything below grows with it, nothing switches on
         if hard:
@@ -673,9 +679,17 @@ class Sound:
     @block("breaking", "one heavy thing lands and bounces once or twice: a rock, a crate, a slab, a helmet. `material` is what it is made of")
     def thud(self, at, size: float = 3, material: str = "stone", bounces: int = 2, floor: str = "stone", gain=0, pan=0, name="thud"):
         rng, t, g = np.random.default_rng(int(digest(self.d["id"], self.d["seed"], name, len(self.d["layers"]))[:8], 16)), 0.0, 0.0
+        dull = material in ("stone", "concrete", "ice", "bone")
         for i in range(1 + max(0, int(bounces))):
             add, w, _ = self._set(name, self.when(at) + round(t, 3), gain, pan, "destruction")
             self._lands(add, 0, size, material, -1 + g, floor, i == 0)
+            if dull and i == 0:
+                add("grind", "scrape", 0.02, 0.3 + 0.05 * size, [[0, -17], [0.08, -15], [0.3 + 0.05 * size, -36]], "it slides the last bit", material=material, size=min(10, size), speed=0.5, rough=1)
+            if dull:  # rock hardly springs back: it tips over, meets the ground with a smaller edge and grinds to a stop. Two alike landings are a ball
+                t += 0.17 * (size / 3) ** 0.2 * 0.75 ** i * rng.uniform(0.75, 1.3)
+                size *= rng.uniform(0.35, 0.6)
+                g -= 5
+                continue
             t += 0.3 * (size / 3) ** 0.3 * 0.6 ** i * rng.uniform(0.85, 1.15)
             g -= 8
         return self
@@ -1511,7 +1525,7 @@ class Sound:
 
     @block("mix", "changes the character of a block after adding it, by its name: s.feel(\"impact\", heavier=0.6, darker=0.3). Words: bigger smaller heavier lighter sharper softer brighter darker rougher cleaner longer shorter closer farther colder warmer angrier calmer stranger metallic; 0 to 1")
     def feel(self, name: str, **words):
-        hit = [l for l in self.d["layers"] if name == "all" or l["name"] == name or l["name"].startswith(name + "/")]
+        hit = [l for l in self.d["layers"] if name == "all" or _called(l["name"], name)]
         if not hit:
             self._nobody(name)
         feel(hit, words)
@@ -1520,7 +1534,7 @@ class Sound:
     @block("mix", "these blocks no longer step back when something bigger sounds: crystal water that must glitter under a roar")
     def keep_up(self, *names: str):
         for name in names:
-            hit = [l for l in self.d["layers"] if l["name"] == name or l["name"].startswith(name + "/")]
+            hit = [l for l in self.d["layers"] if _called(l["name"], name)]
             if not hit:
                 self._nobody(name)
             for l in hit:
@@ -1529,7 +1543,7 @@ class Sound:
 
     @block("mix", "turns a block or layer up or down in dB")
     def level(self, name: str, db: float):
-        hit = [l for l in self.d["layers"] if name == "all" or l["name"] == name or l["name"].startswith(name + "/")]
+        hit = [l for l in self.d["layers"] if name == "all" or _called(l["name"], name)]
         if not hit:
             self._nobody(name)
         for l in hit:
@@ -1539,7 +1553,7 @@ class Sound:
 
     @block("mix", "the same block with other dice: every number is another roar, another splash. flame audio takes <id> <name> makes ten and says which is best")
     def take(self, name: str, n: int):
-        hit = [l for l in self.d["layers"] if l["name"] == name or l["name"].startswith(name + "/")]
+        hit = [l for l in self.d["layers"] if _called(l["name"], name)]
         if not hit:
             self._nobody(name)
         for l, new in zip(hit, retake(hit, self.d.get("seed", 1), n)):
