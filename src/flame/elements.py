@@ -472,7 +472,7 @@ class Element:
             s.splash(t + 1.5, ground, size * 1.0, size * 0.25, 0.9, 0.8 * power, p)
         elif self.name in ("blood", "poison"):
             s.film(t, 1.05, where, self.splat(1.05, 3), size * 2.1, angle=20, brightness=1.15, grow=1.25, front=-3.5)
-            self.pour(t + 0.02, ground, "crown", min(size * 0.72, 30))
+            self.pour(t + 0.02, ground, "crown", min(size * 0.72, 30), power=1.4)
             s.splash(t + 0.03, ground, size * 1.25, size * 0.62, 1.5, power, p, wet=self._ramp())
             for i, a in enumerate((-64, -28, 8, 41, 72)):  # ropes of it that are flung up, hang and fall
                 q = math.radians(a)

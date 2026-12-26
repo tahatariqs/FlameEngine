@@ -1746,7 +1746,13 @@
                   "DiamondPlate",
                   "Wood",
                   "WoodPlanks",
-                  "Fabric"
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "size": {
@@ -2899,7 +2905,13 @@
                   "DiamondPlate",
                   "Wood",
                   "WoodPlanks",
-                  "Fabric"
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "radiusRange": {
@@ -3833,7 +3845,13 @@
                   "DiamondPlate",
                   "Wood",
                   "WoodPlanks",
-                  "Fabric"
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "speed": {
@@ -4283,7 +4301,13 @@
                   "DiamondPlate",
                   "Wood",
                   "WoodPlanks",
-                  "Fabric"
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "speed": {
@@ -12437,7 +12461,13 @@
                   "DiamondPlate",
                   "Wood",
                   "WoodPlanks",
-                  "Fabric"
+                  "Concrete",
+                  "Plaster",
+                  "Fabric",
+                  "Leather",
+                  "Ground",
+                  "Grass",
+                  "Mud"
                 ]
               },
               "ringRadius": {"type": "number", "minimum": 0.1, "maximum": 100},

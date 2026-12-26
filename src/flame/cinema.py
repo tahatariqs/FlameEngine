@@ -492,7 +492,7 @@ class Cinema(Stage):
         m = self.mesh(l.get("asset"))
         if m and l["asset"] in self.halves:
             self._half(l["asset"], f, s, op)
-            self._mesh(c, {"parts": {k: v for k, v in m["parts"].items() if k == "glow-inside"}}, f, s, None, em, op, l["asset"], mat, glow=br)
+            self._mesh(c, {"parts": {k: v for k, v in m["parts"].items() if k in ("glow-inside", "inside", "inside-deep")}}, f, s, None, em, op, l["asset"], mat, glow=br)
         elif m:
             self._mesh(c, m, f, s, col if neon or l.get("skin") or tuple(col) != (1, 1, 1) else None, em, op, l["asset"], mat, l.get("skin"), mode, 0.0, br, [round(x, 4) for x in sample(tr["scroll"], t)], {**self.edge(l, t), **film})
         else:

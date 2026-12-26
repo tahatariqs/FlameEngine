@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from . import classic
+from .curves import EASES, ease
 from .rng import stream
 
 # A breaking wave from the side, as (forward, up) in heights of the wave: the trough in front, the hollow face, the tip of the lip (the eighth), the crest, the long back.
@@ -34,9 +35,9 @@ class Feats:
     def _bark(p) -> list:
         """Black roots of this palette: only their edge and their cracks burn."""
         from .kit import mix
-        return ["#000000", mix(p.dark, "#000000", 0.80), mix(p.dark, "#000000", 0.45), mix(p.dark, p.main, 0.35), p.main, p.hot]
+        return ["#000000", mix(p.dark, "#000000", 0.88), mix(p.dark, "#000000", 0.66), mix(p.dark, "#000000", 0.30), p.main, p.hot]
 
-    def liquid(self, at, where, kind="burst", size=16, seconds=None, palette=None, toward=None, until=None, who=None, power=1.0, lean=0.0, thick=0.0, glow=None, turn=None, variant=None, puddle=True, detail=64) -> str:
+    def liquid(self, at, where, kind="burst", size=16, seconds=None, palette=None, toward=None, until=None, who=None, power=1.0, lean=0.0, thick=0.0, glow=None, turn=None, variant=None, puddle=True, detail=None) -> str:
         """REAL 3D LIQUID, simulated: it is thrown, tears into sheets and threads, falls, hits the floor and runs out. Water, blood, lava, slime, poison, milk: only the palette
         differs. Needs no Blender; a run takes under a minute, once, and is kept for every size and colour. kind:
           "burst"  something is hit and it flies to all sides   (`where` = the middle of the blow)
@@ -57,7 +58,7 @@ class Feats:
         p, t, S = self.palette(palette or self.pal), self.time(at), float(size)
         name = where if isinstance(where, str) and where not in ("root", "caster") else None
         x, y, z = self._place_at(name, t) if name else self._spot(where)
-        q, sea = {"kind": kind, "variant": int(variant if variant is not None else self.rng.integers(0, 3)), "detail": int(detail)}, "water" in self.set
+        q, sea = {"kind": kind, "variant": int(variant if variant is not None else self.rng.integers(0, 3)), "detail": int(detail or (64 if S < 24 else 80))}, "water" in self.set
         way = None
         if toward is not None:
             b = self._place_at(toward, t) if isinstance(toward, str) and toward not in ("root", "caster") else self._spot(toward)
@@ -100,6 +101,8 @@ class Feats:
             q["power"] = round(power, 1)
         if lean:
             q["lean"] = round(lean, 1)
+        if thick and thick < 0.6:  # the bigger the splash, the thinner it seems: a huge crown of blood tears into sheets and threads, only a small one holds together in drops and lobes
+            thick = max(0.1, thick * min(1.0, 14.0 / S))
         if thick:
             q["thick"] = round(thick, 1)
         T = min(seconds or span, self.seconds - t - 0.02)
@@ -424,8 +427,9 @@ class Feats:
                     o = P.mean(0)
                     w = np.arctan2((P - o) @ np.cross(n, line), (P - o) @ line)
                     P = P[np.argsort(w)]
-                    m.part("glow-inside", mix(p.main, p.hot, 0.35))
-                    self._face(m, o + (P - o) * 1.02 - n * side * 0.012, o + n * side)
+                    for deep, (layer, color) in enumerate((("glow-inside", mix(p.main, p.hot, 0.45)), ("inside", mix(p.dark, p.main, 0.62)), ("inside-deep", mix(p.dark, p.main, 0.22)))):  # the edge burns, the middle has gone dark: one flat bright sheet looks like a board
+                        m.part(layer, color)
+                        self._face(m, o + (P - o) * (1.02, 0.80, 0.46)[deep] - n * side * (0.012 + 0.014 * deep), o + n * side)
         self._cuts = getattr(self, "_cuts", 0) + 1
         end = min(self.seconds - 0.03, t + open + lasts)
         T, o = end - t, max(0.0, open)
@@ -540,7 +544,7 @@ class Feats:
             self.light(t + 1.0, L - 1.0, (Q[0] + 1.8, P[1] + 3.4, Q[2] - 2.6), 5, 13, hot if metal else "#FFE9D0")
         return P
 
-    def giant_hand(self, who, at, seconds, size=9, grab=0.45, let=None, palette=None, power=1.0, face=None, down=False, solid=False) -> str:
+    def giant_hand(self, who, at, seconds, size=13, grab=0.45, let=None, palette=None, power=1.0, face=None, down=False, solid=False) -> str:
         """A huge clawed hand breaks out of the ground behind somebody, stands open over them for a moment and shuts round them `grab` seconds after `at`; it holds them until the end, trembling, or opens again at
         the moment `let`. `down` = it sinks into the ground at the end and takes them along. For shadows, demons, stone, water, blood: black with burning edges, or `solid` in the thick colours of the palette.
         `size` = how wide the palm is, `face` = the direction (x, z) the palm looks (else toward the caster). Film it from the front and low, the fingers against the sky. Returns its place, for lights and moves."""
@@ -555,21 +559,36 @@ class Feats:
         W = lambda x, y, z: (x * fz + z * fx, y, -x * fx + z * fz)  # across, up, forward out of the palm
         way = lambda pts: [W(*(S * v for v in q)) for q in pts]
         name, floor = self._name("giant-hand"), c[1] - 3.0
-        place = self.point(name, (round(c[0], 3), round(c[1], 3), round(c[2], 3)))
+        close = 0.28 * S - 1.2  # the palm stands right behind their back, whatever its size
+        place = self.point(name, tuple(round(u + v, 3) for u, v in zip(c, W(0, 0, close))))
         skin = self.paint("thorn-root", 1024, self._deep(p) if solid else self._bark(p), seed=23)
         shut, sink = min(grab, T * 0.5), min(0.75, T * 0.35)
         deep = -1.9 * S - (c[1] - floor)
-        rise = [(0, (0, deep, 0), "expo-out"), (shut * 0.62, (0, 0.20 * S, 0), "ease-in-out"), (shut, (0, 0.08 * S, 0), "linear")]
+        rise = [(0, (0, deep, 0), "expo-out"), (shut * 0.62, (0, 0.20 * S, 0), "ease-in-out"), (shut, (0, 0.14 * S, 0), "linear")]
         for i in range(max(1, int((T - shut - sink - 0.02) / 0.12))):  # it trembles with the force it uses
-            rise.append((shut + 0.12 * (i + 1), (round(0.05 * (-1) ** i, 3), round(0.08 * S + 0.06 * (i % 3 - 1), 3), 0), "linear"))
-        rise += [(T - sink, (0, 0.10 * S, 0), "ease-in"), (T, (0, deep, 0))] if down or let is None or self.time(let) - t < T - 0.4 else [(T, (0, 0.08 * S, 0))]
+            rise.append((shut + 0.12 * (i + 1), (round(0.05 * (-1) ** i, 3), round(0.14 * S + 0.06 * (i % 3 - 1), 3), 0), "linear"))
+        rise += [(T - sink, (0, 0.14 * S, 0), "ease-in"), (T, (0, deep, 0))] if down or let is None or self.time(let) - t < T - 0.4 else [(T, (0, 0.14 * S, 0))]
         self.move(place, t, rise)
         opens = None if let is None else self.time(let) - t
-        def bend(wide, late):  # the angle of a finger: thrown open, shut with a snap, a little deeper while it squeezes
-            keys = [[0, round(wide * 0.35, 1), "ease-out"], [round(shut * 0.62, 3), wide, "expo-in"], [round(shut + late, 3), -5, "ease-out"], [round(min(T, shut + late + 0.10), 3), 2, "ease-in-out"]]
+        def bend(half, wide, fist, late):  # the angle of a joint over time: thrown open, shut with a snap, a little deeper while it squeezes
+            keys = [(0, half, "expo-out"), (shut * 0.62, wide, "expo-in"), (shut + late, fist + 4, "ease-out"), (min(T, shut + late + 0.10), fist, "ease-in-out")]
             if opens is not None:
-                return [q for q in keys if q[0] < opens - 0.01] + [[round(opens, 3), 0, "expo-out"], [round(min(T, opens + 0.22), 3), wide], [T + 0.001, wide]]
-            return [*keys, [T, -7]]
+                keys = [q for q in keys if q[0] < opens - 0.01] + [(opens, fist, "expo-out"), (min(T, opens + 0.22), wide, "linear")]
+            else:
+                keys.append((T, fist + 6, "linear"))
+            def value(x):
+                i = next((i for i in range(len(keys) - 1) if x <= keys[i + 1][0]), None)
+                if i is None:
+                    return keys[-1][1]
+                (t0, a, e), (t1, b, _) = keys[i], keys[i + 1]
+                return a + (b - a) * ease(EASES.index(e), 0.0 if t1 <= t0 else min(1.0, max(0.0, (x - t0) / (t1 - t0))))
+            return value
+        def joint(value, extra=None):  # keys close together where it moves fast, so that the outer half of the finger never leaves the inner one
+            fast = [0.0, *(shut * 0.62 * k / 5 for k in range(1, 6)), *(shut * (0.62 + 0.38 * k / 6) for k in range(1, 7)), *(shut + 0.04 * k for k in range(1, 7))]
+            if opens is not None:
+                fast = [x for x in fast if x < opens] + [opens + 0.22 * k / 6 for k in range(7)]
+            when = sorted({round(min(T, x), 3) for x in fast} | {round(T, 3)})
+            return [(x, value(x) + (extra(x) if extra else 0.0)) for x in when]
         look = dict(material="Slate", color="#FFFFFF", skin=skin, edgeColor=p.main, edgeGlow=1.5 * power, edgeWidth=0.05, importance=10)
         m = Model(5).part("arm", "#FFFFFF")
         m.tube(way([(0.02, -2.6, -0.62), (-0.03, -1.6, -0.56), (0.02, -0.95, -0.50), (0, -0.62, -0.46)]), [0.27 * S, 0.24 * S, 0.19 * S, 0.20 * S], 16, smooth_path=6)
@@ -580,22 +599,32 @@ class Feats:
             a = W(0.20 * S * q, y * S, -0.52 * S)
             m.spike(a, tuple(u + v for u, v in zip(a, W(0.26 * S * q, 0.24 * S, -0.10 * S))), 0.05 * S, 5)
         self.add("shape", t, T, place, "giant-palm", asset=self.sculpt(f"{self.id}-{name}-palm", m), size=[1, 1, 1], **look)
-        long = (0.86, 1.0, 0.96, 0.78)
+        ahead = 0.24 + 2.4 / S  # how far a shut finger reaches out from the palm: a body fits between them, and nothing more
         for i in range(5):
+            if i < 4:                                                                  # up out of the palm, over them, and down before them with the claw
+                k = (0.94, 1.04, 1.02, 0.88)[i]
+                base, axis, up = W(S * (-0.39 + 0.26 * i), S * (0.12 + 0.05 * (i in (1, 2))), -0.42 * S), W(1, 0, 0), lambda v: W(0, v, 0)
+                inner, outer = bend(24, -30 - 4 * i, 78, 0.03 * i), bend(40, 30, 104, 0.03 * i)
+                turn = lambda a, v: W(0, math.cos(math.radians(a)) * v, math.sin(math.radians(a)) * v)
+                near, far, fat = ahead * k, 0.62 * k, 0.118
+            else:                                                                     # the thumb: round from the side and across their legs
+                base, axis, up = W(-0.46 * S, -0.30 * S, -0.40 * S), W(0, 1, 0), lambda v: W(0, 0, v)
+                inner, outer = bend(-20, -72, -4, 0.05), bend(20, 14, 98, 0.05)
+                turn = lambda a, v: W(math.sin(math.radians(a)) * v, 0, math.cos(math.radians(a)) * v)
+                near, far, fat = ahead + 0.19, 0.66, 0.112
+            back = W(0, 0, -1) if i < 4 else W(-1, 0, 0)
+            line = lambda pts: [tuple(S * (u * q[0] + v * q[1]) for u, v in zip(up(1), back)) for q in pts]
             m = Model(7 + i).part("finger", "#FFFFFF")
-            if i < 4:
-                k, base = long[i], W(S * (-0.36 + 0.24 * i), S * (0.12 + 0.05 * (i in (1, 2))), -0.42 * S)
-                pts = [(0, -0.10, -0.02), (0.0, 0.14, -0.03), (0, 0.32, 0.06), (0, 0.42, 0.24), (0, 0.36, 0.47), (0, 0.14, 0.64), (0, -0.20, 0.68)]
-                axis, wide, late = W(1, 0, 0), -62 - 5 * i, 0.03 * i
-            else:
-                k, base = 0.95, W(-0.40 * S, -0.30 * S, -0.40 * S)
-                pts = [(0.05, -0.05, -0.02), (-0.16, 0.04, 0.10), (-0.20, 0.12, 0.32), (-0.08, 0.17, 0.55), (0.16, 0.17, 0.70), (0.34, 0.14, 0.72)]
-                axis, wide, late = W(0, 1, 0), -58, 0.05
-            pts = [tuple(k * v for v in q) for q in pts]
-            r = [0.105, 0.115, 0.092, 0.108, 0.082, 0.058, 0.004] if i < 4 else [0.10, 0.10, 0.084, 0.080, 0.050, 0.004]
-            m.tube(way(pts), [S * v for v in r], 16, smooth_path=6)
-            m.spike(way([pts[2]])[0], tuple(u + v for u, v in zip(way([pts[2]])[0], W(0, 0.10 * S, -0.12 * S))), 0.045 * S, 5)
-            self.add("shape", t, T, place, "giant-finger", offset=[round(v, 3) for v in base], asset=self.sculpt(f"{self.id}-{name}-finger-{i}", m), size=[1, 1, 1], spinAxis=[round(v, 4) for v in axis], spin=bend(wide, late), **look)
+            m.tube(line([(-0.10, 0), (0.06, 0.015), (near * 0.5, 0.035), (near * 0.92, 0.02), (near + 0.07, 0), (near + 0.10, 0)]), [S * fat * v for v in (0.8, 1.0, 0.82, 1.0, 0.72, 0.02)], 16, smooth_path=16)
+            m.spike(line([(near * 0.96, 0.05)])[0], line([(near + 0.06, 0.26)])[0], 0.05 * S, 5)
+            tip = Model(17 + i).part("finger", "#FFFFFF")
+            tip.tube(line([(-0.10, 0), (-0.07, 0), (0.05, 0.02), (far * 0.40, 0.045), (far * 0.62, 0.035), (far * 0.80, 0), (far, -0.075)]), [S * fat * v for v in (0.02, 0.72, 0.96, 0.72, 0.80, 0.46, 0.03)], 16, smooth_path=18)
+            first = joint(inner)
+            at_rest, knuckle = turn(0.0, near * S), [(x, turn(a, near * S)) for x, a in first]
+            self.add("shape", t, T, place, "giant-finger", offset=[round(v, 3) for v in base], asset=self.sculpt(f"{self.id}-{name}-finger-{i}", m), size=[1, 1, 1], spinAxis=[round(v, 4) for v in axis],
+                     spin=[[x, round(a, 2), "linear"] for x, a in first], **look)
+            self.add("shape", t, T, place, "giant-claw", offset=[round(u + v, 3) for u, v in zip(base, at_rest)], asset=self.sculpt(f"{self.id}-{name}-claw-{i}", tip), size=[1, 1, 1], spinAxis=[round(v, 4) for v in axis],
+                     spin=[[x, round(a, 2), "linear"] for x, a in joint(inner, outer)], move=[[x, [round(u - v, 3) for u, v in zip(q, at_rest)], "linear"] for x, q in knuckle], **look)
         ground = (c[0] - fx * 0.5 * S, floor, c[2] - fz * 0.5 * S)
         self.debris(t + 0.03, ground, int(26 * power), (0.3, 1.5), (22, 60), 0.85, radius=0.35 * S)
         self.dust(t + 0.02, ground, 0.5 * S, 10, (10, 30), 0.9)
