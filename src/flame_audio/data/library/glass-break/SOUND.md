@@ -30,11 +30,11 @@ A pane goes, and the pieces keep falling.
 - `shatter/dust` at 0.17, -20.0 dB, sparkle: the last crumbs
 - `frame` at 0.05, -11.0 dB, strike: the frame takes the hit
 - `debris/pieces` at 0.5, -17.0 dB, rubble: landing, bouncing, settling
-- `debris/real` at 0.5, -20.0 dB, real: real ones among them
+- `debris/real` at 0.5, moving level, real: real ones among them
 
 ## Measured
 
-2.4 s. -14.6 LUFS, moves by 10.7 dB. Balance in dB: sub -23.7, bass -15.6, low mids -12.6, mids -13.1, presence -4.6, air -3.3.
-A listening machine takes it for Glass (0.99), Chink, clink (0.97), Shatter (0.76), Breaking (0.75). That says what it resembles, not how good it is.
+2.4 s. -14.6 LUFS, moves by 10.7 dB. Balance in dB: sub -23.6, bass -15.5, low mids -12.5, mids -13.2, presence -4.6, air -3.3.
+A listening machine takes it for Glass (0.98), Chink, clink (0.96), Breaking (0.73), Shatter (0.57). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

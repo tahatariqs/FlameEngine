@@ -70,7 +70,7 @@
       "at": "hit",
       "bus": "abilities",
       "why": "the power itself: a voice tearing downward over a beam with teeth",
-      "seconds": 1.4,
+      "seconds": 1.6,
       "gain": 2.0,
       "params": {"mood": "tech", "size": 5}
     },
@@ -100,9 +100,9 @@
       "source": "bolt",
       "at": "hit",
       "bus": "abilities",
-      "why": "the air breaks where it starts",
+      "why": "the air breaks where it starts: any louder and it is a gun",
       "seconds": 0.5,
-      "gain": -11.0,
+      "gain": -15.0,
       "params": {"mood": "tech", "size": 3.0851693136000478}
     },
     {
@@ -121,9 +121,9 @@
       "at": "hit+0.02",
       "bus": "movement",
       "why": "the air torn open behind it",
-      "seconds": 1.7,
-      "gain": [[0, -17], [0.5599999999999999, -23], [1.7, -40]],
-      "pan": [[0, 0.0], [1.4, 0.45]],
+      "seconds": 1.9,
+      "gain": [[0, -17], [0.6400000000000001, -23], [1.9000000000000001, -40]],
+      "pan": [[0, 0.0], [1.6, 0.45]],
       "params": {"size": 7.5, "ring": 0.4, "turn": -1.4}
     },
     {
@@ -132,10 +132,10 @@
       "at": "hit+0.02",
       "bus": "abilities",
       "why": "coils spinning",
-      "seconds": 0.84,
-      "gain": [[0, -20], [0.21, -23], [0.84, -36]],
-      "fade": [0.0, 0.336],
-      "params": {"pitch": [[0, 620], [0.84, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+      "seconds": 0.96,
+      "gain": [[0, -20], [0.24, -23], [0.96, -36]],
+      "fade": [0.0, 0.384],
+      "params": {"pitch": [[0, 620], [0.96, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
     }
   ]
 }

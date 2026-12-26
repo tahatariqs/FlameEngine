@@ -111,6 +111,7 @@
       "why": "real pieces among them",
       "seconds": 4.2,
       "gain": -12.0,
+      "fade": [0, 2.4],
       "params": {"of": "stone", "size": 3.3, "rate": [[0, 3], [0.4, 9], [4.2, 1.2]]}
     },
     {
@@ -130,7 +131,7 @@
       "bus": "destruction",
       "why": "what was thrown up comes down",
       "seconds": 5.4,
-      "gain": -8.0,
+      "gain": [[0, -8], [2.0, -13], [5.4, -28]],
       "params": {"material": "concrete", "size": 3.8, "hard": 0.9}
     },
     {
@@ -162,7 +163,7 @@
       "bus": "destruction",
       "why": "real ones among them",
       "seconds": 2.0,
-      "gain": -18.0,
+      "gain": [[0, -18], [1.0, -23], [2.0, -33]],
       "pan": 0.4,
       "params": {"of": "metal", "size": 1.4, "rate": [[0, 16], [2.0, 2]]}
     },

@@ -32,7 +32,8 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | one rock, body, crate, trunk lands | `thud(at, size, material, bounces=)` | dull and heavy; `impact` is for blows with force behind them |
 | boulders, slabs, crates land | `boulders(at, seconds, count, size)` | each one its own thud, for a few big ones. For a wall or a crater full of broken rock `debris` or `crumble` leads |
 | spikes, crystals, pillars shoot up | `spikes(at, seconds, count, size, material=)` | |
-| wall or ground gives way | `crumble(start, seconds, size)` | `debris(at, seconds, material=)` for pieces after a blast |
+| a rock wall, a building front breaks | `wall(at, material=, size=)` | crack, burst, the upper half, then rock by rock; `at` is the burst. Nothing on top of it but a deeper `level` or two |
+| a slope, a ceiling, the ground gives way | `crumble(start, seconds, size)` | `debris(at, seconds, material=)` for pieces after a blast |
 | a weapon, wheel or vortex spins up | `spin(start, seconds, size, turns=(2, 8), mood=)` | end it on a hit or a hush |
 | cloth, silk, cape | `cloth(at, seconds, size, magic=)`, `tear(at)` | |
 | strings, wires, threads | `threads(start, seconds, how=)` | tight, pluck, snap |

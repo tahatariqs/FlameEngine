@@ -114,7 +114,7 @@
       "why": "real ones among them",
       "at": 0.5,
       "seconds": 1.4,
-      "gain": -20.0,
+      "gain": [[0, -20], [0.7, -25], [1.4, -35]],
       "group": "destruction",
       "settings": {"of": "glass", "size": 0.6, "rate": [[0, 16], [1.4, 2]]},
       "chain": []
@@ -128,15 +128,15 @@
     "loudest": -11.6,
     "range": 10.7,
     "truePeak": -1.08,
-    "bands": {"sub": -23.7, "bass": -15.6, "low mids": -12.6, "mids": -13.1, "presence": -4.6, "air": -3.3}
+    "bands": {"sub": -23.6, "bass": -15.5, "low mids": -12.5, "mids": -13.2, "presence": -4.6, "air": -3.3}
   },
   "resembles": [
-    ["Glass", 0.99],
-    ["Chink, clink", 0.97],
-    ["Shatter", 0.76],
-    ["Breaking", 0.75],
-    ["Cutlery, silverware", 0.44],
-    ["Dishes, pots, and pans", 0.4]
+    ["Glass", 0.98],
+    ["Chink, clink", 0.96],
+    ["Breaking", 0.73],
+    ["Shatter", 0.57],
+    ["Cutlery, silverware", 0.37],
+    ["Dishes, pots, and pans", 0.31]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

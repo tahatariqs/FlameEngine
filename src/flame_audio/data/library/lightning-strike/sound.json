@@ -99,7 +99,7 @@
       "bus": "destruction",
       "why": "real ones among them",
       "seconds": 1.0,
-      "gain": -22.0,
+      "gain": [[0, -22], [0.5, -27], [1.0, -37]],
       "params": {"of": "stone", "size": 0.8, "rate": [[0, 16], [1.0, 2]]}
     }
   ]

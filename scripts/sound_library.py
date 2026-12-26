@@ -159,15 +159,11 @@ s.whoosh(0.3, size=7, speed=1.3)
 s.layer("dust", "rubble", 0.25, 1.4, -20, material="sand", size=0.4, rate=[[0, 40], [0.5, 60], [1.4, 3]], why="what it carries along", bus="destruction")
 ''')
 entry("stone-destruction", "Stone destruction", "breaking", "wall collapse rubble building ruin debris", "A wall cracks, holds for a moment, and comes down.", "Destructible walls, ruins, pillars, a tower that falls.",
-      "Three acts: a warning, the fall, the last stone.", ["A crack runs through it for half a second first. Players look up in time to see it fall.", "The stones come in rushes with gaps. Evenly spread knocks would be rain.", "The shatter is over in 0.7 s and the fall begins 0.35 s after the hit. Two long clouds of small pieces on top of each other are water.", "One last stone, late and alone, says it is over."],
+      "Three acts: a warning, the fall, the last stone.", ["A crack runs through it for half a second first. Players look up in time to see it fall.", "The stones come in rushes with gaps. Evenly spread knocks would be rain.", "The burst is over in 0.9 s and the rocks begin 0.3 s after the hit. Two long clouds of small pieces on top of each other are water.", "One last stone, late and alone, says it is over."],
       ["Starting with the crash.", "Hundreds of tiny clicks instead of a few big stones."], ["material=\"wood\" for a hut", "bigger=0.6 longer=0.4 for a tower"], 4.2, "outdoor", '''
 s.layer("warning", "fracture", 0.05, 0.6, [[0, -14], [0.6, -5]], material="stone", size=3, rate=[[0, 5], [0.6, 60]], why="a crack runs up the wall", bus="destruction")
 fall = s.event("fall", 0.7)
-s.impact(fall, size=5, material="stone", debris=False)
-s.shatter(fall, "stone", size=5, gain=-5, end=fall + 0.7)
-s.crumble(fall + 0.35, 2.2, size=6, gain=-3)
-for snap in ("impact/snap", "shatter/snap"):
-    s.level(snap, -9)  # a wall is dull; a sharp crack in front of it is a gun
+s.wall(fall, "stone", size=6, warning=0)
 s.climax(fall)
 s.layer("last", "strike", fall + 2.9, 0.4, -17, material="stone", size=1.2, hard=0.5, pan=0.5, why="the last stone", bus="destruction")
 ''')
