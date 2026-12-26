@@ -22,7 +22,7 @@ CALLS = {
     "ink_slash": lambda s: s.ink_slash(0.6, C), "slash_storm": lambda s: s.slash_storm(0.4, 1.2, C), "screen_cut": lambda s: s.screen_cut(1, C), "ink_frame": lambda s: s.ink_frame(1, C),
     "sun": lambda s: s.sun(0.3, 2.2, C, [(0, 3), (1, 20, "back-out")], split=1.6), "spider_web": lambda s: s.spider_web(0.3, 2, C, 24, cut=1.8), "wrap": lambda s: s.wrap(s.victim("prey", C), 0.4, 1.6, crush=1.2),
     "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
-    "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "portrait": lambda s: s.portrait(0, 1),
+    "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "cut_body": lambda s: s.cut_body(s.victim("prey", C, outfit="demon"), 0.8, 0.4), "portrait": lambda s: s.portrait(0, 1),
 }
 
 
@@ -65,6 +65,7 @@ def test_an_element_does_everything_in_its_own_art(name, demo):
     e.throw(0.5, (-5, 5, -6), C)
     e.trail(0.4, ROAD)
     e.unmake(s.victim("other", (-4, 3, -20)), 1.4, 1.2)
+    e.sever(s.victim("third", (8, 3, -20)), 1.2, 0.4)
     e.finish(1.0, C, 34)
     d = good(s, demo.root)
     assert len(d["layers"]) <= 400
@@ -97,7 +98,7 @@ def test_the_last_look_sees_the_wound_and_ends_the_film_in_time(demo):
     s.element("fire").finish(1.0, C, 34)
     s.last_look(2.5, C, 34)
     d = good(s, demo.root)
-    assert d["preview"]["out"] == 4.6 and d["durationSeconds"] == 5.0
+    assert d["preview"]["out"] == 4.3 and d["durationSeconds"] == 5.0
     last = s.shots[-1]
     assert last.eye[1] > 34 * 0.62 / 3 and last.look[1] < 2
     s = scene(demo.root)

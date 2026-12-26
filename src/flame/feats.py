@@ -16,6 +16,11 @@ BODY = {"torso": [((2.0, 1.6, 1.0), (0, 0.2, 0)), ((2.0, 0.5, 1.0), (0, -0.85, 0
         "legs": [((0.98, 2.0, 1.0), (-0.5, -2.1, 0)), ((0.98, 2.0, 1.0), (0.5, -2.1, 0))]}  # somebody who stands, round the middle of the body
 
 
+def _tilt(view, right) -> tuple:
+    """The turn (degrees, x then y then z) that lets somebody fall over backward, away from the lens."""
+    return (round(-58.0 * (-float(view[2])), 1), 0, round(-58.0 * float(view[0]), 1))
+
+
 class Feats:
     """Mixed into `flame.kit.Scene`."""
 
@@ -126,11 +131,11 @@ class Feats:
         L = math.sqrt(sum(q * q for q in d)) or 1.0
         turn, back = [round(float(q), 3) for q in _aim(d)], [-q / L for q in d]
         open_, out = min(0.22, T * 0.3), min(0.3, T * 0.3)
-        for i, (k, o, br, run) in enumerate(((1.0, 0.55, 0.9, 0.9), (0.62, 0.75, 1.2, 1.5), (0.28, 0.9, 1.7, 2.2))):
-            art = self.paint("water-fall", 1024, ["#000000", "#000000", mix(p.dark, "#000000", 0.35), p.main, p.hot, "#FFFFFF"], seed=7 + 4 * i, torn=0.0)
+        for i, (k, o, br, run) in enumerate(((1.0, 0.50, 0.9, 0.10), (0.66, 0.45, 1.0, -0.16), (0.30, 0.30, 1.2, 0.24))):  # soft rays that shimmer; whoever stands in it stays readable
+            art = self.paint("light-shaft", 1024, ["#000000", mix(p.dark, "#000000", 0.35), p.main, p.hot, "#FFFFFF"], seed=7 + 4 * i, rays=(9, 7, 5)[i])
             w = wide * k
             self.add("shape", t, T, A, "shaft", asset=self.asset("flare-ring", base=0.10, curve=1.0, uneven=0.0, tiles=1, around=72), skin=art, blend="additive", material="Neon", color="#FFFFFF", rotation=turn, size=[[0, [w * 0.05, L * 2, w * 0.05], "expo-out"], [open_, [w * 1.1, L * 2, w * 1.1]], [open_ + 0.2, [w, L * 2, w]], [T - out, [w, L * 2, w], "ease-in"], [T, [w * 0.03, L * 2, w * 0.03]]],
-                     scroll=[[0, [0, 0], "linear"], [T, [round(0.05 * T * (-1) ** i, 3), round(-run * T, 3)]]], opacity=[[0, 0], [0.05, o], [T - out, o], [T, 0]], brightness=br * power, importance=9 - i, low=None if i < 2 else False)
+                     scroll=[[0, [0, 0], "linear"], [T, [round(0.06 * T * (-1) ** i, 3), round(-run * T, 3)]]], opacity=[[0, 0], [0.05, o], [T - out, o], [T, 0]], brightness=br * power, importance=9 - i, low=None if i < 2 else False)
         self.star(t, A, wide * 1.6, 0.5, p, power=2.4 * power)
         self.pool(t, T, (B[0], B[1] + 0.08, B[2]), wide * 1.5, p, 1.6 * power, 0.9)
         self.motes(t, T, tuple(round(b + q * L * 0.18, 2) for b, q in zip(B, back)), 60, (wide * 0.8, L * 0.35, wide * 0.8), rise=3, colors=[p.hot, "#FFFFFF"])
@@ -226,6 +231,139 @@ class Feats:
             self.add("fracture", t, None, who, "body-breaks", asset=broken, scale=1, material="Ice" if palette == "frost" else "Slate", color=mix(tint[part], p.hot, mixed), seamColor=p.core, seamGlow=[[0, 3.0], [0.3, 0.8], [L, 0.1]], holdSeconds=0, crackSeconds=0, secondaryDelaySeconds=0, staggerSeconds=0.03, separate=round(9 * power, 2), speed=[round(5 * power, 2), round(17 * power, 2)], spreadDegrees=60,
                      crackDirection=[round(v, 2) for v in (way or (0, 9 * power, 0))], spin=[120, 760], gravity=52, drag=0.25, lifetimeSeconds=[round(L * 0.75, 3), round(L, 3)], fadeFraction=0.2, floor=round(-ground + 0.15, 3), edgeColor=p.core, edgeGlow=[[0, 5 * power], [0.3, 0.9], [L, 0.2]], edgeWidth=0.05, importance=9, low=None if i < 2 else False)
         a["visible"][1] = min(a["visible"][1], t + 0.005)
+
+    def _pieces(self, who, t) -> tuple:
+        """The blocks somebody is made of at a moment, in the pose they are in: [(place, turn, size, colour, glow)] in studs of the world, and the middle of their body."""
+        import numpy as np
+
+        from . import motion
+        from .xform import CF, euler_yxz
+        a, now = self._stand_in(who), {}
+        now = a.get("pose", {})
+        for q in a.get("acts", []):
+            if t < q[0] - 1e-6:
+                break
+            now = q[1]
+        c = np.array(self._place_at(who, t), float)
+        turn = [0.0, 0.0, 0.0]
+        for l in self.layers:
+            if l["kind"] == "path" and l["binding"] == who and l.get("turn"):
+                from .curves import compile_curve, sample
+                turn = sample(compile_curve([{"t": q[0], "v": q[1], "ease": q[2] if len(q) > 2 else "smooth"} for q in l["turn"]], 3), max(0.0, t - self.time(l["startMarker"]) - l.get("offsetSeconds", 0)))
+        root = CF(c, euler_yxz(turn)) * CF(a.get("offset", (0, 0, 0)), euler_yxz(a.get("rotation", (0, 0, 0))))
+        k, col, glow = a.get("scale", 1.0), a.get("colors", {}), a.get("glow", 0)
+        P = {j: root * CF((np.asarray(f.p) + (0, 3 if a.get("standing", True) else 0, 0)) * k, f.r) for j, f in motion.forward({j: CF((0, 0, 0), euler_yxz(r)) for j, r in now.items() if j != "Root"})[1].items()}
+        out, base = [], col.get("all", "#D9DCE4")
+        for j, f in P.items():
+            zone = "head" if j == "Neck" else "torso" if j in ("Waist", "Root") else "arms" if any(x in j for x in ("Shoulder", "Elbow", "Wrist")) else "legs"
+            hand = "hands" if "Wrist" in j else "feet" if "Ankle" in j else zone
+            out.append((np.asarray(f.p), np.asarray(f.r), np.asarray(motion.SIZES[j], float) * k, col.get(hand, col.get(zone, base)), 0.0 if isinstance(glow, (dict, list)) else float(glow or 0)))
+        for x in a.get("wears", []):
+            f = P[x["joint"]] * CF(np.array(x.get("offset", (0, 0, 0)), float) * k, euler_yxz(x.get("rotation", (0, 0, 0))))
+            out.append((np.asarray(f.p), np.asarray(f.r), np.array(x["size"], float) * k, x["color"], float(x.get("glow", 0) if not isinstance(x.get("glow", 0), list) else 0)))
+        return out, c
+
+    def cut_body(self, who, at, open=0.0, angle=28, eye=None, palette=None, power=1.0, lasts=1.6, high=0.5, slide=1.0) -> None:
+        """Somebody is cut in two, so that it can be seen: at `at` one thin white line runs through their body, for `open` seconds nothing happens at all (the pause every sword film lives from),
+        then the upper half slides down along the cut, its inside burning in the colour of the power, and both halves fall. The pose, clothes and colours are theirs. `angle` = slope of the cut
+        in the picture, `eye` = where the camera stands (default: in front, on the +Z side), `lasts` = seconds until the halves are gone. Give it a close shot of its own: at most
+        14 studs away, 40 to 50 degrees, and nothing bright before the body. `power.sever` does it and lets the element pour out of the cut. The stand-in is gone from then on (in the game,
+        hide your real character at that moment)."""
+        import numpy as np
+
+        from .kit import mix
+        from .sculpt import Model
+        p, t, a = self.palette(palette or self.pal), self.time(at), self._stand_in(who)
+        blocks, c = self._pieces(who, t)
+        view = c - np.array(eye if eye is not None else (c[0], c[1] + 1, c[2] + 14), float)
+        view /= np.linalg.norm(view)
+        right = np.cross(view, (0, 1, 0))
+        right /= np.linalg.norm(right)
+        up = np.cross(right, view)
+        q = math.radians(angle)
+        line, n = right * math.cos(q) + up * math.sin(q), up * math.cos(q) - right * math.sin(q)
+        # tilted a little toward the lens, so that the glowing face of the lower half is seen
+        n = n * math.cos(0.55) - view * math.sin(0.55)
+        mid = np.array((0, high, 0), float)
+        halves = {1: Model(5), -1: Model(6)}
+        for spot, r, size, color, glow in blocks:
+            corner = np.array([[x, y, z] for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)]) * size @ r.T + (spot - c)
+            sides = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+            for side, m in halves.items():
+                faces, cap = [], []
+                for f in sides:
+                    poly, out = corner[list(f)], []
+                    d = ((poly - mid) @ n) * side
+                    for i in range(4):
+                        j = (i + 1) % 4
+                        if d[i] >= 0:
+                            out.append(poly[i])
+                        if (d[i] >= 0) != (d[j] >= 0):
+                            x = poly[i] + (poly[j] - poly[i]) * d[i] / (d[i] - d[j])
+                            out.append(x)
+                            cap.append(x)
+                    if len(out) > 2:
+                        faces.append(np.array(out))
+                m.part(("glow-" if glow > 0.3 else "") + color.lstrip("#").lower(), color)
+                for f in faces:
+                    self._face(m, f, (spot - c))
+                if len(cap) > 2:
+                    P = np.array([x for i, x in enumerate(cap) if all(np.linalg.norm(x - y) > 1e-6 for y in cap[:i])])  # every edge belongs to two sides
+                    if len(P) < 3:
+                        continue
+                    o = P.mean(0)
+                    w = np.arctan2((P - o) @ np.cross(n, line), (P - o) @ line)
+                    P = P[np.argsort(w)]
+                    m.part("glow-inside", mix(p.main, p.hot, 0.35))
+                    self._face(m, o + (P - o) * 1.02 - n * side * 0.012, o + n * side)
+        self._cuts = getattr(self, "_cuts", 0) + 1
+        end = min(self.seconds - 0.03, t + open + lasts)
+        T, o = end - t, max(0.0, open)
+        a["visible"][1] = min(a["visible"][1], t)
+        down = line if line[1] < 0 else -line
+        ground = self._floor_under(who, c)
+        fall = min(0.62, max(0.25, T - o - 0.45))
+        for side, m in halves.items():
+            art = self.sculpt(f"{self.id}-{who}-half-{self._cuts}{'a' if side > 0 else 'b'}", m)
+            name = self._name("half")
+            if side > 0:  # it slides off along the cut, tips over and drops
+                keys = [(0, (0, 0, 0)), (o, (0, 0, 0), "ease-in"), (o + 0.30, down * 0.9 * slide + n * 0.05), (o + 0.30 + fall * 0.5, down * 2.3 * slide + (0, -0.5, 0) - view * 0.4, "ease-in"), (o + 0.30 + fall, down * 3.2 * slide + (0, ground - c[1] + 0.9 - 3.2 * slide * down[1], 0) - view * 0.7)]
+                turn = [(0, (0, 0, 0)), (o + 0.05, (0, 0, 0), "ease-in"), (o + 0.30, (0, 0, -9 * np.sign(down @ right))), (o + 0.30 + fall, (0, 0, -78 * np.sign(down @ right)), "ease-in")]
+            else:  # the legs stand a moment longer than one thinks, then they give way
+                keys = [(0, (0, 0, 0)), (o + 0.30 + fall * 0.55, (0, 0, 0), "ease-in"), (min(T, o + 0.42 + fall * 1.3), tuple(view * 1.2 + (0, -1.6, 0)))]
+                tip = _tilt(view, right)
+                turn = [(0, (0, 0, 0)), (o + 0.30 + fall * 0.5, (0, 0, 0), "ease-in"), (min(T, o + 0.42 + fall * 1.3), tip)]
+            clean = [(round(min(k[0], T), 3), tuple(round(float(v), 3) for v in k[1]), *k[2:]) for k in keys]
+            self.thing(name, art, t, T, tuple(round(float(v), 3) for v in c), clean, [(round(min(k[0], T), 3), *k[1:]) for k in turn], material="SmoothPlastic", color="#FFFFFF", grow=0, out=min(0.3, T * 0.3))
+        # the line: through in a blink, a hair of light that stays during the pause, and wide open when they part
+        far, reach = line * 3.4, c + mid - view * 1.3
+        A, B = reach - far, reach + far
+        thin = [[0, 0.30 * power], [0.10, 0.06], [max(0.11, o), 0.05], [o + 0.12, 0.5 * power, "ease-out"], [o + 0.5, 0.02]]
+        self.add("bolt", t, min(T, o + 0.5), tuple(round(float(v), 3) for v in A), "cut-hair", to=[round(float(v), 3) for v in B - A], segments=3, roughness=0, branches=0, variants=1, restrikeRate=0, width=[k for i, k in enumerate(thin) if not i or k[0] > thin[i - 1][0]], haloWidth=9, haloOpacity=0.6,
+                 color="#FFFFFF", haloColor=p.main, reveal=[[0, 0, "expo-out"], [0.07, 1]], opacity=[[0, 1], [max(0.08, o), 0.9], [o + 0.5, 0]], importance=9)
+        self.star(t, tuple(round(float(v), 3) for v in B), 5 * power, 0.22, p)
+        spot = tuple(round(float(v), 3) for v in reach)
+        self.star(t + o, spot, 11 * power, 0.3, p, power=2.2 * power)
+        self.shake(t, 0.25 * power, 0.12)
+        self.shake(t + o, 0.7 * power, 0.35)
+        self.light(t + o, min(1.0, T - o), spot, 9 * power, 26, p.main)
+        if o > 0.05:
+            self.light(t, o, spot, 2.2 * power, 14, p.hot)
+
+    @staticmethod
+    def _face(m, P, inside) -> None:
+        """One flat polygon of a solid, wound so that it looks away from `inside`."""
+        import numpy as np
+        k = np.cross(P[1] - P[0], P[2] - P[0])
+        if np.linalg.norm(k) < 1e-9:
+            return
+        if k @ (P.mean(0) - np.asarray(inside, float)) < 0:
+            P = P[::-1]
+        m._sink.poly(P, [(0.5, 0.5)] * len(P))
+
+    def _floor_under(self, who, c) -> float:
+        """How high the ground is under somebody: their own feet if they stood there from the start, else 0."""
+        return min(float(c[1]) - 3.0, max(0.0, float(self._spot(who)[1]) - 3.0))
 
     def portrait(self, at, seconds, who="caster", color=None, power=1.0, side=1) -> None:
         """Light for a face: a warm key from the front and the power's own colour along the edge behind them. For every shot where somebody fills the picture: dark clothes before a dark sky are a

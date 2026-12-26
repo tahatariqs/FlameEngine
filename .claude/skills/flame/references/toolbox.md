@@ -12,6 +12,7 @@
 | `s.swarm` | thousands of flecks that **are** things and turn into other things: `"dragon"`, `"sword"`, `"eye"`, `"wings"`, `"galaxy"`, `"words:GO"`, `"body:target"`, your own model | summoning, souls, transformation, teleport, a word in the sky |
 | `s.dissolve`, `s.assemble` | a person comes apart into light, or forms out of it | deaths, teleports, entrances |
 | `power.unmake(who, at)` | a person comes apart into the element itself: petals, water, fire, ash, blood | "she turns into petals", teleports, deaths with a colour |
+| `power.sever(who, at, open=0.6)` | the cut that is only felt later: a thin line through somebody, a pause, then two halves slide apart with light inside (no gore) and the element pours out. `eye=` your camera's place, so that the line faces it. `s.cut_body` is the same without an element | every sword sentence. Show it close, for a second |
 | `s.encase(who, at, until)`, `s.shatter_body` | ice shoots up round them, holds them, and they break into pieces of themselves | freezing, statues, glass |
 | `s.spider_web`, `s.wrap`, `s.web`, `s.cord` | living threads: wet, sagging, plucked, cut. `spider_web` spins a whole web behind somebody, `wrap` winds threads round them and crushes, `cord` runs from a hand to a wrist | blood webs, strings, chains of light, vines |
 | `s.sun` | a boiling sun that grows with every blow and can be cut in two | fire gods, spirit bombs, moons and dead stars in other palettes |
@@ -19,7 +20,7 @@
 | `s.great_wave(at, seconds, a, b)` | a wall of water that swells, rears up, curls over with claws of foam and breaks on `b`; in other palettes lava, blood, sand, shadow | tsunamis, a sea that strikes. Film it from the side, or let it come at the camera |
 | `s.ground_portal`, `s.drag_under(who, ...)` | a dark gate in the floor; roots wind round somebody and tear them down in jerks until it snaps shut | curses, graves, shadows. Film it from above |
 | `s.shaft(at, seconds, a, b)` | a widening shaft of light, flecks rising in it | a giant eye, a god, a UFO that looks for somebody and takes them |
-| `s.rift` | the sky or the air tears open and something looks out | bosses, portals, curses, domains |
+| `s.rift` | the sky or the air tears open and something looks out; `gaze=1.95` makes the eye so big that the edges of the wound close over it like lids | bosses, portals, curses, domains |
 | `s.roots` | glowing roots or tentacles that burst out of the ground and hold somebody | nature, curses, cages |
 | moving skins | `skin=` or `asset=` of any `shape` or `thing` may be a `s.flipbook(...)` or a `s.fluid(...)`; still art can `scroll` | lava in cracks, energy in a blade, a barrier that boils |
 | `s.water_body`, `s.water_drop` | simulated 3D water (needs Blender, minutes) | a beast that breaks the surface |
@@ -41,7 +42,7 @@
 
 | The person asks for | Start with | Look at |
 |---|---|---|
-| sword, slash, anime cut | `power.cut` ×3 to 5, `slash_storm`, `screen_cut`, `power.finish`; `energy_blade`, `ablaze` on the blade | `crownfall`, `crimson-eclipse` |
+| sword, slash, anime cut | `power.cut` ×3 to 5, `slash_storm`, `screen_cut`, `power.finish`, then `power.sever` seen close; `energy_blade` in the hand | `crownfall`, `crimson-eclipse`, `sun-cutter` |
 | blood, web, curse | `element("blood")`, `cord` from the hand, `spider_web`, `wrap(crush=...)`, `roots` | `red-loom`, `painted-threads` |
 | black hole, portal, domain, eye in the sky | `rift`, `black_hole`, `domain`, `pull`, `floaters` | `event-horizon` |
 | dragon, serpent, hydra, beast | `creature` or `hydra`, `roar`; `swarm` with `"dragon"` for one of light | `storm-serpent`, `moonlit-breach` |
@@ -54,7 +55,7 @@
 | magic circle, holy, summon | `seal`, `shatter_seal`, `beam`, `light_ribbons`, `assemble` | `solar-decree` |
 | charge, aura, transformation | `power.charge`, `aura`, `light_ribbons`, `whirlpool`, `floaters`, then `swarm` or `assemble` | `crownfall` |
 | meteor, explosion, punch, slam | `meteor`, `explosion`, `power.finish`, `upheaval` | `painted-threads` |
-| teleport, death, ghost, turning into something | `power.unmake`, `dissolve`, `assemble`, `ink_cloud`, `light_ribbons` | `petal-step` |
+| teleport, death, ghost, turning into something | `power.unmake`, `power.sever`, `dissolve`, `assemble`, `ink_cloud`, `light_ribbons` | `petal-step` |
 | time stop, break the world | `time_stop`, `shatter`, `cleave`, `chasm`, `grey` | `gilded-verdict` |
 | cloth, threads, puppets | `veil`, `sheet`, `web`, `threads`, `scraps` | `living-silk` |
 

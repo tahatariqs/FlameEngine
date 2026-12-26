@@ -112,7 +112,7 @@ class Element:
         base = {"tile": round(w * (4.2 if self.name == "water" else 2.6), 2), "tipSeconds": round(min(0.35, 0.45 * T), 3), "pieces": n, "importance": 9, "widthScale": [[0, 0.45], [0.14, 1], [0.6, 1.05], [1, 0.8]], "opacity": [[0, 1], [0.8, 1], [1, 0]], "drift": [0, fall, 0]}
         s.add("river", t0, T, head, f"{self.name}-body", asset=arts[0], wear=arts[1:], width=round(w, 2), lifeSeconds=life, flow=round(-w * (6 if glow else 2.2), 2), sway=round(w * (0.12 if glow else 0.04), 3), brightness=self.shine * (0.8 + 0.2 * power), blend="additive" if glow else "alpha", **base)
         again = self.stream_art(seed=8)
-        s.add("river", t0, T, head, f"{self.name}-under", asset=again[0], wear=again[1:], width=round(w * (0.6 if glow else 1.35), 2), lifeSeconds=round(life * 0.8, 3), flow=round(-w * 3.4, 2), sway=round(w * 0.08, 3), brightness=self.shine * (0.9 if glow else 0.62), blend="additive" if glow else "alpha", zOffset=0.2 if glow else -0.3, low=False, **{**base, "tile": round(w * (5.6 if self.name == "water" else 3.5), 2), "importance": 6})
+        s.add("river", t0, T, head, f"{self.name}-under", asset=again[0], wear=again[1:], width=round(w * (0.6 if glow else 1.35), 2), lifeSeconds=round(life * 0.8, 3), flow=round(-w * 3.4, 2), sway=round(w * 0.08, 3), brightness=self.shine * (0.9 if glow else 0.62), blend="additive" if glow else "alpha", zOffset=round((0.1 if glow else -0.35) * min(8.0, w), 2), low=False, **{**base, "tile": round(w * (5.6 if self.name == "water" else 3.5), 2), "importance": 6})
         self.bits(t0, T, head, w, power, min(1.0, life * 1.6))
         s.light(t0, T + life * 0.8, head, 3.5 * power, min(60, 14 + 5 * w), p.main, [[0, 1.5 * power], [T, 3.5 * power], [T + life * 0.8, 0]])
 
@@ -267,6 +267,27 @@ class Element:
             self.trail(t + 0.08 + 0.10 * i, path, 0.8 * power, 1.5, T * 0.42, 1.5)
         s.light(t, T * 0.7, (c[0], c[1], c[2] + 2), 8 * power, 34, p.main)
 
+    def sever(self, who, at, open=0.5, angle=28, eye=None, power=1.0, lasts=1.7, high=0.5) -> None:
+        """The cut that is only felt later: a white line through somebody, a pause of `open` seconds, then they slide apart along it, and this element pours out of the wound and takes both halves
+        with it. "He gets cut after a pause", "one slash, he falls in two". Show it close (see `s.cut_body`); a `screen_cut` or `finish` may follow, never cover it."""
+        s, t = self.s, self.s.time(at)
+        s.cut_body(who, t, open, angle, eye, self.pal, power, lasts, high)
+        c = s._place_at(who, t)
+        grain = {"blossom": 4.0, "ice": 2.0, "shadow": 2.0}.get(self.name, 1.4)
+        T, spot = t + open, (round(c[0], 3), round(c[1] + high, 3), round(c[2] - 0.6, 3))
+        left = min(lasts, s.seconds - T - 0.05)
+        q, side = math.radians(angle), 1 if (eye is None or eye[2] > c[2]) else -1
+        self.bits(T, None, spot, 1.6, power, min(0.9, left), burst=int(46 * power), grain=grain)
+        self.bits(T + 0.04, max(0.1, left * 0.6), spot, 1.4, 1.5 * power, min(1.0, left * 0.7), grain=grain)
+        for i in range(4):  # it shoots out along the cut, to both sides, and falls
+            k, w = (1, -1, 1, -1)[i] * side, 0.6 + 0.25 * i
+            path = [(0.030 * j, (spot[0] + k * math.cos(q) * j * 0.95 * w, spot[1] + k * side * math.sin(q) * j * 0.95 * w + 0.24 * j * (1 + 0.5 * i) - 0.040 * j * j, spot[2] - 0.12 * j * (i - 1.5))) for j in range(11)]
+            self.trail(T + 0.03 * i, path, 0.9 * power, 1.5 - 0.2 * i, min(0.55, left * 0.5))
+        gone = T + min(0.95, left * 0.62)  # and what fell is taken apart by it
+        if s.seconds - gone > 0.3:
+            for dx, dy in ((-math.copysign(2.6, math.sin(q) or 1) * side, -2.0), (0.4, -2.2)):
+                self.bits(gone, min(0.7, s.seconds - gone - 0.05), (round(c[0] + dx, 3), round(c[1] + dy, 3), c[2]), 2.2, 1.6 * power, 0.9, grain=grain)
+
     def throw(self, at, a, b, width=6.0, seconds=0.9, power=1.0) -> None:
         """A roaring stream of it from one place to another, that ends in a hit."""
         s, t = self.s, self.s.time(at)
@@ -275,7 +296,7 @@ class Element:
 
     def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None) -> None:
         """The blow that ends it: a drawn impact frame, one great cut across the whole picture, its biggest burst, a wound in the ground, and what is left
-        of it in the air afterwards. Give it 1.5 to 3 s of film after it, and a wider, lower shot one frame later. `cuts` = whether two crossed sword cuts
+        of it in the air afterwards (on a sea stage the water is thrown up instead). Give it 1.5 to 3 s of film after it, and a wider, lower shot one frame later. `cuts` = whether two crossed sword cuts
         belong to it (blood and poison burst without them)."""
         s, p, t = self.s, self.pal, self.s.time(at)
         s.ink_frame(t, where, 0.13, palette=p, floor=floor)
@@ -288,12 +309,18 @@ class Element:
         self._crown(t + 0.12, where, ground, size, power)
         s.ring(t + 0.14, _over(ground, 0.3), size * 2.2, 0.6, p)
         wet = self.name in ("blood", "poison", "water") or self.black
-        s.crater_pit(t + 0.14, ground, size * 0.62, palette=p, molten=self.name in ("fire", "lightning"), glow=0.35 if wet else 1.0, filled=self._ramp() if wet else None)
-        s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
+        sea = "water" in s.set  # no stone out there: the sea itself is thrown up and runs away in rings
+        if sea:
+            s.heave(t, ground, size * 0.20, size * 0.42, 1.8)
+            s.splash(t + 0.14, ground, size * 1.1, size * 0.50, 1.7, power)
+            s.ripple(t + 0.20, ground, size * 2.6, 3.0, size * 0.04, palette=p)
+        else:
+            s.crater_pit(t + 0.14, ground, size * 0.62, palette=p, molten=self.name in ("fire", "lightning"), glow=0.35 if wet else 1.0, filled=self._ramp() if wet else None)
+            s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
         s.shake(t + 0.12, 1.7 * power, 0.8)
         s.punch(t + 0.12, 0.8 * power, 0.35)
         s.flash(t + 0.13, 0.5, 0.18, p.hot)
-        if not wet:
+        if not wet and not sea:
             s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
         rest = min(4.6, s.seconds - t - 0.4)
         if rest > 0.4:

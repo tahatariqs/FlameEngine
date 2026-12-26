@@ -204,12 +204,13 @@ class Powers:
                 self.film(t + cut, left, where, self.flipbook("sun-ball", 1024, 4, 1.4, ramp, loop=True, part=float(part)), S, angle, brightness=1.6 * power, loops=max(1.0, left / 1.4), front=-behind, grow=1.0, name="sun-half",
                           opacity=[[0, 1], [left * 0.6, 1], [left, 0]], move=[[0, (0, 0, 0), "expo-out"], [min(0.35, left * 0.5), tuple(round(q * S * 0.13 * part, 3) for q in (*n, 0))], [left, tuple(round(q * S * 0.24 * part - (S * 0.05 if i == 1 else 0), 3) for i, q in enumerate((*n, 0)))]])
 
-    def rift(self, at, seconds, where, size=50, wide=0.42, angle=0.0, turn=(0, 0, 0), inside="eye", palette=None, deep=None, power=1.0, open=0.55, close=0.35, look=((0.45, 0.10, 0.05), (0.62, -0.12, 0.0), (0.8, 0.0, -0.04)), seed=1) -> None:
+    def rift(self, at, seconds, where, size=50, wide=0.42, angle=0.0, turn=(0, 0, 0), inside="eye", palette=None, deep=None, power=1.0, open=0.55, close=0.35, look=((0.45, 0.10, 0.05), (0.62, -0.12, 0.0), (0.8, 0.0, -0.04)), seed=1, gaze=1.28) -> None:
         """The sky (or a wall, or the air in front of somebody) tears open: a white line cracks through it, the wound gapes with a jerk, its edge
         burns, and behind it is another place with depth: `inside` = "eye" (something looks out and looks around), "nebula", "void" or "fire".
         Lightning crawls on the edge, dust and light are dragged in, and it slams shut to a line and a star. `size` = its height in studs, `wide`
         its width as a share of that, `angle` leans it on the screen (90 = lying), `turn` faces it. For a sky: size 90 and more, high up, with
-        `angle` 70 to 110. `look` moves the eye: [(share of the time, right, up)]."""
+        `angle` 70 to 110. `look` moves the eye: [(share of the time, right, up)]. `gaze` = how big the
+        eye is in the wound: 1.28 = the whole round iris is seen, 2 = so big that the edges of the wound close over it like lids."""
         from .kit import join, mix
         if inside not in ("eye", "nebula", "void", "fire"):
             raise ValueError('rift(inside=...) is "eye", "nebula", "void" or "fire".')
@@ -217,7 +218,7 @@ class Powers:
         q = self.palette(deep) if deep is not None else p
         W, tall = size * wide, 1 / wide
         lying = 0 if abs(math.sin(math.radians(angle))) < 0.7 else int(math.copysign(1, math.sin(math.radians(angle))))
-        made = self._tear(round(tall, 2), round(min(tall * 0.92, 1.28), 2), self.seed % 7 + seed, lying)
+        made = self._tear(round(tall, 2), round(min(tall * 0.92, gaze), 2), self.seed % 7 + seed, lying)
         c, crack = T - close, open * 0.45
         def gape(k=1.0, thin=0.012):
             v = lambda x, h: [round(W * x * k, 3), round(W * h, 3), round(W, 3)]

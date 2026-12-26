@@ -518,18 +518,20 @@ class Scene(Strands, Powers, Feats):
 
     def last_look(self, at, where, size=36, side=1, fov=48, until=None) -> None:
         """The view a move is remembered by: a hard cut, about a second after the blow, to a high place behind the caster, who stands small at the
-        edge of what they did. It looks down into the wound in the ground and sinks towards it slowly until the end. `size` is the
-        `size` of the finish, `side` 1 or -1 the shoulder it looks over. Without it the wound a `finish` leaves is never seen."""
+        edge of what they did. It looks down into the wound in the ground, swings round and sinks towards it, and the film ends after 1.8 s (`until`),
+        before anybody has seen enough. `size` is the `size` of the finish, `side` 1 or -1 the shoulder it looks over. Without it the wound a `finish` leaves is never seen."""
         t, c, me = self.time(at), self._spot(where), self._spot("caster")
         dx, dz = me[0] - c[0], me[2] - c[2]
         far = math.hypot(dx, dz) or 1.0
         dx, dz = dx / far, dz / far
         back = far + max(9.0, size * 0.26)  # so far behind the caster that they are still in the picture
         g = (c[0] + dx * back * 0.27, 0.5, c[2] + dz * back * 0.27)
-        eye = lambda k, up: (c[0] + (dx * back - dz * side * size * 0.24) * k, up * size, c[2] + (dz * back + dx * side * size * 0.24) * k)
-        self.cut(t, eye(1.10, 0.58), g, fov, 3 * side)
-        self.shot(until if until is not None else self.seconds, eye(0.98, 0.46), g, fov - 6, 0, "ease-out")
-        self.end_film(self.seconds - 0.4)
+        eye = lambda k, up, turn: (c[0] + (dx * back - dz * side * size * turn) * k, up * size, c[2] + (dz * back + dx * side * size * turn) * k)
+        end = min(self.seconds, self.time(until) if until is not None else t + 1.8)
+        self.cut(t, eye(1.20, 0.68, 0.08), g, fov + 2, 5 * side)
+        self.shot(end, eye(0.90, 0.40, 0.38), g, fov - 7, -1 * side, "ease-out")
+        if until is None:
+            self.end_film(min(end, self.seconds - 0.1))
 
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
@@ -2613,6 +2615,15 @@ class Scene(Strands, Powers, Feats):
                     hand = motion.forward(motion.pose_at(clip, x), root=CF((feet[0], feet[1] + 3, feet[2])))[1][b["joint"]]
                     path.append((round(x - t + 0.075, 4), *(tuple(round(float(q), 3) for q in hand.at([o + d * b["length"] * u for o, d in zip((0, -0.15, 0), b["way"])])) for u in (0.45, 1.12))))
                 run = [path[0]] + [q for p, q in zip(path, path[1:]) if math.dist(p[2], q[2]) > 0.05]
+                step = [[y - x for x, y in zip(p[2], q[2])] for p, q in zip(run, run[1:])]
+                fast = max(range(len(step)), key=lambda i: math.hypot(*step[i]), default=0)
+                same = lambda i: sum(x * y for x, y in zip(step[i], step[fast])) > 0  # only the blow itself streams: where the arm swings back, the stream would fold over itself
+                i0, i1 = fast, fast
+                while i0 > 0 and same(i0 - 1):
+                    i0 -= 1
+                while i1 + 1 < len(step) and same(i1 + 1):
+                    i1 += 1
+                run = run[i0:i1 + 2] if step else run
                 if len(run) > 3:
                     b["element"].trail(t - 0.075, run, 1.0, b["length"] * 0.72, 0.42)
 
