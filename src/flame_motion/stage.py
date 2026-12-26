@@ -329,7 +329,7 @@ def calm(shot, rounds: int = 3) -> None:
         n = len(ts)
         if n < 4:
             continue
-        still = [any(abs(t - q["at"]) < 0.02 for q in a.touches) for t in ts]  # the drawing of a blow stays as it is
+        still = [any(int(np.argmin(np.abs(np.asarray(ts) - q["at"]))) == i for q in a.touches) for i in range(n)]  # the drawing of a blow stays as it is
         for _ in range(rounds):
             fixed = False
             for i in range(1, n - 1):

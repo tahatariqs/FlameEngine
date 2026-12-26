@@ -79,7 +79,7 @@ BALLISTIC = {
     "outward": num(0, 1), "fadeFraction": N01, "hole": arr(num(-500, 500), 4),
 }
 SURFACE = {"material": {"enum": ["Neon", "SmoothPlastic", "Basalt", "Slate", "Rock", "Glass", "Ice", "Metal", "ForceField",
-                                 "CrackedLava", "Granite", "DiamondPlate"]}}
+                                 "CrackedLava", "Granite", "DiamondPlate", "Wood", "WoodPlanks", "Fabric"]}}
 COLOR_T, SCALAR_T = track(HEX), track(num())
 PLAIN = {"type": "string", "maxLength": 40000}
 PACKED = {"pts": PLAIN, "low": VEC3, "span": VEC3}  # written by flame.points: places as short text

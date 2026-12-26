@@ -134,6 +134,11 @@ def save_fight(f) -> Path:
     ours = _ours(folder)
     if ours:
         write_json(folder / "effect.json", d)
+        from flame.project import Project, validate
+        p = Project.find(root)
+        wrong = [q for q in validate(p.load(f.id), p) if q.severity == "error"]
+        if wrong:  # better here than when somebody wants it in the game
+            raise FlameError(f"{f.id} is worked out, but the effect it wrote for the game is not whole. That is a mistake of Flame, not of the script.", "bad-effect", diagnostics=wrong[:6])
     out = root / "build" / "motion" / f.id
     if f.props:
         write_text(out / "set.rbxmx", game.set_model(f))
