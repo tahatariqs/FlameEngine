@@ -374,6 +374,7 @@ def _closest(a, b, c, d) -> tuple[np.ndarray, np.ndarray]:
 
 def scars(shot) -> list[dict]:
     """What earlier shots have broken and what is still to be seen in this one: holes in walls and floors, for Flame FX. They make no sound."""
+    from .fight import spot3
     out, f = [], shot.fight
     here = [a.ground(0.0).p for a in shot.acts.values()]
     for s in f.shots[:f.shots.index(shot)]:
@@ -381,6 +382,14 @@ def scars(shot) -> list[dict]:
         for h in s.hits + s.own:
             kind = h["id"].rstrip("0123456789").rstrip("-")
             a = acts.get(h.get("on") or h.get("who"))
+            if kind in ("finish", "blast", "burnt") and here:
+                p = np.asarray(s.where(h["where"], s.drawing(h["t"])) if callable(h.get("where")) or isinstance(h.get("where"), tuple) and hasattr(h["where"][0], "who") else spot3(h["where"]) if "where" in h else a.ground(min(h["t"], s.seconds)).p if a else np.zeros(3), float)
+                floor, c = _Set(s).floor(p)
+                if p[1] - floor < 9 and min(np.linalg.norm((p - q)[[0, 2]]) for q in here) < 90 and not any(np.linalg.norm(p - q["at"]) < 5 for q in out):
+                    age = f.shots[f.shots.index(shot)].start - s.start - s.to_film(h["t"])
+                    out.append({"kind": "burnt", "t": 0.0, "at": _v([p[0], floor + 0.02, p[2]]), "normal": [0.0, 1.0, 0.0], "way": [0.0, 1.0, 0.0], "power": h.get("power", 1.2), "speed": 0.0, "surface": c, "floor": round(floor, 3), "age": round(max(0.0, age), 2),
+                                **{k: h[k] for k in ("who", "size", "element", "hole") if k in h}})
+                continue
             if kind not in ("wall", "slam") or a is None:
                 continue
             g = a.ground(min(h["t"], s.seconds))

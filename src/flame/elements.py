@@ -398,6 +398,36 @@ class Element:
                     self.bits(t + 0.5 + 0.35 * i, min(1.6, rest - 0.2), _over(ground, size * 0.55), size * 0.4, 1.2, 1.0)
 
 
+    def aftermath(self, where, size=18, power=1.0, age=0.0, at=0.0, seconds=None) -> None:
+        """What this element leaves where it struck, for the shots after the blow and the end of a scene: burnt ground that glows and smokes, frost and
+        broken ice, a pool that still spreads. `where` lies on the ground, `age` = seconds since the blow (it cools and burns out)."""
+        s, p, t = self.s, self.pal, self.s.time(at)
+        T, c, old = round((seconds or s.seconds - t) - 0.02, 3), s._spot(where), min(1.0, age / 9.0)
+        if T < 0.1:
+            return
+        r = stream(s.seed, "aftermath", str(round(c[0] + c[2], 1)))
+        flat = lambda k: (c[0] + r.uniform(-k, k) * size, c[1], c[2] + r.uniform(-k, k) * size)
+        if self.name in ("fire", "lightning", "light"):
+            art = s.paint("scorch", 1024, [p.dark, p.main, p.hot, "#FFFFFF"], seed=2, glow=round(0.95 - 0.75 * old, 1))
+            s.add("card", t, T, _over(c, 0.07), "scorch", asset=art, rotation=[0, round(float(r.uniform(0, 360)), 1), 0], size=[size * 1.7] * 2, opacity=1, color="#FFFFFF", brightness=[[0, 1.7 - 0.7 * old], [T, 1.5 - 0.7 * old]], blend="alpha", importance=8)
+            for i in range(round((4 if self.name == "fire" else 0) * (1 - old))):
+                s.fire(t, T, flat(0.36), size * (0.20, 0.10, 0.15, 0.08)[i] * (1.1 - 0.5 * old), p, 0.9, seed=3 + i % 2)
+            if self.name == "fire":
+                s.embers(t, T, c, round(26 * (1.2 - old)), (size, 1, size), 0.26, [p.hot, p.main])
+                s.puff(t, _over(c, 0.6), size * 0.10, 5, (0.4, 1.6), min(T, 2.5), "#2A2424", 0.45, rise=2.2)
+            if self.name == "lightning" and T > 0.4:
+                s.bolts(t + T * 0.3, 0.3, _over(c, 1.0), size * 0.45, 4, p)
+            s.light(t, T, _over(c, size * 0.12), (2.6 if self.name == "fire" else 1.2) * (1 - 0.8 * old) * power, min(60, size * 1.5), p.main)
+        elif self.name == "ice":
+            s.frost(t, T, c, size * 2.0, p)
+            s.crystals(t, c, size * 1.2, 10, T, size * 0.16, palette=p, wave=0.0)
+        elif self.name in ("blood", "poison", "water") or self.black:
+            s.lake(t, T, c, size * 0.8, p if not self.black else "violet", 0.45, 0.03, rings=2)
+        elif self.name == "blossom":
+            self.bits(t, T, _over(c, 1.5), size * 0.3, 0.6, 1.6)
+        else:
+            s.veins(t, T, c, size * 1.4, p, 0.5 * (1 - old), accent=False, grow=0.02)
+
     def _crown(self, t, where, ground, size, power) -> None:
         """The one big shape a finish is remembered by. Every element has its own, so that no two of them look like the same burst in another colour."""
         s, p = self.s, self.pal

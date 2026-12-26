@@ -288,10 +288,10 @@ class Strands:
         fire = [mix(p.dark, "#000000", 0.88), mix(p.dark, "#000000", 0.66), mix(p.dark, "#000000", 0.12), mix(p.main, p.dark, 0.18), mix(p.main, p.hot, 0.45), mix(p.hot, "#FFFFFF", 0.35)]
         dark = [mix(smoke, "#000000", 0.55), smoke, mix(smoke, p.dark, 0.35), mix(smoke, p.dark, 0.8), mix(p.dark, p.main, 0.6), p.main]
         puffs, fume = [self.flipbook("fire-puff", 1024, 4, 1.0, fire, seed=q) for q in (3, 11)], self.flipbook("smoke-puff", 1024, 4, 1.0, dark, seed=7)
-        up = [180, 86] if floor is not None and y - floor < S * 0.4 else [180, 180]
+        up, seat = ([180, 78], max(y, floor + S * 0.20)) if floor is not None and y - floor < S * 0.4 else ([180, 180], y)  # billows rise from the ground: one that stands half in it has a straight lower edge
         for n, late, big, fast, life, art, front in ((9, 0.07, 0.62, 2.3, 1.0, fume, -0.22), (7, 0.16, 0.46, 1.5, 0.95, fume, -0.08), (7, 0.0, 0.66, 1.9, 0.50, puffs[0], 0.02), (9, 0.03, 0.46, 2.7, 0.62, puffs[1], 0.08), (5, 0.0, 0.70, 0.7, 0.66, puffs[1], 0.18)):
             hot = art != fume
-            self.add("burst", t + late * T, None, (x, y, z), "explosion-fire" if hot else "explosion-smoke", asset=art, count=n, lifetimeSeconds=[T * life * 0.78, T * life], speed=[S * fast * 0.45, S * fast], spreadDegrees=up, drag=5.2, acceleration=[0, S * (0.10 if hot else 0.22), 0], size=[[0, S * big * 0.30], [0.10, S * big * 0.86], [1, S * big * 1.25]],
+            self.add("burst", t + late * T, None, (x, seat, z), "explosion-fire" if hot else "explosion-smoke", asset=art, count=n, lifetimeSeconds=[T * life * 0.78, T * life], speed=[S * fast * 0.45, S * fast], spreadDegrees=up, drag=5.2, acceleration=[0, S * (0.10 if hot else 0.22), 0], size=[[0, S * big * 0.30], [0.10, S * big * 0.86], [1, S * big * 1.25]],
                      rotationDegrees=[-180, 180] if hot else [-22, 22], rotationSpeed=[-26, 26] if hot else [-9, 9], opacity=1, color="#FFFFFF", brightness=(1.12 if hot else 1.0) * (0.85 + 0.15 * power), lightEmission=0, lightInfluence=0, zOffset=round(min(20, S * abs(front)) * (1 if front > 0 else -1), 2), importance=9 if hot else 7)
         for i in range(jets):
             a, lift, far, L = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / max(1, jets), rng.uniform(0.15, 1.1), S * rng.uniform(0.75, 1.25), T * rng.uniform(0.34, 0.5)

@@ -39,13 +39,13 @@ Real clothes: the person has model files (.fbx, .blend, .glb, .obj) of Roblox ha
 
 ## Ground, air, light, camera
 
-`s.crater_pit(filled="blood")` a crater with a moving lake in it, `power.finish(..., wound="trench")` a burning rift for cuts and beams, `s.lake` that liquid on any floor, `s.chasm`, `s.upheaval`, `s.debris_storm(lens=camera place)`, `s.veins`, `s.scar`, `s.frost` · `s.mist`, `s.embers`, `s.motes`, `s.floaters`, `s.pull` · `s.light`, `s.glow`, `s.beam`, `s.dim`, `s.flash`, `s.grey` · `s.shot`, `s.cut`, `s.last_look` (the crater from above, once the hit is over), `s.end_film`, `s.shake`, `s.punch` · `s.world`, `s.domain` a place of the move's own.
+`s.crater_pit(filled="blood")` a crater with a moving lake in it, `power.finish(..., wound="trench")` a burning rift for cuts and beams, `power.aftermath(where, size, age=2)` what an element leaves for the shots after (burnt ground that glows, frost, a pool), `s.lake` that liquid on any floor, `s.chasm`, `s.upheaval`, `s.debris_storm(lens=camera place)`, `s.veins`, `s.scar`, `s.frost` · `s.mist`, `s.embers`, `s.motes`, `s.floaters`, `s.pull` · `s.light`, `s.glow`, `s.beam`, `s.dim`, `s.flash`, `s.grey` · `s.shot`, `s.cut`, `s.last_look` (the crater from above, once the hit is over), `s.end_film`, `s.shake`, `s.punch` · `s.world`, `s.domain` a place of the move's own.
 
 ## Kinds of move
 
 | The person asks for | Start with | Look at |
 |---|---|---|
-| sword, slash, anime cut | `power.cut` ×3 to 5, `slash_storm`, `screen_cut`, `power.finish`, then `power.sever` seen close; `energy_blade` in the hand | `crownfall`, `crimson-eclipse`, `sun-cutter` |
+| sword, slash, anime cut | `power.cut` ×3 to 5, `slash_storm`, `screen_cut`, `power.finish`, then `power.sever` seen close; `s.sword(at, seconds, "fire")` puts real steel in the hand that burns | `crownfall`, `crimson-eclipse`, `sun-cutter` |
 | blood, web, curse | `element("blood")`, `cord` from the hand, `spider_web`, `wrap(crush=...)`, `roots` | `red-loom`, `painted-threads` |
 | black hole, portal, domain, eye in the sky | `rift`, `black_hole`, `domain`, `pull`, `floaters` | `event-horizon` |
 | dragon, serpent, hydra, beast | `creature` or `hydra`, `roar`; `swarm` with `"dragon"` for one of light | `storm-serpent`, `moonlit-breach` |

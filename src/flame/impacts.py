@@ -283,6 +283,14 @@ def _pool(s, m, c):
     s.lake(m["t"], max(0.3, s.seconds - m["t"] - 0.02), (m["at"][0], m.get("floor", 0.0), m["at"][2]), 5.0 * m["power"], "blood", 0.8, 0.05, rings=3)
 
 
+def _burnt(s, m, c):
+    """The ground where something great struck before this picture: broken, and still full of what it was made of."""
+    S, at = _size(m, 18), (m["at"][0], m.get("floor", 0.0), m["at"][2])
+    if m.get("hole", True):
+        s.ruin(at, (0, 1, 0), size=S * 0.8, color=m.get("surface") or c["dust"], floor=at[1], made=m.get("made") or "stone")
+    _of(s, m).aftermath(at, S, min(1.5, m["power"]), m.get("age", 0.0), m["t"])
+
+
 def _ashes(s, m, c):
     """Somebody who has lost burns away: tongues of fire run up every part of them, then glowing flakes keep the shape of the body for a moment and the
     wind takes them. `body` = where its parts are; who it is has to be gone from the picture a moment later (Flame Motion does that)."""
@@ -371,7 +379,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "rift": "the sky or the air tears open and something looks out (inside=\"eye\", \"fire\", \"void\", \"nebula\"; seconds=)", "charge": "the element gathers round somebody (seconds=)", "ring": "a shock ring over the ground",
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
-BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "burnt": _burnt, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "split": _split, "pool": _pool, "ignite": _ignite}
 
 
@@ -452,7 +460,7 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
         while name in names:
             name, i = f"{m['kind']}-{i}", i + 1
         names.add(name)
-        if len(s.marks) < 60 and name != "scar":
+        if len(s.marks) < 60 and name not in ("scar", "burnt"):
             s.mark(name, m["t"])
         n = len(s.layers)
         if m["kind"] in POWERS and m["kind"] != "blast" and m.get("who") in power:

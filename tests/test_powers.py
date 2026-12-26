@@ -347,3 +347,34 @@ def test_clothes_are_stretched_from_cage_to_cage(tmp_path, monkeypatch):
     real, drawn = worn.dressed({"outfit": ["ninja", "#111111", "#FF0000", "#222222"], "wears": [{"on": "Elbow", "low": 0, "high": 1, "color": "#FFFFFF"}, {"mesh": "scarf", "color": "#FFFFFF"}]})
     assert real == [{"worn": "sleeve", "color": "#FF0000", "instead": ["Elbow"]}] and [x.get("mesh") for x in drawn] == ["scarf"]
     assert worn.dressed({"wears": [{"worn": "not-here"}]}) == ([], []) and worn.picture("sleeve", "#FF0000")[0, 0, 0] > 0.9
+
+
+def test_what_an_element_leaves_and_throws(demo):
+    from flame.kit import Scene
+    for n in ("fire", "ice", "blood", "wind", "shadow", "blossom", "lightning"):
+        s = Scene(f"left-{n}", "t", 4, world="night-arena", caster=(0, 0, 8), root=demo.root)
+        e = s.element(n)
+        e.throw(0.1, (0, 4, 8), (0, 4, -20), 5, 0.6)
+        before = len(s.layers)
+        e.aftermath((0, 0, -20), 16, age=2.0)
+        assert len(s.layers) > before, f"{n} leaves nothing"
+    s = Scene("torn", "t", 3, world="night-arena", caster=(0, 0, 8), root=demo.root)
+    s.element("fire").cut(0.5, (0, 5, -5), 30)
+    assert any("torn-slash" in str(a.get("source")) for a in s.assets.values())
+
+
+def test_a_big_blow_marks_the_ground_of_the_next_shots(demo):
+    pytest.importorskip("flame_motion")
+    from flame_motion import Fight
+    from flame_motion.moments import scars
+    f = Fight("left", on=24)
+    a, b = f.fighter("a", element="fire"), f.fighter("b")
+    for i in range(3):
+        s = f.shot(1.0, f"s{i}")
+        s.put(a, (0, 0), 0), s.put(b, (0, 8), 180)
+        if i == 0:
+            s.mark("finish", 0.5, who="a", where=(0, 3, 8), power=1.2)
+        s.solve()
+    one, two = scars(f.shots[1]), scars(f.shots[2])
+    assert [q["kind"] for q in one] == ["burnt"] and not scars(f.shots[0])
+    assert two[0]["age"] > one[0]["age"] >= 0.4
