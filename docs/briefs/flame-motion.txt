@@ -1,0 +1,61 @@
+[From the owner, 26 December 2026, with two video clips of anime fights attached. The clips are for studying and are not in this repository. Unchanged, except that the words before and after the prompt are kept apart from it.]
+
+Hmm I forgot then okay q aht u made is good as a base for Flame Motion
+
+Yeah
+
+Flame Motion — Research & Development
+We're beginning development of Flame Motion, Flame's dedicated animation engine for Roblox.
+Study both attached anime fights frame by frame before implementation. Research professional animation techniques, particularly Japanese sakuga animation, cinematic combat choreography and procedural character animation.
+Focus on mastering the following areas.
+Animation fundamentals
+The 12 principles of animation
+Pose-to-pose animation and strong silhouettes
+Anticipation, follow-through and overlapping action
+Timing, spacing, easing and animation curves
+Weight distribution, momentum and inertia
+Exaggeration, squash and stretch
+Animating on ones, twos and threes
+Smear frames, impact frames and held poses
+Character mechanics
+Forward and inverse kinematics (FK/IK)
+Full-body IK and procedural animation
+Root motion and motion warping
+Foot planting and ground alignment
+Hip-to-spine-to-shoulder rotation
+Balance, centre of mass and weight transfer
+Secondary motion and spring dynamics
+Joint constraints and animation blending
+Combat choreography
+Synchronised multi-character animation
+Precise weapon and body contact
+Punches, kicks, dodges, parries, grabs and counters
+Weapon handling and trajectory arcs
+Hit reactions and directional knockback
+Hitstop, slow motion and explosive acceleration
+Environmental interaction and destruction
+Seamless transitions between animated and physics-driven movement
+Cinematography
+Dynamic camera choreography
+Tracking shots, whip pans and camera orbits
+Perspective exaggeration and FOV manipulation
+Camera shake, recoil and impact impulses
+Speed ramping and dramatic pauses
+Shot composition and continuity
+Flame FX and Flame Audio integration
+Frame-accurate animation event markers
+Motion-driven trails, smears and afterimages
+Anime-style impact frames
+Velocity-driven sound effects
+Layered impacts, movement sounds and weapon clashes
+Synchronised environmental reactions
+Recreate both attached fights in Roblox using Flame Motion, Flame FX and Flame Audio as practical benchmarks. Match their choreography, timing, camera movement, intensity and visual impact as closely as possible within Roblox's capabilities.
+Build reusable animation systems throughout development. Every technique developed should be available to future users through Flame's existing architecture.
+The engine must generalise beyond these two fights. Avoid hardcoding showcase-specific behaviour.
+Test the animations without VFX, audio or camera shake first. The raw character movement must independently communicate speed, weight, power and intention.
+That last requirement is especially important. If the fight looks terrible when you disable Flame FX, then Flame Motion isn't ready.
+
+Study as much as you can about aniamtioms in other styles too invesere kinmatices and allat just do a whole bunch research on aniamtiom
+
+
+This was the rpompt I was going to give u orignaly
