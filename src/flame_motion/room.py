@@ -254,7 +254,7 @@ def shaken(f, shot):
     from flame.xform import axis_angle
 
     from .work import _shakes
-    ks = _shakes(shot.shakes, shot.seconds - 0.002) if shot.shakes else []
+    ks = _shakes(shot.shakes, shot.seconds - 0.002, lambda t: float(f.camera(shot, t)[0].p[1])) if shot.shakes else []
 
     def cam(t: float):
         c, fov = f.camera(shot, t)
@@ -441,7 +441,7 @@ def boards(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 27
 
     from . import fight, kept, look
     f = fight.load(Path(script))
-    with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2, len(want))), mp_context=multiprocessing.get_context("spawn")) as pool:
+    with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2, len(want))), mp_context=multiprocessing.get_context("spawn"), initializer=kept.go_with_it) as pool:
         kept.ready(pool, script, f, [k for k, _ in want])
         jobs = [(k, pool.submit(_stills, str(script), k, ts, w - 3, h - 3, side, most, fx)) for k, ts in want]
         rows = [(k, *q) for k, j in jobs for q in j.result()]
@@ -506,7 +506,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     try:
         while True:
             try:
-                with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn"), max_tasks_per_child=5) as pool:
+                with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn"), max_tasks_per_child=5, initializer=kept.go_with_it) as pool:
                     kept.ready(pool, script, f, ks)
                     jobs = [pool.submit(_shots, str(script), [k], str(work), str(notes), w, h, fps, fx, makers, draft) for k in ks]
                     left = set(jobs)

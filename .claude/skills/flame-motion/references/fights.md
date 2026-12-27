@@ -7,6 +7,7 @@
 ```bash
 flame motion start corridor --ask "make me a cool corridor fight"   # their exact words
 flame motion make corridor --fx --draft                             # small and rough, a few minutes; again after a change: only the changed shots are drawn
+flame motion critic corridor                                        # a fresh agent scores it; fix, draft, again, until 90
 flame motion make corridor --fx --sound                             # the finished film with effects and sound; the first time 10 to 20 minutes, it says how far it is
 ```
 
@@ -31,7 +32,7 @@ A film holds at most two minutes. A longer fight is made in reels of 60 to 100 s
 1. **Read their words again.** Is everybody they named there, with the weapon, the power, the colours, the place? Change `wear`, `weapon`, `element`, `color`, `accent`, `f.place(...)`. `flame motion blocks wear places` lists clothes and places.
 2. **Look at stills with everything in them, which is quick:** `flame motion look corridor --fx` is one picture of every shot, `--shot 3,4 --fx` more of some, `--at 12.4,12.6 --fx` of any second. Many pictures come on several sheets, each with its second in the film.
 3. **Tell a story of your own** by calling the pieces one after the other instead of `f.whole_fight(...)`. `flame motion beats` lists all of them. Each goes on where the one before left the two, what they hold and what is broken. `f.whole_fight(..., seed=7)` first, then replace what does not fit.
-4. `flame motion make corridor --fx --draft`, watch the film's pictures around every blow, change, make again. Three rounds at least, then once `--fx --sound` for the finished film.
+4. `flame motion make corridor --fx --draft`, watch the film's pictures around every blow, change, make again. Then **`flame motion critic corridor`**, fix, film the draft again, a new critic, until one gives 90 and marks nothing `!!!` ([how](../SKILL.md#how-to-get-from-40-to-90)). Then once `--fx --sound` for the finished film.
 5. `flame build corridor`, and [into the game](roblox.md#a-whole-fight).
 
 ### Pieces: what a piece is for
@@ -39,7 +40,7 @@ A film holds at most two minutes. A longer fight is made in reels of 60 to 100 s
 | Part of the fight | Pieces |
 |---|---|
 | the start | `standoff`, `ambush` (out of a door that breaks), `awaken` (eyes open in the dark), `rush` |
-| pressing on | `flurry(a, b, blows=7)`, `undercut`, `slip` (time stands still, and the answer), `leap`, `chase`, `duel` (both with a blade), `assault` (a long weapon) |
+| pressing on | `flurry(a, b, blows=7)`, `storm(a, b, blows=8)` (bare fists, faster and faster, then the big one), `undercut`, `slip` (time stands still, and the answer), `leap`, `chase`, `duel` (both with a blade), `assault` (a long weapon) |
 | something breaks | `launch(a, b, "wall")`, `burst(a, b, "wall")`: into = wall, floor, feet |
 | close | `grapple`, `lock`, `pounce`, `pin`, `disarm` |
 | weapons | `arms(a, b, "spear")` draws one, `snatch(a, b, "rod")` finds one on the floor, `dive` |
@@ -70,7 +71,13 @@ s.film(0, "full", angle=-80, high=4, fov=46).film(1.2, "waist", angle=-70, fov=4
 
 **What can I call?** `flame motion blocks Fight` lists everything `f.` can do, `Shot` everything `s.` can, `Act` everything `A.` can, `camera` and `light` how a shot is seen; `flame motion blocks Shot.slow` explains one of them. Ask it before you guess a name.
 
+What a script trips over: `s.where(...)` gives (right, up, BACK), while `put`, `thing` and `mark` take forward, so turn the last sign round. A `s.thing(...)` is gone after its shot unless you say `stays=True`. The script is run again by every worker that draws, so keep slow extras out of it. A mark with a name of your own is silent with `sound=False`. `frozen` in the remarks means a second in which nobody moves; give them something to do. Somebody who waits shifts their weight by themselves; `A.restless = 0` makes a statue of them.
+
 A place of your own: `f.box((right, up, forward), size, colour, made="stone")`, `f.ball`, `f.post`, with `stage="day"`, `"dusk"`, `"moon"`, `"night"` or `"indoors"` on the `Fight`. Finished places are richer: take one of those unless the person asked for something else.
+
+**Bigger, other colours:** `f.weapon_size("scythe", 1.4)` before the first shot makes a weapon bigger, and reach and distances follow. `element=("fire", "crimson")` is fire in another colour, `("fire", "#FF2E88")` in any. `f.box(..., color=...)` and `hands="#FFFFFF"` on a fighter colour whatever you like. The pose somebody has in the very first picture is a key at 0: `A.keys([(0.0, "stop", {...}), ...])`.
+
+**Up in the air:** the height in `s.put(A, (right, forward, up), yaw)` is the floor they stand on in that shot. Somebody who falls starts with a leap or `B.launched(...)`, not with a height.
 
 Build one idea to a shot, 0.5 to 2 s each: rest, burst, rest. `flame motion make corridor` without `--fx` films the movement alone and says what misses, goes through something, or happens where the camera is not looking. `flame motion look corridor --shot 3 --side` shows every drawing, and below it the same moment from beside, for distances.
 
@@ -96,7 +103,8 @@ A film falls apart when somebody goes up in one picture and comes down in the ne
 | a blade that lands and is driven on | `s.press(A, B, at, seconds)` |
 | both hold each other's wrists and shake | `s.clinch(A, B, at, seconds)` |
 | fight over one weapon | `s.wrestle(A, B, at, seconds)` |
-| thrown off the feet, into a wall | `s.blast(A, B, at, land="wall")`, or `B.launched(at, land="wall")`. The nearest wall behind them stops them, and gets its crater |
+| thrown off the feet, into a wall | `s.blast(A, B, at, land="wall")`, or `B.launched(at, land="wall")`. The nearest wall behind them stops them, and gets its crater. If the shot begins while they are already flying, because the blow was in the shot before: `begun=True` |
+| a hit that is felt | `power=` from 1.4 on bursts out behind the body in simulated fire, below that it is a star and sparks. Keep that for the three or four that matter. Whoever takes such a blow in the air lands on the back, not on the feet |
 | tackle and roll, throw over the head, hook a leg | `s.tumble`, `s.flip_over`, `s.hook_leg` |
 
 Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, ...) an actor can do too, and in a fight mostly these: `fly_kick`, `lunge`, `guard`, `hop`, `skid`, `lifted`, `stomp`, `twirl`, `kip_up`, `wall_run`. `A.travel(at, (right, forward), seconds, "sprint")` runs somewhere, `A.close(at, B, gap)` arrives at the right distance at the right moment, `A.touch("right", at, (B, "chest"))` puts a hand on a body.
@@ -105,7 +113,8 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 
 | Wish | Write |
 |---|---|
-| a burning blade, a burning fist | `A.burn(0.2, 1.5)`, `A.burn(0.2, 1.5, "right-hand")`: its swings leave arcs of fire |
+| threads or ropes right in the way of a blade | `s.strung(A, at, 8)` after the slash is written: wherever it goes, it cuts through all of them. A big swing always has something to cut; one through empty air looks like a mistake |
+| a burning blade, a burning fist | `A.burn(0.2, 1.5)`, `A.burn(0.2, 1.5, "right-hand")`, both fists `"hands"`: its swings leave arcs of fire; with `element="lightning"` real bolts strike out of them |
 | a sweep that hangs in the air | `s.stroke(at, [(right, up, forward), ...], seconds=1.2)` |
 | threads, ropes, chains | `s.line((A, "right-hand"), (0, 6, 30), drawn=0.2)`; `cut=0.5` parts it, `fire=0.5` burns it away |
 | something thrown | `s.thing("knife", [(0.2, place, turn), (0.7, place, turn)], weapon="knife")` |
@@ -140,9 +149,13 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - `s.film(at, size, who, angle, high, fov, roll)` frames people: far, wide, full, knee, waist, close, face, hands, feet. Without `angle` it looks for the side that shows the blow. `s.cam((t, where from, what at, fov, roll), ...)` when you need an exact place.
 - One `s.film` stands where it was put. Whoever runs or flies needs `s.follow(0, 1.2, "full", fill=0.8)`; `fill` under 1 leaves room for what they fly into.
 - `s.film(...)` and the pieces look for a side where faces are free by themselves. `s.tune(0, 0)` keeps a `s.cam` exactly where you put it.
+- One passes the other with a blade: look along the road, a little to the side, so that both stand beside each other and the edge is seen going through. From straight beside them the one hides the other.
 - Keep both on the same side of the picture from shot to shot. If red is left in one shot, red is left in the next.
-- Every hand and foot that lands is checked: if a back, a sleeve or a table hides it, the camera goes further round by itself, up to 75 degrees. `s.tune(0, 0)` holds it exactly where you put it.
+- Every hand and foot that lands is checked: if a back, a sleeve or a table hides it, the camera goes further round by itself, up to 75 degrees. So does the head of whoever is hit; for any other moment that lives from a face, such as a blow that only just misses, write `s.faces.append((seconds, b.id))`. `s.tune(0, 0)` holds it exactly where you put it.
+- Close calls want a close picture: the thing that misses beside the eye, a few studs away, for half a second, then back out. A miss goes past on the far cheek, never across the face.
+- What two fight over has to change hands where it is seen: `A.wield(None, t)` and `B.wield("spear", t)` in the same moment, held for a breath, then thrown away.
 - Smoke of an explosion stays behind whoever is nearer to the camera, and is gone after a cut if it would hide them.
+- A place of your own instead of `f.place(...)`: `f.box((0, -0.5, 0), (120, 1, 120), "#5A6B4A", made="grass")` is a floor (middle, size, colour), more boxes are walls and things, `f.middle = (0, 0)` where they fight, `f.way = (0, 1)` along which line (right, forward), `f.length = 40` how many studs there are, `s.light((0, 0.6))` how bright a shot is.
 - Indoors, `f.inside(low, high)` with two corners of the room keeps the camera in it, so walls never vanish.
 - A cut is good on the end of a movement, to something new: a face, the wide picture, the other one. It is bad in the middle of a move that goes on as another one. The camera moves on every picture, the bodies do not: it is the camera that makes 12 drawings feel smooth.
 
@@ -151,7 +164,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - `made=` on a box ("wood", "stone", "carpet", "metal", "glass", "grass") tells both what happens there: steel sparks on stone but not on carpet, a step on metal rings.
 - `f.colors = {"dust": "#...", "trail": "#...", "hit": "#...", "sparks": "#..."}` for the colours of the effects; `f.styles = {"clash": None}` leaves a kind out, `{"clash": mine}` with `def mine(scene, moment, colors)` replaces it by blocks of Flame FX.
 - Sound: `--sound` writes `sounds/<id>/sound.py` once (its length follows the film when that gets longer), with the air of the place and `s.fight("<film>.moments.json")` for everything that happens. Add your own layers there; it is never overwritten.
-- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash, wall, slam, stab, stuck, throw, land, fall, stomp, puff, steam, blast, ignite, wound, sever, split, ashes.
+- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash (from power 1.8 with a swarm of sparks), wall, slam, stab, stuck, throw, land, fall, stomp, puff, steam, glint (a flash in an eye or on an edge in the dark), blast, ignite, wound, sever, split, ashes.
 - Blood and cutting people apart raise the age label of a game on Roblox. Tell the buyer once, in one line, and name `f.blood = False`; the rule itself is in Roblox's own page on content maturity (create.roblox.com/docs/production/promotion/content-maturity).
 
 ## What the notes mean

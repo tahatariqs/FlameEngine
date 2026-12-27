@@ -6,12 +6,27 @@ from __future__ import annotations
 import hashlib
 import os
 import pickle
+import sys
 import tempfile
+import threading
 import time
+from concurrent.futures import as_completed
 from pathlib import Path
 
 DAYS = 3  # how long a file nobody has asked for stays
 _code = None
+
+
+def go_with_it() -> None:
+    """For a helper process: it ends when the program that started it has ended, also when that one was stopped from outside, and does not go on eating the computer."""
+    boss = os.getppid()
+
+    def watch():
+        while os.getppid() == boss:
+            time.sleep(1.0)
+        os._exit(1)
+    if hasattr(os, "getppid") and os.name != "nt":
+        threading.Thread(target=watch, daemon=True).start()
 
 
 def folder() -> Path:
@@ -69,13 +84,19 @@ def before(shot) -> dict:
     return {"lines": list(shot.lines), "things": [(q, bool(q.get("out_of"))) for q in shot.things], "hits": len(shot.hits)}
 
 
+def _had(was: dict) -> list:
+    """What was strung and what lay there when a shot began: only then does what was kept of it still fit."""
+    row = lambda e: [round(float(v), 2) for v in e] if isinstance(e, tuple) and not hasattr(e[0], "who") else "held"
+    return [[row(q["a"]), row(q["b"])] for q in was["lines"]] + [len(was["things"])]
+
+
 def put(shot, was: dict) -> None:
     if not shot.fight.loaded:
         return
     try:
         number = {id(q): i for i, q in enumerate(was["lines"])}
         had = {id(q): i for i, (q, _) in enumerate(was["things"])}
-        state = {"shot": {k: getattr(shot, k) for k in SHOT if hasattr(shot, k)}, "picked": getattr(shot, "picked", None),
+        state = {"had": _had(was), "shot": {k: getattr(shot, k) for k in SHOT if hasattr(shot, k)}, "picked": getattr(shot, "picked", None),
                  "acts": {w: ({k: getattr(a, k) for k in ACT}, [q.get("miss") for q in a.touches], a.who.cut) for w, a in shot.acts.items()},
                  "lines": [(number[id(q)], q["cut"], q["share"], (q.get("strung") or {}).get("torn")) for q in shot.lines],
                  "moved": [(i, q["keys"]) for i, (q, fell) in enumerate(was["things"]) if fell], "things": [q for q in shot.things if id(q) not in had], "hits": shot.hits[was["hits"]:]}
@@ -106,6 +127,8 @@ def get(shot, was: dict) -> bool:
         with p.open("rb") as file:
             state = _In(file, shot.fight).load()
         os.utime(p)
+        if state["had"] != _had(was):  # a thread was torn in a shot before that had not been worked out then: this one starts with something else
+            return False
     except (OSError, pickle.UnpicklingError, EOFError, AttributeError, TypeError, KeyError, IndexError, ValueError):
         return False
     for k, v in state["shot"].items():
@@ -205,5 +228,9 @@ def ready(pool, script, f, ks) -> None:
         os.environ.setdefault(v, "1")
     for some in needs(f, set(ks)):
         jobs = [pool.submit(_one, str(script), k) for k in sorted(some, key=lambda k: -f.shots[k].length) if not (folder() / f"{key(f.shots[k])}.shot").is_file()]
-        for j in jobs:
+        told = time.monotonic()
+        for i, j in enumerate(as_completed(jobs), 1):  # a long fight takes minutes here, and silence looks like a program that hangs
             j.result()
+            if len(jobs) > 3 and (i in (1, len(jobs)) or time.monotonic() - told > 12):
+                told = time.monotonic()
+                print(f"  working out how everybody moves: {i} of {len(jobs)} shots", file=sys.stderr, flush=True)

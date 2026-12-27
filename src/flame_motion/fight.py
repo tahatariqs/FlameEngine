@@ -19,9 +19,9 @@ from flame.core import FlameError
 from flame.motion import CHAINS, POLES, R15, STAND, forward, solve_limb
 from flame.xform import CF, axis_angle, euler_of, euler_yxz, look_at, slerp_matrix, unit
 
+from . import alive, cuts, kit, split
 from . import body as B
-from . import cuts, split
-from .kit import STANCES, WEAPONS, Move, _pick
+from .kit import BLUNT, STANCES, WEAPONS, Move, _pick
 from .look import GRIP
 
 
@@ -92,7 +92,18 @@ class Act(Move):
         self.unfolds: tuple | None = None
         self.between: tuple | None = None  # (act before, act after) in a shot that only joins two others
         self.before = who.last  # what this one did in the shot before
+        self.restless = 1.0  # how much they shift their weight and move their hands while they wait: 0 = still as a statue
         self.carry = 0.17  # seconds in which the pose of the last shot goes over into this one, so that a cut does not swallow half of a movement
+
+    def _idle_hand(self, joint: str, t: float) -> float:
+        """1 for an arm that only hangs there at this moment, 0 for one that holds a weapon or somebody."""
+        if joint == "Neck":
+            return 1.0
+        side = "right" if joint.startswith("Right") else "left"
+        w = self.held(t)[0]
+        if w and (side == "right" or WEAPONS[w][1] == 2) or any(q["chain"].startswith(side) and q["at"] - 0.2 <= t <= q["at"] + q["hold"] + 0.1 for q in self.touches):
+            return 0.0
+        return 1.0
 
     # --- time ---
     def time(self, at) -> float:
@@ -261,9 +272,10 @@ class Act(Move):
         self.trembles.append((self.time(at), seconds, power))
 
     def burn(self, at=0.0, seconds: float | None = None, what: str = "blade", power: float = 1.0) -> None:
-        """The blade, a hand or a foot is on fire from `at` on, for so many seconds or to the end of the shot. Flame FX sets it alight and lets
+        """The blade, a hand, a foot or both "hands" are on fire (or full of lightning, whatever their element is) from `at` on, for so many seconds or to the end of the shot. Flame FX sets it alight and lets
         every swing leave fire behind, Flame Audio lets it roar; without them it is a note in the moments and nothing more."""
-        self.burns.append((self.time(at), seconds, what, power))
+        for one in ("right-hand", "left-hand") if what == "hands" else (what,):
+            self.burns.append((self.time(at), seconds, one, power))
 
     def absent(self, t: float) -> bool:
         """Not on screen at a time."""
@@ -317,6 +329,10 @@ class Act(Move):
     def unfold(self, at, seconds: float = 0.25, start: float = 0.12) -> None:
         """The weapon grows out of the hand to its full length."""
         self.unfolds = (self.time(at), seconds, start)
+
+    def left_with(self) -> str | None:
+        """The weapon somebody goes out of a shot with: the one they came with, or one that was caught, taken up or torn away in it (`wield`)."""
+        return self.weapon or next((w for q, w in reversed(self.holds) if 0.0 < q <= self.shot.seconds + 1e-6), None)
 
     def held(self, t: float) -> tuple[str | None, float]:
         """(what is in the hand, how much of its length is out)."""
@@ -378,6 +394,7 @@ class Shot:
         self.hold = 0.0
         self.movers: list[str] = []
         self.solved = False
+        self.faces: list[tuple] = []  # (seconds, whose face has to be seen then), besides everybody who is hit
         self.jumps: list[float] = []  # when the camera cuts inside the shot
         self.plain = False  # the cut before it stays a cut
         self.fresh = False  # another time or place than the shot before: nothing goes on from there
@@ -404,8 +421,8 @@ class Shot:
             face = heading(at, face.at(0.0))
         elif isinstance(face, tuple):
             face = heading(at, face)
-        weapon = (last.weapon if last else who.weapon) if weapon == "same" else weapon
-        own = WEAPONS[weapon][2] if weapon and weapon != (last.weapon if last else None) else None  # a weapon taken up brings its own stance
+        weapon = (last.left_with() if last else who.weapon) if weapon == "same" else weapon
+        own = WEAPONS[weapon][2] if weapon and weapon != (last.left_with() if last else None) else None  # a weapon taken up brings its own stance
         a = Act(self, who, at, float(face), stance or own or (last._stance_at(1e9) if last else who.stance), weapon)
         if last and last.moods:
             a.moods.append((0.0, last.moods[-1][1]))
@@ -427,7 +444,7 @@ class Shot:
         if facts:
             self.hits.append({"id": name, "t": t, **facts})
             hurt = self.fight.fighters.get(facts.get("on"))
-            if hurt and base == "hit" and facts.get("way") in ("cut", "thrust") and facts.get("power", 1.0) >= 0.8 and not ((c := self.acts.get(hurt.id)) and c.halves):  # an edge leaves something behind
+            if hurt and base == "hit" and facts.get("way") in ("cut", "thrust") and getattr(self.acts.get(facts.get("who")), "weapon", None) not in BLUNT and facts.get("power", 1.0) >= 0.8 and not ((c := self.acts.get(hurt.id)) and c.halves):  # an edge leaves something behind
                 split.gash(hurt, len(self.fight.shots) - 1, t, facts.get("spot", "chest"), facts.get("power", 1.0), (24, -30, 8, -14)[len(hurt.gashes) % 4] if facts["way"] == "cut" else 70)
         return name
 
@@ -525,6 +542,34 @@ class Shot:
         At `fire` it catches fire at a and burns away towards b within `burns` seconds. Whoever runs into one tears it, at the place and the moment
         they touch it, unless `tears` is off or it is tied to them. `by` = whose fire it is: it burns in their element."""
         self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn, "fire": fire, "burns": burns, "tears": tears, "by": by})
+
+    def strung(self, who: Act, at, count: int = 6, color: str = "#C8203A", thick: float = 0.12, long: float = 13.0, seed: int = 1) -> None:
+        """Threads, ropes or chains right in the way of a blade, wherever the swing goes: it cuts through every one of them around `at`, the moment the blow
+        lands. Call it after the slash and the way there are written. `count` = how many, `long` = how far they reach to each side."""
+        import random
+        r, b = random.Random(seed), who.body()
+        b.settle_hips(self.seconds)
+
+        def edge(t: float, out: float) -> np.ndarray:
+            w = b.root(t)
+            P = forward(b.pose(t)[0], root=who.place * CF((w.p[0], STAND, w.p[2]), w.r))[1]
+            return blade(who, P).at((0, 0, -out))
+        at = self.time(at) if hasattr(self, "time") else float(at)
+        for k in range(count):
+            t = max(0.0, at - 0.09 + 0.12 * k / max(1, count - 1))
+            p, go = edge(t, r.uniform(1.4, 3.6)), edge(t + 0.02, 2.5) - edge(max(0.0, t - 0.02), 2.5)
+            d = np.cross(go, edge(t, 3.0) - edge(t, 0.0))
+            d = unit(d) if np.linalg.norm(d) > 1e-6 else np.array([1.0, 0, 0])
+            d = unit(d + 0.32 * np.array([r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1)]))
+            ends = []
+            for way in (d, -d):  # as far as it reaches, or to the ground
+                n = long * r.uniform(0.8, 1.2)
+                if way[1] < 0 and p[1] + way[1] * n < 0.1:
+                    n = max(0.5, (p[1] - 0.1) / -way[1])
+                q = p + way * n
+                ends.append(np.array([q[0], max(0.1, q[1]), q[2]]))
+            a, z = ends
+            self.line((a[0], a[1], -a[2]), (z[0], z[1], -z[2]), color=color, thick=thick, cut=round(t, 3), share=float(np.linalg.norm(p - a) / np.linalg.norm(z - a)))
 
     def stroke(self, at, points, seconds: float = 1.2, drawn: float = 0.2, wide: float = 2.4, burning: bool = True, power: float = 1.0, who: Act | None = None) -> None:
         """A sweep that stays in the air after the blow: `points` = places (right, up, forward) a soft line goes through, painted within `drawn`
@@ -666,17 +711,14 @@ class Shot:
             b = a.body()
             a.problems_of = a.problems
             b.settle_hips(self.seconds)
-            a.rows, a.roots, a.facts = [], [], []
+            made = [(b.pose(warp(c)), b.root(warp(c))) for c in ts]
+            a.rows, a.facts = [P for (P, _), _ in made], [q for (_, q), _ in made]
+            a.roots = [a.place * CF((r.p[0], STAND, r.p[2]), r.r) for _, r in made]
+            alive.follow(a.rows, a.roots, ts, a._idle_hand)
             for i, c in enumerate(ts):
-                t = warp(c)
-                P, facts = b.pose(t)
-                r = b.root(t)
                 for t0, s, k in a.trembles:
                     if t0 <= c < t0 + s:
-                        P = _shiver(P, c, k * min(1.0, (c - t0 + 0.03) / 0.12, (t0 + s - c) / 0.12))
-                a.rows.append(P)
-                a.facts.append(facts)
-                a.roots.append(a.place * CF((r.p[0], STAND, r.p[2]), r.r))
+                        a.rows[i] = _shiver(a.rows[i], c, k * min(1.0, (c - t0 + 0.03) / 0.12, (t0 + s - c) / 0.12))
             a.world = [None] * len(ts)
             a.body_made = b
             cuts.fit(a) if a.between else stage.carry_on(a)
@@ -821,7 +863,8 @@ class Shot:
         return a.world[i]
 
     def where(self, to, i: int) -> np.ndarray:
-        """The place something is at, at drawing i."""
+        """The place something is at, at drawing i, as the game counts: (right, up, BACK). `s.put`, `s.thing` and `s.mark` count (right, up, FORWARD): turn the sign of
+        the last number before you give it to them. To hang something on a body give them the pair itself: (act, "right-hand")."""
         if callable(to):
             return np.asarray(to(i), float)
         if isinstance(to[0], Act):
@@ -968,7 +1011,7 @@ class Fight:
         self.again = who.f_globals.get("__name__") == "__mp_main__"
         self.space: tuple | None = None
         self.side: int | None = None  # which side of the two the camera is on, for beats.py
-        self.middle, self.way, self.length = (0.0, 0.0), np.array([0.0, 1.0]), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
+        self.middle, self.way, self.length = (0.0, 0.0), (0.0, 1.0), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
         self.doors: list[dict] = []  # doors of the place that somebody can break out of
         self.gone: set[str] = set()  # tagged parts that are broken for good
         self.strung: list[dict] = []  # threads that hang in the place from a shot on, see `hang`
@@ -977,15 +1020,18 @@ class Fight:
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.blood = True  # wounds, blood and dark red cut faces; False for a game that must stay without them
+        for w in tuple(kit._AS_MADE):  # another fight in this process had it bigger
+            kit.resize(w, 1.0)
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.where: str | None = None  # the finished place it stands in, for the sound
         self.elements: dict = {}  # what the blows of a fighter are made of, for Flame FX: {"red": "fire"}
         self.flowing, self.joined = True, False  # what is missing between two shots is put there, see cuts.py
         self.done = False
 
-    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | None = None, wear: str | None = None, color: str | None = None, accent: str | None = None, **look) -> Fighter:
+    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | tuple | None = None, wear: str | None = None, color: str | None = None, accent: str | None = None, **look) -> Fighter:
         """`wear` = clothes by name (`flame motion blocks wear` lists them), with `color` and `accent` of your own; whatever else a look can say goes on top.
-        `element` = what their blows are made of when Flame FX draws them: fire, water, blood, lightning, ice, shadow, wind, light, poison, blossom."""
+        `element` = what their blows are made of when Flame FX draws them: fire, water, blood, lightning, ice, shadow, wind, light, poison, blossom.
+        In other colours: element=("fire", "crimson")."""
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", id) or id in ("root", "camera", *self.fighters):
             raise FlameError(f"A fighter cannot be called '{id}'.", "invalid-id", fix="One lowercase word, another for each: f.fighter(\"red\"). root and camera are taken.")
         _pick(STANCES, stance, "stance")
@@ -994,11 +1040,18 @@ class Fight:
         if wear:
             from .wear import dress
             put = dress(wear, color, accent)
+            taken = [x.look["hair"][1] for x in self.fighters.values() if x.look.get("hair")]
+            if put["hair"] and put["hair"][1] in taken and "hair" not in look:  # two with the same head cannot be told apart in a fast shot
+                put = dress(wear, color, accent, next((c for c in ("#E8E2D6", "#8A4B22", "#C79A3A", "#5A6478") if c not in taken), None))
             look = {**put, **look, "clothes": [*put["clothes"], *look.get("clothes", [])]}
         self.fighters[id] = Fighter(self, id, stance, weapon, look)
         if element:
             self.elements[id] = element
         return self.fighters[id]
+
+    def weapon_size(self, weapon: str, by: float) -> None:
+        """Makes a kind of weapon bigger or smaller for this whole fight: f.weapon_size("scythe", 1.4). Say it before the first shot; reach and distances follow."""
+        kit.resize(weapon, by)
 
     def box(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
         """A block of the set: its middle (right, up, forward), its size (right, up, forward), a colour. made="wood", "stone", "carpet", "metal"
@@ -1079,6 +1132,16 @@ class Fight:
         """The camera of a shot at a time as three plain things: where it is, what it looks at, its field of view."""
         c, fov = self.camera(s, min(t, s.seconds))
         return c.p.tolist(), (c.p - c.r[:, 2] * 10).tolist(), fov
+
+    @property
+    def way(self) -> np.ndarray:
+        """Along which line (right, forward) a place wants its fight. Any two numbers will do."""
+        return self._way
+
+    @way.setter
+    def way(self, to) -> None:
+        d = np.array([float(x) for x in to])
+        self._way = d / (float(np.hypot(*d)) or 1.0)
 
     def camera(self, s: Shot, t: float) -> tuple[CF, float]:
         """The camera of a shot at a time, without any shake."""

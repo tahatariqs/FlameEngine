@@ -253,7 +253,7 @@ def shown(m: Move, show: int) -> dict:
 
 
 @block("fight", "struck so hard that it flies: thrown back through the air for some studs (back; for a wall as far as the wall is); land = feet, back, wall; turn over = whole turns in the air")
-def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, power=1.5, show=0):
+def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, power=1.5, show=0, begun=False):
     t, A = m.time(at), air
     m.let_go(t)
     end = t + A
@@ -285,6 +285,8 @@ def launched(m: Move, at, back=None, height=2.0, air=0.6, land="feet", turns=0, 
         flat = {"lean": -90, "bend": -3, "nod": -80, "y": -2.6, "l_raise": 10, "r_raise": 24, "l_out": 62, "r_out": 74, "l_elbow": 14, "r_elbow": 34}
         rows = [(t, "stop", shown(m, show)), (t + 0.045, "snap", dent | shown(m, show)), (t + 0.10, "flow", fold), (t + A * 0.5, "flow", {**fly, "lean": -60}), (end, "hit", {**flat, "nod": -20, "bend": 10}), (end + 0.12, "flow", {**flat, "y": -2.0, "bend": 16, "nod": -30, "l_raise": 40, "r_raise": 50}), (end + 0.28, "hit", flat), (end + 0.7, "stop", flat)]
         m.stays = True
+    if begun:  # the picture starts in the middle of it: thrown there since the last one
+        rows = [(t, "flow", {**fly, "y": height * 0.9}), *(q for q in rows if q[0] > t + 0.11)]
     m.act("launched", rows, back=0.4 if land == "feet" else None, moment=t + 0.05, start=max(0, t - 0.01))
     m.go(t + 0.07, A - 0.04, -back, ease="even")
     if land == "back":

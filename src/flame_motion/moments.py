@@ -24,8 +24,10 @@ from flame.motion import R15, forward
 from flame.xform import CF, euler_yxz, slerp_matrix, unit
 
 from . import split
+from .kit import BLUNT
 from .solid import AT, HALF, JOINTS
 
+HEARD = set("hit slap press blocked clash wall slam breach step land stomp fall slide scrape stab stuck clatter clinch hook catch throw strain unfold burn ignite sever ashes split wound engine skid crash steam charge cut launch fly string snap fuse blast stroke impact swing".split())  # what Flame Audio knows by name
 ENDS = {"right-hand": "RightWrist", "left-hand": "LeftWrist", "right-foot": "RightAnkle", "left-foot": "LeftAnkle"}
 FAST = {"hand": 21.0, "foot": 23.0, "blade": 30.0}  # studs a second past the body from which on a swing leaves a trace
 MET = {"hit", "slap", "blocked", "clinch", "hook", "catch", "throw", "press"}
@@ -73,23 +75,46 @@ class _Set:
                 best = (float(top[k]), self.color[k])
         return best
 
-    def wall(self, p, way=None):
-        """The nearest upright surface: (place on it, straight out of it, how far, colour)."""
+    def wall(self, p, way=None, high: float = 0.0):
+        """The nearest upright surface: (place on it, straight out of it, how far, colour, how much of it there is from that place to its nearest edge).
+        way = where somebody flies: only a side that stands against the flight counts, never the narrow side of a house that happens to be near.
+        high = how much room is wanted round the place: it moves in from the edge as far as the surface allows, so that no crater hangs in the air."""
         if not len(self.C):
             return None
         q = np.einsum("wji,wj->wi", self.R, p - self.C)
-        d = np.abs(q) - self.H
-        ax = d.argmax(1)
-        n = self.R[np.arange(len(ax)), :, ax] * np.sign(q[np.arange(len(ax)), ax])[:, None]
-        far = np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0)
-        ok = (np.abs(n[:, 1]) < 0.5) & (self.H[:, 1] > 0.9)
-        if way is not None:
-            ok &= n @ np.asarray(way, float) < 0.2
-        if not ok.any():
+        best, D = None, np.abs(q) - self.H
+        away = np.linalg.norm(np.maximum(D, 0), axis=1) + np.minimum(D.max(1), 0) + np.where(self.H[:, 1] > 0.9, 0, 1e9)
+        for k in np.argsort(away)[:16]:
+            if away[k] > 1e8:
+                break
+            R, h, d, far = self.R[k], self.H[k], D[k], float(away[k])
+            for ax in ((0, 1, 2) if way is not None else (int(d.argmax()),)):
+                sign = float(np.sign(q[k][ax]) or 1.0) if way is None else -float(np.sign(R[:, ax] @ way) or 1.0)
+                n = R[:, ax] * sign
+                if abs(n[1]) > 0.5 or way is not None and n @ way > -0.5 * np.linalg.norm(way):
+                    continue
+                size = np.delete(h, ax)
+                # a flight ends on something as big as a body; a door frame or a post in front of the wall does not take it
+                worst = far if way is None else far + abs(q[k][ax] * sign - h[ax]) + min(1.5, max(0.0, high - float(size.min())))
+                if best is None or worst < best[0]:
+                    best = worst, k, ax, sign, n, far
+        if best is None:
             return None
-        k = int(np.where(ok, far, 1e9).argmin())
-        on = self.C[k] + self.R[k] @ np.clip(q[k], -self.H[k], self.H[k])
-        return on, n[k], float(far[k]), self.color[k]
+        _, k, ax, sign, n, far = best
+        on = np.clip(q[k], -self.H[k], self.H[k])
+        on[ax] = sign * self.H[k][ax]
+        for i in range(3):
+            if i != ax and high:
+                room = max(0.0, self.H[k][i] - high)
+                on[i] = np.clip(on[i], -room, room)
+        edge = min(float(self.H[k][i] - abs(on[i])) for i in range(3) if i != ax)
+        at = self.C[k] + self.R[k] @ on
+        if high:  # a door leaf or a poster on the wall is part of it: the hole goes through it and is not hidden behind it
+            out = (self.C - at) @ n + np.abs(np.einsum("wji,j->wi", self.R, n) * self.H).sum(1)
+            beside = np.maximum(np.abs(np.einsum("wji,wj->wi", self.R, at - self.C)) - self.H, 0).max(1)
+            on_it = (out > 0) & (out <= 0.5) & (beside < 1.5)
+            at = at + n * (float(out[on_it].max()) if on_it.any() else 0.0)
+        return at, n, far, self.color[k], edge
 
 
 def _nearest(P: dict, p) -> tuple[np.ndarray, float, np.ndarray]:
@@ -186,6 +211,9 @@ def _wound_up(shot, a, swings: list[dict]) -> None:
                 q["wind"] = True
         if what != "blade":
             continue
+        for q in own:  # drawn back, or only carried round, right beside somebody: an arc there looks like a blow that does nothing
+            if not any(q is r for r in real) and any(o is not a and not o.absent(q["t"]) and min(np.linalg.norm(shot.frames(o, shot.drawing(q["t"]))["Waist"].p - np.array(k[2])) for k in q["path"]) < 7 for o in shot.acts.values()):
+                q["wind"] = True
         for r, t in zip(real, when):  # a swift hand draws back and strikes in one go: only what turns the way of the blow belongs to it
             if r is None or len(r["path"]) < 6:
                 continue
@@ -303,7 +331,7 @@ def _met(shot, h: dict, S: _Set) -> dict:
     t = h["t"]
     i = shot.drawing(t)
     P = shot.frames(a, i)
-    out = {**{k: v for k, v in h.items() if k not in ("id", "way")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "blow": h.get("way")}
+    out = {"power": 1.0, **{k: v for k, v in h.items() if k not in ("id", "way")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "blow": h.get("way")}
     was = max(0, i - 1)
     kind = out["kind"]
     if kind == "clash" and b:
@@ -329,6 +357,10 @@ def _met(shot, h: dict, S: _Set) -> dict:
         if far > 1.0 and way in ("cut", "thrust") and h.get("spot"):  # the point is past them already, or the cut opens late: it is where it was told to be
             on = shot.where((b, h["spot"]), d)
             n = unit((P["Waist"].p - Q["Waist"].p) * [1, 0, 1])
+        elif kind == "hit" and what != "blade" and h.get("spot"):  # an arm that flies past the fist is not what was struck
+            q = np.asarray(shot.where((b, h["spot"]), d), float)
+            if np.linalg.norm(q - tip) < 2.6 and np.linalg.norm(q - on) > 0.7:
+                on, n = q + unit(tip - q) * 0.45, unit((P["Waist"].p - Q["Waist"].p) * [1, 0, 1])
         e = _tip(a, shot.frames(a, max(0, d - 1)), what, shot.ts[max(0, d - 1)])[1]
         v = tip - e
         way = Q["Waist"].p - P["Waist"].p
@@ -340,11 +372,11 @@ def _met(shot, h: dict, S: _Set) -> dict:
     if kind in SET:
         q = _tip(a, P, "blade", t) if kind != "wall" else None
         p = q[1] if q else body
-        w, (g, c) = S.wall(p, v if kind == "wall" and np.linalg.norm(v) > 1 else None), S.floor(p)
+        w, (g, c) = S.wall(p, v if kind == "wall" and np.linalg.norm(v) > 1 else None, 3.4 if kind == "wall" else 0.0), S.floor(p)
         if kind == "wall" and w:
-            return {**out, "at": _v(w[0]), "normal": _v(w[1]), "way": _v(-w[1]), "surface": w[3], "speed": round(float(np.linalg.norm(v)), 1), "with": "body", "floor": round(S.floor(w[0] + w[1])[0], 3)}
+            return {**out, "at": _v(w[0]), "normal": _v(w[1]), "way": _v(-w[1]), "surface": w[3], "room": round(w[4], 2), "speed": round(float(np.linalg.norm(v)), 1), "with": "body", "floor": round(S.floor(w[0] + w[1])[0], 3)}
         if w and w[2] < p[1] - g:
-            return {**out, "at": _v(w[0]), "normal": _v(w[1]), "way": _v(-w[1]), "surface": w[3], "with": "blade", "speed": 0.0, "floor": round(g, 3)}
+            return {**out, "at": _v(w[0]), "normal": _v(w[1]), "way": _v(-w[1]), "surface": w[3], "room": round(w[4], 2), "with": "blade", "speed": 0.0, "floor": round(g, 3)}
         return {**out, "at": _v((p[0], g, p[2])), "normal": [0, 1, 0], "way": [0, -1, 0], "surface": c, "with": "blade", "speed": 0.0}
     g, c = S.floor(body)
     if kind in ("land", "fall", "stomp"):
@@ -408,7 +440,7 @@ def _marks(s) -> list[dict]:
         if m["kind"] not in LASTS or m["kind"] == "blast" and m["at"][1] - m.get("floor", 0.0) > 3.5:
             continue
         up = abs(m["normal"][1]) > 0.5 or m["kind"] == "blast"
-        out.append({"kind": "scar", "was": m["kind"], "t": 0.0, "at": [m["at"][0], m.get("floor", m["at"][1]) if m["kind"] == "blast" else m["at"][1], m["at"][2]], "normal": [0.0, 1.0, 0.0] if up else m["normal"], "way": [-x for x in m["normal"]], "power": m["power"], "speed": 0.0,
+        out.append({"kind": "scar", "was": m["kind"], "t": 0.0, "at": [m["at"][0], m.get("floor", m["at"][1]) if m["kind"] == "blast" else m["at"][1], m["at"][2]], "normal": [0.0, 1.0, 0.0] if up else m["normal"], "way": [-x for x in m["normal"]], "power": m["power"], **({"room": m["room"]} if "room" in m else {}), "speed": 0.0,
                     "surface": m.get("surface"), "floor": m.get("floor", m["at"][1]), "struck": m["t"], **({"made": m["made"]} if m.get("made") else {}), **({"burnt": True} if m["kind"] == "blast" else {})})
     if kept is not None:
         try:
@@ -455,6 +487,10 @@ def lead(shot, back: float = AFTER) -> tuple[float, list[dict]]:
     for s, ago in rows:
         for m in moments(s):
             t = m["t"] - ago + since
+            if t < 0 and m["kind"] == "skid" and m.get("path") and m.get("until", 0.0) - ago + since > 0.2:  # smoke that has been made for longer than that: its last part is still there
+                first = ago - since
+                m = {**m, "t": first, "path": [q for q in m["path"] if q[0] >= first]}
+                t = 0.0 if len(m["path"]) > 1 else t
             if m["kind"] in OVER or t < 0 or any(clears(z, m) for z in f.shots[f.shots.index(s) + 1:f.shots.index(shot) + 1]):
                 continue
             out.append(_later(m, since - ago))
@@ -518,7 +554,7 @@ def moments(shot) -> list[dict]:
         out.append({"kind": "engine", "id": q["id"], "t": 0.0, "until": round(shot.seconds if q["crash"] is None else q["crash"], 3), "speed": max(v for _, v in q["speed"]) * 110, "power": 1.0, "at": _v((q["at"][0], 1.0, -q["at"][1])), "way": [0, 1, 0], "normal": [0, 1, 0], "revs": q["speed"]})
     said = [(m["t"], m.get("who")) for m in out if m["kind"] in ("land", "fall", "stomp", "wall")]
     for a in shot.acts.values():
-        sw = _swings(shot, a)
+        sw = [] if shot.link else _swings(shot, a)  # on the way from one shot to the next a blade is only carried: no arc of fire through empty air
         for h in shot.hits:  # the swing that a blow is: of all limbs the fastest one just before it
             if h.get("who") == a.who.id and h.get("way") and not h["id"].startswith("step"):
                 near = [q for q in sw if q["t"] - 0.02 <= h["t"] and q["until"] >= h["t"] - 0.1 and (q["with"] != "blade" or h["way"] in BLADED) and (h["way"] not in KICKS or "foot" in q["with"]) and (h["way"] in KICKS or "foot" not in q["with"])]
@@ -540,7 +576,7 @@ def moments(shot) -> list[dict]:
         for t, T, what, power in a.burns:
             end = min(shot.seconds, t + T) if T else shot.seconds
             for m in out:
-                if m.get("who") == a.who.id and m.get("with") == what and m["kind"] != "slide" and m.get("until", m["t"]) > t and m["t"] < end:
+                if m.get("who") == a.who.id and m.get("with") == what and m["kind"] != "slide" and m.get("until", m["t"]) > t and m["t"] < end and min(end, m.get("until", m["t"])) - max(t, m["t"]) >= 0.5 * (m.get("until", m["t"]) - m["t"]):  # and a fire that goes out as the swing begins leaves none in the air
                     m["burning"] = power
             out += _burns(shot, a, what, t, end, power)
     for a in shot.acts.values():
@@ -564,13 +600,19 @@ def moments(shot) -> list[dict]:
             continue
         last[m["who"]] = m
     for m in out:
-        if shot.fight.blood and (m["kind"] == "split" or m["kind"] == "hit" and m.get("on") in shot.fight.fighters and m.get("blow") in ("cut", "thrust")):
+        if shot.fight.blood and (m["kind"] == "split" or m["kind"] == "hit" and m.get("on") in shot.fight.fighters and m.get("blow") in ("cut", "thrust") and not _blunt(shot, m)):
             m["blood"] = True
             if m["kind"] == "hit":
                 _opened(shot, m, S)
         if getattr(m.get("surface"), "made", None):
             m["made"] = m["surface"].made
     return sorted(out, key=lambda m: (m["t"], m["kind"]))
+
+
+def _blunt(shot, m: dict) -> bool:
+    """The end of a pole breaks ribs and opens nothing."""
+    a = shot.acts.get(m.get("who"))
+    return a is not None and (a.weapon or a.who.last.weapon) in BLUNT
 
 
 def _opened(shot, m: dict, S: _Set) -> None:
@@ -621,11 +663,14 @@ def _placed(shot, h: dict, S: _Set) -> dict:
         h = {**h, "body": [_v(f.p) for j, f in body.items() if j != "Root"]}
     if h["id"].startswith("blast") and "behind" not in h:
         h = {**h, "behind": _in_front(shot, p, h["t"], 14 * h.get("power", 1.0))}
-    return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
+    kind = h["id"].rstrip("0123456789").rstrip("-")
+    if "power" not in h and "sound" not in h and kind not in HEARD:  # a mark with a name of their own and no force: something to hang an effect on, not a blow
+        h = {**h, "sound": False}
+    return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": kind, "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 
-def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> bool:
-    """Whether a thread passes right in front of the camera, or the camera through the thread, while it is there."""
+def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> float | None:
+    """When a thread passes right in front of the camera, or the camera through the thread, while it is there."""
     for t in np.arange(start, stop, 1 / 24):
         c, _ = shot.fight.camera(shot, float(t))
         a, b = ends(float(t))
@@ -633,8 +678,8 @@ def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> bo
         x = float(np.clip((c.p - a) @ d / max(float(d @ d), 1e-9), 0, 1))
         way = a + d * x - c.p
         if np.linalg.norm(way) < near and way @ -c.r[:, 2] > -1.0:
-            return True
-    return False
+            return float(t)
+    return None
 
 
 def _lines(shot) -> list[dict]:
@@ -644,8 +689,12 @@ def _lines(shot) -> list[dict]:
         ends = lambda t: (np.asarray(shot.where(q["a"], shot.drawing(t)), float), np.asarray(shot.where(q["b"], shot.drawing(t)), float))
         base = {"with": "line", "color": q["color"], "normal": [0, 1, 0]}
         start, stop = max(0.0, q["at"]), min(shot.seconds, q["until"], 1e9 if q["cut"] is None else q["cut"] + 0.6, 1e9 if q["fire"] is None else q["fire"] + q["burns"])
-        if stop - start > 0.02 and _in_the_lens(shot, ends, start, stop):
-            continue  # as thick as a tree trunk from there, and all it does is hide what happens
+        late = _in_the_lens(shot, ends, start, stop) if stop - start > 0.02 else None
+        if late is not None:  # as thick as a tree trunk from there, and all it does is hide what happens
+            if late - start < 0.35 or q["cut"] is not None:
+                continue
+            burning = q["fire"] is not None and q["fire"] < late - 0.1
+            q, stop = {**q, "until": late} | ({} if burning else {"cut": round(late - 0.32, 3), "fire": None}), late  # it was seen before that: it snaps, and is not just gone
         if stop - start > 0.02:
             ts = sorted({start, stop, *(float(t) for t in shot.ts if start < t < stop)})
             path = [(round(t, 4), *map(_v, ends(t))) for t in ts]

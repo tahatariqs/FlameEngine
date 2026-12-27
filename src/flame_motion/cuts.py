@@ -17,7 +17,7 @@ import numpy as np
 from flame.motion import forward
 from flame.xform import CF, look_at, slerp_matrix
 
-HEAVY = {"slam": 0.0, "wall": 0.0, "blast": 0.0, "breach": 0.0, "stab": 1.5, "stomp": 1.5, "land": 1.5, "fall": 1.0}  # what has to be seen for a moment after it: kind, and from which power on
+HEAVY = {"slam": 0.0, "wall": 0.0, "blast": 0.0, "stab": 1.5, "stomp": 1.5, "land": 1.5, "fall": 1.0}  # what has to be seen for a moment after it: kind, and from which power on
 SEEN = 0.8  # seconds that takes
 FAR = 15.0  # studs: whoever is further away than that after a cut was not on screen for longer than a leap
 
@@ -118,13 +118,30 @@ def _put(f, n: int, who: dict, hold: float, go: dict) -> None:
     s.days = [(0.0, a.sun(1e9)), (T, z.sun(0.0))] if a.sun(1e9) != 1 or z.days else []
     same = {id(o): s.acts.get(o.who.id) for o in (*a.acts.values(), *z.acts.values())}
     here = lambda e: (same[id(e[0])], *e[1:]) if isinstance(e, tuple) and id(e[0]) in same else e
-    for q in a.lines:  # what hung there goes on hanging, and what somebody holds stays in the hand if the next shot has some of it too
-        if q["until"] >= a.seconds and q["cut"] is None and q["fire"] is None and (q.get("strung") or any(x["at"] < 0.1 for x in z.lines if not x.get("strung"))):
-            s.lines.append({**q, "a": here(q["a"]), "b": here(q["b"]), "at": 0.0, "until": 1e9, "drawn": 0.0})
+    _threads(s, a, z, here)
     t = 0.0
     for q in f.shots:
         q.start = round(t, 6)
         t += q.length
+
+
+def _threads(s, a, z, here) -> None:
+    """What is strung or held taut across the cut. Nothing of it is there in one picture and gone in the next: what both shots have goes on hanging, what only
+    the first one has snaps before our eyes, and what only the next one has shoots out just before it."""
+    ends = lambda q: frozenset((e[0].who.id, e[1]) if isinstance(e, tuple) and hasattr(e[0], "who") else tuple(round(float(v)) for v in e) if isinstance(e, (tuple, list)) else id(e) for e in (q["a"], q["b"]))
+    old = [q for q in a.lines if q["until"] >= a.seconds and q["cut"] is None and q["fire"] is None]
+    new = [q for q in z.lines if q["at"] < 0.1]
+    both, held = {ends(q) for q in old} & {ends(q) for q in new}, any(not q.get("strung") for q in new)
+    for n, q in enumerate(old):
+        stays = q.get("strung") or ends(q) in both
+        at = None if stays else round((s.seconds - 0.14 if held else s.hold + 0.05) + 0.02 * (n % 3), 3)
+        s.lines.append({**q, "a": here(q["a"]), "b": here(q["b"]), "at": 0.0, "until": 1e9, "drawn": 0.0, "cut": at})
+    if s.seconds < 0.3:
+        return
+    for n, q in enumerate(q for q in new if not q.get("strung") and ends(q) not in both):
+        who = [here(e)[0] for e in (q["a"], q["b"]) if isinstance(e, tuple) and hasattr(e[0], "who")]
+        if all(w is not None and not w.absent(s.seconds - 0.02) for w in who):
+            s.lines.append({**q, "a": here(q["a"]), "b": here(q["b"]), "at": round(max(s.hold, s.seconds - 0.32) + 0.02 * (n % 4), 3), "until": 1e9, "drawn": 0.2, "cut": None, "fire": None})
 
 
 def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
@@ -141,11 +158,13 @@ def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
             a.hide(0.0)
         if new is not None:
             new.before = a
+            if still is new:  # in between they stand as the next shot finds them, so nothing has to go over into it
+                new.carry = 0.0
         return
     x.last = old
     p = old.ground(old.shot.seconds).p
     a = s.put(x, (float(p[0]), float(-p[2]), float(p[1])), old.faces(old.shot.seconds), stance=new._stance_at(0.0))
-    a.between, a.carry, new.before = (old, new), 0.0, a
+    a.between, a.carry, new.before, new.carry = (old, new), 0.0, a, 0.0  # it ends in the very pose the next shot starts with
     if old.held(old.shot.seconds)[0] != a.weapon:
         a.wield(old.held(old.shot.seconds)[0], -0.5)
     for t, w in new.moods[:1]:
@@ -154,7 +173,7 @@ def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
     fire = {q[2]: q[3] for q in old.burns if q[1] is None or q[0] + q[1] >= old.shot.seconds - 0.05}
     a.burns = [(0.0, None, what, (fire[what] + power) / 2) for t, _, what, power in new.burns if t < 0.05 and what in fire]
     on = {b[2] for b in a.burns}
-    a.burns += [(0.0, min(0.12, 0.25 * T), what, 0.6 * power) for what, power in fire.items() if what not in on]  # what is not alight any more burns down before their eyes: a cut never puts it out
+    a.burns += [(0.0, min(0.34, 0.6 * T), what, 0.8 * power) for what, power in fire.items() if what not in on]  # what is not alight any more burns down before their eyes: a cut never puts it out
     if go is None:
         end = new.ground(0.0).p
         if j["far"] > 0.05:
@@ -216,6 +235,8 @@ def fit(a) -> None:
     for i, t in enumerate(ts):
         P, r = a.rows[i], a.roots[i]
         k = _smooth((t - hold) / out)
+        if k < 0.16:  # while the blow is still being seen nobody turns to stone: they give a little, on the way to what comes next
+            k = max(k, 0.16 * _smooth(t / max(0.12, hold)))
         if kneel and k < 1:
             P = _mid(kneel, P, _smooth(2 * k - 1)) if k > 0.5 else _mid(A[0], kneel, _smooth(2 * k))
         elif k < 1:
@@ -285,20 +306,27 @@ def film(s) -> None:
     if hold > 0.02:
         put(0.0, c0.p, aim0, v0, q0, "smooth")
     n = max(2, round(L * 12))
-    way = []
-    for k in range(n + 1):
-        x = _smooth(k / n)
-        m = mid(s.drawing(hold + L * k / n))
-        y, r = y0 + (y1 - y0) * x, max(r0 + (r1 - r0) * x, min(r0, r1, 5.0))
-        eye = np.array([m[0] + r * math.sin(y), 0.0, m[2] + r * math.cos(y)])
-        eye[1] = max(0.45, c0.p[1] + (c1.p[1] - c0.p[1]) * x)
-        way.append((hold + L * k / n, eye, m + (aim0 - m0) * (1 - x) + (aim1 - m1) * x, v0 + (v1 - v0) * x, q0 + (q1 - q0) * x))
-    if abs(y1 - y0) / max(0.05, L) > math.radians(230) or not _stays(s, way):
+
+    def path(bow: float) -> list[tuple]:
+        """The way from one place to the other; `bow` = how much further out it swings in the middle of it."""
+        way = []
+        for k in range(n + 1):
+            x = _smooth(k / n)
+            m = mid(s.drawing(hold + L * k / n))
+            y, r = y0 + (y1 - y0) * x, max(r0 + (r1 - r0) * x, min(r0, r1, 5.0)) + bow * math.sin(math.pi * k / n)
+            eye = np.array([m[0] + r * math.sin(y), 0.0, m[2] + r * math.cos(y)])
+            eye[1] = max(0.45, c0.p[1] + (c1.p[1] - c0.p[1]) * x)
+            way.append((hold + L * k / n, eye, m + (aim0 - m0) * (1 - x) + (aim1 - m1) * x, v0 + (v1 - v0) * x, q0 + (q1 - q0) * x))
+        return way
+    ways = [path(b) for b in (0.0, 2.0, 4.0, 6.5)]
+    way = next((w for w in ways if _stays(s, w) and _clear(s, w) and _apart(s, w)), None)  # as near as it can without a back that fills the picture or a head over its edge
+    if way is None or abs(y1 - y0) / max(0.05, L) > math.radians(230):
         movers = [s.acts[w] for w in s.movers if w in s.acts] or who
         spot = lambda i: np.mean([s.frames(x, i)["Waist"].p for x in movers], 0)
         ts = [hold + L * k / 8 for k in range(9)]
         late = lambda t: (c1.p + (mid(s.drawing(t)) - m1) * 0.55, aim1 + (mid(s.drawing(t)) - m1) * 0.8)
-        from_ = next((t for t in ts[:5] if _sees(s, t, *late(t), v1, movers)), None)  # as soon as nobody stands in front of it any more
+        free = lambda t: _clear(s, [None, *((x, *late(x), v1, q1) for x in ts if x >= t), None])
+        from_ = next((t for t in ts[:5] if _sees(s, t, *late(t), v1, movers) and free(t)), None)  # as soon as nobody stands in front of it any more
         until = T if from_ is None else max(hold, from_)
         p0 = spot(0)
         for t in [t for t in ts if t < until - 1e-6] + ([T] if from_ is None else []):  # it stays with whoever gets up or runs
@@ -326,6 +354,35 @@ def _sees(s, t: float, eye, at, fov: float, who: list) -> bool:
         return False
     q = [c.inverse().at(s.frames(a, i)["Waist"].p + [0, 0.6, 0]) for a in who if not a.absent(t)]
     return any(-z > 0.5 and abs(x) < -z * k * 16 / 9 * 0.95 and abs(y) < -z * k * 1.05 for x, y, z in q)
+
+
+def _clear(s, way: list) -> bool:
+    """Whether everybody a camera shows on its way keeps the head in the picture, and no back or sleeve fills it."""
+    for t, eye, at, fov, _ in way[1:-1]:
+        i, c, k = s.drawing(min(t, s.seconds - 1e-3)), look_at(eye, at), math.tan(math.radians(fov) / 2)
+        for a in s.acts.values():
+            if a.absent(t):
+                continue
+            P = s.frames(a, i)
+            x, y, z = c.inverse().at(P["Waist"].p + [0, 0.4, 0])
+            if z > -0.3 or abs(x) > -z * k * 16 / 9:
+                continue
+            if 4.4 / (-z * 2 * k) > 1.05 and abs(x) < -z * k * 0.9:
+                return False
+            x, y, z = c.inverse().at(P["Neck"].p + [0, 0.6, 0])
+            if z > -0.3 or abs(y) > -z * k * 1.02:
+                return False
+    return True
+
+
+def _apart(s, way: list) -> bool:
+    """Whether nobody goes past right before somebody else on the way: two pictures in which the one is only a back and the other is gone are a hole in the fight."""
+    hid = 0
+    for t, eye, at, fov, _ in way:
+        i, c = s.drawing(min(t, s.seconds - 1e-3)), look_at(eye, at)
+        seen = [c.inverse().at(s.frames(a, i)["Waist"].p + [0, 0.5, 0]) for a in s.acts.values() if not a.absent(t)]
+        hid += any(p[2] < -0.3 and q[2] < p[2] - 2.5 and abs(p[0] / -p[2] - q[0] / -q[2]) < 1.25 / -p[2] for p in seen for q in seen)
+    return hid < 2
 
 
 def _stays(s, way: list) -> bool:
@@ -409,4 +466,30 @@ def jerks(s) -> list[tuple]:
             many = next((i for i in back if sum(1 for k in back if 0 <= ts[k] - ts[i] <= 0.4) >= 3), None)
             if many is not None:
                 out.append((round(float(ts[many]), 2), a.who.id, "twitch", j))
+    return out + _still(s)
+
+
+STILL, WAIT = 0.9, 1.0  # studs a second under which nobody seems to move, and how long that may last
+
+
+def _still(s) -> list[tuple]:
+    """A photograph in the middle of a film: everybody in the shot stands like a statue for a second."""
+    from .fight import blade
+    ts, dt = s.ts, np.diff(s.ts)
+    v = np.zeros(len(dt))
+    seen = np.zeros(len(dt), bool)
+    for a in s.acts.values():
+        P = [s.frames(a, i) for i in range(len(ts))]
+        X = np.array([[p[j].p for j in ("Root", "Neck", "LeftWrist", "RightWrist", "LeftAnkle", "RightAnkle")] + ([blade(a, p).p + blade(a, p).r[:, 2] * -2] if a.held(ts[i])[0] else [p["Root"].p]) for i, p in enumerate(P)])
+        here = ~np.array([a.absent(t) for t in ts[1:]])
+        seen |= here
+        v = np.where(here, np.maximum(v, np.linalg.norm(np.diff(X, axis=0), axis=2).max(1) / dt), v)
+    out, i = [], 0
+    while i < len(dt):
+        j = i
+        while j < len(dt) and seen[j] and v[j] < STILL:
+            j += 1
+        if ts[j] - ts[i] >= WAIT:
+            out.append((round(float(ts[i]), 2), "everybody", "frozen", f"{ts[j] - ts[i]:.1f}"))
+        i = max(j, i + 1)
     return out

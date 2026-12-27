@@ -10,6 +10,8 @@ import importlib.util
 import math
 import os
 import re
+import sys
+import time
 from xml.sax.saxutils import escape
 
 import numpy as np
@@ -21,7 +23,7 @@ from flame.xform import CF, euler_of, euler_yxz, look_at
 from . import cuts, kept, solid, split
 from .camera import blind, buried
 from .fight import SPOTS, Act, Fight, Shot
-from .kit import WEAPONS
+from .kit import WEAPONS, hook_blocks
 from .look import GRIP, thing_shapes
 from .moments import TIMES, clears
 
@@ -164,7 +166,7 @@ def _thing(q: dict) -> dict:
     f = CF((p[0], p[1], -p[2]), euler_yxz(r))
     for shape, size, at, color, turn, made, glow in q.get("parts", []):
         boxes.append({"size": r3(size), "at": [round(at[0], 3), round(at[1], 3), round(-at[2], 3)], "turn": r2(turn), "color": color, "glow": glow, "shape": shape, "made": made})
-    for c, (v, *_), col, glow, *_ in thing_shapes({**q, "parts": None}, K[0][0]):
+    for c, (v, *_), col, glow, *_ in thing_shapes({**q, "parts": None, "in_blocks": True}, K[0][0]):
         lo, hi = np.min(v, 0), np.max(v, 0)
         at = f.inverse() * c
         size = np.linalg.norm(at.r, axis=0) * (hi - lo)
@@ -190,14 +192,18 @@ def _work(script: str, k: int) -> dict:
 def pieces(f: Fight, script: str) -> list[dict]:
     """Every shot, each worked out by itself on its own core."""
     import multiprocessing
-    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures import ProcessPoolExecutor, as_completed
     order = sorted(range(len(f.shots)), key=lambda k: -f.shots[k].length)
     for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):  # one core each: many small matrices are slower on several
         os.environ.setdefault(v, "1")
-    with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2)), mp_context=multiprocessing.get_context("spawn")) as pool:
+    with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2)), mp_context=multiprocessing.get_context("spawn"), initializer=kept.go_with_it) as pool:
         kept.ready(pool, script, f, order)
-        jobs = {k: pool.submit(_work, script, k) for k in order}
-        return [jobs[k].result() for k in range(len(f.shots))]
+        jobs, n, told = {k: pool.submit(_work, script, k) for k in order}, len(order), time.monotonic()
+        for i, _ in enumerate(as_completed(jobs.values()), 1):  # a long fight takes minutes here, and silence looks like a program that hangs
+            if n > 3 and (i in (1, n) or time.monotonic() - told > 12):
+                told = time.monotonic()
+                print(f"  finding every blow, step and fall: {i} of {n} shots", file=sys.stderr, flush=True)
+        return [jobs[k].result() for k in range(n)]
 
 
 # --- the whole fight -----------------------------------------------------------------------------------------------------------
@@ -285,7 +291,7 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
             rows = _late(rows)
             out += [r for j, r in enumerate(rows) if j in (0, len(rows) - 1) or not rows[j - 1][1] == r[1] == rows[j + 1][1]]
         if p["shakes"]:
-            shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.length - 0.002)] + [[round(s.start + s.length - 0.001, 4), 0, "constant"]]
+            shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.length - 0.002, lambda t, C=p["camera"]: float(np.interp(t, [k[0] for k in C], [k[1][1] for k in C])))] + [[round(s.start + s.length - 0.001, 4), 0, "constant"]]
     add("camera", "camera", 0, T, binding="root", modes=["cinematic"], collide=False, position=cam[0], lookAt=cam[1], roll=cam[2], fov=cam[3], **({"shake": _late(shake)} if shake else {}))
     if fx:
         _props(f, P, d, add, n)
@@ -326,6 +332,9 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
                         k0 = ks[0][2]
                         more = {"size": [[round(t - a, 5), r3((size[0], size[1], size[2] * k)), "constant"] for t, _, k in ks], "move": [[round(t - a, 5), r3((0, 0, -along * k)), "constant"] for t, _, k in ks]} if grows else {"size": r3((size[0], size[1], size[2] * k0)), "offset": r3((0, 0, -along * k0))}
                         add("shape", f"{id}-weapon-{i + 1}-{at + 1}-{j + 1}", s.start + a, s.start + b, binding=f"{id}-grip", shape="Block", material="Metal" if j == 0 else "SmoothPlastic", color=color, castShadow=True, **more)
+                    for j, (size, off, turn, color) in enumerate(hook_blocks(rows[at][1])):
+                        k = ks[-1][2]
+                        add("shape", f"{id}-weapon-{i + 1}-{at + 1}-hook-{j + 1}", s.start + a, s.start + b, binding=f"{id}-grip", shape="Block", material="Metal", color=color, castShadow=j % 2 == 0, size=r3(size), offset=r3((off[0], off[1], off[2] * k)), rotation=r3(turn))
                 at = z
         for q in p["lines"] if not spun else ():
             _thread(s, q, point, add, n)
@@ -416,6 +425,9 @@ def set_model(f: Fight) -> str:
     return f'<roblox version="4"><Item class="Model" referent="S"><Properties><string name="Name">{escape(f.title)}</string><Ref name="PrimaryPart">P0</Ref></Properties>{"".join(out)}</Item></roblox>\n'
 
 
+IDLE = {"swing", "burn", "step", "slide", "land", "stroke", "string", "thread", "puff", "steam", "fly", "strain", "charge", "engine", "scrape", "whoosh"}  # what is no answer to a blade
+
+
 def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
     """What does not fit together, shot by shot. In a shot out of a finished piece only what is big enough to be seen is said: its hands reach half
     way on purpose and its blades graze, and a dozen such remarks would hide the one that matters."""
@@ -436,7 +448,9 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         for a, b, deep, at in p["through"]:
             say("goes-through", f"At {at:g} s {_limb(a)} is {deep:g} studs deep in {_limb(b)}.", "Give it another way (another block, hand or side), or more room between them.", big=deep > 0.6)
         for at, who, code, what in p.get("jerks", ()):
-            if code == "twitch":
+            if code == "frozen":
+                say(code, f"From {at:g} s on nobody moves for {what} s: that looks like a photograph.", "Give the hold something to do: a slow step, a head that turns, a hand that closes, act.steps(...), act.tremble(...), or make the shot shorter.", big=True)
+            elif code == "twitch":
                 say(code, f"{who}: the {_limb(what).strip()} flickers there and back from {at:g} s on.", "Two blocks pull at it: end one before the other begins, or give s.on = 24 to a fast stretch.", big=True)
             else:
                 say(code, f"{who}: the whole body jumps at {at:g} s, {what}.", "Give the way there more time, or a leap (act.go with a height) that is seen.", big=True)
@@ -446,6 +460,12 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         if p["buried"]:
             say("camera-inside", f"From {p['buried'][0][0]:g} to {p['buried'][-1][0]:g} s the camera is inside a part of the set: {p['buried'][0][1]}. The picture is dark there.",
                 'Give that part a tag, f.box(..., tag="rock"), and it is left out when it is in the way, or move the camera: s.film(..., high=...) or another angle.', "error")
+        for m in p.get("found", ()):
+            if m["kind"] != "swing" or m.get("with") != "blade" or not m.get("burning") or m["power"] < 1.0:
+                continue
+            near = lambda t: m["t"] - 0.12 <= t <= m["until"] + 0.15
+            if not any(near(q["t"]) and q["kind"] not in IDLE or isinstance(q.get("cut"), float) and near(q["cut"]) for q in p["found"]):
+                say("cuts-nothing", f"{m['who']} swings a burning blade at {m['t']:.2f} s and it meets nothing.", "Let it hit, be blocked or dodged (s.cut), or hang something in its way: s.strung(A, at). A swing for show is fine once, not in a fight.", big=True, severity="info" if s.piece else "warning")
         if p["blind"]:
             say("not-seen", "The camera does not see " + ", ".join(f"{_limb(what)} at {at:g} s" for at, what in p["blind"]) + ", where something is touched.", "Another angle= or high= in s.film, or another side, if it matters.", "info")
     if small:

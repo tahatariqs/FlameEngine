@@ -10,7 +10,7 @@ from flame.xform import unit
 
 from .body import Spot
 from .fight import Act, Shot
-from .kit import SPINE, STANCES, WEAPONS, _pick, arm, other
+from .kit import SPINE, STANCES, WEAPONS, _pick, arm, edge, other
 
 PAIRS: dict[str, tuple] = {}
 
@@ -102,7 +102,7 @@ def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="righ
         s.mark("blocked", t, who=a.who.id, on=b.who.id, power=power, way=way)
     elif answer == "duck":
         b.dodge(t, "duck")
-        if spot in ("chin", "face", "top", "left-cheek", "right-cheek"):  # it goes through the place where the head has just been
+        if spot in ("chin", "face", "top", "left-cheek", "right-cheek") or way == "spin":  # it goes through the place where the head has just been
             head = b.ground(t).at((0, 4.1 if "foot" in limb else 4.55, -0.1))
             a.touch(limb, t, (float(head[0]), float(head[1]), float(-head[2])), hold=0.03, ease_in=0.09, ease_out=0.16, assist=0.4)
         s.mark("whoosh", t, who=a.who.id, power=power, way=way)
@@ -163,8 +163,8 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
         a.slash(t, way, power=power, step=False, charge=charge, high={"duck": 0.8, "hop": -1.5}.get(answer, 0.0) if way in ("across", "back") else 0.0)
     if answer == "take":
         spot = spot or {"over": "head", "up": "chin"}.get(way, "chest")
-        far = tip * (0.96 if way == "stab" else 0.8)
-        a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * far, hold=0.10, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True, aim=(b, spot) if way == "stab" else None)
+        lands = edge(a.weapon) if way != "stab" else np.array([0.0, 0.0, -0.96 * tip])
+        a.touch("right", t, lambda i: s.where((b, spot), i) - blade(a, s.frames(a, i)).r @ lands, hold=0.10, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True, aim=(b, spot) if way == "stab" else None)
         b.hurt(t, "head" if spot in ("head", "chin", "face") else "body", power, {"across": "left", "back": "right"}.get(way, "front"), show=_open_up(b, t))
         s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way="thrust" if way == "stab" else "cut")
     else:
@@ -238,11 +238,11 @@ def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, sway=0.35) -
         who.foot("right", max(0.0, t - 0.1), 0.18, _floor(0.75, -0.95, -34))
         who.tremble(t + 0.05, T, 1.5 * power)
     # the armed hand comes nearer in jolts, loses ground once and comes nearer still: that is what is watched
-    far = 0.55 + (max(p[1] + p[0][2] / 2 for p in WEAPONS[a.weapon][0]) if a.weapon else 0.4)
+    far = 0.95 + (max(p[1] + p[0][2] / 2 for p in WEAPONS[a.weapon][0]) if a.weapon else 0.4)
     k = 0.34 * T / 1.2
     for i, (u, near) in enumerate(((0.0, far + 0.9), (0.24, far + 0.35), (0.52, far + 0.75), (0.74, far))):
         end = (0.24, 0.52, 0.74, 1.0)[i]
-        a.touch("right", t + T * u, (b, "face", (-0.30, 0.05, near)), hold=max(0.04, T * (end - u) - 0.12), ease_in=0.10 if i else 0.12, ease_out=0.1, gap=0, assist=0.5, aim=(b, "face") if a.weapon else None, keep=True)
+        a.touch("right", t + T * u, (b, "face", (-0.30, -0.10, near)), hold=max(0.04, T * (end - u) - 0.12), ease_in=0.10 if i else 0.12, ease_out=0.1, gap=0, assist=0.5, aim=(b, "face") if a.weapon else None, keep=True)
         a.go(t + T * u, 0.12, (0.5, 0.45, -0.35, 0.55)[i] * k * 3, ease="out")
         b.go(t + T * u, 0.12, -(0.5, 0.45, -0.35, 0.55)[i] * k * 3, ease="out")
     a.touch("left", t, (b, "belly", (0.75, -0.25, 1.1)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0)
@@ -318,7 +318,7 @@ def flip_over(s: Shot, a: Act, b: Act, at, far=7.0, height=3.2, air=0.55) -> Non
         a.foot(side, t - 0.09, 0.09, Spot(x, 1.55, 0.15 + 0.6, 0, -50, True), 0.0, "in")
         a.touch(side + "-foot", t - 0.08, (b, "belly", (x, 0.1, 0)), hold=0.08, ease_in=0.12, ease_out=0.08, assist=0, gap=0.1)
     v = 4 * height / air
-    b.act("thrown over", [(t - 0.02, "stop", {"y": -1.0, "lean": 48, "bend": 24, **arm("ahead", elbow=20)}), (t + air * 0.35, "flow", {"y": height * 0.9, "lean": 130, "bend": 20, "nod": 0, "_slope": {"y": (v * 0.5, v * 0.5)}, **arm("wide", elbow=30)}), (t + air * 0.6, "flow", {"y": height * 0.86, "lean": 220, "bend": 34, **arm("wide", elbow=40)}),
+    b.act("thrown over", [(t - 0.02, "stop", {"y": 0.0, "lean": 40, "bend": 20, **arm("ahead", elbow=20)}), (t + air * 0.35, "flow", {"y": height * 0.9, "lean": 130, "bend": 20, "nod": 0, "_slope": {"y": (v * 0.5, v * 0.5)}, **arm("wide", elbow=30)}), (t + air * 0.6, "flow", {"y": height * 0.86, "lean": 220, "bend": 34, **arm("wide", elbow=40)}),
                           (t + air, "flow", {"y": -0.5, "lean": 384, "bend": 24, "_slope": {"y": (-v, -v)}, **arm("wide", out=50)}), (t + air + 0.09, "stop", {"y": -1.3, "lean": 398, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.1, "wrap", {"y": -1.3, "lean": 38, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.4, "stop", {"y": -1.1, "lean": 30, "bend": 20, "nod": -16, **arm("open")})], back=0.3, moment=t + 0.05, start=max(0.0, t - 0.2))
     b.go(t, air, far, ease="even")
     s.rate(t, t + air)

@@ -78,14 +78,14 @@ def _road(road: list) -> list:
     return ks if len(ks) <= 64 else [ks[round(i * (len(ks) - 1) / 63)] for i in range(64)]
 
 
-def _shakes(rows, end: float) -> list:
-    """Shakes that add up, as one curve."""
+def _shakes(rows, end: float, high=None) -> list:
+    """Shakes that add up, as one curve. high(seconds) = how far the camera is above the floor: close to it, it shakes less, so that no blow pushes it through."""
     ts = sorted({0.0, end, *(x for t, _, s in rows for x in (max(0, t - 0.005), t, t + s * 0.35, t + s) if x < end)})
     at = lambda q: sum(0.55 * p * (1 - (q - t) / s) ** 2 for t, p, s in rows if t - 1e-6 <= q < t + s)
     out = []
     for t in ts:
         if not out or t - out[-1][0] > 1e-3:
-            out.append([round(t, 4), round(min(5, at(t)), 4), "linear"])
+            out.append([round(t, 4), round(min(5, at(t), max(0.12, high(t) - 0.35) if high else 5), 4), "linear"])
     return out
 
 
@@ -245,7 +245,10 @@ class Studio:
         else:
             self._as_long(s.home(mid) / "sound.py", mid, film, say)
         say("Putting sound on it...")
-        return s.make(mid, clip=clip, say=say)["film"]
+        made = Path(s.make(mid, clip=clip, say=say)["film"])
+        out = film.with_name(film.stem + "-with-sound" + made.suffix)  # two films of the same name, one of them silent, get mixed up
+        shutil.copyfile(made, out)
+        return str(out)
 
     def _as_long(self, script: Path, mid: str, film: Path, say) -> None:
         """The fight has been cut since its sound was written: the one number that says how long the sound is goes along with it."""
@@ -339,7 +342,7 @@ class Studio:
         lines, st = _first_draft(words, weapon)
         stance = stance or st
         args = [repr(mid)] + ([f"weapon={weapon!r}"] if weapon else []) + ([f"stance={stance!r}"] if stance and not weapon else []) + ([f"title={title!r}"] if title else []) + ([f"about={ask!r}"] if ask else [])
-        write_text(f, f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid}` after every change."""\nfrom flame_motion import Move\n\nm = Move({", ".join(args)})\n' + "\n".join(lines) + "\n\nm.save()\n")
+        write_text(f, f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid}` after every change, then `flame motion critic {mid}`, until a critic gives 90."""\nfrom flame_motion import Move\n\nm = Move({", ".join(args)})\n' + "\n".join(lines) + "\n\nm.save()\n")
         return f
 
 

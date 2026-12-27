@@ -14,6 +14,8 @@ import numpy as np
 from flame.motion import CHAINS, POLES, R15, SIZES, STAND, forward, solve_limb
 from flame.xform import CF, axis_angle, euler_yxz, slerp_matrix, unit
 
+from . import alive
+
 FPS = 60
 GROUPS = {"at": ("x", "y", "fwd"), "hips": ("lean", "turn", "tilt"), "chest": ("bend", "twist", "side"), "head": ("nod", "look", "cock"),
           "right": ("r_raise", "r_out", "r_roll", "r_elbow", "r_wrist", "r_flick"), "left": ("l_raise", "l_out", "l_roll", "l_elbow", "l_wrist", "l_flick"),
@@ -151,6 +153,8 @@ class Body:
         self.grips = (0.16, -0.34)  # how far along the shaft each hand holds it
         self.blade = 0.0  # how far the held thing reaches past the hand
         self.breath = 1.0
+        self.loose = 0.0
+        self.pant, self.sway = 0.29, 0.0  # breaths a second; how restless they stand
         self.loop: float | None = None
         self.pace = 0.0  # studs per second of a loop that walks on the spot
         self.drop = np.zeros(1)
@@ -181,8 +185,21 @@ class Body:
         s = {c: k.at(t)[0] for c, k in self.tracks.items()}
         if self.breath:
             n = round((self.loop or 0) / 3.4) or 1
-            w = 2 * math.pi * (n / self.loop if self.loop else 0.29) * t
+            w = 2 * math.pi * (n / self.loop if self.loop else self.pant) * t
             b = self.breath
+            if self.sway and not self.loop:  # nobody who is about to fight stands like a post: the weight goes from foot to foot, the hands do not rest
+                k, u = self.sway * max(0.0, 1 - abs(s["lean"]) / 60) * (s["y"] > -1.7), 2 * math.pi * 0.5 * t + 1.1
+                s["x"] += 0.11 * k * math.sin(u)
+                s["tilt"] += 1.6 * k * math.sin(u + 0.5)
+                s["turn"] += 3.8 * k * math.sin(0.73 * u - 0.6)
+                s["twist"] += 4.4 * k * math.sin(0.73 * u - 1.3)
+                s["y"] -= 0.08 * k * (0.5 + 0.5 * math.sin(2 * u))
+                s["nod"] += 2.2 * k * math.sin(w - 1.6)
+                s["l_raise"] += 5.5 * k * math.sin(1.37 * u + 0.4)
+                s["r_raise"] += 4.5 * k * math.sin(1.37 * u - 1.5)
+                s["w_angle"] += 3.5 * k * math.sin(1.1 * u - 0.8)  # and what they hold is never nailed to the air
+                s["w_high"] += 0.05 * k * math.sin(1.1 * u + 0.3)
+                s["w_plane"] += 2.0 * k * math.sin(0.8 * u)
             s["bend"] -= 1.3 * b * math.sin(w)
             s["y"] += 0.012 * b * math.sin(w - 0.4)
             for a in ("l", "r"):
@@ -236,6 +253,9 @@ class Body:
         """(frame of the foot, planted, how far its heel is up)."""
         F = self.feet[side]
         i = next((i for i in range(len(F.swings) - 1, -1, -1) if F.swings[i].t0 <= t), None)
+        first = F.swings[0] if F.swings and F.swings[0].to.air and F.swings[0].t0 < 0.12 and self._begins_high() else None
+        if first and (i is None or i == 0 and t < first.t1):  # a shot that begins in the middle of a flight: no foot was ever on the floor in it
+            return _above(self._on(first.to, hips, t)), False, 0.0
         if i is None or t >= F.swings[i].t1:
             spot = F.home if i is None else F.swings[i].to
             f = self._on(spot, hips, t)
@@ -259,6 +279,10 @@ class Body:
             curl = s.peel * math.sin(math.pi * min(1, x / 0.72)) ** 1.0 * (1 if x < 0.72 else 0) - (0.36 * s.peel) * (math.sin(math.pi * (x - 0.72) / 0.28) if x >= 0.72 else 0)
             r = r @ axis_angle((1, 0, 0), -math.radians(curl))
         return _above(CF(a.p + (b.p - a.p) * u + np.array([0, s.lift * math.sin(math.pi * x**0.86), 0]), r)), False, 0.0
+
+    def _begins_high(self) -> bool:
+        """Whether the hips are higher at the start than anybody's legs reach."""
+        return float(self._state(0.0).get("y", 0.0)) > 0.9
 
     # -- one moment --------------------------------------------------------------------------------------------------------------
     def settle_hips(self, T: float) -> None:
@@ -469,6 +493,9 @@ def bake(body: Body, id: str, title: str, seconds: float, marks: dict, slack: fl
     body.settle_hips(seconds)
     rows = [body.pose(warp(t)) for t in ts]
     poses, facts = [r[0] for r in rows], [r[1] for r in rows]
+    if not body.loop:
+        busy = {side for q in body.reaches for side in ([q["side"]] if q["side"] in SIDES else SIDES)} | (set(SIDES) if body.two_hands else {"right"} if body.blade else set())
+        alive.follow(poses, [body.root(warp(t)) for t in ts], ts, lambda j, t: 0.0 if any(j == side.capitalize() + "Shoulder" for side in busy) else 1.0, 0.6 + 0.5 * body.loose)
     _soften_flips(poses)
     if body.loop:  # the last picture is the first one again
         poses[-1] = poses[0]

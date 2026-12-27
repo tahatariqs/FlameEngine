@@ -1560,6 +1560,30 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
         p = self.palette(palette)
         return self.flipbook("flame-lick", 1024, 4, 0.4, [mix(p.dark, "#000000", 0.2), mix(p.dark, p.main, 0.7), mix(p.main, p.hot, 0.35), p.hot, "#FFFFFF"], seed=seed, **({"lobes": 0} if wisp else {}))
 
+    def crackle(self, at, path, power=1.0, palette=None, size=2.2, along=(0.15, 0.85)) -> None:
+        """Lightning that clings to something and goes where it goes: charged fists, a blade, a foot. Bolts strike out of it again and again, a white heart glows in it and
+        it lights up who holds it. path = [(seconds from `at`, inner place, outer place)], one entry for every picture in which it moves; `along` = where on the way from
+        the inner to the outer place they sit; `size` = studs a bolt reaches."""
+        p, t0, z = self.palette(palette or self.pal), self.time(at), size * (0.55 + 0.45 * power)
+        for n in range(0, len(path), 60):
+            run = path[n:n + 61]
+            t, T = t0 + run[0][0] - path[0][0], max(0.05, run[-1][0] - run[0][0] + (1 / 24 if n + 61 >= len(path) else 0))
+            T = min(T, self.seconds - 0.02 - t)
+            if T < 0.04:
+                continue
+            for j, x in enumerate(along):
+                b, keys = self.point(self._name("crackle"), (0, 0, 0)), []
+                for q, i, o in run:
+                    w = tuple(round(u + (v - u) * x, 3) for u, v in zip(i, o))
+                    if not keys or w != keys[-1][1]:
+                        keys.append((max(0.0, q - run[0][0] - 0.004), w, "constant"))
+                self.move(b, t, keys if len(keys) > 1 else [keys[0], (T, keys[0][1], "constant")])
+                self.bolts(t, T, b, z * 2.6, 3, palette or self.pal, thick=z * 0.055, rate=14 + 3 * j)
+                self.add("stream", t, T, b, "crackle-sparks", asset=self.streak_art, rate=round(26 * power), lifetimeSeconds=[0.10, 0.26], speed=[6, 22], spreadDegrees=[180, 180], drag=2.0, acceleration=[0, -14, 0], space="world", size=[[0, 0.13], [1, 0]], squash=2.0,
+                         orientation="VelocityParallel", color=[[0, "#FFFFFF"], [0.4, p.hot], [1, p.main]], brightness=3.0, lightEmission=1, lightInfluence=0, importance=5, low=False)
+                self.add("card", t, T, b, "crackle-glow", asset=self.glow_art, faceCamera=True, size=[z * 2.0, z * 2.0], opacity=0.42, color=p.main, brightness=0.9 * power, blend="additive", importance=4)
+            self.add("light", t, T, b, "crackle-light", color=mix(p.main, p.hot, 0.35), brightness=[[0, 1.4 * power], *[[round(T * q, 3), (2.4 if j % 2 else 0.9) * power] for j, q in enumerate((0.14, 0.2, 0.37, 0.5, 0.58, 0.77, 0.86))], [T, 1.2 * power]], range=round(6 * z, 2))
+
     def ablaze(self, at, path, power=1.0, palette="ember", size=1.6) -> None:
         """Fire that clings to something and goes where it goes: a burning blade, a fist, a torch. path = [(seconds from `at`, inner place, outer
         place)], one entry for every picture in which it moves. Tongues leap off it and stay behind when it is swung. `size` = studs of a tongue."""
@@ -3016,8 +3040,8 @@ def _deeper(now, before, more=0.12):
 
 def _euler(M):
     """Rotation degrees (the engine's order) for a frame whose columns are the x, y and z directions."""
-    c = lambda v: max(-1.0, min(1.0, float(v)))
-    return _round([math.degrees(v) for v in (math.asin(c(-M[1][2])), math.atan2(M[0][2], M[2][2]), math.atan2(M[1][0], M[1][1]))])
+    from .xform import euler_of
+    return _round(euler_of(M))  # what lies on an upright wall looks straight up here, and there the plain formula forgets which wall it was
 
 
 def np_len(v) -> float:

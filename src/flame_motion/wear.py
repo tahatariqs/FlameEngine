@@ -11,7 +11,7 @@ from flame.outfits import OUTFITS, outfit
 SAID = {  # clothes: the words somebody says for them
     "swordsman": "swordsman swordsmen slayer hunter blademaster", "weaver": "weaver witch spider sorceress enchantress puppeteer woman lady", "samurai": "samurai ronin shogun warrior", "ninja": "ninja ninjas assassin shinobi kunoichi thief spy",
     "gentleman": "gentleman gangster mafia agent detective boss prince vampire", "fighter": "fighter brawler boxer rebel hero", "knight": "knight knights paladin crusader soldier guard", "king": "king queen emperor god ruler tyrant",
-    "mage": "mage mages wizard wizards sorcerer warlock magician necromancer", "monk": "monk monks priest karate kungfu master sensei", "demon": "demon demons devil oni monster villain beast", "street": "street hoodie teen kid student school boy girl guy man dude gangsta thug",
+    "mage": "mage mages wizard wizards sorcerer warlock magician necromancer", "monk": "monk monks priest karate kungfu master sensei", "demon": "demon demons reaper reapers devil oni monster villain beast", "street": "street hoodie teen kid student school boy girl guy man dude gangsta thug",
     "robot": "robot robots android cyborg mech cyber machine"}
 WEAR = {name: (*OUTFITS[name][1:3], words) for name, words in SAID.items()}  # name: (its colour, its second colour, the words)
 
@@ -36,7 +36,7 @@ def actor(look: dict) -> dict:
     skin = look.get("skin", "#F0C49C")
     if "colors" in look:
         was = look["colors"].get("head", skin)
-        col = {k: skin if v == was else v for k, v in look["colors"].items()}
+        col = {k: skin if v == was else v for k, v in look["colors"].items()} | {k: look[k] for k in ("arms", "hands", "legs", "feet") if isinstance(look.get(k), str)}
         wear = {**wear, "flesh": skin, **{to: look[k] for k, to in (("shirt", "c"), ("pants", "p")) if isinstance(look.get(k), str)}}
     else:
         shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")

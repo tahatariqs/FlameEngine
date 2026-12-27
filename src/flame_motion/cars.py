@@ -26,7 +26,7 @@ RUBBER, STEEL, DARK, GLASS = "#0F1012", "#C9CED6", "#23262D", "#1B2634"
 VIEWS = {  # name: (right, up, forward) of the camera seen from the car, what it looks at, field of view, how softly it comes after, whether it stays where it is
     "behind": ((0.0, 5.6, -21.0), (0.0, 2.6, 8.0), 62, 0.34, False), "low": ((5.4, 1.5, -15.0), (0.4, 2.2, 5.0), 66, 0.26, False), "side": ((-19.0, 3.2, 1.5), (0.0, 2.2, 1.5), 46, 0.22, False),
     "front": ((-6.0, 2.0, 19.0), (0.0, 2.3, 0.0), 50, 0.26, False), "wheel": ((-6.6, 1.3, 11.5), (-2.6, 1.6, 2.0), 52, 0.08, False), "high": ((-10.0, 24.0, -22.0), (0.0, 0.0, 8.0), 50, 0.45, False),
-    "smoke": ((-9.5, 1.4, -14.5), (-1.0, 2.2, -2.5), 58, 0.30, False),
+    "tyre": ((-6.4, 0.9, -10.6), (-2.6, 1.3, -4.9), 40, 0.08, False), "smoke": ((-9.5, 1.4, -14.5), (-1.0, 2.2, -2.5), 58, 0.30, False),
     "corner": ((-15.0, 3.0, 15.0), (0.0, 2.0, 0.0), 48, 0.30, False), "passing": ((-13.0, 1.6, 6.0), (0.0, 2.2, 0.0), 50, 0.10, True), "round": ((0.0, 4.4, -20.0), (0.0, 2.2, 0.0), 50, 0.22, False)}
 
 
@@ -166,13 +166,20 @@ class Car:
         for t, x, z, up, yaw, pitch, roll, heave, steer, rolled in rows:
             y = math.radians(yaw)
             r, ahead = np.array([math.cos(y), 0, math.sin(y)]), np.array([-math.sin(y), 0, math.cos(y)])  # (right, up, forward)
+            if up < 0.05:  # no spring gives way further than the tyre has room under the wing: the body leans until it rests on it, and no further
+                lean = self.axle * abs(math.sin(math.radians(pitch))) + self.out * abs(math.sin(math.radians(roll)))
+                heave = max(heave, -0.12)
+                k = min(1.0, (0.24 + max(0.0, heave) * 0.6) / max(1e-6, lean))
+                pitch, roll = pitch * k, roll * k
             out["body"].append((t, (x, up + heave, z), (pitch, yaw, roll)))
+            out.setdefault("shade", []).append((t, (x, 0.02 if up < 0.05 else -0.3, z), (0, yaw, 0)))
             air = 0.22 if up > 0.05 else 0.0  # wheels hang when nothing carries them
             for name, i, k in (("front-left", -1, 1), ("front-right", 1, 1), ("back-left", -1, -1), ("back-right", 1, -1)):
                 p = np.array([x, up, z]) + r * i * self.out + ahead * k * self.axle
                 lift = math.sin(math.radians(pitch)) * k * self.axle if up > 0.05 else 0.0
                 out.setdefault(name, []).append((t, (float(p[0]), float(max(self.radius, up + self.radius - air + lift)), float(p[2])), (-rolled[0 if k > 0 else 1], yaw + (steer if k > 0 else 0.0), 0.0)))
-        return [(n, _few(K), self.parts() if n == "body" else W) for n, K in out.items()]
+        under = [part("Block", (2 * self.out + 0.5, 0.03, 2 * self.axle + 4.6), (0, 0, 0), "#07080A", made="rubber")]  # it stands on the road: under a car it is dark
+        return [(n, _few(K), self.parts() if n == "body" else under if n == "shade" else W) for n, K in out.items()]
 
 
 def crumpled(parts: list, hard: float, seed: int) -> list:
@@ -430,7 +437,7 @@ def _spun(t: np.ndarray, hot: list, axle: float) -> tuple:
             reach = np.where((t >= a) & (t <= b), axle + 3.2 * np.sin(np.pi * np.clip(q * 4, 0, 1) / 2) * np.sin(np.pi * np.clip((1 - q) * 4, 0, 1) / 2), reach)
         else:
             hold = np.sin(np.pi * np.clip(q, 0, 1)) ** 0.6
-            tail += hold * (6.5 * np.sin(2 * math.pi * 0.62 * (t - a)) + 1.6 * np.sin(2 * math.pi * 1.7 * (t - a) + 1.0))
+            tail += hold * (15.0 * np.sin(2 * math.pi * 0.62 * (t - a)) + 2.6 * np.sin(2 * math.pi * 1.7 * (t - a) + 1.0))  # it steps out to one side, is caught, and steps out to the other
     return burn, tail, reach
 
 
@@ -566,7 +573,7 @@ def _shoved(s, car: Car, t: float, hard: float, yaw: float) -> None:
 
 
 def chase(self, car: Car, view: str = "behind", at: float = 0.0, until: float | None = None, near: float = 1.0, turn: float = 0.0) -> "F.Shot":
-    """The camera goes with a car that was sent off with `s.drive` before: behind, low, side, front, corner, wheel, smoke (low behind a rear wheel), high, round (circles it once in the shot, or by `turn` degrees),
+    """The camera goes with a car that was sent off with `s.drive` before: behind, low, side, front, corner, wheel, tyre (a rear wheel that fills the picture), smoke (low behind a rear wheel), high, round (circles it once in the shot, or by `turn` degrees),
     passing (stands beside the road and turns after it as it shoots by). Two calls with `at` and `until` go from one view into the next. near < 1 comes closer."""
     _pick(VIEWS, view, "view of a car")
     rows = (car.seen if len(car.seen) == len(car.rows) else car.rows) if car.shot == len(self.fight.shots) else None

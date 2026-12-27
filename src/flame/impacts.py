@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from .kit import Scene, mix
+from .kit import Scene, mix, np_unit
 
 QUIET = {"dust": "#A89680", "trail": "#DCE8F4", "hit": "#FFE2B0", "sparks": "#FF9A3C", "fire": "ember", "smoke": "#2A2024", "impact": None}  # colours when nobody asks for others: plain air, plain dust
 
@@ -28,6 +28,23 @@ def _dust(m: dict, colors: dict) -> str:
 
 def _hit(s, m, c):
     s.hit(m["t"], m["at"], m["way"], m["power"], c["hit"])
+    if m["power"] >= 1.4 and m.get("blow") not in ("cut", "thrust"):  # an edge goes through and pushes nothing before it
+        _burst(s, m, c)
+
+
+def _burst(s, m, c):
+    """What a really hard blow does to the air: a simulated burst that rolls out behind the body, the way the blow went, tears open and is gone, with hot flecks in it.
+    No two look alike."""
+    p, w, at = m["power"], np_unit(m["way"]), m["at"]
+    n = s._names.get("hit-air", 0)
+    s._name("hit-air")
+    from .elements import ELEMENTS
+    e = s.palette(ELEMENTS[m["element"]]["palette"] if m.get("element") in ELEMENTS else "ember")  # out of what this fighter is made of
+    art = s.fluid("burst", [mix(e.dark, "#000000", 0.5), mix(e.dark, "#000000", 0.15), mix(e.dark, e.main, 0.5), e.main, mix(e.main, e.hot, 0.5), mix(e.hot, "#FFFFFF", 0.4)], 1024, 4, 0.5, seed=5 + n % 3, look="fire")
+    T, z = 0.17 + 0.05 * p, 3.0 + 2.0 * p
+    out = tuple(a + b * (1.6 + 0.8 * p) for a, b in zip(at, w))
+    s.film(m["t"] + 0.03, T, out, art, z, angle=(83 * n) % 360, brightness=1.35, grow=1.7, begin=0.14, loops=0.46, front=-1.6, opacity=[[0, 1.0], [T * 0.45, 0.7], [T, 0]], move=[[0, [0, 0, 0], "ease-out"], [T, [round(b * 2.2 * p, 3) for b in w]]], name="hit-air")
+    s.sparks(m["t"] + 0.02, at, round(22 * p), (24, 44 + 24 * p), (0.20, 0.48), 0.17, ["#FFFFFF", e.hot, e.main], 40, w, (58, 58), 1.8, 3.6)
 
 
 def _blocked(s, m, c):
@@ -37,10 +54,26 @@ def _blocked(s, m, c):
 def _clash(s, m, c):
     n, w = m.get("normal", (0, 1, 0)), m["way"]
     s.clang(m["t"], m["at"], [w[0] * 0.6 + n[0] * 0.2, w[1] * 0.4 + 0.55, w[2] * 0.6 + n[2] * 0.2], m["power"], c["sparks"])
+    if m["power"] >= 1.8:  # the clash everything has led up to: a swarm of hot sparks on every side, embers that hang in the air, and light on both faces
+        q, k = s.palette(c["sparks"]), m["power"]
+        cs = ["#FFF3D0", mix(q.main, "#FFFFFF", 0.3), q.main]
+        s.sparks(m["t"], m["at"], round(44 * k), (16, 52), (0.35, 0.95), 0.16, cs, 30, (0, 1, 0), (180, 180), 1.4, 3.6)
+        s.embers(m["t"] + 0.03, 1.1, m["at"], round(26 * k), (2.6, 2.0, 2.6), 0.22, cs, rise=2.5)
+        s.light(m["t"], 0.55, m["at"], 2.2 * k, 17, mix(q.main, "#FFE9C8", 0.4))
+
+
+def _glint(s, m, c):
+    """An eye or an edge that catches the last light."""
+    s.star(m["t"], m["at"], 2.6 * m["power"], 0.30, c["hit"], power=2.0, light=False)
+
+
+def _fits(m, size):
+    """No crater is wider than what it is in: over the edge of a wall it would hang in the air."""
+    return min(size, max(1.5, 2.2 * m["room"])) if "room" in m else size
 
 
 def _wall(s, m, c):
-    s.dent(m["t"], m["at"], m["normal"], size=6.5 + 2.6 * m["power"], power=m["power"], color=m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
+    s.dent(m["t"], m["at"], m["normal"], size=_fits(m, 6.5 + 2.6 * m["power"]), power=m["power"], color=m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
 
 
 def _slam(s, m, c):
@@ -51,7 +84,7 @@ def _slam(s, m, c):
 
 def _scar(s, m, c):
     up = abs(m["normal"][1]) > 0.5
-    s.ruin(m["at"], m["normal"], size=((8.0 if up else 6.5) + 2.6 * m["power"]) * (0.8 if m.get("burnt") else 1.0), color="#2B2320" if m.get("burnt") else "#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
+    s.ruin(m["at"], m["normal"], size=_fits(m, ((8.0 if up else 6.5) + 2.6 * m["power"]) * (0.8 if m.get("burnt") else 1.0)), color="#2B2320" if m.get("burnt") else "#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
 
 
 def _breach(s, m, c):
@@ -208,9 +241,9 @@ def _stroke(s, m, c):
 def _steam(s, m, c):
     """A breath in the cold: a thin stream that leaves the mouth, widens, slows down and is gone."""
     k, w = m["power"], m["way"]
-    down = (w[0], w[1] - 0.55, w[2])
+    down, at = (w[0], w[1] - 0.75, w[2]), tuple(q + d for q, d in zip(m["at"], (w[0] * 0.15, -0.22, w[2] * 0.15)))  # it leaves the mouth, not the cheek, and sinks before it spreads
     for i in range(7):
-        s.puff(m["t"] + 0.05 * i, m["at"], 0.42 + 0.3 * k, 2, (2.0 + 1.6 * k, 3.6 + 2.6 * k), 0.7 + 0.2 * k, "#E8F1FA", 0.34, normal=down, way=down, spread=8, rise=0.2)
+        s.puff(m["t"] + 0.05 * i, at, 0.36 + 0.26 * k, 2, (2.0 + 1.6 * k, 3.6 + 2.6 * k), 0.7 + 0.2 * k, "#E8F1FA", 0.34, normal=down, way=down, spread=8, rise=-0.4)
 
 
 def _impact(s, m, c):
@@ -232,7 +265,7 @@ def _sever(s, m, c):
     t, p, w = m["t"], m["at"], m.get("way") or (1, 0, 0)
     color = c["fire"] if m.get("burning") else c["hit"]
     s.ink_frame(t, p, 0.125, palette=color, deep=1.9, floor=m.get("floor", 0.0))
-    s.screen_cut(t + 0.10, p, 0.42, angle=round(math.degrees(math.atan2(w[1], math.hypot(w[0], w[2]) or 1e-6)) + (8 if m["power"] > 0 else 0), 1), width=0.055, palette=color, power=0.8)
+    s.screen_cut(t + 0.10, p, 0.24, angle=round(math.degrees(math.atan2(w[1], math.hypot(w[0], w[2]) or 1e-6)) + (8 if m["power"] > 0 else 0), 1), width=0.055, palette=color, power=0.8)
     s.sparks(t + 0.12, p, round(40 * m["power"]), (20, 60), (0.3, 0.9), 0.2, ["#FFFFFF", "#FFE9C0"], 60, w)
     s.shake(t + 0.1, 0.9 * m["power"], 0.5)
 
@@ -459,7 +492,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "rift": "the sky or the air tears open and something looks out (inside=\"eye\", \"fire\", \"void\", \"nebula\"; seconds=)", "charge": "the element gathers round somebody (seconds=)", "ring": "a shock ring over the ground",
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
-BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "burnt": _burnt, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "glint": _glint, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "burnt": _burnt, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "split": _split, "pool": _pool, "ignite": _ignite}
 
 
@@ -476,8 +509,12 @@ def _powered(s, e, m, c) -> bool:
         left = max(0.3, m["until"] - m["path"][-1][0]) if kind == "stroke" else max(0.26, min(0.5, 30 / max(1.0, m.get("speed", 60))))
         e.trail(m["t"], m["path"], min(1.5, 0.6 * m["burning"] + 0.4 * m["power"]), max(1.6, long * (0.34 if m.get("thin") else 0.9)), round(left, 3))
         for l in s.layers[n:]:
-            if l["type"] == "river":
+            if l.get("type") == "river":
                 l["zOffset"] = round(l.get("zOffset", 0) - 2.6, 2)
+        return True
+    if kind == "burn" and e.name == "lightning":  # it does not burn, it strikes: bolts out of the fists or all along the blade
+        blade = m.get("with") == "blade"
+        s.crackle(m["t"], m["path"], m["power"], e.pal, 1.7 if blade else 2.2, (0.35, 0.7, 1.0) if blade else (0.5, 1.1))
         return True
     (_ignite if kind == "ignite" else _burn)(s, m, {**c, "fire": e.pal})
     if kind == "ignite":

@@ -88,7 +88,8 @@ def test_a_way_that_makes_no_sense_says_so():
 
 
 @pytest.mark.parametrize("words,what", [("make a car animation", "drive"), ("police chase with a crash", "drive"), ("red truck jumping a ramp", "drive"), ("fire battlegrounds move", "ability"), ("cool katana ultimate", "ability"),
-                                        ("a guy fights another in front of a car", "fight"), ("walk cycle", "move"), ("punch animation", "move")])
+                                        ("a guy fights another in front of a car", "fight"), ("walk cycle", "move"), ("punch animation", "move"), ("teleport kick combo with shadow", "ability"), ("make some cool animations", "ability"),
+                                        ("cool walk animation", "move"), ("fire slash", "ability"), ("cool idle for a knight", "move")])
 def test_the_words_find_the_right_kind_of_scene(words, what):
     got = "fight" if ask.is_fight(words) else "drive" if ask.is_drive(words) else "ability" if ask.is_ability(words) else "move"
     assert got == what

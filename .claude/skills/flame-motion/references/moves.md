@@ -10,7 +10,7 @@ Times are seconds. Every block also takes a named moment as `at`: `"hit"`, `"lan
 | punches in a row | `m.combo([0.4, 0.7, 1.25])` without a weapon, or your own mix: `jab`, `straight`, `hook`, then an `uppercut` |
 | a kick | `m.kick(0.7, way="round")`; front, side, low, or `spin` (needs 0.9 s before it) |
 | a sword swing | `Move(id, weapon="sword")`, `m.slash(0.6, "down")`; up, across, back, over; `m.stab(0.6)` |
-| a heavy weapon | `weapon="greatsword"`, `"hammer"`, `"axe"`: slower by itself |
+| a heavy weapon | `weapon="greatsword"`, `"hammer"`, `"axe"`, `"scythe"`: slower by itself |
 | spinning with the blade | `m.spin_slash(0.9, turns=2)` |
 | pulling the weapon | `m.draw(0.5)` as the first block, `place="back"` for big ones |
 | jump and smash the ground | `m.slam(1.6, height=7, forward=5, way="fist")`; both, feet, weapon |

@@ -230,7 +230,7 @@ class Whole(Over):
         """day = how much of the sun and the sky there is: 0 is a tunnel, in which only lamps and effects give light."""
         self.was = was
         if day != self.set.get("day", 1.0):
-            own, k = self.own, 0.22 + 0.78 * day
+            own, k = self.own, 0.16 + 0.84 * day
             self.set |= {"day": day, "key": {**self.set["key"], "strength": own["key"]["strength"] * day}, "fill": {**own["fill"], "strength": own["fill"]["strength"] * k}, "rim": {**own["rim"], "strength": own["rim"]["strength"] * (0.35 + 0.65 * day)},
                          "beams": {**own["beams"], "power": own["beams"]["power"] * day} if own.get("beams") else None}
         self.view = (cam, fov, size[0] / size[1])
@@ -240,7 +240,9 @@ class Whole(Over):
         at = np.asarray(focus, float)
         near = at * 0.7 + cam.p * 0.3
         self.set["lamps"] = sorted(self.lamps, key=lambda q: float(np.linalg.norm(np.asarray(q["at"], float) - near)))[:8]
+        if day < 1:  # the lamps in there go down with it to an ember, or it would only be the windows that turn dark
+            self.set["lamps"] = [{**q, "strength": q["strength"] * (0.26 + 0.74 * day)} for q in self.set["lamps"]]
         if self.set.get("hero"):  # as on a film set: a soft light from beside the camera follows the fighters, so that a face never sinks into the dark
             to = (cam.p - at) / max(1e-6, float(np.linalg.norm(cam.p - at)))
-            self.set["lamps"].append({"at": tuple(at + to * 6.5 - cam.r[:, 0] * 4.5 + np.array([0, 4.0, 0])), "range": 17.0, **self.set["hero"]})
+            self.set["lamps"].append({"at": tuple(at + to * 6.5 - cam.r[:, 0] * 4.5 + np.array([0, 4.0, 0])), "range": 17.0, **self.set["hero"], "strength": self.set["hero"]["strength"] * (0.45 + 0.55 * day)})
         return self.draw(t, *size)

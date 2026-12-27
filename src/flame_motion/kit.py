@@ -42,6 +42,7 @@ def _pick(table, name, what):
 
 
 # name: (channels, left foot, right foot, what it is for)
+BLUNT = ("rod", "staff", "hammer", "club", "shield")  # breaks and throws, opens nothing
 STANCES = {
     "relaxed": ({"y": -0.02, **arm("hang")}, Spot(-0.5, 0.1, yaw=8), Spot(0.5, -0.1, yaw=-8), "standing around"),
     "proud": ({"y": 0.0, "bend": -7, "nod": -4, **arm("hang", out=17, elbow=24)}, Spot(-0.66, 0, yaw=12), Spot(0.66, 0, yaw=-12), "chest out, a boss or a hero"),
@@ -71,7 +72,56 @@ WEAPONS = {  # (blocks drawn in the picture: size, how far along the blade its m
     "rod": ([((0.2, 0.2, 4.2), 0.9, "#AEB8C6"), ((0.28, 0.28, 0.5), -1.1, "#4C5666"), ((0.28, 0.28, 0.4), 2.95, "#4C5666")], 1, "sword", 0.9),
     "knife": ([((0.2, 0.09, 1.25), 1.0, "#DCE4EE"), ((0.2, 0.2, 0.7), 0.0, "#2A2230")], 1, "knife", 0.7),
     "staff": ([((0.2, 0.2, 5.0), 0.7, "#5B4132"), ((0.6, 0.6, 0.6), 3.3, "#7FD4FF")], 1, "sword", 1.0),
+    "scythe": ([((0.2, 0.2, 6.2), 0.8, "#2A2230"), ((0.34, 0.46, 0.7), 3.75, "#4A4458")], 2, "greatsword", 1.3),
 }
+HOOKED = {"scythe": (3.75, 4.6, 1.05, 16.0, -62.0, "#AEB9D0", "#F2F6FF")}  # a blade that leaves the shaft to the side: where, how long, how wide, how it starts out and ends (degrees up from square), its steel, its edge
+
+
+def hook(weapon: str, n: int = 8) -> list[tuple]:
+    """The curved blade of a weapon that has one, from the shaft to the point: [((side, along) of its middle, half as wide, degrees)], n + 1 of them. It points to where a swing goes."""
+    if weapon not in HOOKED:
+        return []
+    at, long, wide, first, last, *_ = HOOKED[weapon]
+    out, p = [], np.array([0.08, at])
+    for i in range(n + 1):
+        k = i / n
+        a = math.radians(first + (last - first) * k)
+        out.append((tuple(p), wide / 2 * ((1 - k) ** 0.62 * 0.96 + 0.04), math.degrees(a)))
+        p = p + np.array([math.cos(a), math.sin(a)]) * long / n
+    return out
+
+
+def edge(weapon: str, share: float = 0.8) -> np.ndarray:
+    """The part of a weapon that is meant to meet somebody, in the hand (right, up, back): far out on a straight blade, the middle of a curved one, never its shaft."""
+    if weapon in HOOKED:
+        (side, along), *_ = hook(weapon)[4]
+        return np.array([0.0, float(side), -float(along)])
+    return np.array([0.0, 0.0, -share * max(along + size[2] / 2 for size, along, _ in WEAPONS[weapon][0])])
+
+
+def resize(weapon: str, by: float) -> None:
+    """Makes one kind of weapon longer or shorter for a whole fight, thinner parts less than long ones. 1 = as it came."""
+    _pick(WEAPONS, weapon, "weapon")
+    blocks, hands, stance, weight = _AS_MADE.setdefault(weapon, WEAPONS[weapon])
+    k = by ** 0.5
+    WEAPONS[weapon] = ([((a * k, b * k, c * (by if c > 0.6 else k)), along * by, colour) for (a, b, c), along, colour in blocks], hands, stance, round(weight * (0.6 + 0.4 * by), 3))
+    if weapon in HOOKED:
+        at, long, wide, *more = _HOOK_AS_MADE.setdefault(weapon, HOOKED[weapon])
+        HOOKED[weapon] = (at * by, long * by, wide * k, *more)
+
+
+_AS_MADE, _HOOK_AS_MADE = {}, {}
+
+
+def hook_blocks(weapon: str) -> list[tuple]:
+    """The same blade out of blocks, for the game: [(size, (right, up, back) in the hand, turn, colour)]."""
+    rows, out = hook(weapon), []
+    for i, ((p, w, a), (q, v, b)) in enumerate(zip(rows, rows[1:])):
+        m, t, h, long = (np.array(p) + q) / 2, math.radians((a + b) / 2), (w + v), math.dist(p, q) * 1.14
+        inner = m - np.array([-math.sin(t), math.cos(t)]) * h / 2
+        for size, c, colour in (((0.13, h, long), m, HOOKED[weapon][5]), ((0.06, 0.1, long), inner, HOOKED[weapon][6])):
+            out.append((size, (0.0, float(c[0]), -float(c[1])), (90.0 - math.degrees(t), 0.0, 0.0), colour))
+    return out
 FEEL = {"bigger": "goes further back, further forward and leans harder", "snappier": "the hit itself is faster", "heavier": "longer wind-up, a longer stop on the hit, a slower way back", "looser": "limbs overshoot and settle",
         "calmer": "less of everything"}
 
@@ -283,6 +333,9 @@ class Move:
         b.two_hands = bool(self.weapon and WEAPONS[self.weapon][1] == 2)
         b.blade = max(a + s[2] / 2 for s, a, _ in WEAPONS[self.weapon][0]) if self.weapon else 0.0
         b.breath = self.breath * (1 - 0.5 * self.f["calmer"])
+        b.loose = self.f["looser"]
+        if getattr(self, "restless", 0.0):  # somebody in a fight, not a clip that has to end where it began
+            b.sway, b.pant, b.breath = self.restless, 0.42, b.breath * (1 + 0.9 * self.restless)
         if self.loop:
             b.loop = T
         if self.cycle:
@@ -364,6 +417,9 @@ class Move:
                     last = how
                     late = LATE.get(c[2:], 0.0) if how in ("stop", "soft", "flow") else 0.0
                     at = max(prev + 0.004, t - lead + late)
+                    if t <= 0 and self.opens:  # a pose at the very start is there in the first picture, not on its way
+                        tr.keys = [k for k in tr.keys if k.t > 0]
+                        at, tr._slopes = 0.0, None
                     if how == "wrap":  # a whole turn is done: the same place, counted from zero again
                         tr.keys[-1].a, tr.keys[-1].b = tr.slopes()[-1][0], 0.0
                         tr.add(Key(tr.keys[-1].t + 0.00037, x, a=0.0, b=0.0))

@@ -37,7 +37,21 @@ def _low(P: dict, joints) -> float:
 
 def _tipped(P: dict, joints, about, way, angle: float, turned: float, slid, drop: float, floor: float) -> CF:
     """Some parts, stiff: turned round their own length by `turned`, tipped over towards `way`, moved, and never under the floor."""
-    R = axis_angle(np.cross((0, 1, 0), way), math.radians(angle)) @ axis_angle((0, 1, 0), math.radians(turned))
+    return _moved(P, joints, about, axis_angle(np.cross((0, 1, 0), way), math.radians(angle)) @ axis_angle((0, 1, 0), math.radians(turned)), slid, drop, floor)
+
+
+def _flattened(r) -> np.ndarray:
+    """The nearest way a long box can lie on the ground: its length along it, and one of its sides down."""
+    r = np.asarray(r, float)
+    long = _flat(r[:, 1])
+    r = axis_angle(np.cross(r[:, 1], long), math.acos(max(-1.0, min(1.0, float(r[:, 1] @ long))))) @ r if abs(r[1, 1]) > 1e-4 else r
+    over = math.atan2(float(r[1, 0]), float(r[1, 2]))  # how far it is rolled round its length
+    rest = over - round(over / (math.pi / 2)) * math.pi / 2
+    return min((axis_angle(long, a) @ r for a in (rest, -rest)), key=lambda m: abs(m[1, 0] * m[1, 2]))
+
+
+def _moved(P: dict, joints, about, R, slid, drop: float, floor: float) -> CF:
+    """Some parts, stiff: turned by R round a place, moved, and never under the floor."""
     M = CF(np.asarray(about) - R @ np.asarray(about) + np.asarray(slid) - np.array([0, drop, 0]), R)
     under = floor + 0.02 - _low({j: M * P[j] for j in joints}, joints)
     return CF(M.p + np.array([0, max(0.0, under), 0]), M.r)
@@ -182,7 +196,12 @@ def state(K: dict, x: float) -> dict:
         z = max(0.0, x - 0.04)
         out = _flat(P0["Waist"].r[:, 0] * (-1 if S == "Left" else 1) + front * (0.5 if S == "Left" else -0.2))
         top = P0[q["joint"]].at(q["at"] * [0, 1, 0])
-        loose[S] = _tipped(P0, tuple(q["rest"]), top, out, 90.0 * min(1.0, z / 0.42) ** 1.4, (30 if S == "Left" else -50) * _ease(z / 0.6), out * 1.2 * _ease(z / 0.55), 26.0 * z * z, floor)
+        slid, drop, turned = out * 1.2 * _ease(z / 0.55), 26.0 * z * z, (30 if S == "Left" else -50) * _ease(z / 0.6)
+        free = _tipped(P0, tuple(q["rest"]), top, out, 90.0 * min(1.0, z / 0.42) ** 1.4, turned, slid, drop, floor)
+        lies = _ease((z - 0.16) / 0.34)  # however the arm was held: in the end it lies on its side, along the ground
+        if lies > 0:
+            free = _moved(P0, tuple(q["rest"]), top, slerp_matrix(free.r, _flattened(free.r @ P0[q["rest"][0]].r) @ P0[q["rest"][0]].r.T, lies), slid, drop, floor)
+        loose[S] = free
     kept[key] = {"row": row, "P": P, "up": up, "down": down, "loose": loose}
     return kept[key]
 

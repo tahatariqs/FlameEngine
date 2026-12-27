@@ -7,13 +7,17 @@ from __future__ import annotations
 import re
 import zlib
 
+from flame.core import spoken
+
 from .wear import WEAR
 
 FIGHTS = r"(?:fi?gh?t|figth|fihgt|fightin|vs|versus|against|battle|battel|duel|brawl|clash|spar|sparring|showdown|swordfight|choreograph|1v1|beats?(?: up)?|beating|attack(?:s|ing)?|kill(?:s|ing)?|defeat(?:s|ing)?|destroy(?:s|ing)?|slay(?:s|ing)?|hunt(?:s|ing)?|take(?:s)? on|face(?:s)? off)"
 WEAPON = {  # the words for a weapon: the weapon
     "katana": "katana", "sword": "sword", "blade": "sword", "sabre": "sword", "saber": "sword", "dagger": "dagger", "knife": "knife", "knives": "knife", "greatsword": "greatsword", "claymore": "greatsword", "hammer": "hammer", "mace": "hammer",
-    "axe": "axe", "ax": "axe", "spear": "spear", "lance": "spear", "halberd": "spear", "trident": "spear", "rod": "rod", "pipe": "rod", "bat": "rod", "club": "rod", "staff": "rod", "stick": "rod", "pole": "rod", "wand": "staff"}
+    "axe": "axe", "ax": "axe", "spear": "spear", "lance": "spear", "halberd": "spear", "trident": "spear", "glaive": "spear", "naginata": "spear", "polearm": "spear", "scythe": "scythe", "sythe": "scythe", "scyth": "scythe", "sickle": "scythe", "reaper": "scythe", "machete": "sword", "rapier": "sword", "cutlass": "sword", "scimitar": "sword", "kunai": "dagger", "cleaver": "axe", "battleaxe": "axe", "warhammer": "hammer", "sledgehammer": "hammer",
+    "rod": "rod", "pipe": "rod", "bat": "rod", "crowbar": "rod", "nunchucks": "rod", "nunchaku": "rod", "club": "rod", "staff": "rod", "stick": "rod", "pole": "rod", "wand": "staff"}
 BARE = r"\b(?:bare|unarmed|fists?|fist ?fight|punch\w*|kick\w*|box\w*|karate|kung ?fu|martial|mma|brawl\w*|hand to hand|hand-to-hand|no weapons?|without weapons?)\b"
+NOT_YET = {"gun": "guns? pistols? rifles? shotguns? revolvers? snipers?", "bow": "bows? crossbows? archers? arrows?", "whip": "whips?", "chain": "chains? flails?", "claws": "claws?", "shield": "shields?"}  # weapons somebody may ask for that nobody can hold here yet: said, not left out in silence
 PLACE = {"train": "train subway metro railway railroad wagon carriage tram", "corridor": "corridor corridoor coridor hallway hall mansion castle palace hotel house school building museum library lab indoor indoors inside room",
          "dojo": "dojo temple shrine gym training arena ring japan japanese china chinese", "rooftop": "rooftop rooftops roof roofs city town street streets tokyo cyberpunk neon skyscraper skyline alley urban",
          "forest": "forest forrest woods wood jungle tree trees bamboo nature mountain outside outdoors swamp garden"}
@@ -35,7 +39,7 @@ def _powers(text: str) -> list[str]:
     out = []
     for name, e in ELEMENTS.items():
         for m in re.finditer(rf"\b(?:{e['words']})\b", text):
-            if m.group(0) in NOT_POWERS.split() and not re.match(HAS_POWER, text[m.end():]):
+            if m.group(0) in NOT_POWERS.split() and (not re.match(HAS_POWER, text[m.end():]) or re.search(r"\b(?:at|by|during|in the|under the|in|until|every|to)(?: the)? $", text[:m.start()])):  # "at night, guy with lightning fists": the night is when, not what
                 continue
             out.append((m.start(), name))
     return list(dict.fromkeys(n for _, n in sorted(out)))
@@ -59,11 +63,12 @@ def is_fight(text: str) -> bool:
         return True
     if len(_people(t)) > 1 and re.search(rf"\b{FIGHTS}\b", t):
         return True
-    return bool(re.search(r"\b(?:fi?gh?t|figth|fihgt|clash|spar)\w*", t)) and not re.search(r"\b(?:stance|idle|pose|walk cycle|single|one punch|one kick|fight(?:ing)? (?:stance|idle|pose|move|animation for))\b", t)
+    return bool(re.search(r"\b(?:fi?gh?t|figth|fihgt|clash|spar|(?:boxing|wrestling|sword|karate) match|bout)\w*", t)) and not re.search(r"\b(?:stance|idle|pose|walk cycle|single|one punch|one kick|fight(?:ing)? (?:stance|idle|pose|move|animation for))\b", t)
 
 
 def _clean(text: str) -> str:
-    t = " " + re.sub(r"[_/,.;:!?()\"]+", " ", text.lower().replace("’", "'")) + " "
+    t = " " + re.sub(r"[_/,.;:!?()\"]+", " ", spoken(text).lower().replace("’", "'")) + " "
+    t = re.sub(r"\b(?:great|big|huge|giant|massive|buster|heavy|oversized|two[- ]handed)[ -]+swords?\b", " greatsword ", t)
     return re.sub(r"\s+", " ", re.sub(r"\bboss (?=fight|battle)", " ", re.sub(STYLES, " anime ", t)))
 
 
@@ -74,8 +79,8 @@ def _one(text: str, usual: str) -> dict:
     weaves = bool(re.search(WEAVES, text))
     wear = "weaver" if weaves else next((n for _, n, _ in people if n not in ("street", "fighter", "weaver")), None) or next((n for _, n, _ in people if n == "weaver" and not weapon), None) or (people[0][1] if people and people[0][1] != "weaver" and not (weapon or powers) else None)
     if not wear:
-        wear = {"katana": "swordsman", "sword": "swordsman", "greatsword": "knight", "hammer": "knight", "axe": "knight", "spear": "samurai", "rod": "street", "dagger": "ninja", "knife": "ninja", "staff": "mage"}.get(weapon) or ("swordsman" if powers else usual)
-    return {"wear": wear, "weapon": None if weaves else weapon, "element": powers[0] if powers else None, "color": color, "weaves": weaves, "named": bool(people or weapon or powers or weaves)}
+        wear = {"katana": "swordsman", "sword": "swordsman", "greatsword": "knight", "hammer": "knight", "axe": "knight", "spear": "samurai", "rod": "street", "dagger": "ninja", "knife": "ninja", "staff": "mage", "scythe": "demon"}.get(weapon) or ((usual if usual in ("fighter", "street", "ninja") else "fighter") if re.search(BARE, text) else "swordsman" if powers else usual)
+    return {"wear": wear, "weapon": None if weaves else weapon, "element": powers[0] if powers else None, "color": color, "weaves": weaves, "named": bool(people or weapon or powers or weaves), "bare": bool(re.search(BARE, text)) and not weapon}
 
 
 def _halves(t: str) -> tuple[str, str]:
@@ -103,7 +108,7 @@ def heard(text: str) -> dict:
     t = _clean(text)
     seed = zlib.crc32(t.encode()) % 97 + 1
     left, right = _halves(t)
-    bare = bool(re.search(BARE, t))
+    bare = bool(re.search(BARE, t)) and not any(w.rstrip("s") in WEAPON or w in WEAPON for w in re.findall(r"[a-z]+", t))  # said of one of them, it holds for that one only
     twice = any(more for *_, more in _people(t)) or bool(re.search(r"\b(?:two|2|both|twin|pair of|dual?ing)\b", t))
     pair = [("fighter", "gentleman"), ("street", "gentleman"), ("ninja", "samurai"), ("fighter", "ninja")][seed % 4]
     a = _one(left, pair[0])
@@ -128,18 +133,18 @@ def heard(text: str) -> dict:
             x, y = (a, b) if a["element"] else (b, a)
             y["element"] = other.get(x["element"])
     for x in (a, b):  # a swordsman without a sword would be none
-        if (a["element"] or b["element"]) and not bare and not x["weapon"] and x["wear"] in ("swordsman", "samurai", "knight"):
+        if (a["element"] or b["element"]) and not bare and not x.get("bare") and not x["weapon"] and x["wear"] in ("swordsman", "samurai", "knight"):
             x["weapon"] = {"knight": "greatsword"}.get(x["wear"], "katana")
     powers = bool(a["element"] or b["element"] or a["weaves"] or b["weaves"])
     if b["weaves"]:
-        a["weapon"] = a["weapon"] or (None if bare else "katana")
+        a["weapon"] = a["weapon"] or (None if bare or a.get("bare") else "katana")
         a["element"] = a["element"] or ("fire" if _can_draw() else None)
         b["element"] = b["element"] or ("blood" if _can_draw() else None)
     fits = {"swordsman": "katana", "samurai": "katana", "ninja": "dagger", "knight": "greatsword", "mage": "staff", "demon": "axe", "robot": "spear", "weaver": "dagger", "king": "greatsword", "monk": "rod", "gentleman": "katana", "fighter": "spear", "street": "rod"}
     armed = bool(a["weapon"] or b["weapon"])
     if armed and not bare:  # one with a weapon against bare hands is no fight
         for x in (a, b):
-            if not x["weapon"] and not x["weaves"]:
+            if not x["weapon"] and not x["weaves"] and not x.get("bare"):
                 x["weapon"] = fits[x["wear"]] if x["wear"] in fits else "katana"
     draws = None if bare or powers or armed else (fits[a["wear"]] if fits[a["wear"]] not in ("dagger", "staff") else "katana", "spear" if fits[a["wear"]] != "spear" else "katana")
     if a["wear"] == b["wear"] and not (a["color"] and b["color"] and a["color"] != b["color"]):  # two of a kind are told apart by their colours
@@ -169,7 +174,7 @@ def draft(mid: str, title: str | None, ask: str | None) -> str:
         return f'{name} = f.fighter("{name}", wear="{x["wear"]}"' + "".join(f', {k}="{v}"' for k, v in w.items()) + ")"
     names = [("hero", q["a"]), ("rival", q["b"])]
     more = f', weapons={q["draws"]!r}' if q["draws"] else ", weapons=None" if not (q["a"]["weapon"] or q["b"]["weapon"] or q["powers"]) else ""
-    return f'''"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} --fx` after every change."""
+    return f'''"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} --fx --draft` after every change, then `flame motion critic {mid}`, until a critic gives 90."""
 from flame_motion import Fight
 
 f = Fight({mid!r}{args}, on=24)
@@ -190,7 +195,9 @@ f.save()
 
 CARS = {"sport": r"cars?|sports? ?car|race ?car|racer|supercar|lambo\w*|ferrari|drift\w*|vehicles?|getaway", "van": r"vans?|bus|ambulance|delivery", "pickup": r"trucks?|pick ?-?ups?|jeep|monster ?truck|suv|4x4|off ?road"}
 SPINS = r"burn(?:s|ing)? ?-?outs?|(?:tyre|tire|wheel)s? ?-?(?:smok\w*|spin\w*|burn\w*)|(?:spin\w*|smok\w*|burn\w*|screech\w*) (?:the |its |his |her )?(?:tyre|tire|wheel)s?|peel\w* out"
-MOVES = r"\b(?:battle ?grounds?|tsb|ability|abilities|ultimates?|ult|skills?|special(?: move| attack)?|finisher|m1s?|awakening|move ?set|power ?up attack)\b"
+MOVES = r"\b(?:battle ?grounds?|tsb|ability|abilities|ultimates?|ult|skills?|special(?: move| attack)?|finisher|m1s?|awakening|move ?set|power ?up attack|combos?|domain(?: expansion)?|(?:super|signature|anime|jutsu|cursed) (?:move|attack|technique)|jutsus?)\b"
+ATTACK = r"\b(?:moves?|attacks?|slash\w*|punch\w*|kick\w*|slam\w*|strikes?|blast\w*|cuts?|combos?|blows?)\b"
+VAGUE = r"\b(?:cool|epic|sick|crazy|insane|dope|fire|hard|amazing|awesome|best|good|nice|anime|some)\b[\w ]{0,24}\b(?:animations?|anims?|animate|something|smth)\b"
 
 
 def is_drive(text: str) -> bool:
@@ -202,12 +209,27 @@ def is_drive(text: str) -> bool:
 def is_ability(text: str) -> bool:
     """Whether a sentence asks for one big move of a game, which needs somebody to land on."""
     t = _clean(text)
-    return bool(re.search(MOVES, t)) and not re.search(r"\b(?:idle|walk|run|dance|emote)\b", t)
+    if re.search(r"\b(?:idle|walk\w*|run\w*|danc\w*|emotes?|sit\w*|sleep\w*|wav(?:e|es|ing)|jump|climb\w*|swim\w*)\b", t):
+        return False
+    if re.search(MOVES, t) or _powers(t) and re.search(ATTACK, t):
+        return True
+    return bool(re.search(VAGUE, t)) and not _people(t)  # "make some cool animations": what is asked for is to be impressed, and one big move does that
 
 
 def _script(mid: str, title: str | None, ask: str | None, on: int, how: str, body: str) -> str:
     args = "".join(f", {k}={v!r}" for k, v in (("title", title), ("about", ask)) if v)
-    return f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} {how}` after every change."""\nfrom flame_motion import Fight\n\nf = Fight({mid!r}{args}, on={on})\n{body}\nf.save()\n'
+    return f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} {how}` after every change, then `flame motion critic {mid}`, until a critic gives 90."""\nfrom flame_motion import Fight\n\nf = Fight({mid!r}{args}, on={on})\n{body}\nf.save()\n'
+
+
+STAYS = r"stop\w*|park\w*|handbrake|halt\w*|stand\w*"
+
+
+def _stops(z: int) -> tuple:
+    return 2.4, "off, and round into a stop", f"s.drive(hero, [(0, (-4, {z})), (0.9, (4, {z + 58})), (2.0, (-3, {z + 96}))], drift=0.8, stop=True)", 's.chase(hero, "corner")'
+
+
+def _gone(z: int) -> tuple:
+    return 2.4, "sideways past the camera, and gone", f"s.drive(hero, [(0, (-4, {z})), (0.8, (4, {z + 50})), (1.5, (-5, {z + 100})), (2.4, (0, {z + 190}))], drift=1.0)", 's.chase(hero, "passing")'
 
 
 def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
@@ -227,7 +249,7 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
         out.append(f'\ns = f.shot({seconds}, "{name}", on=0)\n' + "\n".join(lines))
     hot, rounds = has(SPINS + r"|smoke|smoking|smoky"), has(r"donuts?|doughnuts?")
     burn, ends = 'burnout=(0.2, 2.3)', has(r"crash\w*|smash\w*|wreck\w*|explo\w+|hit|hits|accident|destroy\w*")
-    show = ('s.chase(hero, "smoke", until=0.95)', 's.chase(hero, "corner", at=1.8)')  # one take: the rear wheel lights up, then the nose in front of a wall of smoke
+    show = ('s.chase(hero, "tyre", until=0.6)', 's.chase(hero, "smoke", at=1.0, until=1.3)', 's.chase(hero, "corner", at=1.9)')  # one take: the rear wheel lights up, then the nose in front of a wall of smoke
     donuts = ("two donuts in its own smoke", "s.drive(hero, [], donut=(0.15, 3.0, 2))", 's.chase(hero, "high", turn=30)')
     if small and (hot or rounds):
         if hot:
@@ -236,7 +258,7 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
         if rounds:
             shot(3.4, *donuts)
         else:
-            shot(2.4, "off, and round into a stop", f"s.drive(hero, [(0, (-4, {z})), (0.9, (4, {z + 58})), (2.0, (-3, {z + 96}))], drift=0.8, stop=True)", 's.chase(hero, "corner")')
+            shot(*(_stops(z) if has(STAYS) else _gone(z)))
         return _script(mid, title, ask, 24, "--fx --sound", "\n".join(out) + "\n")
     if small:
         shot(3.2, "off it goes, and round into a stop", f"s.drive(hero, [(0.4, (-4, {z})), (1.3, (-3, {z + 34})), (2.2, (4, {z + 92})), (2.9, (-3, {z + 126}))], drift=0.8, stop=True)", 's.chase(hero, "low", until=1.7)', 's.chase(hero, "corner", at=2.2)')
@@ -250,8 +272,12 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
     else:
         shot(1.5, "the wheels bite", f"s.drive(hero, [(0.5, (-4, {z})), (1.5, (-4, {z + 32}))])", *([f"s.drive(rival, [(0.75, (4, {z - 24})), (1.5, (4, {z - 6}))])"] if two else []), 's.chase(hero, "wheel")')
         z += 32
-    shot(1.8, "down the street", f"s.drive(hero, [(0, (-4, {z})), (1.8, (0, {z + 118}))])", *([f"s.drive(rival, [(0, (4, {z - 38})), (1.8, (6, {z + 96}))])"] if two else []), f's.chase(hero, "{"front" if two else "behind"}")')
-    z += 118
+    if hot:  # no straight road without anything on it after all that smoke: it bursts out of its own cloud
+        shot(0.9, "out of its own smoke", f"s.drive(hero, [(0, (-4, {z})), (0.9, (0, {z + 50}))])", *([f"s.drive(rival, [(0, (4, {z - 29})), (0.9, (6, {z + 28}))])"] if two else []), 's.chase(hero, "front", near=0.9)')
+        z += 50
+    else:
+        shot(1.8, "down the street", f"s.drive(hero, [(0, (-4, {z})), (1.8, (0, {z + 118}))])", *([f"s.drive(rival, [(0, (4, {z - 38})), (1.8, (6, {z + 96}))])"] if two else []), f's.chase(hero, "{"front" if two else "behind"}")')
+        z += 118
     shot(2.0, "sideways through the middle", f"s.drive(hero, [(0, (0, {z})), (0.7, (6, {z + 48})), (1.4, (-6, {z + 88})), (2.0, (-4, {z + 122}))], drift=1.0)", *([f"s.drive(rival, [(0, (6, {z - 22})), (0.8, (4, {z + 30})), (2.0, (5, {z + 106}))], drift=0.4)"] if two else []), 's.chase(hero, "corner", turn=-70)')
     z += 122
     if has(r"jump\w*|ramp|fly\w*|flies|air|stunt\w*") or not hot and not rounds and has(r"crazy|insane|epic"):
@@ -260,6 +286,8 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
     if ends:
         out.insert(1, f'wall = f.car("parked", kind="van", at=(-2, {z + 78}), yaw=78)')
         shot(2.4, "into the van", f"s.drive(hero, [(0, (-4, {z})), (0.85, (-2, {z + 67}))], crash=0.85)", 's.chase(hero, "side", until=0.8)', 's.chase(hero, "high", at=1.5, near=0.8, turn=-50)')
+    elif hot and not two and not rounds and not has(STAYS):
+        shot(*_gone(z))
     else:
         shot(2.6, "the handbrake, and it stands", f"s.drive(hero, [(0, (-4, {z})), (0.8, (2, {z + 56})), (1.7, (-1, {z + 84}))], drift=1.0, stop=True)", *([f"s.drive(rival, [(0, (5, {z - 16})), (1.2, (7, {z + 66})), (2.4, (7, {z + 170}))])"] if two else []), 's.chase(hero, "corner", turn=60)')
     if rounds and not ends:
@@ -282,6 +310,7 @@ def ability_draft(mid: str, title: str | None, ask: str | None) -> str:
     if a["weapon"]:
         rows += [("f.assault(hero, target, cuts=3)", "cut after cut"), ("f.finish(hero, target)", "through them, silence, and the cut opens late")] if has("finish|ult|execut|kill|slice|half") else [("f.assault(hero, target, cuts=3)", "cut after cut"), ("f.launch(hero, target, into=\"wall\")", "the one with everything behind it")]
     else:
-        rows += [("f.rush(hero, target)", "in"), ("f.flurry(hero, target, blows=5, turnabout=False)", "a storm of blows"), ("f.launch(hero, target)", "the one with everything behind it"), *([("f.chase(hero, target)", "after them, and down into the ground")] if has("ult|slam|ground|smash|crater|final|finish|awaken") else [])]
+        n = next((max(3, min(9, int(m.group(1)))) for m in [re.search(r"\b([2-9])[ -]?(?:hits?|m1s?|blows?|punch\w*|kicks?|times)\b", t)] if m), 5)
+        rows += [("f.leap(hero, target)", "a flying kick to get there") if has("kick") else ("f.rush(hero, target)", "in"), (f"f.flurry(hero, target, blows={n}, turnabout=False)", "a storm of blows"), ("f.launch(hero, target)", "the one with everything behind it"), *([("f.chase(hero, target)", "after them, and down into the ground")] if has("ult|slam|ground|smash|crater|final|finish|awaken") else [])]
     body = f'\n# who does it, and who it lands on. element= is what the blows are made of\nhero = f.fighter("hero", wear="{a["wear"]}"' + "".join(f', {k}="{v}"' for k, v in who.items()) + ')\ntarget = f.fighter("target", wear="street")\n\n' + f'f.place("{q["place"] if q["place"] != "train" else "rooftop"}")\n\n# the move, piece by piece. In the game, `hero` is the player and `target` whoever they hit\n' + "\n".join(f"{c}  # {w}" for c, w in rows) + "\n"
     return _script(mid, title, ask, 24, "--fx --sound", body)
