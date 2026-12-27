@@ -111,6 +111,10 @@ class Blocks:
         if kind in ("ring", "gust"):
             self.cubes(t, where, cols, 46, (S * 0.035, S * 0.10), (S * 0.5, S * 1.0), 0.05, -S * 0.12, (min(T, 0.7), min(T, 1.2)), S * 0.08, False, 88, None, 0.0, 1.8, name="block-dust", lumps=S > 14)
             return self.layers[-1]["id"]
+        if T > 2.6:  # it goes on climbing for as long as it burns
+            for q in range(3):
+                self.cubes(t + T / 3 * q * 0.8, where, [mix(c, "#1A1A20", 0.45 - 0.15 * q) for c in cols], 78, (S * 0.10, S * 0.26), (S * 0.28, S * 0.60), 1.0, -S * 0.08, (1.3, 2.1), S * 0.17, False, 18, None, max(0.1, T * 0.42), 1.0, name="block-smoke", lumps=True)
+            return self.layers[-1]["id"]
         for q, (count, big, fast, wide) in enumerate(((44, 1.0, 1.0, 26), (30, 0.7, 0.55, 60))):
             self.cubes(t + 0.05 * q, where, cols[q:], count, (S * 0.06 * big, S * 0.17 * big), (S * 0.25 * fast, S * 0.70 * fast), 1.0, -S * 0.10, (min(T, 0.9), min(T, 1.7)), S * 0.14, False, wide, None, min(0.5, T * 0.2), 1.6, name="block-smoke", lumps=True)
         return self.layers[-1]["id"]

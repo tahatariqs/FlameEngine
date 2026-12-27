@@ -67,6 +67,15 @@ Real clothes: the person has model files (.fbx, .blend, .glb, .obj) of Roblox ha
 | ice, freeze people | `element("ice")`, `frost`, `encase(until=...)` one after another, `crystals` | `winter-crown`, `gilded-verdict` |
 | water, waves, slime, lava, anything wet | `element("water")`, `power.pour` / `s.liquid`, `great_wave`, `geyser`, `splash`, `ripple`, `heave` | `tide-breaker`, `moonlit-breach` |
 | somebody steals the egg, a keeper wakes, a boss that destroys you | `nest = s.treasure("dragon egg", place)` (their own model if they have one), `s.steals`, `s.carries`, `s.caught`, `s.flees`, `s.burnt` for the one who had it coming, `s.dragon` for the keeper. `flame make --ask` writes the whole story | |
+| level up, rank up, rebirth, a win, a birthday | the player lifted by `light_ribbons`, then `s.pillar` behind them, `s.halo`, `s.confetti`, and `s.letters(at, seconds, place, "LEVEL UP")`: solid 3D words with a dark edge | |
+| heal, buff, revive | green, soft, no shake: `god_rays`, `helix`, `whirlpool`, `embers`, from `"kneel"` to `"stand-tall"` | |
+| teleport, spawn, join | `s.dissolve("gone")` there, `s.assemble("player")` here, `s.pillar`, `s.ring` | |
+| transformation, power up, awakening | `aura`, `floaters`, `veins`, a hush, then `s.pillar`, `crater_pit`, the aura again and much bigger | |
+| egg hatches, pet unboxing | `egg = s.treasure("egg", place)`, `s.rattles(egg, [t, t, t])`, `s.hatches(egg, t)`, `s.dragon(..., baby=True)` with `d.born(t)`, `s.shell_cap` | |
+| chest, crate, loot, pickup, a rare catch | `s.opens(chest, t)`, `s.rises(prize, t)`; prizes `s.treasure` can build: gem, gold, sword, coin, trophy, crown, fish. Their own thing comes first: `s.theirs("TheirSword", place)` | |
+| a disaster or an event for the whole server: meteor, tornado, tsunami, earthquake, black hole | `fans = s.crowd(place, 8, 9, arc=320)`, `s.looks_up(fans, t)`, `s.runs(fans, t, away)`, then `s.scattered(fans, hit, centre)` throws them all, or `s.sucked_in(fans, t, to)`; `s.gets_up(name, t)` for one who lives. With `s.meteor`, `s.tornado`, `s.great_wave`, `s.chasm` + `s.upheaval`, `s.black_hole`. Their map stands round it: `s.their_map()` | |
+| a giant boss spawns, a titan, a golem | `s.victim("boss", (0, 3 * 7, -50), scale=7, floats=0, outfit="king")`, `s.climbs_out("boss", t)`, a roar with `s.react`, `C = s.pounds("boss", hit)`, `s.scattered(fans, hit, C)`, his name with `s.letters`. A boss of their own: `s.theirs("TheirBoss", place)` | |
+| people who watch | `fans = s.crowd(place, 6)`, then `s.leans_in(fans, t)`, `s.gasp(fans, t)`, `s.cheers(fans, t)` | |
 | shadow, dark magic, curse, grave | `dark_matter` out of a `void`, `element("shadow")`; to grab: `ground_portal` + `giant_hand(down=True)`, `roots`, `drag_under` | `black-garden` |
 | an eye, a god or a ship that takes somebody | `rift(inside="eye")`, `shaft`, `s.move` upward faster and faster, `floaters` | `sky-witness` |
 | magic circle, holy, summon | `seal`, `shatter_seal`, `beam`, `light_ribbons`, `assemble` | `solar-decree` |

@@ -127,12 +127,26 @@ def robot(c, a, hair):
             *[_mesh("horn", s, side=k, long=0.7, bend=0.1, thick=0.10, at=(0.56, 0.24, 0.10), material="Metal") for k in (-1, 1)], {"joint": "Waist", "size": (0.42, 0.42, 0.12), "offset": (0, 0.30, -0.50), "color": a, "shape": "Ball", "glow": 2.2}, *[_mesh("plate", c, joint=j, side=k, size=(0.80, 0.62, 0.78), material="Metal") for j, k in (("LeftShoulder", -1), ("RightShoulder", 1))]]
 
 
-OUTFITS = {"swordsman": (swordsman, "#1C2030", "#FF7A2A", "#1E1A22"), "weaver": (weaver, "#3A0A18", "#FF2A44", "#ECE6F2"), "mage": (mage, "#2A2150", "#A27CFF", "#15131C"), "king": (king, "#2A2030", "#FFC24A", "#D9B45A"),
+def golem(c, a, hair):
+    """A body of stone: boulders for shoulders, a heavy brow, and fire that shows in its cracks."""
+    from .people import mix
+    lit, deep = mix(c, "#FFFFFF", 0.16), mix(c, "#000000", 0.28)
+    rock = lambda j, size, at, tone=lit, turn=(0, 0, 0): {"joint": j, "size": size, "offset": at, "rotation": turn, "color": tone, "material": "Slate"}
+    crack = lambda j, size, at, turn=0: {"joint": j, "size": size, "offset": at, "rotation": (0, 0, turn), "color": a, "glow": 2.6}
+    return {"all": c, **{k: c for k in ("head", "torso", "arms", "legs")}, "hands": deep, "feet": deep, "mood": "angry", "eyes": a, "eyeGlow": 3.4}, [
+        rock("Neck", (1.30, 0.26, 0.44), (0, 0.46, -0.46), deep, (-10, 0, 0)), *[crack("Neck", (0.30, 0.13, 0.12), (0.27 * k, 0.16, -0.60), -14 * k) for k in (-1, 1)], rock("Neck", (0.86, 0.30, 0.34), (0, -0.44, -0.50), lit), rock("Neck", (0.70, 0.40, 0.80), (0.16, 0.72, 0.06), lit, (0, 24, 8)), rock("Waist", (1.30, 0.60, 0.40), (-0.16, 0.62, -0.46), lit, (0, 0, 6)), rock("Waist", (0.80, 0.46, 0.36), (0.44, 0.02, -0.46), deep, (0, 0, -9)), rock("Waist", (1.7, 1.2, 0.5), (0, 0.4, 0.62), deep, (6, 0, 4)),
+        *[rock(f"{s}Shoulder", (1.34, 0.80, 1.34), (k * 0.10, 0.34, 0), lit, (0, 16 * k, -10 * k)) for s, k in (("Left", -1), ("Right", 1))], *[rock(f"{s}Shoulder", (0.70, 0.62, 0.80), (k * 0.34, 0.74, 0.10), deep, (12, 30 * k, 14 * k)) for s, k in (("Left", -1), ("Right", 1))],
+        *[rock(f"{s}Elbow", (1.22, 0.62, 1.22), (0, -0.40, 0), lit, (0, 10 * k, 5 * k)) for s, k in (("Left", -1), ("Right", 1))], *[rock(f"{s}Knee", (1.18, 0.44, 1.18), (0, -0.10, 0), lit, (0, 8 * k, 0)) for s, k in (("Left", -1), ("Right", 1))],
+        crack("Waist", (0.12, 0.62, 0.10), (0.10, 0.20, -0.50), 18), crack("Waist", (0.10, 0.50, 0.10), (-0.10, -0.22, -0.50), -26), crack("Waist", (0.10, 0.44, 0.10), (0.36, -0.44, -0.50), 34), crack("Waist", (0.34, 0.34, 0.12), (0.02, 0.0, -0.51), 45),
+        *[crack(f"{s}Elbow", (0.10, 0.52, 0.10), (0.12 * k, 0.12, -0.50), 20 * k) for s, k in (("Left", -1), ("Right", 1))], *[crack(f"{s}Hip", (0.10, 0.56, 0.10), (0.10 * k, -0.30, -0.50), -16 * k) for s, k in (("Left", -1), ("Right", 1))]]
+
+
+OUTFITS = {"golem": (golem, "#7E8590", "#FF8A2A", "#000000"), "swordsman": (swordsman, "#1C2030", "#FF7A2A", "#1E1A22"), "weaver": (weaver, "#3A0A18", "#FF2A44", "#ECE6F2"), "mage": (mage, "#2A2150", "#A27CFF", "#15131C"), "king": (king, "#2A2030", "#FFC24A", "#D9B45A"),
            "monk": (monk, "#C46A2A", "#F2C14A", "#1E1A22"), "demon": (demon, "#5A3A52", "#FF3A2A", "#16121C"), "ninja": (ninja, "#262B3C", "#E0364A", "#1E1A22"), "fighter": (fighter, "#C22F3A", "#F2C14A", "#3A2418"),
            "samurai": (samurai, "#A3243B", "#E2B23A", "#17141A"), "knight": (knight, "#2C4E8C", "#D9B24A", "#3A2A20"), "street": (street, "#3C6E57", "#E8C24A", "#2A1D17"), "gentleman": (gentleman, "#2F3850", "#E07A2E", "#ECE7DA"), "robot": (robot, "#D8DCE4", "#4AD8FF", "#2A2E38")}
 
 
-PEOPLE = {"weaver": "woman|women|girl|lady|witch|queen|princess|spider|weaver|widow|kunoichi", "samurai": "samurai|ronin|shogun", "ninja": "ninja|assassin|shinobi|thief", "knight": "knight|paladin|crusader|soldier|guard", "king": "king|emperor|god|ruler|tyrant",
+PEOPLE = {"golem": "golem|titan|colossus|stone giant|rock monster", "weaver": "woman|women|girl|lady|witch|queen|princess|spider|weaver|widow|kunoichi", "samurai": "samurai|ronin|shogun", "ninja": "ninja|assassin|shinobi|thief", "knight": "knight|paladin|crusader|soldier|guard", "king": "king|emperor|god|ruler|tyrant",
           "mage": "mage|wizard|sorcerer|warlock|magician|necromancer", "monk": "monk|priest|sensei|karate|martial artist", "demon": "demon|devil|oni|monster|villain|beast|vampire", "robot": "robot|android|cyborg|mech", "gentleman": "gentleman|gangster|mafia|detective|boss",
           "street": "kid|teen|student|hoodie", "fighter": "fighter|brawler|boxer", "swordsman": "swords ?m[ae]n|slayer|hunter|guy with an? [a-z ]{0,14}(?:sword|katana|blade)|man with an? [a-z ]{0,14}(?:sword|katana|blade)|dude with an? [a-z ]{0,14}(?:sword|katana|blade)"}
 

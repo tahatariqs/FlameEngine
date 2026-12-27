@@ -47,6 +47,9 @@ class Volumes:
             raise FlameError(f"There is no smoke '{kind}'.", "unknown-kind", fix="Use one of " + ", ".join([*TRAILS, *gas3d.FLOWS]))
         lamps = [dict(q) for q in lamps]
         art = lambda k, torn: self.asset("cloud-pieces", 1024, thick=k, torn=torn)
+        if kind in TRAILS and self.style_name == "voxel" and not isinstance(where, str) and TRAILS[kind][8] > 0.5:  # it stands in one place: a column of blocks
+            b, c = TRAILS[kind][2][1], color or TRAILS[kind][0] or "#6A6670"
+            return self._cube_smoke(t, max(0.1, min(T, self.seconds - t - 0.02)), where, "column", 24 * float(size or b) / b, c, shade or mix(c, "#0A0C12", 0.72), 90)
         if kind in TRAILS:
             c, dark, (a, b), life, launch, drag, lift, swirl, op, heat, _ = TRAILS[kind]
             k, n = float(size or b) / b, int(count or 90)

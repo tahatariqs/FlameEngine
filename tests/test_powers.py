@@ -286,6 +286,8 @@ def test_classic_clothes_lie_on_the_body_the_way_roblox_wraps_them(tmp_path, mon
     from flame.outfits import OUTFITS, outfit
     monkeypatch.setenv("FLAME_RIGS", str(tmp_path))
     for n in OUTFITS:
+        if n == "golem":  # stone wears nothing
+            continue
         own = outfit(n)[0]["classic"]
         assert own["shirt"] in classic.SHIRTS and own["pants"] in classic.PANTS and own["kind"] in classic.FACES
     a = {"outfit": ["ninja", "#1030C0", "#FF0000", "#222222"], "colors": outfit("ninja", "#1030C0")[0], "classic": outfit("ninja", "#1030C0")[0]["classic"]}

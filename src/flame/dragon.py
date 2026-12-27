@@ -18,6 +18,8 @@ JOINTS = {"body": (None, (0, 0, 0)), "wl": ("body", (-5.5, 5.5, 4)), "wr": ("bod
           "n0": ("body", (0, 1.5, 11.5)), **{f"n{i}": (f"n{i - 1}", (0, 0, 6.2)) for i in range(1, NECKS)}, "head": (f"n{NECKS - 1}", (0, 0.4, 6.4)), "jaw": ("head", (0, -2.6, 1.4)), "lids": ("head", (0, 0, 0)),
           "t0": ("body", (0, 0.5, -11.5)), **{f"t{i}": (f"t{i - 1}", (0, 0, -6.2)) for i in range(1, TAILS)}}
 LATE = {**{f"n{i}": 0.03 * i for i in range(NECKS)}, "head": 0.13, "wl2": 0.07, "wr2": 0.07, **{f"t{i}": 0.05 * i for i in range(TAILS)}}  # the far ends follow
+YOUNG = {"head": 1.55, "jaw": 1.55, "lids": 1.55, "n": 0.55, "t": 0.72, "wl": 0.62, "wr": 0.62, "fl": 1.0, "fr": 1.0}  # the parts of a baby, against those of a grown one
+RAISED = {"n0": -34, "n1": -14, "n2": 4, "n3": 16, "n4": 18, "head": 8}  # degrees
 MOUTH = (0, -3.4, 13.0)  # where fire leaves it, in its head
 
 
@@ -354,12 +356,33 @@ class _Flesh(_Blocks):
 class Dragon:
     """What `s.dragon` gives back. Its deeds take a moment and give back when they are over; they may follow each other as closely as they return."""
 
-    def __init__(self, scene, name, nest, yaw, size, colors, eye, start, end, pose):
+    def __init__(self, scene, name, nest, yaw, size, colors, eye, start, end, pose, baby=False):
+        self.baby = baby
         self.s, self.name, self.nest, self.yaw, self.K, self.c, self.eye, self.start, self.end = scene, name, np.array(nest, float), yaw, size, colors, eye, start, end
         self.keys = [(0.0, pose, "smooth")]
         self.way: list = [[0.0, 0.0, 0.0]]  # when, how far ahead it has walked, how far to its left
         self.layers: dict = {}
         self.own: dict = {}  # poses aimed at somebody
+
+    def _k(self, joint) -> float:
+        """How large this part is: a young one has a big head, small wings and a short neck."""
+        return self.K * (YOUNG.get(joint.rstrip("0123456789"), 1.0) if self.baby else 1.0)
+
+    def _body(self, pose) -> tuple:
+        """Where its body is in a pose: a grown one stands behind its nest, a young one in it."""
+        x, y, z = pose["at"]
+        return (x, y, (z + 28) * 0.3 - 12) if self.baby else (x, y, z)
+
+    def _angle(self, pose, joint) -> tuple:
+        """How a joint is turned in a pose. A young one holds its head higher, on a neck like an S."""
+        v = pose["turn"].get(joint, (0, 0, 0))
+        return (v[0] + RAISED.get(joint, 0), v[1], v[2]) if self.baby else tuple(v)
+
+    def _hangs(self, joint) -> np.ndarray:
+        """Where a joint sits on the one that carries it, in studs."""
+        parent, off = JOINTS[joint]
+        k = self._k("t" if joint[0] == "t" and joint != "t0" else "n" if joint == "head" or joint[0] == "n" and joint != "n0" else parent or "body")
+        return np.array(off, float) * k
 
     # -- where it is ------------------------------------------------------------------------------------------------------
     def _turn(self, joint, t):
@@ -374,9 +397,9 @@ class Dragon:
         R = euler_yxz((0, self.yaw, 0))
         o = self.nest + np.array(self.s._worth(self.layers["root"]["keys"], t, 3), float)
         for j in reversed(chain):
-            o = o + R @ (np.array(JOINTS[j][1], float) * self.K + np.array(self.s._worth(self.layers[j]["keys"], t, 3), float))
+            o = o + R @ (self._hangs(j) + np.array(self.s._worth(self.layers[j]["keys"], t, 3), float))
             R = R @ self._turn(j, t)
-        return tuple(round(float(v), 3) for v in o + R @ (np.array(off, float) * self.K))
+        return tuple(round(float(v), 3) for v in o + R @ (np.array(off, float) * self._k(joint)))
 
     def _stands(self, pose, way, joint, off=(0, 0, 0)):
         """Where a place on it would be in a pose, `way` = (ahead, aside) it has walked, and which way that joint looks."""
@@ -385,11 +408,11 @@ class Dragon:
             chain.append(j)
             j = JOINTS[j][0]
         R = euler_yxz((0, self.yaw, 0))
-        o = self.nest + R @ (np.array((way[1], 0, way[0]), float) + np.array(pose["at"], float) * self.K)
+        o = self.nest + R @ (np.array((way[1], 0, way[0]), float) + np.array(self._body(pose), float) * self.K)
         for j in reversed(chain):
-            o = o + R @ (np.array(JOINTS[j][1], float) * self.K * (j != "body"))
-            R = R @ euler_yxz(pose["turn"].get(j, (0, 0, 0)))
-        return o + R @ (np.array(off, float) * self.K), R[:, 2]
+            o = o + R @ (self._hangs(j) * (j != "body"))
+            R = R @ euler_yxz(self._angle(pose, j))
+        return o + R @ (np.array(off, float) * self._k(joint)), R[:, 2]
 
     def _aimed(self, name, who, far=None, dip=True) -> tuple:
         """This pose, turned so that its mouth looks exactly at a place, and how far it must walk for it to be `far` = (least, most) studs from its mouth. The aim is found by trying: it is a chain of eight joints."""
@@ -465,6 +488,24 @@ class Dragon:
             self._huff(u, a, b, 12, 0.55)
         return end
 
+    def born(self, at) -> float:
+        """A young one (`baby=True`) that has just come out of its egg: it sits there small, shakes itself, looks to one side and the other, puts its head on one side and throws its wings open for the first time. 1.7 s. Then `roar`."""
+        s, t = self.s, self.s.time(at)
+        self._hold(t)
+        side = lambda name, yaw, roll, bow=0: self._bent(name, head=(bow, yaw, roll))
+        for u, name, ease in ((0.02, side("sniff", 0, 0, 12), "smooth"), (0.30, side("sniff", 14, 22, 6), "ease-in-out"), (0.42, side("sniff", -14, -22, 6), "ease-in-out"), (0.54, side("sniff", 10, 16, 2), "ease-in-out"), (0.68, side("tilt", 34, 0, -8), "ease-in-out"),
+                              (0.92, side("tilt", 34, 0, -8), "smooth"), (1.10, side("tilt", -30, 8, -8), "ease-in-out"), (1.34, side("tilt", -30, 8, -8), "smooth"), (1.62, "proud", "back-out")):
+            self.pose(t + u, name, ease)
+        s.debris(t + 0.34, self.at("head", (0, 5, 4), t + 0.34), 10, (0.8 * self.K, 2.4 * self.K), (4, 12), 1.0, 44, (0.6, 1.0), radius=6 * self.K, material="SmoothPlastic", colors=["#F2F2E6", "#D8DCC8"])
+        return t + 1.7
+
+    def _bent(self, name, **joints) -> str:
+        """A pose with some joints turned differently."""
+        q, mine = json.loads(json.dumps(POSES[name])), f"{name}+{len(self.own)}"
+        q["turn"].update({k: list(v) for k, v in joints.items()})
+        self.own[mine] = q
+        return mine
+
     def _huff(self, t, a, b, count, hard=1.0):
         """Air out of its nose, from `a` towards `b`."""
         s, K, way = self.s, self.K, tuple(float(v) for v in b - a)
@@ -503,7 +544,8 @@ class Dragon:
         for i in range(3):
             self._hoop(t + 0.14 + 0.15 * i, a + way * (0.25 + 0.25 * i), (24 + 8 * i) * K, way, i)
         s.star(t + 0.1, tuple(a), 26 * K, 0.3)
-        s.light(t + 0.05, seconds + 0.2, tuple(a), 9, 60, s.pal.main, [[0, 0], [0.12, 12], [seconds * 0.8, 8], [seconds + 0.2, 0]])
+        k = min(1.0, 1.6 * K)
+        s.light(t + 0.05, seconds + 0.2, tuple(a), 9 * k, 60 * k, s.pal.main, [[0, 0], [0.12, 12 * k], [seconds * 0.8, 8 * k], [seconds + 0.2, 0]])
         s.shake(t + 0.1, 1.4 * power, seconds)
         s.punch(t + 0.12, 0.6 * power, 0.25)
         for k in range(2):
@@ -651,7 +693,8 @@ class Dragon:
 
     def _earth(self, t, where, count, speed, radius, up=0.9):
         g = ((self.s.game or {}).get("ground") or {}).get("color")
-        self.s.debris(t, where, count, (0.4, 1.7), speed, up, 60, (0.7, 1.2), radius=radius, **({"colors": [g, "#7A5230"]} if g else {}))
+        k = min(1.0, 1.8 * self.K)
+        self.s.debris(t, where, count, (0.4 * k, 1.7 * k), tuple(v * max(0.4, k) for v in speed), up, 60, (0.7, 1.2), radius=radius, **({"colors": [g, "#7A5230"]} if g else {}))
 
     def _hoop(self, t, at, size, way, i):
         s = self.s
@@ -684,17 +727,17 @@ class Dragon:
         c = self.c["skin"]
         hide = None if s.style_name in ("voxel", "lowpoly") else s.paint("dragon-hide", 1024, [mix(c, "#000000", 0.92), mix(c, "#000000", 0.62), mix(c, "#000000", 0.22), c, mix(c, "#FFC890", 0.28), mix(c, "#FFE0B8", 0.55)])
         for j, (parent, off) in JOINTS.items():
-            s.point(f"{n}-{j}", tuple(v * self.K for v in off), kind="prop", parent=f"{n}-{parent}" if parent else n)
+            s.point(f"{n}-{j}", tuple(float(v) for v in self._hangs(j)), kind="prop", parent=f"{n}-{parent}" if parent else n)
             s.add("path", 0, T, f"{n}-{j}", f"{n}-{j}-path", keys=[[0, [0, 0, 0]]], turn=[[0, [0, 0, 0]]], face=False, importance=10)
             self.layers[j] = s.layers[-1]
-            size = round(self.K * (SPAN if j[0] == "w" else 1), 4)
+            size = round(self._k(j) * (SPAN if j[0] == "w" else 1), 4)
             for only in ("skin", "rest") if hide and j[0] != "w" and j != "lids" else (None,):  # the painted hide lies only on the parts that are hide
                 key = (parts[j], only)
                 a = made[key] = made.get(key) or self.skin(parts[j], only)
                 if a:
                     s.add("shape", self.start, T - self.start, f"{n}-{j}", f"{n}-{j}-{only or 'body'}", asset=a, material=stuff, color="#FFFFFF", size=size, importance=10, **({"skin": hide} if only == "skin" else {}))
-        s.add("shape", self.start, T - self.start, f"{n}-head", f"{n}-eyes", asset=self.skin("eyes"), material="Neon", color=self.eye, size=self.K, brightness=0.9, importance=10)
-        s.add("shape", self.start, T - self.start, f"{n}-head", f"{n}-pupils", asset=self.skin("pupils"), material=stuff, color="#FFFFFF", size=self.K, importance=9)
+        s.add("shape", self.start, T - self.start, f"{n}-head", f"{n}-eyes", asset=self.skin("eyes"), material="Neon", color=self.eye, size=round(self._k("head"), 4), brightness=0.9, importance=10)
+        s.add("shape", self.start, T - self.start, f"{n}-head", f"{n}-pupils", asset=self.skin("pupils"), material=stuff, color="#FFFFFF", size=round(self._k("head"), 4), importance=9)
         self._write()
         return self
 
@@ -716,9 +759,9 @@ class Dragon:
                 q, u = self.own.get(name) or POSES[name], round(min(t + (LATE.get(j, 0) if t > 0 else 0), T), 3)
                 if turn and u <= turn[-1][0] + 0.004:
                     continue
-                turn.append([u, [round(float(v), 2) for v in q["turn"].get(j, (0, 0, 0))], ease])
+                turn.append([u, [round(float(v), 2) for v in self._angle(q, j)], ease])
                 lift = (0, 2.75 * q["lid"], 0.3 * q["lid"]) if self.s.style_name == "voxel" else (0, 2.1 * q["lid"], -1.1 * q["lid"])
-                keys.append([u, [round(float(v) * K, 3) for v in (q["at"] if j == "body" else lift if j == "lids" else (0, 0, 0))], "expo-out" if j == "lids" else ease])
+                keys.append([u, [round(float(v) * (self._k("lids") if j == "lids" else K), 3) for v in (self._body(q) if j == "body" else lift if j == "lids" else (0, 0, 0))], "expo-out" if j == "lids" else ease])
             if len(keys) < 2:  # it has not been told to do anything yet
                 keys.append([T, *keys[0][1:]])
             self.layers[j]["turn"], self.layers[j]["keys"] = turn, keys
@@ -727,18 +770,20 @@ class Dragon:
 class Beasts:
     """Mixed into `flame.kit.Scene`."""
 
-    def dragon(self, name="dragon", nest=(0, 0, -20), face=(0, 0, 0), height=TALL, color="#C41E16", belly="#F2BF40", wings=None, eye="#FFD21E", asleep=True, at=0, seconds=None) -> Dragon:
+    def dragon(self, name="dragon", nest=(0, 0, -20), face=(0, 0, 0), height=TALL, color="#C41E16", belly="#F2BF40", wings=None, eye="#FFD21E", asleep=True, at=0, seconds=None, baby=False) -> Dragon:
         """A DRAGON ON FOUR LEGS, with wings, a long neck and a tail: a boss, a pet, the guardian of an egg or a treasure. It lies curled round `nest` (asleep) or stands behind it, and looks towards `face`. `height` = studs from the
-        ground to its head when it stands. In a voxel game it is made of blocks with studs. Gives back the beast; each deed is one line and returns when it is over:
+        ground to its head when it stands. `baby=True` = a small one with a big head and stubby wings, 6 studs tall unless you say more, that stands in the nest itself. In a voxel game it is made of blocks with studs. Gives back the beast; each deed is one line and returns when it is over:
         `d.asleep(0, 2)` breathes · `up = d.wake(2.3)` an eye opens, it rises (1.5 s) · `d.roar(4.3)` · `d.walk(5.5, ahead=20, steps=3)` · `d.fire(hit, "thief", 1.2)` the flame reaches them at `hit` · `d.sniff(8)` ·
         `d.lie_down(10)` · `d.pose(t, "proud")` any pose · `d.at("head", (0, 0, 14), t)`, `d.mouth(t)` where something is · `d.eye_shot(2.3, 3)` the camera on its eye."""
         if name in self._beasts or any(b["id"] == name for b in self.bindings):
             raise FlameError(f"There is already a '{name}'.", "duplicate", fix="Give each beast its own name.")
+        if baby:
+            height, asleep = 6.0 if height == TALL else height, False
         t0 = self.time(at)
         end = min(self.seconds, t0 + seconds) if seconds else self.seconds
         from .kit import mix
         c = {"skin": color, "dark": mix(color, "#000000", 0.42), "belly": belly, "bone": "#F2F2E6", "maw": "#4A0808", "web": [wings, mix(wings, "#000000", 0.12)] if wings else [mix(belly, "#E8480C", 0.45), mix(belly, "#C83A08", 0.55)]}
         way = np.array([face[0] - nest[0], face[2] - nest[2]], float)
         yaw = math.degrees(math.atan2(way[0], way[1])) if np.linalg.norm(way) > 0.1 else 0.0
-        d = Dragon(self, name, nest, yaw, height / TALL, c, eye, t0, round(end, 4), "sleep" if asleep else "loom")
+        d = Dragon(self, name, nest, yaw, height / TALL, c, eye, t0, round(end, 4), "sleep" if asleep else "loom", baby)
         return d._build()

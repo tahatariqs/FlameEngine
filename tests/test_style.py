@@ -14,7 +14,7 @@ from flame.compile import compile_layer
 from flame.core import FlameError
 from flame.endings import stickers
 from flame.kit import Scene
-from flame.project import Project
+from flame.project import Project, validate
 
 PLACE = """<roblox version="4"><Item class="Workspace" referent="A"><Properties><string name="Name">Workspace</string></Properties>
 <Item class="Part" referent="B"><Properties><string name="Name">Baseplate</string><Vector3 name="size"><X>512</X><Y>4</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284256589</Color3uint8><token name="Material">{m}</token><token name="TopSurface">{s}</token></Properties></Item>
@@ -296,6 +296,109 @@ def test_the_keeper_story_is_written(words, thing, tmp_path):
     text = craft.starter("t", "T", words)
     assert "s.dragon(" in text and ("s.steals(" in text) == (thing is not None) and (thing is None or f'"{thing}"' in text)
     assert not craft.named(words, text)
+
+
+GOOD = [("make a level up effect for my game", 's.letters(', "LEVEL UP"), ("rebirth effect for my simulator", "s.halo(", "REBIRTH"), ("make a epic heal effect", "s.helix(", "#4FE07A"), ("teleport effect for my rpg", "s.dissolve(", "s.assemble("),
+        ("a cool transformation where my character goes super", "s.aura(", "s.pillar("), ("spawn effect when u join", "s.assemble(", '"player"'), ("coin pickup effect", 's.treasure("coin"', "s.rises("), ("make a rare fish catch effect", 's.treasure("fish"', "#2E90FF"),
+        ("legendary sword drop from a chest", 's.treasure("sword"', "s.opens("), ("make an egg hatching effect", "s.hatches(", "baby=True"), ("unboxing a mythic pet crate", "s.opens(", "s.crowd(")]
+
+
+@pytest.mark.parametrize("words, one, other", GOOD)
+def test_nobody_is_hit_when_nobody_was_to_be_hit(words, one, other):
+    """A level, a healing, a prize: something good for a player, not an attack on a demon."""
+    text = craft.starter("t", "T", words)
+    compile(text, "scene", "exec")
+    assert one in text and other in text and "demon" not in text and ".finish(" not in text
+
+
+@pytest.mark.parametrize("words", ["a guy teleports behind him and slices his head off", "he powers up and shoots a beam at a demon", "make a cool fire spell", "ice attack that freezes everyone", "a legendary sword slash", "make some cool vfx", "water punch and then a giant wave"])
+def test_an_attack_stays_an_attack(words):
+    text = craft.starter("t", "T", words)
+    assert '"player"' not in text and "s.cheers(" not in text
+
+
+@pytest.mark.parametrize("words", ["level up effect", "heal effect", "teleport effect", "a transformation", "coin pickup effect", "an egg hatches", "a legendary chest opens"])
+def test_a_first_scene_without_a_fight_is_valid(words, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1}')
+    exec(compile(craft.starter("t", "T", words), "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    bad = [q for q in validate(p.load("t"), p) if q.severity == "error"]
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("words, block", [("a crazy event where a giant meteor falls in the middle of my map and all the players go flying", "s.meteor("), ("natural disaster tornado that destroys the town", "s.tornado("), ("tsunami hits my map", "s.great_wave("), ("earthquake in my city", "s.chasm("),
+                                          ("admin event black hole that eats everyone", "s.black_hole(")])
+def test_a_disaster_happens_to_everybody(words, block, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1, "game": {"style": "voxel"}}')
+    text = craft.starter("t", "T", words)
+    assert block in text and "s.crowd(" in text and "s.scattered(" in text and "caster=None" in text
+    exec(compile(text, "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    bad = [q for q in validate(p.load("t"), p) if q.severity == "error"]
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("words", ["make a black hole attack", "anime meteor attack", "a guy that summons a meteor"])
+def test_a_meteor_somebody_casts_is_a_move(words):
+    assert "s.crowd(" not in craft.starter("t", "T", words)
+
+
+@pytest.mark.parametrize("words, name", [("make a crazy boss spawn where a giant slime king comes out of the ground in the middle of my map", "SLIME KING"), ("giant golem boss event", "GOLEM"), ("a big robot rises out of the ground", "ROBOT"), ("boss spawn", "BOSS")])
+def test_a_boss_enters(words, name, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1, "game": {"style": "voxel"}}')
+    text = craft.starter("t", "T", words)
+    assert "s.climbs_out(" in text and f'"{name}"' in text
+    exec(compile(text, "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    bad = [q for q in validate(p.load("t"), p) if q.severity == "error"]
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("words", ["a knight kills a giant demon boss", "legendary boss chest opens", "a guy punches a golem"])
+def test_a_boss_who_is_beaten_does_not_enter(words):
+    assert "s.climbs_out(" not in craft.starter("t", "T", words)
+
+
+def test_a_giant_comes_out_of_the_ground(tmp_path):
+    s = scene(tmp_path)
+    s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king")
+    stands = s.climbs_out("boss", 0.3, 2.0)
+    assert s._place_at("boss", 0.3)[1] < -18 and s._place_at("boss", stands + 0.3)[1] == pytest.approx(21, abs=0.2)
+    x, _, z = s.pounds("boss", 3.0)
+    assert abs(x) < 0.1 and -40 < z < -25, "he strikes in front of him, towards the camera"
+
+
+def test_a_crowd_is_thrown_and_lies_apart(tmp_path):
+    s = scene(tmp_path)
+    fans = s.crowd((0, 0, -20), 8, 9, arc=320)
+    s.runs(fans, 0.2, (0, 0, -50), 12, 1.0)
+    down = s.scattered(fans, 1.3, (0, 0, -50))
+    lies = [np.array(s._place_at(n, down[n])) for n in fans]
+    assert all(0.3 < q[1] < 1.6 for q in lies), "they lie on the ground"
+    assert min(np.hypot(*(a - b)[[0, 2]]) for i, a in enumerate(lies) for b in lies[:i]) > 4
+    assert all(q[2] > -20 for q in lies), "away from the blast"
+    s.gets_up(fans[0], down[fans[0]] + 0.1, 1.0)
+    assert s._place_at(fans[0], down[fans[0]] + 1.2)[1] == pytest.approx(3, abs=0.05)
+
+
+def test_words_that_cannot_be_written(tmp_path):
+    s = scene(tmp_path)
+    with pytest.raises(FlameError, match="cannot be written"):
+        s.letters(0, 1, (0, 9, -20), "é")
+    assert s.letters(0, 1, (0, 9, -20), "HI!", 7) == pytest.approx(17.6)
+
+
+def test_who_stands_in_their_map_stands_in_the_open():
+    from flame import theirs
+    eye = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+    row = lambda name, size, at: (name, name, "Block", size, "#FFFFFF", "Plastic", at, eye)
+    flat = lambda q: q[3][1] < 6 and min(q[3][0], q[3][2]) > 180
+    rows = [row("Baseplate", (512, 4, 512), (0, 1, 0)), row("Tower", (10, 40, 10), (0, 20, 0))]
+    x, y, z = theirs._open(rows, flat)
+    assert y == 3 and max(abs(x), abs(z)) - 5 >= 10
 
 
 def test_a_judged_round_is_not_thrown_away(tmp_path):

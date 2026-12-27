@@ -36,6 +36,8 @@ from .abyss import Abyss
 from .dragon import Beasts
 from .blocks import Blocks
 from .heist import Heist
+from .disasters import Disasters
+from .reveal import Reveal
 from .assets import RECIPES
 from .feats import Feats
 from .jaws import Jaws
@@ -98,6 +100,7 @@ PALETTES = {
     "holy": Palette(("#000000", "#B07A10", "#FFDC6A", "#FFF6CC", "#FFFFFF"), "#8ACBFF", ("#FFFFFF", "#FFF0A8", "#A8DCFF"), ("#4A4438", "#5C5546", "#2C2820")),
     "frost": Palette(("#000000", "#1B5FA8", "#6FD0FF", "#D2F4FF", "#FFFFFF"), "#B9A2FF", ("#FFFFFF", "#D2F4FF", "#9CE4FF"), ("#2A3A52", "#38506E", "#1A2538")),
     "blood": Palette(("#0A0002", "#5A0410", "#C80A22", "#FF3A44", "#FFC8B8", "#FFFFFF"), "#FF7A3A", ("#FFFFFF", "#FF6A6A", "#FF2038"), ("#2A1014", "#3A161C", "#18080B")),
+    "storm": Palette(("#0C0B0E", "#3E3A40", "#8E867E", "#CFC6B8", "#F6F1E8"), "#B9A98E", ("#F6F1E8", "#CFC6B8", "#8E867E"), ("#4A4038", "#5C5046", "#2C2620")),
     "blossom": Palette(("#000000", "#A8145C", "#FF5CA8", "#FFC4E0", "#FFFFFF"), "#8A5CFF", ("#FFFFFF", "#FFC4E0", "#FFE08A"), ("#3A2230", "#4C2D3F", "#22141C")),
 }
 
@@ -317,7 +320,7 @@ _round = lambda v, n=3: [round(float(x), n) for x in v]
 SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, Endings, Volumes, Vehicles):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Theirs, Blocks, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -632,7 +635,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
         p = self.root / "art" / f"{name}.glb"
         p.parent.mkdir(parents=True, exist_ok=True)
         write_glb(m["parts"], p, m["sockets"])
-        return self.asset("supplied-mesh", source=f"art/{name}.glb", origin="Sculpted by this effect's scene script", license="Same as this project")
+        a = self.asset("supplied-mesh", source=f"art/{name}.glb", origin="Sculpted by this effect's scene script", license="Same as this project")
+        self.__dict__.setdefault("_models", {})[a] = model
+        return a
 
     glow_art = property(lambda s: s.asset("radial-glow", 128))
     streak_art = property(lambda s: s.asset("tapered-streak", 128))
@@ -995,7 +1000,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
         with, if you like, rotation=(x, y, z), glow=0..3, material="Metal", shape="Bevel" | "Block" | "Ball" | "Wedge" | "Cylinder".
         Joints: Neck (the head), Waist (the chest), Root (the hips), LeftShoulder, LeftElbow, LeftWrist, LeftHip, LeftKnee, LeftAnkle, and the
         same for Right. In the game it is the player's own avatar.
-        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", "samurai", "knight", "street", "gentleman" or "robot" is a finished costume in your
+        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", "samurai", "knight", "street", "gentleman", "robot" or "golem" (stone with fire in its cracks) is a finished costume in your
         `color`, `accent` and `hair`: a classic shirt and trousers painted round the body, a flat Roblox face, hair and accessories. Take one for everybody who is seen, or put your own
         together: `shirt=` coat, kimono, blossom, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee; `pants=` bound, skirt, petals, hem, greaves, hakama, torn, jeans, cargo,
         dress, boots, struts; `face=` plain, lady, beard, fangs, scar; or the name of a picture that `flame wear` took in, also as `tshirt=`. `holds` = "katana",
@@ -1033,7 +1038,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
             return {**look, "wears": [*(look.get("wears") or []), *drawn]} if drawn or look.get("wears") else look
         name, paint = look.pop("outfit"), [look.pop(k, None) for k in ("color", "accent", "hair")]
         colors, wears = outfit(name, *paint)
-        colors["classic"] = {**colors["classic"], **own}
+        if own or "classic" in colors:  # a golem wears nothing
+            colors["classic"] = {**colors.get("classic", {"c": colors["all"], "a": colors.get("eyes", "#F2C14A"), "flesh": colors["head"]}), **own}
         wears = [x for x in wears if not drawn or x.get("tag") != "hilt"]
         return {**colors, **look, "outfit": [name, *(a or b for a, b in zip(paint, OUTFITS[name][1:]))], "wears": [*wears, *(look.get("wears") or []), *drawn]}
 
@@ -1122,6 +1128,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
     def move(self, what: str, at, keys, turn=None, face=False, hover=None, **k) -> str:
         """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]. Offsets count from where it was PUT (its place in `s.point` or `s.victim`), not from the scene's middle; `turn` comes on top of how it was turned. `s.place(who, t)` tells where it is. Victims keep floating while they move."""
         ks = [[q[0], _round(q[1]), *q[2:]] for q in keys]
+        last = max([ks[-1][0], *(q[0] for q in turn or () if isinstance(q, (list, tuple)))])
+        if len(ks) == 1 or last > ks[-1][0]:  # it stays where it is while it turns on, or for a moment
+            ks.append([max(last, ks[-1][0] + 0.1), ks[-1][1]])
         f = getattr(self, "_floats", {}).get(what)
         if hover is None and f and f[0]:
             a, i = f
@@ -2294,12 +2303,12 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
             far = math.sqrt(sum(x * x for x in d))
             self.add("debris", t + 0.05, None, where, "seal-lens", count=max(6, count // 2), sizeRange=[size * 0.05, size * 0.15], originRadius=size * 0.3, speed=[far * 0.5, far * 1.3], spreadDegrees=20, direction=_round(np_unit((d[0], d[1] + far * 0.15, d[2]))), gravity=far * 0.3, drag=0.1, spin=[120, 500], staggerSeconds=0.2, lifetimeSeconds=[1.4, 2.2], edgeGlow=[[0, 6 * power], [1.0, 2 * power]], importance=7, low=False, **common)
 
-    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken") -> None:
+    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken", bare=False) -> None:
         """Break any mesh into pieces that fit together: a clock, a mask, a statue, a gate, a shield. `what` is a sculpted `Model`, or what
         `s.sculpt` or `s.asset` gave you; `where`, `turn` and `scale` are those of the whole thing, so nothing jumps when it breaks.
         Let your own whole one end exactly at `at`, or give `since`: then this stands whole from that time on, and cracks shine just before.
         Heavy pieces tip away, small ones spray. `toward` throws them at a place too, for example your camera. Parts named glow-* keep
-        glowing in `glow` (a colour)."""
+        glowing in `glow` (a colour). `bare` = only the pieces, without flash, sparks and shake."""
         import numpy as np
         t = self.time(at)
         if hasattr(what, "finish"):
@@ -2323,6 +2332,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
         self.add("fracture", t0, None, where, name, asset=a, rotation=_round(turn), scale=scale, material=material, skin=skin, color=color, seamColor=gl, seamGlow=[[0, 1.6], [max(0.02, hold), 1.6 if hold < 0.1 else 3.4, "ease-out"], [hold + 0.35, 1.8], [hold + L, 0.4]],
                  holdSeconds=round(hold, 4), crackSeconds=0, secondaryDelaySeconds=0.03, staggerSeconds=0.10, separate=round(size * 0.22 * power, 3), speed=[round(lo, 3), round(hi, 3)], outward=1, crackDirection=_round(push), spin=[40, 420], gravity=round(gravity if gravity is not None else size * 0.9, 3),
                  drag=0.35, lifetimeSeconds=[round(L * 0.6, 3), round(L, 3)], fadeFraction=0.3, edgeColor=gl, edgeGlow=[[0, 0], [max(0.02, hold - 0.18), 0.0, "ease-in"], [hold + 0.02, 2.4], [hold + L, 0.3]], edgeWidth=round(size * 0.006, 4), importance=9)
+        if bare:
+            return
         self.sparks(t, where, int(90 * power), (min(150, size * 0.6), min(450, size * 2.2)), (0.3, 0.9), size * 0.012)
         self.rays(t, where, 26, size * 0.5, (min(200, size * 2), min(480, size * 5)))
         self.glow(t - 0.02, 0.5, where, size * 1.8, gl, 1.6 * power, 0.9, [[0, [size * 0.4] * 2, "expo-out"], [0.08, [size * 2.0] * 2], [0.5, [size * 2.4] * 2]])
@@ -2738,7 +2749,11 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
         n = self._name("meteor")
         self.point(n, start, kind="prop")
         rock = self.asset("crag", seed=6, lumps=11, tall=0.95)
-        self.add("shape", g, T, n, f"{n}-rock", asset=rock, material="Basalt", color=mix(p.rock[2], "#000000", 0.35), size=[[0, size * 0.55, "ease-in"], [T, size]], opacity=[[0, 0], [min(0.1, T * 0.15), 1], [T, 1]], spin=[[0, 0, "ease-in"], [T, 260]], spinAxis=[0.6, 0.3, 0.7], edgeGlow=[[0, 1.5], [T, 5]], edgeColor=p.hot, edgeWidth=round(size * 0.012, 3), importance=10)
+        blocky = self.style_name == "voxel"   # lines of light round every small cube are only noise: there glowing blocks break through dark ones
+        self.add("shape", g, T, n, f"{n}-rock", asset=rock, material="Basalt", color=mix("#4A3A34", p.dark, 0.2) if blocky else mix(p.rock[2], "#000000", 0.35), size=[[0, size * 0.55, "ease-in"], [T, size]], opacity=[[0, 0], [min(0.1, T * 0.15), 1], [T, 1]], spin=[[0, 0, "ease-in"], [T, 260]], spinAxis=[0.6, 0.3, 0.7], **({} if blocky else {"edgeGlow": [[0, 1.5], [T, 5]], "edgeColor": p.hot, "edgeWidth": round(size * 0.012, 3)}), importance=10)
+        if blocky:
+            for i, (tone, k) in enumerate(((p.main, 0.97), (p.hot, 0.90))):
+                self.add("shape", g, T, n, f"{n}-heat", asset=rock, material="Neon", color=tone, rotation=[70 + 60 * i, 40, 110 * i], size=[[0, size * 0.55 * k, "ease-in"], [T, size * k]], spin=[[0, 0, "ease-in"], [T, 260]], spinAxis=[0.6, 0.3, 0.7], importance=9)
         self.add("path", g, T, n, f"{n}-path", keys=[[0, [0, 0, 0], "ease-in"], [T, _round(d)]], face=False, importance=10)
         ramp = [mix("#1C1050", "#000000", 0.45), mix(p.dark, "#1C1050", 0.6), p.dark, p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
         fire = self.flipbook("fire-puff", 1024, 4, 0.7, ramp, seed=5)
