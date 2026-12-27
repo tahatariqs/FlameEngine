@@ -163,7 +163,9 @@ def test_stances_and_weapons_can_all_be_drawn(tmp_path):
 
 # --- the command line and the files ---
 def test_from_a_sloppy_sentence_to_the_game(demo):
-    demo("motion", "start", "boss-hit", "--ask", "make a crazy sword combo for my boss")
+    demo("motion", "start", "boss-combo", "--ask", "make a crazy sword combo for my boss")
+    assert "f.assault(" in (demo.root / "moves/boss-combo/move.py").read_text()  # a combo is shown on somebody it lands on
+    demo("motion", "start", "boss-hit", "--ask", "just the sword swing animation for my boss")
     assert "slash" in (demo.root / "moves/boss-hit/move.py").read_text()
     r = demo("motion", "make", "boss-hit", "--no-film")
     assert (demo.root / "build/motion/boss-hit/boss-hit.jpg").is_file() and r["moves"]["boss-hit"]["marks"]["hit"] > 0
@@ -175,7 +177,7 @@ def test_from_a_sloppy_sentence_to_the_game(demo):
     r = demo("motion", "make", "boss-hit", ok=False)
     assert "line 4" in json.dumps(r) and "weapon=" in json.dumps(r)
     demo("motion", "back", "boss-hit", "1", "--no-film")
-    assert "combo for my boss" in (demo.root / "moves/boss-hit/move.py").read_text()
+    assert "swing animation for my boss" in (demo.root / "moves/boss-hit/move.py").read_text()
 
 
 @pytest.mark.skipif(not tools.find("ffmpeg"), reason="ffmpeg is not installed; this check did not run")

@@ -96,7 +96,8 @@ A film falls apart when somebody goes up in one picture and comes down in the ne
 | a blade that lands and is driven on | `s.press(A, B, at, seconds)` |
 | both hold each other's wrists and shake | `s.clinch(A, B, at, seconds)` |
 | fight over one weapon | `s.wrestle(A, B, at, seconds)` |
-| thrown off the feet, into a wall | `s.blast(A, B, at, land="wall")`, or `B.launched(at, land="wall")`. The nearest wall behind them stops them, and gets its crater |
+| thrown off the feet, into a wall | `s.blast(A, B, at, land="wall")`, or `B.launched(at, land="wall")`. The nearest wall behind them stops them, and gets its crater. If the shot begins while they are already flying, because the blow was in the shot before: `begun=True` |
+| a hit that is felt | `power=` from 1.4 on bursts out behind the body in simulated fire, below that it is a star and sparks. Keep that for the three or four that matter. Whoever takes such a blow in the air lands on the back, not on the feet |
 | tackle and roll, throw over the head, hook a leg | `s.tumble`, `s.flip_over`, `s.hook_leg` |
 
 Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, ...) an actor can do too, and in a fight mostly these: `fly_kick`, `lunge`, `guard`, `hop`, `skid`, `lifted`, `stomp`, `twirl`, `kip_up`, `wall_run`. `A.travel(at, (right, forward), seconds, "sprint")` runs somewhere, `A.close(at, B, gap)` arrives at the right distance at the right moment, `A.touch("right", at, (B, "chest"))` puts a hand on a body.
@@ -140,6 +141,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - `s.film(at, size, who, angle, high, fov, roll)` frames people: far, wide, full, knee, waist, close, face, hands, feet. Without `angle` it looks for the side that shows the blow. `s.cam((t, where from, what at, fov, roll), ...)` when you need an exact place.
 - One `s.film` stands where it was put. Whoever runs or flies needs `s.follow(0, 1.2, "full", fill=0.8)`; `fill` under 1 leaves room for what they fly into.
 - `s.film(...)` and the pieces look for a side where faces are free by themselves. `s.tune(0, 0)` keeps a `s.cam` exactly where you put it.
+- One passes the other with a blade: look along the road, a little to the side, so that both stand beside each other and the edge is seen going through. From straight beside them the one hides the other.
 - Keep both on the same side of the picture from shot to shot. If red is left in one shot, red is left in the next.
 - Every hand and foot that lands is checked: if a back, a sleeve or a table hides it, the camera goes further round by itself, up to 75 degrees. So does the head of whoever is hit; for any other moment that lives from a face, such as a blow that only just misses, write `s.faces.append((seconds, b.id))`. `s.tune(0, 0)` holds it exactly where you put it.
 - Close calls want a close picture: the thing that misses beside the eye, a few studs away, for half a second, then back out. A miss goes past on the far cheek, never across the face.
@@ -154,7 +156,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - `made=` on a box ("wood", "stone", "carpet", "metal", "glass", "grass") tells both what happens there: steel sparks on stone but not on carpet, a step on metal rings.
 - `f.colors = {"dust": "#...", "trail": "#...", "hit": "#...", "sparks": "#..."}` for the colours of the effects; `f.styles = {"clash": None}` leaves a kind out, `{"clash": mine}` with `def mine(scene, moment, colors)` replaces it by blocks of Flame FX.
 - Sound: `--sound` writes `sounds/<id>/sound.py` once (its length follows the film when that gets longer), with the air of the place and `s.fight("<film>.moments.json")` for everything that happens. Add your own layers there; it is never overwritten.
-- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash, wall, slam, stab, stuck, throw, land, fall, stomp, puff, steam, blast, ignite, wound, sever, split, ashes.
+- An event the engine cannot see: `s.mark("stab", 0.4, who="red", power=1.2)`. It knows hit, slap, blocked, clash (from power 1.8 with a swarm of sparks), wall, slam, stab, stuck, throw, land, fall, stomp, puff, steam, glint (a flash in an eye or on an edge in the dark), blast, ignite, wound, sever, split, ashes.
 - Blood and cutting people apart raise the age label of a game on Roblox. Tell the buyer once, in one line, and name `f.blood = False`; the rule itself is in Roblox's own page on content maturity (create.roblox.com/docs/production/promotion/content-maturity).
 
 ## What the notes mean

@@ -30,7 +30,7 @@ f.save()
 | a crash | `crash=0.9`: at that second something hard is in the way. Let the way end one car length (about 14 studs) before the other car or the wall. Another car that stands there is shoved and bent too |
 | backwards | `back=True` |
 | softer, like a big old car | `bounce=1.6` |
-| the camera | `s.chase(car, view)`: behind, low, side, front, corner, wheel, smoke, high, round, passing. Two calls go from one view into the next: `s.chase(red, "side", until=0.8)`, `s.chase(red, "high", at=1.5)`. `turn=` leads it round the car, `near=0.8` closer |
+| the camera | `s.chase(car, view)`: behind, low, side, front, corner, wheel, tyre (one tyre fills the picture), smoke, high, round, passing. Two calls go from one view into the next: `s.chase(red, "side", until=0.8)`, `s.chase(red, "high", at=1.5)`. `turn=` leads it round the car, `near=0.8` closer |
 | people and cars in one scene | `s.put(hero, ...)` as in a [fight](fights.md); a car stands in every shot by itself |
 | slow motion over the ramp | `s.slow(0.8, 1.05, 0.35)` |
 | lights, exhaust, more smoke of Flame FX | `red.facts()` gives the name of its binding and where its lamps, rear wheels and exhausts are |
