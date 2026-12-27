@@ -1000,7 +1000,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         with, if you like, rotation=(x, y, z), glow=0..3, material="Metal", shape="Bevel" | "Block" | "Ball" | "Wedge" | "Cylinder".
         Joints: Neck (the head), Waist (the chest), Root (the hips), LeftShoulder, LeftElbow, LeftWrist, LeftHip, LeftKnee, LeftAnkle, and the
         same for Right. In the game it is the player's own avatar.
-        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", "samurai", "knight", "street", "gentleman" or "robot" is a finished costume in your
+        `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", "samurai", "knight", "street", "gentleman", "robot" or "golem" (stone with fire in its cracks) is a finished costume in your
         `color`, `accent` and `hair`: a classic shirt and trousers painted round the body, a flat Roblox face, hair and accessories. Take one for everybody who is seen, or put your own
         together: `shirt=` coat, kimono, blossom, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee; `pants=` bound, skirt, petals, hem, greaves, hakama, torn, jeans, cargo,
         dress, boots, struts; `face=` plain, lady, beard, fangs, scar; or the name of a picture that `flame wear` took in, also as `tshirt=`. `holds` = "katana",
@@ -1038,7 +1038,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             return {**look, "wears": [*(look.get("wears") or []), *drawn]} if drawn or look.get("wears") else look
         name, paint = look.pop("outfit"), [look.pop(k, None) for k in ("color", "accent", "hair")]
         colors, wears = outfit(name, *paint)
-        colors["classic"] = {**colors["classic"], **own}
+        if own or "classic" in colors:  # a golem wears nothing
+            colors["classic"] = {**colors.get("classic", {"c": colors["all"], "a": colors.get("eyes", "#F2C14A"), "flesh": colors["head"]}), **own}
         wears = [x for x in wears if not drawn or x.get("tag") != "hilt"]
         return {**colors, **look, "outfit": [name, *(a or b for a, b in zip(paint, OUTFITS[name][1:]))], "wears": [*wears, *(look.get("wears") or []), *drawn]}
 

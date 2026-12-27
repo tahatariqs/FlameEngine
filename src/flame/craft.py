@@ -19,6 +19,7 @@ GROUPS = {
     "A small story: somebody steals the egg and its keeper wakes": ["dragon", "treasure", "steals", "carries", "caught", "flees", "burnt"],
     "A small story: an egg hatches, a chest opens, a rare prize, everybody jumps": ["crowd", "rattles", "hatches", "shell_cap", "opens", "rises", "pillar", "halo", "confetti", "letters", "leans_in", "gasp", "cheers"],
     "Something happens to a whole map and everybody in it (meteor, tornado, tsunami, earthquake)": ["crowd", "looks_up", "runs", "scattered", "sucked_in", "gets_up", "meteor", "tornado", "great_wave", "chasm", "upheaval"],
+    "A giant boss comes out of the ground, roars, strikes and has a name": ["climbs_out", "pounds", "letters", "scattered", "runs"],
     "Things of the buyer's own game, and a game made of blocks": ["theirs", "their_map", "cubes", "hoop"],
     "Simulated and moving pictures (what makes it look expensive)": ["fluid", "film", "fire", "smoke", "ink_cloud", "flipbook", "paint"],
     "Cuts and strokes": ["ink_slash", "slash_storm", "screen_cut", "slash", "arc_cut", "whirl", "feathers", "swing", "fire_arc", "blade_fire", "fire_river", "ablaze", "crackle"],
@@ -483,6 +484,32 @@ def _event(id: str, title: str, ask: str, kind: str, palette: str) -> str:
     return "\n".join(L)
 
 
+BOSS = r"\b(?:boss(?:es)?|titans?|golems?|colossus|(?:giant|huge|big|massive) (?:\w+ )?(?:kings?|knights?|robots?|ninjas?|samurais?|demons?|zombies?|skeletons?|guys?|man|monsters?|slimes?))\b"
+ARRIVES = r"\b(?:spawn\w*|ris(?:e|es|ing)|rose|appear\w*|comes?|coming|arriv\w*|enters?|entrance|intro|events?|wak\w+|awak\w+|climb\w*|emerg\w*|crawl\w*|summon\w*)\b"
+
+
+def _boss(id: str, title: str, ask: str, e: str | None) -> str:
+    """A giant comes out of the ground in the middle of a map: it trembles, fists break through, he stands over everybody, roars, strikes, and has a name."""
+    low = ask.lower()
+    who = next((k for k in called(low) if k not in ("gentleman", "street", "weaver")), None)
+    said = re.search(r"\b((?:(?:slime|stone|rock|ice|fire|lava|shadow|dark|blood|water|crystal|gold|golden|iron|frost|magma|toxic|zombie|skeleton|robot|demon|ninja|knight|samurai|undead|evil) )?(?:king|queen|golem|titan|colossus|knight|robot|ninja|samurai|demon|zombie|skeleton|slime))\b", low)
+    name = (said.group(1) if said else "boss").upper()
+    stone = re.search(r"golem|titan|colossus|stone|rock", low)
+    look = f'outfit="{who or ("golem" if stone else "demon")}", eyeGlow=3.0, mood="angry"'
+    if re.search(r"slime|zombie|goo", low):
+        look += ', head="#6BD63A", hands="#6BD63A", arms="#6BD63A"'
+    L = [f'"""{title}. Run `flame make {id}`, then `flame look {id}` and `flame watch {id}`."""', "from flame.kit import Scene", "", f's = Scene("{id}", "{title}", 10.4, palette={elements.ELEMENTS[e]["palette"]!r}, world="day-field", caster=None,' if e else f's = Scene("{id}", "{title}", 10.4, palette="ember", world="day-field", caster=None,', f"          prompt={ask!r})", "",
+         "# 1. The beats: it trembles, he breaks through, he stands, he roars, he strikes, his name. Move these and everything moves along.", 'see, out, roar, hit, name = s.mark("see", 0.7), s.mark("out", 1.7), s.mark("roar", 4.35), s.mark("hit", 6.3), s.mark("name", 8.0)', "B = (0, 21, -58)   # his middle when he stands: 3 studs times his scale", "",
+         "# 2. The place and its people. `flame game <place file>` reads the buyer's map; a boss of their own goes here as s.theirs(\"TheirBoss\", (0, 0, -58)).", "s.their_map(clear=16)", "fans = s.crowd((0, 0, -16), 7, 9, arc=320)   # the players", f's.victim("boss", B, scale=7, floats=0, pose="both-up", {look})', "s.looks_up(fans, out + 0.2)", "",
+         "# 3. He comes, and everything he does shakes the ground.", "for i in range(3):   # it begins under their feet", "    s.shake(see + 0.33 * i, 0.3 + 0.15 * i, 0.4)", 's.climbs_out("boss", out)', *([f'power = s.element("{e}")   # what he is made of', "for i, u in enumerate((0.24, 1.0, 1.78)):   # it bursts out of the ground with him", "    power.jets(out + u, (0, 1, -58), 26 + 8 * i, 13, 0.9)", 'power.pour(out + 1.78, (0, 2, -58), "crown", 34)'] if e else []),
+         's.react("boss", [(roar - 0.35, "gather", "ease-in-out", "closed"), (roar, "lean-back", "expo-out", "shout"), (roar + 1.0, "lean-back", "smooth", "shout")])', "for i in range(4):   # one can see the roar", "    s.ring(roar + 0.14 * i, (0, 37, -54), 60 + 18 * i, 0.7, flat=False)", "s.shake(roar, 1.1, 1.0)", "s.runs(fans, roar + 0.15, (0, 0, -58), 15, hit - roar - 0.2)",
+         'C = s.pounds("boss", hit)', "down = s.scattered(fans, hit, C, 30, 13)", *(["power.finish(hit + 0.02, (C[0], 2, C[2]), 44, cuts=0)"] if e else []), f's.letters(name, 2.35, (0, 47, -52), "{name[:16]}", 6.5)   # his name over him, as every boss has one', 's.react("boss", [(name - 0.2, "low", "smooth", "angry"), (name + 0.35, "stand-tall", "back-out", "angry")])', "",
+         "# 4. The camera: them, the ground, up along him from their feet, the blow, and he over all of them.", "s.shot(0, (-11, 2.6, 6), (0, 4.6, -26), 54, -2)", 's.shot(out + 0.15, (-8, 2.2, 3), (0, 5, -34), 52, 2, "ease-in-out")', "s.cut(out + 0.17, (11, 1.8, -30), (0, 7, -58), 64, -4)   # nobody between: two fists come out of the ground", 's.shot(out + 1.70, (9, 1.8, -28), (0, 18, -58), 70, -2, "ease-in-out")',
+         's.shot(roar - 0.40, (7, 1.8, -25), (0, 27, -58), 74, 0, "ease-out")', "s.cut(roar - 0.38, (6, 27, -20), (0, 34, -56), 50, 3)   # his face", 's.shot(roar + 1.05, (3, 29, -24), (0, 35, -56), 46, -3, "ease-in-out")', "s.cut(roar + 1.07, (-9, 2.0, 12), (0, 17, -52), 68, 4)   # they run, he lifts his fists over them", 's.shot(hit - 0.02, (-6, 2.2, 14), (0, 14, -50), 66, 1, "ease-in-out")',
+         's.shot(hit + 0.7, (-5, 4.4, 24), (0, 15, -48), 74, -3, "expo-out")', 's.shot(name - 0.12, (-3, 4.0, 22), (0, 18, -50), 70, 0, "ease-in-out")', 's.shot(name + 0.7, (0, 3.0, 17), (0, 28, -54), 72, 0, "ease-in-out")   # up to his name', "s.shot(10.35, (2, 2.6, 13), (0, 29, -54), 70, 1)", "s.save()", ""]
+    return "\n".join(L)
+
+
 def starter(id: str, title: str, ask: str) -> str:
     """A first scene out of somebody's words: all five beats, their element, the things they named, a camera. It is meant to be changed, but it is not a toy."""
     q = heard(ask)
@@ -500,6 +527,8 @@ def starter(id: str, title: str, ask: str) -> str:
     for kind, words, palette in EVENTS:  # nobody casts it: it happens to a place
         if re.search(rf"\b(?:{words})\b", plain) and not re.search(rf"\b(?:{CASTER})\b", plain) and (kind in ("tornado", "wave", "quake") or re.search(rf"\b(?:{AREA})\b", plain)):
             return _event(id, title, ask, kind, palette)
+    if re.search(BOSS, plain) and re.search(ARRIVES, plain) and not q["fight"] and not re.search(r"\b(?:kills?|attacks?|punch\w*|slash\w*|dragons?|hydras?|serpents?|krakens?|worms?|wins?|beat\w*|defeat\w*|loot|rewards?)\b", plain):
+        return _boss(id, title, ask, e1 if q["elements"] else None)
     if not q["fight"] and not re.search(HARM, plain) and not re.search(r"\b(?:he|she|they|him|her|them|guys?|people) (?:gets?|got|is|are)? ?(?:hit|crushed|thrown)|\bat (?:him|her|them|someone|somebody|an?)\b", plain):
         for kind, words, color, written in GIFTS:
             if re.search(rf"\b(?:{words})\b", plain) and not (kind in ("spawn", "teleport", "change") and re.search(BEAST, plain)):

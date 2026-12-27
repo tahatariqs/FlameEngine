@@ -311,7 +311,7 @@ def test_nobody_is_hit_when_nobody_was_to_be_hit(words, one, other):
     assert one in text and other in text and "demon" not in text and ".finish(" not in text
 
 
-@pytest.mark.parametrize("words", ["a guy teleports behind him and slices his head off", "he powers up and shoots a beam at a demon", "make a cool fire spell", "ice attack that freezes everyone", "a legendary sword slash", "make some cool vfx", "a giant slime king boss spawns in my map", "water punch and then a giant wave"])
+@pytest.mark.parametrize("words", ["a guy teleports behind him and slices his head off", "he powers up and shoots a beam at a demon", "make a cool fire spell", "ice attack that freezes everyone", "a legendary sword slash", "make some cool vfx", "water punch and then a giant wave"])
 def test_an_attack_stays_an_attack(words):
     text = craft.starter("t", "T", words)
     assert '"player"' not in text and "s.cheers(" not in text
@@ -343,6 +343,32 @@ def test_a_disaster_happens_to_everybody(words, block, tmp_path, monkeypatch):
 @pytest.mark.parametrize("words", ["make a black hole attack", "anime meteor attack", "a guy that summons a meteor"])
 def test_a_meteor_somebody_casts_is_a_move(words):
     assert "s.crowd(" not in craft.starter("t", "T", words)
+
+
+@pytest.mark.parametrize("words, name", [("make a crazy boss spawn where a giant slime king comes out of the ground in the middle of my map", "SLIME KING"), ("giant golem boss event", "GOLEM"), ("a big robot rises out of the ground", "ROBOT"), ("boss spawn", "BOSS")])
+def test_a_boss_enters(words, name, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1, "game": {"style": "voxel"}}')
+    text = craft.starter("t", "T", words)
+    assert "s.climbs_out(" in text and f'"{name}"' in text
+    exec(compile(text, "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    bad = [q for q in validate(p.load("t"), p) if q.severity == "error"]
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("words", ["a knight kills a giant demon boss", "legendary boss chest opens", "a guy punches a golem"])
+def test_a_boss_who_is_beaten_does_not_enter(words):
+    assert "s.climbs_out(" not in craft.starter("t", "T", words)
+
+
+def test_a_giant_comes_out_of_the_ground(tmp_path):
+    s = scene(tmp_path)
+    s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king")
+    stands = s.climbs_out("boss", 0.3, 2.0)
+    assert s._place_at("boss", 0.3)[1] < -18 and s._place_at("boss", stands + 0.3)[1] == pytest.approx(21, abs=0.2)
+    x, _, z = s.pounds("boss", 3.0)
+    assert abs(x) < 0.1 and -40 < z < -25, "he strikes in front of him, towards the camera"
 
 
 def test_a_crowd_is_thrown_and_lies_apart(tmp_path):

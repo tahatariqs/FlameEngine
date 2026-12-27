@@ -60,6 +60,7 @@ STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py, dis
     "opens": lambda s: s.opens(s.treasure("chest", AT), 1.0), "rises": lambda s: s.rises(s.treasure("crown", AT), 0.5), "pillar": lambda s: s.pillar(1, 1, AT), "halo": lambda s: s.halo(0.5, 1.5, UP), "confetti": lambda s: s.confetti(0.5, UP),
     "looks_up": lambda s: s.looks_up(s.crowd(AT), 0.4), "runs": lambda s: s.runs(s.crowd(AT), 0.2, AT, 12, 1.0), "scattered": lambda s: s.scattered(s.crowd(AT), 0.4, (0, 0, -30)), "sucked_in": lambda s: s.sucked_in(s.crowd(AT), 0.3, (0, 30, -20), 1.2),
     "gets_up": lambda s: (s.scattered(s.crowd(AT, 1), 0.1, (0, 0, -20), 8, 3), s.gets_up("fan", 1.5)),
+    "climbs_out": lambda s: s.climbs_out(s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king"), 0.1, 1.5), "pounds": lambda s: s.pounds(s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king"), 1.2),
     "letters": lambda s: s.letters(0.3, 1.8, UP, "Rank 5!"), "crowd": lambda s: s.crowd(AT), "leans_in": lambda s: s.leans_in(s.crowd(AT), 0.5), "gasp": lambda s: s.gasp(s.crowd(AT), 1), "cheers": lambda s: s.cheers(s.crowd(AT), 0.8, 1.4),
 }
 

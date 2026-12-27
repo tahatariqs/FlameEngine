@@ -127,6 +127,55 @@ class Disasters:
         self._feels(name, [(t, "sprawled", "smooth", "closed"), (t + T * 0.42, B["on-knees"], "ease-in-out", "pain"), (t + T * 0.62, B["on-knees"], "smooth", "wide"), (t + T, B["dizzy"], "ease-in-out", "pain")])
         return t + T
 
+    def climbs_out(self, who, at, seconds=2.4, palette=None, power=1.0) -> float:
+        """A GIANT COMES OUT OF THE GROUND: make him with `s.victim("boss", (0, 3 * 7, -50), scale=7, floats=0, outfit="king")`, where he shall stand at the end. The floor cracks, two fists break through, he pulls himself out in three heaves, each with a shock and
+        flying ground, and stands there. Gives back when he stands: then let him roar (`s.react(who, [(t, "lean-back", "back-out")])`) and strike (`s.pounds`)."""
+        t, T, p = self.time(at), seconds, self.palette(palette or self.pal)
+        a = self._stand_in(who)
+        k = float(a.get("scale") or 1.0)
+        P = self._place_at(who, t)
+        x, z, tall = float(P[0]), float(P[2]), 6.2 * k
+        h = lambda f: (0, round(-tall * f, 2), 0)
+        beats = [(0.10, 0.62), (0.42, 0.34), (0.74, 0.0)]   # (share of the time, how deep he still is)
+        keys, was = [(0, h(1.05))], 1.05
+        for u, deep in beats:
+            keys += [(T * u, h(was + 0.015)), (T * u + 0.24, h(deep - (0.05 if deep == 0 else 0.03)), "expo-out"), (T * u + 0.24 + T * 0.06, h(deep), "ease-in-out")]
+            was = deep
+        self.move(who, t, keys, hover={})
+        acts = [(t, "both-up", "smooth", "angry"), (t + T * 0.10 + 0.25, "both-up", "smooth", "angry"), (t + T * 0.36, "gather", "ease-in-out", "angry"), (t + T * 0.42 + 0.2, "low", "expo-out", "shout"), (t + T * 0.70, "gather", "ease-in-out", "angry"), (t + T * 0.74 + 0.3, "stand-tall", "back-out", "angry")]
+        self.react(who, acts)
+        self.veins(max(0.0, t - 0.5), T + 0.4, (x, 0, z), 7 * k)
+        for i, (u, _) in enumerate(beats):
+            q, big = t + T * u, (0.75, 0.9, 1.2)[i] * power
+            self.debris(q, (x, 0, z), 26 + 10 * i, (0.10 * k, 0.45 * k), (5 * k, 11 * k), 1.0, 62, (1.2, 2.0), radius=1.4 * k)
+            self.dust(q, (x, 0.2, z), 5 * k * big, 16, (4 * k, 10 * k), 1.5)
+            self.ring(q, (x, 0.3, z), 7 * k * big, 0.6, p)
+            self.light(q, 0.9, (x, 2, z), 9 * big, 9 * k, p.main, [[0, 9 * big], [0.9, 0]])
+            self.shake(q, 0.8 * big, 0.45)
+        self.crater(t + T * 0.10, (x, 0, z), 4.6 * k, max(1.2, self.seconds - t - T * 0.10 - 0.1), height=0.9 * k, palette=p)
+        return t + T * 0.74 + 0.5
+
+    def pounds(self, who, at, palette=None, power=1.0) -> tuple:
+        """THE GIANT STRIKES THE GROUND with both fists, so that everything near leaves it: 0.6 s to lift them, a stop, and down exactly at `at`. Gives back the place he strikes; `s.scattered(names, at, place)` throws whoever stands there."""
+        t, p = self.time(at), self.palette(palette or self.pal)
+        a = self._stand_in(who)
+        k = float(a.get("scale") or 1.0)
+        P = self._place_at(who, t)
+        y = math.radians(float((a.get("rotation") or [0, 180, 0])[1]))
+        C = (round(float(P[0]) - math.sin(y) * 2.6 * k, 2), 0.0, round(float(P[2]) - math.cos(y) * 2.6 * k, 2))
+        self.react(who, [(t - 0.75, "raise", "ease-in-out", "angry"), (t - 0.30, "both-up", "back-out", "shout"), (t - 0.14, "both-up", "smooth", "shout"), (t, "slam", "ease-in", "shout"), (t + 0.7, "slam", "smooth", "shout"), (t + 1.3, "low", "ease-in-out", "angry")])
+        self.star(t, (C[0], 0.4 * k, C[2]), 9 * k, 0.35, p)
+        self.flash(t, 0.10, 0.35)
+        for i in range(2):
+            self.ring(t + 0.10 * i, (C[0], 0.3, C[2]), (20 + 8 * i) * k, 0.8, p)
+        self.crater_pit(t, C, 4.2 * k, palette=p, glow=0.4)
+        self.upheaval(t + 0.03, C, 10 * k)
+        self.debris(t, C, 50, (0.10 * k, 0.5 * k), (5 * k, 12 * k), 0.9, 62, (1.3, 2.2), radius=k)
+        self.dust(t, C, 9 * k, 26, (5 * k, 13 * k), 1.8)
+        self.shake(t, 2.0 * power, 1.0)
+        self.punch(t + 0.01, 0.9, 0.35)
+        return C
+
     def _until_the_end(self, t, keys) -> list:
         """What is still going on when the scene ends stops there, on its way."""
         end = round(self.seconds - t - 0.01, 3)
