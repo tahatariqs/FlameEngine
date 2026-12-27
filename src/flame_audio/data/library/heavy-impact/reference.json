@@ -166,7 +166,7 @@
       "why": "what is still up there splitting",
       "at": "hit+0.15",
       "seconds": 1.7,
-      "gain": [[0, -20], [0.68, -30], [1.7, -41]],
+      "gain": [[0, -29], [0.68, -39], [1.7, -50]],
       "group": "destruction",
       "settings": {"material": "stone", "size": 5, "rate": [[0, 26], [1.7, 3]]},
       "chain": []
@@ -177,7 +177,7 @@
       "why": "rocks landing one by one, each with its own bounces",
       "at": "hit+0.18",
       "seconds": 2.125,
-      "gain": [[0, -12], [0.85, -15], [2.125, -25]],
+      "gain": [[0, -21], [0.85, -24], [2.125, -34]],
       "group": "destruction",
       "settings": {
         "material": "stone",
@@ -194,7 +194,7 @@
       "why": "chips between them",
       "at": "hit+0.2",
       "seconds": 2.125,
-      "gain": [[0, -18], [0.595, -24], [2.125, -35]],
+      "gain": [[0, -27], [0.595, -33], [2.125, -44]],
       "group": "destruction",
       "settings": {"material": "stone", "size": 2.3, "hard": 0.15, "rate": [[0, 26], [0.68, 13.32], [2.125, 2]]},
       "chain": [{"fx": "dense", "amount": 0.4}]
@@ -205,35 +205,31 @@
       "why": "the mass of it sliding",
       "at": "hit+0.15",
       "seconds": 1.19,
-      "gain": [[0, -22], [0.204, -19], [0.595, -31], [1.19, -43]],
+      "gain": [[0, -31], [0.204, -28], [0.595, -40], [1.19, -52]],
       "group": "destruction",
       "settings": {"material": "stone", "size": 4.5, "speed": 0.7, "rough": 0.9},
       "chain": []
     },
     {
-      "name": "crumble/real",
+      "name": "crumble/lead",
       "what": "real",
-      "why": "a real stone, dropped again and again, among them",
-      "at": "hit+0.2",
-      "seconds": 2.04,
-      "gain": [[0, -16], [0.85, -20], [2.04, -31]],
+      "why": "real stone and grit pouring down",
+      "at": "hit+0.15",
+      "seconds": 2.72,
+      "gain": [[0, -6], [1.088, -9], [2.72, -25]],
       "group": "destruction",
-      "settings": {
-        "of": "stone",
-        "size": 2.0,
-        "rate": [[0, 7.920000000000001], [0.425, 4.720000000000001], [1.02, 2.16], [2.125, 0.48]]
-      },
+      "settings": {"of": "scree", "size": 0.9},
       "chain": []
     },
     {
-      "name": "crumble/real-rubble",
+      "name": "crumble/big",
       "what": "real",
-      "why": "real rubble, crushed",
-      "at": "hit+0.2",
-      "seconds": 1.2,
-      "gain": -21.0,
+      "why": "slower: big pieces. As loud as the first it is a stir, not a fall",
+      "at": "hit+0.35",
+      "seconds": 2.72,
+      "gain": [[0, -16], [1.088, -20], [2.72, -35]],
       "group": "destruction",
-      "settings": {"of": "rubble", "size": 3.0},
+      "settings": {"of": "scree", "size": 4.0, "bright": 0.7},
       "chain": []
     },
     {
@@ -252,19 +248,19 @@
   "moments": [{"do": "hush", "at": "hit-0.05", "seconds": 0.05, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -17.4,
+    "loudness": -17.2,
     "loudest": -12.7,
-    "range": 17.3,
+    "range": 17.8,
     "truePeak": -1.3,
-    "bands": {"sub": -2.7, "bass": -8.4, "low mids": -8.4, "mids": -11.1, "presence": -11.5, "air": -16.0}
+    "bands": {"sub": -3.3, "bass": -9.2, "low mids": -9.2, "mids": -11.4, "presence": -8.7, "air": -10.9}
   },
   "resembles": [
-    ["Gunshot, gunfire", 0.83],
-    ["Explosion", 0.78],
-    ["Fusillade", 0.67],
-    ["Crackle", 0.6],
-    ["Fire", 0.52],
-    ["Crack", 0.49]
+    ["Crackle", 0.82],
+    ["Fire", 0.78],
+    ["Gunshot, gunfire", 0.73],
+    ["Explosion", 0.67],
+    ["Fusillade", 0.63],
+    ["Crumpling, crinkling", 0.53]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

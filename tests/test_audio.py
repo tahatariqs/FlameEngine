@@ -824,6 +824,18 @@ def test_a_collapse_thins_out_rock_by_rock(tmp_path):
     assert fall(1) == fall(1) != fall(2), "the same dice, the same fall"
 
 
+def test_a_real_event_leads_where_everybody_knows_the_sound():
+    """The owner: made sounds are not the actual sound. A recording stands in front, and without the shelf Flame's own version is back at full strength."""
+    for call in ("punch(0.4, power=1.8)", "slash(0.4, size=2)", "explosion(0.4, size=6)", "wall(0.4, size=5)", "crumble(0.4, 2.4, size=5)"):
+        real, made = Sound("a", 5), Sound("a", 5, recordings=False)
+        eval("real." + call), eval("made." + call)
+        top = lambda s: {l["name"]: max(p[1] for p in g) if isinstance(g := l.get("gain", 0), list) else g for l in s.d["layers"]}
+        a, b = top(real), top(made)
+        lead = next(n for n in a if n.endswith("/lead"))
+        assert a[lead] >= max(v for n, v in a.items() if n.split("/")[0] == lead.split("/")[0]), call
+        assert not any(l["source"] == "real" for l in made.d["layers"]) and max(b.values()) > max(a[n] for n in b if n in a), call
+
+
 def test_a_swing_rides_on_one_curve():
     """The owner's ear chose a plain swing over Flame's: Flame's low, middle and edge peaked at different moments, and its steel was two clean notes."""
     from flame_audio.sources import make

@@ -230,11 +230,18 @@ TAILS = {"boom", "rumble", "shockwave", "thunder", "fire", "release"}  # what a 
 DETAILS = {"shatter", "rubble", "fracture", "tear", "strike", "blade", "splash", "cloth", "bell", "zap", "bolt", "screech", "voice"}  # what tells you what happened
 
 
+REAL_TAILS, REAL_DETAILS = {"boom", "blast", "thunder"}, {"smash", "scree", "stone", "rubble", "glass", "metal", "ice", "splinter", "bone"}  # recordings, by what is on them
+
+
+def _is(l: dict, made: set, recorded: set) -> bool:
+    return (l.get("params") or {}).get("of") in recorded if l["source"] == "real" else l["source"] in made
+
+
 def carve(placed: Stems, ls: list[dict], deep: float) -> None:
     """The tail of a blast fills every pitch for seconds, right when the glass and the stones have something to say. While they speak,
     the tail makes room between 300 Hz and 9 kHz, only as much as it takes. The first 0.14 s of a hit is never touched."""
-    front = [l["name"] for l in ls if l["source"] in DETAILS and l["name"] in placed]
-    back = [l for l in ls if l["source"] in TAILS and l["name"] in placed]
+    front = [l["name"] for l in ls if _is(l, DETAILS, REAL_DETAILS) and l["name"] in placed]
+    back = [l for l in ls if _is(l, TAILS, REAL_TAILS) and l["name"] in placed]
     if not front or not back:
         return
 
@@ -299,7 +306,7 @@ def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = Fal
             i, x = placed.parts[l["name"]]
             if len(x):
                 down = under[l["priority"]][i:i + len(x)]
-                if l["source"] in DETAILS:  # glass and grit live above a blast, not under it: only their lower half has to give way
+                if _is(l, DETAILS, REAL_DETAILS):  # glass and grit live above a blast, not under it: only their lower half has to give way
                     top = dsp.highpass(x, 1500)
                     x = (x - top) * 10 ** (-down / 20)[:, None] + top * 10 ** (-0.3 * down / 20)[:, None]
                 else:

@@ -17,7 +17,7 @@
       "bus": "movement",
       "why": "cloth snapping along the arm",
       "seconds": 0.3,
-      "gain": -20.0,
+      "gain": -27.0,
       "params": {"size": 1.0, "speed": 2.1799999999999997, "peak": 0.66, "snap": 1}
     },
     {
@@ -27,7 +27,7 @@
       "bus": "movement",
       "why": "the arm coming in",
       "seconds": 0.29,
-      "gain": -16.6,
+      "gain": -23.6,
       "params": {"size": 0.7, "speed": 2.3, "peak": 0.68, "edge": 0.12}
     },
     {
@@ -37,7 +37,7 @@
       "bus": "impacts",
       "why": "skin, meat and ribs",
       "seconds": 0.42,
-      "gain": -5.0,
+      "gain": -12.0,
       "chain": [{"fx": "saturate", "drive": 11.6}],
       "send": 0.14,
       "params": {"power": 1.4, "size": 1.0}
@@ -49,7 +49,7 @@
       "bus": "impacts",
       "why": "the hard knock in the middle: the skin of a chest, tight and let go",
       "seconds": 0.16,
-      "gain": -12.6,
+      "gain": -19.6,
       "chain": [{"fx": "saturate", "drive": 10}],
       "send": 0.1,
       "fade": [0, 0.08],
@@ -62,7 +62,7 @@
       "bus": "impacts",
       "why": "a real hit under it",
       "seconds": 0.5,
-      "gain": -11.0,
+      "gain": -18.0,
       "params": {"of": "flesh", "size": 1.3599999999999999, "count": 3}
     },
     {
@@ -72,7 +72,7 @@
       "bus": "impacts",
       "why": "a real sleeve",
       "seconds": 0.34,
-      "gain": -20.0,
+      "gain": -27.0,
       "params": {"of": "cloth", "size": 1.0, "peak": 0.62}
     },
     {
@@ -82,7 +82,7 @@
       "bus": "impacts",
       "why": "makes it sting; much louder and it is a gun",
       "seconds": 0.2,
-      "gain": -17.6,
+      "gain": -24.6,
       "params": {"size": 0.35, "bright": 0.5}
     },
     {
@@ -92,7 +92,7 @@
       "bus": "impacts",
       "why": "the body behind the skin gives",
       "seconds": 0.25,
-      "gain": -17.6,
+      "gain": -24.6,
       "params": {"material": "flesh", "size": 1.7599999999999998, "hard": 0.25}
     },
     {
@@ -102,7 +102,7 @@
       "bus": "impacts",
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "seconds": 0.22,
-      "gain": -10.86,
+      "gain": -17.86,
       "params": {"material": "flesh", "size": 0.7, "hard": 1.0}
     },
     {
@@ -112,7 +112,7 @@
       "bus": "impacts",
       "why": "the whole body takes it",
       "seconds": 0.3,
-      "gain": -16.43,
+      "gain": -23.43,
       "send": 0.14,
       "fade": [0, 0.15],
       "params": {"material": "flesh", "floor": "stone", "size": 2.5199999999999996, "hard": 0.7}
@@ -124,7 +124,7 @@
       "bus": "impacts",
       "why": "a real crack",
       "seconds": 0.13,
-      "gain": -20.2,
+      "gain": -27.2,
       "fade": [0, 0.05],
       "params": {"of": "bone", "size": 1.5}
     },
@@ -135,7 +135,7 @@
       "bus": "impacts",
       "why": "something inside gives way",
       "seconds": 0.16,
-      "gain": -19.2,
+      "gain": -26.2,
       "params": {"size": 1.0, "wet": 0.45, "power": 1.4}
     },
     {
@@ -145,7 +145,7 @@
       "bus": "impacts",
       "why": "weight behind it",
       "seconds": 0.26,
-      "gain": -18.6,
+      "gain": -25.6,
       "fade": [0, 0.16],
       "params": {"size": 0.7, "pitch": 72.0, "turn": 0.8}
     },
@@ -156,7 +156,7 @@
       "bus": "movement",
       "why": "the clothes of whoever was hit",
       "seconds": 0.26,
-      "gain": -29.0,
+      "gain": -36.0,
       "params": {"size": 1.4, "speed": 1.0, "peak": 0.15}
     },
     {
@@ -166,10 +166,32 @@
       "bus": "impacts",
       "why": "a deeper blow inside the first: it goes on through",
       "seconds": 0.34,
-      "gain": [[0, -18.75], [0.1, -24.0], [0.33999999999999997, -43]],
+      "gain": [[0, -25.75], [0.1, -31.0], [0.33999999999999997, -50]],
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}],
       "send": 0.12,
       "params": {"size": 3.1799999999999997, "hard": 0.35, "bright": 0.3, "rough": 0.5}
+    },
+    {
+      "name": "punch/lead",
+      "source": "real",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "a real blow: this is what a punch is",
+      "seconds": 0.6,
+      "chain": [{"fx": "dense", "amount": 0.4}],
+      "send": 0.12,
+      "params": {"of": "fist", "size": 0.6719999999999999}
+    },
+    {
+      "name": "punch/lead-2",
+      "source": "real",
+      "at": "hit+0.004",
+      "bus": "impacts",
+      "why": "a second one right on it, lower and wider",
+      "seconds": 0.6,
+      "gain": -10.0,
+      "send": 0.14,
+      "params": {"of": "fist", "size": 2.464}
     },
     {
       "name": "whoosh/air",
@@ -353,31 +375,31 @@
     {
       "name": "bodyfall/shoulder",
       "source": "drop",
-      "at": "wall+1.2315",
+      "at": "wall+1.2682",
       "bus": "impacts",
       "why": "shoulder",
       "seconds": 0.7,
-      "gain": -12.2,
+      "gain": -14.5,
       "params": {"material": "flesh", "floor": "concrete", "size": 1.2, "hard": 0.55}
     },
     {
       "name": "bodyfall/arm",
       "source": "drop",
-      "at": "wall+1.292",
+      "at": "wall+1.3411",
       "bus": "impacts",
       "why": "an arm",
       "seconds": 0.7,
-      "gain": -16.3,
+      "gain": -17.6,
       "params": {"material": "flesh", "floor": "concrete", "size": 0.55, "hard": 0.55}
     },
     {
       "name": "bodyfall/legs",
       "source": "drop",
-      "at": "wall+1.3681",
+      "at": "wall+1.4514",
       "bus": "impacts",
       "why": "the legs",
       "seconds": 0.7,
-      "gain": -20.1,
+      "gain": -22.6,
       "params": {"material": "flesh", "floor": "concrete", "size": 0.8, "hard": 0.55}
     },
     {

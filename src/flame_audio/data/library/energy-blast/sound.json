@@ -127,6 +127,26 @@
       "params": {"size": 7.5, "ring": 0.4, "turn": -1.4}
     },
     {
+      "name": "energy-blast/arcs",
+      "source": "real",
+      "at": "hit",
+      "bus": "abilities",
+      "why": "real current jumping",
+      "seconds": 2.0,
+      "gain": [[0, 1], [0.8, -6], [1.9000000000000001, -26]],
+      "params": {"of": "arc", "size": 0.5, "count": 3}
+    },
+    {
+      "name": "energy-blast/blast",
+      "source": "real",
+      "at": "hit",
+      "bus": "abilities",
+      "why": "a real blast under the kick",
+      "seconds": 3.0,
+      "gain": [[0, -9], [0.5, -18], [3.0, -36]],
+      "params": {"of": "boom", "size": 2.0}
+    },
+    {
       "name": "energy-blast/coils",
       "source": "motor",
       "at": "hit+0.02",

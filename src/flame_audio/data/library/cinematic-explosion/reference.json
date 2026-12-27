@@ -41,7 +41,7 @@
       "why": "the pressure front",
       "at": "blast",
       "seconds": 0.5,
-      "gain": -3.0,
+      "gain": -9.0,
       "group": "impacts",
       "settings": {"size": 4.8, "bright": 0.55},
       "chain": []
@@ -52,7 +52,7 @@
       "why": "the blast",
       "at": "blast+0.002",
       "seconds": 4.6,
-      "gain": [[0, 0], [0.44, 0], [1.51, -8, "smooth"]],
+      "gain": [[0, -6.0], [0.44, -6.0], [1.51, -14.0, "smooth"]],
       "group": "impacts",
       "settings": {"size": 8, "hard": 0.9, "bright": 0.6, "rough": 0.5},
       "chain": [{"fx": "dense", "amount": 0.7}]
@@ -63,7 +63,7 @@
       "why": "a bigger, darker one right behind it: the fuel catches",
       "at": "blast+0.0916",
       "seconds": 5.0,
-      "gain": [[0, -3], [0.44, -3], [1.51, -11, "smooth"]],
+      "gain": [[0, -9.0], [0.44, -9.0], [1.51, -17.0, "smooth"]],
       "group": "impacts",
       "settings": {"size": 10, "hard": 0.3, "bright": 0.5, "rough": 0.6},
       "chain": [{"fx": "dense", "amount": 0.7}]
@@ -74,7 +74,7 @@
       "why": "pressure in the chest",
       "at": "blast+0.01",
       "seconds": 1.96,
-      "gain": -6.0,
+      "gain": -12.0,
       "group": "impacts",
       "settings": {"size": 9.6, "turn": 1.6},
       "chain": []
@@ -85,7 +85,7 @@
       "why": "the wave passing you",
       "at": "blast+0.0724",
       "seconds": 3.4,
-      "gain": -8.0,
+      "gain": -14.0,
       "group": "impacts",
       "settings": {"size": 8},
       "chain": []
@@ -96,7 +96,7 @@
       "why": "a real one, further off",
       "at": "blast",
       "seconds": 3.5,
-      "gain": -5.0,
+      "gain": -11.0,
       "group": "impacts",
       "settings": {"of": "blast", "size": 4.8, "count": 2},
       "chain": []
@@ -107,7 +107,7 @@
       "why": "real flames in it",
       "at": "blast+0.04",
       "seconds": 2.0,
-      "gain": -9.0,
+      "gain": -15.0,
       "group": "impacts",
       "settings": {"of": "ignite", "size": 4.0},
       "chain": []
@@ -118,7 +118,7 @@
       "why": "burning air",
       "at": "blast+0.1",
       "seconds": 2.8,
-      "gain": [[0, -5], [0.35, -4], [1.3399999999999999, -13], [2.8, -22]],
+      "gain": [[0, -11.0], [0.35, -10.0], [1.3399999999999999, -19.0], [2.8, -28.0]],
       "group": "destruction",
       "settings": {"size": 8, "crackle": 0.12},
       "chain": []
@@ -129,7 +129,7 @@
       "why": "real pieces among them",
       "at": "blast+0.2",
       "seconds": 4.2,
-      "gain": -12.0,
+      "gain": -18.0,
       "group": "impacts",
       "settings": {"of": "stone", "size": 3.3, "rate": [[0, 3], [0.4, 9], [4.2, 1.2]]},
       "chain": []
@@ -140,7 +140,7 @@
       "why": "what stood there comes apart",
       "at": "blast+0.004",
       "seconds": 0.64,
-      "gain": [[0, -7], [0.64, -20]],
+      "gain": [[0, -13.0], [0.64, -26.0]],
       "group": "destruction",
       "settings": {"material": "concrete", "size": 8, "rate": [[0, 160], [0.12, 60], [0.4, 8]]},
       "chain": []
@@ -151,7 +151,7 @@
       "why": "what was thrown up comes down",
       "at": "blast+0.12",
       "seconds": 5.4,
-      "gain": [[0, -8], [2.0, -13], [5.4, -28]],
+      "gain": [[0, -14.0], [2.0, -19.0], [5.4, -34.0]],
       "group": "destruction",
       "settings": {"material": "concrete", "size": 3.8, "hard": 0.9},
       "chain": []
@@ -162,9 +162,53 @@
       "why": "it rolls away into the distance",
       "at": "blast+0.25",
       "seconds": 5.6,
-      "gain": -15.0,
+      "gain": -21.0,
       "group": "destruction",
       "settings": {"size": 8},
+      "chain": []
+    },
+    {
+      "name": "explosion/lead",
+      "what": "real",
+      "why": "a real explosion: the blast, the air and the land answering",
+      "at": "blast",
+      "seconds": 6.0,
+      "gain": [[0, 4], [0.3, 1], [0.9, -7], [2.8, -15], [6.0, -34]],
+      "group": "impacts",
+      "settings": {"of": "boom", "size": 3.6},
+      "chain": []
+    },
+    {
+      "name": "explosion/lead-2",
+      "what": "real",
+      "why": "a second one inside it, slower and deeper",
+      "at": "blast+0.0583",
+      "seconds": 6.0,
+      "gain": [[0, -2], [0.4, -6], [1.2, -14], [6.0, -36]],
+      "group": "impacts",
+      "settings": {"of": "boom", "size": 8.8},
+      "chain": []
+    },
+    {
+      "name": "explosion/smash",
+      "what": "real",
+      "why": "what stood there is smashed",
+      "at": "blast+0.01",
+      "seconds": 1.4,
+      "gain": -5.0,
+      "group": "impacts",
+      "settings": {"of": "smash", "size": 5.6},
+      "chain": []
+    },
+    {
+      "name": "explosion/real-debris-2",
+      "what": "real",
+      "why": "real rocks coming down",
+      "at": "blast+0.35",
+      "seconds": 4.5,
+      "gain": [[0, -16], [1.0, -12], [4.5, -24]],
+      "group": "impacts",
+      "settings": {"of": "scree", "size": 3.2, "bright": 0.65},
       "chain": []
     },
     {
@@ -205,19 +249,19 @@
   "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -40}, {"do": "climax", "at": "blast", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -15.3,
-    "loudest": -10.3,
-    "range": 22.9,
-    "truePeak": -1.1,
-    "bands": {"sub": -6.0, "bass": -4.3, "low mids": -6.2, "mids": -11.0, "presence": -14.3, "air": -20.0}
+    "loudness": -15.4,
+    "loudest": -9.8,
+    "range": 26.7,
+    "truePeak": -1.27,
+    "bands": {"sub": -7.4, "bass": -4.1, "low mids": -5.6, "mids": -11.2, "presence": -12.3, "air": -17.8}
   },
   "resembles": [
-    ["Glass", 0.93],
-    ["Chink, clink", 0.87],
-    ["Explosion", 0.81],
-    ["Burst, pop", 0.45],
-    ["Gunshot, gunfire", 0.41],
-    ["Boom", 0.39]
+    ["Chink, clink", 0.85],
+    ["Explosion", 0.85],
+    ["Glass", 0.84],
+    ["Burst, pop", 0.54],
+    ["Crackle", 0.46],
+    ["Fireworks", 0.45]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

@@ -27,7 +27,7 @@
       "bus": "impacts",
       "why": "the pressure front",
       "seconds": 0.5,
-      "gain": -3.0,
+      "gain": -9.0,
       "params": {"size": 4.8, "bright": 0.55}
     },
     {
@@ -37,7 +37,7 @@
       "bus": "impacts",
       "why": "the blast",
       "seconds": 4.6,
-      "gain": [[0, 0], [0.44, 0], [1.51, -8, "smooth"]],
+      "gain": [[0, -6.0], [0.44, -6.0], [1.51, -14.0, "smooth"]],
       "chain": [{"fx": "dense", "amount": 0.7}],
       "params": {"size": 8, "hard": 0.9, "bright": 0.6, "rough": 0.5}
     },
@@ -48,7 +48,7 @@
       "bus": "impacts",
       "why": "a bigger, darker one right behind it: the fuel catches",
       "seconds": 5.0,
-      "gain": [[0, -3], [0.44, -3], [1.51, -11, "smooth"]],
+      "gain": [[0, -9.0], [0.44, -9.0], [1.51, -17.0, "smooth"]],
       "chain": [{"fx": "dense", "amount": 0.7}],
       "params": {"size": 10, "hard": 0.3, "bright": 0.5, "rough": 0.6}
     },
@@ -59,7 +59,7 @@
       "bus": "impacts",
       "why": "pressure in the chest",
       "seconds": 1.96,
-      "gain": -6.0,
+      "gain": -12.0,
       "params": {"size": 9.6, "turn": 1.6}
     },
     {
@@ -69,7 +69,7 @@
       "bus": "impacts",
       "why": "the wave passing you",
       "seconds": 3.4,
-      "gain": -8.0,
+      "gain": -14.0,
       "params": {"size": 8}
     },
     {
@@ -79,7 +79,7 @@
       "bus": "impacts",
       "why": "a real one, further off",
       "seconds": 3.5,
-      "gain": -5.0,
+      "gain": -11.0,
       "params": {"of": "blast", "size": 4.8, "count": 2}
     },
     {
@@ -89,7 +89,7 @@
       "bus": "impacts",
       "why": "real flames in it",
       "seconds": 2.0,
-      "gain": -9.0,
+      "gain": -15.0,
       "params": {"of": "ignite", "size": 4.0}
     },
     {
@@ -99,7 +99,7 @@
       "bus": "destruction",
       "why": "burning air",
       "seconds": 2.8,
-      "gain": [[0, -5], [0.35, -4], [1.3399999999999999, -13], [2.8, -22]],
+      "gain": [[0, -11.0], [0.35, -10.0], [1.3399999999999999, -19.0], [2.8, -28.0]],
       "fade": [0.06, 0.9],
       "params": {"size": 8, "crackle": 0.12}
     },
@@ -110,7 +110,7 @@
       "bus": "impacts",
       "why": "real pieces among them",
       "seconds": 4.2,
-      "gain": -12.0,
+      "gain": -18.0,
       "fade": [0, 2.4],
       "params": {"of": "stone", "size": 3.3, "rate": [[0, 3], [0.4, 9], [4.2, 1.2]]}
     },
@@ -121,7 +121,7 @@
       "bus": "destruction",
       "why": "what stood there comes apart",
       "seconds": 0.64,
-      "gain": [[0, -7], [0.64, -20]],
+      "gain": [[0, -13.0], [0.64, -26.0]],
       "params": {"material": "concrete", "size": 8, "rate": [[0, 160], [0.12, 60], [0.4, 8]]}
     },
     {
@@ -131,7 +131,7 @@
       "bus": "destruction",
       "why": "what was thrown up comes down",
       "seconds": 5.4,
-      "gain": [[0, -8], [2.0, -13], [5.4, -28]],
+      "gain": [[0, -14.0], [2.0, -19.0], [5.4, -34.0]],
       "params": {"material": "concrete", "size": 3.8, "hard": 0.9}
     },
     {
@@ -141,9 +141,50 @@
       "bus": "destruction",
       "why": "it rolls away into the distance",
       "seconds": 5.6,
-      "gain": -15.0,
+      "gain": -21.0,
       "fade": [0.3, 1.6],
       "params": {"size": 8}
+    },
+    {
+      "name": "explosion/lead",
+      "source": "real",
+      "at": "blast",
+      "bus": "impacts",
+      "why": "a real explosion: the blast, the air and the land answering",
+      "seconds": 6.0,
+      "gain": [[0, 4], [0.3, 1], [0.9, -7], [2.8, -15], [6.0, -34]],
+      "params": {"of": "boom", "size": 3.6}
+    },
+    {
+      "name": "explosion/lead-2",
+      "source": "real",
+      "at": "blast+0.0583",
+      "bus": "impacts",
+      "why": "a second one inside it, slower and deeper",
+      "seconds": 6.0,
+      "gain": [[0, -2], [0.4, -6], [1.2, -14], [6.0, -36]],
+      "params": {"of": "boom", "size": 8.8}
+    },
+    {
+      "name": "explosion/smash",
+      "source": "real",
+      "at": "blast+0.01",
+      "bus": "impacts",
+      "why": "what stood there is smashed",
+      "seconds": 1.4,
+      "gain": -5.0,
+      "params": {"of": "smash", "size": 5.6}
+    },
+    {
+      "name": "explosion/real-debris-2",
+      "source": "real",
+      "at": "blast+0.35",
+      "bus": "impacts",
+      "why": "real rocks coming down",
+      "seconds": 4.5,
+      "gain": [[0, -16], [1.0, -12], [4.5, -24]],
+      "fade": [0.3, 1.5],
+      "params": {"of": "scree", "size": 3.2, "bright": 0.65}
     },
     {
       "name": "debris/pieces",

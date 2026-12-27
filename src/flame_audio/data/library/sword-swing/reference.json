@@ -25,7 +25,7 @@
       "why": "the blade tearing through: low, middle and edge as one",
       "at": "hit-0.186",
       "seconds": 0.608,
-      "gain": 0,
+      "gain": -5,
       "group": "weapons",
       "settings": {"size": 1.8, "speed": 2.6, "peak": 0.3059210526315789, "edge": 0.6},
       "chain": [{"fx": "dense", "amount": 0.45}]
@@ -36,7 +36,7 @@
       "why": "the thin whistle of its edge",
       "at": "hit-0.236",
       "seconds": 0.45,
-      "gain": -9.0,
+      "gain": -14.0,
       "group": "weapons",
       "settings": {"size": 1.8, "speed": 2.8, "peak": 0.58, "edge": 0.9},
       "chain": []
@@ -47,7 +47,7 @@
       "why": "a real swing",
       "at": "hit-0.236",
       "seconds": 0.45,
-      "gain": -8.0,
+      "gain": -13.0,
       "group": "weapons",
       "settings": {"of": "whoosh", "size": 1.4400000000000002, "peak": 0.58, "count": 2},
       "chain": []
@@ -58,7 +58,7 @@
       "why": "the instant it is fastest",
       "at": "hit-0.004",
       "seconds": 0.16,
-      "gain": -17.0,
+      "gain": -22.0,
       "group": "weapons",
       "settings": {"size": 0.45, "bright": 0.9},
       "chain": []
@@ -69,7 +69,7 @@
       "why": "the air closing behind it",
       "at": "hit",
       "seconds": 0.444,
-      "gain": -19.0,
+      "gain": -24.0,
       "group": "weapons",
       "settings": {"size": 1.9800000000000002, "ring": 0.2, "turn": -0.8},
       "chain": []
@@ -80,7 +80,7 @@
       "why": "the arm behind it",
       "at": "hit-0.2",
       "seconds": 0.32,
-      "gain": -23.0,
+      "gain": -28.0,
       "group": "movement",
       "settings": {"size": 1.4400000000000002, "speed": 1.8, "peak": 0.6},
       "chain": []
@@ -91,9 +91,31 @@
       "why": "steel: the whole edge sings, and settles",
       "at": "hit-0.186",
       "seconds": 1.27,
-      "gain": -12.0,
+      "gain": -17.0,
       "group": "weapons",
       "settings": {"size": 1.8, "ring": 1, "peak": 0.15433070866141732},
+      "chain": []
+    },
+    {
+      "name": "slash/lead",
+      "what": "real",
+      "why": "a real blade through the air",
+      "at": "hit-0.236",
+      "seconds": 0.45,
+      "gain": 4.0,
+      "group": "weapons",
+      "settings": {"of": "swing", "size": 1.62, "peak": 0.58, "count": 2},
+      "chain": [{"fx": "dense", "amount": 0.4}]
+    },
+    {
+      "name": "slash/steel",
+      "what": "real",
+      "why": "real steel",
+      "at": "hit-0.186",
+      "seconds": 1.27,
+      "gain": -10.0,
+      "group": "weapons",
+      "settings": {"of": "metal", "size": 1.08, "peak": 0.15433070866141732},
       "chain": []
     }
   ],
@@ -101,13 +123,13 @@
   "moments": [{"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.0,
-    "loudest": -12.8,
-    "range": 32.6,
-    "truePeak": -1.93,
-    "bands": {"sub": -23.4, "bass": -8.3, "low mids": -3.4, "mids": -7.5, "presence": -7.8, "air": -12.9}
+    "loudness": -15.9,
+    "loudest": -14.1,
+    "range": 23.5,
+    "truePeak": -1.29,
+    "bands": {"sub": -9.0, "bass": -13.5, "low mids": -8.7, "mids": -3.8, "presence": -5.8, "air": -19.7}
   },
-  "resembles": [["Glass", 0.33], ["Ding", 0.24], ["Chink, clink", 0.2], ["Clang", 0.14], ["Arrow", 0.13], ["Ping", 0.1]],
+  "resembles": [["Ding", 0.38], ["Clang", 0.29], ["Hammer", 0.24], ["Glass", 0.15], ["Chink, clink", 0.15], ["Ping", 0.11]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

@@ -147,6 +147,28 @@
       "chain": []
     },
     {
+      "name": "energy-blast/arcs",
+      "what": "real",
+      "why": "real current jumping",
+      "at": "hit",
+      "seconds": 2.0,
+      "gain": [[0, 1], [0.8, -6], [1.9000000000000001, -26]],
+      "group": "abilities",
+      "settings": {"of": "arc", "size": 0.5, "count": 3},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/blast",
+      "what": "real",
+      "why": "a real blast under the kick",
+      "at": "hit",
+      "seconds": 3.0,
+      "gain": [[0, -9], [0.5, -18], [3.0, -36]],
+      "group": "abilities",
+      "settings": {"of": "boom", "size": 2.0},
+      "chain": []
+    },
+    {
       "name": "energy-blast/coils",
       "what": "motor",
       "why": "coils spinning",
@@ -162,19 +184,19 @@
   "moments": [{"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.5,
-    "loudest": -11.0,
-    "range": 41.6,
-    "truePeak": -1.26,
-    "bands": {"sub": -13.0, "bass": -2.1, "low mids": -8.2, "mids": -9.5, "presence": -12.7, "air": -20.1}
+    "loudness": -14.7,
+    "loudest": -11.3,
+    "range": 42.4,
+    "truePeak": -1.11,
+    "bands": {"sub": -13.3, "bass": -2.5, "low mids": -8.6, "mids": -9.8, "presence": -11.3, "air": -11.8}
   },
   "resembles": [
-    ["Fusillade", 0.22],
-    ["Explosion", 0.2],
-    ["Arrow", 0.18],
-    ["Whoosh, swoosh, swish", 0.16],
-    ["Boom", 0.15],
-    ["Whack, thwack", 0.13]
+    ["Music", 0.41],
+    ["Scrape", 0.32],
+    ["Roar", 0.17],
+    ["Roaring cats (lions, tigers)", 0.17],
+    ["Flap", 0.13],
+    ["Whoosh, swoosh, swish", 0.13]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

@@ -36,11 +36,13 @@ Power gathered in two hands, a breath, and all of it gone at once.
 - `energy-blast/crack` at hit, -15.0 dB, bolt: the air breaks where it starts: any louder and it is a gun
 - `energy-blast/light` at hit+0.004, moving level, release: all that was gathered, let go
 - `energy-blast/rush` at hit+0.02, moving level, crescent: the air torn open behind it
+- `energy-blast/arcs` at hit, moving level, real: real current jumping
+- `energy-blast/blast` at hit, moving level, real: a real blast under the kick
 - `energy-blast/coils` at hit+0.02, moving level, motor: coils spinning
 
 ## Measured
 
-2.6 s. -14.5 LUFS, moves by 41.6 dB. Balance in dB: sub -13, bass -2.1, low mids -8.2, mids -9.5, presence -12.7, air -20.1.
-A listening machine takes it for Fusillade (0.22), Explosion (0.20), Arrow (0.18), Whoosh, swoosh, swish (0.16). That says what it resembles, not how good it is.
+2.6 s. -14.7 LUFS, moves by 42.4 dB. Balance in dB: sub -13.3, bass -2.5, low mids -8.6, mids -9.8, presence -11.3, air -11.8.
+A listening machine takes it for Music (0.41), Scrape (0.32), Roar (0.17), Roaring cats (lions, tigers) (0.17). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

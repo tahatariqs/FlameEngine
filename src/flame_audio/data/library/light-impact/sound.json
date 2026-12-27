@@ -17,7 +17,7 @@
       "bus": "movement",
       "why": "cloth snapping along the arm",
       "seconds": 0.16,
-      "gain": -15.0,
+      "gain": -22.0,
       "params": {"size": 1.0, "speed": 1.7249999999999999, "peak": 0.66, "snap": 1}
     },
     {
@@ -27,7 +27,7 @@
       "bus": "movement",
       "why": "the arm coming in",
       "seconds": 0.15,
-      "gain": -12.25,
+      "gain": -19.25,
       "params": {"size": 0.7, "speed": 1.975, "peak": 0.68, "edge": 0.12}
     },
     {
@@ -39,7 +39,8 @@
       "seconds": 0.42,
       "chain": [{"fx": "saturate", "drive": 9.0}],
       "send": 0.14,
-      "params": {"power": 0.75, "size": 1.0}
+      "params": {"power": 0.75, "size": 1.0},
+      "gain": -7
     },
     {
       "name": "punch/tok",
@@ -48,7 +49,7 @@
       "bus": "impacts",
       "why": "the hard knock in the middle: the skin of a chest, tight and let go",
       "seconds": 0.16,
-      "gain": -8.25,
+      "gain": -15.25,
       "chain": [{"fx": "saturate", "drive": 10}],
       "send": 0.1,
       "fade": [0, 0.08],
@@ -61,7 +62,7 @@
       "bus": "impacts",
       "why": "a real hit under it",
       "seconds": 0.5,
-      "gain": -6.0,
+      "gain": -13.0,
       "params": {"of": "flesh", "size": 1.1, "count": 3}
     },
     {
@@ -71,7 +72,7 @@
       "bus": "impacts",
       "why": "a real sleeve",
       "seconds": 0.18,
-      "gain": -15.0,
+      "gain": -22.0,
       "params": {"of": "cloth", "size": 1.0, "peak": 0.62}
     },
     {
@@ -81,7 +82,7 @@
       "bus": "impacts",
       "why": "the body behind the skin gives",
       "seconds": 0.25,
-      "gain": -13.25,
+      "gain": -20.25,
       "params": {"material": "flesh", "size": 1.5, "hard": 0.25}
     },
     {
@@ -91,7 +92,7 @@
       "bus": "impacts",
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "seconds": 0.22,
-      "gain": -10.04,
+      "gain": -17.04,
       "params": {"material": "flesh", "size": 0.7, "hard": 1.0}
     },
     {
@@ -101,7 +102,7 @@
       "bus": "impacts",
       "why": "the whole body takes it",
       "seconds": 0.3,
-      "gain": -15.14,
+      "gain": -22.14,
       "send": 0.14,
       "fade": [0, 0.15],
       "params": {"material": "flesh", "floor": "stone", "size": 2.0, "hard": 0.7}
@@ -113,7 +114,7 @@
       "bus": "impacts",
       "why": "weight behind it",
       "seconds": 0.26,
-      "gain": -14.25,
+      "gain": -21.25,
       "fade": [0, 0.16],
       "params": {"size": 0.375, "pitch": 72.0, "turn": 0.8}
     },
@@ -124,8 +125,31 @@
       "bus": "movement",
       "why": "the clothes of whoever was hit",
       "seconds": 0.26,
-      "gain": -24.0,
+      "gain": -31.0,
       "params": {"size": 1.4, "speed": 1.0, "peak": 0.15}
+    },
+    {
+      "name": "punch/lead",
+      "source": "real",
+      "at": 0.06,
+      "bus": "impacts",
+      "why": "a real blow: this is what a punch is",
+      "seconds": 0.6,
+      "gain": 5.0,
+      "chain": [{"fx": "dense", "amount": 0.4}],
+      "send": 0.12,
+      "params": {"of": "fist", "size": 0.5549999999999999}
+    },
+    {
+      "name": "punch/lead-2",
+      "source": "real",
+      "at": 0.064,
+      "bus": "impacts",
+      "why": "a second one right on it, lower and wider",
+      "seconds": 0.6,
+      "gain": -5.0,
+      "send": 0.14,
+      "params": {"of": "fist", "size": 2.035}
     },
     {
       "name": "snap",

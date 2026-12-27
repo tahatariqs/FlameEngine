@@ -103,7 +103,7 @@
       "why": "landing, bouncing, settling",
       "at": "strike+0.2",
       "seconds": 1.0,
-      "gain": -19.0,
+      "gain": -25.0,
       "group": "destruction",
       "settings": {"material": "stone", "size": 0.8},
       "chain": []
@@ -111,12 +111,12 @@
     {
       "name": "debris/real",
       "what": "real",
-      "why": "real ones among them",
+      "why": "real stones coming down",
       "at": "strike+0.2",
-      "seconds": 1.0,
-      "gain": [[0, -22], [0.5, -27], [1.0, -37]],
+      "seconds": 1.2,
+      "gain": [[0, -17], [0.5, -23], [1.2, -39]],
       "group": "destruction",
-      "settings": {"of": "stone", "size": 0.8, "rate": [[0, 16], [1.0, 2]]},
+      "settings": {"of": "scree", "size": 0.5599999999999999},
       "chain": []
     }
   ],
@@ -125,18 +125,18 @@
   "master": {},
   "measured": {
     "loudness": -15.7,
-    "loudest": -11.2,
-    "range": 15.3,
+    "loudest": -11.3,
+    "range": 15.4,
     "truePeak": -1.16,
-    "bands": {"sub": -11.5, "bass": -5.5, "low mids": -3.4, "mids": -7.8, "presence": -17.5, "air": -20.9}
+    "bands": {"sub": -11.6, "bass": -5.5, "low mids": -3.5, "mids": -7.7, "presence": -17.5, "air": -20.9}
   },
   "resembles": [
-    ["Explosion", 0.88],
-    ["Gunshot, gunfire", 0.86],
-    ["Thunderstorm", 0.82],
-    ["Thunder", 0.75],
-    ["Machine gun", 0.53],
-    ["Wind", 0.51]
+    ["Explosion", 0.89],
+    ["Gunshot, gunfire", 0.87],
+    ["Thunderstorm", 0.69],
+    ["Thunder", 0.6],
+    ["Wind", 0.51],
+    ["Machine gun", 0.5]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

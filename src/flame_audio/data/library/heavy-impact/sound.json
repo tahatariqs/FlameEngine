@@ -138,7 +138,7 @@
       "bus": "destruction",
       "why": "what is still up there splitting",
       "seconds": 1.7,
-      "gain": [[0, -20], [0.68, -30], [1.7, -41]],
+      "gain": [[0, -29], [0.68, -39], [1.7, -50]],
       "params": {"material": "stone", "size": 5, "rate": [[0, 26], [1.7, 3]]}
     },
     {
@@ -148,7 +148,7 @@
       "bus": "destruction",
       "why": "rocks landing one by one, each with its own bounces",
       "seconds": 2.125,
-      "gain": [[0, -12], [0.85, -15], [2.125, -25]],
+      "gain": [[0, -21], [0.85, -24], [2.125, -34]],
       "chain": [{"fx": "dense", "amount": 0.4}],
       "params": {
         "material": "stone",
@@ -165,7 +165,7 @@
       "bus": "destruction",
       "why": "chips between them",
       "seconds": 2.125,
-      "gain": [[0, -18], [0.595, -24], [2.125, -35]],
+      "gain": [[0, -27], [0.595, -33], [2.125, -44]],
       "chain": [{"fx": "dense", "amount": 0.4}],
       "params": {"material": "stone", "size": 2.3, "hard": 0.15, "rate": [[0, 26], [0.68, 13.32], [2.125, 2]]}
     },
@@ -176,33 +176,31 @@
       "bus": "destruction",
       "why": "the mass of it sliding",
       "seconds": 1.19,
-      "gain": [[0, -22], [0.204, -19], [0.595, -31], [1.19, -43]],
+      "gain": [[0, -31], [0.204, -28], [0.595, -40], [1.19, -52]],
       "fade": [0.05, 0.51],
       "params": {"material": "stone", "size": 4.5, "speed": 0.7, "rough": 0.9}
     },
     {
-      "name": "crumble/real",
+      "name": "crumble/lead",
       "source": "real",
-      "at": "hit+0.2",
+      "at": "hit+0.15",
       "bus": "destruction",
-      "why": "a real stone, dropped again and again, among them",
-      "seconds": 2.04,
-      "gain": [[0, -16], [0.85, -20], [2.04, -31]],
-      "params": {
-        "of": "stone",
-        "size": 2.0,
-        "rate": [[0, 7.920000000000001], [0.425, 4.720000000000001], [1.02, 2.16], [2.125, 0.48]]
-      }
+      "why": "real stone and grit pouring down",
+      "seconds": 2.72,
+      "gain": [[0, -6], [1.088, -9], [2.72, -25]],
+      "fade": [0.02, 1.088],
+      "params": {"of": "scree", "size": 0.9}
     },
     {
-      "name": "crumble/real-rubble",
+      "name": "crumble/big",
       "source": "real",
-      "at": "hit+0.2",
+      "at": "hit+0.35",
       "bus": "destruction",
-      "why": "real rubble, crushed",
-      "seconds": 1.2,
-      "gain": -21.0,
-      "params": {"of": "rubble", "size": 3.0}
+      "why": "slower: big pieces. As loud as the first it is a stir, not a fall",
+      "seconds": 2.72,
+      "gain": [[0, -16], [1.088, -20], [2.72, -35]],
+      "fade": [0.04, 1.088],
+      "params": {"of": "scree", "size": 4.0, "bright": 0.7}
     },
     {
       "name": "crumble/ground",

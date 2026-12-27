@@ -1,13 +1,17 @@
 # Real recordings on Flame Audio's shelf
 
-156 clips by 120 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
+200 clips by 142 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
 https://creativecommons.org/publicdomain/zero/1.0/): use it for anything, no credit needed. They are named here because they earned it.
 
-They were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
+The families smash, scree, boom, fist, swing, steel and arc were found with the list of Freesound sounds that LAION collected
+(benjamin-paine/freesound-laion-640k on Hugging Face), which names the licence of each. The others were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
 collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single events out of them, removed rumble and hiss, and set their colour and level.
 
 | Family | Clip | Made by | Page |
 |---|---|---|---|
+| arc | ELECTRIC ZAP 001 | JoelAudio | https://freesound.org/s/136542/ |
+| arc | Electric sparks | ihitokage | https://freesound.org/s/449719/ |
+| arc | Electric zap | michael_grinnell | https://freesound.org/s/512471/ |
 | blade | 5_Knife_Slash_E.wav | lmbubec | https://freesound.org/s/118796/ |
 | blade | 8_Knife_Slash_H.wav | lmbubec | https://freesound.org/s/118799/ |
 | blade | knife-sharpening.wav | joshs | https://freesound.org/s/198056/ |
@@ -15,7 +19,7 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | blade | knife sharpen 01.wav | Anthousai | https://freesound.org/s/336586/ |
 | blade | knife sharpening | idabrandao | https://freesound.org/s/382973/ |
 | blast | 44_black_powder.wav | Jon285 | https://freesound.org/s/34708/ |
-| blast | BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav | misosound | https://freesound.org/s/251759/ |
+| blast, boom | BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav | misosound | https://freesound.org/s/251759/ |
 | blast | 161105_0175 fireworks nr.wav | toiletrolltube | https://freesound.org/s/368586/ |
 | blast | Firework Multi Rocket | Kinoton | https://freesound.org/s/393581/ |
 | bone | Bone slowly being broken.wav | animationIsaac | https://freesound.org/s/160828/ |
@@ -23,6 +27,10 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | bone | shell crunch - wide 01.wav | Anthousai | https://freesound.org/s/336619/ |
 | bone | snijden_winterpeen.wav | dutchlady | https://freesound.org/s/360794/ |
 | bone | Cracks & Crunches -of Celery.wav | GJOS | https://freesound.org/s/382258/ |
+| boom | Explosion at a construction site | Ohrwurm | https://freesound.org/s/97896/ |
+| boom | Explosion, Medium Blast | Kinoton | https://freesound.org/s/516914/ |
+| boom | Light explosion near in forest | wyskoj | https://freesound.org/s/530162/ |
+| boom | Heavy explosion in forest debris tree falling | wyskoj | https://freesound.org/s/530163/ |
 | breath | Breath | mcroce | https://freesound.org/s/234335/ |
 | breath | Inhale / Gasp | ceoux | https://freesound.org/s/338197/ |
 | breath | Male Gasp 4.wav | jawbutch | https://freesound.org/s/344415/ |
@@ -48,6 +56,15 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | cloth | Tearing_cloth.WAV | 13FPanska_Cerny_Jan | https://freesound.org/s/378915/ |
 | cloth | Fabric Flap.wav | akennedybrewer | https://freesound.org/s/389170/ |
 | cloth | ClothingEquip.mp3 | SoundEffEcks | https://freesound.org/s/396429/ |
+| fist | Punch #1 | lewisisminted | https://freesound.org/s/162370/ |
+| fist | Face Punch (2) | johnfolker | https://freesound.org/s/269022/ |
+| fist | Face Punch (4) | johnfolker | https://freesound.org/s/269027/ |
+| fist | Punch (4) | johnfolker | https://freesound.org/s/269230/ |
+| fist | Punch in clothes | wixnarara | https://freesound.org/s/339620/ |
+| fist | CLARKS BIG Punches Hits Impacts extreme compression | cryanrautha | https://freesound.org/s/369325/ |
+| fist | CLARKS BIG Punches  Hits Impacts | cryanrautha | https://freesound.org/s/369326/ |
+| fist | Punch Hit 1 | joe_anderson22 | https://freesound.org/s/439747/ |
+| fist | Punch/Kick Being Blocked | elynch0901 | https://freesound.org/s/464498/ |
 | flame | Crackle (fire).wav | Adam_N | https://freesound.org/s/164471/ |
 | flame | Bonfire 2 | Electroviolence | https://freesound.org/s/234550/ |
 | flame | match-strike-1.aif | toefur | https://freesound.org/s/288937/ |
@@ -102,6 +119,14 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | night | nightsummer.wav | raoul_slayer | https://freesound.org/s/203597/ |
 | night | cricket.wav | ceich93 | https://freesound.org/s/263865/ |
 | rubble | stonecrushing | rucisko | https://freesound.org/s/164747/ |
+| scree | ROCK FALLING ONE | savataivanov | https://freesound.org/s/385358/ |
+| scree | Gravel Stone Dirt Debris Falling Small 1 1 | Sheyvan | https://freesound.org/s/569734/ |
+| scree | Gravel Stone Dirt Debris Falling Small 1 2 | Sheyvan | https://freesound.org/s/569735/ |
+| scree | Gravel Stone Dirt Debris Falling Small 1 6 | Sheyvan | https://freesound.org/s/569739/ |
+| scree | Gravel Stone Dirt Debris Falling Small 1 10 | Sheyvan | https://freesound.org/s/569743/ |
+| scree | Gravel Stone Dirt Debris Falling Small 1 11 | Sheyvan | https://freesound.org/s/569744/ |
+| scree | Gravel Stone Dirt Debris Falling Small 1 12 | Sheyvan | https://freesound.org/s/569745/ |
+| scree | Gravel Stone Dirt Debris Falling Small 1 13 | Sheyvan | https://freesound.org/s/569746/ |
 | slam | doorslamm_1-2.aif | wogelife | https://freesound.org/s/52154/ |
 | slam | Door open close int flat hard 1.wav | Adam_N | https://freesound.org/s/324509/ |
 | slam | Truck Door Open and Close | josepharaoh99 | https://freesound.org/s/361823/ |
@@ -109,6 +134,12 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | slam | door open close 01.wav | elpatronato | https://freesound.org/s/371050/ |
 | slam | 20170101 Slide Glass Door 01 | kijjaz | https://freesound.org/s/378865/ |
 | slam | Bathroom door slam open with handle_harder hit.wav | tlcolbe | https://freesound.org/s/406628/ |
+| smash | Concrete SMASH | magnuswaker | https://freesound.org/s/522098/ |
+| smash | Concrete SMASH 2 | magnuswaker | https://freesound.org/s/522099/ |
+| smash | Stone Impact Rubble Debris 5 | Sheyvan | https://freesound.org/s/569501/ |
+| smash | Stone Impact Rubble Debris 6 | Sheyvan | https://freesound.org/s/569502/ |
+| smash | Stone Impact Rubble Debris 11 | Sheyvan | https://freesound.org/s/569507/ |
+| smash | Stone Impact Rubble Debris 12 | Sheyvan | https://freesound.org/s/569508/ |
 | spark | sparkler_fuse_nm.wav | theneedle.tv | https://freesound.org/s/316682/ |
 | spark | 13GBernardD_jiskry.wav | 13GPanska_Bernard_David | https://freesound.org/s/376837/ |
 | spark | Torch - Ignition tool scratch | ldezem | https://freesound.org/s/386381/ |
@@ -127,11 +158,25 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | splinter | splitting an old tree trunk, close up, one single crack, H6.wav | Bini_trns | https://freesound.org/s/354104/ |
 | splinter | cracling of stick.wav | 13GPanska_Langerova_Lucie | https://freesound.org/s/378287/ |
 | splinter | destruction of tree branch.wav | 13GPanska_Langerova_Lucie | https://freesound.org/s/378292/ |
+| steel | Sword Unsheath | lucabia | https://freesound.org/s/276872/ |
+| steel | Sword Sounds 01 | Tabook | https://freesound.org/s/431222/ |
+| steel | Sword Fast Unsheath | ethanchase7744 | https://freesound.org/s/468695/ |
+| steel | Sword Drawing 2 | paulfabb | https://freesound.org/s/577620/ |
+| steel | Sword draw unsheathe | SamsterBirdies | https://freesound.org/s/581594/ |
 | step | Footsteps Walking on Wooden Floor Bare Feet 2.wav | RutgerMuller | https://freesound.org/s/51145/ |
 | step | Footsteps_Running_Wooden Floor.wav | mlsulli | https://freesound.org/s/234860/ |
 | step | Footsteps boots.wav | gpag1 | https://freesound.org/s/392483/ |
 | step | WoodType_1_Footstep_Sneakers.wav | monte32 | https://freesound.org/s/405114/ |
 | stone | Stone dropping to ground_northern87 | northern87 | https://freesound.org/s/369981/ |
+| swing | FX 017 sword swing 3 | d00121058 | https://freesound.org/s/390775/ |
+| swing | FX 016 sword swing 2 | d00121058 | https://freesound.org/s/390776/ |
+| swing | FX 015 sword swing 1 | d00121058 | https://freesound.org/s/390777/ |
+| swing | Sword Swishes with Cloth Movement | deleted_user_6479820 | https://freesound.org/s/394875/ |
+| swing | Sword Movement Single 4 | deleted_user_6479820 | https://freesound.org/s/395263/ |
+| swing | Sword Movement Single 3 | deleted_user_6479820 | https://freesound.org/s/395264/ |
+| swing | Sword Movement Single 2 | deleted_user_6479820 | https://freesound.org/s/395265/ |
+| swing | Sword Movement Single 1 | deleted_user_6479820 | https://freesound.org/s/395266/ |
+| swing | Whip sword slice | maxman727 | https://freesound.org/s/614177/ |
 | tear | Fabric Rip.wav | fotoshop | https://freesound.org/s/93346/ |
 | tear | cloth_ripping.wav | reg7783 | https://freesound.org/s/133440/ |
 | tear | Tearing paper | sphion | https://freesound.org/s/158526/ |
