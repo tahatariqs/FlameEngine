@@ -131,7 +131,7 @@ class Stage:
 
     def mesh(self, aid):
         b = self.built.get(aid) if aid else None
-        if not self.art or not b or b["status"] != "ready" or b["kind"] == "liquid":
+        if not self.art or not b or b["status"] != "ready" or not {"mesh", "fracture"} & set(b["files"]):  # a picture, a liquid, a model of the buyer's: nothing this simple view can draw
             return None
         if aid not in self.meshes:
             self.meshes[aid] = json.loads((b["files"].get("mesh") or b["files"]["fracture"]).read_text())

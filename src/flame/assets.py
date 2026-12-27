@@ -316,7 +316,7 @@ class Builder:
             return path, info, "simulated"
         if r == "real-fire":
             large = p["kind"] in blaze.BIG  # 36 moments over four sheets
-            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4, *([int(p["part"]), "large"] if large else []))
+            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4, *([int(p["part"]), "large-4"] if large else []))
 
             def make(d):
                 if large:

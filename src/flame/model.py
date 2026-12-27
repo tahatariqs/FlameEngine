@@ -15,7 +15,7 @@ from PIL import Image
 from .core import FlameError
 from .glb import read
 
-VERSION = 2
+VERSION = 3
 BIG = 2048  # no picture larger than this
 
 
@@ -155,6 +155,8 @@ def prepare(src: Path, to: Path, pose: float | None = None) -> dict:
                 (im if k == "map" else im.convert("RGB")).save(to / out[k], compress_level=1)
         if out["glass"] and f[3] > 0.98 and color is not None and (color.mode != "RGBA" or np.asarray(color)[..., 3].min() > 250):
             out["glass"] = False
+        if out["glass"] and f[3] > 0.98 and color is not None and np.mean(np.asarray(color)[..., 3] > 250) > 0.8:  # a solid thing with a few clear spots, exported as if it were glass
+            out |= {"glass": False, "cut": True}
         materials.append(out)
     np.savez(to / "model.npz", **arrays)
     low, high = np.min([p["low"] for p in pieces], 0).tolist(), np.max([p["high"] for p in pieces], 0).tolist()
@@ -351,9 +353,10 @@ class Models:
                     self.props.append({**{k: v for k, v in body.items() if k != "without"}, "only": words, "axle": five(c), **({"spin": [[float(t), round(-360 * float(n), 1)] for t, n in keys]} if keys else {}), **({"steer": [[float(t), float(n)] for t, n in steers]} if steers and q[6] == "f" else {})})
         return facts
 
-    def gun(self, file, where=(0, 0, 0), length=4.2, turn=None, name="gun", parent=None, only=None, without=None) -> dict:
+    def gun(self, file, where=(0, 0, 0), length=4.2, turn=None, name="gun", parent=None, only=None, without=None, slide=None) -> dict:
         """A REAL GUN in the film, its barrel toward -Z, held at `where` (a place, or `s.hand("right")`). Gives back {"binding", "muzzle", "port", "length"} for `s.gunfire(at, gun)`: where the shot comes out and where the empty case flies out. If it points the
-        wrong way or lies on its side, give `turn`. A file that holds more than the gun (its case, loose rounds): `only` or `without` = words of the parts' names."""
+        wrong way or lies on its side, give `turn`. A file that holds more than the gun (its case, loose rounds): `only` or `without` = words of the parts' names.
+        `slide` = words of the parts that fly back at every shot (the slide of a pistol, the bolt of a rifle; `flame model` lists the parts); parts that are called slide or bolt are found by themselves."""
         asset, folder = self._read_model(file)
         info, arrays = load(folder)
         from .xform import euler_yxz
@@ -394,4 +397,14 @@ class Models:
         tip = Q[Q[:, 2] < z0 + 0.03 * (z1 - z0)]
         five = lambda v: tuple(round(float(x), 3) for x in v)
         top = (tip[:, 1].min() + tip[:, 1].max()) / 2
-        return {"binding": name, "muzzle": five((np.median(tip[:, 0]), top, z0)), "port": five((Q[:, 0].max() * 0.6, top + 0.02 * (z1 - z0), z0 + 0.52 * (z1 - z0))), "length": round(float(z1 - z0), 3)}
+        slide = slide or r"(?<![a-z])(slide|bolt|bolt ?carrier|charging ?handle)(?![a-z])"
+        moving = chosen(info, slide, without)
+        extra = {}
+        if 0 < len(moving) < len(chosen(info, only, without)):  # a piece of its own that the shots throw back
+            row = self.props[-1]
+            self.point(f"{name}-slide", (0, 0, 0), kind="prop", parent=name, label="What flies back at every shot")
+            self.props.append({**{k: v for k, v in row.items() if k != "without"}, "binding": f"{name}-slide", "only": slide})
+            row["without"] = [*([without] if isinstance(without, str) else without or []), *([slide] if isinstance(slide, str) else slide)]
+            back = [arrays[f"p{i}"][:, :3] @ euler_yxz(turn).T * m["scale"] for i in moving]
+            extra = {"slide": f"{name}-slide", "back": round(0.17 * min(float(z1 - z0), 1.4 * float(np.ptp(np.vstack(back)[:, 2]))), 3)}
+        return {**extra, "binding": name, "muzzle": five((np.median(tip[:, 0]), top, z0)), "port": five((Q[:, 0].max() * 0.6, top + 0.02 * (z1 - z0), z0 + 0.52 * (z1 - z0))), "length": round(float(z1 - z0), 3)}

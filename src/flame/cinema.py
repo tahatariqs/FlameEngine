@@ -229,9 +229,10 @@ class Cinema(Stage):
         self.scale, self.size = scale, None
         c, P = self.ctx, lambda v, f: self.ctx.program(vertex_shader=v, fragment_shader=f)
         self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "solid": P(glsl.MESH_VS, glsl.SOLID_FS), "real": P(glsl.MESH_VS, glsl.REAL_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
-                  "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS), "line": P(glsl.FULL_VS, glsl.LINE_FS), "shaft": P(glsl.FULL_VS, glsl.SHAFT_FS)}
+                  "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS), "line": P(glsl.FULL_VS, glsl.LINE_FS), "shaft": P(glsl.FULL_VS, glsl.SHAFT_FS),
+                  "focus": P(glsl.FULL_VS, glsl.FOCUS_FS), "focused": P(glsl.FULL_VS, glsl.FOCUSED_FS)}
         tri = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
-        self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp", "line", "shaft")}
+        self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp", "line", "shaft", "focus", "focused")}
         quad = c.buffer(np.array([-1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1], "f4").tobytes())
         self.vg = c.vertex_array(self.p["ground"], [(quad, "2f", "in_p")])
         self.meshes_gl, self.tex_gl, self.grids = {}, {}, {}
@@ -240,6 +241,7 @@ class Cinema(Stage):
         self.sh_fbo = c.framebuffer(depth_attachment=self.sh_tex)
         self.blank = c.texture((1, 1), 4, b"\xff" * 4)
         self.quads = None
+        self.soft = self.soft_fbo = None
 
     # -- resources ---------------------------------------------------------------------------------------------------
     def _targets(self, w, h):
@@ -580,7 +582,7 @@ class Cinema(Stage):
             f = CF(f.p, np.column_stack([X, Y, np.cross(X, Y)]))
         a = math.radians(value(tr["spin"], t))
         X, Z = f.r[:, 0] * math.cos(a) - f.r[:, 2] * math.sin(a), f.r[:, 0] * math.sin(a) + f.r[:, 2] * math.cos(a)
-        n = 1 if l["faceCamera"] or max(w, h) < 3 else 6
+        n = 1 if l["faceCamera"] or l.get("axial") or max(w, h) < 3 else 6  # a flash that is cut into tiles shows straight seams in its smoke
         g = np.linspace(0, 1, n + 1)
         cell = [(u0, u1, v0, v1) for u0, u1 in zip(g, g[1:]) for v0, v1 in zip(g, g[1:])]
         UV = np.array([[(u0, v1), (u1, v1), (u1, v0), (u0, v0)] for u0, u1, v0, v1 in cell])
@@ -1316,6 +1318,7 @@ class Cinema(Stage):
         src = self.mirror_depth
         if not mirrored:
             c.copy_framebuffer(self.one, self.ms)
+            self._focus(t, near, far)
             self.ms.use()
             src = self.depth
         c.enable(gl.BLEND)
@@ -1352,6 +1355,32 @@ class Cinema(Stage):
         c.polygon_offset = 0.0, 0.0
         c.disable_direct(0x8037)
         c.fbo.color_mask = True, True, True, True
+
+    def _focus(self, t, near, far):
+        """The lens is sharp at one distance and what stands in front of it or behind it is out of focus: set["focus"] = [[second, a place or a distance, how much, how deep the sharp part is]]. Fire and smoke are drawn over it and stay sharp."""
+        now = [q for q in self.set.get("focus", []) if q[0] <= t + 1e-6]
+        if not now or now[-1][2] <= 0.01:
+            return
+        _, what, much, deep = now[-1]
+        far_ = float(what) if isinstance(what, (int, float)) else max(0.5, float(np.dot(np.asarray(what, float) - self.cam.p, -self.cam.r[:, 2])))
+        c, gl, (W, H) = self.ctx, self.gl, self.res
+        if self.soft_fbo is None or self.soft.size != (W // 2, H // 2):
+            self.soft = c.texture((W // 2, H // 2), 4, dtype="f2")
+            self.soft_fbo = c.framebuffer([self.soft])
+        c.disable(gl.DEPTH_TEST)
+        self.soft_fbo.use()
+        self.hdr.use(0)
+        self.depth.use(1)
+        px = H / 720 * 0.5
+        self.uni(self.p["focus"], u_src=0, u_depth=1, u_px=(2 / W, 2 / H), u_nf=(near, far), u_lens=(far_, float(deep) if deep is not None else 0.3 * far_, 30 * px, 26 * px * much))
+        self.full["focus"].render()
+        self.ms.use()
+        c.enable(gl.BLEND)
+        c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA
+        self.soft.use(0)
+        self.uni(self.p["focused"], u_src=0)
+        self.full["focused"].render()
+        c.enable(gl.DEPTH_TEST)
 
     def _air(self, vp, near, far):
         """Dark lines round whatever stands in front of something, and beams of light through the haze: set["lines"] and set["beams"]."""

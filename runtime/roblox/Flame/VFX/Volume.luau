@@ -143,7 +143,9 @@ function Volume.pieces(layer: any, data: any, t: number, frame: (number, number)
 			end
 			local slot = j % n
 			local b = slot * BITS
-			local v = launch * (if burst then 0.1 + 1.3 * bits[b + 4] else 0.6 + 0.8 * bits[b + 4]) + Vector3.new(2 * bits[b + 5] - 1, 2 * bits[b + 6] - 1, 2 * bits[b + 7] - 1) * hard
+			local v = launch * (if burst then 0.1 + 1.3 * bits[b + 4] else 0.6 + 0.8 * bits[b + 4])
+				+ Vector3.new(2 * bits[b + 5] - 1, 2 * bits[b + 6] - 1, 2 * bits[b + 7] - 1)
+					* (if burst then hard * (0.15 + 1.1 * bits[b + 4]) else hard) -- a burst opens like a cone
 			local o = Vector3.new(2 * bits[b + 1] - 1, 2 * bits[b + 2] - 1, 2 * bits[b + 3] - 1) * layer.spread
 			local g = (1 - exp(-k * a)) / k
 			local P = F * o + F:VectorToWorldSpace(v) * g + rise * (a - g)

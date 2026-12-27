@@ -186,3 +186,20 @@ Two fresh Opus with only the installed product and real models of guns and of a 
 | `s.street("dusk")` was orange soup | a blue hour with one pink strip |
 | A first scene without a map stood on an empty lawn | it keeps the street |
 | No hand on the camera, `s.world("dusk")` died without a word, the guide named a function that does not exist | `s.handheld`, an answer, repaired |
+
+## Blind tests 8 and 9, 27 December 2026: guns and the car again
+
+Two new Opus, the same two sentences, the engine as repaired above. Independent critics, from stills: **guns 58 of 100** (its maker said 80), **car explosion 56 of 100** (its maker said 78). Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| Flashes were stars and stickers | `gun-gas`: a lit cloud of burning gas, another one every shot, with the prongs of the muzzle brake, the jets at the side and the smoke that is pushed out in front |
+| The fire of the car looked cut out of paper, the same picture for half a second | `fuel-ball`: a marched volume of petrol that rolls over, painted for 36 moments; the one for dynamite and grenades throws grey dust with a lit side |
+| Rocks flew out of a car | bent sheet metal, glass, a wheel that rolls |
+| The slide of the pistol stood still, no blur behind the gun | `s.gun` finds the slide and moves it; `s.focus` |
+| Rifle bought as a model was see-through | a solid part exported as glass is solid |
+| Pink sky, the car small in the picture | `s.street("golden")`, first cameras closer |
+| `flame audit` crashed on scenes with models | repaired |
+
+Not done from their lists: a reflection of the flash on the gun, a camera that kicks by calibre, burnt glass and marks that stay on the road, a column that leans with the wind.
+New in the engine after these tests, not yet tried by a blind agent: `s.rocket`, `s.grenade` with four kinds.

@@ -277,7 +277,7 @@ vec4 real(vec3 N,vec3 V,vec4 tx,float a){
   vec3 base=lin(col.rgb)*(u_hasSkin==1?lin(tx.rgb):vec3(1)); vec3 sh=texture(u_shine,uv).rgb; float r=clamp(u_real.x*sh.g,.05,1.),metal=clamp(u_real.y*sh.b,0.,1.);
   if(u_real.z>.5){ vec3 b=texture(u_bumps,uv).xyz*2.-1.; vec3 p1=dFdx(wp),p2=dFdy(wp); vec2 u1=dFdx(uv),u2=dFdy(uv); vec3 q2=cross(p2,N),q1=cross(N,p1),T=q2*u1.x+q1*u2.x,B=q2*u1.y+q1*u2.y; float m=max(dot(T,T),dot(B,B)); if(m>1e-20)N=normalize((T*b.x-B*b.y)*inversesqrt(m)+N*max(b.z,.05)); }
   float burnt=par.z; vec3 ember=vec3(0);
-  if(burnt>0.){ float n=tri(lp,ln,.55)*.6+tri(lp+7.,ln,2.1)*.4,k=smoothstep(n-.16,n+.10,burnt*1.25-.12); float ash=smoothstep(.50,.72,tri(lp+3.,ln,1.3)),rust=smoothstep(.45,.70,tri(lp+19.,ln,.8)); vec3 soot=mix(vec3(.012,.011,.010),vec3(.10,.095,.09),ash*.55); soot=mix(soot,vec3(.16,.055,.018)*(.5+tri(lp,ln,6.)),rust*.55*smoothstep(.6,1.,burnt));
+  if(burnt>0.){ float n=tri(lp,ln,.55)*.6+tri(lp+7.,ln,2.1)*.4,k=smoothstep(n-.16,n+.10,burnt*1.25-.12); float ash=smoothstep(.50,.72,tri(lp+3.,ln,1.3)),rust=smoothstep(.45,.70,tri(lp+19.,ln,.8)); vec3 soot=mix(vec3(.012,.011,.010),vec3(.062,.058,.055),ash*.55); soot=mix(soot,vec3(.105,.036,.013)*(.5+tri(lp,ln,6.)),rust*.55*smoothstep(.6,1.,burnt));
     base=mix(base,soot,k); r=mix(r,.93,k); metal*=1.-.85*k; float edge=smoothstep(.15,.5,k)*smoothstep(.85,.5,k); ember=vec3(1.,.23,.03)*(edge*1.1*smoothstep(.45,.75,tri(lp+11.,ln,2.6))+smoothstep(.62,.80,tri(lp+vec3(0,u_time*.15,0),ln,3.2))*k*1.6)*max(par.x,0.); }
   vec3 f0=mix(vec3(.045),max(base,vec3(.075)),metal); float nl,sd=max(g_least,shade(wp+N*lift(N))); vec3 c=lobe(N,V,u_keyDir,base,f0,r,metal,nl)*u_keyCol*nl*sd;
   vec3 R=reflect(-V,N); float nv=clamp(dot(N,V),0.,1.); vec3 F=f0+(max(vec3(1.-r),f0)-f0)*pow(1.-nv,5.);
@@ -381,6 +381,26 @@ void main(){ float c=z(uv); vec2 w=u_px*u_wide; float a=0.; for(int i=0;i<4;i++)
   a*=u_dark*(1.-smoothstep(u_far*.4,u_far,c)); o=vec4(u_line*a,a); }
 """
 # beams of the main light through whatever stands in its way, seen in the haze
+# a lens that is sharp at one distance: every point that is not there becomes a disc, so that far lamps turn into round spots. Half size; alpha = how blurred
+FOCUS_FS = """#version 450
+in vec2 uv; out vec4 o; uniform sampler2D u_src,u_depth; uniform vec2 u_px,u_nf; uniform vec4 u_lens; // focus, clear depth, widest disc in pixels
+float away(vec2 q){ float z=texture(u_depth,q).r*2.-1.; return 2.*u_nf.x*u_nf.y/(u_nf.y+u_nf.x-z*(u_nf.y-u_nf.x)); }
+float disc(float d){ return min(u_lens.z,u_lens.w*max(0.,abs(d-u_lens.x)-u_lens.y)/max(d,.05)); }
+void main(){
+  float d0=away(uv), c0=disc(d0), tot=1., cover=c0; vec3 c=min(texture(u_src,uv).rgb,vec3(24.));
+  float r=.8;
+  for(float a=0.; r<u_lens.z&&a<520.; a+=2.39996323){
+    vec2 q=uv+vec2(cos(a),sin(a))*u_px*r; vec3 s=min(textureLod(u_src,q,0.).rgb,vec3(24.)); float d=away(q), k=disc(d);
+    if(d>d0) k=min(k,c0*1.6);
+    float m=smoothstep(r-.7,r+.7,k); c+=mix(c/tot,s,m); tot+=1.; if(d<d0) cover=max(cover,k*m); r+=1.1/r*u_lens.z/14.;
+  }
+  o=vec4(c/tot,cover);
+}"""
+
+FOCUSED_FS = """#version 450
+in vec2 uv; out vec4 o; uniform sampler2D u_src;
+void main(){ vec4 c=texture(u_src,uv); o=vec4(c.rgb,1.)*smoothstep(.45,1.4,c.a); }"""
+
 SHAFT_FS = COMMON + """
 in vec2 uv; out vec4 o; uniform sampler2D u_depth; uniform mat4 u_ivp; uniform vec2 u_nf; uniform float u_reach,u_power,u_low; uniform vec3 u_beam; uniform float u_dust;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}

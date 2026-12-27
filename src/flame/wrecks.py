@@ -89,7 +89,7 @@ class Wrecks:
         the roof hangs in, and the wreck stays and burns on under a column of black smoke. `car` = what `s.car("cars/sedan.glb")` or `s.stand_in_car()` gave. `fuse` = seconds of fire under it before. Gives back {"up": the moment it hangs highest, "down": the moment it slams back}."""
         t, name = self.time(at), car["binding"]
         W, H, L = car.get("size", (6.0, 4.6, 16.0))
-        S = float(size or L * 1.5)
+        S = float(size or L * 1.75)
         r = stream(self.seed + seed, "car-explodes")
         x, y, z = self._place_at(name, t)
         if fuse > 0:
@@ -116,8 +116,8 @@ class Wrecks:
         tyre = car.get("tyre", 1.0)
         off = {q for q in ("wheel-fl", "wheel-rr") if q in parts}
         up, T = 2.6 * k * (15.5 / L) ** 0.5, 2 * math.sqrt(2 * 2.6 * k / G) + 0.10
-        low = -tyre * (0.55 if off else 0.18)
-        lean = (2.2 if off else 0.6, 0, -3.2 if off else 1.0)
+        low = -tyre * (0.60 if off else 0.18)
+        lean = (-2.4 if off else 0.6, 0, 3.0 if off else 1.0)  # it goes down on the corner that has no wheel
         last = lambda a, b, e="ease-in-out": [round(a, 3), [round(float(v), 3) for v in b], e]
         self.wreck(t, name, loose, dent=round(min(1.6, 1.0 * k), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.16], [0.17, 0.62], [0.7, 0.85], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
                    move=[last(0, (0, 0, 0), "ease-out"), last(T * 0.48, (0.25, up, 0.3), "ease-in"), last(T, (0.4, low, 0.5), "ease-out"), last(T + 0.10, (0.42, low + 0.28, 0.5), "ease-in"), last(T + 0.22, (0.42, low, 0.5))],
@@ -127,12 +127,12 @@ class Wrecks:
             spot = self.point(self._name("part"), tuple(np.array([x, y, z]) + c))
             self.move(spot, t, [(w[0], w[1], "linear") for w in way])
             if not q.startswith("wheel-fl"):
-                self.smoke(t + 0.03, min(1.5, way[-1][0]), spot, "streak", 2.0, color="#3A3634", opacity=0.24, count=90)
+                self.smoke(t + 0.03, min(1.5, way[-1][0]), spot, "streak", 1.7, color="#2E2A28", opacity=0.26, count=170)
             if hit and t + way[hit][0] < self.seconds - 0.4:
                 h, at_ = t + way[hit][0], np.array([x, y, z]) + c + way[hit][1]
                 self.sparks(h, (float(at_[0]), floor + 0.15, float(at_[2])), 16, (8, 30), (0.15, 0.5), 0.08, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (80, 80), 1.5, 3.2)
                 self.smoke(h, 0.06, (float(at_[0]), floor + 0.1, float(at_[2])), "gun", 3.4, color="#8A837A", opacity=0.12, count=20)
-        self.real_explosion(t, tuple(np.array([x, floor + H * 0.45, z]) + along(0, L * 0.12)), S, kind, power, floor=floor, fires=2)
+        self.real_explosion(t, tuple(np.array([x, floor + H * 0.45, z]) + along(0, L * 0.12)), S, kind, power, floor=floor, fires=0)
         land = t + T
         if land < self.seconds - 0.3:  # it slams back onto the road
             self.smoke(land, None, (x, floor, z), "ring", L * 1.25, color="#847C73", power=0.8, count=50, floor=floor, opacity=0.11)
@@ -140,8 +140,11 @@ class Wrecks:
             self.shake(land, 0.5 * k, 0.3)
         if burns and self.seconds - land > 0.6:
             stay = self.seconds - land
-            for i, (dx, dy, dz, w) in enumerate(((0, 0.42, 0.06, 0.66), (0.02, 0.50, -0.33, 0.50), (-0.05, 0.46, 0.36, 0.44))):
-                self.burning(land - 0.25 + 0.12 * i, stay + 0.2, tuple(np.array([x + 0.4, floor + dy * H - tyre * 0.4, z + 0.5]) + along(dx * W, dz * L)), W * w, smoke=1.0 if i == 0 else 0.0, light=1.0 if i == 0 else 0.35, spread=0.35, seed=seed + i, wind=(1.6, 0, 0.4))
+            # one uneven fire, not a row of equal ones: out of the cabin with the column over it, low in the engine, a tyre, and the petrol on the road
+            spot = lambda dx, dy, dz: tuple(np.array([x + 0.4, floor + dy, z + 0.5]) + along(dx * W, dz * L))
+            low = tyre * 0.4
+            for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.34 * H - low, 0.10, 0.95, 1.25, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0))):
+                self.burning(land - 0.25 + 0.07 * i, stay + 0.2, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
         return {"up": round(t + T * 0.48, 3), "down": round(land, 3)}
 
     def rocked(self, what, at, away, power=1.0) -> None:

@@ -2,6 +2,7 @@
 lie in the buyer's folder, and says what a realistic effect still lacks. The drawn side is in `craft`."""
 from __future__ import annotations
 
+import math
 import os
 import re
 from pathlib import Path
@@ -15,8 +16,10 @@ DOOR = r"vaults?|safes?|bank ?doors?|(?:steel|metal|armou?red|heavy|blast) ?(?:d
 BURN = r"burn ?-?outs?|drift\w*|donuts?|tires?|tyres?|wheel ?spins?|skid\w*"
 HIT = r"bullet ?(?:hits?|holes?|impacts?)|ricochets?|impacts? of bullets?|shots? (?:hit|land)\w*|surface impacts?"
 FIRE = r"on fire|burning|burns?|molotovs?|flames?|fires?|arson|ablaze"
+ROCKET = r"rpg.?7|rpgs?(?= (?:explo|hits?|shots?|fires?|launch|rockets?|rounds?|blows?|impacts?|effect|fx|vfx|vs|and|on|at))|bazookas?|rocket ?launchers?|rockets?|missiles?"
+THROWN = r"grenades?|molotovs?|flash ?bangs?|stun ?grenades?|smoke ?(?:grenades?|bombs?|screens?)|frags?"
 # the first scenes there are, most special first: (its name, what it takes to be meant)
-KINDS = [("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
+KINDS = [("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("rocket", (ROCKET,)), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("thrown", (THROWN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
 KNOWN = {"pistol": r"pistols?|handguns?|glocks?|deagle|revolvers?|light", "smg": r"smgs?|uzis?|sub ?machine ?guns?", "rifle": r"(?<!sniper )rifles?|ak.?47|ar.?15|m4|m16|assault\w*|medium", "shotgun": r"shotguns?", "sniper": r"snipers?|heavy|50 ?cal\w*|anti.?mat\w+", "minigun": r"miniguns?|machine ?guns?|lmgs?|gatling", "silenced": r"silencers?|suppress\w*|silenced"}
 LONG = {"pistol": 1.7, "smg": 2.8, "rifle": 4.0, "shotgun": 4.6, "sniper": 6.2, "minigun": 5.0, "silenced": 2.4}
 
@@ -33,6 +36,8 @@ def wants(ask: str) -> str | None:
         return None
     for kind, need in KINDS:
         if all(_has(w, low) for w in need):
+            if kind == "rocket" and not said and not _has(r"rpg\w*.?7?|bazookas?|rocket ?launchers?|missiles?", low):
+                continue  # "a rocket punch"
             if kind in ("fire", "boom", "burnout") and not said and not (kind == "boom" and _has(r"dynamite|tnt|c4|grenades?|rpg.?7|rpgs?(?= (?:explo|hits?|shots?|fires?|launch|rockets?|rounds?|blows?|impacts?))|gas station|barrels?|fuel", low)):
                 return None  # "an explosion", "a fire attack" alone may be drawn; the drawn side is the main style
             return kind
@@ -48,13 +53,66 @@ def found(words: str, root: Path | None = None, limit=4000) -> str | None:
             dirs[:] = []
         for f in sorted(files):
             seen += 1
-            if f.lower().endswith(".glb") and not f.startswith("stand-in") and re.search(rf"(?:^|[^a-z])(?:{words})", re.sub(r"[_\-. ]+", " ", f.lower())):
+            if f.lower().endswith(".glb") and not f.startswith(("stand-in", "thrown-", "rocket.")) and re.search(rf"(?:^|[^a-z])(?:{words})", re.sub(r"[_\-. ]+", " ", f.lower())):
                 p = (Path(at) / f).relative_to(root).as_posix()
                 if best is None or len(p) < len(best):
                     best = p
         if seen > limit:
             break
     return best
+
+
+def _single(file: str) -> str:
+    """`, only="..."` when a file shows the same thing several times side by side (a set of three grenades): one of them is thrown, not the set."""
+    import tempfile
+
+    from . import model
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            parts = model.prepare(Path(file), Path(d))["pieces"]
+    except Exception:  # noqa: BLE001 - a file that cannot be read says so when the scene is made
+        return ""
+    first, more = parts[0], parts[1:]
+    apart = lambda a, b: any(a["high"][i] < b["low"][i] or b["high"][i] < a["low"][i] for i in range(3))
+    if not more or any(p["material"] != first["material"] or abs(p["triangles"] - first["triangles"]) > first["triangles"] * 0.02 or not apart(first, p) for p in more):
+        return ""
+    return f', only=r"{re.escape(first["name"].split("/")[-1])}(?: |$)"'
+
+
+def _loaded(file: str, at, length: float) -> tuple[list[str], str]:
+    """The lines that put a launcher there, and `, thing=...` when the file has its rocket as a part of its own: then that one flies, and the tube is empty."""
+    import tempfile
+
+    from . import model
+    plain = [f's.model("{file}", ({at[0]}, {at[1]}, {at[2]}), length={length}, name="launcher", foot=False)   # its front must look toward -Z: turn=(0, 180, 0) or (0, 90, 0)']
+    words = r"rocket|war.?head|missile|grenade_?rocket"
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            parts = model.prepare(Path(file), Path(d))
+        flies = set(model.chosen(parts, words))
+    except Exception:  # noqa: BLE001
+        return plain, ""
+    P = parts["pieces"]
+    if not flies or len(flies) == len(P):
+        return plain, ""
+    box = lambda n: ([min(P[i]["low"][k] for i in n) for k in range(3)], [max(P[i]["high"][k] for i in n) for k in range(3)])
+    long = lambda b: max(b[1][0] - b[0][0], b[1][2] - b[0][2])
+    tube, rocket = box([i for i in range(len(P)) if i not in flies]), box(flies)
+    if rocket[1][2] - rocket[0][2] < 0.6 * long(rocket):  # it lies across: they have to turn it first
+        return plain, ""
+    k = length / long(tube)
+    mid = lambda b, i: (b[0][i] + b[1][i]) / 2
+    put = [mid(rocket, i) for i in range(3)]
+    # some files show the rocket beside the tube: it goes into it, with its head out. The round long pieces say where the tube runs
+    wide = lambda p, i: p["high"][i] - p["low"][i]
+    runs = [p for i, p in enumerate(P) if i not in flies and abs(wide(p, 0) - wide(p, 1)) < 0.25 * wide(p, 0) and wide(p, 2) > 2 * wide(p, 0)]
+    if runs:
+        axis = [sum(p["low"][i] + p["high"][i] for p in runs) / 2 / len(runs) for i in (0, 1)]
+        if math.hypot(put[0] - axis[0], put[1] - axis[1]) > 0.25 * (rocket[1][0] - rocket[0][0]):
+            put = [*axis, tube[0][2] + 0.12 * long(rocket)]
+    there = ", ".join(str(round(at[i] + (put[i] - mid(tube, i)) * k, 3)) for i in range(3))
+    return [f's.model("{file}", ({at[0]}, {at[1]}, {at[2]}), length={length}, name="launcher", foot=False, without=r"{words}")   # its front looks toward -Z',
+            f's.model("{file}", ({there}), length={round(long(rocket) * k, 3)}, name="loaded", foot=False, only=r"{words}")   # the rocket in it is a part of its own: this one flies'], ', thing="loaded"'
 
 
 def _head(id, title, ask, seconds, stage, about) -> list[str]:
@@ -89,10 +147,14 @@ def _guns(id, title, ask, low) -> str:
               f's.point("wall-{i + 1}", (0.3, 4.6, {z - far}))', f's.prop(at=(0, 5, {z - far - 2}), scale=(13, 10, 4), {WALLS[i % 3]})   # something its shots land in',
               f'shots = s.gunfire(s.mark("{k}", {t}), g, "{k}", shots={n}, rate={rate}, target="wall-{i + 1}", made="{("concrete", "metal", "concrete")[i % 3]}", normal=(0, 0, 1))',
               "mx, my, mz = g[\"muzzle\"]",
-              f's.{"cut" if i else "shot"}({round(each * i, 2) if i else 0}, (3.0 + 0.25 * g["length"], 4.4 + my + 0.5, {z} + mz * 0.55), (mx, 4.4 + my, {z} + mz), 48)   # beside the muzzle, close',
-              f's.shot({round(land - 0.05, 2)}, (2.6 + 0.25 * g["length"], 4.4 + my + 0.35, {z} + mz * 0.7), (mx, 4.4 + my, {z} + mz), 46, 0, "linear")',
+              f"look = (mx, 4.4 + my + 0.05, {z} + mz - 0.12 * g['length'])   # just before the muzzle",
+              f's.{"cut" if i else "shot"}({round(each * i, 2) if i else 0}, (2.4 + 0.62 * g["length"], 4.4 + my + 0.3, {z} + mz * 1.1), look, 42)   # beside the muzzle, close',
+              f's.focus({round(each * i, 2)}, look)   # what stands behind it melts into soft lights, like a real lens',
+              f's.shot({round(land - 0.05, 2)}, (2.1 + 0.58 * g["length"], 4.4 + my + 0.25, {z} + mz * 1.15), look, 41, 0, "linear")',
               f's.cut({land}, (3.4, 5.3, {z - far + 5.0}), (0.3, 4.6, {z - far}), 44)   # where they land',
-              f's.cut({round(max(land + 0.75, t + (n - 1) / rate + 0.35), 2)}, (-2.4, 4.4 + my + 0.2, {z} + mz - 1.6), (mx, 4.4 + my, {z} + mz * 0.7), 46)   # the smoke that is left at the barrel', ""]
+              f's.focus({land}, (0.3, 4.6, {z - far}))',
+              f's.cut({round(max(land + 0.75, t + (n - 1) / rate + 0.35), 2)}, (1.5 + 0.2 * g["length"], 4.4 + my + 0.15, {z} + mz - 1.3 - 0.3 * g["length"]), (mx, 4.4 + my + 0.1, {z} + mz * 0.8), 44)   # from the front: the smoke that is left at the barrel',
+              f's.focus({round(max(land + 0.75, t + (n - 1) / rate + 0.35), 2)}, (mx, 4.4 + my, {z} + mz))', ""]
     if miss:
         L.insert(6, SWAP)
     return "\n".join([*L, "s.save()", ""])
@@ -105,17 +167,18 @@ def _car_line(rest="", at="(3, 0, -26)") -> str:
 
 def _car(id, title, ask, low) -> str:
     f = found("cars?|sedan|coupe|suv|taxi|truck|van|police|muscle")
-    when = "day" if _has(r"\bday|noon|sunny|morning", low) else _when(low) if _when(low) != "day" else "dusk"
+    when = _when(low) if _when(low) != "day" else "day" if _has(r"\bday|noon|sunny|morning", low) else "golden"
     one = lambda name, at, color, turn="": f's.car("{f}", {at}, name="{name}", color="{color}"{turn})' if f else f's.stand_in_car("{name}", {at}, color="{color}")'
-    L = _head(id, title, ask, 10.5, f's.street("{when}", sun=(-0.75, 0.32, -0.55))   # for the film only; the game has its own map. After sunset the fire is the only warm light: "day" is flatter', "The car itself changes: it is lifted, loses its hood, doors and wheels, chars and stays there as a wreck.")
-    L += ["# 1. It stands there, a small fire starts under it, and it goes up.", _car_line(at="(5, 0, -26)"), one("parked", "(13.0, 0, -4)", "#8D949B"), one("parked2", "(-13.2, 0, 6)", "#20344F", ", turn=(0, 180, 0)" if f else ""), 'boom = s.mark("boom", 1.8)',
+    L = _head(id, title, ask, 9.6, f's.street("{when}", colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map. "golden" is the last hour of sun, "dusk" and "night" make the fire the only warm light', "The car itself changes: it is lifted, loses its hood, doors and wheels, chars and stays there as a wreck.")
+    L += ["# 1. It stands there, a small fire starts under it, and it goes up.", _car_line(at="(5, 0, -26)"), one("parked", "(13.0, 0, -4)", "#8D949B"), one("parked2", "(-13.2, 0, -8)", "#20344F", ", turn=(0, 180, 0)" if f else ""), 'boom = s.mark("boom", 1.8)',
           "m = s.car_explodes(boom, car, power=1.1, fuse=1.4)   # power=1.6 throws it higher; it gives back when it hangs highest and when it slams back", 's.mark("lands", m["down"])', "",
           "# 2. What stands near feels it: the parked cars rock on their springs, glass rains, sparks drift for seconds.", 's.rocked("parked", boom + 0.05, (5, 0, -26))', 's.rocked("parked2", boom + 0.07, (5, 0, -26))',
-          's.debris(boom + 0.01, (5, 3.6, -26), 80, size=(0.07, 0.24), speed=(22, 62), up=0.45, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="splinter", life=(1.6, 3.2), radius=2.6)',
+          's.debris(boom + 0.01, (5, 3.6, -26), 80, size=(0.07, 0.24), speed=(22, 62), up=0.45, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="plate", gravity=105, life=(2.6, 4.2), radius=2.6)',
           "s.embers(boom + 0.9, 7.5, (4, 2, -26), rate=30, box=(26, 3, 26), size=0.15, rise=4)", "",
-          "# 3. The camera: somebody across the road, low; then from behind it, against the last light; then what became of the car.", "s.handheld(0.4)", "s.shot(0, (-6.5, 1.8, -46), (5.5, 2.8, -25), 40)", 's.shot(boom - 0.05, (-7, 1.7, -47.5), (5.5, 3.6, -25), 46, 0, "ease-in-out")',
-          's.shot(boom + 0.4, (-8, 1.6, -50.5), (5.5, 6.6, -25), 54, 0, "expo-out")', 's.shot(4.1, (-9, 1.6, -52.5), (5.5, 7.6, -25), 55, 0, "linear")', "s.cut(4.15, (-5.6, 1.6, 6.5), (4.7, 6.0, -24), 50)", 's.shot(6.6, (-4.6, 1.8, 4.5), (4.7, 6.2, -24), 50, 0, "linear")',
-          "s.cut(6.65, (-6.8, 2.1, -40.5), (5, 2.7, -25.5), 44)", 's.shot(10.5, (-1.8, 3.6, -43.5), (5, 2.4, -26), 41, 0, "ease-in-out")', "s.save()", ""]
+          "# 3. The camera: somebody across the road, low; then from behind it, against the last light; then what became of the car.", "s.handheld(0.4)", "s.shot(0, (-6.0, 1.9, -44.5), (5.2, 2.6, -25), 38)", 's.shot(boom - 0.05, (-5.6, 1.8, -43.6), (5.2, 3.0, -25), 38, 0, "ease-in-out")',
+          's.shot(boom + 0.35, (-7.4, 1.5, -48), (5.2, 7.4, -25), 56, 0, "expo-out")   # one long look: the blast, the parts in the air and the car that slams back', 's.shot(3.45, (-8.2, 1.5, -49.6), (5.2, 7.0, -25), 56, 0, "linear")',
+          "s.cut(3.5, (-6.0, 1.7, 6.0), (4.7, 6.6, -24), 52)   # from behind, against the light", 's.shot(4.9, (-5.4, 1.8, 4.0), (4.7, 6.4, -24), 51, 0, "linear")', "s.cut(4.95, (-7.6, 1.5, -31.0), (4.8, 2.9, -26.0), 46)   # what became of the car, close",
+          's.shot(7.7, (-6.6, 1.7, -17.5), (5, 3.1, -26.0), 46, 0, "linear")', "s.cut(7.75, (13.2, 1.7, -39.0), (4.8, 5.2, -25), 54)", 's.shot(9.6, (14.6, 3.2, -42.0), (4.4, 6.0, -25), 54, 0, "ease-in-out")', "s.save()", ""]
     return "\n".join(L)
 
 
@@ -157,6 +220,44 @@ def _boom(id, title, ask, low) -> str:
     return "\n".join(L)
 
 
+def _rocket(id, title, ask, low) -> str:
+    when = _when(low) if _when(low) != "day" else "golden"
+    f = found("rpg|bazooka|launcher|rocket")
+    L = _head(id, title, ask, 7.5, f's.street("{when}", colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map', "The launcher blows out behind, the motor lights, the rocket drags its smoke down the street, and what it hits is wrecked.")
+    L += [_car_line(at="(5, 0, -66)"), "muzzle = (-7.0, 5.6, -8.0)   # the mouth of the launcher, at the shoulder of whoever fires"]
+    lines, own = _loaded(f, (-7.0, 5.3, -5.6), 5.0) if f else ([], "")
+    L += lines
+    L += ['fire = s.mark("fire", 1.0)', f'r = s.rocket(fire, muzzle, (5, 2.6, -63), speed=120, kind=None{own})   # kind="fuel" or "tnt" blows up by itself; None: the car does', 'boom = s.mark("boom", r["hit"])', 'm = s.car_explodes(boom, car, power=1.3)', 's.mark("lands", m["down"])', "",
+          "# The camera: beside whoever fires, down the street with the rocket, then close to what it hit.", "s.handheld(0.45)", "s.shot(0, (-12.6, 4.8, -13.5), (-6.4, 5.6, -7.2), 40)", 's.focus(0, (-7, 5.6, -8), 0.6)', 's.shot(fire + 0.10, (-12.9, 4.7, -13.6), (-6.2, 5.6, -7.8), 47, 0, "expo-out")',
+          "s.cut(fire + 0.14, (-13.0, 4.4, -22), (3.0, 4.0, -62), 50)", "s.focus(fire + 0.14, 40, 0)", 's.shot(boom + 0.5, (-13.2, 4.2, -21), (4.2, 8.0, -64), 56, 0, "ease-out")', 's.shot(boom + 2.3, (-13.4, 4.2, -20.4), (4.4, 9.0, -64), 57, 0, "linear")',
+          "s.cut(boom + 2.35, (-7.4, 1.6, -58.5), (5.0, 3.6, -66), 50)", 's.shot(7.5, (-6.6, 1.8, -56.5), (5.0, 3.8, -66), 50, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _thrown(id, title, ask, low) -> str:
+    every = {"molotov": r"molotovs?", "smoke": r"smoke ?(?:grenades?|bombs?|screens?)", "flash": r"flash ?bangs?|stun ?grenades?", "frag": r"frags?|hand ?grenades?|(?<!smoke )(?<!stun )(?<!flash )grenades?"}
+    kinds = [k for k in ("frag", "molotov", "smoke", "flash") if _has(every[k], low)] or ["frag"]
+    long = {"frag": 5.0, "molotov": 6.5, "smoke": 7.5, "flash": 5.0}
+    when = _when(low) if _when(low) != "day" else "golden"
+    L = _head(id, title, ask, sum(long[k] for k in kinds), f's.street("{when}", colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map', "It flies out of the hand, jumps on the asphalt, rolls, lies, and goes off.")
+    t = 0.0
+    for i, k in enumerate(kinds):
+        z = -30 - 56 * i
+        f = found({"frag": "frag|hand grenade|m67|grenade", "molotov": "molotov|bottle", "smoke": "smoke", "flash": "flash|stun"}[k])
+        if f and k == "frag" and re.search(r"smoke|flash|stun|launcher", f.lower()):
+            f = None
+        L += [f"# {i + 1}. {k}"]
+        if f:
+            L.append(f's.model("{f}", (-9, 6, {z + 14}), {"height=1.5" if k == "molotov" else "height=1.0"}, name="{k}-model", foot=False{_single(f)})   # it waits in the hand')
+        thing = f', thing="{k}-model"' if f else ""
+        L += [f'g = s.grenade(s.mark("{k}", {round(t + 0.35, 2)}), (-9, 6, {z + 14}), (1.5, 0, {z}), "{k}"{thing})   # it gives back when it lands and goes off, and where it lies',
+              "x, y, z = g['at']", f's.{"cut" if i else "shot"}({round(t, 2)}, (x - 8.5, 1.3, z + 8.5), (x - 1.2, 2.2, z), 46)   # low on the asphalt: it comes toward the lens',
+              f's.focus({round(t, 2)}, (x, 0.4, z), 0.7)', "s.shot(g['goes'] - 0.05, (x - 8.2, 1.3, z + 8.2), (x - 0.6, 1.6, z), 43, 0, \"linear\")", "s.focus(g['goes'], 20, 0)",
+              f's.shot(g["goes"] + 0.45, (x - {13 if k in ("smoke", "molotov") else 14.5}, 2.4, z + {14 if k in ("smoke", "molotov") else 15}), (x, 4.2, z), 50, 0, "expo-out")', f's.shot({round(t + long[k] - 0.03, 2)}, (x - 14, 2.8, z + 15), (x, 4.4, z), 50, 0, "linear")', ""]
+        t += long[k]
+    return "\n".join([*L, "s.save()", ""])
+
+
 def _hits(id, title, ask, low) -> str:
     from .real import MADE
     made = [m for m in MADE if _has(m + "s?", low)] or ["concrete", "metal", "wood", "glass", "dirt", "water"]
@@ -179,7 +280,7 @@ def _fire(id, title, ask, low) -> str:
     return "\n".join(L)
 
 
-FIRST = {"guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "hits": _hits, "fire": _fire}
+FIRST = {"guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "rocket": _rocket, "thrown": _thrown, "hits": _hits, "fire": _fire}
 
 
 def first(kind: str, id: str, title: str, ask: str) -> str:
@@ -193,6 +294,8 @@ BLOCKS = [
     (rf"(?:{CAR})(?=.*(?:{BOOM}))|(?:{BOOM})(?=.*(?:{CAR}))|wreck\w*", "s.car_explodes(at, car, power, fuse=)", "fire, and THE CAR ITSELF changes: lifted, doors, hood and wheels fly, glass gone, charred, dented, burns on as a wreck"),
     (DOOR, "s.door_blown(at, door, leaf=, charge=)", "the leaf breaks its bolts, flies, slams down flat and stays; s.lit_charge for the fuse, s.face(door) for the place the charge sticks"),
     (BOOM, "s.real_explosion(at, where, size, \"fuel\" | \"tnt\" | \"grenade\")", "simulated fire or thrown dust, pieces that drag smoke, dust over the ground, burnt ground"),
+    (ROCKET, "s.rocket(at, frm, to, size, speed, kind)", "an RPG or missile, all of it: backblast, motor, a line of smoke down the street, the explosion where it lands; kind=None with s.car_explodes(r[\"hit\"], car) when it hits a car"),
+    (THROWN, "s.grenade(at, frm, to, \"frag\" | \"molotov\" | \"smoke\" | \"flash\")", "the throw included: arc, jumps, roll, then the blast, the carpet of burning petrol, the thick cloud that hides people, or the white-out"),
     (BURN, "s.burnout(at, seconds, car, size, lamps=)", "volumetric tyre smoke that lights up in the lamps, rubber and black marks; car = s.car(\"models/car.glb\", where, spins=, steers=)"),
     (FIRE, "s.burning(at, seconds, where, size)", "simulated flames, black smoke in the wind, embers, light that flickers"),
     (r"wreck\w*|destroy\w*|break\w*|gone|broken", "s.wreck(at, what, loose=...)", "any model of the game chars, dents and loses parts; s.gone(at, what) takes something away"),
@@ -204,12 +307,12 @@ def told(ask: str) -> list[str]:
     use = [b for b in BLOCKS if _has(b[0], low)]
     show = lambda q: [f"  {q[1]}", f"      {q[2]}"]
     return ["This is for a REALISTIC game: use Flame's realistic side, not the drawn one. No stars, rings of light, ink frames, elements or people in costumes; what a camera would see and nothing else. flame guide realistic",
-            "Their words call for:"] + [x for b in use for x in show(b)] + ["Also on that side: " + "; ".join(b[1].split("(")[0] for b in BLOCKS if b not in use) + "; s.street(\"day\" | \"dusk\" | \"night\") and s.vault() to film it in; s.smoke, s.fog, s.headlights, s.light_beam for the air.",
+            "Their words call for:"] + [x for b in use for x in show(b)] + ["Also on that side: " + "; ".join(b[1].split("(")[0] for b in BLOCKS if b not in use) + "; s.street(\"day\" | \"golden\" | \"dusk\" | \"night\") and s.vault() to film it in; s.smoke, s.fog, s.headlights, s.light_beam for the air.",
             "Real models make it: s.model, s.car and s.gun read their .glb files (Studio: File > Export). `flame model <file.glb>` lists the parts. Without a file there are s.stand_in_gun, s.stand_in_car, s.stand_in_vault_door, s.stand_in_dynamite."]
 
 
 def is_real(data: dict, script: str = "") -> bool:
-    return bool(re.search(r"\.(?:gunfire|bullet_hit|real_explosion|car_explodes|door_blown|street|vault)\(", script))
+    return bool(re.search(r"\.(?:gunfire|bullet_hit|real_explosion|rocket|grenade|burnout|car_explodes|door_blown|street|vault)\(", script))
 
 
 def check(data: dict, moving: set[str], markers: dict, script: str, lost: list) -> list[dict]:
