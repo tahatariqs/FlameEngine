@@ -89,6 +89,7 @@ def _halves(t: str) -> tuple[str, str]:
     if re.search(r"\b(?:guys|people|men|boys|girls|dudes|samurai|ninjas|knights|warriors|swordsmen|fighters|characters|players)\b[\w ]{0,12} with \w+", t) and len(people) < 2:
         return t, ""
     strong = [m for m in re.finditer(rf"\b{FIGHTS}\w*(?: (?:with|against|a|an|the|scene|between))*\b", t)]
+    strong.sort(key=lambda m: not re.match(r"(?:vs|versus|against)\b", m.group(0)))  # "a sword fight like that one, a swordsman against a monk": it is parted at against
     said = lambda q: bool(_people(q) or _powers(q) or re.search(WEAVES, q) or any(w.rstrip("s") in WEAPON for w in re.findall(r"[a-z]+", q)))
     kind = bool(re.search(r"\b(?:two|2|both|twin|pair of)\b", t)) or any(more for *_, more in people)
     for m in strong:

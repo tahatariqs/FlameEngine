@@ -15,7 +15,7 @@ You animate for **their** game. Look round the project before you build anything
 
 - **They have a place** (a store, a street, an arena) **or characters**: use them. Do not build another store because the film needs a background. Put a few plain boxes where their walls, doors and counters are (`f.box`, right sizes, their colours) so that distances are right and nobody walks through a wall; what you hand over is the movement, and it plays in their place on their rigs.
 - **They have nothing yet**: build what the scene needs, in the style they told you or that you can see: voxel, studs, low poly, realistic, anime. A finished place (`f.place`) only where it fits that style.
-- `flame game <their place file or folder>` reads the style where the command is there; `flame game --style voxel` when words are all you have. You cannot tell? Say which style you took.
+- Does `flame --help` list `game`? Then `game <their place file or folder>` reads the style, and `game --style voxel` sets it when words are all you have. You cannot tell? Say which style you took.
 - The three modules belong together: you animate with Motion, and take effects (`--fx`) and sound (`--sound`) along without being asked, as far as they are installed.
 
 **They gave you a clip as an example?** `flame study <clip>` takes it apart (with Flame FX installed); otherwise draw its pictures with ffmpeg, every one of the fast parts. Write down for each shot: who does what, where the camera stands, how long a blow, a hold and a cut last, how far apart they are, what makes it feel strong. Then stage **that rhythm and those ideas** with people, powers and a place of your own. Never copy the characters, names, signs or music: a game with them gets taken down.
