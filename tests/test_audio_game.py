@@ -230,6 +230,7 @@ def test_a_game_can_have_a_real_supercar():
     for q in (*d["pull"], *d["coast"], d["start"]):
         assert any(l["source"] == "revs" and l["params"]["of"] == "v10" for l in rows[q]["layers"]), q
     assert any(l["source"] == "real" and l["params"]["of"] == "shift" for l in rows[d["shift"]]["layers"])
+    assert any(l["params"].get("of") == "pop" for l in rows[d["backfire"]]["layers"]) and any(l["params"].get("of") == "squeal" for l in rows[d["skid"]]["layers"])
 
 
 def test_an_engine_covers_its_range():

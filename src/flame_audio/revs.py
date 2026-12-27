@@ -1,4 +1,4 @@
-"""A real engine that can be driven. The shelf has two big engines revving up and falling back, and how fast each was turning at every
+"""A real engine that can be driven. The shelf has two big engines and the exhaust of a third revving up and falling back, and how fast each was turning at every
 moment. To play any speed, small pieces of a few turns are taken from where the engine really turned that fast, bent the last few percent,
 and laid over each other so that every stroke runs on into the next. So a V10 that was recorded for five seconds can be driven all day."""
 from __future__ import annotations
@@ -12,6 +12,7 @@ from .recordings import SHELF, shelf
 from .sources import source
 from .synth import RATE, curve
 
+UNEVEN = 0.006
 STEP = 960  # samples between two speeds in shelf.json
 
 
@@ -30,12 +31,17 @@ def _engine(of: str) -> tuple[list[dict], np.ndarray]:
     return runs, np.concatenate(starts)
 
 
-@source("machines", "a real engine at any speed, from recordings of one: v8 screams, v10 howls. load=1 is the foot down, 0 off the gas", ("Engine", "Vehicle", "Car", "Race car, auto racing", "Accelerating, revving, vroom", "Motor vehicle (road)", "Medium engine (mid frequency)", "Idling", "Engine starting", "Car passing by"), 3.0, True,
-        of=["v8", "v10"], rpm=(500, 12000), load=(0, 1))
+@source("machines", "a real engine at any speed, from recordings of one: v8 screams, v10 howls, pipe is only the exhaust of a twelve, for under them. load=1 is the foot down, 0 off the gas", ("Engine", "Vehicle", "Car", "Race car, auto racing", "Accelerating, revving, vroom", "Motor vehicle (road)", "Medium engine (mid frequency)", "Idling", "Engine starting", "Car passing by"), 3.0, True,
+        of=["v8", "v10", "pipe"], rpm=(500, 12000), load=(0, 1))
 def revs(n, rng, of="v10", rpm=3000, load=0.8):
     if f"engine-{of}" not in shelf():
-        raise Problem(f"There is no engine '{of}' on the shelf.", "no-file", fix="It has v8 and v10.")
+        raise Problem(f"There is no engine '{of}' on the shelf.", "no-file", fix="It has v8, v10 and pipe.")
     want, foot = curve(rpm, n) / 120, curve(load, n)
+    spectrum = np.zeros(n // 2 + 1, complex)  # no engine turns perfectly evenly: a hair faster and slower, 1 to 12 times a second. A loop still closes
+    k = np.arange(max(1, int(n / RATE)), min(len(spectrum), int(12 * n / RATE) + 2))
+    spectrum[k] = np.exp(2j * np.pi * rng.random(len(k))) / np.sqrt(k)
+    uneven = np.fft.irfft(spectrum, n)
+    want = want * (1 + UNEVEN * uneven / max(float(np.std(uneven)), 1e-12))
     if of == "v10" and want.min() < 18:  # it was never recorded idling. The other one was: turning faster it has as many strokes a second
         up = np.clip((want - 14) / 4, 0, 1)
         slow = _drive(n, rng, "v8", want * 1.25, foot)

@@ -240,7 +240,7 @@ CAR = "cylinders=10, turbo=0, lead=True"  # 10 howls, 8 is raw. Without lead it 
 
 def _words(text: str) -> set[str]:
     text = re.sub(r"[-_]+", " ", text.lower())
-    for two, one in ((r"car('s)? doors?|doors? of (the |a |my )?car", "cardoor"), (r"low ?poly", "lowpoly"), (r"(engine|car) (starts?|starting|start ?up)|(start|turn on) (the |an? |my )?(engine|car)|ignition", "enginestart")):
+    for two, one in ((r"car('s)? doors?|doors? of (the |a |my )?car", "cardoor"), (r"low ?poly", "lowpoly"), (r"(car|cars|supercar|racer|vehicle) (\w+ )?(pass(es|ing)?( by)?|flies by|flying by|races? past|racing past|speeds? (by|past)|speeding (by|past)|goes by|going by|fly ?by)|car ?pass", "carpass"), (r"(engine|car) (starts?|starting|start ?up)|(start|turn on) (the |an? |my )?(engine|car)|ignition", "enginestart")):
         text = re.sub(rf"\b({two})\b", one, text)
     return set(re.findall(r"[a-z]+", text))
 
@@ -252,9 +252,11 @@ ONE = (  # what a single sound for a game starts from: words, seconds, where the
     ({"explosion", "explode", "bomb", "grenade", "nuke", "missile"}, 4.8, 0.4, {"loudness": -13.5, "phones": 0.9}, "s.layer(\"breath\", \"suck\", \"hit-0.38\", 0.28, -10, size=6, why=\"the air goes first\")", "s.hush(hit - 0.1, 0.1)", "s.explosion(hit, size=8, debris=\"concrete\")  # lead=True for a second version, a recorded blast in front", "s.debris(hit + 0.9, 1.9, size=4, gain=-11)"),
     ({"rock", "wall", "stone", "boulder", "rubble", "destruction", "smash"}, 3.6, 0.35, {"loudness": -14, "phones": 0.9}, "s.wall(hit, material=\"stone\", size=6, warning=0.32)  # cracks, burst, the upper half, then rock by rock; lead=True for a second version, sharper and drier", "s.hush(hit - 0.03, 0.03, depth=-18)"),
     ({"cardoor"}, 1.3, 0.3, "s.car_door(hit, kind=\"close\")  # or kind=\"open\"; size 0.7 an old small car, 1.8 a heavy one"),
+    ({"carpass"}, 5.0, 2.3, "s.car_pass(hit, speed=60, near=6, seconds=4.4, cylinders=10)  # hit is when it is beside you; speed 30 a street, 90 a race; cylinders=8 is rawer"),
+    ({"skid", "drift", "drifting", "tyre", "tyres", "tire", "tires", "burnout", "squeal", "screech"}, 2.4, None, "s.skid(0.05, 2, lead=True)  # real tyres in front; under a drive, let its speed fall there"),
     ({"enginestart"}, 4.0, None, f"s.start_engine(0.05, seconds=3.9, idle=1000, {CAR})  # a real supercar: cylinders=10 howls, 8 is raw. An ordinary car: cylinders=4, lead=False"),
     ({"rev", "revs", "revving", "vroom"}, 5.0, None, f"s.rev(0, 5, blips=(0.4, 1.7, 2.3), {CAR})  # the foot goes down at each of blips; cylinders=8 is rawer"),
-    ({"car", "cars", "supercar", "sportscar", "engine", "vehicle", "race", "racing"}, 8.0, None, f"s.drive(0, 8, speed=[[0, 0], [0.3, 0.03], [6.5, 0.85], [8, 0.7]], redline=8300, {CAR})  # a clip of a drive; for a car people drive, put an engine with \"lead\": true in sounds/game.json"),
+    ({"car", "cars", "supercar", "sportscar", "engine", "vehicle", "race", "racing"}, 8.0, None, f"s.drive(0, 8, speed=[[0, 0], [0.3, 0.03], [1.2, 0.17], [2.6, 0.36], [4.6, 0.55], [6.4, 0.68], [8, 0.4]], redline=8300, {CAR})  # every gear takes longer than the last; it crackles where the speed falls. A clip of a drive; for a car people drive, put an engine with \"lead\": true in sounds/game.json"),
     ({"gate", "door"}, 2.0, 0.1, "s.door(hit, kind=\"open\")  # or close, slam, locked, knock, kick; material=\"metal\"; stops=0.5 is when the swing on screen ends"),
     ({"lightning", "thunder"}, 4.0, 0.2, "s.lightning(hit, size=5)"), ({"glass", "window", "crystal"}, 2.5, 0.1, "s.shatter(hit, material=\"glass\", size=3)"), ({"splash", "water"}, 2.5, 0.1, "s.splash(hit, size=3)"),
     ({"roar", "dragon", "monster", "beast"}, 3.0, 0.2, "s.roar(hit, 2.2, who=\"dragon\", size=6)"), ({"dash", "whoosh", "dodge"}, 1.0, 0.3, "s.whoosh(hit, size=2, speed=2.5)"), ({"teleport", "blink", "vanish"}, 1.4, 0.3, "s.blink(hit)"),
