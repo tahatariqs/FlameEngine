@@ -11,6 +11,10 @@ Meshes: either the experience may use the Mesh / Image API (Game Settings, Secur
 
 A preview stage (`s.world`, `s.prop`, the preview people) never ships. In a game the move plays on the real map with real characters; `s.domain` brings a sky and floor along if the move needs its own place.
 
+## Fog, light and smoke for the whole place
+
+They want volumetric lighting or fog **in their game**, not in one effect: `flame air` (`--dev` shows it in Studio before any upload). It writes `dist/FlameAir`: a place file to open and a folder to copy. In Studio they put a tag on a part or a lamp, no code: `FlameFog` on a part (fog fills it), `FlameLight` on a SpotLight (its beam stands in the air and lights fog and smoke), `FlameShafts` on a window (sun falls through), `FlameSmoke` with `Kind` and `On` (tyres, vents, chimneys). The README inside has every attribute. What it looks like: film it first with `s.fog`, `s.light_beam`, `s.god_rays`, `s.smoke`, which are the same clouds.
+
 ## Changing something later
 
 `flame history`, `flame diff`, `flame restore` go back in time; `flame critic <id> --restore round-2` brings back a critic round. `flame lock <id> layers.moon` protects what must stay. If the effect has a `scene.py`, change the script, not `effect.json`: the script writes that file.

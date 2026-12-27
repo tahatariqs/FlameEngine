@@ -57,7 +57,7 @@ vec4 paint(vec2 uv, vec2 p){
     float heat = 1.0 * exp(-t * 16.) + 1.22 + .55 * depth - cool + (vein - .47) * (1.1 + 5.2 * smoothstep(.02, .30, t)) - .35 * max(q.y, 0.) * smoothstep(.1, .4, t);
     heat = mix(heat, heat - 1.0 + 1.6 * exp(-t * 30.), dust); heat = max(heat, 0.);
     float soot = smoothstep(1.05, .30, heat);
-    vec3 fire = mix(vec3(1.), vec3(.95, .66, .42), smoothstep(.08, .5, t)) * vec3(1., .155 + .092 * min(heat, 2.4), .010 + .026 * heat * heat) * pow(heat, 2.6) * 1.15;
+    vec3 fire = mix(vec3(1.), vec3(.95, .66, .42), smoothstep(.08, .5, t)) * vec3(1., .155 + .092 * min(heat, 2.4), .012 + .046 * heat * heat) * pow(heat, 2.6) * 1.15;
     // what does not burn is lit by the sky and by the fire below it
 float open = 0.; for (float k = 0.; k < 4.; k++) open += max(0., shape(q + sun * (.05 + .055 * k + .02 * k * k), t, m2, 4) + .02);
     open = exp(-open * 1.35) * (.62 + .38 * clamp(q.y * 1.3 + .5, 0., 1.));

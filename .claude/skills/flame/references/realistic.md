@@ -20,11 +20,11 @@ For a game that looks like a film: GTA, police and robbers, war, racing, a city.
 | nitro, backfire | `s.nitro(at, seconds, car, color=)`, `s.backfire(at, car, shots)` | blue-white flames with bright knots out of the exhausts; bangs that differ every time. Best at `s.street("night")` |
 | police lights | `lights = s.police_lights(at, seconds, car)` | red and blue take turns, sweep over road and houses; give them to `s.fog(lamps=lights)`. `bar=False` when the model has a light bar |
 | broken hydrant, burst pipe | `s.hydrant(at, seconds, where, high=17)` | a column of water that tears into drops, mist, splashes, a wet place that grows |
-| helicopter, landing jet | `s.rotor_wash(at, seconds, where, size)` | dust thrown out on all sides, grit, paper, leaves; twice, weaker while it is still high |
+| helicopter, landing jet | `s.rotor_wash(at, seconds, where, size)`, `s.helicopter(file, where, length)`, `s.rotor(where, size)` | the model with blades that turn too fast to see (`s.rotor` also for a propeller, a drone, a fan); dust thrown out on all sides, grit, paper, leaves; twice, weaker while it is still high |
 | cash machine, till, money bag | `s.money(at, where, count)` | notes that shoot up, brake and sail down; with `s.real_explosion(..., "grenade", dust=0.5)` and `s.wreck(at, box, heat=0)` |
 | burnout, drift | `s.burnout(at, seconds, car, size, lamps=)` | volumetric smoke that lights up in the lamps, rubber, black marks |
 | anything else that breaks | `s.wreck(at, what, loose=[...])`, `s.gone(at, what)` | any model of theirs chars, dents and loses parts, or is used up |
-| smoke, fog, light | `s.smoke`, `s.fog`, `s.headlights`, `s.light_beam`, `s.lamp` | volumetric, lit by every lamp you hand it |
+| smoke, fog, light | `s.smoke`, `s.fog`, `s.headlights`, `s.light_beam`, `s.lamp` | volumetric, lit by every lamp you hand it. For their whole game instead of one effect: `flame air` |
 
 `flame kit gunfire car_explodes ...` prints how each is called.
 

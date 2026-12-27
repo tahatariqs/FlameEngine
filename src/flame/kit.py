@@ -1183,7 +1183,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                     self.flinch(a["binding"], t, power)
 
     def move(self, what: str, at, keys, turn=None, face=False, hover=None, **k) -> str:
-        """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]. Offsets count from where it was PUT (its place in `s.point` or `s.victim`), not from the scene's middle; `turn` comes on top of how it was turned. `s.place(who, t)` tells where it is. Victims keep floating while they move."""
+        """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]; the ease of a key is how it LEAVES it, on the way to the next one. Offsets count from where it was PUT (its place in `s.point` or `s.victim`), not from the scene's middle; `turn` comes on top of how it was turned. `s.place(who, t)` tells where it is. Victims keep floating while they move."""
         ks = [[q[0], _round(q[1]), *q[2:]] for q in keys]
         last = max([ks[-1][0], *(q[0] for q in turn or () if isinstance(q, (list, tuple)))])
         if len(ks) == 1 or last > ks[-1][0]:  # it stays where it is while it turns on, or for a moment

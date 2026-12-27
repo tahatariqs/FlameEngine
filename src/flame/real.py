@@ -156,7 +156,7 @@ class Real:
                 self.add("card", t, 0.05, spot(long * 0.25), "muzzle-glow", asset=self.glow_art, faceCamera=True, size=[round(long * 2.2, 3)] * 2, opacity=[[0, 0.30], [0.05, 0.06]], color="#FF9A48", brightness=0.9 * light, importance=5)
             self.add("light", t, 0.067, (host, (round(tip[0] + 0.3 + 0.10 * long, 3), round(tip[1] + 0.2, 3), round(tip[2] - 0.15 * long, 3))), "muzzle-light", brightness=[[0, round(4.0 * L * light, 3)], [0.034, round(2.6 * L * light, 3)], [0.067, 0]], range=round(min(48, 11 + 5 * F), 1), color="#FFB066", importance=7)
             if i % few == 0:
-                self.add("burst", t, None, spot(0.1), "powder", asset=self.spark_art, count=round((5 + 4 * F) * (0.3 if kind == "silenced" else 1)), lifetimeSeconds=[0.04, 0.14], speed=[25, 90], spreadDegrees=[13, 13], rotation=[-90, 0, 0], drag=5, size=[[0, 0.55 * F**0.4], [1, 0.2]], squash=0.4, orientation="VelocityParallel", color=[[0, "#FFF2CC"], [1, "#FF9A3A"]], brightness=3.4, lightEmission=1, lightInfluence=0, importance=4)
+                self.add("burst", t, None, spot(0.1), "powder", asset=self._spark_art, count=round((5 + 4 * F) * (0.3 if kind == "silenced" else 1)), lifetimeSeconds=[0.04, 0.14], speed=[25, 90], spreadDegrees=[13, 13], rotation=[-90, 0, 0], drag=5, size=[[0, 0.55 * F**0.4], [1, 0.2]], squash=0.4, orientation="VelocityParallel", color=[[0, "#FFF2CC"], [1, "#FF9A3A"]], brightness=3.4, lightEmission=1, lightInfluence=0, importance=4)
                 self._gun_smoke(t, spot(0.05), kind, smoke, flash, when, wind, light)
             if brake:
                 self._brake(t, host, tip, long, gas(5, 3) if flash_art is None else flash_art or None, i % 2, smoke, r, floor)
@@ -362,7 +362,7 @@ class Real:
         keys = [[0, 0]] + [[round(0.12 + (T - 0.24) * i / n, 3), round(top * float(r.uniform(0.62, 1.0)), 3)] for i in range(n + 1)]
         return [*keys, [T, 0]]
 
-    spark_art = property(lambda s: s.paint("spark-line", 256, ["#FFFFFF", "#FFFFFF", "#FFFFFF"]))
+    _spark_art = property(lambda s: s.paint("spark-line", 256, ["#FFFFFF", "#FFFFFF", "#FFFFFF"]))
 
     def hot_sparks(self, at, where, count=60, speed=(18, 60), life=(0.35, 0.9), size=0.10, colors=("#FFE9B8", "#FFA23A"), gravity=40, direction=None, spread=(180, 180), drag=1.6, power=3.2) -> None:
         """SPARKS AS A LENS SEES THEM: hairs of light as long as they flew while the picture was taken, not chips: metal on metal, a bullet on steel, an explosion. `size` = how thick, their length follows. `direction` = where to, `spread` in degrees. For the drawn side there is s.sparks."""
@@ -371,7 +371,7 @@ class Real:
         n = max(1, count // len(colors))
         long = size * 13
         for i, c in enumerate(colors):
-            self.add("burst", at, None, where, "sparks", asset=self.spark_art, count=n if i else count - n * (len(colors) - 1), lifetimeSeconds=list(life), speed=list(speed), spreadDegrees=list(spread), drag=drag, acceleration=[0, -gravity, 0], size=[[0, long * 0.5], [0.1, long], [0.6, long * 0.7], [1, long * 0.2]], squash=0.4,
+            self.add("burst", at, None, where, "sparks", asset=self._spark_art, count=n if i else count - n * (len(colors) - 1), lifetimeSeconds=list(life), speed=list(speed), spreadDegrees=list(spread), drag=drag, acceleration=[0, -gravity, 0], size=[[0, long * 0.5], [0.1, long], [0.6, long * 0.7], [1, long * 0.2]], squash=0.4,
                      orientation="VelocityParallel", opacity=[[0, 1], [0.7, 0.9], [1, 0]], color=[[0, "#FFFFFF"], [0.15, c], [1, mix(c, "#C23A10", 0.5)]], brightness=power, lightEmission=1, lightInfluence=0, importance=5, **turn)
 
     def real_explosion(self, at, where, size=16.0, kind="fuel", power=1.0, floor=0.0, smoke=1.0, debris=None, scorch=True, fires=2, shards=True, behind=0.0, seconds=None, dust=1.0) -> None:

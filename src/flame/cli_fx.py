@@ -188,6 +188,33 @@ def render_cmd(a):
     return r
 
 
+@command("air", "VOLUMETRIC FOG, LIGHT AND SMOKE for a whole game, to import into Studio: a place file and a folder; in the game they are set up with tags on parts and lamps, without code",
+         arg("--out", help="default: dist/FlameAir"), arg("--dev", action="store_true", help="with its pictures inside, so that Studio shows them before anything is uploaded; do not publish that one"), arg("--owner", help="user:123 or group:456, whose uploaded pictures it uses"))
+def air_cmd(a):
+    from . import air
+    from .cli_eyes import _run
+    from .cli_timeline import _build
+    p = project(a)
+    out = Path(a.out) if a.out else p.root / "dist/FlameAir"
+    if a.dry_run:
+        return Result("air", data={"dryRun": True}, text=[f"Would write the effect {air.ID} and the package {rel(out)}."])
+    scene = p.root / "effects" / air.ID / "scene.py"
+    if not scene.exists():
+        scene.parent.mkdir(parents=True, exist_ok=True)
+        scene.write_text(air.SCENE, "utf-8")
+    if not p.effect_path(air.ID).exists() or p.effect_path(air.ID).stat().st_mtime < scene.stat().st_mtime:
+        _run(p, air.ID)
+    d = air.pack(p, _build(a, p, air.ID), out, a.dev)
+    r = Result("air", effect=air.ID, data=d, outputs=[rel(out)])
+    place = out / f"{out.name}.rbxl"
+    r.text = [f"Wrote {rel(out)}: {d['bytes'] / 1024:.0f} KB. Rojo: {d['rojo']['state']}" + (f", {d['rojo']['reason']}" if "reason" in d["rojo"] else ""),
+              f"Open {rel(place)} in Studio and press Play: fog, a street lamp, a car's lights and tyre smoke, steam out of the ground." if place.exists() else "The folder holds everything for Rojo.",
+              "README.md there has the tags: FlameFog, FlameLight, FlameShafts, FlameSmoke. Not yet checked in Roblox Studio itself."]
+    if d["waiting"] and not a.dev:
+        r.next_action = "flame air --dev   # shows the pictures in Studio without uploading them"
+    return r
+
+
 # --- checking -------------------------------------------------------------------------------------------------------
 @command("model", "look into a model file (.glb): how large it is, what its parts are called, what Flame takes for its wheels, doors and muzzle", arg("file"), arg("--match", help="only parts whose names have this in them (a regular expression)"))
 def model_cmd(a):

@@ -378,6 +378,14 @@ def keep_shape(pl: dict, layer: dict, built: dict) -> None:
         share.append([x / max(size) for x in size])
     for i, q in enumerate(pl["pieces"]):
         q["s"] = [round(a * b, 5) for a, b in zip(q["s"], share[i % len(share)])]
+        x, y, z = q["s"]
+        if y < 0.3 * min(x, z) and q.get("b") and "up" not in pl and q.get("g", 1) > 0.5:  # bank notes, coins and plates come down on their flat side
+            b = choreo.settle(q, pl["gravity"] * q.get("g", 1), pl["drag"], pl["floor"], layer.get("hole"), True)
+            if b:
+                q["b"] = b
+                e = choreo.lying(q)
+                if e:
+                    q["e"] = e
 
 
 def tier_layers(eff: Effect, tier: str, presets: dict) -> list[dict]:

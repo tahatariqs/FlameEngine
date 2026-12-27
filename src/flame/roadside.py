@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from .rng import stream
 
 
@@ -16,7 +18,7 @@ class Roadside:
         x, y, z = self._spot(where)
         v = math.sqrt(2 * 60.0 * high)
         on = [[0, 0], [min(0.12, T * 0.1), 1], [max(0.2, T - 0.25), 1], [T, 0]]
-        i = self.smoke(t, T, (x, y, z), "plume", high * 0.36, color="#F1F6F8", shade="#8FA3AE", opacity=0.15, count=round(110 * power), wind=(0.8, 0, 0.3), floor=floor, soaks=0.6, amount=on)
+        i = self.smoke(t, T, (x, y, z), "plume", high * 0.36, color="#FFFFFF", shade="#B4CBD8", opacity=0.13, count=round(110 * power), wind=(0.8, 0, 0.3), floor=floor, soaks=0.6, amount=on)
         self._layer(i).update(launch=[0, round(v * 1.05, 2), 0], drag=2.5, rise=round(-high * 0.75, 2), lifeSeconds=1.5, scatter=0.13, spread=0.22, pieceSize=[round(high * 0.05, 2), round(high * 0.36, 2)], swirl=0.5)
         for n, (big, off) in enumerate(((1.0, 0.0), (0.84, 0.37))):  # two of them, one behind the other, never at the same moment
             sheet = self.flipbook("water-main", 2048, 4, 0.8, ["#5E7482", "#A9BCC6", "#E6EFF3", "#FFFFFF"], loop=True, seed=3 + 5 * n, wide=1.0 + 0.3 * n)
@@ -32,7 +34,7 @@ class Roadside:
         wide = high * 0.55
         self.add("stream", t + 0.7, max(0.2, T - 0.5), (x, floor + 0.1, z), "hydrant-drops", asset=self.streak_art, rate=round(260 * power), lifetimeSeconds=[0.16, 0.34], speed=[5, 13], spreadDegrees=[38, 38], acceleration=[0, -60, 0], drag=0.5, size=[[0, 0.07], [1, 0.03]], squash=1.4, orientation="VelocityParallel", color="#EAF3F7",
                  lightEmission=0, lightInfluence=1, space="world", opacity=[[0, 0.8], [1, 0]], emitter={"shape": "Box", "size": [round(wide * 1.6, 2), 0.1, round(wide * 1.6, 2)]}, importance=6)
-        i = self.smoke(t + 0.8, max(0.3, T - 0.8), (x, floor + 0.4, z), "dust", high * 0.42, color="#E6EEF2", shade="#93A5B0", opacity=0.13, count=70, wind=(1.8, 0, 0.6), floor=floor, soaks=0.6)
+        i = self.smoke(t + 0.8, max(0.3, T - 0.8), (x, floor + 0.4, z), "dust", high * 0.42, color="#FFFFFF", shade="#C6DAE6", opacity=0.085, count=70, wind=(1.8, 0, 0.6), floor=floor, soaks=0.22)
         self._layer(i).update(launch=[0, 1.2, 0], scatter=2.0, spread=round(wide * 0.8, 2))
         stay = self.seconds - t - 0.45
         if stay > 0.4:
@@ -132,9 +134,10 @@ class Roadside:
                 if D < 0.1:
                     break
                 k = keys(blink, a, D, beat)
-                times = lambda f: [[q, round(v * f, 3)] for q, v in k]
-                self.add("card", t + a, D, spot, "police-glare", asset=self.glow_art, faceCamera=True, size=[5.2, 5.2], opacity=times(0.95), color=hue, brightness=2.6 * power, importance=8)
-                self.add("card", t + a, D, spot, "police-core", asset=self.glow_art, faceCamera=True, size=[1.7, 1.3], opacity=times(1.0), color="#FFFFFF", brightness=2.6 * power, importance=7)
+                own = 1.5 if int(hue[1:3], 16) > int(hue[5:7], 16) else 1.0  # red is easily lost beside blue and under warm street lamps
+                times = lambda f: [[q, round(v * f * own, 3)] for q, v in k]
+                self.add("card", t + a, D, spot, "police-glare", asset=self.glow_art, faceCamera=True, size=[5.2, 5.2], opacity=[[q, round(v * 0.95, 3)] for q, v in k], color=hue, brightness=2.6 * power, importance=8)
+                self.add("card", t + a, D, spot, "police-core", asset=self.glow_art, faceCamera=True, size=[1.7, 1.3], opacity=k, color="#FFFFFF", brightness=2.6 * power, importance=7)
                 self.add("light", t + a, D, (name, (round(side * W * 0.55, 3), top + 1.6, 0)), "police-light", color=hue, range=min(60, reach), brightness=times(4.2 * power), importance=8)
             slow = keys(((0.0, 0), (0.03, 1), (0.20, 1), (0.25, 0)), 0, T, beat * max(1, math.ceil(T / beat / 14)))
             out.append(self.lamp(spot, (side, 0.05, 0), None, hue, [[q, round(v * 2.6 * power, 2)] for q, v in slow], reach, 170))
@@ -149,16 +152,31 @@ class Roadside:
         r = stream(self.seed + len(self.layers), "scrape")
         beat = [[round(T * i / 14, 3), round(float(r.uniform(0.45, 1.0)) if 0 < i < 14 else 0.4, 3)] for i in range(15)]
         for rate, fast, life, size, spread, hue in ((390, (30, 85), (0.10, 0.45), 0.075, 13, [[0, "#FFFFFF"], [0.25, "#FFE0A0"], [0.7, "#FF9A30"], [1, "#C8400C"]]), (170, (16, 60), (0.35, 1.0), 0.055, 26, [[0, "#FFF0C8"], [0.4, "#FFAA40"], [1, "#B8360A"]])):
-            self.add("stream", t, T, where, "scrape-sparks", asset=self.spark_art, rate=round(rate * power), lifetimeSeconds=list(life), speed=list(fast), spreadDegrees=[spread, spread], rotation=turn, acceleration=[0, -46, 0], drag=1.1, size=[[0, size * 16], [1, size * 5]], squash=0.4, orientation="VelocityParallel", color=hue, brightness=3.6, lightEmission=1, lightInfluence=0, space="world", importance=8)
+            self.add("stream", t, T, where, "scrape-sparks", asset=self._spark_art, rate=round(rate * power), lifetimeSeconds=list(life), speed=list(fast), spreadDegrees=[spread, spread], rotation=turn, acceleration=[0, -46, 0], drag=1.1, size=[[0, size * 16], [1, size * 5]], squash=0.4, orientation="VelocityParallel", color=hue, brightness=3.6, lightEmission=1, lightInfluence=0, space="world", importance=8)
         self.add("card", t, T, where, "scrape-glow", asset=self.glow_art, faceCamera=True, size=[2.6, 2.0], opacity=beat, color="#FFC070", brightness=1.8 * power, importance=6)
         self.add("light", t, T, where, "scrape-light", color="#FFA850", range=18, brightness=[[q, round(v * 3.4 * power, 2)] for q, v in beat], importance=7)
         self.smoke(t, T, where, "dust", 2.6, color="#A9A49C", opacity=0.10, count=40, floor=floor, soaks=0.5)
 
-    def money(self, at, where, count=60, power=1.0, floor=0.0, color="#8FA584", life=(3.5, 6.0)) -> None:
+    def money(self, at, where, count=60, power=1.0, floor=0.0, color="#5E8A5C", life=None) -> None:
         """BANK NOTES IN THE AIR: a till, a bag or a cash machine bursts, they shoot up, brake at once, turn over and sail down, and lie there."""
         from .sculpt import Model
-        m = Model(3)
-        m.part("note", color).sheet([[(-0.62, 0.05, -0.26), (0, 0.0, -0.27), (0.62, 0.06, -0.26)], [(-0.62, 0.03, 0.26), (0, -0.02, 0.27), (0.62, 0.05, 0.26)]])
-        note = self.sculpt("bank-note", m)
-        for n, (fast, wide) in enumerate((((18, 42), 34), ((8, 26), 60))):
-            self.add("debris", at, None, where, "bank-notes", asset=note, material="SmoothPlastic", count=max(1, count // 2), sizeRange=[0.5, 0.62], keepShape=True, originRadius=0.5, speed=[fast[0] * power, fast[1] * power], spreadDegrees=wide, direction=[0, 1, 0], outward=0.4, gravity=14, drag=2.6, floor=floor, spin=[160, 520], lifetimeSeconds=list(life), fadeFraction=0.08, importance=7 - n)
+        from .kit import mix
+        m, bow = Model(3), lambda x, z: 0.10 * x * x + 0.05 * x * z  # paper is never quite flat
+
+        def print_(part, tint, x0, x1, z0, z1, off):
+            for side in (1, -1):
+                m.part(part, tint).sheet([[(x, bow(x, z) + side * off, z) for x in np.linspace(x0, x1, 5)] for z in (z0, z1)])
+        print_("paper", mix(color, "#F2F0DC", 0.72), -0.62, 0.62, -0.27, 0.27, 0.0)
+        print_("print", color, -0.56, 0.56, -0.215, 0.215, 0.006)
+        print_("field", mix(color, "#F2F0DC", 0.5), -0.17, 0.17, -0.18, 0.18, 0.012)
+        print_("face", mix(color, "#12301C", 0.6), -0.08, 0.08, -0.13, 0.13, 0.018)
+        for k in (-1, 1):
+            print_("mark", mix(color, "#F2F0DC", 0.7), 0.40 * k - 0.07, 0.40 * k + 0.07, -0.08, 0.08, 0.012)
+        note, *more = self.small(m)
+        below = self._spot(where)[1]
+        kinds = (((18, 42), 34), ((8, 26), 60))
+        left = round(max(0.6, self.seconds - self.time(at) - 0.03), 3)
+        parts = max(2, math.ceil(count / 80))  # one layer holds 80
+        for n in range(parts):
+            fast, wide = kinds[n % 2]
+            self.add("debris", at, None, where, "bank-notes", asset=note, variants=more, **self.small_look(m), count=max(1, count // parts), sizeRange=[0.85, 1.0], originRadius=0.5, speed=[fast[0] * power, fast[1] * power], spreadDegrees=wide - 3 * (n // 2), direction=[0, 1, 0], outward=0.4, gravity=14, drag=2.6, floor=round(floor - below + 0.03, 3), spin=[160, 520], lifetimeSeconds=list(life or (0.97 * left, left)), fadeFraction=0.05, importance=7 - n % 2)

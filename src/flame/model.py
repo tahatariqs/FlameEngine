@@ -15,7 +15,7 @@ from PIL import Image
 from .core import FlameError
 from .glb import read
 
-VERSION = 3
+VERSION = 5
 BIG = 2048  # no picture larger than this
 
 
@@ -174,6 +174,8 @@ def prepare(src: Path, to: Path, pose: float | None = None) -> dict:
 
     for r in doc["scenes"][doc.get("scene", 0)]["nodes"]:
         visit(r, np.eye(4), [])
+    if re.search(COPTER, src.stem, re.I):
+        pieces, arrays = _rotors(pieces, arrays)
     if not pieces:
         raise FlameError(f"{src.name} has no triangles Flame can read.", "invalid-mesh", str(src), "Export it as a plain .glb, without Draco compression.")
     materials = []
@@ -199,6 +201,55 @@ def prepare(src: Path, to: Path, pose: float | None = None) -> dict:
     info = {"pieces": pieces, "materials": materials, "low": low, "high": high, "triangles": sum(p["triangles"] for p in pieces)}
     (to / "model.json").write_text(json.dumps(info, separators=(",", ":")), "utf-8")
     return info
+
+
+COPTER = r"heli|chopper|copter|black ?hawk|apache|huey|[mua]h[-_ ]?\d"
+
+
+def islands(P: np.ndarray) -> np.ndarray:
+    """For every triangle, which connected piece of a mesh it belongs to."""
+    _, at = np.unique(np.round(P / max(float(np.ptp(P, 0).max()), 1e-9), 5), axis=0, return_inverse=True)
+    T = at.reshape(-1, 3)
+    label = np.arange(at.max() + 1)
+    while True:
+        low = label[T].min(1)
+        new = label.copy()
+        np.minimum.at(new, T.ravel(), np.repeat(low, 3))
+        new = new[new]
+        if (new == label).all():
+            return label[T[:, 0]]
+        label = new
+
+
+def _rotors(pieces: list, arrays: dict) -> tuple[list, dict]:
+    """The blades of a helicopter are taken out of the parts they were exported with: "flame-rotor" and "flame-tail-rotor". `s.helicopter` shows them turning."""
+    lo, hi = np.min([p["low"] for p in pieces], 0), np.max([p["high"] for p in pieces], 0)
+    size, out, new, hub = hi - lo, [], {}, None
+    for i, p, find in [(i, p, find) for find in (True, False) for i, p in enumerate(pieces)]:  # the big rotor first: the small one is far away from it
+        V = arrays[f"p{i}"]
+        T = V[:, :3].reshape(-1, 3, 3)
+        which = islands(V[:, :3])
+        ids, back = np.unique(which, return_inverse=True)
+        a = np.stack([np.full(len(ids), np.inf)] * 3, 1)
+        b = -a
+        np.minimum.at(a, back, T.min(1))
+        np.maximum.at(b, back, T.max(1))
+        c, s = (a + b) / 2, b - a
+        flat, small = np.maximum(s[:, 0], s[:, 2]), np.minimum(s[:, 0], s[:, 2])
+        top = (c[:, 1] > lo[1] + 0.72 * size[1]) & (s[:, 1] < 0.12 * size[1]) & (flat > 0.16 * max(size[0], size[2]))
+        if find:
+            hub = [np.minimum(hub[0], a[top].min(0)), np.maximum(hub[1], b[top].max(0))] if hub and top.any() else [a[top].min(0), b[top].max(0)] if top.any() else hub
+            continue
+        mid = (hub[0] + hub[1]) / 2 if hub else (lo + hi) / 2
+        far = (np.hypot(c[:, 0] - mid[0], c[:, 2] - mid[2]) > 0.5 * max(size[0], size[2])) & (c[:, 1] > lo[1] + 0.4 * size[1])
+        tail = ~top & far & (small < 0.02 * max(size[0], size[2])) & (s[:, 1] > 0.10 * size[1]) & (s[:, 1] < 0.6 * size[1])
+        for name, m in ((None, ~top & ~tail), ("flame-rotor", top), ("flame-tail-rotor", tail)):
+            keep = np.repeat(m[back], 3)
+            if keep.any():
+                Q = V[keep]
+                new[f"p{len(out)}"] = Q
+                out.append({**p, "name": f"{p['name']}/{name}" if name else p["name"], "low": Q[:, :3].min(0).tolist(), "high": Q[:, :3].max(0).tolist(), "triangles": len(Q) // 3})
+    return out, new
 
 
 @lru_cache(8)
@@ -390,6 +441,27 @@ class Models:
                     keys = rolls if q[6] == "f" else spins
                     self.props.append({**{k: v for k, v in body.items() if k != "without"}, "only": words, "axle": five(c), **({"spin": [[float(t), round(-360 * float(n), 1)] for t, n in keys]} if keys else {}), **({"steer": [[float(t), float(n)] for t, n in steers]} if steers and q[6] == "f" else {})})
         return facts
+
+    def helicopter(self, file, where=(0, 0, 0), length=30.0, turn=(0, 0, 0), name="heli", at=0.0, seconds=None, rate=4.6, blades=4) -> str:
+        """A REAL HELICOPTER in the film with its rotor turning: the blades of the file are taken away and a rotor too fast to see stands in their place, on top and at the tail. `s.move` carries it, `s.rotor_wash` is its wind. `rate` = turns a second.
+        It knows the blades by their shape when the file is named helicopter, chopper, copter or like one. Gives back its place."""
+        self.model(file, where, length, None, turn, name)
+        for words, side in ((r"flame-rotor", False), (r"flame-tail-rotor", True)):
+            got = self._part_box(name, words)
+            if got:
+                a, b = np.min([q[1] for q in got], 0), np.max([q[2] for q in got], 0)
+                size = b - a
+                across = 0 if side and size[0] < size[2] else 2 if side else 1
+                self.rotor((name, tuple(round(float(v), 3) for v in (a + b) / 2)), float(max(np.delete(size, across))), at, seconds, rate * (3.1 if side else 1), blades if not side else 3, across)
+        self.props[-1]["without"] = self._given[name]["without"] = [r"flame-(tail-)?rotor"]
+        return name
+
+    def rotor(self, where, size, at=0.0, seconds=None, rate=4.6, blades=4, across=1) -> str:
+        """Blades that turn too fast to see: a helicopter, a drone, a fan, a boat's or a plane's propeller. `where` = its hub (it may move), `size` = from tip to tip, `across` = the axis it turns round: 0 = x, 1 = up, 2 = z."""
+        t = self.time(at)
+        T = float(seconds or self.seconds - t)
+        art = self.paint("rotor-disc", 1024, ["#0C0D0F", "#1B1D20", "#4A4D50"], blades=float(blades))
+        return self.add("card", t, T, where, "rotor", asset=art, size=[size, size], rotation=[[0, 0, 90], [0, 0, 0], [90, 0, 0]][across], spin=[[0, 0, "linear"], [round(T, 3), round(360 * rate * T, 1)]], blend="alpha", lit=0.5, importance=8)
 
     def gun(self, file, where=(0, 0, 0), length=4.2, turn=None, name="gun", parent=None, only=None, without=None, slide=None) -> dict:
         """A REAL GUN in the film, its barrel toward -Z, held at `where` (a place, or `s.hand("right")`). Gives back {"binding", "muzzle", "port", "length"} for `s.gunfire(at, gun)`: where the shot comes out and where the empty case flies out. If it points the

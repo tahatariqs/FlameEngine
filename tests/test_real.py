@@ -88,3 +88,19 @@ def test_the_critic_judges_footage_as_footage():
     d, m = {"request": {"prompt": "gun flash"}}, {"seconds": 3.0}
     real, drawn = critic._brief(d, m, [], [], [], real=True), critic._brief(d, m, [], [], [])
     assert "It must look REAL" in real and "caster" not in real and "caster" in drawn
+
+
+def _box(low, high):
+    lo, hi = np.array(low, float), np.array(high, float)
+    c = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)]) * (hi - lo) + lo
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return np.hstack([c[[i for a, b, d, e in quads for i in (a, b, d, a, d, e)]], np.zeros((36, 5))]).astype(np.float32)
+
+
+def test_the_blades_of_a_helicopter_are_found_by_their_shape():
+    parts = {"cabin": _box((0, 0, -1), (4, 3, 1)), "boom": _box((3, 1.4, -0.2), (12, 2, 0.2)), "blade": _box((2.2, 3.6, -0.2), (8, 3.65, 0.2)), "other": _box((-4, 3.6, -0.2), (1.8, 3.65, 0.2)), "small": _box((11.6, 1.6, 0.3), (11.9, 3.0, 0.34))}
+    V = np.vstack(list(parts.values()))  # everything in one part, as most files are
+    assert len(set(model.islands(V[:, :3]))) == 5
+    pieces, arrays = model._rotors([{"name": "all", "material": 0, "low": V[:, :3].min(0).tolist(), "high": V[:, :3].max(0).tolist(), "triangles": len(V) // 3}], {"p0": V})
+    assert {p["name"]: p["triangles"] for p in pieces} == {"all": 24, "all/flame-rotor": 24, "all/flame-tail-rotor": 12}
+    assert sum(len(a) for a in arrays.values()) == len(V)

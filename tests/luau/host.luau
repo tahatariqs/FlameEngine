@@ -128,6 +128,21 @@ local function implement()
 	M("Workspace", "Raycast", function(_, from, direction, params)
 		return current.raycast and current.raycast(from, direction, params)
 	end)
+	M("CollectionService", "GetTagged", function(_, tag)
+		local out = {}
+		for _, d in current.workspace:GetDescendants() do
+			if d:HasTag(tag) then
+				table.insert(out, d)
+			end
+		end
+		return out
+	end)
+	for _, name in { "GetInstanceAddedSignal", "GetInstanceRemovedSignal" } do
+		M("CollectionService", name, function(_, tag)
+			current.tags[name .. tag] = current.tags[name .. tag] or signal()
+			return current.tags[name .. tag]
+		end)
+	end
 	M("PVInstance", "GetPivot", function(m)
 		if m:IsA("BasePart") then
 			return m.CFrame
@@ -336,6 +351,7 @@ function Host.new(options)
 		time = 0,
 		client = options.client ~= false,
 		signals = {},
+		tags = {},
 		steps = {},
 		emits = {},
 		sent = {},
