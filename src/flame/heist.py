@@ -3,6 +3,7 @@ Written for "steal the egg" games; every deed is one line and works in any scene
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 
@@ -32,27 +33,44 @@ def _bodies() -> dict:
         "toast": pose(waist=(4, 0, 0), neck=(-4, 0, 0), left=(16, 0, -46), left_elbow=34, right=(16, 0, 46), right_elbow=34, hips=(8, -8), knees=(-4, -4)),
     }
 
+# What people win, and the words they say for it
+PRIZES = {"sword": r"swords?|blades?|katanas?|daggers?|knife|knives|weapons?", "fish": r"fish\w*|shark", "trophy": r"troph\w+|cup|win\w*|won|champion\w*|first place", "crown": r"crowns?|kings?|queens?|vip", "coin": r"coins?|pickups?|picks? up",
+          "gold": r"gold|money|cash|robbery|bars", "gem": r"gems?|diamonds?|crystals?|rub(?:y|ies)|jewels?"}
+
+
+def prize_in(words: str, other="gem") -> str:
+    """The prize somebody spoke of: "legendary sword drop" is a sword."""
+    return next((k for k, w in PRIZES.items() if re.search(rf"\b(?:{w})\b", words.lower())), other)
+
 
 class Heist:
     """Mixed into `flame.kit.Scene`."""
 
     # -- the treasure -----------------------------------------------------------------------------------------------------
     def treasure(self, what="egg", where=(0, 0, -20), size=1.0, color=None, name=None) -> str:
-        """THE THING THEY ARE AFTER: "egg", "chest", "gem" or "gold". When the buyer's map (`flame game`) has a model of that name, such as DragonEgg, it is that one; else Flame builds one in the style of the game. `what` may also be the name of
+        """THE THING THEY ARE AFTER: "egg", "chest", or a prize: "gem", "gold", "sword", "coin", "trophy", "crown", "fish". When the buyer's map (`flame game`) has a model of that name, such as DragonEgg, it is that one; else Flame builds one in the style of the game. `what` may also be the name of
         their model. Gives back a place that `s.steals`, `s.move` and lights can use. `where` = the ground under it."""
         from .theirs import load, same
         name = name or what.lower().split()[-1]
         words = what.split()
         names = {q[0] or q[1] for q in load(self.root)} - {None, ""}
-        fits = sorted((n for n in names if words[-1].lower() in n.lower()), key=lambda n: (not same(n, what), -sum(w.lower() in n.lower() for w in words), len(n)))
+        said = re.findall(r"[a-z]{4,}", f"{what} {self.prompt}".lower())  # "a legendary egg hatches and a baby dragon comes out": their DragonEgg, not their CommonEgg
+        fits = sorted((n for n in names if words[-1].lower() in n.lower()), key=lambda n: (not same(n, what), -sum(w in n.lower() for w in {*said} - {words[-1].lower()}), "common" in n.lower(), len(n), n))
         if fits:
             return self.theirs(fits[0], where, size=size, id=name)
-        kind = next((k for k in ("egg", "chest", "gem", "gold") if k in what.lower()), "egg")
+        kind = next((k for k in ("egg", "chest", *PRIZES) if k in what.lower()), None) or prize_in(what, "egg")
         self.point(name, where, kind="prop", label=f"The {kind}: give your own model this place")
-        a = self.sculpt(f"{self.id}-{name}", self._treasure(kind, color or {"egg": self.pal.main, "chest": "#8A5024", "gem": self.pal.main, "gold": "#FFC21E"}[kind]))
-        if self.style_name == "voxel":
+        a = self.sculpt(f"{self.id}-{name}", self._treasure(kind, color or {"chest": "#8A5024", "gold": "#FFC21E"}.get(kind, self.pal.main)))
+        if self.style_name == "voxel" and kind in ("egg", "chest", "gold", "sword"):  # these are cubes already
             self._as_built(a)
-        self.add("shape", 0, None, name, f"{name}-body", asset=a, material="Plastic" if self.style_name == "voxel" else "SmoothPlastic", color="#FFFFFF", size=size, importance=10)
+        look = dict(material="Plastic" if self.style_name == "voxel" else "SmoothPlastic", color="#FFFFFF", size=size, importance=10)
+        self.add("shape", 0, None, name, f"{name}-body", asset=a, **look)
+        if kind == "chest":  # its lid hangs on a hinge at the back: `s.opens`
+            self.point(f"{name}-lid", (0, 2.25 * size, -1.5 * size), kind="prop", parent=name)
+            b = self.sculpt(f"{self.id}-{name}-lid", self._treasure("lid", color or "#8A5024"))
+            if self.style_name == "voxel":
+                self._as_built(b)
+            self.add("shape", 0, None, f"{name}-lid", f"{name}-lid", asset=b, **look)
         return name
 
     def _treasure(self, kind, color):
@@ -74,12 +92,17 @@ class Heist:
                     d = np.array((math.sin(b), 0, math.cos(b)))
                     m.feather(tuple(d * r * 1.01 + (0, y - 0.3, 0)), (float(d[0] * 0.12), 1, float(d[2] * 0.12)), tuple(d), length=0.95, width=0.75, curl=0.2)
         elif kind == "chest":
-            m.part("wood", color).box((4.4, 2.2, 3), (0, 1.1, 0)).box((4.4, 1.2, 3), (0, 2.9, 0)).part("gold", gold)
+            m.part("wood", color).box((4.4, 0.4, 3), (0, 0.2, 0)).box((4.4, 2.2, 0.35), (0, 1.1, 1.32)).box((4.4, 2.2, 0.35), (0, 1.1, -1.32)).box((0.35, 2.2, 3), (2.02, 1.1, 0)).box((0.35, 2.2, 3), (-2.02, 1.1, 0)).part("gold", gold)
             for x in (-1.8, 0, 1.8):
-                m.box((0.5, 3.6, 3.2), (x, 1.8, 0))
-            m.box((4.6, 0.3, 3.2), (0, 2.25, 0)).box((0.9, 1.0, 0.3), (0, 2.1, 1.65))
-        elif kind == "gem":
-            m.part("glow-gem", color).revolve([(0, 0), (1.9, 2.2), (1.3, 3.2), (0, 3.3)], around=8, smooth=False)
+                m.box((0.5, 2.1, 0.2), (x, 1.05, 1.52)).box((0.5, 2.1, 0.2), (x, 1.05, -1.52))
+            m.box((4.6, 0.3, 0.42), (0, 2.12, 1.4)).box((4.6, 0.3, 0.42), (0, 2.12, -1.4)).part("glow-gold", "#FFE9A0").box((3.6, 0.5, 2.2), (0, 1.5, 0))
+        elif kind == "lid":  # from its hinge: forward is +Z
+            m.part("wood", color).box((4.4, 0.8, 3), (0, 0.4, 1.5)).box((4.4, 0.5, 2.2), (0, 1.0, 1.5)).part("gold", gold)
+            for x in (-1.8, 0, 1.8):
+                m.box((0.5, 0.9, 3.2), (x, 0.42, 1.5)).box((0.5, 0.3, 2.3), (x, 1.2, 1.5))
+            m.box((0.9, 1.0, 0.3), (0, -0.1, 3.15))
+        elif kind in PRIZES and kind != "gold":
+            self._prize(m, kind, color)
         else:
             m.part("gold", gold)
             r = np.random.default_rng(4)
@@ -89,6 +112,57 @@ class Heist:
                     with m.place(at=(math.sin(b) * w, y, math.cos(b) * w), turn=(0, float(r.uniform(0, 90)), 0)):
                         m.box((1.7, 0.6, 0.9), (0, 0, 0))
         return m
+
+    def _prize(self, m, kind, color) -> None:
+        """What people win: its light, middle and dark sides are painted on, so it reads as solid even inside a glare."""
+        from .kit import mix
+        light, dark, gold, deep = mix(color, "#FFFFFF", 0.5), mix(color, "#000000", 0.35), "#FFC21E", "#A86A0C"
+        if kind == "gem":
+            top, mid, low = [], [], []
+            for i in range(8):
+                b = 2 * math.pi * (i + 0.5) / 8
+                top.append((1.15 * math.sin(b), 3.4, 1.15 * math.cos(b)))
+                mid.append((1.95 * math.sin(b), 2.45, 1.95 * math.cos(b)))
+                low.append((0.0, 0.0, 0.0))
+            tones = (mix(color, "#FFFFFF", 0.62), color, mix(color, "#FFFFFF", 0.28), mix(color, "#000000", 0.22))
+            for k in range(4):
+                m.part(f"facet-{k}", tones[k])
+                for i in range(8):
+                    j = (i + 1) % 8
+                    if (2 * i + i // 4) % 4 == k:
+                        m.sheet([[mid[i], mid[j]], [top[i], top[j]]], smooth=False)
+                    if (3 * i + 1 + i // 4) % 4 == k:
+                        m.sheet([[low[i], low[j]], [mid[i], mid[j]]], smooth=False)
+            m.part("table", mix(color, "#FFFFFF", 0.8))
+            for i in range(8):
+                m.sheet([[(0, 3.4, 0), (0, 3.4, 0)], [top[i], top[(i + 1) % 8]]], smooth=False)
+        elif kind == "sword":  # it stands on its point
+            m.part("blade", "#E8F0FA").plate([(-0.42, 1.2), (0, 0), (0.42, 1.2), (0.42, 5.2), (-0.42, 5.2)], 0.26, 0.10).part("groove", color).box((0.20, 3.7, 0.34), (0, 3.2, 0))
+            m.part("guard", gold).box((2.3, 0.42, 0.62), (0, 5.35, 0)).box((0.42, 0.75, 0.66), (-1.1, 5.2, 0)).box((0.42, 0.75, 0.66), (1.1, 5.2, 0)).box((0.62, 0.5, 0.62), (0, 7.05, 0)).part("grip", dark).box((0.34, 1.4, 0.34), (0, 6.2, 0)).part("stone", light).box((0.4, 0.4, 0.72), (0, 5.36, 0))
+        elif kind == "coin":
+            disc = lambda r, w: [[(r * math.sin(2 * math.pi * i / 28), 2.0 + r * math.cos(2 * math.pi * i / 28)) for i in range(28)], w]
+            m.part("rim", deep).plate(*disc(1.95, 0.42), 0.06).part("coin", gold).plate(*disc(1.72, 0.50), 0.05).part("star", "#FFF0A8")
+            m.plate([((1.05 if i % 2 == 0 else 0.45) * math.sin(math.pi * i / 5), 2.0 + (1.05 if i % 2 == 0 else 0.45) * math.cos(math.pi * i / 5)) for i in range(10)], 0.66, 0.05)
+        elif kind == "trophy":
+            m.part("foot", "#3A2A22").box((2.0, 0.6, 2.0), (0, 0.3, 0)).part("cup", gold).revolve([(0, 0.6), (0.75, 0.6), (0.3, 1.0), (0.26, 1.7), (0.7, 2.1), (1.35, 2.9), (1.5, 4.2), (1.62, 4.3), (1.5, 4.4), (1.3, 4.2), (1.1, 3.0), (0, 2.4)], around=20)
+            for side in (-1, 1):
+                m.tube([(side * 1.35, 3.9, 0), (side * 2.1, 3.9, 0), (side * 2.2, 3.2, 0), (side * 1.8, 2.7, 0), (side * 1.15, 2.6, 0)], 0.15, 8, smooth_path=3)
+            m.part("badge", light).box((0.7, 0.7, 0.3), (0, 3.4, 1.35))
+        elif kind == "crown":
+            m.part("band", gold)
+            for i in range(8):
+                b = 2 * math.pi * i / 8
+                with m.place(at=(1.5 * math.sin(b), 0, 1.5 * math.cos(b)), turn=(0, math.degrees(b), 0)):
+                    m.plate([(-0.66, 0), (0.66, 0), (0.66, 1.0), (0, 2.3 if i % 2 == 0 else 1.7), (-0.66, 1.0)], 0.24, 0.05)
+            m.part("stones", color)
+            for i in range(8):
+                b = 2 * math.pi * i / 8
+                with m.place(at=(1.62 * math.sin(b), 0.62, 1.62 * math.cos(b)), turn=(0, math.degrees(b), 0)):
+                    m.box((0.46, 0.46, 0.24))
+        elif kind == "fish":  # it looks along +X
+            m.part("body", color).tube([(-1.9, 2.0, 0), (-1.2, 2.0, 0), (0, 2.05, 0), (1.1, 2.0, 0), (1.75, 1.95, 0)], [0.16, 0.55, 1.0, 0.78, 0.18], 14, squash=0.55, smooth_path=3).part("fins", gold)
+            m.plate([(-1.7, 2.0), (-3.0, 3.1), (-2.6, 2.0), (-3.0, 0.9)], 0.16, 0.03).plate([(-0.7, 2.7), (0.5, 2.8), (0.1, 3.7), (-1.0, 3.5)], 0.14, 0.03).plate([(-0.4, 1.3), (0.4, 1.2), (-0.3, 0.5)], 0.14, 0.03)
+            m.part("whites", "#FFFFFF").box((0.36, 0.36, 1.02), (1.05, 2.25, 0)).part("eyes", "#101018").box((0.20, 0.24, 1.08), (1.12, 2.25, 0))
 
     # -- what the thief does ----------------------------------------------------------------------------------------------
     def _plays(self, who, rows) -> None:

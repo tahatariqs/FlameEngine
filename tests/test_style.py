@@ -14,7 +14,7 @@ from flame.compile import compile_layer
 from flame.core import FlameError
 from flame.endings import stickers
 from flame.kit import Scene
-from flame.project import Project
+from flame.project import Project, validate
 
 PLACE = """<roblox version="4"><Item class="Workspace" referent="A"><Properties><string name="Name">Workspace</string></Properties>
 <Item class="Part" referent="B"><Properties><string name="Name">Baseplate</string><Vector3 name="size"><X>512</X><Y>4</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284256589</Color3uint8><token name="Material">{m}</token><token name="TopSurface">{s}</token></Properties></Item>
@@ -296,6 +296,52 @@ def test_the_keeper_story_is_written(words, thing, tmp_path):
     text = craft.starter("t", "T", words)
     assert "s.dragon(" in text and ("s.steals(" in text) == (thing is not None) and (thing is None or f'"{thing}"' in text)
     assert not craft.named(words, text)
+
+
+GOOD = [("make a level up effect for my game", 's.letters(', "LEVEL UP"), ("rebirth effect for my simulator", "s.halo(", "REBIRTH"), ("make a epic heal effect", "s.helix(", "#4FE07A"), ("teleport effect for my rpg", "s.dissolve(", "s.assemble("),
+        ("a cool transformation where my character goes super", "s.aura(", "s.pillar("), ("spawn effect when u join", "s.assemble(", '"player"'), ("coin pickup effect", 's.treasure("coin"', "s.rises("), ("make a rare fish catch effect", 's.treasure("fish"', "#2E90FF"),
+        ("legendary sword drop from a chest", 's.treasure("sword"', "s.opens("), ("make an egg hatching effect", "s.hatches(", "baby=True"), ("unboxing a mythic pet crate", "s.opens(", "s.crowd(")]
+
+
+@pytest.mark.parametrize("words, one, other", GOOD)
+def test_nobody_is_hit_when_nobody_was_to_be_hit(words, one, other):
+    """A level, a healing, a prize: something good for a player, not an attack on a demon."""
+    text = craft.starter("t", "T", words)
+    compile(text, "scene", "exec")
+    assert one in text and other in text and "demon" not in text and ".finish(" not in text
+
+
+@pytest.mark.parametrize("words", ["a guy teleports behind him and slices his head off", "he powers up and shoots a beam at a demon", "make a cool fire spell", "ice attack that freezes everyone", "a legendary sword slash", "make some cool vfx"])
+def test_an_attack_stays_an_attack(words):
+    text = craft.starter("t", "T", words)
+    assert '"player"' not in text and "s.cheers(" not in text
+
+
+@pytest.mark.parametrize("words", ["level up effect", "heal effect", "teleport effect", "a transformation", "coin pickup effect", "an egg hatches", "a legendary chest opens"])
+def test_a_first_scene_without_a_fight_is_valid(words, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1}')
+    exec(compile(craft.starter("t", "T", words), "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    bad = [q for q in validate(p.load("t"), p) if q.severity == "error"]
+    assert not bad, bad
+
+
+def test_words_that_cannot_be_written(tmp_path):
+    s = scene(tmp_path)
+    with pytest.raises(FlameError, match="cannot be written"):
+        s.letters(0, 1, (0, 9, -20), "é")
+    assert s.letters(0, 1, (0, 9, -20), "HI!", 7) == pytest.approx(17.6)
+
+
+def test_who_stands_in_their_map_stands_in_the_open():
+    from flame import theirs
+    eye = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+    row = lambda name, size, at: (name, name, "Block", size, "#FFFFFF", "Plastic", at, eye)
+    flat = lambda q: q[3][1] < 6 and min(q[3][0], q[3][2]) > 180
+    rows = [row("Baseplate", (512, 4, 512), (0, 1, 0)), row("Tower", (10, 40, 10), (0, 20, 0))]
+    x, y, z = theirs._open(rows, flat)
+    assert y == 3 and max(abs(x), abs(z)) - 5 >= 10
 
 
 def test_a_judged_round_is_not_thrown_away(tmp_path):

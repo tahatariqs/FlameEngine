@@ -17,6 +17,7 @@ GROUPS = {
     "Real 3D liquid (water, blood, lava, slime, poison)": ["liquid", "water_drop", "water_body", "puddle"],
     "The big thing itself, finished": ["rift", "sun", "black_hole", "domain", "dragon", "creature", "hydra", "bite", "ram", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "shaft", "breath", "aura", "strike", "explosion", "fireball", "great_wave", "crystal", "seal", "nucleus", "whirlpool", "dark_matter", "void", "ground_portal", "cleave", "energy_blade"],
     "A small story: somebody steals the egg and its keeper wakes": ["dragon", "treasure", "steals", "carries", "caught", "flees", "burnt"],
+    "A small story: an egg hatches, a chest opens, a rare prize, everybody jumps": ["crowd", "rattles", "hatches", "shell_cap", "opens", "rises", "pillar", "halo", "confetti", "letters", "leans_in", "gasp", "cheers"],
     "Things of the buyer's own game, and a game made of blocks": ["theirs", "their_map", "cubes", "hoop"],
     "Simulated and moving pictures (what makes it look expensive)": ["fluid", "film", "fire", "smoke", "ink_cloud", "flipbook", "paint"],
     "Cuts and strokes": ["ink_slash", "slash_storm", "screen_cut", "slash", "arc_cut", "whirl", "feathers", "swing", "fire_arc", "blade_fire", "fire_river", "ablaze", "crackle"],
@@ -325,6 +326,118 @@ def _keeper(id: str, title: str, ask: str, e: str, who: str) -> str:
     return "\n".join(x for x in L if "if False" not in x)
 
 
+HOLDER = [*TREASURE[:2], ("crate", "crates?|(?:loot|mystery|gift|lucky) ?box(?:es)?|box(?:es)?|capsules?|presents?|gifts?|packs?")]
+OPENING = r"\b(?:drops? (?:from|out)|hatch\w*|open\w*|unbox\w*|unlock\w*|reveal\w*|gacha|roll(?:s|ed|ing)?|cracks? open|comes? out)\b"
+HARM = r"\b(?:attack\w*|kill\w*|destroy\w*|damage\w*|enem(?:y|ies)|steal\w*|thie(?:f|ves)|explo\w*|punch\w*|slash\w*|jutsu|cursed|slic\w*|cuts?|kick\w*|shoot\w*|beams?|blasts?|strik\w*|slam\w*|crush\w*|fights?|fighting|blood\w*|demons?|behind (?:him|her|them))\b"
+YOUNG = {"fire": ("#E2452A", "#FFD98A"), "ice": ("#5CB8F0", "#F0FAFF"), "shadow": ("#5A3A94", "#D8B8FF"), "poison": ("#5CC04A", "#F0F6A0"), "lightning": ("#4A6AE0", "#FFE46A"), "water": ("#2FA0C8", "#D8FFF4"), "light": ("#FFF0C0", "#FFFFFF"), "blood": ("#C0202E", "#FFD8C0"), "wind": ("#8FDCC0", "#FFFFFF"), "blossom": ("#F48AB8", "#FFF0F6")}
+
+
+def _reveal(id: str, title: str, ask: str, e: str | None) -> str:
+    """Something wonderful comes out of an egg, a chest or a crate: it knocks, light leaks out, a hush, it opens; a small beast or a prize stands in the light and everybody round it jumps."""
+    from .heist import prize_in
+    from .reveal import RARITY, rarity
+    low = spoken(ask).lower()
+    held = next((k for k, w in HOLDER if re.search(rf"\b(?:{w})\b", low)), "egg")
+    rare = rarity(ask)
+    pal = RARITY[rare] if rare else {"egg": "#FFB21A"}.get(held, "#FFB21A") if not e else None
+    pal = f'"{pal}"' if pal else repr(elements.ELEMENTS[e]["palette"])
+    egg = held == "egg"
+    words = next((m[0] for k, w in HOLDER if k == held for m in [re.search(rf"\b(?:(?:dragon|golden?|magic|giant|royal|legendary|mythic(?:al)?|epic|rare|common|fire|ice)\w*(?:'s)? )?(?:{w})\b", low)] if m), held).replace("'s", "")
+    if egg and "egg" not in words:
+        words = "egg"
+    prize = prize_in(low)
+    skin = YOUNG.get(e or "fire", YOUNG["fire"])
+    L = [f'"""{title}. Run `flame make {id}`, then `flame look {id}` and `flame watch {id}`."""', "from flame.kit import Scene", "",
+         f's = Scene("{id}", "{title}", 10.0, palette={pal}, world="day-field", caster=None,   # one colour = how rare it is: s.palette of a common, rare, epic, legendary one, see flame.reveal.RARITY', f"          prompt={ask!r})", "",
+         "# 1. The beats: it knocks, each time sooner and harder, light leaks out, a hush, it opens, everybody jumps. Move these and everything moves along.",
+         'knock, crack, hush, hatch, roar = s.mark("knock", 0.85), s.mark("crack", 2.75), s.mark("hush", 3.75), s.mark("hatch", 4.35), s.mark("roar", 6.55)', "E = (0, 0, -20)   # where it stands", "",
+         "# 2. Who is there. Things of the buyer's own game come first: `flame game <place file>` reads their map, and s.treasure and s.theirs then show their own models.",
+         f'egg = s.treasure("{words if egg or held != "crate" else "chest"}", E)   # their own model when the map has one with that name; s.theirs("TheirModel", E) for any other',
+         "s.their_map(egg, E, clear=13)   # what stands round it in their map", "fans = s.crowd(egg, 6, 12)   # players of this game who stand round it: outfits=(...) dresses them", "",
+         "# 3. The story, one line for each deed.",
+         "s.glow(0, hatch, (egg, (0, 2.4, 0)), 12, s.pal.main, 0.5, 0.5, behind=3)   # what is precious shines", "s.embers(0, hatch, E, 16, (9, 1, 9), 0.2, [s.pal.main, s.pal.hot])",
+         "s.rattles(egg, (knock, knock + 0.95, knock + 1.6, crack, crack + 0.36, crack + 0.66))", "s.leans_in(fans, knock + 1.0)",
+         "s.light_ribbons(crack - 0.2, hatch - crack + 0.15, (egg, (0, 0, 0)), 4.5, 6, 7, into=0.8)   # light winds round it, tighter and tighter", "s.pull(hush, hatch - hush, (egg, (0, 2.4, 0)), 26, 120)", "s.dim(hush, hatch - hush, 0.7, 0.12, 0.02)"]
+    if egg:
+        L += ["s.hatches(egg, hatch, since=crack)   # the shell burns in its cracks and flies apart, a pillar of light", "s.gasp(fans, hatch)",
+              f'd = s.dragon("pet", E, (0, 0, 10), baby=True, at=hatch, color="{skin[0]}", belly="{skin[1]}")   # small, big head, stubby wings. Another pet? their own model: pet = s.theirs("TheirPet", E), then s.rises(pet, hatch, up=0.4)',
+              "d.born(hatch + 0.10)   # it shakes itself, looks about, throws its wings open", "s.shell_cap(d, egg, hatch, roar + 0.12)   # a piece of the shell on its head, until it roars it off", "d.roar(roar, 0.9)   # its first roar, as large as it can", 'd.pose(roar + 1.35, "proud").pose(roar + 1.9, "proud").pose(roar + 2.25, "tilt", "back-out")   # and it puts its head on one side']
+    else:
+        L += ["s.opens(egg, hatch)", "s.gasp(fans, hatch)", f'prize = s.treasure("{prize}", (E[0], E[1] + 1.2, E[2]), name="prize")   # better: s.theirs("TheirSword", ...) for the thing they really win', "s.rises(prize, hatch + 0.12, 6.0)   # it comes up into the light and turns before a halo of rays"]
+    L += ["s.halo(roar + 0.05, 9.9 - roar, (E[0], 4.6, E[2] - 4), 17)" if egg else "s.star(roar, (prize, (0, 1, 0)), 16, 0.4)", "s.confetti(roar + 0.1, (E[0], 2, E[2] - 2), 80)", "s.cheers(fans, roar + 0.35, 2.6)", "s.ring(roar + 0.1, (E[0], 0.2, E[2]), 40, 0.6)", "",
+          "# 4. The camera: small and quiet, closer with every knock, then as wide as the light is high, then face to face.",
+          "s.shot(0, (-10.5, 3.4, -1), (0.4, 3.0, -20), 50, -2)", 's.shot(knock + 0.90, (-8.0, 3.0, -5), (0.2, 2.8, -20), 46, 0, "ease-in-out")',
+          "s.cut(knock + 0.92, (4.6, 2.2, -11.5), (0, 2.6, -20), 44, 3)   # its face", 's.shot(crack - 0.06, (3.6, 2.4, -12.4), (0, 2.7, -20), 38, 1, "ease-in-out")',
+          "s.cut(crack - 0.04, (-5.4, 1.2, -11.6), (0, 3.0, -20), 46, -5)   # low, light in the cracks", 's.shot(hatch - 0.02, (-3.4, 1.4, -13.6), (0, 2.7, -20), 36, -2, "ease-in")',
+          "s.cut(hatch, (13, 2.0, 7), (0, 13, -22), 70, 4)   # the biggest picture of all: the pillar and everybody small round it", 's.shot(hatch + 0.80, (11, 2.2, 4), (0, 9.5, -21), 64, 1, "ease-out")']
+    L += (["s.cut(hatch + 0.82, (5.4, 2.6, -9.0), (0.2, 3.3, -19), 48, 2)   # who came out", 's.shot(roar - 0.10, (2.0, 2.2, -8.0), (0, 3.6, -19), 46, -1, "ease-in-out")', "s.cut(roar - 0.08, (-5.6, 1.2, -9.0), (0, 4.6, -19.5), 58, -5)   # its roar, from below",
+           's.shot(roar + 0.95, (-4.6, 1.2, -7.4), (0, 4.8, -19.5), 58, -2, "ease-out")'] if egg else
+          ["s.cut(hatch + 0.82, (3.4, 5.0, -8.0), (0, 7.6, -20), 48, 2)   # what it is", 's.shot(roar + 0.4, (-2.0, 5.4, -7.0), (0, 7.8, -20), 44, -1, "ease-in-out")'])
+    L += [f's.cut(roar + {0.97 if egg else 0.42}, (-9.5, 4.0, -1.5), (0.4, {4.4 if egg else 5.6}, -20), 54, -3)   # all of them', f's.shot(9.95, (-5.5, 3.6, -4.5), (0.2, {3.8 if egg else 6.2}, -20), 46, 0, "ease-in-out")', "s.save()", ""]
+    return "\n".join(L)
+
+
+# What a game does for a player and to nobody: (kind, their words, its colour, what is written in light over them)
+GIFTS = [("heal", r"heal\w*|regen\w*|cure\w*|bless\w*|buffs?|reviv\w*", "#4FE07A", None), ("teleport", r"teleport\w*|warp\w*|blink", "#5AC8FF", None), ("spawn", r"spawn\w*|respawn\w*|joins?|log ?in|enters? the game", "#5AC8FF", None),
+         ("change", r"transform\w*|goes super|super (?:form|mode)|powers? ?up|power(?:ing)? up|awaken\w*|evolv\w*|evolution|(?:second|final|new) form", "#FFC02E", None),
+         ("level", r"level(?:s|ed|ing)?[- ]?up|levelup|new level", "#FFC02E", "LEVEL UP"), ("level", r"rank(?:s|ed|ing)?[- ]?up|promot\w*|prestige", "#FFC02E", "RANK UP"), ("level", r"rebirths?|reborn", "#FF5AD8", "REBIRTH"),
+         ("level", r"wins?|winner|won|victory|champion|first place|trophy", "#FFC02E", "WINNER"), ("level", r"achievements?|quest (?:done|complete\w*)|mission (?:done|complete\w*)|celebrat\w*|congrat\w*|birthday", "#FFC02E", "YES!"),
+         ("prize", r"(?:picks? ?up|pickup|collect\w*|coins?|rewards?|prizes?|drops?|loot|catch|caught|unlock\w*|rare|legendary|mythic\w*)", "#FFC02E", None)]
+
+
+def _gift(id: str, title: str, ask: str, kind: str, color: str, words: str | None, e: str | None) -> str:
+    """Something good happens to a player: a level, a win, a healing, a new form, an arrival, a prize. Light gathers round them, a hush, it breaks out; everybody near sees it."""
+    from .heist import prize_in
+    from .reveal import RARITY, rarity
+    if kind == "prize" and rarity(ask):
+        color = RARITY[rarity(ask)]
+    pal = repr(elements.ELEMENTS[e]["palette"]) if e and kind != "heal" else f'"{color}"'
+    L = [f'"""{title}. Run `flame make {id}`, then `flame look {id}` and `flame watch {id}`."""', "from flame.kit import Scene", "",
+         f's = Scene("{id}", "{title}", 8.4, palette={pal}, world="day-field", caster=None,', f"          prompt={ask!r})", "",
+         "# 1. The beats: something begins, it grows, a hush, it breaks out, one last look. Move these and everything moves along.",
+         'go, grow, hush, hit, show = s.mark("go", 0.4), s.mark("grow", 1.3), s.mark("hush", 2.95), s.mark("hit", 3.5), s.mark("show", 4.5)', "P = (0, 0, -20)   # the ground under them", "",
+         "# 2. Who is there. `flame game <place file>` reads the buyer's place: its style, its ground, its people and models.", "s.their_map()   # their own map round it, when it is known",
+         's.victim("player", (0, 3, -20), pose="ready", floats=0, outfit="street")   # dress them like the players of this game: outfit=, shirt=, color=, hair=', f"fans = s.crowd((0, 0, -20), {6 if words else 4}, 13)   # others who see it", "", "# 3. What happens."]
+    burst = ["s.star(hit, (0, 4, -20), 30, 0.35)", "s.flash(hit, 0.10, 0.5)", "for i in range(2):", "    s.ring(hit + 0.08 * i, (0, 0.2, -20), 30 + 22 * i, 0.6)", "s.sparks(hit, (0, 4, -20), 70, (24, 80), (0.5, 1.2), 0.22, [\"#FFFFFF\", s.pal.hot, s.pal.main], 30)",
+             "s.light(hit, 2.4, (0, 5, -20), 10, 60, s.pal.main, [[0, 0], [0.04, 13], [0.7, 6], [2.4, 0]])"]
+    if kind == "prize":
+        L = [q.replace('"player", (0, 3, -20)', '"player", (-5.6, 3, -15.5)') for q in L]
+    if kind == "level":
+        L += ['s.light_ribbons(go, hit - go, "player", 5.0, 8, 8, into=0.85)   # light winds round them, tighter and tighter', "s.embers(go, hit - go, P, 40, (9, 1, 9), 0.24, [s.pal.main, s.pal.hot], rise=9)", 's.glow(grow, hit - grow, "player", 15, s.pal.main, 0.8, 0.5, behind=3)',
+              's.react("player", [(0, "ready"), (go + 0.25, "guard", "back-out", "wide"), (grow, "reach-up", "ease-in-out", "wide"), (hush, "spread", "ease-in-out", "closed"), (hit - 0.05, "clench", "ease-in", "closed"), (hit + 0.10, "both-up", "expo-out", "shout"), (hit + 1.0, "both-up", "smooth", "shout"), (hit + 1.24, "low", "ease-in", "grin"), (hit + 1.7, "low", "smooth", "grin"), (hit + 2.2, "stand-tall", "back-out", "grin")])',
+              's.move("player", grow, [(0, (0, 0, 0)), (hush - grow, (0, 3.2, 0), "ease-in-out"), (hit - grow, (0, 2.8, 0)), (hit - grow + 0.18, (0, 5.4, 0), "expo-out"), (hit - grow + 0.95, (0, 5.0, 0), "ease-in-out"), (hit - grow + 1.24, (0, 0, 0), "ease-in")], hover={})   # it lifts them off the ground, and lets them down again',
+              "s.pull(hush, hit - hush, (0, 6, -20), 28, 130)", "s.dim(hush, hit - hush, 0.7, 0.12, 0.02)", *burst, "s.pillar(hit, 1.5, (0, 0, -23.5), 8, 80)   # seen from the other side of the map", "s.halo(hit + 0.15, 4.6, (0, 6.5, -24), 15)",
+              f's.letters(hit + 0.22, 4.4, (0, 12.6, -17), "{words}", 3.0)   # solid letters over their head', "s.confetti(hit + 0.05, (0, 5, -20), 80)",
+              "s.dust(hit + 1.24, P, 12, 10)", "s.shake(hit, 1.0, 0.5)", "s.punch(hit + 0.01, 0.6, 0.3)", "s.leans_in(fans, grow)", "s.gasp(fans, hit)", "s.cheers(fans, show + 0.2, 2.8)"]
+    elif kind == "heal":
+        L += ['s.react("player", [(0, "kneel"), (grow, "kneel", "smooth", "closed"), (hush, "kneel", "smooth", "wide"), (hit, "gather", "ease-in-out", "wide"), (hit + 0.5, "spread", "back-out", "closed"), (show + 1.0, "stand-tall", "ease-in-out", "grin")])   # they are down, and it lifts them to their feet',
+              "s.god_rays(go, 7.4, P, 16, 40, color=s.pal.hot)   # a soft light finds them", 's.light_ribbons(go + 0.3, hit - go + 0.6, "player", 4.0, 6, 7, into=0.3)', "s.helix(grow, 3.4, P, 4.2, 13, 2.4, power=1.2)", "s.whirlpool(go + 0.2, 6.2, P, 15)   # it turns slowly round their feet",
+              "s.embers(go, 7.4, P, 46, (9, 1, 9), 0.26, [s.pal.main, s.pal.hot, \"#FFFFFF\"], rise=7)", 's.glow(hit, 3.2, "player", 17, s.pal.main, 0.9, 0.5, behind=3)', "s.star(hit, (0, 4.5, -20), 20, 0.5)", "s.ring(hit, (0, 0.2, -20), 34, 0.8)", "s.ring(hit + 0.22, (0, 0.2, -20), 22, 0.8)",
+              "s.sparks(hit, (0, 3, -20), 50, (8, 26), (0.8, 1.6), 0.22, [\"#FFFFFF\", s.pal.hot, s.pal.main], -10)   # they rise, nothing falls: it is gentle", "s.leans_in(fans, grow)", "s.cheers(fans, show + 0.6, 2.4)"]
+    elif kind == "change":
+        L += ['s.react("player", [(0, "ready"), (go + 0.3, "clench", "back-out", "angry"), (grow, "gather", "ease-in-out", "angry"), (hush, "low", "ease-in-out", "closed"), (hit, "lean-back", "expo-out", "shout"), (show, "lean-back", "smooth", "shout"), (show + 0.5, "stand-tall", "back-out", "angry")])',
+              's.aura(go + 0.3, hush - go - 0.3, P, 8)   # it leaks out of them', "s.floaters(grow, hit - grow + 0.3, P, 9, 8, 34)   # stones let go of the ground", "s.veins(grow, hit - grow, P, 26)", "s.pull(hush, hit - hush, (0, 4, -20), 34, 150)", "s.dim(hush, hit - hush, 0.8, 0.10, 0.02)", *burst,
+              "s.aura(hit, 8.2 - hit, P, 15, power=1.3)   # and now all of it", "s.pillar(hit, 1.2, P, 12, 90)", "s.crater_pit(hit, P, 17, depth=2.0, palette=s.pal, glow=0.2)", "s.debris(hit, P, 50, (0.3, 1.8), (26, 70), 0.8, 62, (1.0, 1.8), radius=5)", "s.shake(hit, 1.7, 0.9)", "s.punch(hit + 0.01, 0.9, 0.3)", "s.leans_in(fans, grow)", "s.gasp(fans, hit)"]
+    elif kind in ("spawn", "teleport"):
+        there = "(0, 3, -20)"
+        if kind == "teleport":
+            L += ['s.victim("gone", (-15, 3, -20), pose="ready", floats=0, outfit="street")   # the same person: here before, there after', 's.react("gone", [(0, "ready"), (go + 0.3, "gather", "back-out", "focus"), (grow, "spread", "ease-in-out", "closed")])', 's.light_ribbons(go, grow - go + 0.3, "gone", 3.6, 5, 7, into=0.9)', 's.dissolve(grow + 0.2, "gone", 1.3, power=1.2)', "s.star(grow + 0.2, (-15, 4, -20), 18, 0.3)", "s.ring(grow + 0.2, (-15, 0.2, -20), 24, 0.5)"]
+        L += [f's.assemble(hit - 1.35, "player", 1.35, "galaxy", power=1.2)   # they come together out of light at {there}, whole on the hit', "s.whirlpool(hit - 1.7, 3.0, P, 18)", *burst, "s.pillar(hit - 0.05, 1.3, P, 9, 70)", "s.embers(hit, 3.4, P, 40, (9, 1, 9), 0.24, [s.pal.main, s.pal.hot], rise=8)",
+              's.react("player", [(0, "low"), (hit + 0.35, "low", "smooth", "focus"), (show, "stand-tall", "back-out", "grin")])', "s.shake(hit, 0.8, 0.4)", "s.punch(hit + 0.01, 0.5, 0.3)", "s.gasp(fans, hit)"]
+    else:
+        L += ['prize = s.treasure("' + prize_in(ask) + '", (0, 0.5, -20), 0.8, name="prize")   # better: s.theirs("TheirThing", (0, 0.5, -20), id="prize"), the thing they really get', 's.react("player", [(0, "ready"), (go + 0.3, "guard", "back-out", "wide"), (hush, "reach-up", "ease-in-out", "wide"), (hit + 0.1, "both-up", "expo-out", "shout"), (show + 0.6, "stand-tall", "ease-in-out", "grin")])',
+              "s.glow(go, hit - go, (0, 1, -20), 14, s.pal.main, 0.8, 0.6)   # light in the ground, before anything is there", "s.whirlpool(go, hit - go + 0.6, P, 12)", "s.embers(go, hit - go, P, 40, (6, 1, 6), 0.22, [s.pal.main, s.pal.hot], rise=8)", "s.pull(hush, hit - hush, (0, 3, -20), 24, 120)", "s.dim(hush, hit - hush, 0.7, 0.12, 0.02)",
+              *burst, "s.pillar(hit, 1.4, (0, 0, -23.5), 7, 70)", "s.rises(prize, hit + 0.05, 4.6)   # it comes up into the light and turns before a halo of rays", "s.confetti(hit + 0.05, (0, 3, -20), 70)", "s.shake(hit, 0.8, 0.4)", "s.punch(hit + 0.01, 0.5, 0.3)", "s.leans_in(fans, grow)", "s.gasp(fans, hit)", "s.cheers(fans, show + 0.2, 2.8)"]
+    high = {"level": 6.2, "prize": 5.0}.get(kind, 4.2)
+    L += ["", "# 4. The camera: small and near, nearer, then as wide as the light is high, then face to face."]
+    L += (["s.shot(0, (-26, 3.2, -4), (-13, 3.2, -20), 52, -2)   # where they are", 's.shot(grow + 0.55, (-23, 3.0, -7), (-14, 3.6, -20), 46, 1, "ease-in-out")', "s.cut(hit - 1.40, (7.5, 1.8, -8), (0, 3.2, -20), 50, -3)   # where they will be"] if kind == "teleport" else
+          ["s.shot(0, (-10, 3.6, -3), (0, 3.4, -20), 50, -2)", 's.shot(grow - 0.06, (-7.5, 3.2, -6.5), (0, 3.6, -20), 46, 0, "ease-in-out")', "s.cut(grow - 0.04, (7.0, 1.7, -6.5), (-2.4, 3.3, -18), 52, 4)   # they see the light begin" if kind == "prize" else f"s.cut(grow - 0.04, (5.4, 1.6, -9.5), (0, {high - 0.8:.1f}, -20), 50, 4)   # low before them"])
+    L += ['s.shot(hit - 0.02, (5.0, 1.8, -8.0), (-2.6, 3.4, -18), 44, -1, "ease-in")' if kind == "prize" else f's.shot(hit - 0.02, (3.2, 1.8, -11.5), (0, {high - 0.6:.1f}, -20), 42, -1, "ease-in")', *(["s.cut(hit, (9, 1.6, -4), (0, 6, -20), 62, 3)   # one step back: the light is higher than they are", 's.shot(show - 0.12, (7.6, 2.0, -5.5), (0, 5, -20), 56, 0, "ease-out")'] if kind == "heal" else
+            ["s.cut(hit, (14, 2.0, 8), (0, 12, -22), 70, 4)   # the biggest picture of all: everybody small beside it", 's.shot(show - 0.12, (12, 2.3, 5), (0, 9.5, -21), 64, 1, "ease-out")']),
+          f"s.cut(show - 0.10, (-6.0, 2.0, {-4.5 if words else -7.0}), (0, {high + (2.4 if words else 0):.1f}, -20.5), {58 if words else 48}, -3)   # face to face", f's.shot(8.35, (-3.0, 2.6, {-2.0 if words else -8.0}), (0, {high + (1.6 if words else -0.4):.1f}, -20.5), {56 if words else 46}, 0, "ease-in-out")', "s.save()", ""]
+    return "\n".join(L)
+
+
 def starter(id: str, title: str, ask: str) -> str:
     """A first scene out of somebody's words: all five beats, their element, the things they named, a camera. It is meant to be changed, but it is not a toy."""
     q = heard(ask)
@@ -337,6 +450,12 @@ def starter(id: str, title: str, ask: str) -> str:
     plain = spoken(ask).lower()
     if re.search(KEEPER, plain) and not q["fight"] and (re.search(AWAKE, plain) or re.search(THEFT, plain) and any(re.search(rf"\b(?:{w})\b", plain) for _, w in TREASURE)):
         return _keeper(id, title, ask, e1 if q["elements"] else "fire", next(iter(called(ask)), "street"))
+    if re.search(OPENING, plain) and any(re.search(rf"\b(?:{w})\b", plain) for _, w in HOLDER) and not q["fight"] and not re.search(HARM, plain):
+        return _reveal(id, title, ask, e1 if q["elements"] else None)
+    if not q["fight"] and not re.search(HARM, plain) and not re.search(r"\b(?:he|she|they|him|her|them|guys?|people) (?:gets?|got|is|are)? ?(?:hit|crushed|thrown)|\bat (?:him|her|them|someone|somebody|an?)\b", plain):
+        for kind, words, color, written in GIFTS:
+            if re.search(rf"\b(?:{words})\b", plain):
+                return _gift(id, title, ask, kind, color, written, e1 if q["elements"] and q["elements"][0]["name"] not in ("light",) else None)
     pal = elements.ELEMENTS[e1]["palette"]
     pal = f'"{pal}"' if isinstance(pal, str) else repr(tuple(pal))
     L = [f'"""{title}. Run `flame make {id}`, then `flame look {id}` and `flame watch {id}`."""', "from flame.kit import Scene", "",

@@ -36,6 +36,7 @@ from .abyss import Abyss
 from .dragon import Beasts
 from .blocks import Blocks
 from .heist import Heist
+from .reveal import Reveal
 from .assets import RECIPES
 from .feats import Feats
 from .jaws import Jaws
@@ -317,7 +318,7 @@ _round = lambda v, n=3: [round(float(x), n) for x in v]
 SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, Endings, Volumes, Vehicles):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Theirs, Blocks, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -632,7 +633,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
         p = self.root / "art" / f"{name}.glb"
         p.parent.mkdir(parents=True, exist_ok=True)
         write_glb(m["parts"], p, m["sockets"])
-        return self.asset("supplied-mesh", source=f"art/{name}.glb", origin="Sculpted by this effect's scene script", license="Same as this project")
+        a = self.asset("supplied-mesh", source=f"art/{name}.glb", origin="Sculpted by this effect's scene script", license="Same as this project")
+        self.__dict__.setdefault("_models", {})[a] = model
+        return a
 
     glow_art = property(lambda s: s.asset("radial-glow", 128))
     streak_art = property(lambda s: s.asset("tapered-streak", 128))
@@ -1122,6 +1125,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
     def move(self, what: str, at, keys, turn=None, face=False, hover=None, **k) -> str:
         """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]. Offsets count from where it was PUT (its place in `s.point` or `s.victim`), not from the scene's middle; `turn` comes on top of how it was turned. `s.place(who, t)` tells where it is. Victims keep floating while they move."""
         ks = [[q[0], _round(q[1]), *q[2:]] for q in keys]
+        last = max([ks[-1][0], *(q[0] for q in turn or () if isinstance(q, (list, tuple)))])
+        if len(ks) == 1 or last > ks[-1][0]:  # it stays where it is while it turns on, or for a moment
+            ks.append([max(last, ks[-1][0] + 0.1), ks[-1][1]])
         f = getattr(self, "_floats", {}).get(what)
         if hover is None and f and f[0]:
             a, i = f
@@ -2294,12 +2300,12 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
             far = math.sqrt(sum(x * x for x in d))
             self.add("debris", t + 0.05, None, where, "seal-lens", count=max(6, count // 2), sizeRange=[size * 0.05, size * 0.15], originRadius=size * 0.3, speed=[far * 0.5, far * 1.3], spreadDegrees=20, direction=_round(np_unit((d[0], d[1] + far * 0.15, d[2]))), gravity=far * 0.3, drag=0.1, spin=[120, 500], staggerSeconds=0.2, lifetimeSeconds=[1.4, 2.2], edgeGlow=[[0, 6 * power], [1.0, 2 * power]], importance=7, low=False, **common)
 
-    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken") -> None:
+    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken", bare=False) -> None:
         """Break any mesh into pieces that fit together: a clock, a mask, a statue, a gate, a shield. `what` is a sculpted `Model`, or what
         `s.sculpt` or `s.asset` gave you; `where`, `turn` and `scale` are those of the whole thing, so nothing jumps when it breaks.
         Let your own whole one end exactly at `at`, or give `since`: then this stands whole from that time on, and cracks shine just before.
         Heavy pieces tip away, small ones spray. `toward` throws them at a place too, for example your camera. Parts named glow-* keep
-        glowing in `glow` (a colour)."""
+        glowing in `glow` (a colour). `bare` = only the pieces, without flash, sparks and shake."""
         import numpy as np
         t = self.time(at)
         if hasattr(what, "finish"):
@@ -2323,6 +2329,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
         self.add("fracture", t0, None, where, name, asset=a, rotation=_round(turn), scale=scale, material=material, skin=skin, color=color, seamColor=gl, seamGlow=[[0, 1.6], [max(0.02, hold), 1.6 if hold < 0.1 else 3.4, "ease-out"], [hold + 0.35, 1.8], [hold + L, 0.4]],
                  holdSeconds=round(hold, 4), crackSeconds=0, secondaryDelaySeconds=0.03, staggerSeconds=0.10, separate=round(size * 0.22 * power, 3), speed=[round(lo, 3), round(hi, 3)], outward=1, crackDirection=_round(push), spin=[40, 420], gravity=round(gravity if gravity is not None else size * 0.9, 3),
                  drag=0.35, lifetimeSeconds=[round(L * 0.6, 3), round(L, 3)], fadeFraction=0.3, edgeColor=gl, edgeGlow=[[0, 0], [max(0.02, hold - 0.18), 0.0, "ease-in"], [hold + 0.02, 2.4], [hold + L, 0.3]], edgeWidth=round(size * 0.006, 4), importance=9)
+        if bare:
+            return
         self.sparks(t, where, int(90 * power), (min(150, size * 0.6), min(450, size * 2.2)), (0.3, 0.9), size * 0.012)
         self.rays(t, where, 26, size * 0.5, (min(200, size * 2), min(480, size * 5)))
         self.glow(t - 0.02, 0.5, where, size * 1.8, gl, 1.6 * power, 0.9, [[0, [size * 0.4] * 2, "expo-out"], [0.08, [size * 2.0] * 2], [0.5, [size * 2.4] * 2]])

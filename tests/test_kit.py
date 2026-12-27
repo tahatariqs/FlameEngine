@@ -52,10 +52,13 @@ def thief(s):
     return s.treasure("egg", AT)
 
 
-STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py
+STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py
     "dragon": lambda s: s.dragon("dragon", (0, 0, -30)).wake(0.4), "treasure": lambda s: s.treasure("chest", AT), "steals": lambda s: s.steals("thief", thief(s), 1.0), "carries": lambda s: s.carries("thief", thief(s), 0.5, (4, 0, -2)),
     "caught": lambda s: s.caught("thief", thief(s), 0.4, (0, 20, -30)), "flees": lambda s: (thief(s), s.flees("thief", 0.4, (8, 0, 9))), "burnt": lambda s: (thief(s), s.burnt("thief", 0.4, 2.0)), "their_map": lambda s: s.their_map(),
     "cubes": lambda s: s.cubes(1, AT, over=0.3), "hoop": lambda s: s.hoop(1, AT, 20),
+    "rattles": lambda s: s.rattles(s.treasure("egg", AT), [0.3, 0.7]), "hatches": lambda s: s.hatches(s.treasure("egg", AT), 1.0, 0.3), "shell_cap": lambda s: s.shell_cap(s.dragon("pet", AT, baby=True, at=0.8), s.treasure("egg", AT), 0.8, 1.6),
+    "opens": lambda s: s.opens(s.treasure("chest", AT), 1.0), "rises": lambda s: s.rises(s.treasure("crown", AT), 0.5), "pillar": lambda s: s.pillar(1, 1, AT), "halo": lambda s: s.halo(0.5, 1.5, UP), "confetti": lambda s: s.confetti(0.5, UP),
+    "letters": lambda s: s.letters(0.3, 1.8, UP, "Rank 5!"), "crowd": lambda s: s.crowd(AT), "leans_in": lambda s: s.leans_in(s.crowd(AT), 0.5), "gasp": lambda s: s.gasp(s.crowd(AT), 1), "cheers": lambda s: s.cheers(s.crowd(AT), 0.8, 1.4),
 }
 
 
@@ -64,6 +67,19 @@ def scene(root):
     s.mark("hit", 1.0)
     s.shot(0, (0, 5, 14), (0, 5, -14), 60)
     return s
+
+
+def test_no_part_of_the_kit_takes_a_name_of_another():
+    """The kit is many classes in one: the same name twice, also a private one, and one of them silently stops working."""
+    seen = {}
+    for c in kit.Scene.__mro__[1:-1]:
+        for n in vars(c):
+            if not n.startswith("__"):
+                assert n not in seen, f"{n} is in {seen[n]} and in {c.__name__}"
+                seen[n] = c.__name__
+    from flame.heist import Heist
+    from flame.reveal import Reveal
+    assert not [n for c in (Heist, Reveal) for n, f in vars(c).items() if not n.startswith("_") and (n not in STORY or not (f.__doc__ or "").strip())]
 
 
 def test_every_block_is_tried_and_explained():

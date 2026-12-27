@@ -133,6 +133,19 @@ def model(rows, middle):
     return m
 
 
+def _open(rows, flat, need=11.0) -> np.ndarray:
+    """The free spot nearest to the middle of their map, on its ground: somebody who stands there stands in nothing."""
+    ground = max((q[6][1] + q[3][1] / 2 for q in rows if flat(q)), default=0.0)
+    solid = [(np.array(q[6])[[0, 2]], (np.abs(np.array(q[7]).reshape(3, 3)) @ (np.array(q[3]) / 2))[[0, 2]]) for q in rows if not flat(q) and q[6][1] + q[3][1] / 2 > ground + 0.5]
+    if not solid:
+        return np.array([0.0, ground, 0.0])
+    P, H = (np.array(v) for v in zip(*solid))
+    spots = sorted(((x, z) for x in range(-120, 121, 6) for z in range(-120, 121, 6)), key=lambda p: p[0] ** 2 + p[1] ** 2)
+    room = lambda p: float(np.hypot(*np.maximum(np.abs(P - p) - H, 0).T).min())
+    x, z = next((p for p in spots if room(p) >= need), None) or max(spots, key=room)
+    return np.array([float(x), ground, float(z)])
+
+
 class Theirs:
     """Mixed into `flame.kit.Scene`."""
 
@@ -157,20 +170,26 @@ class Theirs:
         self.props.append({"asset": a, "scale": size, "binding": id, "rotation": [0, turn, 0], "material": self._material(rows)})
         return id
 
-    def their_map(self, around: str | None = None, at=(0, 0, 0), within=130, without=(), turn=0.0, clear=0.0) -> None:
-        """THEIR MAP round the scene, for the preview: everything that stands within `within` studs of their model `around` (else of the middle of the map), placed so that this model would stand at `at`. The model itself is
+    def their_map(self, around: str | None = None, at=None, within=130, without=(), turn=0.0, clear=0.0) -> None:
+        """THEIR MAP round the scene, for the preview: everything that stands within `within` studs of their model `around` (else round the free spot nearest to the middle of the map, for somebody who stands at (0, 0, -20)), placed so that this model would stand at `at`. The model itself is
         left out, bring it with `s.theirs`; so is what `without` names. `around` may also be the place `s.theirs` or `s.treasure` gave. `clear` = studs round it that stay empty, for a beast that needs the room. Without a known map it does nothing. The great floor under everything is `world="game"`."""
         rows = load(self.root)
         if not rows:  # no map is known: there is nothing to show
             return
         around = self.__dict__.get("_whose", {}).get(around, around)
+        if around and around in {b["id"] for b in self.bindings} and not any(same(q[0], around) or same(q[1], around) for q in rows):
+            around = None  # a thing Flame made: the middle of their map will do
         lo, hi = reach(find(self.root, around)) if around else (np.zeros(3), np.zeros(3))
         mid = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+        flat = lambda q: q[3][1] < 6 and min(q[3][0], q[3][2]) > 180  # the baseplate
+        if not around:
+            mid = _open(rows, flat)
+        at = at if at is not None else (0, 0, 0) if around else (0, 0, -20)  # the middle of a first scene
+
         def far(q):
             half = np.abs(np.array(q[7]).reshape(3, 3)) @ (np.array(q[3]) / 2)
             gap = np.maximum(np.abs(np.array(q[6]) - mid) - half, 0)
             return float(np.hypot(gap[0], gap[2]))
-        flat = lambda q: q[3][1] < 6 and min(q[3][0], q[3][2]) > 180  # the baseplate
         got = sorted(((far(q), i) for i, q in enumerate(rows) if not flat(q) and not (around and (same(q[0], around) or same(q[1], around))) and not any(same(q[0], w) or same(q[1], w) for w in without)))
         rows = [rows[i] for d, i in got[:SHOWN] if clear <= d < within]
         if rows:
