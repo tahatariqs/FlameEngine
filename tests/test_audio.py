@@ -659,6 +659,38 @@ def test_every_block_takes_every_material_mood_and_creature(block):
             assert audition.build(f"{block}({first}=0, {q}='{o}'{more})", "none", 1.0)["layers"]
 
 
+def test_a_block_with_all_its_options_together_still_names_every_layer_once():
+    """A magic sword that hits somebody once stopped with an error: two of its parts had the same name."""
+    import inspect
+    import itertools
+    seen = 0
+    for block, (group, _, _) in BLOCKS.items():
+        if group in ("mix", "recordings") or block == "fight":
+            continue
+        ps = inspect.signature(getattr(Sound, block)).parameters
+        first = next(k for k in ps if k != "self")
+        need = {k: 3.0 for k in ps if k not in ("self", first) and ps[k].default is ps[k].empty and ps[k].kind is ps[k].POSITIONAL_OR_KEYWORD}
+        ways = {"mood": (None, *MOODS), "into": (None, "flesh", "cloth", "steel", "stone", "wood", "glass"), "hang": (0, 0.8), "cuts": (1, 3)} | {k: (True, False) for k in ps if isinstance(ps[k].default, bool)}
+        ways = {k: v for k, v in ways.items() if k in ps}
+        if len(ways) < 2:
+            continue
+        for combo in itertools.product(*ways.values()):
+            s = Sound("x", 12, space="none")
+            getattr(s, block)(1.0, **need, **dict(zip(ways, combo)))
+            names = [l["name"] for l in s.d["layers"]]
+            assert len(names) == len(set(names)), (block, dict(zip(ways, combo)))
+            seen += 1
+    assert seen > 100
+
+
+@pytest.mark.parametrize("into, mood", [("flesh", "holy"), ("steel", "fire"), ("stone", None), ("somebody", "holy"), ("enemy", None), ("shield", "dark")])
+def test_a_sword_can_hit_somebody(into, mood, tmp_path):
+    s = Sound("x", 2, space="none")
+    s.slash(0.3, mood=mood, into=into)
+    assert not [str(q) for q in recipe.problems(s.d) if q.severity == "error"]
+    assert np.abs(mix(s, tmp_path)["mix"]).max() > 0.1
+
+
 def test_a_block_can_be_told_when_to_be_over(tmp_path):
     dry = Sound("y", 6, space="none", loudness=-14)
     dry.explosion(1.0, size=8, end=2.0)

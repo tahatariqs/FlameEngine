@@ -94,6 +94,7 @@ def _thin(points: list) -> list:
 
 BLOCKS: dict[str, tuple] = {}
 KNOWN = {"material": (*MATERIALS, "space"), "mood": tuple(MOODS), "who": ("dragon", "wyrm", "lion", "bear", "demon", "bird", "void", "man", "woman", "kid", "elder", "giant", "monster", "people", "crowd")}
+SAID = {q: q for q in KNOWN} | {"into": "material"}  # which option understands which kind of everyday word
 
 
 NEAREST = {  # not every sound knows every material or creature: this is what comes closest
@@ -120,8 +121,8 @@ def block(group: str, about: str):
                 if q not in known and not any(p.kind is p.VAR_KEYWORD for p in inspect.signature(fn).parameters.values()):
                     near = difflib.get_close_matches(q, known, 1)
                     self._stop(f"s.{fn.__name__} has no option '{q}'.", (f"Did you mean {near[0]}? " if near else "") + "It has: " + ", ".join(known))
-            a = [mean(known[i], v, KNOWN.get(known[i])) if i < len(known) and known[i] in KNOWN else v for i, v in enumerate(a)]
-            k = {q: mean(q, v, KNOWN[q]) if q in KNOWN else v for q, v in k.items()}
+            a = [mean(SAID[known[i]], v, KNOWN[SAID[known[i]]]) if i < len(known) and known[i] in SAID else v for i, v in enumerate(a)]
+            k = {q: mean(SAID[q], v, KNOWN[SAID[q]]) if q in SAID else v for q, v in k.items()}
             given = dict(zip(known, a)) | k
             curves = {q: given[q] for q in ("gain", "pan") if isinstance(given.get(q), (list, tuple))}
             moving = [q for q, v in given.items() if q not in curves and isinstance(v, (list, tuple)) and v and isinstance(v[0], (list, tuple))]
@@ -629,7 +630,7 @@ class Sound:
                     self._real(add, BREAKS.get(into, into), 0, 1.0, -7, f"real {into}", "real-cut", size=0.8 * z, count=3)
                     add("sparks", "rubble", 0.02, 0.5, -17, "chips flying", "destruction", material=into, size=0.2, hard=0.9)
             if mood:
-                add("cut", "crack", 0, 0.22, -12, "the air gives", size=0.35 * z, bright=0.95)
+                add("split" if into else "cut", "crack", 0, 0.22, -12, "the air gives", size=0.35 * z, bright=0.95)
                 add("tear", "tear", 0, 0.42 + 0.05 * z, -11, "the air ripping open", "abilities", material="space", size=z, speed=2.4)
                 add("magic", "release", 0.01, 0.9 + 0.1 * z, -9, "light in the wound", "abilities", mood=mood, size=z)
             if hang:
