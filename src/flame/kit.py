@@ -1463,8 +1463,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
         self.add("burst", at, None, _up(where, size * 0.16), "dust", asset=a, count=count, lifetimeSeconds=[seconds * 0.7, seconds], speed=list(speed), spreadDegrees=[180, 8], drag=2.6, acceleration=[0, 1.2, 0], size=[[0, size * 0.25], [0.25, size * 0.8], [1, size * 1.25]], rotationDegrees=[-180, 180], rotationSpeed=[-25, 25], opacity=[[0, 0], [0.08, opacity], [0.5, opacity * 0.6], [1, 0]],
                  color="#FFFFFF", lightEmission=0.15, lightInfluence=0.35, brightness=1.0, emitter={"shape": "Cylinder", "size": [size * 0.8, 1, size * 0.8], "surface": True})
 
-    def crater(self, at, where, size=20, seconds=3.0, height=9, count=14, palette=None, hot=True, arc=360) -> None:
-        """The floor breaks: tall stone teeth punch up in a ring, leaning outward, cracks burn between them, chunks fly."""
+    def crater(self, at, where, size=20, seconds=3.0, height=None, count=14, palette=None, hot=True, arc=360) -> None:
+        """The floor breaks: tall stone teeth punch up in a ring as wide as `size`, leaning outward, cracks burn between them, chunks fly. `height` of the teeth: 9 studs, in a small crater less than half its width."""
+        height = min(9, size * 0.42) if height is None else height
         p, T, t0 = self.palette(palette or self.pal), seconds, self.time(at)
         w = self._where(where)
         base = w.get("offset", [0, 0, 0])
@@ -1481,7 +1482,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
                      size=[[0, [h * 0.8, 0.05, h * 0.8], "expo-out"], [0.10, [h * 1.05, h * 1.22, h * 1.05]], [0.20, [h, h * 0.94, h]], [0.30, [h, h, h]], [L - back, [h, h, h], "ease-in"], [L, [h * 0.8, 0.05, h * 0.8]]], importance=6, low=False if i % 2 else None,
                      **({"edgeGlow": [[0, 5], [0.5, 2.2], [L * 0.8, 0.5], [L, 0]], "edgeColor": p.main, "edgeWidth": 0.05} if hot else {}))
         if hot:
-            self.add("card", t0, T, _up(where, 0.07), "crater-cracks", asset=self.paint("veins", 1024, p, seed=17, arms=11, thick=1.6), size=[[0, [size * 0.3] * 2, "expo-out"], [0.16, [size * 2.1] * 2], [T, [size * 2.2] * 2]], opacity=[[0, 1], [T * 0.5, 0.85], [T, 0]], brightness=[[0, 3.2], [0.4, 2.0], [T, 0.4]], importance=7)
+            far = 2.1 if size >= 18 else 1.4  # how far its cracks run past it
+            self.add("card", t0, T, _up(where, 0.07), "crater-cracks", asset=self.paint("veins", 1024, p, seed=17, arms=11, thick=1.6), size=[[0, [size * 0.3] * 2, "expo-out"], [0.16, [size * far] * 2], [T, [size * far * 1.05] * 2]], opacity=[[0, 1], [T * 0.5, 0.85], [T, 0]], brightness=[[0, 3.2], [0.4, 2.0], [T, 0.4]], importance=7)
 
     # ==== blows in a fight ============================================================================================
     def _facing(self, normal, up=(0, 1, 0)) -> list:
@@ -1918,7 +1920,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
                 for w, (z, a, n_) in enumerate(((-6, 0.25, 1.6), (10, 0.35, 2.0), (26, 0.45, 2.4))):
                     self.shed(b + a, n_, (nm, (0, -2 * K, z * K / 2.4)), 90, 0.34 * K)
             else:
-                self.crater(b, (root[0], 0, root[2]), 6.5 * K)
+                self.crater(b, (root[0], 0, root[2]), 6.5 * K, height=9)
                 self.debris(b, (root[0], 0, root[2]), 30, speed=(20 * K, 44 * K))
             self.shake(b, 1.0, 0.7)
         if body:

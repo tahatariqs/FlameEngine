@@ -38,8 +38,7 @@ def _burst(s, m, c):
     p, w, at = m["power"], np_unit(m["way"]), m["at"]
     n = s._names.get("hit-air", 0)
     s._name("hit-air")
-    from .elements import ELEMENTS
-    e = s.palette(ELEMENTS[m["element"]]["palette"] if m.get("element") in ELEMENTS else "ember")  # out of what this fighter is made of
+    e = s.palette(c.get("burst") or "ember")  # out of what this fighter is made of, in their own colour of it
     art = s.fluid("burst", [mix(e.dark, "#000000", 0.5), mix(e.dark, "#000000", 0.15), mix(e.dark, e.main, 0.5), e.main, mix(e.main, e.hot, 0.5), mix(e.hot, "#FFFFFF", 0.4)], 1024, 4, 0.5, seed=5 + n % 3, look="fire")
     T, z = 0.17 + 0.05 * p, 3.0 + 2.0 * p
     out = tuple(a + b * (1.6 + 0.8 * p) for a, b in zip(at, w))
@@ -548,15 +547,16 @@ def chosen(moments: list[dict], swings: int = 9) -> list[dict]:
 
 
 def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: dict | None = None, swings: int = 9, elements: dict | None = None) -> list[dict]:
-    """Puts an effect on every moment that deserves one and gives back which ones got it. `colors` changes "dust", "trail", "hit" or "sparks";
+    """Puts an effect on every moment that deserves one and gives back which ones got it. `colors` changes "dust", "trail", "hit" (also the hue of their elements) or "sparks";
     `styles` = {kind: function(scene, moment, colors)} makes a kind your own, {kind: None} leaves it out. `elements` = {who: "fire"} lets the
     blows of that fighter answer in an element (see flame.elements)."""
     from . import elements as E
-    power = {who: E.Element(s, *([e] if isinstance(e, str) else e)) for who, e in (elements or {}).items() if e}
+    hue = (colors or {}).get("fire") or (colors or {}).get("hit")  # their own colour of a hit reaches the element too, unless the element brings one: ("lightning", "crimson")
+    power = {who: E.Element(s, *([e, *([hue] if hue else [])] if isinstance(e, str) else e)) for who, e in (elements or {}).items() if e}
     moments = [{**m, "element": power[m["who"]].name} if m.get("who") in power else m for m in moments]
     cuts = [m["t"] for m in moments if m["kind"] == "sever"]  # the blow that decides leaves both to be seen
     moments = [{**m, "thin": True} if m["kind"] == "swing" and any(m["t"] - 0.05 < t < m["until"] + 0.1 for t in cuts) else m for m in moments]
-    c, how, got = {**QUIET, **(colors or {})}, {**BLOCKS, **(styles or {})}, []
+    c, how, got = {**QUIET, "burst": hue, **(colors or {})}, {**BLOCKS, **(styles or {})}, []
     names, dust, threads = set(s.marks), [], [m for m in moments if m["kind"] == "thread" and m["t"] < s.seconds - 0.05]
     if threads and how.get("thread", _threads):
         how.get("thread", _threads)(s, threads, c)
@@ -588,7 +588,7 @@ def answer(s: Scene, moments: list[dict], colors: dict | None = None, styles: di
         if e and m["kind"] not in (styles or {}) and _powered(s, e, m, c):
             pass
         elif m.get("burning") or not e or m["kind"] in (styles or {}) or not E.answer(e, m):
-            f(s, m, {**c, "fire": e.pal} if e and e.name != "fire" else c)
+            f(s, m, {**c, "burst": e.pal, **({"fire": e.pal} if e.name != "fire" else {})} if e else c)
         if m.get("blood") and m["kind"] != "split":
             _bleed(s, m, c)
         for l in s.layers[n:]:
