@@ -387,7 +387,8 @@ def _solve(shot, i: int, start, before, after, tries: int = 9, beside=(), W=None
     I, K, S = _pairs(who, what)
     hold = _anchors(shot, bodies, i)
     stiff = np.tile(STIFF, N)
-    ties = [(np.concatenate([x.get(b.act.who.id, np.zeros(NP)) for b in bodies]), 0.45) for x in (before, after) if x is not None]
+    # what a body does to stay out of another is the same in two drawings that are close to each other, the more so the slower the film runs there
+    ties = [(np.concatenate([x.get(b.act.who.id, np.zeros(NP)) for b in bodies]), 0.45 * min(1.7, max(1.0, 0.042 / max(1e-3, abs(shot.ts[k] - t))))) for x, k in ((before, i - 1), (after, i + 1)) if x is not None and 0 <= k < len(shot.ts)]
 
     def boxes(Q):
         X = [b.bend(Q[:, n * NP:(n + 1) * NP]) for n, b in enumerate(bodies)]

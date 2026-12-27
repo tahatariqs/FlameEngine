@@ -22,7 +22,7 @@ return function(o)
 		local root = h.game:GetService("ReplicatedStorage").Flame
 		return h, F, h.require(root.Motion.Rig)
 	end
-	local h, F, Rig = fresh()
+	local h, F, Rig = fresh({ editable = true })
 	local function planOf(id, tier)
 		return h.require(h.effects[id][tier or "high"])
 	end

@@ -38,16 +38,16 @@ Stone hit so hard that the floor gives.
 - `impact/debris` at hit+0.05, -9.0 dB, rubble: pieces thrown up, landing and settling
 - `impact/dust` at hit+0.12, -19.0 dB, rumble: the ground still shaking
 - `crumble/cracks` at hit+0.15, moving level, fracture: what is still up there splitting
-- `crumble/rocks` at hit+0.18, -12.0 dB, rubble: rocks landing one by one, each with its own bounces
+- `crumble/rocks` at hit+0.18, moving level, rubble: rocks landing one by one, each with its own bounces
 - `crumble/falling` at hit+0.2, moving level, rubble: chips between them
 - `crumble/slide` at hit+0.15, moving level, scrape: the mass of it sliding
-- `crumble/real` at hit+0.2, -16.0 dB, real: a real stone, dropped again and again, among them
+- `crumble/real` at hit+0.2, moving level, real: a real stone, dropped again and again, among them
 - `crumble/real-rubble` at hit+0.2, -21.0 dB, real: real rubble, crushed
 - `crumble/ground` at hit+0.15, moving level, rumble: the ground moving
 
 ## Measured
 
-2.8 s. -18.5 LUFS, moves by 14.4 dB. Balance in dB: sub -2.8, bass -8.4, low mids -8.4, mids -10.7, presence -11.4, air -15.8.
-A listening machine takes it for Gunshot, gunfire (0.83), Explosion (0.78), Fireworks (0.73), Crackle (0.69). That says what it resembles, not how good it is.
+2.8 s. -17.4 LUFS, moves by 17.3 dB. Balance in dB: sub -2.7, bass -8.4, low mids -8.4, mids -11.1, presence -11.5, air -16.
+A listening machine takes it for Gunshot, gunfire (0.83), Explosion (0.78), Fusillade (0.67), Crackle (0.60). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

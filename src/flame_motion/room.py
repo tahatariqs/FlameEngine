@@ -468,12 +468,21 @@ def boards(script: Path, out: Path, want: list[tuple], w: int = 480, h: int = 27
     return made
 
 
+def _free() -> float:
+    """Gigabytes of memory nobody uses; a picture maker with smoke and fire in it takes two to three."""
+    try:
+        return next(int(x.split()[1]) for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable")) / 2**20
+    except (OSError, StopIteration, ValueError):
+        return 64.0
+
+
 def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: int = 24, fx: bool = True, say=lambda text: None, draft: bool = False) -> Path:
     """The whole fight, or some of its shots, as one film without sound. `fx` = with the shaking camera and the effects of Flame FX, where that is installed: always
     look at the movement without them first. Next to the film goes moments.json: what happens when, for the sound. Shots that did not change since the last
     film of the same kind are taken over from it. `draft` = rough edges, for a quick look."""
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor, wait
+    from concurrent.futures.process import BrokenProcessPool
 
     from flame.project import Project
 
@@ -482,7 +491,7 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
         raise FlameError("ffmpeg is needed to make a film.", "missing-tool", fix="flame setup, or make pictures only: flame motion make ID --no-film")
     f = fight.load(Path(script))
     ks = sorted(only if only is not None else range(len(f.shots)), key=lambda k: -f.shots[k].length)
-    cores = max(1, min(8, os.cpu_count() or 2))
+    cores = max(1, min(8, os.cpu_count() or 2, int(_free() / 3.0)))
     try:
         keep = Project.find(Path(script).parent).state / "tmp" / "fight"
     except FlameError:
@@ -495,23 +504,31 @@ def film(script: Path, out: Path, only=None, w: int = 1280, h: int = 720, fps: i
     began, last = time.time(), 0.0
     say(f"Filming {whole} pictures in {len(ks)} shots at {w}x{h}. Shots that did not change since the last film are not drawn again.")
     try:
-        with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
-            kept.ready(pool, script, f, ks)
-            jobs = [pool.submit(_shots, str(script), [k], str(work), str(notes), w, h, fps, fx, makers, draft) for k in ks]
-            left = set(jobs)
-            while left:
-                over, left = wait(left, timeout=5, return_when="FIRST_EXCEPTION")
-                if any(j.exception() for j in over):
-                    for j in left:
-                        j.cancel()
-                    break
-                if left and time.time() - last > 20:
-                    now, last = _told(notes), time.time()
-                    new, old = sum(q[1] for q in now.values() if q[3]), sum(q[1] for q in now.values() if not q[3])
-                    if new + old:
-                        pace = (time.time() - began) / max(1, new)
-                        say(f"  {new + old} of {whole} pictures" + (f", {old} of them as before" if old else "") + (f", about {max(1, round((whole - new - old) * pace / 60))} min to go at most" if new > 8 else ""))
-            seen = sorted((m for j in jobs for m in j.result()), key=lambda m: m["t"])
+        while True:
+            try:
+                with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn"), max_tasks_per_child=5) as pool:
+                    kept.ready(pool, script, f, ks)
+                    jobs = [pool.submit(_shots, str(script), [k], str(work), str(notes), w, h, fps, fx, makers, draft) for k in ks]
+                    left = set(jobs)
+                    while left:
+                        over, left = wait(left, timeout=5, return_when="FIRST_EXCEPTION")
+                        if any(j.exception() for j in over):
+                            for j in left:
+                                j.cancel()
+                            break
+                        if left and time.time() - last > 20:
+                            now, last = _told(notes), time.time()
+                            new, old = sum(q[1] for q in now.values() if q[3]), sum(q[1] for q in now.values() if not q[3])
+                            if new + old:
+                                pace = (time.time() - began) / max(1, new)
+                                say(f"  {new + old} of {whole} pictures" + (f", {old} of them as before" if old else "") + (f", about {max(1, round((whole - new - old) * pace / 60))} min to go at most" if new > 8 else ""))
+                    seen = sorted((m for j in jobs for m in j.result()), key=lambda m: m["t"])
+                break
+            except BrokenProcessPool:  # the computer ran out of memory; what is drawn already stays
+                if cores == 1:
+                    raise FlameError("The computer has not enough memory for this film.", "memory", fix="Close other programs, or make a small one first: --draft.") from None
+                cores = max(1, cores // 2)
+                say(f"  not enough memory, going on with {cores} at a time")
         out.with_name(out.stem + ".moments.json").write_text(json.dumps({"fight": f.id, "place": f.where, "seconds": round(f.seconds, 4), "cuts": [round(s.start, 4) for s in f.shots], "moments": seen}, indent=0) + "\n", "utf-8")
         now = _told(notes)
         (notes / "all.txt").write_text("".join(f"file '{(work / now[k][0]).as_posix()}'\n" for k in sorted(ks)))

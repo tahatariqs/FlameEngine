@@ -135,6 +135,8 @@ def _every(seconds, step):
 
 
 def _strain(s, m, c):
+    if m.get("against"):  # two powers, each in its own colour
+        return s.standoff(m["t"], m["until"] - m["t"], m["at"], m["push"], c["fire"], m["against"], min(1.6, m["power"]), m.get("path"))
     if m.get("with") == "blade":  # steel that grinds on steel spits all the time, right where the two lie on each other
         t, i = m["t"] + 0.3, 0
         end, k = m["until"], min(1.6, m["power"])
@@ -192,7 +194,7 @@ def _few(path, most):
 
 
 def _blast(s, m, c):
-    s.explosion(m["t"], m["at"], 11 * m["power"], 1.0, c["fire"], c["smoke"], floor=m.get("floor", 0.0))
+    s.explosion(m["t"], m["at"], 11 * m["power"], 1.0, c["fire"], c["smoke"], floor=m.get("floor", 0.0), behind=m.get("behind", 0.0))
 
 
 def _stroke(s, m, c):
@@ -577,7 +579,7 @@ AFTER = 2.4  # seconds in which the rest is over
 def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prompt: str = "", tail: float = 0.6, view=None, **k) -> Scene:
     """The effects of a film with cuts as one scene: `shots` = [(start, end, moments with seconds from the start of the film), ...]. What a blow has thrown up goes on
     after a cut until it is over, and what it has broken or spilled lies there to the end. Only what belongs to a picture itself (threads, a burning blade, an impact frame)
-    ends with it. A fourth value True says that the next shot is another time or place: then nothing goes on in it."""
+    ends with it, and a moment with `clears`, whose smoke would hide everybody in the next picture. A fourth value True says that the next shot is another time or place: then nothing goes on in it."""
     total = shots[-1][1]
     s = Scene(id, seconds=total, world="void", caster=None, root=root, palette="#E8E2D8", title=title, prompt=prompt)
     s.view = view
@@ -585,8 +587,9 @@ def whole(id: str, shots: list[tuple], root=None, title: str | None = None, prom
         s.mark(f"shot-{i + 1}", a)
     for i, (_, b, moments, *more) in enumerate(shots):
         fresh = bool(more and more[0])
-        for kinds, end, cut in ((lambda q: q in OWN, b + tail, True), (lambda q: q in LASTS, total, False), (lambda q: q not in OWN and q not in LASTS, b + (tail if fresh else AFTER), fresh)):
-            some = [m for m in moments if kinds(m["kind"])]
+        own = lambda m: m["kind"] in OWN or m.get("clears", False)
+        for mine, end, cut in ((own, b + tail, True), (lambda m: not own(m) and m["kind"] in LASTS, total, False), (lambda m: not own(m) and m["kind"] not in LASTS, b + (tail if fresh else AFTER), fresh)):
+            some = [m for m in moments if mine(m)]
             if not some:
                 continue
             n, s.seconds = len(s.layers), min(total, end)

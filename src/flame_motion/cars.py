@@ -26,6 +26,7 @@ RUBBER, STEEL, DARK, GLASS = "#0F1012", "#C9CED6", "#23262D", "#1B2634"
 VIEWS = {  # name: (right, up, forward) of the camera seen from the car, what it looks at, field of view, how softly it comes after, whether it stays where it is
     "behind": ((0.0, 5.6, -21.0), (0.0, 2.6, 8.0), 62, 0.34, False), "low": ((5.4, 1.5, -15.0), (0.4, 2.2, 5.0), 66, 0.26, False), "side": ((-19.0, 3.2, 1.5), (0.0, 2.2, 1.5), 46, 0.22, False),
     "front": ((-6.0, 2.0, 19.0), (0.0, 2.3, 0.0), 50, 0.26, False), "wheel": ((-6.6, 1.3, 11.5), (-2.6, 1.6, 2.0), 52, 0.08, False), "high": ((-10.0, 24.0, -22.0), (0.0, 0.0, 8.0), 50, 0.45, False),
+    "smoke": ((-9.5, 1.4, -14.5), (-1.0, 2.2, -2.5), 58, 0.30, False),
     "corner": ((-15.0, 3.0, 15.0), (0.0, 2.0, 0.0), 48, 0.30, False), "passing": ((-13.0, 1.6, 6.0), (0.0, 2.2, 0.0), 50, 0.10, True), "round": ((0.0, 4.4, -20.0), (0.0, 2.2, 0.0), 50, 0.22, False)}
 
 
@@ -142,6 +143,7 @@ class Car:
         self.color, self.accent = color or c, accent or a
         self.place, self.yaw, self.speed, self.up, self.bent, self.rolled = (float(at[0]), float(at[1])), float(yaw), 0.0, 0.0, None, 0.0
         self.head, self.hangs = self.yaw, {}  # which way it rolls, and how its springs stood at the end of the last drive
+        self.seen = []  # the same way without a tail that whips round, for the camera
         self.shot, self.rows = None, []  # the shot it was driven in last, and its way there
 
     def parts(self) -> list:
@@ -259,12 +261,19 @@ def _soft(v: np.ndarray, seconds: float) -> np.ndarray:
     return np.convolve(np.pad(v, n, mode="edge"), w / w.sum(), "valid")
 
 
-def drive(self, car: Car, way: list, drift: float = 0.0, stop: bool = False, jump: tuple | None = None, crash: float | None = None, back: bool = False, bounce: float = 1.0, marks: bool = True) -> dict:
+def drive(self, car: Car, way: list, drift: float = 0.0, stop: bool = False, jump: tuple | None = None, crash: float | None = None, back: bool = False, bounce: float = 1.0, marks: bool = True, burnout: tuple | None = None,
+          donut: tuple | None = None) -> dict:
     """Sends a car of `f.car` through places at times: way = [(seconds, (right, forward)), ...]. It starts from a stand at its own place, or already rolling when the
     first place is another one or the last shot left it rolling. drift = 0..1 how far the tail steps out in the corners, stop=True ends with the brakes on, jump=(leaves, lands)
     in seconds flies over a ramp, crash=seconds is when something hard is in the way: it bends, bounces off and stays there. back=True drives backwards, bounce makes the
-    springs softer (up to 2) or harder. Gives back what happened: {"skids": [(from, until)], "fastest": studs a second, "leans": degrees}."""
+    springs softer (up to 2) or harder. burnout=(from, to) lets it stand on its brakes in that time while the rear wheels spin and smoke and the tail swings; donut=(from, to) or
+    (from, to, turns) whips the tail round the nose, minus turns the other way. Both leave the standing to this: the way goes on at `to`, or give way=[] and it stays. Gives back what happened: {"skids": [(from, until)], "fastest": studs a second, "leans": degrees}."""
     s, f = self, self.fight
+    hot = [(float(q[0]), float(q[1]), float(q[2]) if len(q) > 2 else 0.0 if q is burnout else max(1.0, round((q[1] - q[0]) / 1.35))) for q in (burnout, donut) if q]
+    for a, b, _ in hot:
+        if b - a < 0.4 or a < 0:
+            raise FlameError(f"Wheels that spin from {a:g} to {b:g} s make no smoke yet.", "bad-burnout", "burnout", "Give it 1.5 to 2.5 s: burnout=(0.2, 2.2). One round of a donut takes about 1.3 s: donut=(0.2, 2.9, 2).")
+    way, stop = _stands(car, list(way), sorted(hot), stop, car.speed > 3 and car.shot == len(f.shots) - 1)
     if len(way) < 2 or any(b[0] <= a[0] for a, b in zip(way, way[1:])):
         raise FlameError("A drive needs at least two places, one after the other in time.", "bad-way", "way", "way=[(0, (0, 0)), (1.5, (0, 70)), (2.6, (24, 104))]")
     way = [(float(t), (float(p[0]), float(p[1]))) for t, p in way]
@@ -300,6 +309,7 @@ def drive(self, car: Car, way: list, drift: float = 0.0, stop: bool = False, jum
     yaw = _soft(np.interp(far, road[:, 2], head), 0.16) + (180 if back else 0)
     yaw += 360 * round((car.head - yaw[0]) / 360) if here else 0
     fast = max(1.0, float(v.max()))
+    burn, tail, reach = _spun(t, hot, car.axle)
     along, turn = _soft(np.gradient(v, t), 0.10), _soft(np.gradient(np.radians(yaw), t), 0.08)
     side = v * turn * (-1 if back else 1)
     along = along * (-1 if back else 1)
@@ -325,8 +335,12 @@ def drive(self, car: Car, way: list, drift: float = 0.0, stop: bool = False, jum
     r = random.Random(f"{f.id}{car.id}{len(f.shots)}")
     kicks = [(q, r.uniform(-1, 1) * 0.35 * min(1.0, fast / 80)) for q in np.arange(0.1, end, 0.23)]  # no road is flat
     kicks += [(float(jump[1]), -9.0)] if jump else []
+    kicks += [(q, r.uniform(-1, 1) * 2.6) for a, b, _ in hot for q in np.arange(a + 0.1, b, 0.055)]  # the engine and the hopping tyres shake it
     heave = _spring(np.zeros(len(t)), t, 2.1 / math.sqrt(soft), 0.28, kicks, car.hangs.get("heave"))
     pitch += _spring(np.zeros(len(t)), t, 1.9, 0.3, [(q, k * 3) for q, k in kicks]) + tilt
+    pitch += 1.9 * soft * _soft(burn, 0.35) * push  # the tail is pushed down
+    whirl = np.radians(_soft(np.gradient(tail, t), 0.08))
+    roll += _spring(np.clip(whirl * np.abs(whirl) * reach * 0.030 * soft, -7, 7), t, 1.55 / math.sqrt(soft), 0.30) + _spring(np.zeros(len(t)), t, 3.1, 0.2, [(q, r.uniform(-1, 1) * 26 * soft) for a, b, _ in hot for q in np.arange(a + 0.1, b, 0.08)])
     bent = t >= crash if crash is not None else np.zeros(len(t), bool)
     if crash is not None:
         i = int(np.searchsorted(t, crash))
@@ -347,10 +361,13 @@ def drive(self, car: Car, way: list, drift: float = 0.0, stop: bool = False, jum
     lock = _soft(np.clip((-along - 62) / 40, 0, 1), 0.06) * (v > 4) * push
     spin = _soft(np.clip((along - 40) / 40, 0, 1), 0.06) * (v < 45) * push
     sign = -1 if back else 1
-    back_wheels = np.cumsum(v * (1 - 0.92 * lock) + 46 * spin) / RATE
-    front_wheels = np.cumsum(v * (1 - 0.92 * lock)) / RATE
-    steer = np.clip(np.degrees(np.arctan2(2 * car.axle * turn, np.maximum(v, 6.0))) * sign * 1.25 - slip, -34, 34) * (~bent)
-    nose_ = yaw + slip
+    calm = yaw + slip, x, z  # how the camera takes it: a tail that whips round does not take the picture with it
+    y0, y1 = np.radians(yaw + slip), np.radians(yaw + slip + tail)
+    x, z = x + (np.sin(y1) - np.sin(y0)) * reach, z - (np.cos(y1) - np.cos(y0)) * reach  # it turns about the place where the front wheels hold it
+    back_wheels = np.cumsum(v * (1 - 0.92 * lock) + 46 * np.maximum(spin, 2.3 * burn)) / RATE
+    front_wheels = np.cumsum(v * (1 - 0.92 * lock) + np.abs(whirl) * np.maximum(0.0, reach - car.axle)) / RATE
+    steer = np.clip(np.degrees(np.arctan2(2 * car.axle * turn, np.maximum(v, 6.0))) * sign * 1.25 - slip + np.clip(np.degrees(whirl) * 0.16 - (0 if any(q[2] for q in hot) else 1) * tail * 1.2, -32, 32), -34, 34) * (~bent)
+    nose_ = yaw + slip + tail
     k = np.unique(np.append(np.clip(np.round(np.arange(0, end + 1e-6, 1 / KEYS) * RATE).astype(int), 0, len(t) - 1), len(t) - 1))
     deg = 180 / math.pi / car.radius * sign
     rows = [(round(float(t[i]), 4), float(x[i]), float(z[i]), float(up[i]), float(nose_[i]), float(pitch[i]), float(roll[i]), float(heave[i]), float(steer[i]),
@@ -366,16 +383,55 @@ def drive(self, car: Car, way: list, drift: float = 0.0, stop: bool = False, jum
         _shoved(s, car, float(crash), hard, yaw[i])
     else:
         f._car_goes(s, car, rows, "")
-    skids = _skids(s, car, t, x, z, nose_, v, np.maximum(lock, np.clip((np.abs(slip) - 9) / 14, 0, 1) * (v > 14) * push), spin, marks)
+    skids = _skids(s, car, t, x, z, nose_, v, np.maximum(lock, np.clip((np.abs(slip) - 9) / 14, 0, 1) * (v > 14) * push), spin, marks, burn)
     if jump and jump[1] < end:
         i = int(np.searchsorted(t, jump[1]))
         s.mark("land", float(jump[1]), where=(float(x[i]), 0.05, float(z[i])), power=1.8, way=[0, 1, 0])
         s.shake(float(jump[1]), 0.35)
-    s.engines.append({"id": car.id, "speed": [(round(float(q), 3), round(float(np.interp(q, t, v)) / 110, 3)) for q in np.arange(0, end + 0.05, 0.1)], "crash": crash, "skids": skids, "at": (float(x[len(x) // 2]), float(z[len(z) // 2]))})
-    car.place, car.yaw, car.speed, car.up, car.rolled = (float(x[-1]), float(z[-1])), float(nose_[-1]), 0.0 if stop or crash is not None else float(v[-1]), 0.0, float(rows[-1][-1][1]) % 360
+    s.engines.append({"id": car.id, "speed": [(round(float(q), 3), round(max(float(np.interp(q, t, v)) / 110, 0.62 * float(np.interp(q, t, burn))), 3)) for q in np.arange(0, end + 0.05, 0.1)], "crash": crash, "skids": skids, "at": (float(x[len(x) // 2]), float(z[len(z) // 2]))})
+    car.place, car.yaw, car.speed, car.up, car.rolled = (float(x[-1]), float(z[-1])), float(nose_[-1]) - 360 * round(float(tail[-1]) / 360), 0.0 if stop or crash is not None else float(v[-1]), 0.0, float(rows[-1][-1][1]) % 360
     car.shot, car.rows, car.head = len(f.shots), rows, float(yaw[-1])
+    car.seen = [(q[0], float(calm[1][i]), float(calm[2][i]), q[3], float(calm[0][i])) for q, i in zip(rows, k)]
     car.hangs = {k: (float(q[-1]), float((q[-1] - q[-2]) * RATE)) for k, q in (("slip", slip), ("pitch", pitch - tilt), ("roll", roll), ("heave", heave))}
     return {"skids": skids, "fastest": round(fast, 1), "leans": round(float(np.abs(roll).max()), 1)}
+
+
+def _stands(car: Car, way: list, hot: list, stop: bool, rolls: bool) -> tuple[list, bool]:
+    """The way of a car that stands for a while with its wheels spinning: it pushes forward by a step in that time, then the way goes on."""
+    for a, b, turns in hot:
+        before, after = [w for w in way if w[0] < a - 0.05], [w for w in way if w[0] > b + 0.05]
+        if rolls and not before:
+            raise FlameError("The car is still rolling from the shot before, so it cannot stand and spin its wheels at once.", "bad-burnout", "burnout", "End the drive before with stop=True, or let this way begin with the place where it stops, at least 0.8 s before the burnout.")
+        p = _at(way, a) if before else car.place
+        if len(before) > 1 or before and math.dist(before[0][1], p) > 1:
+            d = np.array(p) - np.array(before[-1][1])
+        else:
+            y = math.radians(car.yaw)
+            d = np.array([-math.sin(y), math.cos(y)])
+        q = np.array(p) + d / np.linalg.norm(d) * (0.5 if turns else 1.1 * (b - a))
+        if after and math.dist(after[0][1], q) < 4:  # the place it stands at, said once more
+            after = after[1:]
+        stop = stop or not after
+        way = [*before, (a, tuple(p)), (b, tuple(map(float, q))), *after]
+    return way, stop
+
+
+def _spun(t: np.ndarray, hot: list, axle: float) -> tuple:
+    """What spinning wheels do to a car that stands: how hard they spin (0..1), how far the tail is round, and where that takes the middle, seen from a car that looks ahead."""
+    burn, tail, reach = np.zeros(len(t)), np.zeros(len(t)), np.full(len(t), axle)
+    for a, b, turns in hot:
+        q = np.clip((t - a) / (b - a), 0, 1)
+        burn = np.maximum(burn, np.clip((t - a) / 0.18, 0, 1) * np.clip((b + 0.25 - t) / 0.3, 0, 1))
+        if turns:
+            x = np.clip((q - 0.04) / 0.96, 0, 1)
+            k = 0.16
+            go = np.where(x < k, x * x / (2 * k), np.where(x > 1 - k, 1 - k - (1 - x) ** 2 / (2 * k), x - k / 2)) / (1 - k)
+            tail += 360.0 * turns * go
+            reach = np.where((t >= a) & (t <= b), axle + 3.2 * np.sin(np.pi * np.clip(q * 4, 0, 1) / 2) * np.sin(np.pi * np.clip((1 - q) * 4, 0, 1) / 2), reach)
+        else:
+            hold = np.sin(np.pi * np.clip(q, 0, 1)) ** 0.6
+            tail += hold * (6.5 * np.sin(2 * math.pi * 0.62 * (t - a)) + 1.6 * np.sin(2 * math.pi * 1.7 * (t - a) + 1.0))
+    return burn, tail, reach
 
 
 def _at(way: list, t: float) -> tuple:
@@ -404,9 +460,10 @@ def _ramp(f, s, at, yaw: float, high: float) -> None:
     f.wreck.append((len(f.shots), s.things[-1]))
 
 
-def _skids(s, car: Car, t, x, z, yaw, v, slide, spin, marks: bool) -> list:
+def _skids(s, car: Car, t, x, z, yaw, v, slide, spin, marks: bool, burn=None) -> list:
     """Where rubber stays on the road: a dark strip under each wheel that slides, and smoke behind it."""
-    out, all_, on = [], np.maximum(slide, spin), None
+    burn = np.zeros(len(t)) if burn is None else burn
+    out, all_, on = [], np.maximum(np.maximum(slide, spin), burn), None
     for i in range(0, len(t), 4):
         hot = all_[i] > 0.25
         if hot and on is None:
@@ -417,16 +474,17 @@ def _skids(s, car: Car, t, x, z, yaw, v, slide, spin, marks: bool) -> list:
             on = None
     for n, (a, b) in enumerate(out):
         i, k = int(a * RATE), min(len(t) - 1, int(b * RATE))
-        both = slide[i:k].max() > 0.25 and slide[i:k].max() >= spin[i:k].max()
+        stands = burn[i:k].max() > 0.25
+        both = not stands and slide[i:k].max() > 0.25 and slide[i:k].max() >= spin[i:k].max()
         for w, (side, end) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))[:4 if both else 2]):
             y = np.radians(yaw[i:k + 1])
             px = x[i:k + 1] + np.cos(y) * side * car.out - np.sin(y) * end * car.axle
             pz = z[i:k + 1] + np.sin(y) * side * car.out + np.cos(y) * end * car.axle
             if end < 0:
-                step = max(1, (k - i) // 14)
+                step = max(1, (k - i) // (36 if stands else 14))
                 path = [(round(float(t[i + j]), 3), (float(px[j]), 0.05, float(-pz[j]))) for j in range(0, k - i + 1, step)]
                 if len(path) > 1:
-                    s.mark("skid", a, where=(float(px[0]), 0.05, float(pz[0])), power=round(min(1.7, 0.75 + float(v[i:k + 1].max()) / 90), 2), path=path, until=b, made="tyre", surface="#C9CCD2", speed=round(float(v[i:k + 1].max()), 1), way=[0, 0, -1])
+                    s.mark("skid", a, where=(float(px[0]), 0.05, float(pz[0])), power=1.7 if stands else round(min(1.7, 0.75 + float(v[i:k + 1].max()) / 90), 2), **({"spin": True} if stands else {}), path=path, until=b, made="tyre", surface="#C9CCD2", speed=round(float(v[i:k + 1].max()), 1), way=[0, 0, -1])
             if not marks:
                 continue
             p, j = (float(px[0]), float(pz[0])), 0
@@ -501,17 +559,17 @@ def _shoved(s, car: Car, t: float, hard: float, yaw: float) -> None:
         f._car_goes(s, o, [*before, (rows[len(before)][0], *before[-1][1:])], "")
         o.bent = (-0.8 * hard if along > 0.4 else 0.8 * hard, int(t * 100))
         f._car_goes(s, o, rows[len(before):], "-bent")
-        o.place, o.yaw, o.rolled, o.shot, o.rows = (float(x[-1]), float(z[-1])), float(yaw_[-1]), float(rolled[-1]) % 360, len(f.shots), rows
+        o.place, o.yaw, o.rolled, o.shot, o.rows, o.seen = (float(x[-1]), float(z[-1])), float(yaw_[-1]), float(rolled[-1]) % 360, len(f.shots), rows, []
 
 
 # --- where it is seen from -----------------------------------------------------------------------------------------------------------
 
 
 def chase(self, car: Car, view: str = "behind", at: float = 0.0, until: float | None = None, near: float = 1.0, turn: float = 0.0) -> "F.Shot":
-    """The camera goes with a car that was sent off with `s.drive` before: behind, low, side, front, corner, wheel, high, round (circles it once in the shot, or by `turn` degrees),
+    """The camera goes with a car that was sent off with `s.drive` before: behind, low, side, front, corner, wheel, smoke (low behind a rear wheel), high, round (circles it once in the shot, or by `turn` degrees),
     passing (stands beside the road and turns after it as it shoots by). Two calls with `at` and `until` go from one view into the next. near < 1 comes closer."""
     _pick(VIEWS, view, "view of a car")
-    rows = car.rows if car.shot == len(self.fight.shots) else None
+    rows = (car.seen if len(car.seen) == len(car.rows) else car.rows) if car.shot == len(self.fight.shots) else None
     end = min(self.seconds, self.seconds if until is None else float(until))
     if rows is None:
         rows = [(q, *car.place, 0.0, car.yaw, 0, 0, 0, 0, (0, 0)) for q in (0.0, self.seconds)]

@@ -176,7 +176,7 @@ def surge(n, rng, mood="tech", size=3.0, pitch=None, turn=-2.8, rough=0.6):
         bend = sing(f * off * second) * (0.5 + 0.5 * bright + (0.9 + 0.9 * rough) * np.exp(-t / (0.13 * s))) + sing(f * off * (third + 0.01)) * 0.6 * np.exp(-t / (0.08 * s))
         turn_ = np.sin(TAU * np.cumsum(f * off) / RATE + bend)
         voice += much * turn_[:, None] * np.array([math.cos((side + 1) * math.pi / 4), math.sin((side + 1) * math.pi / 4)])
-    voice *= (np.minimum(1, t / 0.001) * np.exp(-np.maximum(t - 0.05 * s, 0) / (0.26 * secs)))[:, None]
+    voice *= (np.minimum(1, t / 0.001) * np.exp(-np.maximum(t - 0.05 * s, 0) / (0.2 * secs)))[:, None]
     voice = soft(even(voice), 1.6)
     # the current that chops everything: quick at first, then slower, never quite even
     beat = np.cumsum((19 + 24 * np.exp(-t / (0.3 * s))) * np.exp(0.1 * wander(n, rng, 12))) / RATE
@@ -192,7 +192,7 @@ def surge(n, rng, mood="tech", size=3.0, pitch=None, turn=-2.8, rough=0.6):
             saw = 2 * u - 1 - np.where(u < d, 2 * (u / d) - (u / d) ** 2 - 1, 0) - np.where(u > 1 - d, ((u - 1) / d) ** 2 + 2 * ((u - 1) / d) + 1, 0)
             growl += much * saw[:, None] * np.array([math.cos((side + 1) * math.pi / 4), math.sin((side + 1) * math.pi / 4)])
     mouth_ = np.clip(330 + (2600 + 4200 * bright) * np.exp(-t / (0.1 * s)) + 2300 * np.exp(-t / (0.42 * secs)), 200, 12000)
-    hold = np.minimum(1, t / 0.003) * np.exp(-np.maximum(t - 0.17 * s, 0) / (0.24 * secs))
+    hold = np.minimum(1, t / 0.003) * np.exp(-np.maximum(t - 0.14 * s, 0) / (0.17 * secs))
     growl = even(cut(growl, "low", mouth_, 2.2)) + 0.6 * even(cut(growl, "band", 0.42 * mouth_, 2.5))
     growl = soft(even(growl * hold[:, None]), 1.8) * chop[:, None]
     # plasma: noise torn by the same current through a narrow place that sinks, so that it has a pitch as well
@@ -214,7 +214,8 @@ def surge(n, rng, mood="tech", size=3.0, pitch=None, turn=-2.8, rough=0.6):
         z *= np.sin(np.pi * v ** 0.35) ** 1.2 * (0.15 + 0.85 * (np.sin(TAU * rng.uniform(90, 240) * np.arange(k) / RATE) > 0.1))
         place(dives, cut(z, "low", 11000), u, rng.uniform(0.25, 1) * np.exp(-u / (0.55 * secs)), rng.uniform(-0.9, 0.9))
     out = 0.85 * even(voice) + 1.0 * even(growl) + (0.35 + 0.3 * rough) * even(tear) + (0.2 + 0.3 * r) * even(spit) + (0.3 + 0.5 * rough) * bright * even(dives)
-    return soft(even(out), 1.0 + 0.8 * rough) * np.minimum(1, (secs - t) / (0.25 * secs))[:, None]
+    away = np.exp(-np.maximum(t - 0.25 * secs, 0) / (0.28 * secs))  # it leaves: what stays equally loud is a machine
+    return soft(even(out), 1.0 + 0.8 * rough) * (away * np.minimum(1, (secs - t) / (0.25 * secs)))[:, None]
 
 
 @source("energy", "tiny bells and glass dust: magic arriving, healing, a reward", ("Wind chime", "Chime", "Glockenspiel", "Jingle bell", "Bell", "Mallet percussion", "Music"), 2.0, rate=(0, 200), notes=(100, 12000), ring=(0.05, 4), turn=(-1, 1), bright=(0, 1))

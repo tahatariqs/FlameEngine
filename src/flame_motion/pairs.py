@@ -378,7 +378,7 @@ def clash(s: Shot, a: Act, b: Act, at, ways=("down", "down"), seconds=0.0, power
             rows = [(t + 0.0835, "stop", lock)] + [(t + 0.0835 + seconds * i / n, "flow" if i < n else "stop", {**lock, "lean": 17 + (6 if i % 2 else -5) * (1 if who is a else -1), "fwd": 0.3 + (0.25 if i % 2 else -0.2) * (1 if who is a else -1), "w_high": -0.85 + 0.2 * (i % 2), "twist": -10 + (6 if i % 2 else -6)}) for i in range(1, n + 1)]
             who.act("lock", rows, back=0.25, moment=t + 0.05, start=t + 0.03)
             who.tremble(t + 0.1, seconds, 1.2 * power)
-    b.touch("right", t + (0.084 if seconds else 0), lambda i: blade(a, s.frames(a, i)).at((0, 0, -la)) + blade(b, s.frames(b, i)).r[:, 2] * lb, hold=max(0.04, seconds - 0.08), ease_in=0.1, ease_out=0.2, assist=0.4, gap=0, keep=True)
+    b.touch("right", t + (0.084 if seconds else 0), lambda i: blade(a, s.frames(a, i)).at((0, 0, -la)) + blade(b, s.frames(b, i)).r[:, 2] * lb, hold=max(0.04, seconds - 0.08), ease_in=0.12, ease_out=0.2, assist=0.9, stretch=0.4, gap=0, keep=True)
     s.mark("clash", t, who=a.who.id, on=b.who.id, power=power)
 
 

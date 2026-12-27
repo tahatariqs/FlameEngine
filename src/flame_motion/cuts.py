@@ -153,6 +153,8 @@ def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
             a.mood(w, max(0.0, T - 0.2))
     fire = {q[2]: q[3] for q in old.burns if q[1] is None or q[0] + q[1] >= old.shot.seconds - 0.05}
     a.burns = [(0.0, None, what, (fire[what] + power) / 2) for t, _, what, power in new.burns if t < 0.05 and what in fire]
+    on = {b[2] for b in a.burns}
+    a.burns += [(0.0, min(0.12, 0.25 * T), what, 0.6 * power) for what, power in fire.items() if what not in on]  # what is not alight any more burns down before their eyes: a cut never puts it out
     if go is None:
         end = new.ground(0.0).p
         if j["far"] > 0.05:
@@ -195,6 +197,13 @@ def fit(a) -> None:
     if hold + out + into > T:
         k = (T - hold) / (out + into)
         out, into = out * k, into * k
+    if not lying and _air(a, *A) > 1.6 and _air(a, *Z) > 1.6:  # in the air on both sides of the cut: one flight, and no landing in between
+        a.shot.own = [q for q in a.shot.own if q.get("who") != a.who.id or _kind(q["id"]) != "land"]
+        for i, t in enumerate(ts):
+            k = max(0.0, min(1.0, t / max(1e-6, T - 1 / 24)))
+            p = A[1].p + (Z[1].p - A[1].p) * k + np.array([0.0, 4 * k * (1 - k) * min(1.2, 11 * T * T), 0.0])
+            a.rows[i], a.roots[i], a.world[i] = _mid(A[0], Z[0], _smooth(k)), CF(p, slerp_matrix(A[1].r, Z[1].r, _smooth(k))), None
+        return
     kneel = None
     if lying:
         from .fight import Act
@@ -218,6 +227,24 @@ def fit(a) -> None:
             P = _mid(P, Z[0], m)
             r = CF(r.p + (Z[1].p - r.p) * m, slerp_matrix(r.r, Z[1].r, m))
         a.rows[i], a.roots[i], a.world[i] = P, r, None
+    high = [float(r.at(np.asarray(P["Root"].p if "Root" in P else (0, 0, 0)))[1]) for P, r in zip(a.rows, a.roots)]
+    down = high[0] - high[-1]
+    if hold < T and not lying and down > 1.5:  # from up there it falls, faster and faster, and is not suddenly below
+        L = min(T - hold, max(0.2, math.sqrt(2 * down / 88)))
+        last = max(i for i, t in enumerate(ts) if t <= hold + L + 1e-6)
+        L = max(1e-6, ts[last] - hold)
+        for i in range(last):
+            if ts[i] > hold:
+                y = high[0] - (high[0] - high[last]) * ((ts[i] - hold) / L) ** 1.7
+                a.roots[i] = CF(a.roots[i].p + np.array([0.0, y - high[i], 0.0]), a.roots[i].r)
+
+
+def _air(a, row: dict, root: CF) -> float:
+    """Studs between somebody's lower foot and the ground below."""
+    from .moments import _Set
+    P = forward(row, root=root)[1]
+    j = min(("LeftAnkle", "RightAnkle"), key=lambda q: P[q].p[1])
+    return float(P[j].p[1]) - 0.4 - _Set(a.shot).floor(P[j].p)[0]
 
 
 def _open(a, i: int):

@@ -11,10 +11,11 @@ from conftest import ROOT, SHOW, Flame, need
 
 from flame import tools
 from flame.core import FlameError, read_json
+from flame.impacts import whole
 from flame.motion import R15, compile_clip, opened, pose_at, solve_clip
 from flame.project import Project, layer_span, validate
 from flame_motion import camera, fight, game, room, solid
-from flame_motion.moments import in_film, moments
+from flame_motion.moments import clears, in_film, moments
 
 SCRIPT = '''
 from flame_motion import Fight
@@ -66,6 +67,79 @@ def duel(tmp_path_factory):
 
 
 # --- the movement ---
+def _yard(tmp_path, more: str):
+    d = tmp_path / "moves/yard"
+    d.mkdir(parents=True)
+    (d / "move.py").write_text(SCRIPT.split("s = f.shot(")[0].replace('"duel"', '"yard"') + more + "\nf.save()\n")
+    return fight.load(d / "move.py").solve()
+
+
+def test_smoke_hides_nobody(tmp_path):
+    """An explosion behind somebody stays behind them, and one the next picture would be full of ends with the cut."""
+    f = _yard(tmp_path, """
+s = f.shot(0.8, "boom")
+A = s.put(red, (0, 0), 180)
+s.mark("blast", 0.1, where=(0, 1, 6), power=1.0)
+s.cam((0, (0, 3, -16), (0, 3, 0), 50, 0))
+s = f.shot(0.8, "in it")
+A = s.put(red, (0, 6), 180)
+s.cam((0, (0, 3, -6), (0, 3, 6), 50, 0))
+s = f.shot(0.8, "from afar")
+A = s.put(red, (0, -12), 180)
+s.cam((0, (0, 3, -13), (0, 3, -30), 50, 0))
+""")
+    boom = next(m for m in moments(f.shots[0]) if m["kind"] == "blast")
+    assert boom["behind"] > 5
+    assert clears(f.shots[1], boom) and not clears(f.shots[-1], {**boom, "at": [0, 1, 40]})
+    s = whole("yard", [(0.0, 0.8, [{**boom, "clears": True}], False), (0.8, 1.6, [], False)])
+    assert s.layers and all(l.get("cutMarker") == "shot-2" for l in s.layers)
+
+
+def test_the_camera_goes_where_it_sees_the_blow_land(tmp_path):
+    f = _yard(tmp_path, """
+s = f.shot(1.0, "behind his back")
+A, B = s.put(red, (0, 0), 0, stance="fight", weapon=None), s.put(blue, (0, 3.4), 180)
+s.trade(A, B, 0.5, "straight", "take", "right", power=1.5)
+s.cam((0, (0, 4, -9), (0, 3, 2), 46, 0))
+s.tune(10, 6)
+""")
+    s = f.shots[0]
+    assert abs(s.nudge[0]) > 10 and not camera.blind(s)
+
+
+def test_two_powers_push_in_two_colours(tmp_path):
+    f = _yard(tmp_path, """
+s = f.shot(1.2, "power against power")
+A, B = s.put(red, (0, 0), 0, stance="sword", weapon="katana"), s.put(blue, (0, 5), 180)
+A.burn(0.0, 1.2, "blade")
+s.line((B, "left-hand"), (B, "right-hand"), color="#3AA0FF")
+s.mark("clash", 0.2, who="red", on="blue", where=(0, 4, 2.6))
+A.tremble(0.2, 0.9, 1.2)
+""")
+    push = next(m for m in moments(f.shots[0]) if m["kind"] == "strain")
+    assert push["against"] == "#3AA0FF" and push["push"][2] < -0.9 and len(push["path"]) > 1
+    s = whole("yard", [(0.0, 1.2, [push])])
+    fires = [l for l in s.layers if "standoff-fire" in l["id"]]
+    assert len(fires) == 4 and all(l["zOffset"] < 0 for l in fires)
+
+
+def test_a_thread_snaps_when_the_blade_comes_in_slow_motion_too(tmp_path):
+    """The snap, the burning and the end of a thread go by the same clock as the blow that cuts it."""
+    d = tmp_path / "moves/slow"
+    d.mkdir(parents=True)
+    (d / "move.py").write_text(SCRIPT.replace('"duel"', '"slow"').replace("s.thing(\"knife\"", "s.slow(0.2, 0.7, 0.4)\ns.thing(\"knife\""))
+    f = fight.load(d / "move.py").solve()
+    s = f.shots[1]
+    m = game.pieces(f, d / "move.py")[1]["moments"]
+    cut, burnt = (next(q for q in m if q["kind"] == "thread" and q.get(k) is not None) for k in ("cut", "fire"))
+    snap = next(q for q in m if q["kind"] == "snap")
+    assert s.to_film(0.5) > 0.6
+    assert cut["cut"] == pytest.approx(s.to_film(0.5), abs=0.01) and snap["t"] == pytest.approx(cut["cut"], abs=0.01)
+    assert burnt["fire"] == pytest.approx(s.to_film(0.55), abs=0.01)
+    seen = next(q for q in in_film(f, s) if q["kind"] == "thread" and q.get("cut") is not None)
+    assert seen["cut"] == pytest.approx(s.start + s.to_film(0.5), abs=0.01)
+
+
 def test_the_fist_arrives_and_nobody_stands_in_anybody(duel):
     f = duel.fight
     for s in f.shots:
@@ -338,7 +412,7 @@ def test_the_finished_fights_are_what_their_scripts_say(name, shot):
     for id, a in s.acts.items():
         c = compile_clip(read_json(SHOW / "clips" / f"{name}-{id}.json"))
         for i in (0, len(s.ts) // 2, len(s.ts) - 1):
-            pose = solve_clip(c, s.start + s.ts[i] + 0.001)
+            pose = solve_clip(c, s.start + s.to_film(s.ts[i]) + 0.001)
             assert max(np.abs(pose[j].r - a.rows[i][j].r).max() for j in R15) < 0.01, (id, i)
     text = (SHOW / "effects" / name / "effect.json").read_text()
     assert math.isclose(json.loads(text)["durationSeconds"], f.seconds, abs_tol=0.01) and Path(f.script).name == "move.py"

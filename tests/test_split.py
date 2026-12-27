@@ -98,6 +98,7 @@ def test_nobody_flickers():
     from flame_motion import stage
     q = A.rows[8]["LeftShoulder"]
     A.rows[8] = {**A.rows[8], "LeftShoulder": CF(q.p, q.r @ euler_yxz((40, 0, 0)))}
+    A.world[8] = None  # what was worked out from the drawing before
     stage.calm(s)
     off = A.rows[7]["LeftShoulder"].r.T @ A.rows[8]["LeftShoulder"].r
     assert np.degrees(np.arccos(np.clip((np.trace(off) - 1) / 2, -1, 1))) < 8

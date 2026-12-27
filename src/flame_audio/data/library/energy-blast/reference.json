@@ -85,7 +85,7 @@
       "what": "surge",
       "why": "the power itself: a voice tearing downward over a beam with teeth",
       "at": "hit",
-      "seconds": 1.4,
+      "seconds": 1.6,
       "gain": 2.0,
       "group": "abilities",
       "settings": {"mood": "tech", "size": 5},
@@ -116,10 +116,10 @@
     {
       "name": "energy-blast/crack",
       "what": "bolt",
-      "why": "the air breaks where it starts",
+      "why": "the air breaks where it starts: any louder and it is a gun",
       "at": "hit",
       "seconds": 0.5,
-      "gain": -11.0,
+      "gain": -15.0,
       "group": "abilities",
       "settings": {"mood": "tech", "size": 3.0851693136000478},
       "chain": []
@@ -140,8 +140,8 @@
       "what": "crescent",
       "why": "the air torn open behind it",
       "at": "hit+0.02",
-      "seconds": 1.7,
-      "gain": [[0, -17], [0.5599999999999999, -23], [1.7, -40]],
+      "seconds": 1.9,
+      "gain": [[0, -17], [0.6400000000000001, -23], [1.9000000000000001, -40]],
       "group": "movement",
       "settings": {"size": 7.5, "ring": 0.4, "turn": -1.4},
       "chain": []
@@ -151,10 +151,10 @@
       "what": "motor",
       "why": "coils spinning",
       "at": "hit+0.02",
-      "seconds": 0.84,
-      "gain": [[0, -20], [0.21, -23], [0.84, -36]],
+      "seconds": 0.96,
+      "gain": [[0, -20], [0.24, -23], [0.96, -36]],
       "group": "abilities",
-      "settings": {"pitch": [[0, 620], [0.84, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7},
+      "settings": {"pitch": [[0, 620], [0.96, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7},
       "chain": []
     }
   ],
@@ -162,19 +162,19 @@
   "moments": [{"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.4,
-    "loudest": -11.5,
-    "range": 30.5,
-    "truePeak": -1.3,
-    "bands": {"sub": -11.2, "bass": -2.7, "low mids": -7.2, "mids": -8.1, "presence": -14.6, "air": -21.6}
+    "loudness": -14.5,
+    "loudest": -11.0,
+    "range": 41.6,
+    "truePeak": -1.26,
+    "bands": {"sub": -13.0, "bass": -2.1, "low mids": -8.2, "mids": -9.5, "presence": -12.7, "air": -20.1}
   },
   "resembles": [
-    ["Music", 0.46],
-    ["Whack, thwack", 0.12],
-    ["Smash, crash", 0.12],
-    ["Fart", 0.12],
-    ["Burst, pop", 0.12],
-    ["Brass instrument", 0.11]
+    ["Fusillade", 0.22],
+    ["Explosion", 0.2],
+    ["Arrow", 0.18],
+    ["Whoosh, swoosh, swish", 0.16],
+    ["Boom", 0.15],
+    ["Whack, thwack", 0.13]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

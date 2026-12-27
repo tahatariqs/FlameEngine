@@ -65,7 +65,8 @@ Real clothes: the person has model files (.fbx, .blend, .glb, .obj) of Roblox ha
 | charge, aura, transformation | `power.charge`, `aura`, `light_ribbons`, `whirlpool`, `floaters`, then `swarm` or `assemble` | `crownfall` |
 | car, drift, burnout, chase | `stand_in_car`, `s.move` it, `headlights`, `burnout`, `smoke("exhaust")`, a camera low at the wheels | |
 | fog, god rays, horror, forest, temple, atmosphere | `god_rays`, `light_beam`, `fog(lamps=...)`, `motes`; the light comes first, the fog shows it | |
-| meteor, explosion, punch, slam | `meteor`, `explosion` (on the ground it leaves a simulated cloud), `smoke("ring")` for a landing, `power.finish`, `upheaval` | `painted-threads` |
+| two powers that push against each other: blade against shield, beam against beam | `standoff(at, seconds, where, way, a="ember", b="#3AA0FF")`: each side burns behind its owner in its own colour, wilder the longer it lasts | `ember-and-thread` |
+| meteor, explosion, punch, slam | `meteor`, `explosion` (on the ground it leaves a simulated cloud; `behind=12` keeps it behind somebody who leaps out of it), `smoke("ring")` for a landing, `power.finish`, `upheaval` | `painted-threads` |
 | teleport, death, ghost, turning into something | `power.unmake`, `power.sever`, `dissolve`, `assemble`, `ink_cloud`, `light_ribbons` | `petal-step` |
 | time stop, break the world | `time_stop`, `shatter`, `cleave`, `chasm`, `grey` | `gilded-verdict` |
 | cloth, threads, puppets | `veil`, `sheet`, `web`, `threads`, `scraps` | `living-silk` |
