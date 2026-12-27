@@ -42,6 +42,7 @@ def _pick(table, name, what):
 
 
 # name: (channels, left foot, right foot, what it is for)
+BLUNT = ("rod", "staff", "hammer", "club", "shield")  # breaks and throws, opens nothing
 STANCES = {
     "relaxed": ({"y": -0.02, **arm("hang")}, Spot(-0.5, 0.1, yaw=8), Spot(0.5, -0.1, yaw=-8), "standing around"),
     "proud": ({"y": 0.0, "bend": -7, "nod": -4, **arm("hang", out=17, elbow=24)}, Spot(-0.66, 0, yaw=12), Spot(0.66, 0, yaw=-12), "chest out, a boss or a hero"),

@@ -141,6 +141,8 @@ def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
             a.hide(0.0)
         if new is not None:
             new.before = a
+            if still is new:  # in between they stand as the next shot finds them, so nothing has to go over into it
+                new.carry = 0.0
         return
     x.last = old
     p = old.ground(old.shot.seconds).p
@@ -285,14 +287,20 @@ def film(s) -> None:
     if hold > 0.02:
         put(0.0, c0.p, aim0, v0, q0, "smooth")
     n = max(2, round(L * 12))
-    way = []
-    for k in range(n + 1):
-        x = _smooth(k / n)
-        m = mid(s.drawing(hold + L * k / n))
-        y, r = y0 + (y1 - y0) * x, max(r0 + (r1 - r0) * x, min(r0, r1, 5.0))
-        eye = np.array([m[0] + r * math.sin(y), 0.0, m[2] + r * math.cos(y)])
-        eye[1] = max(0.45, c0.p[1] + (c1.p[1] - c0.p[1]) * x)
-        way.append((hold + L * k / n, eye, m + (aim0 - m0) * (1 - x) + (aim1 - m1) * x, v0 + (v1 - v0) * x, q0 + (q1 - q0) * x))
+
+    def path(bow: float) -> list[tuple]:
+        """The way from one place to the other; `bow` = how much further out it swings in the middle of it."""
+        way = []
+        for k in range(n + 1):
+            x = _smooth(k / n)
+            m = mid(s.drawing(hold + L * k / n))
+            y, r = y0 + (y1 - y0) * x, max(r0 + (r1 - r0) * x, min(r0, r1, 5.0)) + bow * math.sin(math.pi * k / n)
+            eye = np.array([m[0] + r * math.sin(y), 0.0, m[2] + r * math.cos(y)])
+            eye[1] = max(0.45, c0.p[1] + (c1.p[1] - c0.p[1]) * x)
+            way.append((hold + L * k / n, eye, m + (aim0 - m0) * (1 - x) + (aim1 - m1) * x, v0 + (v1 - v0) * x, q0 + (q1 - q0) * x))
+        return way
+    ways = [path(b) for b in (0.0, 2.0, 4.0, 6.5)]
+    way = next((w for w in ways if _stays(s, w) and _clear(s, w)), ways[0])  # as near as it can without a back that fills the picture or a head over its edge
     if abs(y1 - y0) / max(0.05, L) > math.radians(230) or not _stays(s, way):
         movers = [s.acts[w] for w in s.movers if w in s.acts] or who
         spot = lambda i: np.mean([s.frames(x, i)["Waist"].p for x in movers], 0)
@@ -326,6 +334,25 @@ def _sees(s, t: float, eye, at, fov: float, who: list) -> bool:
         return False
     q = [c.inverse().at(s.frames(a, i)["Waist"].p + [0, 0.6, 0]) for a in who if not a.absent(t)]
     return any(-z > 0.5 and abs(x) < -z * k * 16 / 9 * 0.95 and abs(y) < -z * k * 1.05 for x, y, z in q)
+
+
+def _clear(s, way: list) -> bool:
+    """Whether everybody a camera shows on its way keeps the head in the picture, and no back or sleeve fills it."""
+    for t, eye, at, fov, _ in way[1:-1]:
+        i, c, k = s.drawing(min(t, s.seconds - 1e-3)), look_at(eye, at), math.tan(math.radians(fov) / 2)
+        for a in s.acts.values():
+            if a.absent(t):
+                continue
+            P = s.frames(a, i)
+            x, y, z = c.inverse().at(P["Waist"].p + [0, 0.4, 0])
+            if z > -0.3 or abs(x) > -z * k * 16 / 9:
+                continue
+            if 4.4 / (-z * 2 * k) > 1.05 and abs(x) < -z * k * 0.9:
+                return False
+            x, y, z = c.inverse().at(P["Neck"].p + [0, 0.6, 0])
+            if z > -0.3 or abs(y) > -z * k * 1.02:
+                return False
+    return True
 
 
 def _stays(s, way: list) -> bool:

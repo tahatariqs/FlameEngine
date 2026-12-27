@@ -298,7 +298,7 @@ def run_through(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     A.mood("angry", 0.86)
     s.mark("cut", 0.50, who=a.id, power=1.5, way="across")
     for k, (z, y0, y1) in enumerate(((13.5, 8.8, 5.4), (14.0, 0.5, 2.6), (14.6, 4.0, 3.0), (15.0, 6.0, 10.5), (15.4, 1.8, 0.4), (15.8, 10.4, 7.6))):
-        s.line(L.at(10, y0, z - 2), L.at(-17, y1, z + 2), color=color, thick=0.10, cut=0.49 + 0.012 * k, share=(0.44, 0.52, 0.48, 0.56, 0.42, 0.5)[k])
+        s.line(L.at(10, y0, z - 2), L.at(-17, y1, z + 2), color=color, thick=0.055, cut=0.49 + 0.012 * k, share=(0.44, 0.52, 0.48, 0.56, 0.42, 0.5)[k])
     for z, y0, y1 in ((3, 12, 9), (8, 10, 13)):
         s.line(far(1, y0, z), far(-1, y1, z), color=color, thick=0.12)
     s.shake(0.50, 1.0)
@@ -320,10 +320,10 @@ def spiral(f: Fight, a, b, high: float = 9.0, color: str | None = None) -> list[
     up, blow, down = 1.10, 1.52, 2.02  # he is as high as she is, the blade is there, both are on the ground
     fist = {"r_raise": 150, "r_out": 30, "r_elbow": 90} if not A.weapon else {}
     # a crouch from the side, face up; then one long turn round the way up, faster and faster, and out of its last round the blade comes across and down
-    A.keys([(0.0, "stop", {"y": -1.5, "lean": 30, "bend": 20, "nod": -34, **w, "l_raise": 50, "l_out": 30}), (0.28, "stop", {"y": -2.0, "lean": 34, "bend": 26, "nod": -46, "twist": -24, **w, "l_raise": -40, "l_out": 40}), (0.46, "flow", {"y": 2.6, "lean": 10, "bend": -10, "nod": -34, "turn": 120, "w_turn": 120, **w, "w_reach": 1.4, "l_raise": 120, "l_out": 30, **fist}),
-            (up, "flow", {"y": high + 0.4, "lean": 6, "bend": -14, "nod": -20, "turn": 660, "w_turn": 660, **w, "w_reach": 1.45, "l_raise": 130, "l_out": 30, **fist})], back=None, start=0.0)
+    A.keys([(0.0, "stop", {"y": -1.5, "lean": 30, "bend": 20, "nod": -34, **w, "l_raise": 50, "l_out": 30}), (0.28, "stop", {"y": -2.0, "lean": 34, "bend": 26, "nod": -46, "twist": -24, **w, "l_raise": -40, "l_out": 40}), (0.46, "flow", {"y": 1.8, "lean": 30, "bend": -6, "nod": -40, "turn": 90, "w_turn": 90, **w, "w_reach": 1.4, "l_raise": 120, "l_out": 30, **fist}),
+            (up, "flow", {"y": high - 0.5, "lean": 26, "bend": 10, "nod": -30, "turn": 600, "w_turn": 600, **w, "w_reach": 1.45, "l_raise": 130, "l_out": 30, **fist})], back=None, start=0.0)
     if A.weapon:
-        A.keys([(blow - 0.13, "flow", {"y": high + 1.7, "lean": -10, "bend": -20, "twist": -24, "nod": -6, "turn": 960, "w_turn": 960, "w_hold": 1, "w_plane": 60, "w_angle": 142, "w_lag": 36, "w_reach": 1.2, "w_high": 0.7, "l_raise": 110, "l_out": 44, "l_elbow": 24}), (blow, "hit", {"y": high + 1.0, "lean": 12, "bend": 16, "twist": 24, "nod": -4, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 52, "w_angle": 20, "w_lag": 10, "w_reach": 1.3, "w_high": 0.3, "l_raise": -20, "l_out": 60, "l_elbow": 40}), (blow + 0.16, "flow", {"y": high + 0.1, "lean": 24, "bend": 26, "twist": 34, "nod": -16, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 62, "w_angle": 14, "w_lag": 6, "w_reach": 1.3, "w_high": 0.2, "l_raise": -40, "l_out": 66}),
+        A.keys([(blow - 0.13, "flow", {"y": high + 2.1, "lean": -16, "bend": -24, "twist": -24, "nod": -6, "turn": 960, "w_turn": 960, "w_hold": 1, "w_plane": 60, "w_angle": 142, "w_lag": 36, "w_reach": 1.2, "w_high": 0.7, "l_raise": 110, "l_out": 44, "l_elbow": 24}), (blow, "hit", {"y": high + 1.0, "lean": 12, "bend": 16, "twist": 24, "nod": -4, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 52, "w_angle": 20, "w_lag": 10, "w_reach": 1.3, "w_high": 0.3, "l_raise": -20, "l_out": 60, "l_elbow": 40}), (blow + 0.16, "flow", {"y": high + 0.1, "lean": 24, "bend": 26, "twist": 34, "nod": -16, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 62, "w_angle": 14, "w_lag": 6, "w_reach": 1.3, "w_high": 0.2, "l_raise": -40, "l_out": 66}),
                 (down, "hit", {"y": -1.5, "lean": 26, "bend": 16, "nod": -10, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 78, "w_angle": 4, "w_lag": 0, "w_reach": 1.3, "w_high": 0.0, "l_raise": -20, "l_out": 60}), (down + 0.62, "stop", {"y": -1.6, "lean": 32, "bend": 20, "nod": -22, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 78, "w_angle": -4, "w_lag": 6, "w_reach": 1.25, "w_high": -0.2, "l_raise": -10, "l_out": 54}),
                 (down + 0.95, "flow", {"y": -0.8, "lean": 22, "bend": 14, "nod": -16, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 74, "w_angle": -30, "w_lag": 20, "w_reach": 1.2, "w_high": -0.4, "l_raise": 0, "l_out": 46}), (down + 1.3, "stop", {"y": 0.1, "lean": 6, "bend": 4, "nod": -4, "turn": 1080, "w_turn": 1080, "w_hold": 1, "w_plane": 70, "w_angle": -40, "w_lag": 26, "w_reach": 1.15, "w_high": -0.4, "l_raise": 14, "l_out": 34, "l_elbow": 24})], back=None)  # it stays in the ground for a breath, then he gets up off his knee and draws it out
     else:
@@ -753,7 +753,7 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     # it stands still while he goes through, swings round to her face while nothing happens yet, watches both halves come down, and goes on over them to him
     z = float(L.along @ (np.array(B.at(0.0)) - L.p))
     L.cam((0, (9.0, 2.4, z - 7.6), (0, 3.4, z - 3.4), 40, -8), (0.36, (10.8, 2.3, z - 5.4), (0, 3.2, z - 1.4), 46, -2, "even"), (0.60, (11.4, 2.3, z - 4.0), (0, 3.1, z + 1.0), 48, 4, "even"), (0.80, (11.0, 2.5, z - 4.4), (0, 3.1, z + 1.0), 47, 4, "even"),
-          (1.60, (5.6, 3.7, z - 7.0), (0.1, 3.0, z + 0.4), 42, 1, "glide"), (2.30, (4.4, 4.1, z - 7.4), (0.0, 2.5, z + 0.4), 42, 0, "glide"), (3.30, (2.2, 5.0, z - 7.4), (0.0, 1.5, z + 1.0), 42, 0, "glide"), (4.30, (0.6, 4.8, z - 5.6), (0.2, 2.2, z + 3.6), 42, 0, "glide"), (5.5, (-1.0, 3.6, z - 1.6), (0.4, 3.2, z + 7.0), 38, 0, "even"))
+          (1.60, (5.6, 3.7, z - 7.0), (0.1, 3.0, z + 0.4), 42, 1, "glide"), (2.30, (4.4, 4.1, z - 7.4), (0.0, 2.5, z + 0.4), 42, 0, "glide"), (3.30, (2.2, 5.0, z - 7.4), (0.0, 1.5, z + 1.0), 42, 0, "glide"), (4.60, (1.6, 5.6, z - 8.0), (0.0, 1.3, z + 1.8), 44, 0, "glide"), (5.5, (0.4, 4.4, z - 4.6), (0.3, 2.7, z + 5.4), 40, 0, "even"))  # what burns stays in the picture until it is gone, then the camera goes up to him
     s.tune(0, 0)
     s2 = f.shot(2.4, "looks up")
     A = s2.put(a, stance="crouch")

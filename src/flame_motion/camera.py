@@ -222,17 +222,31 @@ def tune(shot) -> None:
     witness(shot, times)
 
 
+def _faces(shot, blows) -> list[tuple]:
+    """Whose head has to be seen in which picture: everybody who is hit, in the picture in which it lands, and those a beat asks for."""
+    ids, near = {a.who.id: a for a in shot.acts.values()}, [shot.ts[i] for i, *_ in blows]
+    want = [(h["t"], h["on"]) for h in shot.hits if h.get("on") in ids and any(abs(h["t"] - t) < 0.1 for t in near)] + [q for q in shot.faces if q[1] in ids]
+    return [(_drawing(shot, t), ids[w]) for t, w in dict.fromkeys(want) if not ids[w].absent(t)]
+
+
 def shown(shot, blows) -> list[float]:
     """How much of every hand and foot that lands can be seen in the picture in which it lands, 0..1, whoever or whatever stands before it."""
-    out, (_, C, R, H) = [], props_of(shot)
+    out, (_, C, R, H) = {}, props_of(shot)
+    lands = lambda i, a, x: out.__setitem__((i, a), max(x, out.get((i, a), 0.0)))  # both palms at once are one blow: one of them is enough
     for i, a, joints in blows:
         c, fov = shot.fight.camera(shot, shot.ts[i])
         q, v = c.inverse().at(shot.frames(a, i)[joints[0]].p), seen(shot, i, c.p)
         k = math.tan(math.radians(fov) / 2) * max(0.01, -q[2])
         if len(C) and hit_by(c.p, shot.frames(a, i)[joints[0]].p[None], C, R, H).any():
-            out.append(0.0)
+            lands(i, a, 0.0)
             continue
-        out.append(0.0 if not (-q[2] > 0.2 and abs(q[0]) < k * WIDE * 0.94 and abs(q[1]) < k * 0.92) else 0.7 * v.get((a, joints[0]), 0) + 0.3 * v.get((a, joints[1]), 0))
+        lands(i, a, 0.0 if not (-q[2] > 0.2 and abs(q[0]) < k * WIDE * 0.94 and abs(q[1]) < k * 0.92) else 0.7 * v.get((a, joints[0]), 0) + 0.3 * v.get((a, joints[1]), 0))
+    out = list(out.values())
+    for i, a in _faces(shot, blows):  # and the head of whoever takes it: a sleeve before it, or a head over the edge, and nobody feels anything
+        c, fov = shot.fight.camera(shot, shot.ts[i])
+        q, v = c.inverse().at(shot.frames(a, i)["Neck"].p + [0, 0.5, 0]), seen(shot, i, c.p)
+        k = math.tan(math.radians(fov) / 2) * max(0.01, -q[2])
+        out.append(0.0 if not (-q[2] > 0.2 and abs(q[0]) < k * WIDE * 0.94 and abs(q[1]) < k * 0.94) else 0.55 * v.get((a, "Neck"), 0) + 0.45 * v.get((a, "face"), 0))
     return out
 
 
@@ -241,7 +255,10 @@ def witness(shot, times) -> None:
     ground, as far as it takes and no further: never to the other side of the two, or they would seem to change places."""
     if not any(a.touches for a in shot.acts.values()):
         return
-    blows = _moments(shot, list(shot.acts.values()))
+    met = [(h["t"], {h.get("who"), h.get("on")}) for h in shot.hits + shot.own if h.get("on")]
+    blows = [q for q in _moments(shot, list(shot.acts.values())) if any(abs(shot.ts[q[0]] - t) < 0.1 and q[1].who.id in who for t, who in met)]  # a hand that only holds something is no blow
+    if not blows and not shot.faces:
+        return
     enough = lambda q: sum(min(x, 0.45) for x in q) / len(q) + 0.8 * min(0.35, min(q))
     was, now = shot.nudge, shown(shot, blows)
     if min(now) >= 0.3:

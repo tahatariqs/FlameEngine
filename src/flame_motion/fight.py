@@ -21,7 +21,7 @@ from flame.xform import CF, axis_angle, euler_of, euler_yxz, look_at, slerp_matr
 
 from . import body as B
 from . import cuts, split
-from .kit import STANCES, WEAPONS, Move, _pick
+from .kit import BLUNT, STANCES, WEAPONS, Move, _pick
 from .look import GRIP
 
 
@@ -378,6 +378,7 @@ class Shot:
         self.hold = 0.0
         self.movers: list[str] = []
         self.solved = False
+        self.faces: list[tuple] = []  # (seconds, whose face has to be seen then), besides everybody who is hit
         self.jumps: list[float] = []  # when the camera cuts inside the shot
         self.plain = False  # the cut before it stays a cut
         self.fresh = False  # another time or place than the shot before: nothing goes on from there
@@ -427,7 +428,7 @@ class Shot:
         if facts:
             self.hits.append({"id": name, "t": t, **facts})
             hurt = self.fight.fighters.get(facts.get("on"))
-            if hurt and base == "hit" and facts.get("way") in ("cut", "thrust") and facts.get("power", 1.0) >= 0.8 and not ((c := self.acts.get(hurt.id)) and c.halves):  # an edge leaves something behind
+            if hurt and base == "hit" and facts.get("way") in ("cut", "thrust") and getattr(self.acts.get(facts.get("who")), "weapon", None) not in BLUNT and facts.get("power", 1.0) >= 0.8 and not ((c := self.acts.get(hurt.id)) and c.halves):  # an edge leaves something behind
                 split.gash(hurt, len(self.fight.shots) - 1, t, facts.get("spot", "chest"), facts.get("power", 1.0), (24, -30, 8, -14)[len(hurt.gashes) % 4] if facts["way"] == "cut" else 70)
         return name
 

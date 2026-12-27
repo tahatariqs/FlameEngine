@@ -24,6 +24,7 @@ from flame.motion import R15, forward
 from flame.xform import CF, euler_yxz, slerp_matrix, unit
 
 from . import split
+from .kit import BLUNT
 from .solid import AT, HALF, JOINTS
 
 ENDS = {"right-hand": "RightWrist", "left-hand": "LeftWrist", "right-foot": "RightAnkle", "left-foot": "LeftAnkle"}
@@ -540,7 +541,7 @@ def moments(shot) -> list[dict]:
         for t, T, what, power in a.burns:
             end = min(shot.seconds, t + T) if T else shot.seconds
             for m in out:
-                if m.get("who") == a.who.id and m.get("with") == what and m["kind"] != "slide" and m.get("until", m["t"]) > t and m["t"] < end:
+                if m.get("who") == a.who.id and m.get("with") == what and m["kind"] != "slide" and m.get("until", m["t"]) > t and m["t"] < end and min(end, m.get("until", m["t"])) - max(t, m["t"]) >= 0.5 * (m.get("until", m["t"]) - m["t"]):  # and a fire that goes out as the swing begins leaves none in the air
                     m["burning"] = power
             out += _burns(shot, a, what, t, end, power)
     for a in shot.acts.values():
@@ -564,13 +565,19 @@ def moments(shot) -> list[dict]:
             continue
         last[m["who"]] = m
     for m in out:
-        if shot.fight.blood and (m["kind"] == "split" or m["kind"] == "hit" and m.get("on") in shot.fight.fighters and m.get("blow") in ("cut", "thrust")):
+        if shot.fight.blood and (m["kind"] == "split" or m["kind"] == "hit" and m.get("on") in shot.fight.fighters and m.get("blow") in ("cut", "thrust") and not _blunt(shot, m)):
             m["blood"] = True
             if m["kind"] == "hit":
                 _opened(shot, m, S)
         if getattr(m.get("surface"), "made", None):
             m["made"] = m["surface"].made
     return sorted(out, key=lambda m: (m["t"], m["kind"]))
+
+
+def _blunt(shot, m: dict) -> bool:
+    """The end of a pole breaks ribs and opens nothing."""
+    a = shot.acts.get(m.get("who"))
+    return a is not None and (a.weapon or a.who.last.weapon) in BLUNT
 
 
 def _opened(shot, m: dict, S: _Set) -> None:

@@ -190,7 +190,9 @@ f.save()
 
 CARS = {"sport": r"cars?|sports? ?car|race ?car|racer|supercar|lambo\w*|ferrari|drift\w*|vehicles?|getaway", "van": r"vans?|bus|ambulance|delivery", "pickup": r"trucks?|pick ?-?ups?|jeep|monster ?truck|suv|4x4|off ?road"}
 SPINS = r"burn(?:s|ing)? ?-?outs?|(?:tyre|tire|wheel)s? ?-?(?:smok\w*|spin\w*|burn\w*)|(?:spin\w*|smok\w*|burn\w*|screech\w*) (?:the |its |his |her )?(?:tyre|tire|wheel)s?|peel\w* out"
-MOVES = r"\b(?:battle ?grounds?|tsb|ability|abilities|ultimates?|ult|skills?|special(?: move| attack)?|finisher|m1s?|awakening|move ?set|power ?up attack)\b"
+MOVES = r"\b(?:battle ?grounds?|tsb|ability|abilities|ultimates?|ult|skills?|special(?: move| attack)?|finisher|m1s?|awakening|move ?set|power ?up attack|combos?|domain(?: expansion)?|(?:super|signature|anime|jutsu|cursed) (?:move|attack|technique)|jutsus?)\b"
+ATTACK = r"\b(?:moves?|attacks?|slash\w*|punch\w*|kick\w*|slam\w*|strikes?|blast\w*|cuts?|combos?|blows?)\b"
+VAGUE = r"\b(?:cool|epic|sick|crazy|insane|dope|fire|hard|amazing|awesome|best|good|nice|anime|some)\b[\w ]{0,24}\b(?:animations?|anims?|animate|something|smth)\b"
 
 
 def is_drive(text: str) -> bool:
@@ -202,7 +204,11 @@ def is_drive(text: str) -> bool:
 def is_ability(text: str) -> bool:
     """Whether a sentence asks for one big move of a game, which needs somebody to land on."""
     t = _clean(text)
-    return bool(re.search(MOVES, t)) and not re.search(r"\b(?:idle|walk|run|dance|emote)\b", t)
+    if re.search(r"\b(?:idle|walk\w*|run\w*|danc\w*|emotes?|sit\w*|sleep\w*|wav(?:e|es|ing)|jump|climb\w*|swim\w*)\b", t):
+        return False
+    if re.search(MOVES, t) or _powers(t) and re.search(ATTACK, t):
+        return True
+    return bool(re.search(VAGUE, t)) and not _people(t)  # "make some cool animations": what is asked for is to be impressed, and one big move does that
 
 
 def _script(mid: str, title: str | None, ask: str | None, on: int, how: str, body: str) -> str:
@@ -282,6 +288,7 @@ def ability_draft(mid: str, title: str | None, ask: str | None) -> str:
     if a["weapon"]:
         rows += [("f.assault(hero, target, cuts=3)", "cut after cut"), ("f.finish(hero, target)", "through them, silence, and the cut opens late")] if has("finish|ult|execut|kill|slice|half") else [("f.assault(hero, target, cuts=3)", "cut after cut"), ("f.launch(hero, target, into=\"wall\")", "the one with everything behind it")]
     else:
-        rows += [("f.rush(hero, target)", "in"), ("f.flurry(hero, target, blows=5, turnabout=False)", "a storm of blows"), ("f.launch(hero, target)", "the one with everything behind it"), *([("f.chase(hero, target)", "after them, and down into the ground")] if has("ult|slam|ground|smash|crater|final|finish|awaken") else [])]
+        n = next((max(3, min(9, int(m.group(1)))) for m in [re.search(r"\b([2-9])[ -]?(?:hits?|m1s?|blows?|punch\w*|kicks?|times)\b", t)] if m), 5)
+        rows += [("f.leap(hero, target)", "a flying kick to get there") if has("kick") else ("f.rush(hero, target)", "in"), (f"f.flurry(hero, target, blows={n}, turnabout=False)", "a storm of blows"), ("f.launch(hero, target)", "the one with everything behind it"), *([("f.chase(hero, target)", "after them, and down into the ground")] if has("ult|slam|ground|smash|crater|final|finish|awaken") else [])]
     body = f'\n# who does it, and who it lands on. element= is what the blows are made of\nhero = f.fighter("hero", wear="{a["wear"]}"' + "".join(f', {k}="{v}"' for k, v in who.items()) + ')\ntarget = f.fighter("target", wear="street")\n\n' + f'f.place("{q["place"] if q["place"] != "train" else "rooftop"}")\n\n# the move, piece by piece. In the game, `hero` is the player and `target` whoever they hit\n' + "\n".join(f"{c}  # {w}" for c, w in rows) + "\n"
     return _script(mid, title, ask, 24, "--fx --sound", body)

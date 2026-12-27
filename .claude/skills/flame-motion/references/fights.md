@@ -141,7 +141,9 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - One `s.film` stands where it was put. Whoever runs or flies needs `s.follow(0, 1.2, "full", fill=0.8)`; `fill` under 1 leaves room for what they fly into.
 - `s.film(...)` and the pieces look for a side where faces are free by themselves. `s.tune(0, 0)` keeps a `s.cam` exactly where you put it.
 - Keep both on the same side of the picture from shot to shot. If red is left in one shot, red is left in the next.
-- Every hand and foot that lands is checked: if a back, a sleeve or a table hides it, the camera goes further round by itself, up to 75 degrees. `s.tune(0, 0)` holds it exactly where you put it.
+- Every hand and foot that lands is checked: if a back, a sleeve or a table hides it, the camera goes further round by itself, up to 75 degrees. So does the head of whoever is hit; for any other moment that lives from a face, such as a blow that only just misses, write `s.faces.append((seconds, b.id))`. `s.tune(0, 0)` holds it exactly where you put it.
+- Close calls want a close picture: the thing that misses beside the eye, a few studs away, for half a second, then back out. A miss goes past on the far cheek, never across the face.
+- What two fight over has to change hands where it is seen: `A.wield(None, t)` and `B.wield("spear", t)` in the same moment, held for a breath, then thrown away.
 - Smoke of an explosion stays behind whoever is nearer to the camera, and is gone after a cut if it would hide them.
 - Indoors, `f.inside(low, high)` with two corners of the room keeps the camera in it, so walls never vanish.
 - A cut is good on the end of a movement, to something new: a face, the wide picture, the other one. It is bad in the middle of a move that goes on as another one. The camera moves on every picture, the bodies do not: it is the camera that makes 12 drawings feel smooth.
