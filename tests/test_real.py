@@ -1,0 +1,120 @@
+"""The realistic side: whose words mean it, first scenes that run, models that are read, and wrecks."""
+import json
+
+import numpy as np
+import pytest
+
+from flame import craft, critic, model, realstart
+from flame.glb import read
+from flame.kit import Scene
+from flame.project import Project, validate
+
+
+
+@pytest.mark.parametrize("words, kind", [("make a gun flash and smoke", "guns"), ("gun effects for light medium and heavy weapons, gta style", "guns"), ("realistic car explosion for my gta 6 game", "car"), ("the car crashes and explodes", "car"), ("blow up a bank vault door with dynamite", "door"),
+                                         ("realistic burnout", "burnout"), ("blow up a gas station like gta", "station"), ("realistic car crash into a wall", "crash"), ("thermite on a vault door", "cut"), ("cut open a safe with a laser", "cut"), ("smash a shop window, gta", "window"), ("grenade explosion", "thrown"), ("rpg hits a wall", "rocket"), ("rpg shot at a car, gta style", "rocket"), ("molotov and flashbang", "thrown"), ("make a rocket punch", None), ("fire hydrant bursts", "hydrant"), ("nitro flames on my car", "nitro"), ("police lights", "police"), ("helicopter lands, realistic", "chopper"), ("blow up an atm", "atm"), ("realistic car scraping sparks", "scrape"), ("police car explosion gta", "car"), ("bullet hits on glass and wood", "hits"), ("a realistic car on fire", "fire"), ("a huge explosion", None), ("anime car explosion", None), ("a fire sword attack", None),
+                                         ("teleport effect for my rpg", None), ("rpg game level up", None), ("he shoots a fire ball", None), ("make a car burnout", None), ("a dragon breathes fire", None)])
+def test_whose_words_mean_the_realistic_side(words, kind):
+    assert realstart.wants(words) == kind
+    assert craft.heard(words).get("real") == kind
+
+
+@pytest.mark.parametrize("words", ["light medium and heavy gun flashes", "car explosion like gta", "blow up a bank vault door with dynamite", "realistic burnout at night", "gas station explosion like gta", "realistic car crash", "cut open a safe with a laser", "smash a shop window like gta", "grenade explosion", "rpg hits a car", "broken hydrant", "nitro and backfire", "police lights", "realistic helicopter dust", "money flies out of an atm", "realistic car scraping sparks", "molotov, smoke grenade and flashbang for my gta game", "bullet hits on metal, glass, dirt and water", "a realistic car on fire"])
+def test_a_realistic_first_scene_runs_and_answers_its_words(words, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1}')
+    text = craft.starter("t", "T", words)
+    exec(compile(text, "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    eff = p.load("t")
+    assert not [q for q in validate(eff, p) if q.severity == "error"]
+    rows = craft.check(eff.data, {a["id"] for a in eff.data["assets"] if "flipbook" in a["recipe"]}, eff.markers, text)
+    bad = [r["what"] for r in rows if not r["has"] and "their own model" not in r["what"]]
+    assert not bad, bad
+    assert not eff.data["preview"].get("character")  # nobody stands in a scene that is about a thing
+    assert "ink" not in json.dumps([l["id"] for l in eff.data["layers"]])
+
+
+def test_their_models_are_found_by_name(tmp_path, monkeypatch):
+    (tmp_path / "models").mkdir()
+    (tmp_path / "art").mkdir()
+    (tmp_path / "art/stand-in-rifle.glb").write_bytes(b"")
+    (tmp_path / "models/Old_Rifle.glb").write_bytes(b"")
+    assert realstart.found("rifle", tmp_path) == "models/Old_Rifle.glb"
+    assert realstart.found("rifle", tmp_path / "art") is None
+    assert realstart.found("sniper", tmp_path) is None
+
+
+@pytest.fixture
+def own(tmp_path):
+    """A project with a model in it: Flame's own stand-in, saved as a buyer would save theirs."""
+    (tmp_path / "flame.json").write_text('{"flameProject": 1}')
+    s = Scene("own", "Own", 2, root=tmp_path, world="city-day")
+    s.stand_in_vault_door((0, 0, -20))
+    return tmp_path, sorted((tmp_path / "art").rglob("stand-in-door-leaf*.glb"))[0]
+
+
+def test_a_model_is_read_placed_and_wrecked(own):
+    root, f = own
+    read(f)
+    s = Scene("t", "T", 3, root=root, world="city-day")
+    door = s.model(str(f), (0, 0, -20), height=10)
+    names = [n for n, _, _ in s._part_box(door, ".")]
+    assert {"leaf", "bolts", "wheel"} <= {w for n in names for w in ("leaf", "bolts", "wheel") if w in n}
+    x, y, z = s.face(door)
+    assert abs(x) < 0.1 and 4 < y < 6 and z > -20
+    m = s.door_blown(0.5, door, leaf=("leaf", "bolts", "wheel"))
+    assert 0.6 < m["down"] < 2.5 and m["lies"][2] > -20  # toward whoever stands before it
+    s.save()
+    p = Project.find(root)
+    eff = p.load("t")
+    assert not [q for q in validate(eff, p) if q.severity == "error"]
+    assert any(l["kind"] == "wreck" and l["loose"] for l in eff.data["layers"])
+
+
+def test_bent_metal_stays_closed():
+    V = np.zeros((6, 8))
+    V[:, :3] = [(0, 0, 0), (4, 0, 0), (4, 3, 0), (0, 0, 0), (4, 3, 0), (0, 3, 0)]
+    V[:, 5] = 1
+    out = model.dented(V, {"low": [0, 0, -4], "high": [4, 3, 4]}, 1.0, (0, 0, 0), 2)
+    at = {}
+    for a in out:
+        at.setdefault(tuple(np.round(a[6:8], 3)), []).append(a)
+    assert len(out) == 24 and np.abs(out[:, :3]).max() < 9 and np.allclose(np.linalg.norm(out[:, 3:6], axis=1), 1, atol=1e-3)
+    assert np.allclose(model.dented(V, {"low": [0, 0, -4], "high": [4, 3, 4]}, 1.0, (0, 0, 0), 2), out)
+
+
+def test_a_crash_folds_only_the_side_that_struck():
+    r = np.random.default_rng(1)
+    lo, hi = np.array([-3.0, 0, -8.0]), np.array([3.0, 4.5, 8.0])
+    P = r.uniform(lo, hi, (4000, 3))
+    out = model.crushed(P, lo, hi, [0, 0, 1, 0.2, 0.0])
+    back = P[:, 2] > 1.2
+    assert np.allclose(out[back], P[back])  # past the zone nothing moves
+    face = P[:, 2] < -7.8
+    assert out[face, 2].min() > -8.0 + 0.8 * 0.2 * 16 - 0.6 and np.abs(out - P).max() < 0.45 * 16
+    skew = model.crushed(P, lo, hi, [0, 0, 1, 0.2, 0.8])
+    left, right = face & (P[:, 0] < -2), face & (P[:, 0] > 2)
+    assert abs(skew[right, 2].mean() - skew[left, 2].mean()) > 2  # deeper on one side
+
+
+def test_the_critic_judges_footage_as_footage():
+    d, m = {"request": {"prompt": "gun flash"}}, {"seconds": 3.0}
+    real, drawn = critic._brief(d, m, [], [], [], real=True), critic._brief(d, m, [], [], [])
+    assert "It must look REAL" in real and "caster" not in real and "caster" in drawn
+
+
+def _box(low, high):
+    lo, hi = np.array(low, float), np.array(high, float)
+    c = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)]) * (hi - lo) + lo
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return np.hstack([c[[i for a, b, d, e in quads for i in (a, b, d, a, d, e)]], np.zeros((36, 5))]).astype(np.float32)
+
+
+def test_the_blades_of_a_helicopter_are_found_by_their_shape():
+    parts = {"cabin": _box((0, 0, -1), (4, 3, 1)), "boom": _box((3, 1.4, -0.2), (12, 2, 0.2)), "blade": _box((2.2, 3.6, -0.2), (8, 3.65, 0.2)), "other": _box((-4, 3.6, -0.2), (1.8, 3.65, 0.2)), "small": _box((11.6, 1.6, 0.3), (11.9, 3.0, 0.34))}
+    V = np.vstack(list(parts.values()))  # everything in one part, as most files are
+    assert len(set(model.islands(V[:, :3]))) == 5
+    pieces, arrays = model._rotors([{"name": "all", "material": 0, "low": V[:, :3].min(0).tolist(), "high": V[:, :3].max(0).tolist(), "triangles": len(V) // 3}], {"p0": V})
+    assert {p["name"]: p["triangles"] for p in pieces} == {"all": 24, "all/flame-rotor": 24, "all/flame-tail-rotor": 12}
+    assert sum(len(a) for a in arrays.values()) == len(V)

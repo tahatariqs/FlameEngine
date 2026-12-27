@@ -14,12 +14,12 @@ function Host.serverNow(): number
 end
 
 -- `render` runs right after the game's own camera update. `rig` runs after animations are applied and before physics.
-function Host.connect(render: (number) -> (), rig: (number) -> ()): () -> ()
+function Host.connect(render: (number) -> (), rig: ((number) -> ())?, name: string?): () -> ()
 	local stops: { any } = {}
 	if RunService:IsClient() and RunService:IsRunning() then
-		RunService:BindToRenderStep("FlameEngine", Enum.RenderPriority.Camera.Value + 1, render)
+		RunService:BindToRenderStep(name or "FlameEngine", Enum.RenderPriority.Camera.Value + 1, render)
 		table.insert(stops, function()
-			RunService:UnbindFromRenderStep("FlameEngine")
+			RunService:UnbindFromRenderStep(name or "FlameEngine")
 		end)
 	else
 		local c = RunService.Heartbeat:Connect(render)
@@ -27,10 +27,12 @@ function Host.connect(render: (number) -> (), rig: (number) -> ()): () -> ()
 			c:Disconnect()
 		end)
 	end
-	local c = RunService.PreSimulation:Connect(rig)
-	table.insert(stops, function()
-		c:Disconnect()
-	end)
+	if rig then
+		local c = RunService.PreSimulation:Connect(rig)
+		table.insert(stops, function()
+			c:Disconnect()
+		end)
+	end
 	return function()
 		for _, stop in stops do
 			stop()

@@ -8,6 +8,7 @@ from conftest import ROOT
 
 from flame import assets, kit, paint
 from flame.core import FlameError
+from flame.real import GUNS, MADE
 from flame.project import Project, layer_span, validate
 from flame.sculpt import Model
 
@@ -23,7 +24,7 @@ CALLS = {
     "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
     "blood": lambda s: s.blood(0.4, [{"t": [0], "p": [(0, 3, 0)], "n": [(0, 1, 0)], "half": (0.4, 0.4), "way": (1, 0, 0)}]),
     "lake": lambda s: s.lake(0.5, 1.5, AT), "last_look": lambda s: s.last_look(1.4, AT), "end_film": lambda s: s.end_film(2.0),
-    "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),
+    "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "focus": lambda s: s.focus(0.5, (0, 4, -10)), "handheld": lambda s: s.handheld(0.3), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),
     "act": lambda s: s.act([(0, "ready"), (1, "slam", "expo-out")]), "look_of": lambda s: s.look_of(torso="#101010", glow=1), "victim": lambda s: s.victim("someone", UP), "move": lambda s: s.move(s.victim("thrown", UP), 1, [(0, (0, 0, 0)), (0.5, (6, 4, 0), "expo-out")]),
     "prop": lambda s: s.prop(at=(0, 1, -20), scale=2),
     "light": lambda s: s.light(0, 1, UP), "glow": lambda s: s.glow(0, 1, UP), "star": lambda s: s.star(0, UP), "sparks": lambda s: s.sparks(1, UP), "motes": lambda s: s.motes(0, 1, UP), "pull": lambda s: s.pull(0, 1, UP), "beam": lambda s: s.beam(0, 1, AT), "embers": lambda s: s.embers(1, 1, AT), "scar": lambda s: s.scar(1, 1, AT),
@@ -42,6 +43,7 @@ CALLS = {
     "hit": lambda s: s.hit(1, UP, (0, 0, -1), 1.4), "clang": lambda s: s.clang(1, UP, floor=0), "thud": lambda s: s.thud(1, AT), "scuff": lambda s: s.scuff(0.8, SWEEP), "grind": lambda s: s.grind(0.8, SWEEP), "puff": lambda s: s.puff(1, AT),
     "swing": lambda s: s.swing(0.8, ARC), "ablaze": lambda s: s.ablaze(0.8, ARC), "crackle": lambda s: s.crackle(0.8, ARC), "fire_arc": lambda s: s.fire_arc(0.8, ARC), "fuse": lambda s: s.fuse(1, AT, UP), "snap": lambda s: s.snap(1, UP), "dent": lambda s: s.dent(1, UP, (0, 0, 1)),
     "react": lambda s: s.react(s.victim("prey", UP), [(0.5, "brace"), (1, "struggle", "expo-out")]), "flinch": lambda s: s.flinch(s.victim("prey", UP), 1),
+    "film_night": lambda s: s.film_night(),
     "hydra": None, "perform": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
@@ -64,7 +66,22 @@ STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py, dis
     "letters": lambda s: s.letters(0.3, 1.8, UP, "Rank 5!"), "crowd": lambda s: s.crowd(AT), "leans_in": lambda s: s.leans_in(s.crowd(AT), 0.5), "gasp": lambda s: s.gasp(s.crowd(AT), 1), "cheers": lambda s: s.cheers(s.crowd(AT), 0.8, 1.4),
     "small": lambda s: s.thing("one", s.small("bricks")[0], 0.5, 1, UP), "small_look": lambda s: s.add("debris", 0.5, None, UP, "own", asset=s.small("coins")[0], count=4, sizeRange=[1, 2], speed=[4, 9], lifetimeSeconds=[1, 1.2], **s.small_look("coins")),
     "turns_into": lambda s: s.turns_into(s.victim("them", UP), "coins", 0.4), "bursts": lambda s: s.bursts(s.victim("them", UP), 1.0, "gems"), "throws": lambda s: s.throws("coins", 1, AT, 100), "fountain": lambda s: s.fountain("coins", 1, AT),
-    "rains": lambda s: s.rains("coins", 0.4, 0.8, AT), "heap": lambda s: s.heap("coins", 1, AT), "gathers": lambda s: s.gathers("coins", 0.6, 1.4, AT, (0, 18, -20)), "giant": lambda s: s.giant("coins", 0.6, AT, 1.5),
+    "rains": lambda s: s.rains("coins", 0.4, 0.8, AT), "heap": lambda s: s.heap("coins", 1, AT), "gathers": lambda s: s.gathers("coins", 0.6, 1.4, AT, (0, 18, -20)), "giant": lambda s: s.giant("coins", 0.6, AT, 1.5), "drawn_in": lambda s: s.drawn_in(s.victim("prey", UP), 0.4, (0, 20, -40), 1.4),
+}
+
+
+REAL = {  # blocks of real.py, model.py, wrecks.py, standins.py: the realistic side
+    "fire_sheet": lambda s: s.add("card", 0, 1, UP, "own", asset=s.fire_sheet("fireball"), size=4), "street": lambda s: s.street("dusk"), "vault": lambda s: s.vault(hole=(11, 11)),
+    "gunfire": lambda s: s.gunfire(0.3, s.stand_in_gun("rifle"), "rifle", shots=3, target=AT, made="metal"), "bullet_hit": lambda s: [s.bullet_hit(0.1 * i, AT, made=m) for i, m in enumerate(MADE)],
+    "burning": lambda s: s.burning(0.2, 1.8, AT, 4), "real_explosion": lambda s: [s.real_explosion(0.2 + 0.6 * i, AT, 12, k) for i, k in enumerate(("fuel", "tnt", "grenade"))],
+    "wreck": lambda s: s.wreck(0.5, s.stand_in_car()["binding"]), "car_explodes": lambda s: s.car_explodes(0.5, s.stand_in_car(where=AT), fuse=0.3), "rocked": lambda s: s.rocked(s.stand_in_car(where=AT)["binding"], 0.5, (0, 0, -40)), "gone": lambda s: s.gone(0.5, s.stand_in_dynamite(AT)[0]),
+    "face": lambda s: s.star(0.2, s.face(s.stand_in_vault_door(AT), out=0.5)), "lit_charge": lambda s: s.lit_charge(0.2, 1, s.stand_in_dynamite(AT)[1]), "door_blown": lambda s: s.door_blown(0.5, s.stand_in_vault_door(AT)),
+    "rocket": lambda s: s.rocket(0.2, (-6, 5, 0), AT, 12, speed=200), "grenade": lambda s: [s.grenade(0.1, (-6, 5, 0), AT, k, fuse=0.9) for k in ("frag", "molotov", "smoke", "flash")],
+    "cut_open": lambda s: s.cut_open(0.1, 0.9, (0, 5, -20), size=4, way="laser", beam=(4, 5, -8)), "beam_line": lambda s: s.beam_line(0.2, 1.0, (-4, 4, -20), (4, 4, -20)), "window_breaks": lambda s: s.window_breaks(0.5, (0, 5, -20)),
+    "car_crash": lambda s: s.car_crash(0.5, s.stand_in_car(where=AT), fire=True), "stand_in_station": lambda s: s.stand_in_station(AT), "station_explodes": lambda s: s.station_explodes(0.1, s.stand_in_station(AT), every=0.4), "fire_run": lambda s: s.fire_run(0.2, [(-8, 0, -20), (0, 0, -24), (8, 0, -20)], 0.8), "fire_jet": lambda s: s.fire_jet(0.2, 1.6, AT, 14),
+    "hydrant": lambda s: s.hydrant(0.2, 1.8, AT), "rotor_wash": lambda s: s.rotor_wash(0.2, 1.8, AT), "nitro": lambda s: s.nitro(0.2, 1.5, s.stand_in_car(where=AT)), "backfire": lambda s: s.backfire(0.2, s.stand_in_car(where=AT)), "police_lights": lambda s: s.police_lights(0, 2.3, s.stand_in_car(where=AT)),
+    "helicopter": None, "rotor": lambda s: s.rotor(AT, 12), "scrape": lambda s: s.scrape(0.2, 1.5, AT), "hot_sparks": lambda s: s.hot_sparks(0.5, AT), "money": lambda s: s.money(0.2, AT, 20),
+    "model": None, "car": None, "gun": None, "stand_in_gun": lambda s: [s.stand_in_gun(k, name=k) for k in GUNS], "stand_in_vault_door": lambda s: s.stand_in_vault_door(AT), "stand_in_dynamite": lambda s: s.stand_in_dynamite(AT),
 }
 
 
@@ -83,10 +100,19 @@ def test_no_part_of_the_kit_takes_a_name_of_another():
             if not n.startswith("__"):
                 assert n not in seen, f"{n} is in {seen[n]} and in {c.__name__}"
                 seen[n] = c.__name__
+    from flame.arsenal import Arsenal
     from flame.disasters import Disasters
     from flame.heist import Heist
     from flame.reveal import Reveal
+    from flame.model import Models
+    from flame.real import Real
+    from flame.roadside import Roadside
+    from flame.breach import Breach
+    from flame.station import Station
+    from flame.standins import StandIns
     from flame.turned import Turned
+    from flame.wrecks import Wrecks
+    assert not [n for c in (Models, Real, Arsenal, Roadside, Station, Breach, Wrecks, StandIns) for n, f in vars(c).items() if not n.startswith("_") and (n not in REAL or not (f.__doc__ or "").strip())]
     assert not [n for c in (Heist, Reveal, Disasters, Turned) for n, f in vars(c).items() if not n.startswith("_") and (n not in STORY or not (f.__doc__ or "").strip())]
 
 
@@ -96,10 +122,10 @@ def test_every_block_is_tried_and_explained():
         assert (getattr(vars(kit.Scene)[n], "__func__", vars(kit.Scene)[n]).__doc__ or "").strip(), f"{n} does not say what it is for"
 
 
-@pytest.mark.parametrize("name", [*(n for n, f in CALLS.items() if f), *STORY])
+@pytest.mark.parametrize("name", [*(n for n, f in CALLS.items() if f), *STORY, *(n for n, f in REAL.items() if f)])
 def test_block_makes_a_valid_effect(name, demo):
     s = scene(demo.root)
-    {**CALLS, **STORY}[name](s)
+    {**CALLS, **STORY, **REAL}[name](s)
     if not s.layers:
         s.light(0, 1, UP)
     s.save()

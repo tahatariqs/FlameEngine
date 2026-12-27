@@ -29,7 +29,8 @@ local function group(cast: any, layer: any, live: any, count: number, dress: (an
 		meshes[i] = Meshes.get(cast, asset) or false
 	end
 	local skin = cast:image(layer.skin)
-	local material = (Enum.Material :: any)[layer.material]
+	local material, clear = Native.material(layer.material)
+	live.solid = 1 - clear
 	local parts, poses = {}, {}
 	for i = 1, count do
 		local p
@@ -98,7 +99,7 @@ function Pieces.orbit(cast: any, layer: any, live: any)
 				else
 					poses[i] = base * at
 					p.Size = v3(q.s) * scale
-					p.Transparency = 1 - opacity
+					p.Transparency = 1 - opacity * live.solid
 					if color then
 						p.Color = color
 					end
@@ -143,7 +144,7 @@ local function ballistic(cast: any, layer: any, live: any, count: number, parts:
 					live.base[i], live.scale[i] = world, size
 					poses[i] = if offset then world * CFrame.new(offset * size) else world
 					p.Size = (live.sizes and live.sizes[i] or v3(q.s)) * size
-					p.Transparency = 0
+					p.Transparency = 1 - live.solid
 					if color then
 						p.Color = color
 					end
@@ -174,7 +175,8 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 		(if entry.seam then inside else by)[entry.name] = entry
 	end
 	local folder = cast:folder()
-	local material = (Enum.Material :: any)[layer.material]
+	local material, clear = Native.material(layer.material)
+	live.solid = 1 - clear
 	local seam = layer.tracks.seamColor
 	local parts, poses, hot = {}, {}, {}
 	local skin, seamSkin = cast:image(layer.skin), cast:image(layer.seamSkin)
@@ -207,7 +209,7 @@ function Pieces.fracture(cast: any, layer: any, live: any)
 				size = Vector3.new(s.X * 0.96, 0.08, s.Z * 0.96)
 				offset = Vector3.new(0, (if q.o[2] >= 0 then -1 else 1) * s.Y / 2, 0)
 			end
-			face.Material = Enum.Material.Neon
+			face.Material = if clear > 0 then material else Enum.Material.Neon
 			Native.skin(face, seamSkin)
 			table.insert(hot, { part = face, index = i, size = size, offset = offset })
 		end

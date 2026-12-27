@@ -91,12 +91,17 @@ def pit_depth(q: float) -> float:
     return next((low for out, low in PIT if q >= out), 1.0)
 
 
-def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> list:
+def settle(p: dict, gravity: float, drag: float, floor: float, hole=None, flat=False) -> list:
     """What a thrown stone does after it meets the ground: a few shorter and shorter hops, then rest. Worked out once at compile time;
     each entry is [time, x, y, z, vx, vy, vz, angle, spin, gravity on or off] and starts a plain arc. `hole` is [x, z, radius, depth, seconds
-    until it opens]: a stone that comes down there lands on its steps, and one that already lay there falls in when the ground opens."""
+    until it opens]: a stone that comes down there lands on its steps, and one that already lay there falls in when the ground opens.
+    `flat`: something thin (a bank note, a plate, a coin): it turns over sideways and just so fast that it comes down on its flat side, never on its edge."""
     if gravity >= -1e-3:
         return []
+    if flat:
+        a, _, c = p["a"]
+        n = math.hypot(a, c)
+        p["a"] = [R(a / n), 0.0, R(c / n)] if n > 1e-3 else [1.0, 0.0, 0.0]
     lift = 0.32 * min(p.get("s", [0, 0, 0]))
     g = np.array([0.0, gravity, 0.0])
     lively = 0.70 + 0.55 * abs(p["a"][0])
@@ -131,6 +136,21 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
             u += step
         if hit is None:
             break
+        free = spin
+        if flat and hit < 0.04:  # it starts on the ground: no time to turn before it touches
+            spin = 0.0
+            if first:
+                p["w"] = 0.0
+            else:
+                out[-1][8] = 0.0
+        elif flat:  # whole and half turns only: an odd number of halves also turns the things this way and that
+            half = round(spin * hit / math.pi)
+            spin = math.pi * (half + (half % 2 == 0) if first else half) / hit
+            if first:
+                p["w"] = R(spin)
+            else:
+                out[-1][8] = R(spin)
+            free = spin
         q = at(hit)
         if first:
             e = math.exp(-k * hit)
@@ -144,7 +164,7 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
         if up < -gravity * 0.045 or len(out) == 3:
             out.append([R(t), *(R(x) for x in P), 0, 0, 0, R(angle), 0, 0])
             break
-        V, spin = np.array([W[0] * 0.55, up, W[2] * 0.55]), spin * 0.62
+        V, spin = np.array([W[0] * 0.55, up, W[2] * 0.55]), free * 0.62
         out.append([R(t), *(R(x) for x in P), *(R(x) for x in V), R(angle), R(spin), 1])
     if out and not out[-1][9] and hole is not None and out[-1][0] < opens < life:  # it lay there when the ground opened under it
         bottom = ground(P[0], P[2], opens)

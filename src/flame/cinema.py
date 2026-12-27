@@ -9,10 +9,13 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
+from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
-from . import avatar, choreo, classic, flesh, glsl, people, volume, worn
+from . import avatar, choreo, classic, flesh, glsl, model, people, volume, worn
 from .game import cube
 from .core import FlameError
 from .curves import sample, value
@@ -20,7 +23,7 @@ from .stage import Stage, _cross, _dot, bolt_start
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
-MATERIAL = {"SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
+MATERIAL = {"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
             "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Wet": 19}
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
@@ -46,6 +49,8 @@ def keyed(v, t):
     """A number, or [[time, value], ...] joined smoothly: enough for stage details that are not part of an effect."""
     if isinstance(v, (int, float)):
         return float(v)
+    if len(v) == 1:
+        return float(v[0][1])
     T = [k[0] for k in v]
     i = max(0, min(len(T) - 2, int(np.searchsorted(T, t, "right")) - 1))
     x = max(0.0, min(1.0, (t - T[i]) / (T[i + 1] - T[i])))
@@ -223,10 +228,11 @@ class Cinema(Stage):
         self.set = {**LOOKS.get(self.backdrop, LOOKS["dusk"]), **self.cfg.get("set", {})}
         self.scale, self.size = scale, None
         c, P = self.ctx, lambda v, f: self.ctx.program(vertex_shader=v, fragment_shader=f)
-        self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "solid": P(glsl.MESH_VS, glsl.SOLID_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
-                  "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS), "line": P(glsl.FULL_VS, glsl.LINE_FS), "shaft": P(glsl.FULL_VS, glsl.SHAFT_FS)}
+        self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "solid": P(glsl.MESH_VS, glsl.SOLID_FS), "real": P(glsl.MESH_VS, glsl.REAL_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
+                  "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS), "line": P(glsl.FULL_VS, glsl.LINE_FS), "shaft": P(glsl.FULL_VS, glsl.SHAFT_FS),
+                  "focus": P(glsl.FULL_VS, glsl.FOCUS_FS), "focused": P(glsl.FULL_VS, glsl.FOCUSED_FS)}
         tri = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
-        self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp", "line", "shaft")}
+        self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp", "line", "shaft", "focus", "focused")}
         quad = c.buffer(np.array([-1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1], "f4").tobytes())
         self.vg = c.vertex_array(self.p["ground"], [(quad, "2f", "in_p")])
         self.meshes_gl, self.tex_gl, self.grids = {}, {}, {}
@@ -235,6 +241,7 @@ class Cinema(Stage):
         self.sh_fbo = c.framebuffer(depth_attachment=self.sh_tex)
         self.blank = c.texture((1, 1), 4, b"\xff" * 4)
         self.quads = None
+        self.soft = self.soft_fbo = None
 
     # -- resources ---------------------------------------------------------------------------------------------------
     def _targets(self, w, h):
@@ -294,6 +301,105 @@ class Cinema(Stage):
                 self.tex_gl[aid] = t
         return self.tex_gl[aid]
 
+    def _supplied(self, key, name):
+        """A picture of a realistic model: its colour, its bumps, its roughness and metal."""
+        q = (key, name)
+        if q not in self.tex_gl:
+            with Image.open(Path(key) / name) as im:
+                im = im.convert("RGBA")
+                t = self.ctx.texture(im.size, 4, im.tobytes())
+            t.build_mipmaps()
+            t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR)
+            t.anisotropy = 8.0
+            self.tex_gl[q] = t
+        return self.tex_gl[q]
+
+    def _one_colour(self, c):
+        if c not in self.tex_gl:
+            self.tex_gl[c] = self.ctx.texture((1, 1), 4, bytes(c))
+        return self.tex_gl[c]
+
+    def _wrecks(self, p, l, cf, t):
+        """A thing of the buyer's game after the blast. Twin of runtime/roblox/Flame/VFX/Wreck.luau: the body goes one way, every loose part its own, all of it chars."""
+        if l["gone"]:
+            return
+        base, tr = self.placed(l, t), l["tracks"]
+        burnt, heat = value(tr["burnt"], t), value(tr["heat"], t)
+        own = self.binding(p["binding"], t).inverse() * cf  # where the model hangs in its place
+        if self.built.get(p.get("asset"), {}).get("kind") != "model":
+            i = next((i for i, q in enumerate(l["loose"]) if any(w in (p.get("asset") or "") for w in q["names"])), None)
+            soot = np.array(l["soot"][0]) * 1.3 + 0.03 + np.array([0.075, 0.016, 0.003]) * min(heat, 4) * burnt  # embers in it: a light of its own would put out the light on it
+            col = np.array(rgb(p["color"])) * (1 - burnt) + soot * burnt if "color" in p else soot if burnt > 0.5 else None
+            m = self.mesh(p["asset"]) if p.get("asset") else None
+            q = l["loose"][i]["tracks"] if i is not None else tr
+            move, R = np.array(sample(q["move"], t)), euler_yxz(sample(q["turn"], t))
+            here = base * CF(move, R) * own
+            if i is not None and m:
+                V = np.vstack([np.asarray(x["vertices"], float) for x in m["parts"].values() if len(x["vertices"])]) * np.broadcast_to(p.get("scale", 1), 3) @ own.r.T + own.p
+                c = (V.min(0) + V.max(0)) / 2
+                here = base * CF(c + move, R) * CF(-c) * own
+            if m:
+                if burnt > 0.05:  # the lamps are out and the windows gone; every part chars in a tone of its own
+                    m = {**m, "parts": {n: {**x, "color": tuple(np.array(x.get("color", (0.7,) * 3)) * (1 - burnt) + soot * burnt * (0.75 + 0.9 * ((j * 0.618) % 1)))} for j, (n, x) in enumerate(m["parts"].items()) if not n.startswith(("glow", "glass"))}}
+                    col = None
+                self._mesh(None, m, here, p.get("scale", 1), col, 0, 1.0, p["asset"], MATERIAL["Slate"] if burnt > 0.5 else MATERIAL[p.get("material", "SmoothPlastic")], None)
+            return
+        folder = str(self.built[p["asset"]]["files"]["model"].parent)
+        k, bent = p.get("scale", 1), [l["dent"], list(p.get("rotation", (0, 0, 0))), l["seed"], *([l["crush"]] if l.get("crush") else [])] if l["dent"] or l.get("crush") else None
+        words = ["|".join(re.escape(w).replace("_", "[_ .-]?") for w in q["names"]) for q in l["loose"]]
+        info, arrays = model.load(folder)
+        for i, q in enumerate([None, *l["loose"]]):
+            if q is not None and q["gone"]:
+                continue
+            if q is not None and p.get("only"):  # this prop is only a part of it: a wheel
+                mine = set(model.chosen(info, p["only"], p.get("without")))
+                if not mine & set(model.chosen(info, words[i - 1])):
+                    continue
+            only, without = (p.get("only"), [*([p["without"]] if isinstance(p.get("without"), str) else p.get("without") or []), *words]) if q is None else (words[i - 1], p.get("without"))
+            tq = tr if q is None else q["tracks"]
+            move, R = np.array(sample(tq["move"], t)), euler_yxz(sample(tq["turn"], t))
+            if q is None:
+                here = base * CF(move, R) * own
+            else:
+                key = (folder, only, str(without))
+                if key not in self.built_boxes:
+                    P = [arrays[f"p{j}"][:, :3] for j in model.chosen(info, only, without)]
+                    P = np.vstack(P) if P else None
+                    self.built_boxes[key] = None if P is None else np.array([P.min(0), P.max(0)])
+                box = self.built_boxes[key]
+                if box is None:
+                    continue
+                ends = np.array([[x, y, z] for x in box[:, 0] for y in box[:, 1] for z in box[:, 2]]) * k @ own.r.T + own.p
+                c = (ends.min(0) + ends.max(0)) / 2
+                round_ = re.search(model.WHEEL, only, re.I)  # a wheel that has turned: the corners of its box would hang below it
+                low = c[1] + move[1] - (np.ptp(box[:, 1]) * float(np.max(k)) / 2 * abs(R[1, 1]) + np.ptp(box[:, 0]) * float(np.max(k)) / 2 * abs(R[1, 0]) if round_ else -((ends - c) @ R.T)[:, 1].min())
+                move = move + np.array([0, max(0.0, -low), 0])  # nothing sinks into the ground it stands on
+                here = base * CF(c + move, R) * CF(-c) * own
+            wheel = q is not None and re.search(model.WHEEL, only, re.I)
+            self._model({**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "bent": None if wheel else bent, "bare": l["shatter"]}, here, t)
+
+    def _stands(self, lo, hi, cf):
+        """Remembers what may stand on the ground, for the dark below it."""
+        self.under.append((cf.at((lo + hi) / 2), np.abs(cf.r) @ ((hi - lo) / 2), cf.r, (hi - lo) / 2))
+
+    def _model(self, p, cf, t):
+        """A realistic model as a prop: every material with its own pictures; `burnt` 0 to 1 chars it, `heat` lets the charred parts glow."""
+        folder = str(self.built[p["asset"]]["files"]["model"].parent)
+        ask = json.dumps([p.get("only"), p.get("without"), p.get("bent")])
+        if (folder, ask, "box") not in self.built_boxes:
+            V = np.vstack([v[:, :3] for _, v in model.groups_cached(folder, ask)] or [np.zeros((1, 3))])
+            self.built_boxes[folder, ask, "box"] = (V.min(0), V.max(0))
+        lo, hi = (v * p.get("scale", 1) for v in self.built_boxes[folder, ask, "box"])
+        self._stands(lo, hi, cf)
+        for m, _ in model.groups_cached(folder, ask):
+            q = model.load(folder)[0]["materials"][m]
+            tint = lin(rgb(p["color"])) if "color" in p and (not p.get("paint") or re.search(p["paint"], q["name"], re.I)) else None
+            col = tint if tint is not None else np.array(q["color"][:3])
+            burnt, clear = keyed(p.get("burnt", 0), t), q["color"][3] if q["glass"] else 1.0
+            if q["glass"] and (burnt > 0.5 or p.get("bare")):  # the windows burst first
+                continue
+            self.put(("real", folder, ask, m), cf, p.get("scale", 1), col ** (1 / 2.2), keyed(p.get("heat", 0), t), 20, min(clear, 0.99) if q["glass"] else 1.0, 1 if q["glass"] else 0, None, burnt, real=[folder, q.get("map"), q.get("shine"), q.get("bumps"), q["rough"], q["metal"], int(q["cut"]), *q["emits"]])
+
     def _corners(self, m, slots=None):
         V, C = np.asarray(m["vertices"], np.float32), np.asarray(m["corners"], np.float32)
         T = np.asarray(m["triangles"], int)
@@ -307,27 +413,35 @@ class Cinema(Stage):
         if key not in self.meshes_gl:
             if isinstance(key, str):
                 data = PRIMS[key]()
+            elif key[0] == "real":
+                data = dict(model.groups_cached(key[1], key[2]))[key[3]]
             elif key[0] == "people":
                 data = people.corners(key[1])
             elif len(key) == 2:
                 data = self._corners(self.mesh(key[0])["parts"][key[1]])
             else:
                 data = self._corners(next(p for p in self.mesh(key[0])["pieces"] if p["id"] == key[1]), [key[2]])
-            self.meshes_gl[key] = self._make(data) if len(data) else None
+            self.meshes_gl[key] = self._make(data, material=20 if key[0] == "real" else 0) if len(data) else None
         return self.meshes_gl[key]
 
-    def _make(self, data, dynamic=False):
-        if data.shape[1] == 8:
+    def _make(self, data, dynamic=False, material=0):
+        real = data.shape[1] == 8 and material == 20
+        if real:
+            data = np.hstack([data, np.zeros((len(data), 4), np.float32)]).astype(np.float32)
+        elif data.shape[1] == 8:
             data = np.hstack([data, data[:, 2:3], hard_edges(data[:, :3].astype(float).reshape(-1, 3, 3))]).astype(np.float32)
         c = self.ctx
         vb, ib = c.buffer(data.tobytes(), dynamic=dynamic), c.buffer(reserve=80 * 256, dynamic=True)
         inst = (ib, "4f 4f 4f 4f 4f/i", "i0", "i1", "i2", "i_col", "i_par")
+        shadow = lambda: c.vertex_array(self.p["shadow"], [(vb, "3f 36x", "in_pos"), (ib, "4f 4f 4f 32x/i", "i0", "i1", "i2")])
+        if real:
+            return {"vb": vb, "ib": ib, "main": c.vertex_array(self.p["real"], [(vb, "3f 3f 2f 16x", "in_pos", "in_nrm", "in_uv"), inst]), "shadow": shadow(), "n": len(data)}
         a, s = (c.vertex_array(self.p[k], [(vb, "3f 3f 2f 1f 3f", "in_pos", "in_nrm", "in_uv", "in_rest", "in_edge"), inst]) for k in ("mesh", "solid"))
-        b = c.vertex_array(self.p["shadow"], [(vb, "3f 36x", "in_pos"), (ib, "4f 4f 4f 32x/i", "i0", "i1", "i2")])
-        return {"vb": vb, "ib": ib, "main": a, "solid": s, "shadow": b, "n": len(data)}
+        return {"vb": vb, "ib": ib, "main": a, "solid": s, "shadow": shadow(), "n": len(data)}
 
     # -- gathering what is on screen -------------------------------------------------------------------------------------
     def put(self, key, cf: CF, size, color, em=0.0, mat=0, op=1.0, mode=0, skin=None, seed=0.0, **extra):
+        op = min(op, 0.99) if mat == 24 else op  # a window is never solid
         s = np.broadcast_to(np.asarray(size, float), (3,))
         M = cf.r * s
         row = [*M[0], cf.p[0], *M[1], cf.p[1], *M[2], cf.p[2], *[max(0.0, float(c)) for c in color], op, em, mat, seed, mode]
@@ -346,13 +460,13 @@ class Cinema(Stage):
             e = {**({"scroll": scroll} if scroll and any(scroll) else {}), **(edge or {})}
             self.put((aid, name), cf, k, own, max(em, 2.6 * glow if hot else 0), mat, opacity, mode, skin if not hot else None, seed, **e)
 
-    def _sheet_quads(self, tex, P, UV, col, add, bias=0.0):
+    def _sheet_quads(self, tex, P, UV, col, add, bias=0.0, hard=False):
         """P (n,4,3), UV (n,4,2), col (n,4) or (n,4,4) in linear light with straight alpha."""
         n = len(P)
         if n:
             col = np.asarray(col, float)
             col = np.repeat(col[:, None], 4, 1) if col.ndim == 2 else col
-            self.sprites.append((np.asarray(P, np.float32), np.asarray(UV, np.float32), col.astype(np.float32), tex, np.broadcast_to(np.asarray(add, np.float32), (n,)), np.broadcast_to(np.asarray(bias, np.float32), (n,))))
+            self.sprites.append((np.asarray(P, np.float32), np.asarray(UV, np.float32), col.astype(np.float32), tex, np.broadcast_to(np.asarray(add, np.float32), (n,)), np.broadcast_to(np.asarray(bias, np.float32), (n,)), hard))
 
     def lit(self, P):
         """What an ambient-lit sprite receives at each point: stage light plus every point light in range."""
@@ -459,11 +573,19 @@ class Cinema(Stage):
         op, col = value(tr["opacity"], t), lin(sample(tr["color"], t)) * value(tr["brightness"], t)
         if op < 0.003 or max(w, h) < 1e-3:
             return
+        if "lit" in l:  # a picture of something real is as bright as the place it is in
+            col = col * (1 - l["lit"] + l["lit"] * np.minimum(self.lit(f.p[None])[0] * 1.25, 2.5))
         if l["faceCamera"]:
             f = CF(f.p, np.column_stack([self.cam.r[:, 0], self.cam.r[:, 2], -self.cam.r[:, 1]]))
+        elif l.get("axial"):  # it keeps its own X and rolls about it toward whoever looks, like the flash before a barrel
+            X = f.r[:, 0]
+            Y = self.cam.p - f.p
+            Y = Y - X * (Y @ X)
+            Y = Y / max(float(np.linalg.norm(Y)), 1e-6)
+            f = CF(f.p, np.column_stack([X, Y, np.cross(X, Y)]))
         a = math.radians(value(tr["spin"], t))
         X, Z = f.r[:, 0] * math.cos(a) - f.r[:, 2] * math.sin(a), f.r[:, 0] * math.sin(a) + f.r[:, 2] * math.cos(a)
-        n = 1 if l["faceCamera"] or max(w, h) < 3 else 6
+        n = 1 if l["faceCamera"] or l.get("axial") or max(w, h) < 3 else 6  # a flash that is cut into tiles shows straight seams in its smoke
         g = np.linspace(0, 1, n + 1)
         cell = [(u0, u1, v0, v1) for u0, u1 in zip(g, g[1:]) for v0, v1 in zip(g, g[1:])]
         UV = np.array([[(u0, v1), (u1, v1), (u1, v0), (u0, v0)] for u0, u1, v0, v1 in cell])
@@ -472,7 +594,8 @@ class Cinema(Stage):
         UV = np.clip(UV, 0.001, 0.999)
         if ready and (q := choreo.cell(l, t)):
             UV = np.clip(UV, 0.01, 0.99) * q[0] + q[1:]
-        self._sheet_quads(l["asset"] if ready else "~dot", P, UV, np.tile([*col, op], (len(P), 1)), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"] + 0.02)
+        self._sheet_quads(l["asset"] if ready else "~dot", P, UV, np.tile([*col, op], (len(P), 1)), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"] + 0.02,
+                          "lit" in l and not l["faceCamera"] and not l.get("axial") and l["blend"] != "additive")  # soot on a road, a hole in a wall: it lies on something and does not fade where it touches it
 
     def _shape(self, c, l, t, glow):
         tr = l["tracks"]
@@ -1004,12 +1127,27 @@ class Cinema(Stage):
             if "visible" in p and not p["visible"][0] <= t < p["visible"][1]:
                 continue
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
-            if "spin" in p:  # a wheel: it turns about its own axle
+            if "axle" in p:  # a wheel that belongs to a model of the buyer's
+                own = CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
+                cf = cf * own.inverse() * CF(p["axle"], euler_yxz((keyed(p.get("spin", 0), t) % 360, keyed(p.get("steer", 0), t), 0))) * CF([-v for v in p["axle"]]) * own
+            elif "spin" in p:  # a wheel: it turns about its own axle
                 cf = cf * CF((0, 0, 0), euler_yxz((keyed(p["spin"], t) % 360, 0, 0)))
+            broken = self.wrecked.get(p.get("binding"))
+            if broken:
+                self._wrecks(p, broken[0], cf, broken[1])
+                continue
+            if self.built.get(p.get("asset"), {}).get("kind") == "model":
+                self._model(p, cf, t)
+                continue
             mat, em = MATERIAL[p.get("material", "SmoothPlastic")], keyed(p.get("glow", 0), t)
             col = rgb(p["color"]) if "color" in p else None
             if p.get("asset") and (m := self.mesh(p["asset"])):
                 self._mesh(c, m, cf, p.get("scale", 1), col, em, 1.0, p["asset"], mat, p.get("skin"))
+                if (self.set.get("floor") or {}).get("kind") in ("asphalt", "concrete"):
+                    if (p["asset"], "box") not in self.built_boxes:
+                        V = np.vstack([np.asarray(x["vertices"], float) for x in m["parts"].values() if len(x["vertices"])])
+                        self.built_boxes[p["asset"], "box"] = (V.min(0), V.max(0))
+                    self._stands(*(v * np.broadcast_to(p.get("scale", 1), 3) for v in self.built_boxes[p["asset"], "box"]), cf)
             else:
                 self.put(p.get("shape", "Block"), cf, p.get("size", (1, 1, 1)), col if col is not None else (0.5, 0.5, 0.55), em, mat, seed=i)
 
@@ -1034,8 +1172,9 @@ class Cinema(Stage):
         self._targets(w, h)
         W, H = self.res
         cam, fov = self.camera(t, view)
-        self.now = t
+        self.now, self.built_boxes = t, self.__dict__.get("built_boxes", {})
         self.cam, self.focal = cam, H / 2 / math.tan(math.radians(fov) / 2)
+        self.under = []
         self.batch, self.sprites, self.sheets, self.lights, self.marks, self.waters, self.lenses = ({}, {}), [], [], [], {}, [], []
         key, fill, rim, sk = S.get("key", {}), S.get("fill", {}), S.get("rim", {}), S.get("sky", {})
         kc = lin(rgb(key.get("color", "#FFFFFF"))) * keyed(key.get("strength", 1), t)
@@ -1065,6 +1204,7 @@ class Cinema(Stage):
             self.lights.append((np.array(q["at"], float), q["range"], lin(rgb(q["color"])) * keyed(q["strength"], t)))
         self.lights = sorted(self.lights, key=lambda q: -float(q[2].max()) * q[1])[:16]
         post["saturation"] = max(-1.0, min(1.0, post["saturation"]))  # as in Roblox: grey twice is still grey
+        self.wrecked = {l["binding"]: (l, u) for l, u in live if l["kind"] == "wreck"}
         self._set(None, scene)
         for l, self.now in live:
             fn = getattr(self, "_" + l["kind"], None)
@@ -1108,6 +1248,9 @@ class Cinema(Stage):
         if not key.get("shadow"):
             return
         d, at, r = unit(key.get("dir", (0.4, 0.9, 0.3))), np.array(key.get("center", (0, 0, 0)), float), key.get("radius", 40)
+        if key.get("follow"):  # the shadows are where the camera looks, however long the street is; in steps, so that their edges stand still
+            look = -self.cam.r[:, 2]
+            at = np.round((self.cam.p * (1, 0, 1) + unit((look[0], 0, look[2])) * r * 0.72) / 8) * 8
         cf = look_at(at + d * r * 2, at)
         M = np.eye(4)
         M[:3, :3], M[:3, 3] = cf.r.T, -cf.r.T @ cf.p
@@ -1136,17 +1279,25 @@ class Cinema(Stage):
         v["ib"].write(a.tobytes())
 
     def _meshes(self, items, vp, clip, solid=False):
-        ps = {"mesh": self.common("mesh", vp, clip), **({"solid": self.common("solid", vp)} if solid else {})}
+        items = list(items)
+        ps = {"mesh": self.common("mesh", vp, clip), **({"real": self.common("real", vp, clip)} if any("real" in q[1][1] for q in items) else {}), **({"solid": self.common("solid", vp)} if solid else {})}
         for (k, skin, _), (rows, extra, _p) in items:
             v = self.vao(k)
             if not v:
                 continue
-            way = "solid" if solid and not skin and rows[0][17] != GRASS else "mesh"
+            way = "solid" if solid and not skin and "real" not in extra and rows[0][17] != GRASS else "mesh"
             p = ps[way]
             tx = self.gltex(skin) if skin else None
-            (tx or self.blank).use(0)
-            pu = extra.get("pulse")
-            self.uni(p, u_ink=self.set.get("ink", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_cell=extra.get("cell", (0.0, 0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
+            if not extra.get("real"):
+                (tx or self.blank).use(0)
+            pu, re_ = extra.get("pulse"), extra.get("real")
+            if re_:
+                way, p = "real", ps["real"]
+                for i, (name, blank) in enumerate(zip(re_[1:4], ((255, 255, 255, 255), (255, 255, 255, 255), (128, 128, 255, 255)))):
+                    (self._supplied(re_[0], name) if name else self._one_colour(blank)).use((0, 5, 6)[i])
+                tx = True if re_[1] else None
+                self.uni(p, u_shine=5, u_bumps=6, u_real=(re_[4], re_[5], 1.0 if re_[3] else 0.0, float(re_[6])), u_emits=tuple(re_[7:10]))
+            self.uni(p, u_ink=self.set.get("ink", 0.0), u_dark=self.set.get("windows", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_cell=extra.get("cell", (0.0, 0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
                      u_edgeCol=extra.get("edge", (0, 0, 0, 0, 0.1))[:4], u_edgeW=extra.get("edge", (0, 0, 0, 0, 0.1))[4], u_hot=extra.get("hot", (0, 0, 0)))
             self._instances(v, rows)
             v["solid" if way == "solid" else "main"].render(instances=len(rows))
@@ -1170,6 +1321,7 @@ class Cinema(Stage):
         src = self.mirror_depth
         if not mirrored:
             c.copy_framebuffer(self.one, self.ms)
+            self._focus(t, near, far)
             self.ms.use()
             src = self.depth
         c.enable(gl.BLEND)
@@ -1206,6 +1358,32 @@ class Cinema(Stage):
         c.polygon_offset = 0.0, 0.0
         c.disable_direct(0x8037)
         c.fbo.color_mask = True, True, True, True
+
+    def _focus(self, t, near, far):
+        """The lens is sharp at one distance and what stands in front of it or behind it is out of focus: set["focus"] = [[second, a place or a distance, how much, how deep the sharp part is]]. Fire and smoke are drawn over it and stay sharp."""
+        now = [q for q in self.set.get("focus", []) if q[0] <= t + 1e-6]
+        if not now or now[-1][2] <= 0.01:
+            return
+        _, what, much, deep = now[-1]
+        far_ = float(what) if isinstance(what, (int, float)) else max(0.5, float(np.dot(np.asarray(what, float) - self.cam.p, -self.cam.r[:, 2])))
+        c, gl, (W, H) = self.ctx, self.gl, self.res
+        if self.soft_fbo is None or self.soft.size != (W // 2, H // 2):
+            self.soft = c.texture((W // 2, H // 2), 4, dtype="f2")
+            self.soft_fbo = c.framebuffer([self.soft])
+        c.disable(gl.DEPTH_TEST)
+        self.soft_fbo.use()
+        self.hdr.use(0)
+        self.depth.use(1)
+        px = H / 720 * 0.5
+        self.uni(self.p["focus"], u_src=0, u_depth=1, u_px=(2 / W, 2 / H), u_nf=(near, far), u_lens=(far_, float(deep) if deep is not None else 0.3 * far_, 30 * px, 26 * px * much))
+        self.full["focus"].render()
+        self.ms.use()
+        c.enable(gl.BLEND)
+        c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA
+        self.soft.use(0)
+        self.uni(self.p["focused"], u_src=0)
+        self.full["focused"].render()
+        c.enable(gl.DEPTH_TEST)
 
     def _air(self, vp, near, far):
         """Dark lines round whatever stands in front of something, and beams of light through the haze: set["lines"] and set["beams"]."""
@@ -1297,7 +1475,17 @@ class Cinema(Stage):
             self.grids["sea"].render()
         elif floor and floor.get("kind") != "none":
             p = self.common("ground", vp)
-            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2, "studs": 3}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4], **self._rifts(floor, t))
+            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2, "studs": 3, "asphalt": 4, "concrete": 5}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4], **self._rifts(floor, t))
+            U, D = np.zeros((16, 4)), np.zeros((16, 4))
+            low = sorted((q for q in self.under if q[0][1] - q[1][1] - y0 < 3.0 and max(q[1][0], q[1][2]) > 0.25), key=lambda q: -q[1][0] * q[1][2])[:16]
+            for i, (at, half, R, own) in enumerate(low):  # its longest side on the ground is the way it lies
+                k = max(range(3), key=lambda j: own[j] * math.hypot(R[0, j], R[2, j]))
+                dx, dz = unit((R[0, k], R[2, k], 0))[:2]
+                long = own[k] * math.hypot(R[0, k], R[2, k])
+                wide = max(own[j] * abs(R[0, j] * dz - R[2, j] * dx) for j in range(3) if j != k)
+                gap = max(0.0, at[1] - half[1] - y0)
+                U[i], D[i] = (at[0], at[2], wide * 0.94, long * 0.96), (dz, dx, 0.86 * math.exp(-gap * 0.55), 0.22 + min(1.6, 0.16 * min(wide, long)) + 0.6 * gap)
+            self.uni(p, u_under=U, u_underT=D)
             self.vg.render()
 
     def _swells(self, water, t) -> list:
@@ -1474,7 +1662,7 @@ class Cinema(Stage):
         n = len(order)
         data = np.zeros((n, 4, 12), np.float32)
         data[..., :3], data[..., 3:5], data[..., 5:9] = P[order], UV[order], C[order]
-        data[..., 9], data[..., 10], data[..., 11] = slot[:, None], add[order][:, None], bias[order][:, None]
+        data[..., 9], data[..., 10], data[..., 11] = (slot + 0.25 * np.concatenate([np.full(len(s[0]), s[6]) for s in self.sprites])[order])[:, None], add[order][:, None], bias[order][:, None]
         if self.quads is None or self.quads[2] < n:
             k = max(4096, n * 2)
             a = np.arange(k)[:, None] * 4

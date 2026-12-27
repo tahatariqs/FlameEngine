@@ -290,3 +290,15 @@ yo im making a steal an egg type game can u use flame to make me a crazy effect 
 ~~~text
 yo can u use flame to make me a crazy kill effect for my game, like u kill someone with ur sword and they get turned into coins and it looks insane, ppl will buy it with robux. im out for like 2 hours just make it as good as u can
 ~~~
+
+### Blind guns (Flame FX, three gun models in the project)
+
+~~~text
+yo im making a gta 6 inspired roblox game, hyper realistic. can u use flame to make me the gun fx, like muzzle flash and smoke for a light, a medium and a heavy gun. make it look crazy real. im out for like 30 min just make it as good as u can
+~~~
+
+### Blind car explosion (Flame FX, one car model in the project)
+
+~~~text
+yo im making a gta 6 inspired roblox game, hyper realistic. can u use flame to make me a car explosion, and the car itself has to change too not just fire on top. make it look crazy real. im out for like 30 min just make it as good as u can
+~~~

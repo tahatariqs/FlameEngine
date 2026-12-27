@@ -30,6 +30,15 @@ from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
 from .endings import Endings
+from .model import Models
+from .real import WORLDS as REAL_WORLDS
+from .standins import StandIns
+from .station import Station
+from .breach import Breach
+from .wrecks import Wrecks
+from .real import Real
+from .arsenal import Arsenal
+from .roadside import Roadside
 from .vehicles import Vehicles
 from .volumes import Volumes
 from .abyss import Abyss
@@ -320,8 +329,10 @@ _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
 
+WORLDS.update(REAL_WORLDS)
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles):
+
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real, Arsenal, Roadside, Station, Breach, Wrecks, StandIns):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -444,6 +455,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def world(self, name="black-mirror", **changes) -> dict:
         """Choose the preview stage, and change parts of it: `s.world("void", fog={...}, floor={...})` merges into the named look. "game" = a stage that looks like their own map."""
+        if isinstance(name, str) and name != "game" and name not in WORLDS:
+            raise FlameError(f"There is no stage '{name}'.", "unknown-kind", fix="Use one of " + ", ".join(["game", *WORLDS]) + ". A street, realistic: s.street(\"dusk\")")
         base = self._their_stage() if name == "game" else json.loads(json.dumps(WORLDS[name] if isinstance(name, str) else name))
         for k, v in changes.items():
             if v is None:
@@ -464,6 +477,17 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                                                        **({"moon": {"dir": at, "size": size, "color": mix(color, "#FFF6EA", 0.88), "glow": mix(color, "#FFFFFF", 0.12), "brightness": 1.35, "rim": 0.5, "heat": 0.35}} if moon else {})},
                           fog={"color": dark(0.62), "density": 0.0018}, key={"dir": [-0.15, 0.55, -1], "color": mix(color, "#FFFFFF", 0.45), "strength": 0.7}, fill={"sky": dark(0.52), "ground": dark(0.90)}, rim={"dir": [at[0], 0.4, -1], "color": mix(color, "#FFFFFF", 0.35), "strength": 1.4},
                           **({} if "water" in self.set else {"floor": {"color": mix(dark(0.86), "#14141C", 0.4), "color2": mix(dark(0.78), "#1C1C28", 0.4), "reflect": 0.30, "gloss": 0.5}}))
+
+    def film_night(self, color=None, moon=True) -> None:
+        """The stage of Flame's own films, for a preview when nobody knows the buyer's place: a dark painted sky in a colour that lets the power stand out, a great moon, a wet floor that takes its light, and light on faces.
+        Light on a bright blue day looks like a toy, the same light at night looks like an anime film. It is only the stage: when their map is known (`flame game`), or their game has a style of its own, it does nothing."""
+        if self.game or self.style_name != "anime":
+            return
+        r, g, b = (int(self.pal.main[i:i + 2], 16) for i in (1, 3, 5))
+        self.sky(color or ("#1C3C9A" if r > b * 1.2 and r >= g * 0.9 else "#4A2494" if g >= max(r, b) else "#8A2050" if r > g * 1.1 else "#43229A"), moon)
+        if moon:
+            self.set["sky"]["moon"]["brightness"] = 0.95
+        self.set["key"] = {**self.set["key"], "dir": [0.35, 0.7, 0.75], "color": "#DCE4FF", "strength": 0.85}
 
     def mark(self, name: str, time: float) -> float:
         """Name an important moment. Hang the big things on it (`s.blast(hit, ...)`, `s.shot("hit+0.2", ...)`): change this one number later
@@ -809,6 +833,19 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         far = float(np.linalg.norm(P - eye, axis=1).mean())
         return replace(q, eye=tuple(_round(eye)), look=tuple(_round(eye + np.array(d) * far)), fov=round(min(84.0, max(q.fov, fov)), 2))
 
+    def handheld(self, much=0.55) -> None:
+        """How much the camera breathes, as if somebody held it: 0 a tripod, 0.35 a steady hand, 0.55 as it is, 1.5 somebody who runs."""
+        self.preview["handheld"] = float(much)
+
+    def focus(self, at, what, much=1.0, deep=None) -> None:
+        """From this moment the lens of the film is sharp at `what` (a place, or how many studs away) and what stands far behind it melts into soft discs of light, as a close shot of a real camera does: a gun, a hand, a car before a lit street. `much` 1 = a long
+        lens, 0.4 a hint, 0 everything sharp again. `deep` = how many studs before and behind stay sharp (a third of the distance). Set it again at every cut. For the film only."""
+        t = self.time(at)
+        if not isinstance(what, (int, float)):
+            what = [round(float(v), 3) for v in self._place_at(what, t)]
+        self.set.setdefault("focus", []).append([round(t, 4), what, float(much), None if deep is None else float(deep)])
+        self.set["focus"].sort(key=lambda q: q[0])
+
     def shake(self, at, power=1.0, seconds=0.6) -> None:
         """A hit the camera feels. 0.3 is a footstep, 1 a heavy blow, 2 the ground breaking. Shakes add up."""
         self.shakes.append((self.time(at), float(power), float(seconds)))
@@ -1148,7 +1185,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                     self.flinch(a["binding"], t, power)
 
     def move(self, what: str, at, keys, turn=None, face=False, hover=None, **k) -> str:
-        """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]. Offsets count from where it was PUT (its place in `s.point` or `s.victim`), not from the scene's middle; `turn` comes on top of how it was turned. `s.place(who, t)` tells where it is. Victims keep floating while they move."""
+        """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]; the ease of a key is how it LEAVES it, on the way to the next one. Offsets count from where it was PUT (its place in `s.point` or `s.victim`), not from the scene's middle; `turn` comes on top of how it was turned. `s.place(who, t)` tells where it is. Victims keep floating while they move."""
         ks = [[q[0], _round(q[1]), *q[2:]] for q in keys]
         last = max([ks[-1][0], *(q[0] for q in turn or () if isinstance(q, (list, tuple)))])
         if len(ks) == 1 or last > ks[-1][0]:  # it stays where it is while it turns on, or for a moment
@@ -1293,7 +1330,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def debris(self, at, where, count=30, size=(0.4, 2.4), speed=(24, 70), up=0.7, gravity=70, life=(1.2, 2.0), floor=0.0, radius=4, glow=0.0, colors=None, spread=70, material="Slate", kind="mixed", spin=(90, 620), delay=0.0, direction=None, low=None, ending=None) -> None:
         """Real chunks of stone thrown up, spinning, bouncing down and lying there. `glow` lights their broken edges.
-        kind: mixed | crag (huge torn-out rocks) | stone | plate (flat broken floor) | splinter (long thin pieces) | gravel | gem (cut stones that glow).
+        kind: mixed | crag (huge torn-out rocks) | stone | plate (flat broken floor) | splinter (long thin pieces) | scrap (torn sheet metal: cars, doors, machines) | gravel | gem (cut stones that glow).
         They fly outward all the way down and never hang in the air. `ending` = how they go: "sink" into the ground (stone does), "melt" (ice does), "shrink"."""
         colors = self._colours(colors, "rock")
         p = self.pal
@@ -1302,7 +1339,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         kinds = {"mixed": lambda: [A("boulder", seed=5), A("boulder", seed=9, planes=10, tall=0.6), A("broken-slab", thickness=0.45)], "crag": lambda: [A("crag", seed=2), A("crag", seed=6, lumps=5, tall=0.7), A("crag", seed=11, lumps=9, tall=1.25)],
                  "stone": lambda: [A("boulder", seed=5), A("boulder", seed=9, planes=10, tall=0.6), A("boulder", seed=14, planes=20, tall=1.3)], "plate": lambda: [A("broken-slab", thickness=0.22, length=1.3, cuts=8), A("broken-slab", thickness=0.34, length=0.9, cuts=6), A("broken-slab", thickness=0.16, length=1.0, cuts=9, seed=4)],
                  "gem": lambda: [A("gem", height=1.5, radius=0.42, seed=3), A("gem", height=1.2, radius=0.5, sides=5, seed=8), A("gem", height=1.9, radius=0.36, sides=7, seed=12)],
-                 "splinter": lambda: [A("boulder", seed=21, planes=9, tall=3.0), A("boulder", seed=22, planes=8, tall=2.2)], "gravel": lambda: [A("boulder", seed=9, planes=10, tall=0.6), A("boulder", seed=5, planes=8)]}
+                 "scrap": self._sheet_metal, "splinter": lambda: [A("boulder", seed=21, planes=9, tall=3.0), A("boulder", seed=22, planes=8, tall=2.2)], "gravel": lambda: [A("boulder", seed=9, planes=10, tall=0.6), A("boulder", seed=5, planes=8)]}
         arts = kinds[kind]()
         if kind == "gem":
             material, colors, glow = "Glass" if material == "Slate" else material, colors or [p.main, mix(p.main, p.hot, 0.4), mix(p.main, p.dark, 0.5)], glow or 1.0
@@ -2326,19 +2363,19 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             far = math.sqrt(sum(x * x for x in d))
             self.add("debris", t + 0.05, None, where, "seal-lens", count=max(6, count // 2), sizeRange=[size * 0.05, size * 0.15], originRadius=size * 0.3, speed=[far * 0.5, far * 1.3], spreadDegrees=20, direction=_round(np_unit((d[0], d[1] + far * 0.15, d[2]))), gravity=far * 0.3, drag=0.1, spin=[120, 500], staggerSeconds=0.2, lifetimeSeconds=[1.4, 2.2], edgeGlow=[[0, 6 * power], [1.0, 2 * power]], importance=7, low=False, **common)
 
-    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken", bare=False) -> None:
+    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken", bare=False, clean=False) -> None:
         """Break any mesh into pieces that fit together: a clock, a mask, a statue, a gate, a shield. `what` is a sculpted `Model`, or what
         `s.sculpt` or `s.asset` gave you; `where`, `turn` and `scale` are those of the whole thing, so nothing jumps when it breaks.
         Let your own whole one end exactly at `at`, or give `since`: then this stands whole from that time on, and cracks shine just before.
         Heavy pieces tip away, small ones spray. `toward` throws them at a place too, for example your camera. Parts named glow-* keep
-        glowing in `glow` (a colour). `bare` = only the pieces, without flash, sparks and shake."""
+        glowing in `glow` (a colour). `bare` = only the pieces, without flash, sparks and shake. `clean` = straight edges, as glass and ice break."""
         import numpy as np
         t = self.time(at)
         if hasattr(what, "finish"):
             what = self.sculpt(f"{self.id}-{name}", what)
         whole = next(a for a in self.assets.values() if a["id"] == what)
         size = self._size(whole) * scale
-        a = self.asset("broken-mesh", of=what, cells=int(pieces))
+        a = self.asset("broken-mesh", of=what, cells=int(pieces), **({"clean": 1} if clean else {}))
         t0 = self.time(since) if since is not None else t
         hold = max(0.0, t - t0)
         L = min(seconds, self.seconds - t - 0.05)
@@ -3103,6 +3140,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         n = 16
         medium = {l["id"]: {"count": max(5, round(l["count"] * 0.55))} for l in self.layers if l["kind"] in ("debris", "orbit", "swarm") and l["count"] > 8}  # loose stones are the dearest part of a move
         character = None
+        if self.__dict__.get("_place") and "character" not in self.preview and '"caster"' not in used and not self.__dict__.get("_weapons"):
+            self.caster_at = None  # nobody has a part in it: an explosion on a street needs no figure standing by
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
             if self.__dict__.get("_weapons"):

@@ -28,6 +28,15 @@ RUBRIC = [("impact", 20, "The hit", "A quiet beat, then a strike that feels huge
           ("colour", 10, "Colour", "A clear family of colours with one contrasting partner that has its own job."),
           ("staging", 10, "Camera and story", "You always know where to look and what is happening. Shots change with the action. The people read."),
           ("depth", 5, "Depth", "Things in front, in the middle and far behind; a floor or a sky that belongs to the scene.")]
+# the same rows with other eyes, for an effect that has to look like footage and not like a drawing
+REAL = {"impact": ("The blow", "The shot, the blast or the crash is sudden and violent: a flash of one or two pictures, light on everything near, pieces, dust, a camera that is shaken. Light and heavy things differ clearly. What it leaves behind stays: holes, a wreck, burnt ground."),
+        "motion": ("Physics in the movement", "Gas shoots out fast, slows down at once and drifts; fire climbs and rolls; heavy things fall heavily, bounce once and lie. Nothing slides, hangs in the air, moves at one even speed or lasts too long."),
+        "shapes": ("Does it look real", "Fire, smoke, dust, metal and glass as in footage: uneven, detailed, soft where it is thin. No cotton balls, no cut edges, no visible squares, no picture that repeats, no plain blocks. A model that is plain because the buyer gave none costs little; an effect that is plain costs much."),
+        "scale": ("Size", "As large as it would be: a pistol flash is not a bomb, a car that burns towers over the street. The effect fills enough of the picture to be judged."),
+        "light": ("Light", "The flash and the fire light the ground, the walls and the smoke, and go out with them. Smoke is lit from where the sun or the lamp is. Things throw shadows."),
+        "colour": ("Colour", "As a camera sees it: fire from white over orange to dark, smoke grey, brown or black by what burns, nothing neon, nothing washed out."),
+        "staging": ("Camera", "The camera stands where it shows the thing best, close enough and long enough, and shows what is left. One always knows what happens."),
+        "depth": ("Place", "It happens somewhere: smoke in front of and behind things, a ground it lies on, a street or a room that belongs to it.")}
 POINTS = {k: p for k, p, *_ in RUBRIC}
 ANSWER = {"type": "object", "additionalProperties": False, "required": ["packet", "reviewer", "scores", "fixes"], "properties": {
     "packet": {"type": "string"}, "reviewer": {"enum": ["independent", "author", "person"]},
@@ -121,19 +130,27 @@ def packet(p: Project, eff, plan: dict, art, limit: int, reference: Path | None 
         ts = [round(a + i / 30, 4) for i in range(int((b - a) * 30) + 1)]
         close = eyes.strips(np.stack(list(render.frames(sa, ts, (640, 360)))), out, "hit", fps=30, every=1 / 30, t0=a, cols=4, rows=4, title="THE HIT, every picture", width=480)
     bar = []
-    for name in _bars(eff.data.get("request", {}).get("prompt") or ""):
+    real = _real(p, eff)
+    for name in [] if real else _bars(eff.data.get("request", {}).get("prompt") or ""):
         bar.append(out / f"bar-{name}.jpg")
         shutil.copyfile(library.pieces()[name]["at"] / "strip.jpg", bar[-1])
     ref = []
     if reference:
         g = eyes.decode(reference, (640, 360))
         ref = eyes.strips(g, out, "reference", title="REFERENCE, every tenth of a second", width=400)
-    write_text(out / "BRIEF.md", _brief(eff.data, m, strip, stills, ref, close, bar))
+    write_text(out / "BRIEF.md", _brief(eff.data, m, strip, stills, ref, close, bar, real))
     write_json(out / "answer.json", {"packet": token, "reviewer": "independent", "scores": {k: {"points": None, "why": ""} for k in POINTS}, "keep": [], "fixes": []})
     save(p, eid, f"round-{n}")
     s["rounds"].append({"n": n, "packet": token, "saved": f"round-{n}", "score": None, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
     write_json(_home(p, eid) / "state.json", s)
     return {"packet": str(out), "token": token, "round": n, "rounds": limit, "pictures": len(strip) + len(stills) + len(ref) + len(close) + len(bar), "changed": _changed(p, eid, s, f), "measured": eyes.summary(m), "notes": eyes.notes(m)}
+
+
+def _real(p: Project, eff) -> bool:
+    """Whether it has to look like footage: made with the realistic side, or for a game whose style is realistic."""
+    from . import realstart
+    f = p.effect_path(eff.id).parent / "scene.py"
+    return realstart.is_real(eff.data, f.read_text("utf-8") if f.is_file() else "")
 
 
 def _bars(ask: str) -> list[str]:
@@ -156,10 +173,12 @@ def _changed(p: Project, eid: str, s: dict, f) -> str | None:
     return str(out)
 
 
-def _brief(d: dict, m: dict, strip, stills, ref, close=(), bar=()) -> str:
+def _brief(d: dict, m: dict, strip, stills, ref, close=(), bar=(), real=False) -> str:
     q = d.get("request", {})
     keep = "\n".join(f"- {x}" for x in q.get("keep", []))
-    rows = "\n".join(f"| {k} | {p} | {t} | {look} |" for k, p, t, look in RUBRIC)
+    rows = "\n".join(f"| {k} | {p} | {t} | {look} |" for k, p, t, look in ([(k, p, *REAL[k]) for k, p, *_ in RUBRIC] if real else RUBRIC))
+    level = ("It must look REAL, as footage or the newest open world game on a good computer. 90 in all is: somebody scrolling by would take it for such a game. A first version usually earns 30 to 45, a good free Roblox effect 45, the effects of a popular realistic Roblox game 60 to 70." if real else
+             "90 in all is as good as the finished pieces shown above. A first version usually earns 30 to 45, a good free effect 50, something you would see in a popular game 70.")
     names = lambda fs: "\n".join(f"- `{x.name}`" for x in fs)
     return f"""# Be the critic of a {m['seconds']:g}-second game effect
 
@@ -187,7 +206,7 @@ Look at every picture first. Then fill in `answer.json`: points up to the maximu
 |---|---:|---|---|
 {rows}
 
-How hard to score: 90 in all is as good as the finished pieces shown above. A first version usually earns 30 to 45, a good free effect 50, something you would see in a popular game 70. If you are unsure between two numbers, take the lower one. Do not give points for what was meant, only for what you see.
+How hard to score: {level} If you are unsure between two numbers, take the lower one. Do not give points for what was meant, only for what you see.
 
 - `keep`: up to five things that work and must survive the next edit.
 - `fixes`: up to twelve, the most valuable first. `at` is a time ("2.1-2.8 s"), `see` is what you see that is weak, `change` is what should be there instead, `severity` is 3 if it ruins the moment or anybody would laugh at it, 2 if it is clearly weak, 1 if it is polish. "From 2.1 to 2.8 s the ring hangs still; it should spin up and shake before it breaks" helps. "Make it more epic" does not. Look for plain mistakes as hard as for what is missing: something big that is only a flat picture (a shadow, a creature, a pool or a hole that looks like a sticker, with no body, no depth and no light on it: severity 3), something that floats, cuts through something, vanishes, turns up from nowhere, stands still, or that nobody could recognise.

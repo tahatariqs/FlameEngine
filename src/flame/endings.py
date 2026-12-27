@@ -10,7 +10,7 @@ import numpy as np
 from .choreo import pit_depth
 from .xform import euler_yxz
 
-SOLID = {"Glass", "Ice", "Slate", "Basalt", "Rock", "Granite", "Metal", "SmoothPlastic", "Plastic", "DiamondPlate", "CrackedLava", "Wood", "WoodPlanks", "Concrete", "Plaster"}
+SOLID = {"Glass", "ClearGlass", "Ice", "Slate", "Basalt", "Rock", "Granite", "Metal", "SmoothPlastic", "Plastic", "DiamondPlate", "CrackedLava", "Wood", "WoodPlanks", "Concrete", "Plaster"}
 CRACKS = ("veins", "scar", "crack", "scorch")  # marks of a blow: once there is a crater they have done their work
 AFTER = 1.0  # seconds such a mark may still burn round a crater
 

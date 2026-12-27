@@ -1483,7 +1483,10 @@
                     "maxItems": 64
                   }
                 ]
-              }
+              },
+              "axial": {"type": "boolean"},
+              "pick": {"type": "boolean"},
+              "lit": {"type": "number", "minimum": 0, "maximum": 1}
             },
             "required": ["id", "kind"],
             "additionalProperties": false,
@@ -10433,6 +10436,745 @@
             "type": "object",
             "properties": {
               "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "kind": {"const": "wreck"},
+              "label": {"type": "string", "maxLength": 4000},
+              "note": {"type": "string", "maxLength": 4000},
+              "enabled": {"type": "boolean"},
+              "binding": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "space": {"enum": ["world", "local"]},
+              "offset": {
+                "type": "array",
+                "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "array",
+                "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "startMarker": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "cutMarker": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "offsetSeconds": {"type": "number", "minimum": -60, "maximum": 600},
+              "durationSeconds": {"type": "number", "minimum": 0.001, "maximum": 600},
+              "endMarker": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "endOffsetSeconds": {"type": "number", "minimum": -60, "maximum": 600},
+              "priority": {"type": "integer", "minimum": -100, "maximum": 100},
+              "importance": {"type": "integer", "minimum": 0, "maximum": 10},
+              "flash": {"type": "boolean"},
+              "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
+              "preset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "sunken": {"type": "number", "minimum": 0, "maximum": 500},
+              "hold": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0, "maximum": 600},
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "burnt": {
+                "anyOf": [
+                  {"type": "number", "minimum": 0, "maximum": 1},
+                  {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            {"type": "number", "minimum": 0, "maximum": 1},
+                            {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            }
+                          ],
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "t": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            "v": {"type": "number", "minimum": 0, "maximum": 1},
+                            "ease": {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            },
+                            "in": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            },
+                            "out": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["t", "v"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 64
+                  }
+                ]
+              },
+              "heat": {
+                "anyOf": [
+                  {"type": "number", "minimum": 0, "maximum": 20},
+                  {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            {"type": "number", "minimum": 0, "maximum": 20},
+                            {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            }
+                          ],
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "t": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            "v": {"type": "number", "minimum": 0, "maximum": 20},
+                            "ease": {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            },
+                            "in": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            },
+                            "out": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["t", "v"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 64
+                  }
+                ]
+              },
+              "move": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            {
+                              "type": "array",
+                              "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                              "minItems": 3,
+                              "maxItems": 3
+                            },
+                            {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            }
+                          ],
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "t": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            "v": {
+                              "type": "array",
+                              "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                              "minItems": 3,
+                              "maxItems": 3
+                            },
+                            "ease": {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            },
+                            "in": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            },
+                            "out": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["t", "v"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 64
+                  }
+                ]
+              },
+              "turn": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            {
+                              "type": "array",
+                              "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                              "minItems": 3,
+                              "maxItems": 3
+                            },
+                            {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            }
+                          ],
+                          "minItems": 2,
+                          "maxItems": 3,
+                          "items": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "t": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -60, "maximum": 600},
+                                {"type": "string", "maxLength": 80}
+                              ]
+                            },
+                            "v": {
+                              "type": "array",
+                              "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                              "minItems": 3,
+                              "maxItems": 3
+                            },
+                            "ease": {
+                              "enum": [
+                                "constant",
+                                "linear",
+                                "smooth",
+                                "ease-in",
+                                "ease-out",
+                                "ease-in-out",
+                                "expo-in",
+                                "expo-out",
+                                "hermite",
+                                "back-in",
+                                "back-out",
+                                "elastic-out",
+                                "bounce-out",
+                                "monotone"
+                              ]
+                            },
+                            "in": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            },
+                            "out": {
+                              "anyOf": [
+                                {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                {
+                                  "type": "array",
+                                  "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                  "minItems": 1,
+                                  "maxItems": 3
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["t", "v"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 64
+                  }
+                ]
+              },
+              "soot": {
+                "type": "array",
+                "items": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+                "minItems": 1,
+                "maxItems": 6
+              },
+              "gone": {"type": "boolean"},
+              "shatter": {"type": "boolean"},
+              "dent": {"type": "number", "minimum": 0, "maximum": 4},
+              "swap": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
+              "loose": {
+                "type": "array",
+                "maxItems": 24,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "names": {"type": "array", "items": {"type": "string", "maxLength": 4000}, "minItems": 1, "maxItems": 12},
+                    "move": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -60, "maximum": 600},
+                                      {"type": "string", "maxLength": 80}
+                                    ]
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                    "minItems": 3,
+                                    "maxItems": 3
+                                  },
+                                  {
+                                    "enum": [
+                                      "constant",
+                                      "linear",
+                                      "smooth",
+                                      "ease-in",
+                                      "ease-out",
+                                      "ease-in-out",
+                                      "expo-in",
+                                      "expo-out",
+                                      "hermite",
+                                      "back-in",
+                                      "back-out",
+                                      "elastic-out",
+                                      "bounce-out",
+                                      "monotone"
+                                    ]
+                                  }
+                                ],
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "t": {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -60, "maximum": 600},
+                                      {"type": "string", "maxLength": 80}
+                                    ]
+                                  },
+                                  "v": {
+                                    "type": "array",
+                                    "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                    "minItems": 3,
+                                    "maxItems": 3
+                                  },
+                                  "ease": {
+                                    "enum": [
+                                      "constant",
+                                      "linear",
+                                      "smooth",
+                                      "ease-in",
+                                      "ease-out",
+                                      "ease-in-out",
+                                      "expo-in",
+                                      "expo-out",
+                                      "hermite",
+                                      "back-in",
+                                      "back-out",
+                                      "elastic-out",
+                                      "bounce-out",
+                                      "monotone"
+                                    ]
+                                  },
+                                  "in": {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                      {
+                                        "type": "array",
+                                        "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                        "minItems": 1,
+                                        "maxItems": 3
+                                      }
+                                    ]
+                                  },
+                                  "out": {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                      {
+                                        "type": "array",
+                                        "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                        "minItems": 1,
+                                        "maxItems": 3
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": ["t", "v"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 400
+                        }
+                      ]
+                    },
+                    "turn": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -60, "maximum": 600},
+                                      {"type": "string", "maxLength": 80}
+                                    ]
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                    "minItems": 3,
+                                    "maxItems": 3
+                                  },
+                                  {
+                                    "enum": [
+                                      "constant",
+                                      "linear",
+                                      "smooth",
+                                      "ease-in",
+                                      "ease-out",
+                                      "ease-in-out",
+                                      "expo-in",
+                                      "expo-out",
+                                      "hermite",
+                                      "back-in",
+                                      "back-out",
+                                      "elastic-out",
+                                      "bounce-out",
+                                      "monotone"
+                                    ]
+                                  }
+                                ],
+                                "minItems": 2,
+                                "maxItems": 3,
+                                "items": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "t": {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -60, "maximum": 600},
+                                      {"type": "string", "maxLength": 80}
+                                    ]
+                                  },
+                                  "v": {
+                                    "type": "array",
+                                    "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                    "minItems": 3,
+                                    "maxItems": 3
+                                  },
+                                  "ease": {
+                                    "enum": [
+                                      "constant",
+                                      "linear",
+                                      "smooth",
+                                      "ease-in",
+                                      "ease-out",
+                                      "ease-in-out",
+                                      "expo-in",
+                                      "expo-out",
+                                      "hermite",
+                                      "back-in",
+                                      "back-out",
+                                      "elastic-out",
+                                      "bounce-out",
+                                      "monotone"
+                                    ]
+                                  },
+                                  "in": {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                      {
+                                        "type": "array",
+                                        "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                        "minItems": 1,
+                                        "maxItems": 3
+                                      }
+                                    ]
+                                  },
+                                  "out": {
+                                    "anyOf": [
+                                      {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                      {
+                                        "type": "array",
+                                        "items": {"type": "number", "minimum": -100000.0, "maximum": 100000.0},
+                                        "minItems": 1,
+                                        "maxItems": 3
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": ["t", "v"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 400
+                        }
+                      ]
+                    },
+                    "gone": {"type": "boolean"}
+                  },
+                  "required": ["names"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["id", "kind"],
+            "additionalProperties": false,
+            "x-needs": ["binding", "durationSeconds|endMarker"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "kind": {"const": "trail"},
               "label": {"type": "string", "maxLength": 4000},
               "note": {"type": "string", "maxLength": 4000},
@@ -14296,6 +15038,8 @@
               "floor": {"type": "number", "minimum": -500, "maximum": 500},
               "shadow": {"type": "number", "minimum": 0, "maximum": 10},
               "thins": {"type": "number", "minimum": 0, "maximum": 0.99},
+              "burst": {"type": "boolean"},
+              "swell": {"type": "number", "minimum": 0.2, "maximum": 60},
               "shadeColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
               "heatSeconds": {"type": "number", "minimum": 0, "maximum": 30},
               "sunlit": {"type": "number", "minimum": 0, "maximum": 1},

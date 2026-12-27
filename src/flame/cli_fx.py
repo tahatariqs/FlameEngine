@@ -1,6 +1,7 @@
 """Flame FX's commands for building, reviewing and shipping effects. The ones for making and judging them from pictures are in cli_eyes."""
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from pathlib import Path
@@ -187,7 +188,66 @@ def render_cmd(a):
     return r
 
 
+@command("air", "VOLUMETRIC FOG, LIGHT AND SMOKE for a whole game, to import into Studio: a place file and a folder; in the game they are set up with tags on parts and lamps, without code",
+         arg("--out", help="default: dist/FlameAir"), arg("--dev", action="store_true", help="with its pictures inside, so that Studio shows them before anything is uploaded; do not publish that one"), arg("--owner", help="user:123 or group:456, whose uploaded pictures it uses"))
+def air_cmd(a):
+    from . import air
+    from .cli_eyes import _run
+    from .cli_timeline import _build
+    p = project(a)
+    out = Path(a.out) if a.out else p.root / "dist/FlameAir"
+    if a.dry_run:
+        return Result("air", data={"dryRun": True}, text=[f"Would write the effect {air.ID} and the package {rel(out)}."])
+    scene = p.root / "effects" / air.ID / "scene.py"
+    if not scene.exists():
+        scene.parent.mkdir(parents=True, exist_ok=True)
+        scene.write_text(air.SCENE, "utf-8")
+    if not p.effect_path(air.ID).exists() or p.effect_path(air.ID).stat().st_mtime < scene.stat().st_mtime:
+        _run(p, air.ID)
+    d = air.pack(p, _build(a, p, air.ID), out, a.dev)
+    r = Result("air", effect=air.ID, data=d, outputs=[rel(out)])
+    place = out / f"{out.name}.rbxl"
+    r.text = [f"Wrote {rel(out)}: {d['bytes'] / 1024:.0f} KB. Rojo: {d['rojo']['state']}" + (f", {d['rojo']['reason']}" if "reason" in d["rojo"] else ""),
+              f"Open {rel(place)} in Studio and press Play: fog, a street lamp, a car's lights and tyre smoke, steam out of the ground." if place.exists() else "The folder holds everything for Rojo.",
+              "README.md there has the tags: FlameFog, FlameLight, FlameShafts, FlameSmoke. Not yet checked in Roblox Studio itself."]
+    if d["waiting"] and not a.dev:
+        r.next_action = "flame air --dev   # shows the pictures in Studio without uploading them"
+    return r
+
+
 # --- checking -------------------------------------------------------------------------------------------------------
+@command("model", "look into a model file (.glb): how large it is, what its parts are called, what Flame takes for its wheels, doors and muzzle", arg("file"), arg("--match", help="only parts whose names have this in them (a regular expression)"))
+def model_cmd(a):
+    import tempfile
+    from . import model
+    f = Path(a.file)
+    if not f.is_file():
+        raise FlameError(f"There is no model '{a.file}'.", "missing-file", fix="Give the path of a .glb: from Studio (File > Export selection), from Blender, or a free one the buyer may use.")
+    d = Path(tempfile.gettempdir()) / "flame-models" / core.digest(core.file_digest(f), model.VERSION, None)[:20]
+    if not (d / "model.json").is_file():
+        d.mkdir(parents=True, exist_ok=True)
+        model.prepare(f, d, None)
+    info, _ = model.load(str(d))
+    parts: dict[str, list] = {}
+    for q in info["pieces"]:
+        b = parts.setdefault(q["name"], [list(q["low"]), list(q["high"]), 0])
+        b[0], b[1], b[2] = [min(x, y) for x, y in zip(b[0], q["low"])], [max(x, y) for x, y in zip(b[1], q["high"])], b[2] + 1
+    if a.match:
+        parts = {n: b for n, b in parts.items() if re.search(a.match, n, re.I)}
+    size = [h - l for l, h in zip(info["low"], info["high"])]
+    knows = {k: [n for n in parts if any(re.search(w.replace("_", "[_ .-]?"), n, re.I) for w in words)] for k, words in model.LOOSE.items()}
+    say = lambda v: " x ".join(f"{x:.3g}" for x in v)
+    text = [f"{f.name}: {say(size)} (wide, high, deep, in its own units), {len(parts)} parts, materials: " + ", ".join(m["name"] for m in info["materials"][:12]), ""]
+    same = len(os.path.commonprefix(list(parts)).rpartition("/")[0]) + 1 if len(parts) > 1 else 0
+    text += [f"  {n[same:][-44:]:44} {say([h - l for l, h in zip(b[0], b[1])]):24} middle {say([(l + h) / 2 for l, h in zip(b[0], b[1])])}" for n, b in sorted(parts.items(), key=lambda q: -max(h - l for l, h in zip(q[1][0], q[1][1])))[:60]]
+    if len(parts) > 60:
+        text.append(f"  and {len(parts) - 60} smaller ones: --match finds them")
+    if any(knows.values()):
+        text += ["", "It knows by their names: " + "; ".join(f"{k} = {', '.join(v[:2])}" for k, v in knows.items() if v) + ". These can fly off or turn."]
+    text += ["", f's.model("{a.file}", (0, 0, -20), length=6)   # or s.car(...), s.gun(...); only=, without=, leaf= take words of these names', "Then flame look: does it stand upright and face the right way? turn=(0, 180, 0) turns it round."]
+    return Result("model", data={"size": size, "parts": {n: {"low": b[0], "high": b[1]} for n, b in parts.items()}, "loose": knows}, text=text)
+
+
 @command("audit", "look for technical problems and cost", EFFECT, arg("--report", action="store_true", help="also write build/<effect>/audit.json"), arg("--fast", action="store_true", help="skip the frame checks"))
 def audit_cmd(a):
     from . import audit

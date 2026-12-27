@@ -6,12 +6,22 @@ local Native = require(script.Parent.Parent.Core.Native)
 
 local Card = {}
 
+-- Keeps its own X and rolls about it toward the camera: the flash before a barrel, a flame out of a pipe.
+local function rolled(at: CFrame, eye: Vector3): CFrame
+	local x = at.XVector
+	local y = eye - at.Position
+	y -= x * y:Dot(x)
+	return if y.Magnitude > 1e-3 then CFrame.fromMatrix(at.Position, x, y.Unit) else at
+end
+
 -- A beam can only show a whole picture, so one that plays a flipbook is a paper-thin block with a decal on its upper side.
 local function film(cast: any, layer: any, live: any, image: any, calm: number)
 	local tr = layer.tracks
 	local part = Native.borrow(live.scope, "Part", cast:folder())
 	part.Transparency = 1
 	local set = Native.painted(part, image, live.scope, false, Enum.NormalId.Top)
+	local n = layer.cells * layer.cells
+	local lucky = if layer.pick then math.random(0, n - 1) else nil -- every shot shows another one
 	return {
 		update = function(t: number)
 			local pose = cast:frame(layer, live)
@@ -24,6 +34,8 @@ local function film(cast: any, layer: any, live: any, image: any, calm: number)
 			local toward = cam.Position - at.Position
 			if layer.faceCamera then
 				at = CFrame.fromMatrix(at.Position, cam.XVector, cam.ZVector, -cam.YVector)
+			elseif layer.axial then
+				at = rolled(at, cam.Position)
 			end
 			if layer.zOffset ~= 0 and toward.Magnitude > 1 then
 				at += toward.Unit * math.min(layer.zOffset, toward.Magnitude - 1)
@@ -31,6 +43,11 @@ local function film(cast: any, layer: any, live: any, image: any, calm: number)
 			part.CFrame = at * CFrame.Angles(0, math.rad(Curve.value(tr.spin, t)), 0) * Native.decalRoll
 			part.Size = Vector3.new(math.max(0.01, w), 0.01, math.max(0.01, h))
 			local share, left, top = Choreo.cell(layer, t)
+			if lucky then
+				local g = layer.cells
+				local k = ((top * g * g + left * g + 0.5) // 1 + lucky) % n
+				left, top = k % g / g, k // g / g
+			end
 			set(
 				Curve.value(tr.brightness, t),
 				cast:color(layer, tr.color, t),
@@ -82,7 +99,7 @@ function Card.card(cast: any, layer: any, live: any)
 	beam.FaceCamera = layer.faceCamera
 	beam.Segments = 1
 	beam.LightEmission = if layer.blend == "additive" then 1 else 0
-	beam.LightInfluence = if layer.blend == "additive" then 0 else 0.6
+	beam.LightInfluence = if layer.blend == "additive" then 0 else layer.lit or 0.6
 	beam.ZOffset = layer.zOffset
 	Native.texture(beam, image)
 	local shown: Color3? = nil
@@ -100,6 +117,9 @@ function Card.card(cast: any, layer: any, live: any)
 				local dir = cam.XVector * math.cos(spin) + cam.YVector * math.sin(spin)
 				at = CFrame.fromMatrix(at.Position, dir, -cam.LookVector)
 			else
+				if layer.axial then
+					at = rolled(at, workspace.CurrentCamera.CFrame.Position)
+				end
 				at = at * CFrame.Angles(0, spin, 0) * Native.beamRoll
 			end
 			cast:place(a, at * CFrame.new(-w / 2, 0, 0))

@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, M = 1240, 1754, 46  # an A4 page at 150 dots per inch, and its margin
 PAPER, INK, QUIET, HOT, RULE = "#101218", "#F2F3F7", "#A3A9B8", "#FF9A3C", "#2A2E3A"
 MADE = {  # what a layer is, in words a person understands: (one, several)
-    "river": ("a stream of living art", "streams of living art"), "strand": ("a living thread", "living threads"), "swarm": ("a swarm of flecks", "swarms of flecks"), "burst": ("a burst of particles", "bursts of particles"),
+    "river": ("a stream of living art", "streams of living art"), "wreck": ("a thing that burns out and breaks apart", "things that burn out and break apart"), "strand": ("a living thread", "living threads"), "swarm": ("a swarm of flecks", "swarms of flecks"), "burst": ("a burst of particles", "bursts of particles"),
     "stream": ("a particle stream", "particle streams"), "card": ("a painted picture in the world", "painted pictures in the world"), "shape": ("a mesh with a painted skin", "meshes with painted skins"), "spine": ("a sculpted beast", "sculpted beasts"),
     "light": ("a real light", "real lights"), "debris": ("a throw of real stones", "throws of real stones"), "fracture": ("a body that breaks", "bodies that break"), "bolt": ("a lightning bolt", "lightning bolts"), "ring": ("a ring", "rings"),
     "trail": ("a trail", "trails"), "ribbon": ("a ribbon", "ribbons"), "surface": ("a sheet of moving cloth or water", "sheets of moving cloth or water"), "liquid": ("simulated 3D liquid", "simulated 3D liquids"), "volume": ("volumetric smoke or fog", "clouds of volumetric smoke and fog"), "beam": ("a beam", "beams"),

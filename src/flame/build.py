@@ -96,6 +96,8 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
             by_asset.setdefault(aid, {})[t] = r
     for aid, tiers in by_asset.items():
         first = next(iter(tiers.values()))
+        if first["kind"] == "model":  # stands in the preview only: the game has its own
+            continue
         row: dict = {"kind": first["kind"], "standIn": first["standIn"] or None, "images": {}}
         for t, r in tiers.items():
             state = {"asset": aid, "tier": t, "kind": r["kind"], "evidence": r["evidence"], "status": r["status"]}

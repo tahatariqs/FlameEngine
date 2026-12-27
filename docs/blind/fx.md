@@ -168,3 +168,38 @@ A fresh Opus with only the installed product, the voxel "steal an egg" place, an
 | `flame kit Scene` said there is no such block; rendering took 8 minutes and the help said 3 | both say how it is |
 
 The first scene for the same sentence, as Flame writes it now, has not been judged by anybody but its makers.
+
+## Blind tests 6 and 7, 27 December 2026: the realistic side
+
+Two fresh Opus with only the installed product and real models of guns and of a car, and [one sentence each](prompts.md). Independent critics, from stills: **guns 50 of 100** (its maker said 70), **car explosion 62 of 100** (its maker said 72). Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| The flash of a gun was a soft blob; the agent painted a better one itself | that idea is in the library: `gun-jet` and `gun-star`, another picture every shot, beginning at the muzzle |
+| Gun smoke was a row of cotton balls, came late and pink | a burst: every piece is there in the first picture, thin, grey, gone by calibre, lit from inside by the shots that follow |
+| An automatic gun stuttered, and cases of slow pistols came half a second late | even to 2.5 %; only a shotgun waits for its pump |
+| The model of a gun was filmed inside its case | what is called case, box, stand or loose is left out |
+| Fireballs looked like airbrushed balloons with bright popcorn stuck on them | one large fire, simulated anew, 36 moments that each fill their picture; no lumps |
+| Black dots with white halos close to small fires | the light can no longer divide by nothing |
+| A car with a turn of its own burnt beside itself; paint black in the first pictures; a glowing leopard pattern | the car knows its nose; the paint blisters, chars, and glows only where it is hot |
+| Dust hid the car as it landed, trails like strings of balls, flames that hung in the air | thinner, torn, gone |
+| `s.street("dusk")` was orange soup | a blue hour with one pink strip |
+| A first scene without a map stood on an empty lawn | it keeps the street |
+| No hand on the camera, `s.world("dusk")` died without a word, the guide named a function that does not exist | `s.handheld`, an answer, repaired |
+
+## Blind tests 8 and 9, 27 December 2026: guns and the car again
+
+Two new Opus, the same two sentences, the engine as repaired above. Independent critics, from stills: **guns 58 of 100** (its maker said 80), **car explosion 56 of 100** (its maker said 78). Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| Flashes were stars and stickers | `gun-gas`: a lit cloud of burning gas, another one every shot, with the prongs of the muzzle brake, the jets at the side and the smoke that is pushed out in front |
+| The fire of the car looked cut out of paper, the same picture for half a second | `fuel-ball`: a marched volume of petrol that rolls over, painted for 36 moments; the one for dynamite and grenades throws grey dust with a lit side |
+| Rocks flew out of a car | bent sheet metal, glass, a wheel that rolls |
+| The slide of the pistol stood still, no blur behind the gun | `s.gun` finds the slide and moves it; `s.focus` |
+| Rifle bought as a model was see-through | a solid part exported as glass is solid |
+| Pink sky, the car small in the picture | `s.street("golden")`, first cameras closer |
+| `flame audit` crashed on scenes with models | repaired |
+
+Not done from their lists: a reflection of the flash on the gun, a camera that kicks by calibre, burnt glass and marks that stay on the road, a column that leans with the wind.
+New in the engine after these tests, not yet tried by a blind agent: `s.rocket`, `s.grenade` with four kinds, `s.hydrant`, `s.nitro`, `s.backfire`, `s.police_lights`, `s.helicopter` with `s.rotor_wash`, `s.scrape`, `s.money`, `s.car_crash`, `s.station_explodes` with `s.fire_run` and `s.fire_jet`, `s.cut_open`, `s.window_breaks`, and `flame air`, the volumetric fog, light and smoke for a whole place in Studio (it runs in the simulated Roblox, nothing of it has run in the real one).

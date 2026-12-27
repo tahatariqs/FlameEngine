@@ -40,6 +40,7 @@ DEFAULT_TRACKS = {
                 "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1), "foldGlow": constant(1), "burn": constant(0), "burnColor": constant(1, 0.55, 0.1)},
     "spine": {"jaw": constant(0), "headTurn": constant(0, 0, 0), "roll": constant(0), "sway": constant(0), "pulse": constant(-1e4), "pulseColor": constant(0.3, 1, 0.5),
               "pulseStrength": constant(0), "opacity": constant(1), "color": constant(1, 1, 1), "markGlow": constant(2.4), "markColor": constant(0.3, 1, 0.85), "mouthGlow": constant(0), "mouthColor": constant(0.1, 0.75, 0.8)},
+    "wreck": {"burnt": constant(1), "heat": constant(0), "move": constant(0, 0, 0), "turn": constant(0, 0, 0)},
     "highlight": {"color": constant(1, 1, 1), "outline": constant(1, 1, 1), "opacity": constant(0.5), "outlineOpacity": constant(0)},
     "light": {"color": constant(1, 1, 1)},
     "post": {"brightness": constant(0), "contrast": constant(0), "saturation": constant(0), "tint": constant(1, 1, 1), "zoom": constant(0), "split": constant(0), "exposure": constant(1)},
@@ -94,7 +95,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         if kind == "stream":
             out["tracks"] = tr
     elif kind == "card":
-        out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0)}
+        out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0), **({"axial": True} if L("axial") else {}), **({"pick": True} if L("pick") else {}), **({"lit": L("lit")} if "lit" in layer else {})}
     elif kind == "shape":
         out |= {"shape": L("shape", "Ball"), "material": L("material", "SmoothPlastic"), "spinAxis": L("spinAxis", [0, 1, 0]), "castShadow": L("castShadow", False), "skin": L("skin"), "blend": L("blend", "alpha")}
     elif kind == "orbit":
@@ -153,6 +154,10 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
             out["tracks"]["time"] = compile_curve([{"t": start, "v": [0.0], "ease": "linear"}, {"t": start + 60.0, "v": [60.0], "ease": "linear"}], 1)
     elif kind == "volume":
         out |= compile_volume(layer, eff, seed, start)
+    elif kind == "wreck":
+        out |= {"soot": [rgb(c) for c in L("soot", ["#121110", "#1E1A17", "#33261D"])], "shatter": L("shatter", True), "gone": L("gone", False), "dent": L("dent", 1.0), **({"crush": L("crush")} if L("crush") else {}), "swap": L("swap"), "seed": seed % 997, "loose": [
+            {"names": [w.lower() for w in q["names"]], "gone": q.get("gone", False), "tracks": {"move": constant(0, 0, 0), "turn": constant(0, 0, 0), **compile_tracks(q, "wreck", start, eff, f"layers.{layer['id']}.loose[{i}]")}} for i, q in enumerate(L("loose", []))]}
+        out["space"] = layer.get("space", "world")
     elif kind == "lens":
         out["shape"] = L("shape", "hole")
     elif kind == "trail":
@@ -250,7 +255,7 @@ def compile_volume(layer: dict, eff: Effect, seed: int, start: float) -> dict:
                       "power": compile_curve(keys, 1), "range": q["range"], "cone": q.get("cone", 180), "bars": q.get("bars", 0), "dims": q.get("dims", 0.6)})
     r = stream(seed, layer["id"], "volume")
     return {"mode": layer["mode"], "count": n, "life": L("lifeSeconds", 3.0), "sizes": layer["pieceSize"], "launch": L("launch", [0, 0, 0]), "scatter": L("scatter", 0.35), "spread": L("spread", 0.3), "drag": L("drag", 1.6), "rise": L("rise", 2.0), "wind": L("wind", [0, 0, 0]),
-            "swirl": L("swirl", 1.0), "grain": round(2 * math.pi / L("grain", 14.0), 6), "floor": L("floor"), "shadow": L("shadow", 0.5), "shade": rgb(L("shadeColor", "#3A4252")), "thins": L("thins", 0.35), "heatSeconds": L("heatSeconds", 0), "sunlit": L("sunlit", 1.0), "body": L("body", 1.0),
+            "swirl": L("swirl", 1.0), "grain": round(2 * math.pi / L("grain", 14.0), 6), "floor": L("floor"), "shadow": L("shadow", 0.5), "shade": rgb(L("shadeColor", "#3A4252")), "thins": L("thins", 0.35), "burst": bool(L("burst", False)), "swell": L("swell", 2.6), "heatSeconds": L("heatSeconds", 0), "sunlit": L("sunlit", 1.0), "body": L("body", 1.0),
             "area": L("area"), "follow": L("follow", False), "reach": L("reach", 1.0), "lamps": lamps, "bits": choreo.pack(r.random((n, BITS)))}
 
 
@@ -373,6 +378,14 @@ def keep_shape(pl: dict, layer: dict, built: dict) -> None:
         share.append([x / max(size) for x in size])
     for i, q in enumerate(pl["pieces"]):
         q["s"] = [round(a * b, 5) for a, b in zip(q["s"], share[i % len(share)])]
+        x, y, z = q["s"]
+        if y < 0.3 * min(x, z) and q.get("b") and "up" not in pl and q.get("g", 1) > 0.5:  # bank notes, coins and plates come down on their flat side
+            b = choreo.settle(q, pl["gravity"] * q.get("g", 1), pl["drag"], pl["floor"], layer.get("hole"), True)
+            if b:
+                q["b"] = b
+                e = choreo.lying(q)
+                if e:
+                    q["e"] = e
 
 
 def tier_layers(eff: Effect, tier: str, presets: dict) -> list[dict]:
@@ -476,7 +489,7 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
         elif k == "spine":
             parts += here * l["segments"]
         elif k == "volume":
-            alive = min(1.0, (l["stop"] - l["start"]) / l["life"]) if l["mode"] == "trail" else 1.0  # a short trail never has all of its pieces in the air
+            alive = min(1.0, (l["stop"] - l["start"]) / l["life"]) if l["mode"] == "trail" and not l["burst"] else 1.0  # a short trail never has all of its pieces in the air
             beams += here * math.ceil(l["count"] * alive) * (2 if l["lamps"] or l["heatSeconds"] else 1)
         elif k == "swarm":
             flecks += here * l["count"]

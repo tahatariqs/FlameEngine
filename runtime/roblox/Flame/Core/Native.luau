@@ -227,4 +227,12 @@ function Native.drain()
 	end
 end
 
+-- The material a plan names and how much one sees through it. "ClearGlass" is a window: Glass stays the cut, painted stone of the drawn side.
+function Native.material(name: string): (Enum.Material, number)
+	if name == "ClearGlass" then
+		return Enum.Material.Glass, 0.62
+	end
+	return (Enum.Material :: any)[name], 0
+end
+
 return Native

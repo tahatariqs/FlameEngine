@@ -1,6 +1,6 @@
 ---
 name: flame
-description: Create, change, preview, review and deliver Roblox VFX and motion with Flame Engine. Use for requests about effects, particles, lightning, trails, smoke, fog, volumetric light, water and other liquids, explosions, cars and burnouts, destruction, auras, impacts, cinematic casts, sword or magic abilities, anime style moves, or character and camera motion for a Roblox game.
+description: Create, change, preview, review and deliver Roblox VFX and motion with Flame Engine. Use for requests about effects, particles, lightning, trails, smoke, fog, volumetric light, water and other liquids, explosions, gun flashes, bullet hits, cars and burnouts, car wrecks, robberies, destruction, auras, impacts, cinematic casts, sword or magic abilities, anime style moves, or character and camera motion for a Roblox game.
 ---
 
 # Making VFX with Flame
@@ -18,6 +18,8 @@ The effect goes into **their** game, so it has to look as if that game had alway
 5. **A game made of blocks** gets fire, smoke, dust, stones and shock waves made of blocks by itself; for ideas of your own there are `s.cubes` (with `lumps=True` for smoke and fire bigger than two studs: little clouds of cubes instead of large bare boxes) and `s.hoop`.
 
 Nothing at all to go by? Then it is Flame's own look, and say so in one line when you hand over.
+
+**A realistic game (GTA, robbery, police, war, "like real life")?** Then none of the drawn moves below: Flame has a realistic side of its own with simulated fire, volumetric smoke, guns, wrecks and doors that are blown out. Read [realistic](references/realistic.md) instead of [good](references/good.md); `flame brief` and `flame make --ask` choose it by their words.
 
 ## Start here, always
 

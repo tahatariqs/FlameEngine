@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, darkmatter, flow3d, fluid, forms, game, gas3d, paint, textures, tools
+from . import atlas, blaze, darkmatter, flow3d, fluid, forms, game, gas3d, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 from .glb import write_glb
@@ -56,6 +56,8 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "cloud-pieces": ("texture", "cpu", {"thick": (0.7, 0, 1), "torn": (0.2, 0, 1), "haze": (0, 0, 1)}, textures.SMOKE),
     "smoke-flow": ("flow", "cpu", {"kind": ("burst", list(gas3d.FLOWS)), "seconds": (0.0, 0, 12), "count": (120, 8, 400), "power": (1.0, 0.2, 3), "variant": (0, 0, 99)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
+    "real-model": ("model", "supplied", {"pose": (-1.0, -1, 3600)}, "Block"),  # a .glb with its pictures, for the preview only
+    "real-fire": ("flipbook", "cpu", {**_SHEET, "insetPx": (2, 1, 64), "kind": ("fireball", [*blaze.KINDS, *blaze.BIG]), "part": (0, 0, 3)}, "Real fire, gun flashes, smoke and dirt, simulated in three dimensions. Most of it comes ready with Flame"),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
 COMMON_PARAMS = {"timeoutSeconds": (600, 5, 7200)}
@@ -102,12 +104,13 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("unknown-field", "Asset quality takes low/medium/high/emergency with 'resolution' or 'static'.", f"quality.{t}")
     res = [a.get("resolution", default_resolution(a))] + [q["resolution"] for q in a.get("quality", {}).values() if "resolution" in q]
     for n in res:
-        if kind not in ("mesh", "fracture", "liquid", "flow") and (n & (n - 1) or not 16 <= n <= 2048):
+        if kind not in ("mesh", "fracture", "liquid", "flow", "model") and (n & (n - 1) or not 16 <= n <= 2048):
             err("out-of-range", f"Texture size {n} should be a power of two from 16 to 2048.", "resolution")
     if kind == "flipbook" and not out:
         p = params_of(a)
-        if p["grid"] not in atlas.LAYOUTS:
-            err("atlas-grid", "The grid must be 2, 4 or 8 to match a standard Roblox layout.", "params.grid")
+        large = a["recipe"] == "real-fire" and p["kind"] in blaze.BIG
+        if (p["grid"] != atlas.CARD) if large else p["grid"] not in atlas.LAYOUTS:
+            err("atlas-grid", "The large fires are cut 3 by 3 and for cards only: give them grid=3." if large else "The grid must be 2, 4 or 8 to match a standard Roblox layout.", "params.grid")
         elif min(res) // p["grid"] - 2 * inset_for(a, min(res)) < 16:
             err("atlas-inset", "The smallest variant leaves under 16 px of picture per cell.", "params.insetPx")
     if backend == "paint":
@@ -311,6 +314,26 @@ class Builder:
                 return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fluid, two dimensions"}
             path, info = self._get("frames", a, design, "cpu", make)
             return path, info, "simulated"
+        if r == "real-fire":
+            large = p["kind"] in blaze.BIG  # 36 moments over four sheets
+            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4, *([int(p["part"]), "large-5"] if large else []))
+
+            def make(d):
+                if large:
+                    im = blaze.big_sheet(p["kind"], seed, int(p["part"]))
+                    c = im.width // 3
+                    for i in range(9):
+                        im.crop((i % 3 * c, i // 3 * c, i % 3 * c + c, i // 3 * c + c)).save(d / f"frame_{i + 1:02d}.png")
+                    return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fire, three dimensions"}
+                if not blaze.finished(p["kind"], seed, 1024, d / "sheet.png"):
+                    blaze.sheet(p["kind"], seed).save(d / "sheet.png")
+                with Image.open(d / "sheet.png") as im:
+                    im, c = im.convert("RGBA"), 256
+                    for i in range(16):
+                        blaze.inside(im.crop((i % 4 * c, i // 4 * c, i % 4 * c + c, i // 4 * c + c)), p["kind"], i).save(d / f"frame_{i + 1:02d}.png")
+                return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fire, three dimensions"}
+            path, info = self._get("frames", a, design, "cpu", make)
+            return path, info, "simulated"
         if r != "smoke-burst":
             design = digest("synthetic-frames", r, count, seed if r == "synthetic-puff" else 0, ATLAS_VERSION)
 
@@ -374,6 +397,13 @@ class Builder:
         path, info = self._get("atlas", a, design, "cpu", make)
         return {"files": {"image": path / "image.png", "still": path / "still.png", "overview": path / "overview.png", "playback": path / "playback.json"},
                 "info": {**finfo, **info, "resolution": res}, "evidence": evidence}
+
+    def _model(self, a, seed, tier):
+        from . import model
+        src, pose = inside(self.project.root, a["source"]), params_of(a)["pose"]
+        pose = None if pose < 0 else pose
+        path, info = self._get("model", a, digest("real-model", file_digest(src), model.VERSION, pose), "cpu", lambda d: {k: v for k, v in model.prepare(src, d, pose).items() if k in ("low", "high", "triangles")})
+        return {"files": {"model": path / "model.json"}, "info": info, "evidence": "supplied"}
 
     def _mesh(self, a, seed, tier):
         r, p = a["recipe"], params_of(a)

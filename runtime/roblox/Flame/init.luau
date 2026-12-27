@@ -58,6 +58,7 @@ local KINDS = {
 	surface = "VFX.Sheet",
 	spine = "VFX.Spine",
 	highlight = "VFX.Highlight",
+	wreck = "VFX.Wreck",
 	trail = "VFX.Trail",
 	liquid = "VFX.Liquid",
 	volume = "VFX.Volume",

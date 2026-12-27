@@ -13,7 +13,8 @@ _T = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"
 _N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
-def load(path: Path, limit_bytes: int = 64 << 20) -> dict:
+def read(path: Path, limit_bytes: int = 64 << 20) -> tuple:
+    """(the scene as written, its bytes, a reader of accessors, the matrix of a node)."""
     raw = path.read_bytes()
     if len(raw) > limit_bytes:
         raise FlameError(f"{path.name} is larger than {limit_bytes >> 20} MiB.", "file-too-large", str(path))
@@ -56,6 +57,11 @@ def load(path: Path, limit_bytes: int = 64 << 20) -> dict:
         m[:3, 3] = n.get("translation", (0, 0, 0))
         return m
 
+    return doc, blob, acc, local
+
+
+def load(path: Path, limit_bytes: int = 64 << 20) -> dict:
+    doc, _, acc, local = read(path, limit_bytes)
     parts, sockets, notes = {}, {}, []
 
     def visit(i, parent, depth=0):

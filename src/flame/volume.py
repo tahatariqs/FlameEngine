@@ -83,7 +83,7 @@ def pieces(l: dict, t: float, frame, eye, places=()) -> dict | None:
         a, heat, cell, B = np.full(n, age), np.zeros(n), np.arange(n), bits
     else:
         if l["mode"] == "trail":
-            gap = l["life"] / n
+            gap = (min(l["life"], l["stop"] - l["start"]) if l["burst"] else l["life"]) / n  # a burst throws all its pieces out while it lasts
             j = np.arange(max(0, math.floor((t - l["life"] - l["start"]) / gap)), max(0, math.floor((t - l["start"]) / gap)) + 1)
             born = l["start"] + j * gap
             m = (born <= t + 1e-9) & (t - born < l["life"]) & (born < l["stop"])
@@ -101,14 +101,14 @@ def pieces(l: dict, t: float, frame, eye, places=()) -> dict | None:
             S, R = np.array([f.p for f in F]), np.array([f.r for f in F])
             d, w = 2 * B[:, :3] - 1, 2 * B[:, 4:7] - 1
             launch = np.array(l["launch"], float)
-            v = launch * (0.6 + 0.8 * B[:, 3:4]) + float(np.linalg.norm(launch)) * l["scatter"] * w
+            v = launch * (0.1 + 1.3 * B[:, 3:4] if l["burst"] else 0.6 + 0.8 * B[:, 3:4]) + float(np.linalg.norm(launch)) * l["scatter"] * w * (0.15 + 1.1 * B[:, 3:4] if l["burst"] else 1.0)  # a burst opens like a cone
             o = d * l["spread"]
             S, v = S + np.einsum("nij,nj->ni", R, o), np.einsum("nij,nj->ni", R, v)
             k = max(l["drag"], 1e-3)
             g = ((1 - np.exp(-k * a)) / k)[:, None]
             late = a[:, None] - g
             W = S + v * g + (np.array([0, l["rise"], 0]) + np.array(l["wind"])) * late
-            force, j = force * np.minimum(1, a / (0.05 * l["life"] + 0.02)), j % n
+            force, j = force * np.minimum(1, (a + 1 / 120) / 0.02 if l["burst"] else a / (0.05 * l["life"] + 0.02)), j % n
         else:
             f, x = l["flow"], (t - l["start"]) / max(l["stop"] - l["start"], 1e-6)
             way = _through(_way(f["way"], f["moments"], f["count"])[:, :n], x * (f["moments"] - 1))
@@ -125,7 +125,7 @@ def pieces(l: dict, t: float, frame, eye, places=()) -> dict | None:
             force = np.minimum(1, a / 0.06)
         q = np.clip(a / life, 0, 1)
         W = W + curls(W, t, l["grain"], TAU * 0.15 * B[:, 7]) * (l["swirl"] * (1 - np.exp(-0.9 * a)))[:, None]
-        size = (s0 + (s1 - s0) * (1 - np.exp(-2.6 * q)) / (1 - math.exp(-2.6))) * (0.75 + 0.5 * B[:, 3]) * big
+        size = (s0 + (s1 - s0) * (1 - np.exp(-l["swell"] * q)) / (1 - math.exp(-l["swell"]))) * (0.75 + 0.5 * B[:, 3]) * big
         op = value(tr["opacity"], t) * force * (1 - _smooth(l["thins"], 1, q))
         heat = (np.exp(-a / l["heatSeconds"]) if l["mode"] == "trail" else np.clip(way[:, 3], 0, 1) ** 1.3) if l["heatSeconds"] > 0 else np.zeros(len(a))
         cell = j
