@@ -131,12 +131,17 @@ class Powers:
         d = [y - x for x, y in zip(A, B)]
         L = math.sqrt(sum(q * q for q in d)) or 1.0
         d = [q / L for q in d]
+        if self.style_name == "voxel":
+            self._cube_jet(t, T, a, b, width, p, power)
+            for q in (0.2, 0.65):
+                self.light(t, T, tuple(x + y * L * q for x, y in zip(A, d)), 6 * power, min(60, L), p.main, [[0, 0], [0.12 + 0.2 * q, 6 * power], [T - 0.2, 5 * power], [T, 0]] if T > 0.6 else None)
+            return self.shake(t, 0.5 * power, T)
         ramp = [mix(p.dark, "#000000", 0.55), p.dark, mix(p.main, p.dark, 0.3), p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
         life = 0.55
         for i, (k, rate, br, late) in enumerate(((1.0, 26, 1.15, 1.0), (0.62, 30, 1.5, 0.8))):
-            art = self.fluid("burst", ramp, 1024, 4, life, seed=seed + i, power=0.8)
+            art = self.fluid("burst", ramp if i == 0 else [p.main, mix(p.main, p.hot, 0.5), p.hot, mix(p.hot, "#FFFFFF", 0.5), "#FFFFFF", "#FFFFFF", "#FFFFFF"], 1024, 4, life, seed=seed + i, power=0.8)
             self.add("stream", t, T, a, "breath", asset=art, rate=[[0, rate * 1.3], [T, rate]], lifetimeSeconds=[life * late * 0.85, life * late], speed=[L / life * 1.25, L / life * 1.6], rotation=_facing(d), spreadDegrees=[7, 7], drag=1.1, acceleration=[0, L * 0.12, 0], size=[[0, width * 0.22 * k], [0.35, width * 0.95 * k], [1, width * 1.9 * k]], rotationDegrees=[-180, 180], rotationSpeed=[-70, 70],
-                     opacity=1, color="#FFFFFF", brightness=br * power, lightEmission=0.15 + 0.4 * i, lightInfluence=0, zOffset=i, space="world", importance=9 - i)
+                     opacity=1, color="#FFFFFF", brightness=br * power, lightEmission=0.15 + 0.4 * i, lightInfluence=0, zOffset=round(i - width * 0.3, 2), space="world", importance=9 - i)  # behind whoever it hits: they are seen in it
         self.add("stream", t, T, a, "breath-sparks", asset=self.streak_art, rate=80, lifetimeSeconds=[0.4, 0.9], speed=[L, L * 2.6], rotation=_facing(d), spreadDegrees=[13, 13], drag=1.2, acceleration=[0, -8, 0], size=[[0, width * 0.03], [0.3, width * 0.05], [1, 0]], squash=1.8, orientation="VelocityParallel", color=[[0, "#FFFFFF"], [0.4, p.hot], [1, p.main]], opacity=[[0, 1], [0.7, 0.8], [1, 0]], brightness=3 * power, lightEmission=1, lightInfluence=0,
                  importance=5, low=False)
         for q in (0.2, 0.65):

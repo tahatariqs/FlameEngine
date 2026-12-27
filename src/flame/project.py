@@ -263,8 +263,9 @@ def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
             for x in _check_layer({**raw, **table.get(raw["id"], {})}, where, eff, bindings, assets, presets, project):
                 if not t and x.path.startswith(where):  # the name helps more than the number
                     x = dataclasses.replace(x, message=f"layer '{raw['id']}': {x.message}")
-                if (x.path, x.message) not in seen:
-                    seen.add((x.path, x.message))
+                same = (raw["id"], x.code, x.path[len(where):] if x.path.startswith(where) else x.path, x.message.removeprefix(f"layer '{raw['id']}': "))
+                if same not in seen:  # a tier repeats what is wrong with the layer itself
+                    seen.add(same)
                     out.append(x)
     return out
 

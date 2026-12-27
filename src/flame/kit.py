@@ -33,10 +33,14 @@ from .endings import Endings
 from .vehicles import Vehicles
 from .volumes import Volumes
 from .abyss import Abyss
+from .dragon import Beasts
+from .blocks import Blocks
+from .heist import Heist
 from .assets import RECIPES
 from .feats import Feats
 from .jaws import Jaws
 from .powers import Powers
+from .theirs import Theirs
 from .strands import Strands
 
 
@@ -313,7 +317,7 @@ _round = lambda v, n=3: [round(float(x), n) for x in v]
 SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -353,6 +357,11 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
             return [c]
         return list(getattr(Scene.palette(c), part)) if isinstance(c, (str, Palette)) else c
 
+    def _ground(self) -> list | None:
+        """Layer after layer of the buyer's own ground, from its top down: turf, earth, deep earth. None when their map is not known."""
+        top = ((self.game or {}).get("ground") or {}).get("color")
+        return [mix(top, "#000000", 0.12), mix("#7A5230", top, 0.12), "#5E3E22", "#40291A", "#2A1A14", "#1C110C"] if top else None
+
     def style(self, name: str) -> None:
         """Draw everything the way the buyer's game is drawn: "anime" (painted, hard tones), "realistic" (soft, true colours, no drawn frames), "lowpoly" (facets, flat colours, smooth plastic) or
         "voxel" (cubes and studs, square pixels). `flame game` sets it for the whole project; call this only to differ from it."""
@@ -370,17 +379,32 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
         base["floor"] = {**base.get("floor", {}), "kind": {"voxel": "studs", "anime": "tiles"}.get(self.style_name, "matte"), "color": mix(ground, "#000000", 0.38) if day else mix(ground, "#0A0E1C", 0.62), "color2": mix(ground, "#000000", 0.44 if day else 0.66), "tile": 16 if self.style_name == "voxel" else 8, "reflect": 0.03 if day else 0.10, "gloss": 0.2}
         return base
 
+    def _by_day(self) -> bool:
+        """Is there a bright sky behind this effect?"""
+        if self.game and self.game.get("clock") is not None:
+            return 6.5 < self.game["clock"] < 17.5
+        c = str((self.set.get("sky") or {}).get("horizon", "#000000")).lstrip("#")
+        return sum(int(c[i:i + 2], 16) * k for i, k in ((0, 0.3), (2, 0.59), (4, 0.11))) > 120
+
     def _in_style(self) -> None:
         """The last thing that happens to every scene: what it is made of is brought into the style of their game. Stones and dust take the colour of their ground."""
         if self.__dict__.get("_styled"):
             return
         self._styled = True
         st, ground = game.STYLES[self.style_name], ((self.game or {}).get("ground") or {}).get("color")
+        if self._by_day():  # light added to a blue sky turns fire pink: by day a flame covers what is behind it
+            for l in self.layers:
+                if l["kind"] in ("burst", "stream", "card") and isinstance(l.get("lightEmission"), (int, float)) and 0 < l["lightEmission"] < 0.7:
+                    l["lightEmission"] = round(l["lightEmission"] * 0.12, 3)
         if self.style_name == "anime" and not ground:
             return
         grey = {c.upper() for p in PALETTES.values() for c in p.rock} | {c.upper() for c in Palette.rock} | {c.upper() for c in self.pal.rock}
         mine = [mix(ground, "#000000", 0.18), mix(ground, "#FFFFFF", 0.06), mix(ground, "#000000", 0.38)] if ground else None
+        if st.get("bricks"):
+            self._blocky()
         for a in self.assets.values():
+            if "pixels" in st["brush"] and "ink-" in str(a.get("source")) and "brush" not in a:  # it fills the picture: square pixels as large as a hand would be a chess board
+                a["brush"] = {"pixels": 128}
             if st["brush"] and a["recipe"] in ("shader-paint", "shader-flipbook", "fluid-flipbook") and "brush" not in a:
                 a["brush"] = dict(st["brush"]) if a["recipe"] != "fluid-flipbook" else {k: v for k, v in st["brush"].items() if k != "soft"}
                 if st["brush"].get("soft") and a["recipe"] == "fluid-flipbook":
@@ -395,8 +419,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
                     l["color"] = mine[0]
                 if st["stone"] and l.get("material") in ("Slate", "Rock", "Basalt", "Granite", "Concrete", "Cobblestone"):
                     l["material"] = st["stone"]
-                if st.get("bricks") and l["kind"] == "debris" and l.get("material") == "Plastic":
-                    l.pop("asset", None), l.pop("variants", None)
+                if st.get("bricks") and l["kind"] == "debris" and l.get("shape") != "Block" and (l.get("material") == "Plastic" or l.get("material") in ("Neon", "CrackedLava") and "skin" not in l):
+                    for k in ("asset", "variants", "keepShape", "edgeGlow", "edgeColor", "edgeWidth"):
+                        l.pop(k, None)
                     l["shape"] = "Block"
             elif l["kind"] == "liquid" and st.get("facets"):
                 l["facets"] = st["facets"]
@@ -1044,7 +1069,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
 
     def react(self, who: str, keys) -> None:
         """What another person does, as `act` for the caster: keys [(when, pose, ease)]. `react("prey", [(1.0, "run"), (1.6, "hung", "back-out"), (3.1, "crushed", "expo-in")])`.
-        A pose is reached on its time. Somebody who holds one pose through a whole move looks like a doll. In a game your own enemy plays its own animation."""
+        A pose is reached on its time. A pose of your own (`pose(...)`) moves the limbs only: its `root` and `down` are left out here, turn and shift the whole person with `s.move`. Somebody who holds one pose through a whole move looks like a doll. In a game your own enemy plays its own animation."""
         a = self._stand_in(who)
         a["acts"] = [[round(self.time(k[0]), 3), {j: v for j, v in (POSES[k[1]] if isinstance(k[1], str) else k[1]).items() if j != "Root"}, *k[2:3]] for k in keys]
         a["moods"] = self._faces(keys, a.get("mood"))
@@ -1073,6 +1098,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
         """Something has struck here: whoever is near will flinch."""
         self.__dict__.setdefault("_struck", []).append((self.time(at), where, reach, power))
 
+    def place(self, who, at) -> tuple:
+        """Where somebody or something is at a moment, in studs, their `move` included."""
+        return tuple(round(float(v), 3) for v in self._place_at(who, self.time(at)))
+
     def _place_at(self, name, t):
         """Where a named place is at a moment, its `move` included."""
         from .curves import compile_curve, sample
@@ -1091,7 +1120,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
                     self.flinch(a["binding"], t, power)
 
     def move(self, what: str, at, keys, turn=None, face=False, hover=None, **k) -> str:
-        """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]. Victims keep floating while they move."""
+        """Carry a point or a victim along: keys [(seconds from `at`, (x, y, z) offset, ease)]. Offsets count from where it was PUT (its place in `s.point` or `s.victim`), not from the scene's middle; `turn` comes on top of how it was turned. `s.place(who, t)` tells where it is. Victims keep floating while they move."""
         ks = [[q[0], _round(q[1]), *q[2:]] for q in keys]
         f = getattr(self, "_floats", {}).get(what)
         if hover is None and f and f[0]:
@@ -1223,11 +1252,13 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
             a = self.paint("veins", 1024, list(ramp), seed=sd, arms=9 - i, glow=glow, thick=thick)
             self.add("card", self.time(at) + 0.05 * i, T - 0.05 * i, _up(where, 0.08 + 0.03 * i), "veins", asset=a, size=[[0, [size * k * 0.12] * 2, "expo-out"], [min(grow, T * 0.4), [size * k] * 2], [T, [size * k * 1.06] * 2]], rotation=[0, 37 * i, 0], opacity=flicker(T - 0.05 * i, rate, 0.25 if i else 0.6, i + 3, 1.0), brightness=power, importance=6 - i, low=None if i == 0 else False)
 
-    def ring(self, at, where, size=60, seconds=0.7, palette=None, art="photon-ring", power=2.4, flat=True, spin=30, **values) -> None:
-        """One shock ring racing outward: flat on the floor, or facing the camera."""
+    def ring(self, at, where, size=60, seconds=0.7, palette=None, art="photon-ring", power=2.4, flat=True, spin=30, way=None, **values) -> None:
+        """One shock ring racing outward: flat on the floor, facing the camera (`flat=False`), or along `way`. In a voxel game it is a ring of blocks."""
+        if self.style_name == "voxel" and (flat or way is not None):
+            return self.hoop(at, _up(where, size * 0.02) if way is None else where, size, min(seconds, 0.55), self.palette(palette or self.pal).main, way or (0, 1, 0), min(2.0, power * 0.7))
         a = self.paint(art, 1024, palette, **values)
         T = seconds
-        self.add("card", at, T, _up(where, 0.1) if flat else where, "ring", asset=a, faceCamera=None if flat else True, size=burst([size, size], T), spin=[[0, 0], [T, spin]], opacity=[[0, 1], [T * 0.35, 0.9], [T, 0]], brightness=power, zOffset=0.5, flash=True, importance=6)
+        self.add("card", at, T, _up(where, 0.1) if flat and way is None else where, "ring", asset=a, faceCamera=None if flat or way is not None else True, **({"rotation": self._facing(way)} if way is not None else {}), size=burst([size, size], T), spin=[[0, 0], [T, spin]], opacity=[[0, 1], [T * 0.35, 0.9], [T, 0]], brightness=power, zOffset=0.5, flash=True, importance=6)
 
     def debris(self, at, where, count=30, size=(0.4, 2.4), speed=(24, 70), up=0.7, gravity=70, life=(1.2, 2.0), floor=0.0, radius=4, glow=0.0, colors=None, spread=70, material="Slate", kind="mixed", spin=(90, 620), delay=0.0, direction=None, low=None, ending=None) -> None:
         """Real chunks of stone thrown up, spinning, bouncing down and lying there. `glow` lights their broken edges.
@@ -1302,7 +1333,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
         o = w.get("offset", [0, 0, 0])
         rock, before = p.rock, len(self.layers)
         layers = min(layers, 3) if filled is not None else layers  # nobody sees the deepest step under a lake
-        cs = colors or [mix(rock[0], "#8A90A8", 0.55), mix(mix(rock[0], "#7A5A4E", 0.62), p.main, 0.06), mix(rock[-1], "#4A4458", 0.45), mix(p.dark, "#000000", 0.62), mix(p.dark, "#000000", 0.4), mix(p.dark, "#000000", 0.2)]
+        cs = colors or self._ground() or [mix(rock[0], "#8A90A8", 0.55), mix(mix(rock[0], "#7A5A4E", 0.62), p.main, 0.06), mix(rock[-1], "#4A4458", 0.45), mix(p.dark, "#000000", 0.62), mix(p.dark, "#000000", 0.4), mix(p.dark, "#000000", 0.2)]
         wide = [1.0, 0.78, 0.55, 0.34, 0.22, 0.14][:layers]
         low_y = [0.0, 0.22, 0.48, 0.75, 0.88, 0.95][:layers]
         for i, (k, y) in enumerate(zip(wide, low_y)):
@@ -1329,7 +1360,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
         if molten:
             deep = (w["binding"], (o[0], o[1] - D * 0.97, o[2]))
             W = size * wide[-1] * 1.12
-            self.add("card", t, T, deep, "crater-bottom", asset=self.paint("molten-face", 512, [mix(p.dark, "#000000", 0.5), p.dark, p.main, p.hot, "#FFFFFF"], seed=9, rind=0.2, blotch=0.8), size=[[0, [W * 0.2] * 2, "expo-out"], [open, [W] * 2], [T, [W] * 2]], spin=[[0, 0, "linear"], [T, 10 * T]], brightness=[[0, 8 * glow], [0.5, 3.4 * glow], [T * 0.7, 2.6 * glow], [T, 1.4 * glow]], importance=8)
+            self.add("card", t, T, deep, "crater-bottom", asset=self.paint("molten-face", 512, [mix(p.dark, "#000000", 0.5), p.dark, p.main, p.hot, "#FFFFFF"], seed=9, rind=0.2, blotch=0.8), size=[[0, [W * 0.2] * 2, "expo-out"], [open, [W] * 2], [T, [W] * 2]], spin=[[0, 0, "linear"], [T, 10 * T]], brightness=[[0, max(0.6, 8 * glow)], [0.5, max(0.5, 3.4 * glow)], [T * 0.7, max(0.4, 2.6 * glow)], [T, max(0.3, 1.4 * glow)]], importance=8)
             self.add("card", t, T, (w["binding"], (o[0], o[1] - D * 0.55, o[2])), "crater-glow", asset=self.glow_art, faceCamera=True, size=[size * 1.15, size * 0.75], opacity=[[0, 0], [open, 1], [0.9, 0.4], [T, 0.18]], color=p.main, brightness=0.7 * glow, importance=6)
             for sx in (-0.30, 0.30):  # pale light on the upper steps, so each layer of ground shows its own colour
                 self.light(t, T, (w["binding"], (o[0] + sx * size, o[1] + size * 0.10, o[2] + 0.12 * size)), 3, min(60, size * 0.95), mix(p.core, "#FFFFFF", 0.4), [[0, 9 * glow, "ease-out"], [0.6, 3.4 * glow], [T * 0.6, 2.2 * glow], [T, 0.7 * glow]])
@@ -1364,7 +1395,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
         lit = self.palette(line) if line else p
         colors = self._colours(colors, "rock")
         rock = p.rock
-        cs = colors or [mix(rock[0], "#8A90A8", 0.30), mix(rock[0], "#7A5A4E", 0.40), mix(rock[-1], "#4A4458", 0.30), mix(p.dark, "#000000", 0.62)]
+        cs = colors or self._ground() or [mix(rock[0], "#8A90A8", 0.30), mix(rock[0], "#7A5A4E", 0.40), mix(rock[-1], "#4A4458", 0.30), mix(p.dark, "#000000", 0.62)]
         k = sum(1 for q in self.bindings if q["id"].startswith("chasm-line")) + 1
         yaw = math.degrees(math.atan2(dx, dz))
         here = self.point(f"chasm-line-{k}", a, rotation=[0, round(yaw, 3), 0])

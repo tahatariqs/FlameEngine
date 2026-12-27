@@ -80,7 +80,10 @@ def kit_cmd(a):
                 text += [f"from flame.kit import {n}", n + str(inspect.signature(f)).split(" -> ")[0], "    " + inspect.cleandoc(f.__doc__ or "").replace("\n", "\n    "), ""]
         return Result("kit", data={"names": a.names}, text=text)
     a.names = [n.partition("(")[0].removeprefix("s.") for n in a.names]
-    bad = [n for n in a.names if n not in rows and n not in TOOLS]
+    of_power = {k: f for k, f in vars(elements.Element).items() if not k.startswith("_") and inspect.isfunction(f)}
+    a.names = [n.removeprefix("power.") for n in a.names]
+    powers = [x for n in a.names if n in of_power for x in ("power." + n + str(inspect.signature(of_power[n])).replace("(self, ", "(").replace("(self)", "()").replace("'", '"').split(" -> ")[0] + '   # power = s.element("fire")', "    " + inspect.cleandoc(of_power[n].__doc__ or "").replace("\n", "\n    "), "")]
+    bad = [n for n in a.names if n not in rows and n not in TOOLS and n not in of_power]
     if bad and len(bad) == len(a.names):
         import difflib
         near = [q for n in bad for q in difflib.get_close_matches(n, [*rows, *TOOLS], 3, 0.5)]
@@ -89,6 +92,8 @@ def kit_cmd(a):
     doc = lambda f: inspect.cleandoc(getattr(f, "__func__", f).__doc__ or "").strip()
     data = {n: {"call": sig(n, f), "about": doc(f)} for n, f in rows.items() if not a.names or n in a.names}
     text = [x for n, q in data.items() for x in ([q["call"], "    " + q["about"].replace("\n", "\n    "), ""] if a.names else [f"  {n:14} {q['about'].splitlines()[0] if q['about'] else ''}"])]
+    if a.names:
+        text = powers + text
     if a.names:  # blocks and tools may be asked for together, and one wrong name does not hide the others
         for n in a.names:
             if n in TOOLS:

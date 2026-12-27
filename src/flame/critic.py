@@ -5,6 +5,7 @@ Flame prepares the pictures, keeps every version and does the counting. It never
 from a reviewer stays unscored, and only scored versions compete."""
 from __future__ import annotations
 
+import json
 import secrets
 import shutil
 import time
@@ -78,10 +79,22 @@ def restore(p: Project, eid: str, name: str) -> list[str]:
     return done
 
 
+def _filled(out: Path) -> dict | None:
+    """What a critic has already written into the last packet and nobody has recorded."""
+    try:
+        q = json.loads((out / "answer.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return q if isinstance(q, dict) and any((v or {}).get("points") is not None for v in (q.get("scores") or {}).values()) else None
+
+
 def packet(p: Project, eff, plan: dict, art, limit: int, reference: Path | None = None, say=None) -> dict:
     eid, s = eff.id, state(p, eff.id)
     s["limit"] = limit
     if s["rounds"] and s["rounds"][-1]["score"] is None:
+        last = p.root / "build" / "critic" / eid / f"round-{s['rounds'][-1]['n']}"
+        if _filled(last):  # a critic's work is never thrown away
+            raise FlameError(f"Round {s['rounds'][-1]['n']} has been judged, but its answer is not recorded yet.", "answer-waiting", eid, f"flame critic {eid} --answer {last.relative_to(p.root) / 'answer.json'} records it; then flame critic {eid} makes the next round.")
         s["rounds"].pop()  # nobody answered the last packet; this one replaces it
     if len(s["rounds"]) >= limit:
         raise FlameError(f"All {limit} rounds are used.", "rounds-used", eid, f"flame critic {eid} --rounds {limit + 5} allows more. flame critic {eid} --new starts over and keeps every saved version.")
@@ -225,7 +238,7 @@ def verdict(p: Project, eid: str, goal: float = GOAL) -> tuple[bool, str]:
     if done and finished(done[-1], goal) and same(p, eid, done[-1]["saved"]):
         return True, f"A critic gave this version {done[-1]['score']:g} of 100 in round {done[-1]['n']}."
     if done and done[-1].get("reviewer") == "author" and done[-1]["score"] >= goal and same(p, eid, done[-1]["saved"]):
-        return False, f"NOT FINISHED. You gave your own film {done[-1]['score']:g} of 100. Who made it scores it about 15 points too high: a film that gave itself 88 got 72 from somebody new. Let somebody who has not seen the code look: a fresh agent with only the packet of flame critic {eid}. If you cannot start one, go through the pictures as a stranger who paid for it, and hand it over saying plainly that nobody else has judged it."
+        return False, f"NOT FINISHED. You gave your own film {done[-1]['score']:g} of 100. Who made it scores it 15 to 25 points too high: films that gave themselves 88 and 86 got 72 and 63 from somebody new. Let somebody who has not seen the code look: a fresh agent with only the packet of flame critic {eid}. If you cannot start one, go through the pictures as a stranger who paid for it, and hand it over saying plainly that nobody else has judged it."
     top = best(s)
     last = f"The best score so far is {top['score']:g} of 100 after {len(done)} round(s)" + (", and it was changed since." if finished(done[-1], goal) else ".") if done else "Nobody but you has judged it."
     return False, f"NOT FINISHED. {last} The person expects {goal:g}. Next: flame critic {eid}, fix, a new critic, again and again until it is there. Do this without being asked; a first try has mistakes that its maker does not notice."

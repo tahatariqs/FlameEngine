@@ -201,3 +201,108 @@ def test_a_beast_bites_and_rams(tmp_path):
 def test_a_monster_is_a_whole_scene():
     text = craft.starter("m", "M", "he summons some dark stuff that eats the enemy")
     assert "s.hydra(" in text and "s.bite(" in text and 'then="swallow"' in text and "s.dark_matter(" in text and "s.void(" in text
+
+
+EGG = """<Item class="Model" referent="M{n}"><Properties><string name="Name">{name}</string></Properties><Item class="Part" referent="P{n}"><Properties><string name="Name">Shell</string><Vector3 name="size"><X>4</X><Y>6</Y><Z>4</Z></Vector3>
+<CoordinateFrame name="CFrame"><X>{x}</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">{c}</Color3uint8><token name="Material">256</token><token name="TopSurface">3</token></Properties></Item></Item>"""
+
+
+def their_place(tmp_path):
+    p = tmp_path / "place.rbxlx"
+    p.write_text(PLACE.format(m=256, s=3).replace("</Item><Item class=\"Lighting\"", EGG.format(n=1, name="GoldenEgg", x=0, c=4294954010) + EGG.format(n=2, name="DragonEgg", x=60, c=4292421146) + "</Item><Item class=\"Lighting\""))
+    return p
+
+
+def test_their_own_egg_is_in_the_film(tmp_path):
+    from flame import theirs
+    g = game.read(their_place(tmp_path))
+    theirs.keep(tmp_path, g.pop("pieces"))
+    s = scene(tmp_path)
+    s.style("voxel")
+    egg = s.treasure("dragon egg", (0, 0, -20))
+    s.their_map(egg, (0, 0, -20))
+    s.light(0, 1, (0, 3, 0))
+    e = s.data()
+    props = e["preview"]["props"]
+    assert egg == "egg" and s._whose["egg"] == "DragonEgg" and len(props) == 2
+    assert not any(l["kind"] == "shape" for l in e["layers"])  # nothing of theirs is written into the effect
+    lo, hi = theirs.reach(theirs.find(tmp_path, "DragonEgg"))
+    assert np.allclose(hi - lo, (4, 6, 4)) and lo[1] == 2
+    with pytest.raises(FlameError, match="no model called"):
+        s.theirs("Spaceship")
+
+
+def test_the_dragon_does_what_it_is_told(tmp_path):
+    s = Scene("t", "T", 14.0, palette="ember", root=tmp_path, world="day-field", caster=None)
+    s.victim("thief", (9, 3, 30), floats=0)
+    d = s.dragon("dragon", (0, 0, 0), (0, 0, 30))
+    t = d.roar(d.wake(d.asleep(0, 1.4)) + 0.4)
+    t = d.walk(t, "thief", 2)
+    d.fire(t + 1.2, "thief", 1.2)
+    C = np.array(s.place("thief", t + 1.2))
+    M = np.array(d.mouth(t + 1.3))
+    ahead = np.array(d.at("head", (0, -3.4, 33.0), t + 1.3)) - M
+    to = C - M
+    assert 12 < np.linalg.norm(to) < 50 and ahead @ to / np.linalg.norm(ahead) / np.linalg.norm(to) > 0.97, "the mouth looks at them"
+    for foot in ("fl", "fr", "hl", "hr"):  # it stands on the ground, not in it and not over it
+        assert abs(d.at(foot, (0, -12.2 if foot[0] == "f" else -9.2, 0), d.s.time(2.9))[1]) < 2.6, foot
+    end = d.lie_down(t + 3.0)
+    assert np.linalg.norm(np.subtract(d.at("body", (0, 0, 0), end), d.at("body", (0, 0, 0), 0.0))) < 5
+    with pytest.raises(FlameError, match="no pose"):
+        d.pose(1, "dance")
+    assert {l["asset"] for l in s.layers if l["id"].endswith("-skin")}
+
+
+def test_the_thief_faces_where_he_goes(tmp_path):
+    s = Scene("t", "T", 9.0, palette="ember", root=tmp_path, world="day-field", caster=None)
+    egg = s.treasure("egg", (0, 0, -20))
+    s.victim("thief", (-10, 3, -3), floats=0)
+    s.steals("thief", egg, 1.5)
+    assert math.dist(s.place("thief", 1.5), (0, 3, -20)) < 4.5 and s.place(egg, 2.1)[1] > 5
+    s.carries("thief", egg, 2.2, (0, 0, -6))
+    s.caught("thief", egg, 3.6, (0, 20, -30), roar=4.0)
+    s.flees("thief", 4.8, (4, 0, 21))
+    assert math.dist(s.place(egg, 6), (0, 0, -20)) < 0.1 and math.dist(s.place("thief", 6.2), (4, 3, 21)) < 0.1
+    path = next(l for l in s.layers if l["kind"] == "path" and l["binding"] == "thief")
+    yaw = math.radians(180 + path["turn"][-1][1][1])  # nobody runs backwards: turned by nothing they look to -Z
+    assert -math.cos(yaw) > 0.9
+
+
+def test_a_game_of_blocks_burns_in_blocks(tmp_path):
+    s = scene(tmp_path, world="day-field")
+    s.style("voxel")
+    s.explosion(1, (0, 2, -20), 20, floor=0)
+    s.breath(0.5, 1.0, (0, 8, -40), (0, 3, -20), 8, "ember")
+    s.ring(1, (0, 0.2, -20), 30)
+    s.dust(1, (0, 0, -20))
+    e = s.data()
+    L = e["layers"]
+    assert not any(l["kind"] in ("burst", "volume") and l["id"].startswith(("explosion", "smoke", "dust", "fire")) for l in L)
+    assert all(l.get("shape") == "Block" for l in L if l["kind"] == "debris") and any(l["id"].startswith("hoop") for l in L)
+    assert sum(l["count"] for l in L if l["kind"] == "debris") < 700
+
+
+def test_fire_by_day_covers_the_sky(tmp_path):
+    glow = {}
+    for w in ("day-field", "night-arena"):
+        s = scene(tmp_path, world=w)
+        s.fireball(1, (0, 4, -20), 20)
+        glow[w] = max(l.get("lightEmission", 0) for l in s.data()["layers"] if l["id"].startswith("fire"))
+    assert glow["day-field"] < 0.1 < glow["night-arena"]
+
+
+@pytest.mark.parametrize("words, thing", [("when some guy tries to steal the dragon egg and the dragon wakes up and destroys him", "dragon egg"), ("a boss wakes up when you take the treasure", "chest"), ("a sleeping ice dragon that wakes up and roars", None)])
+def test_the_keeper_story_is_written(words, thing, tmp_path):
+    text = craft.starter("t", "T", words)
+    assert "s.dragon(" in text and ("s.steals(" in text) == (thing is not None) and (thing is None or f'"{thing}"' in text)
+    assert not craft.named(words, text)
+
+
+def test_a_judged_round_is_not_thrown_away(tmp_path):
+    from flame import critic
+    out = tmp_path / "round-1"
+    out.mkdir()
+    (out / "answer.json").write_text(json.dumps({"scores": {"a": {"points": None}}}))
+    assert critic._filled(out) is None
+    (out / "answer.json").write_text(json.dumps({"scores": {"a": {"points": 7}}}))
+    assert critic._filled(out)

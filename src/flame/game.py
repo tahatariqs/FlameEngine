@@ -24,7 +24,7 @@ MATERIALS = {256: "Plastic", 272: "SmoothPlastic", 288: "Neon", 512: "Wood", 528
              880: "Cobblestone", 896: "Rock", 912: "Sandstone", 1040: "CorrodedMetal", 1056: "DiamondPlate", 1072: "Foil", 1088: "Metal", 1280: "Grass", 1284: "LeafyGrass", 1296: "Sand", 1312: "Fabric", 1328: "Snow", 1344: "Mud", 1360: "Ground", 1376: "Asphalt", 1392: "Salt",
              1536: "Ice", 1552: "Glacier", 1568: "Glass", 1584: "ForceField", 2048: "Water"}
 SOLIDS = ("Part", "MeshPart", "WedgePart", "CornerWedgePart", "TrussPart", "UnionOperation", "SpawnLocation", "Seat", "VehicleSeat")
-WANT = ("Name", "Material", "Color3uint8", "Color", "size", "Size", "TopSurface", "ClockTime", "TimeOfDay", "Ambient", "OutdoorAmbient", "Technology", "Brightness", "Transparency")
+WANT = ("Name", "Material", "Color3uint8", "Color", "size", "Size", "TopSurface", "ClockTime", "TimeOfDay", "Ambient", "OutdoorAmbient", "Technology", "Brightness", "Transparency", "CFrame", "shape", "Shape")
 MOST = 96 << 20  # bytes of a place file that are looked at
 
 SNIPPET = """-- Reads the style of the open place and prints one line for Flame. It changes nothing.
@@ -111,6 +111,8 @@ def _woven(b, at, n, kind):
 
 def _binary(data: bytes) -> list[dict]:
     """The things of a binary place or model file, with the few properties a style needs."""
+    import numpy as np
+    from . import theirs
     if data[:14] != b"<roblox!\x89\xff\r\n\x1a\n":
         raise ValueError("no Roblox file")
     at, kinds, things, unread = 32, {}, {}, 0
@@ -165,6 +167,17 @@ def _binary(data: bytes) -> list[dict]:
             elif t == 0x0E:
                 q = [_woven(body, p + 4 * c * j, c, "f") for j in range(3)]
                 vals = [tuple(float(q[j][i]) for j in range(3)) for i in range(c)]
+            elif t == 0x10:
+                turns = []
+                for _ in range(c):
+                    k_, p = body[p], p + 1
+                    if k_:
+                        turns.append(theirs.basic(k_))
+                    else:
+                        turns.append(np.frombuffer(body, "<f4", 9, p).reshape(3, 3).astype(float))
+                        p += 36
+                q = [_woven(body, p + 4 * c * j, c, "f") for j in range(3)]
+                vals = [(tuple(float(q[j][i]) for j in range(3)), turns[i]) for i in range(c)]
             elif t == 0x12:
                 vals = _woven(body, p, c, "u").tolist()
             elif t == 0x1A:
@@ -204,6 +217,8 @@ def _xml(data: bytes) -> list[dict]:
                     continue
                 if v.tag == "Vector3":
                     x[n] = tuple(float(v.findtext(a, "0")) for a in "XYZ")
+                elif v.tag == "CoordinateFrame":
+                    x[n] = (tuple(float(v.findtext(a, "0")) for a in "XYZ"), [[float(v.findtext(f"R{i}{j}", "1" if i == j else "0")) for j in range(3)] for i in range(3)])
                 elif v.tag == "Color3":
                     x[n] = _hex([255 * float(v.findtext(a, "0")) for a in "RGB"]) if v.find("R") is not None else _hex([int(v.text or 0) >> s & 255 for s in (16, 8, 0)])
                 elif v.tag == "Color3uint8":
@@ -251,6 +266,7 @@ def read(path) -> dict:
         raise FlameError(f"There is nothing to read in {p}" + (f": {', '.join(left_out[:4])}." if left_out else "."), "nothing-to-read", str(p), "Save the place as a file (File > Save to File) and give that, run `flame game --snippet` for an open place, or name the style: flame game --style realistic")
     rows: dict[str, list] = {}
     people, models, light = [], [], {}
+    from .theirs import pieces
     for x in things:
         c = x["class"]
         up = x.get("parent") or {}
@@ -270,7 +286,7 @@ def read(path) -> dict:
             r[0] += 1
             r[1] += s[1] * s[2]
             r[2] = max(r[2], size[0] * size[2] if size[1] <= s[1] and size[1] < 0.4 * s[2] else 0)
-    return {"parts": [[k, r[0], round(r[1]), round(r[2])] for k, r in rows.items()], "classes": dict(Counter(x["class"] for x in things)), "humanoids": people[:40], "models": models[:60], "lighting": light, "files": used[:8], **({"leftOut": left_out[:8]} if left_out else {})}
+    return {"parts": [[k, r[0], round(r[1]), round(r[2])] for k, r in rows.items()], "classes": dict(Counter(x["class"] for x in things)), "humanoids": people[:40], "models": models[:60], "lighting": light, "files": used[:8], **({"leftOut": left_out[:8]} if left_out else {}), "pieces": pieces(things, SOLIDS)}
 
 
 def heard(text: str) -> dict:
@@ -354,7 +370,7 @@ def told(g: dict) -> list[str]:
     if g.get("characters"):
         out.append("  people     " + ", ".join(g["characters"][:8]) + ": THEIRS. Use them; Flame's own people are only stand-ins for the preview")
     if g.get("models"):
-        out.append("  models     " + ", ".join(g["models"][:10]) + ": use these, never remake a thing they already have")
+        out.append("  models     " + ", ".join(g["models"][:10]) + ": use these, never remake a thing they already have" + (f' (in the film: s.theirs("{g["models"][0]}", place), and s.their_map(around="{g["models"][0]}", at=place) for what stands round it)' if g.get("map") else ""))
     return out
 
 

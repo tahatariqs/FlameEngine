@@ -144,7 +144,7 @@ def preview_cmd(a):
     return r
 
 
-@command("render", "draw finished frames, or a clean movie, outside Roblox", EFFECT, arg("--times", help="draw a sheet of these seconds or markers instead of a movie"), arg("--span", help="only this part: two times or markers"), arg("--view", default="cinematic"), arg("--quality", default="high"),
+@command("render", "draw finished frames, or a clean movie, outside Roblox: about 1 to 3 minutes for 10 seconds; pictures that did not change are taken from the last time, so stopping it loses nothing", EFFECT, arg("--times", help="draw a sheet of these seconds or markers instead of a movie"), arg("--span", help="only this part: two times or markers"), arg("--view", default="cinematic"), arg("--quality", default="high"),
          arg("--size", default="1280x720"), arg("--fps", type=int, default=60, choices=[24, 30, 60]), arg("--out", help="the .mp4 or .png to write"))
 def render_cmd(a):
     import importlib.util

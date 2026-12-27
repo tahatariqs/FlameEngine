@@ -133,3 +133,21 @@ The owner on that film: the three-headed shadow on the floor "just feels like a 
 | Small stumbles: sizes only as WIDTHxHEIGHT, `spot` of somebody who had moved, a second `move` that replaced the first | one number is enough, `spot` follows, moves join |
 
 None of the new pictures has been judged by a critic yet, and none has run in Studio.
+
+## Blind test 4, 27 December 2026
+
+A fresh Opus with only the installed product, a game folder with a small voxel "steal an egg" place in it, and [one sentence](prompts.md). 53 minutes, eight rounds as its own critic: 66, 73, 76, 83, 84, 85, 85, 86. An independent critic, from stills: **63 of 100**. It read the style of the game first and built a dragon out of studs, so that part of the guide works. But it built everything else by hand too: 464 lines, because Flame had no dragon that stands on legs, and it had to undo what Flame drew in the wrong style.
+
+| What got in its way | What Flame does now |
+|---|---|
+| No beast on legs, no sleeping, waking, walking | `s.dragon`, out of 28 joints, aimed at whoever it breathes on |
+| The first scene knew nothing of an egg or a thief, and the check said that everything named was there | "steal the egg" writes the whole story: `s.treasure`, `s.steals`, `s.carries`, `s.caught`, `s.flees`, `s.burnt` |
+| Their egg and map were in the place file, but not in the film | `s.theirs`, `s.their_map`, `s.treasure` finds the model that fits |
+| Glowing stones became lumpy balls; soft rings, smoke and dust in a game of blocks; a crater of grey stone in a green lawn | loose cubes and rings of blocks by themselves; the crater shows layers of their own ground |
+| The drawn impact frame was a chess board | finer pixels for pictures that fill the screen |
+| Fire by day turned pink, its victim could not be seen in it | by day fire covers the sky; its heart is white and yellow, and it burns behind them |
+| A second `flame critic` threw a filled answer away | it asks for the answer to be recorded first |
+| One mistake printed five times, once for each quality | once |
+| `flame kit unmake` knew nothing of the methods of an element | it shows them |
+
+The same sentence, first scene, nothing edited, was looked at by its maker in stills after these repairs; no critic has scored it. Still open: `s.ink_frame` tilts when the camera cuts while it stands, `s.dim` dulls glowing blocks too.

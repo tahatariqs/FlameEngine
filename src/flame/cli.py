@@ -109,18 +109,24 @@ def init(a):
          arg("--style", choices=["realistic", "lowpoly", "voxel", "anime", "studs"], help="say what it looks like; counts more than the guess"), arg("--snippet", action="store_true", help="print the script that reads an open Studio place"),
          arg("--facts", help="a file with the line that script printed"), arg("--forget", action="store_true", help="go back to Flame's own style"))
 def game_cmd(a):
-    from . import game
+    from . import game, theirs
     if a.snippet:
         return Result("game", data={"script": game.SNIPPET}, text=["Run this in their open place (Studio's command bar, or your Studio tool). It only reads. Save the line that starts with FLAME-GAME into a file, then: flame game --facts that-file", "", game.SNIPPET])
     p = core.find_root(Path(a.project or "."))
     if a.forget:
         game.keep(p, None)
+        theirs.keep(p, None)
         return Result("game", text=["Forgotten. Scenes are drawn in Flame's own style again."])
     old = game.known(p)
     if a.path or a.facts:
         raw = game.heard(Path(a.facts).expanduser().read_text("utf-8")) if a.facts else game.read(a.path)
         g = game.judge(raw, game.CALLED.get(a.style, a.style))
         g["from"] = Path(a.facts or a.path).name
+        rows = raw.get("pieces") or []
+        if rows:
+            g["map"] = len(rows)
+        if not a.dry_run:
+            theirs.keep(p, rows)
     elif a.style:
         g = {**(old or {}), "style": game.CALLED.get(a.style, a.style), "guessed": False}
         g.pop("why", None)
