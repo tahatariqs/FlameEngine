@@ -256,8 +256,7 @@ def run_through(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     s.mark("cut", 0.62, who=a.id, power=1.2, way="down")
     for z, y0, y1 in ((7.0, 2.6, 4.4), (8.6, 4.6, 2.0), (10.0, 1.4, 3.4)):  # these he clears
         s.line(far(1, y0, z - 2), far(-1, y1, z + 2), color=color, thick=0.12, tears=False)
-    for k, (z, y0, y1) in enumerate(((17.2, 1.6, 5.0), (18.2, 5.4, 1.8), (19.0, 2.4, 4.4), (20.0, 6.0, 3.0))):  # these he does not
-        s.line(far(1, y0, z - 3), far(-1, y1, z + 3), color=color, thick=0.12, cut=0.60 + 0.02 * k, share=0.45 + 0.03 * k)
+    s.strung(A, 0.62, 8, color)  # these he does not: they hang where the blade comes down, whatever trees stand here
     s.shake(0.64, 0.8)
     L.cam((0, (6.6, 1.0, 11.5), (0, 5.2, 1.0), 52, 6), (0.42, (7.4, 0.9, 12.5), (0, 6.6, 11.5), 56, 0, "even"), (0.66, (8.8, 1.1, 13.5), (0, 3.4, 17.8), 50, -5, "even"), (1.05, (9.0, 1.3, 16.0), (0, 2.6, 21.2), 40, -6, "out"))
 

@@ -109,6 +109,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 
 | Wish | Write |
 |---|---|
+| threads or ropes right in the way of a blade | `s.strung(A, at, 8)` after the slash is written: wherever it goes, it cuts through all of them. A big swing always has something to cut; one through empty air looks like a mistake |
 | a burning blade, a burning fist | `A.burn(0.2, 1.5)`, `A.burn(0.2, 1.5, "right-hand")`, both fists `"hands"`: its swings leave arcs of fire; with `element="lightning"` real bolts strike out of them |
 | a sweep that hangs in the air | `s.stroke(at, [(right, up, forward), ...], seconds=1.2)` |
 | threads, ropes, chains | `s.line((A, "right-hand"), (0, 6, 30), drawn=0.2)`; `cut=0.5` parts it, `fire=0.5` burns it away |

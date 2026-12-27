@@ -543,6 +543,33 @@ class Shot:
         they touch it, unless `tears` is off or it is tied to them. `by` = whose fire it is: it burns in their element."""
         self.lines.append({"a": a, "b": b, "at": float(at), "until": float(until), "thick": thick, "color": color, "glow": glow, "cut": cut, "share": share, "drawn": drawn, "fire": fire, "burns": burns, "tears": tears, "by": by})
 
+    def strung(self, who: Act, at, count: int = 6, color: str = "#C8203A", thick: float = 0.12, long: float = 13.0, seed: int = 1) -> None:
+        """Threads, ropes or chains right in the way of a blade, wherever the swing goes: it cuts through every one of them around `at`, the moment the blow
+        lands. Call it after the slash and the way there are written. `count` = how many, `long` = how far they reach to each side."""
+        import random
+        r, b = random.Random(seed), who.body()
+        b.settle_hips(self.seconds)
+
+        def edge(t: float, out: float) -> np.ndarray:
+            w = b.root(t)
+            P = forward(b.pose(t)[0], root=who.place * CF((w.p[0], STAND, w.p[2]), w.r))[1]
+            return blade(who, P).at((0, 0, -out))
+        at = self.time(at) if hasattr(self, "time") else float(at)
+        for k in range(count):
+            t = max(0.0, at - 0.09 + 0.12 * k / max(1, count - 1))
+            p, go = edge(t, r.uniform(1.4, 3.6)), edge(t + 0.02, 2.5) - edge(max(0.0, t - 0.02), 2.5)
+            d = np.cross(go, edge(t, 3.0) - edge(t, 0.0))
+            d = unit(d) if np.linalg.norm(d) > 1e-6 else np.array([1.0, 0, 0])
+            d = unit(d + 0.32 * np.array([r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1)]))
+            ends = []
+            for way in (d, -d):  # as far as it reaches, or to the ground
+                n = long * r.uniform(0.8, 1.2)
+                if way[1] < 0 and p[1] + way[1] * n < 0.1:
+                    n = max(0.5, (p[1] - 0.1) / -way[1])
+                ends.append(p + way * n)
+            a, z = ends
+            self.line((a[0], a[1], -a[2]), (z[0], z[1], -z[2]), color=color, thick=thick, cut=round(t, 3), share=float(np.linalg.norm(p - a) / np.linalg.norm(z - a)))
+
     def stroke(self, at, points, seconds: float = 1.2, drawn: float = 0.2, wide: float = 2.4, burning: bool = True, power: float = 1.0, who: Act | None = None) -> None:
         """A sweep that stays in the air after the blow: `points` = places (right, up, forward) a soft line goes through, painted within `drawn`
         seconds and gone after `seconds`. For the loop of a last cut, seen from far away. Flame FX paints it, as fire or as plain light."""

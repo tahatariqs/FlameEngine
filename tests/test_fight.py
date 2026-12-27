@@ -469,3 +469,21 @@ f.launch(red, blue, "wall")
     q = euler_yxz(w["rotation"]).T @ (np.array(m["at"]) - w["position"])
     assert n @ fly / np.linalg.norm(fly) < -0.6 and m["room"] >= 1.4
     assert (np.abs(q) <= np.array(house) / 2 + 0.6).all()
+
+
+def test_a_blade_cuts_what_is_strung_in_its_way(tmp_path):
+    f = _yard(tmp_path, """
+s = f.shot(1.2, "through the threads")
+A = s.put(red, (4, -3), 30, stance="sword", weapon="katana")
+A.burn(0.0, 1.2)
+A.slash(0.6, "down", power=1.4)
+s.strung(A, 0.6, 7)
+""")
+    s = f.shots[0]
+    A = s.acts["red"]
+    assert len(s.lines) == 7
+    for q in s.lines:
+        a, b = (np.array([q[k][0], q[k][1], -q[k][2]]) for k in "ab")
+        p, F = a + (b - a) * q["share"], fight.blade(A, s.frames(A, s.drawing(q["cut"])))
+        d = F.r.T @ (p - F.p)
+        assert min(a[1], b[1]) > 0 and np.hypot(d[0], d[1]) < 3.0 and -5 < d[2] < 0.5, d

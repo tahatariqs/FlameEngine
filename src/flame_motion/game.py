@@ -425,6 +425,9 @@ def set_model(f: Fight) -> str:
     return f'<roblox version="4"><Item class="Model" referent="S"><Properties><string name="Name">{escape(f.title)}</string><Ref name="PrimaryPart">P0</Ref></Properties>{"".join(out)}</Item></roblox>\n'
 
 
+IDLE = {"swing", "burn", "step", "slide", "land", "stroke", "string", "thread", "puff", "steam", "fly", "strain", "charge", "engine", "scrape", "whoosh"}  # what is no answer to a blade
+
+
 def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
     """What does not fit together, shot by shot. In a shot out of a finished piece only what is big enough to be seen is said: its hands reach half
     way on purpose and its blades graze, and a dozen such remarks would hide the one that matters."""
@@ -455,6 +458,12 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         if p["buried"]:
             say("camera-inside", f"From {p['buried'][0][0]:g} to {p['buried'][-1][0]:g} s the camera is inside a part of the set: {p['buried'][0][1]}. The picture is dark there.",
                 'Give that part a tag, f.box(..., tag="rock"), and it is left out when it is in the way, or move the camera: s.film(..., high=...) or another angle.', "error")
+        for m in p["found"]:
+            if m["kind"] != "swing" or m.get("with") != "blade" or not m.get("burning") or m["power"] < 1.0:
+                continue
+            near = lambda t: m["t"] - 0.12 <= t <= m["until"] + 0.15
+            if not any(near(q["t"]) and q["kind"] not in IDLE or isinstance(q.get("cut"), float) and near(q["cut"]) for q in p["found"]):
+                say("cuts-nothing", f"{m['who']} swings a burning blade at {m['t']:.2f} s and it meets nothing.", "Let it hit, be blocked or dodged (s.cut), or hang something in its way: s.strung(A, at). A swing for show is fine once, not in a fight.", big=True, severity="info" if s.piece else "warning")
         if p["blind"]:
             say("not-seen", "The camera does not see " + ", ".join(f"{_limb(what)} at {at:g} s" for at, what in p["blind"]) + ", where something is touched.", "Another angle= or high= in s.film, or another side, if it matters.", "info")
     if small:
