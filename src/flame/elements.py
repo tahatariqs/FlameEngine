@@ -183,7 +183,7 @@ class Element:
             path.append((round(T * q, 4), (mid[0] + math.cos(a) * R * 1.04, mid[1] + math.sin(a) * R * tall, c[2] + 1.0 + 1.4 * math.sin(math.pi * q))))
         self.trail(t + 0.02, path, power, S * 0.20, max(0.35, seconds * 1.1))
 
-    def hit(self, at, where, power=1.0, size=None, floor=None, way=None) -> None:
+    def hit(self, at, where, power=1.0, size=None, floor=None, way=None, early=0.0) -> None:
         """It lands: its own simulated burst, what it throws off, light, and what it leaves on the ground."""
         s, p, t = self.s, self.pal, self.s.time(at)
         S = size or 7 + 6 * power
@@ -195,7 +195,7 @@ class Element:
             T = 0.50 + 0.02 * S
             self.jets(t, where, S * 1.25, round(9 + 4 * power), T, floor)
             if self.wet:  # a real one, simulated: it flies apart in fingers and sheets, falls and runs out over the floor
-                self.pour(t, where, "burst", S * 1.45 if S < 18 else 26 + 0.25 * (S - 18), power=min(1.3, 0.85 + 0.15 * power))
+                self.pour(max(0.0, t - early), where, "burst", S * 1.45 if S < 18 else 26 + 0.25 * (S - 18), power=min(1.3, 0.85 + 0.15 * power))
             if self.name in ("blood", "poison"):  # and the fine splash round it
                 s.film(t, T * 1.45, where, self.splat(0.9, 5), S * 2.0, angle=40, brightness=1.1, grow=1.2, front=-2.0, name=f"{self.name}-splat", importance=5)
             elif self.name == "shadow":  # and a cloud that blooms behind them
@@ -399,6 +399,10 @@ class Element:
                 self.hit(h, B, 1.4 * power, size * 1.8, 0.0 if B[1] < size else None)
         return go
 
+    def send_flying(self, who, at, **k) -> tuple:
+        """The one who is hit, thrown out of the blow in plain sight, with a wake of this element: `s.send_flying` in its colours. Film it with `s.flying_shot(who)`. Returns (when they land, where)."""
+        return self.s.send_flying(who, at, **{"element": self, "side": 1, **k})
+
     def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None, wound="crater") -> None:
         """The blow that ends it: a drawn impact frame, one great cut across the whole picture, its biggest burst, a wound in the ground, and what is left
         of it in the air afterwards (on a sea stage the water is thrown up instead). Give it 1.5 to 3 s of film after it, and a wider, lower shot one frame later. `cuts` = whether two crossed sword cuts
@@ -409,7 +413,7 @@ class Element:
         if cuts if cuts is not None else self.name not in ("blood", "poison"):
             self.cut(t + 0.09, where, size, 24, 0.75, power)
             self.cut(t + 0.17, where, size * 0.8, -48, 0.65, power * 0.85, flip=True)
-        self.hit(t + 0.13, where, power * 1.4, size * 0.85, floor)
+        self.hit(t + 0.13, where, power * 1.4, size * 0.85, floor, early=0.07)  # the liquid is already torn open when the drawn frame is over
         c = s._spot(where)
         ground = (c[0], floor, c[2])
         self._crown(t + 0.12, where, ground, size, power)

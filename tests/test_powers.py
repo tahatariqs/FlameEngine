@@ -28,6 +28,7 @@ CALLS = {
     "ink_slash": lambda s: s.ink_slash(0.6, C), "slash_storm": lambda s: s.slash_storm(0.4, 1.2, C), "screen_cut": lambda s: s.screen_cut(1, C), "ink_frame": lambda s: s.ink_frame(1, C),
     "sun": lambda s: s.sun(0.3, 2.2, C, [(0, 3), (1, 20, "back-out")], split=1.6), "spider_web": lambda s: s.spider_web(0.3, 2, C, 24, cut=1.8), "wrap": lambda s: s.wrap(s.victim("prey", C), 0.4, 1.6, crush=1.2),
     "giant_hand": lambda s: (s.victim("prey", C, outfit="king"), s.giant_hand("prey", 0.3, 2.2, down=True)), "left_behind": lambda s: (s.victim("prey", C, outfit="demon"), s.left_behind("prey", 0.3)),
+    "send_flying": lambda s: (s.victim("prey", (4, 3, -26), outfit="demon"), s.send_flying("prey", 0.8, seconds=1.0)), "flying_shot": lambda s: (s.victim("prey", (4, 3, -26), outfit="demon"), s.send_flying("prey", 0.8, seconds=1.0), s.flying_shot("prey")),
     "ball": lambda s: s.ball(0.1, (-6, 12, 0), C, 1.7, 9), "great_wave": lambda s: s.great_wave(0.2, 2.8, (-40, 0, -40), G, breaks=1.9), "shaft": lambda s: s.shaft(0.3, 2, (0, 40, -60), G), "ground_portal": lambda s: s.ground_portal(0.3, 2, G),
     "drag_under": lambda s: s.drag_under(s.victim("prey", C), 0.3, 2.2), "shatter_body": lambda s: s.shatter_body(s.victim("prey", C), 1.0), "cut_body": lambda s: s.cut_body(s.victim("prey", C, outfit="demon"), 0.8, 0.4), "portrait": lambda s: s.portrait(0, 1),
     "cocoon": lambda s: s.cocoon(s.victim("prey", C), 0.4, 1.8, crush=1.4),
@@ -534,6 +535,34 @@ def test_the_name_of_the_tool_is_not_an_element():
     assert "ball" in {t["block"] for t in q["things"]}
     assert "power.ball(" in craft.starter("wb", "Water Ball", "he throws a giant water ball and it explodes on the guy")
     assert not craft.heard("a football game")["things"]
+
+
+@pytest.mark.parametrize("name", ["water", "fire", "lightning"])
+def test_whoever_is_hit_flies_before_the_burst_and_lands(tmp_path, name):
+    s = scene(tmp_path, seconds=4.0)
+    s.caster_at = (0, 0, 0)
+    s.victim("target", (4, 3, -26), outfit="demon", floats=0)
+    s.react("target", [(0, "ready"), (0.6, "both-up")])
+    land, place = s.element(name).send_flying("target", 1.0)
+    end = s.flying_shot("target", 1.0, lead=0.3)
+    assert land == pytest.approx(2.15) and end > land
+    assert place[2] < -60 and place[1] < 1  # away from the caster, down on the floor
+    high = [s._place_at("target", 1.0 + 0.05 * i) for i in range(20)]
+    assert max(p[1] for p in high) > 8
+    acts = next(a for a in s.actors if a["binding"] == "target")["acts"]
+    assert [round(k[0], 2) for k in acts][:2] == [0, 0.6] and len(acts) == 7  # what they did before stays
+    shots = [q for q in s.shots if q.t >= 1.0]
+    for q in shots:  # the camera is on the far side of them, close, and never in them
+        p = s._place_at("target", q.t)
+        assert q.eye[2] < p[2] and 4 < math.dist(q.eye, p) < 16, (q.t, q.eye, p)
+
+
+def test_a_first_scene_shows_the_one_who_is_hit():
+    from flame import craft
+    for ask in ("anime guy throws a fireball at a demon", "make a huge explosion attack", "blood magic attack on a knight"):
+        text = craft.starter("one", "One", ask)
+        assert "send_flying(" in text and "flying_shot(" in text, ask
+        compile(text, ask, "exec")
 
 
 def test_light_gives_back_a_lamp_and_a_film_may_grow_by_keys(tmp_path):

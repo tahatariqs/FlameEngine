@@ -58,7 +58,7 @@ class Feats:
         p, t, S = self.palette(palette or self.pal), self.time(at), float(size)
         name = where if isinstance(where, str) and where not in ("root", "caster") else None
         x, y, z = self._place_at(name, t) if name else self._spot(where)
-        q, sea = {"kind": kind, "variant": int(variant if variant is not None else self.rng.integers(0, 3)), "detail": int(detail or (64 if S < 24 else 80))}, "water" in self.set
+        q, sea = {"kind": kind, "variant": int(variant if variant is not None else self.rng.integers(0, 3)), "detail": int(detail or (64 if S < 24 else 112 if kind == "burst" else 80))}, "water" in self.set
         way = None
         if toward is not None:
             b = self._place_at(toward, t) if isinstance(toward, str) and toward not in ("root", "caster") else self._spot(toward)
@@ -522,6 +522,102 @@ class Feats:
     def _floor_under(self, who, c) -> float:
         """How high the ground is under somebody: their own feet if they stood there from the start, else 0."""
         return min(float(c[1]) - 3.0, max(0.0, float(self._spot(who)[1]) - 3.0))
+
+    def send_flying(self, who, at, way=None, far=40, high=8, seconds=1.15, power=1.0, palette=None, element=None, side=1) -> tuple:
+        """SOMEBODY IS HIT AND EVERYBODY SEES IT. At `at` they fold round the blow and are carried out of it in front of the burst, thrown open like a doll; in the middle of the flight time seems to
+        stop for a breath; they come down hard, bounce once and lie there. With the wake they drag, light on their edges, and the stone (or water) they break when they land. Without it a finish is a
+        fire that somebody disappears in. `way` = (x, z) they fly along (else away from the caster), `far` = studs, `high` = how high they go, `seconds` = until they land. `element` gives the wake and
+        the landing its look (`power.send_flying(...)` does that). Film it with `s.flying_shot(who, at)`. Returns (when they land, where)."""
+        a, t = self._stand_in(who), self.time(at)
+        c = self._place_at(who, max(0.0, t - 0.01))
+        home = self._spot(who)
+        me = self._spot("caster") if self.caster_at is not None else (c[0], 0, c[2] + 10)
+        d = way or (c[0] - me[0], c[2] - me[2])
+        n = math.hypot(*d) or 1.0
+        d, p, T = (d[0] / n, d[1] / n), self.palette(palette or (element.pal if element else self.pal)), float(seconds)
+        sea, lie = "water" in self.set, 0.62
+        # how far and how high at which moment: torn away, then hanging, then falling
+        way_ = [(0.0, 0.0, 0.0), (0.05, 0.17, 0.16), (0.16, 0.32, 0.55), (0.30, 0.44, 0.88), (0.52, 0.60, 1.0), (0.74, 0.78, 0.72), (1.0, 1.0, 0.0)]
+        base = [c[i] - home[i] for i in range(3)]
+        down = lie - home[1] if not sea else -home[1] - 0.6
+        at_ = lambda f, h: (round(base[0] + d[0] * far * f, 3), round((base[1] + (down - base[1]) * f ** 2) + high * h, 3), round(base[2] + d[1] * far * f, 3))
+        keys = [(round(q * T, 3), at_(f, h), "ease-out" if i == 1 else "linear" if i else "linear") for i, (q, f, h) in enumerate(way_)]
+        rest = [] if sea else [(T + 0.13, at_(1.06, 0.16)), (T + 0.26, at_(1.10, 0.0), "ease-in"), (T + 0.62, at_(1.15, 0.0), "ease-out")]
+        if sea:
+            rest = [(T + 0.5, tuple(q - (6 if i == 1 else 0) for i, q in enumerate(at_(1.05, 0.0))), "ease-out")]
+        turn = [(0, (0, 0, 0)), (0.06 * T, (-24, 0, 0), "expo-out"), (0.30 * T, (-150, 26 * side, 24 * side), "linear"), (0.62 * T, (-238, 44 * side, 36 * side), "linear"), (T, (-430, 20 * side, 12 * side), "linear"), (T + 0.26, (-448, 24 * side, 0), "ease-out")]
+        if self.seconds - t < T * 0.6:
+            from .core import FlameError
+            raise FlameError("They have no time to fall.", "too-short", fix=f"Leave at least {T:.1f} s of the scene after the blow, or give `seconds=`.")
+        self.move(who, t, keys + rest, turn=turn, hover={})
+        acts = [k for k in a.get("acts") or [[0.0, a["pose"]]] if k[0] < t - 0.03]
+        moods = [k for k in a.get("moods") or [] if k[0] < t - 0.05]
+        self.react(who, [(t + 0.02, "struck", "expo-out"), (t + 0.24 * T, "flung", "back-out"), (t + 0.62 * T, "struggle", "ease-in-out"), (t + T, "crushed", "ease-in"), (t + T + 0.22, "sprawled", "back-out")])
+        a["acts"], a["moods"] = acts + a["acts"], moods + a["moods"]
+        land = tuple(round(home[i] + at_(1.0, 0.0)[i], 3) for i in range(3))
+        flight = [(k[0], tuple(home[i] + k[1][i] for i in range(3))) for k in keys + rest]
+        self._flown = {**self.__dict__.get("_flown", {}), who: {"t": t, "T": T, "flight": flight, "d": d, "side": side}}
+        # light that travels with them: from the burst on their back, cool or warm from the camera's side, so that they never are a black speck
+        s_ = min(T + 1.1, self.seconds - t - 0.02)
+        self.light(t, s_, (who, (-d[0] * 5, 2.5, -d[1] * 5)), 9 * power, 20, p.hot, [[0, 9 * power], [0.5 * T, 6 * power], [s_, 0]])
+        self.light(t, s_, (who, (d[0] * 5 - d[1] * 4, 4.5, d[1] * 5 + d[0] * 4)), 4.0, 15, "#FFF4E8", [[0, 3.2], [min(T, s_ * 0.8), 4.0], [s_, 3.0]])
+        if element:
+            dense = [(q, tuple(self._between(flight, q))) for q in (T * i / 14 for i in range(15))]
+            element.trail(t + 0.04, dense[:11], power, 3.4, 0.42)
+            for x in (-1, 1):
+                element.trail(t + 0.07, [(q, (v[0] - d[1] * 1.3 * x, v[1] - 0.5 * x, v[2] + d[0] * 1.3 * x)) for q, v in dense[:9]], power, 1.3, 0.3)
+            element.bits(t + 0.05, T * 0.7, who, 2.2, 1.0 * power, 0.7)
+        h, ground = t + T, (land[0], 0.0, land[2])
+        if h < self.seconds - 0.25:
+            if sea:
+                self.splash(h, ground, 15, 9, 1.1, power, palette=p if element and element.wet else None)
+                self.ripple(h + 0.03, ground, 24, 1.8, 0.8)
+            else:
+                self.dust(h, ground, 4, 12, (8, 26), 1.3)
+                self.debris(h, ground, 16, (0.2, 0.9), (14, 34), 0.75, radius=2.5)
+                self.crater_pit(h, ground, 8, palette=p, glow=0.25)
+                self.dust(h + 0.26, tuple(g + q * far * 0.18 for g, q in zip(ground, (d[0], 0, d[1]))), 2.5, 7, (5, 14), 1.0)
+            self.shake(h, 0.7 * power, 0.35)
+        return h, land
+
+    @staticmethod
+    def _between(keys, q):
+        for (a, u), (b, v) in zip(keys, keys[1:]):
+            if q <= b:
+                k = (q - a) / ((b - a) or 1)
+                return tuple(x + (y - x) * k for x, y in zip(u, v))
+        return keys[-1][1]
+
+    def flying_shot(self, who, at=None, until=None, side=None, lead=0.0, fov=58, near=9.5) -> float:
+        """The camera for `send_flying` (call that first): it stands in their way, low, and is driven back as they come at it, so that they are large and dark before the burst that threw them. With
+        `lead` seconds it is there before the blow and sees it land. Returns the time it ends (`until`, else when they lie still or are under water; `until` = 0.8 s after the blow if you want the burst from afar as well): cut there to the widest picture you have, with the one who did it."""
+        f = self.__dict__.get("_flown", {}).get(who)
+        if not f:
+            from .core import FlameError
+            raise FlameError(f"Nobody sent '{who}' flying.", "not-flying", fix=f's.send_flying("{who}", hit) first, then s.flying_shot("{who}").')
+        t, d, side = f["t"] if at is None else self.time(at), f["d"], side or f["side"]
+        end = min(self.seconds, self.time(until) if until is not None else t + f["T"] + (0.22 if "water" in self.set else 0.52))
+        across = (-d[1] * side, d[0] * side)
+        def eye(q, back, off, up):
+            v = self._between(f["flight"], q)
+            return (v[0] + d[0] * back + across[0] * off, up, v[2] + d[1] * back + across[1] * off)
+        def look(q, k=0.0):
+            v = self._between(f["flight"], q)
+            o = f["flight"][0][1]
+            return tuple(round(v[i] + (o[i] - v[i]) * k, 3) for i in range(3))
+        if lead:
+            self.cut(t - lead, eye(0, near + 1.5, 4.6, 2.0), look(0), fov + 2, 5 * side)
+            self.shot(t, eye(0, near, 4.2, 2.0), look(0), fov, 3 * side, "ease-in-out")
+        else:
+            self.cut(t, eye(0, near, 4.2, 2.0), look(0), fov, 3 * side)
+        for q, back in ((0.05, 0.75), (0.11, 0.9)):  # they are torn away faster than anybody can follow, but never out of the picture
+            if q * f["T"] < (end - t) * 0.12:
+                self.shot(t + q * f["T"], eye(q * f["T"], near * back + 1.0, 4.2, 1.9), look(q * f["T"], 0.12), fov + 4, 3 * side, "linear")
+        n = 7
+        for i in range(1, n + 1):
+            q = (end - t) * i / n
+            self.shot(t + q - 0.02 * (i == n), eye(q, near + (1.0 * min(1, i / 2) if i < n - 2 else -1.3 * (i - n + 3)), 4.2 - 0.35 * i, 2.0 + 0.10 * i), look(q, 0.18 if i < n - 1 else 0.10), fov + 6 * min(1, i / 2), side * (3 - 1.5 * i), "linear")
+        return end
 
     def left_behind(self, who, at, where=None, what=None, until=None, size=1.3) -> tuple:
         """All that is left of somebody: something they wore is thrown out of the blow, turns over in the air, rings on the stone, bounces and lies still, or their blade comes down point first and stays

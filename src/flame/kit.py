@@ -262,6 +262,10 @@ POSES = _Named("pose", {
     "bound": pose((0, 0, 0), 0.0, waist=(-6, 0, 0), neck=(22, 12, 0), left=(4, 0, 6), left_elbow=8, right=(4, 0, -6), right_elbow=8, hips=(6, -4), knees=(-8, -14), stance=-1),
     "crushed": pose((20, 0, 0), 0.0, waist=(38, 12, 0), neck=(-42, 0, 14), left=(58, 0, 26), left_elbow=118, right=(52, 0, -26), right_elbow=122, hips=(96, 84), knees=(-112, -104), stance=-3),
     "hung": pose((0, 0, 0), 0.0, waist=(-10, 0, 4), neck=(-34, 0, 10), left=(150, 0, -46), left_elbow=10, right=(158, 0, 40), right_elbow=8, hips=(6, -8), knees=(-24, -12), stance=6),
+    # what a great blow does to somebody (`send_flying` uses them): folded round it, then thrown open like a doll, then lying where they fell
+    "struck": pose((0, 0, 0), 0.0, waist=(34, 0, 6), neck=(26, 0, -8), left=(88, 0, -40), left_elbow=14, right=(76, 0, 48), right_elbow=22, hips=(74, 58), knees=(-26, -44), stance=11),
+    "flung": pose((0, 0, 0), 0.0, waist=(-30, 10, 8), neck=(-32, 0, 14), left=(128, 0, -66), left_elbow=24, right=(58, 0, 82), right_elbow=34, hips=(34, -28), knees=(-18, -62), stance=15),
+    "sprawled": pose((0, 0, 0), 0.0, waist=(-6, 8, 0), neck=(-8, 34, 0), left=(148, 0, -40), left_elbow=30, right=(24, 0, 58), right_elbow=20, hips=(4, 22), knees=(-8, -48), stance=13),
     "kneel": pose((10, 0, 0), 1.9, waist=(14, 0, 0), neck=(-22, 0, 0), left=(10, 0, -12), left_elbow=16, right=(14, 0, 12), right_elbow=20, hips=(84, -8), knees=(-92, -96), stance=8),
     "run": pose((-22, 0, 0), 0.1, waist=(-12, 14, 0), neck=(16, -10, 0), left=(-52, 0, -10), left_elbow=78, right=(66, 0, 10), right_elbow=86, hips=(78, -38), knees=(-64, -58), stance=3),
 })

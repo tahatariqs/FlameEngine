@@ -19,11 +19,11 @@ GROUPS = {
     "Simulated and moving pictures (what makes it look expensive)": ["fluid", "film", "fire", "smoke", "ink_cloud", "flipbook", "paint"],
     "Cuts and strokes": ["ink_slash", "slash_storm", "screen_cut", "slash", "arc_cut", "whirl", "feathers", "swing", "fire_arc", "blade_fire", "fire_river", "ablaze"],
     "Threads, ribbons, cloth": ["spider_web", "web", "wrap", "cord", "light_ribbons", "threads", "helix", "bolts", "veil", "scraps"],
-    "People and light": ["dissolve", "assemble", "encase", "shatter_body", "cut_body", "drag_under", "giant_hand", "left_behind", "act", "perform", "victim", "react", "flinch", "look_of", "portrait", "hand"],
+    "People and light": ["dissolve", "assemble", "encase", "shatter_body", "cut_body", "drag_under", "giant_hand", "left_behind", "send_flying", "act", "perform", "victim", "react", "flinch", "look_of", "portrait", "hand"],
     "The hit": ["ink_frame", "impact_frame", "blast", "flash", "star", "rays", "ring", "hit", "clang", "thud", "dent", "snap", "shatter", "shatter_seal"],
     "The ground": ["crater_pit", "chasm", "crater", "debris_storm", "debris", "upheaval", "veins", "scar", "pool", "lake", "crystals", "frost", "ripple", "heave", "splash", "dust", "puff", "ruin", "scuff", "grind"],
     "The air and what is left": ["embers", "motes", "mist", "pull", "beam", "glow", "light", "sparks", "floaters", "shed"],
-    "Time and the camera": ["mark", "shot", "cut", "hit_shot", "last_look", "last_face", "end_film", "shake", "punch", "dim", "grey", "freeze", "hitstop", "time_stop"],
+    "Time and the camera": ["mark", "shot", "cut", "hit_shot", "flying_shot", "last_look", "last_face", "end_film", "shake", "punch", "dim", "grey", "freeze", "hitstop", "time_stop"],
     "Building parts of your own": ["add", "asset", "sculpt", "point", "move", "thing", "prop", "sheet", "world", "save"],
 }
 
@@ -261,7 +261,7 @@ def starter(id: str, title: str, ask: str) -> str:
         L[i] = 's.act([(0, "ready"), (gather, "both-up", "back-out"), (hit - 1.0, "both-up"), (hit - 0.74, "raise", "ease-in-out"), (hit - 0.60, "push", "expo-out"), (hit + 0.9, "push"), (hit + 1.4, "brace", "ease-in-out"), (hit + 2.2, "turn-away", "ease-in-out")])   # held up, one breath back, thrown with the whole body, and the arms stay where the throw left them'
         i = next((i for i, l in enumerate(L) if l.startswith('s.victim("target"')), None)
         if i is not None:
-            L[i] = L[i].replace('pose="struggle"', 'pose="ready"').replace('")', '", floats=0)', 1) + '\ns.react("target", [(0, "ready"), (grow + 0.6, "ready"), (hit - 0.9, "brace", "back-out"), (hit - 0.35, "both-up", "back-out", "shout"), (hit, "hung", "expo-out")])   # they stand, see it, and throw up their arms'
+            L[i] = L[i].replace('pose="struggle"', 'pose="ready"').replace('")', '", floats=0)', 1) + '\ns.react("target", [(0, "ready"), (grow + 0.6, "ready"), (hit - 0.9, "brace", "back-out"), (hit - 0.35, "both-up", "back-out", "shout")])   # they stand, see it, and throw up their arms'
     if re.search(r"\b(?:light ?sab[er]+s?|energy (?:swords?|blades?)|laser (?:swords?|blades?))\b", ask.lower()):
         L.append("s.energy_blade(gather + 0.2, 7.6, length=6.6, palette=power.pal, cage=False)   # a blade made of light")
     elif arm:
@@ -330,6 +330,7 @@ def starter(id: str, title: str, ask: str) -> str:
     if "cuts" in blocks:
         L.append("s.screen_cut(hit - 0.10, C, 0.35, 80, behind=6)")
     down, sea, falls = bool(blocks & {"drag_under", "ground_portal", "giant_hand"}), STAGE[e1] == "moonlit-sea", "cuts" in blocks and not blocks & {"encase", "unmake", "shaft", "drag_under", "ground_portal", "giant_hand"}
+    flies = not (up or down or falls or blocks & {"encase", "unmake", "dissolve", "great_wave", "creature", "hydra", "rift", "sun", "black_hole", "tornado"})  # those take somebody with them in their own way
     if up:
         L += ['s.dissolve(hit - 0.05, "target", 0.6, "burst", power.pal, 500)', "TOP = (4, 34, -76)   # the blow lands up there, where the light comes from; on the floor only a glowing spot is left", "s.ink_frame(hit, TOP, 0.13)",
               "s.star(hit + 0.1, TOP, 150, 0.6, power=3.2)", "s.ring(hit + 0.12, TOP, 260, 1.0, flat=False, power=3)", "s.rays(hit + 0.1, TOP, 50, 50, (150, 340), (0.25, 0.6), power.pal.hot)", "power.hit(hit + 0.12, TOP, 1.6, 60)",
@@ -348,9 +349,11 @@ def starter(id: str, title: str, ask: str) -> str:
         L.append('power.unmake("target", hit + 0.5, 2.0, 1.4)   # they come apart into it, bit by bit')
     elif "dissolve" in blocks:
         L.append('s.dissolve(hit + 0.9, "target", 2.4)   # they come apart into light')
+    elif flies:
+        L.append('power.send_flying("target", hit)   # they fold round the blow, are thrown out of it in front of the burst, and come down hard: whoever is hit has to be SEEN')
     else:
         L.append('s.move("target", hit + 0.12, [(0, (0, 0, 0)), (0.10, (0.6, 1.5, -3), "expo-out"), (0.9, (9, 13, -46), "ease-out"), (1.7, (15, -2, -78), "ease-in")], turn=[(0, (0, 0, 0)), (1.7, (-420, 60, 200), "ease-out")])   # the blow throws them out of the picture')
-    if up or sea or down or blocks & {"unmake", "dissolve", "creature", "hydra"} or not (falls or "encase" in blocks):
+    if up or sea or down or blocks & {"unmake", "dissolve", "creature", "hydra"} or not (falls or flies or "encase" in blocks):
         L.append('s.left_behind("target", hit + %s)   # what became of them: something they wore falls before the winner\'s feet and lies there' % ("2.9" if down else "1.4" if up else "0.5"))
     L += ["", "# 5. The camera is part of the move: low, close, turning, one hard cut at the hit, then a last look at what is left.",
           "s.shot(0, (-3.4, 1.8, -13), (-7.0, 5.4, -4), 48, 5)   # their face first, from low in front, with the power round them", 's.shot(grow - 0.52, (-4.4, 2.2, -11.6), (-7.0, 5.2, -4), 44, 1, "ease-in-out")',
@@ -366,8 +369,8 @@ def starter(id: str, title: str, ask: str) -> str:
         if "ball" in blocks and not duel:
             L[-1] = "s.cut(grow, (-3.5, 2.0, 22), (-3.5, 9.6, -8), 66, 4)   # low and far enough back: all of the ball is in it, and the one it is for stands small beside it"
             L += ['s.shot(hit - 1.02, (-3.8, 2.2, 18), (-3.5, 9.8, -9), 62, 1, "ease-in-out")', "s.cut(hit - 1.0, (13, 4.8, -11), (-6, 8.4, -8), 60, -4)   # from the side: the throw, arms and all, from left to right as in every other shot", 's.shot(hit - 0.33, (19, 5.0, -13), (-3, 8.8, -14), 66, 0, "ease-in-out")',
-                  "s.cut(hit - 0.31, (X + 6.0, 2.2, Z - 12), (X - 1, 6.5, Z), 60, 5)   # behind them: it comes down on them and on us, and the blow is still seen from here", 's.shot(hit + 0.11, (X + 5.2, 2.3, Z - 10.8), (X - 0.4, 5.0, Z), 55, 2, "ease-in")']
-            wide = [wide[0].replace("hit + 0.02", "hit + 0.13"), 's.portrait(hit + 0.1, 2.0, power=0.8, turned=True)   # the winner is seen from behind: the light has to stand on that side', wide[1]]
+                  *(['seen = s.flying_shot("target", hit, lead=0.31)   # behind them: it comes down on them and on us; then the camera is driven back with them, before the burst, until they lie there'] if flies else
+                    ["s.cut(hit - 0.31, (X + 6.0, 2.2, Z - 12), (X - 1, 6.5, Z), 60, 5)   # behind them: it comes down on them and on us, and the blow is still seen from here", 's.shot(hit - 0.03, (X + 5.4, 2.3, Z - 11), (X - 0.5, 5.2, Z), 56, 2, "ease-in")'])]
         elif "great_wave" in blocks:
             L += ['s.shot(quiet - 0.32, (-1.5, 2.6, 7), (-1, 9, -26), 58, 4, "ease-in-out")', "s.cut(quiet - 0.30, (X + 8.4, 2.2, Z + 10), (X - 4, 8, Z - 3), 66, 6)   # beside the one it is for, looking into the curl: huge is only huge beside somebody small", 's.shot(hit - 0.03, (X + 7.4, 2.2, Z + 8.8), (X - 3, 7.5, Z - 3), 62, 3, "ease-in")']
         elif blocks & {"rift", "sun", "black_hole", "tornado", "hydra"}:
@@ -386,8 +389,13 @@ def starter(id: str, title: str, ask: str) -> str:
         elif falls:
             L += [wide[0], 's.shot(hit + 0.58, (-2, 2.8, 8), (0, 9, -30), 59, -2, "ease-out")', "s.cut(hit + 0.60, (X + 5.5, 3.4, Z + 11), (X - 0.3, 3.4, Z), 46, -4)   # now look at them: this is what the sentence is about", 's.shot(hit + 1.72, (X + 4.8, 2.8, Z + 9.6), (X - 0.2, 2.2, Z), 42, 0, "ease-out")',
                   *(["s.cut(hit + 1.75, (-1, 2.4, 7), (0, 8, -30), 58, 3)", *low[1:]] if sea or blocks & {"rift", "hydra", "creature", "tornado"} else ["s.last_look(hit + 1.75, C, 38, until=hit + 2.55)   # from above, down into the wound it left, with the caster small at its edge", face])]
+        elif flies:
+            if "ball" not in blocks or duel:
+                L.append('seen = s.flying_shot("target", hit)   # the camera stands in their way and is driven back with them, before the burst, until they lie there: do not cut away from a blow')
+            L += [wide[0].replace("hit + 0.02", "seen"), "s.portrait(seen, 1.2, power=0.8, turned=True)   # the winner is seen from behind: the light has to stand on that side", 's.shot(hit + 2.48, (-2, 3.0, 8.0), (0, 9, -30), 57, -1, "ease-out")',
+                  "s.last_face(hit + 2.5, (X, 0, Z), until=hit + 3.5)   # and their face, with the sea still falling behind them"] if sea else ["s.last_look(seen, C, 38, until=hit + 2.58)   # from above, down into the wound it left, with the caster small at its edge", face]
         else:
-            L += [*wide, *(["s.last_face(hit + 2.35, (X, 0, Z), until=hit + 3.2)   # and their face, with the sea still falling behind them"] if sea and not blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve", "great_wave", "black_hole", "sun"} else low if sea or blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve"} else ["s.last_look(hit + 1.6, C, 38, until=hit + 2.5)   # from above, down into the wound it left, with the caster small at its edge", face])]
+            L += [*wide, *(low if sea or blocks & {"rift", "hydra", "creature", "tornado", "swarm", "dissolve"} else ["s.last_look(hit + 1.6, C, 38, until=hit + 2.5)   # from above, down into the wound it left, with the caster small at its edge", face])]
     L += ["s.save()", ""]
     return "\n".join(L)
 
@@ -501,8 +509,8 @@ def check(data: dict, moving: set[str], markers: dict, script: str = "") -> list
         row(f"a camera that directs ({turns} places in {T:g} s)", turns >= max(3, T / 2.2), "s.shot every 0.6 to 1.5 s, and s.cut one frame after the hit to a lower, wider place"),
         row("everybody who is seen is dressed", all(x.get("classic") or x.get("wears") or x.get("outfit") for x in [*(data.get("preview", {}).get("actors") or []), *([data["preview"]["character"]] if data.get("preview", {}).get("character") else [])] if x.get("visible", [0, 1])[1] > 0),
             's.look_of(outfit="swordsman"), s.victim(name, where, outfit="demon"): a real avatar with clothes, a face and hair'),
-        *([row(f"the one who is hit is seen close while it happens (at most {large * 100:.0f} % of the picture's height, {near[best]:.1f} s of it large)", near[best] >= 0.3, f'end = s.hit_shot(hit, "{best}") and the wide shot only at `end`; or a shot of your own in which they fill a third of the picture for 0.3 s'),
-           row("we see what became of them", later >= 0.3 or any(re.match(r"half-|left-of|body-breaks", l["id"]) for l in L), f"after the hit show them once more for 0.4 s: falling in two (power.sever), eaten (power.unmake), thrown, going under, or s.left_behind('{best}', hit + 0.2): something they wore falls and lies there")] if best else []),
+        *([row(f"the one who is hit is seen close while it happens (at most {large * 100:.0f} % of the picture's height, {near[best]:.1f} s of it large)", near[best] >= 0.3, f'end = s.hit_shot(hit, "{best}") and the wide shot only at `end`; or `power.send_flying("{best}", hit)` and `seen = s.flying_shot("{best}", hit)`: they are thrown at the camera before the burst; or a shot of your own in which they fill a third of the picture for 0.3 s'),
+           row("we see what became of them", later >= 0.3 or any(re.match(r"half-|left-of|body-breaks", l["id"]) for l in L), f"after the hit show them once more for 0.4 s: falling in two (power.sever), eaten (power.unmake), thrown (power.send_flying), going under, or s.left_behind('{best}', hit + 0.2): something they wore falls and lies there")] if best else []),
         *([row(f"nothing hangs in the air over the open ground, and nothing solid only fades away: {'; '.join(bad[:3])}", False, "let it end on its own: s.crystal and s.debris melt, shrink or sink by themselves (ending=); put marks on the ground before the crater opens")] if (bad := hanging(data)) else []),
         row("the picture shakes when it lands", any("shake" in l["id"] or l.get("shake") for l in data["layers"]), "s.shake(hit, 1.5, 0.7), s.punch(hit)"),
     ]
