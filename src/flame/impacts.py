@@ -38,7 +38,8 @@ def _burst(s, m, c):
     p, w, at = m["power"], np_unit(m["way"]), m["at"]
     n = s._names.get("hit-air", 0)
     s._name("hit-air")
-    e = s.palette("ember")
+    from .elements import ELEMENTS
+    e = s.palette(ELEMENTS[m["element"]]["palette"] if m.get("element") in ELEMENTS else "ember")  # out of what this fighter is made of
     art = s.fluid("burst", [mix(e.dark, "#000000", 0.5), mix(e.dark, "#000000", 0.15), mix(e.dark, e.main, 0.5), e.main, mix(e.main, e.hot, 0.5), mix(e.hot, "#FFFFFF", 0.4)], 1024, 4, 0.5, seed=5 + n % 3, look="fire")
     T, z = 0.17 + 0.05 * p, 3.0 + 2.0 * p
     out = tuple(a + b * (1.6 + 0.8 * p) for a, b in zip(at, w))
@@ -503,8 +504,12 @@ def _powered(s, e, m, c) -> bool:
         left = max(0.3, m["until"] - m["path"][-1][0]) if kind == "stroke" else max(0.26, min(0.5, 30 / max(1.0, m.get("speed", 60))))
         e.trail(m["t"], m["path"], min(1.5, 0.6 * m["burning"] + 0.4 * m["power"]), max(1.6, long * (0.34 if m.get("thin") else 0.9)), round(left, 3))
         for l in s.layers[n:]:
-            if l["type"] == "river":
+            if l.get("type") == "river":
                 l["zOffset"] = round(l.get("zOffset", 0) - 2.6, 2)
+        return True
+    if kind == "burn" and e.name == "lightning":  # it does not burn, it strikes: bolts out of the fists or all along the blade
+        blade = m.get("with") == "blade"
+        s.crackle(m["t"], m["path"], m["power"], e.pal, 1.7 if blade else 2.2, (0.35, 0.7, 1.0) if blade else (0.5, 1.1))
         return True
     (_ignite if kind == "ignite" else _burn)(s, m, {**c, "fire": e.pal})
     if kind == "ignite":

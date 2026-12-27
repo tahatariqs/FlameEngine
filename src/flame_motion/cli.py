@@ -31,11 +31,22 @@ def start(a):
         return Result("motion start", data={"dryRun": True}, text=[f"{rel(f)} is already there; nothing would change." if f.exists() else f"Would write {rel(f)}."])
     f = s.starter(a.id, a.ask, a.weapon, a.stance, a.title)
     more = _also(f, " ".join(x for x in (a.ask, a.title, a.id.replace("-", " ")) if x))
+    more = [*_not_yet(a.ask or ""), *more]
     if s.is_fight(a.id):
         if ".car(" in f.read_text(encoding="utf-8"):
             return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: every shot of the drive, with the street, the cars and the camera. It can be filmed as it is. Then make it your own: change the places and times a car goes through; flame motion blocks car lists all of it.", *more], next_action=f"flame motion make {a.id} --fx --sound")
         return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places.", *more], next_action=f"flame motion make {a.id} --fx --sound")
     return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}, a first draft. Turn it into your move: flame motion blocks lists what there is.", *more], next_action=f"flame motion make {a.id}")
+
+
+def _not_yet(text: str) -> list[str]:
+    """What they asked for by name and nobody can hold yet: said aloud, so that it is told to them and not left out in silence."""
+    import re
+
+    from .ask import NOT_YET
+    from .kit import WEAPONS
+    lost = [n for n, w in NOT_YET.items() if re.search(r"\b(?:" + w.replace(" ", "|") + r")\b", text.lower())]
+    return [f"Flame Motion has no {' or '.join(lost)} to hold yet, so the draft goes without. Tell them, or give them one of these: {', '.join(WEAPONS)}. One of your own is s.thing(..., boxes=[...])."] if lost else []
 
 
 @command("motion blocks", "list what a move script can use, or explain some: blocks, stances, weapons, channels, feel, arms", arg("names", nargs="*", help="for example: punch slash, or: stances, weapons, channels, feel, moves, or a group such as fight"))
@@ -125,6 +136,9 @@ def _of_a_fight(n: str) -> list[str]:
         own = [q for q in full if q.startswith(k + ".") and not (k == "Act" and hasattr(Move, q[4:]))]
         return [f"{k}: {about}"] + [x for q in own for x in say(q, False)] + ["  one call with everything it takes: flame motion blocks " + own[0].split(".")[1]]
     word = n.split(".")[-1]
+    if word in BEATS:  # a finished piece of a fight, also when it is asked for here
+        from .beats import signature
+        return [f"  {signature(word)}", f"      {BEATS[word][0]}", "      All finished pieces: flame motion beats"]
     return [x for q in full if q.split(".")[1] == word for x in say(q)]
 
 

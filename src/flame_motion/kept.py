@@ -6,12 +6,27 @@ from __future__ import annotations
 import hashlib
 import os
 import pickle
+import sys
 import tempfile
+import threading
 import time
+from concurrent.futures import as_completed
 from pathlib import Path
 
 DAYS = 3  # how long a file nobody has asked for stays
 _code = None
+
+
+def go_with_it() -> None:
+    """For a helper process: it ends when the program that started it has ended, also when that one was stopped from outside, and does not go on eating the computer."""
+    boss = os.getppid()
+
+    def watch():
+        while os.getppid() == boss:
+            time.sleep(1.0)
+        os._exit(1)
+    if hasattr(os, "getppid") and os.name != "nt":
+        threading.Thread(target=watch, daemon=True).start()
 
 
 def folder() -> Path:
@@ -213,5 +228,9 @@ def ready(pool, script, f, ks) -> None:
         os.environ.setdefault(v, "1")
     for some in needs(f, set(ks)):
         jobs = [pool.submit(_one, str(script), k) for k in sorted(some, key=lambda k: -f.shots[k].length) if not (folder() / f"{key(f.shots[k])}.shot").is_file()]
-        for j in jobs:
+        told = time.monotonic()
+        for i, j in enumerate(as_completed(jobs), 1):  # a long fight takes minutes here, and silence looks like a program that hangs
             j.result()
+            if len(jobs) > 3 and (i in (1, len(jobs)) or time.monotonic() - told > 12):
+                told = time.monotonic()
+                print(f"  working out how everybody moves: {i} of {len(jobs)} shots", file=sys.stderr, flush=True)

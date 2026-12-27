@@ -72,7 +72,34 @@ WEAPONS = {  # (blocks drawn in the picture: size, how far along the blade its m
     "rod": ([((0.2, 0.2, 4.2), 0.9, "#AEB8C6"), ((0.28, 0.28, 0.5), -1.1, "#4C5666"), ((0.28, 0.28, 0.4), 2.95, "#4C5666")], 1, "sword", 0.9),
     "knife": ([((0.2, 0.09, 1.25), 1.0, "#DCE4EE"), ((0.2, 0.2, 0.7), 0.0, "#2A2230")], 1, "knife", 0.7),
     "staff": ([((0.2, 0.2, 5.0), 0.7, "#5B4132"), ((0.6, 0.6, 0.6), 3.3, "#7FD4FF")], 1, "sword", 1.0),
+    "scythe": ([((0.2, 0.2, 6.2), 0.8, "#2A2230"), ((0.34, 0.46, 0.7), 3.75, "#4A4458")], 2, "greatsword", 1.3),
 }
+HOOKED = {"scythe": (3.75, 4.6, 1.05, 16.0, -62.0, "#AEB9D0", "#F2F6FF")}  # a blade that leaves the shaft to the side: where, how long, how wide, how it starts out and ends (degrees up from square), its steel, its edge
+
+
+def hook(weapon: str, n: int = 8) -> list[tuple]:
+    """The curved blade of a weapon that has one, from the shaft to the point: [((side, along) of its middle, half as wide, degrees)], n + 1 of them. It points to where a swing goes."""
+    if weapon not in HOOKED:
+        return []
+    at, long, wide, first, last, *_ = HOOKED[weapon]
+    out, p = [], np.array([0.08, at])
+    for i in range(n + 1):
+        k = i / n
+        a = math.radians(first + (last - first) * k)
+        out.append((tuple(p), wide / 2 * ((1 - k) ** 0.62 * 0.96 + 0.04), math.degrees(a)))
+        p = p + np.array([math.cos(a), math.sin(a)]) * long / n
+    return out
+
+
+def hook_blocks(weapon: str) -> list[tuple]:
+    """The same blade out of blocks, for the game: [(size, (right, up, back) in the hand, turn, colour)]."""
+    rows, out = hook(weapon), []
+    for i, ((p, w, a), (q, v, b)) in enumerate(zip(rows, rows[1:])):
+        m, t, h, long = (np.array(p) + q) / 2, math.radians((a + b) / 2), (w + v), math.dist(p, q) * 1.14
+        inner = m - np.array([-math.sin(t), math.cos(t)]) * h / 2
+        for size, c, colour in (((0.13, h, long), m, HOOKED[weapon][5]), ((0.06, 0.1, long), inner, HOOKED[weapon][6])):
+            out.append((size, (0.0, float(c[0]), -float(c[1])), (90.0 - math.degrees(t), 0.0, 0.0), colour))
+    return out
 FEEL = {"bigger": "goes further back, further forward and leans harder", "snappier": "the hit itself is faster", "heavier": "longer wind-up, a longer stop on the hit, a slower way back", "looser": "limbs overshoot and settle",
         "calmer": "less of everything"}
 

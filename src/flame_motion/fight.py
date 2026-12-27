@@ -261,9 +261,10 @@ class Act(Move):
         self.trembles.append((self.time(at), seconds, power))
 
     def burn(self, at=0.0, seconds: float | None = None, what: str = "blade", power: float = 1.0) -> None:
-        """The blade, a hand or a foot is on fire from `at` on, for so many seconds or to the end of the shot. Flame FX sets it alight and lets
+        """The blade, a hand, a foot or both "hands" are on fire (or full of lightning, whatever their element is) from `at` on, for so many seconds or to the end of the shot. Flame FX sets it alight and lets
         every swing leave fire behind, Flame Audio lets it roar; without them it is a note in the moments and nothing more."""
-        self.burns.append((self.time(at), seconds, what, power))
+        for one in ("right-hand", "left-hand") if what == "hands" else (what,):
+            self.burns.append((self.time(at), seconds, one, power))
 
     def absent(self, t: float) -> bool:
         """Not on screen at a time."""
@@ -826,7 +827,8 @@ class Shot:
         return a.world[i]
 
     def where(self, to, i: int) -> np.ndarray:
-        """The place something is at, at drawing i."""
+        """The place something is at, at drawing i, as the game counts: (right, up, BACK). `s.put`, `s.thing` and `s.mark` count (right, up, FORWARD): turn the sign of
+        the last number before you give it to them. To hang something on a body give them the pair itself: (act, "right-hand")."""
         if callable(to):
             return np.asarray(to(i), float)
         if isinstance(to[0], Act):

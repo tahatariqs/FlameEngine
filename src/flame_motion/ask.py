@@ -14,8 +14,10 @@ from .wear import WEAR
 FIGHTS = r"(?:fi?gh?t|figth|fihgt|fightin|vs|versus|against|battle|battel|duel|brawl|clash|spar|sparring|showdown|swordfight|choreograph|1v1|beats?(?: up)?|beating|attack(?:s|ing)?|kill(?:s|ing)?|defeat(?:s|ing)?|destroy(?:s|ing)?|slay(?:s|ing)?|hunt(?:s|ing)?|take(?:s)? on|face(?:s)? off)"
 WEAPON = {  # the words for a weapon: the weapon
     "katana": "katana", "sword": "sword", "blade": "sword", "sabre": "sword", "saber": "sword", "dagger": "dagger", "knife": "knife", "knives": "knife", "greatsword": "greatsword", "claymore": "greatsword", "hammer": "hammer", "mace": "hammer",
-    "axe": "axe", "ax": "axe", "spear": "spear", "lance": "spear", "halberd": "spear", "trident": "spear", "rod": "rod", "pipe": "rod", "bat": "rod", "club": "rod", "staff": "rod", "stick": "rod", "pole": "rod", "wand": "staff"}
+    "axe": "axe", "ax": "axe", "spear": "spear", "lance": "spear", "halberd": "spear", "trident": "spear", "glaive": "spear", "naginata": "spear", "polearm": "spear", "scythe": "scythe", "sythe": "scythe", "scyth": "scythe", "sickle": "scythe", "reaper": "scythe", "machete": "sword", "rapier": "sword", "cutlass": "sword", "scimitar": "sword", "kunai": "dagger", "cleaver": "axe", "battleaxe": "axe", "warhammer": "hammer", "sledgehammer": "hammer",
+    "rod": "rod", "pipe": "rod", "bat": "rod", "crowbar": "rod", "nunchucks": "rod", "nunchaku": "rod", "club": "rod", "staff": "rod", "stick": "rod", "pole": "rod", "wand": "staff"}
 BARE = r"\b(?:bare|unarmed|fists?|fist ?fight|punch\w*|kick\w*|box\w*|karate|kung ?fu|martial|mma|brawl\w*|hand to hand|hand-to-hand|no weapons?|without weapons?)\b"
+NOT_YET = {"gun": "guns? pistols? rifles? shotguns? revolvers? snipers?", "bow": "bows? crossbows? archers? arrows?", "whip": "whips?", "chain": "chains? flails?", "claws": "claws?", "shield": "shields?"}  # weapons somebody may ask for that nobody can hold here yet: said, not left out in silence
 PLACE = {"train": "train subway metro railway railroad wagon carriage tram", "corridor": "corridor corridoor coridor hallway hall mansion castle palace hotel house school building museum library lab indoor indoors inside room",
          "dojo": "dojo temple shrine gym training arena ring japan japanese china chinese", "rooftop": "rooftop rooftops roof roofs city town street streets tokyo cyberpunk neon skyscraper skyline alley urban",
          "forest": "forest forrest woods wood jungle tree trees bamboo nature mountain outside outdoors swamp garden"}
@@ -37,7 +39,7 @@ def _powers(text: str) -> list[str]:
     out = []
     for name, e in ELEMENTS.items():
         for m in re.finditer(rf"\b(?:{e['words']})\b", text):
-            if m.group(0) in NOT_POWERS.split() and not re.match(HAS_POWER, text[m.end():]):
+            if m.group(0) in NOT_POWERS.split() and (not re.match(HAS_POWER, text[m.end():]) or re.search(r"\b(?:at|by|during|in the|under the|in|until|every|to)(?: the)? $", text[:m.start()])):  # "at night, guy with lightning fists": the night is when, not what
                 continue
             out.append((m.start(), name))
     return list(dict.fromkeys(n for _, n in sorted(out)))
@@ -61,11 +63,12 @@ def is_fight(text: str) -> bool:
         return True
     if len(_people(t)) > 1 and re.search(rf"\b{FIGHTS}\b", t):
         return True
-    return bool(re.search(r"\b(?:fi?gh?t|figth|fihgt|clash|spar)\w*", t)) and not re.search(r"\b(?:stance|idle|pose|walk cycle|single|one punch|one kick|fight(?:ing)? (?:stance|idle|pose|move|animation for))\b", t)
+    return bool(re.search(r"\b(?:fi?gh?t|figth|fihgt|clash|spar|(?:boxing|wrestling|sword|karate) match|bout)\w*", t)) and not re.search(r"\b(?:stance|idle|pose|walk cycle|single|one punch|one kick|fight(?:ing)? (?:stance|idle|pose|move|animation for))\b", t)
 
 
 def _clean(text: str) -> str:
     t = " " + re.sub(r"[_/,.;:!?()\"]+", " ", spoken(text).lower().replace("’", "'")) + " "
+    t = re.sub(r"\b(?:great|big|huge|giant|massive|buster|heavy|oversized|two[- ]handed)[ -]+swords?\b", " greatsword ", t)
     return re.sub(r"\s+", " ", re.sub(r"\bboss (?=fight|battle)", " ", re.sub(STYLES, " anime ", t)))
 
 
@@ -76,8 +79,8 @@ def _one(text: str, usual: str) -> dict:
     weaves = bool(re.search(WEAVES, text))
     wear = "weaver" if weaves else next((n for _, n, _ in people if n not in ("street", "fighter", "weaver")), None) or next((n for _, n, _ in people if n == "weaver" and not weapon), None) or (people[0][1] if people and people[0][1] != "weaver" and not (weapon or powers) else None)
     if not wear:
-        wear = {"katana": "swordsman", "sword": "swordsman", "greatsword": "knight", "hammer": "knight", "axe": "knight", "spear": "samurai", "rod": "street", "dagger": "ninja", "knife": "ninja", "staff": "mage"}.get(weapon) or ("swordsman" if powers else usual)
-    return {"wear": wear, "weapon": None if weaves else weapon, "element": powers[0] if powers else None, "color": color, "weaves": weaves, "named": bool(people or weapon or powers or weaves)}
+        wear = {"katana": "swordsman", "sword": "swordsman", "greatsword": "knight", "hammer": "knight", "axe": "knight", "spear": "samurai", "rod": "street", "dagger": "ninja", "knife": "ninja", "staff": "mage", "scythe": "demon"}.get(weapon) or ((usual if usual in ("fighter", "street", "ninja") else "fighter") if re.search(BARE, text) else "swordsman" if powers else usual)
+    return {"wear": wear, "weapon": None if weaves else weapon, "element": powers[0] if powers else None, "color": color, "weaves": weaves, "named": bool(people or weapon or powers or weaves), "bare": bool(re.search(BARE, text)) and not weapon}
 
 
 def _halves(t: str) -> tuple[str, str]:
@@ -105,7 +108,7 @@ def heard(text: str) -> dict:
     t = _clean(text)
     seed = zlib.crc32(t.encode()) % 97 + 1
     left, right = _halves(t)
-    bare = bool(re.search(BARE, t))
+    bare = bool(re.search(BARE, t)) and not any(w.rstrip("s") in WEAPON or w in WEAPON for w in re.findall(r"[a-z]+", t))  # said of one of them, it holds for that one only
     twice = any(more for *_, more in _people(t)) or bool(re.search(r"\b(?:two|2|both|twin|pair of|dual?ing)\b", t))
     pair = [("fighter", "gentleman"), ("street", "gentleman"), ("ninja", "samurai"), ("fighter", "ninja")][seed % 4]
     a = _one(left, pair[0])
@@ -130,18 +133,18 @@ def heard(text: str) -> dict:
             x, y = (a, b) if a["element"] else (b, a)
             y["element"] = other.get(x["element"])
     for x in (a, b):  # a swordsman without a sword would be none
-        if (a["element"] or b["element"]) and not bare and not x["weapon"] and x["wear"] in ("swordsman", "samurai", "knight"):
+        if (a["element"] or b["element"]) and not bare and not x.get("bare") and not x["weapon"] and x["wear"] in ("swordsman", "samurai", "knight"):
             x["weapon"] = {"knight": "greatsword"}.get(x["wear"], "katana")
     powers = bool(a["element"] or b["element"] or a["weaves"] or b["weaves"])
     if b["weaves"]:
-        a["weapon"] = a["weapon"] or (None if bare else "katana")
+        a["weapon"] = a["weapon"] or (None if bare or a.get("bare") else "katana")
         a["element"] = a["element"] or ("fire" if _can_draw() else None)
         b["element"] = b["element"] or ("blood" if _can_draw() else None)
     fits = {"swordsman": "katana", "samurai": "katana", "ninja": "dagger", "knight": "greatsword", "mage": "staff", "demon": "axe", "robot": "spear", "weaver": "dagger", "king": "greatsword", "monk": "rod", "gentleman": "katana", "fighter": "spear", "street": "rod"}
     armed = bool(a["weapon"] or b["weapon"])
     if armed and not bare:  # one with a weapon against bare hands is no fight
         for x in (a, b):
-            if not x["weapon"] and not x["weaves"]:
+            if not x["weapon"] and not x["weaves"] and not x.get("bare"):
                 x["weapon"] = fits[x["wear"]] if x["wear"] in fits else "katana"
     draws = None if bare or powers or armed else (fits[a["wear"]] if fits[a["wear"]] not in ("dagger", "staff") else "katana", "spear" if fits[a["wear"]] != "spear" else "katana")
     if a["wear"] == b["wear"] and not (a["color"] and b["color"] and a["color"] != b["color"]):  # two of a kind are told apart by their colours

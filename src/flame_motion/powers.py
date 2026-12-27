@@ -30,7 +30,7 @@ def _color(f: Fight, who) -> str:
 
 def _burns(a: Act, at=0.0, power: float = 1.2, seconds: float | None = None) -> None:
     a.burns.clear()  # instead of what a weapon that is alight does by itself
-    a.burn(at, seconds, what="blade" if a.weapon else "right-hand", power=power)
+    a.burn(at, seconds, what="blade" if a.weapon else "hands", power=power)
 
 
 def _air(x: float, y: float, z: float, pitch: float = 30):
@@ -525,8 +525,8 @@ def snare(f: Fight, a, b, color: str | None = None) -> list[Shot]:
         s.mark("puff", t, where=(B, "left-foot", (0, 0, 0)), power=0.9)
     if b.alight:  # the threads choke the fire on the blade
         B.burns.clear()
-        B.burn(0.0, 0.40, "blade" if B.weapon else "right-hand", 0.8)
-        B.burn(0.40, 0.75, "blade" if B.weapon else "right-hand", 0.4)
+        B.burn(0.0, 0.40, "blade" if B.weapon else "hands", 0.8)
+        B.burn(0.40, 0.75, "blade" if B.weapon else "hands", 0.4)
     s.shake(0.16, 0.5)
     s.light((0, 1.15), (1.15, 1.15))
     L.both(0, 52, 2, 46, -4, fill=0.92)
@@ -773,7 +773,7 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     A = s2.put(a, stance="crouch")
     a.alight = None
     f.embers = False
-    what = "blade" if A.weapon else "right-hand"
+    what = "blade" if A.weapon else "hands"
     for t, T, k in ((0.0, 0.42, 0.7), (0.42, 0.34, 0.45), (0.76, 0.34, 0.26), (1.10, 0.30, 0.12)):  # it dies down, step by step
         A.burn(t, T, what, k)
     L = Lens(s2, A)

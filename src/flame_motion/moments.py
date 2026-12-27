@@ -27,6 +27,7 @@ from . import split
 from .kit import BLUNT
 from .solid import AT, HALF, JOINTS
 
+HEARD = set("hit slap press blocked clash wall slam breach step land stomp fall slide scrape stab stuck clatter clinch hook catch throw strain unfold burn ignite sever ashes split wound engine skid crash steam charge cut launch fly string snap fuse blast stroke impact swing".split())  # what Flame Audio knows by name
 ENDS = {"right-hand": "RightWrist", "left-hand": "LeftWrist", "right-foot": "RightAnkle", "left-foot": "LeftAnkle"}
 FAST = {"hand": 21.0, "foot": 23.0, "blade": 30.0}  # studs a second past the body from which on a swing leaves a trace
 MET = {"hit", "slap", "blocked", "clinch", "hook", "catch", "throw", "press"}
@@ -636,7 +637,10 @@ def _placed(shot, h: dict, S: _Set) -> dict:
         h = {**h, "body": [_v(f.p) for j, f in body.items() if j != "Root"]}
     if h["id"].startswith("blast") and "behind" not in h:
         h = {**h, "behind": _in_front(shot, p, h["t"], 14 * h.get("power", 1.0))}
-    return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
+    kind = h["id"].rstrip("0123456789").rstrip("-")
+    if "power" not in h and "sound" not in h and kind not in HEARD:  # a mark with a name of their own and no force: something to hang an effect on, not a blow
+        h = {**h, "sound": False}
+    return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": kind, "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 
 def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> float | None:

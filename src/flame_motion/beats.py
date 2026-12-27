@@ -139,7 +139,7 @@ def _pair(f: Fight, s: Shot, a, b, gap: float | None = None, **k) -> tuple[Act, 
     out = s.put(a, tuple(pa), heading(pa, pb), **ka), s.put(b, tuple(pb), heading(pb, pa), **kb)
     for X in out:  # what was set on fire goes on burning, whatever the next piece is
         if X.who.alight:
-            X.burn(0.0, None, "blade" if X.weapon else "right-hand", X.who.alight)
+            X.burn(0.0, None, "blade" if X.weapon else "hands", X.who.alight)
     return out
 
 

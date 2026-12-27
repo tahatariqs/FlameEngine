@@ -20,8 +20,8 @@ from flame.motion import R15, STAND, compile_clip, forward, solve_clip
 from flame.raster import Canvas
 from flame.xform import CF, axis_angle, euler_yxz, look_at, unit
 
-from . import split
-from .kit import WEAPONS
+from . import kept, split
+from .kit import HOOKED, WEAPONS, hook, hook_blocks
 
 SKIN, LEFT, RIGHT, LEGS, SHOE = (0.95, 0.80, 0.60), (0.95, 0.52, 0.22), (0.20, 0.52, 0.86), (0.23, 0.25, 0.33), (0.12, 0.13, 0.17)
 GRIP = axis_angle((1, 0, 0), math.radians(-33))  # a held thing points this way out of the hand
@@ -258,7 +258,7 @@ def film(f: Film, out: Path, title: str = "", w=1280, h=720, fps=60, views=("fro
                 for j in jobs:
                     g.writelines(_strip(j))
             else:
-                with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn")) as pool:
+                with ProcessPoolExecutor(cores, mp_context=multiprocessing.get_context("spawn"), initializer=kept.go_with_it) as pool:
                     for rows in pool.map(_strip, jobs):
                         g.writelines(rows)
         at = {(t, v): i for i, (t, v, _) in enumerate(todo)}
@@ -279,7 +279,7 @@ def preview_props(weapon: str | None) -> tuple[dict, list]:
     """The held thing for Flame FX's own preview."""
     if not weapon:
         return {}, []
-    return {"grip": {"joint": "RightWrist", "offset": [0, 0, 0], "rotation": [-33, 0, 0]}}, [{"binding": "grip", "offset": [0, 0, -a], "size": list(s), "color": c} for s, a, c in WEAPONS[weapon][0]]
+    return {"grip": {"joint": "RightWrist", "offset": [0, 0, 0], "rotation": [-33, 0, 0]}}, [{"binding": "grip", "offset": [0, 0, -a], "size": list(s), "color": c} for s, a, c in WEAPONS[weapon][0]] + [{"binding": "grip", "offset": list(at), "rotation": list(turn), "size": list(s), "color": c} for s, at, turn, c in hook_blocks(weapon)]
 
 
 
@@ -315,8 +315,30 @@ def weapon_parts(weapon: str) -> list[tuple]:
                 out.append((avatar.rod((w, d, L), 16), along, c, "steel", False))
             else:
                 out.append((avatar.block(size), along, c, "steel" if weapon != "staff" else "glass", False))
+        if hook(weapon):
+            out.append((_hooked(weapon), 0.0, HOOKED[weapon][5], "steel", False))
         _ARMS[weapon] = out
     return _ARMS[weapon]
+
+
+def _hooked(weapon: str) -> tuple:
+    """A curved blade as one piece: thick at the back, ground to the edge on the inside of the curve."""
+    V, T, n = [], [], 4
+    rows = hook(weapon, 14)
+    for (y, z), w, a in rows:
+        out = np.array([0.0, -math.sin(math.radians(a)), -math.cos(math.radians(a))])  # away from the edge
+        m, d = np.array([0.0, y, -z]), 0.085 * (0.25 + 0.75 * w / rows[0][1])
+        V += [m + out * w, m + out * w * 0.3 + [d, 0, 0], m - out * w, m + out * w * 0.3 - [d, 0, 0]]
+    for i in range(len(rows) - 1):
+        for q in range(n):
+            a, b, c, e = i * n + q, i * n + (q + 1) % n, (i + 1) * n + (q + 1) % n, (i + 1) * n + q
+            T += [(a, b, c), (a, c, e)]
+    e = len(V) - n
+    V, T = np.array(V), np.array([*T, (0, 2, 1), (0, 3, 2), (e, e + 1, e + 2), (e, e + 2, e + 3)])
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    if float((f[:, 0] * V[T].mean(1)[:, 0]).sum()) < 0:
+        T = T[:, ::-1]
+    return avatar.flat(V, T)
 
 
 _ARMS: dict = {}
@@ -502,7 +524,12 @@ def thing_shapes(q: dict, t: float):
     r = np.array(a[2], float) * (1 - x) + np.array(b[2], float) * x
     f = CF((p[0], p[1], -p[2]), euler_yxz(r))
     if q.get("weapon"):
-        for mesh, along, c, made, _ in weapon_parts(q["weapon"]):
+        parts = weapon_parts(q["weapon"])
+        if q.get("in_blocks") and hook(q["weapon"]):  # for the game, which has no curved blade
+            parts = parts[:-1]
+            for size, at, turn, c in hook_blocks(q["weapon"]):
+                yield f * CF(at, euler_yxz(turn)), avatar.block(size), rgb(c), 0.0, "steel"
+        for mesh, along, c, made, _ in parts:
             yield f * CF((0, 0, -along)), mesh, rgb(c), 0.0, made
     for size, at, c, *turn in q.get("boxes", []):
         yield f * CF((at[0], at[1], -at[2]), euler_yxz(turn[0]) if turn else None), avatar.block(tuple(size)), rgb(c), q.get("glow", 0.0), q.get("made", "wood")
