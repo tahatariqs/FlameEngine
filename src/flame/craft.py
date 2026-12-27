@@ -440,10 +440,11 @@ def _gift(id: str, title: str, ask: str, kind: str, color: str, words: str | Non
 
 
 # What happens to a whole place and everybody in it: (kind, their words, its palette, its world of light)
-EVENTS = [("meteor", r"meteors?|meteorites?|asteroids?|comets?", "ember"), ("tornado", r"tornado(?:e?s)?|cyclones?|twisters?|hurricanes?", "storm"), ("wave", r"tsunamis?|tidal ?waves?|giant waves?|floods?", "sea"),
+EVENTS = [("meteor", r"meteors?|meteorites?|asteroids?|comets?", "ember"), ("tornado", r"tornado(?:e?s)?|cyclones?|twisters?|hurricanes?", "storm"), ("wave", r"tsunamis?|tidal ?waves?|floods?", "sea"),
           ("hole", r"black ?holes?|singularity", "void"), ("quake", r"earth ?quakes?|quakes?", "ember")]
 AREA = r"events?|disasters?|maps?|city|town|village|island|servers?|admins?|everyone|everybody|all (?:the |of the )?(?:players|people)|players|people"
-CASTER = r"attacks?|abilit(?:y|ies)|skills?|moves?|spells?|jutsu|ultimates?|ults?|cast\w*|character|caster|guy|he|she|his|her|him|boss|demon|enem(?:y|ies)|opponent|swords?|mages?|wizards?|ninjas?|anime"
+CASTER = r"attacks?|abilit(?:y|ies)|skills?|moves?|spells?|jutsu|ultimates?|ults?|cast\w*|character|caster|guy|he|she|his|her|him|boss|demon|enem(?:y|ies)|opponent|swords?|mages?|wizards?|ninjas?|anime|punch\w*|kick\w*|slash\w*|throws?|shoots?"
+BEAST = r"\b(?:boss\w*|monsters?|creatures?|beasts?|titans?|golems?|giants?|zombies?|dragons?|kings?|queens?|slimes?|krakens?|worms?|hydras?|demons?|bosses|mobs?)\b"
 
 
 def _event(id: str, title: str, ask: str, kind: str, palette: str) -> str:
@@ -501,7 +502,7 @@ def starter(id: str, title: str, ask: str) -> str:
             return _event(id, title, ask, kind, palette)
     if not q["fight"] and not re.search(HARM, plain) and not re.search(r"\b(?:he|she|they|him|her|them|guys?|people) (?:gets?|got|is|are)? ?(?:hit|crushed|thrown)|\bat (?:him|her|them|someone|somebody|an?)\b", plain):
         for kind, words, color, written in GIFTS:
-            if re.search(rf"\b(?:{words})\b", plain):
+            if re.search(rf"\b(?:{words})\b", plain) and not (kind in ("spawn", "teleport", "change") and re.search(BEAST, plain)):
                 return _gift(id, title, ask, kind, color, written, e1 if q["elements"] and q["elements"][0]["name"] not in ("light",) else None)
     pal = elements.ELEMENTS[e1]["palette"]
     pal = f'"{pal}"' if isinstance(pal, str) else repr(tuple(pal))

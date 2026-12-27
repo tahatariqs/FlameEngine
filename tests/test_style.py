@@ -311,7 +311,7 @@ def test_nobody_is_hit_when_nobody_was_to_be_hit(words, one, other):
     assert one in text and other in text and "demon" not in text and ".finish(" not in text
 
 
-@pytest.mark.parametrize("words", ["a guy teleports behind him and slices his head off", "he powers up and shoots a beam at a demon", "make a cool fire spell", "ice attack that freezes everyone", "a legendary sword slash", "make some cool vfx"])
+@pytest.mark.parametrize("words", ["a guy teleports behind him and slices his head off", "he powers up and shoots a beam at a demon", "make a cool fire spell", "ice attack that freezes everyone", "a legendary sword slash", "make some cool vfx", "a giant slime king boss spawns in my map", "water punch and then a giant wave"])
 def test_an_attack_stays_an_attack(words):
     text = craft.starter("t", "T", words)
     assert '"player"' not in text and "s.cheers(" not in text
