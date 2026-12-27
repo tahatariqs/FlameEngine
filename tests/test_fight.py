@@ -120,7 +120,20 @@ A.tremble(0.2, 0.9, 1.2)
     assert push["against"] == "#3AA0FF" and push["push"][2] < -0.9 and len(push["path"]) > 1
     s = whole("yard", [(0.0, 1.2, [push])])
     fires = [l for l in s.layers if "standoff-fire" in l["id"]]
-    assert len(fires) == 4 and all(l["zOffset"] < 0 for l in fires)
+    assert len(fires) == 8 and all(l["zOffset"] < 0 for l in fires)
+    assert min(l["offset"][1] for l in fires) < -2.0  # the big flames stand on the ground, well below the blades
+
+
+def test_the_end_of_a_pole_opens_nothing(tmp_path):
+    """Blood comes from an edge or a point, not from a rod in the belly."""
+    for weapon, bleeds in (("rod", False), ("spear", True)):
+        f = _yard(tmp_path / weapon, f"""
+s = f.shot(1.2, "a thrust")
+A, B = s.put(red, (0, 0), 0, stance="spear", weapon="{weapon}"), s.put(blue, (0, 7), 180)
+s.cut(A, B, 0.5, "stab", "take", power=1.8)
+""")
+        hits = [m for m in moments(f.shots[0]) if m["kind"] == "hit"]
+        assert hits and any(m.get("blood") for m in hits) == bleeds, weapon
 
 
 def test_a_thread_snaps_when_the_blade_comes_in_slow_motion_too(tmp_path):
