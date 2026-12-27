@@ -315,16 +315,59 @@ class Cinema(Stage):
             self.tex_gl[c] = self.ctx.texture((1, 1), 4, bytes(c))
         return self.tex_gl[c]
 
+    def _wrecks(self, p, l, cf, t):
+        """A thing of the buyer's game after the blast. Twin of runtime/roblox/Flame/VFX/Wreck.luau: the body goes one way, every loose part its own, all of it chars."""
+        base, tr = self.placed(l, t), l["tracks"]
+        burnt, heat = value(tr["burnt"], t), value(tr["heat"], t)
+        own = self.binding(p["binding"], t).inverse() * cf  # where the model hangs in its place
+        if self.built.get(p.get("asset"), {}).get("kind") != "model":
+            i = next((i for i, q in enumerate(l["loose"]) if any(w in (p.get("asset") or "") for w in q["names"])), None)
+            soot = np.array(l["soot"][0]) * 1.3
+            col = np.array(rgb(p["color"])) * (1 - burnt) + soot * burnt if "color" in p else soot if burnt > 0.5 else None
+            m = self.mesh(p["asset"]) if p.get("asset") else None
+            q = l["loose"][i]["tracks"] if i is not None else tr
+            here = base * CF(sample(q["move"], t), euler_yxz(sample(q["turn"], t))) * own if i is None else base * CF(own.p + np.array(sample(q["move"], t)), euler_yxz(sample(q["turn"], t))) * CF((0, 0, 0), own.r)
+            if m:
+                self._mesh(None, m, here, p.get("scale", 1), col, heat * 0.12, 1.0, p["asset"], MATERIAL["Slate"] if burnt > 0.5 else MATERIAL[p.get("material", "SmoothPlastic")], None)
+            return
+        folder = str(self.built[p["asset"]]["files"]["model"].parent)
+        k, bent = p.get("scale", 1), [l["dent"], list(p.get("rotation", (0, 0, 0))), l["seed"]] if l["dent"] else None
+        words = ["|".join(re.escape(w).replace("_", "[_ .-]?") for w in q["names"]) for q in l["loose"]]
+        info, arrays = model.load(folder)
+        for i, q in enumerate([None, *l["loose"]]):
+            if q is not None and q["gone"]:
+                continue
+            only, without = (p.get("only"), [*([p["without"]] if isinstance(p.get("without"), str) else p.get("without") or []), *words]) if q is None else (words[i - 1], p.get("without"))
+            tq = tr if q is None else q["tracks"]
+            move, R = np.array(sample(tq["move"], t)), euler_yxz(sample(tq["turn"], t))
+            if q is None:
+                here = base * CF(move, R) * own
+            else:
+                if (folder, only) not in self.built_boxes:
+                    P = [arrays[f"p{j}"][:, :3] for j in model.chosen(info, only, without)]
+                    P = np.vstack(P) if P else None
+                    self.built_boxes[folder, only] = None if P is None else np.array([P.min(0), P.max(0)])
+                box = self.built_boxes[folder, only]
+                if box is None:
+                    continue
+                ends = np.array([[x, y, z] for x in box[:, 0] for y in box[:, 1] for z in box[:, 2]]) * k @ own.r.T + own.p
+                c = (ends.min(0) + ends.max(0)) / 2
+                low = ((ends - c) @ R.T)[:, 1].min() + c[1] + move[1]
+                move = move + np.array([0, max(0.0, -low), 0])  # nothing sinks into the ground it stands on
+                here = base * CF(c + move, R) * CF(-c) * own
+            wheel = q is not None and re.search(model.WHEEL, only, re.I)
+            self._model({**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "bent": None if wheel else bent, "bare": l["shatter"]}, here, t)
+
     def _model(self, p, cf, t):
         """A realistic model as a prop: every material with its own pictures; `burnt` 0 to 1 chars it, `heat` lets the charred parts glow."""
         folder = str(self.built[p["asset"]]["files"]["model"].parent)
-        ask = json.dumps([p.get("only"), p.get("without")])
+        ask = json.dumps([p.get("only"), p.get("without"), p.get("bent")])
         for m, _ in model.groups_cached(folder, ask):
             q = model.load(folder)[0]["materials"][m]
             tint = lin(rgb(p["color"])) if "color" in p and (not p.get("paint") or re.search(p["paint"], q["name"], re.I)) else None
             col = tint if tint is not None else np.array(q["color"][:3])
             burnt, clear = keyed(p.get("burnt", 0), t), q["color"][3] if q["glass"] else 1.0
-            if q["glass"] and burnt > 0.5:  # the windows burst first
+            if q["glass"] and (burnt > 0.5 or p.get("bare")):  # the windows burst first
                 continue
             self.put(("real", folder, ask, m), cf, p.get("scale", 1), col ** (1 / 2.2), keyed(p.get("heat", 0), t), 20, min(clear, 0.99) if q["glass"] else 1.0, 1 if q["glass"] else 0, None, burnt, real=[folder, q.get("map"), q.get("shine"), q.get("bumps"), q["rough"], q["metal"], int(q["cut"]), *q["emits"]])
 
@@ -1053,6 +1096,10 @@ class Cinema(Stage):
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
             if "spin" in p:  # a wheel: it turns about its own axle
                 cf = cf * CF((0, 0, 0), euler_yxz((keyed(p["spin"], t) % 360, 0, 0)))
+            broken = self.wrecked.get(p.get("binding"))
+            if broken:
+                self._wrecks(p, broken[0], cf, broken[1])
+                continue
             if self.built.get(p.get("asset"), {}).get("kind") == "model":
                 self._model(p, cf, t)
                 continue
@@ -1084,7 +1131,7 @@ class Cinema(Stage):
         self._targets(w, h)
         W, H = self.res
         cam, fov = self.camera(t, view)
-        self.now = t
+        self.now, self.built_boxes = t, self.__dict__.get("built_boxes", {})
         self.cam, self.focal = cam, H / 2 / math.tan(math.radians(fov) / 2)
         self.batch, self.sprites, self.sheets, self.lights, self.marks, self.waters, self.lenses = ({}, {}), [], [], [], {}, [], []
         key, fill, rim, sk = S.get("key", {}), S.get("fill", {}), S.get("rim", {}), S.get("sky", {})
@@ -1115,6 +1162,7 @@ class Cinema(Stage):
             self.lights.append((np.array(q["at"], float), q["range"], lin(rgb(q["color"])) * keyed(q["strength"], t)))
         self.lights = sorted(self.lights, key=lambda q: -float(q[2].max()) * q[1])[:16]
         post["saturation"] = max(-1.0, min(1.0, post["saturation"]))  # as in Roblox: grey twice is still grey
+        self.wrecked = {l["binding"]: (l, u) for l, u in live if l["kind"] == "wreck"}
         self._set(None, scene)
         for l, self.now in live:
             fn = getattr(self, "_" + l["kind"], None)

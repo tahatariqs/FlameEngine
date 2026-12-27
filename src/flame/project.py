@@ -408,6 +408,7 @@ TRACKS = {
     "surface": {"shapePhase": 1, "flow": 1, "spread": 1, "tension": 1, "opacity": 1, "color": "c", "accentColor": "c", "accentBrightness": 1, "rimColor": "c", "foldGlow": 1, "burn": 1, "burnColor": "c"},
     "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c", "markGlow": 1, "markColor": "c", "mouthGlow": 1, "mouthColor": "c"},
     "highlight": {"color": "c", "outline": "c", "opacity": 1, "outlineOpacity": 1},
+    "wreck": {"burnt": 1, "heat": 1, "move": 3, "turn": 3},
     "strand": {"width": 1, "sag": 1, "pluck": 1, "reveal": 1, "loose": 1, "opacity": 1, "color": "c"}, "river": {"width": 1},
     "swarm": {"travel": 1, "size": 1, "color": "c", "hotColor": "c", "opacity": 1, "brightness": 1},
     "chain": {"reveal": 1, "slack": 1, "tighten": 1, "scatter": 1, "color": "c", "opacity": 1},

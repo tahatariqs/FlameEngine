@@ -144,17 +144,71 @@ def _groups(folder: str, ask: str):
     return groups(folder, *json.loads(ask))
 
 
-def groups(folder: str, only=None, without=None) -> list[tuple[int, np.ndarray]]:
-    """[(material, corners)] of a model, one for every material, and only the parts that were asked for."""
+def groups(folder: str, only=None, without=None, bent=None) -> list[tuple[int, np.ndarray]]:
+    """[(material, corners)] of a model, one for every material, and only the parts that were asked for. `bent` = [how much, turn, seed]: the same model after an explosion."""
     info, arrays = load(folder)
     by: dict[int, list] = {}
     for i in chosen(info, only, without):
         by.setdefault(info["pieces"][i]["material"] % len(info["materials"]), []).append(arrays[f"p{i}"])
-    return [(m, np.vstack(v)) for m, v in sorted(by.items())]
+    out = [(m, np.vstack(v)) for m, v in sorted(by.items())]
+    return out if not bent or not bent[0] else [(m, dented(v, info, *bent)) for m, v in out]
+
+
+def _finer(T):
+    """Every triangle in four, so that a flat door has something to bend."""
+    T = T.reshape(-1, 3, 8)
+    a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
+    return np.stack([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], 1).reshape(-1, 8)
+
+
+def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0) -> np.ndarray:
+    """Sheet metal after a blast from inside and a fire: the roof hangs, the sides belly out, panels are creased. The same place always goes to the same place, so seams stay closed."""
+    from .rng import stream
+    from .xform import euler_yxz
+    R = euler_yxz(turn)
+    lo, hi = np.array(info["low"]), np.array(info["high"])
+    box = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ R.T
+    lo, hi = box.min(0), box.max(0)
+    W, H, L = hi - lo
+    mid = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    r = stream(int(seed), "dents")
+    ways, off = r.normal(0, 1, (14, 3)), r.uniform(0, 6.3, 14)
+    push = r.normal(0, 1, (14, 3))
+    ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+
+    def field(P):
+        q = (P - mid) / H
+        d = np.zeros_like(q)
+        for i in range(14):
+            a = q @ ways[i] * (1.6 + 0.42 * i) + off[i]
+            w = np.sin(a) if i < 5 else 1 - 2 * np.abs(((a / 3.1416) % 2) - 1)  # broad swellings, then sharp creases
+            d += push[i] * (w * (0.030 if i < 5 else 0.070 / (1 + 0.45 * i)))[:, None]
+        x, y, z = (P[:, 0] - mid[0]) / W * 2, np.clip(q[:, 1], 0, 1), (P[:, 2] - mid[2]) / L * 2
+        d *= (0.35 + 0.65 * np.clip(y * 2.2, 0, 1))[:, None]
+        top = np.clip((y - 0.55) / 0.4, 0, 1)
+        d[:, 1] -= top * (0.10 + 0.17 * np.exp(-((z - 0.10) / 0.34) ** 2) * (0.55 + 0.45 * np.cos(2.0 * x + 0.7)))
+        side = np.clip(1 - np.abs(y - 0.45) / 0.35, 0, 1) * np.clip(1 - np.abs(z) / 0.7, 0, 1)
+        d[:, 0] += np.sign(x) * np.abs(x) ** 2 * side * 0.09
+        return P + d * H * much
+
+    V = _finer(np.asarray(V, np.float64)) if len(V) < 240000 else np.asarray(V, np.float64)
+    P, N = V[:, :3] @ R.T, V[:, 3:6] @ R.T
+    e = H * 0.012
+    base = field(P)
+    J = np.stack([(field(P + np.eye(3)[k] * e) - base) / e for k in range(3)], 2)
+    try:
+        N = np.einsum("nij,ni->nj", np.linalg.inv(J), N)
+    except np.linalg.LinAlgError:
+        pass
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    return np.hstack([base @ R, N @ R, V[:, 6:]]).astype(np.float32)
 
 
 WHEEL, FRONT, BACK = r"wheel|tyre|tire(?!d)|\brim|felge", r"front|head ?light|headlamp|hood|bonnet|grill|windshield|_f[lr]\b|\bf[lr]_", r"rear|back|tail ?light|trunk|boot|exhaust|_r[lr]\b|\br[lr]_"
-LOOSE = {"hood": r"hood|bonnet", "trunk": r"trunk|boot(?!h)|tailgate", "door-fl": r"door_?fl|door.*front.*left", "door-fr": r"door_?fr|door.*front.*right", "door-rl": r"door_?rl", "door-rr": r"door_?rr"}
+LOOSE = {"hood": ["hood", "bonnet"], "trunk": ["trunk", "tailgate", "boot_lid", "bootlid"], "door-fl": ["door_fl", "doorfl", "door_lf", "door_front_l", "door_l", "leftdoor", "left_door"], "door-fr": ["door_fr", "doorfr", "door_rf", "door_front_r", "door_r_", "rightdoor", "right_door"],
+         "door-rl": ["door_rl", "doorrl", "door_lr", "door_back_l", "door_rear_l"], "door-rr": ["door_rr", "doorrr", "door_back_r", "door_rear_r"], "bumper": ["bumper_f", "bumperf", "bumper_front", "frontbumper"],
+         "wheel-fl": ["wheel_fl", "wheelfl", "wheel_lf", "wheel_front_l"], "wheel-fr": ["wheel_fr", "wheelfr", "wheel_rf", "wheel_front_r"], "wheel-rl": ["wheel_rl", "wheelrl", "wheel_lr", "wheel_rear_l", "wheel_back_l"], "wheel-rr": ["wheel_rr", "wheelrr", "wheel_rear_r", "wheel_back_r"]}
 
 
 class Models:

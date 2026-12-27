@@ -32,6 +32,7 @@ from .schema import SELF_TIMED
 from .endings import Endings
 from .model import Models
 from .real import WORLDS as REAL_WORLDS
+from .wrecks import Wrecks
 from .real import Real
 from .vehicles import Vehicles
 from .volumes import Volumes
@@ -326,7 +327,7 @@ SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light:
 WORLDS.update(REAL_WORLDS)
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real, Wrecks):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -3119,6 +3120,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         n = 16
         medium = {l["id"]: {"count": max(5, round(l["count"] * 0.55))} for l in self.layers if l["kind"] in ("debris", "orbit", "swarm") and l["count"] > 8}  # loose stones are the dearest part of a move
         character = None
+        if self.__dict__.get("_place") and "character" not in self.preview and '"caster"' not in used and not self.__dict__.get("_weapons"):
+            self.caster_at = None  # nobody has a part in it: an explosion on a street needs no figure standing by
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
             if self.__dict__.get("_weapons"):

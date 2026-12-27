@@ -11,8 +11,8 @@ from .rng import stream
 
 _R = {"bloom": {"strength": 0.13, "threshold": 1.0, "spread": 0.7}, "vignette": 0.22, "far": 1600, "env": 0.9}
 WORLDS = {
-    "city-day": {**_R, "sky": {"top": "#3F78B8", "horizon": "#C3D2DC", "ground": "#5C5B58", "clouds": {"cover": 0.40, "color": "#A9B8C6", "light": "#FFFFFF", "speed": 0.01, "scale": 0.7}}, "key": {"dir": [0.55, 0.72, 0.42], "color": "#FFEBCB", "strength": 1.75, "shadow": True, "radius": 60},
-                 "fill": {"sky": "#7E9CC0", "ground": "#5A544B"}, "fog": {"color": "#B9C6CF", "density": 0.0011}, "floor": {"kind": "asphalt", "color": "#4C4C4E", "color2": "#D9A92E", "tile": 0, "gloss": 0.25, "reflect": 0.0}},
+    "city-day": {**_R, "sky": {"top": "#3F78B8", "horizon": "#C3D2DC", "ground": "#5C5B58", "clouds": {"cover": 0.40, "color": "#A9B8C6", "light": "#FFFFFF", "speed": 0.01, "scale": 0.7}}, "key": {"dir": [-0.20, 0.80, -0.34], "color": "#FFEBCB", "strength": 1.85, "shadow": True, "radius": 60},
+                 "fill": {"sky": "#A6BEDC", "ground": "#7A7266"}, "fog": {"color": "#B9C6CF", "density": 0.0011}, "floor": {"kind": "asphalt", "color": "#4C4C4E", "color2": "#D9A92E", "tile": 0, "gloss": 0.25, "reflect": 0.0}},
     "city-dusk": {**_R, "windows": 0.8, "sky": {"top": "#27406E", "horizon": "#F0A266", "ground": "#2A2628", "glow": 0.35, "clouds": {"cover": 0.46, "color": "#5A5572", "light": "#FFB987", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [-0.55, 0.30, -0.62], "color": "#FFB074", "strength": 1.35, "shadow": True, "radius": 60},
                   "fill": {"sky": "#5D6C96", "ground": "#3A3230"}, "rim": {"dir": [-0.5, 0.3, -0.8], "color": "#FFB27A", "strength": 0.7}, "fog": {"color": "#B98468", "density": 0.0020}, "floor": {"kind": "asphalt", "color": "#3C3B3E", "color2": "#D9A92E", "tile": 0, "gloss": 0.45, "reflect": 0.10, "blur": 0.03}},
     "city-night": {**_R, "windows": 1.0, "bloom": {"strength": 0.20, "threshold": 0.9, "spread": 0.75}, "sky": {"top": "#070B16", "horizon": "#2B2A36", "ground": "#0C0B0E", "glow": 0.3, "stars": 0.15, "clouds": {"cover": 0.4, "color": "#14161F", "light": "#3B3640", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [0.35, 0.8, 0.45], "color": "#93A8D6", "strength": 0.34, "shadow": True, "radius": 60},
@@ -40,6 +40,7 @@ class Real:
     # -- a place to look at it ------------------------------------------------------------------------------------------------
     def street(self, when="day", half=17.0, seed=1, lamps=True, far=260.0, walls=True) -> None:
         """A CITY STREET for the preview when nobody gave the game's own map: asphalt with worn lines along Z, pavements, house fronts with lit windows, street lamps. `when`: "day", "dusk" or "night". `half` = half the width of the road. Nothing of it ships."""
+        self._place = True
         self.world(f"city-{when}", floor={"tile": half, "y": 0.0})
         r = stream(self.seed + seed, "street")
         side = 9.0
@@ -65,6 +66,7 @@ class Real:
 
     def vault(self, wide=46.0, high=20.0, deep=60.0, hole=None, z=-22.0) -> None:
         """A BARE CONCRETE ROOM for the preview: a back wall at `z`, side walls, a ceiling with lamps. `hole` = (width, height) of an opening in the back wall, for a vault door."""
+        self._place = True
         self.world("bank")
         wall = lambda at, size, c="#77746E": self.prop(at=at, scale=size, color=c, material="Concrete")
         w, h = hole or (0, 0)
@@ -266,7 +268,7 @@ class Real:
         keys = [[0, 0]] + [[round(0.12 + (T - 0.24) * i / n, 3), round(top * float(r.uniform(0.62, 1.0)), 3)] for i in range(n + 1)]
         return [*keys, [T, 0]]
 
-    def blast(self, at, where, size=16.0, kind="fuel", power=1.0, floor=0.0, smoke=1.0, debris=None, scorch=True, fires=2, shards=True, behind=0.0, seconds=None) -> None:
+    def real_explosion(self, at, where, size=16.0, kind="fuel", power=1.0, floor=0.0, smoke=1.0, debris=None, scorch=True, fires=2, shards=True, behind=0.0, seconds=None) -> None:
         """A REAL EXPLOSION. `kind`: "fuel" a car, a tank, a barrel: a ball of burning petrol that boils, goes from white over orange to black and climbs; "tnt" dynamite, C4, a shell: one white flash, then grey and black dust that is thrown out hard and hangs; "grenade" a small sharp one, mostly dust and
         sparks. `size` = how wide the fire gets in studs. The blow runs over the ground as dust, pieces fly out with smoke behind them, embers rain, the ground is burnt and here and there (`fires`) goes on burning. `debris` = colours of what flies."""
         from .kit import mix
@@ -274,14 +276,16 @@ class Real:
         r = stream(self.seed + len(self.layers), "blast")
         fuel = kind == "fuel"
         low = floor is not None and y - floor < S * 0.8
-        T = float(seconds or (0.95 + 0.055 * S if fuel else 0.65 + 0.035 * S))
+        T = float(seconds or (1.25 + 0.06 * S if fuel else 0.65 + 0.035 * S))
         # one large picture that boils, and smaller ones round it that are thrown out
         main = self.fire_sheet("fireball" if fuel else "blast", 3, T)
         for i, (k, late, dx, dy, dz) in enumerate(((1.0, 0.0, 0, 0.10, 0), (0.78, 0.03, -0.24, 0.02, 0.10), (0.72, 0.05, 0.27, 0.06, -0.08), (0.60, 0.09, 0.05, 0.34, 0.06))[: 4 if fuel else 3]):
-            L, W = T * (1.0 - 0.10 * i), S * 1.55 * k
+            L, W = T * (1.0 - 0.10 * i), S * (1.95 if fuel else 1.55) * k
             sheet = main if i % 2 == 0 or not fuel else self.fire_sheet("fireball", 4, T)
-            self.add("card", t + late * T, L, (round(x + dx * S, 3), round(max(y, (floor if low else y) + S * 0.34) + dy * S, 3), round(z + dz * S, 3)), "real-fireball", asset=sheet, faceCamera=True, blend="alpha", spin=[0, 90, -90, 180][i] if not low or i else 0, size=[[0, [W * 0.62] * 2, "expo-out"], [L * 0.35, [W * 1.0] * 2], [L, [W * 1.22] * 2]],
-                     move=[[0, [0, 0, 0], "ease-out"], [L, [round(dx * S * 0.35, 3), round(S * (0.30 if fuel else 0.12), 3), 0]]], opacity=[[0, 1], [L * 0.72, 1], [L, 0]], brightness=[[0, 2.6 * power], [L * 0.22, 2.0], [L * 0.6, 1.15], [L, 1.0]], zOffset=round(-i * 0.4 - behind, 2), importance=10 - i)
+            cy = max(y, floor + W * (0.36, 0.26, 0.28, 0.42)[i]) if low else y  # its foot stands on the ground and is not cut off by it
+            run = [[0, 0.07, "linear"], [0.07, 0.26, "linear"], [L * 0.62, 0.60, "linear"], [L, 1.0]] if fuel else [[0, 0.0, "linear"], [L * 0.2, 0.28], [L, 1.0]]  # white for a moment, then it boils
+            self.add("card", t + late * T, L, (round(x, 3), round(cy, 3), round(z, 3)), "real-fireball", asset=sheet, faceCamera=True, blend="alpha", spin=[0, 90, -90, 180][i] if not low or i else 0, play=run, size=[[0, [W * 0.55] * 2, "expo-out"], [L * 0.35, [W * 1.0] * 2], [L, [W * 1.22] * 2]],
+                     move=[[0, [0, 0 if not low else round(-W * 0.14, 3), 0], "expo-out"], [L * 0.35, [round(dx * S, 3), round(dy * S, 3), round(dz * S, 3)], "ease-in-out"], [L, [round(dx * S * 1.35, 3), round(S * (0.30 if fuel else 0.12) + dy * S, 3), round(dz * S, 3)]]], opacity=[[0, 1], [L * 0.72, 1], [L, 0]], color=[[0, "#FFFFFF"], [L * 0.12, "#FFD2B4"], [L * 0.6, "#FFDCC8"], [L, "#FFFFFF"]], brightness=[[0, 2.2 * power], [0.10, 1.35], [L * 0.6, 1.1], [L, 1.0]], zOffset=round(-i * 0.4 - behind, 2), importance=10 - i)
         n = 7 if fuel else 9
         self.add("burst", t + 0.01, None, (x, y + S * 0.08, z), "fire-lumps", asset=self.fire_sheet("fireball" if fuel else "blast", 4 if fuel else 3, T * 0.7), count=n, lifetimeSeconds=[T * 0.45, T * 0.8], speed=[S * 0.9, S * 2.2], spreadDegrees=[75, 75] if low else [180, 180], drag=4.5, acceleration=[0, S * 0.25 if fuel else 0, 0], size=[[0, S * 0.22], [0.25, S * 0.50], [1, S * 0.72]],
                  rotationDegrees=[-180, 180], rotationSpeed=[-20, 20], opacity=[[0, 1], [0.75, 0.9], [1, 0]], color="#FFFFFF", brightness=1.5, lightEmission=0, lightInfluence=0.15, zOffset=round(-behind, 2), importance=8)
@@ -293,11 +297,11 @@ class Real:
         # smoke with a body: the mushroom, and the column that stays
         if smoke > 0 and floor is not None and self.seconds - t > 0.8:
             c, d = ("#4A4543", "#0E0D0D") if fuel else ("#8E8880", "#2C2A28")
-            self.smoke(t + 0.10 * T, None, (x, floor, z), "burst", S * 2.3, color=c, shade=d, power=1.0, glow=3.4 if fuel else 1.2, count=130, floor=floor, soaks=0.55, opacity=round(min(0.95, 0.85 * smoke), 3))
+            self.smoke(t + (0.22 if fuel else 0.08) * T, 2.8 if fuel else None, (x, floor + (S * 0.15 if fuel else 0), z), "burst", S * (1.9 if fuel else 2.3), color=c, shade=d, power=1.0, glow=3.8 if fuel else 1.2, count=120, floor=floor, soaks=0.55, opacity=round(min(0.95, (0.70 if fuel else 0.85) * smoke), 3))
             if fuel:
                 self.smoke(t + 0.45 * T, min(2.6, self.seconds - t - 0.45 * T - 0.1), (x, floor + S * 0.2, z), "soot", S * 0.72, opacity=round(min(0.85, 0.75 * smoke), 3), count=100, wind=(1.2, 0, 0))
         if low:
-            self.smoke(t + 0.02, None, (x, floor, z), "ring", S * (3.0 if fuel else 3.8), color=mix("#A79C8E", "#6A635C", 0.3 if fuel else 0), power=1.0 + 0.2 * power, count=90, floor=floor, opacity=0.5 * (0.8 if fuel else 1.15))
+            self.smoke(t + 0.02, 1.5 if fuel else None, (x, floor, z), "ring", S * (2.5 if fuel else 3.8), color=mix("#A79C8E", "#5E5954", 0.6 if fuel else 0), power=1.0 + 0.2 * power, count=70 if fuel else 90, floor=floor, opacity=0.22 if fuel else 0.55)
         # what flies
         rock = list(debris or (["#1E1D1D", "#3A3634", "#5A544E"] if fuel else ["#8A857D", "#6A655E", "#4A4642"]))
         if shards:
@@ -305,7 +309,7 @@ class Real:
             for i in range(5 if fuel else 7):  # some of it burns and draws a line of smoke through the air
                 a, up, v = 2 * math.pi * (i + float(r.uniform(-0.3, 0.3))) / 6, float(r.uniform(0.5, 1.25)), S * float(r.uniform(1.6, 2.8))
                 far = self._throw((x, y + S * 0.1, z), (math.cos(a) * math.cos(up) * v, math.sin(up) * v, math.sin(a) * math.cos(up) * v), t, 40.0, floor or 0.0)
-                self.smoke(t + 0.02, far[1] * 0.85, far[0], "streak", 0.10 * S + 0.8, color="#6A6460" if fuel else "#A29A90", opacity=0.6, count=44)
+                self.smoke(t + 0.02, far[1] * 0.85, far[0], "streak", 0.10 * S + 0.8, color="#6A6460" if fuel else "#A29A90", opacity=0.45, count=90)
                 if fuel:
                     self.add("card", t + 0.02, far[1] * 0.9, far[0], "burning-piece", asset=self.fire_sheet("flame", 3, 1.0), faceCamera=True, blend="alpha", play=[[0, 1.001 + 0.13 * i, "linear"], [far[1] * 0.9, 1.001 + 0.13 * i + 1.6 * far[1]]], size=round(0.13 * S, 2), opacity=[[0, 1], [far[1] * 0.6, 1], [far[1] * 0.9, 0]], brightness=1.7, importance=4)
         self.sparks(t, (x, y + S * 0.05, z), round(50 + 40 * power), (S * 1.6, S * 5.0), (0.35, 1.3), 0.10 + 0.006 * S, ["#FFF0C4", "#FFB347", "#FF7A22"], 34, None, (180, 180), 1.8, 3.6)

@@ -40,6 +40,7 @@ DEFAULT_TRACKS = {
                 "accentColor": constant(1, 1, 1), "accentBrightness": constant(1), "rimColor": constant(1, 1, 1), "foldGlow": constant(1), "burn": constant(0), "burnColor": constant(1, 0.55, 0.1)},
     "spine": {"jaw": constant(0), "headTurn": constant(0, 0, 0), "roll": constant(0), "sway": constant(0), "pulse": constant(-1e4), "pulseColor": constant(0.3, 1, 0.5),
               "pulseStrength": constant(0), "opacity": constant(1), "color": constant(1, 1, 1), "markGlow": constant(2.4), "markColor": constant(0.3, 1, 0.85), "mouthGlow": constant(0), "mouthColor": constant(0.1, 0.75, 0.8)},
+    "wreck": {"burnt": constant(1), "heat": constant(0), "move": constant(0, 0, 0), "turn": constant(0, 0, 0)},
     "highlight": {"color": constant(1, 1, 1), "outline": constant(1, 1, 1), "opacity": constant(0.5), "outlineOpacity": constant(0)},
     "light": {"color": constant(1, 1, 1)},
     "post": {"brightness": constant(0), "contrast": constant(0), "saturation": constant(0), "tint": constant(1, 1, 1), "zoom": constant(0), "split": constant(0), "exposure": constant(1)},
@@ -153,6 +154,10 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
             out["tracks"]["time"] = compile_curve([{"t": start, "v": [0.0], "ease": "linear"}, {"t": start + 60.0, "v": [60.0], "ease": "linear"}], 1)
     elif kind == "volume":
         out |= compile_volume(layer, eff, seed, start)
+    elif kind == "wreck":
+        out |= {"soot": [rgb(c) for c in L("soot", ["#121110", "#1E1A17", "#33261D"])], "shatter": L("shatter", True), "bare": L("bare", True), "dent": L("dent", 1.0), "swap": L("swap"), "seed": seed % 997, "loose": [
+            {"names": [w.lower() for w in q["names"]], "gone": q.get("gone", False), "tracks": {"move": constant(0, 0, 0), "turn": constant(0, 0, 0), **compile_tracks(q, "wreck", start, eff, f"layers.{layer['id']}.loose[{i}]")}} for i, q in enumerate(L("loose", []))]}
+        out["space"] = layer.get("space", "world")
     elif kind == "lens":
         out["shape"] = L("shape", "hole")
     elif kind == "trail":

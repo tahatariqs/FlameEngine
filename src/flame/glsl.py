@@ -307,7 +307,7 @@ void main(){
     base*=1.+far*(.16*smoothstep(.32,.28,d)-.22*smoothstep(.10,.0,abs(d-.33))*step(0.,dot(f,vec2(.7,.7)))+.10*ring); N=normalize(vec3(ring*f.x*1.4*far,1.,ring*f.y*1.4*far)); }
   else if(u_kind==4){ // a road: stones in tar, patches, cracks, a wet sheen here and there, and lines of paint that wear off (u_tile = half its width, 0 = no lines)
     vec2 q=wp.xz; float px=fwidth(q.x)+fwidth(q.y),n=fbm(q*.13),m=fbm3(q*.45+9.),g=mix(.5,h2(floor(q*17.)),smoothstep(.09,.02,px)),g2=mix(.5,h2(floor(q*7.3+3.)),smoothstep(.2,.05,px)); base=lin(u_a)*(.55+.55*n+.35*m)*(.72+.38*g+.2*g2);
-    float cr=abs(fbm(q*.21+31.)-.5)+.05*abs(m-.5); base*=mix(.35,1.,smoothstep(.0,.012+px*.02,cr)); float seam=smoothstep(.03+px,.0,abs(fract(q.y/42.)-.5)*42.-.02); base*=1.-.45*seam;
+    float cr=abs(fbm(q*.21+31.)-.5)+.05*abs(m-.5); base*=mix(1.,mix(.45,1.,smoothstep(.0,.007+px*.02,cr)),smoothstep(.42,.60,fbm(q*.05+3.))); float seam=smoothstep(.03+px,.0,abs(fract(q.y/42.)-.5)*42.-.02); base*=1.-.45*seam;
     if(u_tile>0.){ float wear=smoothstep(.30,.62,fbm(q*.9)+.25*g),x=abs(q.x),w=.22,l=0.; l=smoothstep(w+px,w-px,abs(x-u_tile+1.1)); l=max(l,smoothstep(w+px,w-px,abs(x-.42))*step(0.,1.)); float dash=step(fract(q.y/14.),.42); l=max(l,smoothstep(w+px,w-px,abs(x-u_tile*.5))*dash); vec3 paint=x<.9?lin(u_b):vec3(.62); base=mix(base,paint*(.75+.3*g),l*wear*.85); }
     N=normalize(vec3((g-.5)*.30+(m-.5)*.12,1.,(g2-.5)*.30+(n-.5)*.12)); rough=1.+g; gl*=.25+1.1*smoothstep(.45,.75,n); }
   else if(u_kind==5){ // poured concrete in slabs

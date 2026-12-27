@@ -149,6 +149,9 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                "hideColor": HEX, "markGlow": track(num(0, 20)), "markColor": COLOR_T, "mouthGlow": track(num(0, 20)), "mouthColor": COLOR_T, "pulse": SCALAR_T, "pulseWidth": num(0.1, 100), "pulseSwell": num(0, 2), "pulseColor": COLOR_T, "pulseStrength": track(num(0, 20)), "opacity": track(N01), "color": COLOR_T},
               ["asset", "path|shapes", "length", "travel", "durationSeconds|endMarker"]),
     "highlight": ({"color": COLOR_T, "outline": COLOR_T, "opacity": track(N01), "outlineOpacity": track(N01)}, ["binding", "durationSeconds|endMarker"]),
+    "wreck": ({"burnt": track(N01), "heat": track(num(0, 20)), "move": track(VEC3), "turn": track(VEC3), "soot": arr(HEX, 1, 6), "bare": BOOL, "shatter": BOOL, "dent": num(0, 4), "swap": ID,
+               "loose": {"type": "array", "maxItems": 24, "items": obj({"names": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 12}, "move": track(VEC3, 400), "turn": track(VEC3, 400), "gone": BOOL}, ["names"])}},
+              ["binding", "durationSeconds|endMarker"]),
     "trail": ({"to": ID, "asset": ID, "color": life_keys(HEX), "opacity": life_keys(N01), "widthScale": life_keys(num(0, 10)),
                "trailSeconds": num(0.02, 20), "minLength": num(0, 10), "blend": {"enum": ["additive", "alpha"]},
                "brightness": num(0, 20), "faceCamera": BOOL}, ["to", "trailSeconds", "durationSeconds|endMarker"]),
@@ -195,7 +198,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                 "joints": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 40}},
                ["joints", "durationSeconds|endMarker"]),
 }
-VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "strand", "river", "swarm", "chain", "liquid", "volume", "lens", "light", "post"]
+VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "wreck", "trail", "strand", "river", "swarm", "chain", "liquid", "volume", "lens", "light", "post"]
 MOTION_KINDS = ["pose", "reach", "path", "spring"]
 EMITTERS = {"burst", "stream"}
 BASE_KINDS = (*MOTION_KINDS, "camera")  # what the base plays by itself; every other kind is drawn by Flame FX
