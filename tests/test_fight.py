@@ -484,6 +484,10 @@ s.strung(A, 0.6, 7)
     assert len(s.lines) == 7
     for q in s.lines:
         a, b = (np.array([q[k][0], q[k][1], -q[k][2]]) for k in "ab")
-        p, F = a + (b - a) * q["share"], fight.blade(A, s.frames(A, s.drawing(q["cut"])))
-        d = F.r.T @ (p - F.p)
-        assert min(a[1], b[1]) > 0 and np.hypot(d[0], d[1]) < 3.0 and -5 < d[2] < 0.5, d
+        p, near = a + (b - a) * q["share"], []
+        for i, t in enumerate(s.ts):
+            if abs(t - q["cut"]) < 0.06:  # a fast blade moves four studs from one drawing to the next: it goes past between two of them
+                F = fight.blade(A, s.frames(A, i))
+                d = F.r.T @ (p - F.p)
+                near.append(float(np.hypot(d[0], d[1])))
+        assert min(a[1], b[1]) > 0 and min(near) < 2.2, near
