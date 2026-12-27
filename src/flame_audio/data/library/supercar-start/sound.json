@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "id": "supercar-start",
+  "title": "Supercar start",
+  "about": "",
+  "seconds": 4.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [],
+  "layers": [
+    {
+      "name": "start/key",
+      "source": "strike",
+      "at": 0.1,
+      "bus": "vehicles",
+      "why": "the key",
+      "seconds": 0.08,
+      "gain": -25.0,
+      "params": {"material": "steel", "size": 0.4, "hard": 0.8, "ring": 0.06}
+    },
+    {
+      "name": "start/starter",
+      "source": "hiss",
+      "at": 0.18,
+      "bus": "vehicles",
+      "why": "the starter motor labours",
+      "seconds": 0.72,
+      "gain": -19.0,
+      "chain": [
+        {"fx": "bandpass", "hz": [[0, 1400], [0.72, 2300]], "q": 2},
+        {"fx": "tremolo", "rate": [[0, 7], [0.72, 12]], "depth": 0.85, "shape": "sine"},
+        {"fx": "saturate", "drive": 10}
+      ],
+      "fade": [0.02, 0.05],
+      "params": {"slope": 0}
+    },
+    {
+      "name": "start/turnover",
+      "source": "engine",
+      "at": 0.2,
+      "bus": "vehicles",
+      "why": "it turns over",
+      "seconds": 0.72,
+      "gain": -13.0,
+      "params": {"rpm": [[0, 300], [0.72, 430]], "load": 0.9, "count": 10, "size": 1.44, "rough": 1.0}
+    },
+    {
+      "name": "start/lead",
+      "source": "real",
+      "at": 0.2,
+      "bus": "vehicles",
+      "why": "a real starter turning a big engine over",
+      "seconds": 0.72,
+      "params": {"of": "starter"}
+    },
+    {
+      "name": "start-engine/body",
+      "source": "engine",
+      "at": 0.86,
+      "bus": "vehicles",
+      "why": "firing order, exhaust and intake",
+      "seconds": 3.14,
+      "gain": -12.0,
+      "chain": [
+        {"fx": "saturate", "drive": 8, "bias": 0.2, "blend": 0.8},
+        {"fx": "eq", "hz": 1400, "gain": 3, "q": 0.7},
+        {"fx": "eq", "hz": 3500, "gain": 3, "kind": "highshelf"}
+      ],
+      "fade": [0.03, 0.1],
+      "params": {
+        "rpm": [[0, 700], [0.14, 2900], [0.24, 3300], [0.7, 2100], [1.3, 1250.0], [3.1399999999999997, 1000]],
+        "load": [[0, 1], [0.2, 1], [0.3, 0.1], [3.1399999999999997, 0.12]],
+        "count": 10,
+        "size": 1.2,
+        "rough": 0.8
+      }
+    },
+    {
+      "name": "start-engine/growl",
+      "source": "osc",
+      "at": 0.86,
+      "bus": "vehicles",
+      "why": "the uneven half beat that makes it angry",
+      "seconds": 3.14,
+      "gain": [
+        [0, -50.88],
+        [0.14, -31.66],
+        [0.2, -31.0],
+        [0.24, -32.08],
+        [0.3, -33.7],
+        [0.7, -41.34],
+        [1.3, -48.76],
+        [3.1399999999999997, -50.9]
+      ],
+      "chain": [
+        {"fx": "distort", "drive": 14, "blend": 0.7, "tone": 3000},
+        {"fx": "highpass", "hz": 90},
+        {"fx": "lowpass", "hz": [[0, 1900], [0.2, 1900], [0.3, 1270.0], [3.1399999999999997, 1284.0]]}
+      ],
+      "fade": [0.03, 0.1],
+      "params": {
+        "shape": "saw",
+        "pitch": [[0, 29.167], [0.14, 120.833], [0.24, 137.5], [0.7, 87.5], [1.3, 52.083], [3.1399999999999997, 41.667]],
+        "count": 2,
+        "rough": 0.01
+      }
+    },
+    {
+      "name": "start-engine/lead",
+      "source": "revs",
+      "at": 0.86,
+      "bus": "vehicles",
+      "why": "a real engine, driven",
+      "seconds": 3.14,
+      "gain": [
+        [0, -3.8470000000000004],
+        [0.14, -0.22399999999999998],
+        [0.2, 0.17200000000000004],
+        [0.24, -1.509],
+        [0.3, -7.507],
+        [0.7, -9.189],
+        [1.3, -10.535],
+        [3.1399999999999997, -10.783]
+      ],
+      "chain": [
+        {"fx": "saturate", "drive": 5, "blend": 0.5},
+        {"fx": "eq", "hz": 3000, "gain": 4, "kind": "highshelf"},
+        {"fx": "lowpass", "hz": [[0, 16000], [0.2, 16000], [0.3, 5650.0], [3.1399999999999997, 5880.0]]}
+      ],
+      "fade": [0.03, 0.1],
+      "params": {
+        "of": "v10",
+        "rpm": [[0, 700], [0.14, 2900], [0.24, 3300], [0.7, 2100], [1.3, 1250.0], [3.1399999999999997, 1000]],
+        "load": [[0, 1], [0.2, 1], [0.3, 0.1], [3.1399999999999997, 0.12]]
+      }
+    },
+    {
+      "name": "start-catch/crack-1",
+      "source": "crack",
+      "at": 0.88,
+      "bus": "vehicles",
+      "why": "burning fuel in the pipe",
+      "seconds": 0.12,
+      "gain": -14.0,
+      "params": {"size": 0.7244999999999999, "hard": 0.8, "bright": 0.6}
+    },
+    {
+      "name": "start-catch/bang-1",
+      "source": "boom",
+      "at": 0.88,
+      "bus": "vehicles",
+      "why": "burning fuel in the pipe",
+      "seconds": 0.35,
+      "gain": -15.0,
+      "chain": [{"fx": "highpass", "hz": 70}, {"fx": "saturate", "drive": 12}, {"fx": "eq", "hz": 900, "gain": 5, "q": 0.8}],
+      "params": {"size": 0.56925, "hard": 1.0, "bright": 0.7, "rough": 0.7}
+    },
+    {
+      "name": "start-catch/pipe-1",
+      "source": "strike",
+      "at": 0.88,
+      "bus": "vehicles",
+      "why": "the pipe rings",
+      "seconds": 0.25,
+      "gain": -23.0,
+      "params": {"material": "steel", "size": 1.656, "hard": 0.7, "ring": 0.12}
+    }
+  ]
+}

@@ -68,7 +68,7 @@ def check(name: str, params: dict, where: str) -> list[tuple[str, str, str]]:
 # numbers that a source itself follows from moment to moment. Every other number may be a curve too: _moving() takes care of those
 LIVE = {
     "rubble": ("rate",), "fracture": ("rate",), "drops": ("rate",), "birds": ("rate",), "sparkle": ("rate",), "throb": ("rate", "bright"), "orbiters": ("rate",), "arc": ("rate",),
-    "mains": ("pitch",), "engine": ("rpm", "load"), "motor": ("pitch",), "clockwork": ("rate",), "osc": ("pitch", "rough"), "bell": ("pitch", "ratio", "index"),
+    "mains": ("pitch",), "engine": ("rpm", "load"), "revs": ("rpm", "load"), "motor": ("pitch",), "clockwork": ("rate",), "osc": ("pitch", "rough"), "bell": ("pitch", "ratio", "index"),
 }
 
 

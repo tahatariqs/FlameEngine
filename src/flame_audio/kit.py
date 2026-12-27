@@ -1266,7 +1266,7 @@ class Sound:
 
     # --- feet, ground, machines ---
     @block("ground", "a door. kind: open (latch, hinge, stop), close, slam, locked (the handle rattles, it does not give), knock, kick (it flies open). creak 0 to 1 is how dry the hinge is")
-    def door(self, at, kind: str = "open", material: str = "wood", size: float = 3, creak: float = 0.6, seconds: float = 1.6, count: int = 3, gain=0, pan=0, name="door"):
+    def door(self, at, kind: str = "open", material: str = "wood", size: float = 3, creak: float = 0.6, seconds: float = 1.6, count: int = 3, stops: float | None = None, gain=0, pan=0, name="door"):
         kinds = ("open", "close", "slam", "locked", "knock", "kick")
         kind = mean("kind", kind, kinds)
         if kind not in kinds:
@@ -1283,12 +1283,15 @@ class Sound:
             add(f"latch{t:g}", "click", t, 0.2, g, "the latch", material="metal", size=2.2, hard=0.8)
             add(f"bolt{t:g}", "strike", t + 0.028, 0.16, g - 8, "the bolt in its plate", material="armor", size=0.5, hard=0.6, ring=0.25)
         if kind == "open":
+            swing = 0.22
+            if stops:  # it swings exactly as long as the door on screen does
+                swing, seconds = min(0.22, 0.2 * stops), max(0.08, stops - min(0.3, 0.2 * stops))
             latch(0)
             if creak:
-                add("hinge", "creak", 0.22, seconds * 0.75, -9 + 6 * creak, "the hinge sticks and slips", material=hinge, size=size * 0.5, squeak=min(1.0, 0.3 + 0.5 * creak), rough=creak)
-                add("hinge-2", "creak", 0.25 + seconds * 0.8, seconds * 0.2, -15 + 6 * creak, "it gives a little more", material=hinge, size=size * 0.6, squeak=0.4, rough=creak)
-            add("air", "whoosh", 0.2, seconds, -17, "a big flat thing pushing air", "movement", size=size * 1.5, speed=0.5, edge=0)
-            leaf(0.3 + seconds, size * 0.6, -14, 0.2)
+                add("hinge", "creak", swing, seconds * 0.75, -9 + 6 * creak, "the hinge sticks and slips", material=hinge, size=size * 0.5, squeak=min(1.0, 0.3 + 0.5 * creak), rough=creak)
+                add("hinge-2", "creak", swing + 0.03 + seconds * 0.8, seconds * 0.2, -15 + 6 * creak, "it gives a little more", material=hinge, size=size * 0.6, squeak=0.4, rough=creak)
+            add("air", "whoosh", swing - 0.02, seconds, -17, "a big flat thing pushing air", "movement", size=size * 1.5, speed=0.5, edge=0)
+            leaf(stops or 0.3 + seconds, size * 0.6, -14, 0.2)
         elif kind == "close":
             if creak:
                 add("hinge", "creak", -seconds * 0.6, seconds * 0.55, -17 + 9 * creak, "the hinge", material=hinge, size=size * 0.5, squeak=0.4, rough=creak)
@@ -1298,7 +1301,7 @@ class Sound:
             add("air", "whoosh", -0.24, 0.3, -9, "it swings", "movement", size=size * 1.4, speed=2.2, peak=0.85, edge=0.1)
             leaf(0, size * 1.3, 0, 0.6)
             add("boom", "boom", 0, 0.7, -9, "the whole room jumps", size=size * 0.6, hard=0.4, bright=0.15)
-            add("rattle", "rubble", 0.05, 0.5, -17, "everything on it shakes", material="metal" if hinge == "metal" else "wood", size=0.4, rate=[[0, 40], [0.5, 4]], hard=0.4)
+            add("rattle", "rubble", 0.05, 0.5, -17, "everything on it shakes", material="metal" if hinge == "metal" else "wood", size=0.4, rate=[[0, 40], [0.5, 4]], hard=0.4, fade=(0, 0.3))
             if kind == "kick":
                 add("splinters", "fracture", 0, 0.45, -7, "the lock tears out", material="wood", size=size * 0.6, rough=0.8)
                 leaf(0.33, size, -7)
@@ -1350,8 +1353,8 @@ class Sound:
         add("deep", "rumble", 0, seconds, -6, "felt before it is heard", size=size, fade=(min(0.8, seconds * 0.3), min(1.0, seconds * 0.35)), loop=seconds > 8)
         return self
 
-    @block("machines", "an engine. rpm and load can be curves: [[0, 900], [2, 6500], [2.1, 4200]] is a pull and a gear change")
-    def engine(self, start, seconds: float = 4.0, rpm=2400, load=0.5, cylinders: int = 4, size: float = 1.0, rough: float = 0.6, turbo: float = 0, top: float | None = None, gain=0, pan=0, name="engine"):
+    @block("machines", "an engine. rpm and load can be curves: [[0, 900], [2, 6500], [2.1, 4200]] is a pull and a gear change. lead=True is a real supercar engine at exactly those speeds: cylinders=8 screams, 10 or 12 howls")
+    def engine(self, start, seconds: float = 4.0, rpm=2400, load=0.5, cylinders: int = 4, size: float = 1.0, rough: float = 0.6, turbo: float = 0, top: float | None = None, gain=0, pan=0, name="engine", lead: bool = False):
         add, w, _ = self._set(name, start, gain, pan, "vehicles")
         top = float(top or max(8000, max(p[1] for p in rpm) if isinstance(rpm, list) else rpm))
 
@@ -1364,12 +1367,38 @@ class Sound:
                    {"fx": "eq", "hz": 2300, "gain": 7, "q": 1.4}, {"fx": "lowpass", "hz": _join(lambda x: 2000 + 4500 * x, load), "order": 2}])
         add("growl", "osc", 0, seconds, _join(lambda r, x: -18 + 3 * x + quiet(r), rpm, load), "the uneven half beat that makes it angry", shape="saw", pitch=_join(lambda r: max(10, r / 240 * cylinders), rpm), count=2, rough=0.01, fade=(0.03, 0.1),
             chain=[{"fx": "distort", "drive": 14, "blend": 0.7, "tone": 3000}, {"fx": "highpass", "hz": 90}, {"fx": "lowpass", "hz": _join(lambda x: 1200 + 700 * x, load)}])
+        if lead and self._shelf:  # the real one in front. What is made only keeps it deep: its clean note beside a real engine is a siren
+            made = self.d["layers"][self._first:]
+            self.d["layers"][self._first:] = [l for l in made if not l["name"].endswith("/note")]
+            for l in made:
+                less = 17 if l["name"].endswith("/growl") else 10
+                l["gain"] = [[p[0], round(p[1] - less, 2), *p[2:]] for p in l["gain"]] if isinstance(l["gain"], list) else round(l["gain"] - less, 2)
+            add("lead", "revs", 0, seconds, _join(lambda r, x: 1 - 9 * (1 - x) ** 1.5 - 7 * max(0, 1 - r / (0.5 * top)), rpm, load), "a real engine, driven", of="v10" if cylinders in (5, 10, 12) else "v8", rpm=rpm, load=load, fade=(0.03, 0.1),
+                chain=[{"fx": "saturate", "drive": 5, "blend": 0.5}, {"fx": "eq", "hz": 3000, "gain": 4, "kind": "highshelf"}, {"fx": "lowpass", "hz": _join(lambda x: 4500 + 11500 * x, load)}])
         if turbo:
             add("turbo", "osc", 0, seconds, _join(lambda r, x: -52 + 30 * x * turbo + 0.5 * quiet(r), rpm, load), "the turbo whistles under load", pitch=_join(lambda r: 2600 + 4600 * r / top, rpm), shape="sine", count=2, rough=0.004)
         return self
 
-    @block("machines", "a whole car driving, gear changes and all, from its speed: 0 stands, 1 is flat out. speed=[[0, 0], [5, 1], [6, 0.6]] pulls away, then brakes")
-    def drive(self, start, seconds: float = 6.0, speed=None, gears: int = 5, idle: float = 950, redline: float = 7600, cylinders: int = 4, size: float = 1.0, turbo: float = 0.8, gain=0, pan=0, name="car"):
+    @block("machines", "a standing car showing off: it idles, and at each of `blips` the foot goes down and up again. top 0 to 1 is how far up it goes. With lead=True a real supercar")
+    def rev(self, start, seconds: float = 4.0, blips=(0.5, 1.8), top: float = 0.85, idle: float = 1050, redline: float = 8500, cylinders: int = 8, size: float = 1.0, turbo: float = 0, gain=0, pan=0, name="rev", lead: bool = False):
+        rpm, load = [[0, idle]], [[0, 0.1]]
+        blips = sorted(float(b) for b in blips)
+        for i, t in enumerate(blips):
+            high = idle + (redline - idle) * min(1.0, top * (0.92 + 0.08 * (i % 2)))  # no two alike
+            k = min(1.0, max(0.45, blips[i + 1] - t)) if i + 1 < len(blips) else 1.0  # two close together are both short, or they melt into one
+            now = round(float(np.interp(t, [p[0] for p in rpm], [p[1] for p in rpm])))
+            rpm, load = [p for p in rpm if p[0] < t] or rpm[:1], [p for p in load if p[0] < t] or load[:1]
+            rpm.append([round(t, 3), now])
+            rpm += [[round(t + 0.32 * k, 3), round(high * 0.93), "in"], [round(t + 0.42 * k, 3), round(high)]]
+            load += [[round(t, 3), 0.1], [round(t + 0.04, 3), 1], [round(t + 0.4 * k, 3), 1], [round(t + 0.46 * k, 3), 0]]
+            for later, much in ((0.66, 0.6), (0.95, 0.33), (1.35, 0.1), (1.8, 0.0)):  # it falls quickly from the top, slowly near the bottom
+                rpm.append([round(t + later * k, 3), round(idle + (high - idle) * much)])
+            load.append([round(t + 1.8 * k, 3), 0.1])
+        rpm, load = [p for p in rpm if p[0] < seconds] + [[seconds, round(float(np.interp(seconds, [p[0] for p in rpm], [p[1] for p in rpm])))]], [p for p in load if p[0] < seconds] + [[seconds, 0.1]]
+        return self.engine(start, seconds, rpm=rpm, load=load, cylinders=cylinders, size=size, turbo=turbo, top=redline, gain=gain, pan=pan, name=name, lead=lead)
+
+    @block("machines", "a whole car driving, gear changes and all, from its speed: 0 stands, 1 is flat out. speed=[[0, 0], [5, 1], [6, 0.6]] pulls away, then brakes. lead=True is a real supercar: cylinders=8 or 10, turbo=0, redline=8300")
+    def drive(self, start, seconds: float = 6.0, speed=None, gears: int = 5, idle: float = 950, redline: float = 7600, cylinders: int = 4, size: float = 1.0, turbo: float = 0.8, gain=0, pan=0, name="car", lead: bool = False):
         speed = speed or [[0, 0], [seconds * 0.8, 0.95], [seconds, 1]]
         ts, vs = [p[0] for p in speed], [min(1.0, max(0.0, float(p[1]))) for p in speed]
         first = [(g / gears) ** 1.25 for g in range(gears + 1)]
@@ -1384,30 +1413,58 @@ class Sound:
                 gear -= 1
             low = 0 if gear == 0 else 0.42
             r = idle + (redline - idle) * min(1.0, max(0.0, low + (1 - low) * (u - first[gear]) / (first[gear + 1] - first[gear])))
+            if lead:  # as the gears really lie: a long climb in first, and every change up falls less than the one before
+                away = idle + (2600 if push > 0.0005 else 0) * min(1.0, u / 0.03)  # the clutch slips until the wheels have caught up
+                r = min(redline, max(away, redline * u / first[gear + 1]))
             x = 1.0 if push > 0.0005 else 0.12 if u < 0.01 or push < -0.0005 else 0.45
             if gear != was and rpm:  # the throttle closes while the next gear goes in
                 shifts.append((t, gear > was))
-                rpm += [[round(t, 3), rpm[-1][1]], [round(t + 0.12, 3), round(r)]]
-                load += [[round(t, 3), 0.0], [round(t + 0.1, 3), 0.0]]
-                t += 0.16
+                gap = 0.07 if lead else 0.12  # a supercar's gearbox has the next gear waiting
+                rpm += [[round(t, 3), rpm[-1][1]], [round(t + gap, 3), round(r)]]
+                load += [[round(t, 3), 0.0], [round(t + gap - 0.02, 3), 0.0]]
+                t += gap + 0.04
                 continue
             rpm.append([round(t, 3), round(r)])
             load.append([round(t, 3), x])
             t = round(t + 0.1, 3)
         base = self.when(start)
-        self.engine(start, seconds, rpm=_thin(rpm), load=_thin(load), cylinders=cylinders, size=size, turbo=turbo, top=redline, gain=gain, pan=pan, name=f"{name}-engine")
+        self.engine(start, seconds, rpm=_thin(rpm), load=_thin(load), cylinders=cylinders, size=size, turbo=turbo, top=redline, gain=gain, pan=pan, name=f"{name}-engine", lead=lead)
         for t, up in shifts:
-            self.gear_change(base + t, gain=gain - (4 if up else 8), pan=pan, turbo=turbo if up else 0, name=f"{name}-gear")
+            self.gear_change(base + t, gain=gain - (4 if up else 8), pan=pan, turbo=turbo if up else 0, name=f"{name}-gear", lead=lead and up)
         if max(vs) > 0.4:
             self.layer(self._name(f"{name}-air") + "/rush", "wind", base, seconds, [[a, round(gain - 40 + 30 * v ** 0.7, 1)] for a, v in zip(ts, vs)], pan, "air over the body", bus="vehicles", speed=5.0, gust=0.06, howl=0.0, bright=0.7)
         return self
 
-    @block("machines", "a gear change: the lever, the gears, and with a turbo its breath let go")
-    def gear_change(self, at, turbo: float = 0.8, size: float = 1.0, gain=0, pan=0, name="gear"):
+    @block("machines", "a car's door. kind: open (handle, latch, the seal lets go) or close (a swing of air, the thud, the latch). `at` is when the latch goes. size 0.7 a light old car, 1 a sports car, 1.8 a heavy limousine")
+    def car_door(self, at, kind: str = "close", size: float = 1.0, gain=0, pan=0, name="car-door"):
+        kind = mean("kind", kind, ("open", "close"))
+        if kind not in ("open", "close"):
+            self._stop(f"A car's door has no kind '{kind}'.", "Choices: open, close. For a door in a house: s.door")
+        add, w, _ = self._set(name, at, gain, pan, "vehicles")
+        panel = [{"fx": "lowpass", "hz": 2600}, {"fx": "dense", "amount": 0.3}]
+        if kind == "open":
+            add("handle", "click", -0.09, 0.12, -17, "the handle", material="metal", size=1.6, hard=0.6)
+            add("latch", "strike", 0, 0.18, -10, "the latch springs open", material="armor", size=0.9 * size, hard=0.7, ring=0.1)
+            add("panel", "drop", 0.004, 0.35, -9, "the door jumps out of its seal", material="armor", floor="wood", size=1.1 * size, hard=0.2, chain=panel)
+            add("seal", "hiss", 0.01, 0.16, [[0, -22], [0.16, -36]], "rubber letting go", slope=-3)
+            self._real(add, "doorpull", -0.02, 1.0, 1, "a real one", "lead", size=size)
+        else:
+            add("air", "whoosh", -0.3, 0.34, -20, "it swings in", "movement", size=1.6 * size, speed=1.2, peak=0.85, edge=0.05)
+            add("panel", "drop", 0, 0.45, -5, "the door in its seal: heavy, dull, over at once", material="armor", floor="wood", size=1.5 * size, hard=0.3, chain=panel)
+            add("weight", "sub", 0, 0.22, -9, "what makes it an expensive one", size=1.1 * size, pitch=74 / size ** 0.3, turn=0.8, fade=(0, 0.12))
+            add("latch", "strike", 0.014, 0.14, -14, "the latch bites", material="armor", size=0.7 * size, hard=0.8, ring=0.08)
+            self._real(add, "doorshut", 0, 1.0, 1, "a real one", "lead", size=size)
+        return self
+
+    @block("machines", "a gear change: the lever, the gears, and with a turbo its breath let go. lead=True is a fast gearbox under full power, recorded: a crack from the exhaust")
+    def gear_change(self, at, turbo: float = 0.8, size: float = 1.0, gain=0, pan=0, name="gear", lead: bool = False):
         add, w, _ = self._set(name, at, gain, pan, "vehicles")
         add("lever", "strike", 0, 0.1, -15, "the lever", material="steel", size=1.1 * size, hard=0.6, ring=0.05)
         add("teeth", "strike", 0.035, 0.2, -11, "the gears meet", material="armor", size=2.4 * size, hard=0.5, ring=0.08)
         add("thump", "punch", 0.03, 0.2, -10, "the push in the back", power=0.8, size=1.6 * size)
+        if lead:
+            self._lead(add, "shift", 0, 0.3, 0, "a real one, under full power", under=8, size=1)
+            add("crack", "boom", 0.01, 0.2, -11, "fuel that burns in the exhaust", size=0.5 * size, hard=1.0, bright=0.7, rough=0.7, chain=[{"fx": "highpass", "hz": 90}, {"fx": "saturate", "drive": 10}])
         if turbo:
             n = 0.25 + 0.3 * turbo
             add("breath", "hiss", 0.05, n, [[0, -8], [0.12, -9], [n, -26]], "the turbo lets its pressure go: psshh-tu-tu-tu", slope=-1, fade=(0.008, 0.08),
@@ -1486,13 +1543,19 @@ class Sound:
         add("rattle", "rubble", 0, seconds, -14, "everything loose", "destruction", material="steel", size=1.0 * size, rate=16, hard=0.6, fade=fade)
         return self
 
-    @block("machines", "an engine started: key, starter motor, it coughs, catches and settles")
-    def start_engine(self, at, idle: float = 950, cylinders: int = 4, size: float = 1.0, turbo: float = 0.6, seconds: float = 3.0, gain=0, pan=0, name="start"):
+    @block("machines", "an engine started: key, starter motor, it coughs, catches and settles. lead=True is a real supercar: cylinders=8 or 10, turbo=0")
+    def start_engine(self, at, idle: float = 950, cylinders: int = 4, size: float = 1.0, turbo: float = 0.6, seconds: float = 3.0, gain=0, pan=0, name="start", lead: bool = False):
         add, w, base = self._set(name, at, gain, pan, "vehicles")
         add("key", "strike", 0, 0.08, -16, "the key", material="steel", size=0.4, hard=0.8, ring=0.06)
         labour = [[0, 7], [0.72, 12]]  # it slows at every compression; a clean whine here would be a tune
         add("starter", "hiss", 0.08, 0.72, -10, "the starter motor labours", slope=0, fade=(0.02, 0.05), chain=[{"fx": "bandpass", "hz": [[0, 1400], [0.72, 2300]], "q": 2}, {"fx": "tremolo", "rate": labour, "depth": 0.85, "shape": "sine"}, {"fx": "saturate", "drive": 10}])
         add("turnover", "engine", 0.1, 0.72, -4, "it turns over", rpm=[[0, 300], [0.72, 430]], load=0.9, count=cylinders, size=1.2 * size, rough=1.0)
+        if lead and self._shelf:
+            self._lead(add, "starter", 0.1, 0.72, 0, "a real starter turning a big engine over", under=9)
+            n = max(1.6, seconds - 0.76)  # it catches with a bark, stays high for a moment while it is cold, and settles
+            self.engine(w + 0.76, n, rpm=[[0, 700], [0.14, 2900], [0.24, 3300], [0.7, 2100], [1.3, idle * 1.25], [n, idle]], load=[[0, 1], [0.2, 1], [0.3, 0.1], [n, 0.12]], cylinders=cylinders, size=size, rough=0.8, turbo=turbo, top=8500, gain=gain + 1 if isinstance(gain, (int, float)) else gain, pan=pan, name=f"{name}-engine", lead=True)
+            self.backfire(w + 0.78, 1, 0.9, gain=gain - 9 if isinstance(gain, (int, float)) else gain, pan=pan, name=f"{name}-catch")
+            return self
         n = max(1.4, seconds - 0.8)
         self.engine(w + 0.8, n, rpm=[[0, 500], [0.16, 4300], [0.3, 4600], [0.95, idle + 350], [1.15, idle], [n, idle]], load=[[0, 1], [0.24, 1], [0.32, 0.05], [0.95, 0.1], [n, 0.14]], cylinders=cylinders, size=size, rough=0.8, turbo=turbo, gain=gain, pan=pan, name=f"{name}-engine")
         self.backfire(w + 0.82, 1, 0.8, gain=gain - 11, pan=pan, name=f"{name}-catch")

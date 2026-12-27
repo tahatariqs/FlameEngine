@@ -116,3 +116,18 @@ The dragon is an original voice. Flame's own recordings are listed one by one an
 | Is it hard enough? | `make` says how far the hit jumps out, how much of it a phone keeps and how long it stands |
 | Several sounds at once are told twice; `check` takes only one | Once, at the end; `check a b c` |
 | `s.level` cannot reach "the weight of every boulder" | `s.level("boulders*/weight", -3)` |
+
+## Round 8: somebody's own game, and cars (27 December 2026)
+
+A fresh Opus agent got the installed product and a small low-poly robbery game with its own scripts and city ambience, and was asked for the sounds that were missing. It read the style, left the ambience alone and timed its sounds to the markers in the game's code. Nobody has listened to the result yet. What it stumbled over, and what became of it:
+
+| What happened | Now |
+|---|---|
+| "the robber smashes the glass case" started as a stone wall | Words that say how ("smash") count only when no other word says what. `test_a_starter_hears_what_and_for_which_game` |
+| No starter for doors, none for cars | Doors, car doors, engine start, revving, driving |
+| Every starter is made for big anime fights | `--style realistic` or `cartoon`, also understood from the person's words |
+| An opening door comes to rest 0.3 s later than the script says | `door(..., stops=0.5)` |
+| The cartoon settings of the guide dulled the punch | The agent's own, better ones are in the guide and the starter |
+| `try` cannot leave the recordings out; a sound taken for a pig got no warning; run beside the project, Flame did not say where it is | `--no-recordings`; farm animals are on the list; it names the folder |
+
+**The owner:** car sounds, "Ferrari type or a Lamborghini type". Flame's made engine beside a real one is read as a synthesizer and its exhaust note as a siren, so `lead=True` plays recorded engines at the speed the script asks for. The listening machine on the made V8 layers alone: Siren 1.00 for the note, Music .83 for the growl. On the whole V10 drive: Vehicle .99, Car .95, Race car .80. The owner has the video; no answer yet.

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -87,6 +88,18 @@ def setup(a):
     return r
 
 
+def _agents(at: Path, have: dict) -> list[str]:
+    """AGENTS.md, which coding agents other than Claude look for. One that is already there belongs to the person and stays as it is."""
+    f = at / "AGENTS.md"
+    if f.exists() or not have:
+        return []
+    does = {n: re.search(r"^description: (.+?)\.(?: |$)", (src / "SKILL.md").read_text("utf-8"), re.M) for n, src in have.items()}
+    core.write_text(f, "\n".join(["# This folder is made with Flame", "", "Flame is a command-line tool, `flame`, for Roblox games. You have probably never seen it. Before you make anything here, read its guide: `flame guide`, or the files below.", "",
+                                  *(f"- `.claude/skills/{n}/SKILL.md`: {m[1] if m else n}." for n, m in does.items()), "",
+                                  "The game around this folder is the person's own. Look at it first. Use its characters, places, materials and style, make only what is missing, and match how the rest looks and sounds.", ""]))
+    return [rel(f)]
+
+
 @command("init", "make a Flame project folder (use --project for the location)")
 def init(a):
     at = Path(a.project or ".")
@@ -96,6 +109,7 @@ def init(a):
         return Result("init", data={"dryRun": True}, text=[f"Would create {at}/flame.json" + (" with effects/, presets/ and art/." if fx else " with sounds/.")])
     new = core.make_root(at, [*(("effects", "presets", "art") if fx else ()), *(("sounds",) if "flame-audio" in have else ())])
     outs, put = [rel(at)], []
+    outs += _agents(at, have)
     for name, src in have.items():  # the guides travel with the project, so any agent that opens it knows how to work
         to = at / ".claude" / "skills" / name
         if not to.exists():

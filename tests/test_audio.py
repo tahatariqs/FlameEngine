@@ -465,6 +465,80 @@ def test_a_car_changes_gear_and_a_crash_breaks(tmp_path):
     assert ear.score(x[:samples(5)], RATE, "Vehicle", "Car", "Race car, auto racing") > 0.4
 
 
+def _line(x):
+    """The strongest line between 150 and 900 Hz."""
+    f, y = np.fft.rfftfreq(len(x), 1 / RATE), np.abs(np.fft.rfft(x * np.hanning(len(x))))
+    y = np.where((f > 150) & (f < 900), y, 0)
+    return f[int(y.argmax())]
+
+
+@pytest.mark.parametrize("of", ["v8", "v10"])
+def test_a_real_engine_turns_as_fast_as_it_is_told(of):
+    from flame_audio.sources import make
+    x = make("revs", 3, 1, {"of": of, "rpm": [[0, 4500], [1.4, 4500], [1.5, 6300], [3, 6300]], "load": 1})
+    slow, fast = _line(x[samples(0.2):samples(1.2)]) / (4500 / 120), _line(x[samples(1.8):samples(2.8)]) / (6300 / 120)
+    assert abs(slow - round(slow)) < 0.12 and abs(fast - round(fast)) < 0.12  # whole strokes in every turn of the engine, at both speeds
+    x = make("revs", 3, 1, {"of": of, "rpm": 6000, "load": 1})
+    assert ear.score(np.stack([x, x], 1) * 2, RATE, "Vehicle", "Car", "Race car, auto racing") > 0.4
+
+
+def test_nobody_talks_in_the_recorded_engines():
+    from flame_audio.recordings import SHELF, shelf
+    speech = ear.names().index("Speech")
+    for of in ("engine-v8", "engine-v10"):
+        x = files.read(SHELF / f"{of}.flac", mono=True)[0]
+        for t in shelf()[of]["takes"]:
+            y = np.zeros((max(t["n"], RATE), 2))
+            y[:t["n"]] = x[t["at"]:t["at"] + t["n"], None]
+            assert ear.scores((y * 0.6 / np.abs(y).max()).astype(np.float32), RATE)[1].max(0)[speech] < 0.25, (of, t["at"])
+
+
+def test_a_supercar_climbs_through_its_gears():
+    s = Sound("super", 8, space="none")
+    s.drive(0, 8, speed=[[0, 0], [8, 1]], cylinders=10, idle=1000, redline=8300, turbo=0, lead=True)
+    lead = next(l for l in s.d["layers"] if l["source"] == "revs")
+    rpm = [r for _, r, *_ in lead["params"]["rpm"]]
+    falls = [b / a for a, b in zip(rpm, rpm[1:]) if b < a * 0.85]
+    assert lead["params"]["of"] == "v10" and len(falls) == 4 and falls == sorted(falls)  # every change up falls less than the one before
+    assert rpm[0] < 1500 and max(rpm) <= 8300
+    assert not any(l["name"].endswith("/note") for l in s.d["layers"])  # a clean note beside a real engine is a siren
+
+
+def test_two_stabs_at_the_throttle_are_two():
+    s = Sound("rev", 5, space="none")
+    s.rev(0, 5, blips=(0.4, 1.0), lead=True)
+    rpm = next(l for l in s.d["layers"] if l["source"] == "revs")["params"]["rpm"]
+    t, r = [p[0] for p in rpm], [p[1] for p in rpm]
+    assert t == sorted(t) and np.interp(1.0, t, r) < 0.6 * max(r) and r[-1] == r[0]
+
+
+def test_a_car_door_and_a_door_that_stops_on_time():
+    s = Sound("doors", 5, space="none")
+    s.car_door(0.5, kind="open").car_door(2, kind="close")
+    assert {l["params"]["of"] for l in s.d["layers"] if l["source"] == "real"} == {"doorpull", "doorshut"}
+    with pytest.raises(FlameError, match="car's door"):
+        s.car_door(3, kind="kick")
+    d = Sound("door", 3, space="none")
+    d.door(1.0, kind="open", stops=0.5)
+    ends = [l["at"] for l in d.d["layers"] if "/leaf" in l["name"]]
+    assert ends == [1.5] and all(l["at"] + l["seconds"] < 2.6 for l in d.d["layers"])
+
+
+def test_a_starter_hears_what_and_for_which_game(tmp_path):
+    from flame_audio.work import Studio
+    (tmp_path / "flame.json").write_text("{}")
+    s = Studio(tmp_path)
+
+    def text(sid, ask, style=None):
+        return s.starter(sid, None, None, None, None, ask, style).read_text()
+    assert "s.shatter(" in text("smash-case", "the robber smashes the glass case") and "s.wall(" in text("smash-wall", "smash through a wall")
+    assert 's.car_door(hit, kind="close")' in text("getting-in", "the car door closes") and "s.door(" in text("vault", "the vault door opens")
+    assert "s.start_engine(" in text("ignition", None) and "s.rev(" in text("revs", None) and "s.drive(" in text("cool", "some cool supercar sounds")
+    assert "climax" not in (s.home("cool") / "sound.py").read_text()  # nothing there is called hit
+    low, real = text("punch-a", "a punch for my low-poly game"), text("punch-b", None, "realistic")
+    assert "recordings=False" in low and "s.feel(" in low and "s.hush" not in low + real and "lead=True" in real
+
+
 def test_a_whole_block_can_swell_and_cross_the_stage():
     s = Sound("x", 6)
     hit = s.event("hit", 1.0)

@@ -1,9 +1,9 @@
 # Real recordings on Flame Audio's shelf
 
-200 clips by 142 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
+210 clips by 147 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
 https://creativecommons.org/publicdomain/zero/1.0/): use it for anything, no credit needed. They are named here because they earned it.
 
-The families smash, scree, boom, fist, swing, steel and arc were found with the list of Freesound sounds that LAION collected
+The families smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut, starter and shift and both engines were found with the list of Freesound sounds that LAION collected
 (benjamin-paine/freesound-laion-640k on Hugging Face), which names the licence of each. The others were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
 collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single events out of them, removed rumble and hiss, and set their colour and level.
 
@@ -56,6 +56,13 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | cloth | Tearing_cloth.WAV | 13FPanska_Cerny_Jan | https://freesound.org/s/378915/ |
 | cloth | Fabric Flap.wav | akennedybrewer | https://freesound.org/s/389170/ |
 | cloth | ClothingEquip.mp3 | SoundEffEcks | https://freesound.org/s/396429/ |
+| doorpull, doorshut | Cardoor, open-close 2 | Ryding | https://freesound.org/s/125959/ |
+| doorpull, doorshut | Classic Car Ford Mustang Driver Door | mincedbeats | https://freesound.org/s/630549/ |
+| doorpull, doorshut | Classic Car Porsche 911 Car Door Open And Close | mincedbeats | https://freesound.org/s/630562/ |
+| doorshut | Ferarri 360 door | victormalloy | https://freesound.org/s/113189/ |
+| doorshut | Autotür/ Car door | Musik-Fan | https://freesound.org/s/631839/ |
+| engine-v10, shift | Acceleration of a Sports Car Engine like Ferrari or Lamborghini or Porsche | florianreichelt | https://freesound.org/s/457560/ |
+| engine-v8 | Ferrari 360 Spider - engine sound | PritzProductions | https://freesound.org/s/241083/ |
 | fist | Punch #1 | lewisisminted | https://freesound.org/s/162370/ |
 | fist | Face Punch (2) | johnfolker | https://freesound.org/s/269022/ |
 | fist | Face Punch (4) | johnfolker | https://freesound.org/s/269027/ |
@@ -158,6 +165,9 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | splinter | splitting an old tree trunk, close up, one single crack, H6.wav | Bini_trns | https://freesound.org/s/354104/ |
 | splinter | cracling of stick.wav | 13GPanska_Langerova_Lucie | https://freesound.org/s/378287/ |
 | splinter | destruction of tree branch.wav | 13GPanska_Langerova_Lucie | https://freesound.org/s/378292/ |
+| starter | Ignition Aston 2 | victormalloy | https://freesound.org/s/113192/ |
+| starter | Ignition Aston | victormalloy | https://freesound.org/s/113193/ |
+| starter | Ignition Porsche growl | victormalloy | https://freesound.org/s/113200/ |
 | steel | Sword Unsheath | lucabia | https://freesound.org/s/276872/ |
 | steel | Sword Sounds 01 | Tabook | https://freesound.org/s/431222/ |
 | steel | Sword Fast Unsheath | ethanchase7744 | https://freesound.org/s/468695/ |

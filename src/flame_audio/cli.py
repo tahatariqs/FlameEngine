@@ -43,12 +43,12 @@ def watch(a):
     return r
 
 
-@command("audio start", "write a starter script for a sound, with a clip's moments already in it", ID, arg("--clip"), arg("--effect"), arg("--seconds", type=float), arg("--title"), arg("--ask", help="what the person asked for, in their own words; a critic is told"))
+@command("audio start", "write a starter script for a sound, with a clip's moments already in it", ID, arg("--clip"), arg("--effect"), arg("--seconds", type=float), arg("--title"), arg("--ask", help="what the person asked for, in their own words; a critic is told"), arg("--style", choices=["anime", "realistic", "cartoon"], help="how their game looks: anime is big (the usual), realistic close and dry, cartoon short and round (low poly, studs)"))
 def start(a):
     s = studio(a)
     if a.dry_run:
         return Result("audio start", data={"dryRun": True}, text=[f"Would write {rel(s.home(a.id) / 'sound.py')}." if not (s.home(a.id) / "sound.py").exists() else f"{rel(s.home(a.id) / 'sound.py')} is already there; nothing would change."])
-    f = s.starter(a.id, a.seconds, a.clip, a.effect, a.title, a.ask)
+    f = s.starter(a.id, a.seconds, a.clip, a.effect, a.title, a.ask, a.style)
     return Result("audio start", outputs=[rel(f)], text=[f"Wrote {rel(f)}.", "Turn it into your sound: flame audio blocks lists what there is."], next_action=f"flame audio make {a.id}")
 
 
@@ -363,7 +363,7 @@ def _closely(a, p: Path) -> Result:
     return r
 
 
-@command("audio try", "play a few candidates by themselves, one next to the other: what each is taken for, how long it lasts, where its sound sits. Nothing in your project changes", arg("line", nargs="+", help="as in a script: \"impact(size=7, material='ice')\" \"say('hiyah', who='crowd')\". The moment can be left out. A generator works too: \"strike(material='steel', size=0.3)\". ';' puts several into one candidate"), arg("--like", help="try them in the space of this sound"), arg("--space", help="or in this one: hall, cave, outdoor, none ..."))
+@command("audio try", "play a few candidates by themselves, one next to the other: what each is taken for, how long it lasts, where its sound sits. Nothing in your project changes", arg("line", nargs="+", help="as in a script: \"impact(size=7, material='ice')\" \"say('hiyah', who='crowd')\". The moment can be left out. A generator works too: \"strike(material='steel', size=0.3)\". ';' puts several into one candidate"), arg("--like", help="try them in the space of this sound"), arg("--space", help="or in this one: hall, cave, outdoor, none ..."), arg("--no-recordings", action="store_true", help="everything made, nothing recorded, as with Sound(..., recordings=False)"))
 def try_cmd(a):
     from . import audition
     s, space, size = studio(a), a.space or "outdoor", 1.0
@@ -371,7 +371,7 @@ def try_cmd(a):
         d = s.run(a.like).get("space") or {}
         space, size = a.space or d.get("kind", "outdoor"), d.get("size", 1.0)
     out = s.root / "build" / "audio" / "try"
-    got = audition.go(s.root, s.cache, a.line, out, space, size, _progress)
+    got = audition.go(s.root, s.cache, a.line, out, space, size, _progress, not a.no_recordings)
     r = Result("audio try", data={"space": space, "tried": got}, outputs=[rel(out / "try.jpg")])
     for g in got:
         if "skipped" in g:

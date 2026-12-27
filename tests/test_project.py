@@ -1,4 +1,5 @@
 """Projects, schemas, paths, diagnostics and the command line."""
+import re
 import json
 import os
 import subprocess
@@ -214,3 +215,26 @@ def test_a_lock_that_protects_nothing_is_refused(demo):
     demo("new", "hit", "--template", "impact")
     assert demo("lock", "hit", "layers.sprks", ok=False)["diagnostics"][0]["code"] == "unknown-path"
     demo("lock", "hit", "layers.sparks", "layers.*.color", "markers.hit")
+
+
+def test_outside_the_project_it_says_where_the_project_is(tmp_path):
+    from flame.core import FlameError, find_root
+    (tmp_path / "vfx").mkdir()
+    (tmp_path / "vfx" / "flame.json").write_text("{}")
+    with pytest.raises(FlameError) as e:
+        find_root(tmp_path)
+    assert "--project vfx" in str(e.value.diagnostics)
+
+
+def test_init_tells_every_agent_where_the_guide_is(tmp_path, capsys):
+    """Not every agent looks into .claude. AGENTS.md points them to the guide, and one the person wrote is never touched."""
+    from flame.cli import main
+    main(["init", "--project", str(tmp_path / "new")])
+    text = (tmp_path / "new" / "AGENTS.md").read_text()
+    for f in re.findall(r"`(\.claude/[^`]+)`", text):
+        assert (tmp_path / "new" / f).is_file()
+    assert "flame guide" in text and "flame-audio/SKILL.md" in text and "person's own" in text
+    (tmp_path / "old").mkdir()
+    (tmp_path / "old" / "AGENTS.md").write_text("mine")
+    main(["init", "--project", str(tmp_path / "old")])
+    assert (tmp_path / "old" / "AGENTS.md").read_text() == "mine"
