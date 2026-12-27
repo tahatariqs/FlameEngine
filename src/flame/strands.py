@@ -272,6 +272,7 @@ class Strands:
         self.move(head, t0, [(round(k[0] - path[0][0], 4), k[1], "linear") for k in q])
         speed, w = far / T, width * (0.75 + 0.25 * power)
         n = max(8, min(24, round(burns / max(T, burns) * far / (w * 0.8)) + 6, round(burns * 40)))
+        T = max(0.05, min(T, self.seconds - 0.08 - t0))  # a blade that still burns when the film ends: its fire ends with it
         late = self.seconds - 0.02 - t0 - T
         life = lambda k: round(max(0.06, min(burns * k, late)), 3)
         # its head comes in as a point, however fast it goes: the newest stretch, a good width long, is the thinnest
