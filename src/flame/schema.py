@@ -38,9 +38,9 @@ def key(value):
              "in": {"anyOf": [num(), arr(num(), 1, 3)]}, "out": {"anyOf": [num(), arr(num(), 1, 3)]}}, ["t", "v"])]}
 
 
-def track(value):
+def track(value, most=64):
     """A constant, or keys [[time, value, ease], ...]. Times are seconds from layer start, or marker offsets."""
-    return {"anyOf": [value, {"type": "array", "items": key(value), "minItems": 1, "maxItems": 64}]}
+    return {"anyOf": [value, {"type": "array", "items": key(value), "minItems": 1, "maxItems": most}]}
 
 
 def life_keys(value):
@@ -55,7 +55,7 @@ RANGE = lambda lo, hi: {"anyOf": [num(lo, hi), arr(num(lo, hi), 2)]}
 COMMON = {
     "id": ID, "kind": {"type": "string"}, "label": TEXT, "note": TEXT, "enabled": BOOL,
     "binding": ID, "space": {"enum": ["world", "local"]}, "offset": VEC3, "rotation": VEC3,
-    "startMarker": ID, "offsetSeconds": num(-60, 600), "durationSeconds": num(0.001, 600),
+    "startMarker": ID, "cutMarker": ID, "offsetSeconds": num(-60, 600), "durationSeconds": num(0.001, 600),
     "endMarker": ID, "endOffsetSeconds": num(-60, 600),
     "priority": integer(-100, 100), "importance": integer(0, 10), "flash": BOOL,
     "modes": {"type": "array", "items": {"enum": ["cinematic", "gameplay"]}, "minItems": 1, "maxItems": 2},
@@ -76,22 +76,24 @@ EMISSION = {
 BALLISTIC = {
     "speed": RANGE(0, 500), "spreadDegrees": num(0, 180), "gravity": num(-500, 500), "drag": num(0, 50),
     "spin": RANGE(0, 3000), "staggerSeconds": num(0, 5), "lifetimeSeconds": RANGE(0.05, 30), "floor": num(-500, 500),
-    "outward": num(0, 1), "fadeFraction": N01, "hole": arr(num(-500, 500), 4),
+    "outward": num(0, 1), "fadeFraction": N01, "hole": arr(num(-1000, 1000), 4, 5), "ending": {"enum": ["shrink", "melt", "sink"]}, "hang": BOOL,
 }
 SURFACE = {"material": {"enum": ["Neon", "SmoothPlastic", "Basalt", "Slate", "Rock", "Glass", "Ice", "Metal", "ForceField",
-                                 "CrackedLava", "Granite", "DiamondPlate"]}}
+                                 "CrackedLava", "Granite", "DiamondPlate", "Wood", "WoodPlanks", "Concrete", "Plaster", "Fabric", "Leather", "Ground", "Grass", "Mud"]}}
 COLOR_T, SCALAR_T = track(HEX), track(num())
+PLAIN = {"type": "string", "maxLength": 40000}
+PACKED = {"pts": PLAIN, "low": VEC3, "span": VEC3}  # written by flame.points: places as short text
 
 KINDS: dict[str, tuple[dict, list[str]]] = {
     "burst": ({**EMISSION, "count": integer(0, 400)}, ["count"]),
     "stream": ({**EMISSION, "rate": track(num(0, 400))}, ["rate", "durationSeconds|endMarker"]),
     "card": ({"asset": ID, "blend": {"enum": ["additive", "alpha"]}, "faceCamera": BOOL,
               "size": track({"anyOf": [POS, arr(POS, 2)]}), "opacity": track(N01), "color": COLOR_T,
-              "spin": SCALAR_T, "move": track(VEC3), "brightness": track(num(0, 20)), "zOffset": num(-20, 20)},
+              "spin": SCALAR_T, "move": track(VEC3), "brightness": track(num(0, 20)), "zOffset": num(-20, 20), "play": SCALAR_T},
              ["asset", "size", "durationSeconds|endMarker"]),
     "shape": ({"opensFloor": num(0, 500), "opensLength": num(0, 1000), "edgeGlow": track(num(0, 20)), "edgeColor": COLOR_T, "edgeWidth": num(0.0005, 20), "asset": ID, "shape": {"enum": ["Ball", "Block", "Cylinder", "Wedge"]}, **SURFACE,
                "size": track({"anyOf": [POS, VEC3]}), "opacity": track(N01), "color": COLOR_T, "spin": SCALAR_T,
-               "spinAxis": VEC3, "move": track(VEC3), "castShadow": BOOL, "skin": ID, "blend": {"enum": ["alpha", "additive"]}, "brightness": track(num(0, 20)), "scroll": track(arr(num(), 2))}, ["size", "durationSeconds|endMarker"]),
+               "spinAxis": VEC3, "move": track(VEC3), "castShadow": BOOL, "skin": ID, "blend": {"enum": ["alpha", "additive"]}, "brightness": track(num(0, 20)), "scroll": track(arr(num(), 2)), "play": SCALAR_T, "faceCamera": BOOL}, ["size", "durationSeconds|endMarker"]),
     "orbit": ({"edgeGlow": track(num(0, 20)), "edgeColor": COLOR_T, "edgeWidth": num(0.0005, 20), "count": integer(1, 80), "asset": ID, "shape": {"enum": ["Ball", "Block", "Wedge"]}, **SURFACE,
                "radiusRange": arr(num(0.1, 500), 2), "heightJitter": num(0, 50), "sizeRange": arr(num(0.02, 50), 2),
                "delayRange": arr(num(0, 10), 2), "groundDrop": num(-200, 200), "groundSpread": num(0, 200),
@@ -138,7 +140,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                  "accentColor": COLOR_T, "accentBrightness": track(num(0, 20)), "accentTiles": arr(num(0.05, 20), 2), "brightness": num(0, 20), "rimWidth": num(0, 1), "rimColor": COLOR_T,
                  "glass": num(0, 1), "foldGlow": track(num(0, 20)), "burn": track(num(0, 3)), "burnColor": COLOR_T, "burnFrom": arr(num(0, 1), 2)},
                 ["asset", "poses", "pose", "durationSeconds|endMarker"]),
-    "spine": ({"asset": ID, "skin": ID, "finSkin": ID, "bellySkin": ID, "mouthSkin": ID, "path": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}, "side": VEC3, "length": num(1, 1000), "segments": integer(4, 80),
+    "spine": ({"asset": ID, "skin": ID, "finSkin": ID, "bellySkin": ID, "mouthSkin": ID, "path": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}, "side": {"anyOf": [VEC3, {"const": "up"}]}, "length": num(1, 1000), "segments": integer(4, 80),
                "travel": track(num(-2000, 2000)), "jaw": track(num(-30, 120)), "headTurn": track(VEC3), "roll": SCALAR_T, "sway": SCALAR_T, "swayAmount": num(0, 20), "swayWaves": num(0, 6),
                "finLag": num(0, 2), "heaveAmount": num(0, 20), "heaveWaves": num(0, 6), "inked": BOOL, "drag": num(0, 2), "dragLimit": num(0, 100), "finGlow": num(0, 5),
                "shapes": {"type": "object", "minProperties": 2, "propertyNames": ID, "additionalProperties": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}},
@@ -150,6 +152,21 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
     "trail": ({"to": ID, "asset": ID, "color": life_keys(HEX), "opacity": life_keys(N01), "widthScale": life_keys(num(0, 10)),
                "trailSeconds": num(0.02, 20), "minLength": num(0, 10), "blend": {"enum": ["additive", "alpha"]},
                "brightness": num(0, 20), "faceCamera": BOOL}, ["to", "trailSeconds", "durationSeconds|endMarker"]),
+    "strand": ({"to": {"anyOf": [ID, VEC3]}, "asset": ID, "width": track(num(0, 400)), "taper": arr(num(0, 8), 2), "point": arr(N01, 2), "flare": num(0, 8), "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100),
+                "sag": track(num(-60, 60)), "bow": num(-60, 60), "sway": num(0, 30), "swayRate": num(0, 20), "pluck": track(num(0, 10)), "spiral": VEC3, "reveal": track(N01), "loose": track(N01), "cutAt": N01, "pieces": integer(2, 24),
+                "opacity": track(N01), "color": COLOR_T, "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)}, ["to", "asset", "durationSeconds|endMarker"]),
+    "river": ({"asset": ID, "wear": {"type": "array", "items": ID, "maxItems": 6}, "width": track(num(0, 100)), "widthScale": life_keys(num(0, 10)), "opacity": life_keys(N01), "color": life_keys(HEX), "lifeSeconds": num(0.05, 10),
+               "tile": num(0.05, 400), "flow": num(-200, 200), "phase": num(-100, 100), "drift": VEC3, "sway": num(0, 30), "tipSeconds": num(0, 5), "pieces": integer(3, 24), "brightness": num(0, 20), "blend": {"enum": ["additive", "alpha"]}, "lit": N01, "zOffset": num(-20, 20)},
+              ["asset", "lifeSeconds", "durationSeconds|endMarker"]),
+    "swarm": ({"asset": ID, "count": integer(8, 4000), "forms": {"type": "object", "minProperties": 1, "maxProperties": 12, "propertyNames": ID, "additionalProperties": {"anyOf": [
+                   obj({"kind": {"const": "points"}, **PACKED, "mid": VEC3, "spin": num(-3000, 3000), "axis": VEC3}, ["kind", "pts", "low", "span"]),
+                   obj({"kind": {"const": "body"}, **PACKED, "part": PLAIN, "binding": ID}, ["kind", "pts", "low", "span", "part", "binding"]),
+                   obj({"kind": {"const": "along"}, **PACKED, "path": {"type": "array", "items": VEC3, "minItems": 3, "maxItems": 40}, "side": VEC3, "length": num(0.1, 2000), "wrap": BOOL, "sway": num(0, 50), "waves": num(0, 10), "speed": num(-10, 10)}, ["kind", "pts", "low", "span", "path", "length"]),
+                   obj({"kind": {"const": "scatter"}, "reach": num(0, 2000), "lift": num(-500, 500), "fall": num(-500, 500), "out": num(0, 10)}, ["kind", "reach"])]}},
+               "shapeKeys": {"type": "array", "minItems": 1, "maxItems": 40, "items": obj({"at": TIME, "form": ID, "seconds": num(0, 60), "stagger": num(0, 0.95), "order": {"enum": ["random", "rise", "fall", "out", "in", "head", "tail", "left", "right"]}, "ease": EASE,
+                             "bundle": N01, "coil": num(0, 200), "ropes": integer(1, 40), "turns": num(-20, 20), "stir": num(0, 100), "bow": num(-300, 300)}, ["at", "form"])},
+               "travel": track(num(-3000, 3000)), "alive": num(0, 20), "grain": num(0.05, 500), "appear": num(0, 20), "vanish": num(0, 20), "sizeRange": arr(num(0.005, 20), 2), "size": track(num(0, 20)), "stretch": num(0, 1), "longest": num(1, 60),
+               "color": COLOR_T, "hotColor": COLOR_T, "hotSpeed": num(0.1, 2000), "tint": arr(HEX, 1, 6), "opacity": track(N01), "brightness": track(num(0, 20)), "twinkle": N01}, ["forms", "shapeKeys", "count", "durationSeconds|endMarker"]),
     "chain": ({"to": ID, "links": integer(3, 60), "linkSize": VEC3, **SURFACE, "ringRadius": num(0.1, 100), "ringTurns": num(0, 6),
                "arc": num(-50, 50), "ringShare": num(0.05, 0.95), "reveal": track(N01), "slack": track(num(0, 2)),
                "tighten": track(num(0.05, 4)), "scatter": track(num(0, 1)), "color": COLOR_T, "opacity": track(N01)},
@@ -158,24 +175,30 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
               ["brightness", "range", "durationSeconds|endMarker"]),
     "post": ({"brightness": track(num(-1, 1)), "contrast": track(num(-1, 1)), "saturation": track(num(-1, 1)),
               "tint": COLOR_T, "zoom": track(num(0, 1)), "split": track(num(0, 0.2)), "exposure": track(num(0, 8))}, ["durationSeconds|endMarker"]),
-    "liquid": ({"asset": ID, "tear": num(0, 2), "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
+    "volume": ({"asset": ID, "mode": {"enum": ["trail", "flow", "fog", "beam"]}, "flow": ID, "count": integer(4, 400), "lifeSeconds": num(0.1, 30), "pieceSize": arr(num(0.05, 200), 2), "reach": num(0.1, 500), "area": VEC3, "follow": BOOL,
+                "launch": VEC3, "scatter": num(0, 4), "spread": num(0, 100), "drag": num(0, 50), "rise": num(-100, 100), "wind": VEC3, "swirl": num(0, 50), "grain": num(0.1, 500), "floor": num(-500, 500), "shadow": num(0, 10), "thins": num(0, 0.99),
+                "shadeColor": HEX, "heatSeconds": num(0, 30), "sunlit": N01, "body": N01, "rate": track(N01), "size": track(num(0, 20)), "opacity": track(N01), "color": COLOR_T, "glow": track(num(0, 20)), "glowColor": COLOR_T,
+                "lamps": {"type": "array", "maxItems": 6, "items": obj({"binding": ID, "offset": VEC3, "toward": VEC3, "to": ID, "color": HEX, "power": track(num(0, 50)), "range": num(0.5, 1000), "cone": num(1, 180), "bars": num(0, 60), "dims": num(0, 5)}, ["range"])}},
+               ["asset", "mode", "count", "pieceSize", "durationSeconds|endMarker"]),
+    "liquid": ({"asset": ID, "size": num(0.05, 500), "tear": num(0, 2), "time": track(num(0, 60)), "opacity": track(N01), "foam": num(0, 3), "glow": track(num(0, 10)), "deepColor": COLOR_T, "midColor": COLOR_T, "lightColor": COLOR_T, "foamColor": COLOR_T, "glowColor": COLOR_T},
                ["asset", "durationSeconds|endMarker"]),
     "lens": ({"shape": {"enum": ["hole", "front"]}, "radius": track(num(0, 500)), "strength": track(num(-3, 3)), "width": track(num(0.01, 100)), "twist": track(num(-20, 20))}, ["radius", "strength", "durationSeconds|endMarker"]),
-    "camera": ({"position": track(VEC3), "lookAt": track(VEC3), "fov": track(num(10, 110)), "weight": track(N01),
-                "shake": track(num(0, 5)), "shakeTurn": track(num(0, 15)), "roll": SCALAR_T, "collide": BOOL, "handheld": num(0, 6)}, ["durationSeconds|endMarker"]),
+    "camera": ({"position": track(VEC3, 6000), "lookAt": track(VEC3, 6000), "fov": track(num(5, 110), 6000), "weight": track(N01),
+                "shake": track(num(0, 5), 6000), "shakeTurn": track(num(0, 15)), "roll": track(num(), 6000), "collide": BOOL, "handheld": num(0, 6)}, ["durationSeconds|endMarker"]),
     "pose": ({"clip": ID, "weight": track(N01), "rate": num(0.05, 10), "mask": {"type": "array", "items": TEXT, "maxItems": 40},
               "additive": BOOL}, ["clip"]),
     "reach": ({"chain": {"enum": ["left-hand", "right-hand", "left-foot", "right-foot"]}, "to": {"anyOf": [ID, VEC3]},
                "pole": VEC3, "weight": track(N01)}, ["chain", "to", "durationSeconds|endMarker"]),
-    "path": ({"keys": {"type": "array", "minItems": 2, "maxItems": 64, "items": key(VEC3)}, "bank": num(-5, 5),
-              "face": BOOL, "turn": track(VEC3), "hoverAmount": track(num(0, 5)), "hover": obj({"move": VEC3, "turn": VEC3, "seconds": num(0.1, 60), "phase": num(-100, 100)}, ["move", "seconds"])}, ["keys", "durationSeconds|endMarker"]),
+    "path": ({"keys": {"type": "array", "minItems": 2, "maxItems": 6000, "items": key(VEC3)}, "from": ID, "bank": num(-5, 5),
+              "face": BOOL, "turn": track(VEC3, 6000), "hoverAmount": track(num(0, 5)), "hover": obj({"move": VEC3, "turn": VEC3, "seconds": num(0.1, 60), "phase": num(-100, 100)}, ["move", "seconds"])}, ["keys", "durationSeconds|endMarker"]),
     "spring": ({"stiffness": num(1, 2000), "damping": num(0.05, 4), "limitDegrees": num(0, 120),
                 "joints": {"type": "array", "items": TEXT, "minItems": 1, "maxItems": 40}},
                ["joints", "durationSeconds|endMarker"]),
 }
-VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "chain", "liquid", "lens", "light", "post"]
+VFX_KINDS = ["burst", "stream", "card", "shape", "orbit", "debris", "fracture", "bolt", "ribbon", "surface", "spine", "highlight", "trail", "strand", "river", "swarm", "chain", "liquid", "volume", "lens", "light", "post"]
 MOTION_KINDS = ["pose", "reach", "path", "spring"]
 EMITTERS = {"burst", "stream"}
+BASE_KINDS = (*MOTION_KINDS, "camera")  # what the base plays by itself; every other kind is drawn by Flame FX
 BALLISTIC_KINDS = {"debris", "fracture"}
 # Kinds whose end time is derived when the author does not give one.
 SELF_TIMED = {"burst", "debris", "fracture", "pose"}
@@ -185,7 +208,7 @@ BINDING = obj({"id": ID, "kind": {"enum": ["transform", "attachment", "character
                "onMissing": {"enum": ["cancel", "freeze", "fade", "fallback"]}, "fallback": VEC3, "allowDrive": BOOL,
                "part": TEXT, "parent": ID, "offset": VEC3, "rotation": VEC3}, ["id", "kind"])
 ASSET = obj({"id": ID, "label": TEXT, "recipe": ID, "resolution": integer(16, 2048), "params": {"type": "object"},
-             "source": TEXT, "palette": arr(HEX, 2, 8), "values": {"type": "object", "maxProperties": 40, "additionalProperties": num()}, "origin": TEXT, "license": TEXT, "quality": {"type": "object"}, "fallback": TEXT}, ["id"])
+             "source": TEXT, "hollow": arr(num(-1, 2), 3), "palette": arr(HEX, 2, 8), "values": {"type": "object", "maxProperties": 40, "additionalProperties": num()}, "origin": TEXT, "license": TEXT, "quality": {"type": "object"}, "fallback": TEXT}, ["id"])
 MARKER = {"anyOf": [obj({"id": ID, "label": TEXT, "time": num(0, 600)}, ["id", "time"]),
                     obj({"id": ID, "label": TEXT, "after": ID, "offsetSeconds": num(-600, 600)}, ["id", "after"])]}
 REQUEST = obj({"prompt": {"type": "string", "maxLength": 20000}, "keep": {"type": "array", "items": TEXT, "maxItems": 40},
@@ -210,10 +233,10 @@ def effect_schema() -> dict:
         "rhythm": obj({"beatSeconds": num(0.05, 5)}, ["beatSeconds"]),
         "loop": obj({"from": ID, "to": ID}, ["from", "to"]),
         "anchor": ID, "locks": {"type": "array", "items": TEXT, "maxItems": 100},
-        "bindings": {"type": "array", "items": BINDING, "maxItems": 48},
+        "bindings": {"type": "array", "items": BINDING, "maxItems": 2000},
         "assets": {"type": "array", "items": ASSET, "maxItems": 200},
-        "markers": {"type": "array", "items": MARKER, "minItems": 1, "maxItems": 64},
-        "layers": {"type": "array", "items": {"type": "object"}, "minItems": 1, "maxItems": 400},
+        "markers": {"type": "array", "items": MARKER, "minItems": 1, "maxItems": 200},
+        "layers": {"type": "array", "items": {"type": "object"}, "minItems": 1, "maxItems": 4000},
         "quality": obj({t: tier for t in ("low", "medium", "high", "emergency")}),
         "preview": {"type": "object"}, "auditExceptions": {"type": "object"},
     }, ["schemaVersion", "id", "seed", "durationSeconds", "markers", "layers"])

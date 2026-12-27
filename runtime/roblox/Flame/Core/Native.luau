@@ -4,6 +4,8 @@ local Native = {}
 -- A Beam that does not face the camera is flat in its attachments' X/Z plane. Roblox does not document which side is
 -- "up", so the Studio harness shows a test card and this one value corrects every flat beam.
 Native.beamRoll = CFrame.identity
+-- The same for the upper side of a block: which way the top of a decal points there has not been seen in Studio yet.
+Native.decalRoll = CFrame.identity
 
 local SKIP = { Parent = true }
 
@@ -87,9 +89,15 @@ end
 
 -- A painting whose own transparency counts, that can shine and slide: bands of light, rings, skies and burning skins on
 -- meshes. It is a Decal, which follows the mesh's own texture coordinates and has light of its own (EmissiveMaskContent).
--- `over` keeps the part itself visible under the picture. Returns a function that sets this moment's look.
-function Native.painted(part: any, image: any, scope: any, over: boolean?): (number, Color3, number, Vector2) -> ()
-	if not image or not part:IsA("MeshPart") then
+-- `over` keeps the part itself visible under the picture, `face` puts it on one side of a plain block. Returns a function that sets this moment's look.
+function Native.painted(
+	part: any,
+	image: any,
+	scope: any,
+	over: boolean?,
+	face: Enum.NormalId?
+): (number, Color3, number, Vector2, number?) -> ()
+	if not image or not (face or part:IsA("MeshPart")) then
 		Native.skin(part, image)
 		return function() end
 	end
@@ -99,12 +107,20 @@ function Native.painted(part: any, image: any, scope: any, over: boolean?): (num
 	local shines = pcall(function() -- newer than the rest of Decal; without it the picture is simply lit like the part
 		d.EmissiveMaskContent = picture
 	end)
+	if face then
+		d.Face = face
+	end
 	d.Parent = part
-	return function(shine: number, color: Color3, opacity: number, slide: Vector2)
+	local share: number? = nil
+	return function(shine: number, color: Color3, opacity: number, slide: Vector2, cell: number?)
 		d.Color3 = color
 		d.Transparency = 1 - opacity
 		if shines then
 			d.EmissiveTint, d.EmissiveStrength, d.UVOffset = color, math.max(0, shine), slide
+			if cell ~= share then -- one picture of a flipbook instead of the whole sheet
+				share = cell
+				d.UVScale = Vector2.one * (cell or 1)
+			end
 		end
 		if not over then
 			part.Transparency = 1

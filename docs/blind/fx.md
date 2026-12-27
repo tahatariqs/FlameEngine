@@ -1,0 +1,118 @@
+# Flame FX: what critics and strangers said
+
+What was checked, by whom, and what came of it. Every score is one opinion of one agent who looked at stills of an offline render, eight a second, beside two films the owner calls 9 to 10 (`crownfall`, `event-horizon`). Nobody of them saw it move, nobody heard it, and nothing here ran in Roblox Studio.
+
+## The eight films of 26 December 2026
+
+Made with one sentence each, then changed after every round. A new critic every time, who knew nothing of the earlier rounds.
+
+| Film | Round 4 | Round 5 | Round 6 | Round 7 |
+|---|---|---|---|---|
+| `black-garden` | 7.5 | 7 |  | 7 |
+| `sun-cutter` | 7 | 7 |  | 7.5 |
+| `winter-crown` | 7 | 7 | 7 | 7.5 |
+| `petal-step` | 7 | 7 | 7 | 7 |
+| `storm-serpent` | 7 | 7 | 7.5 | 7 |
+| `red-loom` | 6.5 | 7 |  | 7 |
+| `tide-breaker` | 6.5 | 6.5 |  | 6.5 |
+| `sky-witness` | 6.5 | 7.5 | 7.5 | 7.5 |
+
+The scores hardly move, although every named fault was changed: a new critic finds the next one. What rounds 5 to 7 kept finding was always the same moment, the blow itself.
+
+What round 4 kept finding, in all eight, and where it went:
+
+| Finding | Now in the engine or the guide |
+|---|---|
+| What the sentence asks for (crush, bite, freeze, drag) is over before it is seen | `wrap(squash=)`, longer last pull in `drag_under`, clear ice in `encase`, "Hold the bite" in `directing.md` |
+| Five cuts, one pose | `raise` → `slash-down`, `low` → `slash-up`, `backhand` → `slash-back`; the first scene uses them |
+| The end is smoke, rubble or a back | `turn-away` and `s.last_face`; the first scene ends that way |
+| The victim is black on black and small | rule in `good.md` |
+| Grey flash instead of a bright one | `flash(veil=)`, used by every `finish` and `strike` |
+| Somebody who turns into petals is simply gone | `unmake` eats them behind a glowing edge |
+| `"caster"` as a place was the middle of the world | fixed |
+| A stray picture before every cut, the camera on its way to the next place | the last key before `s.cut` holds (round 6) |
+| The hand neither black nor huge, and he stands before it instead of in it | `giant_hand` has two joints in every finger, a palm right behind the back, blacker skin, size 13 (round 7) |
+| The cut face of a body is a flat bright board | `cut_body`: the edge burns, the middle is dark (round 7) |
+| Nobody sees who is cut, only a back | "The victim's face at the blow" in `directing.md` (round 7) |
+| A great splash of blood in smooth lobes, like ketchup | the bigger a liquid, the thinner it is simulated; big ones also finer (round 7) |
+| The ice mountain melted just before the blow that should break it | `crystals(end="shatter")`, `crystal(end="shatter")` (round 7) |
+
+## Blind test 1
+
+A fresh agent, only the installed product (all three modules), the exact sentence in [prompts.md](prompts.md#a-fight-in-one-sentence). It worked 85 minutes and delivered a 39 second fight with sound. An independent critic gave **7 out of 10** from stills.
+
+What it lost points for: the kill had no visible cut; death by round balloons; smooth crescents like plastic; close fighting hard to read; the ground never kept a mark; flat blue light; she was small; smoke with a cut edge; two slow stretches. Eleven places where the tool got in the agent's way were written down. One of the worst was time: every full film took 15 to 18 minutes, also after a tiny change.
+
+What came of it: torn slashes instead of smooth ones, blood in gushes, burnt ground that is still there in the next shots, bodies that are really split (Flame Motion), smoke that starts above the floor, and films of fights that draw only the shots that changed. On that same fight a quick film took 3 min 51 s, and 2 min 2 s after a change to one shot, measured on the same 4-core machine without a graphics card.
+
+## Blind test 2, 27 December 2026
+
+Two fresh agents at the same time, on two fresh installs, nobody to answer questions.
+
+| Who, and what they had | The sentence | What came out | One new critic, stills only |
+|---|---|---|---|
+| Opus, all modules | the fight sentence, word for word | 55 s with sound, a story of its own (he drops a bell on her), 66 minutes | **5.5 of 10** |
+| Sonnet, Flame FX alone | "make me a crazy water attack ... he throws a giant water ball and it explodes on the guy" | 8 s, silent, about 30 minutes | **6 of 10** |
+
+Two different films and one critic each: the 5.5 beside the 7 of blind test 1 is not a measured step back, and it is no proof of a step forward either.
+
+| What got in their way, or what the critic said | Now |
+|---|---|
+| Flame FX alone could not start its 3D liquid: `No module named 'scipy'`, while `setup` and `doctor` said everything was ready | every package asks for what it imports, and a test reads the imports of all of them |
+| "use flame to ..." was heard as fire | `core.spoken` takes the tool's name out of the sentence |
+| No block for a thrown ball of water; Sonnet painted a flat one | `element.ball`, `s.ball`; "throws a water ball" writes that whole scene |
+| The throw cannot be seen, the target is not in the picture at the hit | the first scene shows the throw from the side, then the target with the ball coming down |
+| `s.light` gave back nothing although the guide promised a lamp; `s.film` could not grow by keys | both do |
+| The fringe hides the eyes | every drawn hair ends above them |
+| The last face lies in coloured light | `portrait(turned=True)`: the warm light stood behind whoever had turned round |
+| A water column folds into zigzags while it falls | it falls as it is |
+| Fight film: the kill is small and wide, bodies hide the blow, burnt threads come back after a cut, an evenly blue night | handed to Flame Motion, not fixed here |
+
+## First scenes with nothing changed, 27 December 2026
+
+What `flame make --ask` or `flame motion start --ask` writes from the sentence alone. One new critic each time, stills only.
+
+| The sentence | Round 1 | Round 2 |
+|---|---|---|
+| "... he throws a giant water ball and it explodes on the guy" | 7 | 6.5 |
+| "anime guy throws a fireball at a demon" | 6.5 | 7 |
+| "make a crazy car burnout with tons of tire smoke then he drifts off" | 4.5 | not yet |
+
+The two that went up and down by half a point were both changed for the better in between, so half a point says nothing. Still open for the balls: nobody sees the target inside the burst, thick arms in its first tenth of a second, the horn that stays behind. For the car (Flame Motion): a straight drive without smoke in the middle, front wheels that come through the bonnet, no donut, no real drifting off at the end. Its drift smoke is thicker and whiter since.
+
+## The hit itself, 27 December
+
+Four scenes out of one sentence each, nothing edited by hand: every change went into the engine or into the first scene it writes. A new critic every time, from stills at 8 a second, so a score says nothing about movement, and half a point means nothing.
+
+| The sentence | Round 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| "... he throws a giant water ball and it explodes on the guy" | 6.5 | 6.5 | 6.5 | 7 | 7 |
+| "anime guy throws a fireball at a demon" | 7 | 7 | 7 | 7 | 7.5 |
+| "make a sick lightning attack" | 6.5 | 6.5 | 6.5 | 7 | 7 |
+| "blood magic attack on a knight" | 6.5 | 6.5 | 6.5 | 7 | 6.5 |
+
+| What they found | What Flame does now |
+|---|---|
+| Nobody sees who is hit | `send_flying`, `flying_shot`: thrown out in front of the burst, side on, and they land in plain sight |
+| The ball bursts the moment it touches | `press=0.13` on `ball` and `send_flying`: it holds them for that long, then goes off |
+| The blast is over at once, or is the same ball enlarged | a second, larger light, tongues that leave the picture, a column that stays |
+| A big ball of liquid is one flat colour | dark in its heart, currents that turn in it, a bright skin |
+| The fallen body lies in the floor or beside its crater | lies on top of what it broke; the crater of the blow is the large one |
+| Streams cross the face while power gathers | `charge` stays low in front of them |
+| The last picture has no power left in it | `in_hand`, the pose "clench", `beaten_shot` before it |
+
+After round 5 three faults were repaired that no critic has seen since: legs in the floor, the body beside its crater, a blast that stayed a whole disc. Still named by most of them: the throw is seen from too far away, liquid balls are lumpy, the face of the one who is hit is hidden while the ball has them, and the end is smaller than in the eight loved films.
+
+## "It feels like I got pushed", 27 December
+
+The owner on the films of round 5: "It doesn't feel like the character got hit. He's getting off the ground before the thing comes to him, and when it comes it is a couple of meters away." Critics had scored those same films 6.5 to 7.5 and never said it: they saw 8 pictures a second. Since then they get every picture of the hit. What the critics of only that second (stills, out of 10) gave, one version each:
+
+| | fire | water | lightning | blood |
+|---|---|---|---|---|
+| first repair | 6.5 | 7 | 6 | 7.5 |
+| contact worked out | 5.5 | 6.5 | 6 | 6.5 |
+| body folds, flies across the picture | 6 | 6.5 | 5.5 | 6.5 |
+
+The numbers hardly move and different critics gave them, so they prove nothing; what they named changed every time. The causes, all in the engine: poses blended towards the struck one long before the blow; the ball was aimed at a point over their head and stopped short; the ready-made poses had their lean the wrong way round (a slam leaned back, somebody who was hit fell over like a plank); the camera kept level with the thrown body, so that it hung in the air; the preview mixed up near and far with more than 14 pictures at once.
+
+`flame critic` was rebuilt the same day (goal 90 of 100). Its first two scores, for scenes out of one sentence with nothing edited: fireball 66, blood 64. The faults both critics named (no release in the throw, the ball sinks into the floor, both people stand like statues) were repaired after that; nobody has scored the repair yet.

@@ -26,9 +26,20 @@ function Choreo.own(layer: any, t: number): (number, boolean)
 	return t - late, held
 end
 
+-- Which picture of a flipbook a surface shows at time t: share of the sheet, left, top. Nothing for a picture that stands still.
+function Choreo.cell(layer: any, t: number): (number?, number, number)
+	local g = layer.cells
+	if not g then
+		return nil, 0, 0
+	end
+	local n, q = g * g, value(layer.tracks.play, t)
+	local k = if q <= 1 then math.clamp((q * n + 1e-6) // 1, 0, n - 1) else (q * n + 1e-6) // 1 % n
+	return 1 / g, k % g / g, k // g / g
+end
+
 -- How large a loose stone may be this close to the lens: one that would bury the camera shrinks away before it does.
 function Choreo.clear(far: number, size: number): number
-	return math.clamp((far / math.max(size, 1e-6) - 0.55) / 0.55, 0, 1)
+	return math.clamp((far / math.max(size, 1e-6) - 0.9) / 2, 0, 1)
 end
 
 -- Offset under constant acceleration and Roblox-style drag, where speed halves every 1/drag seconds.
@@ -41,13 +52,36 @@ function Choreo.ballistic(velocity: Vector3, accel: Vector3, drag: number, t: nu
 	return velocity * e + accel * ((t - e) / k)
 end
 
--- Pose and fade of one ballistic piece, or nil while it waits or after it is done.
-function Choreo.piece(p: any, layer: any, age: number): (CFrame?, number)
+-- How a piece goes: its size along its own three axes and how far it sinks, when a share k of its last moment is left.
+-- In the air it shrinks away. On the ground ice melts and runs out wide, stone sinks in, the rest shrinks down onto it.
+function Choreo.leave(p: any, ending: string, k: number): (Vector3, number)
+	local e = p.e
+	if k >= 1 or not e then
+		return Vector3.one * math.min(k, 1), 0
+	end
+	local u = 1 - k
+	if ending == "melt" then
+		local wide, high = (1 + 0.45 * u) * math.min(1, k / 0.25), math.max(0.02, k ^ 1.7)
+		local size = if e[1] == 0
+			then Vector3.new(high, wide, wide)
+			elseif e[1] == 1 then Vector3.new(wide, high, wide)
+			else Vector3.new(wide, wide, high)
+		return size, e[2] * (1 - k ^ 1.7)
+	elseif ending == "sink" then
+		return Vector3.one * (1 - 0.25 * u), u * u * (e[2] + 0.7 * math.max(p.s[1], p.s[2], p.s[3]))
+	end
+	return Vector3.one * k, e[2] * u
+end
+
+-- Pose of one ballistic piece, what is left of its time to go and its size, or nil while it waits or after it is done.
+function Choreo.piece(p: any, layer: any, age: number): (CFrame?, number, Vector3)
 	local t = age - p.d
 	if t < 0 or t >= p.l then
-		return nil, 0
+		return nil, 0, Vector3.zero
 	end
-	local pos = v3(p.o) + Choreo.ballistic(v3(p.v), Vector3.new(0, layer.gravity * (p.g or 1), 0), layer.drag, t)
+	local up = if layer.up then v3(layer.up) else Vector3.yAxis
+	local pull = layer.gravity * (p.g or 1)
+	local pos = v3(p.o) + Choreo.ballistic(v3(p.v), up * pull, layer.drag, t)
 	local angle, b = p.w * t, p.b
 	if b and t >= b[1][1] then -- hops and rest after the first landing, worked out at compile time
 		local s = b[1]
@@ -58,13 +92,15 @@ function Choreo.piece(p: any, layer: any, age: number): (CFrame?, number)
 			end
 		end
 		local u = t - s[1]
-		pos = Vector3.new(s[2] + s[5] * u, s[3] + s[6] * u + 0.5 * layer.gravity * s[10] * u * u, s[4] + s[7] * u)
+		pos = Vector3.new(s[2] + s[5] * u, s[3] + s[6] * u, s[4] + s[7] * u) + up * (0.5 * pull * s[10] * u * u)
 		angle = s[8] + s[9] * u
 	elseif layer.floor and pos.Y < layer.floor then
 		pos = Vector3.new(pos.X, layer.floor, pos.Z)
 	end
 	local f = layer.fade * p.l
-	return CFrame.fromAxisAngle(v3(p.a), angle) + pos, if f > 0 then math.min(1, (p.l - t) / f) else 1
+	local k = if f > 0 then math.min(1, (p.l - t) / f) else 1
+	local size, low = Choreo.leave(p, layer.ending or "shrink", k)
+	return CFrame.fromAxisAngle(v3(p.a), angle) + (pos - up * low), k, size
 end
 
 -- Lift from the ground, orbit in the tilted plane, fall inward. `plane` is the disk's tilt.
@@ -121,6 +157,101 @@ function Choreo.boltStart(layer: any, strand: number, t: number, frame: CFrame):
 		return frame.Position, a
 	end
 	return frame * Vector3.new(math.cos(a) * layer.fromRadius, 0, math.sin(a) * layer.fromRadius), a
+end
+
+-- Strands and rivers ------------------------------------------------------------------------------------------------
+-- A living thread between two places. Fills out.p, out.w, out.o and out.u with its nodes (places, widths, opacities, shares of
+-- the way) and returns how many runs there are: one while it is whole, two once it is cut and each half whips back to its own
+-- end. The nodes of the second run follow those of the first.
+function Choreo.strand(layer: any, t: number, a: Vector3, b: Vector3, out: any): number
+	local f = Choreo.boltFrame(a, b)
+	local c, n = layer.tracks, layer.pieces
+	local grown, loose, wide = value(c.reveal, t), value(c.loose, t), value(c.width, t)
+	if not f or grown <= 0 or loose >= 1 then
+		return 0
+	end
+	local sag, pluck, away, age = value(c.sag, t), value(c.pluck, t), layer.phase * TAU, t - layer.start
+	local r, turns, speed = layer.spiral[1], layer.spiral[2], layer.spiral[3]
+	local w0, w1, p0, p1 = layer.taper[1], layer.taper[2], layer.point[1], layer.point[2]
+	local beat = age * layer.swayRate * TAU + away
+	local shiver, shiver2 = pluck * math.sin(age * 138), pluck * 0.6 * math.sin(age * 171 + 1)
+	local function at(u: number): Vector3
+		local s, e = math.sin(math.pi * u), math.min(1, 6 * u, 6 * (1 - u)) * r
+		local g = TAU * (turns * u + speed * age) + away
+		local ox = layer.sway * s * math.sin(beat + 3.1 * u) + layer.bow * s + shiver * math.sin(TAU * u) + e * math.cos(g)
+		local oy = layer.sway * 0.7 * s * math.sin(1.37 * beat + 2 + 4.3 * u) + shiver2 * math.sin(1.5 * TAU * u) + e * math.sin(g)
+		return f.a + f.d * (u * f.l) + f.x * ox + f.y * oy - Vector3.yAxis * (sag * 4 * u * (1 - u))
+	end
+	local function thick(u: number): number
+		local tip = 1
+		if p0 > 0 or p1 > 0 then
+			tip = math.sqrt(math.clamp(u / math.max(p0, 1e-6), 0, 1) * math.clamp((1 - u) / math.max(p1, 1e-6), 0, 1))
+		end
+		return tip * wide * (w0 + (w1 - w0) * u) * (1 + layer.flare * (math.exp(-9 * u) + math.exp(-9 * (1 - u))))
+	end
+	if loose <= 0 then
+		for i = 0, n do
+			local u = i / n * math.min(1, grown)
+			out.p[i + 1], out.w[i + 1], out.o[i + 1], out.u[i + 1] = at(u), thick(u), 1, u
+		end
+		return 1
+	end
+	for k = 0, 1 do
+		local home = if k == 0 then f.a else f.a + f.d * f.l
+		local long = (if k == 0 then layer.cutAt else 1 - layer.cutAt) * f.l
+		for i = 0, n do
+			local q = i / n
+			local u, far = k + (layer.cutAt - k) * q, q ^ 1.5
+			local whip, g = long * loose * (1 - loose) * far, 5 * q - 9 * loose + away + 2 * k
+			local j = k * (n + 1) + i + 1
+			out.p[j] = home
+				+ (at(u) - home) * (1 - 0.82 * loose)
+				+ f.x * (whip * math.sin(g))
+				+ f.y * (whip * math.cos(g))
+				- Vector3.yAxis * (0.5 * long * loose * loose * far)
+			out.w[j], out.o[j], out.u[j] = thick(u) * (1 - 0.6 * loose * q), 1 - loose ^ 3, u
+		end
+	end
+	return 2
+end
+
+-- Seconds between two places a river is laid at. What is painted quickly and burns long gets its places close together, or its bends
+-- would be a few straight slabs.
+function Choreo.riverStep(layer: any): number
+	return math.max(0.006, math.min(layer.life, layer.stop - layer.start) / layer.pieces)
+end
+
+-- How far place number k of a river has wandered from where it was laid, `age` seconds after.
+function Choreo.riverDrift(layer: any, k: number, age: number): Vector3
+	local s, d = layer.sway * math.clamp(age / layer.life, 0, 1), layer.drift
+	return Vector3.new(
+		d[1] * age + s * math.sin(1.7 * k + 7 * age),
+		d[2] * age + 0.6 * s * math.sin(2.3 * k + 1 + 6 * age),
+		d[3] * age + s * math.cos(1.9 * k + 8 * age)
+	)
+end
+
+-- How wide a river is at a place laid at moment `born`: with a `tip` it runs out to a point where it stopped.
+function Choreo.riverTip(layer: any, born: number): number
+	if (layer.tip or 0) <= 0 then
+		return 1
+	end
+	local x = math.clamp((layer.stop - born) / layer.tip, 0, 1)
+	return 0.03 + 0.97 * x * (2 - x)
+end
+
+-- Which way a curve through the nodes first..last leaves node i, never longer than the shorter neighbour, so that it cannot loop.
+function Choreo.tangent(p: { Vector3 }, i: number, first: number, last: number): Vector3
+	if first == last then
+		return Vector3.zero
+	elseif i == first then
+		return p[i + 1] - p[i]
+	elseif i == last then
+		return p[i] - p[i - 1]
+	end
+	local m = (p[i + 1] - p[i - 1]) / 2
+	local most = math.min((p[i] - p[i - 1]).Magnitude, (p[i + 1] - p[i]).Magnitude)
+	return m * math.min(1, most / math.max(m.Magnitude, 1e-9))
 end
 
 -- Ribbon ------------------------------------------------------------------------------------------------------------
@@ -424,6 +555,8 @@ local function along(b: any, s: number): (Vector3, Vector3, Vector3)
 	x = (x - T * x:Dot(T)).Unit
 	return at(b.p) + T * (if q < 0 then s elseif q > n - 1 then s - (n - 1) * b.step else 0), T, x
 end
+
+Choreo.along = along
 
 function Choreo.spine(layer: any, t: number, d: number): CFrame
 	local c = layer.tracks

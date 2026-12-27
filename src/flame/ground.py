@@ -83,7 +83,8 @@ def glow_line(long: float, width: float, seed: int = 1) -> Model:
 
 
 def ice_block(size=(5.0, 7.6, 4.4), seed: int = 1, spikes: int = 11) -> tuple[Model, Model]:
-    """Ice round a body that stands at the middle: the clear block, and the spikes that burst out of its foot and shoulders."""
+    """Ice round a body that stands at the middle: the clear block, and the spikes that burst out of its foot and shoulders. The tall ones stand
+    behind and beside; toward +Z, where a camera usually is, they stay low, so that the one inside can be seen."""
     w, h, d = size
     block, burst, r = Model(seed), Model(seed + 40), np.random.default_rng(seed * 13)
     block.part("block", (1, 1, 1))
@@ -93,7 +94,7 @@ def ice_block(size=(5.0, 7.6, 4.4), seed: int = 1, spikes: int = 11) -> tuple[Mo
     for i in range(spikes):
         a = 2 * math.pi * (i + r.uniform(-0.25, 0.25)) / spikes
         low = i % 3 != 2 or i % 4 == 0
-        long, lean = (h * r.uniform(0.98, 1.38), r.uniform(5, 15)) if i % 4 == 0 else (h * r.uniform(0.45, 0.82), r.uniform(18, 44)) if low else (h * r.uniform(0.30, 0.46), r.uniform(48, 74))
+        long, lean = (h * r.uniform(0.98, 1.38), r.uniform(5, 15)) if i in (4, 8) else (h * r.uniform(0.30, 0.44), r.uniform(20, 34)) if i in (0, 1, 10) else (h * r.uniform(0.45, 0.82), r.uniform(18, 44)) if low else (h * r.uniform(0.30, 0.46), r.uniform(48, 74))
         at = (math.sin(a) * w * 0.26, -h * 0.47 if low else h * r.uniform(-0.12, 0.16), math.cos(a) * d * 0.26)
         with burst.place(at if i % 4 else (at[0] * 1.7, at[1], at[2] * 1.7), (lean, math.degrees(a), 0)):
             burst.gem(long, w * r.uniform(0.09, 0.17), int(r.integers(5, 8)), (0, 0, 0), 0.0)

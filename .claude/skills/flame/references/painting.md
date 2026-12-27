@@ -21,7 +21,7 @@ vec4 paint(vec2 uv, vec2 p){              // uv 0..1, p -1..1 with the middle at
 }
 ```
 
-What you can use: `ramp(v)` palette colour, dark 0 to hot 1 · `noise`, `fbm(p)`, `fbm(p, period, octaves)`, `warp`, `ridged` · `cells(p, id)` for stones, flakes, scales · `cut(v, at)` one crisp painted step · `strokes(uv, along, across)` brush streaks · `disc(p)`, `edge(p)` fade to a clean border · `rot(a)`, `hash` · `SEED`, `T` (0..1 through a moving picture), `PI`, `TAU`. A `uniform float x; // = 0.5` line becomes a value you can pass: `s.paint(..., x=0.8)`. Add `// wraps: u` (or `uv`) if it must repeat, `// wraps: solid` if it fills its square.
+What you can use: `ramp(v)` palette colour, dark 0 to hot 1 · `noise`, `fbm(p)`, `fbm(p, period, octaves)`, `warp`, `ridged` · `cells(p, id)` for stones, flakes, scales · `cut(v, at)` one crisp painted step · `strokes(uv, along, across)` brush streaks · `disc(p)`, `edge(p)` fade to a clean border · `rot(a)`, `hash` · `SEED`, `T` (0..1 through a moving picture), `PI`, `TAU`. A `uniform float x; // = 0.5` line becomes a value you can pass: `s.paint(..., x=0.8)`. Add `// wraps: u` (or `uv`) on a line of its own if it must repeat (streams, ribbons, threads and rings do), `// wraps: solid` if it fills its square.
 
 What makes a painting look designed:
 - **Bend the space first** (`p += 0.3 * vec2(fbm(p*2.), fbm(p*2.+9.))`), then draw. Straight and even is what looks generated.
@@ -30,7 +30,9 @@ What makes a painting look designed:
 - **White-hot lines on dark**, not mid-tones everywhere. Most of the square is dark or empty.
 - Put one or two tiny surprises in: gold flakes, a hole, a second colour in the cracks.
 
-`s.flipbook("art/x.glsl", 1024, 4, 1.0)` plays a painting that uses `T` as a moving picture: fire, smoke, splashes, sparks that curl. Use it in a `burst` with 8 to 20 large slow pieces.
+`s.flipbook("art/x.glsl", 1024, 4, 1.0)` plays a painting that uses `T` as a moving picture. Play it once and big with `s.film(at, seconds, where, art, size)`, put it on a mesh as `skin=`, or give it to a `burst` with 8 to 20 large slow pieces. **Let it die by being eaten, not by fading:** `float gone = smoothstep(T*1.3-.2, T*1.3, fbm(p*3.)+.3*length(p));` and multiply the shape with it, so that holes open and pieces come loose.
+
+For fire, smoke, ink, blood and energy do not paint the movement at all: `s.fluid("burst", palette, 1024, 4, seconds)` simulates it. Kinds: burst, flame, smoke, ink, swirl, jet; `steps=4` gives flat anime tones, `wild` more curls, another `seed` another one.
 
 ## Sculpting a mesh
 

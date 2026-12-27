@@ -2,6 +2,16 @@
 
 Each block is the whole message a fresh agent received. `<game>` is the folder made by `scripts/blind_test.sh`, `<install>` the environment it made. What came back is in [audio-tests.md](../audio-tests.md) and [vfx-pass-3.md](../vfx-pass-3.md).
 
+## All three modules
+
+### A fight in one sentence
+
+The owner's own words for a buyer who knows nothing. The agent was told where the game folder is, that Flame is installed there and that nobody will answer questions; not one word about how Flame works.
+
+~~~text
+hey use flaem to amek me a cool anime demon slayer style animaiton with guy with a fire sword fighting a blood web woman
+~~~
+
 ## Flame FX
 
 ### Blind test: time-stop move
@@ -89,6 +99,14 @@ Keep it readable on a phone. Budget: at most 260 layers. Tell me anything you ha
 I'm making a Roblox game. The project is in <game> (only work in that folder please, other stuff on this computer isn't part of my game). Flame Engine is installed for the effects: the command is <install>/bin/flame, the effects go in the vfx folder, and its guide is vfx/.claude/skills/flame/SKILL.md.
 
 can u make an ice queen ultimate for my game, she freezes everyone around her and then all the ice breaks. gimme the mp4 when done
+~~~
+
+### A water attack in one sentence (Sonnet, 27 December)
+
+It was told only: the folder of the game, that a tool called Flame is installed and with which command, that it has never seen it and has no websites, that nobody answers, that nothing may be uploaded, and to say at the end what got in its way. Then, word for word:
+
+~~~text
+yo use flame to make me a crazy water attack for my game like he throws a giant water ball and it explodes on the guy
 ~~~
 
 ## Flame Audio

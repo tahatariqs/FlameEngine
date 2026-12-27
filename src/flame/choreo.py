@@ -6,6 +6,7 @@ compare both sides on shared fixtures.
 """
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -44,6 +45,7 @@ def bake_debris(layer: dict, seed: int) -> list[dict]:
         big = 1 - i / max(1, layer["count"])  # importance order: a tier that trims the list keeps the large pieces
         size = lo + (hi - lo) * (0.35 * rng.random() + 0.65 * big**1.5)
         d = basis @ np.array(in_cone(rng, layer.get("spreadDegrees", 60)))
+        d = fling(d, direction, layer)
         s0, s1 = pair(layer["speed"])
         speed = (s0 + (s1 - s0) * rng.random()) * (0.75 + 0.5 * (1 - big))
         l0, l1 = pair(layer["lifetimeSeconds"])
@@ -58,10 +60,41 @@ def bake_debris(layer: dict, seed: int) -> list[dict]:
     return out
 
 
+def fling(d, direction, layer: dict):
+    """An explosion throws things away from itself. A stone that left almost straight up would stop at the top of its way and drop back onto the spot it came from,
+    so each one gets a share of its speed along the ground (`outward`, 0 to 1), and it still flies outward while it falls."""
+    if direction[1] < 0.9 or layer.get("gravity", 60) <= 0 or layer.get("spreadDegrees", 60) < 30:
+        return d
+    along, least = math.hypot(d[0], d[2]), 0.30 + 0.32 * layer.get("outward", 0.5)
+    if along >= least or along < 1e-6 or d[1] < 0:
+        return d
+    k = least / along
+    return np.array([d[0] * k, math.sqrt(1 - least * least), d[2] * k])
+
+
+LONGEST_CLIMB = 0.85  # seconds from the throw to the top of the way
+
+
+def brisk(climb: float) -> float:
+    """How much faster a throw has to play so that nothing seems to hang in the air: speeds times k and gravity times k squared leave every stone
+    its way and its height, and only the time it takes gets shorter. `climb` = speed upward / gravity of the fastest one."""
+    return max(1.0, climb / LONGEST_CLIMB)
+
+
+PIT = ((0.78, 0.22), (0.55, 0.48), (0.34, 0.75))  # the ledges of a crater: (from this share of its radius outward, the ground lies this share of its depth lower)
+
+
+def pit_depth(q: float) -> float:
+    """How deep the ground lies in a crater, 0..1, at a share of its radius from the middle."""
+    if q >= 1:
+        return 0.0
+    return next((low for out, low in PIT if q >= out), 1.0)
+
+
 def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> list:
     """What a thrown stone does after it meets the ground: a few shorter and shorter hops, then rest. Worked out once at compile time;
-    each entry is [time, x, y, z, vx, vy, vz, angle, spin, gravity on or off] and starts a plain arc. `hole` is [x, z, radius, depth]: a
-    stone that comes down there drops in and lands on the bottom."""
+    each entry is [time, x, y, z, vx, vy, vz, angle, spin, gravity on or off] and starts a plain arc. `hole` is [x, z, radius, depth, seconds
+    until it opens]: a stone that comes down there lands on its steps, and one that already lay there falls in when the ground opens."""
     if gravity >= -1e-3:
         return []
     lift = 0.32 * min(p.get("s", [0, 0, 0]))
@@ -69,12 +102,11 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
     lively = 0.70 + 0.55 * abs(p["a"][0])
     k = drag * LN2
 
-    def ground(x, z):
-        if hole is not None:
-            q = math.hypot(x - hole[0], z - hole[1]) / max(hole[2], 1e-6)
-            if q < 1:
-                return floor + lift - hole[3] * min(1.0, (1 - q) * 2.6)
-        return floor + lift
+    opens = p["d"] * -1 + (hole[4] if hole is not None and len(hole) > 4 else 0.0)
+
+    def ground(x, z, when):
+        low = hole[3] * pit_depth(math.hypot(x - hole[0], z - hole[1]) / max(hole[2], 1e-6)) if hole is not None and when >= opens else 0.0
+        return floor + lift - low
 
     out, t, life = [], 0.0, p["l"]
     P, V, angle, spin = np.asarray(p["o"], float), np.asarray(p["v"], float), 0.0, p["w"]
@@ -85,7 +117,7 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
         u, step, hit = 0.0, 1 / 60, None
         while t + u < life:
             q = at(u)
-            above = q[1] >= ground(q[0], q[2])
+            above = q[1] >= ground(q[0], q[2], t + u)
             if above:
                 was_above = True
             elif was_above and u > 0:
@@ -93,7 +125,7 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
                 for _ in range(14):
                     m = (a + b) / 2
                     q = at(m)
-                    a, b = (m, b) if q[1] >= ground(q[0], q[2]) else (a, m)
+                    a, b = (m, b) if q[1] >= ground(q[0], q[2], t + m) else (a, m)
                 hit = a
                 break
             u += step
@@ -107,14 +139,48 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None) -> lis
             W = V + g * hit
         t, angle = t + hit, angle + spin * hit
         up = -W[1] * 0.40 * lively
-        P = np.array([q[0], max(q[1], ground(q[0], q[2])), q[2]])
+        P = np.array([q[0], max(q[1], ground(q[0], q[2], t)), q[2]])
         first, was_above = False, True
         if up < -gravity * 0.045 or len(out) == 3:
             out.append([R(t), *(R(x) for x in P), 0, 0, 0, R(angle), 0, 0])
             break
         V, spin = np.array([W[0] * 0.55, up, W[2] * 0.55]), spin * 0.62
         out.append([R(t), *(R(x) for x in P), *(R(x) for x in V), R(angle), R(spin), 1])
+    if out and not out[-1][9] and hole is not None and out[-1][0] < opens < life:  # it lay there when the ground opened under it
+        bottom = ground(P[0], P[2], opens)
+        if bottom < P[1] - 1e-3:
+            fall, turn = math.sqrt(2 * (P[1] - bottom) / -gravity), p["w"] * 0.4
+            out.append([R(opens), *(R(x) for x in P), 0, 0, 0, R(angle), R(turn), 1])
+            if opens + fall < life:
+                out.append([R(opens + fall), R(P[0]), R(bottom), R(P[2]), 0, 0, 0, R(angle + turn * fall), 0, 0])
     return out
+
+
+ENDINGS = ("shrink", "melt", "sink")
+
+
+def lying(p: dict, up=(0, 1, 0)) -> list | None:
+    """[which of its own axes points up, how high its middle lies over the ground] for a piece that comes to rest, or None."""
+    if not p.get("b") or p["b"][-1][9]:
+        return None
+    up = np.abs(np.asarray(up, float) @ axis_angle(p["a"], p["b"][-1][7]))
+    return [int(np.argmax(up)), R(0.32 * min(p.get("s", [0, 0, 0])))]
+
+
+def leave(p: dict, ending: str, k: float) -> tuple[np.ndarray, float]:
+    """How a piece goes: (its size along its own three axes, how far it sinks) when a share k of its last moment is left. In the air it shrinks away. On the ground
+    ice melts: it slumps, runs out wide and is gone. Stone sinks into the ground. Everything else shrinks down onto the ground, never in the air over it."""
+    e = p.get("e")
+    if k >= 1 or not e:
+        return np.full(3, k if k < 1 else 1.0), 0.0
+    u = 1 - k
+    if ending == "melt":
+        size = np.full(3, (1 + 0.45 * u) * min(1.0, k / 0.25))
+        size[e[0]] = max(0.02, k**1.7)
+        return size, e[1] * (1 - k**1.7)
+    if ending == "sink":
+        return np.full(3, 1 - 0.25 * u), u * u * (e[1] + 0.7 * max(p["s"]))
+    return np.full(3, k), e[1] * u
 
 
 def own(layer: dict, t: float) -> float:
@@ -134,28 +200,41 @@ def alive(layer: dict, t: float) -> bool:
     return layer["start"] <= t and own(layer, t) < layer["finish"]
 
 
+def cell(plan: dict, t: float) -> tuple[float, float, float] | None:
+    """Which picture of a flipbook a surface shows at time t: (share of the sheet, left, top). None for a picture that does not move."""
+    g = plan.get("cells")
+    if not g:
+        return None
+    n, q = g * g, value(plan["tracks"]["play"], t)
+    k = max(0, min(n - 1, int(q * n + 1e-6))) if q <= 1 else int(math.floor(q * n + 1e-6)) % n
+    return 1 / g, k % g / g, k // g / g
+
+
 def clear(far: float, size: float) -> float:
-    """How large a loose stone may be this close to the lens: one that would bury the camera shrinks away before it does."""
-    return min(1.0, max(0.0, (far / max(size, 1e-6) - 0.55) / 0.55))
+    """How large a loose stone may be this close to the lens: one that would hide the picture shrinks away before it does."""
+    return min(1.0, max(0.0, (far / max(size, 1e-6) - 0.9) / 2.0))
 
 
-def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray, float] | None:
-    """Local position, rotation and fade 0..1 of one ballistic piece. None while waiting or finished."""
+def eval_piece(p: dict, plan: dict, age: float) -> tuple[np.ndarray, np.ndarray, float, np.ndarray] | None:
+    """Local position, rotation, what is left of its time to go (1..0) and its size (three shares) for one ballistic piece. None while waiting or finished."""
     t = age - p["d"]
     if t < 0 or t >= p["l"]:
         return None
-    pos = np.asarray(p["o"], float) + ballistic(p["v"], (0, plan["gravity"], 0), plan["drag"], t)
+    up = np.asarray(plan.get("up", (0, 1, 0)), float)  # which way is up for a piece of a thing that stands turned
+    pos = np.asarray(p["o"], float) + ballistic(p["v"], up * plan["gravity"], plan["drag"], t)
     spin = p["w"] * t
     b = p.get("b")
     if b and t >= b[0][0]:
         s = next(s for s in reversed(b) if s[0] <= t)
         u = t - s[0]
-        pos = np.array(s[1:4]) + np.array(s[4:7]) * u + np.array([0, 0.5 * plan["gravity"] * s[9] * u * u, 0])
+        pos = np.array(s[1:4]) + np.array(s[4:7]) * u + up * (0.5 * plan["gravity"] * s[9] * u * u)
         spin = s[7] + s[8] * u
     elif plan.get("floor") is not None and pos[1] < plan["floor"]:
         pos[1] = plan["floor"]  # cheap ground response: rest on the plane, no collision query
     f = plan["fade"] * p["l"]
-    return pos, axis_angle(p["a"], spin), min(1.0, (p["l"] - t) / f) if f > 0 else 1.0
+    k = min(1.0, (p["l"] - t) / f) if f > 0 else 1.0
+    size, low = leave(p, plan.get("ending", "shrink"), k)
+    return pos - up * low, axis_angle(p["a"], spin), k, size
 
 
 def half_pose(p: dict, plan: dict, t: float) -> tuple[np.ndarray, np.ndarray]:
@@ -300,6 +379,87 @@ def eval_bolt(line: dict, frame, roll: float, reveal: float):
         pts.append(a + d * (u * L) + (x * rx + y * ry) * L)
         w.append(line["w0"] + (line["w1"] - line["w0"]) * (q / (n - 1)))
     return np.array(pts), w, grow
+
+
+# --- strands and rivers: textures that run along a thread or lie where something went ------------------------
+def eval_strand(plan: dict, t: float, a, b, n: int | None = None) -> list[dict]:
+    """A living thread between two places: [{p (n+1,3) nodes, u 0..1 along the thread, w its width there, o its opacity}]. One run while it is
+    whole, two once it is cut (`loose` > 0): each half whips back to its own end."""
+    fr = bolt_frame(a, b)
+    if fr is None:
+        return []
+    A, d, x, y, L = fr
+    c, n = plan["tracks"], n or plan["pieces"]
+    grown, loose, wide = value(c["reveal"], t), value(c["loose"], t), value(c["width"], t)
+    if grown <= 0 or loose >= 1:
+        return []
+    sag, pluck, away, age = value(c["sag"], t), value(c["pluck"], t), plan["phase"] * 2 * math.pi, t - plan["start"]
+    (r, turns, speed), (w0, w1), (p0, p1) = plan["spiral"], plan["taper"], plan["point"]
+    beat, up = age * plan["swayRate"] * 2 * math.pi + away, np.array([0, 1.0, 0])
+
+    def at(u):
+        s = np.sin(np.pi * u)
+        e, g = np.minimum(1, np.minimum(6 * u, 6 * (1 - u))) * r, 2 * math.pi * (turns * u + speed * age) + away
+        ox = plan["sway"] * s * np.sin(beat + 3.1 * u) + plan["bow"] * s + pluck * np.sin(2 * np.pi * u) * math.sin(age * 138) + e * np.cos(g)
+        oy = plan["sway"] * 0.7 * s * np.sin(1.37 * beat + 2 + 4.3 * u) + pluck * 0.6 * np.sin(3 * np.pi * u) * math.sin(age * 171 + 1) + e * np.sin(g)
+        return A + d * (u * L)[:, None] + x * ox[:, None] + y * oy[:, None] - up * (sag * 4 * u * (1 - u))[:, None]
+
+    def thick(u):
+        tip = np.sqrt(np.clip(u / max(p0, 1e-6), 0, 1) * np.clip((1 - u) / max(p1, 1e-6), 0, 1)) if p0 or p1 else 1.0
+        return tip * wide * (w0 + (w1 - w0) * u) * (1 + plan["flare"] * (np.exp(-9 * u) + np.exp(-9 * (1 - u))))
+    q = np.linspace(0, 1, n + 1)
+    if loose <= 0:
+        u = q * min(1.0, grown)
+        return [{"p": at(u), "u": u, "w": thick(u), "o": np.ones(n + 1)}]
+    out, cut = [], plan["cutAt"]
+    for k, (end, home, long) in enumerate(((0.0, A, cut * L), (1.0, A + d * L, (1 - cut) * L))):
+        u = end + (cut - end) * q
+        whip, g = 1.0 * long * loose * (1 - loose) * q ** 1.5, 5 * q - 9 * loose + away + 2 * k
+        P = home + (at(u) - home) * (1 - 0.82 * loose) + x * (whip * np.sin(g))[:, None] + y * (whip * np.cos(g))[:, None] - up * (0.5 * long * loose * loose * q ** 1.5)[:, None]
+        out.append({"p": P, "u": u, "w": thick(u) * (1 - 0.6 * loose * q), "o": np.full(n + 1, 1 - loose ** 3)})
+    return out
+
+
+def river_step(plan: dict) -> float:
+    """Seconds between two places a river is laid at. What is painted quickly and burns long gets its places close together, or its bends would be a few straight slabs."""
+    return max(0.006, min(plan["life"], plan["stop"] - plan["start"]) / plan["pieces"])
+
+
+def river_drift(plan: dict, k: float, age: float) -> np.ndarray:
+    """How far place number k of a river has wandered from where it was laid, `age` seconds after."""
+    s, (dx, dy, dz) = plan["sway"] * min(1.0, max(0.0, age / plan["life"])), plan["drift"]
+    return np.array([dx * age + s * math.sin(1.7 * k + 7 * age), dy * age + 0.6 * s * math.sin(2.3 * k + 1 + 6 * age), dz * age + s * math.cos(1.9 * k + 8 * age)])
+
+
+def river_tip(plan: dict, born):
+    """How wide a river is at a place laid at moment `born`: with a `tip` it runs out to a point where it stopped, instead of ending like cut tape."""
+    if not plan.get("tip"):
+        return 1.0
+    x = np.clip((plan["stop"] - np.asarray(born, float)) / plan["tip"], 0, 1)
+    return 0.03 + 0.97 * x * (2 - x)
+
+
+def tangents(p: np.ndarray) -> np.ndarray:
+    """Which way a curve through nodes leaves each of them, never longer than the shorter neighbour, so that it cannot loop."""
+    d = np.diff(p, axis=0)
+    m = np.concatenate([d[:1], (d[:-1] + d[1:]) / 2, d[-1:]])
+    l = np.linalg.norm(d, axis=1)
+    most = np.concatenate([l[:1], np.minimum(l[:-1], l[1:]), l[-1:]])
+    return m * np.minimum(1, most / np.maximum(np.linalg.norm(m, axis=1), 1e-9))[:, None]
+
+
+def through(p, *rows, steps: int = 5):
+    """A smooth curve through nodes, the same cubics a beam draws between them, and whatever else the nodes carry (n, or n x k) in between."""
+    p = np.asarray(p, float)
+    m, f = tangents(p), np.linspace(0, 1, steps, endpoint=False)[None, :, None]
+    a, b, ma, mb = p[:-1, None], p[1:, None], m[:-1, None], m[1:, None]
+    P = (2 * f ** 3 - 3 * f ** 2 + 1) * a + (f ** 3 - 2 * f ** 2 + f) * ma + (3 * f ** 2 - 2 * f ** 3) * b + (f ** 3 - f ** 2) * mb
+    out = [np.concatenate([P.reshape(-1, 3), p[-1:]])]
+    for v in rows:
+        v = np.asarray(v, float)
+        w = v.reshape(len(v), 1, -1)
+        out.append(np.concatenate([(w[:-1] + (w[1:] - w[:-1]) * f).reshape(-1, w.shape[2]), w[-1]]).reshape(-1, *v.shape[1:]))
+    return out
 
 
 # --- ribbon -----------------------------------------------------------------------------------------------
@@ -548,9 +708,141 @@ def patch_bounds(plan: dict) -> None:
         p["bounds"] = [R(g[i.min()]), R(g[i.max()]), R(g[j.min()]), R(g[j.max()])] if len(i) else [0, 1, 0, 1]
 
 
+# --- swarms: thousands of flecks that hold a shape, fly apart, wind into ropes and become the next shape ---------------
+PACK = "".join(chr(c) for c in range(35, 127) if c != 92)  # 91 signs that need no escaping in JSON or Luau; two of them hold 0..8280
+UNPACK = np.full(128, -1)
+UNPACK[[ord(c) for c in PACK]] = np.arange(91)
+BODY = ("Neck", "Waist", "Root", "LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist", "LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle")
+SWARM_BITS = 7  # what each fleck was dealt: its turn, two phases, its size, and the way it is thrown
+
+
+def pack(v) -> str:
+    """Numbers from 0 to 1 as text, two signs each: ten thousand of them fit where JSON would need a hundred kilobytes."""
+    q = np.clip(np.round(np.asarray(v, float).reshape(-1) * 8280), 0, 8280).astype(int)
+    a = np.frombuffer(PACK.encode(), np.uint8)
+    return np.stack([a[q // 91], a[q % 91]], 1).tobytes().decode()
+
+
+@functools.lru_cache(256)
+def unpack(text: str, width: int = 1) -> np.ndarray:
+    q = UNPACK[np.frombuffer(text.encode(), np.uint8)].reshape(-1, 2)
+    return ((q[:, 0] * 91 + q[:, 1]) / 8280).reshape(-1, width)
+
+
+def _held(plan: dict, k: int, t: float, frame, figure) -> tuple[np.ndarray, np.ndarray]:
+    """Where every fleck sits once it has arrived at stop k, at time t, and the middle of that shape."""
+    at, bits = plan["keys"][k], unpack(plan["bits"], SWARM_BITS)
+    f = plan["forms"][at["form"]]
+    kind, age = f["kind"], t - at["t"]
+    if kind == "scatter":
+        P, mid = _held(plan, k - 1, t, frame, figure) if k else (np.tile(frame.p, (len(bits), 1)), frame.p)
+        away = P - mid
+        far = np.linalg.norm(away, axis=1, keepdims=True)
+        d = 2 * bits[:, 4:7] - 1 + f["out"] * away / np.maximum(far, 1e-6)
+        d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6) * (f["reach"] * (0.15 + 0.85 * bits[:, 3:4]))
+        d[:, 1] += f["lift"] - 0.5 * f["fall"] * max(0.0, age) ** 2
+        return P + d, mid
+    own = np.array(f["low"]) + unpack(f["pts"], 3) * np.array(f["span"])
+    if kind == "body":
+        rig, J = figure(f["binding"], t), UNPACK[np.frombuffer(f["part"].encode(), np.uint8)]
+        P = np.empty_like(own)
+        for j in range(len(BODY)):
+            m = J == j
+            if m.any():
+                cf, size = rig[BODY[j]]
+                P[m] = own[m] * np.asarray(size, float) @ cf.r.T + cf.p
+        return P, rig["Waist"][0].p
+    if kind == "along":
+        q, L = own, f["table"]["step"] * (f["table"]["count"] - 1)
+        s = value(plan["tracks"]["travel"], t) - q[:, 0]
+        if f["wrap"]:
+            s = np.mod(s, L)
+        p, F = path_frames(f["table"], s)
+        wag = f["sway"] * np.clip(q[:, 0] / max(f["length"], 1e-6), 0, 1) * np.sin(2 * math.pi * (f["waves"] * q[:, 0] / max(f["length"], 1e-6) - f["speed"] * age))
+        P = p + F[:, :, 0] * (q[:, 1] + wag)[:, None] + F[:, :, 1] * q[:, 2:3]
+        m = path_frames(f["table"], [value(plan["tracks"]["travel"], t) - f["length"] / 2 if not f["wrap"] else L / 2])[0][0]
+        return P @ frame.r.T + frame.p, frame.at(m)
+    P, mid = own, np.array(f["mid"], float)
+    if f["spin"]:
+        P = (P - mid) @ axis_angle(unit(f["axis"]), math.radians(f["spin"] * age)).T + mid
+    return P @ frame.r.T + frame.p, frame.at(mid)
+
+
+def swarm_stir(P: np.ndarray, t: float, k: float) -> np.ndarray:
+    """A smooth field that neighbours share, so that a stirred swarm draws threads and curls instead of a cloud."""
+    x, y, z = P[:, 0] * k, P[:, 1] * k, P[:, 2] * k
+    return np.stack([np.sin(y + 1.7 * t) + 0.5 * np.sin(2.3 * z - 2.1 * t + 1), np.sin(z + 1.3 * t + 2) + 0.5 * np.sin(2.3 * x - 1.9 * t), np.sin(x + 1.5 * t + 4) + 0.5 * np.sin(2.3 * y - 2.3 * t + 3)], 1)
+
+
+def eval_swarm(plan: dict, t: float, frame, figure=None) -> tuple[np.ndarray, np.ndarray]:
+    """World places of every fleck at time t, and how big each one is there (0..1): (n, 3), (n,). `frame` is where the layer sits,
+    `figure(binding, t)` answers {joint: (CF, size)} for shapes that are bodies."""
+    keys, b = plan["keys"], unpack(plan["bits"], SWARM_BITS)
+    k = max(0, sum(q["t"] <= t for q in keys) - 1)
+    at, age = keys[k], max(0.0, t - keys[k]["t"])
+    B, mb = _held(plan, k, t, frame, figure)
+    turn = unpack(at["turn"])[:, 0] if "turn" in at else b[:, 0]
+    q = np.clip((age / max(at["seconds"], 1e-6) - turn * at["stagger"]) / max(1e-6, 1 - at["stagger"]), 0, 1)
+    P, h = B, np.zeros(len(b))
+    if k:
+        A, ma = _held(plan, k - 1, t, frame, figure)
+        e = _eased(at["ease"], q)[:, None]
+        h = np.sin(np.pi * np.clip(e[:, 0], 0, 1))
+        P = A + (B - A) * e
+        axis = mb - ma
+        far = float(np.linalg.norm(axis))
+        d = axis / far if far > 0.5 else np.array([0, 1.0, 0])
+        x = unit(np.cross(d, (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0)))
+        y = np.cross(x, d)
+        if at["bundle"] or at["coil"]:
+            rope = np.floor(b[:, 1] * at["ropes"] * 0.9999) / at["ropes"]
+            g = 2 * math.pi * (rope + at["turns"] * e[:, 0])
+            line = ma + (mb - ma) * e + (x * np.cos(g)[:, None] + y * np.sin(g)[:, None]) * (at["coil"] * h)[:, None]
+            P = P + (line - P) * (at["bundle"] * h ** 0.6)[:, None] if at["bundle"] else P + (line - ma - (mb - ma) * e)
+        P = P + np.array([0, 1.0, 0]) * (at["bow"] * h)[:, None]
+    wild = plan["alive"] + at["stir"] * h
+    P = P + swarm_stir(P, t, plan["grain"]) * wild[:, None] * 0.6
+    a = 2 * math.pi * b[:, 1]
+    P = P + plan["alive"] * 0.4 * np.stack([np.sin(2.1 * t + a), np.sin(1.7 * t + 2 * a), np.cos(2.4 * t + a)], 1)
+    seen = np.clip((t - plan["start"] - plan["appear"] * (turn if k == 0 else 0)) / 0.12, 0, 1) if plan["appear"] or k == 0 else np.ones(len(b))
+    if plan["vanish"]:
+        seen = seen * np.clip((plan["finish"] - plan["vanish"] * b[:, 2] - t) / 0.16, 0, 1)
+    return P, seen
+
+
+def _eased(kind: int, q: np.ndarray) -> np.ndarray:
+    if kind == 2:
+        return q * q * (3 - 2 * q)
+    if kind in (3, 4):
+        return q * q if kind == 3 else 1 - (1 - q) ** 2
+    from .curves import ease
+    return np.array([ease(kind, float(x)) for x in q])
+
+
+def swarm_turn(form: dict, order: str) -> str | None:
+    """Who goes first: "random", or one end of the shape first: "rise", "fall" (from the feet up, from the top down), "out", "in" (from the
+    middle outward or back), "head" and "tail" along a path, "left", "right"."""
+    if order == "random" or "pts" not in form:
+        return None
+    P = np.array(form["low"]) + unpack(form["pts"], 3) * np.array(form["span"])
+    if form["kind"] == "body":
+        from . import motion
+        rig = motion.forward({})[1]
+        J = UNPACK[np.frombuffer(form["part"].encode(), np.uint8)]
+        P = np.array([rig[BODY[j]].at(q * np.array(motion.SIZES[BODY[j]])) for j, q in zip(J, P)])
+    if form["kind"] == "along":
+        v = P[:, 0] if order in ("head", "out", "rise") else -P[:, 0]
+    else:
+        v = {"rise": P[:, 1], "fall": -P[:, 1], "head": -P[:, 2], "tail": P[:, 2], "left": P[:, 0], "right": -P[:, 0]}.get(order)
+        if v is None:
+            far = np.linalg.norm(P - P.mean(0), axis=1)
+            v = far if order == "out" else -far
+    return pack(np.argsort(np.argsort(v)) / max(1, len(v) - 1))
+
+
 # --- spine -----------------------------------------------------------------------------------------------------
 def bake_path(points, side, step=1.0) -> dict:
-    """Arc-length samples of a smooth curve, with a frame that keeps the body's right side facing `side`."""
+    """Arc-length samples of a smooth curve, with a frame that keeps the body's right side facing `side` (without one, its back stays up)."""
     P = np.asarray(points, float)
     fine = rail_weights(np.linspace(0, 1, 80 * (len(P) - 1) + 1), len(P)) @ P
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))])
@@ -559,7 +851,15 @@ def bake_path(points, side, step=1.0) -> dict:
     Q = np.stack([np.interp(at, s, fine[:, k]) for k in range(3)], 1)
     T = np.gradient(Q, axis=0)
     T /= np.linalg.norm(T, axis=1, keepdims=True)
-    X = np.asarray(side, float) - T * (T @ np.asarray(side, float))[:, None]
+    if side is None:  # back up, belly down, all the way along; where it climbs straight up the last side is kept
+        X = np.cross(T, (0, 1.0, 0))
+        for i in range(1, n):
+            if np.linalg.norm(X[i]) < 0.35 or X[i] @ X[i - 1] < 0 and np.linalg.norm(X[i]) < 0.7:
+                X[i] = X[i - 1]
+            X[i] = X[i - 1] / max(np.linalg.norm(X[i - 1]), 1e-9) * 0.8 + X[i] / max(np.linalg.norm(X[i]), 1e-9) * 0.2
+        X = X - T * np.sum(X * T, 1, keepdims=True)
+    else:
+        X = np.asarray(side, float) - T * (T @ np.asarray(side, float))[:, None]
     X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-9)
     return {"step": R(at[1]), "count": n, "p": [R(x) for x in Q.reshape(-1)], "f": [R(x) for x in T.reshape(-1)], "x": [R(x) for x in X.reshape(-1)]}
 

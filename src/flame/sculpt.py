@@ -101,14 +101,28 @@ class Model:
         return self
 
     def tube(self, path, radius, around=10, squash=1.0, smooth_path=0) -> "Model":
-        """A pipe, horn, tail, root or handle: a radius for every point, or one for all. `smooth_path` adds points along a curve."""
+        """A pipe, horn, tail, root or handle: a radius for every point, or one for all. `smooth_path` = how many rings are laid along the smooth curve
+        through the points (12 or more for something seen close)."""
         P, r = np.asarray(path, float), np.broadcast_to(np.asarray(radius, float), (len(path),))
         if smooth_path:
             from .choreo import rail_weights
             W = rail_weights(np.linspace(0, 1, smooth_path), len(P))
             P, r = W @ P, np.maximum(W @ r, 1e-3)
-        forms.tube(self._sink, P, r, around, squash=squash)
+        forms.tube(self._sink, P, r, around, squash=squash, up=self._steady(P))
         return self
+
+    @staticmethod
+    def _steady(P):
+        """The side a tube's rings are lined up by. Straight up is the habit; a tube that itself runs up and down would then turn over from ring to ring and pinch, so it takes the axis it runs along least."""
+        T = np.gradient(P, axis=0)
+        T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
+        X = np.cross(T, (0.0, 1.0, 0.0))
+        flat = np.linalg.norm(X, axis=1) < 1e-4
+        X[flat] = np.cross(T[flat], (1, 0, 0.1))
+        X /= np.linalg.norm(X, axis=1, keepdims=True)
+        if len(X) < 2 or (X[1:] * X[:-1]).sum(1).min() > 0.2:
+            return (0.0, 1.0, 0.0)
+        return tuple(np.eye(3)[int(np.argmin(np.abs(T).max(axis=0)))])
 
     def revolve(self, profile, around=32, smooth=True, arc=360.0) -> "Model":
         """Spin an outline [(radius, y), ...] round the Y axis: bowls, bells, rings, shields, crowns, columns."""

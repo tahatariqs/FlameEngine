@@ -82,22 +82,65 @@ function Rig.map(model: Instance): (any, any, { string })
 	return rig, joints, missing
 end
 
-local function matrix(m: { number }, i: number): CFrame
-	local a = i * 9
-	return CFrame.new(0, 0, 0, m[a + 1], m[a + 2], m[a + 3], m[a + 4], m[a + 5], m[a + 6], m[a + 7], m[a + 8], m[a + 9])
+export type Pose = { [string]: CFrame }
+
+-- A number from -1 to 1 out of three characters, 90 values each.
+local function digits(s: string, i: number): number
+	local a, b, c = string.byte(s, i * 3 + 1, i * 3 + 3)
+	a, b, c = a - (if a > 92 then 36 else 35), b - (if b > 92 then 36 else 35), c - (if c > 92 then 36 else 35)
+	return (a * 8100 + b * 90 + c) / 364499.5 - 1
 end
 
-export type Pose = { [string]: CFrame }
+-- A clip's poses as CFrames, made the first time it plays. Short clips hold plain matrices; long ones hold their turns
+-- as quaternions in text, with one list of times for every joint. `p` or `o` is a limb drawn longer than it is.
+local tracks: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function open(clip: any): any
+	local ready = tracks[clip]
+	if ready then
+		return ready
+	end
+	ready = {}
+	local shared = clip.joints[""]
+	for name, tr in clip.joints do
+		if name == "" then
+			continue
+		end
+		local times, frames = if shared then shared.t else tr.t, {}
+		for k = 1, #times do
+			local i = (k - 1) * 3
+			if shared then
+				local x, y, z = digits(tr.q, i), digits(tr.q, i + 1), digits(tr.q, i + 2)
+				local w = math.sqrt(math.max(0, 1 - x * x - y * y - z * z))
+				local px, py, pz = 0, 0, 0
+				if tr.o then
+					px, py, pz = digits(tr.o, i) * 4, digits(tr.o, i + 1) * 4, digits(tr.o, i + 2) * 4
+				end
+				frames[k] = CFrame.new(px, py, pz, x, y, z, w)
+			else
+				local m, a, p = tr.m, i * 3, tr.p
+				local px, py, pz = 0, 0, 0
+				if p then
+					px, py, pz = p[i + 1], p[i + 2], p[i + 3]
+				end
+				-- stylua: ignore
+				frames[k] = CFrame.new(px, py, pz, m[a + 1], m[a + 2], m[a + 3], m[a + 4], m[a + 5], m[a + 6], m[a + 7], m[a + 8], m[a + 9])
+			end
+		end
+		ready[name] = { t = times, e = if shared then shared.e else tr.e, f = frames }
+	end
+	tracks[clip] = ready
+	return ready
+end
 
 function Rig.pose(clip: any, t: number): Pose
 	if clip.loop then
 		t %= clip.duration
 	end
 	local out: Pose = {}
-	for name, tr in clip.joints do
+	for name, tr in open(clip) do
 		local k, x = Curve.locate(tr.t, t)
-		local a = matrix(tr.m, k - 1)
-		out[name] = if x > 0 then a:Lerp(matrix(tr.m, k), Curve.ease(tr.e[k], x)) else a
+		x = if x > 0 then Curve.ease(tr.e[k], x) else 0
+		out[name] = if x > 0 then tr.f[k]:Lerp(tr.f[k + 1], x) else tr.f[k]
 	end
 	local move = Vector3.new(Curve.sample3(clip.move, t))
 	if move ~= Vector3.zero or out.Root then

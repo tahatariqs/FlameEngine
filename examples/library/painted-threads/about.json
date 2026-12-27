@@ -1,0 +1,136 @@
+{
+ "title": "Painted Threads",
+ "scene": "painted-threads",
+ "words": [
+  "thread",
+  "silk",
+  "cloth",
+  "fire",
+  "veil",
+  "gold",
+  "glass",
+  "burn",
+  "wrap",
+  "string",
+  "explosion"
+ ],
+ "idea": "Golden threads snap across the dark, a veil of glass-thin cloth folds round somebody and squeezes; one pull, it burns, winds up into a star, and comes back as fire.",
+ "made": [
+  "threads",
+  "veil",
+  "victim",
+  "star",
+  "pull",
+  "dim",
+  "fireball",
+  "debris_storm",
+  "crater_pit",
+  "helix"
+ ],
+ "how": [
+  "s.veil is one sheet that is bent from pose to pose: a line, a wing, a wave, a tube. Every pose is s.sheet(place, width, height, …), the engine bends between them.",
+  "Its painting runs along the cloth the whole time, and the folds catch light where they bend. That is what a dynamic surface means.",
+  "`burn` eats the cloth away from a place outward, with a glowing edge.",
+  "Six burning strips wind into the middle, each on its own radius, and end in one star.",
+  "After the black comes s.fireball: baked, real fire, three of them, with stones flying out of it."
+ ],
+ "why": [
+  "Soft, then hard: two seconds of cloth make the explosion brutal.",
+  "Half of the time the picture is nearly empty: thin lines on black. It has the courage to be quiet.",
+  "Blue cloth, orange threads and fire: the two colours are there from the first frame and change places.",
+  "The last strips of light go up out of the crater as if it was still alive."
+ ],
+ "frames": [
+  {
+   "t": 0.2,
+   "name": "Threads",
+   "what": "Golden lines cross the dark.",
+   "how": "s.threads between ten far places.",
+   "why": "The space is drawn before it is filled."
+  },
+  {
+   "t": 0.6,
+   "name": "A line opens",
+   "what": "Blue cloth unrolls out of a line.",
+   "how": "s.veil, first poses.",
+   "why": "From one dimension to two."
+  },
+  {
+   "t": 1.2,
+   "name": "The veil",
+   "what": "It spreads across the whole picture.",
+   "how": "Poses with \"expo-out\", then slow.",
+   "why": "Fast to open, slow to float."
+  },
+  {
+   "t": 1.8,
+   "name": "It turns to him",
+   "what": "It folds round somebody.",
+   "how": "Poses with `curl` 90 to 330 degrees.",
+   "why": "The cloth has a will."
+  },
+  {
+   "t": 2.5,
+   "name": "Squeezed",
+   "what": "A tight column with a shape inside.",
+   "how": "`waist` narrows it.",
+   "why": "We feel it, although nothing is broken yet."
+  },
+  {
+   "t": 3.0,
+   "name": "It burns",
+   "what": "Orange eats through the blue from the middle.",
+   "how": "`burn` with an edge of light.",
+   "why": "The colours change sides."
+  },
+  {
+   "t": 3.6,
+   "name": "Wound up",
+   "what": "Burning strips race into one point.",
+   "how": "Six trails on spirals that shrink, \"q ** 1.7\".",
+   "why": "Faster and smaller, with one clear end."
+  },
+  {
+   "t": 4.2,
+   "name": "One thread",
+   "what": "A single line holds a small star.",
+   "how": "s.star, a bolt from the hand.",
+   "why": "As little as possible."
+  },
+  {
+   "t": 4.6,
+   "name": "Black and white",
+   "what": "One frame of a white sun.",
+   "how": "s.dim 0.96, s.impact_frame.",
+   "why": "The cut between soft and hard."
+  },
+  {
+   "t": 4.95,
+   "name": "Fire",
+   "what": "Three fireballs, slabs in front of them.",
+   "how": "s.fireball, s.debris_storm.",
+   "why": "Real rolling fire. No painting could do that."
+  },
+  {
+   "t": 5.8,
+   "name": "It stands",
+   "what": "A wall of flame behind the crater.",
+   "how": "The same bakes, later.",
+   "why": "Let good fire be seen."
+  },
+  {
+   "t": 6.9,
+   "name": "Up",
+   "what": "Two bands of light wind out of the hole.",
+   "how": "s.helix(boom + .8).",
+   "why": "The thread is back."
+  },
+  {
+   "t": 8.1,
+   "name": "It glows",
+   "what": "Rings of rock, embers.",
+   "how": "s.scar, s.crater_pit.",
+   "why": "Quiet end."
+  }
+ ]
+}

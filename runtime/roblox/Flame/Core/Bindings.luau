@@ -67,7 +67,8 @@ function Bindings.model(value: any): Instance?
 end
 
 function Bindings.new(specs: { any }, values: { [string]: any }, anchor: string?)
-	local self = setmetatable({ specs = {}, values = values, pose = {}, since = {}, drive = {}, anchor = anchor }, Bindings)
+	local self =
+		setmetatable({ specs = {}, values = values, pose = {}, since = {}, drive = {}, fresh = {}, epoch = 0, anchor = anchor }, Bindings)
 	self.carried = {}
 	for _, s in specs do
 		self.specs[s.id] = s
@@ -144,25 +145,34 @@ function Bindings:step(now: number): (string?, string?)
 	return verdict, who
 end
 
--- Poses that ride on another binding, a creature or a cloth. `place` answers for the last two.
+-- Poses that ride on another binding, a creature or a cloth. `place` answers for the last two. Each is worked out when it
+-- is asked for, once per call: a long scene has hundreds of them and uses a few at a time.
 function Bindings:carry(place: (any) -> (boolean, CFrame?))
-	for _, s in self.carried do
-		local hosted, pose = place(s)
+	self.place = place
+	self.epoch += 1
+end
+
+function Bindings:get(id: string?): CFrame?
+	id = id or self.anchor
+	local s = self.specs[id]
+	if s and s.parent and self.place and self.fresh[id] ~= self.epoch then
+		self.fresh[id] = self.epoch
+		local hosted, pose = self.place(s)
 		if not hosted then
-			local base = self.pose[s.parent]
+			local base = self:get(s.parent)
+			if s.part then -- a body part of whoever carries it: a hand, a head
+				base = Bindings.read(self.values[s.parent], s.part) or base
+			end
 			local o, r = s.offset or { 0, 0, 0 }, s.rotation or { 1, 0, 0, 0, 1, 0, 0, 0, 1 }
 			pose = base and base * CFrame.new(o[1], o[2], o[3], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
-			local drive = self.drive[s.id]
+			local drive = self.drive[id]
 			if pose and drive then
 				pose = drive(pose)
 			end
 		end
-		self.pose[s.id] = pose or self.pose[s.id]
+		self.pose[id] = pose or self.pose[id]
 	end
-end
-
-function Bindings:get(id: string?): CFrame?
-	return self.pose[id or self.anchor]
+	return self.pose[id]
 end
 
 return Bindings

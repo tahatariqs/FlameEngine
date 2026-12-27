@@ -182,6 +182,21 @@ class Studio:
         if clip:
             w = self.watched(self.path(clip), effect)
             seconds, ev = seconds or w["seconds"], w["events"]
+            told = self.path(clip).with_suffix(".moments.json")
+            if told.is_file():  # a fight of Flame Motion wrote down what happens in it
+                from .fight import script
+                try:
+                    called = told.resolve().relative_to(self.root.resolve()).as_posix()
+                except ValueError:
+                    called = str(told)
+                write_text(f, script(sid, title, seconds, clip, effect, told, called, ask))
+                return f
+        elif effect:  # no film of it yet: its own moments are enough to begin with
+            fx = self.root / "effects" / effect / "effect.json"
+            if not fx.is_file():
+                raise FlameError(f"There is no effect called '{effect}' in this project.", "not-found", "effect", "Leave effect out, or give the ID of an effect here.")
+            seconds = seconds or read_json(fx).get("durationSeconds")
+            ev = [e for e in study.named(fx) if 0.01 < e["at"] < seconds - 0.01]
         named, asked = (_words(q) for q in (f"{sid} {title or ''}", ask or ""))
         style = style or next((k for k, (w, *_) in STYLES.items() if (named | asked) & w), "anime")
         small = not clip and not effect and (seconds or 0) <= 3  # "legendary" in the story of a dragon is not a menu
@@ -220,7 +235,8 @@ class Studio:
             write_text(f, "\n".join(lines))
             return f
         hits = [e for e in ev if e["kind"] in ("flash", "burst")]
-        big = max(hits, key=lambda e: e["force"])["at"] if hits else round(seconds * 0.4, 2)
+        blow = [e["at"] for e in ev if e["kind"] == "marker" and re.match(r"(hit|cast|strike|land|floor)", e["name"])]
+        big = max(hits, key=lambda e: e["force"])["at"] if hits else blow[-1] if blow else round(seconds * 0.4, 2)
         lines += ["", "# 1. The place, quiet, under everything.", "s.wind(0, speed=0.8)", "", "# 2. What happens. flame audio blocks lists everything there is.", f"s.impact({big}, size=4, material=\"stone\")", "", "s.save()", ""]
         write_text(f, "\n".join(lines))
         return f

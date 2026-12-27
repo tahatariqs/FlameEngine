@@ -3,6 +3,7 @@
 local Bindings = require(script.Parent.Parent.Core.Bindings)
 local Choreo = require(script.Parent.Parent.Core.Choreo)
 local Curve = require(script.Parent.Parent.Core.Curve)
+local Cut = require(script.Parent.Cut)
 local Rig = require(script.Parent.Rig)
 local Spring = require(script.Parent.Spring)
 
@@ -111,6 +112,13 @@ end
 function Layers.pose(cast: any, layer: any, live: any)
 	local d = driver(cast, layer.binding)
 	local clip = layer.clip
+	if type(clip) == "string" then -- a long clip has a script of its own, shared by all quality tiers
+		local source = cast.def.folder:FindFirstChild("Clip_" .. clip)
+		if not source then
+			error(`the clip '{clip}' is missing from the effect`, 0)
+		end
+		clip = require(source) :: any
+	end
 	local contacts = Rig.contacts(clip, d.bones)
 	local mask = nil
 	if layer.mask then
@@ -119,7 +127,11 @@ function Layers.pose(cast: any, layer: any, live: any)
 			mask[name] = true
 		end
 	end
+	local apart = clip.cut and Cut.start(cast, clip.cut, d.model, live.scope)
 	return join(d, live, function(pose, weights, t)
+		if apart then
+			apart(t)
+		end
 		t = Choreo.own(layer, t)
 		local at = (t - layer.start) * layer.rate
 		if not clip.loop then
@@ -233,7 +245,8 @@ function Layers.spring(cast: any, layer: any, live: any)
 	return {}
 end
 
--- Moves a binding along an authored path. A CFrame binding moves only inside the effect. A real part or model moves
+-- Moves a binding along an authored path, seen from where it is, or from another binding (`from`): several characters who
+-- meet need one common ground. A CFrame binding moves only inside the effect. A real part or model moves
 -- only when the binding says allowDrive, is anchored first by you, and goes back where it was when the cast ends.
 function Layers.path(cast: any, layer: any, live: any)
 	local id = layer.binding
@@ -242,7 +255,9 @@ function Layers.path(cast: any, layer: any, live: any)
 	end
 	local value = cast.bindings.values[id]
 	local home = cast.bindings:get(id)
+	local from = layer.from
 	local real = typeof(value) == "Instance"
+	local seat = CFrame.identity -- a character is moved by its root part, wherever its pivot is
 	if real then
 		if not cast.bindings.specs[id].allowDrive then
 			error(`binding '{id}' does not have allowDrive, so Flame will not move it`, 0)
@@ -251,6 +266,10 @@ function Layers.path(cast: any, layer: any, live: any)
 			error(`binding '{id}' must be a part or model to be moved`, 0)
 		end
 		local pivot = value:GetPivot()
+		local root = from and value:FindFirstChild("HumanoidRootPart")
+		if root then
+			seat = root.CFrame:ToObjectSpace(pivot)
+		end
 		cast.scope:add(function()
 			if value.Parent and live.wrote and same(value:GetPivot(), live.wrote) then
 				value:PivotTo(pivot)
@@ -258,20 +277,37 @@ function Layers.path(cast: any, layer: any, live: any)
 		end)
 	end
 	local function at(t: number): CFrame
-		return home * Choreo.path(layer, t)
+		return (if from then cast.bindings:get(from) or home else home) * Choreo.path(layer, t)
 	end
 	cast.bindings.drive[id] = function()
 		return at((Choreo.own(layer, cast.clock.time)))
 	end
 	cast.bindings.pose[id] = at(layer.start)
-	return {
-		update = function(t: number)
-			if real and value.Parent then
-				value:PivotTo(at(t))
-				live.wrote = value:GetPivot()
+	local function go(t: number)
+		if real and value.Parent then
+			value:PivotTo(at(t) * seat)
+			live.wrote = value:GetPivot()
+		end
+	end
+	if not (real and from) then
+		return { update = go }
+	end
+	-- Somebody in a scene: joints show one frame after they are written, so the body is carried together with them, and a
+	-- directed camera waits for both (`cast.shown`). Otherwise every cut would flash an old pose in a new place.
+	local key = "way:" .. layer.id
+	cast.shared[key] = {
+		rig = function(t: number)
+			if not live.scope.dead then
+				cast.shown = t
+				go(math.clamp((Choreo.own(layer, t)), layer.start, layer.finish))
 			end
 		end,
 	}
+	live.scope:add(function()
+		cast.shared[key] = nil
+	end)
+	go(layer.start)
+	return {}
 end
 
 return Layers

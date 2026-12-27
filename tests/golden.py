@@ -1,7 +1,7 @@
 """Reference values computed by the Python toolkit, for the Luau runtime to match."""
 import numpy as np
 
-from flame import choreo, motion
+from flame import choreo, motion, volume
 from flame.curves import sample
 from flame.stage import bolt_start, path_pose
 from flame.timeline import Clock
@@ -10,6 +10,7 @@ from flame.xform import CF, euler_yxz
 FRAME = CF((3, 7, -20), euler_yxz((12, 40, -8)))
 F = lambda v: [round(float(x), 6) for x in np.asarray(v, float).reshape(-1)]
 
+SUN = np.array([0.36, 0.8, 0.48])
 SPOTS = [0.0, 0.13, 0.5, 0.81, 1.0]
 
 
@@ -31,7 +32,7 @@ def layer_rows(l: dict) -> list:
                 if "normal" in l:
                     off, H = choreo.half_pose(p, l, t)
                     row.setdefault("halves", []).append(F(off) + F(H))
-                row["pieces"].append(None if r is None else F(r[0]) + F(r[1]) + [round(r[2], 6)])
+                row["pieces"].append(None if r is None else F(r[0]) + F(r[1]) + [round(r[2], 6), *F(r[3])])
         elif k == "orbit":
             plan = {**l, "plane": np.array(l["rotation"]).reshape(3, 3)}
             row["pieces"] = [(lambda r: F(r[0]) + F(r[1]) + [round(r[2], 6)])(choreo.eval_orbit(p, plan, t)) for p in l["pieces"][:12]]
@@ -44,6 +45,13 @@ def layer_rows(l: dict) -> list:
             for line in l["variants"][0]:
                 pts, w, grow = choreo.eval_bolt(line, choreo.bolt_frame(a, b), roll, reveal)
                 row["lines"].append({"p": F(pts), "w": F(w), "grow": round(grow, 6)})
+        elif k == "strand":
+            a, b = FRAME.p, FRAME.at((2, -9, 4))
+            row["to"], row["runs"] = F(b), [{x: F(r[x]) for x in ("p", "u", "w", "o")} for r in choreo.eval_strand(l, t, a, b)]
+        elif k == "river":
+            row["step"] = round(choreo.river_step(l), 6)
+            row["drift"] = [F(choreo.river_drift(l, i, (t - l["start"]) * i / 4)) for i in range(5)]
+            row["tip"] = [round(float(choreo.river_tip(l, l["start"] + (l["stop"] - l["start"]) * i / 4)), 6) for i in range(5)]
         elif k == "ribbon":
             P, UV = choreo.eval_ribbon(l, t)
             row["p"], row["u"] = [F(P[0]), F(P[1])], F(UV[0][:, 0, 0])
@@ -58,6 +66,18 @@ def layer_rows(l: dict) -> list:
             row["spine"] = [cf(CF(a, b)) for a, b in zip(p, r)]
         elif k == "chain":
             row["links"] = [F(p) + F(tan) + [round(roll, 6)] for p, tan, roll, _ in choreo.eval_chain(l, t, (1, 3, 0), (4, 2.5, -14))]
+        elif k == "swarm":
+            P, seen = choreo.eval_swarm(l, t, FRAME, lambda bid, when: {j: (FRAME * c, np.array(motion.SIZES[j], float)) for j, c in motion.forward({})[1].items() if j in motion.SIZES})
+            row["swarm"] = [F(p) + [round(float(q), 6)] for p, q in list(zip(P, seen))[:40]]
+        elif k == "volume":
+            eye, look = FRAME.at((4, 9, 60)), (np.array([1.0, 0, 0]), np.array([0, 1.0, 0]))
+            places = [(FRAME.at(q["offset"]), FRAME.vec(q["toward"])) for q in l["lamps"]]
+            q = volume.pieces(l, t, lambda b: FRAME, eye, places)
+            if q is not None and len(q["P"]) == len(q["op"]):
+                e = volume.lit(l, t, q, eye, look, SUN, places)
+                slots = q["slot"]
+                row["eye"] = F(eye)
+                row["volume"] = [[int(slots[i])] + F(q["P"][i]) + F([q["size"][i], q["op"][i], q["heat"][i], q["turn"][i]]) + F(e["axis"][i]) + F([e["ends"][0][0][i], e["ends"][1][0][i]]) + F(e["ends"][0][1][i]) + F(e["ends"][1][1][i]) for i in np.argsort(slots)[:30]]
         elif k == "path":
             row["cf"] = cf(path_pose(l, t))
         elif k == "pose":

@@ -1,0 +1,132 @@
+{
+ "title": "Sun Cutter",
+ "words": [
+  "fire",
+  "flame",
+  "sword",
+  "slash",
+  "cut",
+  "anime",
+  "sun",
+  "wheel",
+  "blade",
+  "swordsman",
+  "halves"
+ ],
+ "idea": "Five burning cuts feed a sun until it fills the sky behind somebody; then one cut goes through both of them, the halves slide apart, and only then it explodes.",
+ "made": [
+  "element",
+  "sun",
+  "sword",
+  "act",
+  "cut",
+  "trail",
+  "sever",
+  "screen_cut",
+  "ink_frame",
+  "dim",
+  "star",
+  "finish",
+  "left_behind"
+ ],
+ "how": [
+  "The whole move is one element: fire = s.element(\"fire\"). Its cuts, streams and finish share one palette and one painted flame, so everything looks as if it came from the same sword.",
+  "s.sun takes a list of sizes, one for every cut: 4, 12, 21, 31, 42, 47 studs, each reached with \"back-out\", so it jumps when it is fed. `split` cuts it in two at an angle.",
+  "The cuts stand on a circle round the target, a fifth of a turn apart, and fire.trail leaves that piece of the rim burning.",
+  "The gaps between the cuts are written down: 0.50, 0.40, 0.30, 0.20 s. That row alone makes it feel as if it speeds up.",
+  "The explosion is not at the hit. boom = hit + 1.05: in between lies a dark second in which only the halves move.",
+  "finish(..., wound=\"trench\") tears the floor open along the way of the cut instead of making a round hole."
+ ],
+ "why": [
+  "The figure means something: five cuts become a sun. A picture that can be named is remembered; ten slashes at random places are not.",
+  "The sun is only huge because a small black figure stands in front of it. The camera goes down beside the victim and looks up past him.",
+  "Cut, wait, explode. If all three come at once nobody has seen a cut.",
+  "Every bright thing has a dark partner: black horns before the sun, black ink behind the white cut, dark smoke behind orange fire."
+ ],
+ "frames": [
+  {
+   "t": 0.55,
+   "name": "The blade lights",
+   "what": "He raises a white-hot blade, a star runs along it.",
+   "how": "s.sword(draw, ..., \"fire\"), s.star on s.hand(\"right\").",
+   "why": "Something small and hot before anything big."
+  },
+  {
+   "t": 1.4,
+   "name": "First cut",
+   "what": "An arc of fire opens and a small sun is born in it.",
+   "how": "s.act(... (first, \"slash\")), fire.cut and the first size of s.sun share one moment.",
+   "why": "The body moves, and the fire does what the body did."
+  },
+  {
+   "t": 1.95,
+   "name": "It feeds it",
+   "what": "The next arc; the sun jumps to three times its size.",
+   "how": "The next entry of the size list, with \"back-out\".",
+   "why": "We understand the rule: every cut makes it bigger."
+  },
+  {
+   "t": 2.3,
+   "name": "The one inside",
+   "what": "The demon before the growing sun, thrown by every cut.",
+   "how": "s.cut to 9 studs before him, s.flinch at every beat.",
+   "why": "Whose sun is it? His face tells us."
+  },
+  {
+   "t": 2.65,
+   "name": "Faster",
+   "what": "The rim closes to a wheel.",
+   "how": "The gap is 0.30 s now, then 0.20.",
+   "why": "Rhythm: a row that gets shorter is excitement itself."
+  },
+  {
+   "t": 3.15,
+   "name": "The sky is on fire",
+   "what": "We stand beside the victim, and the sun fills everything behind him.",
+   "how": "s.cut low, looking up past him.",
+   "why": "The poster picture: one dark small figure before something enormous."
+  },
+  {
+   "t": 3.62,
+   "name": "One breath",
+   "what": "The blade over his head, a crescent of fire as it comes down.",
+   "how": "s.dim(quiet, ...), \"raise\" to \"slash-down\", a small fire.cut.",
+   "why": "We must see the swing before we see the wound."
+  },
+  {
+   "t": 3.8,
+   "name": "Through both",
+   "what": "White fire stands behind him, a line goes through his body.",
+   "how": "s.screen_cut behind him, fire.sever(\"target\", hit, 0.12, 32, eye=...).",
+   "why": "He is black before white: the clearest picture there is."
+  },
+  {
+   "t": 4.35,
+   "name": "He falls in two",
+   "what": "The upper half slides down the cut, burning at the edge, and behind him the sun parts too.",
+   "how": "The same shot, held for 0.75 s, nothing in front of it.",
+   "why": "The verb gets its own time."
+  },
+  {
+   "t": 4.65,
+   "name": "Both halves of the sky",
+   "what": "Wide: two halves of a sun slide apart along a dark gap.",
+   "how": "s.sun(split=hit) in a dimmed world.",
+   "why": "Quiet and huge, just before the noise."
+  },
+  {
+   "t": 4.98,
+   "name": "Now it bursts",
+   "what": "A crown of flame, a fireball, a ring that races over the floor.",
+   "how": "fire.finish(boom, ..., wound=\"trench\") and a camera that cuts lower one frame later.",
+   "why": "Cut, wait, explode: each is seen."
+  },
+  {
+   "t": 6.35,
+   "name": "What is left",
+   "what": "He has turned his back to it, the blade still burning, one horn lies beside him.",
+   "how": "s.act \"turn-away\", s.left_behind(\"target\", ..., \"horn\").",
+   "why": "The end is a person and a thing, not smoke."
+  }
+ ]
+}

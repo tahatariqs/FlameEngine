@@ -104,10 +104,10 @@ def _agents(at: Path, have: dict) -> list[str]:
 def init(a):
     at = Path(a.project or ".")
     have = modules.guides()
-    fx = "flame" in have
+    folders = [*(("effects", "presets", "art") if "flame" in have else ()), *(("moves",) if "flame-motion" in have else ()), *(("sounds",) if "flame-audio" in have else ())]
     if a.dry_run:
-        return Result("init", data={"dryRun": True}, text=[f"Would create {at}/flame.json" + (" with effects/, presets/ and art/." if fx else " with sounds/.")])
-    new = core.make_root(at, [*(("effects", "presets", "art") if fx else ()), *(("sounds",) if "flame-audio" in have else ())])
+        return Result("init", data={"dryRun": True}, text=[f"Would create {at}/flame.json" + (f" with {'/, '.join(folders)}/." if folders else ".")])
+    new = core.make_root(at, folders)
     outs, put = [rel(at)], []
     outs += _agents(at, have)
     for name, src in have.items():  # the guides travel with the project, so any agent that opens it knows how to work
@@ -116,7 +116,7 @@ def init(a):
             shutil.copytree(src, to)
             outs.append(rel(to))
         put.append(rel(to))
-    return Result("init", outputs=outs, text=[f"{'Created' if new else 'Already a Flame project:'} {at.resolve()}", f"The guide is in {' and '.join(put)}; flame guide prints it."], next_action="flame make my-move" if fx else "flame audio start my-sound")
+    return Result("init", outputs=outs, text=[f"{'Created' if new else 'Already a Flame project:'} {at.resolve()}", f"The guide is in {' and '.join(put)}; flame guide prints it."], next_action="flame make my-move" if "flame" in have else "flame motion start my-move" if "flame-motion" in have else "flame audio start my-sound")
 
 
 @command("guide", "how to work with Flame, for an agent that has only this command", arg("chapter", nargs="?", help="a chapter; the first page names them"))
@@ -125,22 +125,40 @@ def guide_cmd(a):
     for name, src in modules.guides().items():
         first[name] = src / "SKILL.md"
         for f in sorted((src / "references").glob("*.md")):
-            pages[f.stem if name == "flame" else f"audio-{f.stem}"] = f
-    if "flame-audio" in first:
-        pages["audio"] = first["flame-audio"]
-    start = first.get("flame") or first.get("flame-audio")
+            pages[f.stem if name == "flame" else f"{name.removeprefix('flame-')}-{f.stem}"] = f
+    pages |= {name.removeprefix("flame-"): f for name, f in first.items() if name != "flame"}
+    if "flame-motion" in first:
+        import flame_motion
+        moves = {f.parent.name: f for f in sorted(flame_motion.examples().glob("*/move.py"))}
+        if a.chapter in moves:
+            text = moves[a.chapter].read_text("utf-8")
+            return Result("guide", data={"chapter": a.chapter, "text": text}, text=[f"# {moves[a.chapter]}", text])
+    if "flame" in first and a.chapter and a.chapter not in pages:
+        from . import library
+        have = library.pieces()
+        if f := library.script(a.chapter) if a.chapter in have else None:
+            text = f.read_text("utf-8")
+            return Result("guide", data={"chapter": a.chapter, "text": text}, text=[f"# {f}", text], next_action=f"flame library {a.chapter}")
+    lead = next((n for n in ("flame", "flame-motion", "flame-audio") if n in first), None)
+    start = first.get(lead)
+    of = "flame" if not a.chapter else next((n for n in first if n != "flame" and a.chapter.split("-")[0] == n.removeprefix("flame-")), "flame")  # whose page this is
+    if of == "flame" and "flame" not in first:
+        of = lead
     if start is None or a.chapter and a.chapter not in pages:
-        raise FlameError(f"There is no chapter '{a.chapter}'." if start else "No Flame module is installed, so there is nothing to explain yet.", "unknown-chapter", fix="Chapters: " + ", ".join(pages) if pages else "Install Flame FX or Flame Audio.")
+        raise FlameError(f"There is no chapter '{a.chapter}'." if start else "No Flame module is installed, so there is nothing to explain yet.", "unknown-chapter", fix="Chapters: " + ", ".join(pages) if pages else "Install Flame FX, Flame Motion or Flame Audio.")
     body = (pages[a.chapter] if a.chapter else start).read_text("utf-8")
     if body.startswith("---"):
         body = body.split("---", 2)[2].lstrip()
     end = "\nChapters: flame guide " + " | ".join(k for k in pages if start != pages[k])
-    if "flame" in first and "flame-audio" in first and not a.chapter:
-        end = "\nThis move can have sound too: flame guide audio" + end
-    if "flame" in first and not (a.chapter or "").startswith("audio"):
+    if not a.chapter:
+        more = {"flame-motion": "Bodies in it can be animated properly: flame guide motion", "flame-audio": "This move can have sound too: flame guide audio"}
+        end = "".join(f"\n{t}" for n, t in more.items() if n in first and n != lead) + end
+    if of == "flame":
         from . import resource
         end += f"\nFinished scenes to read: {resource('examples', 'showcase', 'effects')}{os.sep}<name>{os.sep}scene.py\nMore: {resource('docs', 'authoring.md')}"
-    if "flame-audio" in first and ((a.chapter or "").startswith("audio") or "flame" not in first):
+    if of == "flame-motion":
+        end += "\nFinished moves to read: flame guide " + " | ".join(moves)
+    if of == "flame-audio":
         import flame_audio
         end += f"\nFinished sounds to read: {flame_audio.examples()}{os.sep}<name>{os.sep}sound.py"
     return Result("guide", data={"chapter": a.chapter or "start", "text": body}, text=[body + end])
@@ -150,7 +168,7 @@ def guide_cmd(a):
 def storage(a):
     state = root(a) / ".flame"
     e = []
-    if modules.has("flame.kit"):
+    if modules.has("flame.kit") or modules.has("flame_motion"):
         from .cache import Cache
         e = Cache(state / "cache").entries()
     if (state / "cache" / "audio").is_dir():
@@ -180,7 +198,7 @@ def parser() -> argparse.ArgumentParser:
     common.add_argument("--project", help="project folder (default: search upward from here)")
     common.add_argument("--json", action="store_true", help="machine-readable result on stdout")
     common.add_argument("--dry-run", action="store_true", help="show what would change")
-    p = argparse.ArgumentParser(prog="flame", description="Direct, build, review and ship original effects and sound for Roblox.")
+    p = argparse.ArgumentParser(prog="flame", description="Direct, build, review and ship original effects, animation and sound for Roblox.")
     p.add_argument("--version", action="version", version=f"flame {__version__}")
     sub = p.add_subparsers(dest="command", required=True, metavar="command")
     groups: dict = {}
@@ -208,9 +226,10 @@ def main(argv: list[str] | None = None) -> int:
 
 def run(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] == ["audio"] and not modules.has("flame_audio"):
-        print("Flame Audio is not installed here. It is a module of its own; the rest of Flame works without it.", file=sys.stderr)
-        return 2
+    for word, name in (("audio", "Flame Audio"), ("motion", "Flame Motion")):
+        if argv[:1] == [word] and not modules.has(f"flame_{word}"):
+            print(f"{name} is not installed here. It is a module of its own; the rest of Flame works without it.", file=sys.stderr)
+            return 2
     a = parser().parse_args(argv)
     t = time.time()
     try:

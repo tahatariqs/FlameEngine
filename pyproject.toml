@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "flame-suite"  # the checkout with every module; buyers get flame-engine, flame-fx and flame-audio from scripts/wheels.py
+name = "flame-suite"  # the checkout with every module; buyers get flame-engine, flame-fx, flame-motion and flame-audio from scripts/wheels.py
 version = "0.1.0"
 description = "Flame Engine with every module, for working on Flame itself"
 readme = "README.md"
@@ -17,7 +17,7 @@ dev = ["pytest>=8", "pytest-xdist>=3"]
 flame = "flame.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/flame", "src/flame_audio"]
+packages = ["src/flame", "src/flame_motion", "src/flame_audio"]
 
 [tool.hatch.build.targets.wheel.hooks.custom]  # hatch_build.py: this checkout is only ever installed with -e
 

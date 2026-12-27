@@ -43,18 +43,31 @@ def _run(p: Project, eid: str) -> list[str]:
     return r.stdout.strip().splitlines()
 
 
-TOOLS = ("pose", "mix", "Palette", "Model")
+TOOLS = ("pose", "mix", "Palette", "Model", "elements", "shapes")
 
 
 @command("kit", "list the building blocks a scene script can use, or explain some", arg("names", nargs="*", help="block names, for example crater splash"))
 def kit_cmd(a):
     from . import kit
     from .sculpt import Model
-    rows = {n: f for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)}
+    rows = {n: f for c in reversed(kit.Scene.__mro__[:-1]) for n, f in vars(c).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)}
+    from . import craft, elements
     if a.names and all(n in TOOLS for n in a.names):
         text = []
         for n in a.names:
-            if n == "Model":
+            if n == "elements":
+                text += ['power = s.element("fire")   # or any words that name one; s.element("fire", "violet") recolours it'] + [f"    {k:10} {e['about']}" for k, e in elements.ELEMENTS.items()] + ["", "What each of them can do:"]
+                for k, f in vars(elements.Element).items():
+                    if not k.startswith("_") and inspect.isfunction(f):
+                        text += ["power." + k + str(inspect.signature(f)).replace("(self, ", "(").replace("(self)", "()").replace("'", '"').split(" -> ")[0], "    " + inspect.cleandoc(f.__doc__ or "").replace("\n", "\n    ")]
+            elif n == "shapes":
+                from . import points
+                text += ["from flame import points   # shapes for s.swarm; put them side by side with +, move them with .at .turned .scaled .spinning"]
+                for k in points.__all__:
+                    f = getattr(points, k)
+                    if inspect.isfunction(f) and k != "unit":
+                        text += ["points." + k + str(inspect.signature(f)).split(" -> ")[0], "    " + inspect.cleandoc(f.__doc__ or "").replace("\n", "\n    ")]
+            elif n == "Model":
                 text += ["from flame.sculpt import Model", "    " + inspect.cleandoc(Model.__doc__ or "").replace("\n", "\n    "), ""]
                 for k, f in vars(Model).items():
                     if not k.startswith("_") and callable(f):
@@ -66,27 +79,50 @@ def kit_cmd(a):
                 f = getattr(kit, n)
                 text += [f"from flame.kit import {n}", n + str(inspect.signature(f)).split(" -> ")[0], "    " + inspect.cleandoc(f.__doc__ or "").replace("\n", "\n    "), ""]
         return Result("kit", data={"names": a.names}, text=text)
-    if bad := [n for n in a.names if n not in rows]:
-        raise FlameError(f"There is no block '{bad[0]}'.", "unknown-block", fix="Blocks: " + ", ".join(rows) + ". Also: " + ", ".join(TOOLS))
+    a.names = [n.partition("(")[0].removeprefix("s.") for n in a.names]
+    bad = [n for n in a.names if n not in rows and n not in TOOLS]
+    if bad and len(bad) == len(a.names):
+        import difflib
+        near = [q for n in bad for q in difflib.get_close_matches(n, [*rows, *TOOLS], 3, 0.5)]
+        raise FlameError(f"There is no block '{bad[0]}'.", "unknown-block", fix=("Did you mean " + ", ".join(near) + "? " if near else "") + "flame kit lists them all. Also: " + ", ".join(TOOLS))
     sig = lambda n, f: "s." + n + str(inspect.signature(getattr(f, "__func__", f))).replace("(self, ", "(").replace("(self)", "()").replace("'", '"').split(" -> ")[0]
     doc = lambda f: inspect.cleandoc(getattr(f, "__func__", f).__doc__ or "").strip()
     data = {n: {"call": sig(n, f), "about": doc(f)} for n, f in rows.items() if not a.names or n in a.names}
     text = [x for n, q in data.items() for x in ([q["call"], "    " + q["about"].replace("\n", "\n    "), ""] if a.names else [f"  {n:14} {q['about'].splitlines()[0] if q['about'] else ''}"])]
-    if not a.names:
-        text += ["", "Palettes: " + ", ".join(kit.PALETTES), "Worlds:   " + ", ".join(kit.WORLDS), "Poses:    " + ", ".join(kit.POSES), "", "flame kit <name> ... shows how to call a block. Also: flame kit " + " ".join(TOOLS)]
+    if a.names:  # blocks and tools may be asked for together, and one wrong name does not hide the others
+        for n in a.names:
+            if n in TOOLS:
+                text += kit_cmd(type(a)(**{**vars(a), "names": [n]})).text
+        text += [f"There is no block '{n}'. flame kit lists them all." for n in bad]
+    else:
+        text, left = [], dict.fromkeys(data)
+        def first(n):  # its first sentence, or as much of it as fits
+            about = re.split(r"(?<=[.])\s", " ".join(data[n]["about"].split()), maxsplit=1)[0]
+            return about if len(about) <= 150 else about[:147].rsplit(" ", 1)[0] + " ..."
+        for g, names in {**craft.GROUPS, "More": []}.items():
+            names = [n for n in names if n in left] if names else list(left)
+            for n in names:
+                left.pop(n, None)
+            text += [g + ":"] + [f"  {n:14} {first(n)}" for n in names] + [""] if names else []
+        text += ["Palettes: " + ", ".join(kit.PALETTES), "Worlds:   " + ", ".join(kit.WORLDS), "Poses:    " + ", ".join(kit.POSES), "", "flame kit <name> ... shows how to call a block. Also: flame kit " + " | ".join(TOOLS)]
     return Result("kit", data={"blocks": data, "palettes": list(kit.PALETTES), "worlds": list(kit.WORLDS), "poses": list(kit.POSES)}, text=text)
 
 
-@command("paint", "list the paintings that come with Flame, or look at one (yours too) before you use it", arg("names", nargs="*", help="library names, or paths to your own .glsl"), arg("--palette", default="#000000,#1C1C6A,#4A6CFF,#BFD8FF,#FFFFFF", help="dark to hot, separated by commas"), arg("--size", type=int, default=420), arg("--seed", type=int, default=1), arg("--out"))
+@command("paint", "list the paintings that come with Flame, or look at one (yours too) before you use it", arg("names", nargs="*", help="library names, or paths to your own .glsl"), arg("--palette", default="#000000,#1C1C6A,#4A6CFF,#BFD8FF,#FFFFFF", help="a palette name (ember, blood, ...) or colours from dark to hot, separated by commas"), arg("--size", type=int, default=420), arg("--seed", type=int, default=1), arg("--out"))
 def paint_cmd(a):
     from PIL import Image, ImageDraw
     from . import paint
     p = Project.find(Path(a.project or "."))
     lib = {f.stem: f for f in sorted(paint.LIBRARY.glob("*.glsl"))}
-    about = lambda f: next((x[2:].strip() for x in f.read_text("utf-8").splitlines() if x.startswith("//")), "")
+    about = lambda f: next((x[2:].strip() for x in f.read_text("utf-8").splitlines() if x.startswith("//") and not x[2:].strip().startswith("wraps:")), "")
     if not a.names:
         return Result("paint", data={"paintings": {n: about(f) for n, f in lib.items()}}, text=[f"  {n:14} {about(f)}" for n, f in lib.items()] + ["", "flame paint <name> ... draws them. Copy one from " + rel(paint.LIBRARY) + " to art/ in your project to change it."])
     pal, tiles = a.palette.split(","), []
+    if not a.palette.startswith("#"):  # by name, as in a scene
+        from . import kit
+        if a.palette not in kit.PALETTES:
+            raise FlameError(f"There is no palette '{a.palette}'.", "unknown-palette", fix="Use one of " + ", ".join(kit.PALETTES) + ", or colours from dark to hot such as \"#000000,#7A0010,#FF2038,#FFFFFF\".")
+        pal = list(kit.PALETTES[a.palette].ramp)
     for n in a.names:
         n = n.removeprefix("flame:")
         f = lib.get(n) or (Path(n) if Path(n).is_file() else p.root / "art" / (n if n.endswith(".glsl") else n + ".glsl"))
@@ -110,16 +146,77 @@ def paint_cmd(a):
     return Result("paint", outputs=[rel(out)], text=[f"Look at {rel(out)}"])
 
 
-@command("make", "run an effect's scene.py, then check the result", EFFECT)
+@command("brief", "START HERE with somebody's exact words: what they ask for, which blocks already are that, and the way there", arg("words", nargs="+", help="their sentence, in quotes"))
+def brief_cmd(a):
+    from . import craft, library, modules
+    ask = " ".join(a.words)
+    q, have = craft.heard(ask), modules.guides()
+    id = re.sub(r"[^a-z0-9]+", "-", " ".join([e["name"] for e in q["elements"]][:2] + ([t["word"] for t in q["things"]][:1] if not q["fight"] else ["fight"])).lower()).strip("-") or "my-move"
+    text = [f'They said: "{ask}"', ""]
+    if q["fight"] and "flame-motion" in have:
+        text += ["This is a FIGHT between people: Flame Motion choreographs and films it, Flame FX answers every blow, Flame Audio makes it sound.",
+                 '  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id} --fx --draft  the whole fight, small and rough, in minutes; after a change only the changed shots are drawn", f"  4. flame motion look {id} --shot 3 --fx any shot, picture by picture. Make it theirs, draft, look, again", f"  5. flame motion make {id} --fx --sound  the finished film"]
+        done = _fights(ask)
+        if done:
+            text.append("     Finished fights whose script you can read: " + "; ".join(f"flame guide {n} ({about})" for n, about in done))
+        if q["elements"]:
+            text.append("     Give each fighter their element and every blow of theirs is made of it: " + "; ".join(f'f.fighter("...", element="{e["name"]}") for "{e["word"]}"' for e in q["elements"][:2]))
+        text.append('     Big moves inside the fight take one line: s.mark("charge" | "storm" | "tear" | "rift" | "finish", at, who=..., where=...). flame guide effects-in-a-fight')
+    else:
+        text += ["This is a MOVE or a scene: one Python file made of Flame's blocks."] + (["  They want a fight, but Flame Motion is not installed: stage it with s.act for the caster and s.victim for the other one."] if q["fight"] else [])
+        text += ["  0. flame guide good                     what makes VFX great, one page; then look at the pieces of flame library that are named below"] if library.pieces() else []
+        text += [f'  1. flame make {id} --ask "{ask}"      writes a first scene that already has every beat, in their element', f"  2. flame look {id}, then change it, then flame watch {id}; flame guide says how"]
+    if q["elements"]:
+        text += ["", "Elements in their words:"] + [f"  {e['word']:12} s.element(\"{e['name']}\")   {elements_about(e['name'])}" for e in q["elements"]]
+    for name, how in q["styles"]:
+        text += ["", f"\"{name}\" is a way of drawing they love. Take the craft: {how}." + ("" if name == "anime" else " Invent your own people, marks and moves; nothing of that series goes into the film or the game.")]
+    if q["things"]:
+        text += ["", "Things in their words, and the block that already is that thing:"] + [f"  {t['word']:12} {t['how']}" for t in q["things"]]
+    near = library.near(ask)
+    if near:
+        text += ["", "Reference pieces close to this. Look at the strip, read how it works, take what you need:"] + [f"  flame library {n:18} {about}" for n, about in near]
+    yes, no = craft.features(ask)
+    show = lambda f: [f"  {f['name']}: {f['what']}", f"      {f['line']}"]
+    if yes:
+        text += ["", "USE THESE. Their words call for them, Flame has them built in, and a plain picture instead looks cheap:"] + [x for f in yes for x in show(f)]
+    text += ["", "Flame also has (take what makes it better; flame kit lists every block): " + "; ".join(f"{f['name']} ({f['line'].split('(')[0].removeprefix('power.').removeprefix('s.')})" for f in no)]
+    text += ["", "Before you show anything, go through every word of their sentence and point at the picture where it can be seen: large, clear, for most of the film."]
+    if "flame-audio" in have:
+        text.append("Then give it sound: flame guide audio.")
+    return Result("brief", data=q | {"id": id, "library": [n for n, _ in near]}, text=text, next_action=f'flame motion start {id} --ask "{ask}"' if q["fight"] and "flame-motion" in have else f'flame make {id} --ask "{ask}"')
+
+
+def _fights(ask: str) -> list[tuple[str, str]]:
+    """The finished fights of Flame Motion, the ones that share a word with the sentence first."""
+    from flame_motion import examples
+    out = []
+    for f in sorted(examples().glob("*/move.py")):
+        text = f.read_text("utf-8")
+        about = re.search(r"\bFight\([^\n]*about=\"([^\"]*)\"", text)
+        if about:
+            words = {w[:5] for w in re.findall(r"[a-z]{4,}", f"{f.parent.name} {text[:1500]}".lower())}
+            out.append((-sum(w[:5] in words for w in set(re.findall(r"[a-z]{4,}", ask.lower()))), f.parent.name, about[1]))
+    return [(n, a) for _, n, a in sorted(out)][:2]
+
+
+def elements_about(name: str) -> str:
+    from .elements import ELEMENTS
+    return ELEMENTS[name]["about"]
+
+
+@command("make", "run an effect's scene.py, then check the result; the first time it writes a first scene", EFFECT, arg("--ask", default="", help="what the person asked for, in their words: the first scene is made of it"))
 def make_cmd(a):
     p = project(a)
     f = _scene(p, a.effect)
     if not f.exists():
+        if p.effect_path(a.effect).exists():  # a fight, a clip or a finished piece: a first scene would write over it
+            raise FlameError(f"'{a.effect}' is already finished without a scene of its own.", "exists", fix=f"Look at it with flame look {a.effect}, or choose another name for the new one: flame make <name> --ask \"what they want\".")
         f.parent.mkdir(parents=True, exist_ok=True)
         if a.dry_run:
             return Result("make", effect=a.effect, text=[f"Would write a starter {rel(f)}"])
-        f.write_text(STARTER.replace("ID", a.effect).replace("TITLE", a.effect.replace("-", " ").title()), "utf-8")
-        return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a starter scene: {rel(f)}", "Change it into your move, then run this again."], next_action=f"flame make {a.effect}")
+        from . import craft
+        f.write_text(craft.starter(a.effect, a.effect.replace("-", " ").title(), a.ask or a.effect.replace("-", " ")), "utf-8")
+        return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for. It is a first draft of 30 to 45 points out of 100: it is finished when a critic gives it 90 (flame critic, as many rounds as it takes)."], next_action=f"flame make {a.effect}")
     os.utime(f)
     made = p.effect_path(a.effect)
     was = made.stat().st_mtime_ns if made.exists() else 0
@@ -138,6 +235,14 @@ def make_cmd(a):
     r.data["blocks"] = dict(parts.most_common())
     r.text.append(f"  layers   {len(eff.data['layers'])} of 400; most: " + "  ".join(f"{n} {c}" for n, c in parts.most_common(6)))
     r.text[:0] = [f"  | {x}" for x in said[:60]]  # what the script printed
+    if r.status == "ok":
+        from . import craft
+        rows = craft.check(eff.data, {x["id"] for x in eff.data["assets"] if "flipbook" in x["recipe"]}, eff.markers, f.read_text("utf-8"))
+        r.data["craft"] = rows
+        r.text += ["", f"  what strong effects have: {sum(q['has'] for q in rows)} of {len(rows)}. This only counts parts; whether it is good, your eyes decide."] + [f"  {'yes' if q['has'] else 'NO '}  {q['what']}" + ("" if q["has"] else f"\n         try: {q['try']}") for q in rows]
+    from . import critic
+    r.data["finished"], said = critic.verdict(p, a.effect)
+    r.text += ["", said]
     r.next_action = f"flame look {a.effect} --times " + ",".join(f"{t:g}" for t in _plan_times(eff.markers, eff.data["durationSeconds"]))
     return r
 
@@ -169,7 +274,8 @@ def watch_cmd(a):
     _run(p, a.effect)
     eff, plan, art = _stage(p, a.effect, a.json)
     w, h = (int(x) for x in a.size.lower().split("x"))
-    span = _times(a.span, plan) if a.span else [0.0, plan["duration"]]
+    cfg = eff.data.get("preview", {})
+    span = _times(a.span, plan) if a.span else [cfg.get("in", 0.0), cfg.get("out", plan["duration"])]
     if len(span) != 2 or span[0] >= span[1]:
         raise FlameError("--span needs a start and a later end.", "usage", "--span")
     out = p.root / "build" / "watch" / a.effect
@@ -213,7 +319,7 @@ def study_cmd(a):
     return Result("study", data={"measured": {k: v for k, v in m.items() if k in ("seconds", "hits", "main", "mean", "hues")}, "quiet": quiet}, outputs=[rel(x) for x in files], text=text)
 
 
-@command("critic", "one round with a critic who never sees the code; the best version wins", EFFECT, arg("--reference", help="a movie that sets the bar"), arg("--answer", help="the filled-in answer.json"), arg("--rounds", type=int, default=3), arg("--new", action="store_true", help="start over; old versions are kept"),
+@command("critic", "one round with a critic who never sees the code; repeat until the score is 90, the best version is kept", EFFECT, arg("--reference", help="a movie that sets the bar"), arg("--answer", help="the filled-in answer.json"), arg("--goal", type=float, default=90.0, help="the score that counts as finished"), arg("--rounds", type=int, default=31, help="stop after so many; 31 unless the person wants fewer"), arg("--new", action="store_true", help="start over; old versions are kept"),
          arg("--restore", help="bring back a saved version, for example round-2"))
 def critic_cmd(a):
     from . import critic
@@ -227,23 +333,35 @@ def critic_cmd(a):
         eff, plan, art = _stage(p, a.effect, a.json)
         d = critic.packet(p, eff, plan, art, a.rounds, Path(a.reference) if a.reference else None, None if a.json else print)
         r = Result("critic", effect=a.effect, data=d | ({"movedAside": moved} if moved else {}), outputs=[rel(Path(d["packet"]))])
-        r.text = [f"Round {d['round']} of {d['rounds']}: {d['pictures']} pictures in {rel(Path(d['packet']))}. This version is saved.", "", "Start a fresh agent that has not seen this conversation or the code, and tell it only:",
-                  f'  "Open {Path(d["packet"]).resolve() / "BRIEF.md"} and do what it says. Look at every picture in that folder and open nothing outside it. Write your answer into answer.json there."']
+        r.text = [f"First look yourself at {rel(Path(d['changed']))}: the best round so far above, this one below. Did a repair lose something that was better before? Then put that back first.", ""] if d["changed"] else []
+        r.text += [f"Round {d['round']}: {d['pictures']} pictures in {rel(Path(d['packet']))}. This version is saved.", "", "Start a fresh agent that has not seen this conversation or the code, a new one every round, and tell it only:",
+                  f'  "Open {Path(d["packet"]).resolve() / "BRIEF.md"} and do what it says. Look at every picture in that folder and open nothing outside it. Write your answer into answer.json there."', "",
+                   "No way to start an agent? Then be the critic yourself: open every picture, forget what you meant, compare it with the bar pictures, write \"reviewer\": \"author\", and say so when you hand over."]
         r.next_action = f"flame critic {a.effect} --answer {rel(Path(d['packet']) / 'answer.json')}"
         return r
     s = critic.record(p, Path(a.answer))
     row, top = s["rounds"][-1], critic.best(s)
     r = Result("critic", effect=s["effect"], data={"rounds": s["rounds"], "best": top["n"]})
     r.text = [f"Round {row['n']}: {row['score']:g} of 100, scored by {'the author' if row['reviewer'] == 'author' else 'a person' if row['reviewer'] == 'person' else 'an independent critic'}", "  " + "  ".join(f"{k} {v if v is None else format(v, 'g')}/{critic.POINTS[k]}" for k, v in row["scores"].items())]
-    r.text += [f"  keep: {x}" for x in row["keep"]] + [f"  {f['at']}: {f['see']}\n      -> {f['change']}" for f in row["fixes"]]
+    worst = sorted(row["fixes"], key=lambda f: -f.get("severity", 2))
+    r.text += [f"  keep: {x}" for x in row["keep"]] + [f"  {'!' * f.get('severity', 2):<3} {f['at']}: {f['see']}\n      -> {f['change']}" for f in worst]
+    done, e = critic.scored(s), s["effect"]
+    r.text.append("All rounds: " + ", ".join(f"{x['n']}: {x['score']:g}" for x in done))
+    r.data |= {"score": row["score"], "goal": a.goal, "finished": critic.finished(row, a.goal)}
+    if r.data["finished"]:
+        r.text.append(f"That is the goal of {a.goal:g}, and nothing ruins a moment any more. Hand it over with the score, how many rounds it took, who scored it and what the critic still found.")
+        r.next_action = f"flame render {e}"
+        return r
     if row["n"] < s["limit"]:
         if row["n"] != top["n"]:
-            r.text.append(f"Round {top['n']} is still the best with {top['score']:g}. flame critic {s['effect']} --restore round-{top['n']} brings it back if this direction was wrong.")
-        r.text.append(f"Fix these in scene.py, look at the result yourself, then run flame critic {s['effect']} again ({s['limit'] - row['n']} round(s) left).")
-        r.next_action = f"flame critic {s['effect']}"
+            r.text.append(f"Round {top['n']} is still the best with {top['score']:g}. flame critic {e} --restore round-{top['n']} brings it back if this direction was wrong.")
+        r.text.append(f"NOT FINISHED: {row['score']:g} of 100, the goal is {a.goal:g}" + (" with nothing marked !!!" if row["score"] >= a.goal else "") + f". Fix every !!! and as many !! as you can in scene.py, look at those moments yourself (flame look), then run flame critic {e} again and ask a new critic. Go on by yourself, nobody has to tell you.")
+        if critic.stuck(s):
+            r.text.append("Three rounds without a better score: small repairs do not help any more. Take the weakest part out and do that moment another way: another block from flame kit, another shape, another place for the camera, fewer things at once. flame library shows how the finished pieces do it.")
+        r.next_action = f"flame critic {e}"
         return r
     pins = _pinned(p, s["effect"])
-    r.text.append("All rounds: " + ", ".join(f"{x['n']}: {x['score']:g}" for x in s["rounds"] if x["score"] is not None))
+    r.text.append(f"That was the last of {s['limit']} rounds, and the goal of {a.goal:g} was not reached. Hand over the best one, and tell the person its score and what is still wrong.")
     if pins:
         r.text.append(f"You pinned {pins}, and no score outranks that, so nothing was changed.")
     elif top["n"] == row["n"] and critic.same(p, s["effect"], row["saved"]):
@@ -260,47 +378,3 @@ def critic_cmd(a):
 def _pinned(p: Project, eid: str) -> str:
     from . import revisions
     return ", ".join(sorted(set(map(str, revisions.index(p, eid)["pins"].values()))))
-
-
-STARTER = '''"""TITLE. Run `flame make ID`, then `flame look ID` and `flame watch ID`."""
-from flame.kit import Scene
-
-s = Scene("ID", "TITLE", 5.0, palette="violet", world="night-arena", caster=(-8, 0, 0),
-          prompt="Write here what the person asked for, in their words.")
-
-# 1. The beats. A move is a small story: gather, grow, a quiet breath, the hit, what it leaves.
-gather, grow, quiet, hit = s.mark("gather", 0.3), s.mark("grow", 1.0), s.mark("quiet", 2.0), s.mark("hit", 2.35)
-X, Y, Z = C = (6, 8, -22)
-HAND = s.hand("right")
-
-# 2. The caster acts it out: (time, pose, how that pose is reached).
-s.act([(0, "ready"), (gather, "call", "back-out"), (grow, "both-up", "ease-in-out"), (quiet, "gather", "ease-in-out"), (hit, "slam", "expo-out"), (hit + 1.2, "brace", "ease-in-out")])
-v = s.victim("target", (X, 7, Z))
-
-# 3. Gather and grow: every beat bigger and faster than the last.
-s.star(gather, HAND, 10); s.pull(gather, quiet - gather, C, 30, 90)
-s.seal(grow, quiet - grow + 0.3, C, 26, upright=True)
-s.whirl(grow, quiet - grow, C, 22)
-s.bolts(grow + 0.3, quiet - grow, C, 18)
-
-# 4. One quiet breath, then everything at once.
-s.dim(quiet, hit - quiet, 0.7, 0.12, 0.02)
-s.star(quiet + 0.1, C, 12, hit - quiet - 0.1)
-s.impact_frame(hit)
-s.blast(hit + 0.05, (X, 0, Z), 44)
-s.debris_storm(hit + 0.05, (X, 0, Z), 50, lens=(-8, 6, 24))
-
-# 5. What is left.
-s.crater_pit(hit + 0.05, (X, 0, Z), 36)
-s.embers(hit + 0.3, 2.2, (X, 0, Z), 120, (50, 2, 30))
-s.mist(hit + 0.4, 2.2, (X, 5, Z - 8), 34)
-
-# 6. The camera is part of the move.
-s.shot(0, (-14, 3, 10), (0, 7, Z), 55)
-s.shot(grow, (-17, 4, 14), (2, 9, Z), 60, 3, "ease-in-out")
-s.shot(quiet, (-12, 4, 9), (3, 9, Z), 50, -4, "ease-in-out")
-s.cut(hit + 0.02, (-15, 4, 18), (3, 9, Z), 62)
-s.shot(5.0, (-18, 16, 20), (4, 3, Z), 58, 0, "ease-in-out")
-s.preview["give_back"] = False
-s.save()
-'''

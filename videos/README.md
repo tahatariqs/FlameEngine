@@ -5,6 +5,7 @@ Everything Flame has filmed, drawn by Flame's own renderer outside Roblox. None 
 | Folder | What is in it |
 | --- | --- |
 | `flame-fx/` | The best version of each showcase effect, 1280x720 at 60 fps, silent |
+| `flame-motion/` | The six example moves of Flame Motion on a plain block body, from two sides, then the main moment slowly. Silent, without effects |
 | `beginner-tests/` | Films made by a fresh Claude that saw only the installed product and one sloppy prompt, silent |
 | `flame-audio/` | The same films with sound made by Flame Audio; the pictures are copied untouched |
 | `flame-audio/09`, `10` | The whole sound library one after another; how one sound is built, changed and moved to other places |

@@ -1,0 +1,133 @@
+{
+ "title": "Red Loom",
+ "words": [
+  "blood",
+  "web",
+  "spider",
+  "thread",
+  "string",
+  "red",
+  "vampire",
+  "weaver",
+  "silk",
+  "trap",
+  "crush",
+  "puppet",
+  "catch"
+ ],
+ "idea": "A swordsman runs at her. Threads leave her fingers, take him by the arms, hang him in a web she spins while he struggles, and the whole web closes like a fist.",
+ "made": [
+  "element",
+  "cord",
+  "spider_web",
+  "wrap",
+  "hand",
+  "react",
+  "flinch",
+  "move",
+  "finish",
+  "liquid",
+  "left_behind",
+  "portrait"
+ ],
+ "how": [
+  "A thread is s.cord: a wet painted core, thinner strings round it, light that runs along it. Its ends are names (s.hand(\"right\"), \"prey\"), so it follows both people wherever they go.",
+  "s.spider_web spins the web: spokes first, then ring after ring. It is 84 studs wide, its feet stand on the floor and its top is out of the picture.",
+  "s.wrap winds him in: coil after coil until he is a bundle; `crush` and `squash=fist` wring it when she closes her hand.",
+  "He is not a doll: s.react gives him run, slam, hung, struggle, and s.flinch jerks him at every thread that lands.",
+  "The burst is simulated liquid (blood.finish pours it): it tears into sheets and threads and falls.",
+  "Cold moonlight from s.light falls on both of them, so that only the blood is red."
+ ],
+ "why": [
+  "You can follow cause and result: her hand, the thread, his arm. Nothing appears out of nowhere.",
+  "Thickness changes everywhere, from cables to hairs. One thickness looks like a drawing of lines.",
+  "Right before the crush we see her hands and her face for a third of a second. Who does it is as important as what happens.",
+  "Red, black and one cold blue. White is kept for the wet light on the threads and for the hit."
+ ],
+ "frames": [
+  {
+   "t": 0.5,
+   "name": "She wakes it",
+   "what": "Blood gathers in her hands; her face is lit by it.",
+   "how": "blood.charge at her body, s.glow on both hands, s.portrait.",
+   "why": "Who does it comes first."
+  },
+  {
+   "t": 0.9,
+   "name": "He comes",
+   "what": "A small swordsman runs at her from the right.",
+   "how": "s.move(\"prey\") with a straight run and the pose \"run\".",
+   "why": "She on the left, he on the right: the picture explains the fight."
+  },
+  {
+   "t": 1.2,
+   "name": "Caught",
+   "what": "Threads shoot out of her hands; each one jerks him.",
+   "how": "s.cord from s.hand(side) to (\"prey\", limb), 0.09 s apart, with s.flinch.",
+   "why": "Her hand, the thread, his arm. Nothing appears out of nowhere."
+  },
+  {
+   "t": 1.85,
+   "name": "The web opens",
+   "what": "Spokes shoot out behind him to all sides, then ring after ring.",
+   "how": "s.spider_web, 14 spokes and 7 rings.",
+   "why": "A shape with a name, much bigger than he is."
+  },
+  {
+   "t": 2.55,
+   "name": "In it",
+   "what": "We are close now; he struggles, coils go round him.",
+   "how": "s.cut beside him, `pluck` at the same moments as his \"struggle\", s.wrap.",
+   "why": "A person who fights back makes the trap strong."
+  },
+  {
+   "t": 3.1,
+   "name": "Now he knows",
+   "what": "His face, thick threads before it.",
+   "how": "s.cut to 6 studs, s.portrait on \"prey\".",
+   "why": "The only feeling in the film sits here."
+  },
+  {
+   "t": 3.5,
+   "name": "Her hands",
+   "what": "The threads run taut into her fist.",
+   "how": "s.cut to her for 0.35 s, act \"gather\".",
+   "why": "Who does it is as important as what happens."
+  },
+  {
+   "t": 3.95,
+   "name": "A bundle",
+   "what": "He is wound in completely; the web shuts round him.",
+   "how": "s.wrap(crush=tight + 0.24), s.dim, the camera pushing in.",
+   "why": "We have seen him go in, so we know who is inside."
+  },
+  {
+   "t": 4.33,
+   "name": "She closes her fist",
+   "what": "The bundle is wrung thin.",
+   "how": "squash=fist.",
+   "why": "Hand and thing move together: that is power."
+  },
+  {
+   "t": 4.5,
+   "name": "The drawn frame",
+   "what": "White, black ink lines, only the blood keeps its colour.",
+   "how": "s.ink_frame inside blood.finish.",
+   "why": "One still picture, so that the burst feels faster."
+  },
+  {
+   "t": 4.9,
+   "name": "It bursts",
+   "what": "Blood is thrown up in sheets and ropes, torn threads whip past the edge.",
+   "how": "blood.finish with its liquid \"crown\", nine s.cord from the middle outward.",
+   "why": "Long shapes with a direction, not a cloud."
+  },
+  {
+   "t": 6.3,
+   "name": "What is left",
+   "what": "She smiles, his sword stands in the ground before us.",
+   "how": "s.left_behind(\"prey\", ..., \"katana\"), s.cut low before her face.",
+   "why": "One thing of his is enough."
+  }
+ ]
+}

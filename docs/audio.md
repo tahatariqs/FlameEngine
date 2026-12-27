@@ -42,7 +42,7 @@ Every command takes `--json` for agents and `--help` for its options.
 | Command | Does |
 |---|---|
 | `flame audio watch <clip>` | Pictures with times, and every cut, flash and hit in it; `--from 2.5 --to 3` shows every single frame |
-| `flame audio start <id>` | A starter script; `--clip`, `--effect` (a Flame FX move), `--seconds` |
+| `flame audio start <id>` | A starter script; `--clip`, `--effect` (a move of Flame FX or Flame Motion), `--seconds` |
 | `flame audio blocks [names]` | What a script can call: blocks, `sources`, `processors`, `places`, `words` |
 | `flame audio make <id> ...` | Script, mix, film, pictures, notes. Only what changed is made again. Several IDs or `--all` in one go |
 | `flame audio validate` | Finds mistakes without rendering |
@@ -92,6 +92,8 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 **Put sound on a film.** `start --clip`, then `make` until no warning is left (info lines are questions; the clip answers them), then `critic`. The guide's [cue tables](../.claude/skills/flame-audio/references/cues.md) say which block fits what you see.
 
 **Follow a Flame FX move.** `flame audio start dragon --effect dragon --clip build/dragon.mp4`. The move's markers become the sound's events. In the game, `Audio.follow(handle, "dragon", origin)` starts the sound with the cast and stops it if the cast is cancelled. Neither module needs the other.
+
+**A fight made with Flame Motion.** `flame motion make rooftop --fx` puts `rooftop.moments.json` next to the film: every blow, clash, step, slide, swing and fall with its second, force, speed, place in the picture and what the set is made of. `s.fight("build/motion/rooftop/rooftop.moments.json")` in the script turns that into sound; moments written by hand work the same.
 
 **A sound for one action.** No clip: `flame audio library find heavy impact`, `library use heavy-impact slam colder=0.6`, `make slam`.
 
@@ -144,7 +146,7 @@ A mistake is answered with the field, the reason and the fix; nothing is guessed
 
 A generator of your own is one function with the `@source` line above it; it appears in `blocks` and in the checks by itself.
 
-**Room for later modules.** A recipe's `events` are plain names and seconds, so Flame Motion or Flame 2D can hand over theirs the way Flame FX does. A library entry is a folder with a script, a recipe, a picture, a preview and its reasons, so Flame Library can take it in as it is.
+**Room for later modules.** A recipe's `events` are plain names and seconds, so Flame Motion hands over its moments the way Flame FX does, and Flame 2D can too. A library entry is a folder with a script, a recipe, a picture, a preview and its reasons, so Flame Library can take it in as it is.
 
 ## How long it takes
 

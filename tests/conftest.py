@@ -35,7 +35,7 @@ class Flame:
         r = json.loads(out.getvalue())
         r["exit"] = code
         if ok is not None:
-            assert (code == 0) == ok, r
+            assert (code == 0) == ok, r.get("diagnostics") or r
         return r
 
     def edit(self, eid, fn):

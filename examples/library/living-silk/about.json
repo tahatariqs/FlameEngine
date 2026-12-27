@@ -1,0 +1,129 @@
+{
+ "title": "Living Silk",
+ "scene": "living-silk",
+ "words": [
+  "silk",
+  "cloth",
+  "water",
+  "ink",
+  "paint",
+  "surface",
+  "fabric",
+  "veil",
+  "tear",
+  "blue",
+  "gold",
+  "flow"
+ ],
+ "idea": "Two gold threads hook into the dark. A line of ink opens between them into an enormous painted silk that rolls, strains, and tears apart.",
+ "made": [
+  "veil",
+  "threads",
+  "star",
+  "pull",
+  "scraps",
+  "feathers",
+  "helix",
+  "ring",
+  "motes"
+ ],
+ "how": [
+  "The surface is s.veil with the painting \"silk-wave\": marbled ink that flows along the cloth while the cloth itself rolls. Two movements on one surface.",
+  "`glass=.62` lets light through, `folds` bends it into waves and `fold_glow` lights the ridges.",
+  "`strain` draws a glowing seam where it is pulled, before it gives.",
+  "`rips` lists the places where it tears: from where, when, how far each piece drifts and how it turns.",
+  "s.scraps throws small pieces with the same painting on them, so you know where they come from."
+ ],
+ "why": [
+  "You can look at it for three seconds, because the surface never stops moving.",
+  "It is held by something: two hooks, two threads, two hands. Cloth that hangs on nothing looks like a sticker.",
+  "The tear is shown before it happens. The seam burns, the light goes down, and only then it rips.",
+  "One blue body and a few gold flecks. The gold is five per cent of the picture and does half of the work."
+ ],
+ "frames": [
+  {
+   "t": 0.2,
+   "name": "Two hooks",
+   "what": "Gold threads shoot up and hold in the dark.",
+   "how": "s.point, tethers as thin bolts, s.star.",
+   "why": "Now there is something to hang it on."
+  },
+  {
+   "t": 0.55,
+   "name": "A line of ink",
+   "what": "Between them a wavy line appears.",
+   "how": "s.veil in its first pose, almost no height.",
+   "why": "Small beginning."
+  },
+  {
+   "t": 1.0,
+   "name": "It opens",
+   "what": "The cloth unrolls and swings.",
+   "how": "Next pose with \"back-out\".",
+   "why": "Overshoot: cloth has mass."
+  },
+  {
+   "t": 1.7,
+   "name": "As wide as the picture",
+   "what": "Marbled blue and gold, reflected in the floor.",
+   "how": "66 studs wide; the painting flows with speed 1.5.",
+   "why": "The dynamic surface everybody asks for."
+  },
+  {
+   "t": 2.6,
+   "name": "He pulls",
+   "what": "The camera goes past his arm, somebody hangs in the folds.",
+   "how": "A slow shot from his side.",
+   "why": "Scale and purpose."
+  },
+  {
+   "t": 3.3,
+   "name": "Strain",
+   "what": "It is stretched flat, a seam starts to glow.",
+   "how": "`tension` and `strain`, s.dim.",
+   "why": "You want it to stop."
+  },
+  {
+   "t": 3.76,
+   "name": "The drawn frame",
+   "what": "White cloth on black.",
+   "how": "s.impact_frame.",
+   "why": "The instant it gives."
+  },
+  {
+   "t": 4.0,
+   "name": "It tears",
+   "what": "Large pieces swing away, a ring runs out.",
+   "how": "`rips`, s.feathers, s.ring.",
+   "why": "Big pieces first, small ones after."
+  },
+  {
+   "t": 4.7,
+   "name": "Scraps",
+   "what": "Pieces of silk tumble and still flow.",
+   "how": "s.scraps(art=\"silk-wave\").",
+   "why": "The material stays true even in pieces."
+  },
+  {
+   "t": 5.3,
+   "name": "Wound up",
+   "what": "What is left becomes white bands of light.",
+   "how": "s.helix, s.pull.",
+   "why": "Chaos gets an aim again."
+  },
+  {
+   "t": 6.1,
+   "name": "A star",
+   "what": "Gold bursts in his hand.",
+   "how": "s.star(last), s.ring.",
+   "why": "The accent colour gets its moment."
+  },
+  {
+   "t": 6.9,
+   "name": "It goes out",
+   "what": "A small light, sparks on the floor.",
+   "how": "s.star(last + .5).",
+   "why": "The hook from the first second, alone."
+  }
+ ]
+}
