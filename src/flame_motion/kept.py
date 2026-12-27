@@ -69,13 +69,19 @@ def before(shot) -> dict:
     return {"lines": list(shot.lines), "things": [(q, bool(q.get("out_of"))) for q in shot.things], "hits": len(shot.hits)}
 
 
+def _had(was: dict) -> list:
+    """What was strung and what lay there when a shot began: only then does what was kept of it still fit."""
+    row = lambda e: [round(float(v), 2) for v in e] if isinstance(e, tuple) and not hasattr(e[0], "who") else "held"
+    return [[row(q["a"]), row(q["b"])] for q in was["lines"]] + [len(was["things"])]
+
+
 def put(shot, was: dict) -> None:
     if not shot.fight.loaded:
         return
     try:
         number = {id(q): i for i, q in enumerate(was["lines"])}
         had = {id(q): i for i, (q, _) in enumerate(was["things"])}
-        state = {"shot": {k: getattr(shot, k) for k in SHOT if hasattr(shot, k)}, "picked": getattr(shot, "picked", None),
+        state = {"had": _had(was), "shot": {k: getattr(shot, k) for k in SHOT if hasattr(shot, k)}, "picked": getattr(shot, "picked", None),
                  "acts": {w: ({k: getattr(a, k) for k in ACT}, [q.get("miss") for q in a.touches], a.who.cut) for w, a in shot.acts.items()},
                  "lines": [(number[id(q)], q["cut"], q["share"], (q.get("strung") or {}).get("torn")) for q in shot.lines],
                  "moved": [(i, q["keys"]) for i, (q, fell) in enumerate(was["things"]) if fell], "things": [q for q in shot.things if id(q) not in had], "hits": shot.hits[was["hits"]:]}
@@ -106,6 +112,8 @@ def get(shot, was: dict) -> bool:
         with p.open("rb") as file:
             state = _In(file, shot.fight).load()
         os.utime(p)
+        if state["had"] != _had(was):  # a thread was torn in a shot before that had not been worked out then: this one starts with something else
+            return False
     except (OSError, pickle.UnpicklingError, EOFError, AttributeError, TypeError, KeyError, IndexError, ValueError):
         return False
     for k, v in state["shot"].items():

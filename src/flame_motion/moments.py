@@ -330,6 +330,10 @@ def _met(shot, h: dict, S: _Set) -> dict:
         if far > 1.0 and way in ("cut", "thrust") and h.get("spot"):  # the point is past them already, or the cut opens late: it is where it was told to be
             on = shot.where((b, h["spot"]), d)
             n = unit((P["Waist"].p - Q["Waist"].p) * [1, 0, 1])
+        elif kind == "hit" and what != "blade" and h.get("spot"):  # an arm that flies past the fist is not what was struck
+            q = np.asarray(shot.where((b, h["spot"]), d), float)
+            if np.linalg.norm(q - tip) < 2.6 and np.linalg.norm(q - on) > 0.7:
+                on, n = q + unit(tip - q) * 0.45, unit((P["Waist"].p - Q["Waist"].p) * [1, 0, 1])
         e = _tip(a, shot.frames(a, max(0, d - 1)), what, shot.ts[max(0, d - 1)])[1]
         v = tip - e
         way = Q["Waist"].p - P["Waist"].p
@@ -653,9 +657,10 @@ def _lines(shot) -> list[dict]:
         start, stop = max(0.0, q["at"]), min(shot.seconds, q["until"], 1e9 if q["cut"] is None else q["cut"] + 0.6, 1e9 if q["fire"] is None else q["fire"] + q["burns"])
         late = _in_the_lens(shot, ends, start, stop) if stop - start > 0.02 else None
         if late is not None:  # as thick as a tree trunk from there, and all it does is hide what happens
-            if late - start < 0.35 or q["cut"] is not None or q["fire"] is not None:
+            if late - start < 0.35 or q["cut"] is not None:
                 continue
-            q, stop = {**q, "cut": round(late - 0.32, 3), "until": late}, late  # it was seen before that: it snaps, and is not just gone
+            burning = q["fire"] is not None and q["fire"] < late - 0.1
+            q, stop = {**q, "until": late} | ({} if burning else {"cut": round(late - 0.32, 3), "fire": None}), late  # it was seen before that: it snaps, and is not just gone
         if stop - start > 0.02:
             ts = sorted({start, stop, *(float(t) for t in shot.ts if start < t < stop)})
             path = [(round(t, 4), *map(_v, ends(t))) for t in ts]

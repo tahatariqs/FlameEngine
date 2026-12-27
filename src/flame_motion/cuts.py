@@ -235,6 +235,8 @@ def fit(a) -> None:
     for i, t in enumerate(ts):
         P, r = a.rows[i], a.roots[i]
         k = _smooth((t - hold) / out)
+        if k < 0.16:  # while the blow is still being seen nobody turns to stone: they give a little, on the way to what comes next
+            k = max(k, 0.16 * _smooth(t / max(0.12, hold)))
         if kneel and k < 1:
             P = _mid(kneel, P, _smooth(2 * k - 1)) if k > 0.5 else _mid(A[0], kneel, _smooth(2 * k))
         elif k < 1:
@@ -323,7 +325,8 @@ def film(s) -> None:
         spot = lambda i: np.mean([s.frames(x, i)["Waist"].p for x in movers], 0)
         ts = [hold + L * k / 8 for k in range(9)]
         late = lambda t: (c1.p + (mid(s.drawing(t)) - m1) * 0.55, aim1 + (mid(s.drawing(t)) - m1) * 0.8)
-        from_ = next((t for t in ts[:5] if _sees(s, t, *late(t), v1, movers)), None)  # as soon as nobody stands in front of it any more
+        free = lambda t: _clear(s, [None, *((x, *late(x), v1, q1) for x in ts if x >= t), None])
+        from_ = next((t for t in ts[:5] if _sees(s, t, *late(t), v1, movers) and free(t)), None)  # as soon as nobody stands in front of it any more
         until = T if from_ is None else max(hold, from_)
         p0 = spot(0)
         for t in [t for t in ts if t < until - 1e-6] + ([T] if from_ is None else []):  # it stays with whoever gets up or runs

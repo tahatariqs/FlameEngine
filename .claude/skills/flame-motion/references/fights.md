@@ -145,6 +145,7 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - Close calls want a close picture: the thing that misses beside the eye, a few studs away, for half a second, then back out. A miss goes past on the far cheek, never across the face.
 - What two fight over has to change hands where it is seen: `A.wield(None, t)` and `B.wield("spear", t)` in the same moment, held for a breath, then thrown away.
 - Smoke of an explosion stays behind whoever is nearer to the camera, and is gone after a cut if it would hide them.
+- A place of your own instead of `f.place(...)`: `f.box((0, -0.5, 0), (120, 1, 120), "#5A6B4A", made="grass")` is a floor (middle, size, colour), more boxes are walls and things, `f.middle = (0, 0)` where they fight, `f.way = (0, 1)` along which line (right, forward), `f.length = 40` how many studs there are, `s.light((0, 0.6))` how bright a shot is.
 - Indoors, `f.inside(low, high)` with two corners of the room keeps the camera in it, so walls never vanish.
 - A cut is good on the end of a movement, to something new: a face, the wide picture, the other one. It is bad in the middle of a move that goes on as another one. The camera moves on every picture, the bodies do not: it is the camera that makes 12 drawings feel smooth.
 

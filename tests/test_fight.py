@@ -124,6 +124,26 @@ A.tremble(0.2, 0.9, 1.2)
     assert min(l["offset"][1] for l in fires) < -2.0  # the big flames stand on the ground, well below the blades
 
 
+def test_a_weapon_that_is_caught_is_there_in_the_next_shot(tmp_path):
+    """Caught, taken up or torn away in the middle of a shot: every piece after it knows that they are armed. A thread torn before does not confuse what was kept."""
+    more = """
+f.way = (0, 2)
+f.hang((-4, 3, 4), (4, 3, 4))
+s = f.shot(0.6, "catches it")
+B, A = s.put(blue, (0, 9), 180, weapon=None), s.put(red, (0, 0), 0)
+A.travel(0.0, (0, 6), 0.5, "sprint")
+B.wield("sword", 0.3)
+s = f.shot(0.4, "after")
+B, A = s.put(blue), s.put(red)
+"""
+    f = _yard(tmp_path, more)
+    assert f.shots[-1].acts["blue"].weapon == "sword" and abs(f.way[1] - 1) < 1e-9
+    again = fight.load(tmp_path / "moves/yard/move.py")
+    again.shots[-1].solve()  # the last one alone, and then what comes before it
+    again.solve()
+    assert all(s.solved for s in again.shots)
+
+
 def test_the_end_of_a_pole_opens_nothing(tmp_path):
     """Blood comes from an edge or a point, not from a rod in the belly."""
     for weapon, bleeds in (("rod", False), ("spear", True)):

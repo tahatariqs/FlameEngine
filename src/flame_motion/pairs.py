@@ -102,7 +102,7 @@ def trade(s: Shot, a: Act, b: Act, at, way="straight", answer="take", hand="righ
         s.mark("blocked", t, who=a.who.id, on=b.who.id, power=power, way=way)
     elif answer == "duck":
         b.dodge(t, "duck")
-        if spot in ("chin", "face", "top", "left-cheek", "right-cheek"):  # it goes through the place where the head has just been
+        if spot in ("chin", "face", "top", "left-cheek", "right-cheek") or way == "spin":  # it goes through the place where the head has just been
             head = b.ground(t).at((0, 4.1 if "foot" in limb else 4.55, -0.1))
             a.touch(limb, t, (float(head[0]), float(head[1]), float(-head[2])), hold=0.03, ease_in=0.09, ease_out=0.16, assist=0.4)
         s.mark("whoosh", t, who=a.who.id, power=power, way=way)

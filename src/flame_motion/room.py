@@ -254,7 +254,7 @@ def shaken(f, shot):
     from flame.xform import axis_angle
 
     from .work import _shakes
-    ks = _shakes(shot.shakes, shot.seconds - 0.002) if shot.shakes else []
+    ks = _shakes(shot.shakes, shot.seconds - 0.002, lambda t: float(f.camera(shot, t)[0].p[1])) if shot.shakes else []
 
     def cam(t: float):
         c, fov = f.camera(shot, t)

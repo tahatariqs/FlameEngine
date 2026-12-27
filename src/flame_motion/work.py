@@ -78,14 +78,14 @@ def _road(road: list) -> list:
     return ks if len(ks) <= 64 else [ks[round(i * (len(ks) - 1) / 63)] for i in range(64)]
 
 
-def _shakes(rows, end: float) -> list:
-    """Shakes that add up, as one curve."""
+def _shakes(rows, end: float, high=None) -> list:
+    """Shakes that add up, as one curve. high(seconds) = how far the camera is above the floor: close to it, it shakes less, so that no blow pushes it through."""
     ts = sorted({0.0, end, *(x for t, _, s in rows for x in (max(0, t - 0.005), t, t + s * 0.35, t + s) if x < end)})
     at = lambda q: sum(0.55 * p * (1 - (q - t) / s) ** 2 for t, p, s in rows if t - 1e-6 <= q < t + s)
     out = []
     for t in ts:
         if not out or t - out[-1][0] > 1e-3:
-            out.append([round(t, 4), round(min(5, at(t)), 4), "linear"])
+            out.append([round(t, 4), round(min(5, at(t), max(0.12, high(t) - 0.35) if high else 5), 4), "linear"])
     return out
 
 

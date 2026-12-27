@@ -169,7 +169,7 @@ def _ready(who, weapon=None) -> str | None:
 
 
 def _armed(who) -> str | None:
-    return who.last.weapon if who.last else who.weapon
+    return who.last.left_with() if who.last else who.weapon
 
 
 def _hit(s: Shot, a: Act, b: Act, t: float, way: str, answer: str, hand: str = "right", power: float = 1.0, step: float = 0.2, **k) -> None:
@@ -328,22 +328,25 @@ def slip(f: Fight, a, b, answer: str = "uppercut", slow: float = 0.16) -> list[S
 @beat("one blow with everything behind it: the wind-up close, the hit, the flight with the camera beside it, and how it ends: into = floor, wall or feet")
 def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "straight") -> list[Shot]:
     _pick({"floor": 1, "wall": 1, "feet": 1}, into, "end of a flight")
-    s = f.shot(0.72, "wind-up")
+    s = f.shot(0.56, "wind-up")
     A, B = _pair(f, s, a, b, 5.0, stance=(_ready(a), _ready(b)))
     wound = {"turn": -40, "twist": -34, "lean": 14, "bend": 12, "y": -0.95, "nod": -6, "r_raise": -48, "r_out": 16, "r_roll": 0, "r_elbow": 104, "l_raise": 74, "l_out": -8, "l_roll": 0, "l_elbow": 18}
     hand = _near(A, B)
     way_ = (lambda p: p) if hand == "right" else mirrored
     if not A.weapon:
-        A.keys([(q0, how, way_(p)) for q0, how, p in [(0.0, "stop", {**wound, "turn": -10, "twist": 0, "y": -0.4, "lean": 4, "r_raise": 10, "r_elbow": 80, "l_raise": 40, "l_elbow": 60}), (0.34, "stop", wound), (0.7, "stop", {**wound, "turn": -54, "twist": -42, "lean": 18, "y": -1.2, "r_raise": -62, "r_elbow": 112})]], back=None, start=0.0)
+        A.keys([(q0, how, way_(p)) for q0, how, p in [(0.0, "stop", {**wound, "turn": -10, "twist": 0, "y": -0.4, "lean": 4, "r_raise": 10, "r_elbow": 80, "l_raise": 40, "l_elbow": 60}), (0.24, "stop", wound), (0.54, "stop", {**wound, "turn": -54, "twist": -42, "lean": 18, "y": -1.2, "r_raise": -62, "r_elbow": 112})]], back=None, start=0.0)
         k = 1 if hand == "right" else -1
         A.foot(hand, 0.04, 0.24, f.spot(0.7 * k, -1.5, yaw=-50 * k), 0.1)
-        A.tremble(0.25, 0.5, 0.6)
+        A.tremble(0.2, 0.36, 0.6)
     A.mood("focus")
-    A.mood("grin", 0.3)
-    A.mood("shout", 0.64)
-    s.mark("charge", 0.12, who=a.id, where=(A, f"{hand}-hand", (0, 0, 0)), small=True, power=1.0, seconds=0.56)
+    A.mood("grin", 0.2)
+    A.mood("shout", 0.48)
+    s.mark("charge", 0.12, who=a.id, where=(A, f"{hand}-hand", (0, 0, 0)), small=True, power=1.0, seconds=0.42)
+    B.keys([(0.12, "stop", {"y": -0.2, "lean": -4}), (0.34, "snap", {"y": -0.5, "lean": -14, "bend": 6, "nod": 8, "l_raise": 40, "r_raise": 34, "l_elbow": 80, "r_elbow": 80}), (0.56, "stop", {"y": -0.55, "lean": -18, "bend": 4, "nod": 6, "l_raise": 30, "r_raise": 24, "l_out": 30, "r_out": 30})], back=None, start=0.06)  # he sees it coming, and it is too late
+    B.go(0.26, 0.28, -0.9, ease="out")
+    B.mood("wide", 0.28)
     L = Lens(s, A, B)
-    L.cam((0, (4.6, 2.2, 5.6), (0.1, 3.0, 0.0), 46, 5), (0.72, (3.7, 2.0, 4.6), (0.1, 3.0, -0.2), 44, 10, "in"))
+    L.cam((0, (4.6, 2.2, 5.6), (0.1, 3.0, 0.0), 46, 5), (0.56, (3.7, 2.0, 4.6), (0.1, 3.0, -0.2), 44, 10, "in"))
     s2 = f.shot(0.6, "it lands")
     A, B = _pair(f, s2, a, b, 4.1, stance=(_ready(a), _ready(b)))
     t = 0.17
@@ -364,21 +367,21 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     s2.slow(t + 0.045, t + 0.10, 0.2)
     L = Lens(s2, A, B)
     L.cam((0, (5.4, 1.6, -0.4), (0, 3.4, 2.6), 46, -7), (t, (5.0, 1.5, 0.6), (0, 3.4, 3.0), 44, -8), (0.6, (6.0, 1.7, 3.0), (0, 3.4, 8.0), 60, -4, "out"))
-    s3 = f.shot(0.84, "the flight")
+    s3 = f.shot(0.58, "the flight")
     A, B = _pair(f, s3, a, b, 9.0, stance=(None, "crouch"))
     A.hide(0.0)
     c = Lens(s3, A, B).toward(B)
-    B.keys([(0.0, "flow", {"y": 1.7, "lean": -34, "bend": 34, "nod": 20, "turn": 26 * c, "look": 24 * c, **arm("ahead", out=20, elbow=10)}), (0.42, "flow", {"y": 2.5, "lean": -96 if into != "feet" else -170, "bend": -8 if into != "feet" else 26, "nod": -20, "turn": 34 * c, "look": 30 * c, "tilt": 12 * c, "l_raise": 120, "r_raise": 96, "l_out": 40, "r_out": 60, "l_elbow": 14, "r_elbow": 30}),
-            (0.84, "flow", {"y": 1.5, "lean": -168 if into != "feet" else -300, "bend": -16 if into != "feet" else 34, "nod": -20, "turn": 40 * c, "look": 20 * c, "tilt": 20 * c, "l_raise": 150, "r_raise": 130, "l_out": 34, "r_out": 50, "l_elbow": 10, "r_elbow": 16})], back=None, start=0.0)
+    B.keys([(0.0, "flow", {"y": 1.7, "lean": -34, "bend": 34, "nod": 20, "turn": 26 * c, "look": 24 * c, **arm("ahead", out=20, elbow=10)}), (0.28, "flow", {"y": 2.5, "lean": -96 if into != "feet" else -170, "bend": -8 if into != "feet" else 26, "nod": -20, "turn": 34 * c, "look": 30 * c, "tilt": 12 * c, "l_raise": 120, "r_raise": 96, "l_out": 40, "r_out": 60, "l_elbow": 14, "r_elbow": 30}),
+            (0.58, "flow", {"y": 1.5, "lean": -168 if into != "feet" else -300, "bend": -16 if into != "feet" else 34, "nod": -20, "turn": 40 * c, "look": 20 * c, "tilt": 20 * c, "l_raise": 150, "r_raise": 130, "l_out": 34, "r_out": 50, "l_elbow": 10, "r_elbow": 16})], back=None, start=0.0)
     for side, x in (("left", -0.5), ("right", 0.55)):
         B.foot(side, 0.0, 0.02, f.spot(x, 1.4 - 0.4 * (x > 0), 0.6, pitch=20, air=True), 0.0)
-        B.foot(side, 0.1, 0.4, f.spot(x * 1.3, 0.5 + 0.9 * (x > 0), 0.1 + 0.4 * (x > 0), pitch=50, air=True), 0.0)
-        B.foot(side, 0.5, 0.34, f.spot(x * 1.5, -0.3 + 0.8 * (x > 0), 0.1 + 0.3 * (x > 0), pitch=60, air=True), 0.0)
-    B.go(0.0, 0.84, -far * 0.8, ease="even")
+        B.foot(side, 0.06, 0.28, f.spot(x * 1.3, 0.5 + 0.9 * (x > 0), 0.1 + 0.4 * (x > 0), pitch=50, air=True), 0.0)
+        B.foot(side, 0.34, 0.24, f.spot(x * 1.5, -0.3 + 0.8 * (x > 0), 0.1 + 0.3 * (x > 0), pitch=60, air=True), 0.0)
+    B.go(0.0, 0.58, -far * 0.8, ease="even")
     B.mood("hurt")
     s3.mark("fly", 0.0, who=b.id, power=1.5)
     L = Lens(s3, A, B)
-    L.cam((0, (B, 7.6, 3.2, -3.4), (B, 0, 4.4, 0.6), 56, 8), (0.84, (B, 6.8, 2.8, 3.4), (B, 0, 4.0, 0.0), 58, 12, "even"))
+    L.cam((0, (B, 7.6, 3.2, -3.4), (B, 0, 4.4, 0.6), 56, 8), (0.58, (B, 6.8, 2.8, 3.4), (B, 0, 4.0, 0.0), 58, 12, "even"))
     return [s, s2, s3, crash(f, b, a, into)]
 
 
@@ -588,8 +591,8 @@ def ambush(f: Fight, a, b) -> list[Shot]:
     B.mood("focus")
     B.mood("wide", 0.27)
     A.mood("angry")
-    s2.slow(0.27, 0.43, 0.16)
-    s2.mark("slow", 0.27)
+    s2.slow(0.30, 0.41, 0.22)
+    s2.mark("slow", 0.30)
     L = Lens(s2, B, A)
     L.cam((0, (3.4, 4.3, 3.2), (B, "face"), 42, -5), (0.27, (3.0, 4.2, 2.6), (B, "face"), 40, -6), (0.43, (2.8, 4.1, 1.7), (B, "face"), 37, -10, "even"), (0.62, (3.4, 4.1, 2.4), (B, "face"), 42, -8))
     s3 = f.shot(1.05, "crossed arms")
@@ -608,8 +611,8 @@ def ambush(f: Fight, a, b) -> list[Shot]:
 @beat("a spinning kick takes the air where a head was; the other one is already down there, and comes up straight through. a kicks, b answers")
 def undercut(f: Fight, a, b) -> list[Shot]:
     s = f.shot(1.05, "over the head")
-    B, A = _pair(f, s, b, a, 4.1, stance=(_ready(b), _ready(a)))
-    s.trade(A, B, 0.5, "spin", "duck", _near(A, B), power=1.5, step=0)
+    B, A = _pair(f, s, b, a, 4.4, stance=(_ready(b), _ready(a)))
+    s.trade(A, B, 0.5, "spin", "duck", _near(A, B), power=1.5, step=0)  # the leg is long there: over the head, not beside it
     B.stance(0.5, "crouch", 0.2)
     B.mood("wide", 0.34)
     B.mood("focus", 0.8)
@@ -813,7 +816,7 @@ def pin(f: Fight, a, b) -> list[Shot]:
     A.mood("pain", 1.6)
     side = far - 0.62  # studs from their line to the wall
     b0 = float((p - L.p) @ L.along)
-    L.cam((0, (8.2, 2.6, b0 * 0.5), (0, 3.2, b0 * 0.5), 48, 6), (0.45, (7.0, 2.4, b0 * 0.5 + 0.6), (-1.6, 3.2, b0 * 0.7), 48, 5, "even"), (0.78, (-side + 5.6, 3.3, b0 + 2.6), (-side + 0.9, 3.8, b0 - 0.6), 48, -7, "in"), (1.36, (-side + 4.9, 3.8, b0 + 2.2), (-side + 0.7, 4.0, b0 - 0.7), 40, -9, "out"), (1.6, (-side + 7.6, 2.8, b0 + 4.6), (-side + 2.0, 3.2, b0 - 0.8), 46, -5, "whip"), (2.0, (-side + 9.0, 2.7, b0 + 4.8), (-side + 4.0, 3.0, b0 - 1.4), 48, -3, "out"))
+    L.cam((0, (8.2, 2.6, b0 * 0.5), (0, 3.2, b0 * 0.5), 48, 6), (0.45, (7.0, 2.4, b0 * 0.5 + 0.6), (-1.6, 3.2, b0 * 0.7), 48, 5, "even"), (0.74, (-side + 3.7, 3.4, b0 + 6.0), (-side + 1.7, 3.7, b0 - 0.9), 46, -7, "in"), (1.36, (-side + 3.4, 3.8, b0 + 4.4), (-side + 1.2, 3.9, b0 - 0.8), 42, -9, "out"), (1.6, (-side + 7.6, 2.8, b0 + 4.6), (-side + 2.0, 3.2, b0 - 0.8), 46, -5, "whip"), (2.0, (-side + 9.0, 2.7, b0 + 4.8), (-side + 4.0, 3.0, b0 - 1.4), 48, -3, "out"))
     return [s]
 
 
@@ -899,9 +902,10 @@ def dive(f: Fight, a, b) -> list[Shot]:
     A.mood("angry", 0.5)
     B.mood("wide")
     s2.mark("stab", 0.33, who=a.id, power=1.8)
+    s2.mark("slam", 0.34, where=tip, power=0.8)
     s2.shake(0.33, 1.1)
     s2.slow(0.29, 0.35, 0.3)
-    L.track(0, 1.2, (-10, 6), (-2, 3), 50, (7, 3), fill=0.84)
+    L.track(0, 1.2, (-10, 6), (-2, 3), 50, (7, 3), fill=0.96)
     return [s, s2]
 
 
@@ -1018,7 +1022,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     for X, at in ((A, 0.30), (B, 0.24)):
         for foot, x in (("left", -0.6), ("right", 0.6)):
             X.foot(foot, at, 0.14, f.spot(x, (-1.9 if X is A else 1.9) + 0.4 * x, 0.6, pitch=30 if X is A else 0, air=True), 0.0)
-            X.foot(foot, 0.62, 0.12, f.spot(x, -2.6 + 0.3 * x, 0.25, pitch=50, air=True) if X is A else f.spot(x * 2.6, 3.0 + 0.3 * x, 0.1, yaw=-30 * x, air=True), 0.0)  # the legs fall apart: the other face is between them and not behind a shoe
+            X.foot(foot, 0.62, 0.12, f.spot(x, -2.6 + 0.3 * x, 0.25, pitch=50, air=True) if X is A else f.spot(x * 2.7, 2.3 + 0.3 * x, yaw=-30 * x), 0.0)  # the legs fall apart: the other face is between them and not behind a shoe
     s.mark("hit", 0.26, who=a.id, on=b.id, where=(B, "chest", (0, 0.1, 0.1)), power=1.1)
     s.mark("slam", 0.68, where=(B, "chest", (0, 0.2, -1.0)), power=0.8)
     if B.weapon:  # what was in the hand is knocked out of it, and lies there until somebody wants it
@@ -1071,7 +1075,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     A = s3.put(a, tuple(p - u * 0.5), y + 180, stance="crouch")  # still astride, as in the picture before
     for foot, x in (("left", -1.9), ("right", 1.9)):
         A.foot(foot, 0.0, 0.02, f.spot(x, -0.9, 0.1, pitch=40), 0.0)
-    A.keys([(0.0, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14})], back=None, start=0.0)
+    A.keys([(0.0, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14}), (0.14, "stop", {**over, "lean": 34, "nod": -30, "r_raise": 40, "r_out": 60, "r_elbow": 20, "l_raise": -10, "l_out": 70, "l_elbow": 20})], back=None, start=0.0)  # the weight comes off the hands: both arms go out, and the face is free
     B.keys([(0.0, "stop", {"look": 12 * c, "nod": 30, **flat})], back=0.12, start=0.0)
     s3.flip_over(B, A, 0.24, far=9.0, height=3.6, air=0.58)
     B.stance(0.80, "fight", 0.3)
@@ -1221,10 +1225,10 @@ def last_clash(f: Fight, a, b, seconds: float = 3.0) -> list[Shot]:
     s.shake(dawn + 0.05, 1.2)
     L = Lens(s, A, B)
     L.both(0, -12, -4, 48, -8, fill=0.92)
-    L.track(0.24, dawn - 0.2, (-8, 6), (-4, 0), 44, (-8, 5), every=0.12, fill=0.9)  # with them, however far the one drives the other
-    L.both(dawn, 8, 0, 40, 6, "even", size="waist", fill=0.94)
-    L.both(dawn + 0.16, 6, -5, 48, 5, "out", fill=0.98)
-    L.both(0.3 + seconds, 2, -7, 50, 1, "even", fill=0.92)
+    L.track(0.24, dawn - 0.2, (-46, 40), (-4, 0), 44, (-8, 5), every=0.12, fill=0.9)  # with them, and round them: first the one face over the blades, then the other
+    L.both(dawn, 34, 0, 40, 6, "even", size="waist", fill=0.94)
+    L.both(dawn + 0.16, 20, -5, 48, 5, "out", fill=0.98)
+    L.both(0.3 + seconds, 8, -7, 50, 1, "even", fill=0.92)
     return [s]
 
 

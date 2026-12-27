@@ -285,7 +285,7 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
             rows = _late(rows)
             out += [r for j, r in enumerate(rows) if j in (0, len(rows) - 1) or not rows[j - 1][1] == r[1] == rows[j + 1][1]]
         if p["shakes"]:
-            shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.length - 0.002)] + [[round(s.start + s.length - 0.001, 4), 0, "constant"]]
+            shake += [[round(s.start + t, 4), v, "linear"] for t, v, _ in work._shakes(p["shakes"], s.length - 0.002, lambda t, C=p["camera"]: float(np.interp(t, [k[0] for k in C], [k[1][1] for k in C])))] + [[round(s.start + s.length - 0.001, 4), 0, "constant"]]
     add("camera", "camera", 0, T, binding="root", modes=["cinematic"], collide=False, position=cam[0], lookAt=cam[1], roll=cam[2], fov=cam[3], **({"shake": _late(shake)} if shake else {}))
     if fx:
         _props(f, P, d, add, n)

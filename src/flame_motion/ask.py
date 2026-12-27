@@ -7,6 +7,8 @@ from __future__ import annotations
 import re
 import zlib
 
+from flame.core import spoken
+
 from .wear import WEAR
 
 FIGHTS = r"(?:fi?gh?t|figth|fihgt|fightin|vs|versus|against|battle|battel|duel|brawl|clash|spar|sparring|showdown|swordfight|choreograph|1v1|beats?(?: up)?|beating|attack(?:s|ing)?|kill(?:s|ing)?|defeat(?:s|ing)?|destroy(?:s|ing)?|slay(?:s|ing)?|hunt(?:s|ing)?|take(?:s)? on|face(?:s)? off)"
@@ -63,7 +65,7 @@ def is_fight(text: str) -> bool:
 
 
 def _clean(text: str) -> str:
-    t = " " + re.sub(r"[_/,.;:!?()\"]+", " ", text.lower().replace("’", "'")) + " "
+    t = " " + re.sub(r"[_/,.;:!?()\"]+", " ", spoken(text).lower().replace("’", "'")) + " "
     return re.sub(r"\s+", " ", re.sub(r"\bboss (?=fight|battle)", " ", re.sub(STYLES, " anime ", t)))
 
 

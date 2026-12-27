@@ -318,6 +318,10 @@ class Act(Move):
         """The weapon grows out of the hand to its full length."""
         self.unfolds = (self.time(at), seconds, start)
 
+    def left_with(self) -> str | None:
+        """The weapon somebody goes out of a shot with: the one they came with, or one that was caught, taken up or torn away in it (`wield`)."""
+        return self.weapon or next((w for q, w in reversed(self.holds) if 0.0 < q <= self.shot.seconds + 1e-6), None)
+
     def held(self, t: float) -> tuple[str | None, float]:
         """(what is in the hand, how much of its length is out)."""
         w = next((w for q, w in reversed(self.holds) if q <= t + 1e-6), None)
@@ -405,8 +409,8 @@ class Shot:
             face = heading(at, face.at(0.0))
         elif isinstance(face, tuple):
             face = heading(at, face)
-        weapon = (last.weapon if last else who.weapon) if weapon == "same" else weapon
-        own = WEAPONS[weapon][2] if weapon and weapon != (last.weapon if last else None) else None  # a weapon taken up brings its own stance
+        weapon = (last.left_with() if last else who.weapon) if weapon == "same" else weapon
+        own = WEAPONS[weapon][2] if weapon and weapon != (last.left_with() if last else None) else None  # a weapon taken up brings its own stance
         a = Act(self, who, at, float(face), stance or own or (last._stance_at(1e9) if last else who.stance), weapon)
         if last and last.moods:
             a.moods.append((0.0, last.moods[-1][1]))
@@ -969,7 +973,7 @@ class Fight:
         self.again = who.f_globals.get("__name__") == "__mp_main__"
         self.space: tuple | None = None
         self.side: int | None = None  # which side of the two the camera is on, for beats.py
-        self.middle, self.way, self.length = (0.0, 0.0), np.array([0.0, 1.0]), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
+        self.middle, self.way, self.length = (0.0, 0.0), (0.0, 1.0), 0.0  # where a place wants its fight: round this, along that way, over so many studs (0 = no end)
         self.doors: list[dict] = []  # doors of the place that somebody can break out of
         self.gone: set[str] = set()  # tagged parts that are broken for good
         self.strung: list[dict] = []  # threads that hang in the place from a shot on, see `hang`
@@ -1080,6 +1084,16 @@ class Fight:
         """The camera of a shot at a time as three plain things: where it is, what it looks at, its field of view."""
         c, fov = self.camera(s, min(t, s.seconds))
         return c.p.tolist(), (c.p - c.r[:, 2] * 10).tolist(), fov
+
+    @property
+    def way(self) -> np.ndarray:
+        """Along which line (right, forward) a place wants its fight. Any two numbers will do."""
+        return self._way
+
+    @way.setter
+    def way(self, to) -> None:
+        d = np.array([float(x) for x in to])
+        self._way = d / (float(np.hypot(*d)) or 1.0)
 
     def camera(self, s: Shot, t: float) -> tuple[CF, float]:
         """The camera of a shot at a time, without any shake."""
