@@ -448,7 +448,9 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         for a, b, deep, at in p["through"]:
             say("goes-through", f"At {at:g} s {_limb(a)} is {deep:g} studs deep in {_limb(b)}.", "Give it another way (another block, hand or side), or more room between them.", big=deep > 0.6)
         for at, who, code, what in p.get("jerks", ()):
-            if code == "twitch":
+            if code == "frozen":
+                say(code, f"From {at:g} s on nobody moves for {what} s: that looks like a photograph.", "Give the hold something to do: a slow step, a head that turns, a hand that closes, act.steps(...), act.tremble(...), or make the shot shorter.", big=True)
+            elif code == "twitch":
                 say(code, f"{who}: the {_limb(what).strip()} flickers there and back from {at:g} s on.", "Two blocks pull at it: end one before the other begins, or give s.on = 24 to a fast stretch.", big=True)
             else:
                 say(code, f"{who}: the whole body jumps at {at:g} s, {what}.", "Give the way there more time, or a leap (act.go with a height) that is seen.", big=True)

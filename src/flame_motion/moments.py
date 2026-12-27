@@ -211,6 +211,9 @@ def _wound_up(shot, a, swings: list[dict]) -> None:
                 q["wind"] = True
         if what != "blade":
             continue
+        for q in own:  # drawn back, or only carried round, right beside somebody: an arc there looks like a blow that does nothing
+            if not any(q is r for r in real) and any(o is not a and not o.absent(q["t"]) and min(np.linalg.norm(shot.frames(o, shot.drawing(q["t"]))["Waist"].p - np.array(k[2])) for k in q["path"]) < 7 for o in shot.acts.values()):
+                q["wind"] = True
         for r, t in zip(real, when):  # a swift hand draws back and strikes in one go: only what turns the way of the blow belongs to it
             if r is None or len(r["path"]) < 6:
                 continue
@@ -328,7 +331,7 @@ def _met(shot, h: dict, S: _Set) -> dict:
     t = h["t"]
     i = shot.drawing(t)
     P = shot.frames(a, i)
-    out = {**{k: v for k, v in h.items() if k not in ("id", "way")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "blow": h.get("way")}
+    out = {"power": 1.0, **{k: v for k, v in h.items() if k not in ("id", "way")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "blow": h.get("way")}
     was = max(0, i - 1)
     kind = out["kind"]
     if kind == "clash" and b:

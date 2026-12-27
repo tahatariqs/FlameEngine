@@ -491,3 +491,35 @@ s.strung(A, 0.6, 7)
                 d = F.r.T @ (p - F.p)
                 near.append(float(np.hypot(d[0], d[1])))
         assert min(a[1], b[1]) > 0 and min(near) < 2.2, near
+
+
+def test_a_second_in_which_nobody_moves_is_told(tmp_path):
+    f = _yard(tmp_path, """
+s = f.shot(1.6, "statues")
+A, B = s.put(red, (0, 0), 0), s.put(blue, (0, 8), 180)
+A.restless = B.restless = 0
+s = f.shot(1.6, "alive")
+A, B = s.put(red), s.put(blue)
+A.steps(0.2, 1.4)
+""")
+    from flame_motion.cuts import jerks
+    assert "frozen" in [q[2] for q in jerks(f.shots[0])] and "frozen" not in [q[2] for q in jerks(f.shots[1])]
+
+
+def test_a_bigger_weapon_strikes_with_its_blade_and_the_next_fight_has_the_old_one(tmp_path):
+    from flame_motion import kit
+    from flame_motion.fight import blade
+    was = kit.WEAPONS["scythe"]
+    f = _yard(tmp_path, """
+f.weapon_size("scythe", 1.4)
+s = f.shot(1.4, "cut")
+A, B = s.put(red, (0, -4), 0, weapon="scythe"), s.put(blue, (0, 4), 180)
+s.cut(A, B, 0.6, "across", "take")
+""")
+    s = f.shots[0]
+    A, B, i = s.acts["red"], s.acts["blue"], s.drawing(0.6)
+    q = blade(A, s.frames(A, i))
+    assert min(np.linalg.norm(q.p + q.r @ kit.edge("scythe", k) - s.frames(B, i)["Waist"].p) for k in (0.5, 0.65, 0.8, 1.0)) < 2.2
+    assert kit.WEAPONS["scythe"] != was
+    fight.Fight("another")
+    assert kit.WEAPONS["scythe"] == was

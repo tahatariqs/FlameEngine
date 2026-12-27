@@ -466,4 +466,30 @@ def jerks(s) -> list[tuple]:
             many = next((i for i in back if sum(1 for k in back if 0 <= ts[k] - ts[i] <= 0.4) >= 3), None)
             if many is not None:
                 out.append((round(float(ts[many]), 2), a.who.id, "twitch", j))
+    return out + _still(s)
+
+
+STILL, WAIT = 0.9, 1.0  # studs a second under which nobody seems to move, and how long that may last
+
+
+def _still(s) -> list[tuple]:
+    """A photograph in the middle of a film: everybody in the shot stands like a statue for a second."""
+    from .fight import blade
+    ts, dt = s.ts, np.diff(s.ts)
+    v = np.zeros(len(dt))
+    seen = np.zeros(len(dt), bool)
+    for a in s.acts.values():
+        P = [s.frames(a, i) for i in range(len(ts))]
+        X = np.array([[p[j].p for j in ("Root", "Neck", "LeftWrist", "RightWrist", "LeftAnkle", "RightAnkle")] + ([blade(a, p).p + blade(a, p).r[:, 2] * -2] if a.held(ts[i])[0] else [p["Root"].p]) for i, p in enumerate(P)])
+        here = ~np.array([a.absent(t) for t in ts[1:]])
+        seen |= here
+        v = np.where(here, np.maximum(v, np.linalg.norm(np.diff(X, axis=0), axis=2).max(1) / dt), v)
+    out, i = [], 0
+    while i < len(dt):
+        j = i
+        while j < len(dt) and seen[j] and v[j] < STILL:
+            j += 1
+        if ts[j] - ts[i] >= WAIT:
+            out.append((round(float(ts[i]), 2), "everybody", "frozen", f"{ts[j] - ts[i]:.1f}"))
+        i = max(j, i + 1)
     return out

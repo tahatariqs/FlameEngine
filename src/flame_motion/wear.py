@@ -36,7 +36,7 @@ def actor(look: dict) -> dict:
     skin = look.get("skin", "#F0C49C")
     if "colors" in look:
         was = look["colors"].get("head", skin)
-        col = {k: skin if v == was else v for k, v in look["colors"].items()}
+        col = {k: skin if v == was else v for k, v in look["colors"].items()} | {k: look[k] for k in ("arms", "hands", "legs", "feet") if isinstance(look.get(k), str)}
         wear = {**wear, "flesh": skin, **{to: look[k] for k, to in (("shirt", "c"), ("pants", "p")) if isinstance(look.get(k), str)}}
     else:
         shirt, pants = look.get("shirt", "#3D6FB6"), look.get("pants", "#3A4152")

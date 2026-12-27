@@ -40,7 +40,7 @@ A film holds at most two minutes. A longer fight is made in reels of 60 to 100 s
 | Part of the fight | Pieces |
 |---|---|
 | the start | `standoff`, `ambush` (out of a door that breaks), `awaken` (eyes open in the dark), `rush` |
-| pressing on | `flurry(a, b, blows=7)`, `undercut`, `slip` (time stands still, and the answer), `leap`, `chase`, `duel` (both with a blade), `assault` (a long weapon) |
+| pressing on | `flurry(a, b, blows=7)`, `storm(a, b, blows=8)` (bare fists, faster and faster, then the big one), `undercut`, `slip` (time stands still, and the answer), `leap`, `chase`, `duel` (both with a blade), `assault` (a long weapon) |
 | something breaks | `launch(a, b, "wall")`, `burst(a, b, "wall")`: into = wall, floor, feet |
 | close | `grapple`, `lock`, `pounce`, `pin`, `disarm` |
 | weapons | `arms(a, b, "spear")` draws one, `snatch(a, b, "rod")` finds one on the floor, `dive` |
@@ -71,9 +71,13 @@ s.film(0, "full", angle=-80, high=4, fov=46).film(1.2, "waist", angle=-70, fov=4
 
 **What can I call?** `flame motion blocks Fight` lists everything `f.` can do, `Shot` everything `s.` can, `Act` everything `A.` can, `camera` and `light` how a shot is seen; `flame motion blocks Shot.slow` explains one of them. Ask it before you guess a name.
 
-What a script trips over: `s.where(...)` gives (right, up, BACK), while `put`, `thing` and `mark` take forward, so turn the last sign round. A `s.thing(...)` is gone after its shot unless you say `stays=True`. The script is run again by every worker that draws, so keep slow extras out of it. A mark with a name of your own is silent with `sound=False`. Somebody who waits shifts their weight by themselves; `A.restless = 0` makes a statue of them.
+What a script trips over: `s.where(...)` gives (right, up, BACK), while `put`, `thing` and `mark` take forward, so turn the last sign round. A `s.thing(...)` is gone after its shot unless you say `stays=True`. The script is run again by every worker that draws, so keep slow extras out of it. A mark with a name of your own is silent with `sound=False`. `frozen` in the remarks means a second in which nobody moves; give them something to do. Somebody who waits shifts their weight by themselves; `A.restless = 0` makes a statue of them.
 
 A place of your own: `f.box((right, up, forward), size, colour, made="stone")`, `f.ball`, `f.post`, with `stage="day"`, `"dusk"`, `"moon"`, `"night"` or `"indoors"` on the `Fight`. Finished places are richer: take one of those unless the person asked for something else.
+
+**Bigger, other colours:** `f.weapon_size("scythe", 1.4)` before the first shot makes a weapon bigger, and reach and distances follow. `element=("fire", "crimson")` is fire in another colour, `("fire", "#FF2E88")` in any. `f.box(..., color=...)` and `hands="#FFFFFF"` on a fighter colour whatever you like. The pose somebody has in the very first picture is a key at 0: `A.keys([(0.0, "stop", {...}), ...])`.
+
+**Up in the air:** the height in `s.put(A, (right, forward, up), yaw)` is the floor they stand on in that shot. Somebody who falls starts with a leap or `B.launched(...)`, not with a height.
 
 Build one idea to a shot, 0.5 to 2 s each: rest, burst, rest. `flame motion make corridor` without `--fx` films the movement alone and says what misses, goes through something, or happens where the camera is not looking. `flame motion look corridor --shot 3 --side` shows every drawing, and below it the same moment from beside, for distances.
 

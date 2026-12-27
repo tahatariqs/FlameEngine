@@ -245,7 +245,10 @@ class Studio:
         else:
             self._as_long(s.home(mid) / "sound.py", mid, film, say)
         say("Putting sound on it...")
-        return s.make(mid, clip=clip, say=say)["film"]
+        made = Path(s.make(mid, clip=clip, say=say)["film"])
+        out = film.with_name(film.stem + "-with-sound" + made.suffix)  # two films of the same name, one of them silent, get mixed up
+        shutil.copyfile(made, out)
+        return str(out)
 
     def _as_long(self, script: Path, mid: str, film: Path, say) -> None:
         """The fight has been cut since its sound was written: the one number that says how long the sound is goes along with it."""

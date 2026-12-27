@@ -10,7 +10,7 @@ from flame.xform import unit
 
 from .body import Spot
 from .fight import Act, Shot
-from .kit import SPINE, STANCES, WEAPONS, _pick, arm, other
+from .kit import SPINE, STANCES, WEAPONS, _pick, arm, edge, other
 
 PAIRS: dict[str, tuple] = {}
 
@@ -163,8 +163,8 @@ def cut(s: Shot, a: Act, b: Act, at, way="down", answer="take", power=1.0, gap=N
         a.slash(t, way, power=power, step=False, charge=charge, high={"duck": 0.8, "hop": -1.5}.get(answer, 0.0) if way in ("across", "back") else 0.0)
     if answer == "take":
         spot = spot or {"over": "head", "up": "chin"}.get(way, "chest")
-        far = tip * (0.96 if way == "stab" else 0.8)
-        a.touch("right", t, lambda i: s.where((b, spot), i) + blade(a, s.frames(a, i)).r[:, 2] * far, hold=0.10, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True, aim=(b, spot) if way == "stab" else None)
+        lands = edge(a.weapon) if way != "stab" else np.array([0.0, 0.0, -0.96 * tip])
+        a.touch("right", t, lambda i: s.where((b, spot), i) - blade(a, s.frames(a, i)).r @ lands, hold=0.10, ease_in=0.1, ease_out=0.16, assist=0.5, stretch=0.4, gap=0, keep=True, aim=(b, spot) if way == "stab" else None)
         b.hurt(t, "head" if spot in ("head", "chin", "face") else "body", power, {"across": "left", "back": "right"}.get(way, "front"), show=_open_up(b, t))
         s.mark("hit", t, who=a.who.id, on=b.who.id, spot=spot, power=power, way="thrust" if way == "stab" else "cut")
     else:

@@ -236,7 +236,7 @@ def _judged(s: Studio, mid: str, r: Result) -> str:
     from . import review
     from flame.core import digest
     done = review.scored(review.state(s, mid))
-    if done and review.finished(done[-1]) and done[-1]["digest"] == digest((s.home(mid) / "move.py").read_text(encoding="utf-8")):
+    if done and review.finished(done[-1], rounds=len(done)) and done[-1]["digest"] == digest((s.home(mid) / "move.py").read_text(encoding="utf-8")):
         r.data["finished"] = True
         return f"flame build {mid}"
     last = f"The last critic gave {done[-1]['score']:g} of 100 after {len(done)} round(s)." if done else "Nobody but you has seen it."
@@ -356,7 +356,7 @@ def critic(a):
             r.outputs.append(rel(Path(d["changed"])))
             r.text.append(f"First open {rel(Path(d['changed']))} yourself: every shot that changed, round {d['against']} above, now below. Did a repair lose something that was better before? Then put that back first.")
         r.text += [f"Round {d['round']}. Start a fresh agent that has not seen your script or this conversation, a new one every round, with exactly this sentence:", "", f"  Read {Path(d['packet']).resolve()}/BRIEF.md and do what it says.", "",
-                   "No way to start an agent? Then be the critic yourself: open every sheet, forget what you meant, write \"reviewer\": \"author\" in answer.json, and say so when you hand over."]
+                   f"No way to start an agent? Then be the critic yourself: open every sheet, forget what you meant, write \"reviewer\": \"author\" in answer.json, and say so when you hand over. Be harder than feels right: a film its maker gave 77 got 60 from a stranger. Alone you need at least {review.ALONE} rounds."]
         r.next_action = f"flame motion critic {a.id} --answer {rel(Path(d['packet']) / 'answer.json')}"
         return r
     st = review.record(s, a.id, Path(a.answer))
@@ -370,13 +370,15 @@ def critic(a):
     r.text.append("All rounds: " + ", ".join(f"{x['n']}: {x['score']:g}" for x in review.scored(st)))
     if top["n"] != row["n"]:
         r.text.append(f"Round {top['n']} is still the best with {top['score']:g}. flame motion back {a.id} {top['version']} --no-film brings its script back if this direction was wrong.")
-    if review.finished(row, a.goal):
+    if review.finished(row, a.goal, len(review.scored(st))):
         r.text.append(f"That is the goal of {a.goal:g}, and nothing ruins a moment any more. Hand it over, with the score, how many rounds it took and what the critic still found.")
         r.next_action = f"flame motion make {a.id}" + (" --fx --sound" if s.is_fight(a.id) else "")
     elif len(review.scored(st)) >= a.rounds:
         r.text.append(f"That was the last of {a.rounds} rounds. Hand over the best one and say its score and what is still wrong.")
     else:
         r.text.append(f"Not finished: the goal is {a.goal:g} with nothing marked !!!. Fix all of !!! and as many !! as you can in moves/{a.id}/move.py, look at those moments yourself (flame motion look), film again, and ask a new critic.")
+        if row["reviewer"] == "author":
+            r.text.append(f"You judged your own film, so go on for {max(1, review.ALONE - len(review.scored(st)))} more round(s) at least, whatever the score is. A maker sees less than a stranger. Stopping below the goal is for the person to decide, not for you.")
         if review.stuck(st):
             r.text.append("Three rounds without a better score: small repairs do not help any more. Take the weakest shot out and stage that moment in another way, with another block, another side, fewer things at once.")
         r.next_action = f"flame motion make {a.id}" + (" --fx --draft" if s.is_fight(a.id) else "") + f", then flame motion critic {a.id}"

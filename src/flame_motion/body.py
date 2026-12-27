@@ -197,6 +197,9 @@ class Body:
                 s["nod"] += 2.2 * k * math.sin(w - 1.6)
                 s["l_raise"] += 5.5 * k * math.sin(1.37 * u + 0.4)
                 s["r_raise"] += 4.5 * k * math.sin(1.37 * u - 1.5)
+                s["w_angle"] += 3.5 * k * math.sin(1.1 * u - 0.8)  # and what they hold is never nailed to the air
+                s["w_high"] += 0.05 * k * math.sin(1.1 * u + 0.3)
+                s["w_plane"] += 2.0 * k * math.sin(0.8 * u)
             s["bend"] -= 1.3 * b * math.sin(w)
             s["y"] += 0.012 * b * math.sin(w - 0.4)
             for a in ("l", "r"):

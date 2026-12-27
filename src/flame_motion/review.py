@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 from flame.core import Diagnostic, FlameError, digest, read_json, write_json, write_text
 
 GOAL = 90
+ALONE = 5  # rounds before somebody who judges their own film may call it finished
 RUBRIC = [("poses", 15, "Poses that read", "Every key pose is clear from its outline alone. Joints bend the way a body bends: no arm turned backwards, no twisted leg, no limb in a place no person puts it."),
           ("weight", 20, "Power and life", "Wind-up, a fast blow, follow-through, settling. Hips, chest, arms and head move one after the other and never all as one board. No stiff or dead holds, no twitching, no floating or sliding."),
           ("contact", 15, "Contact", "Blows land where the eye sees them land. Nothing goes through anything. Feet stand on the ground. Hands hold what they hold. A blade that swings cuts something, or is clearly dodged or blocked."),
@@ -27,7 +28,7 @@ POINTS = {k: p for k, p, *_ in RUBRIC}
 ANSWER = {"type": "object", "additionalProperties": False, "required": ["packet", "reviewer", "scores", "mistakes"], "properties": {
     "packet": {"type": "string"}, "reviewer": {"enum": ["independent", "author", "person"]},
     "scores": {"type": "object", "additionalProperties": False, "required": list(POINTS), "properties": {k: {"type": "object", "additionalProperties": False, "required": ["points"], "properties": {"points": {"type": ["number", "null"], "minimum": 0, "maximum": p}, "why": {"type": "string"}}} for k, p in POINTS.items()}},
-    "keep": {"type": "array", "items": {"type": "string"}},
+    "keep": {"type": "array", "items": {"type": ["string", "object"]}},
     "mistakes": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["from", "to", "area", "severity", "see", "should"], "properties": {
         "from": {"type": "number"}, "to": {"type": "number"}, "shot": {"type": "integer"}, "area": {"enum": list(POINTS)}, "severity": {"enum": [1, 2, 3]}, "see": {"type": "string"}, "should": {"type": "string"}}}}}}
 RATE, ROWS, COLS, SIZE = 12, 6, 5, (384, 216)  # pictures a second on the sheets, and how they are laid out
@@ -193,7 +194,13 @@ Fill in `answer.json`.
 
 How hard to score: a third of the points is a first try that somebody would send back. Half is an ordinary free animation. Four fifths is the best fight in a popular game. Nine tenths and more means you would pay for it as it is and found nothing that spoils it. An area with a mistake of severity 3 gets half its points at most.
 
-`keep`: up to eight moments that work and must not get lost, each with its seconds.
+`keep`: up to eight moments that work and must not get lost, each one sentence with its seconds.
+
+It looks like this when it is filled in (invented, only for the form):
+
+    "scores": {{"poses": {{"points": 6, "why": "the arms hide behind the body in most blows"}}, ...}},
+    "keep": ["4.2 to 4.6 s: the flight into the wall"],
+    "mistakes": [{{"from": 4.1, "to": 4.4, "shot": 3, "area": "effects", "severity": 3, "see": "the crater stands at a right angle to the wall, in the air", "should": "it lies flat in the wall behind his back"}}]
 """
 
 
@@ -213,14 +220,14 @@ def record(s, mid: str, path: Path) -> dict:
         raise FlameError("Too few rows have points to make a score of them.", "critic-format", "scores")
     red = {m["area"] for m in r["mistakes"] if m["severity"] == 3}
     capped = {k: min(p, POINTS[k] / 2) if k in red else p for k, p in done.items()}
-    row |= {"score": round(100 * sum(capped.values()) / sum(POINTS[k] for k in capped), 1), "reviewer": r["reviewer"], "scores": capped, "why": {k: v.get("why", "") for k, v in r["scores"].items()}, "keep": r.get("keep", []), "mistakes": r["mistakes"]}
+    row |= {"score": round(100 * sum(capped.values()) / sum(POINTS[k] for k in capped), 1), "reviewer": r["reviewer"], "scores": capped, "why": {k: v.get("why", "") for k, v in r["scores"].items()}, "keep": [k if isinstance(k, str) else ", ".join(f"{a} {b}" for a, b in k.items()) for k in r.get("keep", [])], "mistakes": r["mistakes"]}
     write_json(_file(s, mid), st)
     return st
 
 
-def finished(row: dict, goal: float = GOAL) -> bool:
-    """Good enough to hand over: the points, and nothing left that ruins a moment."""
-    return row["score"] >= goal and not any(m["severity"] == 3 for m in row["mistakes"])
+def finished(row: dict, goal: float = GOAL, rounds: int = 0) -> bool:
+    """Good enough to hand over: the points, and nothing left that ruins a moment. Whoever judges their own film needs some rounds first."""
+    return row["score"] >= goal and (row["reviewer"] != "author" or rounds >= ALONE) and not any(m["severity"] == 3 for m in row["mistakes"])
 
 
 def stuck(st: dict) -> bool:

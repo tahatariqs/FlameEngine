@@ -72,6 +72,11 @@ def test_a_film_is_not_finished_before_a_critic_gives_ninety(film):
     assert review.stuck(st)
 
 
+def test_whoever_judges_their_own_film_goes_on_for_five_rounds():
+    row = {"score": 95, "reviewer": "author", "mistakes": []}
+    assert not review.finished(row, rounds=4) and review.finished(row, rounds=5) and review.finished(row | {"reviewer": "independent"}, rounds=1)
+
+
 def test_make_says_what_is_still_to_do_and_an_old_film_is_not_judged(film):
     assert "NOT FINISHED" in str(film.made) and "motion critic jab" in str(film.made)
     m = film.root / "moves/jab/move.py"

@@ -17,7 +17,7 @@ You see pictures, not motion. Look at every picture Flame draws, and never say a
 4. **Open the picture.** Blue is the character's right side, orange the left, the red dots are the path of the hand or blade. Ask of every pose: could a stranger name it from the outline alone? Is the wind-up clearly the opposite of the hit? Then `flame motion look <id> --at hit-0.1,hit,hit+0.1` for the moment that matters, big.
 5. **Change and make again**, 3 to 6 times. Every version is kept: `flame motion back <id> 2`.
 6. **Critic rounds, always, without being asked.** `flame motion critic <id>` lays out every picture and prints one sentence; start a fresh agent with exactly that sentence, then `flame motion critic <id> --answer ...`. It gives a score out of 100 and every mistake with its second. Fix, make again, ask a **new** critic. A first try usually gets a poor score; you are done at **90 with nothing marked `!!!`**, not before. That takes 5 to 20 rounds. For a single move of a second or two it is quick; for a fight film the rounds with `--fx --draft`. No agents available? Be the critic yourself and say so.
-7. **Hand over** `build/motion/<id>/<id>.mp4`, with the last score, how many rounds it took and what the critic still found. For the game: `flame build <id>`, then `flame install <id> --into <game>`, see [roblox](references/roblox.md).
+7. **Hand over** the film that `make` names last (a fight made with `--sound`: `<id>-with-sound.mp4`, the one without that name is silent), with the last score, how many rounds it took and what the critic still found. For the game: `flame build <id>`, then `flame install <id> --into <game>`, see [roblox](references/roblox.md).
 
 **A fight, a duel, two or more people in one scene:** this is a `Fight`, not a `Move`. Do not build it from single punches. `flame motion start <id> --ask "their exact words"` writes a whole choreographed fight with dressed people, a place, a camera, powers and an ending; `flame motion make <id> --fx --sound` films it with effects and sound. Then read [fights](references/fights.md) and make it theirs.
 
@@ -33,6 +33,7 @@ You see pictures, not motion. Look at every picture Flame draws, and never say a
 - **Do not lose what was good.** From the second round on the command draws `round-N-changed.jpg`, every shot that changed, before above after. Open it before the critic does. Whatever was better before goes back.
 - **Look at your own repair** with `flame motion look <id> --at ...` before you film.
 - **Three rounds without a better score**: stop tuning that shot. Stage the moment another way: another piece, the other side, fewer things at once.
+- **No way to start another agent?** Then be the critic yourself, and go on for at least five rounds, also when you like it: a film its maker gave 77 got 60 from a stranger. Open every sheet each time and look for what a buyer would send back.
 - **A new critic every round.** One who has seen the film before forgives it. Never tell a critic the last score, what you changed or what you hope for.
 - The person wants fewer rounds? Then stop where they say, and tell them the score.
 

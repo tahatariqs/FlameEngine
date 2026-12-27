@@ -91,6 +91,28 @@ def hook(weapon: str, n: int = 8) -> list[tuple]:
     return out
 
 
+def edge(weapon: str, share: float = 0.8) -> np.ndarray:
+    """The part of a weapon that is meant to meet somebody, in the hand (right, up, back): far out on a straight blade, the middle of a curved one, never its shaft."""
+    if weapon in HOOKED:
+        (side, along), *_ = hook(weapon)[4]
+        return np.array([0.0, float(side), -float(along)])
+    return np.array([0.0, 0.0, -share * max(along + size[2] / 2 for size, along, _ in WEAPONS[weapon][0])])
+
+
+def resize(weapon: str, by: float) -> None:
+    """Makes one kind of weapon longer or shorter for a whole fight, thinner parts less than long ones. 1 = as it came."""
+    _pick(WEAPONS, weapon, "weapon")
+    blocks, hands, stance, weight = _AS_MADE.setdefault(weapon, WEAPONS[weapon])
+    k = by ** 0.5
+    WEAPONS[weapon] = ([((a * k, b * k, c * (by if c > 0.6 else k)), along * by, colour) for (a, b, c), along, colour in blocks], hands, stance, round(weight * (0.6 + 0.4 * by), 3))
+    if weapon in HOOKED:
+        at, long, wide, *more = _HOOK_AS_MADE.setdefault(weapon, HOOKED[weapon])
+        HOOKED[weapon] = (at * by, long * by, wide * k, *more)
+
+
+_AS_MADE, _HOOK_AS_MADE = {}, {}
+
+
 def hook_blocks(weapon: str) -> list[tuple]:
     """The same blade out of blocks, for the game: [(size, (right, up, back) in the hand, turn, colour)]."""
     rows, out = hook(weapon), []
@@ -395,6 +417,9 @@ class Move:
                     last = how
                     late = LATE.get(c[2:], 0.0) if how in ("stop", "soft", "flow") else 0.0
                     at = max(prev + 0.004, t - lead + late)
+                    if t <= 0 and self.opens:  # a pose at the very start is there in the first picture, not on its way
+                        tr.keys = [k for k in tr.keys if k.t > 0]
+                        at, tr._slopes = 0.0, None
                     if how == "wrap":  # a whole turn is done: the same place, counted from zero again
                         tr.keys[-1].a, tr.keys[-1].b = tr.slopes()[-1][0], 0.0
                         tr.add(Key(tr.keys[-1].t + 0.00037, x, a=0.0, b=0.0))

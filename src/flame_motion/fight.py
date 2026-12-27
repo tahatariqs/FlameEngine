@@ -19,7 +19,7 @@ from flame.core import FlameError
 from flame.motion import CHAINS, POLES, R15, STAND, forward, solve_limb
 from flame.xform import CF, axis_angle, euler_of, euler_yxz, look_at, slerp_matrix, unit
 
-from . import alive, cuts, split
+from . import alive, cuts, kit, split
 from . import body as B
 from .kit import BLUNT, STANCES, WEAPONS, Move, _pick
 from .look import GRIP
@@ -1020,15 +1020,18 @@ class Fight:
         self.wreck: list[tuple] = []  # what lies about since a shot: (its number, a thing)
         self.colors: dict = {}  # of its effects: dust, trail, hit, sparks
         self.blood = True  # wounds, blood and dark red cut faces; False for a game that must stay without them
+        for w in tuple(kit._AS_MADE):  # another fight in this process had it bigger
+            kit.resize(w, 1.0)
         self.styles: dict = {}  # an effect of your own for a kind of moment, or None for no effect
         self.where: str | None = None  # the finished place it stands in, for the sound
         self.elements: dict = {}  # what the blows of a fighter are made of, for Flame FX: {"red": "fire"}
         self.flowing, self.joined = True, False  # what is missing between two shots is put there, see cuts.py
         self.done = False
 
-    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | None = None, wear: str | None = None, color: str | None = None, accent: str | None = None, **look) -> Fighter:
+    def fighter(self, id: str, stance: str = "fight", weapon: str | None = None, element: str | tuple | None = None, wear: str | None = None, color: str | None = None, accent: str | None = None, **look) -> Fighter:
         """`wear` = clothes by name (`flame motion blocks wear` lists them), with `color` and `accent` of your own; whatever else a look can say goes on top.
-        `element` = what their blows are made of when Flame FX draws them: fire, water, blood, lightning, ice, shadow, wind, light, poison, blossom."""
+        `element` = what their blows are made of when Flame FX draws them: fire, water, blood, lightning, ice, shadow, wind, light, poison, blossom.
+        In other colours: element=("fire", "crimson")."""
         if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", id) or id in ("root", "camera", *self.fighters):
             raise FlameError(f"A fighter cannot be called '{id}'.", "invalid-id", fix="One lowercase word, another for each: f.fighter(\"red\"). root and camera are taken.")
         _pick(STANCES, stance, "stance")
@@ -1037,11 +1040,18 @@ class Fight:
         if wear:
             from .wear import dress
             put = dress(wear, color, accent)
+            taken = [x.look["hair"][1] for x in self.fighters.values() if x.look.get("hair")]
+            if put["hair"] and put["hair"][1] in taken and "hair" not in look:  # two with the same head cannot be told apart in a fast shot
+                put = dress(wear, color, accent, next((c for c in ("#E8E2D6", "#8A4B22", "#C79A3A", "#5A6478") if c not in taken), None))
             look = {**put, **look, "clothes": [*put["clothes"], *look.get("clothes", [])]}
         self.fighters[id] = Fighter(self, id, stance, weapon, look)
         if element:
             self.elements[id] = element
         return self.fighters[id]
+
+    def weapon_size(self, weapon: str, by: float) -> None:
+        """Makes a kind of weapon bigger or smaller for this whole fight: f.weapon_size("scythe", 1.4). Say it before the first shot; reach and distances follow."""
+        kit.resize(weapon, by)
 
     def box(self, at, size, color: str, turn=(0, 0, 0), **more) -> None:
         """A block of the set: its middle (right, up, forward), its size (right, up, forward), a colour. made="wood", "stone", "carpet", "metal"

@@ -54,6 +54,13 @@ def props_of(shot):
     return ps, np.array([p["position"] for p in ps]), np.array([euler_yxz(p["rotation"]) for p in ps]), np.array([p["size"] for p in ps], float) / 2
 
 
+class Nobody(dict):
+    """What can be seen of people who are not there: nothing, whatever is asked for."""
+
+    def __missing__(self, key) -> float:
+        return 0.0
+
+
 def seen(shot, i: int, eye, acts=None) -> dict:
     """How much of everybody can be seen from a place at a drawing: {(act, joint): 0..1}, and "face": 0..1 for the face of each."""
     B = list(_boxes(shot, i))
@@ -67,6 +74,8 @@ def seen(shot, i: int, eye, acts=None) -> dict:
             if (eye - p) @ u > 0:  # only the side that looks at the camera
                 pts.append(q + unit3(eye - q) * 0.05)
                 owner.append(n)
+    if not pts:  # nobody is there at that moment
+        return Nobody()
     pts, owner = np.array(pts), np.array(owner)
     X = hit_by(eye, pts, C, R, H)
     X[np.arange(len(pts)), owner] = False

@@ -25,7 +25,8 @@ THREADS = {"lightning": "#7FC4FF", "shadow": "#8A4AE8", "ice": "#9ADCFF", "poiso
 
 def _color(f: Fight, who) -> str:
     """The colour of somebody's threads: that of their element, red when it is blood or they have none."""
-    return THREADS.get(f.elements.get(who.id), RED)
+    e = f.elements.get(who.id)
+    return THREADS.get(e if isinstance(e, str) or e is None else e[0], RED)
 
 
 def _burns(a: Act, at=0.0, power: float = 1.2, seconds: float | None = None) -> None:

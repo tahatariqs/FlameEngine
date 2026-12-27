@@ -232,7 +232,7 @@ def standoff(f: Fight, a, b, gap: float = 17.0, long: float = 1.0) -> list[Shot]
     A, B = _pair(f, s, a, b, gap, stance=(_ready(a), None))
     A.stance(0.0, _ready(a) or A._stance_at(0), 0.05)
     A.foot("right", 0.08, 0.2, f.spot(0.75, -1.5, yaw=-40), 0.12)
-    A.dash(0.46, 9.0, 0.3)
+    A.dash(0.42, 7.5, 0.34)
     s.mark("step", 0.28, who=a.id, side="right", power=1.0)
     L = Lens(s, A, B)
     L.cam((0, (3.0, 0.7, -4.0), (0.0, 0.9, -0.6), 44, 6), (0.44, (2.7, 0.6, -3.7), (0.0, 1.0, -0.6), 42, 7), (0.6, (2.7, 0.6, -3.7), (0.0, 1.4, 1.0), 52, 7))
@@ -304,6 +304,53 @@ def flurry(f: Fight, a, b, blows: int = 7, every: float = 0.24, turnabout: bool 
     L.track(0, last, (-24 * k, 18 * k), (0, 5), 48, (-6, 5), fill=0.98)  # it swings round them and never loses one
     L.both(last + 0.12, 20 * k, -2, 46, 8, "in", fill=1.0)
     L.both(E, 24 * k, -3, 44, 9, "even", fill=0.94)
+    return [s]
+
+
+@beat("a storm of fists: inside the other one's reach, each blow sooner than the last, left and right into chest and chin, and then the big one. a strikes with empty hands, b takes it all. blows = how many")
+def storm(f: Fight, a, b, blows: int = 8) -> list[Shot]:
+    if _armed(a):
+        raise FlameError(f"{a.id} holds a weapon, and a storm of fists needs both hands.", "no-weapon", a.id, "f.assault or f.duel is the piece for a blade, or let go of it first: f.disarm(a, b).")
+    n = max(4, min(14, blows))
+    times, t = [], 0.30
+    for i in range(n):
+        times.append(round(t, 3))
+        t += max(0.17, 0.29 - 0.04 * i)
+    last = times[-1] + 0.56
+    s = f.shot(last + 0.72, "storm of fists")
+    A, B = _pair(f, s, a, b, 3.7, stance=("fight", _ready(b)))
+    near = _near(A, B)
+    fist = {"y": -0.55, "lean": 16, "bend": 10, "nod": -10, "turn": 24, "twist": 26, "fwd": 0.2, "r_raise": 88, "r_out": 0, "r_roll": 0, "r_elbow": 4, "l_raise": -20, "l_out": 16, "l_roll": 0, "l_elbow": 112}
+    # nothing between the fists and the chest: the guard is broken open, and what is held hangs behind
+    open_ = {**({"w_hold": 1, "w_plane": 90, "w_angle": -64, "w_lag": -92, "w_reach": 0.95, "w_high": -0.7, "w_side": 1.0} if B.weapon else {"r_out": 40, "r_elbow": 46, "r_raise": 6}), "l_out": 46, "l_elbow": 50, "l_raise": 10}
+    rows, beaten = [], [(0.0, "stop", {**open_, "y": -0.3, "lean": 6})]
+    for i, t in enumerate(times):
+        hand = near if i % 2 == 0 else ("left" if near == "right" else "right")
+        k, spot = 1 if hand == "right" else -1, ("chest", "chin", "chest", "chest", "chin")[i % 5]
+        rows.append((t, "hit", fist if k > 0 else mirrored(fist)))
+        A.touch(hand, t, (B, spot), hold=0.03, ease_in=0.05, ease_out=0.05, stretch=0.6)
+        s.mark("hit", t, who=a.id, on=b.id, spot=spot, power=round(0.8 + 0.6 * i / n, 2), way="straight")
+        beaten.append((t + 0.035, "hit", {**open_, "y": -0.35 - 0.02 * i, "lean": -8 - i, "bend": 20 if spot == "chest" else -12, "nod": 18 if spot == "chest" else -26, "twist": -24 * k, "turn": -8 * k, "look": -18 * k}))
+        B.go(t + 0.01, 0.09, -0.42, ease="out")
+        A.go(t + 0.02, 0.09, 0.42, ease="out")
+    A.keys(rows, back=0.12, start=0.10)
+    B.keys([*beaten, (last - 0.12, "stop", {**open_, "y": -0.5, "lean": 4, "bend": 26, "nod": 30})], back=0.1, start=0.0)
+    s.trade(A, B, last, "straight", "take", near, power=1.9, charge=0.18, step=0.2)
+    s.impact(last + 0.045, 0.7)
+    s.shake(times[n // 2], 0.4, 0.8)
+    s.shake(last, 1.1)
+    s.slow(last + 0.045, last + 0.10, 0.25)
+    B.skid(last + 0.10, back=6.0, seconds=0.5)
+    A.mood("angry")
+    A.mood("shout", 0.8)
+    B.mood("angry")
+    B.mood("hurt", 0.3)
+    B.mood("pain", 0.9)
+    L = Lens(s, A, B)
+    L.track(0, times[-1], (-40, -26), (1, 3), 44, (-5, 4), fill=1.12)
+    L.both(last - 0.14, -24, 0, 42, 6, "even", fill=1.10)
+    L.both(last, -20, -3, 44, 8, "in", fill=1.06)
+    L.both(s.seconds, -10, -3, 50, 9, "out", fill=0.95)
     return [s]
 
 
@@ -380,12 +427,13 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     A, B = _pair(f, s3, a, b, 9.0, stance=(None, "crouch"))
     A.hide(0.0)
     c = Lens(s3, A, B).toward(B)
-    B.keys([(0.0, "flow", {"y": 1.7, "lean": -34, "bend": 34, "nod": 20, "turn": 26 * c, "look": 24 * c, **arm("ahead", out=20, elbow=10)}), (0.28, "flow", {"y": 2.5, "lean": {"feet": -170, "wall": -58}.get(into, -96), "bend": -8 if into != "feet" else 26, "nod": -20, "turn": 34 * c, "look": 30 * c, "tilt": 12 * c, "l_raise": 120, "r_raise": 96, "l_out": 40, "r_out": 60, "l_elbow": 14, "r_elbow": 30}),
-            (0.58, "flow", {"y": 1.5, "lean": {"feet": -300, "wall": -46}.get(into, -168), "bend": -16 if into != "feet" else 34, "nod": -20, "turn": 40 * c, "look": 20 * c, "tilt": 20 * c, "l_raise": 150, "r_raise": 130, "l_out": 34, "r_out": 50, "l_elbow": 10, "r_elbow": 16})], back=None, start=0.0)
+    B.keys([(0.0, "flow", {"y": 1.7, "lean": -34, "bend": 34, "nod": 20, "turn": 26 * c, "look": 24 * c, **arm("ahead", out=20, elbow=10)}), (0.28, "flow", {"y": 2.5, "lean": -12 if into == "wall" else -56, "bend": 42 if into == "wall" else 12, "nod": 24 if into == "wall" else -20, "turn": 34 * c, "look": 30 * c, "tilt": 12 * c, "l_raise": 120, "r_raise": 96, "l_out": 40, "r_out": 60, "l_elbow": 14, "r_elbow": 30}),
+            (0.58, "flow", {"y": 1.5, "lean": -94 if into == "feet" else -72, "bend": -6, "nod": -20, "turn": 10 * c, "look": 20 * c, "tilt": 6 * c, **({"y": 2.4, "lean": -6, "bend": 46, "nod": 18, "turn": 36 * c} if into == "wall" else {}), "l_raise": 150, "r_raise": 130, "l_out": 34, "r_out": 50, "l_elbow": 10, "r_elbow": 16})], back=None, start=0.0)
     for side, x in (("left", -0.5), ("right", 0.55)):
         B.foot(side, 0.0, 0.02, f.spot(x, 1.4 - 0.4 * (x > 0), 0.6, pitch=20, air=True), 0.0)
         B.foot(side, 0.06, 0.28, f.spot(x * 1.3, 0.5 + 0.9 * (x > 0), 0.1 + 0.4 * (x > 0), pitch=50, air=True), 0.0)
         B.foot(side, 0.34, 0.24, f.spot(x * 1.5, -0.3 + 0.8 * (x > 0), 0.1 + 0.3 * (x > 0), pitch=60, air=True), 0.0)
+    # it ends as the crash begins: the cut between them must not be seen on the body
     B.go(0.0, 0.58, -far * 0.8, ease="even")
     B.mood("hurt")
     s3.mark("fly", 0.0, who=b.id, power=1.5)
@@ -472,7 +520,9 @@ def _face(f: Fight, p: np.ndarray, way: np.ndarray) -> tuple[np.ndarray, np.ndar
             out = out * (1 if out @ (mid - (at[0], -at[2])) >= 0 else -1)
             c, side = np.array([at[0], -at[2]]) + out * h[k], np.array([out[1], -out[0]])
             c = c + side * float(np.clip((p - c) @ side, 3.4 - h[w], h[w] - 3.4))
-            score = -float(out @ way) - 0.012 * float(np.hypot(*(p - c)))
+            leaf = any(o is not q and o["size"][1] > 3 and min(o["size"][0], o["size"][2]) < 0.8 and abs(float((np.array([o["position"][0], -o["position"][2]]) - c) @ out)) < 0.8
+                       and abs(float((np.array([o["position"][0], -o["position"][2]]) - c) @ side)) < 4.5 for o in f.props)
+            score = -float(out @ way) - 0.012 * float(np.hypot(*(p - c))) - 0.6 * leaf  # not into a door: a hole in the wall round a door that stands there whole
             if (p - c) @ out > -4 and (best is None or score > best[0]):
                 best = score, c, out
     return best and best[1:]
@@ -1425,7 +1475,7 @@ def whole_fight(f: Fight, a, b, seconds: float = 40.0, weapons=("katana", "spear
     if seed % 3 == 0:
         first = [("flurry", b, a), ("slip", b, a), ("leap", b, a), ("launch", a, b), ("breath", a, b), ("undercut", b, a), ("chase", a, b)]
     second = [("arms", b, a, wb), ("assault", b, a), ("pin", b, a) if rooms else ("slip", b, a), ("dive", b, a), ("disarm", b, a), ("burst", a, b), ("breath", b, a), ("arms", a, b, wa), ("arms", b, a, wb), ("duel", a, b), ("pounce", b, a)] if armed else [
-        ("breath", a, b), ("flurry", a, b), ("burst", b, a), ("grapple", b, a), ("rush", a, b), ("undercut", a, b), ("launch", b, a), ("slip", b, a), ("pounce", b, a)]
+        ("breath", a, b), ("storm", a, b), ("burst", b, a), ("grapple", b, a), ("flurry", a, b), ("rush", a, b), ("undercut", a, b), ("launch", b, a), ("slip", b, a), ("pounce", b, a)]
     share = 0.42 if armed else 0.5
     ends = itertools.cycle(["wall", "floor", "feet"] if rooms else ["floor", "feet", "floor"])
     for i, (part, until) in enumerate(((first, (seconds - tail) * share), (second, seconds - tail))):
@@ -1518,7 +1568,7 @@ def _great_fight(f: Fight, a, b, seconds: float, seed: int, start: str) -> list[
     else:
         do("breath", a, b)
     second = [("assault", a, b) if big(a) else ("flurry", a, b), ("burst", a, b, next(ends)) if not both else ("launch", a, b, next(ends)), ("spiral", a, b) if a in powers and not rooms else ("slip", b, a), ("chase", a, b),
-              ("dive", b, a) if big(b) else ("leap", b, a), ("undercut", a, b), ("breath", b, a), ("flurry", b, a), ("launch", b, a, next(ends)), ("leap", a, b), ("duel", a, b) if both else ("slip", a, b)]
+              ("dive", b, a) if big(b) else ("leap", b, a), ("undercut", a, b), *([] if _armed(a) else [("storm", a, b)]), ("breath", b, a), ("flurry", b, a), ("launch", b, a, next(ends)), ("leap", a, b), ("duel", a, b) if both else ("slip", a, b)]
     fill(second, seconds - tail)
     if seconds >= 30:
         do("darkness", a, b)
