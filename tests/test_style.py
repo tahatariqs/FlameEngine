@@ -10,9 +10,11 @@ from PIL import Image
 
 from flame import craft, darkmatter, game, liquid, native
 from flame.cli_fx import picture_size
+from flame.compile import compile_layer
 from flame.core import FlameError
 from flame.endings import stickers
 from flame.kit import Scene
+from flame.project import Project
 
 PLACE = """<roblox version="4"><Item class="Workspace" referent="A"><Properties><string name="Name">Workspace</string></Properties>
 <Item class="Part" referent="B"><Properties><string name="Name">Baseplate</string><Vector3 name="size"><X>512</X><Y>4</Y><Z>512</Z></Vector3><Color3uint8 name="Color3uint8">4284256589</Color3uint8><token name="Material">{m}</token><token name="TopSurface">{s}</token></Properties></Item>
@@ -121,6 +123,10 @@ def test_a_scene_takes_their_style(tmp_path):
     assert next(l for l in e["layers"] if l["kind"] == "liquid")["facets"] == "cubes" and e["preview"]["set"]["floor"]["kind"] == "studs"
     paints = [a for a in e["assets"] if a["recipe"] == "shader-paint"]
     assert paints and all(a["brush"].get("pixels") for a in paints) and any(a.get("brush", {}).get("cubes") for a in e["assets"])
+    s.save()
+    p = Project.find(tmp_path)
+    made = p.load("t")
+    assert all(compile_layer(l, made, 1, p)["facets"] == "cubes" for l in made.data["layers"] if l["kind"] == "liquid")  # the film and the game are told so too
     r = Scene("r", "R", 3.0, palette="ember", root=tmp_path)
     r.style("realistic")
     r.ink_frame(0.5, (0, 3, -10))

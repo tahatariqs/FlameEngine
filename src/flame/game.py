@@ -315,7 +315,7 @@ def judge(raw: dict, style: str | None = None) -> dict:
             guess, why = "lowpoly", [f"{meshes:.0%} of its parts are meshes", f"{plain:.0%} is smooth, plain colour"]
     floor = max((p for p in parts if p[6] > 0), key=lambda p: p[6], default=None)
     light = raw.get("lighting") or {}
-    names = lambda q: [n for n, _ in Counter(x for x in q if isinstance(x, str)).most_common(12)]
+    names = lambda q: [n for n, _ in Counter(re.sub(r"(?<=\w)[ _-]?\d+$", "", x) for x in q if isinstance(x, str)).most_common(12)]  # Base1 to Base8 are one thing
     out = {"style": style or guess, "guessed": not style, "why": why, "ground": {"color": floor[2].upper(), "material": floor[1]} if floor else None, "materials": [m for m, _ in mats.most_common(5)], "colors": [c for c, _ in cols.most_common(8)],
            "accents": [c for c, _ in cols.most_common(60) if _vivid(c) > 0.45][:4], "clock": round(float(light["ClockTime"]), 1) if "ClockTime" in light else None, "ambient": light.get("OutdoorAmbient") or light.get("Ambient"),
            "characters": names(raw.get("humanoids", [])), "models": names(raw.get("models", [])), "effects": sum(classes.get(c, 0) for c in ("ParticleEmitter", "Beam", "Trail")), "parts": int(sum(p[4] for p in parts))}

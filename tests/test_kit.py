@@ -35,6 +35,7 @@ CALLS = {
     "shatter": lambda s: s.shatter(1, s.asset("seal-relief"), UP, turn=(90, 0, 0), since=0.2),
     "last_face": lambda s: s.last_face(1.5, AT),
     "beaten_shot": lambda s: (s.victim("struck", (AT[0], 0.7, AT[2]), pose="sprawled"), s.beaten_shot(1, "struck")),
+    "sky": lambda s: s.sky("#C0203A", moon=(0.2, 0.4, -1)), "style": lambda s: (s.style("voxel"), s.debris(0.5, AT)),
     "hit_shot": lambda s: (s.victim("struck", AT, outfit="demon"), s.hit_shot(1, "struck")),
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
     "hit": lambda s: s.hit(1, UP, (0, 0, -1), 1.4), "clang": lambda s: s.clang(1, UP, floor=0), "thud": lambda s: s.thud(1, AT), "scuff": lambda s: s.scuff(0.8, SWEEP), "grind": lambda s: s.grind(0.8, SWEEP), "puff": lambda s: s.puff(1, AT),
