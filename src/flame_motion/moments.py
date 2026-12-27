@@ -439,6 +439,9 @@ def scars(shot, since: float = 0.0) -> list[dict]:
     return sorted(out, key=near)[:7]
 
 
+TIMES = ("t", "until", "peak", "cut", "fire")  # everything in a moment that is a time: whoever moves a moment to another clock moves all of them
+
+
 def lead(shot, back: float = AFTER) -> tuple[float, list[dict]]:
     """What the last seconds before a cut have thrown into the air, set on the floor or poured out: it is still there after the cut, at the same place and just as old.
     (seconds before this shot, their moments counted from there). A shot that is `fresh` begins with nothing."""
@@ -452,16 +455,38 @@ def lead(shot, back: float = AFTER) -> tuple[float, list[dict]]:
     for s, ago in rows:
         for m in moments(s):
             t = m["t"] - ago + since
-            if m["kind"] in OVER or t < 0:
+            if m["kind"] in OVER or t < 0 or any(clears(z, m) for z in f.shots[f.shots.index(s) + 1:f.shots.index(shot) + 1]):
                 continue
             out.append(_later(m, since - ago))
     return since, out
 
 
+def clears(shot, m: dict) -> bool:
+    """Whether the smoke of an explosion before the cut has to be gone in this shot: the camera, or somebody it looks at, would stand in the middle of it and nobody
+    could see a thing. Smoke that hangs behind them stays."""
+    if m["kind"] != "blast":
+        return False
+    p, reach = np.array(m["at"], float), 13.0 * m["power"]
+    for x in np.arange(0.0, min(1.2, shot.seconds - 0.02), 0.2):
+        eye, _ = shot.fight.camera(shot, float(x))
+        if np.linalg.norm(eye.p - p) < reach:
+            return True
+        i = shot.drawing(float(x))
+        for a in shot.acts.values():
+            if a.absent(float(x)):
+                continue
+            q = shot.frames(a, i)["Waist"].p
+            way = q - eye.p
+            on = eye.p + way * min(1.0, max(0.0, float((p - eye.p) @ way) / max(1e-6, float(way @ way))))  # the place on the line of sight that is nearest to it
+            if np.linalg.norm(on - p) < 0.8 * reach:
+                return True
+    return False
+
+
 def _later(m: dict, by: float) -> dict:
     """A moment on another clock."""
     go = lambda t: round(t + by, 4)
-    out = {**m, **{k: go(m[k]) for k in ("t", "until", "peak") if k in m}}
+    out = {**m, **{k: go(m[k]) for k in TIMES if m.get(k) is not None}}
     if "path" in m:
         out["path"] = [(go(q[0]), *q[1:]) for q in m["path"]]
     return out
@@ -565,6 +590,22 @@ def _opened(shot, m: dict, S: _Set) -> None:
     m |= {"wounds": [{"t": ts, "p": [_v(F.at(p)) for F in rows], "n": [_v(F.r @ n) for F in rows], "half": [0.3, 0.12], "way": _v(way), "spurt": 0.8, "pour": 0.3, "for": 0.6}], "amount": round(0.22 + 0.2 * m["power"], 2), "wide": 14.0}
 
 
+def _in_front(shot, p, t: float, reach: float) -> float:
+    """How far a cloud of `reach` studs has to stay back so that it swallows nobody who is nearer to the camera than its middle."""
+    more = 0.0
+    for x in np.arange(t, min(t + 0.8, shot.seconds - 0.02), 0.12):
+        eye, _ = shot.fight.camera(shot, float(x))
+        i, look = shot.drawing(float(x)), -eye.r[:, 2]
+        for a in shot.acts.values():
+            if a.absent(float(x)):
+                continue
+            to, gone = shot.frames(a, i)["Waist"].p - eye.p, p - eye.p
+            near = float((gone - to) @ look)  # studs it is behind them
+            if to @ look > 1 and near > 0.5 and np.linalg.norm((gone - to) - near * look) < reach + 2:
+                more = max(more, reach + 3 - near)
+    return round(min(26.0, more), 2)
+
+
 def _placed(shot, h: dict, S: _Set) -> dict:
     """A mark with a place of its own, or one that belongs to nobody."""
     from .fight import Act, spot3
@@ -578,6 +619,8 @@ def _placed(shot, h: dict, S: _Set) -> dict:
     if h["id"].startswith("ashes") and h.get("who"):  # who falls to ashes: where every part of them is at that moment
         body = next((shot.frames(a, i) for a in shot.acts.values() if a.who.id == h["who"]), {})
         h = {**h, "body": [_v(f.p) for j, f in body.items() if j != "Root"]}
+    if h["id"].startswith("blast") and "behind" not in h:
+        h = {**h, "behind": _in_front(shot, p, h["t"], 14 * h.get("power", 1.0))}
     return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 
@@ -673,11 +716,17 @@ def _strains(shot, found: list[dict]) -> list[dict]:
         for t, T, k in a.trembles:
             if T < 0.4 or any(abs(q["t"] - t) < 0.3 for q in out):
                 continue
-            met = next((m for m in found if m["kind"] in ("clash", "clinch", "catch", "hook") and abs(m["t"] - t) < 0.35), None)
+            met = next((m for m in found if m["kind"] in ("clash", "clinch", "catch", "hook") and abs(m["t"] - t) < 0.35), None) or next((m for m in found if m["kind"] == "press" and abs(m["t"] - t) < 0.1), None)
             P, end = shot.frames(a, shot.drawing(t)), min(t + T, shot.seconds)
             other = next((b for b in shot.acts.values() if met and b.who.id != a.who.id and b.who.id in (met.get("on"), met.get("who"))), None)
             path = [(round(x, 3), _v(c)) for x in np.arange(t, end, 0.125) if other and (c := _cross(shot, a, other, shot.drawing(float(x)))) is not None]  # the place wanders while they push
-            out.append({"kind": "strain", "t": t, "until": end, **({"path": path} if path else {}), "who": a.who.id, "with": "blade" if met and met["kind"] == "clash" else "hand", "at": met["at"] if met else _v(P["RightWrist"].p), "normal": [0, 1, 0], "way": [0, 1, 0], "speed": 0.0, "power": round(min(2.0, float(k)), 2)})
+            if other and len(path) < 2:  # no two things that touch: the place goes with the two of them
+                half = lambda x: (shot.frames(a, shot.drawing(x))["Waist"].p + shot.frames(other, shot.drawing(x))["Waist"].p) / 2
+                path = [(round(x, 3), _v(np.array(met["at"], float) + half(float(x)) - half(met["t"]))) for x in np.arange(t, end, 0.08)]
+            fire = any(what == "blade" and x < end and (T is None or x + T > t) for x, T, what, _ in a.burns)
+            held = next((q["color"] for q in shot.lines if other and q["at"] < end and any(isinstance(q[e], tuple) and q[e][0] is other for e in ("a", "b"))), None)
+            duel = {"against": held, "push": _v(unit((shot.frames(other, shot.drawing(t))["Waist"].p - P["Waist"].p) * [1, 0, 1]))} if fire and held else {}  # a burning blade against somebody's threads: two powers push
+            out.append({"kind": "strain", **duel, "t": t, "until": end, **({"path": path} if path else {}), "who": a.who.id, "with": "blade" if met and met["kind"] in ("clash", "press") else "hand", "at": met["at"] if met else _v(P["RightWrist"].p), "normal": [0, 1, 0], "way": [0, 1, 0], "speed": 0.0, "power": round(min(2.0, float(k)), 2)})
     return out
 
 
@@ -691,8 +740,8 @@ def in_film(f, shot) -> list[dict]:
         q = c.r.T @ (np.array(m["at"], float) - c.p)
         side = math.tan(math.radians(fov) / 2) * 16 / 9
         k = {**m, "shot": n, "t": round(shot.to_film(m["t"]) + shot.start, 4), "pan": round(max(-1.0, min(1.0, float(q[0]) / max(0.5, abs(float(q[2]))) / side)), 2), "far": round(float(np.linalg.norm(q)), 1)}
-        for a in ("until", "peak"):
-            if a in m:
+        for a in TIMES[1:]:
+            if m.get(a) is not None:
                 k[a] = round(shot.to_film(m[a]) + shot.start, 4)
         if "revs" in m:  # seconds from its own start
             k["revs"] = [(round(shot.to_film(a) - shot.to_film(m["t"]), 3), v) for a, v in m["revs"]]

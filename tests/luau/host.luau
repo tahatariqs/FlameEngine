@@ -128,15 +128,6 @@ local function implement()
 	M("Workspace", "Raycast", function(_, from, direction, params)
 		return current.raycast and current.raycast(from, direction, params)
 	end)
-	P("BasePart", "LocalTransparencyModifier", function(p) -- 0 until a script says otherwise
-		return slot(p, "seen", function()
-			return { 0 }
-		end)[1]
-	end, function(p, v)
-		slot(p, "seen", function()
-			return { 0 }
-		end)[1] = v
-	end)
 	M("PVInstance", "GetPivot", function(m)
 		if m:IsA("BasePart") then
 			return m.CFrame

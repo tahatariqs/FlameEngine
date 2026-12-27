@@ -121,6 +121,9 @@ function Cut.start(cast: any, cut: any, model: any, scope: any): (t: number) -> 
 	end
 
 	local function make()
+		if not (model:FindFirstChild("UpperTorso") and model:FindFirstChild("LowerTorso")) then
+			return -- not a character with R15 parts: the joint at the waist opens
+		end
 		local size = {}
 		for _, p in cut.parts do
 			local part = model:FindFirstChild(p.part)

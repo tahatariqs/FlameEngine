@@ -378,8 +378,8 @@ void main(){
   if(u_thick>.5){ // blood: thick and dark, the colour lives in what is thin, a hard wet light on its back, a dark line where it turns away
     float film=smoothstep(.5,.9,fo),n=n3(wp*vec3(2.2,1.,2.2))-.5,m=n3(wp*7.)-.5; N=normalize(N+vec3(n3(wp*3.1)-.5,0.,n3(wp*3.1+9.)-.5)*mix(.22,.30,film)); float nv=clamp(dot(N,V),0.,1.),nl=dot(N,u_keyDir),sh=max(g_least,shade(wp+N*lift(N)));
     float tone=.42*nl*sh+.30*N.y*(1.-film)+.24*n+.10*m+.30; float q=smoothstep(.16,.24,tone)*.5+smoothstep(.52,.60,tone)*.5; vec3 c=mix(u_deep,u_mid,q); c=mix(c,u_deep*.75,film*.55*smoothstep(-.10,.25,n)); vec3 lit=u_keyCol*.45+mix(u_fillDown,u_fillUp,N.y*.5+.5)*.9+.30; c*=lit;
-    vec3 H=normalize(u_keyDir+V),H2=normalize(vec3(-.35,.75,.2)+V); c+=u_light*(smoothstep(.982,.990,dot(N,H))*sh*.75+smoothstep(.988,.994,dot(N,H2))*.40); c+=u_light*.16*pow(1.-nv,3.)*(1.-film); c*=1.-.45*smoothstep(.70,.86,1.-nv)*(1.-film);
-    for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float r=length(L),R=u_lp[i].w;if(r<R){float k=1.-r/R;c+=u_lc[i].rgb*k*k*(max(dot(N,L/r),0.)*.35*u_mid*2.+smoothstep(.95,.98,dot(N,normalize(L/r+V)))*.20);}}
+    vec3 H=normalize(u_keyDir+V),H2=normalize(vec3(-.35,.75,.2)+V); vec3 wet=mix(u_light,vec3(1.,.93,.90),.55); c+=wet*(smoothstep(.990,.997,dot(N,H))*sh*.70+smoothstep(.994,.998,dot(N,H2))*.30); c+=u_light*.10*pow(1.-nv,3.)*(1.-film); c*=1.-.45*smoothstep(.70,.86,1.-nv)*(1.-film);
+    for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float r=length(L),R=u_lp[i].w;if(r<R){float k=1.-r/R;c+=u_lc[i].rgb*k*k*(max(dot(N,L/r),0.)*.35*u_mid+smoothstep(.97,.99,dot(N,normalize(L/r+V)))*.14);}}
     o=vec4(fogged(c,wp),1); return; }
   vec2 e=min(wp.xz-u_box.xy,u_box.zw-wp.xz); float side=smoothstep(0.,9.,min(e.x,e.y));
   float sp=length(ve); vec3 d=sp>.5?ve/sp:vec3(0,1,0); d=normalize(d+vec3(0,.35,0)); float T=.35;

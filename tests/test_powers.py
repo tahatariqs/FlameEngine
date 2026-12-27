@@ -19,7 +19,8 @@ C, G = (4, 7, -26), (4, 0, -26)
 ROAD = [(0.06 * i, (i * 2 - 6, 4 + (i % 3), -14 - 2 * i)) for i in range(7)]
 CALLS = {
     "cord": lambda s: s.cord(0.4, 1.4, (0, 4, -4), C, sag=0.4, pluck=[0.9], cut=1.5), "web": lambda s: s.web(0.4, 1.4, [((-9, 0, -30), C), ((12, 14, -30), C, {"at": 0.1, "width": 2})], cut=[(0, 1.5)]),
-    "fire_river": lambda s: s.fire_river(0.5, ROAD), "explosion": lambda s: s.explosion(1, G, floor=0), "ruin": lambda s: s.ruin(G), "blade_fire": lambda s: s.blade_fire(0.5, [(0.05 * i, (i, 3, -8), (i * 1.5, 5, -10)) for i in range(6)]),
+    "fire_river": lambda s: s.fire_river(0.5, ROAD), "standoff": lambda s: s.standoff(0.2, 1.0, (0, 4, 0), (0, 0, 1), "ember", "#3AA0FF", 1.2, path=[(0.2, (0, 4, 0)), (1.2, (0, 4, 3))]),
+    "explosion": lambda s: s.explosion(1, G, floor=0), "ruin": lambda s: s.ruin(G), "blade_fire": lambda s: s.blade_fire(0.5, [(0.05 * i, (i, 3, -8), (i * 1.5, 5, -10)) for i in range(6)]),
     "element": lambda s: s.element("fire").hit(1, C), "fluid": lambda s: s.film(0.5, 1, C, s.fluid("smoke")), "swarm": lambda s: s.swarm(0.3, 2.4, C, [(0, "burst"), (0.6, "wings"), (1.8, "dust")], 300), "film": lambda s: s.film(0.5, 1, C, s.fluid("ink", look="liquid"), 12, loops=2),
     "fire": lambda s: s.fire(0.3, 2, G, 9, behind=2), "smoke": lambda s: [s.smoke(0.3, 1.2, G, k) for k in ("plume", "tire", "exhaust", "dust", "rocket", "fire", "magic", "burst", "column", "ring", "gust", "vortex")], "ink_cloud": lambda s: s.ink_cloud(0.5, C), "whirlpool": lambda s: s.whirlpool(0.3, 2, G), "breath": lambda s: s.breath(0.5, 1.2, (0, 5, -4), C),
     "rift": lambda s: s.rift(0.2, 2.6, (0, 20, -60), 40), "light_ribbons": lambda s: s.light_ribbons(0.2, 2, C), "roots": lambda s: s.roots(0.3, 2.4, G, reach=C), "dissolve": lambda s: s.dissolve(0.6, s.victim("prey", C)), "assemble": lambda s: s.assemble(0.4, s.victim("ghost", C)),

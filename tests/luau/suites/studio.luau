@@ -140,6 +140,9 @@ return function(o)
 			if d:IsA("Motor6D") then
 				d.Transform = roblox.CFrame.new()
 			end
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0 -- the simulated host has no default for it
+			end
 		end
 		Host.sync(h.workspace)
 		local cast = F.Play(id, { bindings = bound, quality = "high", camera = "cinematic" })

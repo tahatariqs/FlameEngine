@@ -160,14 +160,14 @@ def state(K: dict, x: float) -> dict:
     side, front = _flat(down_hill), _flat(-P0["Root"].r[:, 2])
     way = _flat(side * 0.9 - front * 0.8)
     slid = min(1.0, max(0.0, x) / 0.34) ** 1.6  # first it only slides, along the cut and nowhere else
-    tip = 90.0 * min(1.0, max(0.0, x - 0.26) / 0.56) ** 1.9
+    tip = 90.0 * min(1.0, max(0.0, x - 0.08) / 0.74) ** 2.3  # what slides on a slope leans over it from the first moment
     if tip >= 90:
         tip = 90.0 + 5.0 * math.exp(-(x - 0.82) * 7) * abs(math.cos((x - 0.82) * 11))
     fall, lies = max(0.0, x - 0.46), _ease((x - 0.24) / 0.5)
     torso = {j: P[j] for j in UPPER if j in ("Waist", "Neck") or not any(j in q["rest"] for q in K["arms"].values())}
     up = _tipped(torso, tuple(torso), K["c"] + way * 0.5, way, tip, _angle(-front, way) * lies, down_hill * 0.95 * slid + way * 1.9 * _ease(fall / 0.42), 34.0 * fall * fall, floor)
     if x < 0.30:  # it lies on the cut: nothing holds it up but the lower half
-        up = CF(down_hill * 0.95 * slid, np.eye(3))
+        up = _tipped(torso, tuple(torso), K["c"] + way * 0.5, way, tip, 0.0, down_hill * 0.95 * slid, 0.0, -1e3)
         more = _ease((x - 0.20) / 0.10)
         if more > 0:
             q = _tipped(torso, tuple(torso), K["c"] + way * 0.5, way, tip, _angle(-front, way) * lies, down_hill * 0.95 * slid, 0.0, -1e3)
@@ -234,6 +234,9 @@ def come_apart(shot) -> None:
                 _, c0, c1 = R15["Waist"]
                 a.rows[i] = {**q["row"], "Waist": (base * CF(c0)).inverse() * (q["up"] * q["P"]["Waist"]) * CF(c1)}
                 a.whole[i] = (q["P"], q, K, 1.0)
+                a.world[i] = forward(a.rows[i], root=a.roots[i])[1]
+                for S, arm in K["arms"].items():  # what was cut off an arm lies by itself: whatever holds on to it, burns on it or falls to ashes with it looks there
+                    a.world[i].update({j: q["loose"][S] * q["P"][j] for j in arm["rest"]})
             if a.whole and a.who.cut is not None:
                 strew(a.who.cut, [shot.ts[i] - h["opens"] for i in a.whole])
         _wounds(shot, a, here, n, blood)
@@ -381,9 +384,9 @@ def shapes(rows, P: dict, q: dict, K: dict, line: float = 1.0):
         if not opened and line > 0.02:  # the line that runs round everything the blade went through
             O = np.asarray(face["outline"], float)
             mid = O.mean(0)
-            ring = np.array([(p[0], 0.0, p[1]) for p in (*(mid + (O - mid) * 1.06), mid + (O[0] - mid) * 1.06)])
+            ring = np.array([(p[0], 0.0, p[1]) for p in (*(mid + (O - mid) * 1.09), mid + (O[0] - mid) * 1.09)])
             fine = np.concatenate([np.linspace(a, b, 5)[:-1] for a, b in zip(ring, ring[1:])] + [ring[-1:]])
-            yield F, flesh.tube(fine, 0.045 * line, "lump"), white, 0.25, "wet"
+            yield F, flesh.tube(fine, 0.07 * line, "lump"), white, 0.9, "wet"
     if opened:
         for points in q.get("ropes", ()):
             yield CF(), flesh.tube(points, 0.105), white, 0.0, "wet"

@@ -296,12 +296,19 @@ QUIET = ("Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightEl
 def calm(shot, rounds: int = 3) -> None:
     """Nobody twitches. A part that goes one way and in the very next drawing back again is not a movement, it is a flicker: such a drawing is led onto the way
     between its neighbours. It comes from solving every drawing by itself, hands that hold something and bodies that are kept apart. Feet stay where they are."""
+    from .fight import blade
     from .solid import deepest, walls
     ts, W = shot.ts, (walls(shot) if shot.solid else None)
 
     def restless(a, i: int) -> float:
         """How much head, hands and feet change their way round a drawing."""
-        at = [np.array([shot.frames(a, k)[j].p for j in ("Neck", "LeftWrist", "RightWrist", "LeftAnkle", "RightAnkle", "Root")]) for k in range(max(0, i - 2), min(len(ts), i + 3))]
+        def places(k):
+            P = shot.frames(a, k)
+            tip = [blade(a, P).at((0, 0, -3.2)), blade(a, P).at((0, 0, -3.2))] if armed[k] else []  # what is held shows a twitch of the wrist many times over
+            return np.array([*tip, *(P[j].p for j in ("Neck", "LeftWrist", "RightWrist", "LeftAnkle", "RightAnkle", "Root"))])
+        some = range(max(0, i - 2), min(len(ts), i + 3))
+        armed = {k: all(a.held(ts[q])[0] for q in some) for k in some}
+        at = [places(k) for k in some]
         at = [np.concatenate([p, p - p[-1]]) for p in at]  # over the ground, and as seen from the hips
         return sum(float(np.linalg.norm(p - 2 * q + r, axis=1).sum()) for p, q, r in zip(at, at[1:], at[2:]))
 

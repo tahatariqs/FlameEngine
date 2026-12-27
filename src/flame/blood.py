@@ -71,7 +71,7 @@ def _field(P, V, r, low, shape) -> np.ndarray:
     D = np.zeros(int(np.prod(shape)), np.float32)
     k = np.arange(-2, 3)
     K = np.stack(np.meshgrid(k, k, k, indexing="ij"), -1).reshape(-1, 3)
-    for back in (-0.026, -0.013, 0.0, 0.013):
+    for back in (-0.045, -0.030, -0.015, 0.0, 0.015):
         Q = (P + V * back - low) / CELL
         i = np.floor(Q).astype(int)
         for o in K:
@@ -177,10 +177,14 @@ def simulate(wounds: list[dict], seconds: float, wide: float = 18.0, seed: int =
                 moves = (at("p", x + 0.03) - c) / 0.03
                 beat = 1.0 + 0.9 * max(0.0, np.cos(x * 2 * np.pi / 0.42)) ** 3  # it comes in beats
                 first = np.exp(-x / 0.10)
-                owed[i] += dt * amount * (2300 * w.get("spurt", 1.0) * first + 380 * w.get("pour", 1.0) * beat * np.exp(-x / 0.75) + 46 * w.get("pour", 1.0) * np.exp(-x / 1.8))
+                owed[i] += dt * amount * (2300 * w.get("spurt", 1.0) * first + 380 * w.get("pour", 1.0) * beat * np.exp(-x / 0.45) + 46 * w.get("pour", 1.0) * np.exp(-x / 1.8))
                 k = int(owed[i])
                 owed[i] -= k
                 if not k:
+                    continue
+                if x > 0.55 and (c[1] < 2.2 or x > 1.1):  # it lies on the ground by now: no more spurting, it seeps out from under it
+                    a, r = rng.random(k) * 2 * np.pi, 0.4 + 0.5 * rng.random(k)
+                    film.add(c[0] + np.cos(a) * r * w["half"][0], c[2] + np.sin(a) * r * w["half"][0], np.full(k, 0.045))
                     continue
                 side = np.cross(n, (0.0, 0.0, 1.0) if abs(n[2]) < 0.8 else (1.0, 0.0, 0.0))
                 side /= np.linalg.norm(side)
@@ -227,7 +231,8 @@ def simulate(wounds: list[dict], seconds: float, wide: float = 18.0, seed: int =
             lo = np.maximum(P.min(0) - 0.5, (-half, 0.0, -half))
             hi = np.minimum(P.max(0) + 0.5, (half, high, half))
             shape = tuple(np.maximum(3, np.ceil((hi - lo) / CELL).astype(int) + 1))
-            D = _field(P, V, R, lo, shape)
+            near = np.array([len(q) for q in cKDTree(P).query_ball_point(P, 0.30)])
+            D = _field(P, V, R * np.clip(0.62 + near / 16, 0, 1), lo, shape)  # what flies alone is a drop, not a lump
             A, T = _nets(D, 0.34, lo, CELL)
             if len(A):
                 tree = cKDTree(P)

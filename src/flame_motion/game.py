@@ -23,6 +23,7 @@ from .camera import blind, buried
 from .fight import SPOTS, Act, Fight, Shot
 from .kit import WEAPONS
 from .look import GRIP, thing_shapes
+from .moments import TIMES, clears
 
 STEP = 5e-4  # seconds between the last picture of one drawing and the first of the next
 EARLY = 1e-3  # a drawing is due this much sooner, or a frame that falls right on it would show it or not by chance
@@ -81,7 +82,7 @@ def _slowed(s: Shot, p: dict) -> dict:
     p |= {"camera": first(p["camera"]), "lights": first(p["lights"]), "days": first(p["days"]), "shakes": [(o(t), k, n) for t, k, n in p["shakes"]], "things": [{**q, "keys": first(q["keys"])} for q in p["things"]],
           "lines": [{**q, **{k: o(q[k]) for k in ("from", "until", "since", "cut", "fire") if q[k] is not None}} for q in p["lines"]]}
     p["cuts"] = {id: _set(c, o) for id, c in p["cuts"].items()}
-    p["moments"] = [{**m, **{k: o(m[k]) for k in ("t", "until", "peak") if k in m}, **({"path": first(m["path"])} if "path" in m else {})} for m in p["moments"]]
+    p["moments"] = [{**m, **{k: o(m[k]) for k in TIMES if m.get(k) is not None}, **({"path": first(m["path"])} if "path" in m else {})} for m in p["moments"]]
     return p
 
 
@@ -247,12 +248,12 @@ def assemble(f: Fight, P: list[dict], root=None) -> tuple[list[dict], dict]:
         from flame.impacts import whole
         def shifted(s, m):
             go = lambda k: round(m[k] + s.start, 4)
-            return {**m, **{k: go(k) for k in ("t", "until", "peak") if k in m}, **({"path": [(round(q[0] + s.start, 4), *q[1:]) for q in m["path"]]} if "path" in m else {})}
+            return {**m, **{k: go(k) for k in TIMES if m.get(k) is not None}, **({"path": [(round(q[0] + s.start, 4), *q[1:]) for q in m["path"]]} if "path" in m else {})}
         def view(t):
             shot = next((q for q, e in zip(f.shots, ends) if t < e), f.shots[-1])
             return f.view(shot, max(0.0, t - shot.start))
         bled = {m["who"]: i for i, p in reversed(list(enumerate(P))) for m in p["moments"] if m["kind"] == "split"}
-        s = whole(f.id, [(s.start, e, [shifted(s, m) for m in p["moments"] if not (m["kind"] == "pool" and bled.get(m["who"], 1e9) < i)], i + 1 < len(f.shots) and f.shots[i + 1].fresh) for i, (s, e, p) in enumerate(zip(f.shots, ends, P))], root=root, view=view, title=f.title, prompt=f.about or f.title, colors=f.colors, styles=f.styles, elements=f.elements)
+        s = whole(f.id, [(s.start, e, [{**shifted(s, m), **({"clears": True} if i + 1 < len(f.shots) and clears(f.shots[i + 1], m) else {})} for m in p["moments"] if not (m["kind"] == "pool" and bled.get(m["who"], 1e9) < i)], i + 1 < len(f.shots) and f.shots[i + 1].fresh) for i, (s, e, p) in enumerate(zip(f.shots, ends, P))], root=root, view=view, title=f.title, prompt=f.about or f.title, colors=f.colors, styles=f.styles, elements=f.elements)
         d = s.data()
         d["preview"] = {"stage": "dusk", "bindings": {"root": {"position": [0, 0, 0]}}}
     else:

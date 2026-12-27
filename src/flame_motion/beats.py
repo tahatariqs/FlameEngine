@@ -273,6 +273,8 @@ def flurry(f: Fight, a, b, blows: int = 7, every: float = 0.24, turnabout: bool 
         way, answer, hand = ways[i % len(ways)]
         if turnabout and i in (n // 2, n - 2):  # now the other one strikes
             P, Q, t = Q, P, t + 0.1
+        if way not in ("straight", "jab"):  # an arm that comes round from the far side lands behind two backs
+            hand = _near(P, Q)
         _hit(s, P, Q, t, way, answer, hand, power=1.0, step=0.2)
         t += every + (0.16 if answer == "duck" else 0.0)
     if t > T - 0.9:
@@ -589,7 +591,7 @@ def ambush(f: Fight, a, b) -> list[Shot]:
     L.cam((0, (3.4, 4.3, 3.2), (B, "face"), 42, -5), (0.27, (3.0, 4.2, 2.6), (B, "face"), 40, -6), (0.43, (2.8, 4.1, 1.7), (B, "face"), 37, -10, "even"), (0.62, (3.4, 4.1, 2.4), (B, "face"), 42, -8))
     s3 = f.shot(1.05, "crossed arms")
     B, A = _pair(f, s3, b, a, 6.4, stance=(_ready(b), _ready(a)))
-    _hit(s3, A, B, 0.32, "hook", "cross" if not A.weapon else "back", power=1.6, step=0.26)
+    _hit(s3, A, B, 0.32, "hook", "cross" if not A.weapon else "back", _near(A, B), power=1.6, step=0.26)
     if not A.weapon:
         B.skid(0.42, back=4.0, seconds=0.45)
     B.mood("focus")
@@ -1069,7 +1071,8 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     B.mood("shout")
     s3.shake(0.82, 0.8)
     L = Lens(s3, B, A)
-    L.cam((0, (11.0, 1.4, 1.0), (0, 2.4, -1.0), 42, 3), (0.5, (11.4, 1.2, -2.6), (0, 3.8, -3.8), 46, -3, "even"), (0.84, (12.6, 1.8, -3.0), (0, 3.0, -3.0), 52, -2), (1.45, (12.2, 1.9, -2.8), (0, 3.0, -2.9), 51, 0, "even"))
+    L.track(0, 0.86, (0, 10), (3, 2), 48, (3, -3), fill=0.86)  # both in the picture from the feet in the belly to the floor
+    L.both(1.45, 12, 3, 48, 0, "even", fill=0.88)
     return [s, s2, s3]
 
 

@@ -92,6 +92,7 @@ A film falls apart when somebody goes up in one picture and comes down in the ne
 | a blow and its answer | `s.trade(A, B, at, way, answer, hand)`. way: straight, jab, hook, uppercut, hammer, palm, gut, lunge, front, round, low, side, spin. answer: take, slap, cross, duck, lean, slip, hop, miss |
 | a weapon's blow | `s.cut(A, B, at, way, answer)`. way: down, over, across, back, up, stab. answer: take, duck, hop, back, left, right, side |
 | blades meet, and stay locked | `s.clash(A, B, at, ("down", "up"), seconds=1.5)` |
+| two powers against each other | a burning blade (`A.burn(at, seconds, "blade")`) that stands against threads or a shield while `A.tremble(at, seconds)` runs: both powers flare up behind their owners by themselves. Ready made: `f.neck(a, b)` |
 | a blade that lands and is driven on | `s.press(A, B, at, seconds)` |
 | both hold each other's wrists and shake | `s.clinch(A, B, at, seconds)` |
 | fight over one weapon | `s.wrestle(A, B, at, seconds)` |
@@ -140,6 +141,8 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 - One `s.film` stands where it was put. Whoever runs or flies needs `s.follow(0, 1.2, "full", fill=0.8)`; `fill` under 1 leaves room for what they fly into.
 - `s.film(...)` and the pieces look for a side where faces are free by themselves. `s.tune(0, 0)` keeps a `s.cam` exactly where you put it.
 - Keep both on the same side of the picture from shot to shot. If red is left in one shot, red is left in the next.
+- Every hand and foot that lands is checked: if a back, a sleeve or a table hides it, the camera goes further round by itself, up to 75 degrees. `s.tune(0, 0)` holds it exactly where you put it.
+- Smoke of an explosion stays behind whoever is nearer to the camera, and is gone after a cut if it would hide them.
 - Indoors, `f.inside(low, high)` with two corners of the room keeps the camera in it, so walls never vanish.
 - A cut is good on the end of a movement, to something new: a face, the wide picture, the other one. It is bad in the middle of a move that goes on as another one. The camera moves on every picture, the bodies do not: it is the camera that makes 12 drawings feel smooth.
 

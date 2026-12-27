@@ -267,6 +267,7 @@ class Strands:
         from .kit import _soften, _thin, mix
         back = lambda z: round(z - behind, 2)
         p, t0, T = self.palette(palette), self.time(at), max(0.05, path[-1][0] - path[0][0])
+        T = max(0.05, min(T, self.seconds - 0.09 - t0))  # what is still swung in the last picture ends with it
         q = _thin(_soften([(k[0], tuple(k[1]) if len(k) == 2 else _mix3(k[1], k[2], 0.62)) for k in path]), 60)
         head, far = self.point(self._name("river"), (0, 0, 0)), sum(math.dist(a[1], b[1]) for a, b in zip(q, q[1:]))
         self.move(head, t0, [(round(k[0] - path[0][0], 4), k[1], "linear") for k in q])
@@ -295,11 +296,12 @@ class Strands:
             self.add("light", t0, L, head, "fire-light", color=mix(p.main, p.hot, 0.35), brightness=lit, range=round(min(60, 18 + 5 * w)))
             self.add("card", t0, L, head, "fire-glow", asset=self.glow_art, faceCamera=True, size=[[0, [w * 2.4] * 2], [T, [w * 3.6] * 2], [L, [w * 2] * 2]], opacity=[[0, 0], [0.05, 0.42], [T, 0.42], [L, 0]], color=p.main, brightness=0.9, zOffset=-1.2, importance=4)
 
-    def explosion(self, at, where, size=14, power=1.0, palette="ember", smoke="#1A1014", seconds=None, jets=7, floor=None, seed=1, cloud=True) -> None:
+    def explosion(self, at, where, size=14, power=1.0, palette="ember", smoke="#1A1014", seconds=None, jets=7, floor=None, seed=1, cloud=True, behind=0.0) -> None:
         """An explosion as animators paint one: two pictures of white light, billows of fire in flat tones that swell fast and roll slowly, dark smoke
         lit from below that swallows them, and fingers of fire that shoot out, bend down and burn away. `size` = studs across when the fire is
         biggest, `floor` = height of the ground, over which dust runs outward. On the ground it leaves a real simulated cloud that glows, rolls up and thins
-        out (`cloud=False` leaves only the drawn smoke)."""
+        out (`cloud=False` leaves only the drawn smoke). `behind` = studs the clouds stay further from the camera: somebody who stands or leaps in front of
+        it is seen before the fire and not swallowed by its smoke."""
         from .kit import mix
         from .rng import stream
         rng, p, t, S = stream(self.seed + seed, "explosion", self._name("explosion")), self.palette(palette), self.time(at), size
@@ -309,12 +311,12 @@ class Strands:
         puffs, fume = [self.flipbook("fire-puff", 1024, 4, 1.0, fire, seed=q) for q in (3, 11)], self.flipbook("smoke-puff", 1024, 4, 1.0, dark, seed=7)
         low = floor is not None and y - floor < S
         if low and cloud and self.seconds - t > 1.2:
-            self.smoke(t + 0.10 * T, None, (x, floor, z), "burst", S * 2.1, power=1.0, glow=3.6 * min(power, 1.4), palette=p, color=mix(smoke, "#A8A4AE", 0.36), shade=mix(smoke, "#000000", 0.55), count=90, floor=floor, soaks=0.45)
+            self.smoke(t + 0.10 * T, None, (x, floor, z), "burst", max(S * 0.7, S * 2.1 - 1.6 * behind), power=1.0, glow=3.6 * min(power, 1.4), palette=p, color=mix(smoke, "#A8A4AE", 0.36), shade=mix(smoke, "#000000", 0.55), count=90, floor=floor, soaks=0.45)
         up, seat = ([180, 78], max(y, floor + S * 0.20)) if floor is not None and y - floor < S * 0.4 else ([180, 180], y)  # billows rise from the ground: one that stands half in it has a straight lower edge
         for n, late, big, fast, life, art, front in ((9, 0.07, 0.62, 2.3, 1.0, fume, -0.22), (7, 0.16, 0.46, 1.5, 0.95, fume, -0.08), (7, 0.0, 0.66, 1.9, 0.50, puffs[0], 0.02), (9, 0.03, 0.46, 2.7, 0.62, puffs[1], 0.08), (5, 0.0, 0.70, 0.7, 0.66, puffs[1], 0.18)):
             hot = art != fume
             self.add("burst", t + late * T, None, (x, seat, z), "explosion-fire" if hot else "explosion-smoke", asset=art, count=n, lifetimeSeconds=[T * life * 0.78, T * life], speed=[S * fast * 0.45, S * fast], spreadDegrees=up, drag=5.2, acceleration=[0, S * (0.10 if hot else 0.22), 0], size=[[0, S * big * 0.30], [0.10, S * big * 0.86], [1, S * big * 1.25]],
-                     rotationDegrees=[-180, 180] if hot else [-22, 22], rotationSpeed=[-26, 26] if hot else [-9, 9], opacity=1, color="#FFFFFF", brightness=(1.12 if hot else 1.0) * (0.85 + 0.15 * power), lightEmission=0, lightInfluence=0, zOffset=round(min(20, S * abs(front)) * (1 if front > 0 else -1), 2), importance=9 if hot else 7)
+                     rotationDegrees=[-180, 180] if hot else [-22, 22], rotationSpeed=[-26, 26] if hot else [-9, 9], opacity=1, color="#FFFFFF", brightness=(1.12 if hot else 1.0) * (0.85 + 0.15 * power), lightEmission=0, lightInfluence=0, zOffset=round(max(-40.0, min(20, S * abs(front)) * (1 if front > 0 else -1) - behind), 2), importance=9 if hot else 7)
         for i in range(jets):
             a, lift, far, L = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / max(1, jets), rng.uniform(0.15, 1.1), S * rng.uniform(0.75, 1.25), T * rng.uniform(0.34, 0.5)
             path = [(round(L * k / 8, 4), tuple(round(v, 3) for v in (x + math.cos(a) * far * q * math.cos(lift), max(y + math.sin(lift) * far * q - 0.42 * far * q * q, (floor or -1e9) + 0.3), z + math.sin(a) * far * q * math.cos(lift))), "linear") for k in range(9) for q in [1 - (1 - k / 8) ** 2.2]]
@@ -334,6 +336,35 @@ class Strands:
         if floor is not None:
             self.ring(t + 0.03, (x, floor + 0.25, z), S * 3.4, 0.42, p, power=1.6)
             self.puff(t + 0.05, (x, floor + 0.2, z), S * 0.24, 12, (S * 1.4, S * 2.6), T * 0.6, mix("#5A4A44", smoke, 0.45), 0.7, reach=1.0)
+
+    def standoff(self, at, seconds, where, way, a="ember", b="#C8203A", power=1.0, path=None) -> None:
+        """Two powers that push against each other and neither gives way: blade against shield, beam against beam. Fire of colour `a` streams back over the one who
+        pushes, `b` over the one who holds, wider and wilder the longer it lasts, with a white seam and flying sparks where they meet. `way` = from a to b,
+        `path` = [(seconds, place), ...] if the place wanders. Both stay visible: everything burns behind them."""
+        from .kit import _aim, _round, mix
+        t, T, k = self.time(at), min(seconds, self.seconds - self.time(at) - 0.04), power
+        if T < 0.2:
+            return
+        spot, n = self.point(self._name("standoff"), (0, 0, 0)), math.hypot(way[0], way[2]) or 1.0
+        along = (way[0] / n, 0.0, way[2] / n)
+        keys = [(max(0.0, round(x - t, 4)), tuple(q), "linear") for x, q in path or () if x < t + T] or [(0.0, tuple(where), "constant")]
+        self.move(spot, t, keys if len(keys) > 1 else [keys[0], (T, keys[0][1], "constant")])
+        for i, (paint, s) in enumerate(((a, -1), (b, 1))):
+            p, back = self.palette(paint), (along[0] * s, 0.62, along[2] * s)
+            for wisp, rate, big, fast, life, far in ((False, 34, 3.4, 15, 0.42, 5.0), (True, 46, 2.0, 30, 0.50, 2.5)):
+                self.add("stream", t, T, spot, "standoff-fire", asset=self._licks(paint, 4 + i, wisp), rate=[[0, round(rate * 0.5 * k)], [T, round(rate * 1.7 * k)]], lifetimeSeconds=[life * 0.6, life], speed=[fast * 0.45, fast], rotation=_round(_aim(back)), spreadDegrees=[46, 46], acceleration=[0, 16, 0], drag=1.2, space="world",
+                         offset=[along[0] * s * 1.6, -0.6, along[2] * s * 1.6], size=[[0, big * 0.5 * k], [0.35, big * k], [1, big * 0.35 * k]], squash=0.35, rotationDegrees=[-35, 35], opacity=[[0, 0.95], [0.7, 0.9], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.35, lightInfluence=0, zOffset=-far, importance=8 if wisp else 7, low=None if wisp else False)
+            self.add("stream", t, T, spot, "standoff-embers", asset=self.fleck_art, rate=[[0, 30], [T, round(90 * k)]], lifetimeSeconds=[0.4, 1.0], speed=[8, 34], rotation=_round(_aim(back)), spreadDegrees=[60, 60], acceleration=[0, 6, 0], drag=1.6, space="world", size=[[0, 0.3], [0.7, 0.18], [1, 0]], color=[[0, "#FFFFFF"], [0.2, p.hot], [1, p.main]],
+                     brightness=3.0, lightEmission=1, lightInfluence=0, zOffset=-1.0, importance=5)
+            q = tuple(w + d * s * 5.5 for w, d in zip(where, along))
+            self.glow(t, T, (q[0], q[1] + 0.5, q[2]), 15 * k, p.main, 0.9, 0.55, behind=5.0)
+            self.light(t, T, (q[0], q[1] + 1.0, q[2]), 2.0 * k, 22, mix(p.main, p.hot, 0.25))
+        x, i = 0.02, 0
+        while x < T - 0.1:  # the seam: it flares up again and again, harder every time
+            g = k * (0.8 + 0.7 * x / T)
+            self.star(t + x, spot, 5.2 * g, 0.13, power=2.6, light=i % 3 == 0)
+            self.sparks(t + x, spot, round(16 * g), (18, 52), (0.2, 0.55), 0.17, ["#FFFFFF", self.palette(a).hot, self.palette(b).main], 34, (0, 1, 0), (120, 120), 1.4, 3.0)
+            x, i = x + 0.12 + 0.05 * (i * 5 % 3), i + 1
 
     def ruin(self, where, normal=(0, 1, 0), size=10, color="#8A7A6A", floor=0.0, seed=1, made="stone") -> None:
         """A hole that is there already: what `dent` and a slam leave behind, cracks, a crest of broken plates and the rubble below, still and cold.

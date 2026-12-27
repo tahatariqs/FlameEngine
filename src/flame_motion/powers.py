@@ -443,7 +443,7 @@ def ward(f: Fight, a, b, cuts: int = 4, color: str | None = None) -> list[Shot]:
             _taut(s, L, A, B, t, 0.10 if end else 0.14, hands[held % 2], color, cut=t + 0.02 if end else t + 0.16, since=max(0.0, t - 0.24), thick=0.09, off=0.10)
             s.mark("clash", t, who=a.id, on=b.id, where=_held(s, B), power=2.2 if end else 1.2)
             B.go(t, 0.42 if end else 0.26, -7.0 if end else -1.6, ease="out")
-            B.mood("wide" if held == 0 or end else "pain", t)
+            B.mood("hurt" if end else "wide" if held == 0 else "pain", t)
             s.shake(t, 1.2 if end else 0.45)
             held += 1
         elif kind == "duck":  # it goes over her, and takes what hung there
@@ -572,8 +572,8 @@ def burst_free(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     s.shake(0.47, 1.4, 0.6)
     s.shake(1.13, 1.0)
     s.slow(0.56, 0.60, 0.4)
-    # her face, and in the picture in which it goes up the camera stands at the side: the blow, and her flight out of it
-    L.cam((0, (2.6, 2.2, 10.0), (0, 3.6, 0), 44, 5), (0.452, (2.4, 2.0, 9.0), (0, 3.6, 0), 42, 7, "even"), (0.458, (14.5, 2.2, 1.0), (0, 4.2, -0.6), 50, 6, "even"), (0.70, (14.0, 2.0, -2.0), (0, 5.0, -4.6), 50, 6, "even"), (1.12, (10.0, 1.8, -8.0), (0, 2.8, -13.2), 50, 3, "even"), (1.7, (7.4, 2.4, -11.0), (0, 1.4, -15.5), 40, 1, "out"))
+    # her face, and as the fire comes the camera whips round to the side: the blow, and her flight out of it, in one take
+    L.cam((0, (2.6, 2.2, 10.0), (0, 3.6, 0), 44, 5), (0.32, (2.4, 2.0, 9.0), (0, 3.6, 0), 42, 7, "even"), (0.50, (9.4, 2.2, 5.4), (0, 4.0, -0.6), 48, 6, "in"), (0.70, (11.6, 2.0, -1.6), (0, 5.2, -4.8), 46, 6, "even"), (1.12, (9.0, 1.8, -8.0), (0, 2.8, -13.2), 46, 3, "even"), (1.7, (7.0, 2.4, -11.0), (0, 1.4, -15.5), 38, 1, "out"))
     s2 = f.shot(1.45, "out of the flames")
     A, B = _pair(f, s2, a, b, 26.0, stance=(None, "loose"))
     B.hide(0.0)
@@ -599,7 +599,7 @@ def burst_free(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     s2.impact(0.02, 0.8)
     s2.shake(0.80, 1.2)
     s2.slow(0.42, 0.45, 0.4)
-    s2.light((0, 0.8), (1.45, 0.85))
+    s2.light((0, 1.0), (0.5, 1.15), (1.45, 1.0))
     L.cam((0, (3.4, 1.3, 20.5), (0, 3.6, 0), 40, 4), (0.44, (3.2, 1.2, 20.0), (0, 8.4, 7.0), 40, 6, "even"), (0.60, (3.1, 1.3, 21.5), (0, 7.4, 10.0), 46, 4, "even"), (0.80, (3.0, 1.4, 22.0), (0, 2.9, 13.5), 46, 1, "even"), (1.45, (2.6, 1.6, 21.6), (0, 2.7, 14.0), 36, -3, "out"))
     return [s, s2]
 
@@ -716,15 +716,15 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     else:
         A.keys([(0.0, "stop", {"y": -0.8, "lean": 14, "bend": 8, "turn": -34, "twist": -40, **({"w_hold": 1, "w_plane": 10, "w_angle": 128, "w_lag": 50, "w_reach": 1.1, "w_high": 0.0} if A.weapon else arm("back", "right", out=50))}), (0.36, "stop", {"y": -1.3, "lean": 22, "bend": 12, "turn": -40, "twist": -46})], back=None, start=0.0)
         B.keys([(0.0, "stop", {"y": -0.5, "lean": 4, "bend": 8}), (0.40, "stop", {"y": -0.5, "lean": -4, "bend": 2})], back=None, start=0.0)
-    # past her on the side of the camera, so that nothing stands before the cut: his edge goes round and through her while he is beside her
+    # past her on the far side, so that nobody stands between the camera and the cut: his edge goes round and through her while he is beside her
     flat = {"y": -1.45, "lean": 26, "bend": 12, "nod": -8, "turn": 14, "twist": 34, "l_raise": -30, "l_out": 50, "l_elbow": 20, **({"w_hold": 1, "w_plane": 8, "w_angle": -100, "w_lag": -8, "w_reach": 1.45, "w_high": -0.35} if A.weapon else {"r_raise": 60, "r_out": 80, "r_elbow": 6})}
     w = lambda x: {"w_angle": x} if A.weapon else {}
     A.firm.append((0.40, 5.5))
     A.keys([(0.47, "hit", {**flat, "lean": 24, "turn": -6, "twist": -20, **w(60)}), (0.55, "flow", {**flat, "turn": 0, "twist": 6, **w(-10)}), (0.64, "hit", {**flat, **w(-92)}), (0.80, "flow", {**flat, **w(-112)}), (1.6, "stop", {**flat, "y": -1.6, "lean": 30, **w(-114)}), (up - 0.35, "stop", {**flat, "y": -1.55, "lean": 29, **w(-113)}),
             (up + 0.75, "flow", {**flat, "y": -0.6, "lean": 12, "bend": 8, "turn": 6, "twist": 8, "nod": 8, "l_raise": 0, "l_out": 20, **({"w_angle": -80, "w_high": -0.5, "w_reach": 1.2} if A.weapon else {"r_raise": 6, "r_out": 16})}), (5.5, "stop", {**flat, "y": -0.35, "lean": 8, "bend": 12, "turn": 0, "twist": 0, "nod": 22, "l_raise": 4, "l_out": 14, "l_elbow": 16, **({"w_hold": 1, "w_plane": 60, "w_angle": -74, "w_lag": 34, "w_high": -0.6, "w_reach": 1.3} if A.weapon else {"r_raise": 4, "r_out": 14, "r_elbow": 16})})], back=None)
-    A.go(0.34, 0.20, 0.0, right=3.0 * out, ease="smooth")  # beside her before he is level with her, or their bodies push each other away
+    A.go(0.34, 0.20, 0.0, right=-3.0 * out, ease="smooth")  # beside her before he is level with her, or their bodies push each other away
     A.go(0.40, 0.34, 11.0, ease="even")
-    A.go(0.74, 0.25, 1.4, right=-1.0 * out, ease="out")
+    A.go(0.74, 0.34, 1.8, right=5.4 * out, ease="out")  # and round behind them, to be seen again beside them
     for side, t, x, z, lift in (("left", 0.42, -0.6, 1.4, 0.4), ("right", 0.56, 0.6, 1.4, 0.4), ("left", 0.70, -0.7, 2.0, 0.3), ("right", 0.80, 0.8, -1.8, 0.1)):
         A.foot(side, t, 0.14, f.spot(x, z), lift)
     A.foot("right", up + 0.2, 0.34, f.spot(0.6, -0.3), 0.14)

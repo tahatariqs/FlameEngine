@@ -219,6 +219,50 @@ def tune(shot) -> None:
         steps = steps or [max(-1, min(1, at[0] + d)) for d in (-0.25, -0.12, 0, 0.12, 0.25)]
         at = max((tuple(q if n == axis else at[n] for n in range(3)) for q in steps), key=lambda q: worth(*q))
     shot.nudge, shot.reads = (wide * at[0], high * at[1], 0.3 * at[2]), tried[at]
+    witness(shot, times)
+
+
+def shown(shot, blows) -> list[float]:
+    """How much of every hand and foot that lands can be seen in the picture in which it lands, 0..1, whoever or whatever stands before it."""
+    out, (_, C, R, H) = [], props_of(shot)
+    for i, a, joints in blows:
+        c, fov = shot.fight.camera(shot, shot.ts[i])
+        q, v = c.inverse().at(shot.frames(a, i)[joints[0]].p), seen(shot, i, c.p)
+        k = math.tan(math.radians(fov) / 2) * max(0.01, -q[2])
+        if len(C) and hit_by(c.p, shot.frames(a, i)[joints[0]].p[None], C, R, H).any():
+            out.append(0.0)
+            continue
+        out.append(0.0 if not (-q[2] > 0.2 and abs(q[0]) < k * WIDE * 0.94 and abs(q[1]) < k * 0.92) else 0.7 * v.get((a, joints[0]), 0) + 0.3 * v.get((a, joints[1]), 0))
+    return out
+
+
+def witness(shot, times) -> None:
+    """A blow nobody sees did not happen. Where a back or a sleeve still hides one that lands, the camera goes further round, over the shoulder or closer to the
+    ground, as far as it takes and no further: never to the other side of the two, or they would seem to change places."""
+    if not any(a.touches for a in shot.acts.values()):
+        return
+    blows = _moments(shot, list(shot.acts.values()))
+    enough = lambda q: sum(min(x, 0.45) for x in q) / len(q) + 0.8 * min(0.35, min(q))
+    was, now = shot.nudge, shown(shot, blows)
+    if min(now) >= 0.3:
+        return
+    base, worth = enough(now), {}
+    reads = readable(shot, times)
+    for x in (-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75):
+        for y in (-14, 0, 12, 24):
+            shot.nudge = (float(x), float(y), was[2])
+            if y < 0 and min(shot.fight.camera(shot, t)[0].p[1] for t in times) < 1.4:  # down there chairs, tables and rubble stand and fly before the lens
+                continue
+            q = enough(shown(shot, blows))
+            if q > base + 0.06:
+                worth[shot.nudge] = q
+    best_, score = was, 0.0
+    for n in sorted(worth, key=worth.get, reverse=True)[:10]:  # of those that show it, the one in which everything else reads best too
+        shot.nudge = n
+        s = 4.0 * (worth[n] - base) + 1.3 * (readable(shot, times) - reads) - 0.004 * abs(n[0] - was[0])
+        if s > score:
+            best_, score = n, s
+    shot.nudge = best_
 
 
 def _passed(shot, who, i: int) -> int:
