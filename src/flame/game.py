@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .core import FlameError, read_json, write_json
 
-VERSION = 3  # of the brush and the bodies
+VERSION = 4  # of the brush and the bodies
 STYLES = {
     "anime": {"about": "painted, hard edges between flat tones, strong glow, drawn impact frames", "brush": {}, "stone": None, "glow": 1.0, "drawn": True},
     "realistic": {"about": "soft edges and many tones, less glow, true colours, real materials, no drawn frames and no inverted flashes", "brush": {"soft": 0.13}, "stone": None, "glow": 0.62, "drawn": False, "calm": 0.30},
@@ -392,7 +392,8 @@ def finish(im, brush: dict, cells: int = 1):
     H, W = a.shape[:2]
     if brush.get("pixels"):
         small = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").resize((n, n), Image.BOX), np.float32)
-        small[..., 3] = np.round(small[..., 3] / 51) * 51  # few steps of opacity, as in a pixel drawing
+        most = np.percentile(small[..., 3], 99.5)  # a square is there or it is not, as in a pixel drawing: half clear ones look like a blurred picture. What is thin all over, such as mist, stays thin
+        small[..., 3] = np.where(small[..., 3] > 0.40 * most, max(51.0, float(np.round(most / 51) * 51)), 0.0) if most > 6 else 0.0
         i, j = np.arange(H) * n // H, np.arange(W) * n // W
         out = small[i][:, j]
         full = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").resize((n, n), Image.BOX), np.float32)[i][:, j]

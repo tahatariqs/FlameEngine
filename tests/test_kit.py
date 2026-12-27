@@ -52,7 +52,7 @@ def thief(s):
     return s.treasure("egg", AT)
 
 
-STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py, disasters.py
+STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py, disasters.py, turned.py
     "dragon": lambda s: s.dragon("dragon", (0, 0, -30)).wake(0.4), "treasure": lambda s: s.treasure("chest", AT), "steals": lambda s: s.steals("thief", thief(s), 1.0), "carries": lambda s: s.carries("thief", thief(s), 0.5, (4, 0, -2)),
     "caught": lambda s: s.caught("thief", thief(s), 0.4, (0, 20, -30)), "flees": lambda s: (thief(s), s.flees("thief", 0.4, (8, 0, 9))), "burnt": lambda s: (thief(s), s.burnt("thief", 0.4, 2.0)), "their_map": lambda s: s.their_map(),
     "cubes": lambda s: s.cubes(1, AT, over=0.3), "hoop": lambda s: s.hoop(1, AT, 20),
@@ -62,6 +62,9 @@ STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py, dis
     "gets_up": lambda s: (s.scattered(s.crowd(AT, 1), 0.1, (0, 0, -20), 8, 3), s.gets_up("fan", 1.5)),
     "climbs_out": lambda s: s.climbs_out(s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king"), 0.1, 1.5), "pounds": lambda s: s.pounds(s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king"), 1.2),
     "letters": lambda s: s.letters(0.3, 1.8, UP, "Rank 5!"), "crowd": lambda s: s.crowd(AT), "leans_in": lambda s: s.leans_in(s.crowd(AT), 0.5), "gasp": lambda s: s.gasp(s.crowd(AT), 1), "cheers": lambda s: s.cheers(s.crowd(AT), 0.8, 1.4),
+    "small": lambda s: s.thing("one", s.small("bricks")[0], 0.5, 1, UP), "small_look": lambda s: s.add("debris", 0.5, None, UP, "own", asset=s.small("coins")[0], count=4, sizeRange=[1, 2], speed=[4, 9], lifetimeSeconds=[1, 1.2], **s.small_look("coins")),
+    "turns_into": lambda s: s.turns_into(s.victim("them", UP), "coins", 0.4), "bursts": lambda s: s.bursts(s.victim("them", UP), 1.0, "gems"), "throws": lambda s: s.throws("coins", 1, AT, 100), "fountain": lambda s: s.fountain("coins", 1, AT),
+    "rains": lambda s: s.rains("coins", 0.4, 0.8, AT), "heap": lambda s: s.heap("coins", 1, AT), "gathers": lambda s: s.gathers("coins", 0.6, 1.4, AT, (0, 18, -20)), "giant": lambda s: s.giant("coins", 0.6, AT, 1.5),
 }
 
 
@@ -83,7 +86,8 @@ def test_no_part_of_the_kit_takes_a_name_of_another():
     from flame.disasters import Disasters
     from flame.heist import Heist
     from flame.reveal import Reveal
-    assert not [n for c in (Heist, Reveal, Disasters) for n, f in vars(c).items() if not n.startswith("_") and (n not in STORY or not (f.__doc__ or "").strip())]
+    from flame.turned import Turned
+    assert not [n for c in (Heist, Reveal, Disasters, Turned) for n, f in vars(c).items() if not n.startswith("_") and (n not in STORY or not (f.__doc__ or "").strip())]
 
 
 def test_every_block_is_tried_and_explained():

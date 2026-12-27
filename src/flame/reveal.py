@@ -195,14 +195,14 @@ class Reveal:
         """RAYS OF LIGHT THAT TURN behind a prize, two fans against each other, always towards the camera: everybody knows that this one is worth something."""
         from .sculpt import Model
         t, T, p = self.time(at), seconds, self.palette(palette or self.pal)
-        for i, (k, w, see, turn) in enumerate(((1.0, 0.085, 0.50, 26), (0.74, 0.055, 0.75, -38))):
+        for i, (k, w, see, turn) in enumerate(((1.0, 0.085, 0.62, 48), (0.74, 0.055, 0.85, -70))):
             m = Model(4 + i).part("rays", "#FFFFFF")
             for j in range(count):
                 b, r0, r1 = 2 * math.pi * (j + 0.5 * i) / count, 0.06, (0.5, 0.36)[j % 2]
                 u, v = np.array((math.cos(b), math.sin(b), 0.0)), np.array((-math.sin(b), math.cos(b), 0.0))
                 m.sheet([[u * r0 - v * w * 0.10, u * r0 + v * w * 0.10], [u * r1 - v * w * 0.5, u * r1 + v * w * 0.5]], smooth=False)
             a = self._as_built(self.sculpt(f"{self.id}-halo-{i}", m))
-            self.add("shape", t, T, where, "halo", asset=a, material="Neon", color=(p.main, p.hot)[i], brightness=power, blend="alpha", faceCamera=True, size=[[0, size * k * 0.1, "back-out"], [min(0.35, T * 0.3), size * k * 2], [T - 0.25, size * k * 2.1], [T, 0.05, "ease-in"]],
+            self.add("shape", t, T, where, "halo", asset=a, material="Neon", color=(mix(p.main, p.hot, 0.55), mix(p.hot, "#FFFFFF", 0.5))[i], brightness=1.25 * power, blend="alpha", faceCamera=True, size=[[0, size * k * 0.1, "back-out"], [min(0.35, T * 0.3), size * k * 2], [T - 0.25, size * k * 2.1], [T, 0.05, "ease-in"]],
                      opacity=[[0, 0], [0.12, see], [T - 0.3, see * 0.8], [T, 0]], spin=[[0, 0], [T, turn * T]], importance=6 - i)
         self.glow(t, T, where, size * 1.7, p.main, 0.9 * power, 0.6, behind=size * 0.1)
 

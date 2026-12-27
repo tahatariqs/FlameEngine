@@ -43,7 +43,7 @@ def _run(p: Project, eid: str) -> list[str]:
     return r.stdout.strip().splitlines()
 
 
-TOOLS = ("pose", "mix", "Palette", "Model", "elements", "shapes")
+TOOLS = ("Scene", "pose", "mix", "Palette", "Model", "elements", "shapes")
 
 
 @command("kit", "list the building blocks a scene script can use, or explain some", arg("names", nargs="*", help="block names, for example crater splash"))
@@ -72,6 +72,10 @@ def kit_cmd(a):
                 for k, f in vars(Model).items():
                     if not k.startswith("_") and callable(f):
                         text += ["m." + k + str(inspect.signature(f)).replace("(self, ", "(").replace("(self)", "()"), "    " + inspect.cleandoc(f.__doc__ or "").replace("\n", "\n    ")]
+            elif n == "Scene":
+                text += ["from flame.kit import Scene", "s = Scene" + str(inspect.signature(kit.Scene)).split(" -> ")[0], '    s = Scene("coin-kill", "Coin kill", 6.6, palette="solar", world="day-field", caster=(-1.2, 0, -13), prompt="their own words")',
+                         "    palette: a name (" + ", ".join(kit.PALETTES) + "), one colour \"#FF3E7A\", or a list from dark to white hot", "    world: " + ", ".join(kit.WORLDS) if hasattr(kit, "WORLDS") else "    world: see flame kit world",
+                         "    caster: where the one who acts stands, None for nobody; people look along -Z, the camera of a first scene stands on the +Z side", "    seconds: how long all of it lasts; s.end_film(t) stops the film sooner", ""]
             elif n == "Palette":
                 text += ['s.palette("ember")  ->  a Palette, also s.pal for the scene\'s own', "    " + inspect.cleandoc(kit.Palette.__doc__ or "").replace("\n", "\n    "), "    fields: " + ", ".join(kit.Palette.__dataclass_fields__)]
                 text += [f"    {k:10} " + "  ".join(f"{x}={getattr(q, x)}" for x in ("dark", "main", "hot", "core", "accent")) for k, q in kit.PALETTES.items()]

@@ -284,3 +284,9 @@ The one without Flame got the same request; only the sentence about the tools sa
 ~~~text
 yo im making a steal an egg type game can u use flame to make me a crazy effect for when some guy tries to steal the dragon egg and the dragon wakes up and destroys him. im out for like 2 hours just make it as good as u can
 ~~~
+
+### Blind coin kill (Flame FX, the same voxel place file in the project)
+
+~~~text
+yo can u use flame to make me a crazy kill effect for my game, like u kill someone with ur sword and they get turned into coins and it looks insane, ppl will buy it with robux. im out for like 2 hours just make it as good as u can
+~~~
