@@ -79,3 +79,26 @@ What `flame make --ask` or `flame motion start --ask` writes from the sentence a
 | "make a crazy car burnout with tons of tire smoke then he drifts off" | 4.5 | not yet |
 
 The two that went up and down by half a point were both changed for the better in between, so half a point says nothing. Still open for the balls: nobody sees the target inside the burst, thick arms in its first tenth of a second, the horn that stays behind. For the car (Flame Motion): a straight drive without smoke in the middle, front wheels that come through the bonnet, no donut, no real drifting off at the end. Its drift smoke is thicker and whiter since.
+
+## The hit itself, 27 December
+
+Four scenes out of one sentence each, nothing edited by hand: every change went into the engine or into the first scene it writes. A new critic every time, from stills at 8 a second, so a score says nothing about movement, and half a point means nothing.
+
+| The sentence | Round 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| "... he throws a giant water ball and it explodes on the guy" | 6.5 | 6.5 | 6.5 | 7 | 7 |
+| "anime guy throws a fireball at a demon" | 7 | 7 | 7 | 7 | 7.5 |
+| "make a sick lightning attack" | 6.5 | 6.5 | 6.5 | 7 | 7 |
+| "blood magic attack on a knight" | 6.5 | 6.5 | 6.5 | 7 | 6.5 |
+
+| What they found | What Flame does now |
+|---|---|
+| Nobody sees who is hit | `send_flying`, `flying_shot`: thrown out in front of the burst, side on, and they land in plain sight |
+| The ball bursts the moment it touches | `press=0.3` on `ball` and `send_flying`: it has them, shoves them back, then goes off |
+| The blast is over at once, or is the same ball enlarged | a second, larger light, tongues that leave the picture, a column that stays |
+| A big ball of liquid is one flat colour | dark in its heart, currents that turn in it, a bright skin |
+| The fallen body lies in the floor or beside its crater | lies on top of what it broke; the crater of the blow is the large one |
+| Streams cross the face while power gathers | `charge` stays low in front of them |
+| The last picture has no power left in it | `in_hand`, the pose "clench", `beaten_shot` before it |
+
+After round 5 three faults were repaired that no critic has seen since: legs in the floor, the body beside its crater, a blast that stayed a whole disc. Still named by most of them: the throw is seen from too far away, liquid balls are lumpy, the face of the one who is hit is hidden while the ball has them, and the end is smaller than in the eight loved films.

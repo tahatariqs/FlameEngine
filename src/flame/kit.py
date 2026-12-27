@@ -253,6 +253,7 @@ POSES = _Named("pose", {
     "backhand": pose((4, -44, 0), 0.34, -0.1, (4, -36, 0), (0, 60, 0), (30, 0, -40), 60, (100, 0, -66), 84, (32, -26), (-36, -26), wrist=-30),
     "slash-back": pose((8, 42, 0), 0.30, 0.35, (6, 32, 0), (0, -52, 0), (34, 0, -50), 60, (84, 0, 74), 6, (42, -30), (-42, -14), wrist=-62),
     "turn-away": pose((-4, 158, 0), 0.04, waist=(-6, 10, 0), neck=(6, 14, 0), left=(10, 0, -16), left_elbow=22, right=(30, 0, 34), right_elbow=12, hips=(12, -12), knees=(-8, -14), wrist=-40),  # his back to what he has done, the blade low beside him: the last picture
+    "clench": pose((-2, 158, 0), 0.04, waist=(-4, 10, 0), neck=(-4, 12, 0), left=(8, 0, -16), left_elbow=20, right=(26, 0, 50), right_elbow=128, hips=(12, -12), knees=(-8, -14)),  # still with their back to it: the hand comes up and closes, it is over
     "brace": pose((16, 6, 0), 0.50, 0.3, (12, 4, 0), (4, -6, 0), (92, 0, 14), 96, (92, 0, -14), 96, (46, -32), (-50, -44)),
     "lean-back": pose((-18, 10, 0), 0.22, -0.3, (-10, 6, 0), (18, -8, 0), (60, 0, -50), 30, (60, 0, 50), 30, (30, -4), (-30, -30)),
     "stand-tall": pose((-3, 0, 0), 0.0, waist=(-4, 0, 0), neck=(4, 0, 0), left=(6, 0, -10), left_elbow=8, right=(6, 0, 10), right_elbow=8, hips=(4, -4), knees=(-2, -2)),
@@ -265,7 +266,7 @@ POSES = _Named("pose", {
     # what a great blow does to somebody (`send_flying` uses them): folded round it, then thrown open like a doll, then lying where they fell
     "struck": pose((0, 0, 0), 0.0, waist=(34, 0, 6), neck=(26, 0, -8), left=(88, 0, -40), left_elbow=14, right=(76, 0, 48), right_elbow=22, hips=(74, 58), knees=(-26, -44), stance=11),
     "flung": pose((0, 0, 0), 0.0, waist=(-30, 10, 8), neck=(-32, 0, 14), left=(128, 0, -66), left_elbow=24, right=(58, 0, 82), right_elbow=34, hips=(34, -28), knees=(-18, -62), stance=15),
-    "sprawled": pose((0, 0, 0), 0.0, waist=(-6, 8, 0), neck=(-8, 34, 0), left=(148, 0, -40), left_elbow=30, right=(24, 0, 58), right_elbow=20, hips=(4, 22), knees=(-8, -48), stance=13),
+    "sprawled": pose((0, 0, 0), 0.0, waist=(-6, 8, 0), neck=(-8, 34, 0), left=(14, 0, -96), left_elbow=26, right=(10, 0, 62), right_elbow=22, hips=(4, 22), knees=(-8, -48), stance=13),
     "kneel": pose((10, 0, 0), 1.9, waist=(14, 0, 0), neck=(-22, 0, 0), left=(10, 0, -12), left_elbow=16, right=(14, 0, 12), right_elbow=20, hips=(84, -8), knees=(-92, -96), stance=8),
     "run": pose((-22, 0, 0), 0.1, waist=(-12, 14, 0), neck=(16, -10, 0), left=(-52, 0, -10), left_elbow=78, right=(66, 0, 10), right_elbow=86, hips=(78, -38), knees=(-64, -58), stance=3),
 })
@@ -551,16 +552,33 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         if until is None:
             self.end_film(min(end, self.seconds - 0.1))
 
+    def beaten_shot(self, at, who, until=None, by="caster", fov=34, far=17.5) -> float:
+        """What it comes to, in one picture: beside somebody who has fallen the camera rises over them. They lie large in front, whole, and behind them opens the wound of the blow, and at its far end stands
+        the one who did it. Take it after `flying_shot` (or anybody who lies on the floor), 0.8 s, then `last_face` or the end of the film. Returns the time it ends."""
+        t = self.time(at)
+        end = min(self.seconds, self.time(until) if until is not None else t + 0.85)
+        c, me = self._place_at(who, end), self._place_at(by, end) if by != "caster" else self._spot("caster")
+        dx, dz = np_unit((c[0] - me[0], c[2] - me[2]))
+        eye = lambda k, side, up: (c[0] + dx * far * k - dz * side, up, c[2] + dz * far * k + dx * side)
+        look = lambda e, k: tuple(e[i] + (((me[0], 0.0, me[2])[i] - e[i]) / math.dist(me, e) * (1 - k) + (c[i] - e[i]) / math.dist(c, e) * k) * 10 for i in range(3))  # between the two of them
+        a, b = eye(0.85, 1.6, 3.6), eye(0.98, 0.6, 7.0)
+        self.cut(t, a, look(a, 0.60), fov, -2)
+        self.shot(end - 0.02, b, look(b, 0.52), fov - 3, 0, "ease-out")
+        self.light(t, end - t + 0.05, (c[0] + dx * 4 - dz * 3, 3.0, c[2] + dz * 4 + dx * 3), 5.0, 15, "#FFF0DC", [[0, 5.0], [end - t + 0.05, 5.0]])
+        self.portrait(max(0.0, t - 0.05), end - t + 0.1, by, power=2.2)
+        return end
+
     def last_face(self, at, where, side=-1, who="caster", fov=54, until=None) -> None:
         """The other view a move ends on: low before the face of the one who did it, who has turned their back to it (`act` pose "turn-away", reached just before `at`), and behind them, large,
-        what is left. 1.1 s and the film stops (`until`). Take it after a wide shot of the hit, or after `last_look`."""
+        what is left. 0.7 s and the film stops (`until`): a second of somebody who stands there is a film that forgot to end. Take it after a wide shot of the hit, or after `last_look`."""
         t, c, me = self.time(at), self._spot(where), self._spot(who)
         aside = math.copysign(1.0, (c[0] - me[0]) or 1.0) * (1 if side < 0 else -1)  # the camera stands on the far side, so that what is left fills the other half of the picture
         spot = lambda back, x, up: (me[0] - aside * x, me[1] + up, me[2] + back)
-        end = min(self.seconds, self.time(until) if until is not None else t + 1.15)
-        self.cut(t, spot(11.8, 3.2, 1.6), spot(-2.0, -1.1, 4.2), fov, -4 * side)  # all of them, down to the feet and to what lies before them
-        self.shot(end, spot(10.6, 2.6, 1.8), spot(-2.0, -0.9, 4.1), fov - 6, -1 * side, "ease-out")
-        self.portrait(max(0.0, t - 0.03), end - t + 0.2, who, power=1.3, turned=True)
+        end = min(self.seconds, self.time(until) if until is not None else t + 0.75)
+        self.cut(t, spot(8.6, 2.5, 1.9), spot(-2.0, -1.0, 4.5), fov, -4 * side)  # near, from the knees up: their face is the last thing anybody sees
+        self.shot(end, spot(7.0, 1.9, 2.4), spot(-2.0, -0.7, 4.6), fov - 5, -1 * side, "ease-out")
+        self.portrait(max(0.0, t - 0.03), end - t + 0.2, who, power=1.7, turned=True)
+        self.embers(max(0.0, t - 0.9), end - t + 0.9, spot(2.5, -1.0, 0.0), 26, (12, 1, 6), 0.2, rise=4)  # what is left of it drifts past them
         self.end_film(min(end, self.seconds - 0.1))
 
     def hit_shot(self, at, who, hold=0.4, side=1, tall=0.55, lead=0.12, fov=42, up=0.0) -> float:

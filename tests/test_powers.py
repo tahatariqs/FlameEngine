@@ -546,7 +546,7 @@ def test_whoever_is_hit_flies_before_the_burst_and_lands(tmp_path, name):
     land, place = s.element(name).send_flying("target", 1.0)
     end = s.flying_shot("target", 1.0, lead=0.3)
     assert land == pytest.approx(2.15) and end > land
-    assert place[2] < -60 and place[1] < 1  # away from the caster, down on the floor
+    assert place[2] < -55 and place[1] < 1  # away from the caster, down on the floor
     high = [s._place_at("target", 1.0 + 0.05 * i) for i in range(20)]
     assert max(p[1] for p in high) > 8
     acts = next(a for a in s.actors if a["binding"] == "target")["acts"]
@@ -555,6 +555,33 @@ def test_whoever_is_hit_flies_before_the_burst_and_lands(tmp_path, name):
     for q in shots:  # the camera is on the far side of them, close, and never in them
         p = s._place_at("target", q.t)
         assert q.eye[2] < p[2] and 4 < math.dist(q.eye, p) < 16, (q.t, q.eye, p)
+
+
+@pytest.mark.parametrize("name", ["water", "fire"])
+def test_a_ball_has_them_for_a_moment_before_it_bursts(tmp_path, name):
+    s = scene(tmp_path, seconds=5.0)
+    s.caster_at = (0, 0, 0)
+    s.victim("target", (4, 3, -26), outfit="demon", floats=0)
+    power = s.element(name)
+    go = power.ball(0.2, (0, 14, -2), (4, 7, -26), 2.5, 16, fly=0.7, who="target", bursts=False, press=0.3)
+    assert go == pytest.approx(1.5)  # it is there 0.3 s before the blow
+    way = s._ball["way"]
+    there = next(p for t, p in way if t >= 2.19)
+    assert math.dist(there, (4, 3, -26)) < 16 and way[-1][0] == pytest.approx(2.5) and way[-1][1] != there  # on them, and still pushing
+    power.send_flying("target", 2.5, press=0.3)
+    a, b, c = (s._place_at("target", t) for t in (2.2, 2.48, 2.9))
+    assert 1.0 < a[2] - b[2] < 5 and a[2] - c[2] > 8, (a, b, c)  # shoved back first, thrown after it
+
+
+def test_what_winds_up_round_them_never_crosses_their_face(tmp_path):
+    s = scene(tmp_path, seconds=4.0)
+    s.element("water").charge(0.2, 2.0, "caster")
+    paths = [q for q in s.layers if q["kind"] == "path"]
+    assert paths
+    for q in paths:
+        for _, p, *_ in q["keys"]:
+            if p[2] < -2.5:  # they look along -z
+                assert p[1] < 4.0, p
 
 
 def test_a_first_scene_shows_the_one_who_is_hit():

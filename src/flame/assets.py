@@ -486,7 +486,7 @@ class Builder:
     def _tank(self, a):
         """A liquid Flame simulates itself, of size 1. It does not depend on the colour, the place or the size it is used in, so the same run serves many hits."""
         p = {k: v for k, v in params_of(a).items() if k not in ("tint", "timeoutSeconds")}
-        design = digest("liquid-flow", flow3d.VERSION, p)
+        design = digest("liquid-flow", flow3d.VERSION, p, *([flow3d.REVISED[p["kind"]]] if p["kind"] in flow3d.REVISED else []))
 
         def make(d):
             q = dict(p)

@@ -118,20 +118,25 @@ class Feats:
             self.puddle(t + T * lands, d, (x, ground, z) if kind != "jet" else tuple(b[:1]) + (0, b[2]), S * (1.5 if kind != "jet" else 0.8), p)
         return id
 
-    def ball(self, at, hold, to, hit, size=16, fly=0.7, palette=None, power=1.0, arc=0.16, thick=0.0, glow=None, who=None, bursts=True, liquid=True) -> float:
+    def ball(self, at, hold, to, hit, size=16, fly=0.7, palette=None, power=1.0, arc=0.16, thick=0.0, glow=None, who=None, bursts=True, liquid=True, press=0.0) -> float:
         """A BIG BALL OF LIQUID that somebody makes, holds and throws: real simulated water (blood, lava, slime: the palette) that streams together at `hold` from the moment `at`,
         trembles there, sinks back one breath before it goes, flies in an arc and bursts on `to` exactly at `hit`. `size` = its width in studs: 3 in one hand, 9 over the head, 20 a house.
-        `fly` = seconds in the air, `arc` = how high it is thrown, as a share of the way. `who` = the one it hits: they are lit, so that everybody sees them in it.
-        `power.ball(...)` of an element adds its streams, its wake and its blow. Returns the moment it leaves the hand: put the throwing pose, a shake and a cut there."""
+        `fly` = seconds in the air, `arc` = how high it is thrown, as a share of the way. `who` = the one it hits: they are lit, so that everybody sees them in it. `press` = 0.3: it reaches
+        them that much before `hit`, pushes them back and begins to swallow them, and only then bursts; give `send_flying` the same `press`. `power.ball(...)` of an element adds its streams, its wake and its blow. Returns the moment it leaves the hand: put the throwing pose, a shake and a cut there."""
         from . import flow3d
-        from .kit import mix
+        from .kit import mix, np_unit
         p, t, h = self.palette(palette or self.pal), self.time(at), self.time(hit)
-        go, T = h - fly, h - t
+        go, T = h - press - fly, h - t
         if go - t < 0.5:
             from .core import FlameError
             raise FlameError("The ball has no time to form.", "too-short", fix="Leave at least half a second between `at` and the throw (`hit` minus `fly`); 1.5 to 2.5 seconds look best.")
         A = self._place_at(hold, t) if isinstance(hold, str) and hold not in ("root", "caster") else self._spot(hold)
         B = self._place_at(to, h) if isinstance(to, str) and to not in ("root", "caster") else self._spot(to)
+        if who:  # it lands on them, not round them: its front touches their body, and they are seen before it until the end
+            q = np_unit([a - b for a, b in zip(A, B)])
+            flat = np_unit((q[0], 0.0, q[2])) if math.hypot(q[0], q[2]) > 0.05 else (0.0, 0.0, 0.0)
+            deep = tuple(b + v * size * (0.44 if liquid else 0.10) - f * 3.0 for b, v, f in zip(B, q, flat))
+            B = tuple(b + v * size * (0.40 if not press else 0.60 if liquid else 0.46) for b, v in zip(B, q))
         far, L = [b - a for a, b in zip(A, B)], math.dist(A, B) or 1.0
         body = self.point(self._name("ball"), (round(A[0], 3), round(A[1], 3), round(A[2], 3)))
         if liquid:
@@ -147,13 +152,26 @@ class Feats:
         n = 10
         for i in range(1, n + 1):
             q = i / n
-            k = q ** 1.25  # it leaves heavily and is fast when it lands
+            k = q ** 1.1  # it leaves heavily and is fast when it lands
             keys.append((round(go - t + fly * q, 3), tuple(round(back[j] * (1 - q) + far[j] * k + (4 * arc * L * k * (1 - k) if j == 1 else 0), 3) for j in range(3)), "linear"))
+        if press:  # it has them, and goes on
+            keys.append((round(T, 3), tuple(round((deep if who else B)[j] - A[j], 3) for j in range(3)), "ease-out"))
         self.move(body, t, keys)
         self._ball = {"body": body, "way": [(round(t + k[0], 4), tuple(A[j] + k[1][j] for j in range(3))) for k in keys]}
-        self.light(t, T, body, 4, min(60, size * 3.2), mix(p.main, "#FFFFFF", 0.4), [[0, 0], [min(0.8, (go - t) * 0.6), 3.5 * power], [T, 5 * power]])
+        self.light(t, T, body, 4, min(60, size * 3.2), mix(p.main, "#FFFFFF", 0.7), [[0, 0], [min(0.8, (go - t) * 0.6), 3.5 * power], [T, 5 * power]])
+        for x, y, z, k in ((0.62, 0.72, 0.62, 5.0), (-0.78, -0.10, 0.55, 3.2), (0.5, -0.45, -0.75, 4.2)):  # and lights run round it, or a big ball is a flat disc
+            self.light(t + 0.3, T - 0.32, (body, (x * size, y * size, z * size)), 5, min(60, size * 1.5), mix(p.main, "#FFFFFF", 0.7), [[0, 0], [0.4, k * power], [T - 0.32, k * 1.3 * power]])
+        self.glow(t + 0.1, T - 0.12, body, size * 1.9, p.main, 0.9 * power, 0.55, behind=size * 0.8)  # it lights the air behind itself: the edge of the water stands bright before the night
+        if liquid and size >= 8:  # a drop this big is one flat colour in the middle: dark in its heart, currents that turn in it, a bright skin round it
+            S2, grow = T - press - 0.02, min(1.2, (go - t) * 0.7)
+            q = lambda k: [[0, [size * k * 0.3] * 2, "ease-out"], [round(grow, 3), [size * k] * 2], [round(S2, 3), [size * k] * 2]]
+            seen_ = lambda v: [[0, 0], [round(grow * 0.6, 3), 0], [round(grow, 3), v], [round(S2 - 0.08, 3), v], [round(S2, 3), 0]]
+            self.add("card", t, S2, body, "ball-heart", asset=self.glow_art, faceCamera=True, size=q(1.05), color=mix(p.dark, "#000000", 0.35), blend="alpha", opacity=seen_(0.62), brightness=1.0, zOffset=round(size * 0.52, 2), importance=7)
+            for i, (k, a, b, turn, br) in enumerate(((1.16, 0.70, 0.97, 80, 1.5), (0.86, 0.30, 0.90, -130, 0.9))):
+                art = self.paint("torn-ring", 1024, p, seed=8 + 5 * i, inner=a, outer=b, swirl=2.2, cover=0.55)
+                self.add("card", t, S2, body, "ball-skin", asset=art, faceCamera=True, blend="additive", size=q(k), spin=[[0, 0, "linear"], [round(S2, 3), round(turn * S2)]], opacity=seen_(0.85), brightness=br * power, zOffset=round(size * 0.54 + 0.1 * i, 2), importance=7 - i)
         if who:  # nobody may miss who is hit
-            self.portrait(max(0, h - 0.25), min(0.6, self.seconds - h + 0.2), who, color=p.hot, power=1.8)
+            self.portrait(max(0, h - press - 0.5), min(0.7 + press, self.seconds - h + 0.4), who, color=p.hot, power=2.2)
         if bursts:
             ground = B[1] < size
             self.liquid(h - 0.02, B, "burst", size * 2.3, None, p, power=1.15 * power, thick=thick, glow=glow)
@@ -523,10 +541,11 @@ class Feats:
         """How high the ground is under somebody: their own feet if they stood there from the start, else 0."""
         return min(float(c[1]) - 3.0, max(0.0, float(self._spot(who)[1]) - 3.0))
 
-    def send_flying(self, who, at, way=None, far=40, high=8, seconds=1.15, power=1.0, palette=None, element=None, side=1) -> tuple:
+    def send_flying(self, who, at, way=None, far=33, high=8, seconds=1.15, power=1.0, palette=None, element=None, side=1, press=0.0) -> tuple:
         """SOMEBODY IS HIT AND EVERYBODY SEES IT. At `at` they fold round the blow and are carried out of it in front of the burst, thrown open like a doll; in the middle of the flight time seems to
         stop for a breath; they come down hard, bounce once and lie there. With the wake they drag, light on their edges, and the stone (or water) they break when they land. Without it a finish is a
-        fire that somebody disappears in. `way` = (x, z) they fly along (else away from the caster), `far` = studs, `high` = how high they go, `seconds` = until they land. `element` gives the wake and
+        fire that somebody disappears in. `way` = (x, z) they fly along (else away from the caster), `far` = studs, `high` = how high they go, `seconds` = until they land. `press` = 0.3: what hits them has them
+        for that long before `at` and shoves them back (the ball of `power.ball(press=)`, a beam, a wave), before it throws them. `element` gives the wake and
         the landing its look (`power.send_flying(...)` does that). Film it with `s.flying_shot(who, at)`. Returns (when they land, where)."""
         a, t = self._stand_in(who), self.time(at)
         c = self._place_at(who, max(0.0, t - 0.01))
@@ -535,31 +554,37 @@ class Feats:
         d = way or (c[0] - me[0], c[2] - me[2])
         n = math.hypot(*d) or 1.0
         d, p, T = (d[0] / n, d[1] / n), self.palette(palette or (element.pal if element else self.pal)), float(seconds)
-        sea, lie = "water" in self.set, 0.62
+        sea, lie = "water" in self.set, 0.95  # on top of what they broke, not in it
         # how far and how high at which moment: torn away, then hanging, then falling
         way_ = [(0.0, 0.0, 0.0), (0.05, 0.17, 0.16), (0.16, 0.32, 0.55), (0.30, 0.44, 0.88), (0.52, 0.60, 1.0), (0.74, 0.78, 0.72), (1.0, 1.0, 0.0)]
-        base = [c[i] - home[i] for i in range(3)]
+        base = [c[i] - home[i] + ((d[0] * 3.0, 1.0, d[1] * 3.0)[i] if press else 0) for i in range(3)]
         down = lie - home[1] if not sea else -home[1] - 0.6
         at_ = lambda f, h: (round(base[0] + d[0] * far * f, 3), round((base[1] + (down - base[1]) * f ** 2) + high * h, 3), round(base[2] + d[1] * far * f, 3))
         keys = [(round(q * T, 3), at_(f, h), "ease-out" if i == 1 else "linear" if i else "linear") for i, (q, f, h) in enumerate(way_)]
-        rest = [] if sea else [(T + 0.13, at_(1.06, 0.16)), (T + 0.26, at_(1.10, 0.0), "ease-in"), (T + 0.62, at_(1.15, 0.0), "ease-out")]
+        rest = [] if sea else [(T + 0.13, at_(1.02, 0.07)), (T + 0.26, at_(1.035, 0.0), "ease-in"), (T + 0.62, at_(1.05, 0.0), "ease-out")]
         if sea:
-            rest = [(T + 0.5, tuple(q - (6 if i == 1 else 0) for i, q in enumerate(at_(1.05, 0.0))), "ease-out")]
-        turn = [(0, (0, 0, 0)), (0.06 * T, (-24, 0, 0), "expo-out"), (0.30 * T, (-150, 26 * side, 24 * side), "linear"), (0.62 * T, (-238, 44 * side, 36 * side), "linear"), (T, (-430, 20 * side, 12 * side), "linear"), (T + 0.26, (-448, 24 * side, 0), "ease-out")]
+            rest = [(T + 0.16, tuple(q + (0.7 if i == 1 else 0) for i, q in enumerate(at_(1.03, 0.0))), "ease-out"), (T + 0.8, tuple(q - (6 if i == 1 else 0) for i, q in enumerate(at_(1.06, 0.0))), "ease-in")]  # the sea carries them for a moment, then it has them
+        turn = [(0, (0, 0, 0)), (0.08 * T, (-24, 34 * side, 6 * side), "expo-out"), (0.36 * T, (-48, 70 * side, 8 * side), "linear"), (0.70 * T, (-84, 80 * side, 4 * side), "ease-in-out"), (T, (-100, 72 * side, 0), "ease-in"), (T + 0.26, (-89, 66 * side, 0), "ease-out")]  # one long arc backwards, turned side on so that chest and face are seen: a body that somersaults is a dark knot
         if self.seconds - t < T * 0.6:
             from .core import FlameError
             raise FlameError("They have no time to fall.", "too-short", fix=f"Leave at least {T:.1f} s of the scene after the blow, or give `seconds=`.")
-        self.move(who, t, keys + rest, turn=turn, hover={})
-        acts = [k for k in a.get("acts") or [[0.0, a["pose"]]] if k[0] < t - 0.03]
-        moods = [k for k in a.get("moods") or [] if k[0] < t - 0.05]
-        self.react(who, [(t + 0.02, "struck", "expo-out"), (t + 0.24 * T, "flung", "back-out"), (t + 0.62 * T, "struggle", "ease-in-out"), (t + T, "crushed", "ease-in"), (t + T + 0.22, "sprawled", "back-out")])
+        if press:
+            still = tuple(round(c[i] - home[i], 3) for i in range(3))
+            shift = lambda ks: [(round(k[0] + press, 4), *k[1:]) for k in ks]
+            self.move(who, t - press, [(0, still), *shift([(0.0, keys[0][1], "ease-out"), *keys[1:], *rest])], turn=[(0, (0, 0, 0)), *shift([(0, (-16, 0, 5 * side), "ease-out"), *turn[1:]])], hover={})
+        else:
+            self.move(who, t, keys + rest, turn=turn, hover={})
+        acts = [k for k in a.get("acts") or [[0.0, a["pose"]]] if k[0] < t - press - 0.03]
+        moods = [k for k in a.get("moods") or [] if k[0] < t - press - 0.05]
+        self.react(who, [(t - press + 0.05, "struck", "expo-out"), *([(t - 0.02, "struggle", "ease-in-out")] if press else []), (t + 0.10 * T, "flung", "back-out"), (t + 0.80 * T, "flung"), (t + T, "crushed", "ease-in"), (t + T + 0.22, "sprawled", "back-out")])
         a["acts"], a["moods"] = acts + a["acts"], moods + a["moods"]
         land = tuple(round(home[i] + at_(1.0, 0.0)[i], 3) for i in range(3))
         flight = [(k[0], tuple(home[i] + k[1][i] for i in range(3))) for k in keys + rest]
         self._flown = {**self.__dict__.get("_flown", {}), who: {"t": t, "T": T, "flight": flight, "d": d, "side": side}}
         # light that travels with them: from the burst on their back, cool or warm from the camera's side, so that they never are a black speck
         s_ = min(T + 1.1, self.seconds - t - 0.02)
-        self.light(t, s_, (who, (-d[0] * 5, 2.5, -d[1] * 5)), 9 * power, 20, p.hot, [[0, 9 * power], [0.5 * T, 6 * power], [s_, 0]])
+        self.light(t, s_, (who, (-d[0] * 5, 2.5, -d[1] * 5)), 14 * power, 22, p.hot, [[0, 14 * power], [0.5 * T, 10 * power], [s_, 0]])
+        self.light(t, min(T, s_), (who, (d[1] * 4.5 * side, 4.0, -d[0] * 4.5 * side)), 7, 13, p.main, [[0, 7], [T * 0.7, 6], [min(T, s_), 0]])
         self.light(t, s_, (who, (d[0] * 5 - d[1] * 4, 4.5, d[1] * 5 + d[0] * 4)), 4.0, 15, "#FFF4E8", [[0, 3.2], [min(T, s_ * 0.8), 4.0], [s_, 3.0]])
         if element:
             dense = [(q, tuple(self._between(flight, q))) for q in (T * i / 14 for i in range(15))]
@@ -570,12 +595,12 @@ class Feats:
         h, ground = t + T, (land[0], 0.0, land[2])
         if h < self.seconds - 0.25:
             if sea:
-                self.splash(h, ground, 15, 9, 1.1, power, palette=p if element and element.wet else None)
+                self.splash(h, ground, 12, 5, 0.9, power, palette=p if element and element.wet else None)
                 self.ripple(h + 0.03, ground, 24, 1.8, 0.8)
             else:
                 self.dust(h, ground, 4, 12, (8, 26), 1.3)
                 self.debris(h, ground, 16, (0.2, 0.9), (14, 34), 0.75, radius=2.5)
-                self.crater_pit(h, ground, 8, palette=p, glow=0.25)
+                self.crater_pit(h, ground, 5.5, palette=p, glow=0.2)  # a dent beside the wound of the blow, never a second one
                 self.dust(h + 0.26, tuple(g + q * far * 0.18 for g, q in zip(ground, (d[0], 0, d[1]))), 2.5, 7, (5, 14), 1.0)
             self.shake(h, 0.7 * power, 0.35)
         return h, land
@@ -596,7 +621,7 @@ class Feats:
             from .core import FlameError
             raise FlameError(f"Nobody sent '{who}' flying.", "not-flying", fix=f's.send_flying("{who}", hit) first, then s.flying_shot("{who}").')
         t, d, side = f["t"] if at is None else self.time(at), f["d"], side or f["side"]
-        end = min(self.seconds, self.time(until) if until is not None else t + f["T"] + (0.22 if "water" in self.set else 0.52))
+        end = min(self.seconds, self.time(until) if until is not None else t + f["T"] + (0.22 if "water" in self.set else 0.36))
         across = (-d[1] * side, d[0] * side)
         def eye(q, back, off, up):
             v = self._between(f["flight"], q)
