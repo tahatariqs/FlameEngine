@@ -655,7 +655,7 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     s.slow(1.0, 1.05, 0.25)
     # first she alone, then both from the side, near: two faces, and between them the burning edge and the threads that hold it
     L.cam((0, (4.6, 1.5, 9.8), (0, 2.6, 16.2), 40, -5), (0.66, (4.8, 2.0, 9.0), (0, 3.6, 16.0), 44, -5, "even"), (0.98, (9.4, 3.0, 9.0), (0, 3.7, 13.6), 46, -7, "in"), (1.10, (B, 10.4, 3.4, -3.4), (B, 0.0, 3.4, -2.7), 42, -5, "out"), (2.3, (B, 8.0, 3.4, -3.0), (B, 0.0, 3.6, -2.7), 40, -8, "even"))
-    s.tune(10, 6)
+    s.tune(0, 0)  # as it stands: both faces from the side, and the edge between them
     out.append(s)
     s = f.shot(1.3, "driven back")
     A, B = _pair(f, s, a, b, 6.0, stance=(None, "loose"))
@@ -752,7 +752,8 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     s.mark("hit", cut, who=a.id, on=b.id, spot="chest", power=2.0, way="cut" if A.weapon else "hook")
     s.mark("sever", cut, who=a.id, on=b.id, where=(B, "chest"), power=2.0, burning=1.5, way=(1.0, 0.10, 0.0))
     s.light((0, 0.9), (0.40, 0.75), (0.50, 1.1), (1.5, 1.0), (5.5, 0.95))
-    s.slow(0.44, 0.60, 0.5)
+    s.slow(0.44, 0.52, 0.6)
+    s.slow(0.52, cut + 0.03, 0.22)  # the edge goes through before their eyes
     s.shake(cut, 1.5)
     s.shake(opens + 0.75, 0.5)
     # it stands still while he goes through, swings round to her face while nothing happens yet, watches both halves come down, and goes on over them to him

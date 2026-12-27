@@ -232,7 +232,7 @@ def _sever(s, m, c):
     t, p, w = m["t"], m["at"], m.get("way") or (1, 0, 0)
     color = c["fire"] if m.get("burning") else c["hit"]
     s.ink_frame(t, p, 0.125, palette=color, deep=1.9, floor=m.get("floor", 0.0))
-    s.screen_cut(t + 0.10, p, 0.42, angle=round(math.degrees(math.atan2(w[1], math.hypot(w[0], w[2]) or 1e-6)) + (8 if m["power"] > 0 else 0), 1), width=0.055, palette=color, power=0.8)
+    s.screen_cut(t + 0.10, p, 0.24, angle=round(math.degrees(math.atan2(w[1], math.hypot(w[0], w[2]) or 1e-6)) + (8 if m["power"] > 0 else 0), 1), width=0.055, palette=color, power=0.8)
     s.sparks(t + 0.12, p, round(40 * m["power"]), (20, 60), (0.3, 0.9), 0.2, ["#FFFFFF", "#FFE9C0"], 60, w)
     s.shake(t + 0.1, 0.9 * m["power"], 0.5)
 
