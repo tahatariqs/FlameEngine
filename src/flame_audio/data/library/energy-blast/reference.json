@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "energy-blast",
+  "title": "Energy blast",
+  "category": "abilities",
+  "tags": ["energy", "blast", "ki", "beam", "cannon", "shot", "anime", "ultimate", "laser", "power", "release", "hands"],
+  "about": "Power gathered in two hands, a breath, and all of it gone at once.",
+  "use": "An anime energy attack, a mech's cannon, an ultimate.",
+  "direction": "The ear has to follow something: one torn voice that falls as the blast flies away.",
+  "why": [
+    "It gathers for half a second and stops dead a blink before it leaves.",
+    "A voice you can follow falls out of it, over a chopped beam with teeth. Noise alone is wind, and forty voices are fog.",
+    "It moves to one side as it goes, so it has gone somewhere."
+  ],
+  "mistakes": ["A steady hum for the blast: it is heard as a machine.", "No kick at the start. The hands have to take it."],
+  "change": [
+    "mood=\"fire\", \"dark\" or \"holy\"",
+    "charge=0 when the game has its own charging sound",
+    "end it with explosion(...) where it lands"
+  ],
+  "seconds": 2.6,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {"hit": 0.78},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "energy-blast-gather/rise",
+      "what": "charge",
+      "why": "it climbs and quickens",
+      "at": "hit-0.75",
+      "seconds": null,
+      "gain": [[0, -19], [0.75, -9]],
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 7, "power": 1.2},
+      "chain": []
+    },
+    {
+      "name": "energy-blast-gather/ground",
+      "what": "rumble",
+      "why": "the floor starts to feel it",
+      "at": "hit-0.75",
+      "seconds": null,
+      "gain": [[0, -35], [0.75, -20]],
+      "group": "destruction",
+      "settings": {"size": 7},
+      "chain": []
+    },
+    {
+      "name": "energy-blast-gather/pull",
+      "what": "suck",
+      "why": "the air is drawn in",
+      "at": "hit-0.45",
+      "seconds": 0.45,
+      "gain": -16.0,
+      "group": "abilities",
+      "settings": {"size": 7, "power": 1.2},
+      "chain": []
+    },
+    {
+      "name": "energy-blast-gather/coils",
+      "what": "motor",
+      "why": "coils spinning",
+      "at": "hit-0.75",
+      "seconds": 0.75,
+      "gain": [[0, -34], [0.44999999999999996, -23], [0.75, -18]],
+      "group": "abilities",
+      "settings": {"pitch": [[0, 160], [0.75, 620]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/pull",
+      "what": "suck",
+      "why": "one breath in: the air is pulled together and stops dead",
+      "at": "hit-0.5",
+      "seconds": 0.486,
+      "gain": -11.0,
+      "group": "abilities",
+      "settings": {"size": 3},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/cry",
+      "what": "surge",
+      "why": "the power itself: a voice tearing downward over a beam with teeth",
+      "at": "hit",
+      "seconds": 1.6,
+      "gain": 4.0,
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 7},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/kick",
+      "what": "boom",
+      "why": "the kick of letting go",
+      "at": "hit",
+      "seconds": 0.96,
+      "gain": [[0, -5], [0.1, -12], [0.9600000000000001, -33]],
+      "group": "impacts",
+      "settings": {"size": 7, "hard": 0.95, "bright": 0.5},
+      "chain": [{"fx": "dense", "amount": 0.5}]
+    },
+    {
+      "name": "energy-blast/weight",
+      "what": "sub",
+      "why": "you feel it in the chest",
+      "at": "hit+0.002",
+      "seconds": 0.95,
+      "gain": -8.0,
+      "group": "impacts",
+      "settings": {"size": 7, "pitch": 62, "turn": 2.2},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/crack",
+      "what": "bolt",
+      "why": "the air breaks where it starts: any louder and it is a gun",
+      "at": "hit",
+      "seconds": 0.5,
+      "gain": -19.0,
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 3.9045287771227217},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/light",
+      "what": "release",
+      "why": "all that was gathered, let go",
+      "at": "hit+0.004",
+      "seconds": 1.26,
+      "gain": [[0, -8], [0.2, -17], [1.26, -34]],
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 7, "power": 1.4},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/rush",
+      "what": "crescent",
+      "why": "the air torn open behind it",
+      "at": "hit+0.02",
+      "seconds": 1.9,
+      "gain": [[0, -12], [0.6400000000000001, -18], [1.9000000000000001, -35]],
+      "group": "movement",
+      "settings": {"size": 10.5, "ring": 0.4, "turn": -1.4},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/coils",
+      "what": "motor",
+      "why": "coils spinning",
+      "at": "hit+0.02",
+      "seconds": 0.96,
+      "gain": [[0, -20], [0.24, -23], [0.96, -36]],
+      "group": "abilities",
+      "settings": {"pitch": [[0, 620], [0.96, 150]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [
+    {"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40},
+    {"do": "hush", "at": "hit-0.09", "seconds": 0.09, "depth": -40},
+    {"do": "climax", "at": "hit", "lift": 4}
+  ],
+  "master": {},
+  "measured": {
+    "loudness": -14.8,
+    "loudest": -10.9,
+    "range": 31.4,
+    "truePeak": -1.28,
+    "bands": {"sub": -11.2, "bass": -3.0, "low mids": -7.0, "mids": -8.9, "presence": -11.7, "air": -17.7}
+  },
+  "resembles": [
+    ["Whoosh, swoosh, swish", 0.7],
+    ["Arrow", 0.48],
+    ["Burst, pop", 0.27],
+    ["Explosion", 0.26],
+    ["Whack, thwack", 0.21],
+    ["Music", 0.16]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

@@ -29,7 +29,7 @@ A cold breath, a voice with no words, and it is gone.
 
 ## Measured
 
-4 s. -14.0 LUFS, moves by 8.6 dB. Balance in dB: sub -12.2, bass -5.6, low mids -11, mids -2.4, presence -25.3, air -30.
-A listening machine takes it for Music (0.68), Heart sounds, heartbeat (0.49), Speech (0.42), Throbbing (0.29). That says what it resembles, not how good it is.
+4 s. -14.0 LUFS, moves by 8.1 dB. Balance in dB: sub -12.3, bass -5.7, low mids -11.1, mids -2.3, presence -26.7, air -39.
+A listening machine takes it for Music (0.82), Speech (0.30), Heart sounds, heartbeat (0.29), Scary music (0.24). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

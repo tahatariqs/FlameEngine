@@ -365,3 +365,22 @@ def tract(x: np.ndarray, formants: list) -> np.ndarray:
         if centre < NYQUIST * 0.9:
             out += db(level) * cut(x, "band", hz, max(centre / width, 0.5))
     return out
+
+
+# --- how loud ------------------------------------------------------------------------------------------------------------------
+def loudest(x: np.ndarray) -> float:
+    """How loud its loudest moment is to an ear, which hears middle pitches far better than deep ones and needs a fifth of a second
+    to take a level in: a crack must be stronger than a hum to seem as loud."""
+    m = x if x.ndim == 1 else np.sqrt((x ** 2).mean(1)) * np.sign(x.sum(1))
+    w = cut(m, "high", 90)
+    c = np.concatenate([[0], np.cumsum(w * w)])
+
+    def over(secs):
+        k = samples(secs)
+        return ((c[k:] - c[:-k]).max() if len(w) >= k else c[-1]) / k
+    return (max(over(0.08), 1e-18) * max(over(0.4), 1e-18)) ** 0.25
+
+
+def even(x: np.ndarray, level: float = 1.0) -> np.ndarray:
+    """The same sound, as loud to an ear as any other sound that went through here."""
+    return x * (level / max(loudest(x), 1e-12))

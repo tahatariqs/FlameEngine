@@ -23,6 +23,17 @@
       "params": {"size": 1.4}
     },
     {
+      "name": "fire/real",
+      "source": "real",
+      "at": 0.0,
+      "bus": "ambience",
+      "why": "a real fire",
+      "seconds": 10.0,
+      "gain": -11.0,
+      "fade": [0.3, 0.8],
+      "params": {"of": "flame", "size": 0.9799999999999999}
+    },
+    {
       "name": "pop",
       "source": "crack",
       "at": 3.4,

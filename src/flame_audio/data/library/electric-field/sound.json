@@ -35,6 +35,17 @@
         "size": 1.0,
         "rate": [[0, 6], [0.9, 22], [1.4, 3], [2.6, 18], [3.1, 2], [4.2, 26], [4.8, 4], [6, 6]]
       }
+    },
+    {
+      "name": "electricity/real",
+      "source": "real",
+      "at": 0.0,
+      "bus": "abilities",
+      "why": "real sparks",
+      "seconds": 6.0,
+      "gain": -13.0,
+      "fade": [0.03, 0.1],
+      "params": {"of": "spark", "size": 1.0, "rate": 11.200000000000001}
     }
   ],
   "loop": true

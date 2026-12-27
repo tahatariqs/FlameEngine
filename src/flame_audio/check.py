@@ -277,7 +277,7 @@ def recognised(d: dict, stems: Stems, wet=lambda x: x, limit: int = 40) -> dict[
     return out
 
 
-SNAPS = {"arc", "zap", "bolt", "fire", "crack", "thunder", "fracture", "rubble", "shatter", "drops", "clockwork", "click", "loot", "step", "engine", "motor", "scrape"}
+SNAPS = {"arc", "zap", "bolt", "fire", "crack", "thunder", "fracture", "rubble", "shatter", "drops", "clockwork", "click", "loot", "step", "engine", "motor", "scrape", "real", "surge", "aura", "charge", "sparkle", "gristle", "clash", "strike", "drop"}
 
 
 def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
@@ -299,11 +299,19 @@ def faults(x: np.ndarray, d: dict | None = None) -> list[Diagnostic]:
         if len(near) and bend[j] > 5 * near.max():
             lone = np.partition(bend[max(0, j - 60):j + 61], -4)[-4]
             back = abs(m[min(j + 3, len(m) - 1)] - m[max(j - 4, 0)]) < 0.25 * bend[j]
-            clicks.append((j / RATE, back and bend[j] > 6 * lone))  # a broken sample is gone at once, a spark rings on
+            q = m[max(0, j - 4):j + 4]
+            one = np.diff(q, 2)
+            w = int(np.abs(one).argmax()) if len(one) > 2 else 0
+            exact = 0 < w < len(one) - 1 and max(abs(one[w - 1] / one[w] + 0.5), abs(one[w + 1] / one[w] + 0.5)) < 0.06  # one sample out of line leaves exactly 1, -2, 1; a spark, however short, has a shape
+            clicks.append((j / RATE, back and bend[j] > 6 * lone, exact))  # a broken sample is gone at once, a spark rings on
     snaps = [(moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9)) for l in d.get("layers") or [] if l.get("source") in SNAPS and not l.get("mute")]
-    clicks = [c for c, lone in clicks if lone or not any(a - 0.02 < c < b + 0.3 for a, b in snaps)]  # sparks and embers are meant to snap
+    edges = [(l["name"], at) for l in d.get("layers") or [] if not l.get("mute") for at in (moment_at(l, d), moment_at(l, d) + float(l.get("seconds") or 9))]
+    edges += [("a hush", at) for mo in d.get("moments") or [] if mo.get("do") == "hush" for at in (moment_at(mo, d), moment_at(mo, d) + mo.get("seconds", 0.2))]
+    clicks = [c for c, lone, exact in clicks if not any(a - 0.02 < c < b + 0.3 for a, b in snaps) or (lone and (exact or any(abs(at - c) < 0.012 for _, at in edges)))]  # sparks and embers are meant to snap
+    whose = list(dict.fromkeys(name for c in clicks for name, at in edges if abs(at - c) < 0.012))
     if clicks and len(clicks) < 12 * len(m) / RATE:  # more than that is no fault, it is a tone with an edge
-        out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s.", "A layer starts or stops mid-wave: give it fade=(0.005, 0.02)."))
+        out.append(note("clicks", f"{len(clicks)} lone click(s), at " + ", ".join(f"{c:.2f}" for c in clicks[:5]) + " s." + (" What starts or stops right there: " + ", ".join(whose[:4]) + "." if whose else " Nothing starts or stops there, so it sits inside a layer."),
+                        "Give that layer fade=(0.005, 0.02)." if whose else "flame audio render <id> --stems writes every layer by itself, so you can see which one it is; then s.take(name, n) or a lowpass in its chain."))
     quiet = np.array([level[i:i + 12].max() for i in range(0, max(1, n - 12), 6)]) < max(level.max() * 10 ** (-55 / 20), 1e-5)
     hush = [(moment_at(mo, d), moment_at(mo, d) + mo.get("seconds", 0.2)) for mo in d.get("moments") or [] if mo.get("do") == "hush"]
     loud = np.flatnonzero(~quiet)
@@ -329,6 +337,29 @@ def swing(x: np.ndarray) -> float:
     """How much a sound changes from one 0.4 s to the next by itself, in dB: gusts and waves come and go, a hum does not."""
     _, v = meters.moments(x, 0.1, 0.4)
     return float(np.percentile(np.abs(v[4:] - v[:-4]), 95)) if len(v) > 8 else 0.0
+
+
+def strike(x: np.ndarray, at: float) -> dict:
+    """How hard the blow at `at` is, in numbers a script can be changed by: how far it jumps out of what came before, how quickly it is
+    there, how much of it a phone can play, and how long it stands before it has fallen by 10 dB."""
+    k = samples(0.01)
+
+    def level(y):
+        m = (np.asarray(y) ** 2).mean(1) if np.ndim(y) == 2 else np.asarray(y) ** 2
+        return np.sqrt(np.convolve(m, np.ones(k) / k, "same"))
+    i = samples(at)
+    e = level(x)
+    near = e[max(0, i - samples(0.01)):i + samples(0.12)]
+    if not len(near) or near.max() < 1e-6:
+        return {}
+    top = max(0, i - samples(0.01)) + int(near.argmax())
+    was = float(np.median(e[max(0, i - samples(0.2)):max(1, i - samples(0.015))])) if i > samples(0.03) else 0.0
+    soft = np.flatnonzero(e[:top + 1] < 0.32 * e[top])
+    after = np.flatnonzero(e[top:] < 0.32 * e[top])
+    y = x[max(0, i - samples(0.005)):i + samples(0.25)]
+    small = np.stack([dsp.highpass(y[:, [c]].repeat(2, 1), 250)[:, 0] for c in (0, 1)], 1)
+    return {"at": round(at, 3), "jump": round(min(60.0, 20 * np.log10(e[top] / max(was, 1e-4 * e[top]))), 1), "rise": round((top - (int(soft[-1]) if len(soft) else 0)) / RATE * 1000), "phone": round(float(20 * np.log10(max(level(small).max(), 1e-9) / max(level(y).max(), 1e-9))), 1),
+            "stands": round((int(after[0]) if len(after) else len(e) - top) / RATE, 2)}
 
 
 def moment_at(mo: dict, d: dict) -> float:

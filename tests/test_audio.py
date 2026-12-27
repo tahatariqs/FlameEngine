@@ -255,7 +255,7 @@ def test_blocks_for_things_people_kept_building_by_hand():
     s = Sound("x", 5, space="none")
     s.boulders(0.5, 2, count=6).spin(0, 2, turns=(2, 8)).spikes(3, 0.5, count=4, material="ice").roar(3, 1, who="ender dragon")
     assert not [p for p in s.check() if p.severity == "error"]
-    lands = sorted(l["at"] for l in s.d["layers"] if l["name"].startswith("boulders") and l["name"].endswith("/ground"))
+    lands = sorted(l["at"] for l in s.d["layers"] if l["name"].startswith("boulders") and l["name"].endswith("/landing"))
     gaps = np.diff(lands)
     assert len(lands) == 6 and gaps.std() > 0.03  # uneven, or it is a drum
     passes = [l["at"] for l in s.d["layers"] if "/pass-" in l["name"]]
@@ -381,7 +381,7 @@ def test_any_number_of_a_source_may_be_a_curve():
 
 def test_a_bent_pitch_really_bends():
     from flame_audio import sources
-    x = dsp.mono(sources.make("beam", 2.0, 1, {"pitch": [[0, 200], [2, 800]], "mood": "holy", "rough": 0}))
+    x = dsp.mono(sources.make("aura", 2.0, 1, {"pitch": [[0, 200], [2, 800]], "mood": "holy", "rough": 0}))
     n = samples(0.25)
     f, octaves = np.fft.rfftfreq(n, 1 / RATE), np.arange(6.5, 12.5, 0.02)
 
@@ -678,7 +678,7 @@ def test_what_follows_the_biggest_hit_should_fall_away(tmp_path):
         s.climax(1.0)
         r = render.render(s.d, tmp_path, tmp_path / "cache", workers=1)
         return [n.code for n in check.rivals(r["mix"], s.d, r["stems"])]
-    assert after(14) == ["no-settling"]
+    assert after(18) == ["no-settling"]
     assert after(-18) == []
 
 
@@ -799,12 +799,89 @@ def test_a_moving_filter_gives_what_one_sample_after_another_would():
             assert np.allclose(_moving(x, hz, q, kind), y, atol=1e-9), (n, kind)
 
 
-def test_a_collapse_comes_in_rushes(tmp_path):
-    fall = lambda x: next(l for l in Sound("a", 5, seed=x).crumble(0.2, 3, size=6).d["layers"] if l["source"] == "rubble")["params"]["rate"]
-    peaks = [v for _, v, *_ in fall(1) if v > 15]
-    assert len(peaks) >= 3 and peaks[0] > peaks[-1], "several rushes, each weaker"
+def _one_tone(x):
+    """How much of a knock (200 Hz to 8 kHz, its first 60 ms) sits within one sixth of an octave."""
+    y = x.mean(1)[int(np.abs(x).max(1).argmax()) - 48:][:2880]
+    p, f = np.abs(np.fft.rfft(y * np.hanning(2 * len(y))[len(y):], 16384)) ** 2, np.fft.rfftfreq(16384, 1 / 48000)
+    p = p * ((f > 200) & (f < 8000))
+    c = np.concatenate([[0], np.cumsum(p)])
+    return ((c[np.searchsorted(f, f * 2 ** (1 / 12))] - c[np.searchsorted(f, f / 2 ** (1 / 12))]) / c[-1]).max()
+
+
+def test_stones_knock_and_never_bubble():
+    """The owner heard falling rocks as bubbles: every stone had one clean tone. A real one dropped on the ground has 0.09 to 0.19 of its sound in any one."""
+    from flame_audio import sources
+    for name, k in (("strike", dict(size=3, hard=0.4, ring=0.35)), ("strike", dict(size=6, hard=0.6)), ("drop", dict(size=4)), ("real", dict(of="stone"))):
+        got = np.median([_one_tone(getattr(sources, name, None)(48000, np.random.default_rng(q), **({"material": "stone"} | k)) if name != "real" else __import__("flame_audio.recordings", fromlist=["real"]).real(48000, np.random.default_rng(q), **k)) for q in range(5)])
+        assert got < 0.3, (name, k, got)
+
+
+def test_a_collapse_thins_out_rock_by_rock(tmp_path):
+    fall = lambda x: next(l for l in Sound("a", 5, seed=x).crumble(0.2, 3, size=6).d["layers"] if l["name"] == "crumble/rocks")["params"]["rate"]
+    many = [v for _, v, *_ in fall(1)]
+    assert many[0] < 20 and many[0] > many[2] > many[3], "rocks one can count, fewer and fewer"
     assert all(b[0] > a[0] for a, b in zip(fall(1), fall(1)[1:])), "a curve only goes forward"
     assert fall(1) == fall(1) != fall(2), "the same dice, the same fall"
+
+
+def test_a_second_version_with_a_real_event_in_front():
+    """The owner: "we can use both of them". The ordinary version never changes; lead=True, or light=True for a slash, is the other one."""
+    for call in ("punch(0.4, power=1.8{})", "slash(0.4, size=2{})", "explosion(0.4, size=6{})", "wall(0.4, size=5{})", "crumble(0.4, 2.4, size=5{})"):
+        plain, real, made = Sound("a", 5), Sound("a", 5), Sound("a", 5, recordings=False)
+        more = ", light=True" if call.startswith("slash") else ", lead=True"
+        eval("plain." + call.format("")), eval("real." + call.format(more)), eval("made." + call.format(more))
+        assert not any("/lead" in l["name"] for l in plain.d["layers"]), call
+        a = {l["name"]: max(p[1] for p in g) if isinstance(g := l.get("gain", 0), list) else g for l in real.d["layers"]}
+        lead = next(n for n in a if n.endswith("/lead"))
+        assert a[lead] >= max(v for n, v in a.items() if n.split("/")[0] == lead.split("/")[0]), call
+        assert not any(l["source"] == "real" for l in made.d["layers"]), call
+
+
+PICKED = {"punch": "e0383bdbb726", "sword": "418b47d34b40", "explosion": "3a65df03a687", "rock": "16b1cc44d78a", "energy": "2698c5cd0c7d"}
+
+
+def test_the_five_sounds_the_owner_picked_stay_as_they_are(tmp_path):
+    """Chosen by ear on 27 Dec 2026, all five against plain Python and again against a newer version. Whoever changes one asks the owner to listen."""
+    from flame.core import digest
+    from flame_audio.work import Studio
+    (tmp_path / "flame.json").write_text("{}")
+    s, got = Studio(tmp_path), {}
+    for name in PICKED:
+        exec(compile(s.starter(name, None, None, None, None).read_text().replace("s.save()", ""), name, "exec"), room := {})
+        d = room["s"].d
+        got[name] = digest([{k: v for k, v in l.items() if k != "why"} for l in d["layers"]], d["moments"], d["seconds"], d["space"])[:12]
+    assert got == PICKED
+
+
+def test_a_swing_rides_on_one_curve():
+    """The owner's ear chose a plain swing over Flame's: Flame's low, middle and edge peaked at different moments, and its steel was two clean notes."""
+    from flame_audio.sources import make
+    from flame_audio.synth import cut
+    for q in range(3):
+        x = make("swipe", 0.55, q, {"size": 2, "speed": 2.6, "peak": 0.33}).mean(1)
+        tops = []
+        for lo, hi in ((60, 250), (400, 1600), (2500, 8000)):
+            e = np.convolve(cut(cut(x, "high", lo), "low", hi) ** 2, np.ones(2400), "same")
+            tops.append(np.sum(e * np.arange(len(e))) / e.sum() / 48000)
+        assert max(tops) - min(tops) < 0.07, tops
+        steel = make("shing", 1.2, q, {"size": 2, "peak": 0.14}).mean(1)
+        P = np.abs(np.fft.rfft(steel[14400:38400] * np.hanning(24000))) ** 2
+        assert np.sort(P)[::-1][:6].sum() / P.sum() < 0.6, "a whole edge, not a bell"
+
+
+def test_quick_cuts_have_air_between_them():
+    one = {l["name"]: l for l in Sound("a", 3).slash(0.5, size=1.5).d["layers"]}
+    five = [l for l in Sound("a", 3).slash(0.5, size=1.5, cuts=5).d["layers"] if l["source"] == "swipe"]
+    assert len(five) == 5 and all(l["seconds"] < 0.6 * one["slash/swing"]["seconds"] and l["params"]["speed"] > one["slash/swing"]["params"]["speed"] for l in five)
+
+
+def test_a_wall_breaks_and_dies_away(tmp_path):
+    d = Sound("a", 5).wall(0.4, size=5).d
+    assert {"wall/warning", "wall/burst", "wall/breaks"} <= {l["name"] for l in d["layers"]}
+    x = render.render(d, tmp_path, tmp_path / "c")["mix"]
+    e = np.sqrt(np.convolve((x ** 2).mean(1), np.ones(2400) / 2400, "same"))  # 50 ms, about what an ear adds up
+    top = lambda a, b: e[int(a * 48000):int(b * 48000)].max()
+    assert top(0.4, 0.8) > 2 * top(1.6, 2.2) and top(0.4, 0.8) > 5 * top(2.9, 3.6), "no lone loud stone at the end"
 
 
 def test_a_slash_can_stay_in_the_air(tmp_path):
@@ -852,10 +929,19 @@ def test_a_swing_that_became_a_gunshot_is_named():
     from flame_audio import sources
     n, x = samples(3), 0.002 * np.random.default_rng(1).standard_normal((samples(3), 2))
     for i, t in enumerate((1.0, 1.12, 1.24, 1.36, 1.48, 1.6)):
-        y = sources.crack(samples(0.3), np.random.default_rng(i), 2, 1.0, 0.9)
+        y = sources.boom(samples(0.3), np.random.default_rng(i), 0.5, 1.0, 1.0)
+        y = 0.8 * y / np.abs(y).max()
         x[samples(t):samples(t) + len(y)] += y if y.ndim == 2 else y[:, None]
     air = [{"name": "cut/swing", "source": "whoosh", "at": 1.0, "seconds": 0.8}]
     said = [q.message for q in check.strays({}, air, render.Stems(n, {"cut/swing": (0, x)}), x)]
     assert any("a gunshot" in q and "cut" in q for q in said), said
     blast = [{"name": "blast/front", "source": "boom", "at": 1.0, "seconds": 0.8}]
     assert not any("a gunshot" in q.message for q in check.strays({}, blast, render.Stems(n, {"blast/front": (0, x)}), x))
+
+
+def test_a_star_takes_every_part_that_fits():
+    s = Sound("a", 5).boulders(0.2, 2, count=4, size=5)
+    before = {l["name"]: l["gain"] for l in s.d["layers"]}
+    s.level("boulders*/landing", -3)
+    moved = [l["name"] for l in s.d["layers"] if l["gain"] != before[l["name"]]]
+    assert len(moved) == 4 and all(n.endswith("/landing") for n in moved)

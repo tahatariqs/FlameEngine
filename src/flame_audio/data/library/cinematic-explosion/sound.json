@@ -3,67 +3,69 @@
   "id": "cinematic-explosion",
   "title": "Cinematic explosion",
   "about": "",
-  "seconds": 5.0,
+  "seconds": 4.8,
   "seed": 1,
-  "events": {"blast": 0.55},
-  "space": {"kind": "canyon", "size": 1.0, "wet": 1.0},
-  "master": {},
-  "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -40}, {"do": "climax", "at": "blast", "lift": 4}],
+  "events": {"hit": 0.4},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {"loudness": -13.5, "phones": 0.9},
+  "moments": [{"do": "hush", "at": "hit-0.1", "seconds": 0.1, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
   "layers": [
     {
       "name": "breath",
       "source": "suck",
-      "at": "blast-0.45",
-      "bus": "movement",
+      "at": "hit-0.38",
+      "bus": "abilities",
       "why": "the air goes first",
-      "seconds": 0.42,
-      "gain": -13.0,
+      "seconds": 0.28,
+      "gain": -10.0,
       "params": {"size": 6}
     },
     {
       "name": "explosion/front",
       "source": "crack",
-      "at": "blast",
+      "at": "hit",
       "bus": "impacts",
       "why": "the pressure front",
-      "seconds": 0.4,
-      "gain": -4.0,
-      "params": {"size": 4.8, "bright": 0.6}
+      "seconds": 0.5,
+      "gain": -5.0,
+      "params": {"size": 4.8, "bright": 0.55}
     },
     {
       "name": "explosion/body",
       "source": "boom",
-      "at": "blast",
+      "at": "hit+0.002",
       "bus": "impacts",
       "why": "the blast",
-      "seconds": 4.8,
+      "seconds": 4.6,
       "gain": [[0, 0], [0.44, 0], [1.51, -8, "smooth"]],
-      "params": {"size": 8, "hard": 0.9, "bright": 0.55, "rough": 0.5}
+      "chain": [{"fx": "dense", "amount": 0.7}],
+      "params": {"size": 8, "hard": 0.9, "bright": 0.6, "rough": 0.5}
     },
     {
       "name": "explosion/second",
       "source": "boom",
-      "at": "blast+0.09",
+      "at": "hit+0.0916",
       "bus": "impacts",
-      "why": "a bigger, darker blast right behind it",
+      "why": "a bigger, darker one right behind it: the fuel catches",
       "seconds": 5.0,
-      "gain": [[0, -5], [0.44, -5], [1.51, -13, "smooth"]],
-      "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
+      "gain": [[0, -1], [0.44, -1], [1.51, -9, "smooth"]],
+      "chain": [{"fx": "dense", "amount": 0.7}],
+      "params": {"size": 10, "hard": 0.3, "bright": 0.5, "rough": 0.6}
     },
     {
       "name": "explosion/sub",
       "source": "sub",
-      "at": "blast+0.004",
+      "at": "hit+0.01",
       "bus": "impacts",
       "why": "pressure in the chest",
-      "seconds": 2.16,
-      "gain": -4.0,
+      "seconds": 1.96,
+      "gain": -6.0,
       "params": {"size": 9.6, "turn": 1.6}
     },
     {
       "name": "explosion/wave",
       "source": "shockwave",
-      "at": "blast+0.05",
+      "at": "hit+0.0724",
       "bus": "impacts",
       "why": "the wave passing you",
       "seconds": 3.4,
@@ -71,59 +73,96 @@
       "params": {"size": 8}
     },
     {
+      "name": "explosion/real",
+      "source": "real",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "a real one, further off",
+      "seconds": 3.5,
+      "gain": -3.0,
+      "params": {"of": "blast", "size": 4.8, "count": 2}
+    },
+    {
+      "name": "explosion/real-fire",
+      "source": "real",
+      "at": "hit+0.04",
+      "bus": "impacts",
+      "why": "real flames in it",
+      "seconds": 2.0,
+      "gain": -9.0,
+      "params": {"of": "ignite", "size": 4.0}
+    },
+    {
       "name": "explosion/fire",
       "source": "fire",
-      "at": "blast+0.06",
+      "at": "hit+0.1",
       "bus": "destruction",
       "why": "burning air",
-      "seconds": 3.8,
-      "gain": -9.0,
-      "chain": [{"fx": "lowpass", "hz": 1700}],
-      "fade": [0.02, 1.2],
+      "seconds": 2.8,
+      "gain": [[0, -5], [0.35, -4], [1.3399999999999999, -13], [2.8, -22]],
+      "fade": [0.06, 0.9],
       "params": {"size": 8, "crackle": 0.12}
+    },
+    {
+      "name": "explosion/real-debris",
+      "source": "real",
+      "at": "hit+0.2",
+      "bus": "impacts",
+      "why": "real pieces among them",
+      "seconds": 4.2,
+      "gain": -20.0,
+      "params": {"of": "stone", "size": 3.3, "rate": [[0, 3], [0.4, 9], [4.2, 1.2]]}
+    },
+    {
+      "name": "explosion/torn",
+      "source": "fracture",
+      "at": "hit+0.004",
+      "bus": "destruction",
+      "why": "what stood there comes apart",
+      "seconds": 0.64,
+      "gain": [[0, -4], [0.64, -17]],
+      "params": {"material": "concrete", "size": 8, "rate": [[0, 160], [0.12, 60], [0.4, 8]]}
     },
     {
       "name": "explosion/debris",
       "source": "rubble",
-      "at": "blast+0.28",
+      "at": "hit+0.12",
       "bus": "destruction",
       "why": "what was thrown up comes down",
-      "seconds": 5.0,
+      "seconds": 5.4,
       "gain": -11.0,
-      "params": {"material": "concrete", "size": 3.0}
+      "params": {"material": "concrete", "size": 3.8, "hard": 0.9}
     },
     {
       "name": "explosion/roll",
       "source": "rumble",
-      "at": "blast+0.2",
+      "at": "hit+0.25",
       "bus": "destruction",
       "why": "it rolls away into the distance",
       "seconds": 5.6,
-      "gain": -17.0,
+      "gain": -20.0,
       "fade": [0.3, 1.6],
       "params": {"size": 8}
     },
     {
       "name": "debris/pieces",
       "source": "rubble",
-      "at": "blast+1",
+      "at": "hit+0.9",
       "bus": "destruction",
       "why": "landing, bouncing, settling",
-      "seconds": 2.0,
-      "gain": -15.0,
-      "pan": 0.4,
-      "params": {"material": "metal", "size": 1.4}
+      "seconds": 1.9,
+      "gain": -17.0,
+      "params": {"material": "stone", "size": 4}
     },
     {
-      "name": "last",
-      "source": "rubble",
-      "at": "blast+3",
+      "name": "debris/real",
+      "source": "real",
+      "at": "hit+0.9",
       "bus": "destruction",
-      "why": "one stone that took its time",
-      "seconds": 0.9,
-      "gain": -19.0,
-      "pan": -0.5,
-      "params": {"material": "stone", "size": 1.2, "rate": [[0, 9], [0.8, 1]]}
+      "why": "real ones among them",
+      "seconds": 1.9,
+      "gain": [[0, -20], [0.95, -25], [1.9, -35]],
+      "params": {"of": "stone", "size": 4, "rate": [[0, 16], [1.9, 2]]}
     }
   ]
 }

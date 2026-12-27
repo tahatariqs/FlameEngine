@@ -12,7 +12,7 @@ export type Options = {
 	size: number?, -- 1 is as designed; 2 is deeper, louder and carries farther
 	far: number?, -- studs at which it is gone
 	delay: number?, -- seconds
-	from: number?, -- start this far into the sound
+	from: (number | string)?, -- start this far into the sound; "hit" starts it on its blow, without the swing before it
 	fade: number?, -- seconds to fade in
 	priority: number?, -- 5 leads, 1 is background
 	loop: boolean?,
@@ -261,12 +261,13 @@ function Voices.play(id: string, at: any, options: Options?): any
 	end
 	local vary = if loop then 0 else d.vary or 0
 	local pitch = (o.pitch or 1) * (1 + (math.random() * 2 - 1) * vary) * size ^ -0.22
+	local from: number = if o.from == "hit" then math.max(0, (d.hit or 0) - 0.008) else tonumber(o.from) or 0
 	local s = table.remove(idle) or Instance.new("Sound")
 	s.Name, s.SoundId, s.Looped, s.PlaybackSpeed = id, content, loop, pitch
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance, s.RollOffMaxDistance = d.near * size ^ 0.5, far
 	s.SoundGroup = Mixer.group(d.group).sound
-	s.TimePosition = o.from or 0
+	s.TimePosition = from
 	s.Parent = parent or Mixer.group(d.group).sound
 	if where and not d.flat then
 		-- Air eats the bright part of far sounds, and so does a wall in between.
@@ -290,7 +291,7 @@ function Voices.play(id: string, at: any, options: Options?): any
 		speed = pitch / (o.pitch or 1),
 		pitch = o.pitch or 1,
 		started = clock + wait_,
-		ends = if loop then math.huge else clock + wait_ + (d.seconds - (o.from or 0)) / pitch + 0.2,
+		ends = if loop then math.huge else clock + wait_ + (d.seconds - from) / pitch + 0.2,
 		loop = loop,
 		waiting = true,
 		rise = o.fade or 0,

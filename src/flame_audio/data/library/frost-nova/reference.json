@@ -55,6 +55,28 @@
       "chain": []
     },
     {
+      "name": "charge/frost",
+      "what": "fracture",
+      "why": "ice growing and splitting",
+      "at": 0.0,
+      "seconds": 0.68,
+      "gain": [[0, -26], [0.40800000000000003, -15], [0.68, -10]],
+      "group": "abilities",
+      "settings": {"material": "ice", "size": 0.606217782649107, "rate": [[0, 4], [0.68, 60]], "rough": 0.2},
+      "chain": []
+    },
+    {
+      "name": "charge/real-frost",
+      "what": "real",
+      "why": "real ice in it",
+      "at": 0.0,
+      "seconds": 0.68,
+      "gain": [[0, -32], [0.40800000000000003, -21], [0.68, -16]],
+      "group": "abilities",
+      "settings": {"of": "ice", "size": 1.0392304845413263, "rate": [[0, 2], [0.68, 24]]},
+      "chain": []
+    },
+    {
       "name": "burst/light",
       "what": "release",
       "why": "energy let go",
@@ -99,6 +121,28 @@
       "chain": []
     },
     {
+      "name": "burst/frost",
+      "what": "fracture",
+      "why": "ice growing and splitting",
+      "at": "blast+0.01",
+      "seconds": 2.1,
+      "gain": [[0, -6], [0.525, -9], [2.1, -22]],
+      "group": "abilities",
+      "settings": {"material": "ice", "size": 0.7826237921249264, "rate": [[0, 60], [2.1, 4]], "rough": 0.2},
+      "chain": []
+    },
+    {
+      "name": "burst/real-frost",
+      "what": "real",
+      "why": "real ice in it",
+      "at": "blast+0.01",
+      "seconds": 2.1,
+      "gain": [[0, -12], [0.525, -15], [2.1, -28]],
+      "group": "abilities",
+      "settings": {"of": "ice", "size": 1.3416407864998738, "rate": [[0, 24], [2.1, 2]]},
+      "chain": []
+    },
+    {
       "name": "burst/dust",
       "what": "sparkle",
       "why": "glitter left in the air",
@@ -115,20 +159,9 @@
       "why": "the first instant: cuts through everything",
       "at": "blast",
       "seconds": 0.35,
-      "gain": -5.0,
+      "gain": -6.0,
       "group": "impacts",
-      "settings": {"size": 2.0, "bright": 0.65},
-      "chain": []
-    },
-    {
-      "name": "impact/body",
-      "what": "boom",
-      "why": "the weight in the middle",
-      "at": "blast",
-      "seconds": 2.6,
-      "gain": [[0, -1], [0.36, -1], [1.23, -9, "smooth"]],
-      "group": "impacts",
-      "settings": {"size": 4, "hard": 0.8, "bright": 0.45, "rough": 0.45},
+      "settings": {"size": 2.0, "bright": 0.6},
       "chain": []
     },
     {
@@ -136,19 +169,52 @@
       "what": "strike",
       "why": "what was hit: ice",
       "at": "blast",
-      "seconds": 1.68,
-      "gain": -5.5,
+      "seconds": 2.08,
+      "gain": 2.0,
       "group": "impacts",
-      "settings": {"material": "ice", "size": 1.6, "hard": 0.75, "ring": 0.8},
+      "settings": {"material": "ice", "size": 2.4, "hard": 0.75, "ring": 0.9},
+      "chain": []
+    },
+    {
+      "name": "impact/real",
+      "what": "real",
+      "why": "the same thing, for real",
+      "at": "blast",
+      "seconds": 1.2,
+      "gain": -5.0,
+      "group": "impacts",
+      "settings": {"of": "ice", "size": 2.0, "count": 3},
+      "chain": []
+    },
+    {
+      "name": "impact/mass",
+      "what": "drop",
+      "why": "all of its weight arriving, corner first",
+      "at": "blast+0.002",
+      "seconds": 1.4,
+      "gain": -3.0,
+      "group": "impacts",
+      "settings": {"material": "ice", "floor": "ice", "size": 4, "hard": 0.8999999999999999},
+      "chain": [{"fx": "dense", "amount": 0.5}]
+    },
+    {
+      "name": "impact/body",
+      "what": "boom",
+      "why": "the push behind it",
+      "at": "blast+0.012",
+      "seconds": 1.14,
+      "gain": [[0, -11], [0.36, -11], [1.23, -19, "smooth"]],
+      "group": "impacts",
+      "settings": {"size": 2.8, "hard": 0.6, "bright": 0.35, "rough": 0.45},
       "chain": []
     },
     {
       "name": "impact/sub",
       "what": "sub",
       "why": "pressure in the chest",
-      "at": "blast+0.004",
+      "at": "blast+0.008",
       "seconds": 1.38,
-      "gain": -4.0,
+      "gain": -6.0,
       "group": "impacts",
       "settings": {"size": 4},
       "chain": []
@@ -157,7 +223,7 @@
       "name": "impact/wave",
       "what": "shockwave",
       "why": "air pushed outward",
-      "at": "blast+0.03",
+      "at": "blast+0.044",
       "seconds": 1.8,
       "gain": -10.0,
       "group": "impacts",
@@ -312,10 +378,21 @@
       "what": "shatter",
       "why": "ice giving way",
       "at": "blast+0.95",
-      "seconds": 2.12,
+      "seconds": 2.64,
       "gain": -9.0,
       "group": "destruction",
       "settings": {"material": "ice", "size": 2.4},
+      "chain": []
+    },
+    {
+      "name": "shatter/real",
+      "what": "real",
+      "why": "real ice",
+      "at": "blast+0.95",
+      "seconds": 2.32,
+      "gain": -13.0,
+      "group": "destruction",
+      "settings": {"of": "ice", "size": 1.2, "count": 4},
       "chain": []
     },
     {
@@ -324,21 +401,32 @@
       "why": "the break itself",
       "at": "blast+0.95",
       "seconds": 0.3,
-      "gain": -12.0,
+      "gain": -16.0,
       "group": "destruction",
       "settings": {"size": 1.2, "bright": 0.85},
+      "chain": []
+    },
+    {
+      "name": "shatter/contact",
+      "what": "strike",
+      "why": "the blow that did it",
+      "at": "blast+0.951",
+      "seconds": 0.8,
+      "gain": -17.0,
+      "group": "destruction",
+      "settings": {"material": "ice", "size": 1.44, "hard": 0.8, "ring": 0.5},
       "chain": []
     },
     {
       "name": "shatter/body",
       "what": "boom",
       "why": "how much of it there was",
-      "at": "blast+0.95",
-      "seconds": 1.48,
-      "gain": -15.0,
+      "at": "blast+0.962",
+      "seconds": 1.28,
+      "gain": -16.0,
       "group": "destruction",
-      "settings": {"size": 1.68, "bright": 0.4},
-      "chain": []
+      "settings": {"size": 1.68, "hard": 0.4, "bright": 0.4},
+      "chain": [{"fx": "dense", "amount": 0.5}]
     },
     {
       "name": "shatter/dust",
@@ -346,9 +434,9 @@
       "why": "the last crumbs",
       "at": "blast+1.07",
       "seconds": 1.48,
-      "gain": -26.0,
+      "gain": -29.0,
       "group": "destruction",
-      "settings": {"rate": [[0, 60], [1.28, 2]], "ring": 0.18, "bright": 1.0},
+      "settings": {"rate": [[0, 60], [1.28, 2]], "ring": 0.1, "bright": 1.0},
       "chain": []
     },
     {
@@ -367,18 +455,25 @@
   "moments": [{"do": "hush", "at": "blast-0.12", "seconds": 0.12, "depth": -34}, {"do": "climax", "at": "blast", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -17.0,
-    "loudest": -11.6,
-    "range": 20.8,
-    "truePeak": -1.14,
-    "bands": {"sub": -4.3, "bass": -5.6, "low mids": -11.0, "mids": -11.2, "presence": -9.7, "air": -10.9}
+    "loudness": -16.4,
+    "loudest": -11.3,
+    "range": 20.1,
+    "truePeak": -1.3,
+    "bands": {"sub": -4.4, "bass": -6.0, "low mids": -8.5, "mids": -11.3, "presence": -9.9, "air": -11.9}
   },
-  "resembles": [["Shatter", 0.95], ["Glass", 0.91], ["Breaking", 0.68], ["Crack", 0.62], ["Crushing", 0.59], ["Crackle", 0.53]],
+  "resembles": [
+    ["Glass", 0.75],
+    ["Chink, clink", 0.52],
+    ["Shatter", 0.42],
+    ["Breaking", 0.4],
+    ["Keys jangling", 0.38],
+    ["Gunshot, gunfire", 0.26]
+  ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

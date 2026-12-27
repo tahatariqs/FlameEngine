@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "id": "energy-blast",
+  "title": "Energy blast",
+  "about": "",
+  "seconds": 2.6,
+  "seed": 1,
+  "events": {"hit": 0.78},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [
+    {"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40},
+    {"do": "hush", "at": "hit-0.09", "seconds": 0.09, "depth": -40},
+    {"do": "climax", "at": "hit", "lift": 4}
+  ],
+  "layers": [
+    {
+      "name": "energy-blast-gather/rise",
+      "source": "charge",
+      "at": "hit-0.75",
+      "bus": "abilities",
+      "why": "it climbs and quickens",
+      "end": "hit",
+      "gain": [[0, -19], [0.75, -9]],
+      "params": {"mood": "tech", "size": 7, "power": 1.2}
+    },
+    {
+      "name": "energy-blast-gather/ground",
+      "source": "rumble",
+      "at": "hit-0.75",
+      "bus": "destruction",
+      "why": "the floor starts to feel it",
+      "end": "hit",
+      "gain": [[0, -35], [0.75, -20]],
+      "fade": [0.1, 0.02],
+      "params": {"size": 7}
+    },
+    {
+      "name": "energy-blast-gather/pull",
+      "source": "suck",
+      "at": "hit-0.45",
+      "bus": "abilities",
+      "why": "the air is drawn in",
+      "seconds": 0.45,
+      "gain": -16.0,
+      "params": {"size": 7, "power": 1.2}
+    },
+    {
+      "name": "energy-blast-gather/coils",
+      "source": "motor",
+      "at": "hit-0.75",
+      "bus": "abilities",
+      "why": "coils spinning",
+      "seconds": 0.75,
+      "gain": [[0, -34], [0.44999999999999996, -23], [0.75, -18]],
+      "fade": [0.1, 0.02],
+      "params": {"pitch": [[0, 160], [0.75, 620]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7}
+    },
+    {
+      "name": "energy-blast/pull",
+      "source": "suck",
+      "at": "hit-0.5",
+      "bus": "abilities",
+      "why": "one breath in: the air is pulled together and stops dead",
+      "seconds": 0.486,
+      "gain": -11.0,
+      "send": 0,
+      "fade": [0.02, 0.002],
+      "params": {"size": 3},
+      "seed": 4057346137
+    },
+    {
+      "name": "energy-blast/cry",
+      "source": "surge",
+      "at": "hit",
+      "bus": "abilities",
+      "why": "the power itself: a voice tearing downward over a beam with teeth",
+      "seconds": 1.6,
+      "gain": 4.0,
+      "params": {"mood": "tech", "size": 7},
+      "seed": 3006669948
+    },
+    {
+      "name": "energy-blast/kick",
+      "source": "boom",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "the kick of letting go",
+      "seconds": 0.96,
+      "gain": [[0, -5], [0.1, -12], [0.9600000000000001, -33]],
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"size": 7, "hard": 0.95, "bright": 0.5},
+      "seed": 3764184691
+    },
+    {
+      "name": "energy-blast/weight",
+      "source": "sub",
+      "at": "hit+0.002",
+      "bus": "impacts",
+      "why": "you feel it in the chest",
+      "seconds": 0.95,
+      "gain": -8.0,
+      "params": {"size": 7, "pitch": 62, "turn": 2.2},
+      "seed": 739327842
+    },
+    {
+      "name": "energy-blast/crack",
+      "source": "bolt",
+      "at": "hit",
+      "bus": "abilities",
+      "why": "the air breaks where it starts: any louder and it is a gun",
+      "seconds": 0.5,
+      "gain": -19.0,
+      "params": {"mood": "tech", "size": 3.9045287771227217},
+      "seed": 1617896678
+    },
+    {
+      "name": "energy-blast/light",
+      "source": "release",
+      "at": "hit+0.004",
+      "bus": "abilities",
+      "why": "all that was gathered, let go",
+      "seconds": 1.26,
+      "gain": [[0, -8], [0.2, -17], [1.26, -34]],
+      "params": {"mood": "tech", "size": 7, "power": 1.4},
+      "seed": 244658104
+    },
+    {
+      "name": "energy-blast/rush",
+      "source": "crescent",
+      "at": "hit+0.02",
+      "bus": "movement",
+      "why": "the air torn open behind it",
+      "seconds": 1.9,
+      "gain": [[0, -12], [0.6400000000000001, -18], [1.9000000000000001, -35]],
+      "pan": [[0, 0.0], [1.6, 0.45]],
+      "params": {"size": 10.5, "ring": 0.4, "turn": -1.4},
+      "seed": 3901775935
+    },
+    {
+      "name": "energy-blast/coils",
+      "source": "motor",
+      "at": "hit+0.02",
+      "bus": "abilities",
+      "why": "coils spinning",
+      "seconds": 0.96,
+      "gain": [[0, -20], [0.24, -23], [0.96, -36]],
+      "fade": [0.0, 0.384],
+      "params": {"pitch": [[0, 620], [0.96, 150]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7},
+      "seed": 883112669
+    }
+  ]
+}

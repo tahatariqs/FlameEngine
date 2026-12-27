@@ -119,7 +119,7 @@ def of_built():
         yield "One strike, part by part", f"{i + 1}. {title}, alone", f"{note}  ({len(own)} layers)", short(one[a:], 2.6)
         if i:
             yield "One strike, part by part", f"{i + 1}. {title}, with everything before it", f"{note}", short(so_far, 1.9 + 0.35 * i)
-    yield "One strike, part by part", "All of it", f"{len(names)} layers, every one made from nothing", mix
+    yield "One strike, part by part", "All of it", f"{len(names)} layers, every one made for this hit", mix
     yield "Asked to be different", "As it was", "the words below change what it is made of, not only its volume", short(mix, 3.2)
     for word, note in (("heavier", "lower, longer, more floor"), ("sharper", "more edge, less tail"), ("darker", "the top is taken away"), ("angrier", "faster, rougher"), ("farther", "over the hill"), ("metallic", "everything turns to metal")):
         s = slam()

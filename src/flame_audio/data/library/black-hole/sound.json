@@ -112,44 +112,46 @@
       "at": "burst",
       "bus": "impacts",
       "why": "the pressure front",
-      "seconds": 0.4,
-      "gain": -3.0,
-      "params": {"size": 5.3999999999999995, "bright": 0.6}
+      "seconds": 0.5,
+      "gain": -2.0,
+      "params": {"size": 5.3999999999999995, "bright": 0.55}
     },
     {
       "name": "black-hole-burst/body",
       "source": "boom",
-      "at": "burst",
+      "at": "burst+0.002",
       "bus": "impacts",
       "why": "the blast",
-      "seconds": 5.15,
+      "seconds": 4.95,
       "gain": [[0, 1], [0.46, 1], [1.58, -7, "smooth"]],
-      "params": {"size": 9, "hard": 0.9, "bright": 0.55, "rough": 0.5}
+      "chain": [{"fx": "dense", "amount": 0.7}],
+      "params": {"size": 9, "hard": 0.9, "bright": 0.6, "rough": 0.5}
     },
     {
       "name": "black-hole-burst/second",
       "source": "boom",
-      "at": "burst+0.09",
+      "at": "burst+0.095",
       "bus": "impacts",
-      "why": "a bigger, darker blast right behind it",
+      "why": "a bigger, darker one right behind it: the fuel catches",
       "seconds": 5.35,
-      "gain": [[0, -4], [0.46, -4], [1.58, -12, "smooth"]],
-      "params": {"size": 10, "hard": 0.3, "bright": 0.25, "rough": 0.4}
+      "gain": [[0, -2], [0.46, -2], [1.58, -10, "smooth"]],
+      "chain": [{"fx": "dense", "amount": 0.7}],
+      "params": {"size": 10, "hard": 0.3, "bright": 0.5, "rough": 0.6}
     },
     {
       "name": "black-hole-burst/sub",
       "source": "sub",
-      "at": "burst+0.004",
+      "at": "burst+0.01",
       "bus": "impacts",
       "why": "pressure in the chest",
-      "seconds": 2.28,
-      "gain": -3.0,
+      "seconds": 2.08,
+      "gain": -5.0,
       "params": {"size": 10, "turn": 1.6}
     },
     {
       "name": "black-hole-burst/wave",
       "source": "shockwave",
-      "at": "burst+0.05",
+      "at": "burst+0.075",
       "bus": "impacts",
       "why": "the wave passing you",
       "seconds": 3.65,
@@ -157,34 +159,64 @@
       "params": {"size": 9}
     },
     {
+      "name": "black-hole-burst/real",
+      "source": "real",
+      "at": "burst",
+      "bus": "impacts",
+      "why": "a real one, further off",
+      "seconds": 3.5,
+      "gain": -4.0,
+      "params": {"of": "blast", "size": 5.3999999999999995, "count": 2}
+    },
+    {
+      "name": "black-hole-burst/real-debris",
+      "source": "real",
+      "at": "burst+0.2",
+      "bus": "impacts",
+      "why": "real pieces among them",
+      "seconds": 4.5,
+      "gain": -11.0,
+      "params": {"of": "stone", "size": 3.5999999999999996, "rate": [[0, 3], [0.4, 9], [4.5, 1.2]]}
+    },
+    {
+      "name": "black-hole-burst/torn",
+      "source": "fracture",
+      "at": "burst+0.004",
+      "bus": "destruction",
+      "why": "what stood there comes apart",
+      "seconds": 0.67,
+      "gain": [[0, -6], [0.67, -19]],
+      "params": {"material": "stone", "size": 9, "rate": [[0, 160], [0.12, 60], [0.4, 8]]}
+    },
+    {
       "name": "black-hole-burst/debris",
       "source": "rubble",
-      "at": "burst+0.28",
+      "at": "burst+0.12",
       "bus": "destruction",
       "why": "what was thrown up comes down",
-      "seconds": 5.4,
-      "gain": -10.0,
-      "params": {"material": "stone", "size": 3.25}
+      "seconds": 5.8,
+      "gain": -7.0,
+      "params": {"material": "stone", "size": 4.15, "hard": 0.9}
     },
     {
       "name": "black-hole-burst/roll",
       "source": "rumble",
-      "at": "burst+0.2",
+      "at": "burst+0.25",
       "bus": "destruction",
       "why": "it rolls away into the distance",
       "seconds": 6.05,
-      "gain": -16.0,
+      "gain": -14.0,
       "fade": [0.3, 1.6],
       "params": {"size": 9}
     },
     {
       "name": "black-hole-burst/magic",
       "source": "release",
-      "at": "burst",
+      "at": "burst+0.01",
       "bus": "impacts",
       "why": "the energy let go",
       "seconds": 2.88,
-      "gain": -6.0,
+      "gain": -4.0,
       "params": {"mood": "gravity", "size": 9}
     },
     {
@@ -210,6 +242,17 @@
       "params": {"size": 2.2, "speed": 1.4, "peak": 0.55, "edge": 0.2}
     },
     {
+      "name": "rock-by/real",
+      "source": "real",
+      "at": 0.881,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.58,
+      "gain": -16.0,
+      "pan": -0.7,
+      "params": {"of": "whoosh", "size": 2.3571428571428577, "peak": 0.55, "count": 2}
+    },
+    {
       "name": "rock-by-2/air",
       "source": "whoosh",
       "at": 1.6114,
@@ -219,6 +262,17 @@
       "gain": -11.0,
       "pan": 0.7,
       "params": {"size": 2.0, "speed": 1.7, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "rock-by-2/real",
+      "source": "real",
+      "at": 1.6114,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.5247,
+      "gain": -15.0,
+      "pan": 0.7,
+      "params": {"of": "whoosh", "size": 1.7647058823529411, "peak": 0.55, "count": 2}
     },
     {
       "name": "rock-by-3/air",
@@ -232,6 +286,17 @@
       "params": {"size": 1.8000000000000003, "speed": 2.0, "peak": 0.55, "edge": 0.2}
     },
     {
+      "name": "rock-by-3/real",
+      "source": "real",
+      "at": 2.1827,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.486,
+      "gain": -14.0,
+      "pan": -0.7,
+      "params": {"of": "whoosh", "size": 1.35, "peak": 0.55, "count": 2}
+    },
+    {
       "name": "rock-by-4/air",
       "source": "whoosh",
       "at": 2.5984,
@@ -241,6 +306,17 @@
       "gain": -9.0,
       "pan": 0.7,
       "params": {"size": 1.6, "speed": 2.3, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "rock-by-4/real",
+      "source": "real",
+      "at": 2.5984,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.4574,
+      "gain": -13.0,
+      "pan": 0.7,
+      "params": {"of": "whoosh", "size": 1.0434782608695654, "peak": 0.55, "count": 2}
     },
     {
       "name": "rock-by-5/air",
@@ -254,6 +330,17 @@
       "params": {"size": 1.4000000000000001, "speed": 2.5999999999999996, "peak": 0.55, "edge": 0.2}
     },
     {
+      "name": "rock-by-5/real",
+      "source": "real",
+      "at": 2.9105,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.4354,
+      "gain": -12.0,
+      "pan": -0.7,
+      "params": {"of": "whoosh", "size": 0.8076923076923078, "peak": 0.55, "count": 2}
+    },
+    {
       "name": "rock-by-6/air",
       "source": "whoosh",
       "at": 3.1201,
@@ -263,6 +350,17 @@
       "gain": -7.0,
       "pan": 0.7,
       "params": {"size": 1.2000000000000002, "speed": 2.9, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "rock-by-6/real",
+      "source": "real",
+      "at": 3.1201,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.4179,
+      "gain": -11.0,
+      "pan": 0.7,
+      "params": {"of": "whoosh", "size": 0.6206896551724139, "peak": 0.55, "count": 2}
     }
   ]
 }

@@ -29,6 +29,17 @@
       "chain": []
     },
     {
+      "name": "fire/real",
+      "what": "real",
+      "why": "a real fire",
+      "at": 0.0,
+      "seconds": 10.0,
+      "gain": -11.0,
+      "group": "ambience",
+      "settings": {"of": "flame", "size": 0.9799999999999999},
+      "chain": []
+    },
+    {
       "name": "pop",
       "what": "crack",
       "why": "a knot in the wood",
@@ -55,25 +66,25 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -26.1,
-    "loudest": -23.8,
-    "range": 3.7,
-    "truePeak": -6.59,
-    "bands": {"sub": -15.2, "bass": -15.8, "low mids": -18.5, "mids": -9.1, "presence": -3.7, "air": -4.3}
+    "loudness": -26.2,
+    "loudest": -24.1,
+    "range": 3.5,
+    "truePeak": -8.15,
+    "bands": {"sub": -10.5, "bass": -6.5, "low mids": -9.1, "mids": -10.6, "presence": -6.7, "air": -6.1}
   },
   "resembles": [
-    ["Fireworks", 0.98],
-    ["Explosion", 0.94],
-    ["Crackle", 0.92],
-    ["Fire", 0.86],
-    ["Rattle", 0.71],
-    ["Firecracker", 0.65]
+    ["Fireworks", 0.9],
+    ["Crackle", 0.89],
+    ["Fire", 0.84],
+    ["Crack", 0.77],
+    ["Explosion", 0.71],
+    ["Crumpling, crinkling", 0.63]
   ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

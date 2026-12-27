@@ -136,17 +136,24 @@
   "master": {},
   "measured": {
     "loudness": -25.9,
-    "loudest": -21.6,
-    "range": 5.0,
-    "truePeak": -6.88,
-    "bands": {"sub": -21.4, "bass": -14.5, "low mids": -7.2, "mids": -3.8, "presence": -5.3, "air": -12.6}
+    "loudest": -21.5,
+    "range": 4.3,
+    "truePeak": -1.46,
+    "bands": {"sub": -20.5, "bass": -13.6, "low mids": -6.1, "mids": -3.5, "presence": -7.0, "air": -12.9}
   },
-  "resembles": [["Music", 0.82], ["Mains hum", 0.79], ["Static", 0.78], ["White noise", 0.73], ["Hum", 0.67], ["Buzz", 0.66]],
+  "resembles": [
+    ["Static", 0.75],
+    ["Music", 0.74],
+    ["Vehicle", 0.64],
+    ["White noise", 0.52],
+    ["Mains hum", 0.5],
+    ["Cacophony", 0.49]
+  ],
   "variation": {"takes": 1, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

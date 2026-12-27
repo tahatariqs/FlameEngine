@@ -32,7 +32,7 @@ Their words, from the chat:
 - The dragon needed the most work: "He shoul go out and eat the people". The version in the videos is the third.
 - "the engine itslef needs to be good … so when next I tell jt it will give as good as a result".
 - On sound: "make some cool sounds" should "do it perfect", and so should a detailed order: "the water should sound mistycales like crysticals and the person showud say woahhhh and then the draog soud shoud be a crazy roir".
-- After listening to the clips with sound: they "sound good".
+- After listening to the clips with sound: they "sound good" (25 Dec). A day later, after the fight films: "the audio sounds bad … like a cheap phone speaker", and "what's the point of he audio engine if peopelcan do this exact same thign without". That started the rebuild of the generators as physics, with real recordings under them. The bar since then: a fresh agent with Flame Audio has to beat one with ordinary Python audio libraries at the same effort, and single sounds (punch, sword, explosion, rock, energy) come before any fight. First A or B video for their ears (26 Dec): "B mostly", at best two of five for Flame, and "WHY … when the like om guess debris falling sound scome they like feel like" bubbles. After stones, punch and blast were remade: three of five for Flame, sword swing and energy blast lost. Those two were rebuilt ("Sounds are decent"), and in video 4 Flame was picked for all five (27 Dec). A version with real recordings in front followed: "the before ones are better … we can mix and match". So the picked sounds are the standard, exactly as heard, and the others are second versions (`lead=True`, `slash(light=True)`: "a lighter slash"). Don't change the balance of these five without the owner's ears.
 
 In short: exaggerated, dense, cinematic, with contrast and silence before the big hit. Big, medium and small debris. Craters with layers. Never one bass-heavy explosion for everything, and menu sounds that please and don't nag. The product they measure Flame against is Flare; learn from what it achieves, never from its code or its name.
 
@@ -64,7 +64,10 @@ Testers scored their own sound 68, 65, 65 and then 72, 70 of 100. That is their 
 
 - The machine ear (YAMNet) says what a sound resembles. It has no word for magic or electricity, takes any short sound in dead silence for a gunshot, and changes its mind with the dice: average several seeds, and ignore differences under 0.1.
 - Known confusions: low soft noise under a deep drone is traffic. A chord held for less than a second is a car horn. Small bells between 1 and 3 kHz are a telephone. Pieces falling evenly are rain. An even long rumble is a truck. Metal on a monster's voice makes it an engine.
-- Changes to the generators (`synth`, `dsp`, `sources`, `nature`, `made`, `mouth`, `recordings`) make every cached layer stale. Changes to `kit`, `render` or `check` don't.
+- A sound that is one even wash is a cheap sound, whatever its colour. Compare the picture with a real take: real things come in separate bursts at uneven times, and lose their top first.
+- A stone with one clean short tone, or with a soft low note under it, is a bubble. Lay a single one next to a real dropped stone (`real(of="stone")`) and look: one hard knock through all pitches, over in 10 ms. The machine ear cannot judge this; it calls real dropped stones fireworks.
+- A punch is a wall for a tenth of a second, then nothing. A spike with a long rumble behind it loses against twenty lines of plain Python.
+- Changes to the generators (`synth`, `dsp`, `bodies`, `air`, `flesh`, `breakage`, `discharge`, `acoustics`, `sources`, `nature`, `made`, `mouth`, `recordings`) make every cached layer stale. Changes to `kit`, `render` or `check` don't.
 
 **Remaking the films and the library after a change to the sound**
 
@@ -101,7 +104,7 @@ for c in lune rojo selene; do cargo install --locked $c; done; cargo install --l
 
 Sculta is built from [its source](https://github.com/wrong-nebula/sculta) (`cargo build --locked --release -p sculta-cli`, commit `1c43ab1e`) and found through `FLAME_SCULTA`; `luau-analyze` from [Luau](https://github.com/luau-lang/luau) (`make config=release luau-analyze`), found through `FLAME_LUAU_ANALYZE`. Their versions are in [research.md](research.md).
 
-Fetching an outside CC0 sound collection was refused during the work, so none was used. Don't look for another way in; ask the owner.
+The owner allowed free-licence recordings on 26 Dec 2026: "free licence recordings only but also just becuse it find a fire sound effect dose NOT mean its good and matches our audio". They came from the CC0 part of FSD50K on Hugging Face, whose hosts the owner opened for that. `scripts/shelf.py <folder>` cuts the chosen ones into `src/flame_audio/data/shelf`; the choice itself is the `PICKS` table in it. The families that lead (smash, scree, boom, fist, swing, steel, arc) came on 27 Dec from the CC0 clips in `benjamin-paine/freesound-laion-640k` on Hugging Face, which has half a million Freesound sounds with licence and maker; its audio sits in parquet row groups of about 140 MB that can be fetched one by one.
 
 ## Where the owner's briefs are
 

@@ -1,0 +1,434 @@
+{
+  "schemaVersion": 1,
+  "id": "through-the-wall",
+  "title": "Through the wall",
+  "about": "",
+  "seconds": 4.2,
+  "seed": 1,
+  "events": {"hit": 0.25, "wall": 0.75},
+  "space": {"kind": "corridor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [{"do": "climax", "at": "wall", "lift": 4}],
+  "layers": [
+    {
+      "name": "punch/sleeve",
+      "source": "sleeve",
+      "at": "hit-0.2",
+      "bus": "movement",
+      "why": "cloth snapping along the arm",
+      "seconds": 0.3,
+      "gain": -20.0,
+      "params": {"size": 1.0, "speed": 2.1799999999999997, "peak": 0.66, "snap": 1}
+    },
+    {
+      "name": "punch/arm",
+      "source": "whoosh",
+      "at": "hit-0.2",
+      "bus": "movement",
+      "why": "the arm coming in",
+      "seconds": 0.29,
+      "gain": -16.6,
+      "params": {"size": 0.7, "speed": 2.3, "peak": 0.68, "edge": 0.12}
+    },
+    {
+      "name": "punch/fist",
+      "source": "punch",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "skin, meat and ribs",
+      "seconds": 0.42,
+      "gain": -5.0,
+      "chain": [{"fx": "saturate", "drive": 11.6}],
+      "send": 0.14,
+      "params": {"power": 1.4, "size": 1.0}
+    },
+    {
+      "name": "punch/tok",
+      "source": "sub",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "seconds": 0.16,
+      "gain": -12.6,
+      "chain": [{"fx": "saturate", "drive": 10}],
+      "send": 0.1,
+      "fade": [0, 0.08],
+      "params": {"size": 0.9, "pitch": 150.0, "turn": 3, "rough": 0.7}
+    },
+    {
+      "name": "punch/real",
+      "source": "real",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "a real hit under it",
+      "seconds": 0.5,
+      "gain": -11.0,
+      "params": {"of": "flesh", "size": 1.3599999999999999, "count": 3}
+    },
+    {
+      "name": "punch/real-sleeve",
+      "source": "real",
+      "at": "hit-0.22",
+      "bus": "impacts",
+      "why": "a real sleeve",
+      "seconds": 0.34,
+      "gain": -20.0,
+      "params": {"of": "cloth", "size": 1.0, "peak": 0.62}
+    },
+    {
+      "name": "punch/snap",
+      "source": "crack",
+      "at": "hit+0.001",
+      "bus": "impacts",
+      "why": "makes it sting; much louder and it is a gun",
+      "seconds": 0.2,
+      "gain": -17.6,
+      "params": {"size": 0.35, "bright": 0.5}
+    },
+    {
+      "name": "punch/meat",
+      "source": "strike",
+      "at": "hit+0.008",
+      "bus": "impacts",
+      "why": "the body behind the skin gives",
+      "seconds": 0.25,
+      "gain": -17.6,
+      "params": {"material": "flesh", "size": 1.7599999999999998, "hard": 0.25}
+    },
+    {
+      "name": "punch/smack",
+      "source": "strike",
+      "at": "hit+0.003",
+      "bus": "impacts",
+      "why": "skin, right in the middle of the ear: this is what a phone plays",
+      "seconds": 0.22,
+      "gain": -8.86,
+      "params": {"material": "flesh", "size": 0.7, "hard": 1.0}
+    },
+    {
+      "name": "punch/knock",
+      "source": "drop",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "the whole body takes it",
+      "seconds": 0.3,
+      "gain": -16.43,
+      "send": 0.14,
+      "fade": [0, 0.15],
+      "params": {"material": "flesh", "floor": "stone", "size": 2.5199999999999996, "hard": 0.7}
+    },
+    {
+      "name": "punch/real-bone",
+      "source": "real",
+      "at": "hit+0.01",
+      "bus": "impacts",
+      "why": "a real crack",
+      "seconds": 0.13,
+      "gain": -20.2,
+      "fade": [0, 0.05],
+      "params": {"of": "bone", "size": 1.5}
+    },
+    {
+      "name": "punch/ribs",
+      "source": "gristle",
+      "at": "hit+0.012",
+      "bus": "impacts",
+      "why": "something inside gives way",
+      "seconds": 0.16,
+      "gain": -19.2,
+      "params": {"size": 1.0, "wet": 0.45, "power": 1.4}
+    },
+    {
+      "name": "punch/sub",
+      "source": "sub",
+      "at": "hit+0.006",
+      "bus": "impacts",
+      "why": "weight behind it",
+      "seconds": 0.26,
+      "gain": -18.6,
+      "fade": [0, 0.16],
+      "params": {"size": 0.7, "pitch": 72.0, "turn": 0.8}
+    },
+    {
+      "name": "punch/cloth",
+      "source": "sleeve",
+      "at": "hit+0.04",
+      "bus": "movement",
+      "why": "the clothes of whoever was hit",
+      "seconds": 0.26,
+      "gain": -29.0,
+      "params": {"size": 1.4, "speed": 1.0, "peak": 0.15}
+    },
+    {
+      "name": "punch/second",
+      "source": "boom",
+      "at": "hit+0.07",
+      "bus": "impacts",
+      "why": "a deeper blow inside the first: it goes on through",
+      "seconds": 0.34,
+      "gain": [[0, -15.75], [0.1, -21.0], [0.33999999999999997, -40]],
+      "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}],
+      "send": 0.12,
+      "params": {"size": 3.1799999999999997, "hard": 0.35, "bright": 0.3, "rough": 0.5}
+    },
+    {
+      "name": "whoosh/air",
+      "source": "whoosh",
+      "at": "wall-0.388",
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.4873,
+      "gain": -12.0,
+      "params": {"size": 2, "speed": 2.2, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "whoosh/real",
+      "source": "real",
+      "at": "wall-0.388",
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.4873,
+      "gain": -16.0,
+      "params": {"of": "whoosh", "size": 1.3636363636363635, "peak": 0.55, "count": 2}
+    },
+    {
+      "name": "slam/flight",
+      "source": "whoosh",
+      "at": "wall-0.2",
+      "bus": "movement",
+      "why": "the body coming through the air",
+      "seconds": 0.3,
+      "gain": -12.0,
+      "params": {"size": 1.6, "speed": 2.2, "peak": 0.7, "edge": 0.05}
+    },
+    {
+      "name": "slam/body",
+      "source": "punch",
+      "at": "wall",
+      "bus": "impacts",
+      "why": "back and shoulders meet it flat",
+      "seconds": 0.5,
+      "gain": -2.0,
+      "params": {"power": 1.9, "size": 1.5, "bright": 0.35}
+    },
+    {
+      "name": "slam/real",
+      "source": "real",
+      "at": "wall",
+      "bus": "impacts",
+      "why": "a real body",
+      "seconds": 0.5,
+      "gain": -8.0,
+      "params": {"of": "flesh", "size": 1.8, "count": 3}
+    },
+    {
+      "name": "slam/real-wall",
+      "source": "real",
+      "at": "wall+0.002",
+      "bus": "impacts",
+      "why": "real concrete",
+      "seconds": 1.2,
+      "gain": -6.0,
+      "params": {"of": "stone", "size": 2.1279999999999997, "count": 3}
+    },
+    {
+      "name": "slam/wall",
+      "source": "drop",
+      "at": "wall+0.002",
+      "bus": "impacts",
+      "why": "the whole wall answers: concrete",
+      "seconds": 1.1,
+      "chain": [{"fx": "dense", "amount": 0.5}],
+      "params": {"material": "flesh", "floor": "concrete", "size": 3.3440000000000003, "hard": 0.8600000000000001}
+    },
+    {
+      "name": "slam/knock",
+      "source": "strike",
+      "at": "wall+0.004",
+      "bus": "impacts",
+      "why": "its own voice",
+      "seconds": 0.8,
+      "gain": -8.0,
+      "params": {"material": "concrete", "size": 2.736, "hard": 0.4, "ring": 0.35}
+    },
+    {
+      "name": "slam/ribs",
+      "source": "gristle",
+      "at": "wall+0.012",
+      "bus": "impacts",
+      "why": "it knocks the air out of them",
+      "seconds": 0.18,
+      "gain": -12.4,
+      "params": {"size": 1.0, "wet": 0.35, "power": 1.8}
+    },
+    {
+      "name": "slam/clothes",
+      "source": "sleeve",
+      "at": "wall+0.02",
+      "bus": "movement",
+      "why": "clothes catching up",
+      "seconds": 0.35,
+      "gain": -17.0,
+      "params": {"size": 1.5, "speed": 1.4, "peak": 0.15}
+    },
+    {
+      "name": "slam/sub",
+      "source": "sub",
+      "at": "wall+0.006",
+      "bus": "impacts",
+      "why": "weight",
+      "seconds": 0.6,
+      "gain": -7.2,
+      "params": {"size": 1.8239999999999998}
+    },
+    {
+      "name": "slam/splits",
+      "source": "fracture",
+      "at": "wall+0.004",
+      "bus": "destruction",
+      "why": "it gives",
+      "seconds": 0.72,
+      "gain": -3.0,
+      "params": {"material": "concrete", "size": 2.2800000000000002, "rate": [[0, 140], [0.05, 70], [0.14, 14], [0.5, 3]]}
+    },
+    {
+      "name": "slam/real-break",
+      "source": "real",
+      "at": "wall+0.006",
+      "bus": "impacts",
+      "why": "it really breaks",
+      "seconds": 1.6,
+      "gain": -3.0,
+      "params": {"of": "stone", "size": 1.8239999999999998, "count": 5}
+    },
+    {
+      "name": "slam/breaks",
+      "source": "shatter",
+      "at": "wall+0.01",
+      "bus": "destruction",
+      "why": "it bursts open around the body",
+      "seconds": 2.056,
+      "params": {"material": "concrete", "size": 2.736, "hard": 0.9}
+    },
+    {
+      "name": "slam/push",
+      "source": "boom",
+      "at": "wall+0.012",
+      "bus": "destruction",
+      "why": "dust and air blown through the hole",
+      "seconds": 0.9,
+      "gain": -6.0,
+      "params": {"size": 2.1279999999999997, "hard": 0.4, "bright": 0.3, "rough": 0.6}
+    },
+    {
+      "name": "slam/pieces",
+      "source": "rubble",
+      "at": "wall+0.3",
+      "bus": "destruction",
+      "why": "what is left of it comes down",
+      "seconds": 2.256,
+      "gain": -8.0,
+      "params": {"material": "concrete", "size": 1.52, "hard": 0.5}
+    },
+    {
+      "name": "bodyfall/clothes",
+      "source": "sleeve",
+      "at": "wall+1.03",
+      "bus": "movement",
+      "why": "clothes and air on the way down",
+      "seconds": 0.4,
+      "gain": -24.0,
+      "params": {"size": 1.4, "speed": 1.2, "peak": 0.4}
+    },
+    {
+      "name": "bodyfall/hip",
+      "source": "drop",
+      "at": "wall+1.15",
+      "bus": "impacts",
+      "why": "hip and back",
+      "seconds": 0.7,
+      "gain": -9.0,
+      "params": {"material": "flesh", "floor": "concrete", "size": 1.7, "hard": 0.55}
+    },
+    {
+      "name": "bodyfall/shoulder",
+      "source": "drop",
+      "at": "wall+1.2315",
+      "bus": "impacts",
+      "why": "shoulder",
+      "seconds": 0.7,
+      "gain": -12.2,
+      "params": {"material": "flesh", "floor": "concrete", "size": 1.2, "hard": 0.55}
+    },
+    {
+      "name": "bodyfall/arm",
+      "source": "drop",
+      "at": "wall+1.292",
+      "bus": "impacts",
+      "why": "an arm",
+      "seconds": 0.7,
+      "gain": -16.3,
+      "params": {"material": "flesh", "floor": "concrete", "size": 0.55, "hard": 0.55}
+    },
+    {
+      "name": "bodyfall/legs",
+      "source": "drop",
+      "at": "wall+1.3681",
+      "bus": "impacts",
+      "why": "the legs",
+      "seconds": 0.7,
+      "gain": -20.1,
+      "params": {"material": "flesh", "floor": "concrete", "size": 0.8, "hard": 0.55}
+    },
+    {
+      "name": "bodyfall/skin",
+      "source": "punch",
+      "at": "wall+1.152",
+      "bus": "impacts",
+      "why": "meat on the floor",
+      "seconds": 0.35,
+      "gain": -18.0,
+      "params": {"power": 1.0, "size": 1.6, "bright": 0.15}
+    },
+    {
+      "name": "bodyfall/real",
+      "source": "real",
+      "at": "wall+1.15",
+      "bus": "impacts",
+      "why": "a real body",
+      "seconds": 0.5,
+      "gain": -15.0,
+      "params": {"of": "flesh", "size": 1.8, "count": 3}
+    },
+    {
+      "name": "bodyfall/real-cloth",
+      "source": "real",
+      "at": "wall+1.2",
+      "bus": "impacts",
+      "why": "real clothes",
+      "seconds": 0.5,
+      "gain": -24.0,
+      "params": {"of": "cloth", "size": 1.4, "peak": 0.3, "count": 2}
+    },
+    {
+      "name": "bodyfall/weight",
+      "source": "sub",
+      "at": "wall+1.154",
+      "bus": "impacts",
+      "why": "weight",
+      "seconds": 0.45,
+      "gain": -18.0,
+      "params": {"size": 1.1}
+    },
+    {
+      "name": "bodyfall/settles",
+      "source": "cloth",
+      "at": "wall+1.33",
+      "bus": "movement",
+      "why": "and lies still",
+      "seconds": 0.6,
+      "gain": -29.0,
+      "params": {"size": 1.2, "speed": 0.7}
+    }
+  ]
+}

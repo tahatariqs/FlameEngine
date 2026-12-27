@@ -27,6 +27,7 @@ Something breathes out close to your neck and says three words.
 
 - `breath/in-1` at 0.2, -10.62 dB, breath: in
 - `breath/out-1` at 0.753, -8.62 dB, breath: out
+- `breath/real-1` at 0.753, -17.62 dB, real: a real throat in it
 - `whisper/words` at 1.5, -5.0 dB, whisper: I see you
 - `whisper/lips` at 1.2, -28.0 dB, breath: the breath before it
 - `other/words` at 1.85, -14.0 dB, whisper: I see you
@@ -35,7 +36,7 @@ Something breathes out close to your neck and says three words.
 
 ## Measured
 
-4 s. -21.0 LUFS, moves by 35.8 dB. Balance in dB: sub -39.6, bass -31.7, low mids -11.7, mids -4.7, presence -2.7, air -12.8.
-A listening machine takes it for Snort (0.77), Gasp (0.71), Breathing (0.68), Cough (0.59). That says what it resembles, not how good it is.
+4 s. -21.0 LUFS, moves by 37.8 dB. Balance in dB: sub -39.5, bass -32, low mids -11.4, mids -4.9, presence -2.6, air -12.6.
+A listening machine takes it for Wheeze (0.77), Sneeze (0.72), Babbling (0.49), Breathing (0.45). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

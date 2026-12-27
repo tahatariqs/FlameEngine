@@ -44,25 +44,25 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -23.6,
-    "loudest": -23.6,
+    "loudness": -22.9,
+    "loudest": -22.9,
     "range": 0.0,
-    "truePeak": -1.24,
-    "bands": {"sub": -40.3, "bass": -35.0, "low mids": -20.8, "mids": -0.5, "presence": -15.2, "air": -11.2}
+    "truePeak": -1.25,
+    "bands": {"sub": -40.3, "bass": -34.7, "low mids": -20.6, "mids": -0.6, "presence": -14.9, "air": -11.0}
   },
   "resembles": [
-    ["Clock", 0.44],
-    ["Tick", 0.44],
-    ["Tick-tock", 0.35],
-    ["Mechanisms", 0.13],
-    ["Telephone", 0.09],
+    ["Tick", 0.46],
+    ["Clock", 0.45],
+    ["Tick-tock", 0.36],
+    ["Mechanisms", 0.14],
+    ["Telephone", 0.08],
     ["Beep, bleep", 0.07]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

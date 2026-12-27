@@ -26,20 +26,28 @@ Stone hit so hard that the floor gives.
 ## Layers
 
 - `breath` at hit-0.2, -14.0 dB, suck: air pulled in before it
-- `impact/snap` at hit, -5.0 dB, crack: the first instant: cuts through everything
-- `impact/body` at hit, moving level, boom: the weight in the middle
-- `impact/contact` at hit, -9.0 dB, strike: what was hit: stone
-- `impact/sub` at hit+0.004, -3.7 dB, sub: pressure in the chest
-- `impact/wave` at hit+0.03, -10.0 dB, shockwave: air pushed outward
-- `impact/debris` at hit+0.1, -12.0 dB, rubble: pieces thrown up, landing and settling
-- `impact/dust` at hit+0.12, -21.0 dB, rumble: the ground still shaking
-- `crumble/cracks` at hit+0.12, -13.0 dB, fracture: cracks running
-- `crumble/falling` at hit+0.22, -16.0 dB, rubble: pieces coming loose
-- `crumble/ground` at hit+0.12, -17.0 dB, rumble: the ground moving
+- `impact/snap` at hit, -6.0 dB, crack: the first instant: cuts through everything
+- `impact/contact` at hit, -5.0 dB, strike: what was hit: stone
+- `impact/real` at hit, -4.0 dB, real: the same thing, for real
+- `impact/mass` at hit+0.002, 0 dB, drop: all of its weight arriving, corner first
+- `impact/body` at hit+0.0133, moving level, boom: the push behind it
+- `impact/splits` at hit+0.004, -8.0 dB, fracture: it splits under the blow
+- `impact/sub` at hit+0.008, -5.7 dB, sub: pressure in the chest
+- `impact/wave` at hit+0.0494, -10.0 dB, shockwave: air pushed outward
+- `impact/real-debris` at hit+0.06, -15.0 dB, real: real pieces among them
+- `impact/debris` at hit+0.05, -9.0 dB, rubble: pieces thrown up, landing and settling
+- `impact/dust` at hit+0.12, -19.0 dB, rumble: the ground still shaking
+- `crumble/cracks` at hit+0.15, moving level, fracture: what is still up there splitting
+- `crumble/rocks` at hit+0.18, moving level, rubble: rocks landing one by one, each with its own bounces
+- `crumble/falling` at hit+0.2, moving level, rubble: chips between them
+- `crumble/slide` at hit+0.15, moving level, scrape: the mass of it sliding
+- `crumble/real` at hit+0.2, moving level, real: a real stone, dropped again and again, among them
+- `crumble/real-rubble` at hit+0.2, -21.0 dB, real: real rubble, crushed
+- `crumble/ground` at hit+0.15, moving level, rumble: the ground moving
 
 ## Measured
 
-2.8 s. -17.1 LUFS, moves by 15.0 dB. Balance in dB: sub -2.3, bass -7.2, low mids -10, mids -13.6, presence -12.1, air -18.
-A listening machine takes it for Whip (0.72), Explosion (0.63), Boat, Water vehicle (0.53), Vehicle (0.49). That says what it resembles, not how good it is.
+2.8 s. -17.4 LUFS, moves by 17.3 dB. Balance in dB: sub -2.7, bass -8.4, low mids -8.4, mids -11.1, presence -11.5, air -15.9.
+A listening machine takes it for Gunshot, gunfire (0.83), Explosion (0.78), Fusillade (0.66), Crack (0.62). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

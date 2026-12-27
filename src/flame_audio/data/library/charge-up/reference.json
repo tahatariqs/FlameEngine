@@ -65,6 +65,17 @@
       "chain": []
     },
     {
+      "name": "charge/real-sparks",
+      "what": "real",
+      "why": "real sparks in it",
+      "at": 0.0,
+      "seconds": 1.8,
+      "gain": [[0, -25], [1.0799999999999998, -14], [1.7999999999999998, -9]],
+      "group": "abilities",
+      "settings": {"of": "spark", "size": 2.23606797749979, "rate": [[0, 3], [1.7999999999999998, 26]]},
+      "chain": []
+    },
+    {
       "name": "electricity/arcs",
       "what": "arc",
       "why": "snaps and buzz",
@@ -73,6 +84,17 @@
       "gain": -16.0,
       "group": "abilities",
       "settings": {"power": 1.2, "size": 1.2, "rate": [[0, 6], [1.0, 34]]},
+      "chain": []
+    },
+    {
+      "name": "electricity/real",
+      "what": "real",
+      "why": "real sparks",
+      "at": 0.8,
+      "seconds": 1.0,
+      "gain": -20.0,
+      "group": "abilities",
+      "settings": {"of": "spark", "size": 1.2, "rate": 11.200000000000001},
       "chain": []
     },
     {
@@ -91,25 +113,25 @@
   "moments": [{"do": "hush", "at": "ready-0.1", "seconds": 0.1, "depth": -34}],
   "master": {},
   "measured": {
-    "loudness": -14.0,
-    "loudest": -10.7,
-    "range": 20.1,
-    "truePeak": -1.5,
-    "bands": {"sub": -4.4, "bass": -3.7, "low mids": -10.2, "mids": -13.7, "presence": -12.5, "air": -16.4}
+    "loudness": -14.3,
+    "loudest": -10.6,
+    "range": 14.0,
+    "truePeak": -1.24,
+    "bands": {"sub": -6.3, "bass": -6.0, "low mids": -6.3, "mids": -7.9, "presence": -12.3, "air": -12.7}
   },
   "resembles": [
-    ["Music", 0.6],
-    ["White noise", 0.16],
-    ["Electronic music", 0.1],
-    ["Pink noise", 0.09],
-    ["Electronic dance music", 0.08],
-    ["Water", 0.08]
+    ["Speech", 0.28],
+    ["Slosh", 0.25],
+    ["Splash, splatter", 0.24],
+    ["Arrow", 0.16],
+    ["Walk, footsteps", 0.15],
+    ["Thump, thud", 0.12]
   ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",

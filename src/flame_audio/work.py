@@ -73,6 +73,10 @@ class Studio:
         x = r["mix"]
         wav = files.write(out / f"{sid}.wav", x)
         data = {"id": sid, "wav": str(wav), "seconds": d["seconds"], "layers": len([l for l in d["layers"] if not l.get("mute")]), "cache": r["cache"], "report": meters.report(x)}
+        ev = d.get("events") or {}
+        blow = next((recipe.moment(m["at"], ev, "hit") for m in d.get("moments") or [] if m["do"] == "climax"), recipe.moment(ev["hit"], ev, "hit") if "hit" in ev else None)
+        if blow is not None and (hard := check.strike(x, float(blow))):
+            data["hit"] = hard
         notes = check.faults(x, d) + check.sound(x, d) + check.contrast(x, d.get("events") or {}) + check.growth(d, r["layers"], r["stems"]) + check.layers(d, r["stems"], x)
         notes += check.breaths(x, d) + check.rivals(x, d, r["stems"])
         if listen:
@@ -181,9 +185,10 @@ class Studio:
         named, asked = (set(re.findall(r"[a-z]+", q.lower())) for q in (f"{sid} {title or ''}", ask or ""))
         small = not clip and not effect and (seconds or 0) <= 3  # "legendary" in the story of a dragon is not a menu
         menu = next((k for k, w in MENU if named & w), None) or (next((k for k, w in MENU if asked & w), None) if len(asked) <= 14 else None) if small else None
-        seconds = seconds or (1.2 if menu else 2.0)
+        one = None if menu or ev or clip or effect or (seconds or 0) > 8 else next((v for k, *v in ONE if named & k), None) or (next((v for k, *v in ONE if asked & k), None) if len(asked) <= 14 else None)
+        seconds = seconds or (1.2 if menu else one[0] if one else 2.0)
         lines = ['"""' + (title or sid.replace("-", " ").capitalize()) + f'. Run `flame audio make {sid}` after every change."""', "from flame_audio import Sound", ""]
-        extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask)) if v)
+        extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask), *(q for o in one or () if isinstance(o, dict) for q in o.items())) if v)
         lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"{'none' if menu else 'outdoor'}\")")
         if ev:
             lines += ["", "# What the pictures show, in order. Names follow the sound around; delete what needs no sound."]
@@ -203,6 +208,11 @@ class Studio:
                       f"s.button(0.02, {menu!r})  # others: flame audio blocks button", "", "s.save()", ""]
             write_text(f, "\n".join(lines))
             return f
+        if one:
+            lines += ["", "# One sound for the game. The blow has a name, so the game can start right on it: Audio.play(id, part, { from = \"hit\" })", f"hit = s.event(\"hit\", {one[1]})", *(o for o in one[2:] if isinstance(o, str)), "",
+                      "# No wind and no bed here: it plays a hundred times, over the game's own places.", "# Something must lead it, or be thrown up by it: flame audio blocks lists everything there is.", "s.climax(hit)", "s.save()", ""]
+            write_text(f, "\n".join(lines))
+            return f
         hits = [e for e in ev if e["kind"] in ("flash", "burst")]
         big = max(hits, key=lambda e: e["force"])["at"] if hits else round(seconds * 0.4, 2)
         lines += ["", "# 1. The place, quiet, under everything.", "s.wind(0, speed=0.8)", "", "# 2. What happens. flame audio blocks lists everything there is.", f"s.impact({big}, size=4, material=\"stone\")", "", "s.save()", ""]
@@ -212,6 +222,15 @@ class Studio:
 
 MENU = (("level-up", {"level", "levelup", "rank"}), ("coin", {"coin", "coins", "gem", "gems", "cash", "money"}), ("buy", {"buy", "purchase", "shop", "sell"}), ("reward", {"reward", "legendary", "rare", "common", "unlock", "prize", "chest"}),
         ("error", {"error", "denied", "wrong"}), ("notify", {"notify", "notification", "alert"}), ("hover", {"hover"}), ("open", {"open", "popup"}), ("close", {"close"}), ("press", {"click", "button", "press", "tap", "menu", "ui", "interface"}))
+ONE = (  # what a single sound for a game starts from: words, seconds, where the blow sits, how it is finished if not as usual, the first lines. The first five are the versions the owner picked by ear
+    ({"energy", "ki", "laser", "plasma", "beam"}, 2.6, 0.78, "s.energy_blast(hit, mood=\"tech\", size=7, charge=0.75)  # charge=0 if the game has a charging sound of its own; lead=True for a second version, with real current in it", "s.take(\"energy-blast\", 9)  # the take a person liked best", "s.hush(hit - 0.09, 0.09)"),
+    ({"clash", "parry", "block", "deflect"}, 1.8, 0.1, "s.clash(hit, power=1.2)"), ({"punch", "kick", "uppercut", "jab", "fist", "fists"}, 1.4, 0.25, "s.punch(hit, power=2.4, size=1.3)  # 0.5 a jab, 1 a clean hit, 2 one that moves the body, 3 the most; lead=True for a second version, rawer and closer", "s.hush(hit - 0.035, 0.035, depth=-14)  # a blink before it, not a hole: cut to nothing, a punch is heard as a gun"),
+    ({"sword", "slash", "katana", "swing", "cut", "slice", "blade"}, 1.2, 0.22, "s.slash(hit, size=2.2)  # heavy; light=True for a quick, light blade. into=\"flesh\" or \"steel\" when it meets something; mood= for a magic blade"),
+    ({"explosion", "explode", "bomb", "grenade", "nuke", "missile"}, 4.8, 0.4, {"loudness": -13.5, "phones": 0.9}, "s.layer(\"breath\", \"suck\", \"hit-0.38\", 0.28, -10, size=6, why=\"the air goes first\")", "s.hush(hit - 0.1, 0.1)", "s.explosion(hit, size=8, debris=\"concrete\")  # lead=True for a second version, a recorded blast in front", "s.debris(hit + 0.9, 1.9, size=4, gain=-11)"),
+    ({"rock", "wall", "stone", "boulder", "rubble", "destruction", "smash"}, 3.6, 0.35, {"loudness": -14, "phones": 0.9}, "s.wall(hit, material=\"stone\", size=6, warning=0.32)  # cracks, burst, the upper half, then rock by rock; lead=True for a second version, sharper and drier", "s.hush(hit - 0.03, 0.03, depth=-18)"),
+    ({"lightning", "thunder"}, 4.0, 0.2, "s.lightning(hit, size=5)"), ({"glass", "window", "crystal"}, 2.5, 0.1, "s.shatter(hit, material=\"glass\", size=3)"), ({"splash", "water"}, 2.5, 0.1, "s.splash(hit, size=3)"),
+    ({"roar", "dragon", "monster", "beast"}, 3.0, 0.2, "s.roar(hit, 2.2, who=\"dragon\", size=6)"), ({"dash", "whoosh", "dodge"}, 1.0, 0.3, "s.whoosh(hit, size=2, speed=2.5)"), ({"teleport", "blink", "vanish"}, 1.4, 0.3, "s.blink(hit)"),
+    ({"spell", "magic", "cast"}, 2.4, 0.6, "s.charge(0.05, hit, mood=\"arcane\", size=4)", "s.burst(hit, mood=\"arcane\", size=4)"), ({"slam", "impact", "smash", "stomp", "landing"}, 2.5, 0.1, "s.impact(hit, size=4, material=\"stone\")"))
 SEEN = {"cut": "the picture cuts", "snap": "everything changes at once: a camera snap, or a new picture", "colourless": "the colour goes out of the picture", "gleam": "a small bright gleam", "hue": "the light turns "}
 
 
@@ -254,6 +273,8 @@ def lanes(d: dict, stems: render.Stems, marks: dict, width: int = 1400):
             free[row] = xx + 8 + 6 * len(text)
     step = next(s for s in (0.1, 0.25, 0.5, 1, 2, 5, 10, 30) if d["seconds"] / s <= 24)
     for k in range(int(d["seconds"] / step) + 1):
-        g.text((left + k * step / d["seconds"] * w, 38 + h * len(rows)), f"{k * step:g}", picture.DIM, picture.font(11))
+        xx, t = left + k * step / d["seconds"] * w, f"{k * step:g}"
+        g.line([(xx, 34 + h * len(rows)), (xx, 38 + h * len(rows))], picture.DIM)
+        g.text((xx - 3 * len(t), 39 + h * len(rows)), t, picture.DIM, picture.font(11))
     return img
 

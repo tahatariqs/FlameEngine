@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "arc-blast",
+  "title": "Arc blast",
+  "category": "abilities",
+  "tags": ["energy", "blast", "electric", "arcs", "current", "sparks", "shot", "anime", "laser"],
+  "about": "The energy blast with real current jumping in it.",
+  "use": "A second energy attack next to energy-blast, a tesla cannon, an electric hero.",
+  "direction": "The same falling voice, with recorded arcs over it and a recorded blast under it.",
+  "why": [
+    "The arcs are real sparks, and strongest at the start: they say how much was let go.",
+    "It is energy_blast with lead=True, so it sits next to the other one."
+  ],
+  "mistakes": ["Arcs all the way through: they have to die before the voice does."],
+  "change": ["mood=\"electric\" for lightning in the hands"],
+  "seconds": 2.4,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {"hit": 0.6},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "energy-blast/pull",
+      "what": "suck",
+      "why": "one breath in: the air is pulled together and stops dead",
+      "at": "hit-0.3",
+      "seconds": 0.286,
+      "gain": -9.0,
+      "group": "abilities",
+      "settings": {"size": 3},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/cry",
+      "what": "surge",
+      "why": "the power itself: a voice tearing downward over a beam with teeth",
+      "at": "hit",
+      "seconds": 1.6,
+      "gain": 2.0,
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 6},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/kick",
+      "what": "boom",
+      "why": "the kick of letting go",
+      "at": "hit",
+      "seconds": 0.88,
+      "gain": [[0, -6], [0.1, -13], [0.88, -34]],
+      "group": "impacts",
+      "settings": {"size": 6, "hard": 0.95, "bright": 0.5},
+      "chain": [{"fx": "dense", "amount": 0.5}]
+    },
+    {
+      "name": "energy-blast/weight",
+      "what": "sub",
+      "why": "you feel it in the chest",
+      "at": "hit+0.002",
+      "seconds": 0.9,
+      "gain": -5.0,
+      "group": "impacts",
+      "settings": {"size": 6, "pitch": 62, "turn": 2.2},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/crack",
+      "what": "bolt",
+      "why": "the air breaks where it starts: any louder and it is a gun",
+      "at": "hit",
+      "seconds": 0.5,
+      "gain": -15.0,
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 3.5051440864071925},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/light",
+      "what": "release",
+      "why": "all that was gathered, let go",
+      "at": "hit+0.004",
+      "seconds": 1.18,
+      "gain": [[0, -14], [0.2, -23], [1.18, -40]],
+      "group": "abilities",
+      "settings": {"mood": "tech", "size": 6, "power": 1.4},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/rush",
+      "what": "crescent",
+      "why": "the air torn open behind it",
+      "at": "hit+0.02",
+      "seconds": 1.9,
+      "gain": [[0, -17], [0.6400000000000001, -23], [1.9000000000000001, -40]],
+      "group": "movement",
+      "settings": {"size": 9.0, "ring": 0.4, "turn": -1.4},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/arcs",
+      "what": "real",
+      "why": "real current jumping",
+      "at": "hit",
+      "seconds": 2.0,
+      "gain": [[0, 1], [0.8, -6], [1.9000000000000001, -26]],
+      "group": "abilities",
+      "settings": {"of": "arc", "size": 0.5, "count": 3},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/blast",
+      "what": "real",
+      "why": "a real blast under the kick",
+      "at": "hit",
+      "seconds": 3.0,
+      "gain": [[0, -9], [0.5, -18], [3.0, -36]],
+      "group": "abilities",
+      "settings": {"of": "boom", "size": 2.4000000000000004},
+      "chain": []
+    },
+    {
+      "name": "energy-blast/coils",
+      "what": "motor",
+      "why": "coils spinning",
+      "at": "hit+0.02",
+      "seconds": 0.96,
+      "gain": [[0, -20], [0.24, -23], [0.96, -36]],
+      "group": "abilities",
+      "settings": {"pitch": [[0, 620], [0.96, 150]], "size": 1.4696938456699067, "rough": 0.4, "load": 0.7},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [{"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
+  "master": {},
+  "measured": {
+    "loudness": -14.7,
+    "loudest": -11.2,
+    "range": 34.5,
+    "truePeak": -1.3,
+    "bands": {"sub": -13.1, "bass": -2.3, "low mids": -8.6, "mids": -10.2, "presence": -11.8, "air": -12.0}
+  },
+  "resembles": [
+    ["Explosion", 0.47],
+    ["Fusillade", 0.43],
+    ["Boom", 0.36],
+    ["Rattle", 0.34],
+    ["Gunshot, gunfire", 0.33],
+    ["Mechanisms", 0.31]
+  ],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

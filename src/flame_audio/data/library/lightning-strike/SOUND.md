@@ -24,14 +24,18 @@ A near strike: a rip, a crack, the sky rolling away.
 ## Layers
 
 - `electricity/arcs` at strike-0.14, -14.0 dB, arc: snaps and buzz
+- `electricity/real` at strike-0.14, -18.0 dB, real: real sparks
 - `lightning/strike` at strike, 0 dB, zap: the bolt
+- `lightning/real-sparks` at strike, -9.0 dB, real: real sparks
 - `lightning/sub` at strike+0.01, -6.0 dB, sub: the ground takes it
 - `lightning/thunder` at strike+0.02, -3.0 dB, thunder: the sky after it
+- `lightning/real` at strike+0.03, -5.0 dB, real: a real sky
 - `debris/pieces` at strike+0.2, -19.0 dB, rubble: landing, bouncing, settling
+- `debris/real` at strike+0.2, moving level, real: real ones among them
 
 ## Measured
 
-3.6 s. -14.6 LUFS, moves by 16.1 dB. Balance in dB: sub -7.1, bass -3.8, low mids -5.1, mids -12.3, presence -19.5, air -22.7.
-A listening machine takes it for Explosion (0.89), Gunshot, gunfire (0.82), Boom (0.66), Eruption (0.65). That says what it resembles, not how good it is.
+3.6 s. -15.7 LUFS, moves by 15.3 dB. Balance in dB: sub -11.5, bass -5.5, low mids -3.4, mids -7.8, presence -17.5, air -20.9.
+A listening machine takes it for Explosion (0.88), Gunshot, gunfire (0.86), Thunderstorm (0.82), Thunder (0.75). That says what it resembles, not how good it is.
 
-Seed 1. Licence: Made from nothing by Flame Audio. Use it in anything you make. By Flame Audio.
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

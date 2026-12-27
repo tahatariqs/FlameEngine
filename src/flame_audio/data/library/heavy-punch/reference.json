@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "heavy-punch",
+  "title": "Heavy punch",
+  "category": "impacts",
+  "tags": ["punch", "fist", "kick", "uppercut", "finisher", "melee", "anime", "fight", "hit", "hard", "combo"],
+  "about": "One blow that ends a fight: the arm, a blink of nothing, skin, ribs, weight.",
+  "use": "The last hit of a combo, a charged punch, a boss's fist.",
+  "direction": "A person is hit, not a drum. It has to be soft and hard at once, and over before the echo.",
+  "why": [
+    "Two edges, 0.07 s apart: the first is the body, the second goes on through it. That is what reads as huge.",
+    "Four hundredths of a second of silence before it cost nothing.",
+    "Most of it sits between 300 Hz and 2 kHz, so a phone plays it too."
+  ],
+  "mistakes": [
+    "Adding an explosion for more power. Then it is an explosion.",
+    "Playing it for every hit. Use light-impact until the last one."
+  ],
+  "change": [
+    "power=1 for a clean ordinary hit",
+    "mood=\"fire\" for a burning fist",
+    "raw-punch is its second version",
+    "into=\"steel\" when it lands on armour"
+  ],
+  "seconds": 1.5,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {"hit": 0.25},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "punch/sleeve",
+      "what": "sleeve",
+      "why": "cloth snapping along the arm",
+      "at": "hit-0.2",
+      "seconds": 0.3,
+      "gain": -15.0,
+      "group": "movement",
+      "settings": {"size": 1.3, "speed": 2.88, "peak": 0.66, "snap": 1},
+      "chain": []
+    },
+    {
+      "name": "punch/arm",
+      "what": "whoosh",
+      "why": "the arm coming in",
+      "at": "hit-0.2",
+      "seconds": 0.29,
+      "gain": -11.0,
+      "group": "movement",
+      "settings": {"size": 0.9099999999999999, "speed": 2.8, "peak": 0.68, "edge": 0.12},
+      "chain": []
+    },
+    {
+      "name": "punch/fist",
+      "what": "punch",
+      "why": "skin, meat and ribs",
+      "at": "hit",
+      "seconds": 0.42,
+      "gain": 0,
+      "group": "impacts",
+      "settings": {"power": 2.4, "size": 1.3},
+      "chain": [{"fx": "saturate", "drive": 14}]
+    },
+    {
+      "name": "punch/tok",
+      "what": "sub",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "at": "hit",
+      "seconds": 0.16,
+      "gain": -7.0,
+      "group": "impacts",
+      "settings": {"size": 1.1700000000000002, "pitch": 140.47706373073206, "turn": 3, "rough": 0.7},
+      "chain": [{"fx": "saturate", "drive": 10}]
+    },
+    {
+      "name": "punch/real",
+      "what": "real",
+      "why": "a real hit under it",
+      "at": "hit",
+      "seconds": 0.5,
+      "gain": -6.0,
+      "group": "impacts",
+      "settings": {"of": "flesh", "size": 2.2880000000000003, "count": 3},
+      "chain": []
+    },
+    {
+      "name": "punch/real-sleeve",
+      "what": "real",
+      "why": "a real sleeve",
+      "at": "hit-0.22",
+      "seconds": 0.34,
+      "gain": -15.0,
+      "group": "impacts",
+      "settings": {"of": "cloth", "size": 1.3, "peak": 0.62},
+      "chain": []
+    },
+    {
+      "name": "punch/snap",
+      "what": "crack",
+      "why": "makes it sting; much louder and it is a gun",
+      "at": "hit+0.001",
+      "seconds": 0.2,
+      "gain": -12.0,
+      "group": "impacts",
+      "settings": {"size": 0.45499999999999996, "bright": 0.5},
+      "chain": []
+    },
+    {
+      "name": "punch/meat",
+      "what": "strike",
+      "why": "the body behind the skin gives",
+      "at": "hit+0.008",
+      "seconds": 0.25,
+      "gain": -12.0,
+      "group": "impacts",
+      "settings": {"material": "flesh", "size": 2.52, "hard": 0.25},
+      "chain": []
+    },
+    {
+      "name": "punch/smack",
+      "what": "strike",
+      "why": "skin, right in the middle of the ear: this is what a phone plays",
+      "at": "hit+0.003",
+      "seconds": 0.22,
+      "gain": 0.0,
+      "group": "impacts",
+      "settings": {"material": "flesh", "size": 0.9099999999999999, "hard": 1.0},
+      "chain": []
+    },
+    {
+      "name": "punch/knock",
+      "what": "drop",
+      "why": "the whole body takes it",
+      "at": "hit",
+      "seconds": 0.3,
+      "gain": -8.0,
+      "group": "impacts",
+      "settings": {"material": "flesh", "floor": "stone", "size": 4.316, "hard": 0.7},
+      "chain": []
+    },
+    {
+      "name": "punch/real-bone",
+      "what": "real",
+      "why": "a real crack",
+      "at": "hit+0.01",
+      "seconds": 0.13,
+      "gain": -14.0,
+      "group": "impacts",
+      "settings": {"of": "bone", "size": 1.9500000000000002},
+      "chain": []
+    },
+    {
+      "name": "punch/ribs",
+      "what": "gristle",
+      "why": "something inside gives way",
+      "at": "hit+0.012",
+      "seconds": 0.16,
+      "gain": -13.0,
+      "group": "impacts",
+      "settings": {"size": 1.3, "wet": 0.45, "power": 2.4},
+      "chain": []
+    },
+    {
+      "name": "punch/sub",
+      "what": "sub",
+      "why": "weight behind it",
+      "at": "hit+0.006",
+      "seconds": 0.26,
+      "gain": -13.0,
+      "group": "impacts",
+      "settings": {"size": 1.56, "pitch": 68.31936576394195, "turn": 0.8},
+      "chain": []
+    },
+    {
+      "name": "punch/cloth",
+      "what": "sleeve",
+      "why": "the clothes of whoever was hit",
+      "at": "hit+0.04",
+      "seconds": 0.26,
+      "gain": -24.0,
+      "group": "movement",
+      "settings": {"size": 1.8199999999999998, "speed": 1.0, "peak": 0.15},
+      "chain": []
+    },
+    {
+      "name": "punch/second",
+      "what": "boom",
+      "why": "a deeper blow inside the first: it goes on through",
+      "at": "hit+0.07",
+      "seconds": 0.46,
+      "gain": [[0, -7.0], [0.1, -13.0], [0.45999999999999996, -35]],
+      "group": "impacts",
+      "settings": {"size": 5.694, "hard": 0.35, "bright": 0.3, "rough": 0.5},
+      "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}]
+    },
+    {
+      "name": "punch/wave",
+      "what": "shockwave",
+      "why": "the air pushed out of its way",
+      "at": "hit+0.035",
+      "seconds": 0.45,
+      "gain": -19.0,
+      "group": "impacts",
+      "settings": {"size": 4.367999999999999},
+      "chain": []
+    }
+  ],
+  "materials": ["flesh"],
+  "moments": [{"do": "hush", "at": "hit-0.035", "seconds": 0.035, "depth": -14}, {"do": "climax", "at": "hit", "lift": 4}],
+  "master": {},
+  "measured": {
+    "loudness": -14.3,
+    "loudest": -12.8,
+    "range": 44.0,
+    "truePeak": -1.3,
+    "bands": {"sub": -8.4, "bass": -6.4, "low mids": -4.3, "mids": -7.2, "presence": -12.8, "air": -18.5}
+  },
+  "resembles": [
+    ["Slam", 0.71],
+    ["Door", 0.5],
+    ["Arrow", 0.49],
+    ["Thump, thud", 0.49],
+    ["Gunshot, gunfire", 0.39],
+    ["Explosion", 0.39]
+  ],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

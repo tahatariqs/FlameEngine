@@ -88,6 +88,17 @@
       "chain": []
     },
     {
+      "name": "breach/real",
+      "what": "real",
+      "why": "real water",
+      "at": "up",
+      "seconds": 3.0,
+      "gain": -7.0,
+      "group": "water",
+      "settings": {"of": "splash", "size": 4.8, "count": 4},
+      "chain": []
+    },
+    {
       "name": "breach/second",
       "what": "splash",
       "why": "the rest of it follows",
@@ -257,25 +268,25 @@
   "moments": [{"do": "climax", "at": "up+0.85", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.3,
-    "loudest": -8.8,
-    "range": 25.2,
-    "truePeak": -1.29,
-    "bands": {"sub": -17.0, "bass": -8.4, "low mids": -3.1, "mids": -4.9, "presence": -17.0, "air": -23.6}
+    "loudness": -14.2,
+    "loudest": -8.5,
+    "range": 25.7,
+    "truePeak": -1.3,
+    "bands": {"sub": -16.8, "bass": -8.5, "low mids": -3.3, "mids": -4.6, "presence": -16.7, "air": -23.2}
   },
   "resembles": [
-    ["Roaring cats (lions, tigers)", 0.77],
-    ["Animal", 0.7],
-    ["Roar", 0.62],
-    ["Wild animals", 0.59],
-    ["Gunshot, gunfire", 0.5],
-    ["Fusillade", 0.48]
+    ["Roaring cats (lions, tigers)", 0.71],
+    ["Rowboat, canoe, kayak", 0.66],
+    ["Animal", 0.57],
+    ["Stream", 0.56],
+    ["Roar", 0.55],
+    ["Boat, Water vehicle", 0.52]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
   "author": "Flame Audio",
-  "licence": "Made from nothing by Flame Audio. Use it in anything you make.",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
   "files": {
     "preview": "preview.ogg",
     "picture": "sound.jpg",
