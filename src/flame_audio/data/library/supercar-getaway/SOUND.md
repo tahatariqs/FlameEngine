@@ -1,6 +1,6 @@
 # Get in and drive off
 
-Door open, door shut, engine on, two stabs at the throttle, then up through the gears.
+Door open, door shut, engine on, two stabs at the throttle, up through the gears, off the gas with a crackle, and on again.
 
 **Use it for:** A cutscene or a trailer with a fast car. Take single lines out of it for the game.
 
@@ -19,7 +19,8 @@ Door open, door shut, engine on, two stabs at the throttle, then up through the 
 
 - cylinders=8 for a raw one
 - speed=[[0, 0], [2, 0.9]] is a panic
-- s.skid(9.5, 0.8) if the wheels spin
+- s.skid(9.5, 0.8, lead=True) for a longer wheelspin
+- pops=0 if it must stay polite
 
 ## Layers
 
@@ -37,46 +38,57 @@ Door open, door shut, engine on, two stabs at the throttle, then up through the 
 - `start/starter` at 3.48, -19.0 dB, hiss: the starter motor labours
 - `start/turnover` at 3.5, -13.0 dB, engine: it turns over
 - `start/lead` at 3.5, 0 dB, real: a real starter turning a big engine over
-- `start-engine/body` at 4.16, -12.0 dB, engine: firing order, exhaust and intake
-- `start-engine/growl` at 4.16, moving level, osc: the uneven half beat that makes it angry
+- `start-engine/body` at 4.16, -14.0 dB, engine: firing order, exhaust and intake
 - `start-engine/lead` at 4.16, moving level, revs: a real engine, driven
+- `start-engine/pipe` at 4.16, moving level, revs: the exhaust, from right behind it: chest and growl
 - `start-catch/crack-1` at 4.18, -14.0 dB, crack: burning fuel in the pipe
 - `start-catch/bang-1` at 4.18, -15.0 dB, boom: burning fuel in the pipe
 - `start-catch/pipe-1` at 4.18, -23.0 dB, strike: the pipe rings
-- `rev/body` at 6.9, -13.0 dB, engine: firing order, exhaust and intake
-- `rev/growl` at 6.9, moving level, osc: the uneven half beat that makes it angry
+- `rev/body` at 6.9, -15.0 dB, engine: firing order, exhaust and intake
 - `rev/lead` at 6.9, moving level, revs: a real engine, driven
-- `car-engine/body` at 9.4, -13.0 dB, engine: firing order, exhaust and intake
-- `car-engine/growl` at 9.4, moving level, osc: the uneven half beat that makes it angry
+- `rev/pipe` at 6.9, moving level, revs: the exhaust, from right behind it: chest and growl
+- `rev-crackle/pops` at 7.325, moving level, real: fuel going off in the pipe
+- `rev-crackle/bang` at 7.375, -11.0 dB, real: one of them is a real bang
+- `rev-crackle-2/pops` at 8.15, moving level, real: fuel going off in the pipe
+- `rev-crackle-2/bang` at 8.2, -11.0 dB, real: one of them is a real bang
+- `car-engine/body` at 9.4, moving level, engine: firing order, exhaust and intake
 - `car-engine/lead` at 9.4, moving level, revs: a real engine, driven
-- `car-gear/lever` at 10.6, -27.0 dB, strike: the lever
-- `car-gear/teeth` at 10.635, -23.0 dB, strike: the gears meet
-- `car-gear/thump` at 10.63, -22.0 dB, punch: the push in the back
-- `car-gear/lead` at 10.6, -4.0 dB, real: a real one, under full power
-- `car-gear/crack` at 10.61, -15.0 dB, boom: fuel that burns in the exhaust
-- `car-gear-2/lever` at 11.91, -27.0 dB, strike: the lever
-- `car-gear-2/teeth` at 11.945, -23.0 dB, strike: the gears meet
-- `car-gear-2/thump` at 11.94, -22.0 dB, punch: the push in the back
-- `car-gear-2/lead` at 11.91, -4.0 dB, real: a real one, under full power
-- `car-gear-2/crack` at 11.92, -15.0 dB, boom: fuel that burns in the exhaust
-- `car-gear-3/lever` at 13.42, -27.0 dB, strike: the lever
-- `car-gear-3/teeth` at 13.455, -23.0 dB, strike: the gears meet
-- `car-gear-3/thump` at 13.45, -22.0 dB, punch: the push in the back
-- `car-gear-3/lead` at 13.42, -4.0 dB, real: a real one, under full power
-- `car-gear-3/crack` at 13.43, -15.0 dB, boom: fuel that burns in the exhaust
-- `car-gear-4/lever` at 15.03, -27.0 dB, strike: the lever
-- `car-gear-4/teeth` at 15.065, -23.0 dB, strike: the gears meet
-- `car-gear-4/thump` at 15.06, -22.0 dB, punch: the push in the back
-- `car-gear-4/lead` at 15.03, -4.0 dB, real: a real one, under full power
-- `car-gear-4/crack` at 15.04, -15.0 dB, boom: fuel that burns in the exhaust
-- `car-gear-5/lever` at 16.94, -23.0 dB, strike: the lever
-- `car-gear-5/teeth` at 16.975, -19.0 dB, strike: the gears meet
-- `car-gear-5/thump` at 16.97, -18.0 dB, punch: the push in the back
+- `car-engine/pipe` at 9.4, moving level, revs: the exhaust, from right behind it: chest and growl
+- `car-gear/lever` at 10.5, -27.0 dB, strike: the lever
+- `car-gear/teeth` at 10.535, -23.0 dB, strike: the gears meet
+- `car-gear/thump` at 10.53, -22.0 dB, punch: the push in the back
+- `car-gear/lead` at 10.5, -4.0 dB, real: a real one, under full power
+- `car-gear/bang` at 10.512, -8.0 dB, real: the next gear goes in with a bang
+- `car-gear/crack` at 10.51, -17.0 dB, boom: fuel that burns in the exhaust
+- `car-gear-2/lever` at 11.81, -27.0 dB, strike: the lever
+- `car-gear-2/teeth` at 11.845, -23.0 dB, strike: the gears meet
+- `car-gear-2/thump` at 11.84, -22.0 dB, punch: the push in the back
+- `car-gear-2/lead` at 11.81, -4.0 dB, real: a real one, under full power
+- `car-gear-2/bang` at 11.822, -8.0 dB, real: the next gear goes in with a bang
+- `car-gear-2/crack` at 11.82, -17.0 dB, boom: fuel that burns in the exhaust
+- `car-gear-3/lever` at 13.92, -27.0 dB, strike: the lever
+- `car-gear-3/teeth` at 13.955, -23.0 dB, strike: the gears meet
+- `car-gear-3/thump` at 13.95, -22.0 dB, punch: the push in the back
+- `car-gear-3/lead` at 13.92, -4.0 dB, real: a real one, under full power
+- `car-gear-3/bang` at 13.932, -8.0 dB, real: the next gear goes in with a bang
+- `car-gear-3/crack` at 13.93, -17.0 dB, boom: fuel that burns in the exhaust
+- `car-gear-4/lever` at 17.23, -23.0 dB, strike: the lever
+- `car-gear-4/teeth` at 17.265, -19.0 dB, strike: the gears meet
+- `car-gear-4/thump` at 17.26, -18.0 dB, punch: the push in the back
+- `car-gear-5/lever` at 19.64, -27.0 dB, strike: the lever
+- `car-gear-5/teeth` at 19.675, -23.0 dB, strike: the gears meet
+- `car-gear-5/thump` at 19.67, -22.0 dB, punch: the push in the back
+- `car-gear-5/lead` at 19.64, -4.0 dB, real: a real one, under full power
+- `car-gear-5/bang` at 19.652, -8.0 dB, real: the next gear goes in with a bang
+- `car-gear-5/crack` at 19.65, -17.0 dB, boom: fuel that burns in the exhaust
+- `car-running/gears` at 9.4, moving level, osc: the gearbox whines with the wheels, not with the engine
+- `car-running/tyres` at 9.4, moving level, rumble: tyres on the road, more with every step of speed
+- `car-running/spin` at 9.75, moving level, real: the back tyres let go for a moment
 - `car-air/rush` at 9.4, moving level, wind: air over the body
 
 ## Measured
 
-17 s. -14.1 LUFS, moves by 25.6 dB. Balance in dB: sub -13.6, bass -6.8, low mids -3.7, mids -5.9, presence -12, air -22.6.
-A listening machine takes it for Vehicle (0.99), Car (0.98), Motor vehicle (road) (0.97), Race car, auto racing (0.82). That says what it resembles, not how good it is.
+21.5 s. -14.1 LUFS, moves by 14.6 dB. Balance in dB: sub -11, bass -6.1, low mids -4.1, mids -6.5, presence -12.7, air -23.1.
+A listening machine takes it for Vehicle (0.98), Car (0.95), Motor vehicle (road) (0.94), Race car, auto racing (0.76). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

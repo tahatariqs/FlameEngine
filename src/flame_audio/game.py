@@ -105,7 +105,7 @@ def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
                 out.append((q, s.d))
                 d[kind].append(q)
     for part, usual in PARTS.items():
-        on = o.get(part, turbo > 0 if usual is None else usual)
+        on = o.get(part, turbo > 0 or lead["lead"] if usual is None else usual)
         if not on:
             continue
         if isinstance(on, str):
@@ -119,13 +119,13 @@ def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
             s.layer("tyres", "rumble", 0, 5, -5, bus="vehicles", why="tyres on the road", size=1.0, rough=0.8, rate=9)
             s.layer("grain", "hiss", 0, 5, -12, bus="vehicles", why="the grain of the road")
         elif part == "skid":
-            s.skid(0, 5, size=make["size"])
+            s.skid(0, 5, size=make["size"], **lead)
         elif part == "shift":
             s.gear_change(0.01, turbo=turbo, size=make["size"], **lead)
         elif part == "start":
             s.start_engine(0.01, idle=idle, turbo=turbo, seconds=3.1, cylinders=make["cylinders"], size=make["size"], **lead)
         elif part == "backfire":
-            s.backfire(0.01, 3, size=make["size"])
+            s.crackle(0.01, 0.75, 1.3, size=make["size"]) if lead["lead"] else s.backfire(0.01, 3, size=make["size"])
         else:
             s.nitro(0.22, 1.35, size=make["size"])
             roar = Sound(f"{q}-loop", 3.0, space="none", loop=True, about=f"{name}: nitro, held")

@@ -473,8 +473,11 @@ def _line(x):
 
 
 @pytest.mark.parametrize("of", ["v8", "v10"])
-def test_a_real_engine_turns_as_fast_as_it_is_told(of):
+def test_a_real_engine_turns_as_fast_as_it_is_told(of, monkeypatch):
+    from flame_audio import revs
     from flame_audio.sources import make
+    assert 0 < revs.UNEVEN < 0.01
+    monkeypatch.setattr(revs, "UNEVEN", 0)  # its small waver to both sides smears the line that is measured here
     x = make("revs", 3, 1, {"of": of, "rpm": [[0, 4500], [1.4, 4500], [1.5, 6300], [3, 6300]], "load": 1})
     slow, fast = _line(x[samples(0.2):samples(1.2)]) / (4500 / 120), _line(x[samples(1.8):samples(2.8)]) / (6300 / 120)
     assert abs(slow - round(slow)) < 0.12 and abs(fast - round(fast)) < 0.12  # whole strokes in every turn of the engine, at both speeds
@@ -485,7 +488,7 @@ def test_a_real_engine_turns_as_fast_as_it_is_told(of):
 def test_nobody_talks_in_the_recorded_engines():
     from flame_audio.recordings import SHELF, shelf
     speech = ear.names().index("Speech")
-    for of in ("engine-v8", "engine-v10"):
+    for of in ("engine-v8", "engine-v10", "engine-pipe"):
         x = files.read(SHELF / f"{of}.flac", mono=True)[0]
         for t in shelf()[of]["takes"]:
             y = np.zeros((max(t["n"], RATE), 2))
@@ -502,6 +505,31 @@ def test_a_supercar_climbs_through_its_gears():
     assert lead["params"]["of"] == "v10" and len(falls) == 4 and falls == sorted(falls)  # every change up falls less than the one before
     assert rpm[0] < 1500 and max(rpm) <= 8300
     assert not any(l["name"].endswith("/note") for l in s.d["layers"])  # a clean note beside a real engine is a siren
+
+
+def test_a_supercar_is_an_engine_and_an_exhaust():
+    s = Sound("super", 8, space="none")
+    s.drive(0, 8, speed=[[0, 0], [5, 0.7], [6.5, 0.4], [8, 0.4]], cylinders=10, redline=8300, turbo=0, lead=True)
+    of = {l["params"]["of"]: l for l in s.d["layers"] if l["source"] == "revs"}
+    assert set(of) == {"v10", "pipe"}
+    assert max(p[1] for p in of["v10"]["gain"]) - min(p[1] for p in of["v10"]["gain"]) > 10  # far quieter off the gas
+    pops = [l for l in s.d["layers"] if l["source"] == "real" and l["params"]["of"] == "pop"]
+    assert pops and all(4.8 < l["at"] < 6.6 for l in pops)  # it crackles where the foot comes off, not at every gear
+    quiet = Sound("polite", 8, space="none")
+    quiet.drive(0, 8, speed=[[0, 0], [5, 0.7], [6.5, 0.4], [8, 0.4]], cylinders=10, redline=8300, turbo=0, pops=0, lead=True)
+    assert not [l for l in quiet.d["layers"] if l["params"].get("of") == "pop"]
+    made = Sound("made", 6, space="none", recordings=False)
+    made.rev(0, 4, lead=True).crackle(4.5, 0.8).skid(4.5, 1, lead=True)
+    assert not {l["source"] for l in made.d["layers"]} & {"real", "revs"}
+
+
+def test_a_car_that_passes_is_loudest_beside_you(tmp_path):
+    s = Sound("pass", 5, space="none")
+    s.car_pass(2.3, speed=60, seconds=4.4)
+    x = render.render(s.d, tmp_path, tmp_path / "cache", workers=1)["mix"]
+    loud = [float(np.sqrt((x[int(t * RATE):int((t + 0.4) * RATE)] ** 2).mean())) for t in (0.3, 2.1, 4.0)]
+    assert loud[1] > 3 * loud[0] and loud[1] > 3 * loud[2]
+    assert all("flyby" in {c["fx"] for c in l["chain"]} for l in s.d["layers"] if l["source"] == "revs")
 
 
 def test_two_stabs_at_the_throttle_are_two():
@@ -534,6 +562,7 @@ def test_a_starter_hears_what_and_for_which_game(tmp_path):
     assert "s.shatter(" in text("smash-case", "the robber smashes the glass case") and "s.wall(" in text("smash-wall", "smash through a wall")
     assert 's.car_door(hit, kind="close")' in text("getting-in", "the car door closes") and "s.door(" in text("vault", "the vault door opens")
     assert "s.start_engine(" in text("ignition", None) and "s.rev(" in text("revs", None) and "s.drive(" in text("cool", "some cool supercar sounds")
+    assert "s.car_pass(" in text("by", "a car races past the player") and "s.skid(" in text("drift", "drift sound") and "s.car_pass(" not in text("lot", "a car sound for my game")
     assert "climax" not in (s.home("cool") / "sound.py").read_text()  # nothing there is called hit
     low, real = text("punch-a", "a punch for my low-poly game"), text("punch-b", None, "realistic")
     assert "recordings=False" in low and "s.feel(" in low and "s.hush" not in low + real and "lead=True" in real

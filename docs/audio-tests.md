@@ -131,3 +131,15 @@ A fresh Opus agent got the installed product and a small low-poly robbery game w
 | `try` cannot leave the recordings out; a sound taken for a pig got no warning; run beside the project, Flame did not say where it is | `--no-recordings`; farm animals are on the list; it names the folder |
 
 **The owner:** car sounds, "Ferrari type or a Lamborghini type". Flame's made engine beside a real one is read as a synthesizer and its exhaust note as a siren, so `lead=True` plays recorded engines at the speed the script asks for. The listening machine on the made V8 layers alone: Siren 1.00 for the note, Music .83 for the growl. On the whole V10 drive: Vehicle .99, Car .95, Race car .80. The owner has the video; no answer yet.
+
+**The owner:** study how the big car games build their sounds, copy nothing, make ours as good. What their developers and manuals say, and what Flame did about it:
+
+| What they do | Where it is said | In Flame |
+|---|---|---|
+| Pieces of real recordings at every engine speed, not one loop pitched up | [Forza Horizon 5](https://www.asoundeffect.com/forza-5-game-audio/), [Burnout](https://designingsound.org/2017/08/31/burnout-a-sound-design-retrospective-with-ben-minto/) | `revs` did that already |
+| Engine and exhaust are separate sounds, each with its own level and muffling on and off the gas | [BeamNG's manual](https://documentation.beamng.com/modding/vehicle/sections/sounds/engine_audio/), [Gran Turismo 7](https://www.gtplanet.net/?p=146400) | a third recorded engine, `pipe`, under the first two |
+| Bangs and crackles recorded for themselves and played when the driver lifts off or shifts | Forza Horizon 5, BeamNG | recorded `pop` and `bang`; `crackle`; `drive`, `rev` and `gear_change` bring them with `lead=True` |
+| The engine steps back on a long pull and returns with each shift | [Mad Max](https://www.asoundeffect.com/game-audio-vehicle-sounds-mad-max), [Need for Speed Unbound](https://80.lv/articles/a-deep-dive-into-need-for-speed-unbound-s-sound-design) | `drive` does it by up to 3 dB |
+| Cars going past, tunnels, tyres | Need for Speed Unbound, Gran Turismo 7 | `car_pass`, `space="tunnel"`, recorded `squeal` in `skid(lead=True)` |
+
+Beside real recordings the first version was too even: the same loudness with the foot down and off. Idle and coasting now lie about 20 dB under full gas. The listening machine on the new V10 drive: Vehicle .98, Car .93, Race car .67; on the one before, Car .95 and Race car .80, so it does not say that the new one is better. On revs alone it is unsure, before and now. The owner has both versions side by side; no answer yet.

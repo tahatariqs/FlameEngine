@@ -68,6 +68,9 @@ PICKS = {
     "doorshut": (1.0, 35, "hit", {"113189": 1, "630549": [[1.2, 1.95], [4.35, 5.1], [7.35, 8.15]], "630562": [[2.55, 3.3], [6.95, 7.7], [10.45, 11.2]], "125959": [[1.65, 2.35]], "631839": [[4.85, 5.4]]}),
     "starter": (1.0, 50, "long", {"113200": [[0.0, 0.72]], "113192": [[0.0, 0.6]], "113193": [[0.0, 0.6]]}),  # the starter motor turning a big engine over
     "shift": (0.4, 40, "long", {"457560": [[3.56, 3.84], [5.66, 5.9]]}),  # a fast gearbox under full power, from outside
+    "pop": (0.14, 160, "hit", {"478756": [[6.37, 6.45], [6.51, 6.6], [7.16, 7.27], [11.29, 11.4]], "505321": [[0.995, 1.09], [2.035, 2.125], [2.13, 2.23]]}),  # what is left of the fuel goes off in the exhaust when the driver lets go
+    "bang": (0.6, 60, "hit", {"478756": [[6.635, 6.9]], "505321": [[2.27, 2.62], [3.45, 4.0]], "385935": 1}),  # the same, all at once
+    "squeal": (1.5, 500, "long", {"71741": [[5.12, 5.62], [6.05, 7.4]], "71739": [[8.0, 9.4]]}),  # tyres that let go
 }
 
 
@@ -79,6 +82,10 @@ ENGINES = {
                       ("coast", [[8.65, 73], [9.0, 52], [9.5, 36], [9.9, 24]]), ("pull", [[10.6, 14.6], [11, 17], [11.5, 22.5], [12, 24.5], [12.7, 27], [14, 27.2], [14.5, 33], [15, 39.5], [15.6, 41], [15.82, 42], [15.9, 52], [16.0, 66], [16.08, 70]]),
                       ("coast", [[16.2, 68], [16.5, 51], [17, 34], [17.3, 27]])]),
     "v10": ("457560", [("pull", [[0.85, 15], [1.0, 18.2], [1.5, 26.7], [2.5, 42.1], [3.5, 62.8], [3.55, 63.7]]), ("pull", [[3.88, 45.6], [3.95, 46.3], [5.5, 63.3], [5.64, 64.6]]), ("pull", [[6.0, 51.4], [6.2, 52.2], [7.8, 61.6], [7.86, 61.8]])]),
+    # a twelve from right behind its exhaust, never above 3,200 turns a minute: the chest of the other two. Six strokes a turn, so 26 here is as many strokes a second as 39 in the V8
+    "pipe": ("113181", [("pull", [[3.12, 9.5], [3.3, 12.8], [3.5, 19.3], [3.7, 25], [3.92, 26.4]]), ("coast", [[3.95, 26.4], [4.2, 25], [4.5, 21], [4.8, 18.5]]), ("pull", [[4.9, 18.8], [5.1, 22.5], [5.3, 29], [5.45, 32.7]]),
+                        ("coast", [[5.5, 33], [5.8, 31], [6.2, 26.5], [6.6, 20], [7.1, 12.5]]), ("pull", [[7.65, 10.5], [7.85, 14], [8.1, 23.5], [8.25, 26.5]]), ("coast", [[8.4, 26.8], [8.8, 23.5], [9.2, 18], [9.6, 12.5]]),
+                        ("pull", [[10.2, 11], [10.4, 15.5], [10.6, 24], [10.78, 27.8]]), ("coast", [[10.95, 28], [11.3, 24.5], [11.7, 18.5], [12.1, 13]]), ("pull", [[13.12, 11], [13.3, 17], [13.5, 26], [13.7, 29.3]]), ("coast", [[13.8, 29.3], [14.2, 25], [14.6, 19], [15.1, 12.5]])]),
 }
 
 
@@ -241,7 +248,7 @@ def main(folder: Path) -> None:
 {len(rows)} clips by {len({c['author'] for c in rows})} people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
 https://creativecommons.org/publicdomain/zero/1.0/): use it for anything, no credit needed. They are named here because they earned it.
 
-The families smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut, starter and shift and both engines were found with the list of Freesound sounds that LAION collected
+The families smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut, starter, shift, pop, bang and squeal and the three engines were found with the list of Freesound sounds that LAION collected
 (benjamin-paine/freesound-laion-640k on Hugging Face), which names the licence of each. The others were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
 collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single events out of them, removed rumble and hiss, and set their colour and level.
 

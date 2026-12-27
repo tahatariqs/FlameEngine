@@ -27,16 +27,16 @@ The starter labours, it catches with a bark, howls once and settles.
 - `start/starter` at 0.18, -19.0 dB, hiss: the starter motor labours
 - `start/turnover` at 0.2, -13.0 dB, engine: it turns over
 - `start/lead` at 0.2, 0 dB, real: a real starter turning a big engine over
-- `start-engine/body` at 0.86, -12.0 dB, engine: firing order, exhaust and intake
-- `start-engine/growl` at 0.86, moving level, osc: the uneven half beat that makes it angry
+- `start-engine/body` at 0.86, -14.0 dB, engine: firing order, exhaust and intake
 - `start-engine/lead` at 0.86, moving level, revs: a real engine, driven
+- `start-engine/pipe` at 0.86, moving level, revs: the exhaust, from right behind it: chest and growl
 - `start-catch/crack-1` at 0.88, -14.0 dB, crack: burning fuel in the pipe
 - `start-catch/bang-1` at 0.88, -15.0 dB, boom: burning fuel in the pipe
 - `start-catch/pipe-1` at 0.88, -23.0 dB, strike: the pipe rings
 
 ## Measured
 
-4 s. -14.1 LUFS, moves by 6.9 dB. Balance in dB: sub -16.9, bass -4.6, low mids -3.2, mids -9.7, presence -13.7, air -25.7.
-A listening machine takes it for Vehicle (0.89), Motor vehicle (road) (0.43), Car (0.42), Engine (0.33). That says what it resembles, not how good it is.
+4 s. -14.3 LUFS, moves by 9.4 dB. Balance in dB: sub -9.9, bass -4.3, low mids -3.8, mids -11.2, presence -16, air -27.8.
+A listening machine takes it for Vehicle (0.93), Car (0.64), Motor vehicle (road) (0.56), Race car, auto racing (0.30). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.
