@@ -274,7 +274,7 @@ class Element:
             s.bolts(t, T, near(3.5), radius * 2.2, 5, p)
         if self.name == "fire":
             s.fire(t, T, near(0.1), height * 1.15, p, 0.8 * power, wide=1.25, behind=2.4)  # behind them, whichever side the camera is on
-        s.light(t, T, near(2.5, radius * 0.6), 5 * power, min(60, radius * 7), p.main)
+        s.light(t, T, near(2.5, radius * 0.6), 4 * power, min(60, radius * 7), _pale(p.main))  # half white, or a coloured light paints their clothes in another colour
         s.shake(t, 0.25 * power, T)
 
     def unmake(self, who, at, seconds=1.6, power=1.0, way=(6, 3, -4), up=False) -> None:
@@ -361,7 +361,7 @@ class Element:
         s, p, t, h = self.s, self.pal, self.s.time(at), self.s.time(hit)
         go = h - fly
         if self.wet:
-            thick, glow = {"blood": (0.3, 0.08), "poison": (0.5, 0.5)}.get(self.name, (0.0, 0.24))
+            thick, glow = {"blood": (0.3, 0.08), "poison": (0.5, 0.7)}.get(self.name, (0.0, 0.42))
             s.ball(t, hold, to, h, size, fly, p, power, arc, thick, glow, who, bursts)
         else:
             s.ball(t, hold, to, h, size, fly, p, power, arc, who=who, bursts=False, liquid=False)
@@ -543,6 +543,11 @@ class Element:
             s.swarm(t, min(left, 3.4), where, [(0, "ball"), (0.02, "lotus", {"seconds": 0.35, "order": "out"}), (min(left, 3.4) * 0.45, "dust", {"seconds": 1.6, "stir": 5})], 900, p, (0.25, 0.9), 1.0, vanish=1.2)
         else:
             s.feathers(t, where, size * 1.25, 0.8, 8, 170, p, 1.6 * power, second=False)
+
+
+def _pale(color, k=0.5):
+    from .kit import mix
+    return mix(color, "#FFFFFF", k)
 
 
 def _over(c, y, z=0.0):

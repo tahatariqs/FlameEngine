@@ -101,6 +101,14 @@ I'm making a Roblox game. The project is in <game> (only work in that folder ple
 can u make an ice queen ultimate for my game, she freezes everyone around her and then all the ice breaks. gimme the mp4 when done
 ~~~
 
+### A water attack in one sentence (Sonnet, 27 December)
+
+It was told only: the folder of the game, that a tool called Flame is installed and with which command, that it has never seen it and has no websites, that nobody answers, that nothing may be uploaded, and to say at the end what got in its way. Then, word for word:
+
+~~~text
+yo use flame to make me a crazy water attack for my game like he throws a giant water ball and it explodes on the guy
+~~~
+
 ## Flame Audio
 
 ### Sounds for sword clip

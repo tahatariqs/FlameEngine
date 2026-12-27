@@ -554,9 +554,9 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         aside = math.copysign(1.0, (c[0] - me[0]) or 1.0) * (1 if side < 0 else -1)  # the camera stands on the far side, so that what is left fills the other half of the picture
         spot = lambda back, x, up: (me[0] - aside * x, me[1] + up, me[2] + back)
         end = min(self.seconds, self.time(until) if until is not None else t + 1.15)
-        self.cut(t, spot(10.4, 3.2, 1.5), spot(-2.0, -1.1, 5.2), fov, -4 * side)
-        self.shot(end, spot(8.8, 2.6, 1.7), spot(-2.0, -0.9, 5.0), fov - 6, -1 * side, "ease-out")
-        self.portrait(max(0.0, t - 0.2), end - t + 0.4, who, power=1.3, turned=True)
+        self.cut(t, spot(11.8, 3.2, 1.6), spot(-2.0, -1.1, 4.2), fov, -4 * side)  # all of them, down to the feet and to what lies before them
+        self.shot(end, spot(10.6, 2.6, 1.8), spot(-2.0, -0.9, 4.1), fov - 6, -1 * side, "ease-out")
+        self.portrait(max(0.0, t - 0.03), end - t + 0.2, who, power=1.3, turned=True)
         self.end_film(min(end, self.seconds - 0.1))
 
     def hit_shot(self, at, who, hold=0.4, side=1, tall=0.55, lead=0.12, fov=42, up=0.0) -> float:
