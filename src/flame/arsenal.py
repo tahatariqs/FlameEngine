@@ -158,7 +158,7 @@ class Arsenal:
             p = (spot[0], low + 0.3, spot[2])
             self.glow(g, 0.09, p, S * 2.2, "#FFFFFF", 4.0, 1.0)
             self.light(g, 0.16, p, 6, 60, "#F4F6FF", [[0, 26], [0.05, 14], [0.16, 0]])
-            self.sparks(g, p, 90, (30, 95), (0.12, 0.5), 0.09, ["#FFFFFF", "#FFE9B0", "#FFB04A"], 30, None, (180, 180), 1.8, 4.0)
+            self.hot_sparks(g, p, 90, (30, 95), (0.12, 0.5), 0.09, ["#FFFFFF", "#FFE9B0", "#FFB04A"], 30, None, (180, 180), 1.8, 4.0)
             self.smoke(g + 0.01, 0.05, p, "gun", S * 0.9, color="#E2E2E2", opacity=0.16, count=130, way=(0, 1, 0))
             self.smoke(g + 0.05, 0.5, p, "plume", S * 0.5, color="#D8D6D2", opacity=0.30, count=60, soaks=0.4)
             self.smoke(g + 0.02, 1.8, (p[0], low, p[2]), "ring", S * 2.2, color="#B8B2A8", opacity=0.10, count=60, floor=low)
@@ -200,7 +200,7 @@ class Arsenal:
         T = min(end, seconds)
         self.debris(g, (x, low + 0.3, z), 26, (0.06, 0.26), (6, 24), 0.55, 70, (1.6, 2.6), low, 0.2, colors=["#6E8A4C", "#A8BC88"], kind="plate", material="Glass", spread=80)
         self.real_explosion(g, (x, low + S * 0.12, z), S * 0.62, "fuel", 0.8, floor=low, smoke=0.0, scorch=False, fires=0, shards=False, seconds=1.1)
-        self.sparks(g, (x, low + 0.4, z), 46, (8, 30), (0.25, 0.9), 0.16, ["#FFF0C0", "#FF9A30", "#E8500C"], 50, (0, 1, 0), (75, 75), 1.0, 1.6)  # drops of it fly on
+        self.hot_sparks(g, (x, low + 0.4, z), 46, (8, 30), (0.25, 0.9), 0.16, ["#FFF0C0", "#FF9A30", "#E8500C"], 50, (0, 1, 0), (75, 75), 1.0, 1.6)  # drops of it fly on
         n = 19
         for i in range(n):  # it runs out over the ground, and the edge goes out first
             u = math.sqrt((i + 0.4) / n)

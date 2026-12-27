@@ -36,6 +36,7 @@ from .standins import StandIns
 from .wrecks import Wrecks
 from .real import Real
 from .arsenal import Arsenal
+from .roadside import Roadside
 from .vehicles import Vehicles
 from .volumes import Volumes
 from .abyss import Abyss
@@ -329,7 +330,7 @@ SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light:
 WORLDS.update(REAL_WORLDS)
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real, Arsenal, Wrecks, StandIns):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real, Arsenal, Roadside, Wrecks, StandIns):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000

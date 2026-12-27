@@ -2,7 +2,7 @@
 
 For a game that looks like a film: GTA, police and robbers, war, racing, a city. Here the question is never "is it cool enough" alone, it is **"would a camera have seen this?"**. No ink frames, no stars, no rings of light, no colours of magic, no slow charge before the hit.
 
-`flame make <id> --ask "their words"` writes a first scene for guns, bullet hits, a car that blows up, a vault door, a burnout, bombs and grenades, fire. It looks for their models in the project by name and takes stand-ins where there are none. Then change it.
+`flame make <id> --ask "their words"` writes a first scene for guns, bullet hits, a car that blows up, a vault door, a cash machine, a burnout, nitro and backfire, police lights, scraping sparks, a broken hydrant, a helicopter, rockets, bombs and grenades, fire. It looks for their models in the project by name and takes stand-ins where there are none. Then change it.
 
 ## What there is
 
@@ -16,6 +16,12 @@ For a game that looks like a film: GTA, police and robbers, war, racing, a city.
 | fire | `s.burning(at, seconds, where, size)` | flames that never repeat side by side, black smoke in the wind, embers, light that flickers |
 | RPG, rocket, missile | `s.rocket(at, frm, to, size, speed=130, kind=)` | the flash and cloud out of the back of the tube, the motor, a line of smoke that hangs in the street, the explosion where it lands. A car is hit: `r = s.rocket(..., kind=None)`, then `s.car_explodes(r["hit"], car)`. `thing=` their own rocket model: `flame make` splits it from the launcher when it is a part of its own |
 | hand grenade, molotov, smoke grenade, flashbang | `s.grenade(at, frm, to, "frag" / "molotov" / "smoke" / "flash")` | the throw is in it: arc, jumps, roll, rest. Then dirt and dust; a carpet of burning petrol that dies from the edge; a cloud that hides people (`color=` for a signal, `seconds=`); the white picture that comes back slowly (`blind=0` for whoever looks on). Gives back `"goes"` and `"at"` for the camera |
+| sparks | `s.hot_sparks(at, where, count, speed, direction=)`, `s.scrape(at, seconds, where, way)` | hairs of light as a lens sees them, not chips; a rim or a wreck that grinds over asphalt |
+| nitro, backfire | `s.nitro(at, seconds, car, color=)`, `s.backfire(at, car, shots)` | blue-white flames with bright knots out of the exhausts; bangs that differ every time. Best at `s.street("night")` |
+| police lights | `lights = s.police_lights(at, seconds, car)` | red and blue take turns, sweep over road and houses; give them to `s.fog(lamps=lights)`. `bar=False` when the model has a light bar |
+| broken hydrant, burst pipe | `s.hydrant(at, seconds, where, high=17)` | a column of water that tears into drops, mist, splashes, a wet place that grows |
+| helicopter, landing jet | `s.rotor_wash(at, seconds, where, size)` | dust thrown out on all sides, grit, paper, leaves; twice, weaker while it is still high |
+| cash machine, till, money bag | `s.money(at, where, count)` | notes that shoot up, brake and sail down; with `s.real_explosion(..., "grenade", dust=0.5)` and `s.wreck(at, box, heat=0)` |
 | burnout, drift | `s.burnout(at, seconds, car, size, lamps=)` | volumetric smoke that lights up in the lamps, rubber, black marks |
 | anything else that breaks | `s.wreck(at, what, loose=[...])`, `s.gone(at, what)` | any model of theirs chars, dents and loses parts, or is used up |
 | smoke, fog, light | `s.smoke`, `s.fog`, `s.headlights`, `s.light_beam`, `s.lamp` | volumetric, lit by every lamp you hand it |
@@ -28,7 +34,7 @@ The model makes half of the picture. Use theirs: Studio, right click, Export sel
 
 - `s.gun("models/ak.glb", (0, 4.4, -10), 4.0)`: barrel toward -Z, laid level, muzzle found. A file that holds more than the gun: `only="M82"`. `slide="words"` = the parts that fly back at every shot (parts called slide or bolt are found; `flame model` lists the names).
 - `s.car("models/sedan.glb", (0, 0, -24), rolls=, spins=, steers=)`: nose toward -Z, wheels turn when they are parts of their own.
-- `s.model("models/vault.glb", where, height=13, pose=6.5)`: everything else. `pose` = a second of its own animation, so a door that is modelled open stands closed. `s.face(door, "handle")` = the front of a part, where a charge sticks.
+- `s.model("models/vault.glb", where, height=13, pose=6.5)`: everything else. `pose` = a second of its own animation; `pose="closed"` finds the one at which a door that is modelled open is shut. `s.face(door, "handle")` = the front of a part, where a charge sticks.
 - `flame look` once at the bare model before anything else. Backwards? `turn=(0, 180, 0)`. Lying down? `turn=(90, 0, 0)`.
 - Nothing there: `s.stand_in_gun(kind)`, `s.stand_in_car()`, `s.stand_in_vault_door()`, `s.stand_in_dynamite()`. Only to judge the effect on; they do not ship, and neither does any model of theirs: the effect holds a named place, the game puts its own model in.
 - Never fetch models from the internet without asking, and tell them whose a model is.

@@ -130,13 +130,13 @@ class Wrecks:
                 self.smoke(t + 0.03, min(1.5, way[-1][0]), spot, "streak", 1.7, color="#2E2A28", opacity=0.26, count=170)
             if hit and t + way[hit][0] < self.seconds - 0.4:
                 h, at_ = t + way[hit][0], np.array([x, y, z]) + c + way[hit][1]
-                self.sparks(h, (float(at_[0]), floor + 0.15, float(at_[2])), 16, (8, 30), (0.15, 0.5), 0.08, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (80, 80), 1.5, 3.2)
+                self.hot_sparks(h, (float(at_[0]), floor + 0.15, float(at_[2])), 16, (8, 30), (0.15, 0.5), 0.08, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (80, 80), 1.5, 3.2)
                 self.smoke(h, 0.06, (float(at_[0]), floor + 0.1, float(at_[2])), "gun", 3.4, color="#8A837A", opacity=0.12, count=20)
         self.real_explosion(t, tuple(np.array([x, floor + H * 0.45, z]) + along(0, L * 0.12)), S, kind, power, floor=floor, fires=0)
         land = t + T
         if land < self.seconds - 0.3:  # it slams back onto the road
             self.smoke(land, None, (x, floor, z), "ring", L * 1.25, color="#847C73", power=0.8, count=50, floor=floor, opacity=0.11)
-            self.sparks(land, (x, floor + 0.2, z), 40, (10, 40), (0.2, 0.6), 0.10, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (85, 85), 1.5, 3.4)
+            self.hot_sparks(land, (x, floor + 0.2, z), 40, (10, 40), (0.2, 0.6), 0.10, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (85, 85), 1.5, 3.4)
             self.shake(land, 0.5 * k, 0.3)
         if burns and self.seconds - land > 0.6:
             stay = self.seconds - land
@@ -178,7 +178,7 @@ class Wrecks:
         self.add("light", t, T, where, "fuse-light", color="#FFB45E", range=round(9 * z, 1), brightness=self._flicker(T, 1.2 * z, stream(self.seed, "fuse")), importance=5)
         self.smoke(t, T, where, "gun-wisp", 1.6 * z, opacity=0.3, count=40)
 
-    def door_blown(self, at, door, leaf=("door",), charge=None, size=15.0, power=1.0, floor=0.0, way="out", swap=None, seed=1) -> dict:
+    def door_blown(self, at, door, leaf=("door", "leaf", "piston", "cable", "hose", "bolt", "handle", "spring", "hasp", "wheel"), charge=None, size=15.0, power=1.0, floor=0.0, way="out", swap=None, seed=1) -> dict:
         """A HEAVY DOOR IS BLOWN OUT OF ITS FRAME: a bank vault, a safe, an armoured gate. One white flash, grey and black dust thrown into the room, the leaf breaks its bolts, comes flying, slams down flat and slides, sparks and bits of concrete, the frame is scorched and glows, smoke rolls out of the hole.
         `door` = the place of the model (`s.model("vault.glb", ...)`), `leaf` = words the names of the part that flies are made of; everything else stays as the frame. `charge` = the place of the dynamite or C4 that is used up. The front of the door looks toward +Z of its place. `way`: "out" to
         whoever stands in front of it, "in" into the vault. Gives back {"down": the moment it slams on the floor, "lies": (x, y, z)}."""
@@ -196,16 +196,16 @@ class Wrecks:
         if charge:
             self.gone(t, charge)
         mid = (x + float(c[0]), y + float(c[1]), z + float(hi[2]) + 0.6)
-        self.real_explosion(t, mid, size, "tnt", power, floor=floor, fires=0, scorch=False, behind=-float(s[2]) - 2.5, debris=["#8A857D", "#5C5852", "#3A3A3C"])
-        self.smoke(t + 0.05, 0.5, mid, "gust", size * 2.4, color="#A39C92", power=1.0, turn=180 if way == "out" else 0, count=90, floor=floor, opacity=0.5)
+        self.real_explosion(t, mid, size, "tnt", power, floor=floor, smoke=0.6, dust=0.4, fires=0, scorch=False, behind=-float(s[2]) - 2.5, debris=["#8A857D", "#5C5852", "#3A3A3C"])
+        self.smoke(t + 0.05, 0.5, mid, "gust", size * 1.9, color="#A39C92", power=1.0, turn=180 if way == "out" else 0, count=80, floor=floor, opacity=0.26, soaks=0.4)
         hit = next((i for i in range(2, len(path) - 1) if path[i - 1][1][1] > path[i][1][1] <= path[i + 1][1][1]), len(path) - 1)
         down = t + path[hit][0]
         spot = np.array([x, y, z]) + c + path[hit][1]
         end = np.array([x, y, z]) + c + path[-1][1]
         if down < self.seconds - 0.2:  # tons of steel land on a floor
             self.shake(down, 0.9 * k, 0.35)
-            self.smoke(down, None, (float(spot[0]), floor, float(spot[2])), "ring", max(s[0], s[1]) * 2.2, color="#A9A196", power=0.9, count=70, floor=floor, opacity=0.5)
-            self.sparks(down, (float(spot[0]), floor + 0.2, float(spot[2])), 60, (12, 48), (0.2, 0.7), 0.11, ["#FFE9B8", "#FFA23A"], 42, (0, 1, 0), (85, 85), 1.5, 3.4)
+            self.smoke(down, None, (float(spot[0]), floor, float(spot[2])), "ring", max(s[0], s[1]) * 1.9, color="#A9A196", power=0.9, count=60, floor=floor, opacity=0.24, soaks=0.4)
+            self.hot_sparks(down, (float(spot[0]), floor + 0.2, float(spot[2])), 60, (12, 48), (0.2, 0.7), 0.11, ["#FFE9B8", "#FFA23A"], 42, (0, 1, 0), (85, 85), 1.5, 3.4)
             self.debris(down, (float(spot[0]), floor + 0.2, float(spot[2])), 18, (0.12, 0.5), (8, 24), 0.7, 60, (1.2, 2.0), floor=floor, radius=max(s[0], s[1]) * 0.4, colors=["#8A857D", "#5C5852"], spread=70, kind="mixed", material="Slate")
         stay = self.seconds - t - 0.5
         if stay > 0.6:  # the hole smokes and its edge still burns here and there

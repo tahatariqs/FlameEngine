@@ -162,7 +162,7 @@ class Volumes:
         if isinstance(car, dict):
             car, wheels = car["binding"], car["wheels"]
         for w in wheels:
-            self.smoke(t, T, (car, w), "tire", size, color, power=power, lamps=lamps, count=round(min(150, max(80, 30 * T))))  # enough that a car that drives off drags a whole wall behind it
+            self.smoke(t, T, (car, w), "tire", size, color, power=power, lamps=lamps, soaks=0.55, count=round(min(150, max(80, 30 * T))))  # enough that a car that drives off drags a whole wall behind it
             self.add("stream", t, T, (car, w), "rubber", asset=self.fleck_art, rate=26 * power, lifetimeSeconds=[0.35, 0.8], speed=[12, 30], spreadDegrees=[26, 16], rotation=[-62, 180, 0], acceleration=[0, -60, 0], size=[[0, 0.16], [1, 0.08]], color="#15161A", lightEmission=0, lightInfluence=0.4, opacity=[[0, 1], [0.8, 1], [1, 0]], space="world", importance=3)
             if marks:
                 self.skid(t, T, (car, (w[0], 0.05, w[2])), 1.2)

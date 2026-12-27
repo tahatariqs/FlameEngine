@@ -77,6 +77,8 @@ REAL = {  # blocks of real.py, model.py, wrecks.py, standins.py: the realistic s
     "wreck": lambda s: s.wreck(0.5, s.stand_in_car()["binding"]), "car_explodes": lambda s: s.car_explodes(0.5, s.stand_in_car(where=AT), fuse=0.3), "rocked": lambda s: s.rocked(s.stand_in_car(where=AT)["binding"], 0.5, (0, 0, -40)), "gone": lambda s: s.gone(0.5, s.stand_in_dynamite(AT)[0]),
     "face": lambda s: s.star(0.2, s.face(s.stand_in_vault_door(AT), out=0.5)), "lit_charge": lambda s: s.lit_charge(0.2, 1, s.stand_in_dynamite(AT)[1]), "door_blown": lambda s: s.door_blown(0.5, s.stand_in_vault_door(AT)),
     "rocket": lambda s: s.rocket(0.2, (-6, 5, 0), AT, 12, speed=200), "grenade": lambda s: [s.grenade(0.1, (-6, 5, 0), AT, k, fuse=0.9) for k in ("frag", "molotov", "smoke", "flash")],
+    "hydrant": lambda s: s.hydrant(0.2, 1.8, AT), "rotor_wash": lambda s: s.rotor_wash(0.2, 1.8, AT), "nitro": lambda s: s.nitro(0.2, 1.5, s.stand_in_car(where=AT)), "backfire": lambda s: s.backfire(0.2, s.stand_in_car(where=AT)), "police_lights": lambda s: s.police_lights(0, 2.3, s.stand_in_car(where=AT)),
+    "scrape": lambda s: s.scrape(0.2, 1.5, AT), "hot_sparks": lambda s: s.hot_sparks(0.5, AT), "money": lambda s: s.money(0.2, AT, 20), "spark_art": None,
     "model": None, "car": None, "gun": None, "stand_in_gun": lambda s: [s.stand_in_gun(k, name=k) for k in GUNS], "stand_in_vault_door": lambda s: s.stand_in_vault_door(AT), "stand_in_dynamite": lambda s: s.stand_in_dynamite(AT),
 }
 
@@ -102,10 +104,11 @@ def test_no_part_of_the_kit_takes_a_name_of_another():
     from flame.reveal import Reveal
     from flame.model import Models
     from flame.real import Real
+    from flame.roadside import Roadside
     from flame.standins import StandIns
     from flame.turned import Turned
     from flame.wrecks import Wrecks
-    assert not [n for c in (Models, Real, Arsenal, Wrecks, StandIns) for n, f in vars(c).items() if not n.startswith("_") and (n not in REAL or not (f.__doc__ or "").strip())]
+    assert not [n for c in (Models, Real, Arsenal, Roadside, Wrecks, StandIns) for n, f in vars(c).items() if not n.startswith("_") and (n not in REAL or not (f.__doc__ or "").strip())]
     assert not [n for c in (Heist, Reveal, Disasters, Turned) for n, f in vars(c).items() if not n.startswith("_") and (n not in STORY or not (f.__doc__ or "").strip())]
 
 

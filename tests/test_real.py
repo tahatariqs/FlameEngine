@@ -12,14 +12,14 @@ from flame.project import Project, validate
 
 
 @pytest.mark.parametrize("words, kind", [("make a gun flash and smoke", "guns"), ("gun effects for light medium and heavy weapons, gta style", "guns"), ("realistic car explosion for my gta 6 game", "car"), ("the car crashes and explodes", "car"), ("blow up a bank vault door with dynamite", "door"),
-                                         ("realistic burnout", "burnout"), ("grenade explosion", "thrown"), ("rpg hits a wall", "rocket"), ("rpg shot at a car, gta style", "rocket"), ("molotov and flashbang", "thrown"), ("make a rocket punch", None), ("bullet hits on glass and wood", "hits"), ("a realistic car on fire", "fire"), ("a huge explosion", None), ("anime car explosion", None), ("a fire sword attack", None),
+                                         ("realistic burnout", "burnout"), ("grenade explosion", "thrown"), ("rpg hits a wall", "rocket"), ("rpg shot at a car, gta style", "rocket"), ("molotov and flashbang", "thrown"), ("make a rocket punch", None), ("fire hydrant bursts", "hydrant"), ("nitro flames on my car", "nitro"), ("police lights", "police"), ("helicopter lands, realistic", "chopper"), ("blow up an atm", "atm"), ("realistic car scraping sparks", "scrape"), ("police car explosion gta", "car"), ("bullet hits on glass and wood", "hits"), ("a realistic car on fire", "fire"), ("a huge explosion", None), ("anime car explosion", None), ("a fire sword attack", None),
                                          ("teleport effect for my rpg", None), ("rpg game level up", None), ("he shoots a fire ball", None), ("make a car burnout", None), ("a dragon breathes fire", None)])
 def test_whose_words_mean_the_realistic_side(words, kind):
     assert realstart.wants(words) == kind
     assert craft.heard(words).get("real") == kind
 
 
-@pytest.mark.parametrize("words", ["light medium and heavy gun flashes", "car explosion like gta", "blow up a bank vault door with dynamite", "realistic burnout at night", "grenade explosion", "rpg hits a car", "molotov, smoke grenade and flashbang for my gta game", "bullet hits on metal, glass, dirt and water", "a realistic car on fire"])
+@pytest.mark.parametrize("words", ["light medium and heavy gun flashes", "car explosion like gta", "blow up a bank vault door with dynamite", "realistic burnout at night", "grenade explosion", "rpg hits a car", "broken hydrant", "nitro and backfire", "police lights", "realistic helicopter dust", "money flies out of an atm", "realistic car scraping sparks", "molotov, smoke grenade and flashbang for my gta game", "bullet hits on metal, glass, dirt and water", "a realistic car on fire"])
 def test_a_realistic_first_scene_runs_and_answers_its_words(words, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "flame.json").write_text('{"flameProject": 1}')

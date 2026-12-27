@@ -73,6 +73,42 @@ def _posed(doc, acc, at: float) -> list[dict]:
     return nodes
 
 
+def closed(src: Path) -> float | None:
+    """The second of its own animation at which a model takes up the least room: a door that is modelled open, shut. None when nothing in it moves."""
+    doc, _, acc, local = read(src, 256 << 20)
+    times = [acc(s["input"]).ravel() for a in doc.get("animations", []) for s in a["samplers"]]
+    if not times:
+        return None
+    top = max(float(t.max()) for t in times)
+    some = {}  # a few corners of every part, and the bone each hangs on
+    for i, n in enumerate(doc["nodes"]):
+        for pr in doc["meshes"][n["mesh"]]["primitives"] if "mesh" in n else ():
+            at = pr["attributes"]
+            P = acc(at["POSITION"]).astype(float)
+            pick = np.linspace(0, len(P) - 1, min(len(P), 160)).astype(int)
+            P, bones = np.c_[P[pick], np.ones(len(pick))], None
+            if "skin" in n and "JOINTS_0" in at:
+                sk = doc["skins"][n["skin"]]
+                back = acc(sk["inverseBindMatrices"]).astype(float).reshape(-1, 4, 4).transpose(0, 2, 1) if "inverseBindMatrices" in sk else np.repeat(np.eye(4)[None], len(sk["joints"]), 0)
+                J, w = acc(at["JOINTS_0"])[pick].astype(int), acc(at["WEIGHTS_0"])[pick]
+                own = J[np.arange(len(J)), w.argmax(1)]
+                P, bones = np.einsum("nij,nj->ni", back[own], P), np.array(sk["joints"])[own]
+            some.setdefault(i, []).append((P, bones))
+
+    def room(at):
+        nodes, place = _posed(doc, acc, at), {}
+
+        def walk(i, parent, depth=0):
+            place[i] = parent @ local(nodes[i])
+            for c in nodes[i].get("children", []) if depth < 64 else ():
+                walk(c, place[i], depth + 1)
+        for r in doc["scenes"][doc.get("scene", 0)]["nodes"]:
+            walk(r, np.eye(4))
+        P = np.vstack([p @ place[i].T if b is None else np.einsum("nij,nj->ni", np.stack([place[k] for k in b]), p) for i, parts in some.items() if i in place for p, b in parts])[:, :3]
+        return round(float(np.prod(P.max(0) - P.min(0))), 6)
+    return min((round(top * i / 40, 3) for i in range(41)), key=room)
+
+
 def prepare(src: Path, to: Path, pose: float | None = None) -> dict:
     """Reads a .glb once and leaves what the renderer wants: triangles by part and material in one .npz, the pictures as files."""
     doc, blob, acc, local = read(src, 256 << 20)
@@ -273,6 +309,8 @@ class Models:
             if not inside.is_file() or file_digest(inside) != file_digest(f):
                 shutil.copyfile(f, inside)
             f = inside
+        if pose == "closed":
+            pose = closed(f)
         d = Path(tempfile.gettempdir()) / "flame-models" / digest(file_digest(f), VERSION, pose)[:20]
         if not (d / "model.json").is_file():
             d.mkdir(parents=True, exist_ok=True)
@@ -282,7 +320,7 @@ class Models:
     def model(self, file, where=(0, 0, 0), length=None, height=None, turn=(0, 0, 0), name=None, only=None, without=None, color=None, paint=None, foot=True, pose=None) -> str:
         """A REALISTIC MODEL IN THE FILM, with its own pictures of colour, bumps, roughness and metal: `s.model("cars/sedan.glb", (0, 0, -20), length=15)`. Use the buyer's own files (Studio: File > Export selection). `length` = studs along its
         longest side on the ground, or `height`. `turn` in degrees puts it upright and to face -Z. `only` / `without` = words its parts are named by (regular expressions). `color` with `paint` = the name of the material that takes it, so a red car
-        can be blue. `pose` = the second of its own animation it stands still at (a vault door that is modelled open, closed). Gives back a place that `s.move` carries and effects can hang on. The game puts its own model there; nothing of the file ships."""
+        can be blue. `pose` = the second of its own animation it stands still at; "closed" finds the one where a door that is modelled open is shut. Gives back a place that `s.move` carries and effects can hang on. The game puts its own model there; nothing of the file ships."""
         from .xform import euler_yxz
         asset, folder = self._read_model(file, pose)
         info, arrays = load(folder)

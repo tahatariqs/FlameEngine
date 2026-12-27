@@ -18,8 +18,15 @@ HIT = r"bullet ?(?:hits?|holes?|impacts?)|ricochets?|impacts? of bullets?|shots?
 FIRE = r"on fire|burning|burns?|molotovs?|flames?|fires?|arson|ablaze"
 ROCKET = r"rpg.?7|rpgs?(?= (?:explo|hits?|shots?|fires?|launch|rockets?|rounds?|blows?|impacts?|effect|fx|vfx|vs|and|on|at))|bazookas?|rocket ?launchers?|rockets?|missiles?"
 THROWN = r"grenades?|molotovs?|flash ?bangs?|stun ?grenades?|smoke ?(?:grenades?|bombs?|screens?)|frags?"
+HYDRANT = r"(?:fire ?)?hydrants?|water ?mains?|burst (?:water ?)?pipes?|broken pipes?"
+CHOPPER = r"helicopters?|choppers?|helis?|rotor ?wash|rotors?"
+NITRO = r"nitro\w*|nos|backfir\w*|exhaust (?:flames?|fire|pops?)|afterburners?"
+POLICE = r"(?:police|cops?|emergency|ambulance) ?(?:car ?)?(?:lights?|sirens?)|sirens?|light ?bars?"
+ATM = r"atms?|cash ?(?:machines?|points?)|cash registers?|bank ?notes?|flying (?:money|cash)"
+SCRAPE = r"scrap(?:e|es|ing)|grind\w*|(?:metal|car|crash) sparks?|sparks? (?:from|when|of) (?:the |a )?(?:car|metal|rims?|crash)\w*"
+CITY = ', colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2")'
 # the first scenes there are, most special first: (its name, what it takes to be meant)
-KINDS = [("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("rocket", (ROCKET,)), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("thrown", (THROWN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
+KINDS = [("atm", (ATM,)), ("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("rocket", (ROCKET,)), ("hydrant", (HYDRANT,)), ("nitro", (NITRO,)), ("police", (POLICE,)), ("chopper", (CHOPPER,)), ("scrape", (SCRAPE,)), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("thrown", (THROWN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
 KNOWN = {"pistol": r"pistols?|handguns?|glocks?|deagle|revolvers?|light", "smg": r"smgs?|uzis?|sub ?machine ?guns?", "rifle": r"(?<!sniper )rifles?|ak.?47|ar.?15|m4|m16|assault\w*|medium", "shotgun": r"shotguns?", "sniper": r"snipers?|heavy|50 ?cal\w*|anti.?mat\w+", "minigun": r"miniguns?|machine ?guns?|lmgs?|gatling", "silenced": r"silencers?|suppress\w*|silenced"}
 LONG = {"pistol": 1.7, "smg": 2.8, "rifle": 4.0, "shotgun": 4.6, "sniper": 6.2, "minigun": 5.0, "silenced": 2.4}
 
@@ -36,6 +43,8 @@ def wants(ask: str) -> str | None:
         return None
     for kind, need in KINDS:
         if all(_has(w, low) for w in need):
+            if kind in ("chopper", "scrape") and (not said or _has(BOOM, low)):
+                continue
             if kind == "rocket" and not said and not _has(r"rpg\w*.?7?|bazookas?|rocket ?launchers?|missiles?", low):
                 continue  # "a rocket punch"
             if kind in ("fire", "boom", "burnout") and not said and not (kind == "boom" and _has(r"dynamite|tnt|c4|grenades?|rpg.?7|rpgs?(?= (?:explo|hits?|shots?|fires?|launch|rockets?|rounds?|blows?|impacts?))|gas station|barrels?|fuel", low)):
@@ -72,11 +81,15 @@ def _single(file: str) -> str:
             parts = model.prepare(Path(file), Path(d))["pieces"]
     except Exception:  # noqa: BLE001 - a file that cannot be read says so when the scene is made
         return ""
-    first, more = parts[0], parts[1:]
-    apart = lambda a, b: any(a["high"][i] < b["low"][i] or b["high"][i] < a["low"][i] for i in range(3))
-    if not more or any(p["material"] != first["material"] or abs(p["triangles"] - first["triangles"]) > first["triangles"] * 0.02 or not apart(first, p) for p in more):
+    groups: list[list[int]] = []  # parts that touch belong together
+    near = lambda a, b: all(a["high"][i] >= b["low"][i] and b["high"][i] >= a["low"][i] for i in range(3))
+    for i, p in enumerate(parts):
+        mine = [g for g in groups if any(near(p, parts[k]) for k in g)]
+        groups = [g for g in groups if g not in mine] + [[i, *(k for g in mine for k in g)]]
+    size = lambda g: sum(parts[k]["triangles"] for k in g)
+    if len(groups) < 2 or any(len(g) != len(groups[0]) or abs(size(g) - size(groups[0])) > size(groups[0]) * 0.02 for g in groups):
         return ""
-    return f', only=r"{re.escape(first["name"].split("/")[-1])}(?: |$)"'
+    return f', only=r"(?:{"|".join(re.escape(parts[k]["name"].split("/")[-1]) for k in sorted(min(groups, key=min)))})(?: |$)"'
 
 
 def _loaded(file: str, at, length: float) -> tuple[list[str], str]:
@@ -139,13 +152,16 @@ def _guns(id, title, ask, low) -> str:
     miss = False
     for i, k in enumerate(kinds):
         z, t, (n, rate), far = -10 - 95 * i, round(0.5 + each * i, 2), burst[k], 26 if k in ("pistol", "silenced", "shotgun", "smg") else 46
-        land = round(t + ((n - 1) / rate) * (0.55 if n > 4 else 1) - 0.12, 2)   # the last shots are seen where they land
+        auto = n > 4
+        land = round(t + (n - 1) / rate + (0.16 if auto else -0.12), 2)   # one whole burst beside the gun, then a short one where it lands
+        back = land + 0.95 if auto else max(land + 0.75, t + (n - 1) / rate + 0.35)
         f = found({"smg": "smg|uzi|mp5", "rifle": "rifle|ak|ar15|ar 15|m4", "sniper": "sniper|m82|awp|barrett", "pistol": "pistol|handgun|glock|1911|deagle|revolver", "minigun": "minigun|m134|lmg", "silenced": "silenced|suppress"}.get(k, k))
         miss |= f is None
         L += [f"# {i + 1}. The {k}",
               (f'g = s.gun("{f}", (0, 4.4, {z}), {LONG[k]}, name="{k}")   # held at eye height, its barrel toward -Z' if f else f'g = s.stand_in_gun("{k}", (0, 4.4, {z}), name="{k}")   # with their model: g = s.gun("models/{k}.glb", (0, 4.4, {z}), {LONG[k]}, name="{k}")'),
               f's.point("wall-{i + 1}", (0.3, 4.6, {z - far}))', f's.prop(at=(0, 5, {z - far - 2}), scale=(13, 10, 4), {WALLS[i % 3]})   # something its shots land in',
               f'shots = s.gunfire(s.mark("{k}", {t}), g, "{k}", shots={n}, rate={rate}, target="wall-{i + 1}", made="{("concrete", "metal", "concrete")[i % 3]}", normal=(0, 0, 1))',
+              *([f's.gunfire({round(land + 0.12, 2)}, g, "{k}", shots={max(4, round(rate * 0.42))}, rate={rate}, target="wall-{i + 1}", made="{("concrete", "metal", "concrete")[i % 3]}", normal=(0, 0, 1))   # a second, short burst: this one is seen where it lands'] if auto else []),
               "mx, my, mz = g[\"muzzle\"]",
               f"look = (mx, 4.4 + my + 0.05, {z} + mz - 0.12 * g['length'])   # just before the muzzle",
               f's.{"cut" if i else "shot"}({round(each * i, 2) if i else 0}, (2.4 + 0.62 * g["length"], 4.4 + my + 0.3, {z} + mz * 1.1), look, 42)   # beside the muzzle, close',
@@ -153,8 +169,8 @@ def _guns(id, title, ask, low) -> str:
               f's.shot({round(land - 0.05, 2)}, (2.1 + 0.58 * g["length"], 4.4 + my + 0.25, {z} + mz * 1.15), look, 41, 0, "linear")',
               f's.cut({land}, (3.4, 5.3, {z - far + 5.0}), (0.3, 4.6, {z - far}), 44)   # where they land',
               f's.focus({land}, (0.3, 4.6, {z - far}))',
-              f's.cut({round(max(land + 0.75, t + (n - 1) / rate + 0.35), 2)}, (1.5 + 0.2 * g["length"], 4.4 + my + 0.15, {z} + mz - 1.3 - 0.3 * g["length"]), (mx, 4.4 + my + 0.1, {z} + mz * 0.8), 44)   # from the front: the smoke that is left at the barrel',
-              f's.focus({round(max(land + 0.75, t + (n - 1) / rate + 0.35), 2)}, (mx, 4.4 + my, {z} + mz))', ""]
+              f's.cut({round(back, 2)}, (1.5 + 0.2 * g["length"], 4.4 + my + 0.15, {z} + mz - 1.3 - 0.3 * g["length"]), (mx, 4.4 + my + 0.1, {z} + mz * 0.8), 44)   # from the front: the smoke that is left at the barrel',
+              f's.focus({round(back, 2)}, (mx, 4.4 + my, {z} + mz))', ""]
     if miss:
         L.insert(6, SWAP)
     return "\n".join([*L, "s.save()", ""])
@@ -187,11 +203,12 @@ def _door(id, title, ask, low) -> str:
     L = _head(id, title, ask, 9, "s.vault(hole=(11, 11))   # a bank's vault room for the film only; hole = the opening in its back wall, as wide and high as the leaf", "The door itself is torn out, flies, falls flat and stays there.")
     if not (f and c):
         L.append(SWAP)
-    L += [f'door = s.model("{f}", (0, 0, -22.6), height=13)   # its front must look toward +Z: turn=(0, 180, 0). Modelled open? pose=<second of its own animation>' if f else 'door = s.stand_in_vault_door((0, 0, -22.2), 13)   # with their model: door = s.model("models/vault.glb", (0, 0, -22.6), height=13)',
-          (f'spot = s.face(door, out=0.35)\ncharge = s.model("{c}", spot, length=2.6, turn=(90, 0, 0), name="charge", foot=False)\nfuse = (charge, (1.3, 0.2, 0.2))' if c else "charge, fuse = s.stand_in_dynamite(s.face(door, out=0.6), turn=(0, 0, 90))   # s.face(door, \"handle\") = the front of one of its parts"),
+    L += [f'door = s.model("{f}", (0, 0, -22.6), height=13, pose="closed")   # its front must look toward +Z: turn=(0, 180, 0). "closed" shuts a door that is modelled open, when it has an animation of its own' if f else 'door = s.stand_in_vault_door((0, 0, -22.2), 13)   # with their model: door = s.model("models/vault.glb", (0, 0, -22.6), height=13)',
+          (f'spot = s.face(door, out=0.35)\ncharge = s.model("{c}", spot, length=2.6, turn=(90, 0, 0), name="charge", foot=False)\nfuse = (charge, (1.0, 0.3, 0.2))' if c else "charge, fuse = s.stand_in_dynamite(s.face(door, out=0.6), turn=(0, 0, 90))   # s.face(door, \"handle\") = the front of one of its parts"),
           'boom = s.mark("boom", 2.0)', "s.lit_charge(0.1, boom - 0.1, fuse)",
           'm = s.door_blown(boom, door, charge=charge)   # leaf=("door", "hinge") = words the names of the parts that fly are made of; `flame model <file>` lists them' if f else "m = s.door_blown(boom, door, charge=charge)   # it knows which part is the leaf", 's.mark("lands", m["down"])', "",
-          "# The camera: the burning fuse close, then from the side of the room, never in the way of the door.", "s.shot(0, (3.4, 7.2, -13.5), (0.2, 6.3, -20.5), 44)", 's.shot(1.45, (2.6, 6.9, -15), (0.2, 6.3, -20.5), 42, 0, "linear")', "s.cut(1.5, (15, 7.2, 13), (0.6, 4.6, -15), 52)", 's.shot(9, (12.5, 6.6, 8), (0.4, 4.6, -18), 50, 0, "ease-in-out")', "s.save()", ""]
+          "# The camera: the burning fuse close, then low from the side of the room, never in the way of the door, then what is left: the door on the floor and the open vault.", "s.handheld(0.35)", "s.shot(0, (4.6, 6.6, -12.5), (0.4, 6.4, -20.5), 40)", "s.focus(0, spot, 0.5)" if c else "", 's.shot(1.35, (3.2, 6.5, -14.6), (0.4, 6.4, -20.5), 38, 0, "linear")', "s.cut(1.4, (12.5, 2.4, 1.0), (0.5, 5.6, -20), 56)", "s.focus(1.4, 25, 0)", 's.shot(boom + 0.5, (14.0, 2.2, 4.0), (0.8, 5.0, -16), 60, 0, "expo-out")', 's.shot(4.9, (14.6, 2.3, 5.0), (0.8, 4.8, -16), 60, 0, "linear")',
+          "x, y, z = m['lies']", "s.cut(4.95, (x + 9.5, 2.6, z + 10), (x - 0.5, 4.6, -20), 50)", 's.shot(9, (x + 7.0, 3.0, z + 7), (x - 0.5, 5.0, -21), 48, 0, "linear")', "s.save()", ""]
     return "\n".join(L)
 
 
@@ -200,13 +217,13 @@ def _burnout(id, title, ask, low) -> str:
     line = _car_line(keys).replace("(3, 0, -26)", "(0, 0, -24)")
     if "s.car(\"" in line.split("#")[0]:
         line = line.replace("spins=[(0, 0), (spin, 0.1), (9, 60)]", "spins=[(0, 0), (spin, 0.1), (9, 60)], steers=[(0, 0), (1.6, -14), (2.6, 16), (3.8, -16), (launch, 0)]")
-    L = _head(id, title, ask, 9, f's.street("{_when(low) if _when(low) != "day" else "dusk"}")   # for the film only; a low sun and lamps show the smoke best', "The rear wheels spin, thick volumetric smoke swallows the car, it breaks out of it.")
+    L = _head(id, title, ask, 9, f's.street("{_when(low) if _when(low) != "day" else "golden"}", colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; a low sun ("golden") or lamps at night show the smoke best', "The rear wheels spin, thick volumetric smoke swallows the car, it breaks out of it.")
     L += ['spin, launch = s.mark("spin", 0.8), s.mark("launch", 5.0)', line,
           's.move("car", 0, [(0, (0, 0, 0)), (spin, (0, 0, 0)), (launch, (0.6, 0, -4)), (6.2, (0.2, 0, -26), "ease-in"), (9.0, (0, 0, -120), "linear")],',
           "       turn=[(0, (0, 0, 0)), (spin, (1.0, 0, 0)), (1.6, (1.0, 7, 0)), (2.6, (1.0, -9, 0)), (3.8, (1.0, 10, 0)), (launch, (1.4, 0, 0)), (6.5, (0.3, 0, 0))])   # it squats, wags its tail, goes",
           "lamps = s.headlights(0, 8.9, car, reach=60, power=0.55)", 'red = s.lamp((car["binding"], car["tail"]), (0, 0.05, 1), None, "#FF2A14", 0.9, 22, 150)   # the tail lights colour the smoke',
           "s.burnout(spin, launch - spin + 1.2, car, size=15, lamps=[*lamps, red])", 's.smoke(0.0, spin + 0.5, (car["binding"], car["exhaust"][1]), "exhaust", 2.0)', "",
-          "s.shot(0, (6.2, 1.8, -13.5), (1.5, 1.8, -20), 50)   # low, at the wheel that spins", 's.shot(2.3, (7.4, 2.0, -11.5), (1.2, 2.2, -20), 52, 0, "linear")', "s.cut(2.4, (-13, 4.4, -40), (0, 3.0, -22), 52)", 's.shot(4.75, (-9, 3.6, -43), (0, 3.0, -23), 52, 0, "linear")', "s.cut(4.8, (9, 3.0, -52), (0, 3, -30), 50)   # it comes out of its own smoke", 's.shot(9, (8, 3.4, -60), (0, 3, -110), 52, 0, "ease-in-out")', "s.save()", ""]
+          "s.handheld(0.35)", "s.shot(0, (8.6, 1.3, -24.5), (2.2, 1.7, -18.4), 46)   # low, before the wheel that spins: the smoke goes the other way", 's.shot(2.3, (9.6, 1.5, -25.5), (2.0, 2.3, -18.0), 50, 0, "linear")', "s.cut(2.4, (-13, 4.4, -40), (0, 3.0, -22), 52)", 's.shot(4.75, (-9, 3.6, -43), (0, 3.0, -23), 52, 0, "linear")', "s.cut(4.8, (9, 3.0, -52), (0, 3, -30), 50)   # it comes out of its own smoke", 's.shot(6.5, (8.4, 2.6, -53), (0, 3, -36), 52, 0, "linear")', "s.cut(6.55, (6.6, 1.6, -66), (-0.6, 4.2, -26), 46)   # it is gone: the black marks and the cloud stay", 's.shot(9, (5.8, 1.7, -63), (-0.6, 4.6, -26), 46, 0, "linear")', "s.save()", ""]
     return "\n".join(L)
 
 
@@ -280,7 +297,63 @@ def _fire(id, title, ask, low) -> str:
     return "\n".join(L)
 
 
-FIRST = {"guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "rocket": _rocket, "thrown": _thrown, "hits": _hits, "fire": _fire}
+def _hydrant(id, title, ask, low) -> str:
+    f = found("hydrant")
+    L = _head(id, title, ask, 7, f's.street("{_when(low) if _when(low) != "day" else "golden"}"{CITY})   # for the film only; the game has its own map', "The cap is knocked off, a white column of water stands over the street, breaks into drops and floods the road.")
+    L += [f's.model("{f}", (6, 0, -22), height=3.2{_single(f)}, name="hydrant")' if f else 's.prop(at=(6, 1.3, -22), scale=(1.1, 2.6, 1.1), color="#A32A20", material="Metal", binding=s.point("hydrant", (0, 0, 0), kind="prop"))   # with their model: s.model("models/hydrant.glb", (6, 0, -22), height=3.2)',
+          'burst = s.mark("burst", 0.9)', "s.hot_sparks(burst, (6, 2.6, -22), 30, (14, 40), (0.15, 0.5), 0.08, direction=(-0.3, 1, 0.3), spread=(50, 50))", 's.debris(burst, (6, 2.9, -22), 5, (0.3, 0.8), (16, 34), 1.0, 60, (1.6, 2.4), 0.0, 0.3, colors=["#6A2018", "#3A3C40"], kind="scrap", material="Metal", spread=26)', "s.hydrant(burst, 5.8, (6, 2.5, -22), high=17)", "",
+          "s.handheld(0.35)", "s.shot(0, (0.5, 1.7, -12.5), (5.8, 2.6, -22), 46)", 's.shot(burst, (0.2, 1.6, -12.0), (5.8, 3.0, -22), 46, 0, "linear")', 's.shot(burst + 0.7, (-2.2, 1.5, -7.0), (5.6, 8.0, -22), 56, 0, "expo-out")', 's.shot(4.0, (-3.0, 1.5, -6.0), (5.6, 8.2, -22), 56, 0, "linear")',
+          "s.cut(4.05, (-10, 2.4, -34), (5.4, 6.0, -21), 52)   # from the other side, the light behind the water", 's.shot(7, (-8.6, 2.2, -36), (5.4, 6.0, -21), 52, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _nitro(id, title, ask, low) -> str:
+    L = _head(id, title, ask, 7, f's.street("{_when(low) if _when(low) != "day" else "night"}"{CITY})   # for the film only; flames show best at night', "Backfires at the line, then the nitro opens and the car is gone down the street.")
+    L += [_car_line(", rolls=[(0, 0), (go, 0), (7, 34)], spins=[(0, 0), (go, 0.2), (7, 40)]", at="(0, 0, -20)").replace("car = ", 'pops, go = s.mark("backfire", 0.8), s.mark("nitro", 2.2)\ncar = ', 1),
+          's.move("car", 0, [(0, (0, 0, 0)), (go, (0, 0, 0)), (go + 0.9, (0, 0, -9), "ease-in"), (go + 1.8, (0, 0, -44), "linear"), (7, (0, 0, -300), "ease-in")], turn=[(0, (0, 0, 0)), (go, (0, 0, 0)), (go + 0.35, (1.9, 0, 0), "expo-out"), (7, (1.0, 0, 0))])   # its nose lifts as it goes',
+          "s.backfire(pops, car, 4)", "s.nitro(go, 4.4, car)   # color= the flame; long= how far it stands out", "lamps = s.headlights(0, 6.9, car, power=0.5)", "s.burnout(go - 0.25, 1.1, car, size=8, lamps=lamps)", "",
+          "s.handheld(0.35)", "s.shot(0, (5.6, 1.5, -4.0), (0.2, 1.5, -11), 44)", 's.shot(go - 0.05, (5.2, 1.4, -4.6), (0.2, 1.5, -11.4), 42, 0, "linear")', 's.shot(go + 0.7, (4.6, 1.3, -3.6), (0, 1.8, -20), 50, 0, "ease-in-out")', 's.shot(go + 1.75, (4.6, 1.4, -4.4), (0, 2.0, -60), 52, 0, "linear")',
+          "s.cut(go + 1.8, (-7.5, 1.4, -100), (0, 2.0, -66), 50)   # it comes at the camera and tears past", 's.shot(go + 2.45, (-7.5, 1.4, -100), (0, 1.9, -98), 54, 0, "ease-in")', 's.shot(go + 2.9, (-7.5, 1.5, -100), (0, 2.0, -140), 48, 0, "ease-out")', 's.shot(7, (-7.4, 1.6, -101), (0, 2.4, -220), 40, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _police(id, title, ask, low) -> str:
+    L = _head(id, title, ask, 7, f's.street("{_when(low) if _when(low) != "day" else "night"}"{CITY})   # for the film only', "Red and blue take turns, sweep over road and house fronts and light up the fog that hangs in the street.")
+    L += [_car_line(", color=\"#E9EDF1\"", at="(1.5, 0, -30)"), "lights = s.police_lights(0, 6.95, car)   # bar=False when the model has its own light bar", "beams = s.headlights(0, 6.9, car, power=0.6, air=0.32)", "s.fog(0, 6.95, (0, 0, -34), density=0.16, lamps=[*lights, *beams])", 's.smoke(0, 6.5, (car["binding"], car["exhaust"][0]), "exhaust", 2.4, lamps=lights)', "",
+          "s.handheld(0.35)", "s.shot(0, (-8.5, 2.0, -52), (1.4, 3.0, -30), 50)", 's.shot(3.4, (-6.0, 1.8, -50), (1.4, 3.2, -30), 48, 0, "linear")', "s.cut(3.45, (7.5, 1.4, -12.5), (1.0, 3.4, -30), 46)", 's.shot(7, (6.2, 1.6, -11.0), (0.8, 3.8, -30), 48, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _chopper(id, title, ask, low) -> str:
+    f = found("heli|chopper|copter")
+    L = _head(id, title, ask, 8, f's.street("{_when(low) if _when(low) != "day" else "golden"}"{CITY})   # for the film only', "It comes down between the houses, the wind of its rotor throws the dust of the street out on all sides.")
+    L += [f's.model("{f}", (0, 0, -40), length=30, name="heli")   # its nose toward -Z: turn=(0, 180, 0) or (0, 90, 0)' if f else 's.prop(at=(0, 2.6, -40), scale=(5, 4.6, 13), color="#22262C", material="Metal", binding=s.point("heli", (0, 0, 0), kind="prop"))\ns.prop(at=(0, 3.6, -28), scale=(1.1, 1.1, 14), color="#22262C", material="Metal", binding="heli")   # a stand-in: s.model("models/helicopter.glb", (0, 0, -40), length=30, name="heli")',
+          's.move("heli", 0, [(0, (0, 21, 5)), (5.5, (0, 0.6, 0), "ease-out"), (5.9, (0, 0, 0), "ease-in-out")], turn=[(0, (-5, 0, 3)), (4.5, (2.5, 0, -1)), (5.9, (0, 0, 0))])', 'near = s.mark("near", 1.2)', "s.rotor_wash(0.2, 1.8, (0, 0, -40), 26, power=0.45)", "s.rotor_wash(near, 6.4, (0, 0, -40), 38)", 's.shake(near, 0.3, 5.5)', "",
+          "s.handheld(0.5)", "s.shot(0, (-13, 2.2, -12), (0, 17, -39), 58)", 's.shot(4.2, (-13.6, 2.1, -11), (0, 6.0, -40), 56, 0, "ease-in-out")', "s.cut(4.25, (13, 1.6, -68), (0, 4.0, -40), 52)", 's.shot(8, (12, 1.8, -66), (0, 3.6, -40), 50, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _atm(id, title, ask, low) -> str:
+    f, c = found("atm|cash|till|register"), found("dynamite|tnt|c4|charge|bomb|explosive")
+    L = _head(id, title, ask, 7, f's.street("{_when(low) if _when(low) != "day" else "night"}"{CITY})   # for the film only', "A charge tears the front open, the notes shoot up, brake in the air and sail down over the street.")
+    L += [f'box = s.model("{f}", (12, 0, -24), height=6.4, turn=(0, -90, 0), name="atm")   # its front must look at the street (-X)' if f else 'box = s.point("atm", (12, 0, -24), kind="prop")\ns.prop(at=(0, 3.2, 0), scale=(2.6, 6.4, 2.8), color="#3E4A58", material="Metal", binding="atm")\ns.prop(at=(-1.35, 4.4, 0), scale=(0.1, 1.2, 1.7), color="#7FB4E8", glow=0.8, binding="atm")   # a stand-in: s.model("models/atm.glb", (12, 0, -24), height=6.4, name="atm")',
+          "at = (10.3, 2.6, -24)   # on its front", f'charge = s.model("{c}", at, length=1.5, turn=(0, 0, 0), name="charge", foot=False)' if c else 'charge = s.point("charge", at, kind="prop")\ns.prop(at=(0, 0, 0), scale=(0.35, 0.8, 1.1), color="#B7A98A", material="Fabric", binding="charge")',
+          'boom = s.mark("boom", 1.7)', "s.lit_charge(0.1, boom - 0.1, (charge, (0, 0.4, 0)), 0.8)", "s.gone(boom, charge)", 's.real_explosion(boom, at, 10, "grenade", 1.0, fires=0, dust=0.5, smoke=0.6)', "s.wreck(boom, box, burnt=[[0, 0.0], [0.1, 0.5], [1.0, 0.6]], heat=0, dent=0.5)" if f else "", "s.hot_sparks(boom, at, 90, (20, 70), (0.2, 0.9), 0.09, direction=(-1, 0.5, 0), spread=(70, 70))",
+          "s.money(boom + 0.03, at, 110, 1.0)", 's.debris(boom, at, 30, (0.1, 0.45), (18, 50), 0.6, 80, (2.2, 3.4), 0.0, 0.5, colors=["#C8DDE6", "#3E4A58", "#20242A"], kind="scrap", material="Metal", direction=(-1, 0.5, 0), spread=60)', "s.burning(boom + 0.25, 4.9, (11.0, 2.4, -24), 1.6, smoke=0.8)", "",
+          "s.handheld(0.35)", "s.shot(0, (3.2, 3.2, -19.5), (10.8, 3.2, -24), 40)", 's.shot(boom - 0.2, (3.8, 3.1, -20), (10.8, 3.1, -24), 38, 0, "linear")', "s.cut(boom - 0.15, (-6.0, 2.2, -13), (9.4, 4.2, -24), 50)", 's.shot(boom + 0.5, (-7.2, 2.0, -11.8), (8.0, 6.0, -24), 56, 0, "expo-out")', 's.shot(4.3, (-7.0, 2.0, -12.4), (8.0, 5.2, -24), 55, 0, "linear")',
+          "s.cut(4.35, (2.0, 0.9, -17.5), (10.6, 2.8, -24), 48)   # low on the road: the notes come down, the box burns", 's.shot(7, (2.8, 1.1, -18.2), (10.6, 3.0, -24), 46, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _scrape(id, title, ask, low) -> str:
+    L = _head(id, title, ask, 6, f's.street("{_when(low) if _when(low) != "day" else "night"}"{CITY})   # for the film only; sparks show best at night', "A car without a tyre slides past on its bare rim: a dense fan of sparks over the asphalt.")
+    L += [_car_line(", spins=[(0, 0), (6, 30)]", at="(1, 0, 34)"), 'slide = s.mark("slide", 0.4)', 's.move("car", 0, [(0, (0, 0, 0)), (slide, (0, 0, -8), "linear"), (4.2, (2.2, 0, -92), "ease-out"), (6, (2.4, 0, -96), "ease-out")], turn=[(0, (0, 0, 2.2)), (2, (0, 14, 2.4)), (3.4, (0, -9, 2.2)), (4.4, (0, 24, 2.0)), (6, (0, 26, 2.0))])',
+          'rim = (car["binding"], (car["wheels"][0][0], 0.15, car["wheels"][0][2]))   # the corner that drags', "s.scrape(slide, 3.9, rim, (0, 0.22, 1), power=1.0)", 's.scrape(slide + 0.5, 2.6, (car["binding"], (car["wheels"][0][0], 0.2, car["front"][2])), (-0.3, 0.3, 1), power=0.6)', "lamps = s.headlights(0, 5.95, car, power=0.6)", 's.skid(slide, 3.8, rim, 0.6)', "",
+          "s.handheld(0.5)", "s.shot(0, (-6.5, 1.1, -12), (0, 1.6, 26), 42)", 's.shot(1.35, (-6.5, 1.0, -12), (0, 1.3, -6), 54, 0, "ease-in")', 's.shot(2.1, (-6.0, 1.1, -12.6), (1.6, 1.4, -34), 44, 0, "ease-out")', "s.cut(2.15, (-6.4, 1.0, -58), (0.6, 1.5, -26), 44)", 's.shot(4.2, (-5.8, 1.1, -62), (2.4, 1.5, -57), 46, 0, "ease-in-out")', 's.shot(6, (-5.4, 1.2, -63), (3.0, 1.8, -61), 44, 0, "ease-out")', "s.save()", ""]
+    return "\n".join(L)
+
+
+FIRST = {"hydrant": _hydrant, "nitro": _nitro, "police": _police, "chopper": _chopper, "atm": _atm, "scrape": _scrape, "guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "rocket": _rocket, "thrown": _thrown, "hits": _hits, "fire": _fire}
 
 
 def first(kind: str, id: str, title: str, ask: str) -> str:
@@ -296,6 +369,12 @@ BLOCKS = [
     (BOOM, "s.real_explosion(at, where, size, \"fuel\" | \"tnt\" | \"grenade\")", "simulated fire or thrown dust, pieces that drag smoke, dust over the ground, burnt ground"),
     (ROCKET, "s.rocket(at, frm, to, size, speed, kind)", "an RPG or missile, all of it: backblast, motor, a line of smoke down the street, the explosion where it lands; kind=None with s.car_explodes(r[\"hit\"], car) when it hits a car"),
     (THROWN, "s.grenade(at, frm, to, \"frag\" | \"molotov\" | \"smoke\" | \"flash\")", "the throw included: arc, jumps, roll, then the blast, the carpet of burning petrol, the thick cloud that hides people, or the white-out"),
+    (HYDRANT, "s.hydrant(at, seconds, where, high=)", "a white column of water that breaks into drops, mist, splashes on the road, a wet place that grows"),
+    (CHOPPER, "s.rotor_wash(at, seconds, where, size)", "the wind under a rotor: dust thrown out over the ground on all sides, grit, paper and leaves"),
+    (NITRO, "s.nitro(at, seconds, car) and s.backfire(at, car, shots)", "blue-white flames with bright knots out of every exhaust; bangs of burning petrol that differ every time"),
+    (POLICE, "s.police_lights(at, seconds, car)", "red and blue strobes that take turns, colour over road and houses; gives back lamps for s.fog and s.smoke"),
+    (SCRAPE + "|sparks?", "s.scrape(at, seconds, where, way) and s.hot_sparks(at, where, count, ...)", "metal over asphalt: hairs of light as a lens sees them, a flickering light"),
+    (ATM + "|money|cash", "s.money(at, where, count)", "bank notes that shoot up, brake and sail down"),
     (BURN, "s.burnout(at, seconds, car, size, lamps=)", "volumetric tyre smoke that lights up in the lamps, rubber and black marks; car = s.car(\"models/car.glb\", where, spins=, steers=)"),
     (FIRE, "s.burning(at, seconds, where, size)", "simulated flames, black smoke in the wind, embers, light that flickers"),
     (r"wreck\w*|destroy\w*|break\w*|gone|broken", "s.wreck(at, what, loose=...)", "any model of the game chars, dents and loses parts; s.gone(at, what) takes something away"),
@@ -312,7 +391,7 @@ def told(ask: str) -> list[str]:
 
 
 def is_real(data: dict, script: str = "") -> bool:
-    return bool(re.search(r"\.(?:gunfire|bullet_hit|real_explosion|rocket|grenade|burnout|car_explodes|door_blown|street|vault)\(", script))
+    return bool(re.search(r"\.(?:gunfire|bullet_hit|real_explosion|rocket|grenade|burnout|hydrant|rotor_wash|nitro|backfire|police_lights|scrape|car_explodes|door_blown|street|vault)\(", script))
 
 
 def check(data: dict, moving: set[str], markers: dict, script: str, lost: list) -> list[dict]:
