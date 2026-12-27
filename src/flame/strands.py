@@ -352,10 +352,19 @@ class Strands:
         self.move(spot, t, keys if len(keys) > 1 else [keys[0], (T, keys[0][1], "constant")])
         for i, (paint, s) in enumerate(((a, -1), (b, 1))):
             p, back = self.palette(paint), (along[0] * s, 0.62, along[2] * s)
-            foot = min(-0.6, 0.9 - keys[0][1][1])  # the big flames stand on the ground: a wall of fire that begins in the air is a picture of a fire
-            for wisp, rate, big, fast, life, far, out, low in ((False, 22, 4.2, 11, 0.52, 5.0, 2.4, foot), (False, 26, 2.6, 13, 0.46, 3.6, 4.4, foot), (False, 20, 2.6, 16, 0.36, 5.0, 1.5, foot * 0.4), (True, 46, 2.0, 30, 0.50, 2.5, 1.6, -0.6)):
-                self.add("stream", t, T, spot, "standoff-fire", asset=self._licks(paint, 4 + i, wisp), rate=[[0, round(rate * 0.5 * k)], [T, round(rate * 1.7 * k)]], lifetimeSeconds=[life * 0.6, life], speed=[fast * 0.45, fast], rotation=_round(_aim(back)), spreadDegrees=[46, 46], acceleration=[0, 16, 0], drag=1.2, space="world",
-                         offset=[along[0] * s * out, low, along[2] * s * out], size=[[0, big * 0.5 * k], [0.35, big * k], [1, big * 0.35 * k]], squash=0.35, rotationDegrees=[-35, 35], opacity=[[0, 0.95], [0.7, 0.9], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.35, lightInfluence=0, zOffset=-far, importance=8 if wisp else 7, low=None if wisp else False)
+            low = min(-0.6, -keys[0][1][1])  # the big flames stand on the ground: a wall of fire that begins in the air is a picture of a fire
+            ramp = [mix(p.dark, "#000000", 0.5), p.dark, mix(p.dark, p.main, 0.7), p.main, mix(p.main, p.hot, 0.45), mix(p.hot, "#FFFFFF", 0.15)]
+            dies = max(T, min(T + 0.34, self.seconds - t - 0.02))  # when it is over the fire sinks down, it is not switched off
+            begun = t < 0.05  # it goes on from the picture before
+            for j, (out, tall, far, wide) in enumerate(((3.6, 9.0, 5.0, 1.0), (8.0, 13.0, 9.0, 1.15), (13.5, 10.0, 11.0, 1.1))):  # simulated fire, higher the longer they push
+                foot = (spot, (along[0] * s * out, low + tall * k * 0.40, along[2] * s * out))
+                for blend, z, br, loops in (("alpha", 1.0, 1.0, 1.2), ("additive", 0.74, 0.30, 1.55)):
+                    H, q = tall * k * z, 0.23 * j + 0.4 * (z < 1) + 0.13 * i
+                    self.add("card", t, dies, foot, "standoff-fire", asset=self.fluid("flame", ramp, 1024, 4, 0.8, seed=3 + (i + j) % 2), faceCamera=True, blend=blend, size=[[0, [H * wide * 0.75, H * 0.72]], [T, [H * wide * 1.05, H * 1.12]], *([[dies, [H * wide * 0.9, H * 0.5]]] if dies > T + 0.05 else [])], play=[[0, q, "linear"], [dies, round(q + dies * loops, 3)]],
+                             spin=-7 * s, brightness=br, opacity=[[0, 1 if begun else 0], [0.12, 1], [T, 1], *([[dies, 0]] if dies > T + 0.05 else [])], zOffset=-far, importance=8 - j, low=False if j == 2 or z < 1 else None)
+            for wisp, rate, big, fast, life, far, out, up in ((False, 9, 2.0, 16, 0.36, 4.0, 2.2, -1.2), (True, 40, 2.0, 30, 0.50, 2.5, 1.6, -0.6)):  # and what the push tears off it
+                self.add("stream", t, T, spot, "standoff-lick", asset=self._licks(paint, 4 + i, wisp), rate=[[0, round(rate * 0.5 * k)], [T, round(rate * 1.7 * k)]], lifetimeSeconds=[life * 0.6, life], speed=[fast * 0.45, fast], rotation=_round(_aim(back)), spreadDegrees=[46, 46], acceleration=[0, 16, 0], drag=1.2, space="world",
+                         offset=[along[0] * s * out, up, along[2] * s * out], size=[[0, big * 0.5 * k], [0.35, big * k], [1, big * 0.35 * k]], squash=0.35, rotationDegrees=[-35, 35], opacity=[[0, 0.95], [0.7, 0.9], [1, 0]], color="#FFFFFF", brightness=1.3, lightEmission=0.35, lightInfluence=0, zOffset=-far, importance=6, low=None if wisp else False)
             self.add("stream", t, T, spot, "standoff-embers", asset=self.fleck_art, rate=[[0, 30], [T, round(90 * k)]], lifetimeSeconds=[0.4, 1.0], speed=[8, 34], rotation=_round(_aim(back)), spreadDegrees=[60, 60], acceleration=[0, 6, 0], drag=1.6, space="world", size=[[0, 0.3], [0.7, 0.18], [1, 0]], color=[[0, "#FFFFFF"], [0.2, p.hot], [1, p.main]],
                      brightness=3.0, lightEmission=1, lightInfluence=0, zOffset=-1.0, importance=5)
             q = tuple(w + d * s * 5.5 for w, d in zip(where, along))

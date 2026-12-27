@@ -173,7 +173,7 @@ def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
     fire = {q[2]: q[3] for q in old.burns if q[1] is None or q[0] + q[1] >= old.shot.seconds - 0.05}
     a.burns = [(0.0, None, what, (fire[what] + power) / 2) for t, _, what, power in new.burns if t < 0.05 and what in fire]
     on = {b[2] for b in a.burns}
-    a.burns += [(0.0, min(0.12, 0.25 * T), what, 0.6 * power) for what, power in fire.items() if what not in on]  # what is not alight any more burns down before their eyes: a cut never puts it out
+    a.burns += [(0.0, min(0.34, 0.6 * T), what, 0.8 * power) for what, power in fire.items() if what not in on]  # what is not alight any more burns down before their eyes: a cut never puts it out
     if go is None:
         end = new.ground(0.0).p
         if j["far"] > 0.05:

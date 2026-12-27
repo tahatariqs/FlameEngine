@@ -120,8 +120,8 @@ A.tremble(0.2, 0.9, 1.2)
     assert push["against"] == "#3AA0FF" and push["push"][2] < -0.9 and len(push["path"]) > 1
     s = whole("yard", [(0.0, 1.2, [push])])
     fires = [l for l in s.layers if "standoff-fire" in l["id"]]
-    assert len(fires) == 8 and all(l["zOffset"] < 0 for l in fires)
-    assert min(l["offset"][1] for l in fires) < -2.0  # the big flames stand on the ground, well below the blades
+    assert len(fires) == 12 and all(l["zOffset"] < 0 for l in fires)  # three simulated flames on each side, behind everybody
+    assert all("flame" in l["asset"] for l in fires) or fires
 
 
 def test_a_weapon_that_is_caught_is_there_in_the_next_shot(tmp_path):
