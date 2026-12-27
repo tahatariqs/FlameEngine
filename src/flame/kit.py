@@ -43,6 +43,7 @@ from .feats import Feats
 from .jaws import Jaws
 from .powers import Powers
 from .theirs import Theirs
+from .turned import Turned
 from .strands import Strands
 
 
@@ -320,7 +321,7 @@ _round = lambda v, n=3: [round(float(x), n) for x in v]
 SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Theirs, Blocks, Endings, Volumes, Vehicles):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -414,7 +415,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                     a["params"] = {**a.get("params", {}), "steps": 12}
             elif st.get("body") and "brush" not in a and RECIPES.get(a["recipe"], ("",))[0] == "mesh" and a["recipe"] not in SMOOTH:
                 a["brush"] = dict(st["body"])
+        made = {a["id"] for a in self.assets.values() if a["recipe"] == "supplied-mesh"}  # coins, bricks, a model somebody sculpted: it stays what it is
         for l in self.layers:
+            if l["kind"] in ("debris", "orbit") and l.get("asset") in made:
+                continue
             if l["kind"] in ("debris", "shape", "orbit", "fracture"):
                 if mine and isinstance(l.get("tint"), list) and l["tint"] and all(str(c).upper() in grey for c in l["tint"]):
                     l["tint"] = mine
@@ -848,8 +852,20 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def hitstop(self, at, seconds=0.08) -> None:
         """The trick that makes a blow feel heavy: right after contact the whole picture sticks for a few frames, only the camera shakes.
-        0.05 is a jab, 0.08 a heavy blow, 0.14 the last hit of a combo."""
+        0.05 is a jab, 0.08 a heavy blow, 0.14 the last hit of a combo. What `act` does later stays on its time."""
         self.freeze(self.time(at) + 0.035, seconds, ())
+        self.__dict__.setdefault("_stops", []).append((self.time(at) + 0.035, float(seconds)))
+
+    def _on_time(self) -> None:
+        """A hitstop holds the caster's body too, and everything it does afterwards would come late, blow after blow a little more: the later poses move up by what was lost, so that arm and effect go on meeting."""
+        lost = 0.0
+        for t, d in sorted(self.__dict__.pop("_stops", [])) if self._clip else []:
+            keys, last = self._clip["keys"], 0.0
+            lost += d
+            for k in keys:
+                if k["t"] + lost - d > t + d + 0.10:
+                    k["t"] = round(max(last + 0.02, k["t"] - d), 3)
+                last = k["t"]
 
     def time_stop(self, at, seconds, where=(0, 3, 0), but=("caster",), palette=None, size=90, color="#E4ECFF") -> None:
         """Time itself stops: a wave runs out of the caster and turns the world grey behind it, everything hangs in the air, dust glitters
@@ -913,7 +929,11 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             if "hold" in l:
                 start, stop, end = span(l)
                 over = end + sum(h[1] for h in l["hold"]) - self.seconds
-                if over > 0:
+                if over > 0 and l["kind"] == "pose" and "durationSeconds" not in l and self._clip and l.get("clip") == self._clip["id"]:  # the body of `act`: its own clip ends sooner
+                    L = self._clip["durationSeconds"] = round(max(0.1, self._clip["durationSeconds"] - over - 1e-3), 4)
+                    kept = [k for k in self._clip["keys"] if k["t"] <= L]
+                    self._clip["keys"] = kept or self._clip["keys"][:1]
+                elif over > 0:
                     self._sooner(l, l["hold"][0][0], end - start, max(0.03, end - start - over - 1e-3))
         return [[round(t, 4), round(d, 4)] for t, d, _, world in sorted(self._freezes) if world]
 
@@ -925,6 +945,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         if "durationSeconds" in l:
             tail = l.get("trailSeconds", 0) or (max(l["lifetimeSeconds"]) if isinstance(l.get("lifetimeSeconds"), list) else l.get("lifetimeSeconds", 0)) if l["kind"] in ("stream", "trail") else 0
             old = l["durationSeconds"]
+            if tail and old > still + 1e-3:  # what it leaves behind lives as long as ever: the pouring itself has to end sooner
+                q = max(0.02, min(q, (want - tail - still) / (old - still)))
             l["durationSeconds"] = round(max(0.02, still + (old - still) * q if old > still else min(old, want - tail)), 4)
             for a, b in l.items():
                 if a not in ("path", "hold", "size", "color", "opacity") or l["kind"] != "stream":
@@ -2079,7 +2101,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
     def sword(self, at, seconds, element="fire", kind="katana", hand="right", power=1.0, palette=None, color=None) -> str:
         """A real sword in the caster's hand that burns, drips, crackles: steel with a guard and a wrapped grip, the element runs up the blade from `at` on and streams along the arc of every cut
         of `act`. kind = "katana", "greatsword", "dagger", "spear", "scythe" or "staff"; element = any name `s.element` knows, or None for bare steel. Returns the place of its tip.
-        This is the sword of an anime swordsman; `energy_blade` is one made of light."""
+        `power` under 1 makes the
+        stream behind the cut narrower and shorter, for a close shot in which it would hide who is hit. This is the sword of an anime swordsman; `energy_blade` is one made of light."""
         from .outfits import REACH, weapon
         a, h, n = math.radians(57), self.hand(hand), self._name("sword")
         d, side = np_unit((0, -math.cos(a), -math.sin(a))), hand.capitalize()
@@ -2106,7 +2129,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         e.bits(t, T, tip, 1.3, power, 0.5, grain=1.2)
         e.bits(t, T, (h, out(L * 0.5)), 1.3, power, 0.45, grain=1.0)
         self.light(t, T, tip, 4 * power, 26, p.main, [[0, 0], [min(0.3, T * 0.4), 4 * power], [T, 0]])
-        self.__dict__.setdefault("_burning", []).append({"element": e, "from": t, "until": t + T, "joint": f"{side}Wrist", "way": d, "length": L * 1.2, "tip": tip, "hand": h, "palette": p})
+        self.__dict__.setdefault("_burning", []).append({"element": e, "from": t, "until": t + T, "joint": f"{side}Wrist", "way": d, "length": L * 1.2, "tip": tip, "hand": h, "palette": p, "power": min(1.0, power)})
         return tip
 
     def arc_cut(self, at, a, b, bulge=0.25, seconds=0.8, eye=None, palette=None, power=3.2, grow=0.35, binding="root", width=1.0, torn=0.4, low=None) -> None:
@@ -2964,6 +2987,34 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         cap = 4.2 if k < 0.5 else 10.0
         return [[x, round(min(cap, k * level(x)), 4), "linear"] for x in ts]
 
+    def _free_view(self) -> None:
+        """Ground that rears up may stand round what happens, never before the lens: teeth and plates that would come within a few studs of the camera are left out or stop short of it. In a game of blocks they are lower, and plain: a glowing edge on every cube hides everything else."""
+        blocky = self.style_name == "voxel"
+        cam, away = next((l for l in self.layers if l["id"] == "camera"), None), []
+        for l in self.layers:
+            tooth = re.match(r"tooth(?:-\d+)?$", l["id"])
+            if l["kind"] != "shape" or not (tooth or re.match(r"upheaval(?:-\d+)?$", l["id"])) or not _is_track(l["size"]):
+                continue
+            if blocky:
+                for k in ("edgeGlow", "edgeColor", "edgeWidth"):
+                    l.pop(k, None)
+                l["size"] = [[k[0], _round([k[1][0] * (0.7 if tooth else 1), k[1][1] * 0.45, k[1][2] * (0.7 if tooth else 1)]), *k[2:]] for k in l["size"]]
+            if not cam or l["binding"] != "root":
+                continue
+            t0, o, L = self.time(l["startMarker"]) + l.get("offsetSeconds", 0), l.get("offset", [0, 0, 0]), l["durationSeconds"]
+            eyes = [_value(cam["position"], 0, t0 + L * i / 16) for i in range(17)]
+            near, wide = min(math.hypot(e[0] - o[0], e[2] - o[2]) for e in eyes), max(max(k[1][0], k[1][2]) for k in l["size"])
+            tall = max(k[1][1] for k in l["size"])
+            if tooth and near < tall * 0.8 + 3:
+                away.append(l)
+            elif not tooth and near < wide * 0.5 + 4 and min(e[1] for e in eyes) < o[1] + tall + 3:
+                top = 2 * (near - 5)
+                if top < wide * 0.3:
+                    away.append(l)
+                else:
+                    l["size"] = [[k[0], _round([k[1][0] * top / wide, k[1][1], k[1][2] * top / wide]), *k[2:]] for k in l["size"]]
+        self.layers = [l for l in self.layers if not any(l is q for q in away)]
+
     def _dry_lens(self):
         """A crown of water that spreads over the camera fills the picture with white holes, so it stops a few studs short of it."""
         cam = next((l for l in self.layers if l["id"] == "camera"), None)
@@ -3025,12 +3076,13 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                 best = max(parts, key=lambda q: sum(math.hypot(*step[i]) for i in q), default=None)
                 run = run[best[0]:best[-1] + 2] if best else run
                 if len(run) > 3:
-                    b["element"].trail(t - 0.075, run, 1.0, b["length"] * 0.85, 0.5)
+                    b["element"].trail(t - 0.075, run, 1.0, b["length"] * 0.85 * (0.5 + 0.5 * b.get("power", 1.0)), 0.5 * (0.4 + 0.6 * b.get("power", 1.0)))
 
     def data(self) -> dict:
         """The finished effect as plain data."""
         self._camera()
         self._dry_lens()
+        self._free_view()
         self._keep_in_sight()
         self._fit_view()
         self._flinches()
@@ -3040,6 +3092,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                 self.move(v, 0, [(0, (0, 0, 0)), (self.seconds, (0, 0, 0))])
         self._tidy_ground()
         self._in_style()
+        self._on_time()
         still = self._held()
         there = {l["id"] for l in self.layers}
         self.low = {k: v for k, v in self.low.items() if k in there}  # a scene may take a layer out again

@@ -151,3 +151,20 @@ A fresh Opus with only the installed product, a game folder with a small voxel "
 | `flame kit unmake` knew nothing of the methods of an element | it shows them |
 
 The same sentence, first scene, nothing edited, then went to a new independent critic, again from stills: **55 of 100**. Repaired after that, and not scored again: the fire is one stream with a white heart and clouds of cubes round it, and no longer a string of large boxes; it touches the thief at the very moment of the hit, and they stagger and beat about instead of freezing; smoke is little clouds of cubes; a sleeping dragon has shut eyes and breath at its nose; its jaws snap behind whoever it runs after; the treasure is lifted and no longer jumps. Still open: `s.ink_frame` tilts when the camera cuts while it stands, `s.dim` dulls glowing blocks too.
+
+## Blind test 5, 27 December 2026
+
+A fresh Opus with only the installed product, the voxel "steal an egg" place, and [one sentence about a kill effect that turns people into coins](prompts.md). 70 minutes, six rounds as its own critic: 72, 79, 80, 82, 79, 82. An independent critic, from stills: **77 of 100**, the best a blind film has had (72 and 63 before). What it praised: the body that becomes stacks of coins with a crossed-out face, the giant coin with that face, and that all of it fits the game. What it faulted: the fountain is the same picture for 1.4 seconds, the wide pale arc of the sword hides the victim and runs ahead of the blade, nobody sees the giant coin fall, large flat blocks before the burst, brown rays by day, coins across the winner's face.
+
+| What got in its way | What Flame does now |
+|---|---|
+| Nothing turns a person into things: coin, stacks, fountain, funnel, heap, rain and giant coin were built by hand, 220 lines | `turned.py`: `s.turns_into`, `s.bursts`, `s.throws`, `s.fountain`, `s.gathers`, `s.giant`, `s.heap`, `s.rains`, for ten kinds of thing, the buyer's own models and any `Model`; "they turn into ..." writes the whole scene |
+| The first scene had no coins and the check said that everything named was there | things that are named and never made are a NO |
+| `flame audit` crashed | repaired |
+| After `s.hitstop` the caster's body stayed late | what `act` does later moves up |
+| The arc of the sword too wide | `s.sword(power=)` under 1 makes it narrower and shorter |
+| In a game of blocks: blurred square pictures, a crater of glowing teeth, plates before the lens | a pixel is there or it is not; teeth and plates are low, plain, and never before the camera (the last in every style) |
+| Brown, slow rays behind a prize by day | brighter and faster |
+| `flame kit Scene` said there is no such block; rendering took 8 minutes and the help said 3 | both say how it is |
+
+The first scene for the same sentence, as Flame writes it now, has not been judged by anybody but its makers.

@@ -201,6 +201,8 @@ class Canvas:
         """Four corners in order. uv may exceed 0..1 in U; the texture wraps there and clamps in V."""
         if opacity <= 0.003:
             return
+        if uv is None:  # one plain colour: any corner of the picture will do
+            uv = [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)]
         s = self.project(P)
         if s[:, 2].min() < 0.15:
             return
