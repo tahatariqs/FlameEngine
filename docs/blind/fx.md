@@ -44,3 +44,38 @@ A fresh agent, only the installed product (all three modules), the exact sentenc
 What it lost points for: the kill had no visible cut; death by round balloons; smooth crescents like plastic; close fighting hard to read; the ground never kept a mark; flat blue light; she was small; smoke with a cut edge; two slow stretches. Eleven places where the tool got in the agent's way were written down. One of the worst was time: every full film took 15 to 18 minutes, also after a tiny change.
 
 What came of it: torn slashes instead of smooth ones, blood in gushes, burnt ground that is still there in the next shots, bodies that are really split (Flame Motion), smoke that starts above the floor, and films of fights that draw only the shots that changed. On that same fight a quick film took 3 min 51 s, and 2 min 2 s after a change to one shot, measured on the same 4-core machine without a graphics card.
+
+## Blind test 2, 27 December 2026
+
+Two fresh agents at the same time, on two fresh installs, nobody to answer questions.
+
+| Who, and what they had | The sentence | What came out | One new critic, stills only |
+|---|---|---|---|
+| Opus, all modules | the fight sentence, word for word | 55 s with sound, a story of its own (he drops a bell on her), 66 minutes | **5.5 of 10** |
+| Sonnet, Flame FX alone | "make me a crazy water attack ... he throws a giant water ball and it explodes on the guy" | 8 s, silent, about 30 minutes | **6 of 10** |
+
+Two different films and one critic each: the 5.5 beside the 7 of blind test 1 is not a measured step back, and it is no proof of a step forward either.
+
+| What got in their way, or what the critic said | Now |
+|---|---|
+| Flame FX alone could not start its 3D liquid: `No module named 'scipy'`, while `setup` and `doctor` said everything was ready | every package asks for what it imports, and a test reads the imports of all of them |
+| "use flame to ..." was heard as fire | `core.spoken` takes the tool's name out of the sentence |
+| No block for a thrown ball of water; Sonnet painted a flat one | `element.ball`, `s.ball`; "throws a water ball" writes that whole scene |
+| The throw cannot be seen, the target is not in the picture at the hit | the first scene shows the throw from the side, then the target with the ball coming down |
+| `s.light` gave back nothing although the guide promised a lamp; `s.film` could not grow by keys | both do |
+| The fringe hides the eyes | every drawn hair ends above them |
+| The last face lies in coloured light | `portrait(turned=True)`: the warm light stood behind whoever had turned round |
+| A water column folds into zigzags while it falls | it falls as it is |
+| Fight film: the kill is small and wide, bodies hide the blow, burnt threads come back after a cut, an evenly blue night | handed to Flame Motion, not fixed here |
+
+## First scenes with nothing changed, 27 December 2026
+
+What `flame make --ask` or `flame motion start --ask` writes from the sentence alone. One new critic each time, stills only.
+
+| The sentence | Round 1 | Round 2 |
+|---|---|---|
+| "... he throws a giant water ball and it explodes on the guy" | 7 | 6.5 |
+| "anime guy throws a fireball at a demon" | 6.5 | 7 |
+| "make a crazy car burnout with tons of tire smoke then he drifts off" | 4.5 | not yet |
+
+The two that went up and down by half a point were both changed for the better in between, so half a point says nothing. Still open for the balls: nobody sees the target inside the burst, thick arms in its first tenth of a second, the horn that stays behind. For the car (Flame Motion): a straight drive without smoke in the middle, front wheels that come through the bonnet, no donut, no real drifting off at the end. Its drift smoke is thicker and whiter since.

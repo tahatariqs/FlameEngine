@@ -124,6 +124,7 @@ class Feats:
         `fly` = seconds in the air, `arc` = how high it is thrown, as a share of the way. `who` = the one it hits: they are lit, so that everybody sees them in it.
         `power.ball(...)` of an element adds its streams, its wake and its blow. Returns the moment it leaves the hand: put the throwing pose, a shake and a cut there."""
         from . import flow3d
+        from .kit import mix
         p, t, h = self.palette(palette or self.pal), self.time(at), self.time(hit)
         go, T = h - fly, h - t
         if go - t < 0.5:
@@ -150,7 +151,7 @@ class Feats:
             keys.append((round(go - t + fly * q, 3), tuple(round(back[j] * (1 - q) + far[j] * k + (4 * arc * L * k * (1 - k) if j == 1 else 0), 3) for j in range(3)), "linear"))
         self.move(body, t, keys)
         self._ball = {"body": body, "way": [(round(t + k[0], 4), tuple(A[j] + k[1][j] for j in range(3))) for k in keys]}
-        self.light(t, T, body, 4, min(60, size * 3.2), p.main, [[0, 0], [min(0.8, (go - t) * 0.6), 3.5 * power], [T, 5 * power]])
+        self.light(t, T, body, 4, min(60, size * 3.2), mix(p.main, "#FFFFFF", 0.4), [[0, 0], [min(0.8, (go - t) * 0.6), 3.5 * power], [T, 5 * power]])
         if who:  # nobody may miss who is hit
             self.portrait(max(0, h - 0.25), min(0.6, self.seconds - h + 0.2), who, color=p.hot, power=1.8)
         if bursts:
