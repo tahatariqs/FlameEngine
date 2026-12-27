@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "id": "raw-punch",
+  "title": "Raw punch",
+  "about": "",
+  "seconds": 1.4,
+  "seed": 1,
+  "events": {"hit": 0.25},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [{"do": "hush", "at": "hit-0.035", "seconds": 0.035, "depth": -14}, {"do": "climax", "at": "hit", "lift": 4}],
+  "layers": [
+    {
+      "name": "punch/sleeve",
+      "source": "sleeve",
+      "at": "hit-0.2",
+      "bus": "movement",
+      "why": "cloth snapping along the arm",
+      "seconds": 0.3,
+      "gain": -22.0,
+      "params": {"size": 1.0, "speed": 2.46, "peak": 0.66, "snap": 1}
+    },
+    {
+      "name": "punch/arm",
+      "source": "whoosh",
+      "at": "hit-0.2",
+      "bus": "movement",
+      "why": "the arm coming in",
+      "seconds": 0.29,
+      "gain": -18.2,
+      "params": {"size": 0.7, "speed": 2.5, "peak": 0.68, "edge": 0.12}
+    },
+    {
+      "name": "punch/fist",
+      "source": "punch",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "skin, meat and ribs",
+      "seconds": 0.42,
+      "chain": [{"fx": "saturate", "drive": 13.2}],
+      "send": 0.14,
+      "params": {"power": 1.8, "size": 1.0},
+      "gain": -7
+    },
+    {
+      "name": "punch/tok",
+      "source": "sub",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "the hard knock in the middle: the skin of a chest, tight and let go",
+      "seconds": 0.16,
+      "gain": -14.2,
+      "chain": [{"fx": "saturate", "drive": 10}],
+      "send": 0.1,
+      "fade": [0, 0.08],
+      "params": {"size": 0.9, "pitch": 150.0, "turn": 3, "rough": 0.7}
+    },
+    {
+      "name": "punch/real",
+      "source": "real",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "a real hit under it",
+      "seconds": 0.5,
+      "gain": -13.0,
+      "params": {"of": "flesh", "size": 1.52, "count": 3}
+    },
+    {
+      "name": "punch/real-sleeve",
+      "source": "real",
+      "at": "hit-0.22",
+      "bus": "impacts",
+      "why": "a real sleeve",
+      "seconds": 0.34,
+      "gain": -22.0,
+      "params": {"of": "cloth", "size": 1.0, "peak": 0.62}
+    },
+    {
+      "name": "punch/snap",
+      "source": "crack",
+      "at": "hit+0.001",
+      "bus": "impacts",
+      "why": "makes it sting; much louder and it is a gun",
+      "seconds": 0.2,
+      "gain": -19.2,
+      "params": {"size": 0.35, "bright": 0.5}
+    },
+    {
+      "name": "punch/meat",
+      "source": "strike",
+      "at": "hit+0.008",
+      "bus": "impacts",
+      "why": "the body behind the skin gives",
+      "seconds": 0.25,
+      "gain": -19.2,
+      "params": {"material": "flesh", "size": 1.92, "hard": 0.25}
+    },
+    {
+      "name": "punch/smack",
+      "source": "strike",
+      "at": "hit+0.003",
+      "bus": "impacts",
+      "why": "skin, right in the middle of the ear: this is what a phone plays",
+      "seconds": 0.22,
+      "gain": -10.29,
+      "params": {"material": "flesh", "size": 0.7, "hard": 1.0}
+    },
+    {
+      "name": "punch/knock",
+      "source": "drop",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "the whole body takes it",
+      "seconds": 0.3,
+      "gain": -16.14,
+      "send": 0.14,
+      "fade": [0, 0.15],
+      "params": {"material": "flesh", "floor": "stone", "size": 2.84, "hard": 0.7}
+    },
+    {
+      "name": "punch/real-bone",
+      "source": "real",
+      "at": "hit+0.01",
+      "bus": "impacts",
+      "why": "a real crack",
+      "seconds": 0.13,
+      "gain": -21.4,
+      "fade": [0, 0.05],
+      "params": {"of": "bone", "size": 1.5}
+    },
+    {
+      "name": "punch/ribs",
+      "source": "gristle",
+      "at": "hit+0.012",
+      "bus": "impacts",
+      "why": "something inside gives way",
+      "seconds": 0.16,
+      "gain": -20.4,
+      "params": {"size": 1.0, "wet": 0.45, "power": 1.8}
+    },
+    {
+      "name": "punch/sub",
+      "source": "sub",
+      "at": "hit+0.006",
+      "bus": "impacts",
+      "why": "weight behind it",
+      "seconds": 0.26,
+      "gain": -20.2,
+      "fade": [0, 0.16],
+      "params": {"size": 0.9, "pitch": 72.0, "turn": 0.8}
+    },
+    {
+      "name": "punch/cloth",
+      "source": "sleeve",
+      "at": "hit+0.04",
+      "bus": "movement",
+      "why": "the clothes of whoever was hit",
+      "seconds": 0.26,
+      "gain": -31.0,
+      "params": {"size": 1.4, "speed": 1.0, "peak": 0.15}
+    },
+    {
+      "name": "punch/second",
+      "source": "boom",
+      "at": "hit+0.07",
+      "bus": "impacts",
+      "why": "a deeper blow inside the first: it goes on through",
+      "seconds": 0.42,
+      "gain": [[0, -18.25], [0.1, -24.0], [0.42000000000000004, -45]],
+      "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}],
+      "send": 0.12,
+      "params": {"size": 3.66, "hard": 0.35, "bright": 0.3, "rough": 0.5}
+    },
+    {
+      "name": "punch/lead",
+      "source": "real",
+      "at": "hit",
+      "bus": "impacts",
+      "why": "a real blow: this is what a punch is",
+      "seconds": 0.6,
+      "gain": 5.0,
+      "chain": [{"fx": "dense", "amount": 0.4}],
+      "send": 0.12,
+      "params": {"of": "fist", "size": 0.744}
+    },
+    {
+      "name": "punch/lead-2",
+      "source": "real",
+      "at": "hit+0.004",
+      "bus": "impacts",
+      "why": "a second one right on it, lower and wider",
+      "seconds": 0.6,
+      "gain": -5.0,
+      "send": 0.14,
+      "params": {"of": "fist", "size": 2.728}
+    }
+  ]
+}

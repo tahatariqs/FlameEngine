@@ -450,6 +450,8 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         for at, who, code, what in p.get("jerks", ()):
             if code == "frozen":
                 say(code, f"From {at:g} s on nobody moves for {what} s: that looks like a photograph.", "Give the hold something to do: a slow step, a head that turns, a hand that closes, act.steps(...), act.tremble(...), or make the shot shorter.", big=True)
+            elif code == "whips":
+                say(code, f"{who}: from {at:g} s on hips and chest whip far round and back again, blow after blow, like a puppet.", 'Let every blow begin where the last one ended (down, back, across, back; left fist, right fist), or give them 0.45 s and more.', big=True)
             elif code == "twitch":
                 say(code, f"{who}: the {_limb(what).strip()} flickers there and back from {at:g} s on.", "Two blocks pull at it: end one before the other begins, or give s.on = 24 to a fast stretch.", big=True)
             else:
@@ -461,11 +463,13 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
             say("camera-inside", f"From {p['buried'][0][0]:g} to {p['buried'][-1][0]:g} s the camera is inside a part of the set: {p['buried'][0][1]}. The picture is dark there.",
                 'Give that part a tag, f.box(..., tag="rock"), and it is left out when it is in the way, or move the camera: s.film(..., high=...) or another angle.', "error")
         for m in p.get("found", ()):
-            if m["kind"] != "swing" or m.get("with") != "blade" or not m.get("burning") or m["power"] < 1.0:
+            if s.piece or m["kind"] != "swing" or m.get("with") != "blade" or not m.get("burning") or m["power"] < 1.0:
                 continue
-            near = lambda t: m["t"] - 0.12 <= t <= m["until"] + 0.15
+            if m["t"] < 0.15:  # the way out of what the shot before showed
+                continue
+            near = lambda t: m["t"] - 0.12 <= t <= m["until"] + 0.6  # half a second on: this one was the wind-up
             if not any(near(q["t"]) and q["kind"] not in IDLE or isinstance(q.get("cut"), float) and near(q["cut"]) for q in p["found"]):
-                say("cuts-nothing", f"{m['who']} swings a burning blade at {m['t']:.2f} s and it meets nothing.", "Let it hit, be blocked or dodged (s.cut), or hang something in its way: s.strung(A, at). A swing for show is fine once, not in a fight.", big=True, severity="info" if s.piece else "warning")
+                say("cuts-nothing", f"{m['who']} swings a burning blade at {m['t']:.2f} s and it meets nothing.", "Let it hit, be blocked or dodged (s.cut), or hang something in its way: s.strung(A, at). A swing for show is fine once, not in a fight.", big=True)
         if p["blind"]:
             say("not-seen", "The camera does not see " + ", ".join(f"{_limb(what)} at {at:g} s" for at, what in p["blind"]) + ", where something is touched.", "Another angle= or high= in s.film, or another side, if it matters.", "info")
     if small:

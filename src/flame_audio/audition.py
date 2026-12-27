@@ -46,9 +46,9 @@ def calls(text: str) -> list[tuple[str, list, dict]]:
     return out
 
 
-def build(text: str, space: str, size: float) -> dict:
+def build(text: str, space: str, size: float, recordings: bool = True) -> dict:
     """The candidate as a sound of its own, only as long as it needs to be."""
-    s = Sound("try", ROOM, space=space, space_size=size, duck=0)
+    s = Sound("try", ROOM, space=space, space_size=size, duck=0, recordings=recordings)
     sources = library_sources().SOURCES
     for name, a, k in calls(text):
         if name not in BLOCKS and name in sources:  # a bare generator, as a layer of its own
@@ -112,12 +112,12 @@ def tell(x: np.ndarray) -> dict:
     return {"loudness": rep["loudness"], "loudest": rep["loudest"], "peakAt": round(float(t[int(np.argmax(v))]) - LEAD, 2), "lasts": round(float(on[-1] - on[0]) if len(on) else 0, 2), "bands": rep["bands"]}
 
 
-def go(root: Path, cache: Path, texts: list[str], out: Path, space: str = "outdoor", size: float = 1.0, say=lambda text: None) -> list[dict]:
+def go(root: Path, cache: Path, texts: list[str], out: Path, space: str = "outdoor", size: float = 1.0, say=lambda text: None, recordings: bool = True) -> list[dict]:
     names, got, pics = ear.names(), [], []
     plans = []  # every mistake first, before anything takes time; one bad candidate does not take the good ones with it
     for t in texts:
         try:
-            plans.append(build(t, space, size))
+            plans.append(build(t, space, size, recordings))
         except FlameError as e:
             plans.append(e)
         except (TypeError, ValueError, ZeroDivisionError, IndexError) as e:

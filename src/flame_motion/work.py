@@ -228,7 +228,7 @@ class Studio:
         script, out = self.home(mid) / "move.py", self.out(mid)
         d["picture"] = str(room.board(script, out / f"{mid}.jpg", [(k, [q["best"]]) for k, q in enumerate(d["shots"])]))
         if film:
-            size = {"w": 640, "h": 360, "fps": 12, "draft": True} if draft else {}
+            size = {"w": 640, "h": 360, "draft": True} if draft else {}  # small, but with every picture: at half of them a twitch cannot be seen
             d["film"] = str(room.film(script, out / f"{mid}{'' if fx else '-movement'}{'-draft' if draft else ''}.mp4", fx=fx, say=say, **size))
         d["version"] = self.keep(mid)
         return d
@@ -339,6 +339,8 @@ class Studio:
             return write_text(f, words_of.drive_draft(mid, title, ask))
         if words_of.is_ability(said):
             return write_text(f, words_of.ability_draft(mid, title, ask))
+        if words_of.is_run(said):
+            return write_text(f, words_of.run_draft(mid, title, ask))
         lines, st = _first_draft(words, weapon)
         stance = stance or st
         args = [repr(mid)] + ([f"weapon={weapon!r}"] if weapon else []) + ([f"stance={stance!r}"] if stance and not weapon else []) + ([f"title={title!r}"] if title else []) + ([f"about={ask!r}"] if ask else [])

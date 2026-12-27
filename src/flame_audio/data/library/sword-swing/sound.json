@@ -3,9 +3,9 @@
   "id": "sword-swing",
   "title": "Sword swing",
   "about": "",
-  "seconds": 1.4,
+  "seconds": 1.2,
   "seed": 1,
-  "events": {"hit": 0.3},
+  "events": {"hit": 0.22},
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
   "master": {},
   "moments": [{"do": "climax", "at": "hit", "lift": 4}],
@@ -13,32 +13,32 @@
     {
       "name": "slash/swing",
       "source": "swipe",
-      "at": "hit-0.186",
+      "at": "hit-0.1896",
       "bus": "weapons",
       "why": "the blade tearing through: low, middle and edge as one",
-      "seconds": 0.608,
+      "seconds": 0.6188,
       "chain": [{"fx": "dense", "amount": 0.45}],
-      "params": {"size": 1.8, "speed": 2.6, "peak": 0.3059210526315789, "edge": 0.6}
+      "params": {"size": 1.9800000000000002, "speed": 2.6, "peak": 0.30639948287007107, "edge": 0.6}
     },
     {
       "name": "slash/edge",
       "source": "whoosh",
-      "at": "hit-0.236",
+      "at": 0.0,
       "bus": "weapons",
       "why": "the thin whistle of its edge",
-      "seconds": 0.45,
+      "seconds": 0.4394,
       "gain": -9.0,
-      "params": {"size": 1.8, "speed": 2.8, "peak": 0.58, "edge": 0.9}
+      "params": {"size": 1.9800000000000002, "speed": 2.8, "peak": 0.58, "edge": 0.9}
     },
     {
       "name": "slash/real",
       "source": "real",
-      "at": "hit-0.236",
+      "at": 0.0,
       "bus": "weapons",
       "why": "a real swing",
-      "seconds": 0.45,
-      "gain": -8.0,
-      "params": {"of": "whoosh", "size": 1.4400000000000002, "peak": 0.58, "count": 2}
+      "seconds": 0.4394,
+      "gain": -5.0,
+      "params": {"of": "whoosh", "size": 1.5840000000000003, "peak": 0.58, "count": 2}
     },
     {
       "name": "slash/snap",
@@ -47,8 +47,8 @@
       "bus": "weapons",
       "why": "the instant it is fastest",
       "seconds": 0.16,
-      "gain": -17.0,
-      "params": {"size": 0.45, "bright": 0.9}
+      "gain": -13.0,
+      "params": {"size": 0.49500000000000005, "bright": 0.9}
     },
     {
       "name": "slash/wake",
@@ -56,9 +56,9 @@
       "at": "hit",
       "bus": "weapons",
       "why": "the air closing behind it",
-      "seconds": 0.444,
+      "seconds": 0.4584,
       "gain": -19.0,
-      "params": {"size": 1.9800000000000002, "ring": 0.2, "turn": -0.8}
+      "params": {"size": 2.1780000000000004, "ring": 0.2, "turn": -0.8}
     },
     {
       "name": "slash/arm",
@@ -68,17 +68,17 @@
       "why": "the arm behind it",
       "seconds": 0.32,
       "gain": -23.0,
-      "params": {"size": 1.4400000000000002, "speed": 1.8, "peak": 0.6}
+      "params": {"size": 1.5840000000000003, "speed": 1.8, "peak": 0.6}
     },
     {
       "name": "slash/ring",
       "source": "shing",
-      "at": "hit-0.186",
+      "at": "hit-0.1896",
       "bus": "weapons",
       "why": "steel: the whole edge sings, and settles",
-      "seconds": 1.27,
-      "gain": -12.0,
-      "params": {"size": 1.8, "ring": 1, "peak": 0.15433070866141732}
+      "seconds": 1.297,
+      "gain": -13.0,
+      "params": {"size": 1.9800000000000002, "ring": 1, "peak": 0.153893600616808}
     }
   ]
 }

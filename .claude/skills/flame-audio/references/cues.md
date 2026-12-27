@@ -56,15 +56,18 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | fingers snap | `snap(at)` | `power=2` when the snap is the spell |
 | somebody speaks under their breath | `whisper(at, "I see you", who=)` | any short line. How well it is understood, a person has to hear |
 | breathing: asleep, scared, running, a thing in the dark | `breathe(start, seconds, pace, who=, scared=)` | pace 0.3 asleep, 1.4 running; `who="monster", wet=0.5` |
-| a door | `door(at, kind, material=)` | open, close, slam, locked, knock, kick; `creak=0` for a new hinge |
+| a door | `door(at, kind, material=)` | open, close, slam, locked, knock, kick; `creak=0` for a new hinge; `stops=0.5` when the swing on screen ends 0.5 s after it began |
 | old floor, rope, ship, hinge | `creak(at, seconds, size)` | one every few seconds is an old house |
 | walking, landing | `footsteps(start, seconds, material=, pace=)`, `land(at)` | |
 | ground shakes | `rumble(start, seconds, size)` | |
 | a car drives | `drive(start, seconds, speed=[[0, 0], [5, 1]])` | revs, gear changes and wind from its speed; `engine(rpm=, load=)` if you want each yourself |
+| a supercar, a muscle car, "make it sound expensive" | the same with `cylinders=10, turbo=0, redline=8300, lead=True` | a real engine, driven by your numbers. A named make is a kind of engine: 10 is a high smooth howl, 8 is raw and angry. Without `lead` it is made: any other car, kart or bike |
+| it shows off, standing | `rev(start, seconds, blips=(0.4, 1.7), cylinders=10, lead=True)` | the foot goes down at each of `blips` |
+| getting in and out of a car | `car_door(at, kind)` | open or close; `at` is when the latch goes. The whole scene: `flame audio library show supercar-getaway` |
 | tyres scream: drift, braking | `skid(start, seconds)` | the driver is off the gas then: let `speed` fall, add `backfire` |
 | nitro, booster, rocket | `nitro(at, seconds)` | |
 | crash, wreck | `crash(at, size, glass=)` | `skid` just before it, `grind` along the wall after it |
-| engine started | `start_engine(at)` | |
+| engine started | `start_engine(at)` | `cylinders=10, turbo=0, lead=True` for a supercar. It catches 0.76 s after `at` |
 | metal dragged along metal or stone | `grind(start, seconds)` | |
 | clockwork, gears | `clock(start, seconds, rate)` | |
 | menu | `button(at, kind)` | hover, press, confirm, error, reward, coin, level-up, ... |

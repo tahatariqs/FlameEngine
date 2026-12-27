@@ -103,7 +103,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": 0.063,
       "seconds": 0.22,
-      "gain": -10.04,
+      "gain": -8.04,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 0.7, "hard": 1.0},
       "chain": []
@@ -183,9 +183,9 @@
     "loudest": -14.5,
     "range": 20.4,
     "truePeak": -1.21,
-    "bands": {"sub": -9.2, "bass": -4.6, "low mids": -4.0, "mids": -9.7, "presence": -16.0, "air": -21.3}
+    "bands": {"sub": -9.2, "bass": -4.6, "low mids": -4.1, "mids": -9.7, "presence": -16.0, "air": -21.3}
   },
-  "resembles": [["Thunk", 0.87], ["Knock", 0.83], ["Door", 0.73], ["Thump, thud", 0.7], ["Arrow", 0.52], ["Slam", 0.47]],
+  "resembles": [["Thunk", 0.88], ["Knock", 0.84], ["Door", 0.74], ["Thump, thud", 0.7], ["Arrow", 0.51], ["Slam", 0.48]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

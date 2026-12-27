@@ -49,6 +49,7 @@ def _answer(p, share, mistakes=()):
     f = p.root / f"build/motion/jab/critic/round-{st['rounds'][-1]['n']}/answer.json"
     d = json.loads(f.read_text())
     d["scores"] = {k: {"points": q * share, "why": "seen"} for k, q in review.POINTS.items()}
+    d["shots"] = [{"shot": q["shot"], "points": round(100 * share), "why": "seen"} for q in d["shots"]]
     f.write_text(json.dumps(d | {"mistakes": list(mistakes)}))
     return f
 

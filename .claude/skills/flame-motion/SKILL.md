@@ -9,6 +9,17 @@ Someone says "make me a punch animation". You give back a move that makes people
 
 You see pictures, not motion. Look at every picture Flame draws, and never say a move "feels great": say what it does, what was measured, and send the film.
 
+## First: whose game is it, and what is already there?
+
+You animate for **their** game. Look round the project before you build anything.
+
+- **They have a place** (a store, a street, an arena) **or characters**: use them. Do not build another store because the film needs a background. Put a few plain boxes where their walls, doors and counters are (`f.box`, right sizes, their colours) so that distances are right and nobody walks through a wall; what you hand over is the movement, and it plays in their place on their rigs.
+- **They have nothing yet**: build what the scene needs, in the style they told you or that you can see: voxel, studs, low poly, realistic, anime. A finished place (`f.place`) only where it fits that style.
+- Does `flame --help` list `game`? Then `game <their place file or folder>` reads the style, and `game --style voxel` sets it when words are all you have. You cannot tell? Say which style you took.
+- The three modules belong together: you animate with Motion, and take effects (`--fx`) and sound (`--sound`) along without being asked, as far as they are installed.
+
+**They gave you a clip as an example?** `flame study <clip>` takes it apart (with Flame FX installed); otherwise draw its pictures with ffmpeg, every one of the fast parts. Write down for each shot: who does what, where the camera stands, how long a blow, a hold and a cut last, how far apart they are, what makes it feel strong. Then stage **that rhythm and those ideas** with people, powers and a place of your own. Never copy the characters, names, signs or music: a game with them gets taken down.
+
 ## The way there
 
 1. **Write the beats first**, with seconds: what is the one moment this move exists for? What is still before it? What does the body do after? A move without a pause before its hit has no hit.
@@ -16,12 +27,14 @@ You see pictures, not motion. Look at every picture Flame draws, and never say a
 3. `flame motion make <id>` writes the clip and the effect, a picture, a film, and what is wrong with a fix for each.
 4. **Open the picture.** Blue is the character's right side, orange the left, the red dots are the path of the hand or blade. Ask of every pose: could a stranger name it from the outline alone? Is the wind-up clearly the opposite of the hit? Then `flame motion look <id> --at hit-0.1,hit,hit+0.1` for the moment that matters, big.
 5. **Change and make again**, 3 to 6 times. Every version is kept: `flame motion back <id> 2`.
-6. **Critic rounds, always, without being asked.** `flame motion critic <id>` lays out every picture and prints one sentence; start a fresh agent with exactly that sentence, then `flame motion critic <id> --answer ...`. It gives a score out of 100 and every mistake with its second. Fix, make again, ask a **new** critic. A first try usually gets a poor score; you are done at **90 with nothing marked `!!!`**, not before. That takes 5 to 20 rounds. For a single move of a second or two it is quick; for a fight film the rounds with `--fx --draft`. No agents available? Be the critic yourself and say so.
+6. **Critic rounds, always, without being asked.** `flame motion critic <id>` lays out every single picture of the film and prints one sentence; start a fresh agent with exactly that sentence, then `flame motion critic <id> --answer ...`. It gives a score out of 100, one for every shot, and every mistake with its second. Make the weak shots again, leave the good ones alone, ask a **new** critic: shots that did not change since a critic was content are not laid out again, so later rounds are quick. A first try usually gets a poor score; you are done at **90 with nothing marked `!!!` and no shot under 80**, not before. That takes 5 to 20 rounds. For a single move of a second or two it is quick; for a fight film the rounds with `--fx --draft`. No agents available? Be the critic yourself and say so.
 7. **Hand over** the film that `make` names last (a fight made with `--sound`: `<id>-with-sound.mp4`, the one without that name is silent), with the last score, how many rounds it took and what the critic still found. For the game: `flame build <id>`, then `flame install <id> --into <game>`, see [roblox](references/roblox.md).
 
 **A fight, a duel, two or more people in one scene:** this is a `Fight`, not a `Move`. Do not build it from single punches. `flame motion start <id> --ask "their exact words"` writes a whole choreographed fight with dressed people, a place, a camera, powers and an ending; `flame motion make <id> --fx --sound` films it with effects and sound. Then read [fights](references/fights.md) and make it theirs.
 
 **One big move of a battlegrounds game, an ultimate, an ability:** it needs somebody to land on, so it is a small `Fight` too. The same `start --ask` writes it.
+
+**Somebody walks, runs, jumps, does parkour, in one flow:** the same `start --ask` writes that scene too. Only a loop is a `Move`: `m.walk()`, `m.run()`.
 
 **A car, a chase, a drift, a crash:** the same `start --ask`; then read [cars](references/cars.md).
 

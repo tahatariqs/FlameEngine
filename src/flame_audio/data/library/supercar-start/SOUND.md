@@ -1,0 +1,42 @@
+# Supercar starts
+
+The starter labours, it catches with a bark, howls once and settles.
+
+**Use it for:** Turning on a fast car: a garage, a getaway, choosing a car in a menu.
+
+**Direction:** The bark is the moment. The idle after it is a promise.
+
+## Why it is built this way
+
+- The starter turns for 0.7 s before it catches. Without the wait it is a switch, not an engine.
+- The engine is a real one, driven by numbers: Flame plays its recording at whatever speed the script asks for.
+
+## Mistakes to avoid
+
+- Going straight into the drive. Let it idle for a second.
+
+## Try
+
+- cylinders=8 for a raw one
+- cylinders=4, lead=False for an ordinary car
+- In a game give the engine "lead": true in sounds/game.json; it brings this start with it
+
+## Layers
+
+- `start/key` at 0.1, -25.0 dB, strike: the key
+- `start/starter` at 0.18, -19.0 dB, hiss: the starter motor labours
+- `start/turnover` at 0.2, -13.0 dB, engine: it turns over
+- `start/lead` at 0.2, 0 dB, real: a real starter turning a big engine over
+- `start-engine/body` at 0.86, -12.0 dB, engine: firing order, exhaust and intake
+- `start-engine/growl` at 0.86, moving level, osc: the uneven half beat that makes it angry
+- `start-engine/lead` at 0.86, moving level, revs: a real engine, driven
+- `start-catch/crack-1` at 0.88, -14.0 dB, crack: burning fuel in the pipe
+- `start-catch/bang-1` at 0.88, -15.0 dB, boom: burning fuel in the pipe
+- `start-catch/pipe-1` at 0.88, -23.0 dB, strike: the pipe rings
+
+## Measured
+
+4 s. -14.1 LUFS, moves by 6.9 dB. Balance in dB: sub -16.9, bass -4.6, low mids -3.2, mids -9.7, presence -13.7, air -25.7.
+A listening machine takes it for Vehicle (0.89), Motor vehicle (road) (0.43), Car (0.42), Engine (0.33). That says what it resembles, not how good it is.
+
+Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

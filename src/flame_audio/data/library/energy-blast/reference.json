@@ -22,51 +22,51 @@
   "seconds": 2.6,
   "loop": false,
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
-  "events": {"hit": 0.65},
+  "events": {"hit": 0.78},
   "seed": 1,
   "layers": [
     {
       "name": "energy-blast-gather/rise",
       "what": "charge",
       "why": "it climbs and quickens",
-      "at": "hit-0.6",
+      "at": "hit-0.75",
       "seconds": null,
-      "gain": [[0, -19], [0.6, -9]],
+      "gain": [[0, -19], [0.75, -9]],
       "group": "abilities",
-      "settings": {"mood": "tech", "size": 5, "power": 1.2},
+      "settings": {"mood": "tech", "size": 7, "power": 1.2},
       "chain": []
     },
     {
       "name": "energy-blast-gather/ground",
       "what": "rumble",
       "why": "the floor starts to feel it",
-      "at": "hit-0.6",
+      "at": "hit-0.75",
       "seconds": null,
-      "gain": [[0, -35], [0.6, -20]],
+      "gain": [[0, -35], [0.75, -20]],
       "group": "destruction",
-      "settings": {"size": 5},
+      "settings": {"size": 7},
       "chain": []
     },
     {
       "name": "energy-blast-gather/pull",
       "what": "suck",
       "why": "the air is drawn in",
-      "at": "hit-0.36",
-      "seconds": 0.36,
+      "at": "hit-0.45",
+      "seconds": 0.45,
       "gain": -16.0,
       "group": "abilities",
-      "settings": {"size": 5, "power": 1.2},
+      "settings": {"size": 7, "power": 1.2},
       "chain": []
     },
     {
       "name": "energy-blast-gather/coils",
       "what": "motor",
       "why": "coils spinning",
-      "at": "hit-0.6",
-      "seconds": 0.6,
-      "gain": [[0, -34], [0.36, -23], [0.6, -18]],
+      "at": "hit-0.75",
+      "seconds": 0.75,
+      "gain": [[0, -34], [0.44999999999999996, -23], [0.75, -18]],
       "group": "abilities",
-      "settings": {"pitch": [[0, 160], [0.6, 620]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7},
+      "settings": {"pitch": [[0, 160], [0.75, 620]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7},
       "chain": []
     },
     {
@@ -75,7 +75,7 @@
       "why": "one breath in: the air is pulled together and stops dead",
       "at": "hit-0.5",
       "seconds": 0.486,
-      "gain": -9.0,
+      "gain": -11.0,
       "group": "abilities",
       "settings": {"size": 3},
       "chain": []
@@ -86,9 +86,9 @@
       "why": "the power itself: a voice tearing downward over a beam with teeth",
       "at": "hit",
       "seconds": 1.6,
-      "gain": 2.0,
+      "gain": 4.0,
       "group": "abilities",
-      "settings": {"mood": "tech", "size": 5},
+      "settings": {"mood": "tech", "size": 7},
       "chain": []
     },
     {
@@ -96,10 +96,10 @@
       "what": "boom",
       "why": "the kick of letting go",
       "at": "hit",
-      "seconds": 0.8,
-      "gain": [[0, -6], [0.1, -13], [0.8, -34]],
+      "seconds": 0.96,
+      "gain": [[0, -5], [0.1, -12], [0.9600000000000001, -33]],
       "group": "impacts",
-      "settings": {"size": 5, "hard": 0.95, "bright": 0.5},
+      "settings": {"size": 7, "hard": 0.95, "bright": 0.5},
       "chain": [{"fx": "dense", "amount": 0.5}]
     },
     {
@@ -107,10 +107,10 @@
       "what": "sub",
       "why": "you feel it in the chest",
       "at": "hit+0.002",
-      "seconds": 0.85,
-      "gain": -5.0,
+      "seconds": 0.95,
+      "gain": -8.0,
       "group": "impacts",
-      "settings": {"size": 5, "pitch": 62, "turn": 2.2},
+      "settings": {"size": 7, "pitch": 62, "turn": 2.2},
       "chain": []
     },
     {
@@ -119,9 +119,9 @@
       "why": "the air breaks where it starts: any louder and it is a gun",
       "at": "hit",
       "seconds": 0.5,
-      "gain": -15.0,
+      "gain": -19.0,
       "group": "abilities",
-      "settings": {"mood": "tech", "size": 3.0851693136000478},
+      "settings": {"mood": "tech", "size": 3.9045287771227217},
       "chain": []
     },
     {
@@ -129,10 +129,10 @@
       "what": "release",
       "why": "all that was gathered, let go",
       "at": "hit+0.004",
-      "seconds": 1.1,
-      "gain": [[0, -14], [0.2, -23], [1.1, -40]],
+      "seconds": 1.26,
+      "gain": [[0, -8], [0.2, -17], [1.26, -34]],
       "group": "abilities",
-      "settings": {"mood": "tech", "size": 5, "power": 1.4},
+      "settings": {"mood": "tech", "size": 7, "power": 1.4},
       "chain": []
     },
     {
@@ -141,9 +141,9 @@
       "why": "the air torn open behind it",
       "at": "hit+0.02",
       "seconds": 1.9,
-      "gain": [[0, -17], [0.6400000000000001, -23], [1.9000000000000001, -40]],
+      "gain": [[0, -12], [0.6400000000000001, -18], [1.9000000000000001, -35]],
       "group": "movement",
-      "settings": {"size": 7.5, "ring": 0.4, "turn": -1.4},
+      "settings": {"size": 10.5, "ring": 0.4, "turn": -1.4},
       "chain": []
     },
     {
@@ -154,27 +154,31 @@
       "seconds": 0.96,
       "gain": [[0, -20], [0.24, -23], [0.96, -36]],
       "group": "abilities",
-      "settings": {"pitch": [[0, 620], [0.96, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7},
+      "settings": {"pitch": [[0, 620], [0.96, 150]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7},
       "chain": []
     }
   ],
   "materials": [],
-  "moments": [{"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
+  "moments": [
+    {"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40},
+    {"do": "hush", "at": "hit-0.09", "seconds": 0.09, "depth": -40},
+    {"do": "climax", "at": "hit", "lift": 4}
+  ],
   "master": {},
   "measured": {
-    "loudness": -14.5,
-    "loudest": -11.0,
-    "range": 41.6,
-    "truePeak": -1.26,
-    "bands": {"sub": -13.0, "bass": -2.1, "low mids": -8.2, "mids": -9.5, "presence": -12.7, "air": -20.1}
+    "loudness": -14.8,
+    "loudest": -10.9,
+    "range": 31.4,
+    "truePeak": -1.28,
+    "bands": {"sub": -11.2, "bass": -3.0, "low mids": -7.0, "mids": -8.9, "presence": -11.7, "air": -17.7}
   },
   "resembles": [
-    ["Fusillade", 0.22],
-    ["Explosion", 0.2],
-    ["Arrow", 0.18],
-    ["Whoosh, swoosh, swish", 0.16],
-    ["Boom", 0.15],
-    ["Whack, thwack", 0.13]
+    ["Whoosh, swoosh, swish", 0.7],
+    ["Arrow", 0.48],
+    ["Burst, pop", 0.27],
+    ["Explosion", 0.26],
+    ["Whack, thwack", 0.21],
+    ["Music", 0.16]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

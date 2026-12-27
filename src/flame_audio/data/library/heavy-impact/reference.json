@@ -184,7 +184,7 @@
         "size": 5,
         "hard": 0.3,
         "lumps": 1,
-        "rate": [[0, 9.9], [0.425, 5.9], [1.02, 2.7], [2.125, 0.6]]
+        "rate": [[0, 9.9], [0.425, 6.7], [1.02, 2.9], [2.125, 0.6]]
       },
       "chain": [{"fx": "dense", "amount": 0.4}]
     },
@@ -196,7 +196,7 @@
       "seconds": 2.125,
       "gain": [[0, -18], [0.595, -24], [2.125, -35]],
       "group": "destruction",
-      "settings": {"material": "stone", "size": 2.3, "hard": 0.15, "rate": [[0, 26], [0.68, 13.32], [2.125, 2]]},
+      "settings": {"material": "stone", "size": 2.3, "hard": 0.15, "rate": [[0, 26], [0.68, 8.64], [2.125, 2]]},
       "chain": [{"fx": "dense", "amount": 0.4}]
     },
     {
@@ -218,11 +218,7 @@
       "seconds": 2.04,
       "gain": [[0, -16], [0.85, -20], [2.04, -31]],
       "group": "destruction",
-      "settings": {
-        "of": "stone",
-        "size": 2.0,
-        "rate": [[0, 7.920000000000001], [0.425, 4.720000000000001], [1.02, 2.16], [2.125, 0.48]]
-      },
+      "settings": {"of": "stone", "size": 2.0, "rate": [[0, 7.920000000000001], [0.425, 5.36], [1.02, 2.32], [2.125, 0.48]]},
       "chain": []
     },
     {
@@ -256,15 +252,15 @@
     "loudest": -12.7,
     "range": 17.3,
     "truePeak": -1.3,
-    "bands": {"sub": -2.7, "bass": -8.4, "low mids": -8.4, "mids": -11.1, "presence": -11.5, "air": -16.0}
+    "bands": {"sub": -2.7, "bass": -8.4, "low mids": -8.4, "mids": -11.1, "presence": -11.5, "air": -15.9}
   },
   "resembles": [
     ["Gunshot, gunfire", 0.83],
     ["Explosion", 0.78],
-    ["Fusillade", 0.67],
-    ["Crackle", 0.6],
-    ["Fire", 0.52],
-    ["Crack", 0.49]
+    ["Fusillade", 0.66],
+    ["Crack", 0.62],
+    ["Crackle", 0.62],
+    ["Fire", 0.51]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

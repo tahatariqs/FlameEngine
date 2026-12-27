@@ -25,7 +25,9 @@ Audio.volume("Music", 0.4)                          -- for an options menu
 Audio.follow(Flame.Play("sea-dragon", { bindings = { origin = cf } }), "sea-dragon", cf)  -- a Flame FX cast with its sound
 ```
 
-**Engines** in `game.json` make themselves: `{"kart": {"idle": 900, "redline": 7500, "cylinders": 4, "turbo": 0.8, "nitro": true}}` gives loops for every speed, wind, road, tyres, gear changes, a start and backfires. Any part can be a sound of your own instead: `"skid": "my-skid"`.
+**Engines** in `game.json` make themselves: `{"kart": {"idle": 900, "redline": 7500, "cylinders": 4, "turbo": 0.8, "nitro": true}}` gives loops for every speed, wind, road, tyres, gear changes, a start and backfires. Any part can be a sound of your own instead: `"skid": "my-skid"`. **A supercar:** `{"cylinders": 10, "idle": 1000, "redline": 8300, "lead": true}` puts a real V10 in front (8 is a raw V8), with its start and gear changes. The doors are two sounds of their own: `s.car_door(0.3, kind="open")`.
+
+**Their code already plays sounds by name**, like `Sounds.play("punch")` when the animation starts? Then the file has to begin where the animation begins: put `hit` at the second the blow lands in their animation, and leave the call alone. If it is called when the hitbox finds somebody, put `hit` at 0.02.
 
 It keeps itself in order: limits per sound and group, nothing played that is too far to hear, far blasts arrive late and dull, big sounds push small ones down, the same take never twice in a row. Existing sounds in the game are not touched. `Audio.start({ occlusion = true })` also muffles what is behind walls.
 

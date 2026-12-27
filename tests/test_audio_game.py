@@ -224,6 +224,14 @@ def test_every_action_on_every_floor_can_be_written():
             assert d["layers"] and not [q for q in recipe.problems(d) if q.severity == "error"], (what, m)
 
 
+def test_a_game_can_have_a_real_supercar():
+    rows, d = game.engine("super", {"idle": 1000, "redline": 8300, "cylinders": 10, "lead": True})
+    rows = dict(rows)
+    for q in (*d["pull"], *d["coast"], d["start"]):
+        assert any(l["source"] == "revs" and l["params"]["of"] == "v10" for l in rows[q]["layers"]), q
+    assert any(l["source"] == "real" and l["params"]["of"] == "shift" for l in rows[d["shift"]]["layers"])
+
+
 def test_an_engine_covers_its_range():
     rows, d = game.engine("v8", {"idle": 700, "redline": 7000, "cylinders": 8, "turbo": True})
     assert d["rpm"][0] == 700 and d["rpm"][-1] == 7000 and len(d["pull"]) == len(d["coast"]) == len(d["rpm"]) >= 5

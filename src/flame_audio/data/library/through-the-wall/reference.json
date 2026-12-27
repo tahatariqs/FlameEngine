@@ -115,7 +115,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": "hit+0.003",
       "seconds": 0.22,
-      "gain": -10.86,
+      "gain": -8.86,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 0.7, "hard": 1.0},
       "chain": []
@@ -181,7 +181,7 @@
       "why": "a deeper blow inside the first: it goes on through",
       "at": "hit+0.07",
       "seconds": 0.34,
-      "gain": [[0, -18.75], [0.1, -24.0], [0.33999999999999997, -43]],
+      "gain": [[0, -15.75], [0.1, -21.0], [0.33999999999999997, -40]],
       "group": "impacts",
       "settings": {"size": 3.1799999999999997, "hard": 0.35, "bright": 0.3, "rough": 0.5},
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}]
@@ -486,10 +486,10 @@
   "resembles": [
     ["Crack", 0.79],
     ["Crumpling, crinkling", 0.6],
-    ["Thump, thud", 0.55],
+    ["Thump, thud", 0.56],
     ["Crushing", 0.55],
     ["Crackle", 0.51],
-    ["Shatter", 0.47]
+    ["Shatter", 0.48]
   ],
   "variation": {"takes": 3, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},

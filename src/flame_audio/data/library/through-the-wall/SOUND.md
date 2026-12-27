@@ -32,7 +32,7 @@ Somebody is hit so hard that they leave through the wall.
 - `punch/real-sleeve` at hit-0.22, -20.0 dB, real: a real sleeve
 - `punch/snap` at hit+0.001, -17.6 dB, crack: makes it sting; much louder and it is a gun
 - `punch/meat` at hit+0.008, -17.6 dB, strike: the body behind the skin gives
-- `punch/smack` at hit+0.003, -10.86 dB, strike: skin, right in the middle of the ear: this is what a phone plays
+- `punch/smack` at hit+0.003, -8.86 dB, strike: skin, right in the middle of the ear: this is what a phone plays
 - `punch/knock` at hit, -16.43 dB, drop: the whole body takes it
 - `punch/real-bone` at hit+0.01, -20.2 dB, real: a real crack
 - `punch/ribs` at hit+0.012, -19.2 dB, gristle: something inside gives way
@@ -69,6 +69,6 @@ Somebody is hit so hard that they leave through the wall.
 ## Measured
 
 4.2 s. -16.4 LUFS, moves by 34.4 dB. Balance in dB: sub -5.3, bass -3.8, low mids -9.2, mids -11.8, presence -10.9, air -17.
-A listening machine takes it for Crack (0.79), Crumpling, crinkling (0.60), Thump, thud (0.55), Crushing (0.55). That says what it resembles, not how good it is.
+A listening machine takes it for Crack (0.79), Crumpling, crinkling (0.60), Thump, thud (0.56), Crushing (0.55). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

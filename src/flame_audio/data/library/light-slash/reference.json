@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "light-slash",
+  "title": "Light slash",
+  "category": "weapons",
+  "tags": ["blade", "sword", "quick", "fast", "dagger", "knife", "katana", "cut", "swoosh", "combo"],
+  "about": "A quick, light blade: more air and edge, less weight.",
+  "use": "The first cuts of a combo, daggers, a fast fighter. sword-swing is the heavy one that ends it.",
+  "direction": "A recorded swing stands in front and Flame's own blade lies under it.",
+  "why": ["The low shove steps back 5 dB. That is what makes it light.", "Real steel answers quietly behind it."],
+  "mistakes": ["A whole combo of the same one: vary size a little, and end on the heavy swing."],
+  "change": ["size=1.2 for a dagger", "into=\"flesh\" when it lands"],
+  "seconds": 1.4,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {"hit": 0.3},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "slash/swing",
+      "what": "swipe",
+      "why": "the blade tearing through: low, middle and edge as one",
+      "at": "hit-0.186",
+      "seconds": 0.608,
+      "gain": -5,
+      "group": "weapons",
+      "settings": {"size": 1.8, "speed": 2.6, "peak": 0.3059210526315789, "edge": 0.6},
+      "chain": [{"fx": "dense", "amount": 0.45}]
+    },
+    {
+      "name": "slash/edge",
+      "what": "whoosh",
+      "why": "the thin whistle of its edge",
+      "at": "hit-0.236",
+      "seconds": 0.45,
+      "gain": -14.0,
+      "group": "weapons",
+      "settings": {"size": 1.8, "speed": 2.8, "peak": 0.58, "edge": 0.9},
+      "chain": []
+    },
+    {
+      "name": "slash/real",
+      "what": "real",
+      "why": "a real swing",
+      "at": "hit-0.236",
+      "seconds": 0.45,
+      "gain": -13.0,
+      "group": "weapons",
+      "settings": {"of": "whoosh", "size": 1.4400000000000002, "peak": 0.58, "count": 2},
+      "chain": []
+    },
+    {
+      "name": "slash/snap",
+      "what": "crack",
+      "why": "the instant it is fastest",
+      "at": "hit-0.004",
+      "seconds": 0.16,
+      "gain": -22.0,
+      "group": "weapons",
+      "settings": {"size": 0.45, "bright": 0.9},
+      "chain": []
+    },
+    {
+      "name": "slash/wake",
+      "what": "crescent",
+      "why": "the air closing behind it",
+      "at": "hit",
+      "seconds": 0.444,
+      "gain": -24.0,
+      "group": "weapons",
+      "settings": {"size": 1.9800000000000002, "ring": 0.2, "turn": -0.8},
+      "chain": []
+    },
+    {
+      "name": "slash/arm",
+      "what": "sleeve",
+      "why": "the arm behind it",
+      "at": "hit-0.2",
+      "seconds": 0.32,
+      "gain": -28.0,
+      "group": "movement",
+      "settings": {"size": 1.4400000000000002, "speed": 1.8, "peak": 0.6},
+      "chain": []
+    },
+    {
+      "name": "slash/ring",
+      "what": "shing",
+      "why": "steel: the whole edge sings, and settles",
+      "at": "hit-0.186",
+      "seconds": 1.27,
+      "gain": -17.0,
+      "group": "weapons",
+      "settings": {"size": 1.8, "ring": 1, "peak": 0.15433070866141732},
+      "chain": []
+    },
+    {
+      "name": "slash/lead",
+      "what": "real",
+      "why": "a real blade through the air",
+      "at": "hit-0.236",
+      "seconds": 0.45,
+      "gain": 4.0,
+      "group": "weapons",
+      "settings": {"of": "swing", "size": 1.62, "peak": 0.58, "count": 2},
+      "chain": [{"fx": "dense", "amount": 0.4}]
+    },
+    {
+      "name": "slash/steel",
+      "what": "real",
+      "why": "real steel",
+      "at": "hit-0.186",
+      "seconds": 1.27,
+      "gain": -10.0,
+      "group": "weapons",
+      "settings": {"of": "metal", "size": 1.08, "peak": 0.15433070866141732},
+      "chain": []
+    }
+  ],
+  "materials": [],
+  "moments": [{"do": "climax", "at": "hit", "lift": 4}],
+  "master": {},
+  "measured": {
+    "loudness": -15.9,
+    "loudest": -14.1,
+    "range": 23.5,
+    "truePeak": -1.29,
+    "bands": {"sub": -9.0, "bass": -13.5, "low mids": -8.7, "mids": -3.8, "presence": -5.8, "air": -19.7}
+  },
+  "resembles": [["Ding", 0.38], ["Clang", 0.29], ["Hammer", 0.24], ["Glass", 0.15], ["Chink, clink", 0.15], ["Ping", 0.11]],
+  "variation": {"takes": 4, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

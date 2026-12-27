@@ -459,6 +459,8 @@ ALONE = (  # the same for one sound by itself: a thing nobody would want it to b
      "The same knock again and again. Fewer and uneven ones, or something that joins them: s.crumble, s.boulders."),
     ("a pet dog", ("Dog", "Bark", "Yip", "Bow-wow", "Whimper (dog)"), {"recordings"},
      "It is too small or too short to be a beast: size=5 or more, longer than 1.2 s, scream=0.6."),
+    ("a farm animal", ("Pig", "Oink", "Cattle, bovinae", "Moo", "Goat", "Bleat", "Sheep", "Duck", "Quack", "Chicken, rooster", "Frog", "Croak", "Horse", "Neigh, whinny"), {"recordings", "creatures", "people"},
+     "Something in it squeals or grunts: a scrape, a creak or a thud that slides in pitch. Shorter, rougher, or another size."),
     ("a rude noise", ("Fart", "Burping, eructation"), {"recordings", "drops"},
      "A low buzz that wobbles. Make it steadier, higher or quieter."),
 )

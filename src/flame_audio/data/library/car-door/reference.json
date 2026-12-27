@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "car-door",
+  "title": "Car door",
+  "category": "vehicles",
+  "tags": ["car", "door", "open", "close", "supercar", "sports", "thud", "latch", "getting", "in", "enter", "exit", "seat"],
+  "about": "Handle, latch, the seal lets go; then it falls shut, heavy and dull.",
+  "use": "Getting in and out of a car. Two files: take one line each.",
+  "direction": "An expensive door is dull and over at once. A cheap one rattles.",
+  "why": [
+    "`at` is when the latch goes, so put it on the frame where the door starts to move, and for closing on the frame where it meets the car.",
+    "A real door in front, a made thud under it for the weight."
+  ],
+  "mistakes": ["A ringing metal bang. That is a bin, or a car from 1970: size=0.7 if you want that one."],
+  "change": ["size=1.8 for a heavy limousine or an armoured van", "gain=-6 on the closing one for a thief"],
+  "seconds": 2.6,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "car-door/handle",
+      "what": "click",
+      "why": "the handle",
+      "at": 0.21,
+      "seconds": 0.12,
+      "gain": -17.0,
+      "group": "vehicles",
+      "settings": {"material": "metal", "size": 1.6, "hard": 0.6},
+      "chain": []
+    },
+    {
+      "name": "car-door/latch",
+      "what": "strike",
+      "why": "the latch springs open",
+      "at": 0.3,
+      "seconds": 0.18,
+      "gain": -10.0,
+      "group": "vehicles",
+      "settings": {"material": "armor", "size": 0.9, "hard": 0.7, "ring": 0.1},
+      "chain": []
+    },
+    {
+      "name": "car-door/panel",
+      "what": "drop",
+      "why": "the door jumps out of its seal",
+      "at": 0.304,
+      "seconds": 0.35,
+      "gain": -9.0,
+      "group": "vehicles",
+      "settings": {"material": "armor", "floor": "wood", "size": 1.1, "hard": 0.2},
+      "chain": [{"fx": "lowpass", "hz": 2600}, {"fx": "dense", "amount": 0.3}]
+    },
+    {
+      "name": "car-door/seal",
+      "what": "hiss",
+      "why": "rubber letting go",
+      "at": 0.31,
+      "seconds": 0.16,
+      "gain": [[0, -22], [0.16, -36]],
+      "group": "vehicles",
+      "settings": {"slope": -3},
+      "chain": []
+    },
+    {
+      "name": "car-door/lead",
+      "what": "real",
+      "why": "a real one",
+      "at": 0.28,
+      "seconds": 1.0,
+      "gain": 1.0,
+      "group": "vehicles",
+      "settings": {"of": "doorpull", "size": 1.0},
+      "chain": []
+    },
+    {
+      "name": "car-door-2/air",
+      "what": "whoosh",
+      "why": "it swings in",
+      "at": 1.3,
+      "seconds": 0.34,
+      "gain": -20.0,
+      "group": "movement",
+      "settings": {"size": 1.6, "speed": 1.2, "peak": 0.85, "edge": 0.05},
+      "chain": []
+    },
+    {
+      "name": "car-door-2/panel",
+      "what": "drop",
+      "why": "the door in its seal: heavy, dull, over at once",
+      "at": 1.6,
+      "seconds": 0.45,
+      "gain": -5.0,
+      "group": "vehicles",
+      "settings": {"material": "armor", "floor": "wood", "size": 1.5, "hard": 0.3},
+      "chain": [{"fx": "lowpass", "hz": 2600}, {"fx": "dense", "amount": 0.3}]
+    },
+    {
+      "name": "car-door-2/weight",
+      "what": "sub",
+      "why": "what makes it an expensive one",
+      "at": 1.6,
+      "seconds": 0.22,
+      "gain": -9.0,
+      "group": "vehicles",
+      "settings": {"size": 1.1, "pitch": 74.0, "turn": 0.8},
+      "chain": []
+    },
+    {
+      "name": "car-door-2/latch",
+      "what": "strike",
+      "why": "the latch bites",
+      "at": 1.614,
+      "seconds": 0.14,
+      "gain": -14.0,
+      "group": "vehicles",
+      "settings": {"material": "armor", "size": 0.7, "hard": 0.8, "ring": 0.08},
+      "chain": []
+    },
+    {
+      "name": "car-door-2/lead",
+      "what": "real",
+      "why": "a real one",
+      "at": 1.6,
+      "seconds": 1.0,
+      "gain": 1.0,
+      "group": "vehicles",
+      "settings": {"of": "doorshut", "size": 1.0},
+      "chain": []
+    }
+  ],
+  "materials": ["armor", "metal"],
+  "moments": [],
+  "master": {},
+  "measured": {
+    "loudness": -16.2,
+    "loudest": -14.6,
+    "range": 43.1,
+    "truePeak": -1.29,
+    "bands": {"sub": -12.7, "bass": -3.4, "low mids": -5.6, "mids": -8.0, "presence": -13.0, "air": -21.7}
+  },
+  "resembles": [
+    ["Door", 0.61],
+    ["Sliding door", 0.53],
+    ["Cupboard open or close", 0.44],
+    ["Speech", 0.42],
+    ["Power windows, electric windows", 0.4],
+    ["Drawer open or close", 0.36]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

@@ -177,7 +177,11 @@ def _hit(s: Shot, a: Act, b: Act, t: float, way: str, answer: str, hand: str = "
     if a.weapon:
         cuts = {"straight": "stab", "hook": "across", "uppercut": "up", "hammer": "over", "gut": "stab", "round": "across", "spin": "back", "jab": "down", "low": "back"}
         dodge = {"slap": "side", "cross": "back", "slip": "side", "lean": "back", "miss": "back"}
-        s.cut(a, b, t, cuts.get(way, "down"), dodge.get(answer, answer), power=power, step=step)
+        cut = cuts.get(way, "down")
+        side, since = getattr(a, "edge_was", (0.0, -9.0))
+        if cut in ("across", "down") and side < 0 and t - since < 0.9:  # from where the last one ended
+            cut = "back"
+        s.cut(a, b, t, cut, dodge.get(answer, answer), power=power, step=step)
     else:
         s.trade(a, b, t, way, answer, hand, power=power, step=step, **k)
 
@@ -265,7 +269,7 @@ def rush(f: Fight, a, b, way: str = "straight", gap: float = 24.0) -> list[Shot]
 
 
 @beat("a quick exchange: blows and answers without a pause while the camera swings round them, and the last one lands. blows = how many")
-def flurry(f: Fight, a, b, blows: int = 7, every: float = 0.24, turnabout: bool = True) -> list[Shot]:
+def flurry(f: Fight, a, b, blows: int = 6, every: float = 0.36, turnabout: bool = True) -> list[Shot]:
     n = max(3, blows)
     T = 0.24 + every * (n - 1) + 0.95
     s = f.shot(T, "exchange")
@@ -320,7 +324,7 @@ def storm(f: Fight, a, b, blows: int = 8) -> list[Shot]:
     s = f.shot(last + 0.72, "storm of fists")
     A, B = _pair(f, s, a, b, 3.7, stance=("fight", _ready(b)))
     near = _near(A, B)
-    fist = {"y": -0.55, "lean": 16, "bend": 10, "nod": -10, "turn": 24, "twist": 26, "fwd": 0.2, "r_raise": 88, "r_out": 0, "r_roll": 0, "r_elbow": 4, "l_raise": -20, "l_out": 16, "l_roll": 0, "l_elbow": 112}
+    fist = {"y": -0.55, "lean": 16, "bend": 10, "nod": -10, "turn": 14, "twist": 20, "fwd": 0.2, "r_raise": 88, "r_out": 0, "r_roll": 0, "r_elbow": 4, "l_raise": -20, "l_out": 16, "l_roll": 0, "l_elbow": 112}
     # nothing between the fists and the chest: the guard is broken open, and what is held hangs behind
     open_ = {**({"w_hold": 1, "w_plane": 90, "w_angle": -64, "w_lag": -92, "w_reach": 0.95, "w_high": -0.7, "w_side": 1.0} if B.weapon else {"r_out": 40, "r_elbow": 46, "r_raise": 6}), "l_out": 46, "l_elbow": 50, "l_raise": 10}
     rows, beaten = [], [(0.0, "stop", {**open_, "y": -0.3, "lean": 6})]
@@ -759,7 +763,8 @@ def arms(f: Fight, a, b, weapon: str = "spear") -> list[Shot]:
 def assault(f: Fight, a, b, cuts: int = 4) -> list[Shot]:
     if not _armed(a):
         raise FlameError(f"{a.id} has nothing to cut with.", "no-weapon", fix=f'Call f.arms({a.id}, ...) before it, or make the fighter with weapon="sword".')
-    plan = [("down", "back", 0.42), ("across", "duck", 0.46), ("back", "back", 0.40), ("across", "hop", 0.5), ("down", "side", 0.42), ("stab", "back", 0.4)]
+    # each cut begins where the last one ended: one flowing weapon, not a body that whips there and back
+    plan = [("down", "back", 0.52), ("back", "duck", 0.56), ("across", "back", 0.52), ("back", "hop", 0.6), ("over", "side", 0.55), ("stab", "back", 0.5)]
     n = max(2, min(6, cuts))
     T = 0.4 + sum(plan[i][2] for i in range(n - 1)) + 0.75
     s = f.shot(T, "assault")
@@ -1093,6 +1098,49 @@ def duel(f: Fight, a, b) -> list[Shot]:
     return [s]
 
 
+@beat("a sword dance in one long take, both whole in the picture from the side: a whirls and strikes without a stop, over, under and right over the head of the other one, who meets every cut. Both need a weapon")
+def dance(f: Fight, a, b) -> list[Shot]:
+    for x in (a, b):
+        if not _armed(x):
+            raise FlameError(f"{x.id} holds no weapon.", "no-weapon", fix=f'Call f.arms({x.id}, "sword") before it, or use f.flurry(a, b) for bare hands.')
+    s = f.shot(5.6, "sword dance")
+    A, B = _pair(f, s, a, b, 8.6)
+    # a whole turn brings the first cut: whoever strikes keeps turning the same way, and every cut is the wind-up of the next
+    A.close(0.44, B, 6.2, 0.4)
+    A.spin_slash(0.36, seconds=0.42)
+    s.clash(A, B, 0.62, ("back", "back"), step=0.16, power=1.1)
+    B.go(0.66, 0.2, -1.0, ease="out")
+    s.cut(A, B, 1.14, "across", "duck", power=1.2, step=0.24)
+    s.clash(B, A, 1.62, ("up", "down"), step=0.22, power=1.2)  # out of the crouch, from below
+    A.go(1.66, 0.18, -0.9, ease="out")
+    # over the head, in one leap, and down behind the back
+    up, far = 2.12, float(np.hypot(*(np.array(A.at(2.1)) - np.array(B.at(2.1)))))
+    A.jump(up, height=5.6, way="flip", air=0.62)
+    A.go(up - 0.03, 0.68, far + 5.4, 0, 180, ease="even")  # half a turn on the way: he lands with his face to the other one
+    B.dodge(up + 0.24, "duck", far=0.8)
+    B.go(up + 0.40, 0.3, 0, 0, -180, ease="smooth")
+    B.steps(up + 0.40, 0.3)
+    s.clash(B, A, 3.16, ("over", "up"), step=0.24, power=1.3)
+    s.clash(A, B, 3.62, ("back", "back"), step=0.2, power=1.1)
+    s.cut(A, B, 4.12, "across", "hop", power=1.2, step=0.2)
+    s.clash(A, B, 4.72, ("over", "up"), step=0.26, power=2.0)
+    A.skid(4.80, back=4.5, seconds=0.5)
+    B.skid(4.80, back=6.0, seconds=0.55)
+    A.mood("grin")
+    B.mood("angry")
+    A.mood("shout", 4.5)
+    B.mood("shout", 4.55)
+    A.mood("grin", 5.0)
+    B.mood("angry", 5.0)
+    s.slow(4.74, 4.80, 0.25)
+    s.shake(4.72, 0.9)
+    L = Lens(s, A, B)
+    L.track(0, up + 0.26, (-22, 6), (2, 3), 44, (-3, 0), every=0.2, fill=0.72)
+    L.a, L.b = B, A  # they have changed places: the camera stays on its side
+    L.track(up + 0.40, 5.6, (4, 26), (3, 4), 44, (0, 3), every=0.2, fill=0.74)
+    return [s]
+
+
 @beat("a tackle: the shoulder goes in low, both fly and hit the floor, the blade comes down beside the face, the one below grins and throws the other one over the head. a jumps at b")
 def pounce(f: Fight, a, b) -> list[Shot]:
     s = f.shot(0.92, "off the feet")
@@ -1200,6 +1248,47 @@ def burst(f: Fight, a, b, into: str = "wall") -> list[Shot]:
 
 
 # --- the end of a round, and the end ---------------------------------------------------------------------------------------------
+
+
+@beat("one person alone: strolls along, looks up and grins, breaks into a run, sprints flat out and takes off in one great leap, and lands deep with a hand on the floor. pace = how they run: plain, or ninja with the arms trailing behind. Needs a long place, such as the street")
+def free_run(f: Fight, a, pace: str = "plain", height: float = 9.0, forward: float = 28.0) -> list[Shot]:
+    trail = _pick({"plain": False, "ninja": True}, pace, "pace")
+    out, way = [], f.way
+    start = np.array(f.middle, float) - way * (f.length * 0.36 if f.length else 50.0) if a.last is None else None
+    yaw = heading((0, 0), tuple(way))
+
+    def open_(seconds: float, name: str) -> tuple[Shot, Act, Lens]:
+        s = f.shot(seconds, name)
+        A = s.put(a, tuple(start), yaw) if start is not None and not out else s.put(a)
+        L = Lens(s, A)
+        L.along = way  # it looks along the road, whatever the shot before did
+        out.append(s)
+        return s, A, L
+    # 1. nothing hurries. The camera backs off before them
+    s, A, L = open_(2.7, "a stroll")
+    q = A.course(0.0, [(1.5, "stroll"), (1.2, "walk")])
+    A.mood("calm")
+    A.mood("grin", 1.7)
+    L.cam((0, (A, 3.4, 1.3, 9.5), (A, 0, 2.9, 0.0), 40, 3), (1.5, (A, 3.0, 2.6, 7.6), (A, 0, 3.6, 0.0), 38, 2), (2.7, (A, 2.2, 3.7, 5.4), (A, 0, 4.2, 0.0), 34, -3))
+    # 2. and off. From the side, low, the street begins to fly past
+    s, A, L = open_(2.1, "off")
+    q = A.course(0.0, [(0.5, "jog"), (1.6, "run")], begins=q["speed"], trail=trail)
+    A.mood("focus")
+    L.cam((0, (A, 10.5, 1.5, 3.4), (A, 0, 2.9, 0.6), 44, -3), (2.1, (A, 9.0, 1.2, -2.6), (A, 0, 2.9, 1.4), 48, 4))
+    # 3. flat out, towards the camera and past it, and the leap, all in one take
+    T = 1.25
+    air = 0.27 * math.sqrt(height) + 0.1
+    s, A, L = open_(round((T + 0.14 + air + 1.5) * 24) / 24, "the leap")
+    q = A.course(0.0, [(T, "sprint")], begins=q["speed"], trail=trail)
+    b = A.bound(T + 0.14, forward, height, air, q["speed"])
+    A.mood("shout", T)
+    A.mood("angry", b["end"])
+    A.mood("grin", b["end"] + 0.8)
+    s.shake(T - 0.5, 0.25, 0.5)
+    s.slow(b["top"] - 0.10, b["top"] + 0.12, 0.35)
+    s.mark("dash", 0.1, who=a.id, power=1.3)
+    L.cam((0, (A, 4.6, 0.9, 12.5), (A, 0, 3.0, 0.0), 50, 6), (T - 0.15, (A, 6.6, 0.8, 7.0), (A, 0, 3.2, 1.0), 54, 4), (b["top"], (A, 9.0, 1.0, 7.5), (A, 0, height * 0.86 + 2.6, 0.5), 50, -6), (b["top"] + 0.28 * air, (A, 8.6, 1.1, 7.0), (A, 0, height * 0.62 + 2.6, 0.5), 52, -4, "even"), (b["end"], (A, 8.2, 1.3, 6.4), (A, 0, 2.6, 0.4), 48, -2, "even"), (s.seconds, (A, 5.4, 1.6, 5.6), (A, 0, 2.9, 0.3), 40, 2))
+    return out
 
 
 @beat("a breath between two storms: both a few steps apart, chests heaving, one wipes the mouth and grins")
@@ -1559,7 +1648,7 @@ def _great_fight(f: Fight, a, b, seconds: float, seed: int, start: str) -> list[
     else:
         do("rush", b, a)
     tail = (5.6 if both else 4.4) + (4.2 if a in powers else 3.9) + 2.0 + (2.8 if seconds >= 30 else 0)
-    first = [("duel", b, a) if both else ("flurry", b, a), ("undercut", b, a), ("launch", b, a, next(ends)), ("leap", b, a)]
+    first = [("dance", b, a) if both else ("flurry", b, a), ("undercut", b, a), ("launch", b, a, next(ends)), ("leap", b, a)]
     if seed % 3 == 0:
         first = [("leap", b, a), ("duel", b, a) if both else ("flurry", b, a), ("slip", b, a), ("launch", b, a, next(ends))]
     fill(first, 4 + (seconds - tail) * 0.45)

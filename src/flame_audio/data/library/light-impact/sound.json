@@ -91,7 +91,7 @@
       "bus": "impacts",
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "seconds": 0.22,
-      "gain": -10.04,
+      "gain": -8.04,
       "params": {"material": "flesh", "size": 0.7, "hard": 1.0}
     },
     {

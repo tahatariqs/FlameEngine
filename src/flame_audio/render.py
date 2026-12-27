@@ -187,7 +187,7 @@ def _spread(jobs: list, n: int, say: Callable[[str], None] = lambda text: None) 
 def _version() -> str:
     """Changes whenever the code that makes sound changes, so an upgraded Flame never plays you an old layer."""
     here = Path(__file__).parent
-    return digest(ENGINE, *(file_digest(here / f"{m}.py") for m in ("synth", "bodies", "air", "breakage", "flesh", "discharge", "acoustics", "dsp", "sources", "nature", "made", "mouth", "recordings")), *(f"{f.name}{f.stat().st_size}" for f in sorted((here / "data/shelf").glob("*.flac"))))
+    return digest(ENGINE, *(file_digest(here / f"{m}.py") for m in ("synth", "bodies", "air", "breakage", "flesh", "discharge", "acoustics", "dsp", "sources", "nature", "made", "mouth", "recordings", "revs")), *(f"{f.name}{f.stat().st_size}" for f in sorted((here / "data/shelf").glob("*.flac"))))
 
 
 def key(l: dict, root: Path) -> str:
@@ -230,11 +230,18 @@ TAILS = {"boom", "rumble", "shockwave", "thunder", "fire", "release"}  # what a 
 DETAILS = {"shatter", "rubble", "fracture", "tear", "strike", "blade", "splash", "cloth", "bell", "zap", "bolt", "screech", "voice"}  # what tells you what happened
 
 
+REAL_TAILS, REAL_DETAILS = {"boom"}, {"smash", "scree"}  # recordings that can stand in front, by what is on them. The quiet ones follow what they lie under
+
+
+def _is(l: dict, made: set, recorded: set) -> bool:
+    return (l.get("params") or {}).get("of") in recorded if l["source"] == "real" else l["source"] in made
+
+
 def carve(placed: Stems, ls: list[dict], deep: float) -> None:
     """The tail of a blast fills every pitch for seconds, right when the glass and the stones have something to say. While they speak,
     the tail makes room between 300 Hz and 9 kHz, only as much as it takes. The first 0.14 s of a hit is never touched."""
-    front = [l["name"] for l in ls if l["source"] in DETAILS and l["name"] in placed]
-    back = [l for l in ls if l["source"] in TAILS and l["name"] in placed]
+    front = [l["name"] for l in ls if _is(l, DETAILS, REAL_DETAILS) and l["name"] in placed]
+    back = [l for l in ls if _is(l, TAILS, REAL_TAILS) and l["name"] in placed]
     if not front or not back:
         return
 
@@ -299,7 +306,7 @@ def mixdown(d: dict, ls: list[dict], st: dict[str, np.ndarray], keep: bool = Fal
             i, x = placed.parts[l["name"]]
             if len(x):
                 down = under[l["priority"]][i:i + len(x)]
-                if l["source"] in DETAILS:  # glass and grit live above a blast, not under it: only their lower half has to give way
+                if _is(l, DETAILS, REAL_DETAILS):  # glass and grit live above a blast, not under it: only their lower half has to give way
                     top = dsp.highpass(x, 1500)
                     x = (x - top) * 10 ** (-down / 20)[:, None] + top * 10 ** (-0.3 * down / 20)[:, None]
                 else:

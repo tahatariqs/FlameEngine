@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "kind": "sound",
+  "name": "supercar-start",
+  "title": "Supercar starts",
+  "category": "vehicles",
+  "tags": ["car", "engine", "start", "ignition", "supercar", "sports", "v10", "v8", "idle", "starter", "key", "garage"],
+  "about": "The starter labours, it catches with a bark, howls once and settles.",
+  "use": "Turning on a fast car: a garage, a getaway, choosing a car in a menu.",
+  "direction": "The bark is the moment. The idle after it is a promise.",
+  "why": [
+    "The starter turns for 0.7 s before it catches. Without the wait it is a switch, not an engine.",
+    "The engine is a real one, driven by numbers: Flame plays its recording at whatever speed the script asks for."
+  ],
+  "mistakes": ["Going straight into the drive. Let it idle for a second."],
+  "change": [
+    "cylinders=8 for a raw one",
+    "cylinders=4, lead=False for an ordinary car",
+    "In a game give the engine \"lead\": true in sounds/game.json; it brings this start with it"
+  ],
+  "seconds": 4.0,
+  "loop": false,
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "events": {},
+  "seed": 1,
+  "layers": [
+    {
+      "name": "start/key",
+      "what": "strike",
+      "why": "the key",
+      "at": 0.1,
+      "seconds": 0.08,
+      "gain": -25.0,
+      "group": "vehicles",
+      "settings": {"material": "steel", "size": 0.4, "hard": 0.8, "ring": 0.06},
+      "chain": []
+    },
+    {
+      "name": "start/starter",
+      "what": "hiss",
+      "why": "the starter motor labours",
+      "at": 0.18,
+      "seconds": 0.72,
+      "gain": -19.0,
+      "group": "vehicles",
+      "settings": {"slope": 0},
+      "chain": [
+        {"fx": "bandpass", "hz": [[0, 1400], [0.72, 2300]], "q": 2},
+        {"fx": "tremolo", "rate": [[0, 7], [0.72, 12]], "depth": 0.85, "shape": "sine"},
+        {"fx": "saturate", "drive": 10}
+      ]
+    },
+    {
+      "name": "start/turnover",
+      "what": "engine",
+      "why": "it turns over",
+      "at": 0.2,
+      "seconds": 0.72,
+      "gain": -13.0,
+      "group": "vehicles",
+      "settings": {"rpm": [[0, 300], [0.72, 430]], "load": 0.9, "count": 10, "size": 1.44, "rough": 1.0},
+      "chain": []
+    },
+    {
+      "name": "start/lead",
+      "what": "real",
+      "why": "a real starter turning a big engine over",
+      "at": 0.2,
+      "seconds": 0.72,
+      "gain": 0,
+      "group": "vehicles",
+      "settings": {"of": "starter"},
+      "chain": []
+    },
+    {
+      "name": "start-engine/body",
+      "what": "engine",
+      "why": "firing order, exhaust and intake",
+      "at": 0.86,
+      "seconds": 3.14,
+      "gain": -12.0,
+      "group": "vehicles",
+      "settings": {
+        "rpm": [[0, 700], [0.14, 2900], [0.24, 3300], [0.7, 2100], [1.3, 1250.0], [3.1399999999999997, 1000]],
+        "load": [[0, 1], [0.2, 1], [0.3, 0.1], [3.1399999999999997, 0.12]],
+        "count": 10,
+        "size": 1.2,
+        "rough": 0.8
+      },
+      "chain": [
+        {"fx": "saturate", "drive": 8, "bias": 0.2, "blend": 0.8},
+        {"fx": "eq", "hz": 1400, "gain": 3, "q": 0.7},
+        {"fx": "eq", "hz": 3500, "gain": 3, "kind": "highshelf"}
+      ]
+    },
+    {
+      "name": "start-engine/growl",
+      "what": "osc",
+      "why": "the uneven half beat that makes it angry",
+      "at": 0.86,
+      "seconds": 3.14,
+      "gain": [
+        [0, -50.88],
+        [0.14, -31.66],
+        [0.2, -31.0],
+        [0.24, -32.08],
+        [0.3, -33.7],
+        [0.7, -41.34],
+        [1.3, -48.76],
+        [3.1399999999999997, -50.9]
+      ],
+      "group": "vehicles",
+      "settings": {
+        "shape": "saw",
+        "pitch": [[0, 29.167], [0.14, 120.833], [0.24, 137.5], [0.7, 87.5], [1.3, 52.083], [3.1399999999999997, 41.667]],
+        "count": 2,
+        "rough": 0.01
+      },
+      "chain": [
+        {"fx": "distort", "drive": 14, "blend": 0.7, "tone": 3000},
+        {"fx": "highpass", "hz": 90},
+        {"fx": "lowpass", "hz": [[0, 1900], [0.2, 1900], [0.3, 1270.0], [3.1399999999999997, 1284.0]]}
+      ]
+    },
+    {
+      "name": "start-engine/lead",
+      "what": "revs",
+      "why": "a real engine, driven",
+      "at": 0.86,
+      "seconds": 3.14,
+      "gain": [
+        [0, -3.8470000000000004],
+        [0.14, -0.22399999999999998],
+        [0.2, 0.17200000000000004],
+        [0.24, -1.509],
+        [0.3, -7.507],
+        [0.7, -9.189],
+        [1.3, -10.535],
+        [3.1399999999999997, -10.783]
+      ],
+      "group": "vehicles",
+      "settings": {
+        "of": "v10",
+        "rpm": [[0, 700], [0.14, 2900], [0.24, 3300], [0.7, 2100], [1.3, 1250.0], [3.1399999999999997, 1000]],
+        "load": [[0, 1], [0.2, 1], [0.3, 0.1], [3.1399999999999997, 0.12]]
+      },
+      "chain": [
+        {"fx": "saturate", "drive": 5, "blend": 0.5},
+        {"fx": "eq", "hz": 3000, "gain": 4, "kind": "highshelf"},
+        {"fx": "lowpass", "hz": [[0, 16000], [0.2, 16000], [0.3, 5650.0], [3.1399999999999997, 5880.0]]}
+      ]
+    },
+    {
+      "name": "start-catch/crack-1",
+      "what": "crack",
+      "why": "burning fuel in the pipe",
+      "at": 0.88,
+      "seconds": 0.12,
+      "gain": -14.0,
+      "group": "vehicles",
+      "settings": {"size": 0.7244999999999999, "hard": 0.8, "bright": 0.6},
+      "chain": []
+    },
+    {
+      "name": "start-catch/bang-1",
+      "what": "boom",
+      "why": "burning fuel in the pipe",
+      "at": 0.88,
+      "seconds": 0.35,
+      "gain": -15.0,
+      "group": "vehicles",
+      "settings": {"size": 0.56925, "hard": 1.0, "bright": 0.7, "rough": 0.7},
+      "chain": [{"fx": "highpass", "hz": 70}, {"fx": "saturate", "drive": 12}, {"fx": "eq", "hz": 900, "gain": 5, "q": 0.8}]
+    },
+    {
+      "name": "start-catch/pipe-1",
+      "what": "strike",
+      "why": "the pipe rings",
+      "at": 0.88,
+      "seconds": 0.25,
+      "gain": -23.0,
+      "group": "vehicles",
+      "settings": {"material": "steel", "size": 1.656, "hard": 0.7, "ring": 0.12},
+      "chain": []
+    }
+  ],
+  "materials": ["steel"],
+  "moments": [],
+  "master": {},
+  "measured": {
+    "loudness": -14.1,
+    "loudest": -10.3,
+    "range": 6.9,
+    "truePeak": -1.19,
+    "bands": {"sub": -16.9, "bass": -4.6, "low mids": -3.2, "mids": -9.7, "presence": -13.7, "air": -25.7}
+  },
+  "resembles": [
+    ["Vehicle", 0.89],
+    ["Motor vehicle (road)", 0.43],
+    ["Car", 0.42],
+    ["Engine", 0.33],
+    ["Idling", 0.24],
+    ["Accelerating, revving, vroom", 0.22]
+  ],
+  "variation": {"takes": 3, "amount": 0.5},
+  "export": {"format": "ogg", "rate": 48000},
+  "sources": [],
+  "author": "Flame Audio",
+  "licence": "Made by Flame Audio. Use it in anything you make.",
+  "files": {
+    "preview": "preview.ogg",
+    "picture": "sound.jpg",
+    "layers": "layers.jpg",
+    "script": "sound.py",
+    "recipe": "sound.json"
+  }
+}

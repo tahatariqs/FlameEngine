@@ -74,3 +74,24 @@ def test_the_last_blow_without_an_edge_stays_on_the_body():
 
 def test_every_piece_says_what_it_is():
     assert len(beats.BEATS) >= 25 and all(len(about) > 20 for about, *_ in beats.BEATS.values())
+
+
+def test_a_walk_grows_into_a_sprint_and_a_leap_without_a_foot_that_slides(tmp_path):
+    from flame_motion import ask
+    assert ask.is_run("make my guy walk then run and jump") and not ask.is_run("a run cycle") and not ask.is_run("a high jump")
+    f = Fight("run", on=24)
+    a = f.fighter("hero", wear="street", stance="relaxed")
+    s = f.shot(5.0, "go")
+    A = s.put(a, (0, 0), 0)
+    q = A.course(0.0, [(1.4, "walk"), (1.0, "run"), (1.0, "sprint")])
+    b = A.bound(q["end"] + 0.14, 24, 8, speed=q["speed"])
+    s.solve()
+    assert q["speed"] > 21 and 1.0 < b["end"] - q["end"] < 1.3
+    top = max(s.frames(A, i)["Root"].p[1] for i in range(len(s.ts)))
+    assert top > 9
+    slid = 0.0
+    for side in ("Left", "Right"):
+        P = np.array([s.frames(A, i)[f"{side}Ankle"].p for i, t in enumerate(s.ts) if t < q["end"]])
+        low = np.flatnonzero((P[1:, 1] < P[:, 1].min() + 0.06) & (P[:-1, 1] < P[:, 1].min() + 0.06))
+        slid = max(slid, float(np.median(np.linalg.norm((P[1:] - P[:-1])[low][:, [0, 2]], axis=1))))
+    assert slid < 0.1

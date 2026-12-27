@@ -5,51 +5,55 @@
   "title": "Sword swing",
   "category": "weapons",
   "tags": ["blade", "slash", "cut", "katana", "swoosh"],
-  "about": "A real blade through air: low shove, torn middle and thin edge rise and fall as one, and the steel sings after it.",
+  "about": "A heavy blade through air: low shove, torn middle and thin edge rise and fall as one, and the steel sings after it.",
   "use": "Sword attacks that miss, or the first half of ones that land.",
   "direction": "Everything rides on one curve, the speed of the blade: pitch and level climb together, are full for an instant, and fall.",
   "why": [
     "The steel is a whole edge of close tones that light up from low to high, never one or two clean notes: those are a bell."
   ],
   "mistakes": ["Air alone, however real: without the low shove it is a stick, without steel it is a rope."],
-  "change": ["size=3 for a greatsword", "cuts=4 for a flurry"],
-  "seconds": 1.4,
+  "change": [
+    "size=3 for a greatsword",
+    "cuts=4 for a flurry",
+    "light-slash is the quick one: light, light, heavy makes a combo"
+  ],
+  "seconds": 1.2,
   "loop": false,
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
-  "events": {"hit": 0.3},
+  "events": {"hit": 0.22},
   "seed": 1,
   "layers": [
     {
       "name": "slash/swing",
       "what": "swipe",
       "why": "the blade tearing through: low, middle and edge as one",
-      "at": "hit-0.186",
-      "seconds": 0.608,
+      "at": "hit-0.1896",
+      "seconds": 0.6188,
       "gain": 0,
       "group": "weapons",
-      "settings": {"size": 1.8, "speed": 2.6, "peak": 0.3059210526315789, "edge": 0.6},
+      "settings": {"size": 1.9800000000000002, "speed": 2.6, "peak": 0.30639948287007107, "edge": 0.6},
       "chain": [{"fx": "dense", "amount": 0.45}]
     },
     {
       "name": "slash/edge",
       "what": "whoosh",
       "why": "the thin whistle of its edge",
-      "at": "hit-0.236",
-      "seconds": 0.45,
+      "at": 0.0,
+      "seconds": 0.4394,
       "gain": -9.0,
       "group": "weapons",
-      "settings": {"size": 1.8, "speed": 2.8, "peak": 0.58, "edge": 0.9},
+      "settings": {"size": 1.9800000000000002, "speed": 2.8, "peak": 0.58, "edge": 0.9},
       "chain": []
     },
     {
       "name": "slash/real",
       "what": "real",
       "why": "a real swing",
-      "at": "hit-0.236",
-      "seconds": 0.45,
-      "gain": -8.0,
+      "at": 0.0,
+      "seconds": 0.4394,
+      "gain": -5.0,
       "group": "weapons",
-      "settings": {"of": "whoosh", "size": 1.4400000000000002, "peak": 0.58, "count": 2},
+      "settings": {"of": "whoosh", "size": 1.5840000000000003, "peak": 0.58, "count": 2},
       "chain": []
     },
     {
@@ -58,9 +62,9 @@
       "why": "the instant it is fastest",
       "at": "hit-0.004",
       "seconds": 0.16,
-      "gain": -17.0,
+      "gain": -13.0,
       "group": "weapons",
-      "settings": {"size": 0.45, "bright": 0.9},
+      "settings": {"size": 0.49500000000000005, "bright": 0.9},
       "chain": []
     },
     {
@@ -68,10 +72,10 @@
       "what": "crescent",
       "why": "the air closing behind it",
       "at": "hit",
-      "seconds": 0.444,
+      "seconds": 0.4584,
       "gain": -19.0,
       "group": "weapons",
-      "settings": {"size": 1.9800000000000002, "ring": 0.2, "turn": -0.8},
+      "settings": {"size": 2.1780000000000004, "ring": 0.2, "turn": -0.8},
       "chain": []
     },
     {
@@ -82,18 +86,18 @@
       "seconds": 0.32,
       "gain": -23.0,
       "group": "movement",
-      "settings": {"size": 1.4400000000000002, "speed": 1.8, "peak": 0.6},
+      "settings": {"size": 1.5840000000000003, "speed": 1.8, "peak": 0.6},
       "chain": []
     },
     {
       "name": "slash/ring",
       "what": "shing",
       "why": "steel: the whole edge sings, and settles",
-      "at": "hit-0.186",
-      "seconds": 1.27,
-      "gain": -12.0,
+      "at": "hit-0.1896",
+      "seconds": 1.297,
+      "gain": -13.0,
       "group": "weapons",
-      "settings": {"size": 1.8, "ring": 1, "peak": 0.15433070866141732},
+      "settings": {"size": 1.9800000000000002, "ring": 1, "peak": 0.153893600616808},
       "chain": []
     }
   ],
@@ -101,13 +105,20 @@
   "moments": [{"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.0,
-    "loudest": -12.8,
-    "range": 32.6,
-    "truePeak": -1.93,
-    "bands": {"sub": -23.4, "bass": -8.3, "low mids": -3.4, "mids": -7.5, "presence": -7.8, "air": -12.9}
+    "loudness": -14.2,
+    "loudest": -12.9,
+    "range": 30.1,
+    "truePeak": -1.3,
+    "bands": {"sub": -22.5, "bass": -10.4, "low mids": -3.2, "mids": -7.1, "presence": -7.5, "air": -13.4}
   },
-  "resembles": [["Glass", 0.33], ["Ding", 0.24], ["Chink, clink", 0.2], ["Clang", 0.14], ["Arrow", 0.13], ["Ping", 0.1]],
+  "resembles": [
+    ["Music", 0.22],
+    ["Explosion", 0.1],
+    ["Arrow", 0.09],
+    ["Chink, clink", 0.07],
+    ["Gunshot, gunfire", 0.06],
+    ["Thump, thud", 0.06]
+  ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],
