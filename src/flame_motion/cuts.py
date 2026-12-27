@@ -17,7 +17,7 @@ import numpy as np
 from flame.motion import forward
 from flame.xform import CF, look_at, slerp_matrix
 
-HEAVY = {"slam": 0.0, "wall": 0.0, "blast": 0.0, "breach": 0.0, "stab": 1.5, "stomp": 1.5, "land": 1.5, "fall": 1.0}  # what has to be seen for a moment after it: kind, and from which power on
+HEAVY = {"slam": 0.0, "wall": 0.0, "blast": 0.0, "stab": 1.5, "stomp": 1.5, "land": 1.5, "fall": 1.0}  # what has to be seen for a moment after it: kind, and from which power on
 SEEN = 0.8  # seconds that takes
 FAR = 15.0  # studs: whoever is further away than that after a cut was not on screen for longer than a leap
 
@@ -164,7 +164,7 @@ def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
     x.last = old
     p = old.ground(old.shot.seconds).p
     a = s.put(x, (float(p[0]), float(-p[2]), float(p[1])), old.faces(old.shot.seconds), stance=new._stance_at(0.0))
-    a.between, a.carry, new.before = (old, new), 0.0, a
+    a.between, a.carry, new.before, new.carry = (old, new), 0.0, a, 0.0  # it ends in the very pose the next shot starts with
     if old.held(old.shot.seconds)[0] != a.weapon:
         a.wield(old.held(old.shot.seconds)[0], -0.5)
     for t, w in new.moods[:1]:

@@ -280,12 +280,15 @@ def flurry(f: Fight, a, b, blows: int = 7, every: float = 0.24, turnabout: bool 
             hand = _near(P, Q)
         _hit(s, P, Q, t, way, answer, hand, power=1.0, step=0.2)
         t += every + (0.16 if answer == "duck" else 0.0)
-    if t > T - 0.9:
-        s.seconds = round((t + 0.95) * 24) / 24
+    if t > T - 1.2:
+        s.seconds = round((t + 0.80) * 24) / 24
         A.asked = B.asked = s.seconds
     last = t + 0.08
     _hit(s, P, Q, last, "hook", "take", _near(P, Q), power=1.5, step=0.2)
     s.shake(last, 0.7)
+    Q.skid(last + 0.14, back=4.5, seconds=0.42)  # nobody stands there after a blow like that: the one is driven off, the other goes after them
+    P.go(last + 0.26, 0.36, 3.0, ease="smooth")
+    P.steps(last + 0.26, last + 0.62)
     A.mood("angry")
     B.mood("angry")
     Q.mood("hurt", last)
@@ -404,13 +407,12 @@ def crash(f: Fight, b, a, into: str = "floor") -> Shot:
     B.mood("pain")
     limp = {"l_raise": 104, "r_raise": 84, "l_out": 26, "r_out": 44, "l_elbow": 8, "r_elbow": 24}
     if into == "wall":
-        B.launched(0.0, back=None, height=2.4, air=0.26, land="wall", power=2.0)
-        B.keys([(0.0, "flow", {"y": 2.0, "lean": 24, "bend": 40, "nod": 30, **limp}), (0.2, "flow", {"y": 1.9, "lean": 14, "bend": 30, "nod": 24, **limp})], back=0.04, start=0.0)
+        B.launched(0.0, back=None, height=3.0, air=0.26, land="wall", power=2.0, begun=True)
         s.mark("wall", 0.26, who=b.id, power=2.0)
         s.shake(0.26, 1.5, 0.7)
         s.slow(0.27, 0.36, 0.25)
         s.light((0, 1), (0.26, 1.2), (0.7, 1.1), (1.75, 1.15))
-        L.cam((0, (4.8, 1.2, 1.6), (0, 3.4, -5.4), 56, 6), (0.26, (4.4, 1.1, 0.0), (0, 3.6, -8.2), 52, 6, "even"), (1.75, (3.4, 1.4, -2.0), (0, 2.4, -8.4), 46, 4, "out"))
+        L.cam((0, (5.8, 1.5, 5.4), (0, 4.2, -2.6), 58, 6), (0.26, (4.8, 1.2, 1.4), (0, 4.0, -7.4), 52, 6, "even"), (1.75, (3.4, 1.4, -2.0), (0, 2.4, -8.4), 46, 4, "out"))
     elif into == "floor":  # shoulders first, a bounce, a slide, an arm falls down
         flat = {"y": -2.6, "lean": -90, "bend": -3, "nod": -60, "look": 30 * c}
         B.keys([(0.0, "flow", {"y": 1.4, "lean": -70, "bend": -10, "nod": -20, "look": 20 * c, **limp}), (0.16, "hit", {**flat, "bend": 10, "nod": -10, **limp}), (0.30, "flow", {"y": -1.5, "lean": -112, "bend": 26, "nod": 10, "look": 20 * c, "l_raise": 60, "r_raise": 40, "l_out": 60, "r_out": 80, "l_elbow": 30, "r_elbow": 40}),
@@ -481,9 +483,9 @@ def leap(f: Fight, a, b, stopped: bool = True) -> list[Shot]:
     L = Lens(s, A, B)
     L.cam((0, (3.4, 0.8, 9.6), (0, 2.4, 3.0), 54, 6), (0.62, (3.4, 1.0, 13.6), (0, 4.4, 8.0), 56, 10, "even"))
     s2 = f.shot(1.35, "flying kick")
-    A, B = _pair(f, s2, a, b, 13.6, stance=(_ready(a), _ready(b)))
-    t = 0.5
-    A.fly_kick(t, "right", forward=9.8, height=1.7, power=1.7, air=0.44)
+    A, B = _pair(f, s2, a, b, 17.6, stance=(_ready(a), _ready(b)))
+    t = 0.42
+    A.fly_kick(t, "right", forward=13.8, height=1.9, power=1.7, air=0.38)
     if stopped:
         A.touch("right-foot", t, (B, "left-forearm"), hold=0.05, ease_in=0.08, ease_out=0.1, gap=0.6, assist=0.4)
         B.guard(t, power=1.4, hold=0.02)
@@ -494,7 +496,6 @@ def leap(f: Fight, a, b, stopped: bool = True) -> list[Shot]:
         B.launched(t, back=11, height=2.0, air=0.55, land="feet", power=1.8)
         s2.mark("hit", t, who=a.id, on=b.id, spot="chest", power=1.9, way="kick")
         B.mood("hurt", t)
-    s2.slow(t - 0.16, t - 0.04, 0.3)
     A.mood("shout")
     B.mood("focus") if stopped else None
     L = Lens(s2, A, B)
@@ -555,7 +556,7 @@ def ambush(f: Fight, a, b) -> list[Shot]:
         if whole:  # the camera is opposite the door
             f.side = -int(np.sign((np.array(min(whole, key=lambda d: math.dist(d["at"], f.middle))["at"]) - m) @ side)) or 1
     door = min(whole, key=lambda d: math.dist(d["at"], f.middle)) if whole else None
-    T, hit = 1.9, 1.3
+    T, hit = 1.62, 1.3
     s = f.shot(T, "a stroll")
     at = np.array(door["at"], float) if door else m
     on = m + way * ((at - m) @ way)
@@ -706,7 +707,7 @@ def assault(f: Fight, a, b, cuts: int = 4) -> list[Shot]:
     n = max(2, min(6, cuts))
     T = 0.4 + sum(plan[i][2] for i in range(n - 1)) + 0.75
     s = f.shot(T, "assault")
-    A, B = _pair(f, s, a, b, 8.5, stance=(None, _ready(b)))
+    A, B = _pair(f, s, a, b, 7.8, stance=(None, _ready(b)))
     t = 0.4
     for i in range(n):
         way, answer, wait = plan[i]
@@ -797,8 +798,8 @@ def pin(f: Fight, a, b) -> list[Shot]:
     A.walk_to(0.62, tuple(q), 0.3, face=heading(tuple(q), tuple(wall)))
     A.stab(0.78, power=1.5, hold=0.7)
     # past the side of the head that is turned away from the camera: the face stays free, and the steel is seen in the wood beside it
-    A.touch("right", 0.78, _spot(wall + L.side * 2.6 - L.along * 1.5, 3.9), hold=0.62, ease_in=0.1, assist=0.5, keep=True, aim=_spot(wall - L.side * 0.5 - L.along * 1.45, 4.55))
-    flat = {"lean": -8, "bend": -6, "l_raise": -8, "r_raise": -8, "l_out": 38, "r_out": 38, "l_elbow": 12, "r_elbow": 12}
+    A.touch("right", 0.78, _spot(wall + L.side * 2.6 - L.along * 1.7, 4.2), hold=0.62, ease_in=0.1, assist=0.5, keep=True, aim=_spot(wall - L.side * 0.5 - L.along * 1.75, 4.95))
+    flat = {"lean": -8, "bend": -6, "l_raise": -10, "r_raise": -10, "l_out": 15, "r_out": 15, "l_elbow": 8, "r_elbow": 8}  # low: no sleeve before the point in the wood
     B.keys([(0.70, "stop", {"y": -0.2, **flat}), (0.78, "snap", {"tilt": -12, "side": -10, "cock": -16, "y": -0.5, **flat}), (1.42, "stop", {"tilt": -11, "side": -9, "cock": -8, "look": 14 * (1 if L.k > 0 else -1), "y": -0.52, **flat, "nod": -8})], back=0.1)
     s.trade(B, A, 1.6, "front", "take", _near(B, A), power=1.3, step=0)  # and out from the wall with one foot
     out_ = {"y": -0.5, "lean": -6, "bend": -4, "w_hold": 1, "w_plane": 80, "w_reach": 0.9, "l_raise": 30, "l_out": 40}
@@ -816,7 +817,7 @@ def pin(f: Fight, a, b) -> list[Shot]:
     A.mood("pain", 1.6)
     side = far - 0.62  # studs from their line to the wall
     b0 = float((p - L.p) @ L.along)
-    L.cam((0, (8.2, 2.6, b0 * 0.5), (0, 3.2, b0 * 0.5), 48, 6), (0.45, (7.0, 2.4, b0 * 0.5 + 0.6), (-1.6, 3.2, b0 * 0.7), 48, 5, "even"), (0.74, (-side + 3.7, 3.4, b0 + 6.0), (-side + 1.7, 3.7, b0 - 0.9), 46, -7, "in"), (1.36, (-side + 3.4, 3.8, b0 + 4.4), (-side + 1.2, 3.9, b0 - 0.8), 42, -9, "out"), (1.6, (-side + 7.6, 2.8, b0 + 4.6), (-side + 2.0, 3.2, b0 - 0.8), 46, -5, "whip"), (2.0, (-side + 9.0, 2.7, b0 + 4.8), (-side + 4.0, 3.0, b0 - 1.4), 48, -3, "out"))
+    L.cam((0, (8.2, 2.6, b0 * 0.5), (0, 3.2, b0 * 0.5), 48, 6), (0.45, (7.0, 2.4, b0 * 0.5 + 0.6), (-1.6, 3.2, b0 * 0.7), 48, 5, "even"), (0.70, (-side + 7.8, 3.3, b0 + 1.5), (-side + 1.0, 3.8, b0 - 0.9), 46, -6, "in"), (1.36, (-side + 6.6, 3.8, b0 + 1.1), (-side + 0.8, 4.05, b0 - 0.9), 40, -8, "out"), (1.6, (-side + 7.6, 2.8, b0 + 4.6), (-side + 2.0, 3.2, b0 - 0.8), 46, -5, "whip"), (2.0, (-side + 9.0, 2.7, b0 + 4.8), (-side + 4.0, 3.0, b0 - 1.4), 48, -3, "out"))
     return [s]
 
 
@@ -926,6 +927,8 @@ def disarm(f: Fight, a, b) -> list[Shot]:
     B.wield(w, 1.30)
     B.wield(None, 1.64)
     A.hurt(1.33, "body", 1.2)
+    A.skid(1.40, back=3.2, seconds=0.34)
+    A.stance(1.62, "fight", 0.24)  # caught, and the hands are up again
     L = Lens(s, B, A)
     p, face = np.array(B.at(0.0)), heading((0, 0), tuple(-L.along))
     line = lambda side, up, along: _spot(p + L.side * side + L.along * along, up)
@@ -1022,7 +1025,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     for X, at in ((A, 0.30), (B, 0.24)):
         for foot, x in (("left", -0.6), ("right", 0.6)):
             X.foot(foot, at, 0.14, f.spot(x, (-1.9 if X is A else 1.9) + 0.4 * x, 0.6, pitch=30 if X is A else 0, air=True), 0.0)
-            X.foot(foot, 0.62, 0.12, f.spot(x, -2.6 + 0.3 * x, 0.25, pitch=50, air=True) if X is A else f.spot(x * 2.7, 2.3 + 0.3 * x, yaw=-30 * x), 0.0)  # the legs fall apart: the other face is between them and not behind a shoe
+            X.foot(foot, 0.62, 0.12, f.spot(1.5 * x, -1.5 + 0.3 * x, 0.12, pitch=62, air=True) if X is A else f.spot(x * 2.7, 2.3 + 0.3 * x, yaw=-30 * x), 0.0)  # the legs fall apart: the other face is between them and not behind a shoe
     s.mark("hit", 0.26, who=a.id, on=b.id, where=(B, "chest", (0, 0.1, 0.1)), power=1.1)
     s.mark("slam", 0.68, where=(B, "chest", (0, 0.2, -1.0)), power=0.8)
     if B.weapon:  # what was in the hand is knocked out of it, and lies there until somebody wants it
@@ -1087,6 +1090,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     L = Lens(s3, B, A)
     L.track(0, 0.86, (0, 10), (3, 2), 48, (3, -3), fill=0.86)  # both in the picture from the feet in the belly to the floor
     L.both(1.45, 12, 3, 48, 0, "even", fill=0.88)
+    s3.tune(0, 0)  # from the side, whoever's face that costs: a throw is an outline
     return [s, s2, s3]
 
 
@@ -1171,7 +1175,7 @@ def darkness(f: Fight, a, b, gap: float = 16.0) -> list[Shot]:
     s = f.shot(1.45, "the light goes")
     lost = [None if _armed(x) else getattr(x, "lost", None) for x in (a, b)]  # what fell out of a hand before is taken up again
     A, B = _pair(f, s, a, b, gap, stance=[None if w else _ready(x) for x, w in zip((a, b), lost)], weapon=lost)
-    s.day((0.55, 1), (1.05, 0))
+    s.day((0.55, 1), (0.62, 0.45), (0.70, 0.8), (0.80, 0.0))  # it flickers, and is gone
     for X, k in ((A, 0.0), (B, 0.15)):
         X.keys([(0.0, "stop", {"bend": 20, "nod": 16, "y": -0.5}), (0.7 + k, "flow", {"bend": 10, "nod": 6, "y": -0.3}), (1.45, "stop", {"nod": 0, "bend": 6, "y": -0.26})], back=None, start=0.0)
         X.mood("hurt")
@@ -1189,7 +1193,9 @@ def darkness(f: Fight, a, b, gap: float = 16.0) -> list[Shot]:
         me.keys([(0.0, "stop", {"nod": 18, "bend": 8}), (0.26, "stop", {"nod": 16, "bend": 8}), (0.36, "snap", {"nod": -6, "bend": 2}), (0.62, "stop", {"nod": -7, "bend": 2})], back=None, start=0.0)
         me.mood("closed")
         me.mood("angry", 0.3)
-        s.light((0, 0.8), (0.3, 0.8), (0.36, 1.25), (0.62, 1.1))
+        s.light((0, 0.42), (0.3, 0.42), (0.36, 1.1), (0.62, 0.95))  # black, and then the eyes
+        for x in (-0.27, 0.27):  # one in each eye
+            s.mark("glint", 0.34, where=(me, "face", (x, 0.14, 0.05)), power=0.55)
         Lens(s, P, Q).cam((0, (1.2, 4.0, n - 5.0 * k), (me, "face"), 34, 6 * k), (0.62, (0.8, 3.9, n - 4.1 * k), (me, "face"), 30, 3 * k, "even"))
         out.append(s)
     return out
@@ -1256,7 +1262,7 @@ def finish(f: Fight, a, b) -> list[Shot]:
     s.slow(t - 0.03, t + 0.06, 0.16)
     L = Lens(s, A, B)
     L.track(0, 1.25, (-14, 16), (-3, 1), 46, (8, 2), every=0.12, fill=0.86)
-    s2 = f.shot(3.1, "silence")
+    s2 = f.shot(3.7, "silence")
     if s2.sun(0.0) < 0.9:  # out of the tunnel at the moment the cut opens
         s2.day((1.02, s2.sun(0.0)), (1.2, 1.0))
     B, A = _pair(f, s2, b, a, 7.0, stance=(None, None))
@@ -1285,7 +1291,7 @@ def finish(f: Fight, a, b) -> list[Shot]:
     s2.mark("hit", 1.05, who=a.id, on=b.id, spot="chest", power=1.6, way="cut")
     s2.shake(1.05, 0.6)
     L = Lens(s2, B, A)
-    L.cam((0, (2.9, 2.5, -7.8), (0.3, 3.0, 1.4), 44, -4), (1.05, (2.7, 2.4, -7.3), (0.3, 3.0, 1.4), 43, -4, "even"), (3.1, (3.2, 1.7, -8.6), (0.5, 2.3, 1.4), 44, 0, "even"))  # past the face of the one, at the back of the other
+    L.cam((0, (2.9, 2.5, -7.8), (0.3, 3.0, 1.4), 44, -4), (1.05, (2.7, 2.4, -7.3), (0.3, 3.0, 1.4), 43, -4, "even"), (3.7, (3.3, 1.6, -8.9), (0.5, 2.2, 1.4), 44, 0, "even"))  # past the face of the one, at the back of the other
     return [s, s2]
 
 
@@ -1322,7 +1328,7 @@ def _knock_out(f: Fight, a, b) -> list[Shot]:
             A.touch(n, t0, (B, "chest", (0, -0.4, 0)), hold=hold, ease_in=0.0 if t0 <= 0 else 0.05, ease_out=out, stretch=0.5)
     A.keys([(t + 0.12, "stop", held), (0.95, "stop", held)], back=None, start=t + 0.05)
     B.keys([(t + 0.3, "stop", folded), (0.95, "stop", folded)], back=None, start=t + 0.13)
-    stays(s, A, B, t + 0.1, 0.95 - t - 0.1, 0.0)
+    stays(s, A, B, t + 0.02, 0.95 - t - 0.02, 0.0)
     A.mood("shout", 0.2)
     B.mood("shout")
     B.mood("wide", t + 0.04)
@@ -1332,7 +1338,7 @@ def _knock_out(f: Fight, a, b) -> list[Shot]:
     s.slow(t + 0.045, t + 0.11, 0.16)
     L = Lens(s, A, B)
     L.track(0, 0.95, (-8, 10), (-3, -1), 44, (-6, 4), every=0.1, fill=0.94)
-    s2 = f.shot(3.2, "silence")
+    s2 = f.shot(4.0, "silence")
     if s2.sun(0.0) < 0.9:  # out of the tunnel
         s2.day((0.5, s2.sun(0.0)), (0.9, 1.0))
     A, B = _pair(f, s2, a, b, stance=(None, None))
@@ -1352,7 +1358,7 @@ def _knock_out(f: Fight, a, b) -> list[Shot]:
     L = Lens(s2, A, B)
     L.both(0, 10, -1, 44, 4, fill=0.92)
     L.both(1.3, 12, 0, 42, 2, "even", fill=0.92)
-    L.both(3.2, 16, 4, 44, 0, "even", fill=0.80)
+    L.both(4.0, 18, 5, 44, 0, "even", fill=0.80)
     return [s, s2]
 
 

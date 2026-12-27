@@ -37,6 +37,17 @@ def _blocked(s, m, c):
 def _clash(s, m, c):
     n, w = m.get("normal", (0, 1, 0)), m["way"]
     s.clang(m["t"], m["at"], [w[0] * 0.6 + n[0] * 0.2, w[1] * 0.4 + 0.55, w[2] * 0.6 + n[2] * 0.2], m["power"], c["sparks"])
+    if m["power"] >= 1.8:  # the clash everything has led up to: a swarm of hot sparks on every side, embers that hang in the air, and light on both faces
+        q, k = s.palette(c["sparks"]), m["power"]
+        cs = ["#FFF3D0", mix(q.main, "#FFFFFF", 0.3), q.main]
+        s.sparks(m["t"], m["at"], round(44 * k), (16, 52), (0.35, 0.95), 0.16, cs, 30, (0, 1, 0), (180, 180), 1.4, 3.6)
+        s.embers(m["t"] + 0.03, 1.1, m["at"], round(26 * k), (2.6, 2.0, 2.6), 0.22, cs, rise=2.5)
+        s.light(m["t"], 0.55, m["at"], 2.2 * k, 17, mix(q.main, "#FFE9C8", 0.4))
+
+
+def _glint(s, m, c):
+    """An eye or an edge that catches the last light."""
+    s.star(m["t"], m["at"], 2.6 * m["power"], 0.30, c["hit"], power=2.0, light=False)
 
 
 def _wall(s, m, c):
@@ -459,7 +470,7 @@ POWERS = {"finish": "the blow that ends it: impact frame, crossed cuts, the elem
           "rift": "the sky or the air tears open and something looks out (inside=\"eye\", \"fire\", \"void\", \"nebula\"; seconds=)", "charge": "the element gathers round somebody (seconds=)", "ring": "a shock ring over the ground",
           "roots": "glowing roots burst out of the ground and hold somebody (seconds=)", "cloud": "ink, blood or poison that blooms in the air (seconds=)", "blast": "an explosion"}
 
-BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "burnt": _burnt, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
+BLOCKS = {"finish": _finish, "slash": _slash, "storm": _storm, "tear": _tear, "ink": _ink, "rift": _rift, "charge": _charge, "ring": _ring, "roots": _roots, "cloud": _cloud, "hit": _hit, "slap": _hit, "press": None, "blocked": _blocked, "clash": _clash, "glint": _glint, "wall": _wall, "slam": _slam, "scar": _scar, "breach": _breach, "step": _step, "land": _land, "fall": _land, "stomp": _land, "slide": _slide, "burnt": _burnt, "skid": _skid, "crash": _crash, "engine": None, "swing": _swing, "scrape": _scrape, "strain": _strain, "stab": _stab, "stuck": _stab,
           "burn": _burn, "fuse": _fuse, "snap": _snap, "string": None, "thread": _threads, "blast": _blast, "stroke": _stroke, "impact": _impact, "steam": _steam, "puff": _puff, "sever": _sever, "wound": _wound, "ashes": _ashes, "split": _split, "pool": _pool, "ignite": _ignite}
 
 

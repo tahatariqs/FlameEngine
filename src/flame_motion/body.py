@@ -236,6 +236,9 @@ class Body:
         """(frame of the foot, planted, how far its heel is up)."""
         F = self.feet[side]
         i = next((i for i in range(len(F.swings) - 1, -1, -1) if F.swings[i].t0 <= t), None)
+        first = F.swings[0] if F.swings and F.swings[0].to.air and F.swings[0].t0 < 0.12 and self._begins_high() else None
+        if first and (i is None or i == 0 and t < first.t1):  # a shot that begins in the middle of a flight: no foot was ever on the floor in it
+            return _above(self._on(first.to, hips, t)), False, 0.0
         if i is None or t >= F.swings[i].t1:
             spot = F.home if i is None else F.swings[i].to
             f = self._on(spot, hips, t)
@@ -259,6 +262,10 @@ class Body:
             curl = s.peel * math.sin(math.pi * min(1, x / 0.72)) ** 1.0 * (1 if x < 0.72 else 0) - (0.36 * s.peel) * (math.sin(math.pi * (x - 0.72) / 0.28) if x >= 0.72 else 0)
             r = r @ axis_angle((1, 0, 0), -math.radians(curl))
         return _above(CF(a.p + (b.p - a.p) * u + np.array([0, s.lift * math.sin(math.pi * x**0.86), 0]), r)), False, 0.0
+
+    def _begins_high(self) -> bool:
+        """Whether the hips are higher at the start than anybody's legs reach."""
+        return float(self._state(0.0).get("y", 0.0)) > 0.9
 
     # -- one moment --------------------------------------------------------------------------------------------------------------
     def settle_hips(self, T: float) -> None:

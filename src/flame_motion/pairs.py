@@ -318,7 +318,7 @@ def flip_over(s: Shot, a: Act, b: Act, at, far=7.0, height=3.2, air=0.55) -> Non
         a.foot(side, t - 0.09, 0.09, Spot(x, 1.55, 0.15 + 0.6, 0, -50, True), 0.0, "in")
         a.touch(side + "-foot", t - 0.08, (b, "belly", (x, 0.1, 0)), hold=0.08, ease_in=0.12, ease_out=0.08, assist=0, gap=0.1)
     v = 4 * height / air
-    b.act("thrown over", [(t - 0.02, "stop", {"y": -1.0, "lean": 48, "bend": 24, **arm("ahead", elbow=20)}), (t + air * 0.35, "flow", {"y": height * 0.9, "lean": 130, "bend": 20, "nod": 0, "_slope": {"y": (v * 0.5, v * 0.5)}, **arm("wide", elbow=30)}), (t + air * 0.6, "flow", {"y": height * 0.86, "lean": 220, "bend": 34, **arm("wide", elbow=40)}),
+    b.act("thrown over", [(t - 0.02, "stop", {"y": 0.0, "lean": 40, "bend": 20, **arm("ahead", elbow=20)}), (t + air * 0.35, "flow", {"y": height * 0.9, "lean": 130, "bend": 20, "nod": 0, "_slope": {"y": (v * 0.5, v * 0.5)}, **arm("wide", elbow=30)}), (t + air * 0.6, "flow", {"y": height * 0.86, "lean": 220, "bend": 34, **arm("wide", elbow=40)}),
                           (t + air, "flow", {"y": -0.5, "lean": 384, "bend": 24, "_slope": {"y": (-v, -v)}, **arm("wide", out=50)}), (t + air + 0.09, "stop", {"y": -1.3, "lean": 398, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.1, "wrap", {"y": -1.3, "lean": 38, "bend": 26, "nod": -20, **arm("back", out=40)}), (t + air + 0.4, "stop", {"y": -1.1, "lean": 30, "bend": 20, "nod": -16, **arm("open")})], back=0.3, moment=t + 0.05, start=max(0.0, t - 0.2))
     b.go(t, air, far, ease="even")
     s.rate(t, t + air)
