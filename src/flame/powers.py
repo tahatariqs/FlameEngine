@@ -94,7 +94,8 @@ class Powers:
             art = self.fluid("flame", ramp, 1024, 4, 0.8, seed=seed + i % 2, steps=steps)
             H, q = S * k * 1.24, 0.31 * i
             self.add("card", t, T, _up_by(where, (dx * S, H * 0.42, 0)), "fire", asset=art, faceCamera=True, blend=blend, size=[[0, [H * w * wide * 0.8, H * 0.5], "back-out"], [min(0.3, T * 0.4), [H * w * wide, H]], [T, [H * w * wide, H * 0.9]]], spin=-lean * (1 - 0.2 * i), play=[[0, q, "linear"], [T, round(q + T * loops, 3)]],
-                     brightness=br * power, opacity=see if blend == "alpha" else [[a, b * 0.8] for a, b in see], zOffset=round(max(-20, min(4, z * S - behind)), 2), importance=8 - i, low=False if i == 2 else None)
+                     brightness=br * power, opacity=see if blend == "alpha" else [[a, b * 0.8] for a, b in see], color=[[0, "#FFFFFF"], [T - min(0.4, T * 0.4), "#FFFFFF"], [T - min(0.12, T * 0.12), p.main], [T, p.dark]],  # it burns down through its own colours: white that only fades is a grey hole
+                     zOffset=round(max(-20, min(4, z * S - behind)), 2), importance=8 - i, low=False if i == 2 else None)
         self.glow(t, T, _up_by(where, (0, S * 0.45, 0)), S * 2.6 * wide, p.main, 0.7 * power, 0.5, behind=S * 0.2 + behind)
         self.embers(t, T, where, round(14 + S * 1.5), (S * 0.5 * wide, 0.2, S * 0.4), max(0.08, S * 0.025), [p.hot, p.main], rise=S * 0.9)
         n = max(2, int(T * 7))

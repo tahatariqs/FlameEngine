@@ -102,3 +102,17 @@ Four scenes out of one sentence each, nothing edited by hand: every change went 
 | The last picture has no power left in it | `in_hand`, the pose "clench", `beaten_shot` before it |
 
 After round 5 three faults were repaired that no critic has seen since: legs in the floor, the body beside its crater, a blast that stayed a whole disc. Still named by most of them: the throw is seen from too far away, liquid balls are lumpy, the face of the one who is hit is hidden while the ball has them, and the end is smaller than in the eight loved films.
+
+## "It feels like I got pushed", 27 December
+
+The owner on the films of round 5: "It doesn't feel like the character got hit. He's getting off the ground before the thing comes to him, and when it comes it is a couple of meters away." Critics had scored those same films 6.5 to 7.5 and never said it: they saw 8 pictures a second. Since then they get every picture of the hit. What the critics of only that second (stills, out of 10) gave, one version each:
+
+| | fire | water | lightning | blood |
+|---|---|---|---|---|
+| first repair | 6.5 | 7 | 6 | 7.5 |
+| contact worked out | 5.5 | 6.5 | 6 | 6.5 |
+| body folds, flies across the picture | 6 | 6.5 | 5.5 | 6.5 |
+
+The numbers hardly move and different critics gave them, so they prove nothing; what they named changed every time. The causes, all in the engine: poses blended towards the struck one long before the blow; the ball was aimed at a point over their head and stopped short; the ready-made poses had their lean the wrong way round (a slam leaned back, somebody who was hit fell over like a plank); the camera kept level with the thrown body, so that it hung in the air; the preview mixed up near and far with more than 14 pictures at once.
+
+`flame critic` was rebuilt the same day (goal 90 of 100). Its first two scores, for scenes out of one sentence with nothing edited: fireball 66, blood 64. The faults both critics named (no release in the throw, the ball sinks into the floor, both people stand like statues) were repaired after that; nobody has scored the repair yet.

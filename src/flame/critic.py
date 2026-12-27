@@ -91,18 +91,20 @@ def packet(p: Project, eff, plan: dict, art, limit: int, reference: Path | None 
     out.mkdir(parents=True)
     sa = (eff.data, plan, art, True)
     movie = out / "movie.mp4"
-    render.movie(sa, movie, eyes.FPS, (640, 360), say=say, memory=p.state / "tmp" / "film")
+    cfg = eff.data.get("preview", {})
+    t0 = cfg.get("in", 0.0)  # the film as `flame render` cuts it: what comes after its end is nobody's business
+    render.movie(sa, movie, eyes.FPS, (640, 360), span=[t0, cfg.get("out", plan["duration"])], say=say, memory=p.state / "tmp" / "film")
     f = eyes.decode(movie, (640, 360))
-    m = eyes.measure(f, named=eff.markers)
-    strip = eyes.strips(f, out, "motion", title="every tenth of a second", width=400)
-    big = eyes.moments(m)
+    m = eyes.measure(f, named={k: t - t0 for k, t in eff.markers.items()})
+    strip = eyes.strips(f, out, "motion", t0=t0, title="every tenth of a second", width=400)
+    big = [round(t + t0, 2) for t in eyes.moments(m)]
     stills = []
     for t, im in zip(big, render.frames(sa, big, (1280, 720))):
         stills.append(out / f"still-{t:05.2f}s.jpg")
         Image.fromarray(im).save(stills[-1], quality=92)
     hit, close = m["main"], []
     if hit is not None and m["hits"]:  # every single picture of the blow: a gap, a jump too early or somebody who is lost for a moment cannot hide between two tenths of a second
-        a, b = max(0.0, hit - 0.25), min(m["seconds"] - 0.02, hit + 0.72)
+        a, b = t0 + max(0.0, hit - 0.25), t0 + min(m["seconds"] - 0.02, hit + 0.72)
         ts = [round(a + i / 30, 4) for i in range(int((b - a) * 30) + 1)]
         close = eyes.strips(np.stack(list(render.frames(sa, ts, (640, 360)))), out, "hit", fps=30, every=1 / 30, t0=a, cols=4, rows=4, title="THE HIT, every picture", width=480)
     bar = []

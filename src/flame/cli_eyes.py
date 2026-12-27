@@ -274,7 +274,8 @@ def watch_cmd(a):
     _run(p, a.effect)
     eff, plan, art = _stage(p, a.effect, a.json)
     w, h = (int(x) for x in a.size.lower().split("x"))
-    span = _times(a.span, plan) if a.span else [0.0, plan["duration"]]
+    cfg = eff.data.get("preview", {})
+    span = _times(a.span, plan) if a.span else [cfg.get("in", 0.0), cfg.get("out", plan["duration"])]
     if len(span) != 2 or span[0] >= span[1]:
         raise FlameError("--span needs a start and a later end.", "usage", "--span")
     out = p.root / "build" / "watch" / a.effect

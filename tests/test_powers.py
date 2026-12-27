@@ -545,9 +545,9 @@ def test_whoever_is_hit_flies_before_the_burst_and_lands(tmp_path, name):
     s.react("target", [(0, "ready"), (0.6, "both-up")])
     land, place = s.element(name).send_flying("target", 1.0)
     end = s.flying_shot("target", 1.0, lead=0.3)
-    assert land == pytest.approx(2.0) and end > land
+    assert land == pytest.approx(1.84) and end > land
     assert place[2] < -55 and place[1] < 1  # away from the caster, down on the floor
-    high = [s._place_at("target", 1.0 + 0.05 * i) for i in range(20)]
+    high = [s._place_at("target", 1.0 + 0.05 * i) for i in range(16)]
     assert max(p[1] for p in high) > 7
     acts = next(a for a in s.actors if a["binding"] == "target")["acts"]
     assert [round(k[0], 2) for k in acts][:2] == [0, 0.6] and acts[2][0] > 0.99 and acts[2][1] == acts[1][1]  # what they did before stays, until the blow
@@ -577,7 +577,7 @@ def test_nobody_moves_before_it_touches_them_and_it_really_touches_them(tmp_path
     wait = [k for k in acts if k[0] < 2.5]
     assert wait[-1][0] > 2.49 and wait[-1][1] == wait[-2][1] and acts[len(wait)][0] < 2.54
     at = next(p for t, p in s._ball["way"] if t >= 2.4999)
-    gap = math.dist(at, (4, 3.6, -26)) - size * (0.52 if power.wet else 0.42)
+    gap = math.dist(at, (4, 3.6, -26)) - size * (0.52 if power.wet else 0.56)
     assert -1.2 < gap < 0.6, gap  # its skin is on their chest
     held, gone = s._place_at("target", 2.62), s._place_at("target", 2.75)
     assert math.dist(held, (4, 3, -26)) < 2.8 and math.dist(gone, held) > 5  # a held blow, then torn away

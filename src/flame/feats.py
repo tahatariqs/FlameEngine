@@ -133,14 +133,14 @@ class Feats:
         A = self._place_at(hold, t) if isinstance(hold, str) and hold not in ("root", "caster") else self._spot(hold)
         B = self._place_at(to, h) if isinstance(to, str) and to not in ("root", "caster") else self._spot(to)
         if who:  # its skin touches their chest at the hit, to the inch: a gap, or a ball over their head, and nobody believes the blow
-            c, R = self._place_at(who, h), size * (0.52 if liquid else 0.42)  # the bright ring of a sun is what counts, not its flames
+            c, R = self._place_at(who, h), size * (0.52 if liquid else 0.56)  # the bright ring of a sun is what counts, not its flames
             c = (c[0], c[1] + 0.6, c[2])
             q = np_unit((A[0] - c[0], 0.0, A[2] - c[2])) if math.hypot(A[0] - c[0], A[2] - c[2]) > 0.1 else (0.0, 0.0, 1.0)
             if math.dist(B, c) < size + 6:
-                y = max(c[1], R * 0.9)  # a big one rolls along the ground
+                y = max(c[1], R * (0.9 if liquid else 1.0))  # a big one rolls along the ground, it does not sink into it
                 away = math.sqrt(max(R * R - (y - c[1]) ** 2, (0.3 * R) ** 2)) - min(0.6, 0.2 * R)
                 B = (c[0] + q[0] * away, y, c[2] + q[2] * away)
-            deep = tuple(b - v * (1.3 if liquid else 2.4) for b, v in zip(B, q))
+            deep = tuple(b - v * 1.3 for b, v in zip(B, q))
         far, L = [b - a for a, b in zip(A, B)], math.dist(A, B) or 1.0
         body = self.point(self._name("ball"), (round(A[0], 3), round(A[1], 3), round(A[2], 3)))
         if liquid:
@@ -156,7 +156,7 @@ class Feats:
         n = 10
         for i in range(1, n + 1):
             q = i / n
-            k = q ** 1.5  # it leaves heavily and is fast when it lands
+            k = q ** 1.15  # it is thrown: the moment the arms go it is on its way, and it only gets faster
             keys.append((round(go - t + fly * q, 3), tuple(round(back[j] * (1 - q) + far[j] * k + (4 * arc * L * k * (1 - k) if j == 1 else 0), 3) for j in range(3)), "linear"))
         if press:  # it has them: for a few frames it stands still on them, squashed, then it goes off
             for q in (min(0.034, press * 0.5), press):  # in with it at once, then dead still
@@ -575,7 +575,7 @@ class Feats:
             raise FlameError("They have no time to fall.", "too-short", fix=f"Leave at least {T:.1f} s of the scene after the blow, or give `seconds=`.")
         blow, t = t, t + press  # from here on `t` is the moment they are torn away
         if press:
-            shove = 2.6 if getattr(element, "wet", False) else 1.15  # a body of water gives way and closes round them: they must still be seen before it
+            shove = 2.6 if getattr(element, "wet", False) else 1.7  # a body of water gives way and closes round them: they must still be seen before it
             still = lambda k: tuple(round(c[i] - home[i] + (d[0], 0, d[1])[i] * k, 3) for i in range(3))
             shift = lambda ks: [(round(k[0] + press, 4), *k[1:]) for k in ks]
             self.move(who, blow, [(0, still(0)), (0.034, still(shove), "expo-out"), (press, still(shove + 0.05), "linear"), *shift([*keys[1:], *rest])], turn=[(0, (0, 0, 0)), (0.034, (-12, 0, 5 * side), "expo-out"), (press, (-15, 0, 6 * side), "linear"), *shift(turn[1:])], hover={})
@@ -608,7 +608,7 @@ class Feats:
         self.light(t, s_, (who, (d[0] * 5 - d[1] * 4, 4.5, d[1] * 5 + d[0] * 4)), 4.0, 15, "#FFF4E8", [[0, 3.2], [min(T, s_ * 0.8), 4.0], [s_, 3.0]])
         if element:
             dense = [(q, tuple(self._between(flight, q))) for q in (T * i / 14 for i in range(15))]
-            element.trail(t + 0.04, dense[:11], power, 3.4, 0.42)
+            element.trail(t + 0.04, dense[:10], power, 3.4, 0.28)
             for x in (-1, 1):
                 element.trail(t + 0.07, [(q, (v[0] - d[1] * 1.3 * x, v[1] - 0.5 * x, v[2] + d[0] * 1.3 * x)) for q, v in dense[:9]], power, 1.3, 0.3)
             element.bits(t + 0.05, T * 0.7, who, 2.2, 1.0 * power, 0.7)

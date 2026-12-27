@@ -274,7 +274,7 @@ class Element:
         if self.name == "lightning":
             s.bolts(t, T, near(3.5, -2.6 * ahead), radius * 2.2, 5, p)
         if self.name == "fire":
-            s.fire(t, T, near(0.1), height * 1.15, p, 0.8 * power, wide=1.25, behind=2.4)  # behind them, whichever side the camera is on
+            s.fire(t, T, near(0.1), height * 0.62, p, 0.7 * power, wide=2.4, behind=3.6)  # low and broad behind them, whichever side the camera is on: a tall one grows out of their head
         s.light(t, T, near(2.5, radius * 0.6), 4 * power, min(60, radius * 7), _pale(p.main))  # half white, or a coloured light paints their clothes in another colour
         s.shake(t, 0.25 * power, T)
 
