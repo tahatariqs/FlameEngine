@@ -341,9 +341,10 @@ def spiral(f: Fight, a, b, high: float = 9.0, color: str | None = None) -> list[
     arms = {"y": high, "l_raise": 40, "r_raise": 40, "l_out": 76, "r_out": 76, "l_elbow": 20, "r_elbow": 20}
     hold = {"lean": -18, "bend": 6, "nod": 0}
     guard = {"l_raise": 86, "r_raise": 60, "l_out": 10, "r_out": 14, "l_elbow": 40, "r_elbow": 50}
+    flat = {"lean": -90, "bend": -3, "nod": -80, "y": -2.6, "l_raise": 10, "r_raise": 24, "l_out": 62, "r_out": 74, "l_elbow": 14, "r_elbow": 34}  # smashed out of the air onto her back: who takes such a blow does not land on their feet
     B.keys([(0.0, "stop", {**arms, "nod": 22}), (0.42, "stop", {**arms, "nod": 30, "y": high + 0.2}), (0.66, "snap", {**arms, "nod": 34, "bend": 16, "lean": -10, "l_raise": 80, "r_raise": 80, "l_out": 60, "r_out": 60}), (0.98, "snap", {"y": high, "nod": 14, "bend": 12, "lean": -4, **guard}),
-            (blow - 0.02, "stop", {"y": high + 0.2, "lean": -6, "bend": 4, "nod": -2}), (blow + 0.05, "hit", {"y": high - 0.6, **hold, "lean": -26, "bend": 16}), (blow + 0.13, "stop", {"y": high - 0.8, **hold, "lean": -26, "bend": 14}), (down - 0.02, "hit", {"y": -1.8, "lean": -20, "bend": 12, "nod": 4}), (down + 0.32, "stop", {"y": -1.9, "lean": 10, "bend": 22, "nod": -4, "l_raise": 30, "r_raise": 30, "l_out": 60, "r_out": 60, "l_elbow": 40, "r_elbow": 40}),
-            (down + 0.8, "stop", {"y": -1.75, "lean": 30, "bend": 24, "nod": -22, "l_raise": 40, "r_raise": -10, "l_out": 24, "r_out": 34, "l_elbow": 20, "r_elbow": 30}), (down + 1.45, "stop", {"y": -0.4, "lean": 6, "bend": 8, "nod": -6, "l_raise": 20, "r_raise": 20, "l_out": 30, "r_out": 30, "l_elbow": 40, "r_elbow": 40})], back=None, start=0.0)
+            (blow - 0.02, "stop", {"y": high + 0.2, "lean": -6, "bend": 4, "nod": -2}), (blow + 0.05, "hit", {"y": high - 0.6, **hold, "lean": -26, "bend": 16}), (blow + 0.13, "stop", {"y": high - 0.8, **hold, "lean": -26, "bend": 14}), (down - 0.02, "hit", {**flat, "bend": 10, "nod": -16}), (down + 0.10, "flow", {**flat, "y": -2.05, "bend": 18, "nod": -30, "l_raise": 40, "r_raise": 50}), (down + 0.26, "hit", flat), (down + 0.66, "stop", {**flat, "nod": -70}),
+            (down + 0.98, "flow", {"y": -2.0, "lean": -34, "bend": 26, "nod": 14, "l_raise": -30, "r_raise": -36, "l_out": 34, "r_out": 30, "l_elbow": 10, "r_elbow": 14}), (down + 1.45, "stop", {"y": -1.5, "lean": 26, "bend": 24, "nod": -24, "l_raise": 36, "r_raise": -10, "l_out": 24, "r_out": 34, "l_elbow": 24, "r_elbow": 30})], back=None, start=0.0)
     for spot, x, h, z in (("left-hand", L.toward(B), 17, 20), ("right-hand", -L.toward(B), 16, 21), ("left-hand", L.toward(B), 14, 9), ("right-hand", -L.toward(B), 15, 10), ("chest", 1, 19, 24), ("chest", -1, 18, 25)):  # she hangs from them until his blow tears her out
         s.line((B, spot), L.at(*_tied(f, L, x, h, z)), color=color, thick=0.10, tears=False, cut=blow + 0.02, share=0.12)
     n = 34  # the fire he leaves winds up round his way, in one piece
@@ -358,12 +359,14 @@ def spiral(f: Fight, a, b, high: float = 9.0, color: str | None = None) -> list[
         for side, x in (("left", -0.6), ("right", 0.6)):
             if X is B:
                 X.foot(side, 0.0, 0.02, _air(x, 0.2 if x < 0 else 1.1, 0.2 if x < 0 else -0.7, 50), 0.0)
+                X.foot(side, t - 0.16, 0.16, _air(x * 1.2, 0.1, 0.0, -40), 0.0)
+                continue
             X.foot(side, t - 0.16, 0.16, f.spot(x * 1.5, 0.9 if x < 0 else -0.9), 0.0)
     B.go(blow, down - blow - 0.12, 4.0 * -1, ease="even")
-    B.go(down - 0.12, 0.62, -9.0, ease="out")
+    B.go(down - 0.12, 0.62, -7.0, ease="out")
     for side, x in (("left", -0.5), ("right", 0.5)):  # and up again
         A.foot(side, down + (0.85 if x < 0 else 1.1), 0.24, f.spot(x * 1.3, 0.5 if x < 0 else -0.6), 0.1)
-        B.foot(side, down + (1.05 if x < 0 else 0.8), 0.24, f.spot(x * 1.2, 0.4 if x < 0 else -0.5), 0.1)
+        B.foot(side, down + (1.02 if x < 0 else 0.80), 0.26, f.spot(x * 1.2, 0.7 if x < 0 else -0.3), 0.1)
     A.mood("angry", down + 0.2)
     B.mood("angry", blow - 0.35)
     B.mood("wide", blow - 0.03)
@@ -371,6 +374,7 @@ def spiral(f: Fight, a, b, high: float = 9.0, color: str | None = None) -> list[
     B.mood("angry", down + 0.9)
     s.mark("clash" if A.weapon else "blocked", blow, who=a.id, on=b.id, where=_held(s, B), power=2.0)
     s.mark("slam", down + 0.04, where=(lambda i: s.frames(A, i)["Root"].p * [1, 0, 1] + _ahead(s.frames(A, i)["Root"]) * 3.4), power=1.3)  # where the blow goes into the ground, between them
+    s.mark("land", down - 0.01, who=b.id, where=(lambda i: s.frames(B, i)["Root"].p * [1, 0, 1]), power=1.6)
     s.slow(blow + 0.01, blow + 0.09, 0.6)
     A.tremble(blow + 0.02, 0.24, 1.2)
     B.tremble(blow + 0.02, 0.24, 1.0)
@@ -721,11 +725,11 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     else:
         A.keys([(0.0, "stop", {"y": -0.8, "lean": 14, "bend": 8, "turn": -34, "twist": -40, **({"w_hold": 1, "w_plane": 10, "w_angle": 128, "w_lag": 50, "w_reach": 1.1, "w_high": 0.0} if A.weapon else arm("back", "right", out=50))}), (0.36, "stop", {"y": -1.3, "lean": 22, "bend": 12, "turn": -40, "twist": -46})], back=None, start=0.0)
         B.keys([(0.0, "stop", {"y": -0.5, "lean": 4, "bend": 8}), (0.40, "stop", {"y": -0.5, "lean": -4, "bend": 2})], back=None, start=0.0)
-    # past her on the far side, so that nobody stands between the camera and the cut: his edge goes round and through her while he is beside her
+    # past her on the far side, and the camera looks along his road, so that both are seen beside each other: his edge goes round and through her, and her face is there
     flat = {"y": -1.45, "lean": 26, "bend": 12, "nod": -8, "turn": 14, "twist": 34, "l_raise": -30, "l_out": 50, "l_elbow": 20, **({"w_hold": 1, "w_plane": 8, "w_angle": -100, "w_lag": -8, "w_reach": 1.45, "w_high": -0.35} if A.weapon else {"r_raise": 60, "r_out": 80, "r_elbow": 6})}
     w = lambda x: {"w_angle": x} if A.weapon else {}
     level = {**flat, "y": -0.95, "lean": 20, **({"w_high": 0.35} if A.weapon else {})}  # through the middle of the body, and then he sinks
-    coil = {"y": -1.3, "lean": 16, "bend": 8, "nod": -8, "turn": -34, "twist": -46, "look": 0, "l_raise": 70, "l_out": 6, "l_elbow": 40, **({"w_hold": 1, "w_plane": 10, "w_angle": 134, "w_lag": 54, "w_reach": 1.15, "w_high": 0.35} if A.weapon else arm("back", "right", out=50))}  # the thread is gone: the whole body goes back once and loads
+    coil = {"y": -1.3, "lean": 16, "bend": 8, "nod": -8, "turn": -34, "twist": -46, "look": 0, "l_raise": 70, "l_out": 6, "l_elbow": 40, **({"w_hold": 1, "w_plane": 0, "w_angle": 128, "w_lag": 20, "w_reach": 1.15, "w_high": -0.1} if A.weapon else arm("back", "right", out=50))}  # the thread is gone: the whole body goes back once and loads
     A.go(0.42, 0.24, -1.5, ease="out")
     B.go(0.42, 0.24, -1.2, ease="out")
     A.firm.append((0.74, 5.84))
@@ -762,7 +766,7 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     s.shake(opens + 0.75, 0.5)
     # it stands still while he goes through, swings round to her face while nothing happens yet, watches both halves come down, and goes on over them to him
     z = float(L.along @ (np.array(B.at(0.0)) - L.p))
-    L.cam((0, (9.0, 2.4, z - 7.6), (0, 3.4, z - 3.4), 40, -8), (0.62, (12.4, 2.3, z - 5.8), (0, 3.2, z - 3.0), 47, -2, "even"), (0.94, (12.0, 2.3, z - 4.0), (0, 3.1, z + 1.0), 48, 4, "even"), (1.14, (11.0, 2.5, z - 4.4), (0, 3.1, z + 1.0), 47, 4, "even"),
+    L.cam((0, (9.0, 2.4, z - 7.6), (0, 3.4, z - 3.4), 40, -8), (0.62, (5.6, 2.2, z - 13.0), (-0.9, 3.2, z - 2.6), 44, -3, "even"), (0.94, (2.6, 2.3, z - 10.4), (-1.5, 3.0, z + 0.6), 46, 5, "even"), (1.14, (2.8, 2.5, z - 9.6), (-1.0, 3.0, z + 0.8), 45, 4, "even"),
           (1.94, (5.6, 3.7, z - 7.0), (0.1, 3.0, z + 0.4), 42, 1, "glide"), (2.64, (4.4, 4.1, z - 7.4), (0.0, 2.5, z + 0.4), 42, 0, "glide"), (3.64, (2.2, 5.0, z - 7.4), (0.0, 1.5, z + 1.0), 42, 0, "glide"), (4.94, (1.6, 5.6, z - 8.0), (0.0, 1.3, z + 1.8), 44, 0, "glide"), (5.84, (0.4, 4.4, z - 4.6), (0.3, 2.7, z + 5.4), 40, 0, "even"))  # what burns stays in the picture until it is gone, then the camera goes up to him
     s.tune(0, 0)
     s2 = f.shot(2.4, "looks up")

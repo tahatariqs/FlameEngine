@@ -35,14 +35,15 @@ def _hit(s, m, c):
 def _burst(s, m, c):
     """What a really hard blow does to the air: a simulated burst that rolls out behind the body, the way the blow went, tears open and is gone, with hot flecks in it.
     No two look alike."""
-    q, p, w, at = s.palette(c["hit"]), m["power"], np_unit(m["way"]), m["at"]
+    p, w, at = m["power"], np_unit(m["way"]), m["at"]
     n = s._names.get("hit-air", 0)
     s._name("hit-air")
-    art = s.fluid("burst", [mix(q.dark, "#000000", 0.25), mix(q.main, q.dark, 0.35), q.main, mix(q.main, "#FFFFFF", 0.55), "#FFFFFF", "#FFFFFF"], 1024, 4, 0.5, seed=5 + n % 3, steps=4)
-    T, z = 0.15 + 0.04 * p, 3.2 + 2.3 * p
+    e = s.palette("ember")
+    art = s.fluid("burst", [mix(e.dark, "#000000", 0.5), mix(e.dark, "#000000", 0.15), mix(e.dark, e.main, 0.5), e.main, mix(e.main, e.hot, 0.5), mix(e.hot, "#FFFFFF", 0.4)], 1024, 4, 0.5, seed=5 + n % 3, look="fire")
+    T, z = 0.17 + 0.05 * p, 3.0 + 2.0 * p
     out = tuple(a + b * (1.6 + 0.8 * p) for a, b in zip(at, w))
-    s.film(m["t"] + 0.03, T, out, art, z, angle=(83 * n) % 360, brightness=1.15, grow=1.5, begin=0.10, front=-1.6, opacity=[[0, 0.9], [T * 0.4, 0.55], [T, 0]], move=[[0, [0, 0, 0], "ease-out"], [T, [round(b * 2.2 * p, 3) for b in w]]], name="hit-air")
-    s.sparks(m["t"] + 0.02, at, round(14 * p), (24, 40 + 22 * p), (0.18, 0.42), 0.15, ["#FFFFFF", q.hot, q.main], 40, w, (58, 58), 1.8, 3.6)
+    s.film(m["t"] + 0.03, T, out, art, z, angle=(83 * n) % 360, brightness=1.35, grow=1.7, begin=0.14, loops=0.62, front=-1.6, opacity=[[0, 1.0], [T * 0.45, 0.7], [T, 0]], move=[[0, [0, 0, 0], "ease-out"], [T, [round(b * 2.2 * p, 3) for b in w]]], name="hit-air")
+    s.sparks(m["t"] + 0.02, at, round(22 * p), (24, 44 + 24 * p), (0.20, 0.48), 0.17, ["#FFFFFF", e.hot, e.main], 40, w, (58, 58), 1.8, 3.6)
 
 
 def _blocked(s, m, c):
@@ -234,9 +235,9 @@ def _stroke(s, m, c):
 def _steam(s, m, c):
     """A breath in the cold: a thin stream that leaves the mouth, widens, slows down and is gone."""
     k, w = m["power"], m["way"]
-    down = (w[0], w[1] - 0.55, w[2])
+    down, at = (w[0], w[1] - 0.75, w[2]), tuple(q + d for q, d in zip(m["at"], (w[0] * 0.15, -0.22, w[2] * 0.15)))  # it leaves the mouth, not the cheek, and sinks before it spreads
     for i in range(7):
-        s.puff(m["t"] + 0.05 * i, m["at"], 0.42 + 0.3 * k, 2, (2.0 + 1.6 * k, 3.6 + 2.6 * k), 0.7 + 0.2 * k, "#E8F1FA", 0.34, normal=down, way=down, spread=8, rise=0.2)
+        s.puff(m["t"] + 0.05 * i, at, 0.36 + 0.26 * k, 2, (2.0 + 1.6 * k, 3.6 + 2.6 * k), 0.7 + 0.2 * k, "#E8F1FA", 0.34, normal=down, way=down, spread=8, rise=-0.4)
 
 
 def _impact(s, m, c):

@@ -279,6 +279,12 @@ def flurry(f: Fight, a, b, blows: int = 7, every: float = 0.24, turnabout: bool 
         if way not in ("straight", "jab"):  # an arm that comes round from the far side lands behind two backs
             hand = _near(P, Q)
         _hit(s, P, Q, t, way, answer, hand, power=1.0, step=0.2)
+        if answer in ("slap", "cross"):  # what is stopped still weighs something: it drives the guard back, the other one comes after it
+            Q.go(t + 0.01, 0.13, -0.8, ease="out")
+            Q.tremble(t, 0.10, 1.4)
+            P.go(t + 0.05, 0.16, 0.8, ease="smooth")
+            Q.mood("hurt", t)
+            Q.mood("angry", t + 0.13)
         t += every + (0.16 if answer == "duck" else 0.0)
     if t > T - 1.2:
         s.seconds = round((t + 0.80) * 24) / 24
@@ -703,7 +709,7 @@ def arms(f: Fight, a, b, weapon: str = "spear") -> list[Shot]:
 def assault(f: Fight, a, b, cuts: int = 4) -> list[Shot]:
     if not _armed(a):
         raise FlameError(f"{a.id} has nothing to cut with.", "no-weapon", fix=f'Call f.arms({a.id}, ...) before it, or make the fighter with weapon="sword".')
-    plan = [("down", "side", 0.42), ("across", "duck", 0.46), ("back", "back", 0.40), ("across", "hop", 0.5), ("down", "side", 0.42), ("stab", "back", 0.4)]
+    plan = [("down", "back", 0.42), ("across", "duck", 0.46), ("back", "back", 0.40), ("across", "hop", 0.5), ("down", "side", 0.42), ("stab", "back", 0.4)]
     n = max(2, min(6, cuts))
     T = 0.4 + sum(plan[i][2] for i in range(n - 1)) + 0.75
     s = f.shot(T, "assault")
@@ -801,6 +807,7 @@ def pin(f: Fight, a, b) -> list[Shot]:
     # past the side of the head that is turned away from the camera: the face stays free, and the steel is seen in the wood beside it
     A.touch("right", 0.78, _spot(wall + L.side * 2.6 - L.along * 1.7, 4.2), hold=0.62, ease_in=0.1, assist=0.5, keep=True, aim=_spot(wall - L.side * 0.5 - L.along * 1.75, 4.95))
     flat = {"lean": -8, "bend": -6, "l_raise": -10, "r_raise": -10, "l_out": 15, "r_out": 15, "l_elbow": 8, "r_elbow": 8}  # low: no sleeve before the point in the wood
+    flat["r_out" if float(np.array([L.side[1], -L.side[0]]) @ L.along) < 0 else "l_out"] = -10  # he leans away from it, and that would lift the arm on this side in front of it
     B.keys([(0.70, "stop", {"y": -0.2, **flat}), (0.78, "snap", {"tilt": -12, "side": -10, "cock": -16, "y": -0.5, **flat}), (1.42, "stop", {"tilt": -11, "side": -9, "cock": -8, "look": 14 * (1 if L.k > 0 else -1), "y": -0.52, **flat, "nod": -8})], back=0.1)
     s.trade(B, A, 1.6, "front", "take", _near(B, A), power=1.3, step=0)  # and out from the wall with one foot
     out_ = {"y": -0.5, "lean": -6, "bend": -4, "w_hold": 1, "w_plane": 80, "w_reach": 0.9, "l_raise": 30, "l_out": 40}
@@ -846,7 +853,8 @@ def _stretch(f: Fight, act: Act, L: Lens, spots, high: float | None = None) -> t
         return None, 0.0
     fits = lambda x: x is not None and abs(x - near) < 0.7
     for d in sorted(range(-8, 9), key=abs):
-        if all(fits(row.get(round(d + q))) for q in spots) and (high is None or fits(_wall(f, act, way, high, k * (d + spots[-1])))):
+        at = None if high is None else _wall(f, act, way, high, k * (d + spots[-1]))
+        if all(fits(row.get(round(d + q))) for q in spots) and (high is None or at is not None and abs(at - near) < 0.3):  # a window lies only a little deeper than the wood round it
             return near, float(d)
     return row[0], 0.0
 
@@ -1097,7 +1105,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
     s2.mark("stab" if A.weapon else "stomp", 0.27, where=down(0.05), power=1.0)
     s2.shake(0.27, 0.7)
     k = L.side
-    s2.cam((0, _spot(p + k * 7.4 - u * 5.6, 3.0), _spot(p - u * 2.8, 2.9), 50, 4 * L.k), (0.24, _spot(p + k * 6.4 - u * 5.2, 2.2), _spot(p - u * 3.0, 2.0), 46, 7 * L.k, "in"), (0.33, _spot(p + k * 4.9 - u * 5.0, 1.0), _spot(p - u * 3.2 + k * 0.6, 1.05), 38, 9 * L.k, "out"), (0.74, _spot(p + k * 4.6 - u * 4.9, 0.95), _spot(p - u * 3.2 + k * 0.6, 1.05), 36, 10 * L.k, "even"), (1.15, _spot(p + k * 6.0 - u * 5.4, 1.5), _spot(p - u * 2.9, 1.8), 42, 8 * L.k))  # in with the blade: the edge and the eye fill the picture, then back out to both faces
+    s2.cam((0, _spot(p + k * 7.4 - u * 5.6, 3.0), _spot(p - u * 2.8, 2.9), 50, 4 * L.k), (0.24, _spot(p + k * 6.4 - u * 5.2, 2.2), _spot(p - u * 3.0, 2.0), 46, 7 * L.k, "in"), (0.33, _spot(p + k * 5.4 - u * 4.1, 1.5), _spot(p - u * 3.3 + k * 0.4, 1.25), 38, 9 * L.k, "out"), (0.74, _spot(p + k * 5.0 - u * 3.9, 1.4), _spot(p - u * 3.3 + k * 0.4, 1.25), 36, 10 * L.k, "even"), (1.15, _spot(p + k * 6.0 - u * 5.4, 1.5), _spot(p - u * 2.9, 1.8), 42, 8 * L.k))  # in with the blade: the edge and the eye fill the picture, then back out to both faces
     s2.tune(8, 6)
     s3 = f.shot(1.45, "over the head he goes")
     B, A = _pair(f, s3, b, a, 3.2, stance=("lying", "crouch"))
@@ -1108,7 +1116,7 @@ def pounce(f: Fight, a, b) -> list[Shot]:
         A.foot(foot, 0.0, 0.02, f.spot(x, -0.9, 0.1, pitch=40), 0.0)
     A.keys([(0.0, "stop", {**over, "lean": 45, "nod": -34, "r_raise": 70, "r_elbow": 14}), (0.14, "stop", {**over, "lean": 34, "nod": -30, "r_raise": 40, "r_out": 60, "r_elbow": 20, "l_raise": -10, "l_out": 70, "l_elbow": 20})], back=None, start=0.0)  # the weight comes off the hands: both arms go out, and the face is free
     B.keys([(0.0, "stop", {"look": 12 * c, "nod": 30, **flat})], back=0.12, start=0.0)
-    s3.flip_over(B, A, 0.24, far=9.0, height=3.6, air=0.58)
+    s3.flip_over(B, A, 0.17, far=9.0, height=3.6, air=0.58)
     B.stance(0.80, "fight", 0.3)
     B.get_up(0.62, 0.86)  # over one side, a hand and a foot down, and up into the guard
     A.mood("wide", 0.2)

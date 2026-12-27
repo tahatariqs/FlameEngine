@@ -319,8 +319,8 @@ def film(s) -> None:
             way.append((hold + L * k / n, eye, m + (aim0 - m0) * (1 - x) + (aim1 - m1) * x, v0 + (v1 - v0) * x, q0 + (q1 - q0) * x))
         return way
     ways = [path(b) for b in (0.0, 2.0, 4.0, 6.5)]
-    way = next((w for w in ways if _stays(s, w) and _clear(s, w)), ways[0])  # as near as it can without a back that fills the picture or a head over its edge
-    if abs(y1 - y0) / max(0.05, L) > math.radians(230) or not _stays(s, way):
+    way = next((w for w in ways if _stays(s, w) and _clear(s, w) and _apart(s, w)), None)  # as near as it can without a back that fills the picture or a head over its edge
+    if way is None or abs(y1 - y0) / max(0.05, L) > math.radians(230):
         movers = [s.acts[w] for w in s.movers if w in s.acts] or who
         spot = lambda i: np.mean([s.frames(x, i)["Waist"].p for x in movers], 0)
         ts = [hold + L * k / 8 for k in range(9)]
@@ -373,6 +373,16 @@ def _clear(s, way: list) -> bool:
             if z > -0.3 or abs(y) > -z * k * 1.02:
                 return False
     return True
+
+
+def _apart(s, way: list) -> bool:
+    """Whether nobody goes past right before somebody else on the way: two pictures in which the one is only a back and the other is gone are a hole in the fight."""
+    hid = 0
+    for t, eye, at, fov, _ in way:
+        i, c = s.drawing(min(t, s.seconds - 1e-3)), look_at(eye, at)
+        seen = [c.inverse().at(s.frames(a, i)["Waist"].p + [0, 0.5, 0]) for a in s.acts.values() if not a.absent(t)]
+        hid += any(p[2] < -0.3 and q[2] < p[2] - 2.5 and abs(p[0] / -p[2] - q[0] / -q[2]) < 1.25 / -p[2] for p in seen for q in seen)
+    return hid < 2
 
 
 def _stays(s, way: list) -> bool:
