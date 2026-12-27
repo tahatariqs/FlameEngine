@@ -92,11 +92,33 @@ local function bend(part: any, frame: CFrame, size: Vector3, seed: number, much:
 	new:Destroy()
 end
 
+-- The real one is hidden here, on this client only, until the scope is cleaned.
+local function stepAside(target: Instance, scope: any)
+	local hidden: { [any]: number } = {}
+	local real = target:GetDescendants()
+	table.insert(real, target)
+	for _, part in real do
+		if part:IsA("BasePart") or part:IsA("Decal") then
+			hidden[part] = part.LocalTransparencyModifier or 0
+			part.LocalTransparencyModifier = 1
+		end
+	end
+	scope:add(function()
+		for part, was in hidden do
+			part.LocalTransparencyModifier = was
+		end
+	end)
+end
+
 function Wreck.wreck(cast: any, layer: any, live: any)
 	local value = cast.bindings.values[layer.binding]
 	local target = Bindings.model(value) or (typeof(value) == "Instance" and value:IsA("BasePart") and value or nil)
 	if not target then
 		return {} -- a plain position: there is nothing to wreck
+	end
+	if layer.gone then -- used up: a charge that has gone off
+		stepAside(target, live.scope)
+		return {}
 	end
 	local top = Instance.new("Model")
 	live.scope:add(top)
@@ -192,21 +214,7 @@ function Wreck.wreck(cast: any, layer: any, live: any)
 		end)
 	end
 
-	-- the real one steps aside
-	local hidden: { [any]: number } = {}
-	local real = target:GetDescendants()
-	table.insert(real, target)
-	for _, part in real do
-		if part:IsA("BasePart") or part:IsA("Decal") then
-			hidden[part] = part.LocalTransparencyModifier or 0
-			part.LocalTransparencyModifier = 1
-		end
-	end
-	live.scope:add(function()
-		for part, was in hidden do
-			part.LocalTransparencyModifier = was
-		end
-	end)
+	stepAside(target, live.scope)
 	top.Parent = cast:folder()
 
 	local ember = live.scope:add(Instance.new("Highlight"))

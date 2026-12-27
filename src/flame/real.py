@@ -17,7 +17,7 @@ WORLDS = {
                   "fill": {"sky": "#5D6C96", "ground": "#3A3230"}, "rim": {"dir": [-0.5, 0.3, -0.8], "color": "#FFB27A", "strength": 0.7}, "fog": {"color": "#B98468", "density": 0.0020}, "floor": {"kind": "asphalt", "color": "#3C3B3E", "color2": "#D9A92E", "tile": 0, "gloss": 0.45, "reflect": 0.10, "blur": 0.03}},
     "city-night": {**_R, "windows": 1.0, "bloom": {"strength": 0.20, "threshold": 0.9, "spread": 0.75}, "sky": {"top": "#070B16", "horizon": "#2B2A36", "ground": "#0C0B0E", "glow": 0.3, "stars": 0.15, "clouds": {"cover": 0.4, "color": "#14161F", "light": "#3B3640", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [0.35, 0.8, 0.45], "color": "#93A8D6", "strength": 0.34, "shadow": True, "radius": 60},
                    "fill": {"sky": "#273049", "ground": "#1A1614"}, "rim": {"dir": [-0.4, 0.4, -1], "color": "#7E93C8", "strength": 0.35}, "fog": {"color": "#201D24", "density": 0.0034}, "floor": {"kind": "asphalt", "color": "#2E2E31", "color2": "#C79A2C", "tile": 0, "gloss": 0.7, "reflect": 0.28, "blur": 0.035}},
-    "bank": {**_R, "sky": {"top": "#17181A", "horizon": "#26272A", "ground": "#141414"}, "key": {"dir": [0.30, 0.85, 0.45], "color": "#FFF1DC", "strength": 0.75, "shadow": True, "radius": 40}, "fill": {"sky": "#4C525C", "ground": "#2A2724"}, "fog": {"color": "#1C1D20", "density": 0.004},
+    "bank": {**_R, "sky": {"top": "#17181A", "horizon": "#26272A", "ground": "#141414"}, "key": {"dir": [0.30, 0.85, 0.45], "color": "#FFF1DC", "strength": 0.95, "shadow": True, "radius": 40}, "fill": {"sky": "#6A7180", "ground": "#3C3834"}, "fog": {"color": "#1C1D20", "density": 0.004},
              "floor": {"kind": "concrete", "color": "#6E6C68", "color2": "#5A5855", "tile": 8, "gloss": 0.5, "reflect": 0.16, "blur": 0.02}},
 }
 # kind: flash (studs), sheet, light, smoke, shake, shots a second, the case it throws out
@@ -149,7 +149,7 @@ class Real:
     def _gun_smoke(self, t, spot, S, F) -> None:
         """The puff of one shot: it shoots out, stops in the air within a stud or two and drifts apart."""
         if S > 0:
-            self.smoke(t, 0.05, spot, "gun", round(1.1 + 0.62 * F, 2), power=0.8 + 0.12 * F, opacity=round(min(0.26, 0.10 * S + 0.04), 3), count=round(min(70, 26 + 22 * S)))
+            self.smoke(t, round(0.05 + 0.06 * S, 3), spot, "gun", round(1.2 + 0.66 * F, 2), power=0.8 + 0.12 * F, opacity=round(min(0.20, 0.07 * S + 0.05), 3), count=round(min(90, 34 + 26 * S)))
 
     def _tracer(self, t, host, tip, target, wide) -> None:
         far = 260.0
@@ -199,15 +199,15 @@ class Real:
         for j in range(8 if kind == "shotgun" else 1):
             wide = (0.05 if kind == "shotgun" else 0.012 + 0.010 * min(i, 8)) * far
             x, y = (r.normal(0, 1, 2) * wide * 0.6) if n > 1 or kind == "shotgun" else (0, 0)
-            self.bullet_hit(t + min(0.09, far / 1800), tuple(b + side * x + over * y), tuple(w), made or "concrete", {"pistol": 0.8, "smg": 0.8, "silenced": 0.8, "sniper": 1.9, "minigun": 1.3, "shotgun": 0.6}.get(kind, 1.0), full=j < 3)
+            self.bullet_hit(t + min(0.09, far / 1800), tuple(b + side * x + over * y), tuple(w), made or "concrete", {"pistol": 0.8, "smg": 0.8, "silenced": 0.8, "sniper": 1.9, "minigun": 1.3, "shotgun": 0.6}.get(kind, 1.0), full=j < 3, dust=1.0 if n < 3 else max(0.35, 2 / n))
 
-    def bullet_hit(self, at, where, normal=(0, 0, 1), made="concrete", size=1.0, hole=True, full=True) -> None:
+    def bullet_hit(self, at, where, normal=(0, 0, 1), made="concrete", size=1.0, hole=True, full=True, dust=1.0) -> None:
         """A BULLET HITS SOMETHING, by what it is made of: "concrete", "brick", "plaster", "asphalt" spit dust and chips; "metal" throws sparks that skip; "wood" splinters; "glass" cracks like a web and drops bits; "dirt" and "sand" jump up in a fountain; "water" splashes. It leaves the hole
         that belongs to it (`hole=False` for none). `normal` = the way the surface looks. `size` 0.8 a pistol, 1 a rifle, 2 a heavy gun."""
         from .kit import mix, np_unit
         if made not in MADE:
             raise FlameError(f"There is no surface '{made}'.", "unknown-kind", fix="Use one of " + ", ".join(MADE))
-        dust, chips, art, hot, much = MADE[made]
+        grey, chips, art, hot, much = MADE[made]
         t, S, n = self.time(at), float(size), np_unit(normal)
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
@@ -222,8 +222,8 @@ class Real:
         if much > 0.2:
             for i in range(2 if full else 1):  # seen from the side it is a fountain
                 T, k = float(r.uniform(0.55, 0.8)) * S**0.3 * (0.8 + 0.3 * much), 1.0 if not i else 0.72
-                self.add("card", t + 0.012 * i, T, off(H * k * 0.47), "bullet-dust", asset=self.fire_sheet("dirt", 3 + (len(self.layers) + i) % 2, T), axial=True, rotation=face, spin=-90 if not i else 90, size=[[0, [H * k * 0.7] * 2, "expo-out"], [T * 0.4, [H * k] * 2], [T, [H * k * 1.12] * 2]] if not i else [[0, [H * k * 0.7] * 2, "expo-out"], [T, [H * k * 1.1] * 2]], opacity=[[0, 0.95], [T * 0.5, 0.8], [T, 0]], color=mix(dust, "#FFFFFF", 0.12 if i else 0.0), brightness=1.0, blend="alpha", zOffset=0.1, importance=7) if not i else None
-            self.smoke(t, 0.06, off(0.15), "gun", 2.4 * S * much**0.5, color=dust, opacity=min(0.5, 0.36 * much), count=round(16 + 8 * much), way=n)
+                self.add("card", t + 0.012 * i, T, off(H * k * 0.47), "bullet-dust", asset=self.fire_sheet("dirt", 3 + (len(self.layers) + i) % 2, T), axial=True, rotation=face, spin=-90 if not i else 90, size=[[0, [H * k * 0.7] * 2, "expo-out"], [T * 0.4, [H * k] * 2], [T, [H * k * 1.12] * 2]] if not i else [[0, [H * k * 0.7] * 2, "expo-out"], [T, [H * k * 1.1] * 2]], opacity=[[0, 0.95 * dust**0.5], [T * 0.5, 0.75 * dust**0.5], [T, 0]], color=mix(grey, "#FFFFFF", 0.12 if i else 0.0), brightness=1.0, blend="alpha", lit=0.9, zOffset=0.1, importance=7) if not i else None
+            self.smoke(t, 0.06, off(0.15), "gun", 2.0 * S * much**0.5, color=grey, opacity=round(min(0.5, 0.30 * much * dust), 3), count=round(16 + 8 * much), way=n)
         if chips and full:
             self.debris(t, off(0.1), round(7 + 6 * S), (0.05 * S, 0.17 * S), (9, 26), 0.6, 60, (0.7, 1.2), floor=0.0, radius=0.1, colors=chips, spread=55, kind="splinter" if made == "wood" else "gravel", material="Wood" if made == "wood" else "Slate", direction=n)
         if hot:
@@ -237,7 +237,7 @@ class Real:
         if hole and art is not None:
             z2 = {0: 1.15, 1: 0.62, 2: 3.2, 3: 0.95}[art] * S
             stay = self.seconds - t - 0.02
-            self.add("card", t, stay, off(0.03), "bullet-hole", asset=self.paint("bullet-hole", 256, seed=1 + len(self.layers) % 3, made=float(art)), rotation=self._facing(n), spin=round(float(r.uniform(0, 360)), 1) if art != 3 else 0, size=[round(z2, 3)] * 2, opacity=1, color="#FFFFFF", brightness=1.0, blend="alpha", importance=6)
+            self.add("card", t, stay, off(0.03), "bullet-hole", asset=self.paint("bullet-hole", 256, seed=1 + len(self.layers) % 3, made=float(art)), rotation=self._facing(n), spin=round(float(r.uniform(0, 360)), 1) if art != 3 else 0, size=[round(z2, 3)] * 2, opacity=1, color="#FFFFFF", brightness=1.0, blend="alpha", lit=1.0, importance=6)
 
     # -- fire and explosions --------------------------------------------------------------------------------------------------
     def burning(self, at, seconds, where, size=5.0, smoke=1.0, light=1.0, spread=0.55, high=1.0, seed=1, wind=(0.6, 0, 0)) -> None:
@@ -280,7 +280,7 @@ class Real:
         # one large picture that boils, and smaller ones round it that are thrown out
         main = self.fire_sheet("fireball" if fuel else "blast", 3, T)
         for i, (k, late, dx, dy, dz) in enumerate(((1.0, 0.0, 0, 0.10, 0), (0.78, 0.03, -0.24, 0.02, 0.10), (0.72, 0.05, 0.27, 0.06, -0.08), (0.60, 0.09, 0.05, 0.34, 0.06))[: 4 if fuel else 3]):
-            L, W = T * (1.0 - 0.10 * i), S * (1.95 if fuel else 1.55) * k
+            L, W = T * (1.0 - 0.10 * i), S * (1.95 if fuel else 2.3) * k
             sheet = main if i % 2 == 0 or not fuel else self.fire_sheet("fireball", 4, T)
             cy = max(y, floor + W * (0.36, 0.26, 0.28, 0.42)[i]) if low else y  # its foot stands on the ground and is not cut off by it
             run = [[0, 0.07, "linear"], [0.07, 0.26, "linear"], [L * 0.62, 0.60, "linear"], [L, 1.0]] if fuel else [[0, 0.0, "linear"], [L * 0.2, 0.28], [L, 1.0]]  # white for a moment, then it boils

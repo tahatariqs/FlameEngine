@@ -99,7 +99,7 @@ function Card.card(cast: any, layer: any, live: any)
 	beam.FaceCamera = layer.faceCamera
 	beam.Segments = 1
 	beam.LightEmission = if layer.blend == "additive" then 1 else 0
-	beam.LightInfluence = if layer.blend == "additive" then 0 else 0.6
+	beam.LightInfluence = if layer.blend == "additive" then 0 else layer.lit or 0.6
 	beam.ZOffset = layer.zOffset
 	Native.texture(beam, image)
 	local shown: Color3? = nil

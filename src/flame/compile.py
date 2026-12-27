@@ -95,7 +95,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         if kind == "stream":
             out["tracks"] = tr
     elif kind == "card":
-        out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0), **({"axial": True} if L("axial") else {}), **({"pick": True} if L("pick") else {})}
+        out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0), **({"axial": True} if L("axial") else {}), **({"pick": True} if L("pick") else {}), **({"lit": L("lit")} if "lit" in layer else {})}
     elif kind == "shape":
         out |= {"shape": L("shape", "Ball"), "material": L("material", "SmoothPlastic"), "spinAxis": L("spinAxis", [0, 1, 0]), "castShadow": L("castShadow", False), "skin": L("skin"), "blend": L("blend", "alpha")}
     elif kind == "orbit":
@@ -155,7 +155,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "volume":
         out |= compile_volume(layer, eff, seed, start)
     elif kind == "wreck":
-        out |= {"soot": [rgb(c) for c in L("soot", ["#121110", "#1E1A17", "#33261D"])], "shatter": L("shatter", True), "bare": L("bare", True), "dent": L("dent", 1.0), "swap": L("swap"), "seed": seed % 997, "loose": [
+        out |= {"soot": [rgb(c) for c in L("soot", ["#121110", "#1E1A17", "#33261D"])], "shatter": L("shatter", True), "gone": L("gone", False), "dent": L("dent", 1.0), "swap": L("swap"), "seed": seed % 997, "loose": [
             {"names": [w.lower() for w in q["names"]], "gone": q.get("gone", False), "tracks": {"move": constant(0, 0, 0), "turn": constant(0, 0, 0), **compile_tracks(q, "wreck", start, eff, f"layers.{layer['id']}.loose[{i}]")}} for i, q in enumerate(L("loose", []))]}
         out["space"] = layer.get("space", "world")
     elif kind == "lens":

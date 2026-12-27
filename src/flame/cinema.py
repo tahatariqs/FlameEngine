@@ -317,6 +317,8 @@ class Cinema(Stage):
 
     def _wrecks(self, p, l, cf, t):
         """A thing of the buyer's game after the blast. Twin of runtime/roblox/Flame/VFX/Wreck.luau: the body goes one way, every loose part its own, all of it chars."""
+        if l["gone"]:
+            return
         base, tr = self.placed(l, t), l["tracks"]
         burnt, heat = value(tr["burnt"], t), value(tr["heat"], t)
         own = self.binding(p["binding"], t).inverse() * cf  # where the model hangs in its place
@@ -326,7 +328,12 @@ class Cinema(Stage):
             col = np.array(rgb(p["color"])) * (1 - burnt) + soot * burnt if "color" in p else soot if burnt > 0.5 else None
             m = self.mesh(p["asset"]) if p.get("asset") else None
             q = l["loose"][i]["tracks"] if i is not None else tr
-            here = base * CF(sample(q["move"], t), euler_yxz(sample(q["turn"], t))) * own if i is None else base * CF(own.p + np.array(sample(q["move"], t)), euler_yxz(sample(q["turn"], t))) * CF((0, 0, 0), own.r)
+            move, R = np.array(sample(q["move"], t)), euler_yxz(sample(q["turn"], t))
+            here = base * CF(move, R) * own
+            if i is not None and m:
+                V = np.vstack([np.asarray(x["vertices"], float) for x in m["parts"].values() if len(x["vertices"])]) * np.broadcast_to(p.get("scale", 1), 3) @ own.r.T + own.p
+                c = (V.min(0) + V.max(0)) / 2
+                here = base * CF(c + move, R) * CF(-c) * own
             if m:
                 self._mesh(None, m, here, p.get("scale", 1), col, heat * 0.12, 1.0, p["asset"], MATERIAL["Slate"] if burnt > 0.5 else MATERIAL[p.get("material", "SmoothPlastic")], None)
             return
@@ -337,6 +344,10 @@ class Cinema(Stage):
         for i, q in enumerate([None, *l["loose"]]):
             if q is not None and q["gone"]:
                 continue
+            if q is not None and p.get("only"):  # this prop is only a part of it: a wheel
+                mine = set(model.chosen(info, p["only"], p.get("without")))
+                if not mine & set(model.chosen(info, words[i - 1])):
+                    continue
             only, without = (p.get("only"), [*([p["without"]] if isinstance(p.get("without"), str) else p.get("without") or []), *words]) if q is None else (words[i - 1], p.get("without"))
             tq = tr if q is None else q["tracks"]
             move, R = np.array(sample(tq["move"], t)), euler_yxz(sample(tq["turn"], t))
@@ -543,6 +554,8 @@ class Cinema(Stage):
         op, col = value(tr["opacity"], t), lin(sample(tr["color"], t)) * value(tr["brightness"], t)
         if op < 0.003 or max(w, h) < 1e-3:
             return
+        if "lit" in l:  # a picture of something real is as bright as the place it is in
+            col = col * (1 - l["lit"] + l["lit"] * np.minimum(self.lit(f.p[None])[0] * 1.25, 2.5))
         if l["faceCamera"]:
             f = CF(f.p, np.column_stack([self.cam.r[:, 0], self.cam.r[:, 2], -self.cam.r[:, 1]]))
         elif l.get("axial"):  # it keeps its own X and rolls about it toward whoever looks, like the flash before a barrel
@@ -1094,7 +1107,10 @@ class Cinema(Stage):
             if "visible" in p and not p["visible"][0] <= t < p["visible"][1]:
                 continue
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
-            if "spin" in p:  # a wheel: it turns about its own axle
+            if "axle" in p:  # a wheel that belongs to a model of the buyer's
+                own = CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
+                cf = cf * own.inverse() * CF(p["axle"], euler_yxz((keyed(p.get("spin", 0), t) % 360, keyed(p.get("steer", 0), t), 0))) * CF([-v for v in p["axle"]]) * own
+            elif "spin" in p:  # a wheel: it turns about its own axle
                 cf = cf * CF((0, 0, 0), euler_yxz((keyed(p["spin"], t) % 360, 0, 0)))
             broken = self.wrecked.get(p.get("binding"))
             if broken:

@@ -56,7 +56,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "cloud-pieces": ("texture", "cpu", {"thick": (0.7, 0, 1), "torn": (0.2, 0, 1), "haze": (0, 0, 1)}, textures.SMOKE),
     "smoke-flow": ("flow", "cpu", {"kind": ("burst", list(gas3d.FLOWS)), "seconds": (0.0, 0, 12), "count": (120, 8, 400), "power": (1.0, 0.2, 3), "variant": (0, 0, 99)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
-    "real-model": ("model", "supplied", {}, "Block"),  # a .glb with its pictures, for the preview only
+    "real-model": ("model", "supplied", {"pose": (-1.0, -1, 3600)}, "Block"),  # a .glb with its pictures, for the preview only
     "real-fire": ("flipbook", "cpu", {**_SHEET, "insetPx": (2, 1, 64), "kind": ("fireball", list(blaze.KINDS))}, "Real fire, gun flashes, smoke and dirt, simulated in three dimensions. Most of it comes ready with Flame"),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
@@ -392,8 +392,9 @@ class Builder:
 
     def _model(self, a, seed, tier):
         from . import model
-        src = inside(self.project.root, a["source"])
-        path, info = self._get("model", a, digest("real-model", file_digest(src), model.VERSION), "cpu", lambda d: {k: v for k, v in model.prepare(src, d).items() if k in ("low", "high", "triangles")})
+        src, pose = inside(self.project.root, a["source"]), params_of(a)["pose"]
+        pose = None if pose < 0 else pose
+        path, info = self._get("model", a, digest("real-model", file_digest(src), model.VERSION, pose), "cpu", lambda d: {k: v for k, v in model.prepare(src, d, pose).items() if k in ("low", "high", "triangles")})
         return {"files": {"model": path / "model.json"}, "info": info, "evidence": "supplied"}
 
     def _mesh(self, a, seed, tier):

@@ -69,7 +69,7 @@ class Wrecks:
     def _loose_parts(self, name) -> dict:
         """{part: (words, low, high)} of a model that stands in the scene, by what its parts are called."""
         out = {}
-        if name in getattr(self, "_models", {}):
+        if name in getattr(self, "_given", {}):
             for k, words in LOOSE.items():
                 got = self._part_box(name, [w.replace("_", "[_ .-]?") for w in words])
                 if got:
@@ -139,3 +139,64 @@ class Wrecks:
             for i, (dx, dy, dz, w) in enumerate(((0, 0.42, 0.06, 0.66), (0.02, 0.50, -0.33, 0.50), (-0.05, 0.46, 0.36, 0.44))):
                 self.burning(land - 0.25 + 0.12 * i, stay + 0.2, (x + 0.4 + dx * W, floor + dy * H - tyre * 0.4, z + 0.5 + dz * L), W * w, smoke=1.0 if i == 0 else 0.0, light=1.0 if i == 0 else 0.35, spread=0.35, seed=seed + i, wind=(1.6, 0, 0.4))
         return {"up": round(t + T * 0.48, 3), "down": round(land, 3)}
+
+    def gone(self, at, what) -> str:
+        """Something of the game is used up: from here on it is not there any more (a charge that went off, a bottle that broke)."""
+        return self.add("wreck", at, None, what, "gone", gone=True, importance=10)
+
+    def face(self, model, part=None, out=0.0) -> tuple:
+        """The middle of the front (+Z side) of a model that stands in the scene, or of one of its parts: where a charge sticks, a sign hangs, a bullet hits. `out` = studs in front of it."""
+        got = [("", *map(np.array, self._leaves[model]))] if model in getattr(self, "_leaves", {}) else self._part_box(model, part or ".")
+        if not got:
+            raise FlameError(f"No part of '{model}' is called like '{part}'.", "unknown-part")
+        lo, hi = np.min([a for _, a, _ in got], 0), np.max([b for _, _, b in got], 0)
+        x, y, z = self._place_at(model, 0)
+        return (round(x + float(lo[0] + hi[0]) / 2, 3), round(y + float(lo[1] + hi[1]) / 2, 3), round(z + float(hi[2]) + out, 3))
+
+    def lit_charge(self, at, seconds, where, size=1.0) -> None:
+        """A burning fuse or a lit charge: spitting sparks, a point of light, a thread of smoke. `where` = its end; let that place move along the cord with `s.move`."""
+        t, T, z = self.time(at), float(seconds), float(size)
+        self.add("stream", t, T, where, "fuse-sparks", asset=self.streak_art, rate=90, lifetimeSeconds=[0.08, 0.30], speed=[4 * z, 15 * z], spreadDegrees=[180, 180], acceleration=[0, -30, 0], drag=2, size=[[0, 0.06 * z], [1, 0.015]], squash=1.8, orientation="VelocityParallel", color=[[0, "#FFF6D8"], [0.5, "#FFC45A"], [1, "#FF6A1C"]], brightness=3.4, lightEmission=1, lightInfluence=0, importance=6)
+        self.add("card", t, T, where, "fuse-glow", asset=self.glow_art, faceCamera=True, size=[round(1.1 * z, 3)] * 2, opacity=0.8, color="#FFB45E", brightness=1.6, importance=5)
+        self.add("light", t, T, where, "fuse-light", color="#FFB45E", range=round(9 * z, 1), brightness=self._flicker(T, 1.2 * z, stream(self.seed, "fuse")), importance=5)
+        self.smoke(t, T, where, "gun-wisp", 1.6 * z, opacity=0.3, count=40)
+
+    def door_blown(self, at, door, leaf=("door",), charge=None, size=15.0, power=1.0, floor=0.0, way="out", swap=None, seed=1) -> dict:
+        """A HEAVY DOOR IS BLOWN OUT OF ITS FRAME: a bank vault, a safe, an armoured gate. One white flash, grey and black dust thrown into the room, the leaf breaks its bolts, comes flying, slams down flat and slides, sparks and bits of concrete, the frame is scorched and glows, smoke rolls out of the hole.
+        `door` = the place of the model (`s.model("vault.glb", ...)`), `leaf` = words the names of the part that flies are made of; everything else stays as the frame. `charge` = the place of the dynamite or C4 that is used up. The front of the door looks toward +Z of its place. `way`: "out" to
+        whoever stands in front of it, "in" into the vault. Gives back {"down": the moment it slams on the floor, "lies": (x, y, z)}."""
+        t, k, words = self.time(at), float(power) ** 0.5, [leaf] if isinstance(leaf, str) else list(leaf)
+        x, y, z = self._place_at(door, t)
+        got = self._part_box(door, [w.replace("_", "[_ .-]?") for w in words]) if door in getattr(self, "_given", {}) else []
+        if door in getattr(self, "_given", {}) and not got:
+            raise FlameError(f"No part of '{door}' is called like {', '.join(words)}.", "unknown-part", fix="Name the leaf with leaf=(...). Its parts: " + ", ".join(sorted({q[0].split('/')[-1] for q in self._part_box(door, ".")})[:20]))
+        lo, hi = (np.min([a for _, a, _ in got], 0), np.max([b for _, _, b in got], 0)) if got else map(np.array, getattr(self, "_leaves", {}).get(door, ((-4.0, 0, -0.5), (4.0, 10, 0.5))))
+        c, s = (lo + hi) / 2, hi - lo
+        sign = 1 if way == "out" else -1
+        path, turn = flies((lo, hi), np.array([1.6, 6.5, 25.0 * sign]) * k, (0, 0, 0), floor - y, min(5.0, self.seconds - t - 0.05), thin=2)
+        turn = [(q, (a[0] * sign, 5.0 * min(1.0, q), 7.0 * math.sin(min(1.0, q / max(path[-1][0], 0.1)) * math.pi))) for q, a in turn]
+        self.wreck(t, door, [{"names": words, "move": [[a, list(b), "linear"] for a, b in path], "turn": [[a, [round(v, 2) for v in b], "linear"] for a, b in turn]}], burnt=[[0, 0.0], [0.05, 0.34], [1.5, 0.42]], heat=0, dent=0.22, swap=swap, shatter=False)
+        if charge:
+            self.gone(t, charge)
+        mid = (x + float(c[0]), y + float(c[1]), z + float(hi[2]) + 0.6)
+        self.real_explosion(t, mid, size, "tnt", power, floor=floor, fires=0, scorch=False, behind=-float(s[2]) - 2.5, debris=["#8A857D", "#5C5852", "#3A3A3C"])
+        self.smoke(t + 0.05, 0.5, mid, "gust", size * 2.4, color="#A39C92", power=1.0, turn=180 if way == "out" else 0, count=90, floor=floor, opacity=0.5)
+        hit = next((i for i in range(2, len(path) - 1) if path[i - 1][1][1] > path[i][1][1] <= path[i + 1][1][1]), len(path) - 1)
+        down = t + path[hit][0]
+        spot = np.array([x, y, z]) + c + path[hit][1]
+        end = np.array([x, y, z]) + c + path[-1][1]
+        if down < self.seconds - 0.2:  # tons of steel land on a floor
+            self.shake(down, 0.9 * k, 0.35)
+            self.smoke(down, None, (float(spot[0]), floor, float(spot[2])), "ring", max(s[0], s[1]) * 2.2, color="#A9A196", power=0.9, count=70, floor=floor, opacity=0.5)
+            self.sparks(down, (float(spot[0]), floor + 0.2, float(spot[2])), 60, (12, 48), (0.2, 0.7), 0.11, ["#FFE9B8", "#FFA23A"], 42, (0, 1, 0), (85, 85), 1.5, 3.4)
+            self.debris(down, (float(spot[0]), floor + 0.2, float(spot[2])), 18, (0.12, 0.5), (8, 24), 0.7, 60, (1.2, 2.0), floor=floor, radius=max(s[0], s[1]) * 0.4, colors=["#8A857D", "#5C5852"], spread=70, kind="mixed", material="Slate")
+        stay = self.seconds - t - 0.5
+        if stay > 0.6:  # the hole smokes and its edge still burns here and there
+            deep = (x + float(c[0]), y + float(c[1]) - 0.1 * float(s[1]), z + float(c[2]) - 1.0)
+            self.smoke(t + 0.45, stay, deep, "plume", float(s[0]) * 0.75, color="#77716A", opacity=0.42, count=90, wind=(0, 0, 5.0 * sign), floor=floor)
+            r = stream(self.seed + seed, "door-blown")
+            for i in range(3):
+                a = float(r.uniform(0, 2 * math.pi))
+                self.burning(t + 0.35 + 0.1 * i, stay, (x + float(c[0]) + math.cos(a) * float(s[0]) * 0.52, y + float(c[1]) + math.sin(a) * float(s[1]) * 0.52, z + float(hi[2])), 1.1, smoke=0.0, light=0.35, seed=seed + i)
+            self.light(t + 0.4, stay, deep, 1.6, round(float(s[0]) * 2.6, 1), "#FF8A3C", [[0, 1.8], [0.8, 1.0], [stay, 0.5]])
+        return {"down": round(down, 3), "lies": tuple(round(float(v), 2) for v in end)}

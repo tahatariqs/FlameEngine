@@ -278,12 +278,12 @@ vec4 real(vec3 N,vec3 V,vec4 tx,float a){
   if(u_real.z>.5){ vec3 b=texture(u_bumps,uv).xyz*2.-1.; vec3 p1=dFdx(wp),p2=dFdy(wp); vec2 u1=dFdx(uv),u2=dFdy(uv); vec3 q2=cross(p2,N),q1=cross(N,p1),T=q2*u1.x+q1*u2.x,B=q2*u1.y+q1*u2.y; float m=max(dot(T,T),dot(B,B)); if(m>1e-20)N=normalize((T*b.x-B*b.y)*inversesqrt(m)+N*max(b.z,.05)); }
   float burnt=par.z; vec3 ember=vec3(0);
   if(burnt>0.){ float n=tri(lp,ln,.55)*.6+tri(lp+7.,ln,2.1)*.4,k=smoothstep(n-.16,n+.10,burnt*1.25-.12); float ash=smoothstep(.50,.72,tri(lp+3.,ln,1.3)),rust=smoothstep(.45,.70,tri(lp+19.,ln,.8)); vec3 soot=mix(vec3(.012,.011,.010),vec3(.10,.095,.09),ash*.55); soot=mix(soot,vec3(.16,.055,.018)*(.5+tri(lp,ln,6.)),rust*.55*smoothstep(.6,1.,burnt));
-    base=mix(base,soot,k); r=mix(r,.93,k); metal*=1.-.85*k; float edge=smoothstep(.0,.5,k)*smoothstep(1.,.5,k); ember=vec3(1.,.23,.03)*(edge*5.+smoothstep(.62,.80,tri(lp+vec3(0,u_time*.15,0),ln,3.2))*k*1.6)*max(par.x,0.); }
-  vec3 f0=mix(vec3(.04),base,metal); float nl,sd=max(g_least,shade(wp+N*lift(N))); vec3 c=lobe(N,V,u_keyDir,base,f0,r,metal,nl)*u_keyCol*nl*sd;
+    base=mix(base,soot,k); r=mix(r,.93,k); metal*=1.-.85*k; float edge=smoothstep(.15,.5,k)*smoothstep(.85,.5,k); ember=vec3(1.,.23,.03)*(edge*5.+smoothstep(.62,.80,tri(lp+vec3(0,u_time*.15,0),ln,3.2))*k*1.6)*max(par.x,0.); }
+  vec3 f0=mix(vec3(.045),max(base,vec3(.075)),metal); float nl,sd=max(g_least,shade(wp+N*lift(N))); vec3 c=lobe(N,V,u_keyDir,base,f0,r,metal,nl)*u_keyCol*nl*sd;
   vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.); vec3 F=f0+(max(vec3(1.-r),f0)-f0)*pow(1.-nv,5.);
   vec3 amb=mix(u_fillDown,u_fillUp,N.y*.5+.5); vec3 sharp=sky(normalize(R+vec3(0,.02,0)),0.),soft=mix(u_fillDown,u_fillUp,smoothstep(-.6,.6,R.y))*1.1; float up=smoothstep(-.10-.5*r,.12+.5*r,R.y);
   vec3 env=mix(mix(u_fillDown*.8,max(sharp,soft*.5),up),soft,smoothstep(.12,.75,r)); env+=u_keyCol*.05*smoothstep(.0,.25,R.y)*smoothstep(.55,.2,R.y)*(1.-r);
-  c+=base*(1.-metal)*amb+env*F*1.15*max(u_env,.55);
+  c+=base*(1.-metal)*amb+env*F*1.45*max(u_env,.55);
   for(int i=0;i<u_nl;i++){ vec3 L=u_lp[i].xyz-wp; float d=length(L),w=u_lp[i].w; if(d>=w)continue; L/=max(d,1e-3); float k=1.-d/w,q; k*=k; c+=lobe(N,V,L,base,f0,max(r,.16),metal,q)*u_lc[i].rgb*k*q; }
   c+=u_rimCol*pow(1.-nv,3.)*smoothstep(-.2,.7,dot(N,u_rimDir))*.35*(1.-r*.5);
   c+=ember+u_emits*base*1.5; if(par.w>.5){ float g=clamp(a*.75+.22+F.g*1.4,0.,.96); return vec4(fogged(c,wp)*g,g); } return vec4(fogged(c,wp),1.); }
