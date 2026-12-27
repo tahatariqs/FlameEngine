@@ -177,7 +177,7 @@ Look at every picture first. Then fill in `answer.json`: points up to the maximu
 How hard to score: 90 in all is as good as the finished pieces shown above. A first version usually earns 30 to 45, a good free effect 50, something you would see in a popular game 70. If you are unsure between two numbers, take the lower one. Do not give points for what was meant, only for what you see.
 
 - `keep`: up to five things that work and must survive the next edit.
-- `fixes`: up to twelve, the most valuable first. `at` is a time ("2.1-2.8 s"), `see` is what you see that is weak, `change` is what should be there instead, `severity` is 3 if it ruins the moment or anybody would laugh at it, 2 if it is clearly weak, 1 if it is polish. "From 2.1 to 2.8 s the ring hangs still; it should spin up and shake before it breaks" helps. "Make it more epic" does not. Look for plain mistakes as hard as for what is missing: something that floats, cuts through something, vanishes, turns up from nowhere, stands still, or that nobody could recognise.
+- `fixes`: up to twelve, the most valuable first. `at` is a time ("2.1-2.8 s"), `see` is what you see that is weak, `change` is what should be there instead, `severity` is 3 if it ruins the moment or anybody would laugh at it, 2 if it is clearly weak, 1 if it is polish. "From 2.1 to 2.8 s the ring hangs still; it should spin up and shake before it breaks" helps. "Make it more epic" does not. Look for plain mistakes as hard as for what is missing: something big that is only a flat picture (a shadow, a creature, a pool or a hole that looks like a sticker, with no body, no depth and no light on it: severity 3), something that floats, cuts through something, vanishes, turns up from nowhere, stands still, or that nobody could recognise.
 """
 
 
@@ -209,7 +209,7 @@ def scored(s: dict) -> list[dict]:
 
 def finished(row: dict, goal: float = GOAL) -> bool:
     """Good enough to hand over: the points, and nothing left that ruins a moment."""
-    return row["score"] >= goal and not any(f.get("severity") == 3 for f in row["fixes"])
+    return row["score"] >= goal and row.get("reviewer") != "author" and not any(f.get("severity") == 3 for f in row["fixes"])
 
 
 def stuck(s: dict) -> bool:
@@ -224,6 +224,8 @@ def verdict(p: Project, eid: str, goal: float = GOAL) -> tuple[bool, str]:
     done = scored(s)
     if done and finished(done[-1], goal) and same(p, eid, done[-1]["saved"]):
         return True, f"A critic gave this version {done[-1]['score']:g} of 100 in round {done[-1]['n']}."
+    if done and done[-1].get("reviewer") == "author" and done[-1]["score"] >= goal and same(p, eid, done[-1]["saved"]):
+        return False, f"NOT FINISHED. You gave your own film {done[-1]['score']:g} of 100. Who made it scores it about 15 points too high: a film that gave itself 88 got 72 from somebody new. Let somebody who has not seen the code look: a fresh agent with only the packet of flame critic {eid}. If you cannot start one, go through the pictures as a stranger who paid for it, and hand it over saying plainly that nobody else has judged it."
     top = best(s)
     last = f"The best score so far is {top['score']:g} of 100 after {len(done)} round(s)" + (", and it was changed since." if finished(done[-1], goal) else ".") if done else "Nobody but you has judged it."
     return False, f"NOT FINISHED. {last} The person expects {goal:g}. Next: flame critic {eid}, fix, a new critic, again and again until it is there. Do this without being asked; a first try has mistakes that its maker does not notice."

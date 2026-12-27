@@ -105,6 +105,35 @@ def init(a):
     return Result("init", outputs=outs, text=[f"{'Created' if new else 'Already a Flame project:'} {at.resolve()}", f"The guide is in {' and '.join(put)}; flame guide prints it."], next_action="flame make my-move" if "flame" in have else "flame motion start my-move" if "flame-motion" in have else "flame audio start my-sound")
 
 
+@command("game", "look at THEIR game first: its style, colours, light, people and models, so that what you make fits it", arg("path", nargs="?", help="a place file (.rbxl, .rbxlx), a model file, or their game folder"),
+         arg("--style", choices=["realistic", "lowpoly", "voxel", "anime", "studs"], help="say what it looks like; counts more than the guess"), arg("--snippet", action="store_true", help="print the script that reads an open Studio place"),
+         arg("--facts", help="a file with the line that script printed"), arg("--forget", action="store_true", help="go back to Flame's own style"))
+def game_cmd(a):
+    from . import game
+    if a.snippet:
+        return Result("game", data={"script": game.SNIPPET}, text=["Run this in their open place (Studio's command bar, or your Studio tool). It only reads. Save the line that starts with FLAME-GAME into a file, then: flame game --facts that-file", "", game.SNIPPET])
+    p = core.find_root(Path(a.project or "."))
+    if a.forget:
+        game.keep(p, None)
+        return Result("game", text=["Forgotten. Scenes are drawn in Flame's own style again."])
+    old = game.known(p)
+    if a.path or a.facts:
+        raw = game.heard(Path(a.facts).expanduser().read_text("utf-8")) if a.facts else game.read(a.path)
+        g = game.judge(raw, game.CALLED.get(a.style, a.style))
+        g["from"] = Path(a.facts or a.path).name
+    elif a.style:
+        g = {**(old or {}), "style": game.CALLED.get(a.style, a.style), "guessed": False}
+        g.pop("why", None)
+    elif old:
+        g = old
+    else:
+        raise FlameError("Nothing is known about their game yet.", "no-game", fix="flame game <place file or game folder>; for an open place flame game --snippet; or look at a screenshot and say it: flame game --style " + " | ".join(game.STYLES))
+    if g is not old and not a.dry_run:
+        game.keep(p, g)
+    return Result("game", data=g, text=[*game.told(g), "", "Every scene is drawn in this style from now on, and world=\"game\" is a preview stage that looks like their map. Use what they have; model only what is missing, and give it their colours and materials."],
+                  next_action='flame brief "their exact words"')
+
+
 @command("guide", "how to work with Flame, for an agent that has only this command", arg("chapter", nargs="?", help="a chapter; the first page names them"))
 def guide_cmd(a):
     pages, first = {}, {}

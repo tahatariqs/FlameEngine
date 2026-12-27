@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .cli import arg, command, rel
-from .cli_fx import EFFECT, _times, project
+from .cli_fx import EFFECT, _times, picture_size, project
 from .core import FlameError, Result
 from .project import Project, validate
 
@@ -148,11 +148,17 @@ def paint_cmd(a):
 
 @command("brief", "START HERE with somebody's exact words: what they ask for, which blocks already are that, and the way there", arg("words", nargs="+", help="their sentence, in quotes"))
 def brief_cmd(a):
-    from . import craft, library, modules
+    from . import craft, game, library, modules
     ask = " ".join(a.words)
     q, have = craft.heard(ask), modules.guides()
     id = re.sub(r"[^a-z0-9]+", "-", " ".join([e["name"] for e in q["elements"]][:2] + ([t["word"] for t in q["things"]][:1] if not q["fight"] else ["fight"])).lower()).strip("-") or "my-move"
     text = [f'They said: "{ask}"', ""]
+    try:
+        theirs = game.known(project(a).root)
+    except FlameError:
+        theirs = None
+    text += ([*game.told(theirs), ""] if theirs else ["FIRST look at THEIR game, so that this fits it: flame game <their place file or folder> (open in Studio: flame game --snippet), or look at a screenshot and say it: flame game --style realistic | lowpoly | voxel | anime.",
+                                                      "Use their people, map and models. Make only what is missing. No game yet? Then go on, Flame has its own look.", ""])
     if q["fight"] and "flame-motion" in have:
         text += ["This is a FIGHT between people: Flame Motion choreographs and films it, Flame FX answers every blow, Flame Audio makes it sound.",
                  '  1. flame guide motion-fights            read it before anything else', f'  2. flame motion start {id} --ask "{ask}"', f"  3. flame motion make {id} --fx --draft  the whole fight, small and rough, in minutes; after a change only the changed shots are drawn", f"  4. flame motion look {id} --shot 3 --fx any shot, picture by picture. Make it theirs, draft, look, again", f"  5. flame motion make {id} --fx --sound  the finished film"]
@@ -214,8 +220,11 @@ def make_cmd(a):
         f.parent.mkdir(parents=True, exist_ok=True)
         if a.dry_run:
             return Result("make", effect=a.effect, text=[f"Would write a starter {rel(f)}"])
-        from . import craft
-        f.write_text(craft.starter(a.effect, a.effect.replace("-", " ").title(), a.ask or a.effect.replace("-", " ")), "utf-8")
+        from . import craft, game
+        text = craft.starter(a.effect, a.effect.replace("-", " ").title(), a.ask or a.effect.replace("-", " "))
+        if game.known(p.root) and "world=\"moonlit-sea\"" not in text:  # it will play in their map, under their sky
+            text = re.sub(r"^s\.sky\([^\n]*\n", "", re.sub(r'world="[\w-]+"', 'world="game"', text), flags=re.M)
+        f.write_text(text, "utf-8")
         return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for. It is a first draft of 30 to 45 points out of 100: it is finished when a critic gives it 90 (flame critic, as many rounds as it takes)."], next_action=f"flame make {a.effect}")
     os.utime(f)
     made = p.effect_path(a.effect)
@@ -258,7 +267,7 @@ def look_cmd(a):
     p = project(a)
     _run(p, a.effect)
     eff, plan, art = _stage(p, a.effect, a.json)
-    w, h = (int(x) for x in a.size.lower().split("x"))
+    w, h = picture_size(a.size)
     ts = _times(a.times, plan) if a.times else _plan_times(eff.markers, plan["duration"])
     out = Path(a.out) if a.out else p.root / "build" / "look" / f"{a.effect}.jpg"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -273,7 +282,7 @@ def watch_cmd(a):
     p = project(a)
     _run(p, a.effect)
     eff, plan, art = _stage(p, a.effect, a.json)
-    w, h = (int(x) for x in a.size.lower().split("x"))
+    w, h = picture_size(a.size)
     cfg = eff.data.get("preview", {})
     span = _times(a.span, plan) if a.span else [cfg.get("in", 0.0), cfg.get("out", plan["duration"])]
     if len(span) != 2 or span[0] >= span[1]:

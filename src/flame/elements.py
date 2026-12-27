@@ -22,6 +22,8 @@ ELEMENTS = {
     "poison": {"palette": "toxic", "art": "blood-river", "look": "ink", "words": "poison|toxic|venom|acid|insect|slime|snake|serpent", "about": "slime that runs and drips, clouds that bloom, bubbles"},
     "blossom": {"palette": "blossom", "art": "petal-river", "look": "smoke", "words": "flower|petal|petals|cherry|blossom|sakura|love|rose|spring", "about": "streams of whirling petals"},
 }
+# The colour of the sky each of them stands out from (`s.sky`).
+AGAINST = {"fire": "#1C6CB4", "blood": "#3454C8", "lightning": "#9A2A8C", "ice": "#8E3A8A", "shadow": "#C0203A", "poison": "#7A2AC4"}
 PETAL = """
 // One petal, notched at the tip.
 vec4 paint(vec2 uv, vec2 p){ float y=p.y*.9; float w=.62*pow(max(0.,1.-y*y),.5)*(.55+.35*y); float notch=.16*smoothstep(.14,.0,abs(p.x))*smoothstep(.55,.9,y); float a=smoothstep(.02,-.02,abs(p.x)-w+notch*2.); float v=.50+.32*uv.y+.10*smoothstep(.05,.0,abs(p.x-.06*y))-.18*smoothstep(.2,.0,w-abs(p.x)); return vec4(ramp(v),a); }
@@ -512,7 +514,9 @@ class Element:
             elif self.name == "blossom":  # petals keep coming down
                 s.swarm(t + 0.3, rest, _over(ground, size * 0.5), [(0, "burst"), (0.2, "dust", {"seconds": min(2.4, rest * 0.6), "stir": 6, "order": "random"})], 260, p, (0.5, 1.3), 0.9, vanish=1.0)
             elif self.black:
-                s.ink_cloud(t + 0.5, _over(ground, size * 0.2), size * 0.7, rest - 0.2, self._ramp(), 1.4, drift=(0, 3.0, 0))
+                back = s._spot("caster") if s.caster_at is not None else (c[0], 0, c[2] + 10)  # behind the wound, and soon gone: before it, it would hide whoever lies there and everything that comes after
+                k = size * 0.42 / (math.hypot(c[0] - back[0], c[2] - back[2]) or 1.0)
+                s.ink_cloud(t + 0.5, (c[0] + (c[0] - back[0]) * k, floor + size * 0.24, c[2] + (c[2] - back[2]) * k), size * 0.52, min(1.5, rest - 0.2), self._ramp(), 1.1, drift=(0, 3.0, 0))
             elif self.name in ("blood", "poison"):  # it rains back down
                 for i in range(3):
                     self.bits(t + 0.5 + 0.35 * i, min(1.6, rest - 0.2), _over(ground, size * 0.55), size * 0.4, 1.2, 1.0)

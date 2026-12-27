@@ -99,7 +99,7 @@ def compact(src, dst, most: int = 16000) -> None:
             out["triangles"].append(q.astype(np.uint16 if len(n) < 65536 else np.uint32))
         at.append(at[-1] + (len(n) if len(t) else 0))
         tri.append(tri[-1] + len(q))
-    np.savez_compressed(dst, **{k: np.concatenate(v) for k, v in out.items()}, pointStart=np.array(at), triangleStart=np.array(tri), **{k: z[k] for k in ("drops", "low", "size", "level", "fps", "gravity", "fine") if k in z.files})
+    np.savez_compressed(dst, **{k: np.concatenate(v) for k, v in out.items()}, pointStart=np.array(at), triangleStart=np.array(tri), **{k: z[k] for k in ("drops", "low", "size", "level", "fps", "gravity", "fine", "thick", "void") if k in z.files})
 
 
 def load(path) -> dict:
@@ -131,4 +131,4 @@ def load(path) -> dict:
     q = z["drops"].astype(float)
     if len(q):
         q[:, 2:5] -= mid
-    return {"own": own, "thick": "thick" in z, "frames": out, "drops": q, "fps": float(z["fps"]), "gravity": float(z["gravity"]), "low": low - mid, "high": low + size - mid}
+    return {"own": own, "thick": "thick" in z, "void": "void" in z, "frames": out, "drops": q, "fps": float(z["fps"]), "gravity": float(z["gravity"]), "low": low - mid, "high": low + size - mid}

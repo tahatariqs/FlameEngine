@@ -49,6 +49,8 @@ Inside that function the scene is Flame FX's own: X right, Y up, **−Z forward*
 
 What is worth it most, because nothing flat comes near it: real liquid (`scene.element("water").pour(m["t"], (x, 0, z), "burst", 20)`, or `scene.liquid(...)`), volumetric smoke (`scene.smoke(m["t"], 1.6, (x, 0, z), "ring", 24)` for a landing or a slam) and light one can see in the air (`scene.god_rays`, `scene.fog(lamps=...)`).
 
+A shadow fighter's big move is `scene.dark_matter(m["t"], 2, (x, 0, z), "hand", 16)`, a gate in the floor `scene.void(...)`: bodies, not pictures on the ground. The style of `flame game` counts here too.
+
 ## How to dose it
 
 - **A fight is a curve.** Plain steel and dust in the first third. Elements on the blades in the second. `charge`, `storm`, `tear`, `finish` only in the last. If the first blow explodes, the last one means nothing.

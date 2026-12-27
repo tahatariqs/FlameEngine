@@ -116,3 +116,20 @@ The owner on the films of round 5: "It doesn't feel like the character got hit. 
 The numbers hardly move and different critics gave them, so they prove nothing; what they named changed every time. The causes, all in the engine: poses blended towards the struck one long before the blow; the ball was aimed at a point over their head and stopped short; the ready-made poses had their lean the wrong way round (a slam leaned back, somebody who was hit fell over like a plank); the camera kept level with the thrown body, so that it hung in the air; the preview mixed up near and far with more than 14 pictures at once.
 
 `flame critic` was rebuilt the same day (goal 90 of 100). Its first two scores, for scenes out of one sentence with nothing edited: fireball 66, blood 64. The faults both critics named (no release in the throw, the ball sinks into the floor, both people stand like statues) were repaired after that; nobody has scored the repair yet.
+
+## Blind test 3, 27 December 2026
+
+A fresh Opus with only the installed product and [one sentence about a shadow attack](prompts.md). It worked 48 minutes and did five rounds as its own critic. It gave itself 88 of 100; an independent critic, from stills, gave 72. So an agent judges itself about 15 points too kindly, and its own score no longer finishes a film.
+
+The owner on that film: the three-headed shadow on the floor "just feels like a purple image on the ground"; wanted is dark matter with a body, or a void one looks down into. And: Flame has to fit the buyer's own game, its style, its people, its assets; a realistic dragon in a game of studs is as wrong as the other way round.
+
+| What was wrong | What Flame does now |
+|---|---|
+| The shadow beast was a painted picture on the floor | `s.dark_matter`: a mesh that moves, with stars deep in it; seven ready bodies or your own strokes. `s.void`: a hole with real depth |
+| Nothing said that it looked like a sticker | `flame make` names every large flat picture of one's own that lies or stands there for long; the critic is asked about it |
+| The summoned beast only stood there | `s.bite` (slam, throw, swallow), `s.ram`, `s.bite_shot`; "summons some dark stuff" writes that whole scene |
+| A violet beast before a violet night | `s.sky` in the colour the power does not have; every first scene has it |
+| Every film looked like Flame's own game | `flame game` reads a place file or is told the style; anime, realistic, low poly and voxel are drawn differently, by every block |
+| Small stumbles: sizes only as WIDTHxHEIGHT, `spot` of somebody who had moved, a second `move` that replaced the first | one number is enough, `spot` follows, moves join |
+
+None of the new pictures has been judged by a critic yet, and none has run in Studio.

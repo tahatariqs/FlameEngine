@@ -109,6 +109,14 @@ It was told only: the folder of the game, that a tool called Flame is installed 
 yo use flame to make me a crazy water attack for my game like he throws a giant water ball and it explodes on the guy
 ~~~
 
+### A shadow attack in one sentence (Opus, 27 December)
+
+The request as the script of the film carries it; the words round it (where the project is, how to report) were those of the water attack above.
+
+~~~text
+yo use flame to make me a crazy shadow attack for my anime game, like he summons some dark stuff and it totally destroys the enemy. im out for like 2 hours, just make it as good as u can
+~~~
+
 ## Flame Audio
 
 ### Sounds for sword clip

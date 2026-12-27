@@ -121,7 +121,7 @@ def asset_module(eff: Effect, art: dict[str, dict], mapping: dict) -> tuple[dict
                 state |= {"hash": file_digest(r["files"]["glb"])[:16], "file": str(r["files"]["glb"]), "roblox": "built from packaged vertices when EditableMesh allows, else imported template, else primitive"}
                 row["mesh"] = True
                 if r["kind"] == "mesh":
-                    row["sockets"], row["times"] = r["info"].get("sockets"), r["info"].get("times")
+                    row["sockets"], row["times"], row["look"] = r["info"].get("sockets"), r["info"].get("times"), r["info"].get("look")
             else:
                 state |= {"reason": r.get("reason"), "fix": r.get("fix"), "roblox": "stand-in"}
             report.append(state)
@@ -158,7 +158,7 @@ def native_meshes(plan: dict, art: dict[str, dict], cache) -> dict[str, dict]:
                 write_json(d / "mesh.json", w)
                 write_glb(w["parts"], d / "mesh.glb")
                 write_json(d / "light.json", native.lighter(w))  # fewer moments, fewer triangles: what the game builds by itself while nobody has imported the real one
-                return {"times": w["times"], "triangles": sum(len(p["triangles"]) for p in w["parts"].values())}
+                return {"times": w["times"], "look": w.get("look"), "triangles": sum(len(p["triangles"]) for p in w["parts"].values())}
             path, info = cache.get(digest("water-meshes", native.SOURCE, file_digest(r["files"]["liquid"]), look), "water-meshes", a, make)
             out[a + "-frames"] = {"kind": "mesh", "status": "ready", "standIn": "", "evidence": f"'{a}' as a run of meshes", "files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb", "light": path / "light.json"}, "info": {**info, "of": a}}
     return out

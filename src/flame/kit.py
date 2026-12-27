@@ -23,7 +23,7 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from . import SCHEMA_VERSION
+from . import SCHEMA_VERSION, game
 from .core import FlameError, write_text
 from .glb import write_glb
 from .motion import load_clip
@@ -32,7 +32,10 @@ from .schema import SELF_TIMED
 from .endings import Endings
 from .vehicles import Vehicles
 from .volumes import Volumes
+from .abyss import Abyss
+from .assets import RECIPES
 from .feats import Feats
+from .jaws import Jaws
 from .powers import Powers
 from .strands import Strands
 
@@ -59,6 +62,13 @@ class Palette:
         """The same art in the accent hue."""
         a = self.accent
         return [*self.ramp[:1], mix(a, "#000000", 0.62), a, mix(a, "#FFFFFF", 0.5), "#FFFFFF"]
+
+
+def _calmer(c: str, k: float) -> str:
+    """The same colour as it is in daylight: less loud, just as bright."""
+    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    grey = "#" + f"{round(0.3 * r + 0.59 * g + 0.11 * b):02X}" * 3
+    return mix(c, grey, k).upper()
 
 
 def _turned(turn):
@@ -270,6 +280,10 @@ POSES = _Named("pose", {
     "struck": pose((0, 0, 0), 0.0, waist=(-42, 0, -6), neck=(-30, 0, 8), left=(98, 0, -26), left_elbow=10, right=(84, 0, 34), right_elbow=16, hips=(66, 50), knees=(-10, -24), stance=9),  # hips and back driven out, head, arms and feet left behind: a C round the blow
     "flung": pose((0, 0, 0), 0.0, waist=(30, 10, 8), neck=(32, 0, 14), left=(128, 0, -66), left_elbow=24, right=(58, 0, 82), right_elbow=34, hips=(34, -28), knees=(-18, -62), stance=15),
     "sprawled": pose((0, 0, 0), 0.0, waist=(6, 8, 0), neck=(8, 34, 0), left=(14, 0, -96), left_elbow=26, right=(10, 0, 62), right_elbow=22, hips=(4, 22), knees=(-8, -48), stance=13),
+    # in the mouth of a beast (`bite` uses them): standing between its teeth, pushing; and hanging out of it
+    "wedged": pose((0, 0, 0), 0.0, waist=(6, 0, 0), neck=(16, 0, 0), left=(168, 0, -20), left_elbow=22, right=(168, 0, 20), right_elbow=22, hips=(26, 4), knees=(-34, -22), stance=16),
+    "wedged-low": pose((0, 0, 0), 0.0, waist=(-10, 0, 0), neck=(-8, 0, 0), left=(152, 0, -34), left_elbow=66, right=(152, 0, 34), right_elbow=66, hips=(52, 30), knees=(-70, -58), stance=20),
+    "draped": pose((0, 0, 0), 0.0, waist=(-46, 8, 0), neck=(-24, 14, 0), left=(120, 0, -20), left_elbow=16, right=(98, 0, 26), right_elbow=22, hips=(4, 14), knees=(-20, -46), stance=8),
     "kneel": pose((-10, 0, 0), 1.9, waist=(-14, 0, 0), neck=(22, 0, 0), left=(10, 0, -12), left_elbow=16, right=(14, 0, 12), right_elbow=20, hips=(84, -8), knees=(-92, -96), stance=8),
     "run": pose((-22, 0, 0), 0.1, waist=(-12, 14, 0), neck=(16, -10, 0), left=(-52, 0, -10), left_elbow=78, right=(66, 0, 10), right_elbow=86, hips=(78, -38), knees=(-64, -58), stance=3),
 })
@@ -296,7 +310,10 @@ class _Shot:
 _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 
-class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
+SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
+
+
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -306,6 +323,8 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         self.pal = self.palette(palette)
         here = Path(inspect.stack()[1].filename).resolve()
         self.root = Path(root) if root else next((p for p in here.parents if (p / "flame.json").is_file()), Path.cwd())
+        self.game = game.known(self.root)  # the buyer's own game, if `flame game` has looked at it
+        self.style(self.game["style"] if self.game else "anime")
         self.world(world)
         self.marks: dict[str, float] = {"start": 0.0}
         self.layers, self.assets, self.bindings, self.shots, self.shakes, self.actors, self.props = [], {}, [{"id": "root", "kind": "transform", "required": True, "label": "The ground under the caster. Its front (-Z) is where the move goes."}], [], [], [], []
@@ -334,9 +353,66 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
             return [c]
         return list(getattr(Scene.palette(c), part)) if isinstance(c, (str, Palette)) else c
 
+    def style(self, name: str) -> None:
+        """Draw everything the way the buyer's game is drawn: "anime" (painted, hard tones), "realistic" (soft, true colours, no drawn frames), "lowpoly" (facets, flat colours, smooth plastic) or
+        "voxel" (cubes and studs, square pixels). `flame game` sets it for the whole project; call this only to differ from it."""
+        name = game.CALLED.get(str(name).lower(), name)
+        if name not in game.STYLES:
+            raise FlameError(f"There is no style '{name}'.", "unknown-style", fix="Use one of " + ", ".join(f"{k} ({v['about']})" for k, v in game.STYLES.items()))
+        self.style_name = name
+
+    def _their_stage(self) -> dict:
+        """The preview stage that looks like their map: its ground, its hour, its haze."""
+        g = self.game or {}
+        ground, hour = (g.get("ground") or {}).get("color", "#66705E" if self.style_name != "voxel" else "#5B9A4C"), g.get("clock", 14.0)
+        day = 6.5 < hour < 17.5
+        base = json.loads(json.dumps(WORLDS["day-field" if day else "night-arena"]))
+        base["floor"] = {**base.get("floor", {}), "kind": {"voxel": "studs", "anime": "tiles"}.get(self.style_name, "matte"), "color": mix(ground, "#000000", 0.38) if day else mix(ground, "#0A0E1C", 0.62), "color2": mix(ground, "#000000", 0.44 if day else 0.66), "tile": 16 if self.style_name == "voxel" else 8, "reflect": 0.03 if day else 0.10, "gloss": 0.2}
+        return base
+
+    def _in_style(self) -> None:
+        """The last thing that happens to every scene: what it is made of is brought into the style of their game. Stones and dust take the colour of their ground."""
+        if self.__dict__.get("_styled"):
+            return
+        self._styled = True
+        st, ground = game.STYLES[self.style_name], ((self.game or {}).get("ground") or {}).get("color")
+        if self.style_name == "anime" and not ground:
+            return
+        grey = {c.upper() for p in PALETTES.values() for c in p.rock} | {c.upper() for c in Palette.rock} | {c.upper() for c in self.pal.rock}
+        mine = [mix(ground, "#000000", 0.18), mix(ground, "#FFFFFF", 0.06), mix(ground, "#000000", 0.38)] if ground else None
+        for a in self.assets.values():
+            if st["brush"] and a["recipe"] in ("shader-paint", "shader-flipbook", "fluid-flipbook") and "brush" not in a:
+                a["brush"] = dict(st["brush"]) if a["recipe"] != "fluid-flipbook" else {k: v for k, v in st["brush"].items() if k != "soft"}
+                if st["brush"].get("soft") and a["recipe"] == "fluid-flipbook":
+                    a["params"] = {**a.get("params", {}), "steps": 12}
+            elif st.get("body") and "brush" not in a and RECIPES.get(a["recipe"], ("",))[0] == "mesh" and a["recipe"] not in SMOOTH:
+                a["brush"] = dict(st["body"])
+        for l in self.layers:
+            if l["kind"] in ("debris", "shape", "orbit", "fracture"):
+                if mine and isinstance(l.get("tint"), list) and l["tint"] and all(str(c).upper() in grey for c in l["tint"]):
+                    l["tint"] = mine
+                elif mine and str(l.get("color", "")).upper() in grey:
+                    l["color"] = mine[0]
+                if st["stone"] and l.get("material") in ("Slate", "Rock", "Basalt", "Granite", "Concrete", "Cobblestone"):
+                    l["material"] = st["stone"]
+                if st.get("bricks") and l["kind"] == "debris" and l.get("material") == "Plastic":
+                    l.pop("asset", None), l.pop("variants", None)
+                    l["shape"] = "Block"
+            elif l["kind"] == "liquid" and st.get("facets"):
+                l["facets"] = st["facets"]
+            if st["glow"] != 1.0 and l["kind"] in ("card", "strand", "ribbon", "stream", "burst", "swarm") and l.get("blend") == "additive" and "brightness" in l:
+                b = l["brightness"]
+                l["brightness"] = [[q[0], round(q[1] * st["glow"], 3), *q[2:]] for q in b] if isinstance(b, list) else round(b * st["glow"], 3)
+        if not st["drawn"]:  # nobody draws a white frame into a realistic game
+            self.layers = [l for l in self.layers if not l["id"].startswith(("ink-frame", "invert")) and not l.get("invert")]
+        if st.get("calm"):
+            for a in self.assets.values():
+                if a.get("palette") and "brush" in a:
+                    a["palette"] = [_calmer(c, st["calm"]) for c in a["palette"]]
+
     def world(self, name="black-mirror", **changes) -> dict:
-        """Choose the preview stage, and change parts of it: `s.world("void", fog={...}, floor={...})` merges into the named look."""
-        base = json.loads(json.dumps(WORLDS[name] if isinstance(name, str) else name))
+        """Choose the preview stage, and change parts of it: `s.world("void", fog={...}, floor={...})` merges into the named look. "game" = a stage that looks like their own map."""
+        base = self._their_stage() if name == "game" else json.loads(json.dumps(WORLDS[name] if isinstance(name, str) else name))
         for k, v in changes.items():
             if v is None:
                 base.pop(k, None)
@@ -346,6 +422,16 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
             base.pop("floor", None)
         self.set = base
         return base
+
+    def sky(self, color="#C0203A", moon=True, size=20) -> dict:
+        """One colour the power does NOT have, for the whole sky behind it: dark painted clouds lit in it, a great pale moon in it, its light on everybody's edges and a little of it in the floor. A violet beast before a
+        violet night cannot be seen; before a red one it is a poster. `moon` = False, or where it stands as a direction such as (0.2, 0.4, -1)."""
+        at = [-0.10, 0.44, -1] if moon is True or not moon else [round(float(q), 3) for q in moon]
+        dark = lambda k: mix(color, "#000000", k)
+        return self.world(self.set if "water" in self.set else "night-arena", sky={"top": dark(0.90), "horizon": dark(0.50), "ground": dark(0.94), "style": "painted", "stars": 0.35, "glow": 0.5, "clouds": {"cover": 0.48, "color": dark(0.86), "light": dark(0.10), "speed": 0.03, "scale": 0.9},
+                                                       **({"moon": {"dir": at, "size": size, "color": mix(color, "#FFF6EA", 0.88), "glow": mix(color, "#FFFFFF", 0.12), "brightness": 1.35, "rim": 0.5, "heat": 0.35}} if moon else {})},
+                          fog={"color": dark(0.62), "density": 0.0018}, key={"dir": [-0.15, 0.55, -1], "color": mix(color, "#FFFFFF", 0.45), "strength": 0.7}, fill={"sky": dark(0.52), "ground": dark(0.90)}, rim={"dir": [at[0], 0.4, -1], "color": mix(color, "#FFFFFF", 0.35), "strength": 1.4},
+                          **({} if "water" in self.set else {"floor": {"color": mix(dark(0.86), "#14141C", 0.4), "color2": mix(dark(0.78), "#1C1C28", 0.4), "reflect": 0.30, "gloss": 0.5}}))
 
     def mark(self, name: str, time: float) -> float:
         """Name an important moment. Hang the big things on it (`s.blast(hit, ...)`, `s.shot("hit+0.2", ...)`): change this one number later
@@ -622,20 +708,42 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
             if not q:
                 raise FlameError(f"There is no place called '{name}'.", "unknown-place", fix="Places: caster, " + ", ".join([*self._beasts, *(x["id"] for x in self.bindings)]))
             o = self.spot(q.get("parent") or "root", at)
+            if any(l["kind"] == "path" and l["binding"] == name for l in self.layers):  # somebody who is moved is where they are by then
+                o = tuple(a + b - c for a, b, c in zip(o, self._place_at(name, self.time(at)), self._spot(name)))
             return tuple(_round(a + c + d for a, c, d in zip(o, q.get("offset", (0, 0, 0)), off)))
         import numpy as np
+        from .xform import euler_yxz
+        P, F = self._on_beast(name, self.time(at), max(0.0, off[2]))
+        if off[2] <= 0 and b["layer"].get("headTurn"):  # a place in the head goes with the head when it turns on its neck
+            F = F @ euler_yxz(self._worth(b["layer"]["headTurn"], max(0.0, self.time(at) - b["start"]), 3))
+        return tuple(_round(P + F @ np.array((off[0], off[1], min(0.0, off[2])), float)))
+
+    @staticmethod
+    def _worth(keys, x: float, size: int) -> list:
+        """What a list of keys (or one value for always) is worth at a moment of its layer."""
+        from .curves import compile_curve, sample
+        if not _is_track(keys):
+            return list(keys) if size > 1 else [float(keys)]
+        return sample(compile_curve([{"t": q[0], "v": q[1] if size > 1 else [float(q[1])], "ease": q[2] if len(q) > 2 else "smooth"} for q in keys], size), x)
+
+    def _on_beast(self, name: str, t: float, back=0.0) -> tuple:
+        """(place, frame) of a creature's body at a moment, `back` studs behind the joint of its head."""
         from . import choreo
         from .curves import compile_curve, sample
-        l, x = b["layer"], max(0.0, self.time(at) - b["start"])
-        track = lambda keys, f: compile_curve([{"t": q[0], "v": f(q[1]), "ease": q[2] if len(q) > 2 else "smooth"} for q in keys], len(f(keys[0][1])))
+        b = self._beasts[name]
+        l, x = b["layer"], max(0.0, t - b["start"])
         names = list(l.get("shapes") or {"path": 0})
         if "tables" not in b:
             b["tables"] = [choreo.bake_path(v, None if l.get("side") == "up" else l.get("side", (0, 0, 1))) for v in (l["shapes"].values() if l.get("shapes") else [l["path"]])]
-        go = sample(track(l["travel"], lambda v: [float(v)]), x)[0]
-        w = sample(track(l["shapeKeys"], lambda v: [float(n == v) for n in names]), x) if l.get("shapes") else [1.0]
-        got = [(k, *choreo.path_frames(t, go)) for k, t in zip(w, b["tables"]) if abs(k) > 1e-6]
-        P, F = sum(k * p[0] for k, p, _ in got), sum(k * f[0] for k, _, f in got)
-        return tuple(_round(P + F @ np.array(off, float)))
+        go = self._worth(l["travel"], x, 1)[0] - back
+        w = sample(compile_curve([{"t": q[0], "v": [float(n == q[1]) for n in names], "ease": q[2] if len(q) > 2 else "smooth"} for q in l["shapeKeys"]], len(names)), x) if l.get("shapes") else [1.0]
+        got = [(k, *choreo.path_frames(v, go)) for k, v in zip(w, b["tables"]) if abs(k) > 1e-6]
+        F = sum(k * f[0] for k, _, f in got)
+        X = F[:, 0] / (np_len(F[:, 0]) or 1.0)
+        Z = F[:, 2] - X * float(F[:, 2] @ X)
+        Z = Z / (np_len(Z) or 1.0)
+        F[:, 0], F[:, 1], F[:, 2] = X, [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], Z
+        return sum(k * p[0] for k, p, _ in got), F
 
     def _framed(self, q: _Shot) -> _Shot:
         """Aim a shot that was given things instead of a point."""
@@ -990,7 +1098,30 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
             a, i = f
             hover = {"move": [round(0.45 * a, 3), round(1.1 * a, 3), round(0.35 * a, 3)], "turn": [round(9 * a, 2), round(14 * a, 2), round(11 * a, 2)], "seconds": round(2.6 + 0.37 * (i % 4), 2), "phase": round(i * 1.31, 2)}
         self._moved = {*getattr(self, "_moved", ()), what}
+        old = next((l for l in self.layers if l["kind"] == "path" and l["binding"] == what), None)
+        if old and not face and not old.get("face") and not k:  # one way for one body: what comes later goes on where the first ends
+            return self._goes_on(old, self.time(at), ks, turn, hover)
         return self.add("path", at, ks[-1][0], what, f"{what}-path", keys=ks, face=face, **({"turn": turn} if turn else {}), **({"hover": hover} if hover else {}), importance=8, **k)
+
+    def _goes_on(self, l, t: float, keys, turn, hover) -> str:
+        """Write a second movement of somebody into the first: from `t` on the new one counts, and after its end whatever the old one still had later."""
+        a = self.time(l["startMarker"]) + l.get("offsetSeconds", 0.0)
+        z = min(a, t)
+        late = lambda ks, d: [[round(q[0] + d, 4), *q[1:]] for q in ks]
+        end = t - z + keys[-1][0]
+        was = late(l["keys"], a - z)
+        l["keys"] = [q for q in was if q[0] < t - z - 1e-4] + late(keys, t - z) + [q for q in was if q[0] > end + 0.02]
+        if turn or l.get("turn"):
+            old = late(l["turn"], a - z) if _is_track(l.get("turn")) else [[0, l.get("turn") or [0, 0, 0]]]
+            new = late([[q[0], _round(q[1]), *q[2:]] for q in turn], t - z) if turn else []
+            l["turn"] = [q for q in old if not new or q[0] < t - z - 1e-4] + new + [q for q in old if new and q[0] > end + 0.02]
+        if hover is not None:
+            l.pop("hover", None)
+            if hover:
+                l["hover"] = hover
+        l["offsetSeconds"] = round(l.get("offsetSeconds", 0.0) + z - a, 4)
+        l["durationSeconds"] = round(l["keys"][-1][0], 4)
+        return l["id"]
 
     def prop(self, asset: str | None = None, at=(0, 0, 0), scale=1.0, turn=(0, 0, 0), color="#5A5E70", material="Slate", **k) -> None:
         """Set dressing for the preview only. It never ships with the effect."""
@@ -1663,7 +1794,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         f, r = (f[0] / n, f[1] / n), (f[1] / n, -f[0] / n)  # toward the caster, and its right hand seen from the front
         wet = "water" in self.set if water is None else water
         names, r_ = [], stream(self.seed, "hydra", name)
-        belly = k.setdefault("bellySkin", self.paint("bone-plate", 512, seed=9, sea=0.0 if colors or not wet else 0.8))
+        belly = k.setdefault("bellySkin", self._hide(self.palette(colors))["bellySkin"] if colors else self.paint("bone-plate", 512, seed=9, sea=0.0 if not wet else 0.8))
         spots = [0.0 if heads == 1 else (i - (heads - 1) / 2) / ((heads - 1) / 2) * wide * (4.8 if body else 6.5) * K for i in range(heads)]
         shoulder = height * 0.24 if body else 0.0  # how far the chest stands out of the water
         order = sorted(range(heads), key=lambda i: (-abs(i - (heads - 1) / 2), i))
@@ -1786,7 +1917,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
 
     def _hide(self, c) -> dict:
         """A dragon's skin, fins and dark hide in the colours of a palette."""
-        return {"skin": self.paint("scale-leaf", 1024, ["#000000", mix(c.dark, "#000000", 0.80), mix(c.dark, "#000000", 0.45), mix(c.dark, c.main, 0.25), mix(c.main, c.hot, 0.55)], seed=6), "finSkin": self.paint("fin-bands", 512, ["#000000", mix(c.dark, "#000000", 0.62), c.dark, c.main, c.hot], seed=7), "hideColor": mix(c.dark, "#000000", 0.72)}
+        return {"skin": self.paint("scale-leaf", 1024, ["#000000", mix(c.dark, "#000000", 0.80), mix(c.dark, "#000000", 0.45), mix(c.dark, c.main, 0.25), mix(c.main, c.hot, 0.55)], seed=6), "finSkin": self.paint("fin-bands", 512, ["#000000", mix(c.dark, "#000000", 0.62), c.dark, c.main, c.hot], seed=7), "bellySkin": self.paint("throat-plate", 512, ["#000000", mix(c.dark, "#000000", 0.78), mix(c.dark, "#000000", 0.30), mix(c.dark, c.main, 0.45), c.hot], seed=9), "hideColor": mix(c.dark, "#000000", 0.72)}
 
     def roar(self, who, at, seconds=1.1, power=1.0, gap=0.0, colors=None) -> None:
         """A roar you can feel: the head winds up and back, is thrown forward with the jaws wide open and trembling, light burns in the
@@ -2836,7 +2967,10 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
             if v not in getattr(self, "_moved", ()):
                 self.move(v, 0, [(0, (0, 0, 0)), (self.seconds, (0, 0, 0))])
         self._tidy_ground()
+        self._in_style()
         still = self._held()
+        there = {l["id"] for l in self.layers}
+        self.low = {k: v for k, v in self.low.items() if k in there}  # a scene may take a layer out again
         used = json.dumps([self.layers, self.props])
         used += json.dumps([a["params"]["of"] for a in self.assets.values() if a["recipe"] == "broken-mesh"])
         assets = [a for a in self.assets.values() if f'"{a["id"]}"' in used]
@@ -2884,6 +3018,10 @@ def _euler(M):
     """Rotation degrees (the engine's order) for a frame whose columns are the x, y and z directions."""
     c = lambda v: max(-1.0, min(1.0, float(v)))
     return _round([math.degrees(v) for v in (math.asin(c(-M[1][2])), math.atan2(M[0][2], M[2][2]), math.atan2(M[1][0], M[1][1]))])
+
+
+def np_len(v) -> float:
+    return math.sqrt(sum(float(x) ** 2 for x in v))
 
 
 def np_unit(v):

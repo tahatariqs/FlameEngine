@@ -14,6 +14,15 @@ from .project import TIERS
 TEMPLATES = {"impact": "impact-spray", "smoke": "smoke-pulse"}
 
 
+def picture_size(text: str) -> tuple[int, int]:
+    """"640x360", or one number for a wide picture of that width."""
+    m = re.fullmatch(r"(\d{2,4})(?:\s*[x:*]\s*(\d{2,4}))?", str(text).strip().lower())
+    if not m:
+        raise FlameError(f"'{text}' is no picture size.", "invalid-size", "--size", "Write width x height, for example --size 1280x720, or only the width: --size 1280")
+    w = int(m[1])
+    return w, int(m[2]) if m[2] else round(w * 9 / 16 / 2) * 2
+
+
 # --- effects --------------------------------------------------------------------------------------------------------
 @command("new", "start an effect from a template", EFFECT, arg("--template", default="impact"), arg("--seed", type=int))
 def new(a):
@@ -105,7 +114,7 @@ def preview_cmd(a):
     b = _build(a, p, a.effect)
     t = tiers(a)[0]
     pl, eff = b["plans"][t], b["effect"]
-    w, h = (int(x) for x in a.size.lower().split("x"))
+    w, h = picture_size(a.size)
     if not (64 <= w <= 1920 and 64 <= h <= 1080):
         raise FlameError("Preview size must be from 64x64 to 1920x1080.", "out-of-range", "--size")
     times = _times(a.times, pl, cfg=eff.data.get("preview", {}))
@@ -146,7 +155,7 @@ def render_cmd(a):
     b = _build(a, p, a.effect)
     t = tiers(a)[0]
     pl, eff = b["plans"][t], b["effect"]
-    w, h = (int(x) for x in a.size.lower().split("x"))
+    w, h = picture_size(a.size)
     if not (64 <= w <= 1920 and 64 <= h <= 1080) or w % 2 or h % 2:
         raise FlameError("Render size must be even and from 64x64 to 1920x1080.", "out-of-range", "--size")
     cfg = eff.data.get("preview", {})
