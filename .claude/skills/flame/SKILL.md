@@ -21,12 +21,21 @@ It tells you what they ask for (a move or a fight), which elements and blocks al
 4. **Make it theirs.** Go through their sentence word by word and make each thing big and clear. Add the one idea nobody asked for. Choose blocks with `flame kit` and [the toolbox](references/toolbox.md), stage it with [directing](references/directing.md).
 5. **`flame look <id> --times 0.4,hit+0.1,...`** and open the picture. Fix composition, size and light first.
 6. **`flame watch <id>`** and open every strip. Stiff, small, dark and empty show here. Fix, look again. Expect 5 to 15 rounds; the first version is never the one. Only the seconds you touched are drawn again.
-7. **`flame critic <id>`** prepares a round. Start a fresh agent with exactly the sentence it prints (it must not see your code or this conversation), then `flame critic <id> --answer ...`. Fix what it found. At least three rounds; the best version is kept by itself. No agents available? Judge it yourself with `"reviewer": "author"` and say so. Never report a score nobody gave.
-8. **`flame render <id>`** for the film, then [into the game](references/roblox.md). The film is silent: if `flame audio` works here, give it sound (`flame guide audio`).
+7. **Critic rounds, always, without being asked, until the score is 90 out of 100.** `flame critic <id>` lays out every picture, the bar beside them, and prints one sentence. Start a fresh agent with exactly that sentence (it must not see your code or this conversation), then `flame critic <id> --answer ...`. Fix everything marked `!!!` and what costs the most points, look at it yourself, ask a **new** critic. A first version gets 30 to 45. You are done at **90 with nothing marked `!!!`**, not before: 60, 70 or 80 is not finished. That takes 5, 10, sometimes 31 rounds. No agents available? Be the critic yourself (`"reviewer": "author"`) and say so. Never write down a score nobody gave.
+8. **`flame render <id>`** for the film. Hand it over with the last score, how many rounds it took and what the critic still found. Then [into the game](references/roblox.md). The film is silent: if `flame audio` works here, give it sound (`flame guide audio`).
 
 **Is it a fight between people?** Flame Motion makes the bodies, the shots and the film, Flame FX answers every blow: read [effects in a fight](references/effects-in-a-fight.md) and `flame guide motion-fights`.
 
 **Did they send a clip?** `flame study clip.mp4`, open every strip, and write down second by second what is on screen, how big beside the people, how bright, what speeds up, what stays behind. It sets the bar. None of its pixels, people or marks go into the work.
+
+### How to get from 40 to 90
+
+- **Mistakes and power are two different things, and 90 needs both.** Mistakes: it floats, misses, cuts through, vanishes, stands still, nobody can tell what it is. Power: is this the coolest thing they have seen this week? A film without a mistake can still be a 60.
+- **One round, many repairs.** The critic names the pictures, the cause is yours to find: repair it where it comes from, not with one more flash on top.
+- **Do not lose what was good.** From the second round on the command draws the best round and this one side by side. Open that first. Whatever was better before goes back.
+- **Three rounds without a better score:** stop polishing. Replace the weakest part: another block, another shape, another idea for that moment, another place for the camera.
+- **A new critic every round.** Never tell one the last score, what you changed or what you hope for.
+- They want it quick, or fewer rounds? Stop where they say, and tell them the score.
 
 ## The five things that make the difference
 

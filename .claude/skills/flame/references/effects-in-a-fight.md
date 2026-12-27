@@ -56,4 +56,4 @@ What is worth it most, because nothing flat comes near it: real liquid (`scene.e
 - **Never cover the faces and the contact.** Put big shapes behind the people (more forward than they are, seen from the camera) or above them. After a `finish` cut to a wide shot: it is 20 studs across, and a camera inside it sees only orange.
 - Night, dusk or moon stages make elements shine. Light them: the blows bring light with them, but the place needs a rim light, so that people can be seen between the blows.
 - Look at every contact, large. `flame motion look <id> --shot 3` draws the bodies; the film shows the effects.
-- Then let fresh critics watch the film, as `flame critic` does for a single move: give them only the film and the person's sentence, and ask what looks cheap, second by second. Fix, film again, ask another one.
+- Then let fresh critics watch the film, as `flame critic` does for a single move: give them only the film and the person's sentence, and ask what looks cheap, second by second. Fix, film again, ask another one, until one gives 90 out of 100 (`flame motion critic <id>` does this for a fight).

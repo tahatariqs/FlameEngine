@@ -192,7 +192,7 @@ def strips(frames: np.ndarray, out: Path, name: str, fps: float = FPS, every: fl
     return files
 
 
-def pairs(mine: np.ndarray, ref: np.ndarray, out: Path, fps: float = FPS, count=16, match: list[tuple[float, float]] | None = None, width=460) -> list[Path]:
+def pairs(mine: np.ndarray, ref: np.ndarray, out: Path, fps: float = FPS, count=16, match: list[tuple[float, float]] | None = None, width=460, names=("reference", "ours")) -> list[Path]:
     """Reference above, ours below, at matching moments: the same share of the way through, or bent through the pairs in `match`."""
     A, B = len(ref) / fps, len(mine) / fps
     pts = sorted([(0.0, 0.0), *(match or []), (A, B)])
@@ -208,7 +208,7 @@ def pairs(mine: np.ndarray, ref: np.ndarray, out: Path, fps: float = FPS, count=
         for i, t in enumerate(part):
             q = float(np.interp(t, x, y))
             X, Y = 6 + (i % cols) * (width + 6), 6 + (i // cols) * (2 * h + 50)
-            for j, (f, s, lab) in enumerate(((ref, t, "reference"), (mine, q, "ours"))):
+            for j, (f, s, lab) in enumerate(((ref, t, names[0]), (mine, q, names[1]))):
                 im.paste(Image.fromarray(f[min(len(f) - 1, round(s * fps))]).resize((width, h), Image.LANCZOS), (X, Y + j * (h + 20)))
                 d.text((X + 2, Y + j * (h + 20) + h + 1), f"{lab}  {s:.2f} s", fill=(255, 196, 92) if j == 0 else (150, 220, 255), font=ft)
         f = out / f"side-by-side-{p // 8 + 1}.jpg"

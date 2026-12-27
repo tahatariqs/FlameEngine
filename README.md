@@ -21,7 +21,7 @@ Open your project in an agent such as Claude Code, after `flame init` has put th
 
 > Use Flame Engine. My guy slams a golden clock into the ground and time stops for everyone in the arena, then it all shatters at once. Go crazy. Here is a clip of the feeling I want: clock.mp4
 
-The guide takes it from there: study the clip, write the beats, build, look, watch, fix, three rounds with a critic, then the movie and the package. The same steps by hand:
+The guide takes it from there: study the clip, write the beats, build, look, watch, fix, rounds with a fresh critic until one gives 90 out of 100, then the movie and the package. The same steps by hand:
 
 | Command | Does |
 |---|---|
@@ -31,7 +31,7 @@ The guide takes it from there: study the clip, write the beats, build, look, wat
 | `flame kit` | Lists the blocks; add a name for how to call one |
 | `flame look <id> --times 0.4,hit+0.1` | Stills in seconds |
 | `flame watch <id>` | The move in motion, with notes on what is weak |
-| `flame critic <id>` | Three rounds with a critic who never sees the code; the best version wins |
+| `flame critic <id>` | One round with a critic who never sees the code, again and again until the score is 90; the best version is kept |
 | `flame render <id>` | The finished movie |
 
 ## Ask for animation (Flame Motion)

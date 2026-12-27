@@ -24,6 +24,7 @@ from scipy import ndimage, sparse
 from .rng import stream
 
 VERSION, FPS = 4, 30
+REVISED = {"burst": 1, "orb": 2}  # what was changed for one kind only: the others keep the runs they have
 #          seconds, pull downward, half width, height, half breadth of the space, when it is let go
 KINDS = {"burst": (1.6, 3.4, 1.15, 1.30, 1.15, 0.0), "crown": (1.5, 3.4, 1.05, 1.35, 1.05, 0.0), "pillar": (2.1, 3.2, 0.95, 2.10, 0.95, 0.8), "jet": (1.5, 2.2, 0.80, 0.95, 1.90, 0.9),
          "pour": (1.8, 3.2, 1.05, 1.45, 1.05, 0.9), "orb": (2.4, 3.0, 1.10, 1.70, 1.10, 1.5), "whirl": (2.4, 3.0, 1.05, 1.55, 1.05, 1.6), "wave": (2.0, 2.6, 1.35, 1.10, 1.70, 0.0), "slash": (1.1, 1.8, 1.25, 1.35, 1.40, 0.0)}
@@ -249,16 +250,26 @@ def _start(kind, T: Tank, rng, power, lean, loose, high, aim):
     fall = lambda P, V: np.broadcast_to(down, P.shape)
     radius = lambda P, c=(0, 0, 0): np.linalg.norm(P - np.array(c), axis=1)
     if kind == "burst":
-        c, lumps = np.array([0, high, 0]), rng.normal(0, 1, (110, 3)) + (0, 0.35, 0)
+        c = np.array([0, high, 0])
+        fine = float(np.clip((max(T.n) - 80) / 32, 0, 1))  # the finer it is worked out, the finer it may tear: a cell is as thin as anything gets
+        n = int(110 + 330 * fine)
+        lumps = rng.normal(0, 1, (n, 3)) + (0, 0.35, 0)
         lumps /= np.linalg.norm(lumps, axis=1, keepdims=True)
-        force_ = 0.12 + 1.35 * rng.random(110) ** 1.7
+        force_, sharp = 0.12 + 1.35 * rng.random(n) ** (1.7 + 1.1 * fine), 75 + 330 * fine
+        if fine:
+            fans, side = rng.normal(0, 1, (7, 3)), rng.normal(0, 1, (7, 3))
+            fans /= np.linalg.norm(fans, axis=1, keepdims=True)
 
         def speed(P):
             q = P - c
             d = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-3)
-            k = (np.exp((d @ lumps.T - 1) * 75) * force_).max(1)  # it flies in many fingers with thin skin between them
-            return d * (0.85 + 3.3 * k)[:, None] * power + (0.55 * lean, 0.8, 0)
-        T.fill(lambda P: np.abs(radius(P, c) - 0.19) < 0.065, speed, (c - 0.26, c + 0.26), 10)  # hollow: a full ball would swell up like jelly
+            k = (np.exp((d @ lumps.T - 1) * sharp) * force_).max(1)  # it flies in many fingers with thin skin between them
+            if not fine:
+                return d * (0.85 + 3.3 * k)[:, None] * power + (0.55 * lean, 0.8, 0)
+            sheet = (np.exp(-((d @ fans.T) / 0.055) ** 2) * np.clip(0.5 + 0.6 * (d @ side.T), 0.1, 1)).max(1)  # and in a few thin fans, each open to one side, that run out into threads
+            k = k * (1 - 0.35 * fine) + fine * sheet * (0.28 + 0.75 * k)
+            return d * (0.85 - 0.25 * fine + 3.3 * k)[:, None] * power + (0.55 * lean, 0.8, 0)
+        T.fill(lambda P: np.abs(radius(P, c) - 0.19) < 0.065 - 0.030 * fine, speed, (c - 0.26, c + 0.26), 10)  # hollow: a full ball would swell up like jelly
         return None, fall
     if kind == "crown":
         r1, r2 = _rough(rng, 0.13), _rough(rng, 0.16, (7, 11, 16, 23, 31))
@@ -322,8 +333,8 @@ def _start(kind, T: Tank, rng, power, lean, loose, high, aim):
             q = c - P
             d = np.linalg.norm(q, axis=1, keepdims=True)
             spin = np.stack([q[:, 2], 0 * d[:, 0], -q[:, 0]], 1)
-            beat = 1 + 0.35 * math.sin(T.t * 17)
-            return q / np.maximum(d, 0.02) * np.minimum(1, d / 0.10) * 15 * beat - V * 3.4 + spin * 3.5 + np.stack([np.sin(9 * P[:, 1] + 11 * T.t), np.sin(8 * P[:, 2] + 13 * T.t), np.sin(9 * P[:, 0] - 12 * T.t)], 1) * 3.0
+            beat = 1 + 0.22 * math.sin(T.t * 17)
+            return q / np.maximum(d, 0.02) * np.minimum(1, d / 0.10) * 24 * beat - V * 3.6 + spin * 4.5 + np.stack([np.sin(24 * P[:, 1] + 11 * T.t), np.sin(21 * P[:, 2] + 13 * T.t), np.sin(26 * P[:, 0] - 12 * T.t)], 1) * 2.4  # it swells and ripples, but it stays a ball
         return every, force
     if kind == "whirl":
         def every(T, dt):
@@ -542,4 +553,4 @@ def simulate(kind: str, seed: int, out, resolution=64, seconds=0.0, power=1.0, l
     return {"solver": "Flame FLIP liquid", "gridVoxelsLongestSide": int(T.n.max()), "frames": F, "fps": FPS, "mostTriangles": int(np.diff(nt).max()), "triangles": int(nt[-1]), "drops": len(drops)}
 
 
-__all__ = ["HIGH", "KINDS", "simulate", "VERSION"]
+__all__ = ["HIGH", "KINDS", "REVISED", "simulate", "VERSION"]

@@ -1412,7 +1412,7 @@ class Cinema(Stage):
         if "u_lp" in p:
             p["u_lp"].write(lp.astype("f4").tobytes())
         C = lambda n: lin(sample(tr[n], t))
-        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_thick=1.0 if D.get("thick") else 0.0, u_fine=min(4.0, max(1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0)
+        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_thick=1.0 if D.get("thick") else 0.0, u_fine=min(4.0, max(1.9 if l["size"] > 24 else 1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0)
         p["u_phase"].write(np.array([3.7, 19.1], "f4").tobytes())
         face, tear = self._face(l, D, t)
         self.uni(p, u_face=(*(face[0] - at), face[1]), u_tear=tear)
@@ -1454,12 +1454,22 @@ class Cinema(Stage):
             tid.append(np.full(len(s[0]), names.index(s[3])))
         tid, add, bias = np.concatenate(tid), np.concatenate([s[4] for s in self.sprites]), np.concatenate([s[5] for s in self.sprites])
         order = np.argsort(-(np.linalg.norm(P.mean(1) - self.cam.p, axis=1) - bias), kind="stable")
-        if len(names) > UNITS:  # beyond this many pictures at once, group by picture instead of true depth
-            order = order[np.argsort(tid[order] // UNITS, kind="stable")]
+        tid = tid[order]
+        draws, slots, slot = [[0, {}]], {}, np.zeros(len(order), int)  # what is further away is always painted first; with more pictures than one draw can hold, the next draw goes on from there
+        edges = np.flatnonzero(np.diff(tid, prepend=-1))
+        for i, e in zip(edges.tolist(), [*edges[1:].tolist(), len(tid)]):
+            k = int(tid[i])
+            if k not in slots:
+                if len(slots) == UNITS:
+                    slots = {}
+                    draws.append([i, slots])
+                slots[k] = len(slots)
+                draws[-1][1] = slots
+            slot[i:e] = slots[k]
         n = len(order)
         data = np.zeros((n, 4, 12), np.float32)
         data[..., :3], data[..., 3:5], data[..., 5:9] = P[order], UV[order], C[order]
-        data[..., 9], data[..., 10], data[..., 11] = (tid[order] % UNITS)[:, None], add[order][:, None], bias[order][:, None]
+        data[..., 9], data[..., 10], data[..., 11] = slot[:, None], add[order][:, None], bias[order][:, None]
         if self.quads is None or self.quads[2] < n:
             k = max(4096, n * 2)
             a = np.arange(k)[:, None] * 4
@@ -1470,16 +1480,13 @@ class Cinema(Stage):
         depth.use(UNITS)
         res = self.res if not mirrored else (self.res[0] // 2, self.res[1] // 2)
         self.uni(p, u_depth=UNITS, u_res=res, u_nf=(near, far), u_soft=0.0 if mirrored else self.set.get("soft", 0.8))
-        group, start = tid[order] // UNITS, 0
-        for g in range(int(group.max()) + 1):
-            k = int((group == g).sum())
+        for (start, slots), end in zip(draws, [q[0] for q in draws[1:]] + [n]):
+            held = list(slots)
             for i in range(UNITS):
-                j = g * UNITS + i
-                ((self.gltex(names[j]) if j < len(names) else None) or self.blank).use(i)
+                ((self.gltex(names[held[i]]) if i < len(held) else None) or self.blank).use(i)
                 if f"u_t{i}" in p:
                     p[f"u_t{i}"].value = i
-            self.quads[1].render(vertices=k * 6, first=start * 6)
-            start += k
+            self.quads[1].render(vertices=(end - start) * 6, first=start * 6)
 
     def _streak(self, vp):
         """The picture with what the open shutter blurs, or None: `flame.over` has the camera of the picture before."""

@@ -79,3 +79,40 @@ What `flame make --ask` or `flame motion start --ask` writes from the sentence a
 | "make a crazy car burnout with tons of tire smoke then he drifts off" | 4.5 | not yet |
 
 The two that went up and down by half a point were both changed for the better in between, so half a point says nothing. Still open for the balls: nobody sees the target inside the burst, thick arms in its first tenth of a second, the horn that stays behind. For the car (Flame Motion): a straight drive without smoke in the middle, front wheels that come through the bonnet, no donut, no real drifting off at the end. Its drift smoke is thicker and whiter since.
+
+## The hit itself, 27 December
+
+Four scenes out of one sentence each, nothing edited by hand: every change went into the engine or into the first scene it writes. A new critic every time, from stills at 8 a second, so a score says nothing about movement, and half a point means nothing.
+
+| The sentence | Round 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| "... he throws a giant water ball and it explodes on the guy" | 6.5 | 6.5 | 6.5 | 7 | 7 |
+| "anime guy throws a fireball at a demon" | 7 | 7 | 7 | 7 | 7.5 |
+| "make a sick lightning attack" | 6.5 | 6.5 | 6.5 | 7 | 7 |
+| "blood magic attack on a knight" | 6.5 | 6.5 | 6.5 | 7 | 6.5 |
+
+| What they found | What Flame does now |
+|---|---|
+| Nobody sees who is hit | `send_flying`, `flying_shot`: thrown out in front of the burst, side on, and they land in plain sight |
+| The ball bursts the moment it touches | `press=0.13` on `ball` and `send_flying`: it holds them for that long, then goes off |
+| The blast is over at once, or is the same ball enlarged | a second, larger light, tongues that leave the picture, a column that stays |
+| A big ball of liquid is one flat colour | dark in its heart, currents that turn in it, a bright skin |
+| The fallen body lies in the floor or beside its crater | lies on top of what it broke; the crater of the blow is the large one |
+| Streams cross the face while power gathers | `charge` stays low in front of them |
+| The last picture has no power left in it | `in_hand`, the pose "clench", `beaten_shot` before it |
+
+After round 5 three faults were repaired that no critic has seen since: legs in the floor, the body beside its crater, a blast that stayed a whole disc. Still named by most of them: the throw is seen from too far away, liquid balls are lumpy, the face of the one who is hit is hidden while the ball has them, and the end is smaller than in the eight loved films.
+
+## "It feels like I got pushed", 27 December
+
+The owner on the films of round 5: "It doesn't feel like the character got hit. He's getting off the ground before the thing comes to him, and when it comes it is a couple of meters away." Critics had scored those same films 6.5 to 7.5 and never said it: they saw 8 pictures a second. Since then they get every picture of the hit. What the critics of only that second (stills, out of 10) gave, one version each:
+
+| | fire | water | lightning | blood |
+|---|---|---|---|---|
+| first repair | 6.5 | 7 | 6 | 7.5 |
+| contact worked out | 5.5 | 6.5 | 6 | 6.5 |
+| body folds, flies across the picture | 6 | 6.5 | 5.5 | 6.5 |
+
+The numbers hardly move and different critics gave them, so they prove nothing; what they named changed every time. The causes, all in the engine: poses blended towards the struck one long before the blow; the ball was aimed at a point over their head and stopped short; the ready-made poses had their lean the wrong way round (a slam leaned back, somebody who was hit fell over like a plank); the camera kept level with the thrown body, so that it hung in the air; the preview mixed up near and far with more than 14 pictures at once.
+
+`flame critic` was rebuilt the same day (goal 90 of 100). Its first two scores, for scenes out of one sentence with nothing edited: fireball 66, blood 64. The faults both critics named (no release in the throw, the ball sinks into the floor, both people stand like statues) were repaired after that; nobody has scored the repair yet.
