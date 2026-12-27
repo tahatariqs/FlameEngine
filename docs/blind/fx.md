@@ -224,3 +224,25 @@ Two new Opus, the same two sentences. Independent critics, from stills: **guns 5
 | A shot whose hole is filmed later left it too early | `hits=False` |
 
 Not done: a real gunshot in Flame Audio (its `s.shot` is a blaster), how far shots spread past the edge of a thing, budgets of the realistic scenes on weak phones, wheels without motion blur.
+
+## Blind tests 12 and 13, 27 December 2026: guns and the car, fourth time
+
+Two new Opus, the same two sentences. Independent critics, from stills: **guns 61 of 100** (its maker said 64), **car explosion 58 of 100** (its maker said 72). The critics were also asked for the effects alone: guns 66, car 61. The surroundings alone got 38 both times. Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| The street looked like a toy: plain boxes with windows | shops with signs, glass and blinds, three kinds of windows, ledges, air conditioners, palms, towers in the haze |
+| The ball of fire hung as a pattern of patches and just went dark | it burns out within a second and a simulated cloud takes over, black, glowing inside, torn |
+| The wreck floated down and landed flat | tail first, then the nose slams, sparks where iron meets the road, a last bounce |
+| The fire of the wreck lit nothing | two lights that flicker, out of its doors |
+| Burnt metal glittered with bright flakes | rust and ash without an edge of light, the glow sits in the seams |
+| Dust off a wall was a row of cotton balls | a jet of many thin pieces that tears; bare steel gives sparks and no dust |
+| Sparks like a firework, all equally long | long, short and tiny ones, faster and cooler |
+| A flash was one picture held for two | another one in every picture, small and white first, then larger and warmer, and its light reaches the road |
+| A film made longer than its scene showed the car whole again | an error that says how to make the scene longer |
+| `s.focus(0, car)` and `s.headlights(-0.4, ...)` crashed, look times beyond the end were suggested, `flame:gun-gas` was refused | repaired |
+| `flame watch` told a realistic scene to glow more and to hold still before the hit | it measures such a scene as a camera's picture |
+| No way to say how long smoke hangs or what colour a wall's dust has | `lasts=`, `color=` |
+
+A simulated petrol fire was tried for the ball itself and thrown away: it looked like popcorn.
+Not done: a real gunshot in Flame Audio, realistic pieces in `flame library`, budgets of the realistic scenes on weak phones, wheels without motion blur.

@@ -8,11 +8,11 @@ For a game that looks like a film: GTA, police and robbers, war, racing, a city.
 
 | They want | Call | What it does by itself |
 |---|---|---|
-| muzzle flash, gun smoke, shooting | `s.gunfire(at, gun, kind, shots, rate, target=, made=)` | another flash every shot, gone after two pictures, its light, sparks, smoke that is there at once as one torn cloud and is lit from inside by the next shot, a thread out of the barrel, the case, tracer, kick, a hole where it lands; a sniper also blows gas out of its sides and lifts dust off the road (`brake=`). **Somebody holds the gun** and takes the kick by himself (`s.shooter(gun, kind, shirt=, pants=, gloves=)` before it for another look, `held=False` for the gun alone; in the game it is the player). `hits=False` = this shot leaves no mark, because a later one is filmed where it lands. `flash=`, `smoke=`, `light=` make each more or less; `flash_art=False` leaves the picture of the flash out for one of your own. Gives back the moment of every shot |
-| bullet hits, walls, glass | `s.bullet_hit(at, where, normal, made, size)` | concrete, brick, plaster, asphalt, metal, wood, glass, dirt, sand, water |
-| a car blows up | `s.car_explodes(at, car, power, fuse=)` | **the car itself changes**: lifted, hood, doors and wheels fly and lie there, glass gone, charred, dented, burns on; it must stay the same car, so `dent=` is gentle by itself. Cars that stand near rock, lose their glass and are singed without a word (`near=False` for not). Gives back `"up"` and `"down"` |
+| muzzle flash, gun smoke, shooting | `s.gunfire(at, gun, kind, shots, rate, target=, made=)` | another flash every shot, gone after two pictures, its light, sparks, smoke that is there at once as one torn cloud and is lit from inside by the next shot, a thread out of the barrel, the case, tracer, kick, a hole where it lands; a sniper also blows gas out of its sides and lifts dust off the road (`brake=`). **Somebody holds the gun** and takes the kick by himself (`s.shooter(gun, kind, shirt=, pants=, gloves=)` before it for another look, `held=False` for the gun alone; in the game it is the player). `hits=False` = this shot leaves no mark, because a later one is filmed where it lands. `flash=`, `smoke=`, `light=` make each more or less, `lasts=2` lets the smoke hang twice as long; `flash_art=False` leaves the picture of the flash out for one of your own. Gives back the moment of every shot |
+| bullet hits, walls, glass | `s.bullet_hit(at, where, normal, made, size)` | concrete, brick, plaster, asphalt, metal, wood, glass, dirt, sand, water. `color=` of their wall gives dust that fits it, `dust=` more or less |
+| a car blows up | `s.car_explodes(at, car, power, fuse=)` | **the car itself changes**: lifted, hood, doors and wheels fly and lie there, glass gone, charred, dented, burns on; it must stay the same car, so `dent=` is gentle by itself. It comes down tail first, then the nose slams. Another `seed=` throws the parts another way. Cars that stand near rock, lose their glass and are singed without a word (`near=False` for not). Gives back `"up"` and `"down"` |
 | vault, safe, gate blown open | `s.door_blown(at, door, leaf=, charge=)`, `s.lit_charge(at, seconds, end)` | the leaf breaks out, flies, slams flat, stays; the frame is scorched. Gives back `"down"` and `"lies"` |
-| explosion | `s.real_explosion(at, where, size, "fuel" / "tnt" / "grenade")` | fuel is a marched volume of burning petrol, 36 moments: white-hot and torn, orange with soot in its creases, then a black cloud that rolls over; tnt is a white flash and thrown grey dust; a grenade is small, sharp, mostly dust |
+| explosion | `s.real_explosion(at, where, size, "fuel" / "tnt" / "grenade")` | fuel is a marched volume of burning petrol, white-hot, then orange with soot in its creases, and hands over to a simulated black cloud that still glows inside, so leave the camera on it for two seconds; tnt is a white flash and thrown grey dust; a grenade is small, sharp, mostly dust |
 | fire | `s.burning(at, seconds, where, size)` | flames that never repeat side by side, black smoke in the wind, embers, light that flickers |
 | RPG, rocket, missile | `s.rocket(at, frm, to, size, speed=130, kind=)` | the flash and cloud out of the back of the tube, the motor, a line of smoke that hangs in the street, the explosion where it lands. A car is hit: `r = s.rocket(..., kind=None)`, then `s.car_explodes(r["hit"], car)`. `thing=` their own rocket model: `flame make` splits it from the launcher when it is a part of its own |
 | hand grenade, molotov, smoke grenade, flashbang | `s.grenade(at, frm, to, "frag" / "molotov" / "smoke" / "flash")` | the throw is in it: arc, jumps, roll, rest. Then dirt and dust; a carpet of burning petrol that dies from the edge; a cloud that hides people (`color=` for a signal, `seconds=`); the white picture that comes back slowly (`blind=0` for whoever looks on). Gives back `"goes"` and `"at"` for the camera |
@@ -44,7 +44,7 @@ The model makes half of the picture. Use theirs: Studio, right click, Export sel
 - Nothing there: `s.stand_in_gun(kind)`, `s.stand_in_car()`, `s.stand_in_vault_door()`, `s.stand_in_dynamite()`. Only to judge the effect on; they do not ship, and neither does any model of theirs: the effect holds a named place, the game puts its own model in.
 - Never fetch models from the internet without asking, and tell them whose a model is.
 
-A place: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()` for the film, `s.their_map()` when `flame game` knows their map. Low sun behind the smoke (`sun=(x, y, z)`) makes smoke look like smoke.
+A place: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()` for the film, `s.their_map()` when `flame game` knows their map. The street has shops, signs and palms (`palms=False` for a cold town). Low sun behind the smoke (`sun=(x, y, z)`) makes smoke look like smoke.
 
 ## What makes it look real
 
@@ -57,7 +57,17 @@ A place: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()
 7. **The camera is a person or a crane, not a drone in a hurry.** Beside the gun at muzzle height; low by the wheel; far enough for the whole fireball. Cut to where it lands. Hold the last shot for two seconds. `s.handheld(0.35)` is a steady hand. **A close shot has a soft background**: `s.focus(at, what)` right after every `s.cut`; `what` = the gun, the hand, the car. A sharp street behind a gun is what makes it look like a cheap game.
 8. **Everything stands on the ground** and throws a shadow. Nothing hangs in the air, nothing sinks in.
 
+## Find the camera cheaply
+
+Which camera is best is seen, not guessed. In a copy of the scene put eight `s.cut` 0.3 s apart over the same moment's aftermath (a gun held still, the wreck), `flame look` with the times between them, and take the best two or three. It costs one picture instead of eight.
+
+The film cannot be longer than the scene: afterwards the effect is over and the car is whole again. Want a longer look at the wreck? `Scene(..., seconds=12)`.
+
 ## What critics find first
+
+- The surroundings take more points than the effect: their own map (`flame game`) comes before any street of Flame's.
+- A blast that does not light the street, or whose fire is one bright patch: cut so that a wall, a road and a car stand near it.
+- A shot over the shoulder shows the flash small and behind a head. From the side, at the height of the muzzle, one sees all of it.
 
 - A gun that floats is fine for a test of the effect; a car that floats is not.
 - The flash is a ball at the muzzle instead of gas that leaves the barrel: look at the kind, and at the place of the muzzle.
@@ -70,4 +80,4 @@ A place: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()
 
 ## Into the game
 
-Everything here is made of the same layers as every other effect: `flame export` gives one module. Bind your own things to the named places (the gun's `Muzzle` attachment, the car model, the door). A wreck works on a **copy** of your model on each player's screen and hides the real one; damage, who gets hurt and removing the real car stay with your server. Guns fire often: export a single shot and play it once for every shot, and give `tracers=False` if the game draws its own.
+Everything here is made of the same layers as every other effect: `flame export` gives one module. Bind your own things to the named places: the scene calls them in small letters (`muzzle`), in the game each holds whatever you hand it (the gun's `Muzzle` attachment, the car model, the door). A wreck works on a **copy** of your model on each player's screen and hides the real one; damage, who gets hurt and removing the real car stay with your server. Guns fire often: export a single shot and play it once for every shot, and give `tracers=False` if the game draws its own.

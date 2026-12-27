@@ -544,11 +544,11 @@ class Builder:
 
     def _way(self, a):
         p = params_of(a)
-        design = digest("smoke-flow", gas3d.VERSION, {k: v for k, v in p.items() if k != "timeoutSeconds"})
+        design = digest("smoke-flow", gas3d.VERSION, "herd-4", {k: v for k, v in p.items() if k != "timeoutSeconds"})
 
         def make(d):
             tell = self._progress(a, "smoke step")
-            write_json(d / "flow.json", gas3d.finished_flow(p["kind"], p["variant"], p["count"], p["seconds"], p["power"]) or gas3d.flow(p["kind"], p["variant"], p["count"], seconds=p["seconds"], power=p["power"], progress=lambda i, n: tell((i, n)) if tell else None))
+            write_json(d / "flow.json", gas3d.herd(gas3d.finished_flow(p["kind"], p["variant"], p["count"], p["seconds"], p["power"]) or gas3d.flow(p["kind"], p["variant"], p["count"], seconds=p["seconds"], power=p["power"], progress=lambda i, n: tell((i, n)) if tell else None)))
             return {"pieces": p["count"]}
         path, info = self._get("smoke-flow", a, design, "cpu", make)
         return {"files": {"flow": path / "flow.json"}, "info": info, "evidence": "gas simulated by Flame"}
