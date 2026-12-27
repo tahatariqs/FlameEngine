@@ -238,11 +238,11 @@ def clinch(s: Shot, a: Act, b: Act, at=0.0, seconds=1.8, power=1.0, sway=0.35) -
         who.foot("right", max(0.0, t - 0.1), 0.18, _floor(0.75, -0.95, -34))
         who.tremble(t + 0.05, T, 1.5 * power)
     # the armed hand comes nearer in jolts, loses ground once and comes nearer still: that is what is watched
-    far = 0.55 + (max(p[1] + p[0][2] / 2 for p in WEAPONS[a.weapon][0]) if a.weapon else 0.4)
+    far = 0.95 + (max(p[1] + p[0][2] / 2 for p in WEAPONS[a.weapon][0]) if a.weapon else 0.4)
     k = 0.34 * T / 1.2
     for i, (u, near) in enumerate(((0.0, far + 0.9), (0.24, far + 0.35), (0.52, far + 0.75), (0.74, far))):
         end = (0.24, 0.52, 0.74, 1.0)[i]
-        a.touch("right", t + T * u, (b, "face", (-0.30, 0.05, near)), hold=max(0.04, T * (end - u) - 0.12), ease_in=0.10 if i else 0.12, ease_out=0.1, gap=0, assist=0.5, aim=(b, "face") if a.weapon else None, keep=True)
+        a.touch("right", t + T * u, (b, "face", (-0.30, -0.10, near)), hold=max(0.04, T * (end - u) - 0.12), ease_in=0.10 if i else 0.12, ease_out=0.1, gap=0, assist=0.5, aim=(b, "face") if a.weapon else None, keep=True)
         a.go(t + T * u, 0.12, (0.5, 0.45, -0.35, 0.55)[i] * k * 3, ease="out")
         b.go(t + T * u, 0.12, -(0.5, 0.45, -0.35, 0.55)[i] * k * 3, ease="out")
     a.touch("left", t, (b, "belly", (0.75, -0.25, 1.1)), hold=T, ease_in=0.12, ease_out=0.1, gap=0, assist=0)

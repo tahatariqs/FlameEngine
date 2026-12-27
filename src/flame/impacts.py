@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from .kit import Scene, mix
+from .kit import Scene, mix, np_unit
 
 QUIET = {"dust": "#A89680", "trail": "#DCE8F4", "hit": "#FFE2B0", "sparks": "#FF9A3C", "fire": "ember", "smoke": "#2A2024", "impact": None}  # colours when nobody asks for others: plain air, plain dust
 
@@ -28,6 +28,21 @@ def _dust(m: dict, colors: dict) -> str:
 
 def _hit(s, m, c):
     s.hit(m["t"], m["at"], m["way"], m["power"], c["hit"])
+    if m["power"] >= 1.4:
+        _burst(s, m, c)
+
+
+def _burst(s, m, c):
+    """What a really hard blow does to the air: a simulated burst that rolls out behind the body, the way the blow went, tears open and is gone, with hot flecks in it.
+    No two look alike."""
+    q, p, w, at = s.palette(c["hit"]), m["power"], np_unit(m["way"]), m["at"]
+    n = s._names.get("hit-air", 0)
+    s._name("hit-air")
+    art = s.fluid("burst", [mix(q.dark, "#000000", 0.25), mix(q.main, q.dark, 0.35), q.main, mix(q.main, "#FFFFFF", 0.55), "#FFFFFF", "#FFFFFF"], 1024, 4, 0.5, seed=5 + n % 3, steps=4)
+    T, z = 0.15 + 0.04 * p, 3.2 + 2.3 * p
+    out = tuple(a + b * (1.6 + 0.8 * p) for a, b in zip(at, w))
+    s.film(m["t"] + 0.03, T, out, art, z, angle=(83 * n) % 360, brightness=1.15, grow=1.5, begin=0.10, front=-1.6, opacity=[[0, 0.9], [T * 0.4, 0.55], [T, 0]], move=[[0, [0, 0, 0], "ease-out"], [T, [round(b * 2.2 * p, 3) for b in w]]], name="hit-air")
+    s.sparks(m["t"] + 0.02, at, round(14 * p), (24, 40 + 22 * p), (0.18, 0.42), 0.15, ["#FFFFFF", q.hot, q.main], 40, w, (58, 58), 1.8, 3.6)
 
 
 def _blocked(s, m, c):
