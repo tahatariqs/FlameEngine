@@ -311,6 +311,9 @@ class Move:
         b.two_hands = bool(self.weapon and WEAPONS[self.weapon][1] == 2)
         b.blade = max(a + s[2] / 2 for s, a, _ in WEAPONS[self.weapon][0]) if self.weapon else 0.0
         b.breath = self.breath * (1 - 0.5 * self.f["calmer"])
+        b.loose = self.f["looser"]
+        if getattr(self, "restless", 0.0):  # somebody in a fight, not a clip that has to end where it began
+            b.sway, b.pant, b.breath = self.restless, 0.42, b.breath * (1 + 0.9 * self.restless)
         if self.loop:
             b.loop = T
         if self.cycle:

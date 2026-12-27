@@ -28,7 +28,7 @@ def _dust(m: dict, colors: dict) -> str:
 
 def _hit(s, m, c):
     s.hit(m["t"], m["at"], m["way"], m["power"], c["hit"])
-    if m["power"] >= 1.4:
+    if m["power"] >= 1.4 and m.get("blow") not in ("cut", "thrust"):  # an edge goes through and pushes nothing before it
         _burst(s, m, c)
 
 
@@ -43,7 +43,7 @@ def _burst(s, m, c):
     art = s.fluid("burst", [mix(e.dark, "#000000", 0.5), mix(e.dark, "#000000", 0.15), mix(e.dark, e.main, 0.5), e.main, mix(e.main, e.hot, 0.5), mix(e.hot, "#FFFFFF", 0.4)], 1024, 4, 0.5, seed=5 + n % 3, look="fire")
     T, z = 0.17 + 0.05 * p, 3.0 + 2.0 * p
     out = tuple(a + b * (1.6 + 0.8 * p) for a, b in zip(at, w))
-    s.film(m["t"] + 0.03, T, out, art, z, angle=(83 * n) % 360, brightness=1.35, grow=1.7, begin=0.14, loops=0.62, front=-1.6, opacity=[[0, 1.0], [T * 0.45, 0.7], [T, 0]], move=[[0, [0, 0, 0], "ease-out"], [T, [round(b * 2.2 * p, 3) for b in w]]], name="hit-air")
+    s.film(m["t"] + 0.03, T, out, art, z, angle=(83 * n) % 360, brightness=1.35, grow=1.7, begin=0.14, loops=0.46, front=-1.6, opacity=[[0, 1.0], [T * 0.45, 0.7], [T, 0]], move=[[0, [0, 0, 0], "ease-out"], [T, [round(b * 2.2 * p, 3) for b in w]]], name="hit-air")
     s.sparks(m["t"] + 0.02, at, round(22 * p), (24, 44 + 24 * p), (0.20, 0.48), 0.17, ["#FFFFFF", e.hot, e.main], 40, w, (58, 58), 1.8, 3.6)
 
 
@@ -67,8 +67,13 @@ def _glint(s, m, c):
     s.star(m["t"], m["at"], 2.6 * m["power"], 0.30, c["hit"], power=2.0, light=False)
 
 
+def _fits(m, size):
+    """No crater is wider than what it is in: over the edge of a wall it would hang in the air."""
+    return min(size, max(1.5, 2.2 * m["room"])) if "room" in m else size
+
+
 def _wall(s, m, c):
-    s.dent(m["t"], m["at"], m["normal"], size=6.5 + 2.6 * m["power"], power=m["power"], color=m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
+    s.dent(m["t"], m["at"], m["normal"], size=_fits(m, 6.5 + 2.6 * m["power"]), power=m["power"], color=m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
 
 
 def _slam(s, m, c):
@@ -79,7 +84,7 @@ def _slam(s, m, c):
 
 def _scar(s, m, c):
     up = abs(m["normal"][1]) > 0.5
-    s.ruin(m["at"], m["normal"], size=((8.0 if up else 6.5) + 2.6 * m["power"]) * (0.8 if m.get("burnt") else 1.0), color="#2B2320" if m.get("burnt") else "#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
+    s.ruin(m["at"], m["normal"], size=_fits(m, ((8.0 if up else 6.5) + 2.6 * m["power"]) * (0.8 if m.get("burnt") else 1.0)), color="#2B2320" if m.get("burnt") else "#7A5C46" if up and m.get("made") in ("carpet", "cloth") else m.get("surface") or c["dust"], floor=m.get("floor", 0.0), made=m.get("made") or "stone")
 
 
 def _breach(s, m, c):

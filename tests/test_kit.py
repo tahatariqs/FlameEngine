@@ -37,7 +37,7 @@ CALLS = {
     "hit_shot": lambda s: (s.victim("struck", AT, outfit="demon"), s.hit_shot(1, "struck")),
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
     "hit": lambda s: s.hit(1, UP, (0, 0, -1), 1.4), "clang": lambda s: s.clang(1, UP, floor=0), "thud": lambda s: s.thud(1, AT), "scuff": lambda s: s.scuff(0.8, SWEEP), "grind": lambda s: s.grind(0.8, SWEEP), "puff": lambda s: s.puff(1, AT),
-    "swing": lambda s: s.swing(0.8, ARC), "ablaze": lambda s: s.ablaze(0.8, ARC), "fire_arc": lambda s: s.fire_arc(0.8, ARC), "fuse": lambda s: s.fuse(1, AT, UP), "snap": lambda s: s.snap(1, UP), "dent": lambda s: s.dent(1, UP, (0, 0, 1)),
+    "swing": lambda s: s.swing(0.8, ARC), "ablaze": lambda s: s.ablaze(0.8, ARC), "crackle": lambda s: s.crackle(0.8, ARC), "fire_arc": lambda s: s.fire_arc(0.8, ARC), "fuse": lambda s: s.fuse(1, AT, UP), "snap": lambda s: s.snap(1, UP), "dent": lambda s: s.dent(1, UP, (0, 0, 1)),
     "react": lambda s: s.react(s.victim("prey", UP), [(0.5, "brace"), (1, "struggle", "expo-out")]), "flinch": lambda s: s.flinch(s.victim("prey", UP), 1),
     "hydra": None, "perform": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }

@@ -380,8 +380,8 @@ def launch(f: Fight, a, b, into: str = "floor", far: float = 22.0, way: str = "s
     A, B = _pair(f, s3, a, b, 9.0, stance=(None, "crouch"))
     A.hide(0.0)
     c = Lens(s3, A, B).toward(B)
-    B.keys([(0.0, "flow", {"y": 1.7, "lean": -34, "bend": 34, "nod": 20, "turn": 26 * c, "look": 24 * c, **arm("ahead", out=20, elbow=10)}), (0.28, "flow", {"y": 2.5, "lean": -96 if into != "feet" else -170, "bend": -8 if into != "feet" else 26, "nod": -20, "turn": 34 * c, "look": 30 * c, "tilt": 12 * c, "l_raise": 120, "r_raise": 96, "l_out": 40, "r_out": 60, "l_elbow": 14, "r_elbow": 30}),
-            (0.58, "flow", {"y": 1.5, "lean": -168 if into != "feet" else -300, "bend": -16 if into != "feet" else 34, "nod": -20, "turn": 40 * c, "look": 20 * c, "tilt": 20 * c, "l_raise": 150, "r_raise": 130, "l_out": 34, "r_out": 50, "l_elbow": 10, "r_elbow": 16})], back=None, start=0.0)
+    B.keys([(0.0, "flow", {"y": 1.7, "lean": -34, "bend": 34, "nod": 20, "turn": 26 * c, "look": 24 * c, **arm("ahead", out=20, elbow=10)}), (0.28, "flow", {"y": 2.5, "lean": {"feet": -170, "wall": -58}.get(into, -96), "bend": -8 if into != "feet" else 26, "nod": -20, "turn": 34 * c, "look": 30 * c, "tilt": 12 * c, "l_raise": 120, "r_raise": 96, "l_out": 40, "r_out": 60, "l_elbow": 14, "r_elbow": 30}),
+            (0.58, "flow", {"y": 1.5, "lean": {"feet": -300, "wall": -46}.get(into, -168), "bend": -16 if into != "feet" else 34, "nod": -20, "turn": 40 * c, "look": 20 * c, "tilt": 20 * c, "l_raise": 150, "r_raise": 130, "l_out": 34, "r_out": 50, "l_elbow": 10, "r_elbow": 16})], back=None, start=0.0)
     for side, x in (("left", -0.5), ("right", 0.55)):
         B.foot(side, 0.0, 0.02, f.spot(x, 1.4 - 0.4 * (x > 0), 0.6, pitch=20, air=True), 0.0)
         B.foot(side, 0.06, 0.28, f.spot(x * 1.3, 0.5 + 0.9 * (x > 0), 0.1 + 0.4 * (x > 0), pitch=50, air=True), 0.0)

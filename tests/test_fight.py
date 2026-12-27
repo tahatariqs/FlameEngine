@@ -120,7 +120,7 @@ A.tremble(0.2, 0.9, 1.2)
     assert push["against"] == "#3AA0FF" and push["push"][2] < -0.9 and len(push["path"]) > 1
     s = whole("yard", [(0.0, 1.2, [push])])
     fires = [l for l in s.layers if "standoff-fire" in l["id"]]
-    assert len(fires) == 12 and all(l["zOffset"] < 0 for l in fires)  # three simulated flames on each side, behind everybody
+    assert len(fires) == 16 and all(l["zOffset"] < 0 for l in fires)  # five simulated flames on each side, three of them glowing, behind everybody
     assert all("flame" in l["asset"] for l in fires) or fires
 
 
@@ -449,3 +449,23 @@ def test_the_finished_fights_are_what_their_scripts_say(name, shot):
             assert max(np.abs(pose[j].r - a.rows[i][j].r).max() for j in R15) < 0.01, (id, i)
     text = (SHOW / "effects" / name / "effect.json").read_text()
     assert math.isclose(json.loads(text)["durationSeconds"], f.seconds, abs_tol=0.01) and Path(f.script).name == "move.py"
+
+
+@pytest.mark.parametrize("house,turn,start", [((12, 11, 9), 0, 0.0), ((9, 11, 9), 0, 6.0), ((12, 11, 9), 24, -5.0), ((8, 12, 3), 90, 3.0)])
+def test_a_crater_lies_flat_in_the_wall_somebody_flies_into(tmp_path, house, turn, start):
+    """At the corner of a house, beside its door: never on its narrow side and never over an edge."""
+    from flame.xform import euler_yxz
+    f = _yard(tmp_path, f"""
+f.box((0, {house[1] / 2}, 30), {house}, "#46505C", turn=(0, {turn}, 0))
+f.box((-2, 4, 25.4), (4, 8, 0.5), "#8A3B34")
+s = f.shot(0.4, "before")
+s.put(red, ({start}, 0), 0), s.put(blue, ({start}, 4), 180)
+f.launch(red, blue, "wall")
+""")
+    s = next(s for s in f.shots if s.name == "crash")
+    m = next(m for m in moments(s) if m["kind"] == "wall")
+    fly = np.subtract(s.where((s.acts["blue"], "chest"), s.drawing(0.24)), s.where((s.acts["blue"], "chest"), s.drawing(0.05))) * [1, 0, 1]
+    n, w = np.array(m["normal"]), next(p for p in f.props if tuple(p["size"]) == tuple(map(float, house)))
+    q = euler_yxz(w["rotation"]).T @ (np.array(m["at"]) - w["position"])
+    assert n @ fly / np.linalg.norm(fly) < -0.6 and m["room"] >= 1.4
+    assert (np.abs(q) <= np.array(house) / 2 + 0.6).all()

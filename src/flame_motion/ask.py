@@ -174,7 +174,7 @@ def draft(mid: str, title: str | None, ask: str | None) -> str:
         return f'{name} = f.fighter("{name}", wear="{x["wear"]}"' + "".join(f', {k}="{v}"' for k, v in w.items()) + ")"
     names = [("hero", q["a"]), ("rival", q["b"])]
     more = f', weapons={q["draws"]!r}' if q["draws"] else ", weapons=None" if not (q["a"]["weapon"] or q["b"]["weapon"] or q["powers"]) else ""
-    return f'''"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} --fx` after every change."""
+    return f'''"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} --fx --draft` after every change, then `flame motion critic {mid}`, until a critic gives 90."""
 from flame_motion import Fight
 
 f = Fight({mid!r}{args}, on=24)
@@ -218,7 +218,7 @@ def is_ability(text: str) -> bool:
 
 def _script(mid: str, title: str | None, ask: str | None, on: int, how: str, body: str) -> str:
     args = "".join(f", {k}={v!r}" for k, v in (("title", title), ("about", ask)) if v)
-    return f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} {how}` after every change."""\nfrom flame_motion import Fight\n\nf = Fight({mid!r}{args}, on={on})\n{body}\nf.save()\n'
+    return f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} {how}` after every change, then `flame motion critic {mid}`, until a critic gives 90."""\nfrom flame_motion import Fight\n\nf = Fight({mid!r}{args}, on={on})\n{body}\nf.save()\n'
 
 
 STAYS = r"stop\w*|park\w*|handbrake|halt\w*|stand\w*"

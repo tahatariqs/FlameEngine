@@ -339,7 +339,7 @@ class Studio:
         lines, st = _first_draft(words, weapon)
         stance = stance or st
         args = [repr(mid)] + ([f"weapon={weapon!r}"] if weapon else []) + ([f"stance={stance!r}"] if stance and not weapon else []) + ([f"title={title!r}"] if title else []) + ([f"about={ask!r}"] if ask else [])
-        write_text(f, f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid}` after every change."""\nfrom flame_motion import Move\n\nm = Move({", ".join(args)})\n' + "\n".join(lines) + "\n\nm.save()\n")
+        write_text(f, f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid}` after every change, then `flame motion critic {mid}`, until a critic gives 90."""\nfrom flame_motion import Move\n\nm = Move({", ".join(args)})\n' + "\n".join(lines) + "\n\nm.save()\n")
         return f
 
 

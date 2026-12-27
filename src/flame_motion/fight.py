@@ -19,8 +19,8 @@ from flame.core import FlameError
 from flame.motion import CHAINS, POLES, R15, STAND, forward, solve_limb
 from flame.xform import CF, axis_angle, euler_of, euler_yxz, look_at, slerp_matrix, unit
 
+from . import alive, cuts, split
 from . import body as B
-from . import cuts, split
 from .kit import BLUNT, STANCES, WEAPONS, Move, _pick
 from .look import GRIP
 
@@ -92,7 +92,18 @@ class Act(Move):
         self.unfolds: tuple | None = None
         self.between: tuple | None = None  # (act before, act after) in a shot that only joins two others
         self.before = who.last  # what this one did in the shot before
+        self.restless = 1.0  # how much they shift their weight and move their hands while they wait: 0 = still as a statue
         self.carry = 0.17  # seconds in which the pose of the last shot goes over into this one, so that a cut does not swallow half of a movement
+
+    def _idle_hand(self, joint: str, t: float) -> float:
+        """1 for an arm that only hangs there at this moment, 0 for one that holds a weapon or somebody."""
+        if joint == "Neck":
+            return 1.0
+        side = "right" if joint.startswith("Right") else "left"
+        w = self.held(t)[0]
+        if w and (side == "right" or WEAPONS[w][1] == 2) or any(q["chain"].startswith(side) and q["at"] - 0.2 <= t <= q["at"] + q["hold"] + 0.1 for q in self.touches):
+            return 0.0
+        return 1.0
 
     # --- time ---
     def time(self, at) -> float:
@@ -672,17 +683,14 @@ class Shot:
             b = a.body()
             a.problems_of = a.problems
             b.settle_hips(self.seconds)
-            a.rows, a.roots, a.facts = [], [], []
+            made = [(b.pose(warp(c)), b.root(warp(c))) for c in ts]
+            a.rows, a.facts = [P for (P, _), _ in made], [q for (_, q), _ in made]
+            a.roots = [a.place * CF((r.p[0], STAND, r.p[2]), r.r) for _, r in made]
+            alive.follow(a.rows, a.roots, ts, a._idle_hand)
             for i, c in enumerate(ts):
-                t = warp(c)
-                P, facts = b.pose(t)
-                r = b.root(t)
                 for t0, s, k in a.trembles:
                     if t0 <= c < t0 + s:
-                        P = _shiver(P, c, k * min(1.0, (c - t0 + 0.03) / 0.12, (t0 + s - c) / 0.12))
-                a.rows.append(P)
-                a.facts.append(facts)
-                a.roots.append(a.place * CF((r.p[0], STAND, r.p[2]), r.r))
+                        a.rows[i] = _shiver(a.rows[i], c, k * min(1.0, (c - t0 + 0.03) / 0.12, (t0 + s - c) / 0.12))
             a.world = [None] * len(ts)
             a.body_made = b
             cuts.fit(a) if a.between else stage.carry_on(a)
