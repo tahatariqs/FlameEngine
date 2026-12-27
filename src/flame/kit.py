@@ -556,7 +556,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         end = min(self.seconds, self.time(until) if until is not None else t + 1.15)
         self.cut(t, spot(10.4, 3.2, 1.5), spot(-2.0, -1.1, 5.2), fov, -4 * side)
         self.shot(end, spot(8.8, 2.6, 1.7), spot(-2.0, -0.9, 5.0), fov - 6, -1 * side, "ease-out")
-        self.portrait(max(0.0, t - 0.2), end - t + 0.4, who, power=1.3)
+        self.portrait(max(0.0, t - 0.2), end - t + 0.4, who, power=1.3, turned=True)
         self.end_film(min(end, self.seconds - 0.1))
 
     def hit_shot(self, at, who, hold=0.4, side=1, tall=0.55, lead=0.12, fov=42, up=0.0) -> float:
@@ -972,9 +972,10 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         self.props.append({**({"asset": asset, "scale": scale} if asset else {"size": list(scale) if isinstance(scale, (list, tuple)) else [scale] * 3}), "position": _round(at), "rotation": _round(turn), **({} if color is None else {"color": color}), "material": material, **k})
 
     # ==== light and particles =========================================================================================
-    def light(self, at, seconds, where, power=4.0, reach=45, color=None, shape=None) -> None:
-        """A real light that falls on the ground, the stones and the people. `shape` is its brightness as [[seconds, power, ease]]. Put one in every big moment."""
+    def light(self, at, seconds, where, power=4.0, reach=45, color=None, shape=None) -> dict:
+        """A real light that falls on the ground, the stones and the people. `shape` is its brightness as [[seconds, power, ease]]. Put one in every big moment. Gives back a lamp for `smoke(lamps=[...])` and `fog(lamps=[...])`."""
         self.add("light", at, seconds, where, "light", brightness=shape or [[0, 0], [min(0.06, seconds * 0.2), power, "ease-out"], [seconds, 0]], range=min(60, reach), color=color or self.pal.main, importance=4)
+        return self.lamp(where, color=color or self.pal.main, power=round(max(k[1] for k in shape) if shape else power, 2) * 0.5, reach=reach, cone=180)
 
     def glow(self, at, seconds, where, size=10, color=None, power=1.4, opacity=1.0, shape=None, behind=0.0) -> None:
         """A soft bloom of light that always faces you."""
@@ -2554,10 +2555,10 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         turn = self.rng.uniform(0, 360)
         self.splash(t, where, width * 3.0, height * 0.17, min(1.2, T * 0.6), power, sheets=2, drops=50, tint=tint)
         rise = lambda w, h: [[0, [w * 0.45, h * 0.05, w * 0.45], "expo-out"], [up, [w * 1.18, h * 2.10, w * 1.18], "ease-in-out"], [up + 0.16, [w * 0.90, h * 1.92, w * 0.90], "ease-in-out"], *[[round(up + 0.16 + (hold - up - 0.16) * i / 4, 3), [w * k, h * j, w * k], "ease-in-out"] for i, k, j in ((1, 1.06, 2.02), (2, 0.95, 1.95), (3, 1.04, 2.00))],
-                             [hold, [w * 0.98, h * 1.94, w * 0.98], "ease-in"], [T, [w * 2.3, h * 0.10, w * 2.3]]]
+                             [hold, [w * 0.98, h * 1.94, w * 0.98], "ease-in"], [T, [w * 1.35, h * 1.5, w * 1.35]]]
         for i, (k, tall, twist, speed) in enumerate(((0.92, 1.0, 1.0, 210), (0.62, 1.10, -1.0, -260))):  # an outer wall with gaps and a second one seen through them
             self.add("shape", t + 0.02 * i, T - 0.02 * i, _up(where, -0.6), "geyser", asset=self.asset("flare-ring", base=(0.62, 0.8)[i], curve=2.2, uneven=(0.30, 0.45)[i], tiles=1, around=72), skin=self.paint("water-fall", 1024, self._deep(p), seed=5 + 6 * i, torn=(0.42, 0.05)[i], lean=twist), blend="alpha", material="Neon", color=tint, rotation=[0, round(turn + 90 * i, 1), 0],
-                     size=[[min(q[0], T - 0.02 * i), *q[1:]] for q in rise(width * k, height * tall)], spin=[[0, 0, "linear"], [T - 0.02 * i, round(speed * T)]], scroll=[[0, [0, 0], "linear"], [T - 0.02 * i, [0, round(1.5 * T, 3)]]], opacity=[[0, 1], [T * 0.92, 1], [T - 0.02 * i, 0]], brightness=1.05 * power, importance=8 - i, low=None if i == 0 else False)
+                     size=[[min(q[0], T - 0.02 * i), *q[1:]] for q in rise(width * k, height * tall)], spin=[[0, 0, "linear"], [T - 0.02 * i, round(speed * T)]], move=[[0, [0, 0, 0], "linear"], [hold, [0, 0, 0], "ease-in"], [T - 0.02 * i, [0, round(-height * 1.05, 3), 0]]], scroll=[[0, [0, 0], "linear"], [T - 0.02 * i, [0, round(1.5 * T, 3)]]], opacity=[[0, 1], [T * 0.92, 1], [T - 0.02 * i, 0]], brightness=1.05 * power, importance=8 - i, low=None if i == 0 else False)
         gusts = max(2, min(6, round((hold - up) / 0.36)))
         for i in range(gusts):  # bursts of water racing up the outside, one after another: this is what makes it roar
             d, L, k = up * 0.4 + (hold - up * 0.4) * i / gusts, 0.62 + 0.05 * (i % 3), 1 + 0.16 * (i % 2)
@@ -2577,7 +2578,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         fog = self.paint("torn-fog", 512, ["#000000", "#3FA8DC", "#B4EEFF", "#FFFFFF"], seed=31, cover=0.5)
         for name, y, k, push in (("foot-spray", 0.03, 2.2, 1.0), ("head-spray", 0.86, 1.6, 0.6)):
             self.add("stream", t + up * 0.5, T * 0.8, top(y), name, asset=fog, rate=[[0, 26], [T * 0.2, 13], [T * 0.8, 5]], lifetimeSeconds=[0.7, 1.3], speed=[width * 0.6 * push, width * 2.0 * push], spreadDegrees=[80, 80], drag=1.6, acceleration=[0, -height * 0.10, 0], size=[[0, width * 0.3], [0.4, width * 0.8 * k], [1, width * 1.15 * k]], rotationDegrees=[-180, 180], rotationSpeed=[-40, 40], opacity=[[0, 0], [0.12, 0.42], [0.5, 0.24], [1, 0]], color="#FFFFFF", lightEmission=0.8, lightInfluence=0, brightness=1.15 * power, importance=4)
-        self.glow(t, T, top(0.45), width * 3, p.main, 0.55 * power, 0.5, [[0, [width] * 2, "expo-out"], [up, [width * 4.5, height * 1.5]], [hold, [width * 4.7, height * 1.5]], [T, [width * 6, height * 0.4]]], behind=5)
+        self.glow(t, T, top(0.45), width * 3, p.main, 0.55 * power, 0.5, [[0, [width] * 2, "expo-out"], [up, [width * 4.5, height * 0.9]], [hold, [width * 4.7, height * 0.9]], [T, [width * 6, height * 0.4]]], behind=5)
         self.light(t, T, top(0.12), 6, height * 1.1, p.hot, [[0, 0], [up, 5 * power], [hold, 4 * power], [T, 0]])
         self.ripple(t + 0.1, where, width * 8, max(1.2, T), min(2.0, height * 0.02), 3, p)
         if self.seconds - t - T * 0.86 > 0.5:  # it comes down as one heavy slap

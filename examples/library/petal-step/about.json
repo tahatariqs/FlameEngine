@@ -1,0 +1,126 @@
+{
+ "title": "Petal Step",
+ "words": [
+  "blossom",
+  "petal",
+  "sakura",
+  "cherry",
+  "flower",
+  "pink",
+  "teleport",
+  "dash",
+  "behind",
+  "slash",
+  "samurai",
+  "pause",
+  "cut"
+ ],
+ "idea": "She comes apart into blossom, the wind carries her past him, she stands behind him and lowers the blade, and only then he falls in two.",
+ "made": [
+  "element",
+  "unmake",
+  "trail",
+  "assemble",
+  "sever",
+  "grey",
+  "dim",
+  "screen_cut",
+  "ink_frame",
+  "swarm",
+  "upheaval",
+  "portrait"
+ ],
+ "how": [
+  "bloom.unmake takes a person apart into petals from the feet up; s.assemble puts her together again behind him. Stand-ins play one person, and the blocks hide and show them.",
+  "Between the two she is three streams of petals (bloom.trail) along one path that goes right through him. For a fifth of a second a stand-in with the blade is in that river: it is her who cuts.",
+  "bloom.sever is the cut that is only felt later: the line is in his body from hit - 0.62 on, the halves slide apart at hit + 0.16.",
+  "The pause is s.grey and s.dim: the colour leaves the picture for a second.",
+  "Two different explosions: first only him, close, then hit + 1.36 the ground and the whole sky.",
+  "`eye` of sever is the camera's place, on the side he looks to: we see his face, the wound, and her small behind him."
+ ],
+ "why": [
+  "The hit comes after the stop, not at the stop. That second is the whole idea.",
+  "In the pause both are in the picture: she in front, sharp, he small behind her with a hairline across his body. We know it before he does.",
+  "Colour, no colour, colour: the pink is much stronger when it comes back.",
+  "She never looks at him. Attitude is animation too."
+ ],
+ "frames": [
+  {
+   "t": 0.7,
+   "name": "Wind",
+   "what": "She raises the blade; petals climb up round her.",
+   "how": "bloom.trail round her, s.star on the blade.",
+   "why": "Her power is shown before it is used."
+  },
+  {
+   "t": 1.55,
+   "name": "She lets go",
+   "what": "From the feet up she is petals, her face last.",
+   "how": "bloom.unmake(\"dancer\", gone, 1.4).",
+   "why": "We must see who it was that turned into this."
+  },
+  {
+   "t": 1.95,
+   "name": "A river of petals",
+   "what": "An arch of blossom goes over the floor towards him.",
+   "how": "Three bloom.trail along `way`, each a little later.",
+   "why": "One big direction instead of a cloud."
+  },
+  {
+   "t": 2.3,
+   "name": "The blade in it",
+   "what": "For a moment she is there in the river, sword stretched out.",
+   "how": "s.victim(\"dancer-pass\", ..., 0.22 s) and bloom.cut.",
+   "why": "It is her who cuts him, not the wind."
+  },
+  {
+   "t": 2.9,
+   "name": "She is back",
+   "what": "The petals gather into her again, behind him.",
+   "how": "s.assemble(there - 0.55, \"dancer-again\", ...).",
+   "why": "Teleport is only read if start and end are both seen."
+  },
+  {
+   "t": 3.5,
+   "name": "The pause",
+   "what": "No colour. She smiles in front; he stands behind her as if nothing had happened.",
+   "how": "s.cut in front of her, s.grey, s.dim.",
+   "why": "The hit comes after the stop. That second is the whole idea."
+  },
+  {
+   "t": 4.02,
+   "name": "It opens",
+   "what": "A white and pink bar goes through the picture, drawn in ink.",
+   "how": "s.screen_cut, s.ink_frame.",
+   "why": "Everything that was held back comes at once."
+  },
+  {
+   "t": 4.45,
+   "name": "He knows it now",
+   "what": "His face, the line across him, her back far behind.",
+   "how": "s.cut to his front at 11 studs.",
+   "why": "Doer, wound and face in one picture."
+  },
+  {
+   "t": 4.85,
+   "name": "He falls in two",
+   "what": "The upper half slides down the cut, petals pour out of it.",
+   "how": "bloom.sever, in a shot of its own for 1.2 s.",
+   "why": "The verb gets its own time, and nothing lies over it."
+  },
+  {
+   "t": 5.55,
+   "name": "Bloom",
+   "what": "All of him is blossom, slabs stand up, a ring races out.",
+   "how": "bloom.jets, bloom.bits with a burst, s.upheaval.",
+   "why": "He ends as what she began as."
+  },
+  {
+   "t": 6.7,
+   "name": "Behind her",
+   "what": "She has not moved; two arms of petals wind up into the sky.",
+   "how": "s.cut back to her face, two bloom.trail on spirals.",
+   "why": "She never looks at him."
+  }
+ ]
+}

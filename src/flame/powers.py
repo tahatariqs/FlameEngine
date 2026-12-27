@@ -67,10 +67,17 @@ class Powers:
     # ==== moving pictures =============================================================================================
     def film(self, at, seconds, where, art, size=20, angle=0.0, face=True, turn=(0, 0, 0), brightness=1.0, blend="alpha", loops=1.0, begin=0.0, opacity=None, grow=1.12, front=0.0, move=None, name="film", **k) -> str:
         """An animated painting in the world, as big as you like: any flipbook of `fluid` or `flipbook` plays on it once (or `loops` times, or from `begin`, 0..1). It faces
-        the camera, or lies in the scene with `face=False` and `turn`. `front` pulls it toward the viewer. For slashes, explosions, ink, portals."""
+        the camera, or lies in the scene with `face=False` and `turn`. `front` pulls it toward the viewer. `size` in studs, (wide, high), or keys [(seconds from `at`, size, ease)]
+        for one that grows and shrinks as you say. For slashes, explosions, ink, portals."""
         T = seconds
-        w, h = (size, size) if isinstance(size, (int, float)) else size
-        return self.add("card", at, T, where, name, asset=art, faceCamera=face or None, rotation=list(turn) if any(turn) else None, blend=blend, size=[[0, [round(w, 3), round(h, 3)], "ease-out"], [T, [round(w * grow, 3), round(h * grow, 3)]]],
+        two = lambda v: [round(float(v), 3)] * 2 if isinstance(v, (int, float)) else [round(float(q), 3) for q in v]
+        if isinstance(size, (list, tuple)) and isinstance(size[0], (list, tuple)):
+            return self._film(at, T, where, name, art, face, turn, blend, [[k[0], two(k[1]), *k[2:3]] for k in size], angle, brightness, opacity, front, loops, begin, move, k)
+        w, h = two(size)
+        return self._film(at, T, where, name, art, face, turn, blend, [[0, [w, h], "ease-out"], [T, [round(w * grow, 3), round(h * grow, 3)]]], angle, brightness, opacity, front, loops, begin, move, k)
+
+    def _film(self, at, T, where, name, art, face, turn, blend, size, angle, brightness, opacity, front, loops, begin, move, k) -> str:
+        return self.add("card", at, T, where, name, asset=art, faceCamera=face or None, rotation=list(turn) if any(turn) else None, blend=blend, size=size,
                         spin=angle, brightness=brightness, opacity=opacity or [[0, 1], [T - min(0.05, T * 0.2), 1], [T, 0]], zOffset=front or None, play=None if loops == 1 and not begin else [[0, begin, "linear"], [T, loops]], move=move, **k)
 
     # ==== fluids as blocks ============================================================================================

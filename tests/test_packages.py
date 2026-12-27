@@ -43,6 +43,24 @@ def test_no_file_is_in_two_packages(parts):
     assert {"flame/cli.py", "flame/kit.py", "flame/motion.py", "flame/cli_timeline.py", "flame_motion/kit.py", "flame_motion/data/guide/SKILL.md", "flame_motion/data/examples/meteor-fist/move.py", "flame_audio/kit.py", "flame_audio/data/NOTICE.md", "flame_audio/data/runtime/FlameAudio/init.luau"} <= set(seen)
 
 
+def test_a_package_asks_for_everything_it_imports(parts):
+    """A buyer who owns one module gets every library its files import: Flame FX once shipped without scipy, and its 3D liquid could not start."""
+    import ast
+    called = {"PIL": "Pillow", "imageio_ffmpeg": "imageio-ffmpeg", "yaml": "PyYAML"}
+    clean = lambda names: {n.split(">")[0].split("=")[0].split("[")[0].lower() for n in names}
+    base = clean(wheels.PARTS["flame-engine"]["needs"])
+    for name, p in wheels.PARTS.items():
+        have = base | clean(p["needs"])
+        for f in (parts / name / p["package"]).rglob("*.py"):
+            if any(q in f.parts for q in ("workers", "data")):  # run by Blender's own Python, or scripts that are read
+                continue
+            for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+                tops = [a.name.split(".")[0] for a in n.names] if isinstance(n, ast.Import) else [n.module.split(".")[0]] if isinstance(n, ast.ImportFrom) and n.module and not n.level else []
+                for top in tops:
+                    if top not in sys.stdlib_module_names and top not in ("flame", "flame_motion", "flame_audio", "bpy", "mathutils", "bmesh"):
+                        assert called.get(top, top).lower() in have, f"{name}: {f.name} imports {top}, which its package does not ask for"
+
+
 def test_nothing_private_goes_into_a_package(parts):
     for f in parts.rglob("*"):
         assert f.suffix != ".pyc" and f.name not in (".env", "BRIEF.md", "progress.md", "handover.md", "CLAUDE.md", "prompts.md"), f

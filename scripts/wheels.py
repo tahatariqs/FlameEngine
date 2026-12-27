@@ -27,11 +27,11 @@ VERSION_MOTION = re.search(r'__version__ = "(.+?)"', (ROOT / "src/flame_motion/_
 VERSION_AUDIO = re.search(r'__version__ = "(.+?)"', (ROOT / "src/flame_audio/__init__.py").read_text())[1]
 
 PARTS = {
-    "flame-engine": dict(version=VERSION, about="Flame Engine: the base every Flame module runs on", needs=["numpy>=1.26", "imageio-ffmpeg>=0.6", "jsonschema>=4.20"], package="flame", script=True),
+    "flame-engine": dict(version=VERSION, about="Flame Engine: the base every Flame module runs on", needs=["numpy>=1.26", "imageio-ffmpeg>=0.6", "jsonschema>=4.20", "scipy>=1.11", "Pillow>=10"], package="flame", script=True),
     "flame-fx": dict(version=VERSION, about="Flame FX: direct, build, review and ship original Roblox effects and motion from a coding agent",
-                     needs=[f"flame-engine=={VERSION}", "Pillow>=10", "moderngl>=5.10"], package="flame"),
+                     needs=[f"flame-engine=={VERSION}", "scipy>=1.11", "Pillow>=10", "moderngl>=5.10"], package="flame"),
     "flame-motion": dict(version=VERSION_MOTION, about="Flame Motion: make, check and pack original character animation for Roblox from a coding agent",
-                         needs=[f"flame-engine=={VERSION}", "Pillow>=10", "moderngl>=5.10"], package="flame_motion"),
+                         needs=[f"flame-engine=={VERSION}", "scipy>=1.11", "Pillow>=10", "moderngl>=5.10"], package="flame_motion"),
     "flame-audio": dict(version=VERSION_AUDIO, about="Flame Audio: design, mix, check and pack original sound for Roblox from a coding agent",
                         needs=[f"flame-engine=={VERSION}", "scipy>=1.11", "Pillow>=10"], package="flame_audio"),
 }

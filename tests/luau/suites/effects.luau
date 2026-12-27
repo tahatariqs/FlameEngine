@@ -46,7 +46,13 @@ return function(o)
 			end
 			h.run(plan.duration + 0.05, 24)
 			U.check(cast.Reason == "completed", `{id} {tier}: ended as {cast.Reason or cast.Status}`)
-			U.check(#cast.Warnings == 0, `{id} {tier}: {cast.Warnings[1]}`)
+			local told = {} -- without editable meshes a body is still cut in two, only plain inside, and it says so: that is meant
+			for _, w in cast.Warnings do
+				if not string.find(w, "the inside of the cut is drawn plain", 1, true) then
+					table.insert(told, w)
+				end
+			end
+			U.check(#told == 0, `{id} {tier}: {told[1]}`)
 			for _, m in plan.markers do
 				U.check(seen[m.id] == 1, `{id} {tier}: marker {m.id} fired {seen[m.id] or 0} times`)
 			end

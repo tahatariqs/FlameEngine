@@ -37,7 +37,7 @@ class Feats:
         from .kit import mix
         return ["#000000", mix(p.dark, "#000000", 0.88), mix(p.dark, "#000000", 0.66), mix(p.dark, "#000000", 0.30), p.main, p.hot]
 
-    def liquid(self, at, where, kind="burst", size=16, seconds=None, palette=None, toward=None, until=None, who=None, power=1.0, lean=0.0, thick=0.0, glow=None, turn=None, variant=None, puddle=True, detail=None) -> str:
+    def liquid(self, at, where, kind="burst", size=16, seconds=None, palette=None, toward=None, until=None, who=None, power=1.0, lean=0.0, thick=0.0, glow=None, turn=None, variant=None, puddle=True, detail=None, air=False) -> str:
         """REAL 3D LIQUID, simulated: it is thrown, tears into sheets and threads, falls, hits the floor and runs out. Water, blood, lava, slime, poison, milk: only the palette
         differs. Needs no Blender; a run takes under a minute, once, and is kept for every size and colour. kind:
           "burst"  something is hit and it flies to all sides   (`where` = the middle of the blow)
@@ -49,7 +49,7 @@ class Feats:
           "whirl"  a spinning wall that climbs round whoever stands at `where`; at `until` it is flung out
           "wave"   a wall that rushes over `where` toward `toward`, curls and breaks
           "slash"  a crescent thrown from `where` toward `toward`
-        `size` = roughly how wide it gets, in studs: 8 a splash on a sword, 16 a hit, 40 fills the picture. `thick` 0.3 blood, 0.7 lava or slime. `glow` 2 to 4 for lava and magic."""
+        `size` = roughly how wide it gets, in studs: 8 a splash on a sword, 16 a hit, 40 fills the picture. `air` = it never meets the floor. `thick` 0.3 blood, 0.7 lava or slime. `glow` 2 to 4 for lava and magic."""
         from . import flow3d
         from .core import FlameError
         from .kit import mix
@@ -73,7 +73,7 @@ class Feats:
             ground = y
         elif base:  # it begins in the air: the floor of the simulation has to be the floor of the scene
             up = y / S
-            if up > base + 0.45 or sea and up > 0.1:
+            if air or up > base + 0.45 or sea and up > 0.1:
                 q["floor"], ground = 0, y - base * S
             else:
                 q["high"] = round(max(0.15, up), 1) if up > 0.15 else 0.15
@@ -117,6 +117,48 @@ class Feats:
             d = min(self.seconds - t - T * lands - 0.02, T * (1 - lands) + 2.0)
             self.puddle(t + T * lands, d, (x, ground, z) if kind != "jet" else tuple(b[:1]) + (0, b[2]), S * (1.5 if kind != "jet" else 0.8), p)
         return id
+
+    def ball(self, at, hold, to, hit, size=16, fly=0.7, palette=None, power=1.0, arc=0.16, thick=0.0, glow=None, who=None, bursts=True, liquid=True) -> float:
+        """A BIG BALL OF LIQUID that somebody makes, holds and throws: real simulated water (blood, lava, slime: the palette) that streams together at `hold` from the moment `at`,
+        trembles there, sinks back one breath before it goes, flies in an arc and bursts on `to` exactly at `hit`. `size` = its width in studs: 3 in one hand, 9 over the head, 20 a house.
+        `fly` = seconds in the air, `arc` = how high it is thrown, as a share of the way. `who` = the one it hits: they are lit, so that everybody sees them in it.
+        `power.ball(...)` of an element adds its streams, its wake and its blow. Returns the moment it leaves the hand: put the throwing pose, a shake and a cut there."""
+        from . import flow3d
+        p, t, h = self.palette(palette or self.pal), self.time(at), self.time(hit)
+        go, T = h - fly, h - t
+        if go - t < 0.5:
+            from .core import FlameError
+            raise FlameError("The ball has no time to form.", "too-short", fix="Leave at least half a second between `at` and the throw (`hit` minus `fly`); 1.5 to 2.5 seconds look best.")
+        A = self._place_at(hold, t) if isinstance(hold, str) and hold not in ("root", "caster") else self._spot(hold)
+        B = self._place_at(to, h) if isinstance(to, str) and to not in ("root", "caster") else self._spot(to)
+        far, L = [b - a for a, b in zip(A, B)], math.dist(A, B) or 1.0
+        body = self.point(self._name("ball"), (round(A[0], 3), round(A[1], 3), round(A[2], 3)))
+        if liquid:
+            S = size / 0.62  # the drop itself is about 0.62 of the space it is simulated in
+            self.liquid(t, A, "orb", S, min(T, self.seconds - t - 0.03), p, until=t + min(T, 3.0), power=power, thick=thick, glow=glow, puddle=False, air=True)
+            form, free = 1.15, min(T, 3.0) - 0.04  # after it has formed it goes on trembling, slowly, until it bursts
+            self.layers[-1] |= {"binding": body, "offset": [0, round(-flow3d.HIGH["orb"] * S, 3), 0], "time": [[0, 0, "linear"], [round(min(form, (go - t) * 0.8), 3), form, "linear"], [round(min(T, self.seconds - t - 0.03), 3), round(max(form + 0.05, free), 3)]]}
+        back = (-far[0] / L * size * 0.18, -size * 0.06, -far[2] / L * size * 0.18)
+        keys = [(0, (0, 0, 0))]
+        for i in range(1, 5):  # it is heavy: it rides up and down in the hold
+            keys.append((round((go - t - 0.28) * i / 5, 3), (0, round(size * (0.05 if i % 2 else -0.02), 3), 0), "ease-in-out"))
+        keys += [(round(go - t - 0.02, 3), back, "ease-in-out")]
+        n = 10
+        for i in range(1, n + 1):
+            q = i / n
+            k = q ** 1.25  # it leaves heavily and is fast when it lands
+            keys.append((round(go - t + fly * q, 3), tuple(round(back[j] * (1 - q) + far[j] * k + (4 * arc * L * k * (1 - k) if j == 1 else 0), 3) for j in range(3)), "linear"))
+        self.move(body, t, keys)
+        self._ball = {"body": body, "way": [(round(t + k[0], 4), tuple(A[j] + k[1][j] for j in range(3))) for k in keys]}
+        self.light(t, T, body, 4, min(60, size * 3.2), p.main, [[0, 0], [min(0.8, (go - t) * 0.6), 3.5 * power], [T, 5 * power]])
+        if who:  # nobody may miss who is hit
+            self.portrait(max(0, h - 0.25), min(0.6, self.seconds - h + 0.2), who, color=p.hot, power=1.8)
+        if bursts:
+            ground = B[1] < size
+            self.liquid(h - 0.02, B, "burst", size * 2.3, None, p, power=1.15 * power, thick=thick, glow=glow)
+            if ground:
+                self.liquid(h + 0.06, (B[0], 0.0, B[2]), "crown", size * 1.9, None, p, power=1.1 * power, thick=thick, glow=glow, who=who)
+        return go
 
     def great_wave(self, at, seconds, a, b, height=30, width=64, breaks=None, palette=None, power=1.0, floor=0.0) -> float:
         """A giant wave: the water swells at `a`, rears up into a wall, rolls toward `b`, its lip curls over with claws of foam and comes down on `b` at the moment
@@ -641,13 +683,14 @@ class Feats:
             a["visible"][1] = min(a["visible"][1], t + T)
         return place
 
-    def portrait(self, at, seconds, who="caster", color=None, power=1.0, side=1) -> None:
+    def portrait(self, at, seconds, who="caster", color=None, power=1.0, side=1, turned=False) -> None:
         """Light for a face: a warm key from the front and the power's own colour along the edge behind them. For every shot where somebody fills the picture: dark clothes before a dark sky are a
-        black hole in the film. `side` = 1 or -1, where the key stands."""
+        black hole in the film. `side` = 1 or -1, where the key stands. `turned` = they have turned round (pose "turn-away") and look the other way."""
         p, T = self.pal, seconds
         fade = lambda k: [[0, 0], [min(0.12, T * 0.3), k * power], [max(T * 0.7, T - 0.2), k * power], [T, 0]]
         up = 3.0 if who == "caster" else 0.0
         turn = 0.0 if who == "caster" else math.radians(next((a["rotation"][1] for a in self.actors if a.get("binding") == who and a.get("rotation")), 0.0))
+        turn += math.pi if turned else 0.0
         def spot(x, y, z):
             return (who, (round(x * math.cos(turn) + z * math.sin(turn), 2), round(up + y, 2), round(-x * math.sin(turn) + z * math.cos(turn), 2)))
         self.light(at, T, spot(3.6 * side, 2.6, -6.5), 3.2 * power, 15, "#FFF0DC", fade(3.2))

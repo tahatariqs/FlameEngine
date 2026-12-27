@@ -139,6 +139,8 @@ return function(o)
 		for _, d in h.workspace:GetDescendants() do -- Roblox's default, which Lune leaves unset
 			if d:IsA("Motor6D") then
 				d.Transform = roblox.CFrame.new()
+			elseif d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0
 			end
 			if d:IsA("BasePart") then
 				d.LocalTransparencyModifier = 0 -- the simulated host has no default for it

@@ -11,8 +11,8 @@ from .rng import stream
 
 # art = the painting that streams (all take `eat` 0..1: how far it has died), look = how the fluid simulation is coloured, black = it takes light away
 ELEMENTS = {
-    "fire": {"palette": "ember", "art": "fire-river", "look": "fire", "words": "fire|flame|flaming|burn|burning|blaze|blazing|ember|inferno|lava|magma|phoenix|hell|sun|solar|explosion", "about": "streams of fire with tongues that tear open, embers, rolling explosions"},
-    "water": {"palette": "sea", "art": "water-river", "look": "ink", "words": "water|wave|ocean|sea|tide|tidal|rain|river|aqua|flood|tsunami", "about": "blue bodies with white crests that curl, foam, splashes"},
+    "fire": {"palette": "ember", "art": "fire-river", "look": "fire", "words": "fire|fireballs?|flames?|flaming|burn|burning|blaze|blazing|ember|inferno|lava|magma|phoenix|hell|sun|solar|explosion", "about": "streams of fire with tongues that tear open, embers, rolling explosions"},
+    "water": {"palette": "sea", "art": "water-river", "look": "ink", "words": "water|waterballs?|waves?|ocean|sea|tide|tidal|rain|river|aqua|flood|tsunami", "about": "blue bodies with white crests that curl, foam, splashes"},
     "blood": {"palette": "blood", "art": "blood-river", "look": "ink", "words": "blood|bloody|gore|vampire|crimson|spider", "about": "wet ropes that tear into beads, threads and webs, clouds that bloom as in water"},
     "lightning": {"palette": "void", "art": "bolt-river", "look": "glow", "words": "lightning|thunder|electric|electricity|storm|shock|bolt|volt|plasma", "about": "broken white lines that jump, cages of bolts, cracks of light on the floor"},
     "ice": {"palette": "frost", "art": "ice-river", "look": "ink", "words": "ice|icy|frost|frozen|freeze|snow|cold|crystal|winter|glacier", "about": "long crystals that shoot out of the cut and out of the ground, frost"},
@@ -30,7 +30,8 @@ vec4 paint(vec2 uv, vec2 p){ float y=p.y*.9; float w=.62*pow(max(0.,1.-y*y),.5)*
 
 def heard(text: str) -> list[tuple[str, str]]:
     """The elements in somebody's words, in the order they said them: [(element, the word)]. "a guy with a fire sword fighting a blood web woman" is fire, then blood."""
-    found = []
+    from .core import spoken
+    found, text = [], spoken(text)
     for name, e in ELEMENTS.items():
         for m in re.finditer(rf"\b(?:{e['words']})\b", text.lower()):
             found.append((m.start(), name, m.group(0)))
@@ -351,6 +352,52 @@ class Element:
         if self.wet:
             self.pour(t, a, "jet", toward=b, who=b if isinstance(b, str) and b != "caster" else None)
         self.hit(t + 0.22, b, 0.8 * power, width * 1.7)
+
+    def ball(self, at, hold, to, hit, size=16, fly=0.7, power=1.0, arc=0.16, who=None, bursts=True) -> float:
+        """A big ball of this element: it gathers at `hold` (a place, or the name of a point such as a hand) from `at`, is thrown and bursts on `to` exactly at `hit`. `size` = its width in studs:
+        3 in a hand, 9 over the head, 20 as big as a house. Water, blood and poison are one body of real simulated liquid; fire, light, lightning, shadow, ice and wind a boiling ball. `fly` =
+        seconds in the air. `who` = the one it hits, who is lit so that everybody sees them in it. Its streams, wake and blow are included; `power.finish` at `hit` adds the crater and the
+        impact frame: for a last blow give `bursts=False` here and call `power.finish(hit, to, ...)`. Returns the moment it leaves the hand: the throwing pose, a shake and a cut belong there."""
+        s, p, t, h = self.s, self.pal, self.s.time(at), self.s.time(hit)
+        go = h - fly
+        if self.wet:
+            thick, glow = {"blood": (0.3, 0.08), "poison": (0.5, 0.5)}.get(self.name, (0.0, 0.24))
+            s.ball(t, hold, to, h, size, fly, p, power, arc, thick, glow, who, bursts)
+        else:
+            s.ball(t, hold, to, h, size, fly, p, power, arc, who=who, bursts=False, liquid=False)
+            s.sun(t, h - t, s._ball["body"], [(0, size * 0.1, "back-out"), (0.4, size * 0.7), ((go - t) * 0.7, size * 1.15, "ease-in-out"), (go - t, size * 1.3), (h - t, size * 1.3)], p, power)
+            next(l for l in reversed(s.layers) if l["id"].startswith("sun") and l["kind"] == "card")["opacity"] = [[0, 0], [0.06, 1], [h - t, 1]]  # whole until it lands
+        way = s._ball["way"]
+        r = stream(s.seed, "ball", str(t))
+        A, back = way[0][1], (go - t)
+        for i in range(max(2, min(5, round(back / 0.4)))):  # streams climb out of the ground and wind up into it
+            t1, T1 = t + 0.06 + 0.36 * i, 0.62
+            if t1 + T1 > go:
+                break
+            a0, side, path = r.uniform(0, 6.28), 1 if i % 2 else -1, []
+            for j in range(25):
+                q = j / 24
+                a, R = a0 + side * 4.4 * q, size * (1.05 - 0.62 * q)
+                path.append((round(T1 * q, 4), (A[0] + math.cos(a) * R, max(0.4, A[1] * (0.05 + 0.95 * q ** 1.3)), A[2] + math.sin(a) * R)))
+            self.trail(t1, path, 0.8 * power, size * 0.13, 0.35)
+        flight = [k for k in way if k[0] >= go - 0.001]
+        for dx, dy, w in ((0, 0, 0.42), (0.24, 0.20, 0.2), (-0.24, -0.16, 0.2)):  # what it drags behind it
+            L = math.hypot(flight[-1][1][0] - flight[0][1][0], flight[-1][1][2] - flight[0][1][2]) or 1.0
+            n = (-(flight[-1][1][2] - flight[0][1][2]) / L, (flight[-1][1][0] - flight[0][1][0]) / L)
+            self.trail(go, [(round(k[0] - go, 4), (k[1][0] + n[0] * dx * size, k[1][1] + dy * size, k[1][2] + n[1] * dx * size)) for k in flight], power, size * w, 0.32)
+        self.bits(go, fly, s._ball["body"], size * 0.6, 1.2 * power, 0.7)
+        s.shake(go, 0.7 * power, 0.35)
+        if bursts:
+            B = way[-1][1]
+            s.star(h, B, size * 2.2, 0.2, p, power=2.4)
+            if self.wet:
+                s.shake(h, 1.6 * power, 0.8)
+                s.splash(h + 0.03, (B[0], 0.0, B[2]), size * 2.6, size * 1.2, 1.1, 1.1 * power, palette=p)
+                self.bits(h, None, B, size * 0.5, 1.6 * power, 1.2, burst=120)
+                s.ring(h + 0.03, (B[0], max(0.4, B[1] - size), B[2]), size * 4, 0.55, p)
+            else:
+                self.hit(h, B, 1.4 * power, size * 1.8, 0.0 if B[1] < size else None)
+        return go
 
     def finish(self, at, where, size=36, power=1.3, floor=0.0, palette=None, cuts=None, wound="crater") -> None:
         """The blow that ends it: a drawn impact frame, one great cut across the whole picture, its biggest burst, a wound in the ground, and what is left

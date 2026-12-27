@@ -1,0 +1,137 @@
+{
+ "title": "Sky Witness",
+ "words": [
+  "eye",
+  "portal",
+  "rift",
+  "sky",
+  "god",
+  "violet",
+  "purple",
+  "cosmic",
+  "beam",
+  "abduct",
+  "ufo",
+  "look",
+  "light",
+  "void",
+  "watch"
+ ],
+ "idea": "The night tears open, an eye as big as the sky looks left, right, and then down at one person, a shaft of light takes them, and it shuts.",
+ "made": [
+  "rift",
+  "shaft",
+  "seal",
+  "light_ribbons",
+  "strike",
+  "move",
+  "react",
+  "pull",
+  "ink_frame",
+  "dissolve",
+  "ring",
+  "chasm",
+  "left_behind",
+  "floaters"
+ ],
+ "how": [
+  "s.rift does the wound: a white line cracks through the sky, it gapes with a jerk, its edge burns. `inside=\"eye\"` puts an eye in it, `gaze=1.95` makes that eye so big that the torn edges lie over it like lids.",
+  "`look` is a row of numbers (when, right, up): it looks left, right, and then down. That one line tells the story.",
+  "s.shaft is the light it sends down: soft layers of rays round one another, flecks that rise in it, a pool of light on the floor. A second, narrower one holds him.",
+  "The king goes up by s.move along the line to the pupil: a hand's breadth first, then faster and faster, turning; s.react takes him from \"brace\" to \"hung\" to \"struggle\".",
+  "It is 190 studs wide and 90 away. Size in a sky comes from distance and from small people in front of it.",
+  "`close=0.52` of the rift: the lids come together over him while the camera still looks."
+ ],
+ "why": [
+  "The eye behaves. It searches, finds and takes: from then on it is a character, not a decoration.",
+  "One full-frame picture of nothing but the eye, for 0.4 s. After it, everybody feels looked at.",
+  "Two colours with a meaning: violet is the thing in the sky, gold is the one it wants.",
+  "From the floor to the pupil it is one flight without a cut. He only gets smaller, and we never lose him."
+ ],
+ "frames": [
+  {
+   "t": 0.65,
+   "name": "He calls",
+   "what": "A hooded mage pulls a crack open between his fists.",
+   "how": "A small s.rift and s.light_ribbons round \"caster\".",
+   "why": "The big thing is shown small first."
+  },
+  {
+   "t": 1.1,
+   "name": "A crack",
+   "what": "A jagged white line runs across the sky over a glowing seal.",
+   "how": "The first moments of s.rift, s.seal on the floor.",
+   "why": "Small people, whole sky: now we know the scale."
+  },
+  {
+   "t": 1.65,
+   "name": "It gapes",
+   "what": "The wound opens with a jerk, and an eye looks through.",
+   "how": "`open=0.95`, s.shake and s.bolts at the same moment.",
+   "why": "A jerk, not a fade: something tore."
+  },
+  {
+   "t": 2.35,
+   "name": "It has seen something",
+   "what": "Nothing but the eye, edge to edge; the slit moves.",
+   "how": "s.cut(look - 0.42, ...) with a lens of 36 degrees that pushes in.",
+   "why": "After this picture everybody feels looked at."
+  },
+  {
+   "t": 2.75,
+   "name": "Found",
+   "what": "Beside the king: light falls out of the pupil on to him, stones lose their weight.",
+   "how": "s.shaft(look, ..., PUPIL, king), s.ring, s.floaters.",
+   "why": "Gold comes into the film together with him."
+  },
+  {
+   "t": 3.5,
+   "name": "He loses the ground",
+   "what": "He rises, first slowly, kicking.",
+   "how": "s.move with \"ease-in-out\", s.react \"hung\".",
+   "why": "Slow is worse than fast."
+  },
+  {
+   "t": 4.2,
+   "name": "Towards it",
+   "what": "From below: a small golden body before a burning iris.",
+   "how": "One camera flight behind him, four s.shot keys, no cut.",
+   "why": "We go with him."
+  },
+  {
+   "t": 4.95,
+   "name": "Before the black",
+   "what": "He hangs in the pupil, tiny.",
+   "how": "s.move holds at 0.93 of the way.",
+   "why": "Light against black: the smallest thing is the clearest."
+  },
+  {
+   "t": 5.18,
+   "name": "It shuts",
+   "what": "The lids come together over him.",
+   "how": "close=0.52 of s.rift.",
+   "why": "It eats with its lids. Nobody expects that."
+  },
+  {
+   "t": 5.5,
+   "name": "Collapse",
+   "what": "A star where the eye was, rings as wide as the sky.",
+   "how": "s.ink_frame, s.star and s.ring with flat=False.",
+   "why": "Everything huge falls into one point."
+  },
+  {
+   "t": 6.5,
+   "name": "Its print",
+   "what": "From above: a glowing slit lies in the ground, the mage beside it.",
+   "how": "s.chasm and two s.arc_cut, s.last_look.",
+   "why": "The eye has left its own shape."
+  },
+  {
+   "t": 7.2,
+   "name": "The empty place",
+   "what": "The mage from the front; a golden crown falls down at his feet.",
+   "how": "s.left_behind(\"lost\", ..., \"crown\"), s.cut to his face.",
+   "why": "One thing of the king comes back."
+  }
+ ]
+}
