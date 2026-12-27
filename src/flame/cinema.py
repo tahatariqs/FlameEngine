@@ -371,7 +371,8 @@ class Cinema(Stage):
                     continue
                 ends = np.array([[x, y, z] for x in box[:, 0] for y in box[:, 1] for z in box[:, 2]]) * k @ own.r.T + own.p
                 c = (ends.min(0) + ends.max(0)) / 2
-                low = ((ends - c) @ R.T)[:, 1].min() + c[1] + move[1]
+                round_ = re.search(model.WHEEL, only, re.I)  # a wheel that has turned: the corners of its box would hang below it
+                low = c[1] + move[1] - (np.ptp(box[:, 1]) * float(np.max(k)) / 2 * abs(R[1, 1]) + np.ptp(box[:, 0]) * float(np.max(k)) / 2 * abs(R[1, 0]) if round_ else -((ends - c) @ R.T)[:, 1].min())
                 move = move + np.array([0, max(0.0, -low), 0])  # nothing sinks into the ground it stands on
                 here = base * CF(c + move, R) * CF(-c) * own
             wheel = q is not None and re.search(model.WHEEL, only, re.I)

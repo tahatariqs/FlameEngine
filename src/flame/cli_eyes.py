@@ -285,6 +285,7 @@ def look_cmd(a):
     w, h = picture_size(a.size)
     ts = _times(a.times, plan) if a.times else _plan_times(eff.markers, plan["duration"])
     out = Path(a.out) if a.out else p.root / "build" / "look" / f"{a.effect}.jpg"
+    out = out if out.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") else out / f"{a.effect}.jpg"  # they named a folder
     out.parent.mkdir(parents=True, exist_ok=True)
     render.sheet((eff.data, plan, art, True), ts, (w, h), title=a.effect).save(out, quality=90)
     return Result("look", effect=a.effect, data={"times": ts}, outputs=[rel(out)], text=[f"Look at {rel(out)}", "Ask of every picture: is it big enough, bright enough, and does it have depth? Then flame watch " + a.effect + " to see it move."], next_action=f"flame watch {a.effect}")

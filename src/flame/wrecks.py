@@ -174,7 +174,7 @@ class Wrecks:
                     self.smoke(t - 0.34, 0.34, (name, n3(-nose * L * 0.30 + right * q * W * 0.4 + (0, 0.3, 0))), "tire", 3.4, color="#B8B4AE", opacity=0.35, count=50)
         # the body: on by what the nose lost, the tail up, back down, a last rock on the springs
         pitch = lambda a, e: np.array(right) * -a + (0, turn_ * e, 0)
-        keys = [(0.0, 0, 0, 0.0), (0.05, 1.0, 1.5, 0.05), (0.17, 1.06, 7.0 * k, 0.45), (0.30, 0.98, 8.0 * k, 0.8), (0.52, 0.90, 0.0, 1.0), (0.64, 0.89, -1.6 * k, 1.0), (0.80, 0.88, 0.8 * k, 1.0), (1.00, 0.88, 0, 1.0)]
+        keys = [(0.0, 0.85, 0, 0.0), (0.05, 1.0, 1.5, 0.05), (0.17, 1.06, 7.0 * k, 0.45), (0.30, 0.98, 8.0 * k, 0.8), (0.52, 0.90, 0.0, 1.0), (0.64, 0.89, -1.6 * k, 1.0), (0.80, 0.88, 0.8 * k, 1.0), (1.00, 0.88, 0, 1.0)]
         body_at = lambda g, a, e: (gain * g + (0, L * 0.42 * math.sin(math.radians(max(0.0, a))) * 0.9, 0), pitch(a, e))
         move = [[q, n3(body_at(g, a, e)[0]), "linear"] for q, g, a, e in keys]
         turn = [[q, n3(body_at(g, a, e)[1]), "linear"] for q, g, a, e in keys]
