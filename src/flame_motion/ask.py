@@ -218,6 +218,17 @@ def _script(mid: str, title: str | None, ask: str | None, on: int, how: str, bod
     return f'"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} {how}` after every change."""\nfrom flame_motion import Fight\n\nf = Fight({mid!r}{args}, on={on})\n{body}\nf.save()\n'
 
 
+STAYS = r"stop\w*|park\w*|handbrake|halt\w*|stand\w*"
+
+
+def _stops(z: int) -> tuple:
+    return 2.4, "off, and round into a stop", f"s.drive(hero, [(0, (-4, {z})), (0.9, (4, {z + 58})), (2.0, (-3, {z + 96}))], drift=0.8, stop=True)", 's.chase(hero, "corner")'
+
+
+def _gone(z: int) -> tuple:
+    return 2.4, "sideways past the camera, and gone", f"s.drive(hero, [(0, (-4, {z})), (0.8, (4, {z + 50})), (1.5, (-5, {z + 100})), (2.4, (0, {z + 190}))], drift=1.0)", 's.chase(hero, "passing")'
+
+
 def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
     """The script of a scene with cars for a sentence: every shot is there to be changed."""
     t = _clean(f"{ask or ''} {'' if ask else mid.replace('-', ' ')}")
@@ -235,7 +246,7 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
         out.append(f'\ns = f.shot({seconds}, "{name}", on=0)\n' + "\n".join(lines))
     hot, rounds = has(SPINS + r"|smoke|smoking|smoky"), has(r"donuts?|doughnuts?")
     burn, ends = 'burnout=(0.2, 2.3)', has(r"crash\w*|smash\w*|wreck\w*|explo\w+|hit|hits|accident|destroy\w*")
-    show = ('s.chase(hero, "smoke", until=0.95)', 's.chase(hero, "corner", at=1.8)')  # one take: the rear wheel lights up, then the nose in front of a wall of smoke
+    show = ('s.chase(hero, "tyre", until=0.6)', 's.chase(hero, "smoke", at=1.0, until=1.3)', 's.chase(hero, "corner", at=1.9)')  # one take: the rear wheel lights up, then the nose in front of a wall of smoke
     donuts = ("two donuts in its own smoke", "s.drive(hero, [], donut=(0.15, 3.0, 2))", 's.chase(hero, "high", turn=30)')
     if small and (hot or rounds):
         if hot:
@@ -244,7 +255,7 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
         if rounds:
             shot(3.4, *donuts)
         else:
-            shot(2.4, "off, and round into a stop", f"s.drive(hero, [(0, (-4, {z})), (0.9, (4, {z + 58})), (2.0, (-3, {z + 96}))], drift=0.8, stop=True)", 's.chase(hero, "corner")')
+            shot(*(_stops(z) if has(STAYS) else _gone(z)))
         return _script(mid, title, ask, 24, "--fx --sound", "\n".join(out) + "\n")
     if small:
         shot(3.2, "off it goes, and round into a stop", f"s.drive(hero, [(0.4, (-4, {z})), (1.3, (-3, {z + 34})), (2.2, (4, {z + 92})), (2.9, (-3, {z + 126}))], drift=0.8, stop=True)", 's.chase(hero, "low", until=1.7)', 's.chase(hero, "corner", at=2.2)')
@@ -258,8 +269,12 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
     else:
         shot(1.5, "the wheels bite", f"s.drive(hero, [(0.5, (-4, {z})), (1.5, (-4, {z + 32}))])", *([f"s.drive(rival, [(0.75, (4, {z - 24})), (1.5, (4, {z - 6}))])"] if two else []), 's.chase(hero, "wheel")')
         z += 32
-    shot(1.8, "down the street", f"s.drive(hero, [(0, (-4, {z})), (1.8, (0, {z + 118}))])", *([f"s.drive(rival, [(0, (4, {z - 38})), (1.8, (6, {z + 96}))])"] if two else []), f's.chase(hero, "{"front" if two else "behind"}")')
-    z += 118
+    if hot:  # no straight road without anything on it after all that smoke: it bursts out of its own cloud
+        shot(0.9, "out of its own smoke", f"s.drive(hero, [(0, (-4, {z})), (0.9, (0, {z + 50}))])", *([f"s.drive(rival, [(0, (4, {z - 29})), (0.9, (6, {z + 28}))])"] if two else []), 's.chase(hero, "front", near=0.9)')
+        z += 50
+    else:
+        shot(1.8, "down the street", f"s.drive(hero, [(0, (-4, {z})), (1.8, (0, {z + 118}))])", *([f"s.drive(rival, [(0, (4, {z - 38})), (1.8, (6, {z + 96}))])"] if two else []), f's.chase(hero, "{"front" if two else "behind"}")')
+        z += 118
     shot(2.0, "sideways through the middle", f"s.drive(hero, [(0, (0, {z})), (0.7, (6, {z + 48})), (1.4, (-6, {z + 88})), (2.0, (-4, {z + 122}))], drift=1.0)", *([f"s.drive(rival, [(0, (6, {z - 22})), (0.8, (4, {z + 30})), (2.0, (5, {z + 106}))], drift=0.4)"] if two else []), 's.chase(hero, "corner", turn=-70)')
     z += 122
     if has(r"jump\w*|ramp|fly\w*|flies|air|stunt\w*") or not hot and not rounds and has(r"crazy|insane|epic"):
@@ -268,6 +283,8 @@ def drive_draft(mid: str, title: str | None, ask: str | None) -> str:
     if ends:
         out.insert(1, f'wall = f.car("parked", kind="van", at=(-2, {z + 78}), yaw=78)')
         shot(2.4, "into the van", f"s.drive(hero, [(0, (-4, {z})), (0.85, (-2, {z + 67}))], crash=0.85)", 's.chase(hero, "side", until=0.8)', 's.chase(hero, "high", at=1.5, near=0.8, turn=-50)')
+    elif hot and not two and not rounds and not has(STAYS):
+        shot(*_gone(z))
     else:
         shot(2.6, "the handbrake, and it stands", f"s.drive(hero, [(0, (-4, {z})), (0.8, (2, {z + 56})), (1.7, (-1, {z + 84}))], drift=1.0, stop=True)", *([f"s.drive(rival, [(0, (5, {z - 16})), (1.2, (7, {z + 66})), (2.4, (7, {z + 170}))])"] if two else []), 's.chase(hero, "corner", turn=60)')
     if rounds and not ends:

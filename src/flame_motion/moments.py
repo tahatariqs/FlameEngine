@@ -460,6 +460,10 @@ def lead(shot, back: float = AFTER) -> tuple[float, list[dict]]:
     for s, ago in rows:
         for m in moments(s):
             t = m["t"] - ago + since
+            if t < 0 and m["kind"] == "skid" and m.get("path") and m.get("until", 0.0) - ago + since > 0.2:  # smoke that has been made for longer than that: its last part is still there
+                first = ago - since
+                m = {**m, "t": first, "path": [q for q in m["path"] if q[0] >= first]}
+                t = 0.0 if len(m["path"]) > 1 else t
             if m["kind"] in OVER or t < 0 or any(clears(z, m) for z in f.shots[f.shots.index(s) + 1:f.shots.index(shot) + 1]):
                 continue
             out.append(_later(m, since - ago))
