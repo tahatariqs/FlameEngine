@@ -3,11 +3,11 @@ from __future__ import annotations
 
 SAME = {
     "material": {
-        "steel": "gold silver platinum blade sword chrome titanium mithril aluminium aluminum tin coin", "bell": "bronze brass gong copper", "metal": "iron rust rusty metals pipe machine car", "armor": "armour chainmail plate-armor",
+        "steel": "gold silver platinum blade sword chrome titanium mithril aluminium aluminum tin coin", "bell": "bronze brass gong copper", "metal": "iron rust rusty metals pipe machine car shield", "armor": "armour chainmail plate-armor",
         "crystal": "gem gems jewel emerald ruby sapphire diamond amethyst quartz prism crystals", "glass": "window mirror bottle porcelain", "ice": "frost frozen icicle", "wood": "oak log tree plank wooden timber branch", "bamboo": "reed cane",
         "stone": "rock rocks boulder marble granite obsidian cliff mountain moon meteor asteroid ruins temple", "concrete": "brick bricks wall asphalt tile tiles building pavement road ceramic cement", "bone": "bones skull teeth tooth horn shell",
         "plastic": "toy", "rubber": "tyre tire tyres tires", "dirt": "earth soil ground gravel", "mud": "slime swamp goo", "sand": "desert ash", "snow": "powder", "grass": "leaves leaf plants hay", "cloth": "fabric silk paper leather cape sail banner linen velvet",
-        "flesh": "skin body meat person human monster", "water": "puddle sea ocean river blood"},
+        "flesh": "skin body meat person human monster somebody someone enemy enemies player character npc opponent man woman", "water": "puddle sea ocean river blood"},
     "mood": {
         "holy": "divine light angel heaven heavenly gold golden sacred celestial star sun solar blessing", "arcane": "magic magical mystic mystical spell mana psychic dream purple", "dark": "shadow evil void demon demonic cursed curse death blood horror umbral night necrotic red",
         "electric": "lightning thunder electricity plasma shock spark energy", "nature": "wind leaf earth poison life heal healing green forest air", "gravity": "space cosmic black-hole blackhole singularity galaxy", "fire": "flame flames lava magma burning explosion hot",
