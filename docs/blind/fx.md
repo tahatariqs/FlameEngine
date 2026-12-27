@@ -203,3 +203,24 @@ Two new Opus, the same two sentences, the engine as repaired above. Independent 
 
 Not done from their lists: a reflection of the flash on the gun, a camera that kicks by calibre, burnt glass and marks that stay on the road, a column that leans with the wind.
 New in the engine after these tests, not yet tried by a blind agent: `s.rocket`, `s.grenade` with four kinds, `s.hydrant`, `s.nitro`, `s.backfire`, `s.police_lights`, `s.helicopter` with `s.rotor_wash`, `s.scrape`, `s.money`, `s.car_crash`, `s.station_explodes` with `s.fire_run` and `s.fire_jet`, `s.cut_open`, `s.window_breaks`, and `flame air`, the volumetric fog, light and smoke for a whole place in Studio (it runs in the simulated Roblox, nothing of it has run in the real one).
+
+## Blind tests 10 and 11, 27 December 2026: guns and the car, third time
+
+Two new Opus, the same two sentences. Independent critics, from stills: **guns 58 of 100** (its maker said 76), **car explosion 55 of 100** (its maker said 78). No step forward: what was left were not details but the big things. Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| The fireball froze in place and only got darker, for twenty pictures | the big lumps of `fuel-ball` had no time in them; now the gas turns over, climbs and every burst goes its own way while it cools (a simulated flow was tried too: better movement, much worse look, thrown away) |
+| The wreck was a flatter car with two doors: roof squashed, four doors and two wheels gone, standing in the road | pillars hold, only the sheet between them hangs; two doors stay on, one wheel goes, it stands on its rims; rust, white ash and some paint left |
+| A lid floated down like cardboard | sheet metal slams, hardly bounces and lies at once |
+| Cars three metres away stayed clean | they rock, lose their glass and are singed by themselves |
+| Guns hung in the air | somebody holds them, and his arms and chest go with every kick (`s.shooter`) |
+| The second picture of a flash was a torn rag beside the barrel, a pistol's as large as a rifle's | what is left at the muzzle, small; it goes back with the slide; three sizes |
+| Chips off a wall were slow pale stones | grit as hairs, small fast chips, more dust |
+| Smoke of the barrel like a chimney | a thin thread, only after the last burst |
+| `material="Brick"` stopped the film | every material of the game has a look |
+| A parked car with `turn=` stood across the road | `turn` counts from the nose that was found |
+| A forgotten `s.shot` behind a cut made the camera race through the car | an error that says which one |
+| A shot whose hole is filmed later left it too early | `hits=False` |
+
+Not done: a real gunshot in Flame Audio (its `s.shot` is a blaster), how far shots spread past the edge of a thing, budgets of the realistic scenes on weak phones, wheels without motion blur.

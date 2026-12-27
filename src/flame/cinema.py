@@ -23,8 +23,13 @@ from .stage import Stage, _cross, _dot, bolt_start
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
-MATERIAL = {"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
-            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Wet": 19}
+class _Materials(dict):
+    def __missing__(self, k):  # a material of the game that this view has no surface of its own for
+        return 1 if any(w in k for w in ("stone", "Pavement", "Marble", "Asphalt", "Salt", "Pebble")) else 0
+
+
+MATERIAL = _Materials({"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
+            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Brick": 16, "Wet": 19})
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
     "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},

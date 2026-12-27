@@ -1062,7 +1062,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         `outfit` = "swordsman", "weaver", "mage", "king", "monk", "demon", "ninja", "fighter", "samurai", "knight", "street", "gentleman", "robot" or "golem" (stone with fire in its cracks) is a finished costume in your
         `color`, `accent` and `hair`: a classic shirt and trousers painted round the body, a flat Roblox face, hair and accessories. Take one for everybody who is seen, or put your own
         together: `shirt=` coat, kimono, blossom, robe, royal, gi, bare, shozoku, jacket, hoodie, suit, plate, laced, frame, tee; `pants=` bound, skirt, petals, hem, greaves, hakama, torn, jeans, cargo,
-        dress, boots, struts; `face=` plain, lady, beard, fangs, scar; or the name of a picture that `flame wear` took in, also as `tshirt=`. `holds` = "katana",
+        dress, boots, struts; `face=` plain, lady, beard, fangs, scar; or the name of a picture that `flame wear` took in, also as `tshirt=`; `gloves=` a colour. `holds` = "katana",
         "greatsword", "dagger", "spear", "scythe" or "staff" (or `("katana", "#FF6FA8")` for the colour of its guard) puts it in the right hand. `wears` adds accessories: `dict(mesh="cape", color=...)` with cape, robe, hood, collar,
         crown, horn, scarf, plate, sash, beads, bow or hair (`style` = "wild", "long", "tail", "spikes", "swept", "short", "bun", "strips"), and cloth on a part:
         `dict(on="Elbow", low=-0.4, high=0.5, flare=0.3, color=...)`. The face follows what they do; `mood` fixes the one at rest."""
@@ -1080,8 +1080,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             from .outfits import weapon
             what = look.pop("holds")
             drawn = weapon(what) if isinstance(what, str) else weapon(*what)
-        own = {k: look.pop(k) for k in ("shirt", "pants", "tshirt", "face") if look.get(k)}
+        own = {k: look.pop(k) for k in ("shirt", "pants", "tshirt", "face", "gloves") if look.get(k)}
         for k, v in own.items():
+            if k == "gloves":
+                continue
             table = {"shirt": SHIRTS, "pants": PANTS, "face": FACES, "tshirt": ()}[k]
             if v not in table and theirs(k, v) is None:
                 raise FlameError(f"There is no {k} called '{v}'.", "bad-costume", fix="There is: " + ", ".join(table) + f". Or take in a picture of your own: flame wear picture.png --as {k} --name {v}")
@@ -1112,7 +1114,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
     def victim(self, name: str, at, seconds=None, start=0.0, pose="limp", color=None, floats=0.6, turn=(0, 180, 0), glow=0, scale=1.0, wears=None, **look) -> str:
         """Someone the move happens to, hanging in the air with their own slow bob and roll. Returns a place that `move` can throw about.
         `floats` is how much they stir: 0 hangs perfectly still. `outfit="demon"` (see `look_of`) or `wears` dresses them. Stands in for your game's own enemy."""
-        if any(look.get(k) for k in ("outfit", "shirt", "pants", "tshirt", "face", "holds")):
+        if any(look.get(k) for k in ("outfit", "shirt", "pants", "tshirt", "face", "holds", "gloves")):
             look = self._costume({"color": color, **look, "wears": wears})
             wears, color = look.pop("wears", None), look.pop("all", color)
         color = color or "#C9CEDA"
@@ -2991,7 +2993,12 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
     def _camera(self):
         if not self.shots:
             return
-        shots = [self._framed(q) if q.places else q for q in sorted(self.shots, key=lambda q: q.t)]
+        shots = [self._framed(q) if q.places else q for q in sorted(self.shots, key=lambda q: (q.t, q.cut))]
+        for i, (a, b) in enumerate(zip(shots, shots[1:])):
+            if b.cut and not a.cut and b.t - a.t < 0.02:  # the end of one view and the cut to the next, written at the same second
+                shots[i] = replace_shot(a, t=max(shots[i - 1].t + 0.01 if i else 0.0, b.t - 0.034))
+            elif a.cut and not b.cut and b.t - a.t < 0.16 and math.dist(a.eye, b.eye) > 8:
+                raise FlameError(f"The camera would race {math.dist(a.eye, b.eye):.0f} studs in {b.t - a.t:.2f} s: right after the cut at {a.t:g} s stands a shot at {b.t:g} s from another place.", "camera-race", fix=f"The shot at {b.t:g} s belongs before the cut (give it an earlier second) or is a rest of an older plan (take it out).")
         if shots[0].t > 0:
             shots.insert(0, replace_shot(shots[0], t=0.0, cut=False))
         keys = []

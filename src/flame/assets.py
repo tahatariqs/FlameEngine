@@ -316,7 +316,8 @@ class Builder:
             return path, info, "simulated"
         if r == "real-fire":
             large = p["kind"] in blaze.BIG  # 36 moments over four sheets
-            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4, *([int(p["part"]), "large-5"] if large else []))
+            sheet = blaze.MADE / f"{p['kind']}-{seed}-{int(p['part'])}.png" if large else None
+            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4, *([int(p["part"]), file_digest(sheet) if sheet.exists() else ""] if large else []))  # a sheet that was painted anew is a new picture
 
             def make(d):
                 if large:

@@ -118,3 +118,34 @@ def test_the_blades_of_a_helicopter_are_found_by_their_shape():
     pieces, arrays = model._rotors([{"name": "all", "material": 0, "low": V[:, :3].min(0).tolist(), "high": V[:, :3].max(0).tolist(), "triangles": len(V) // 3}], {"p0": V})
     assert {p["name"]: p["triangles"] for p in pieces} == {"all": 24, "all/flame-rotor": 24, "all/flame-tail-rotor": 12}
     assert sum(len(a) for a in arrays.values()) == len(V)
+
+
+def test_somebody_holds_the_gun_and_his_hands_go_with_the_kick():
+    from flame import motion
+    from flame.kit import Scene
+    from flame.xform import CF, euler_yxz
+    s = Scene("held", "Held", 3)
+    g = s.stand_in_gun("rifle", (0, 4.4, -10))
+    s.gunfire(0.5, g, "rifle", shots=2, rate=4)
+    s.gunfire(1.6, g, "rifle", shots=1, hits=False)  # a second burst kicks as well
+    a = next(q for q in s.actors if q["binding"] == "shooter-gun")
+    h = s._shooters["gun"]
+    root = CF(tuple(h["root"]), euler_yxz((0, h["yaw"], 0)))
+    hand = lambda pose: motion.forward({j: CF((0, 0, 0), euler_yxz(r)) for j, r in pose.items()}, root=root)[1]["RightWrist"].p
+    assert np.linalg.norm(hand(a["pose"]) - (h["g"] + h["grip"])) < 0.12
+    moved = [np.linalg.norm(hand(p) - hand(a["pose"])) for t, p, _ in a["acts"] if 0.5 < t < 0.6]
+    assert max(moved) > 0.08
+    assert any(t > 1.6 for t, *_ in a["acts"])
+
+
+def test_the_camera_never_races_after_a_cut(tmp_path):
+    from flame.core import FlameError
+    from flame.kit import Scene
+    s = Scene("cam", "Cam", 3)
+    s.shot(0, (0, 3, 10), (0, 3, 0))
+    s.shot(1.0, (2, 3, 10), (0, 3, 0))
+    s.cut(1.0, (30, 3, 0), (0, 3, 0))  # the end of a view and the cut at the same second: the view ends just before
+    s._camera()
+    s.shot(1.05, (0, 3, 10), (0, 3, 0))
+    with pytest.raises(FlameError, match="race"):
+        s._camera()

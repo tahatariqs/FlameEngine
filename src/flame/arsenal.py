@@ -88,6 +88,86 @@ class Arsenal:
             self.real_explosion(hit, tuple(float(v) for v in b - d * 0.4), size, kind, power, floor=floor, debris=debris)
         return {"hit": round(hit, 4), "rocket": name}
 
+    def shooter(self, gun, kind="rifle", floor=0.0, name=None, **look) -> str | None:
+        """SOMEBODY HOLDS THE GUN: a person stands behind it, the right hand at its grip, the left one at its front, the head over the sights, and arms and chest take every kick. `s.gunfire` does it by itself for a gun out of `s.gun(...)`; call it before for another look (`outfit="suit"`, `shirt=`, `pants=`, `color=`).
+        For the film only: in the game your own player holds it. Gives back the name of the person."""
+        from . import motion
+        from .xform import euler_yxz
+        host = gun["binding"]
+        done = self.__dict__.setdefault("_shooters", {})
+        if host in done:
+            return done[host]["name"]
+        short = kind in ("pistol", "silenced", "smg")
+        g = np.array(self._place_at(host, 0.0), float)
+        hold = gun.get("hold") or {}
+        long, tip = gun.get("length", 4.0), np.array(gun["muzzle"], float)
+        back = tip[2] + long
+        grip = np.array(hold.get("grip") or ((0, tip[1] - 0.16 * long, back - 0.16 * long) if short else (0, tip[1] - 0.10 * long, tip[2] + 0.69 * long)), float)
+        yaw = -8.0 if short else -34.0
+        turn = euler_yxz((0, yaw, 0))
+        arm, sh = 1.52, np.array([1.0, 0.763, 0.0])
+        want = np.array([0.10, 1.14, -1.32]) if short else np.array([0.34, 1.02, -1.18])  # where the right hand is, from the middle of the body, before it turns
+        root = g + grip - want
+        if floor is not None and abs(root[1] - floor - motion.STAND) < 0.75:
+            root[1] = floor + motion.STAND - 0.10  # he stands on the ground and lifts his arms to it
+        left0 = turn @ (sh * (-1, 1, 1)) + root
+        if short:
+            fore = grip + (-0.16, -0.10, -0.10)
+        else:  # as far to the front as the left arm reaches
+            low = np.array(hold.get("fore") or (0, grip[1] + 0.02 * long, 0), float)
+            reach = [np.array([low[0] - 0.05, low[1], z]) for z in np.linspace(tip[2] + 0.30 * long, grip[2] - 0.30, 24)]
+            fore = next((p for p in reach if np.linalg.norm(g + p - left0) < arm), reach[-1])
+        name = name or f"shooter-{host}"
+        if not look.get("outfit"):  # dark jacket, cargo trousers, gloves: nobody in particular
+            look = {"shirt": "jacket", "pants": "cargo", "face": "plain", "color": "#2E343B", "accent": "#59636E", "head": "#E3B895", "gloves": "#17181A", "feet": "#1B1A1A", "mood": "focus", "wears": [dict(mesh="hair", style="short", color="#1E1713")], **look}
+        self.victim(name, tuple(float(v) for v in root), pose="ready", floats=0, turn=(0, yaw, 0), **look)
+        a = self._stand_in(name)
+        a["idle"] = {}
+        done[host] = {"name": name, "grip": grip, "fore": fore, "root": root, "yaw": yaw, "g": g, "short": short}
+        a["pose"] = self._aims(done[host], np.zeros(3), (0, 0, 0), 0.0)
+        return name
+
+    def _aims(self, h, at, turn, push) -> dict:
+        """The pose of somebody whose gun has moved by `at` and turned by `turn`; `push` = how far the kick throws the chest back, in degrees."""
+        from . import motion
+        from .xform import CF, euler_of, euler_yxz
+        R, root = euler_yxz(turn), CF(tuple(h["root"]), euler_yxz((0, h["yaw"], 0)))
+        P = {"Waist": (-5 + push, 0, 0), "Neck": (1 - 0.7 * push, -0.92 * h["yaw"], 0 if h["short"] else 7), "LeftHip": (26, 4, -8), "LeftKnee": (-22, 0, 0), "RightHip": (-20, -8, 10), "RightKnee": (-12, 0, 0), "LeftAnkle": (-4, 0, 6), "RightAnkle": (30, 0, -8)}
+        pose = {j: CF((0, 0, 0), euler_yxz(r)) for j, r in P.items()}
+        for chain, spot, pole in (("right-hand", h["grip"], (0.75, -0.8, 0.3)), ("left-hand", h["fore"], (-0.75, -0.8, 0.2))):
+            goal = h["g"] + at + R @ spot
+            pose = motion.solve_limb(pose, chain, CF(tuple(goal)), 1.0, root=root, pole=pole)
+        out = {}
+        for j, cf in pose.items():
+            e, was = np.array(euler_of(cf.r)), np.array(h.get("last", {}).get(j, (0, 0, 0)), float)
+            e = was + (e - was + 180) % 360 - 180  # never the long way round
+            out[j] = [round(float(v), 2) for v in e]
+        h["last"] = out
+        return out
+
+    def _braced(self, gun, when, rest) -> None:
+        """Arms and chest go along with the gun at every shot."""
+        h = getattr(self, "_shooters", {}).get(gun["binding"])
+        l = next((q for q in self.layers if q["kind"] == "path" and q["binding"] == gun["binding"]), None)
+        if not h or not l:
+            return
+        from .curves import compile_curve, sample
+        t0 = self.time(l["startMarker"]) + l.get("offsetSeconds", 0)
+        track = lambda ks: compile_curve([{"t": k[0], "v": k[1], "ease": k[2] if len(k) > 2 else "smooth"} for k in ks], 3)
+        way, spin = track(l["keys"]), track(l["turn"]) if l.get("turn") and isinstance(l["turn"][0], (list, tuple)) else None
+        acts = []
+        for i, t in enumerate(when):
+            after = when[i + 1] if i + 1 < len(when) else t + 9
+            for d, push in ((0, 0.0), (0.033, 0.5), (0.067, 1.0), (0.14, 0.7), (rest, 0.15), (rest + 0.12, 0)):
+                if t + d >= after - 0.004:
+                    break
+                q = max(0.0, t + d - t0)
+                at, turn = np.array(sample(way, q)), sample(spin, q) if spin else (0, 0, 0)
+                acts.append((t + d, self._aims(h, at, turn, push * (3.0 if h["short"] else 5.5) * min(1.6, 0.5 + rest)), "linear"))
+        a = self._stand_in(h["name"])
+        old = a.get("acts", [])
+        a["acts"] = sorted([*old, *[[round(t, 3), p, e] for t, p, e in acts]], key=lambda q: q[0])
+
     def _lob(self, frm, to, floor, thin) -> tuple[list, float, float]:
         """An arc, then two or three small jumps and a roll: ([(second, place)], when it first touches, when it lies)."""
         a, b = np.array(frm, float), np.array(to, float)

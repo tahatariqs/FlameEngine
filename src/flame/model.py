@@ -337,13 +337,13 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None) -> np.ndarray:
         q = (P - mid) / H
         d = np.zeros_like(q)
         for i in range(14):
-            a = q @ ways[i] * (1.6 + 0.42 * i) + off[i]
+            a = q @ ways[i] * (1.6 + 0.42 * i + 0.05 * i * i) + off[i]
             w = np.sin(a) if i < 5 else 1 - 2 * np.abs(((a / 3.1416) % 2) - 1)  # broad swellings, then sharp creases
-            d += push[i] * (w * (0.030 if i < 5 else 0.070 / (1 + 0.45 * i)))[:, None]
+            d += push[i] * (w * (0.022 if i < 5 else 0.075 / (1 + 0.30 * i)))[:, None]
         x, y, z = (P[:, 0] - mid[0]) / W * 2, np.clip(q[:, 1], 0, 1), (P[:, 2] - mid[2]) / L * 2
         d *= (0.35 + 0.65 * np.clip(y * 2.2, 0, 1))[:, None]
-        top = np.clip((y - 0.55) / 0.4, 0, 1)
-        d[:, 1] -= top * (0.10 + 0.17 * np.exp(-((z - 0.10) / 0.34) ** 2) * (0.55 + 0.45 * np.cos(2.0 * x + 0.7)))
+        top = np.clip((y - 0.72) / 0.22, 0, 1)  # the pillars hold: only the sheet between them hangs, or it is another car
+        d[:, 1] -= top * (0.015 + 0.10 * np.exp(-((z - 0.10) / 0.26) ** 2) * np.clip(1.15 - (x / 0.72) ** 2, 0, 1))
         side = np.clip(1 - np.abs(y - 0.45) / 0.35, 0, 1) * np.clip(1 - np.abs(z) / 0.7, 0, 1)
         d[:, 0] += np.sign(x) * np.abs(x) ** 2 * side * 0.09
         return P + d * H * much
@@ -365,6 +365,22 @@ WHEEL, FRONT, BACK = r"wheel|tyre|tire(?!d)|\brim|felge", r"front|head ?light|he
 LOOSE = {"hood": ["hood", "bonnet"], "trunk": ["trunk", "tailgate", "boot_lid", "bootlid"], "door-fl": ["door_fl", "doorfl", "door_lf", "door_front_l", "door_left", "leftdoor", "left_door"], "door-fr": ["door_fr", "doorfr", "door_rf", "door_front_r", "door_right", "rightdoor", "right_door"],
          "door-rl": ["door_rl", "doorrl", "door_lr", "door_back_l", "door_rear_l"], "door-rr": ["door_rr", "doorrr", "door_back_r", "door_rear_r"], "bumper": ["bumper_f", "bumperf", "bumper_front", "frontbumper"],
          "wheel-fl": ["wheel_fl", "wheelfl", "wheel_lf", "wheel_front_l"], "wheel-fr": ["wheel_fr", "wheelfr", "wheel_rf", "wheel_front_r"], "wheel-rl": ["wheel_rl", "wheelrl", "wheel_lr", "wheel_rear_l", "wheel_back_l"], "wheel-rr": ["wheel_rr", "wheelrr", "wheel_rear_r", "wheel_back_r"]}
+
+
+def _grips(Q, z0, z1) -> dict:
+    """Where hands go on a gun whose barrel points to -Z: the grip, and the underside further to the front."""
+    long, low = z1 - z0, Q[:, 1].min()
+    high = Q[:, 1].max() - low
+    short = high > 0.42 * long  # a pistol: nearly as high as long, its grip is everything low
+    if short:
+        g = Q[Q[:, 1] < low + 0.55 * high]
+        c = np.median(g, 0)
+        return {"grip": (0.0, round(float(low + 0.42 * high), 3), round(float(c[2]), 3))}
+    under = lambda a, b: Q[(Q[:, 2] > z0 + a * long) & (Q[:, 2] < z0 + b * long)][:, 1]
+    slices = [(a, under(a, a + 0.03)) for a in np.arange(0.62, 0.76, 0.015)]  # behind the magazine: the lowest place is the grip
+    a, y = min(((a, float(v.min())) for a, v in slices if len(v)), key=lambda q: q[1], default=(0.69, low))
+    front = under(0.30, 0.42)
+    return {"grip": (0.0, round(y + 0.10 * long * 0.6, 3), round(float(z0 + (a + 0.015) * long), 3)), "fore": (0.0, round(float(np.median(np.sort(front)[: max(1, len(front) // 8)])) - 0.02 if len(front) else y, 3), 0.0)}
 
 
 class Models:
@@ -425,18 +441,20 @@ class Models:
 
     def car(self, file, where=(0, 0, 0), length=15.5, turn=None, name="car", color=None, paint=r"paint|body ?colou?r|carros", rolls=None, spins=None, steers=None) -> dict:
         """A REAL CAR in the film, its nose toward -Z, and everything `s.burnout`, `s.headlights`, `s.burning` and `s.car_explodes` need to know about it: its wheels, lamps, exhaust. It finds nose and wheels by the names of the parts; look at the first picture and give
-        `turn=(0, 180, 0)` if it drives backwards. `rolls` and `spins` = keys [(second, turns)] of the front and the driven rear wheels, `steers` = [(second, degrees)] of the front ones. Same words as `s.stand_in_car()`, which is Flame's own car when there is no file."""
+        `turn=(0, 180, 0)` if it drives backwards or stands the other way round: `turn` counts from there, its nose toward -Z. `rolls` and `spins` = keys [(second, turns)] of the front and the driven rear wheels, `steers` = [(second, degrees)] of the front ones. Same words as `s.stand_in_car()`, which is Flame's own car when there is no file."""
         asset, folder = self._read_model(file)
         info, _ = load(folder)
-        if turn is None:
-            size = np.array(info["high"]) - info["low"]
-            turn = (0, 90, 0) if size[0] > size[2] else (0, 0, 0)
-            from .xform import euler_yxz
-            R = euler_yxz(turn)
-            mid = lambda words: [((np.array(p["low"]) + p["high"]) / 2 @ R.T)[2] for p in (info["pieces"][i] for i in chosen(info, words))]
-            f, b = mid(FRONT), mid(BACK)
-            if f and b and np.mean(f) > np.mean(b):
-                turn = (0, turn[1] + 180, 0)
+        from .xform import euler_of, euler_yxz
+        given = turn  # its nose is found first, `turn` comes on top
+        size = np.array(info["high"]) - info["low"]
+        turn = (0, 90, 0) if size[0] > size[2] else (0, 0, 0)
+        R = euler_yxz(turn)
+        mid = lambda words: [((np.array(p["low"]) + p["high"]) / 2 @ R.T)[2] for p in (info["pieces"][i] for i in chosen(info, words))]
+        f, b = mid(FRONT), mid(BACK)
+        if f and b and np.mean(f) > np.mean(b):
+            turn = (0, turn[1] + 180, 0)
+        if given is not None:
+            turn = tuple(round(float(v), 2) for v in euler_of(euler_yxz(given) @ euler_yxz(turn)))
         self.model(file, where, length, None, turn, name, color=color, paint=paint if color else None)
         m = self._given[name]
         lo, hi = np.array(m["low"]), np.array(m["high"])
@@ -541,5 +559,7 @@ class Models:
             self.props.append({**{k: v for k, v in row.items() if k != "without"}, "binding": f"{name}-slide", "only": slide})
             row["without"] = [*([without] if isinstance(without, str) else without or []), *([slide] if isinstance(slide, str) else slide)]
             back = [arrays[f"p{i}"][:, :3] @ euler_yxz(turn).T * m["scale"] for i in moving]
-            extra = {"slide": f"{name}-slide", "back": round(0.17 * min(float(z1 - z0), 1.4 * float(np.ptp(np.vstack(back)[:, 2]))), 3)}
+            nose = float(np.vstack(back)[:, 2].min()) < z0 + 0.04 * (z1 - z0)
+            extra = {"slide": f"{name}-slide", **({"nose": True} if nose else {}), "back": round(0.17 * min(float(z1 - z0), 1.4 * float(np.ptp(np.vstack(back)[:, 2]))), 3)}
+        extra["hold"] = _grips(Q, z0, z1)
         return {**extra, "binding": name, "muzzle": five((np.median(tip[:, 0]), top, z0)), "port": five((Q[:, 0].max() * 0.6, top + 0.02 * (z1 - z0), z0 + 0.52 * (z1 - z0))), "length": round(float(z1 - z0), 3)}

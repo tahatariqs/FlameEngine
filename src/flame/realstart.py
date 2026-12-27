@@ -156,30 +156,36 @@ def _guns(id, title, ask, low) -> str:
     if _has(r"light|small", low) and _has(r"heavy|big", low) or not kinds:
         kinds = [k for k in ("pistol", "rifle", "sniper") if k in kinds or not kinds or len(kinds) < 3] if not (len(kinds) >= 3) else kinds
     kinds = kinds[:4]
-    each, burst = 3.4, {"pistol": (3, 2.6), "smg": (12, 12), "rifle": (9, 9), "shotgun": (2, 1.1), "sniper": (2, 0.9), "minigun": (34, 26), "silenced": (3, 2.4)}
-    L = _head(id, title, ask, each * len(kinds) + 0.8, f's.street("{_when(low) if _when(low) != "day" else "dusk"}", sun=(-0.62, 0.34, 0.36))   # for the film only; the low sun stands behind the smoke and lights what the shots land in. The game has its own map', "Every gun is seen from beside its muzzle first, then where its shots land.")
+    each = 4.0
+    # (shots beside the shooter, beside the muzzle, seen where they land), a second
+    burst = {"pistol": (1, 2, 1, 2.8), "smg": (6, 12, 6, 12), "rifle": (4, 8, 5, 10), "shotgun": (1, 1, 1, 1.1), "sniper": (1, 1, 1, 0.9), "minigun": (18, 34, 14, 26), "silenced": (1, 2, 1, 2.6)}
+    L = _head(id, title, ask, each * len(kinds) + 0.6, f's.street("{_when(low) if _when(low) != "day" else "dusk"}", sun=(-0.62, 0.34, 0.36))   # for the film only; the low sun stands behind the smoke and lights what the shots land in. The game has its own map', "Every gun is seen in the hands of somebody first, then from beside its muzzle, then where its shots land.") + ["s.handheld(0.3)"]
     miss = False
     for i, k in enumerate(kinds):
-        z, t, (n, rate), far = -10 - 95 * i, round(0.5 + each * i, 2), burst[k], 26 if k in ("pistol", "silenced", "shotgun", "smg") else 46
-        auto = n > 4
-        land = round(t + (n - 1) / rate + (0.16 if auto else -0.12), 2)   # one whole burst beside the gun, then a short one where it lands
-        back = land + 0.95 if auto else max(land + 0.75, t + (n - 1) / rate + 0.35)
+        z, t0, (a, b, c, rate), far = -10 - 95 * i, round(each * i, 2), burst[k], 26 if k in ("pistol", "silenced", "shotgun", "smg") else 46
+        made, at = ("concrete", "metal", "concrete")[i % 3], lambda q: f"{t0 + q:.2f}"
         f = found({"smg": "smg|uzi|mp5", "rifle": "rifle|ak|ar15|ar 15|m4", "sniper": "sniper|m82|awp|barrett", "pistol": "pistol|handgun|glock|1911|deagle|revolver", "minigun": "minigun|m134|lmg", "silenced": "silenced|suppress"}.get(k, k))
         miss |= f is None
+        fire = f'g, "{k}", shots={{}}, rate={rate}, target="wall-{i + 1}", made="{made}", normal=(0, 0, 1)'
         L += [f"# {i + 1}. The {k}",
-              (f'g = s.gun("{f}", (0, 4.4, {z}), {LONG[k]}, name="{k}")   # held at eye height, its barrel toward -Z' if f else f'g = s.stand_in_gun("{k}", (0, 4.4, {z}), name="{k}")   # with their model: g = s.gun("models/{k}.glb", (0, 4.4, {z}), {LONG[k]}, name="{k}")'),
-              f's.point("wall-{i + 1}", (0.3, 4.6, {z - far}))', f's.prop(at=(0, 5, {z - far - 2}), scale=(13, 10, 4), {WALLS[i % 3]})   # something its shots land in',
-              f'shots = s.gunfire(s.mark("{k}", {t}), g, "{k}", shots={n}, rate={rate}, target="wall-{i + 1}", made="{("concrete", "metal", "concrete")[i % 3]}", normal=(0, 0, 1))',
-              *([f's.gunfire({round(land + 0.12, 2)}, g, "{k}", shots={max(4, round(rate * 0.42))}, rate={rate}, target="wall-{i + 1}", made="{("concrete", "metal", "concrete")[i % 3]}", normal=(0, 0, 1))   # a second, short burst: this one is seen where it lands'] if auto else []),
-              "mx, my, mz = g[\"muzzle\"]",
-              f"look = (mx, 4.4 + my + 0.05, {z} + mz - 0.12 * g['length'])   # just before the muzzle",
-              f's.{"cut" if i else "shot"}({round(each * i, 2) if i else 0}, (2.4 + 0.62 * g["length"], 4.4 + my + 0.3, {z} + mz * 1.1), look, 42)   # beside the muzzle, close',
-              f's.focus({round(each * i, 2)}, look)   # what stands behind it melts into soft lights, like a real lens',
-              f's.shot({round(land - 0.05, 2)}, (2.1 + 0.58 * g["length"], 4.4 + my + 0.25, {z} + mz * 1.15), look, 41, 0, "linear")',
-              f's.cut({land}, (3.4, 5.3, {z - far + 5.0}), (0.3, 4.6, {z - far}), 44)   # where they land',
-              f's.focus({land}, (0.3, 4.6, {z - far}))',
-              f's.cut({round(back, 2)}, (1.5 + 0.2 * g["length"], 4.4 + my + 0.15, {z} + mz - 1.3 - 0.3 * g["length"]), (mx, 4.4 + my + 0.1, {z} + mz * 0.8), 44)   # from the front: the smoke that is left at the barrel',
-              f's.focus({round(back, 2)}, (mx, 4.4 + my, {z} + mz))', ""]
+              (f'g = s.gun("{f}", (0, 4.4, {z}), {LONG[k]}, name="{k}")   # at eye height, its barrel toward -Z; whoever holds it comes by himself (s.shooter for another look)' if f else f'g = s.stand_in_gun("{k}", (0, 4.4, {z}), name="{k}")   # with their model: g = s.gun("models/{k}.glb", (0, 4.4, {z}), {LONG[k]}, name="{k}")'),
+              f's.point("wall-{i + 1}", (0.3, 4.6, {z - far}))', f's.prop(at=(0, 5, {z - far - 2}), scale=(16, 10, 4), {WALLS[i % 3]})   # something its shots land in',
+              'mx, my, mz = g["muzzle"]', f"X, Y, Z = mx, 4.4 + my, {z} + mz   # where the muzzle is",
+              f's.gunfire(s.mark("{k}", {at(0.55)}), {fire.format(a)}, hits=False)   # seen in his hands; what it does to the wall comes later',
+              f's.gunfire({at(1.45)}, {fire.format(b)}, hits=False)   # beside the muzzle',
+              f's.gunfire({at(2.62)}, {fire.format(c)})   # where it lands',
+              f's.light({at(0)}, {each}, (X + 4.5, Y + 3.2, Z + 1.0), reach=13, color="#D3DCEE", shape=[[0, 3.2], [{each}, 3.2]])   # a soft light from the side of the camera, or dark metal is a black shape',
+              f's.light({at(2.52)}, 0.78, (3.6, 8.4, {z - far + 4.6}), reach=16, color="#FFD9A8", shape=[[0, 4.4], [0.78, 4.4]])   # a street lamp over the wall: dust is only seen when light falls on it',
+              f's.{"cut" if i else "shot"}({at(0)}, (X + {4.9 if LONG[k] < 3 else 6.2}, Y + 0.35, Z - {2.2 if LONG[k] < 3 else 1.6}), (0.15, Y - 0.35, {z} + 0.25 * mz), 42)   # the one who fires, from the front and the side',
+              f"s.focus({at(0)}, (0, Y, {z}), 0.35)",
+              f's.shot({at(1.2)}, (X + {4.6 if LONG[k] < 3 else 5.8}, Y + 0.3, Z - {2.0 if LONG[k] < 3 else 1.4}), (0.15, Y - 0.35, {z} + 0.25 * mz), 41, 0, "linear")',
+              f's.cut({at(1.25)}, (X + 1.9 + 0.42 * g["length"], Y + 0.25, Z - 0.35 - 0.10 * g["length"]), (X, Y + 0.05, Z - 0.10 * g["length"]), 42)   # beside the muzzle, close: the shape of the flash and the smoke',
+              f's.focus({at(1.25)}, (X, Y, Z))   # what stands behind it melts into soft lights, like a real lens',
+              f's.shot({at(2.47)}, (X + 1.7 + 0.40 * g["length"], Y + 0.2, Z - 0.35 - 0.12 * g["length"]), (X, Y + 0.05, Z - 0.10 * g["length"]), 41, 0, "linear")',
+              f's.cut({at(2.52)}, (6.4, 4.9, {z - far + 2.7}), (0.5, 4.75, {z - far + 0.55}), 42)   # where they land, along the wall: one sees what jumps out of it against the street',
+              f's.focus({at(2.52)}, (0.3, 4.6, {z - far}), 0.8)',
+              f's.cut({at(3.3)}, (X + 1.5 + 0.2 * g["length"], Y - 0.25, Z - 1.5 - 0.3 * g["length"]), (X - 0.1, Y - 0.05, Z + 0.4), 44)   # from the front, low: the smoke that is left at the barrel',
+              f's.focus({at(3.3)}, (X, Y, Z))', ""]
     if miss:
         L.insert(6, SWAP)
     return "\n".join([*L, "s.save()", ""])
@@ -194,16 +200,16 @@ def _car(id, title, ask, low) -> str:
     f = found("cars?|sedan|coupe|suv|taxi|truck|van|police|muscle")
     when = _when(low) if _when(low) != "day" else "day" if _has(r"\bday|noon|sunny|morning", low) else "golden"
     one = lambda name, at, color, turn="": f's.car("{f}", {at}, name="{name}", color="{color}"{turn})' if f else f's.stand_in_car("{name}", {at}, color="{color}")'
-    L = _head(id, title, ask, 9.6, f's.street("{when}", colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map. "golden" is the last hour of sun, "dusk" and "night" make the fire the only warm light', "The car itself changes: it is lifted, loses its hood, doors and wheels, chars and stays there as a wreck.")
+    L = _head(id, title, ask, 8.6, f's.street("{when}", sun=(-0.34, 0.42, -1.0), colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map. "golden" is the last hour of sun, "dusk" and "night" make the fire the only warm light', "The car itself changes: it is lifted, loses its hood, doors and wheels, chars and stays there as a wreck.")
     L += ["# 1. It stands there, a small fire starts under it, and it goes up.", _car_line(at="(5, 0, -26)"), one("parked", "(13.0, 0, -4)", "#8D949B"), one("parked2", "(-13.2, 0, -8)", "#20344F", ", turn=(0, 180, 0)" if f else ""), 'boom = s.mark("boom", 1.8)',
           "m = s.car_explodes(boom, car, power=1.1, fuse=1.4)   # power=1.6 throws it higher; it gives back when it hangs highest and when it slams back", 's.mark("lands", m["down"])', "",
-          "# 2. What stands near feels it: the parked cars rock on their springs, glass rains, sparks drift for seconds.", 's.rocked("parked", boom + 0.05, (5, 0, -26))', 's.rocked("parked2", boom + 0.07, (5, 0, -26))',
+          "# 2. What stands near feels it by itself: the parked cars rock, lose their glass and are singed. Glass of the car itself rains, sparks drift for seconds.",
           's.debris(boom + 0.01, (5, 3.6, -26), 80, size=(0.07, 0.24), speed=(22, 62), up=0.45, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", gravity=105, life=(2.6, 4.2), radius=2.6)',
           "s.embers(boom + 0.9, 7.5, (4, 2, -26), rate=30, box=(26, 3, 26), size=0.15, rise=4)", "",
           "# 3. The camera: somebody across the road, low; then from behind it, against the last light; then what became of the car.", "s.handheld(0.4)", "s.shot(0, (-6.0, 1.9, -44.5), (5.2, 2.6, -25), 38)", 's.shot(boom - 0.05, (-5.6, 1.8, -43.6), (5.2, 3.0, -25), 38, 0, "ease-in-out")',
           's.shot(boom + 0.35, (-7.4, 1.5, -48), (5.2, 7.4, -25), 56, 0, "expo-out")   # one long look: the blast, the parts in the air and the car that slams back', 's.shot(3.45, (-8.2, 1.5, -49.6), (5.2, 7.0, -25), 56, 0, "linear")',
-          "s.cut(3.5, (-6.0, 1.7, 6.0), (4.7, 6.6, -24), 52)   # from behind, against the light", 's.shot(4.9, (-5.4, 1.8, 4.0), (4.7, 6.4, -24), 51, 0, "linear")', "s.cut(4.95, (-7.6, 1.5, -31.0), (4.8, 2.9, -26.0), 46)   # what became of the car, close",
-          's.shot(7.7, (-6.6, 1.7, -17.5), (5, 3.1, -26.0), 46, 0, "linear")', "s.cut(7.75, (13.2, 1.7, -39.0), (4.8, 5.2, -25), 54)", 's.shot(9.6, (14.6, 3.2, -42.0), (4.4, 6.0, -25), 54, 0, "ease-in-out")', "s.save()", ""]
+          "s.cut(3.5, (-6.0, 1.7, 6.0), (4.7, 6.6, -24), 52)   # from behind, against the light", 's.shot(4.9, (-5.4, 1.8, 4.0), (4.7, 6.4, -24), 51, 0, "linear")', "s.cut(4.95, (-7.6, 1.5, -31.0), (4.8, 3.4, -26.0), 48)   # what became of the car, close",
+          's.shot(6.9, (-6.6, 1.7, -19.5), (5, 3.5, -26.0), 48, 0, "linear")', "s.cut(6.95, (-15.0, 2.0, -45.0), (4.0, 8.0, -25), 58)", 's.shot(8.6, (-17.0, 4.6, -49.0), (3.6, 9.0, -25), 58, 0, "ease-in-out")', "s.save()", ""]
     return "\n".join(L)
 
 
