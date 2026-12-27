@@ -23,10 +23,12 @@ CHOPPER = r"helicopters?|choppers?|helis?|rotor ?wash|rotors?"
 NITRO = r"nitro\w*|nos|backfir\w*|exhaust (?:flames?|fire|pops?)|afterburners?"
 POLICE = r"(?:police|cops?|emergency|ambulance) ?(?:car ?)?(?:lights?|sirens?)|sirens?|light ?bars?"
 ATM = r"atms?|cash ?(?:machines?|points?)|cash registers?|bank ?notes?|flying (?:money|cash)"
+STATION = r"(?:gas|petrol|fuel|filling) ?stations?|(?:gas|petrol|fuel) ?pumps?"
 SCRAPE = r"scrap(?:e|es|ing)|grind\w*|(?:metal|car|crash) sparks?|sparks? (?:from|when|of) (?:the |a )?(?:car|metal|rims?|crash)\w*"
+CRASH = r"(?:car |traffic |road )?crash(?:es|ed|ing)?|collisions?|collid\w+|head.?on|smash\w* into|r(?:u|a)ns? into|fender ?benders?|car accidents?"
 CITY = ', colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2")'
 # the first scenes there are, most special first: (its name, what it takes to be meant)
-KINDS = [("atm", (ATM,)), ("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("rocket", (ROCKET,)), ("hydrant", (HYDRANT,)), ("nitro", (NITRO,)), ("police", (POLICE,)), ("chopper", (CHOPPER,)), ("scrape", (SCRAPE,)), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("thrown", (THROWN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
+KINDS = [("atm", (ATM,)), ("station", (STATION,)), ("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("rocket", (ROCKET,)), ("hydrant", (HYDRANT,)), ("nitro", (NITRO,)), ("police", (POLICE,)), ("chopper", (CHOPPER,)), ("crash", (CAR, CRASH)), ("scrape", (SCRAPE,)), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("thrown", (THROWN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
 KNOWN = {"pistol": r"pistols?|handguns?|glocks?|deagle|revolvers?|light", "smg": r"smgs?|uzis?|sub ?machine ?guns?", "rifle": r"(?<!sniper )rifles?|ak.?47|ar.?15|m4|m16|assault\w*|medium", "shotgun": r"shotguns?", "sniper": r"snipers?|heavy|50 ?cal\w*|anti.?mat\w+", "minigun": r"miniguns?|machine ?guns?|lmgs?|gatling", "silenced": r"silencers?|suppress\w*|silenced"}
 LONG = {"pistol": 1.7, "smg": 2.8, "rifle": 4.0, "shotgun": 4.6, "sniper": 6.2, "minigun": 5.0, "silenced": 2.4}
 
@@ -45,6 +47,8 @@ def wants(ask: str) -> str | None:
         if all(_has(w, low) for w in need):
             if kind in ("chopper", "scrape") and (not said or _has(BOOM, low)):
                 continue
+            if kind == "crash" and _has(BOOM, low):
+                continue  # it goes up: that is the whole car
             if kind == "rocket" and not said and not _has(r"rpg\w*.?7?|bazookas?|rocket ?launchers?|missiles?", low):
                 continue  # "a rocket punch"
             if kind in ("fire", "boom", "burnout") and not said and not (kind == "boom" and _has(r"dynamite|tnt|c4|grenades?|rpg.?7|rpgs?(?= (?:explo|hits?|shots?|fires?|launch|rockets?|rounds?|blows?|impacts?))|gas station|barrels?|fuel", low)):
@@ -227,6 +231,25 @@ def _burnout(id, title, ask, low) -> str:
     return "\n".join(L)
 
 
+def _station(id, title, ask, low) -> str:
+    when = _when(low) if _when(low) != "day" else "golden"
+    L = _head(id, title, ask, 9.5, f'st = s.stand_in_station((0, 0, -30), when="{when}")   # for the film only; in the game: st = {{"pumps": [places], "roof": place, "pillars": [places], "windows": place}} of their own station', "One pump bursts, the fire runs to the next, then the tank under it all: the roof is thrown up and comes down.")
+    f = found("cars?|sedan|coupe|suv|taxi|truck|van|muscle")
+    L += [f'car = s.car("{f}", (20.5, 0, -27), name="car")' if f else 'car = s.stand_in_car(where=(20.5, 0, -27))   # with their model: s.car("models/car.glb", (20.5, 0, -27))', 'm = s.station_explodes(s.mark("spark", 1.0), st)   # every=0.85 seconds from pump to pump, power=1.4 throws it higher', 'boom, down = s.mark("boom", m["tank"]), s.mark("roof", m["down"])', 's.car_explodes(boom + 0.12, car, power=0.8, size=17)   # who was filling up goes with it', "",
+          "# The camera: across the forecourt, low, all pumps in it; back for the large one; then along the fallen roof.", "s.handheld(0.4)", "s.shot(0, (-31, 3.0, 16), (-8, 6.5, -28), 50)", 's.shot(boom - 0.05, (-27, 3.0, 19), (-3, 7.5, -29), 52, 0, "linear")', 's.shot(boom + 0.5, (-34, 3.2, 34), (0, 13, -30), 62, 0, "expo-out")', 's.shot(down + 1.4, (-35, 3.4, 35), (0, 12, -30), 61, 0, "linear")',
+          "s.cut(down + 1.45, (30, 2.4, 2), (0, 6.5, -28), 56)", 's.shot(9.5, (33, 3.0, 5), (0, 8, -28), 56, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _crash(id, title, ask, low) -> str:
+    when = _when(low) if _when(low) != "day" else "golden"
+    L = _head(id, title, ask, 7.5, f's.street("{when}", colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map', "The nose is pushed in and folds, the tail is thrown up, the bonnet springs open, steam, then the engine burns.")
+    L += ['hit = s.mark("hit", 1.1)', 's.prop(at=(3, 1.6, -47.0), scale=(9, 3.2, 2.0), color="#B9B4AA", material="Concrete")   # what it runs into; its nose touches this at `hit`', _car_line(rest=", rolls=[(0, 0), (hit, 9), (7.5, 9.1)], spins=[(0, 0), (hit, 9), (7.5, 9.1)]", at="(3, 0, -38.2)"),
+          "m = s.car_crash(hit, car, speed=62, deep=0.17, skew=0.35, fire=True)   # deep=0.08 a bump, 0.25 a wreck; skew: deeper on one side; fire=False: only steam", "",
+          "# The camera: beside the road, low, the whole hit in one shot; then what became of it.", "s.handheld(0.4)", "s.shot(0, (-13.5, 1.9, -47), (2, 2.4, -36), 52)", 's.shot(hit + 1.6, (-13.8, 1.9, -46.4), (2.4, 2.8, -40), 52, 0, "linear")', "s.cut(hit + 1.65, (15.5, 4.6, -45.5), (3, 2.6, -41), 48)", 's.shot(7.5, (14.5, 4.8, -43.5), (3, 3.0, -41), 48, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
 def _boom(id, title, ask, low) -> str:
     kind = "grenade" if _has(r"grenades?|frag\w*", low) else "tnt" if _has(r"dynamite|tnt|c4|bombs?|rpgs?|rockets?|missiles?|airstrikes?", low) else "fuel"
     size = {"grenade": 10, "tnt": 22, "fuel": 26}[kind]
@@ -354,7 +377,7 @@ def _scrape(id, title, ask, low) -> str:
     return "\n".join(L)
 
 
-FIRST = {"hydrant": _hydrant, "nitro": _nitro, "police": _police, "chopper": _chopper, "atm": _atm, "scrape": _scrape, "guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "rocket": _rocket, "thrown": _thrown, "hits": _hits, "fire": _fire}
+FIRST = {"crash": _crash, "station": _station, "hydrant": _hydrant, "nitro": _nitro, "police": _police, "chopper": _chopper, "atm": _atm, "scrape": _scrape, "guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "rocket": _rocket, "thrown": _thrown, "hits": _hits, "fire": _fire}
 
 
 def first(kind: str, id: str, title: str, ask: str) -> str:
@@ -366,8 +389,10 @@ BLOCKS = [
     (GUN, "s.gunfire(at, gun, kind, shots, rate, target=, made=)", "flash that differs every shot, its light, sparks, volumetric smoke, the empty case, tracer, kick, the hole where it lands. kind: pistol, smg, rifle, shotgun, sniper, minigun, silenced. gun = s.gun(\"models/x.glb\", where, length) or s.stand_in_gun(kind, where)"),
     (HIT + "|walls?|surfaces?|glass|windows?", "s.bullet_hit(at, where, normal, made)", "concrete, brick, metal, wood, glass, dirt, sand, asphalt, water each answer in their own way and keep the hole"),
     (rf"(?:{CAR})(?=.*(?:{BOOM}))|(?:{BOOM})(?=.*(?:{CAR}))|wreck\w*", "s.car_explodes(at, car, power, fuse=)", "fire, and THE CAR ITSELF changes: lifted, doors, hood and wheels fly, glass gone, charred, dented, burns on as a wreck"),
+    (CRASH, "s.car_crash(at, car, speed, deep=, skew=, fire=)", "the nose of the car itself crumples, the tail is thrown up, the bonnet springs open, glass, steam out of the radiator, then an engine fire if you want"),
     (DOOR, "s.door_blown(at, door, leaf=, charge=)", "the leaf breaks its bolts, flies, slams down flat and stays; s.lit_charge for the fuse, s.face(door) for the place the charge sticks"),
     (BOOM, "s.real_explosion(at, where, size, \"fuel\" | \"tnt\" | \"grenade\")", "simulated fire or thrown dust, pieces that drag smoke, dust over the ground, burnt ground"),
+    (STATION, "s.station_explodes(at, station)", "pump after pump goes up, burning petrol runs over the ground to the next, then the tank under it: the roof is thrown up and comes down; s.stand_in_station() for the film. Parts of it alone: s.fire_run(at, path, seconds) a trail of petrol, s.fire_jet(at, seconds, where, high) fire out of a broken pipe"),
     (ROCKET, "s.rocket(at, frm, to, size, speed, kind)", "an RPG or missile, all of it: backblast, motor, a line of smoke down the street, the explosion where it lands; kind=None with s.car_explodes(r[\"hit\"], car) when it hits a car"),
     (THROWN, "s.grenade(at, frm, to, \"frag\" | \"molotov\" | \"smoke\" | \"flash\")", "the throw included: arc, jumps, roll, then the blast, the carpet of burning petrol, the thick cloud that hides people, or the white-out"),
     (HYDRANT, "s.hydrant(at, seconds, where, high=)", "a white column of water that breaks into drops, mist, splashes on the road, a wet place that grows"),

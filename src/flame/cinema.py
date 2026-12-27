@@ -345,7 +345,7 @@ class Cinema(Stage):
                 self._mesh(None, m, here, p.get("scale", 1), col, heat * 0.12, 1.0, p["asset"], MATERIAL["Slate"] if burnt > 0.5 else MATERIAL[p.get("material", "SmoothPlastic")], None)
             return
         folder = str(self.built[p["asset"]]["files"]["model"].parent)
-        k, bent = p.get("scale", 1), [l["dent"], list(p.get("rotation", (0, 0, 0))), l["seed"]] if l["dent"] else None
+        k, bent = p.get("scale", 1), [l["dent"], list(p.get("rotation", (0, 0, 0))), l["seed"], *([l["crush"]] if l.get("crush") else [])] if l["dent"] or l.get("crush") else None
         words = ["|".join(re.escape(w).replace("_", "[_ .-]?") for w in q["names"]) for q in l["loose"]]
         info, arrays = model.load(folder)
         for i, q in enumerate([None, *l["loose"]]):
@@ -361,11 +361,12 @@ class Cinema(Stage):
             if q is None:
                 here = base * CF(move, R) * own
             else:
-                if (folder, only) not in self.built_boxes:
+                key = (folder, only, str(without))
+                if key not in self.built_boxes:
                     P = [arrays[f"p{j}"][:, :3] for j in model.chosen(info, only, without)]
                     P = np.vstack(P) if P else None
-                    self.built_boxes[folder, only] = None if P is None else np.array([P.min(0), P.max(0)])
-                box = self.built_boxes[folder, only]
+                    self.built_boxes[key] = None if P is None else np.array([P.min(0), P.max(0)])
+                box = self.built_boxes[key]
                 if box is None:
                     continue
                 ends = np.array([[x, y, z] for x in box[:, 0] for y in box[:, 1] for z in box[:, 2]]) * k @ own.r.T + own.p

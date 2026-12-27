@@ -12,14 +12,14 @@ from flame.project import Project, validate
 
 
 @pytest.mark.parametrize("words, kind", [("make a gun flash and smoke", "guns"), ("gun effects for light medium and heavy weapons, gta style", "guns"), ("realistic car explosion for my gta 6 game", "car"), ("the car crashes and explodes", "car"), ("blow up a bank vault door with dynamite", "door"),
-                                         ("realistic burnout", "burnout"), ("grenade explosion", "thrown"), ("rpg hits a wall", "rocket"), ("rpg shot at a car, gta style", "rocket"), ("molotov and flashbang", "thrown"), ("make a rocket punch", None), ("fire hydrant bursts", "hydrant"), ("nitro flames on my car", "nitro"), ("police lights", "police"), ("helicopter lands, realistic", "chopper"), ("blow up an atm", "atm"), ("realistic car scraping sparks", "scrape"), ("police car explosion gta", "car"), ("bullet hits on glass and wood", "hits"), ("a realistic car on fire", "fire"), ("a huge explosion", None), ("anime car explosion", None), ("a fire sword attack", None),
+                                         ("realistic burnout", "burnout"), ("blow up a gas station like gta", "station"), ("realistic car crash into a wall", "crash"), ("grenade explosion", "thrown"), ("rpg hits a wall", "rocket"), ("rpg shot at a car, gta style", "rocket"), ("molotov and flashbang", "thrown"), ("make a rocket punch", None), ("fire hydrant bursts", "hydrant"), ("nitro flames on my car", "nitro"), ("police lights", "police"), ("helicopter lands, realistic", "chopper"), ("blow up an atm", "atm"), ("realistic car scraping sparks", "scrape"), ("police car explosion gta", "car"), ("bullet hits on glass and wood", "hits"), ("a realistic car on fire", "fire"), ("a huge explosion", None), ("anime car explosion", None), ("a fire sword attack", None),
                                          ("teleport effect for my rpg", None), ("rpg game level up", None), ("he shoots a fire ball", None), ("make a car burnout", None), ("a dragon breathes fire", None)])
 def test_whose_words_mean_the_realistic_side(words, kind):
     assert realstart.wants(words) == kind
     assert craft.heard(words).get("real") == kind
 
 
-@pytest.mark.parametrize("words", ["light medium and heavy gun flashes", "car explosion like gta", "blow up a bank vault door with dynamite", "realistic burnout at night", "grenade explosion", "rpg hits a car", "broken hydrant", "nitro and backfire", "police lights", "realistic helicopter dust", "money flies out of an atm", "realistic car scraping sparks", "molotov, smoke grenade and flashbang for my gta game", "bullet hits on metal, glass, dirt and water", "a realistic car on fire"])
+@pytest.mark.parametrize("words", ["light medium and heavy gun flashes", "car explosion like gta", "blow up a bank vault door with dynamite", "realistic burnout at night", "gas station explosion like gta", "realistic car crash", "grenade explosion", "rpg hits a car", "broken hydrant", "nitro and backfire", "police lights", "realistic helicopter dust", "money flies out of an atm", "realistic car scraping sparks", "molotov, smoke grenade and flashbang for my gta game", "bullet hits on metal, glass, dirt and water", "a realistic car on fire"])
 def test_a_realistic_first_scene_runs_and_answers_its_words(words, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "flame.json").write_text('{"flameProject": 1}')
@@ -82,6 +82,20 @@ def test_bent_metal_stays_closed():
         at.setdefault(tuple(np.round(a[6:8], 3)), []).append(a)
     assert len(out) == 24 and np.abs(out[:, :3]).max() < 9 and np.allclose(np.linalg.norm(out[:, 3:6], axis=1), 1, atol=1e-3)
     assert np.allclose(model.dented(V, {"low": [0, 0, -4], "high": [4, 3, 4]}, 1.0, (0, 0, 0), 2), out)
+
+
+def test_a_crash_folds_only_the_side_that_struck():
+    r = np.random.default_rng(1)
+    lo, hi = np.array([-3.0, 0, -8.0]), np.array([3.0, 4.5, 8.0])
+    P = r.uniform(lo, hi, (4000, 3))
+    out = model.crushed(P, lo, hi, [0, 0, 1, 0.2, 0.0])
+    back = P[:, 2] > 1.2
+    assert np.allclose(out[back], P[back])  # past the zone nothing moves
+    face = P[:, 2] < -7.8
+    assert out[face, 2].min() > -8.0 + 0.8 * 0.2 * 16 - 0.6 and np.abs(out - P).max() < 0.45 * 16
+    skew = model.crushed(P, lo, hi, [0, 0, 1, 0.2, 0.8])
+    left, right = face & (P[:, 0] < -2), face & (P[:, 0] > 2)
+    assert abs(skew[right, 2].mean() - skew[left, 2].mean()) > 2  # deeper on one side
 
 
 def test_the_critic_judges_footage_as_footage():

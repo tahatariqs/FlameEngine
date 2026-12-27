@@ -155,7 +155,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     elif kind == "volume":
         out |= compile_volume(layer, eff, seed, start)
     elif kind == "wreck":
-        out |= {"soot": [rgb(c) for c in L("soot", ["#121110", "#1E1A17", "#33261D"])], "shatter": L("shatter", True), "gone": L("gone", False), "dent": L("dent", 1.0), "swap": L("swap"), "seed": seed % 997, "loose": [
+        out |= {"soot": [rgb(c) for c in L("soot", ["#121110", "#1E1A17", "#33261D"])], "shatter": L("shatter", True), "gone": L("gone", False), "dent": L("dent", 1.0), **({"crush": L("crush")} if L("crush") else {}), "swap": L("swap"), "seed": seed % 997, "loose": [
             {"names": [w.lower() for w in q["names"]], "gone": q.get("gone", False), "tracks": {"move": constant(0, 0, 0), "turn": constant(0, 0, 0), **compile_tracks(q, "wreck", start, eff, f"layers.{layer['id']}.loose[{i}]")}} for i, q in enumerate(L("loose", []))]}
         out["space"] = layer.get("space", "world")
     elif kind == "lens":

@@ -79,12 +79,33 @@ local function dent(at: Vector3, size: Vector3, seed: number): Vector3
 		- Vector3.yAxis * size.Y * top * (0.1 + 0.17 * math.exp(-((z - 0.1) / 0.34) ^ 2))
 end
 
+-- It ran into something: the side that struck is pushed in and folds, past that zone nothing moves. Twin of `crushed` in src/flame/model.py.
+local function crush(at: Vector3, size: Vector3, c: { number }): Vector3
+	local way = Vector3.new(c[1], 0, c[3]).Unit
+	local side = Vector3.new(-way.Z, 0, way.X)
+	local long, wide = way:Abs():Dot(size), side:Abs():Dot(size)
+	local x, y = at:Dot(side) / wide * 2, math.clamp(at.Y / size.Y + 0.5, 0, 1)
+	local d = c[4] * math.clamp(1 + (c[5] or 0) * x, 0.15, 2)
+	local zone = math.min(0.9, 2.7 * d)
+	local u = math.clamp((at:Dot(way) / long + 0.5) / zone, 0, 1)
+	local near = 1 - u
+	local fold = math.sin(u * 15 + 1.3 * x) * math.min(1, 4 * u) * near
+	local bulge = if u < 0.87 then math.sin(math.pi * math.min(1, u * 1.15)) ^ 2 else 0
+	local up = bulge * math.clamp((y - 0.32) / 0.3, 0, 1) * (0.55 + 0.45 * math.cos(2.2 * x)) * c[4] * 0.85
+		+ fold * 0.1 * c[4] * math.clamp(y * 2, 0, 1)
+	local out = math.sign(x) * math.abs(x) ^ 1.5 * (bulge * 0.42 + fold * 0.16) * c[4]
+	return way * (d * near ^ 1.5 * long + fold * 0.06 * c[4] * long) + side * (out * long * 0.5) + Vector3.yAxis * (up * long * 0.42)
+end
+
 -- Works only where the game owns the mesh and may edit meshes. Everywhere else the part keeps its shape and is only burnt.
-local function bend(part: any, frame: CFrame, size: Vector3, seed: number, much: number)
+local function bend(part: any, frame: CFrame, size: Vector3, seed: number, much: number, into: { number }?)
 	local mesh = AssetService:CreateEditableMeshAsync(part.MeshContent)
 	local k = part.Size / part.MeshSize
 	for _, id in mesh:GetVertices() do
 		local at = frame * (mesh:GetPosition(id) * k)
+		if into then
+			at += crush(at, size, into)
+		end
 		mesh:SetPosition(id, frame:PointToObjectSpace(at + dent(at, size, seed) * much) / k)
 	end
 	local new = AssetService:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
@@ -190,7 +211,7 @@ function Wreck.wreck(cast: any, layer: any, live: any)
 				end
 			end
 		end
-	elseif layer.dent > 0 and body.lo.X < math.huge then
+	elseif (layer.dent > 0 or layer.crush) and body.lo.X < math.huge then
 		local size, mid = body.hi - body.lo, (body.lo + body.hi) / 2
 		local meshes = {}
 		for _, p in body.parts do
@@ -207,7 +228,7 @@ function Wreck.wreck(cast: any, layer: any, live: any)
 					return
 				end
 				local p = meshes[i]
-				if not pcall(bend, p.part, CFrame.new(-mid) * p.rel, size, layer.seed, layer.dent) then
+				if not pcall(bend, p.part, CFrame.new(-mid) * p.rel, size, layer.seed, layer.dent, layer.crush) then
 					return -- this game may not edit its meshes, or does not own them: burnt is all it gets
 				end
 			end

@@ -276,13 +276,13 @@ def _groups(folder: str, ask: str):
 
 
 def groups(folder: str, only=None, without=None, bent=None) -> list[tuple[int, np.ndarray]]:
-    """[(material, corners)] of a model, one for every material, and only the parts that were asked for. `bent` = [how much, turn, seed]: the same model after an explosion."""
+    """[(material, corners)] of a model, one for every material, and only the parts that were asked for. `bent` = [how much, turn, seed, crushed]: the same model after an explosion or a crash."""
     info, arrays = load(folder)
     by: dict[int, list] = {}
     for i in chosen(info, only, without):
         by.setdefault(info["pieces"][i]["material"] % len(info["materials"]), []).append(arrays[f"p{i}"])
     out = [(m, np.vstack(v)) for m, v in sorted(by.items())]
-    return out if not bent or not bent[0] else [(m, dented(v, info, *bent)) for m, v in out]
+    return out if not bent or not (bent[0] or bent[3:]) else [(m, dented(v, info, *bent)) for m, v in out]
 
 
 def _finer(T):
@@ -293,7 +293,28 @@ def _finer(T):
     return np.stack([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], 1).reshape(-1, 8)
 
 
-def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0) -> np.ndarray:
+def crushed(P, lo, hi, crush) -> np.ndarray:
+    """Corners of a car that ran into something: the side that struck is pushed in, the metal behind it folds up, spreads sideways and buckles; past that zone nothing moves. `crush` = [the way it was pushed in (x, y, z), how deep as a share of its length, how much deeper on its right side (-1 to 1)].
+    The same place always goes to the same place. Twin of `crush` in runtime/roblox/Flame/VFX/Wreck.luau."""
+    way, deep, skew = np.array(crush[:3], float) * (1, 0, 1), float(crush[3]), float(crush[4]) if len(crush) > 4 else 0.0
+    way /= max(np.linalg.norm(way), 1e-9)
+    side, mid, half = np.array([-way[2], 0, way[0]]), (lo + hi) / 2, (hi - lo) / 2
+    long, wide, high = 2 * float(np.abs(way) @ half), 2 * float(np.abs(side) @ half), float(hi[1] - lo[1])
+    q = P - mid
+    s, x, y = q @ way / long + 0.5, q @ side / wide * 2, np.clip((P[:, 1] - lo[1]) / high, 0, 1)
+    d = deep * np.clip(1 + skew * x, 0.15, 2.0)
+    zone = np.minimum(0.9, 2.7 * d)
+    u = np.clip(s / zone, 0, 1)
+    near = 1 - u
+    push = d * near ** 1.5  # the face comes in by `d`, the end of the zone stays
+    fold = np.sin(u * 15.0 + 1.3 * x) * np.minimum(1, 4 * u) * near  # the panels fold like paper
+    bulge = np.sin(np.pi * np.minimum(1, u * 1.15)) ** 2 * (u < 0.87)
+    up = bulge * np.clip((y - 0.32) / 0.3, 0, 1) * (0.55 + 0.45 * np.cos(2.2 * x)) * deep * 0.85 + fold * 0.10 * deep * np.clip(y * 2, 0, 1)
+    out = np.sign(x) * np.abs(x) ** 1.5 * (bulge * 0.42 + fold * 0.16) * deep
+    return P + way * (push * long + fold * 0.10 * deep * long * 0.6)[:, None] + side * (out * long * 0.5)[:, None] + np.array([0, 1.0, 0]) * (up * long * 0.42)[:, None]
+
+
+def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None) -> np.ndarray:
     """Sheet metal after a blast from inside and a fire: the roof hangs, the sides belly out, panels are creased. The same place always goes to the same place, so seams stay closed."""
     from .rng import stream
     from .xform import euler_yxz
@@ -309,6 +330,10 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0) -> np.ndarray:
     ways /= np.linalg.norm(ways, axis=1, keepdims=True)
 
     def field(P):
+        if crush:
+            P = crushed(P, lo, hi, crush)
+        if not much:
+            return P
         q = (P - mid) / H
         d = np.zeros_like(q)
         for i in range(14):

@@ -136,13 +136,21 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None, flat=F
             u += step
         if hit is None:
             break
-        if flat:  # whole and half turns only: an odd number of halves also turns the things this way and that
+        free = spin
+        if flat and hit < 0.04:  # it starts on the ground: no time to turn before it touches
+            spin = 0.0
+            if first:
+                p["w"] = 0.0
+            else:
+                out[-1][8] = 0.0
+        elif flat:  # whole and half turns only: an odd number of halves also turns the things this way and that
             half = round(spin * hit / math.pi)
             spin = math.pi * (half + (half % 2 == 0) if first else half) / hit
             if first:
                 p["w"] = R(spin)
             else:
                 out[-1][8] = R(spin)
+            free = spin
         q = at(hit)
         if first:
             e = math.exp(-k * hit)
@@ -156,7 +164,7 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None, flat=F
         if up < -gravity * 0.045 or len(out) == 3:
             out.append([R(t), *(R(x) for x in P), 0, 0, 0, R(angle), 0, 0])
             break
-        V, spin = np.array([W[0] * 0.55, up, W[2] * 0.55]), spin * 0.62
+        V, spin = np.array([W[0] * 0.55, up, W[2] * 0.55]), free * 0.62
         out.append([R(t), *(R(x) for x in P), *(R(x) for x in V), R(angle), R(spin), 1])
     if out and not out[-1][9] and hole is not None and out[-1][0] < opens < life:  # it lay there when the ground opened under it
         bottom = ground(P[0], P[2], opens)

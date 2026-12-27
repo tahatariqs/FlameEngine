@@ -76,13 +76,14 @@ class Wrecks:
                     out[k] = (words, np.min([a for _, a, _ in got], 0), np.max([b for _, _, b in got], 0))
         return out
 
-    def wreck(self, at, what, loose=(), seconds=None, burnt=((0, 0.0), (0.12, 0.75), (1.2, 1.0)), heat=((0, 8.0), (1.5, 4.0), (6, 1.2)), move=None, turn=None, dent=1.0, swap=None, shatter=True) -> str:
+    def wreck(self, at, what, loose=(), seconds=None, burnt=((0, 0.0), (0.12, 0.75), (1.2, 1.0)), heat=((0, 8.0), (1.5, 4.0), (6, 1.2)), move=None, turn=None, dent=1.0, swap=None, shatter=True, crush=None) -> str:
         """SOMETHING OF THE GAME IS WRECKED: from here on `what` (the place a car, a barrel, a door stands in) is charred, dented and without glass, and stays so. `loose` = [{"names": [words its parts are called by], "move": keys, "turn": keys}] fly off. `burnt` 0 to 1 and `heat` (embers in
-        the black) over time. In the game it happens to a copy of the real model. Sheet metal cannot be bent there by a script, so give `swap="wreck"` when the game has a wrecked model of its own: it takes the place of the body."""
+        the black) over time. In the game it happens to a copy of the real model. Sheet metal cannot be bent there by a script, so give `swap="wreck"` when the game has a wrecked model of its own: it takes the place of the body.
+        `crush` = [x, y, z, deep, skew]: it ran into something, the side that struck is pushed in that way by this share of its length and folds; `s.car_crash` does all of a crash."""
         if swap and swap not in {b["id"] for b in self.bindings}:
             self.point(swap, (0, 0, 0), kind="prop", label="Your wrecked model, kept in ReplicatedStorage")
         plain = lambda v: [list(k) for k in v] if isinstance(v, (list, tuple)) else v
-        return self.add("wreck", at, seconds, what, "wreck", burnt=plain(burnt), heat=plain(heat), dent=dent, shatter=shatter, loose=list(loose), importance=10, **({"move": plain(move)} if move else {}), **({"turn": plain(turn)} if turn else {}), **({"swap": swap} if swap else {}))
+        return self.add("wreck", at, seconds, what, "wreck", burnt=plain(burnt), heat=plain(heat), dent=dent, shatter=shatter, loose=list(loose), importance=10, **({"move": plain(move)} if move else {}), **({"turn": plain(turn)} if turn else {}), **({"swap": swap} if swap else {}), **({"crush": [round(float(v), 4) for v in crush]} if crush else {}))
 
     def car_explodes(self, at, car, power=1.0, kind="fuel", size=None, burns=True, seed=1, swap=None, fuse=0.0, floor=0.0) -> dict:
         """A CAR BLOWS UP AND THE CAR ITSELF CHANGES: a ball of burning petrol out of the tank, the blow lifts it off the road, hood, trunk, doors and two wheels fly off, tumble and lie there, one wheel rolls away, the glass is gone, the paint chars to black and rust with embers in it,
@@ -146,6 +147,87 @@ class Wrecks:
             for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.34 * H - low, 0.10, 0.95, 1.25, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0))):
                 self.burning(land - 0.25 + 0.07 * i, stay + 0.2, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
         return {"up": round(t + T * 0.48, 3), "down": round(land, 3)}
+
+    def car_crash(self, at, car, speed=62.0, deep=0.17, skew=0.35, into="wall", fire=False, floor=0.0, seed=1, drives=True) -> dict:
+        """A CAR RUNS INTO SOMETHING AND ITS NOSE CRUMPLES: it comes with `speed` studs a second to the place where `s.car(...)` stands with its nose at a wall, a pole or another car, the front is pushed in and folds, the tail is thrown up and drops, glass and pieces of plastic fly, sparks, the bonnet
+        springs open, the bumper falls off, white steam roars out of the radiator, water and oil run out. `deep` = how much of its length is gone (0.08 a bump, 0.25 a wreck), `skew` = deeper on one side (-1 to 1). `into`: "wall" or "pole" (dust and grit of it), "car" (two of them: call it for both, `drives=False` for
+        the one that stands). `fire=True`: then the engine burns. For a model from a file; the stand-in keeps its shape. Gives back {"hit", "rest": the moment it lies still}."""
+        from .xform import euler_yxz
+        t, name = self.time(at), car["binding"]
+        W, H, L = car.get("size", (6.0, 4.6, 16.0))
+        x, y, z = self._place_at(name, t)
+        v = float(speed)
+        k = min(1.5, v / 60)
+        nose = np.array(car.get("hood", (0, 0, -1)), float) - car.get("tail", (0, 0, 1))
+        nose = nose * (1, 0, 1) / max(math.hypot(nose[0], nose[2]), 1e-6)
+        right = np.array([-nose[2], 0, nose[0]])
+        front = nose * L / 2
+        n3 = lambda q: [round(float(c), 3) for c in q]
+        gain = nose * deep * L  # what the nose gave up the rest of the car drives on
+        turn_ = 9.0 * skew * k
+        # brakes too late: a short scream of the tyres, the nose dives
+        if drives and t > 0.05:
+            way = [(0.0, n3(-nose * v * t), "linear"), (t, (0, 0, 0))]
+            self.move(name, 0, way, turn=[(0, (0, 0, 0)), (max(0.0, t - 0.35), (0, 0, 0)), (t - 0.02, n3(right * -1.6)), (t, (0, 0, 0))])
+            if t > 0.4:
+                for q in (-1, 1):
+                    self.smoke(t - 0.34, 0.34, (name, n3(-nose * L * 0.30 + right * q * W * 0.4 + (0, 0.3, 0))), "tire", 3.4, color="#B8B4AE", opacity=0.35, count=50)
+        # the body: on by what the nose lost, the tail up, back down, a last rock on the springs
+        pitch = lambda a, e: np.array(right) * -a + (0, turn_ * e, 0)
+        keys = [(0.0, 0, 0, 0.0), (0.05, 1.0, 1.5, 0.05), (0.17, 1.06, 7.0 * k, 0.45), (0.30, 0.98, 8.0 * k, 0.8), (0.52, 0.90, 0.0, 1.0), (0.64, 0.89, -1.6 * k, 1.0), (0.80, 0.88, 0.8 * k, 1.0), (1.00, 0.88, 0, 1.0)]
+        body_at = lambda g, a, e: (gain * g + (0, L * 0.42 * math.sin(math.radians(max(0.0, a))) * 0.9, 0), pitch(a, e))
+        move = [[q, n3(body_at(g, a, e)[0]), "linear"] for q, g, a, e in keys]
+        turn = [[q, n3(body_at(g, a, e)[1]), "linear"] for q, g, a, e in keys]
+        parts, loose = self._loose_parts(name), []
+        goes = min(5.0, self.seconds - t - 0.05)
+        for q, (words, lo, hi) in parts.items():
+            c, own_m, own_t = (np.array(lo) + hi) / 2, [], []
+            if q == "bumper":
+                fly, spin = flies((lo, hi), (nose * -4 + right * 9 * (1 if skew >= 0 else -1) + (0, 7, 0)) * k, (1, 1, 0), floor - y, goes)
+                loose.append({"names": words, "move": [list(w) + ["linear"] for w in fly], "turn": [list(w) + ["linear"] for w in spin]})
+                continue
+            if q == "hood":  # its catch breaks, it springs up about its rear edge and stays bent open
+                rear = c - nose * float(np.abs(nose) @ ((np.array(hi) - lo) / 2))
+                for (a, g, tail, e), up in zip(keys, (0, 6, 34, 52, 58, 46, 52, 50)):
+                    R = euler_yxz(pitch(tail, e))
+                    lift = euler_yxz(right * up)
+                    p = rear - nose * deep * L * 0.15 + lift @ (c - rear) * (1 - 0.35 * min(1, a / 0.05))
+                    own_m.append([a, n3(body_at(g, tail, e)[0] + R @ p - c), "linear"])
+                    own_t.append([a, n3(pitch(tail, e) + right * up), "linear"])
+                loose.append({"names": words, "move": own_m, "turn": own_t})
+            elif q.startswith("wheel"):  # wheels do not fold: the front ones are pushed back under the car
+                ahead = float((c * (1, 0, 1)) @ nose) > 0
+                for a, g, tail, e in keys:
+                    R, back = euler_yxz(pitch(tail, e)), -nose * deep * L * (0.62 if ahead else 0)
+                    own_m.append([a, n3(body_at(g, tail, e)[0] + R @ (c + back) - c), "linear"])
+                    own_t.append([a, n3(pitch(tail, e) + (0, (16 if c @ right * skew > 0 else -7) * (1 if ahead else 0), 0)), "linear"])
+                loose.append({"names": words, "move": own_m, "turn": own_t})
+        self.wreck(t, name, loose, burnt=[[0, 0.0], [0.1, 0.03]] if not fire else [[0, 0.0], [3.0, 0.06], [8.0, 0.35]], heat=0, move=move, turn=turn, dent=round(0.10 * k, 3), crush=[*n3(-nose), min(0.45, deep), skew], shatter=deep >= 0.12)
+        spot = np.array([x, floor + H * 0.42, z]) + front
+        # what the blow throws
+        self.shake(t, 0.9 * k, 0.45)
+        self.debris(t + 0.01, n3(spot + (0, H * 0.35, 0)), round(70 * k), size=(0.07, 0.26), speed=(12, 46 * k), up=0.35, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="plate", gravity=85, life=(2.4, 4.2), radius=W * 0.35, floor=floor)
+        self.debris(t + 0.02, n3(spot), round(34 * k), size=(0.12, 0.62), speed=(8, 34 * k), up=0.4, colors=["#1C1D20", "#3A3C40", "#8E9196", "#B02318"], material="SmoothPlastic", kind="scrap", gravity=85, life=(2.6, 4.6), radius=W * 0.35, floor=floor)
+        self.hot_sparks(t, n3(spot - (0, H * 0.15, 0)), round(70 * k), (14, 60), (0.15, 0.55), 0.09, ["#FFF0C4", "#FFB347"], 42, n3(-nose + (0, 0.5, 0)), (75, 75), 1.6, 3.4)
+        self.light(t, 0.10, n3(spot + (0, 1, 0)), 3, 18, "#FFC98A", [[0, 3.0], [0.1, 0]])
+        if into != "car":
+            self.smoke(t, None, n3(spot + nose * 0.2), "burst", L * 0.75 if into == "wall" else L * 0.45, color="#B4ADA2", power=0.9 * k, count=70, floor=floor, opacity=0.26, soaks=0.5)
+            self.debris(t + 0.01, n3(spot + nose * 0.2), 34 if into == "wall" else 14, size=(0.1, 0.6), speed=(8, 30), up=0.4, colors=["#A8A29A", "#8A857D", "#6F6B65"], material="Concrete", kind="mixed", gravity=80, life=(2.4, 4.4), radius=W * 0.3, floor=floor)
+        self.smoke(t + 0.02, None, n3(np.array([x, floor, z]) + front * 0.8), "ring", L * 0.8, color="#8F887E", power=0.7 * k, count=40, floor=floor, opacity=0.13, soaks=0.45)
+        # afterwards: steam out of the radiator, hard at first; what runs out of it
+        stay, rest = self.seconds - t - 0.15, t + 1.0
+        if stay > 0.5:
+            grill = n3(np.array([x, floor + H * 0.52, z]) + front - nose * deep * L * 0.35)
+            self.smoke(t + 0.10, min(1.1, stay), grill, "gust", 7.5, color="#E9E9E7", power=0.5, count=60, floor=floor, opacity=0.24, soaks=0.3)
+            self.smoke(t + 0.18, stay, grill, "exhaust" if fire else "plume", W * 0.62, color="#DEDEDB", opacity=0.34, count=130, wind=(1.6, 0, 0.3))
+            wet = n3(np.array([x, floor + 0.05, z]) + front * 0.75 + right * 0.8)
+            self.add("card", t + 0.5, stay - 0.36, tuple(wet), "leak", asset=self.paint("scorch", 1024, ["#000000", "#0B0C0E", "#15171A", "#1E2125"], seed=5, glow=0.0), size=[[0, [1.0, 1.0], "ease-out"], [min(3.0, stay - 0.4), [W * 1.35, W * 1.1]]], opacity=[[0, 0], [0.3, 0.8]], blend="alpha", lit=0.9, rotation=[0, 40, 0], importance=3)
+        if fire and stay > 1.6:
+            hood = n3(np.array([x, floor + H * 0.50, z]) + front * 0.62)
+            self.smoke(t + 0.5, 1.2, hood, "soot", W * 0.6, opacity=0.5, count=50, wind=(1.6, 0, 0.3))
+            self.burning(t + 1.1, self.seconds - t - 1.15, hood, W * 0.66, smoke=0.9, light=1.0, spread=0.45, high=0.8, seed=seed, wind=(2.0, 0, 0.4))
+            self.burning(t + 1.6, self.seconds - t - 1.65, n3(np.array([x, floor, z]) + front * 0.8), W * 0.42, smoke=0.0, light=0.0, seed=seed + 1)
+        return {"hit": round(t, 3), "rest": round(rest, 3)}
 
     def rocked(self, what, at, away, power=1.0) -> None:
         """Something heavy that stands near a blast feels it: a parked car, a stall, a dumpster is shoved a hand wide away from `away` = where the blow came from, leans, and rocks on its springs until it is still. `what` = its place."""
