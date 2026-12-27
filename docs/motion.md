@@ -99,6 +99,7 @@ For fights:
 
 - `fight.py`: `Fight`, `Shot`, `Act` (a `Move` that stands in a scene), and the meeting of hands with bodies, solved over the whole arm and body. `pairs.py`: what two do together.
 - `solid.py`: nobody goes through anybody. After every shot is posed, boxes of bodies, weapons and walls are pushed apart, with the hands that must touch held in place. A door that breaks during the shot is no wall in it.
+- `gait.py`: going somewhere at a speed that changes on the way, and the leap out of a run. `alive.py`: arms and head that trail behind the chest. `review.py`: the critic, who gets every single picture and scores every shot; shots that did not change since a critic was content are not shown again.
 - `beats.py`: the finished pieces of a fight, one to three shots each, and `whole_fight`, which puts them in order. `powers.py`: the pieces for people with powers and for weavers of threads. A new piece is a function with `@beat` above it; it shows up in `flame motion beats` by itself. `Lens` gives places as the two of them have them, so a piece works whichever way they stand.
 - `ask.py`: reads one sentence and says who fights, with what, in what clothes and where, or that it is about a car or about one ability. `flame motion start` writes the whole script from it.
 - `places.py`, `sites.py`: forest, train, corridor, dojo, rooftop, street. `wear.py`: the clothes by name, taken from the base (`flame.outfits`, `flame.people`, and `flame.worn` for real clothes out of model files).

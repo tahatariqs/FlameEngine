@@ -40,7 +40,7 @@ A film holds at most two minutes. A longer fight is made in reels of 60 to 100 s
 | Part of the fight | Pieces |
 |---|---|
 | the start | `standoff`, `ambush` (out of a door that breaks), `awaken` (eyes open in the dark), `rush` |
-| pressing on | `flurry(a, b, blows=7)`, `storm(a, b, blows=8)` (bare fists, faster and faster, then the big one), `undercut`, `slip` (time stands still, and the answer), `leap`, `chase`, `duel` (both with a blade), `assault` (a long weapon) |
+| pressing on | `flurry(a, b, blows=7)`, `storm(a, b, blows=8)` (bare fists, faster and faster, then the big one), `undercut`, `slip` (time stands still, and the answer), `leap`, `chase`, `duel` (both with a blade), `dance` (both with a blade: six seconds in one take from the side, a leap over the head, every cut met; the piece for a swordfight that should flow), `assault` (a long weapon) |
 | something breaks | `launch(a, b, "wall")`, `burst(a, b, "wall")`: into = wall, floor, feet |
 | close | `grapple`, `lock`, `pounce`, `pin`, `disarm` |
 | weapons | `arms(a, b, "spear")` draws one, `snatch(a, b, "rod")` finds one on the floor, `dive` |
@@ -132,6 +132,20 @@ Everything a `Move` can do (`punch`, `kick`, `dodge`, `keys`, `foot`, `stance`, 
 | threads that hang in the way | `f.hang(a, b)`, tied to trees or walls; `f.strung.clear()` takes all of them down for the shots after. One that would hang right in front of the camera is left out |
 | a weapon held exactly as posed, also where it hides something | `A.firm.append((from, until))`: otherwise it is turned a little in the hand to keep faces free |
 | a weapon is lost, drawn, unfolds | `A.drop(at)` lets it fall out of the hand onto the floor, `A.wield(None, at)` (gone at once), `A.wield("sword", at)`, `A.unfold(at)` |
+
+## One person who goes somewhere
+
+`f.free_run(a)` is a stroll, a run, a sprint and a great leap with a camera (`pace="ninja"`: the arms trail behind). In a shot of your own `A.course(at, [(2, "walk"), (1.5, "run"), (1, "sprint")])` goes at any speed that changes on the way, without a foot that slides, `A.bound(at, forward=26, height=8)` is the leap right after it, and `begins=q["speed"]` carries the speed over a cut. For a loop on the spot, as a game's own walk and run need: `m.walk()`, `m.run()` of a `Move`.
+
+## Bodies, not puppets
+
+What a stranger calls "weird" is nearly always one of these:
+
+- **There and back.** A cut from the right needs the hips on the right. Two of them in a row and the whole body whips 150 degrees there and back. Let each blow begin where the last one ended: `down`, `back`, `across`, `back`; left fist, right fist. `m.combo` and `f.assault` do that; a whole turn (`spin_slash`) goes on in the same direction.
+- **Too quick to see.** Under 0.35 s from blow to blow nobody can tell what happens, unless it is one gesture on purpose (`f.storm`). 0.4 to 0.55 s is a fast swordfight.
+- **Too close.** Two block bodies nose to nose are one lump. Keep the air between them that the arm or the blade needs, and look from the side with both whole in the picture.
+- **The same pose again.** Three dodges the same way are one dodge on repeat: duck, hop, step aside, meet it with the blade.
+- **Only the arm moves.** Turn the hips, bend a knee, take a step with every blow.
 
 ## Where the power comes from, and where the flow
 

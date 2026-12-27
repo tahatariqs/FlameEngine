@@ -1,4 +1,4 @@
-"""The critic loop: a fresh pair of eyes sees every picture of the film, says what is wrong and scores it; fix, film again, ask again, until it is good.
+"""The critic loop: a fresh pair of eyes sees every single picture of the film, says what is wrong and scores it; fix, film again, ask again, until it is good.
 
 Flame lays out the pictures, keeps every version and does the counting. It never scores anything itself: a round without an answer has no score."""
 from __future__ import annotations
@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 from flame.core import Diagnostic, FlameError, digest, read_json, write_json, write_text
 
 GOAL = 90
+LEAST = 80  # what every single shot needs: a film is not better than its worst moment
 ALONE = 5  # rounds before somebody who judges their own film may call it finished
 RUBRIC = [("poses", 15, "Poses that read", "Every key pose is clear from its outline alone. Joints bend the way a body bends: no arm turned backwards, no twisted leg, no limb in a place no person puts it."),
           ("weight", 20, "Power and life", "Wind-up, a fast blow, follow-through, settling. Hips, chest, arms and head move one after the other and never all as one board. No stiff or dead holds, no twitching, no floating or sliding."),
@@ -25,13 +26,15 @@ RUBRIC = [("poses", 15, "Poses that read", "Every key pose is clear from its out
           ("effects", 10, "Effects", "Fire, blood, dust, craters and light sit exactly where the contact was and lie flat on the surface they belong to. They move, have depth and detail, and are as strong as the blow. Nothing is a flat cut-out."),
           ("place", 5, "People, place and light", "The place has depth and detail, the people are dressed for their part and stand out from the background.")]
 POINTS = {k: p for k, p, *_ in RUBRIC}
-ANSWER = {"type": "object", "additionalProperties": False, "required": ["packet", "reviewer", "scores", "mistakes"], "properties": {
+ANSWER = {"type": "object", "additionalProperties": False, "required": ["packet", "reviewer", "scores", "shots", "mistakes"], "properties": {
+    "shots": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["shot", "points"], "properties": {"shot": {"type": "integer"}, "points": {"type": ["number", "null"], "minimum": 0, "maximum": 100}, "why": {"type": "string"}}}},
     "packet": {"type": "string"}, "reviewer": {"enum": ["independent", "author", "person"]},
     "scores": {"type": "object", "additionalProperties": False, "required": list(POINTS), "properties": {k: {"type": "object", "additionalProperties": False, "required": ["points"], "properties": {"points": {"type": ["number", "null"], "minimum": 0, "maximum": p}, "why": {"type": "string"}}} for k, p in POINTS.items()}},
     "keep": {"type": "array", "items": {"type": ["string", "object"]}},
     "mistakes": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["from", "to", "area", "severity", "see", "should"], "properties": {
         "from": {"type": "number"}, "to": {"type": "number"}, "shot": {"type": "integer"}, "area": {"enum": list(POINTS)}, "severity": {"enum": [1, 2, 3]}, "see": {"type": "string"}, "should": {"type": "string"}}}}}}
-RATE, ROWS, COLS, SIZE = 12, 6, 5, (384, 216)  # pictures a second on the sheets, and how they are laid out
+RATE, ROWS, COLS, SIZE = 24, 5, 6, (320, 180)  # pictures a second on the sheets, which is every one there is, and how they are laid out
+FEW = 4  # pictures a second of the overview, for the shots that did not change since a critic was content with them
 
 
 def _file(s, mid: str) -> Path:
@@ -80,6 +83,14 @@ def pictures(film: Path, size: tuple[int, int], times: list[float] | None = None
     return np.concatenate([read("-ss", f"{max(0.0, t):.4f}", "-i", str(film), "-frames:v", "1", "-vf", f"scale={w}:{h}") for t in times])
 
 
+def _rate(film: Path) -> int:
+    """How many pictures a second a film really has, as far as the sheets go."""
+    exe = shutil.which("ffprobe")
+    told = subprocess.run([exe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", str(film)], capture_output=True, text=True).stdout.strip() if exe else ""
+    a, _, b = told.partition("/")
+    return min(RATE, max(1, round(float(a) / float(b or 1)))) if a.replace(".", "").isdigit() else RATE
+
+
 def _sheet(ims, notes: list[str], cols: int, to: Path) -> Path:
     h, w = ims[0].shape[:2]
     S = Image.new("RGB", (w * cols, h * -(-len(ims) // cols)))
@@ -111,41 +122,74 @@ def packet(s, mid: str) -> dict:
     out = s.out(mid) / "critic" / f"round-{n}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    shots, ims = _shots(d), pictures(film, SIZE)
+    rate = _rate(film)
+    shots, ims = _shots(d), pictures(film, SIZE, rate=rate)
     if not len(ims):
         raise FlameError(f"{film.name} has no pictures.", "no-picture", str(film))
     shot = lambda t: max(1, sum(1 for q in shots if q["start"] <= t + 1e-3))
-    notes = [f"{i / RATE:.2f} s  shot {shot(i / RATE)}" for i in range(len(ims))]
-    each = ROWS * COLS
-    sheets = [_sheet(ims[a:a + each], notes[a:a + each], COLS, out / f"pictures-{a // each + 1:02}.jpg") for a in range(0, len(ims), each)]
+    notes = [f"{i / rate:.2f} s  shot {shot(i / rate)}" for i in range(len(ims))]
+    small, each = np.stack([np.asarray(Image.fromarray(x).resize((192, 108))) for x in ims]), ROWS * COLS
+    fine = _content(s, mid, st, shots, small, rate)  # shots that look as they did when a critic was content with them
+    look = [i for i in range(len(ims)) if shot(i / rate) not in fine]
+    sheets = [_sheet(ims[q], [notes[i] for i in q], COLS, out / f"pictures-{n0 + 1:02}.jpg") for n0, q in enumerate(look[a:a + each] for a in range(0, len(look), each))]
+    if fine:
+        some = [i for i in range(0, len(ims), max(1, round(rate / FEW)))]
+        sheets += [_sheet(ims[q], [notes[i] for i in q], COLS, out / f"whole-film-{n0 + 1:02}.jpg") for n0, q in enumerate(some[a:a + each] for a in range(0, len(some), each))]
     shutil.copyfile(film, out / "film.mp4")
-    np.savez_compressed(out / "small.npz", ims=np.stack([np.asarray(Image.fromarray(x).resize((192, 108))) for x in ims]))
+    np.savez_compressed(out / "small.npz", ims=small, rate=rate)
     fx = "-movement" not in film.name
-    write_text(out / "BRIEF.md", _brief(d, shots, sheets, len(ims) / RATE, fx, n))
-    write_json(out / "answer.json", {"packet": token, "reviewer": "independent", "scores": {k: {"points": None, "why": ""} for k in POINTS}, "keep": [], "mistakes": []})
-    st["rounds"].append({"n": n, "packet": token, "score": None, "version": s.keep(mid), "digest": digest((s.home(mid) / "move.py").read_text(encoding="utf-8")), "film": film.name, "shots": shots})
+    write_text(out / "BRIEF.md", _brief(d, shots, sheets, len(ims) / rate, fx, rate, fine))
+    write_json(out / "answer.json", {"packet": token, "reviewer": "independent", "scores": {k: {"points": None, "why": ""} for k in POINTS}, "shots": [{"shot": i + 1, "points": None, "why": ""} for i in range(len(shots)) if i + 1 not in fine], "keep": [], "mistakes": []})
+    st["rounds"].append({"n": n, "packet": token, "score": None, "version": s.keep(mid), "digest": digest((s.home(mid) / "move.py").read_text(encoding="utf-8")), "film": film.name, "shots": shots, "fine": {str(k): v for k, v in fine.items()}})
     top = best(st)
     changed = _changed(s, mid, top, st["rounds"][-1]) if top else None
     write_json(_file(s, mid), st)
-    return {"packet": str(out), "round": n, "sheets": len(sheets), "film": str(film), "changed": changed, "against": top["n"] if top else None}
+    return {"packet": str(out), "round": n, "sheets": len(sheets), "film": str(film), "changed": changed, "pictures": len(look), "content": len(fine), "against": top["n"] if top else None}
+
+
+def _content(s, mid: str, st: dict, shots: list[dict], small: np.ndarray, rate: float) -> dict[int, float]:
+    """{shot: its points} of the shots nobody has to look at picture by picture again: a stranger has scored them high enough, and not a thing in them changed."""
+    row = next((r for r in reversed(scored(st)) if r["reviewer"] != "author" and r.get("each")), None)
+    if row is None:
+        return {}
+    try:
+        q = np.load(s.out(mid) / "critic" / f"round-{row['n']}" / "small.npz")
+        old, was = q["ims"], float(q["rate"])
+    except (OSError, KeyError):
+        return {}
+    out: dict[int, float] = {}
+    if was != rate:
+        return out
+    bad = {m.get("shot") or max(1, sum(1 for z in row["shots"] if z["start"] <= m["from"] + 1e-3)) for m in row["mistakes"] if m["severity"] >= 2}
+    cut = lambda X, z: X[round(z["start"] * rate):round((z["start"] + z["seconds"]) * rate)]
+    for i, z in enumerate(shots):
+        for k, y in enumerate(row["shots"]):
+            points = row["each"].get(str(k + 1))
+            if y["name"] != z["name"] or points is None or points < GOAL or k + 1 in bad:
+                continue
+            a, b = cut(old, y), cut(small, z)
+            if len(a) == len(b) and len(a) and np.abs(a.astype(np.int16) - b).mean(axis=(1, 2, 3)).max() < 1.5:
+                out[i + 1] = points
+                break
+    return out
 
 
 def _changed(s, mid: str, old: dict, new: dict) -> str | None:
     """The shots that look different from the best round so far, the old one above the new one: a repair must not lose what was good."""
     home = s.out(mid) / "critic"
     try:
-        A, B = (np.load(home / f"round-{r['n']}" / "small.npz")["ims"] for r in (old, new))
-    except OSError:
+        (A, ra), (B, rb) = ((q["ims"], float(q["rate"])) for q in (np.load(home / f"round-{r['n']}" / "small.npz") for r in (old, new)))
+    except (OSError, KeyError):
         return None
     ims, notes, was = [], [], {}
     for q in old["shots"]:
         was.setdefault(q["name"], []).append(q)
-    pick = lambda X, q: X[np.clip(np.round((q["start"] + q["seconds"] * (np.arange(6) + 0.5) / 6) * RATE).astype(int), 0, len(X) - 1)]
+    pick = lambda X, q, rate: X[np.clip(np.round((q["start"] + q["seconds"] * (np.arange(6) + 0.5) / 6) * rate).astype(int), 0, len(X) - 1)]
     for k, q in enumerate(new["shots"]):
         if not was.get(q["name"]):
             continue
         p = was[q["name"]].pop(0)
-        a, b = pick(A, p), pick(B, q)
+        a, b = pick(A, p, ra), pick(B, q, rb)
         if np.abs(a.astype(np.int16) - b).mean() > 4:
             ims += [*a, *b]
             notes += [f"round {old['n']}, shot {k + 1}"] + [""] * 5 + [f"now, shot {k + 1}"] + [""] * 5
@@ -154,13 +198,14 @@ def _changed(s, mid: str, old: dict, new: dict) -> str | None:
     return str(_sheet(ims[:240], notes, 6, home / f"round-{new['n']}-changed.jpg"))  # beside the packet, not in it: a critic is not told what was changed
 
 
-def _brief(d: dict, shots: list[dict], sheets: list[Path], seconds: float, fx: bool, n: int) -> str:
+def _brief(d: dict, shots: list[dict], sheets: list[Path], seconds: float, fx: bool, rate: float, fine: dict) -> str:
     rows = "\n".join(f"| {k} | {p} | {t} | {look} |" for k, p, t, look in RUBRIC)
     cuts = "\n".join(f"| {i + 1} | {q['start']:.2f} | {q['start'] + q['seconds']:.2f} |" for i, q in enumerate(shots))
     several = d.get("fight")
+    known = f"\nShots {', '.join(map(str, fine))} did not change since another critic was content with them. You see them only in the `whole-film` sheets, a few pictures a second, so that you know the story. Judge how everything hangs together there; list a mistake in them only when it is a plain one.\n" if fine else ""
     return f"""# Be the critic of a {seconds:.1f}-second piece of Roblox character animation
 
-Somebody pays for this. You did not make it, you do not know how it was made, and you must not go looking: open only the files in this folder and write only `answer.json`. Find everything that is wrong, by looking at every picture yourself. Polite scores waste everybody's time. Do not start other agents.
+Somebody pays for this. You did not make it, you do not know how it was made, and you must not go looking: open only the files in this folder and write only `answer.json`. Find everything that is wrong, by looking at every single picture yourself. Polite scores waste everybody's time. Do not start other agents.
 
 ## What was asked for
 
@@ -168,8 +213,13 @@ Somebody pays for this. You did not make it, you do not know how it was made, an
 
 ## What to look at
 
-Read every sheet, in order: {', '.join(f'`{q.name}`' for q in sheets)}. {RATE} pictures a second, left to right, row by row, each with its second and its shot. Imagine them playing: compare every picture with the one before it.
+Read every sheet, in order: {', '.join(f'`{q.name}`' for q in sheets)}. These are all the pictures there are, {rate} a second, left to right, row by row, each with its second and its shot. Go picture by picture and compare each with the one before it, limb by limb:
 
+- **Pose:** could a trained person stand like this? Is an arm, a leg or the head turned further than it goes? Can you tell what they do from the outline alone?
+- **From picture to picture:** does a hand, a foot, the head or the weapon jump, flicker there and back, or turn the wrong way round? Does the chest whip from side to side? Does somebody slide while the feet stand still?
+- **Life:** does the whole body move like one board? Does only an arm move while the rest is frozen? Does somebody stand in the same pose for more than half a second?
+- **Between two moves:** does the second one grow out of the first, or does the body go back to the start each time?
+{known}
 Look closer at everything suspicious, at every blow, and at the first and last picture of every shot, twenty times or more. This writes some moments big (several seconds with commas) to a picture that you then open:
 
     flame motion critic {d['id']} --zoom 3.10,3.18,3.26
@@ -186,7 +236,9 @@ Fill in `answer.json`.
 
 `mistakes`: every one you saw, up to about sixty, in the order of the film: `from` and `to` in seconds, `shot`, `area` (a key of the table), `severity` (3 = a buyer sees it at once and it ruins the moment, 2 = clearly wrong when you look, 1 = small), `see` (exactly what is wrong in the picture) and `should` (what belongs there instead). "At 4.1 s the crater stands at a right angle to the wall, in the air" helps. "Make it more epic" does not. Only what you saw, never a guess.
 
-`scores`: points up to the maximum for each row, with one sentence why. `null` only for what cannot be judged here{'' if several else ', such as reaction when nobody is hit'}.
+`shots`: 0 to 100 for each shot that is listed there, by the same measure as the whole film, with half a sentence why. The low ones are made again, so say what for. `null` for one in which nothing can be judged.
+
+`scores`: for the whole film, points up to the maximum for each row, with one sentence why. `null` only for what cannot be judged here{'' if several else ', such as reaction when nobody is hit'}.
 
 | Key | Most points | Area | Look for |
 |---|---:|---|---|
@@ -199,6 +251,7 @@ How hard to score: a third of the points is a first try that somebody would send
 It looks like this when it is filled in (invented, only for the form):
 
     "scores": {{"poses": {{"points": 6, "why": "the arms hide behind the body in most blows"}}, ...}},
+    "shots": [{{"shot": 3, "points": 55, "why": "the crater is wrong and he hangs in it like a board"}}, ...],
     "keep": ["4.2 to 4.6 s: the flight into the wall"],
     "mistakes": [{{"from": 4.1, "to": 4.4, "shot": 3, "area": "effects", "severity": 3, "see": "the crater stands at a right angle to the wall, in the air", "should": "it lies flat in the wall behind his back"}}]
 """
@@ -220,14 +273,15 @@ def record(s, mid: str, path: Path) -> dict:
         raise FlameError("Too few rows have points to make a score of them.", "critic-format", "scores")
     red = {m["area"] for m in r["mistakes"] if m["severity"] == 3}
     capped = {k: min(p, POINTS[k] / 2) if k in red else p for k, p in done.items()}
-    row |= {"score": round(100 * sum(capped.values()) / sum(POINTS[k] for k in capped), 1), "reviewer": r["reviewer"], "scores": capped, "why": {k: v.get("why", "") for k, v in r["scores"].items()}, "keep": [k if isinstance(k, str) else ", ".join(f"{a} {b}" for a, b in k.items()) for k in r.get("keep", [])], "mistakes": r["mistakes"]}
+    row |= {"score": round(100 * sum(capped.values()) / sum(POINTS[k] for k in capped), 1), "reviewer": r["reviewer"], "scores": capped, "why": {k: v.get("why", "") for k, v in r["scores"].items()},
+            "each": {**row.get("fine", {}), **{str(q["shot"]): q["points"] for q in r["shots"] if q["points"] is not None}}, "again": [q for q in r["shots"] if q["points"] is not None and q["points"] < GOAL], "keep": [k if isinstance(k, str) else ", ".join(f"{a} {b}" for a, b in k.items()) for k in r.get("keep", [])], "mistakes": r["mistakes"]}
     write_json(_file(s, mid), st)
     return st
 
 
 def finished(row: dict, goal: float = GOAL, rounds: int = 0) -> bool:
     """Good enough to hand over: the points, and nothing left that ruins a moment. Whoever judges their own film needs some rounds first."""
-    return row["score"] >= goal and (row["reviewer"] != "author" or rounds >= ALONE) and not any(m["severity"] == 3 for m in row["mistakes"])
+    return row["score"] >= goal and all(p >= min(LEAST, goal) for p in row.get("each", {}).values()) and (row["reviewer"] != "author" or rounds >= ALONE) and not any(m["severity"] == 3 for m in row["mistakes"])
 
 
 def stuck(st: dict) -> bool:

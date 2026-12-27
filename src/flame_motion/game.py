@@ -450,6 +450,8 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         for at, who, code, what in p.get("jerks", ()):
             if code == "frozen":
                 say(code, f"From {at:g} s on nobody moves for {what} s: that looks like a photograph.", "Give the hold something to do: a slow step, a head that turns, a hand that closes, act.steps(...), act.tremble(...), or make the shot shorter.", big=True)
+            elif code == "whips":
+                say(code, f"{who}: from {at:g} s on hips and chest whip far round and back again, blow after blow, like a puppet.", 'Let every blow begin where the last one ended (down, back, across, back; left fist, right fist), or give them 0.45 s and more.', big=True)
             elif code == "twitch":
                 say(code, f"{who}: the {_limb(what).strip()} flickers there and back from {at:g} s on.", "Two blocks pull at it: end one before the other begins, or give s.on = 24 to a fast stretch.", big=True)
             else:

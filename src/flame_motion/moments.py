@@ -502,6 +502,7 @@ def clears(shot, m: dict) -> bool:
     could see a thing. Smoke that hangs behind them stays."""
     if m["kind"] != "blast":
         return False
+    shot.solve()  # its camera and its people may not have been worked out yet
     p, reach = np.array(m["at"], float), 13.0 * m["power"]
     for x in np.arange(0.0, min(1.2, shot.seconds - 0.02), 0.2):
         eye, _ = shot.fight.camera(shot, float(x))

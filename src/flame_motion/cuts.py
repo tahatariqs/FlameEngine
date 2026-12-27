@@ -466,7 +466,29 @@ def jerks(s) -> list[tuple]:
             many = next((i for i in back if sum(1 for k in back if 0 <= ts[k] - ts[i] <= 0.4) >= 3), None)
             if many is not None:
                 out.append((round(float(ts[many]), 2), a.who.id, "twitch", j))
+        at = _whips(np.unwrap([math.atan2(R[0, 2], R[2, 2]) for R in ((a.ground(t).r.T @ p["Waist"].r) for t, p in zip(ts, P))]), ts, off)
+        if at is not None:
+            out.append((round(at, 2), a.who.id, "whips", "chest"))
     return out + _still(s)
+
+
+def _whips(yaw, ts, off) -> float | None:
+    """When a chest begins to turn far round and back again, over and over: three turns of more than a hundred degrees, each the other way, none longer than 0.4 s from end to end."""
+    ends, up = [0], 0
+    for i in range(1, len(yaw)):  # the places where it turns back, small wobbles left out
+        d = yaw[i] - yaw[ends[-1]]
+        if up == 0 or d * up > 0:
+            if abs(d) > 0.35 or up:
+                up = up or (1 if d > 0 else -1)
+                ends.append(i) if len(ends) == 1 else ends.__setitem__(-1, i)
+        elif abs(d) > 0.35:
+            up = -up
+            ends.append(i)
+    turns = [(i, j) for i, j in zip(ends, ends[1:]) if abs(yaw[j] - yaw[i]) > 1.85 and ts[j] - ts[i] < 0.4 and not any(off[i:j + 1])]
+    for p, q, r in zip(turns, turns[1:], turns[2:]):
+        if p[1] == q[0] and q[1] == r[0]:
+            return float(ts[p[0]])
+    return None
 
 
 STILL, WAIT = 0.9, 1.0  # studs a second under which nobody seems to move, and how long that may last

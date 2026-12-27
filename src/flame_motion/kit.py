@@ -239,12 +239,26 @@ class Move:
             phases = [(t, how, {**p, "w_hold": 1} if "w_hold" not in p and any(k[:2] == "w_" for k in p) else p) for t, how, p in phases]
         if phases[0][0] <= 1e-6 and self.opens:  # a pose at the very start is not something to get into: it opens like that
             phases, start = [(-0.5, "stop", phases[0][2]), *phases], -1.0
+        if moment is not None:
+            phases = self._unhurried(phases, moment)
         first = phases[0][0]
         if start is None:
             start = first - max(0.12, min(0.4, 0.5 * ((moment or first) - first) + 0.12))
         last = phases[-1][0]
         self.events.append({"kind": "act", "name": name, "t": start if start < 0 and self.opens else max(0.0, start), "phases": phases, "groups": groups or tuple(GROUPS), "back": back, "moment": moment if moment is not None else last, "end": last + (back or 0)})
         self.end = max(self.end, last + (back or 0))
+
+    def _unhurried(self, phases: list[tuple], moment: float) -> list[tuple]:
+        """A blow close on another one that needs the body on the other side first: the arms get there, but hips and chest go only as far as there is
+        time for. A body that whips a hundred and fifty degrees there and back between two blows looks like a puppet, not like power."""
+        side = lambda p: p.get("turn", 0.0) + p.get("twist", 0.0)
+        was = max((e for e in self.events if e["kind"] == "act" and e["name"] != "stance" and -9 < e["moment"] < moment - 0.02), key=lambda e: e["moment"], default=None)
+        if was is None or moment - was["moment"] > 0.9:
+            return phases
+        ended = [side(p) for t, _, p in was["phases"] if t >= was["moment"] - 1e-6] or [0.0]
+        ended = max(ended, key=abs)
+        less = max(0.3, min(1.0, (moment - was["moment"]) / 0.9))
+        return [(t, how, {**p, **{k: p[k] * less for k in ("turn", "twist") if k in p}}) if t < moment - 1e-6 and side(p) * ended < 0 else (t, how, p) for t, how, p in phases]
 
     def room(self, t: float, start: float, top: float) -> tuple[float, float]:
         """(start, end of the wind-up) of a blow that follows close on another one: the way out of the last one is the way into this one."""

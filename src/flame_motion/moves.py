@@ -526,6 +526,7 @@ def slash(m: Move, at, way="down", power=1.0, charge=0.0, step=True, high=0.0, s
     if stopped:  # the edge arrives slanted, not stretched out, and nothing follows through
         P1 = {**P1, "w_lag": 52 * sgn, "w_angle": a1 + 4 * sgn, "y": P1["y"] + 0.1, "w_high": P1["w_high"] + 0.1}
         P2 = {**P1, "w_angle": a1 + 34 * sgn, "w_lag": 66 * sgn, "w_reach": 1.2, "w_high": P1["w_high"] + 0.25, "fwd": P1["fwd"] - 0.4, "lean": P1["lean"] - 14, "bend": P1["bend"] - 6, "turn": P1["turn"] - 14 * sgn, "twist": P1["twist"] - 12 * sgn}
+    m.edge_was = (1.0 if a2 > 0 else -1.0, t)  # the side this cut ends on
     base = STANCES[m._stance_at(t)][0]
     rows = [(top - charge, "stop", P0)] if charge else []
     rows += [(top, "stop", _more(P0, base, 1.05) if charge else P0), (t, "hit", P1), (t + r * 1.15, "stop", P2), (t + r * 1.15 + m.rest(0.09 + 0.08 * power), "stop", {**P2, "w_angle": P2["w_angle"] - 9 * sgn, "w_lag": -30 * sgn} if not stopped else P2)]

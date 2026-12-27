@@ -355,7 +355,7 @@ def critic(a):
         if d["changed"]:
             r.outputs.append(rel(Path(d["changed"])))
             r.text.append(f"First open {rel(Path(d['changed']))} yourself: every shot that changed, round {d['against']} above, now below. Did a repair lose something that was better before? Then put that back first.")
-        r.text += [f"Round {d['round']}. Start a fresh agent that has not seen your script or this conversation, a new one every round, with exactly this sentence:", "", f"  Read {Path(d['packet']).resolve()}/BRIEF.md and do what it says.", "",
+        r.text += [f"Round {d['round']}, {d['pictures']} pictures, every single one there is" + (f"; {d['content']} shots stay as they are, a critic was content with them" if d["content"] else "") + ". Start a fresh agent that has not seen your script or this conversation, a new one every round, with exactly this sentence:", "", f"  Read {Path(d['packet']).resolve()}/BRIEF.md and do what it says.", "",
                    f"No way to start an agent? Then be the critic yourself: open every sheet, forget what you meant, write \"reviewer\": \"author\" in answer.json, and say so when you hand over. Be harder than feels right: a film its maker gave 77 got 60 from a stranger. Alone you need at least {review.ALONE} rounds."]
         r.next_action = f"flame motion critic {a.id} --answer {rel(Path(d['packet']) / 'answer.json')}"
         return r
@@ -367,6 +367,8 @@ def critic(a):
     worst = sorted(row["mistakes"], key=lambda m: (-m["severity"], m["from"]))
     r.text += [f"  {'!' * m['severity']:<3} {m['from']:g} to {m['to']:g} s, {m['area']}: {m['see']} Instead: {m['should']}" for m in worst]
     r.text += [f"  keep: {k}" for k in row["keep"]]
+    if row.get("again"):
+        r.text.append("Shots to make again, worst first: " + "; ".join(f"{q['shot']} ({q['points']:g}{', ' + q['why'] if q.get('why') else ''})" for q in sorted(row["again"], key=lambda q: q["points"])) + ". Leave the others alone.")
     r.text.append("All rounds: " + ", ".join(f"{x['n']}: {x['score']:g}" for x in review.scored(st)))
     if top["n"] != row["n"]:
         r.text.append(f"Round {top['n']} is still the best with {top['score']:g}. flame motion back {a.id} {top['version']} --no-film brings its script back if this direction was wrong.")
@@ -376,7 +378,7 @@ def critic(a):
     elif len(review.scored(st)) >= a.rounds:
         r.text.append(f"That was the last of {a.rounds} rounds. Hand over the best one and say its score and what is still wrong.")
     else:
-        r.text.append(f"Not finished: the goal is {a.goal:g} with nothing marked !!!. Fix all of !!! and as many !! as you can in moves/{a.id}/move.py, look at those moments yourself (flame motion look), film again, and ask a new critic.")
+        r.text.append(f"Not finished: the goal is {a.goal:g} with nothing marked !!!, and {review.LEAST} for every single shot. Fix all of !!! and as many !! as you can in moves/{a.id}/move.py, look at those moments yourself (flame motion look), film again, and ask a new critic.")
         if row["reviewer"] == "author":
             r.text.append(f"You judged your own film, so go on for {max(1, review.ALONE - len(review.scored(st)))} more round(s) at least, whatever the score is. A maker sees less than a stranger. Stopping below the goal is for the person to decide, not for you.")
         if review.stuck(st):

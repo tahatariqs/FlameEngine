@@ -206,6 +206,37 @@ def is_drive(text: str) -> bool:
     return bool(re.search(r"\b(?:" + "|".join(CARS.values()) + r"|driv(?:e|es|ing)|(?:car|police|cop|high speed) ?chase|" + SPINS + r"|(?:do|doing|does|spin\w*) donuts?)\b", t)) and not is_fight(re.sub(r"\bchas\w+|\bcrash\w*|\bagainst\b", " ", t))
 
 
+def is_run(text: str) -> bool:
+    """Whether a sentence wants somebody to go through several paces, or a run with a leap: more than one loop can show."""
+    t = _clean(text)
+    if re.search(r"\b(?:loops?|cycles?|idle|on the spot|in place)\b", t):
+        return False
+    said = [bool(re.search(w, t)) for w in (r"\b(?:walk|stroll)\w*", r"\b(?:run|running|runs|jog\w*|sprint\w*|dash\w*)\b", r"\b(?:jump|leap|vault|bound)\w*")]
+    return sum(said) >= 2 or bool(re.search(r"\b(?:parkour|free ?run\w*)\b", t))
+
+
+def run_draft(mid: str, title: str | None, ask: str | None) -> str:
+    """The script of somebody who walks, runs, sprints and leaps, with a street and a camera."""
+    q = _one(_clean(ask or ""), "street")
+    args = "".join(f", {k}={v!r}" for k, v in (("title", title), ("about", ask)) if v)
+    more = "".join(f', {k}="{q[k]}"' for k in ("element", "color") if q[k])
+    pace = ', pace="ninja"' if q["wear"] in ("ninja", "swordsman", "samurai") or re.search(r"\b(?:ninja|naruto|shinobi)\b", _clean(ask or "")) else ""
+    return f'''"""{title or mid.replace("-", " ").capitalize()}. Run `flame motion make {mid} --fx --draft` after every change, then `flame motion critic {mid}`, until a critic gives 90."""
+from flame_motion import Fight
+
+f = Fight({mid!r}{args}, on=24)
+
+# one person, no fight. Their own character and place go here if the game has them
+hero = f.fighter("hero", wear="{q["wear"]}", stance="relaxed"{more})
+f.place("street")
+
+# a stroll, a run, a sprint and a great leap, in three shots. Of your own: A.course(0, [(2, "walk"), (1.5, "run"), (1, "sprint")]) and A.bound(at) inside a shot
+f.free_run(hero{pace})
+
+f.save()
+'''
+
+
 def is_ability(text: str) -> bool:
     """Whether a sentence asks for one big move of a game, which needs somebody to land on."""
     t = _clean(text)

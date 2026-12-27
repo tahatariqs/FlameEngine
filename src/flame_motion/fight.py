@@ -259,6 +259,19 @@ class Act(Move):
         rows = [r for r in rows if r[0] < t0 + seconds]
         self.act(way, rows, back=min(0.24, seconds * 0.3) if ready else None, moment=t0, start=max(0.0, t0 - 0.02))
 
+    def course(self, at, legs, begins: float | None = None, trail: bool = False, stop: bool = False) -> dict:
+        """Straight on at a speed that changes on the way, in one flow: A.course(0, [(2, "walk"), (1.5, "run"), (1, "sprint")]). Paces: stroll, walk, jog, run, sprint, or
+        studs a second. begins = the speed they come with (0 = from standing), trail = the arms trail behind as ninjas run, stop = they stand at the end.
+        Gives back {"end": when, "speed", "far"}."""
+        from .gait import course
+        return course(self, at, legs, begins, trail, stop)
+
+    def bound(self, at, forward: float = 24.0, height: float = 8.0, air: float | None = None, speed: float = 24.0, land: str = "low") -> dict:
+        """The great leap out of a run, right after `course`: stamps off at `at`, opens wide in the air, lands deep with one hand down (land="low") or runs on (land="run").
+        Gives back {"end": when it lands, "top": when it is highest}."""
+        from .gait import bound
+        return bound(self, at, forward, height, air, speed, land)
+
     # --- meeting things ---
     def touch(self, limb: str, at, to, hold: float = 0.08, ease_in: float = 0.1, ease_out: float = 0.18, off=(0, 0, 0), assist: float = 0.8, gap: float = 0.14, stretch: float = 0.45, weight: float = 1.0, keep: bool = False, aim=None) -> None:
         """A hand or a foot meets something and stays with it: a place (right, up, forward), or (act, "chin"), (act, "blade", studs along it).
