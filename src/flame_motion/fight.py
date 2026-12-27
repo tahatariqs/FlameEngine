@@ -566,7 +566,8 @@ class Shot:
                 n = long * r.uniform(0.8, 1.2)
                 if way[1] < 0 and p[1] + way[1] * n < 0.1:
                     n = max(0.5, (p[1] - 0.1) / -way[1])
-                ends.append(p + way * n)
+                q = p + way * n
+                ends.append(np.array([q[0], max(0.1, q[1]), q[2]]))
             a, z = ends
             self.line((a[0], a[1], -a[2]), (z[0], z[1], -z[2]), color=color, thick=thick, cut=round(t, 3), share=float(np.linalg.norm(p - a) / np.linalg.norm(z - a)))
 
