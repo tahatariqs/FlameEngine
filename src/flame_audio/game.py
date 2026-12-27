@@ -74,7 +74,7 @@ def surface(what: str, material: str, size: float = 1.0) -> dict:
 
 
 PARTS = {"wind": True, "road": True, "skid": True, "shift": True, "start": True, "backfire": None, "nitro": False}  # what an engine brings besides its loops, and whether it does unless told otherwise
-ENGINE = {"idle", "redline", "cylinders", "size", "rough", "turbo", "gears", "fast", "seed", "rpm", "pull", "coast", *PARTS}
+ENGINE = {"idle", "redline", "cylinders", "size", "rough", "turbo", "gears", "fast", "seed", "rpm", "pull", "coast", "lead", *PARTS}
 
 
 def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
@@ -87,6 +87,7 @@ def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
     if not 60 <= idle < red <= 20000:
         raise FlameError(f"The engine '{name}' cannot idle at {idle:g} and end at {red:g}.", "engine", where, "Give idle and redline in turns a minute, idle first.")
     make = {"cylinders": int(o.get("cylinders", 4)), "size": float(o.get("size", 1)), "rough": float(o.get("rough", 0.6))}
+    lead = {"lead": bool(o.get("lead", False))}  # a real supercar in front: a V10 for 5, 10 or 12 cylinders, else a V8
     out, d = [], {"rpm": [], "pull": [], "coast": [], "gears": int(o.get("gears", 5)), "fast": float(o.get("fast", 120))}
     if o.get("pull"):
         d |= {"rpm": [float(r) for r in o.get("rpm") or []], "pull": list(o["pull"]), "coast": list(o.get("coast") or o["pull"])}
@@ -100,7 +101,7 @@ def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
             for kind, load in (("pull", 1.0), ("coast", 0.08)):
                 q = f"{name}-{kind}-{i + 1}"
                 s = Sound(q, round(turn * round(2.6 / turn), 5), space="none", loop=True, seed=int(o.get("seed", 7)), about=f"{name} at {r} turns a minute, {'pulling' if load > 0.5 else 'coasting'}")
-                s.engine(0, s.seconds, rpm=r, load=load, turbo=turbo if load > 0.5 else 0, top=red, **make)
+                s.engine(0, s.seconds, rpm=r, load=load, turbo=turbo if load > 0.5 else 0, top=red, **make, **lead)
                 out.append((q, s.d))
                 d[kind].append(q)
     for part, usual in PARTS.items():
@@ -120,9 +121,9 @@ def engine(name: str, o: dict) -> tuple[list[tuple[str, dict]], dict]:
         elif part == "skid":
             s.skid(0, 5, size=make["size"])
         elif part == "shift":
-            s.gear_change(0.01, turbo=turbo, size=make["size"])
+            s.gear_change(0.01, turbo=turbo, size=make["size"], **lead)
         elif part == "start":
-            s.start_engine(0.01, idle=idle, turbo=turbo, seconds=3.1, cylinders=make["cylinders"], size=make["size"])
+            s.start_engine(0.01, idle=idle, turbo=turbo, seconds=3.1, cylinders=make["cylinders"], size=make["size"], **lead)
         elif part == "backfire":
             s.backfire(0.01, 3, size=make["size"])
         else:

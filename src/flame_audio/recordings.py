@@ -45,9 +45,9 @@ def _takes(kind: str) -> tuple:
     return tuple(out)
 
 
-SWEEPS = ("cloth", "whoosh", "breath")  # they swell and pass; what counts is when they are loudest
+SWEEPS = ("cloth", "whoosh", "breath", "swing", "steel")  # they swell and pass; what counts is when they are loudest
 SHELVES = ["cloth", "tear", "flesh", "gore", "bone", "stone", "rubble", "wood", "splinter", "glass", "metal", "blade", "ice", "flame", "ignite", "spark", "thunder", "blast", "splash", "whoosh", "gravel",
-           "step", "breath", "slam", "chain", "night", "train"]
+           "step", "breath", "slam", "chain", "night", "train", "smash", "scree", "boom", "fist", "swing", "steel", "arc", "doorpull", "doorshut", "starter", "shift"]
 
 
 def _bent(x: np.ndarray, by: float) -> np.ndarray:
@@ -58,13 +58,13 @@ def _bent(x: np.ndarray, by: float) -> np.ndarray:
     return np.interp(np.arange(0, len(x) - 1, by), np.arange(len(x)), x)
 
 
-@source("recordings", "real things, recorded: Flame's own shelf, free of any licence. They bring the dirt and the accidents no sum has; put one under what Flame makes, not in its place", (), 1.0, True,
+@source("recordings", "real things, recorded: Flame's own shelf, free of any licence. smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut (a car's), starter and shift are whole events and can stand in front; the others bring dirt and accidents and belong under what Flame makes", (), 1.0, True,
         of=SHELVES, size=(0.1, 12), bright=(0, 1), count=(1, 12), rate=(0, 200), peak=(0, 1), take=(0, 40))
 def real(n, rng, of="stone", size=1.0, bright=0.5, count=1, rate=None, peak=None, take=None):
     """`size`: bigger is slower and deeper. `count`: that many different takes struck together, never quite on top of each other, so no
     two hits are the same hit. `rate`: takes scattered at that many a second. `peak`: where a swing is loudest."""
-    if of not in shelf():
-        raise Problem(f"There is no '{of}' on the shelf.", "no-file", fix="It has: " + ", ".join(shelf()) or "nothing; install Flame Audio again.")
+    if of not in shelf() or shelf()[of]["kind"] == "engine":
+        raise Problem(f"There is no '{of}' on the shelf.", "no-file", fix="It has: " + ", ".join(k for k, v in shelf().items() if v["kind"] != "engine") or "nothing; install Flame Audio again.")
     takes, by, out = _takes(of), float(np.clip(size ** -0.3, 0.35, 2.2)), np.zeros((n, 2))
     order = [int(k) for k in rng.permutation(len(takes))]
     if take is not None:

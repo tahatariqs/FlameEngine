@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "light-slash",
+  "title": "Light slash",
+  "about": "",
+  "seconds": 1.4,
+  "seed": 1,
+  "events": {"hit": 0.3},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [{"do": "climax", "at": "hit", "lift": 4}],
+  "layers": [
+    {
+      "name": "slash/swing",
+      "source": "swipe",
+      "at": "hit-0.186",
+      "bus": "weapons",
+      "why": "the blade tearing through: low, middle and edge as one",
+      "seconds": 0.608,
+      "chain": [{"fx": "dense", "amount": 0.45}],
+      "params": {"size": 1.8, "speed": 2.6, "peak": 0.3059210526315789, "edge": 0.6},
+      "gain": -5
+    },
+    {
+      "name": "slash/edge",
+      "source": "whoosh",
+      "at": "hit-0.236",
+      "bus": "weapons",
+      "why": "the thin whistle of its edge",
+      "seconds": 0.45,
+      "gain": -14.0,
+      "params": {"size": 1.8, "speed": 2.8, "peak": 0.58, "edge": 0.9}
+    },
+    {
+      "name": "slash/real",
+      "source": "real",
+      "at": "hit-0.236",
+      "bus": "weapons",
+      "why": "a real swing",
+      "seconds": 0.45,
+      "gain": -13.0,
+      "params": {"of": "whoosh", "size": 1.4400000000000002, "peak": 0.58, "count": 2}
+    },
+    {
+      "name": "slash/snap",
+      "source": "crack",
+      "at": "hit-0.004",
+      "bus": "weapons",
+      "why": "the instant it is fastest",
+      "seconds": 0.16,
+      "gain": -22.0,
+      "params": {"size": 0.45, "bright": 0.9}
+    },
+    {
+      "name": "slash/wake",
+      "source": "crescent",
+      "at": "hit",
+      "bus": "weapons",
+      "why": "the air closing behind it",
+      "seconds": 0.444,
+      "gain": -24.0,
+      "params": {"size": 1.9800000000000002, "ring": 0.2, "turn": -0.8}
+    },
+    {
+      "name": "slash/arm",
+      "source": "sleeve",
+      "at": "hit-0.2",
+      "bus": "movement",
+      "why": "the arm behind it",
+      "seconds": 0.32,
+      "gain": -28.0,
+      "params": {"size": 1.4400000000000002, "speed": 1.8, "peak": 0.6}
+    },
+    {
+      "name": "slash/ring",
+      "source": "shing",
+      "at": "hit-0.186",
+      "bus": "weapons",
+      "why": "steel: the whole edge sings, and settles",
+      "seconds": 1.27,
+      "gain": -17.0,
+      "params": {"size": 1.8, "ring": 1, "peak": 0.15433070866141732}
+    },
+    {
+      "name": "slash/lead",
+      "source": "real",
+      "at": "hit-0.236",
+      "bus": "weapons",
+      "why": "a real blade through the air",
+      "seconds": 0.45,
+      "gain": 4.0,
+      "chain": [{"fx": "dense", "amount": 0.4}],
+      "params": {"of": "swing", "size": 1.62, "peak": 0.58, "count": 2}
+    },
+    {
+      "name": "slash/steel",
+      "source": "real",
+      "at": "hit-0.186",
+      "bus": "weapons",
+      "why": "real steel",
+      "seconds": 1.27,
+      "gain": -10.0,
+      "params": {"of": "metal", "size": 1.08, "peak": 0.15433070866141732}
+    }
+  ]
+}

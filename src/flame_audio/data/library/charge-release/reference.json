@@ -169,7 +169,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": 0.053,
       "seconds": 0.22,
-      "gain": -6.29,
+      "gain": -4.29,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 1.54, "hard": 1.0},
       "chain": []
@@ -235,7 +235,7 @@
       "why": "a deeper blow inside the first: it goes on through",
       "at": 0.12,
       "seconds": 0.42,
-      "gain": [[0, -14.25], [0.1, -20.0], [0.42000000000000004, -41]],
+      "gain": [[0, -11.25], [0.1, -17.0], [0.42000000000000004, -38]],
       "group": "impacts",
       "settings": {"size": 8.052000000000001, "hard": 0.35, "bright": 0.3, "rough": 0.5},
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}]
@@ -289,13 +289,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -17.0,
-    "loudest": -9.9,
+    "loudness": -17.1,
+    "loudest": -10.0,
     "range": 20.5,
-    "truePeak": -1.2,
-    "bands": {"sub": -7.9, "bass": -6.5, "low mids": -4.9, "mids": -7.2, "presence": -12.4, "air": -13.7}
+    "truePeak": -1.21,
+    "bands": {"sub": -7.8, "bass": -6.5, "low mids": -4.9, "mids": -7.2, "presence": -12.4, "air": -13.7}
   },
-  "resembles": [["Crack", 0.26], ["Shatter", 0.19], ["Mechanisms", 0.16], ["Glass", 0.14], ["Explosion", 0.13], ["Squish", 0.12]],
+  "resembles": [["Crack", 0.23], ["Shatter", 0.18], ["Explosion", 0.14], ["Mechanisms", 0.14], ["Glass", 0.13], ["Squish", 0.12]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

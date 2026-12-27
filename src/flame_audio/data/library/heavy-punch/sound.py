@@ -3,7 +3,7 @@ from flame_audio import Sound
 
 s = Sound("heavy-punch", 1.5, space="outdoor")
 hit = s.event("hit", 0.25)
-s.punch(hit, power=1.9, size=1.3)
-s.hush(hit - 0.04, 0.04)
+s.punch(hit, power=2.4, size=1.3)
+s.hush(hit - 0.035, 0.035, depth=-14)
 s.climax(hit)
 s.save()

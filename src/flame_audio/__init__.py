@@ -7,7 +7,7 @@ ENGINE = 1  # goes up whenever a change makes old recipes sound different, so ca
 
 def library_sources():
     """Every sound source, with the files that hold them loaded."""
-    from . import made, mouth, nature, recordings, sources  # noqa: F401
+    from . import made, mouth, nature, recordings, revs, sources  # noqa: F401
     return sources
 
 

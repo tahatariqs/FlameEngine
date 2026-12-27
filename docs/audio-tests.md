@@ -27,7 +27,21 @@ Flame Audio is judged by what a stranger gets out of it. Each tester here was a 
 
 Round 7 also had a fourth stranger with the same message and only Python and its audio libraries, no Flame. The third Flame stranger needed about 7 minutes. The owner got the pairs as A or B videos without being told which was which: against the first two Flame strangers the answer was *"B mostly"*, and B was Flame for two sounds of the five in either video. **So Flame Audio had not beaten plain Python.** The third Flame stranger worked with what was remade after that. The owner's answer to that video was *"BAAAB"*: **Flame won three of five** (punch, explosion, rock wall) and lost the sword swing and the energy blast. The plain rock wall and explosion were called "bubbles" and "empty plastic".
 
-What the two that won had, and Flame's did not: a swing whose low, middle and edge ride on one curve, with a whole edge of steel tones after it; and a blast with one falling voice that can be followed over a chopped beam, where Flame had forty voices, which is fog. Both were rebuilt (`swipe`, `shing`, `surge`). After hearing them next to the old ones the owner said *"Sounds are decent"*. A fourth stranger then found the blast flat for a second and no block for a breaking wall; that became `wall`. A fifth worked with all of it. The owner has that one as video 4 and has not answered it yet, so **it is still not shown that Flame beats plain Python**.
+What the two that won had, and Flame's did not: a swing whose low, middle and edge ride on one curve, with a whole edge of steel tones after it; and a blast with one falling voice that can be followed over a chopped beam, where Flame had forty voices, which is fog. Both were rebuilt (`swipe`, `shing`, `surge`). After hearing them next to the old ones the owner said *"Sounds are decent"*. A fourth stranger then found the blast flat for a second and no block for a breaking wall; that became `wall`. A fifth worked with all of it. The owner's answer to that one, video 4, was *"A, B, B, B, A"*: **Flame for all five**. One listener, and one stranger on each side.
+
+The same answer went on: *"it's not that these sound right … they don't sound like the actual sound effect. Like the rock breaking, especially the rock breaking A"*. The owner later said this was about the ones they had not picked. It was first taken to be about all of them, so the sounds were held against recordings of the real thing. With CLAP, a network that compares sound with words, the plain rock wall is nearest to "bubbles in water" out of six wrong answers, which is what the owner had said by ear. Flame's single stone, copied from one real dropped stone, is nearest to "an empty plastic bottle being hit", the owner's other word. What separates them from real falling rock is the top: the gritty takes that are heard as breaking stone have most of their sound above 2.5 kHz, and takes without that are heard as bubbles or hooves even when they are real.
+
+So a version was made in which whole recorded events lead in `punch`, `slash`, `explosion`, `wall`, `crumble` and stone `debris`. How well the five fit their descriptions (mean over three takes, minus half of the nearest wrong answer; the plain ones and video 4's are one file each):
+
+| | plain Python | Flame, video 4 | recordings in front |
+|---|---|---|---|
+| Punch | .19 | .15 | .24 |
+| Sword swing | .20 | .16 | .24 |
+| Explosion | .17 | .23 | .29 |
+| Rock wall | .02 | .22 | .24 |
+| Energy blast | .13 | .23 | .22 |
+
+This number is a hint. It put plain Python's punch and sword above Flame's, and the owner chose Flame's. It was wrong again here: the owner heard video 4's sounds and the new ones side by side and said *"The before ones are better … The new ones are like also good"*, and of the sword *"the before one sounds like a heavier sword slash, while … the new one sounds like a lighter slash … we can use both of them"*. So video 4's sounds are the standard, bit for bit: the balance that stranger had set by hand is now inside the blocks and the starters. The version with recordings in front is `lead=True`, and `light=True` for a slash.
 
 A second listener, [earshot](https://github.com/Leonxlnx/earshot), was tried beside YAMNet during this round, as a tool on the workbench and not a part of Flame. It caught one part of the new blast that made the whole sound read as code. It cannot choose for a person: it put Flame's old energy blast above the plain one the owner had picked.
 
@@ -93,6 +107,8 @@ The dragon is an original voice. Flame's own recordings are listed one by one an
 | `charge=0.7` and `0.75` do different things and nothing says so | Up to 0.5 is one breath in, more gathers. The block says it |
 | `blocks sword` is an error | It shows `slash`, and says so |
 | Turning many parts up changes nothing | The guide says why, and names `loudness` and `phones` |
+| **The owner:** they do not sound like the actual thing | Said about the plain ones, as it turned out. A second version with a recorded event in front came out of it (`lead=True`). YAMNet on the rock wall's first second: Crack .95, Breaking .82, Crushing .64 |
+| Falling glass drowns in an explosion led by a recording | The mixer knows which recordings are tails and which are details. `test_glass_stays_clear_of_the_blast` |
 | Five quick cuts are one long roar | Each cut of a flurry is shorter and faster, with air between them |
 | Swords, energy and hits have no starting point of their own; a sound for a game starts like a clip | `flame audio start heavy-punch` begins with the right block, with the blow named `hit`, and a game can start right on it |
 | A blink of full silence turns a punch into a gun | The starter and the guide use one that dips 14 dB |
@@ -100,3 +116,18 @@ The dragon is an original voice. Flame's own recordings are listed one by one an
 | Is it hard enough? | `make` says how far the hit jumps out, how much of it a phone keeps and how long it stands |
 | Several sounds at once are told twice; `check` takes only one | Once, at the end; `check a b c` |
 | `s.level` cannot reach "the weight of every boulder" | `s.level("boulders*/weight", -3)` |
+
+## Round 8: somebody's own game, and cars (27 December 2026)
+
+A fresh Opus agent got the installed product and a small low-poly robbery game with its own scripts and city ambience, and was asked for the sounds that were missing. It read the style, left the ambience alone and timed its sounds to the markers in the game's code. Nobody has listened to the result yet. What it stumbled over, and what became of it:
+
+| What happened | Now |
+|---|---|
+| "the robber smashes the glass case" started as a stone wall | Words that say how ("smash") count only when no other word says what. `test_a_starter_hears_what_and_for_which_game` |
+| No starter for doors, none for cars | Doors, car doors, engine start, revving, driving |
+| Every starter is made for big anime fights | `--style realistic` or `cartoon`, also understood from the person's words |
+| An opening door comes to rest 0.3 s later than the script says | `door(..., stops=0.5)` |
+| The cartoon settings of the guide dulled the punch | The agent's own, better ones are in the guide and the starter |
+| `try` cannot leave the recordings out; a sound taken for a pig got no warning; run beside the project, Flame did not say where it is | `--no-recordings`; farm animals are on the list; it names the folder |
+
+**The owner:** car sounds, "Ferrari type or a Lamborghini type". Flame's made engine beside a real one is read as a synthesizer and its exhaust note as a siren, so `lead=True` plays recorded engines at the speed the script asks for. The listening machine on the made V8 layers alone: Siren 1.00 for the note, Music .83 for the growl. On the whole V10 drive: Vehicle .99, Car .95, Race car .80. The owner has the video; no answer yet.

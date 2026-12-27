@@ -5,7 +5,7 @@ description: Create, change, mix, check and pack sound for Roblox games and clip
 
 # Making sound with Flame Audio
 
-Someone shows you a clip or describes a moment. You give back sound that makes it feel ten times bigger. Flame works out how each thing really sounds, from what it is made of, how big it is and how hard it is hit, and lays real recordings it brought along quietly under that. No downloads, no asset hunting. You write one short Python script out of finished blocks; Flame plays, mixes, checks and packs it.
+Someone shows you a clip or describes a moment. You give back sound that makes it feel ten times bigger. Flame works out how each thing really sounds, from what it is made of, how big it is and how hard it is hit, and lays real recordings it brought along quietly under that, or in front when you ask for it. No downloads, no asset hunting. You write one short Python script out of finished blocks; Flame plays, mixes, checks and packs it.
 
 You probably cannot hear. That is fine as long as you are honest about it: Flame shows you pictures of the sound, measures it, and has a small listening machine that says what a sound will be *taken for*. Never say that something "sounds great". Say what you built, what was measured, and ask the person to listen.
 
@@ -20,22 +20,43 @@ You probably cannot hear. That is fine as long as you are honest about it: Flame
 6. `flame audio critic <id>` prepares a round for a fresh agent who has not seen your work. Fix what it finds. Three rounds; the best one is kept. No agent to start? Answer it yourself with `"reviewer": "author"`, and say so.
 7. **Hand over** `build/audio/<id>/<id>.mp4` (the clip with sound) or the `.wav`. For the game: `flame audio export`, see [roblox](references/roblox.md).
 
+## It goes into somebody's game
+
+Mostly there is a game already, with its own characters, places and look. It is theirs, and the sound joins it. **Look before you make anything**, a minute is enough:
+
+- **What is it?** Read the place file or scripts for what people do in it, what the floors and props are made of, how big the characters are. Say in one line what you found: "a low-poly robbery game, bright, small round characters".
+- **What does it have?** Search the scripts for `SoundId`, `Sound`, `rbxassetid`, `SoundService`, and the folders for `.ogg`, `.mp3`, `.wav`. What they have stays and keeps playing. Make what is missing, or what they asked to replace. If their files are there, `flame audio check their.ogg` and `flame audio compare their.ogg <id>` tell how long, loud and dark they are: stay near that.
+- **When does it happen?** Animation markers, tweens and `task.wait` in their code are your seconds. Time the sound to those; never ask them to change the animation for it.
+- **A cutscene in their map** gets the sounds of what happens: door, steps, bag, alarm, voices. If the game already plays wind, city or music there, leave the bed out.
+- **Match the style.** The same punch in three games, all from one block:
+
+| Their game looks | So the sound is | In a script |
+|---|---|---|
+| anime, battlegrounds, big powers | huge, a blink of quiet before it, more than real. This is what Flame does by itself | `s.punch(hit, power=2.4, size=1.3)`, `s.hush(hit - 0.035, 0.035, depth=-14)` |
+| realistic: police, robbery, war, horror | as big as it really is, close and dry, over quickly, in the real room | `Sound(..., space="room")`, `s.punch(hit, power=1, lead=True)`; no hush, no magic, no second blast |
+| low poly, studs, cartoon, simulator | short, clean and round, small enough to hear a thousand times | `Sound(..., space="tight", recordings=False)`, `s.punch(hit, power=1, size=0.7)`, `s.feel("all", shorter=0.3, softer=0.1, cleaner=0.3)`; more `softer` than that takes the edge off a hit |
+
+`flame audio start robber-punch --ask "their words" --style realistic` (or `cartoon`, `anime`) writes the starter for that row. The settings in the last two rows are a sensible start, not ones a person has picked by ear.
+
+One game, one row: a menu, a door and a fight in it should sound like neighbours. Nothing to look at yet, and no word about the style? Take the row that fits their sentence, and say which you took.
+
 ## One short sentence is a full commission
 
 "Make some cool sounds for this" is not a small order. The person hears a trailer in their head and cannot tell you what is missing. So you are the sound director:
 
 - **Everything on screen gets its own sound**, and the star gets the best one. A dragon roars, growls, breathes and drips. A crowd gasps. A crystal sword hums before it falls.
 - **Match the look.** Crystal water rings a little (`crystal=0.3`), a holy sword sings, a cursed eye whispers. Magic beats realism: a real splash is a start, not the goal.
-- **Never leave a scene dry or empty.** Set `space=` to the place, put one quiet bed under everything (`s.ambience`, `s.sea`, `s.wind`).
+- **Never leave a clip dry or empty.** Set `space=` to the place, put one quiet bed under everything (`s.ambience`, `s.sea`, `s.wind`), unless it plays in a game that has its own.
 - **Do what they name, exactly.** "The people should go woahhh" is `s.say(t, "woahhhh", who="people")`. Go through their words before you finish; a missed one is the first thing they notice.
 - When they name another game's sound, make your own with the same feeling. Never copy the original.
 
 ## One sound for the game, no clip
 
-"Make me a punch, a sword and an explosion" is one script each, not a scene. `flame audio start heavy-punch --ask "their words"` begins with the right block. Then:
+"Make me a punch, a sword and an explosion" is one script each, not a scene. `flame audio start heavy-punch --ask "their words"` begins with the right block. **The starters for a punch, a sword swing, an explosion, a breaking rock wall and an energy blast are finished sounds that a person picked by ear.** Make them as they are, then change only what this person's words ask for; don't rebalance their parts to please a number. They are made for big anime fights; in a realistic or cartoon game use the table above. Then:
 
 - **Name the blow `hit`** and give it only the lead-in it needs: 0.1 to 0.3 s for a swing, 0.6 s for a power that gathers. The game plays the whole file with the animation, or `{ from = "hit" }` when a hitbox found the hit.
 - **No bed, no wind, `space="outdoor"` or a small one.** It plays a hundred times over the game's own places.
+- **Two versions of the same thing.** `slash` is a heavy blade and `slash(..., light=True)` a quick, light one: a combo is light, light, heavy. `punch`, `explosion`, `wall`, `crumble`, `debris` and `energy_blast` take `lead=True` for a second version with a real recording in front. Use both in one fight, so no two hits are the same sound. For one single sound start with the ordinary one: it is the one that was liked best.
 - **Build it out of two or three blocks, then move the parts.** `flame audio blocks punch` lists the parts of a block; `s.level("punch/smack", 3)` is quicker and better than new layers on top. Reach for `s.layer` when the picture shows a hole.
 - **Heavy is thick and short.** A wall from 300 Hz to 4 kHz for a tenth of a second, then over. `punch`, `slam` and `energy_blast` are built that way, second deeper hit included: turn up `power`, don't pile booms, subs and whooshes on them. A long low tail on a punch makes it a far-off bomb.
 - **A blink before it** that dips and does not go silent: `s.hush(hit - 0.035, 0.035, depth=-14)`. Cut to nothing, a punch is heard as a gun; explosions and energy can take the full silence.
@@ -78,7 +99,8 @@ Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows tw
 
 | They say | Try |
 |---|---|
-| you wonder which of three would fit | `flame audio try "impact(size=7, material='ice')" "shatter(material='crystal')" "say('hiyah', who='crowd')"` plays each alone and says what it is taken for. No test sound needed |
+| you want to turn up one part of a block | `flame audio blocks "punch(power=0.7)"` names the parts it has with exactly those settings, then `s.level("punch/smack", 4)` |
+| you wonder which of three would fit | `flame audio try "impact(size=7, material='ice')" "shatter(material='crystal')" "say('hiyah', who='crowd')"` plays each alone and says what it is taken for. No test sound needed. `--no-recordings` when the sound itself has none |
 | that roar, scream or splash is wrong | `flame audio takes <id> roar` makes ten and ranks them, then `s.take("roar", 7)`; or another `who=`, `size=` |
 | more punch, harder | a longer hush, `s.climax`, size +2, a `crack` layer; lower everything around it |
 | bigger, heavier | `s.feel(name, bigger=0.6, heavier=0.6)`, a longer tail, a second hit 0.1 s later, never just gain |
@@ -91,12 +113,12 @@ Change only what the note is about. `flame audio compare <id>@3 <id>@4` shows tw
 | a note complains about something you meant | `s.fine("monitor")`, or the note's own name |
 | it is wrong at 6 seconds | `flame audio check <id> --from 5.5 --to 7`: that part's picture, and what it is taken for moment by moment |
 | exactly when does it hit? | `flame audio watch clip.mp4 --from 2.5 --to 3`: every single picture |
-| too clean, or too real | the real recordings are the layers called `real`: `s.level("slam/real", 4)`, or `Sound(..., recordings=False)` for none at all |
+| too clean, or too real | the real recordings are the layers called `real`: `s.level("slam/real", 4)`. `lead=True` (`light=True` for a slash) puts one in front, and `s.level("punch/lead", 3)` turns it up. `Sound(..., recordings=False)` for none at all |
 | use my file | `flame audio import file.wav --licence ...`, then `s.play("audio/file.wav", at)`. It is made as loud as everything else; `even=False` leaves it as it is |
 
 ## Real recordings
 
-Every block already lays the right ones under what it makes, so start there. `s.layer("door", "real", 2.0, 1.2, gain=-10, of="slam")` plays one by itself; `flame audio blocks real` lists the families. Bring in another file only when all three are true:
+Every block already lays the right ones under what it makes, so start there. With `lead=True` one stands in front and what Flame makes carries it; another take of it is `s.take("wall/lead", 3)`. `s.layer("door", "real", 2.0, 1.2, gain=-10, of="slam")` plays one by itself; `flame audio blocks real` lists the families. Bring in another file only when all three are true:
 
 1. **Nothing here makes that sound.** Check `flame audio blocks` and `flame audio library find` first.
 2. **It is free for a game that earns money.** CC0 or public domain, stated on the page you got it from. Write that down: `flame audio import bell.wav --licence cc0 --author "name" --source "https://..."`. Not sure means no. Nothing cut from a film, a game or a video.

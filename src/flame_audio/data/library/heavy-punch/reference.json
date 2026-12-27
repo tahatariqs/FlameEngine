@@ -17,7 +17,12 @@
     "Adding an explosion for more power. Then it is an explosion.",
     "Playing it for every hit. Use light-impact until the last one."
   ],
-  "change": ["power=1 for a clean ordinary hit", "mood=\"fire\" for a burning fist", "into=\"steel\" when it lands on armour"],
+  "change": [
+    "power=1 for a clean ordinary hit",
+    "mood=\"fire\" for a burning fist",
+    "raw-punch is its second version",
+    "into=\"steel\" when it lands on armour"
+  ],
   "seconds": 1.5,
   "loop": false,
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
@@ -32,7 +37,7 @@
       "seconds": 0.3,
       "gain": -15.0,
       "group": "movement",
-      "settings": {"size": 1.3, "speed": 2.53, "peak": 0.66, "snap": 1},
+      "settings": {"size": 1.3, "speed": 2.88, "peak": 0.66, "snap": 1},
       "chain": []
     },
     {
@@ -41,9 +46,9 @@
       "why": "the arm coming in",
       "at": "hit-0.2",
       "seconds": 0.29,
-      "gain": -11.1,
+      "gain": -11.0,
       "group": "movement",
-      "settings": {"size": 0.9099999999999999, "speed": 2.55, "peak": 0.68, "edge": 0.12},
+      "settings": {"size": 0.9099999999999999, "speed": 2.8, "peak": 0.68, "edge": 0.12},
       "chain": []
     },
     {
@@ -54,8 +59,8 @@
       "seconds": 0.42,
       "gain": 0,
       "group": "impacts",
-      "settings": {"power": 1.9, "size": 1.3},
-      "chain": [{"fx": "saturate", "drive": 13.6}]
+      "settings": {"power": 2.4, "size": 1.3},
+      "chain": [{"fx": "saturate", "drive": 14}]
     },
     {
       "name": "punch/tok",
@@ -63,7 +68,7 @@
       "why": "the hard knock in the middle: the skin of a chest, tight and let go",
       "at": "hit",
       "seconds": 0.16,
-      "gain": -7.1,
+      "gain": -7.0,
       "group": "impacts",
       "settings": {"size": 1.1700000000000002, "pitch": 140.47706373073206, "turn": 3, "rough": 0.7},
       "chain": [{"fx": "saturate", "drive": 10}]
@@ -76,7 +81,7 @@
       "seconds": 0.5,
       "gain": -6.0,
       "group": "impacts",
-      "settings": {"of": "flesh", "size": 2.028, "count": 3},
+      "settings": {"of": "flesh", "size": 2.2880000000000003, "count": 3},
       "chain": []
     },
     {
@@ -96,7 +101,7 @@
       "why": "makes it sting; much louder and it is a gun",
       "at": "hit+0.001",
       "seconds": 0.2,
-      "gain": -12.1,
+      "gain": -12.0,
       "group": "impacts",
       "settings": {"size": 0.45499999999999996, "bright": 0.5},
       "chain": []
@@ -107,9 +112,9 @@
       "why": "the body behind the skin gives",
       "at": "hit+0.008",
       "seconds": 0.25,
-      "gain": -12.1,
+      "gain": -12.0,
       "group": "impacts",
-      "settings": {"material": "flesh", "size": 2.3200000000000003, "hard": 0.25},
+      "settings": {"material": "flesh", "size": 2.52, "hard": 0.25},
       "chain": []
     },
     {
@@ -118,7 +123,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": "hit+0.003",
       "seconds": 0.22,
-      "gain": -2.64,
+      "gain": 0.0,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 0.9099999999999999, "hard": 1.0},
       "chain": []
@@ -129,9 +134,9 @@
       "why": "the whole body takes it",
       "at": "hit",
       "seconds": 0.3,
-      "gain": -8.57,
+      "gain": -8.0,
       "group": "impacts",
-      "settings": {"material": "flesh", "floor": "stone", "size": 3.796, "hard": 0.7},
+      "settings": {"material": "flesh", "floor": "stone", "size": 4.316, "hard": 0.7},
       "chain": []
     },
     {
@@ -140,7 +145,7 @@
       "why": "a real crack",
       "at": "hit+0.01",
       "seconds": 0.13,
-      "gain": -14.2,
+      "gain": -14.0,
       "group": "impacts",
       "settings": {"of": "bone", "size": 1.9500000000000002},
       "chain": []
@@ -151,9 +156,9 @@
       "why": "something inside gives way",
       "at": "hit+0.012",
       "seconds": 0.16,
-      "gain": -13.2,
+      "gain": -13.0,
       "group": "impacts",
-      "settings": {"size": 1.3, "wet": 0.45, "power": 1.9},
+      "settings": {"size": 1.3, "wet": 0.45, "power": 2.4},
       "chain": []
     },
     {
@@ -162,9 +167,9 @@
       "why": "weight behind it",
       "at": "hit+0.006",
       "seconds": 0.26,
-      "gain": -13.1,
+      "gain": -13.0,
       "group": "impacts",
-      "settings": {"size": 1.2349999999999999, "pitch": 68.31936576394195, "turn": 0.8},
+      "settings": {"size": 1.56, "pitch": 68.31936576394195, "turn": 0.8},
       "chain": []
     },
     {
@@ -183,24 +188,42 @@
       "what": "boom",
       "why": "a deeper blow inside the first: it goes on through",
       "at": "hit+0.07",
-      "seconds": 0.44,
-      "gain": [[0, -10.625], [0.1, -16.5], [0.43999999999999995, -38]],
+      "seconds": 0.46,
+      "gain": [[0, -7.0], [0.1, -13.0], [0.45999999999999996, -35]],
       "group": "impacts",
-      "settings": {"size": 4.914, "hard": 0.35, "bright": 0.3, "rough": 0.5},
+      "settings": {"size": 5.694, "hard": 0.35, "bright": 0.3, "rough": 0.5},
       "chain": [{"fx": "lowpass", "hz": 1100}, {"fx": "dense", "amount": 0.5}]
+    },
+    {
+      "name": "punch/wave",
+      "what": "shockwave",
+      "why": "the air pushed out of its way",
+      "at": "hit+0.035",
+      "seconds": 0.45,
+      "gain": -19.0,
+      "group": "impacts",
+      "settings": {"size": 4.367999999999999},
+      "chain": []
     }
   ],
   "materials": ["flesh"],
-  "moments": [{"do": "hush", "at": "hit-0.04", "seconds": 0.04, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
+  "moments": [{"do": "hush", "at": "hit-0.035", "seconds": 0.035, "depth": -14}, {"do": "climax", "at": "hit", "lift": 4}],
   "master": {},
   "measured": {
-    "loudness": -14.5,
-    "loudest": -12.9,
+    "loudness": -14.3,
+    "loudest": -12.8,
     "range": 44.0,
     "truePeak": -1.3,
-    "bands": {"sub": -9.3, "bass": -6.0, "low mids": -4.1, "mids": -7.7, "presence": -12.7, "air": -18.6}
+    "bands": {"sub": -8.4, "bass": -6.4, "low mids": -4.3, "mids": -7.2, "presence": -12.8, "air": -18.5}
   },
-  "resembles": [["Knock", 0.73], ["Slam", 0.69], ["Door", 0.56], ["Thump, thud", 0.52], ["Arrow", 0.47], ["Thunk", 0.46]],
+  "resembles": [
+    ["Slam", 0.71],
+    ["Door", 0.5],
+    ["Arrow", 0.49],
+    ["Thump, thud", 0.49],
+    ["Gunshot, gunfire", 0.39],
+    ["Explosion", 0.39]
+  ],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

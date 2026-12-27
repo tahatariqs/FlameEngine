@@ -35,7 +35,7 @@ The held power let go in one instant.
 - `punch/real-sleeve` at 0.0, -18.0 dB, real: a real sleeve
 - `punch/snap` at 0.051, -15.2 dB, crack: makes it sting; much louder and it is a gun
 - `punch/meat` at 0.058, -15.2 dB, strike: the body behind the skin gives
-- `punch/smack` at 0.053, -6.29 dB, strike: skin, right in the middle of the ear: this is what a phone plays
+- `punch/smack` at 0.053, -4.29 dB, strike: skin, right in the middle of the ear: this is what a phone plays
 - `punch/knock` at 0.05, -12.14 dB, drop: the whole body takes it
 - `punch/real-bone` at 0.06, -17.4 dB, real: a real crack
 - `punch/ribs` at 0.062, -16.4 dB, gristle: something inside gives way
@@ -49,7 +49,7 @@ The held power let go in one instant.
 
 ## Measured
 
-1.8 s. -17.0 LUFS, moves by 20.5 dB. Balance in dB: sub -7.9, bass -6.5, low mids -4.9, mids -7.2, presence -12.4, air -13.7.
-A listening machine takes it for Crack (0.26), Shatter (0.19), Mechanisms (0.16), Glass (0.14). That says what it resembles, not how good it is.
+1.8 s. -17.1 LUFS, moves by 20.5 dB. Balance in dB: sub -7.8, bass -6.5, low mids -4.9, mids -7.2, presence -12.4, air -13.7.
+A listening machine takes it for Crack (0.23), Shatter (0.18), Explosion (0.14), Mechanisms (0.14). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.
