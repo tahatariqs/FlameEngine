@@ -133,8 +133,9 @@ def movie(stage_args, path: Path, fps=60, size=(1280, 720), view="cinematic", sp
                 for _ in range(i, m):
                     p.stdin.write(next(draw).tobytes())
                     done += 1
-                    if say and done % 60 == 0:
-                        say(f"  {done}/{count} frames, {(time.time() - t0) / done:.2f} s each")
+                    if say and (done == 12 or done % 60 == 0):
+                        each = (time.time() - t0) / done
+                        say(f"  {done}/{count} frames, {each:.2f} s each, about {max(1, round((count - done) * each / 60))} min left")
             except BaseException:
                 p.kill()
                 tmp.unlink(missing_ok=True)

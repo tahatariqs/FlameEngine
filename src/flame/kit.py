@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import SCHEMA_VERSION, game
-from .core import FlameError, write_text
+from .core import FlameError, ID_RE, write_text
 from .glb import write_glb
 from .motion import load_clip
 from .rng import stream
@@ -512,6 +512,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def point(self, name: str, at=(0, 0, 0), kind="transform", parent="root", label="", **k) -> str:
         """A named place other things can sit on, and that `move` can carry around."""
+        if not ID_RE.match(name):
+            small = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "place"
+            raise FlameError(f"'{name}' cannot be the name of a place.", "bad-name", fix=f"Small letters, numbers and '-': '{small}'. In the game it may sit on an Attachment of any name: bindings = {{ [\"{small}\"] = gun.Muzzle }}.")
         self.bindings.append({"id": name, "kind": kind, "parent": parent, "offset": _round(at), "allowDrive": True, **({"label": label} if label else {}), **k})
         return name
 
@@ -640,7 +643,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                 write_text(self.root / rel, text)
             source = rel
         elif not source.endswith(".glsl"):
-            source = f"flame:{source}"
+            source = f"flame:{source.removeprefix('flame:')}"
         return self.asset("shader-paint", size, source=source, palette=[c.upper() for c in ramp], **({"values": values} if values else {}), **({"seed": seed} if seed is not None else {}))
 
     def flipbook(self, source: str, size=1024, grid=4, seconds=0.8, palette=None, loop=False, seed=None, **values) -> str:
@@ -748,7 +751,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
-        self._film_out = self.time(at)
+        t = self.time(at)
+        if t > self.seconds + 0.011:  # after its end an effect is taken away, and what it changed in the game is whole again
+            raise FlameError(f"The film cannot go on to {t:g} s: the scene is only {self.seconds:g} s long.", "film-too-long", fix=f"Make the scene longer: Scene(..., seconds={t:g}). Everything in it, a burning wreck too, then stays that long.")
+        self._film_out = t
 
     def _shot(self, at, eye, look, fov, roll, ease, cut) -> None:
         many = isinstance(look, (str, list)) and not all(isinstance(q, (int, float)) for q in look)
@@ -841,6 +847,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         """From this moment the lens of the film is sharp at `what` (a place, or how many studs away) and what stands far behind it melts into soft discs of light, as a close shot of a real camera does: a gun, a hand, a car before a lit street. `much` 1 = a long
         lens, 0.4 a hint, 0 everything sharp again. `deep` = how many studs before and behind stay sharp (a third of the distance). Set it again at every cut. For the film only."""
         t = self.time(at)
+        if isinstance(what, dict) and "binding" in what:  # what `s.car()` and `s.model()` gave
+            what = (what["binding"], (0, what.get("size", (0, 4, 0))[1] / 2, 0))
         if not isinstance(what, (int, float)):
             what = [round(float(v), 3) for v in self._place_at(what, t)]
         self.set.setdefault("focus", []).append([round(t, 4), what, float(much), None if deep is None else float(deep)])
@@ -3147,6 +3155,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         n = 16
         medium = {l["id"]: {"count": max(5, round(l["count"] * 0.55))} for l in self.layers if l["kind"] in ("debris", "orbit", "swarm") and l["count"] > 8}  # loose stones are the dearest part of a move
         character = None
+        if self.__dict__.get("_place"):
+            self.set["real"] = True  # `flame watch` measures it as a camera's picture, not as a power
         if self.__dict__.get("_place") and "character" not in self.preview and '"caster"' not in used and not self.__dict__.get("_weapons"):
             self.caster_at = None  # nobody has a part in it: an explosion on a street needs no figure standing by
         if self.caster_at is not None:

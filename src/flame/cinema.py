@@ -28,7 +28,7 @@ class _Materials(dict):
         return 1 if any(w in k for w in ("stone", "Pavement", "Marble", "Asphalt", "Salt", "Pebble")) else 0
 
 
-MATERIAL = _Materials({"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
+MATERIAL = _Materials({"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Frond": 25, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
             "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Brick": 16, "Wet": 19})
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
@@ -1377,11 +1377,14 @@ class Cinema(Stage):
             self.soft_fbo = c.framebuffer([self.soft])
         c.disable(gl.DEPTH_TEST)
         self.soft_fbo.use()
+        self.hdr.build_mipmaps(max_level=2)  # the points of a disc lie some pixels apart: each takes what is round it, or lamps become grids of dots
+        self.hdr.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
         self.hdr.use(0)
         self.depth.use(1)
         px = H / 720 * 0.5
         self.uni(self.p["focus"], u_src=0, u_depth=1, u_px=(2 / W, 2 / H), u_nf=(near, far), u_lens=(far_, float(deep) if deep is not None else 0.3 * far_, 30 * px, 26 * px * much))
         self.full["focus"].render()
+        self.hdr.filter = (gl.LINEAR, gl.LINEAR)
         self.ms.use()
         c.enable(gl.BLEND)
         c.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA

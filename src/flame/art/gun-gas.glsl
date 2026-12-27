@@ -34,7 +34,7 @@ vec4 paint(vec2 uv, vec2 p){
     float d;
     if (kind < .5)       d = puff(q, .50 + .22 * r1, .15 + .06 * r2, .55);                 // light: a short torn ball
     else if (kind < 1.5) d = puff(q, .52 + .28 * r1, .080 + .035 * r2, .42);               // medium: a narrow tongue between the prongs
-    else if (kind < 2.5) d = max(puff(q, .55 + .10 * r1, .20 + .05 * r2, .60), 1. - length((q - vec3(.60 + .08 * r3, .05 * (r1 - .5), 0.)) / vec3(.24, .20 + .06 * r2, .22)));  // heavy: the gas lights up a second time in front
+    else if (kind < 2.5) d = max(puff(q, .55 + .10 * r1, .20 + .05 * r2, .60), 1. - length((q - vec3(.44 + .07 * r3, .06 * (r1 - .5), 0.)) / vec3(.32, .17 + .06 * r2, .19)));  // heavy: the gas lights up a second time in front, still one body with the first
     else if (kind < 3.5) d = puff(q, .66 + .24 * r1, .17 + .05 * r2, .75);                 // out of the side of a brake, or up
     else { float a = atan(q.y, q.x);                                                       // into the barrel: a ball with uneven rays
       float ray = pow(.5 + .5 * cos(a * (2. + floor(r1 * 2.99)) + r2 * TAU + 1.5 * sin(a + r3 * 6.)), 3.);

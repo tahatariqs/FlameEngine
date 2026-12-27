@@ -118,13 +118,23 @@ def _spans(mask, fps, least) -> list[tuple[float, float]]:
     return out
 
 
-def notes(m: dict, ref: dict | None = None) -> list[dict]:
-    """What the numbers say is weak, as {at, what, try}. The reference, when there is one, sets the bar; otherwise strong effects do."""
+def notes(m: dict, ref: dict | None = None, real=False) -> list[dict]:
+    """What the numbers say is weak, as {at, what, try}. The reference, when there is one, sets the bar; otherwise strong effects do. `real` = a scene that shall look like a camera filmed it: it is not told to glow more, to fill the picture or to freeze."""
     fps, out = m["fps"], []
     say = lambda at, what, fix: out.append({"at": at, "what": what, "try": fix})
     T, sm = m["seconds"], m["smooth"]
     bar = ref["mean"] if ref else {"motion": 9.0, "bright": 5.0, "lit": 30.0, "vivid": 6.0}
     still = [q for q in _spans(sm < (0.9 if not ref else max(0.6, 0.12 * bar["motion"])), fps, 0.55)]
+    if real and not ref:
+        for a, b in [q for q in still if q[1] - q[0] > 1.5][:4]:
+            say([a, b], f"Almost nothing moves for {b - a:.1f} s.", "Let the smoke drift, a flame lick, the camera breathe (s.handheld), or cut earlier.")
+        if not m["hits"]:
+            say([0, T], "There is no moment when the whole picture changes.", "Go closer with the camera, and let the flash light the street, the people and the walls: a real one does.")
+        for a, b in _spans(m["lit"] < 0.03, fps, 0.6)[:3]:
+            say([a, b], f"The picture is almost black for {b - a:.1f} s.", "A street at night has lamps, windows and a sky.")
+        for a, b in _spans(m["white"] > 0.45, fps, 0.12)[:3]:
+            say([a, b], f"The picture is burnt out to white for {b - a:.2f} s.", "A real flash is one or two pictures long, and one still sees the thing it comes out of.")
+        return out
     for a, b in still[:4]:
         say([a, b], f"Almost nothing moves for {b - a:.1f} s.", "Keep something alive: a slow camera drift, a pose that breathes, sparks, a ring that keeps turning. A quiet beat before a hit should last 0.2 to 0.4 s, not longer.")
     if m["mean"]["motion"] < 0.8 * bar["motion"]:

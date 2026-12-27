@@ -13,7 +13,7 @@ TRAILS = {
     "fire": ("#4A4650", "#141318", (1.2, 7.0), 3.0, (0, 6, 0), 0.9, 8.0, 1.0, 0.62, 0.34, "something that burns: glowing at its foot, black above"),
     "soot": ("#3A3634", "#0C0B0B", (1.6, 9.0), 3.6, (0, 7, 0), 0.7, 6.5, 1.2, 0.74, 0.10, "the black smoke of burning petrol, rubber or a car: thick, it climbs and leans with the wind"),
     "gun": ("#C9C8C8", "#6E6E75", (0.5, 3.6), 1.1, (0, -0.8, -17), 4.6, 0.7, 0.9, 0.14, 0.0, "one shot of a gun: there at once as one torn cloud, stops in the air, thins out (`way` = where to, else toward -Z)"),
-    "gun-wisp": ("#DADAD8", "#8A8A90", (0.12, 0.62), 1.25, (0, 1.5, -0.5), 1.4, 2.6, 0.55, 0.26, 0.0, "the thread that curls out of a hot barrel, a cigarette, something just put out"),
+    "gun-wisp": ("#CFCFCE", "#A4A4A8", (0.10, 0.70), 1.25, (0, 1.5, -0.5), 1.4, 2.6, 0.55, 0.26, 0.0, "the thread that curls out of a hot barrel, a cigarette, something just put out"),
     "streak": ("#8A847E", "#2A2826", (0.6, 2.4), 1.5, (0, 0.3, 0), 1.0, 0.6, 0.35, 0.6, 0.06, "the line a burning piece draws through the air"),
     "magic": (None, None, (0.8, 5.0), 2.0, (0, 1, 3), 1.8, 1.4, 1.2, 0.60, 0.5, "smoke in the colour of the move, glowing where it is young"),
 }
@@ -68,7 +68,7 @@ class Volumes:
             if way is not None:  # thrown another way than its own
                 fast, L = max(math.dist(launch, (0, 0, 0)), 1e-6), math.dist(way, (0, 0, 0)) or 1.0
                 launch = [fast * x / L for x in way]
-            return self.add("volume", t, T, where, f"smoke-{kind}", mode="trail", asset=art(*((0.8, 0.2) if op > 0.5 else (0.2, 1.0) if kind.startswith("gun") else (0.35, 0.75)) if thick is None else (thick, 0.2)), count=n, lifeSeconds=round(life, 3), pieceSize=[round(a * k, 3), round(b * k, 3)], launch=[round(x * k**0.5 * power, 3) for x in launch], scatter=0.75 if kind in ("tire", "dust") else 0.07 if kind == "gun-wisp" else 0.4 if burst else 0.45, shadow=0.28 if burst else 0.34 if kind in ("tire", "exhaust") else 0.5, spread=round((0.2 if burst else 0.03 if kind == "gun-wisp" else 0.35) * k, 3), **({"burst": True, "swell": 9.0, "thins": 0.12} if burst else {}),
+            return self.add("volume", t, T, where, f"smoke-{kind}", mode="trail", asset=art(*((0.8, 0.2) if op > 0.5 else (0.2, 1.0) if kind.startswith("gun") else (0.35, 0.75)) if thick is None else (thick, 0.2)), count=n, lifeSeconds=round(life, 3), pieceSize=[round(a * k, 3), round(b * k, 3)], launch=[round(x * k**0.5 * power, 3) for x in launch], scatter=0.75 if kind in ("tire", "dust") else 0.07 if kind == "gun-wisp" else 0.4 if burst else 0.45, shadow=0.10 if kind == "gun-wisp" else 0.28 if burst else 0.34 if kind in ("tire", "exhaust") else 0.5, spread=round((0.2 if burst else 0.03 if kind == "gun-wisp" else 0.35) * k, 3), **({"burst": True, "swell": 9.0, "thins": 0.12} if burst else {}),
                             drag=drag, rise=round(rise * k**0.5, 3), wind=list(wind), swirl=round(swirl * k, 3), grain=round(13 * k, 2), floor=floor, opacity=opacity if opacity is not None else op, rate=amount or ([[0, 1], [T, 0.75]] if burst else [[0, 0], [min(0.15, T * 0.3), 1], [max(T * 0.6, T - 0.4), 1], [T, 0]]), color=c, shadeColor=dark,
                             **({"heatSeconds": heat, "glow": hot, "glowColor": p.main if kind == "magic" else "#FF8A2A"} if hot and heat else {}), **({"lamps": lamps} if lamps else {}), **({} if soaks is None else {"sunlit": soaks}), importance=7, low={"count": max(16, int(n * 0.35)), "pieceSize": [round(a * k * 1.3, 3), round(b * k * 1.3, 3)]})
         S, n = float(size or 24), int(count or {"burst": 120, "ring": 110, "column": 90, "gust": 100, "vortex": 90}[kind])
@@ -138,6 +138,10 @@ class Volumes:
         """The two beams of a car (or a ship, a mech): glare at the lamps, light standing in the air and on the road. Gives back the lamps for `smoke(lamps=...)` and `fog(lamps=...)`. `air` = how much of the beams stands in the clear air: 1 for a show, 0.22 on a realistic street
         (that is what `s.street()` makes it), more in fog."""
         air = (0.22 if getattr(self, "_place", False) else 1.0) if air is None else air
+        t = self.time(at)
+        if t < 0:  # they were on before the film began
+            at, seconds = 0.0, seconds + t
+        seconds = max(0.05, min(seconds, self.seconds - max(t, 0.0)))
         if isinstance(car, dict):  # s.stand_in_car(), or the facts of a car of your own in the same words
             car, front, apart = car["binding"], car["front"], car["apart"]
         out, (x, y, z), first = [], front, len(self.layers)

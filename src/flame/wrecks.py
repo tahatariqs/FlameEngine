@@ -11,6 +11,7 @@ from .model import LOOSE
 from .rng import stream
 
 G = 38.0  # studs a second squared, for things as big as a car: a car is 15 studs, so this is what a film of a real one shows
+SLAM = 0.13  # from the tail that strikes to the nose that slams down
 
 
 def flies(box, v, spin, floor=0.0, seconds=6.0, thin=None, rolls=False):
@@ -101,7 +102,7 @@ class Wrecks:
         nose = np.array(car.get("hood", (0, 0, -1)), float) - car.get("tail", (0, 0, 1))  # it may stand in any direction
         nose = nose * (1, 0, 1) / max(math.hypot(nose[0], nose[2]), 1e-6)
         along = lambda dx, dz: np.array([-nose[2] * dx - nose[0] * dz, 0, nose[0] * dx - nose[2] * dz])  # right and back of the car, in the world
-        ways = {"hood": ((0.08, 1.0, -0.42), 27, (-2, 0, 0)), "trunk": ((-0.15, 0.9, 0.62), 25, (2, 0, 1)), "door-fl": ((-1.0, 0.62, -0.35), 21, (0, 1, 1)), "door-fr": ((1.0, 0.70, -0.20), 23, (0, -1, -1)), "door-rl": ((-1.0, 0.50, 0.30), 19, (1, 0, 1)), "door-rr": ((1.0, 0.55, 0.42), 20, (-1, 0, -1)),
+        ways = {"hood": ((0.08, 1.0, -0.50), 22, (-2, 1, 1)), "trunk": ((-0.15, 0.9, 0.62), 21, (2, 1, 1)), "door-fl": ((-1.0, 0.62, -0.35), 21, (0, 1, 1)), "door-fr": ((1.0, 0.70, -0.20), 23, (0, -1, -1)), "door-rl": ((-1.0, 0.50, 0.30), 19, (1, 0, 1)), "door-rr": ((1.0, 0.55, 0.42), 20, (-1, 0, -1)),
                 "bumper": ((0.2, 0.45, -1.0), 17, (1, 1, 0)), "wheel-fl": ((-0.85, 0.42, -1.0), 25, None)}
         keeps = {"door-rl", "door-fr"} if len([q for q in parts if q.startswith("door")]) > 2 else set()  # some doors hang on: one must still see which car it was
         loose, landed = [], []
@@ -109,6 +110,7 @@ class Wrecks:
             if q not in parts or q in keeps:
                 continue
             words, lo, hi = parts[q]
+            d = np.array(d) + (0 if seed == 1 else r.uniform(-0.22, 0.22, 3)) * np.array((1, 0.7, 1))  # another seed, another explosion
             d = (np.array([0, d[1], 0]) + along(d[0], d[2])) / np.linalg.norm(d)
             way, turn = flies((lo, hi), d * v * k * float(r.uniform(0.92, 1.1)), spin or (0, 0, 0), floor - y, min(7.0, self.seconds - t - 0.05), rolls=spin is None)
             loose.append({"names": words, "move": [list(w) + ["linear"] for w in way], "turn": [list(w) + ["linear"] for w in turn]})
@@ -119,21 +121,23 @@ class Wrecks:
         up, T = 2.6 * k * (15.5 / L) ** 0.5, 2 * math.sqrt(2 * 2.6 * k / G) + 0.10
         low = -tyre * (0.10 if off else 0.16)  # the tyres burn off, the rims stand on the road
         lean = (-2.4 if off else 0.6, 0, 3.0 if off else 1.0)  # it goes down on the corner that has no wheel
+        tilt = min(15.0, 11 * k)  # the nose goes up, the tail strikes first
+        drop = math.sin(math.radians(tilt)) * L * 0.42
         last = lambda a, b, e="ease-in-out": [round(a, 3), [round(float(v), 3) for v in b], e]
         self.wreck(t, name, loose, dent=round(min(1.6, dent * min(k, 1.25)), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.16], [0.17, 0.62], [0.7, 0.85], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
-                   move=[last(0, (0, 0, 0), "ease-out"), last(T * 0.48, (0.25, up, 0.3), "ease-in"), last(T, (0.4, low, 0.5), "ease-out"), last(T + 0.10, (0.42, low + 0.28, 0.5), "ease-in"), last(T + 0.22, (0.42, low, 0.5))],
-                   turn=[last(0, (0, 0, 0), "ease-out"), last(T * 0.55, (-9 * k, 1.5, 6 * k), "ease-in-out"), last(T, lean, "ease-out"), last(T + 0.10, (lean[0] - 1.4, 0, lean[2] + 1.6), "ease-in-out"), last(T + 0.24, lean)])
+                   move=[last(0, (0, 0, 0), "ease-out"), last(T * 0.48, (0.25, up, 0.3), "ease-in"), last(T, (0.4, low + drop, 0.5), "ease-in"), last(T + SLAM, (0.42, low - 0.10, 0.5), "ease-out"), last(T + SLAM + 0.09, (0.42, low + 0.24, 0.5), "ease-in"), last(T + SLAM + 0.19, (0.42, low, 0.5))],
+                   turn=[last(0, (0, 0, 0), "ease-out"), last(T * 0.45, (-tilt * 1.25, 2.5, 9 * k), "ease-in-out"), last(T, (-tilt, 1.0, 7 * k), "ease-in"), last(T + SLAM, lean, "ease-out"), last(T + SLAM + 0.10, (lean[0] - 1.2, 0, lean[2] + 1.8), "ease-in-out"), last(T + SLAM + 0.24, lean)])
         for q, c, way in landed:  # what flies drags smoke, and strikes dust and sparks out of the road where it lands
             hit = next((i for i in range(2, len(way) - 1) if way[i - 1][1][1] > way[i][1][1] <= way[i + 1][1][1]), None)
             spot = self.point(self._name("part"), tuple(np.array([x, y, z]) + c))
             self.move(spot, t, [(w[0], w[1], "linear") for w in way])
             if not q.startswith("wheel-fl"):
-                self.smoke(t + 0.03, min(1.5, way[-1][0]), spot, "streak", 1.7, color="#2E2A28", opacity=0.26, count=170)
+                self.smoke(t + 0.03, min(1.5, way[-1][0]), spot, "streak", 1.7, color="#2E2A28", opacity=0.13, count=240)
             if hit and t + way[hit][0] < self.seconds - 0.4:
                 h, at_ = t + way[hit][0], np.array([x, y, z]) + c + way[hit][1]
                 self.hot_sparks(h, (float(at_[0]), floor + 0.15, float(at_[2])), 16, (8, 30), (0.15, 0.5), 0.08, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (80, 80), 1.5, 3.2)
-                self.smoke(h, 0.06, (float(at_[0]), floor + 0.1, float(at_[2])), "gun", 3.4, color="#8A837A", opacity=0.12, count=20)
-        self.real_explosion(t, tuple(np.array([x, floor + H * 0.45, z]) + along(0, L * 0.12)), S, kind, power, floor=floor, fires=0)
+                self.smoke(h, 0.06, (float(at_[0]), floor + 0.1, float(at_[2])), "gun", 3.0, color="#6E6862", opacity=0.05, count=20)
+        self.real_explosion(max(0.0, t - 0.02), tuple(np.array([x, floor + H * 0.45, z]) + along(0, L * 0.12)), S, kind, power, floor=floor, fires=0)
         for other in [q for q in getattr(self, "_given", {}) if near and q != name]:
             o = np.array(self._place_at(other, t), float)
             far = float(np.hypot(*(o - (x, y, z))[[0, 2]]))
@@ -141,9 +145,13 @@ class Wrecks:
                 self._singed(t + min(0.12, far / 400), other, (x, floor, z), min(1.0, S * 0.45 / max(far, 1.0)))
         land = t + T
         if land < self.seconds - 0.3:  # it slams back onto the road
-            self.smoke(land, None, (x, floor, z), "ring", L * 1.25, color="#847C73", power=0.8, count=50, floor=floor, opacity=0.11)
-            self.hot_sparks(land, (x, floor + 0.2, z), 40, (10, 40), (0.2, 0.6), 0.10, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (85, 85), 1.5, 3.4)
-            self.shake(land, 0.5 * k, 0.3)
+            self.smoke(land + SLAM, 1.5, (x, floor, z), "ring", L * 1.9, color="#5F5A55", count=60, floor=floor, opacity=[[0, 0.07], [0.5, 0.045], [1.4, 0]])
+            for h, dz, n in ((land, 0.46, 45), (land + SLAM, -0.46, 80)):  # iron on asphalt at the end that strikes
+                p = np.array([x + 0.4, floor + 0.15, z + 0.5]) + along(0, dz * L)
+                self.hot_sparks(h, tuple(p), n, (12, 46), (0.2, 0.7), 0.07, ["#FFC878", "#FF8A2A"], 46, (0, 1, 0), (88, 88), 1.5, 3.6)
+            self.debris(land + SLAM, (x + 0.4, floor + 0.6, z + 0.5), 26, (0.06, 0.24), (6, 24), 0.6, 105, (1.5, 2.6), floor=floor, radius=W * 0.5, colors=["#1E1D1D", "#4A4541", "#8FA6A8"], spread=80, kind="scrap", material="Metal")
+            self.shake(land, 0.25 * k, 0.12)
+            self.shake(land + SLAM, 0.7 * k, 0.35)
         if burns and self.seconds - land > 0.6:
             stay = self.seconds - land
             # one uneven fire, not a row of equal ones: out of the cabin with the column over it, low in the engine, a tyre, and the petrol on the road
@@ -151,7 +159,9 @@ class Wrecks:
             low = tyre * 0.4
             for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.34 * H - low, 0.10, 0.95, 1.25, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0))):
                 self.burning(land - 0.25 + 0.07 * i, stay + 0.2, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
-        return {"up": round(t + T * 0.48, 3), "down": round(land, 3)}
+            for side in (-1, 1):  # what burns inside shines out of its doors on the road, the sills and whatever stands near
+                self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.7 * L, 1), brightness=self._flicker(stay, 3.2, r), importance=5)
+        return {"up": round(t + T * 0.48, 3), "down": round(land + SLAM, 3)}
 
     def car_crash(self, at, car, speed=62.0, deep=0.17, skew=0.35, into="wall", fire=False, floor=0.0, seed=1, drives=True) -> dict:
         """A CAR RUNS INTO SOMETHING AND ITS NOSE CRUMPLES: it comes with `speed` studs a second to the place where `s.car(...)` stands with its nose at a wall, a pole or another car, the front is pushed in and folds, the tail is thrown up and drops, glass and pieces of plastic fly, sparks, the bonnet

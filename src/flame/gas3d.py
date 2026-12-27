@@ -297,6 +297,37 @@ def puffs(seed: int, size: int = 1024, thick: float = 0.6, torn: float = 0.3, n:
     return Image.fromarray(sheet, "RGBA")
 
 
+
+def herd(q: dict) -> dict:
+    """No piece of a cloud flies alone: one that strays far from all others would hang in the air as a ball. It goes along with another piece instead."""
+    way = unpack(q["way"], 4).reshape(q["moments"], q["count"], 4).copy()
+    low, span, n = np.array(q["low"]), np.array(q["span"]), q["count"]
+    if n < 12:
+        return q
+    P, gap = way[..., :3] * span + low, np.zeros(n)
+    for m in range(q["moments"] // 3, q["moments"], 3):
+        gap = np.maximum(gap, np.sort(np.linalg.norm(P[m][:, None] - P[m][None], axis=2), 1)[:, min(4, n - 1)])
+    lone = gap > max(0.10, 1.7 * float(np.median(gap)))
+    if q["kind"] == "burst":  # nor do arms of it creep out over the ground, where they would stand before the lens
+        lone |= ((np.hypot(P[..., 0], P[..., 2]) > 0.50) & (P[..., 1] < 0.55))[q["moments"] // 4:].any(0)
+    if lone.all():
+        return q
+    r, stay, born = np.random.default_rng(n), np.flatnonzero(~lone), list(q["born"])
+    for i in np.flatnonzero(lone):
+        j = int(r.choice(stay))
+        way[:, i, :3] = np.clip((P[:, j] + r.normal(0, 0.05, 3) - low) / span, 0, 1)
+        way[:, i, 3], born[i] = way[:, j, 3], born[j]
+    if q["kind"] == "burst":  # it stands over the place it came from
+        P = way[..., :3] * span + low
+        off = np.median(P[..., [0, 2]], 1)
+        P[..., 0] -= off[:, :1]
+        P[..., 2] -= off[:, 1:]
+        low, high = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
+        span = np.maximum(high - low, 1e-3)
+        way[..., :3] = (P - low) / span
+    return {**q, "way": pack(way), "born": born, "low": [round(float(x), 5) for x in low], "span": [round(float(x), 5) for x in span]}
+
+
 def finished_flow(kind: str, variant: int, count: int, seconds: float = 0.0, power: float = 1.0) -> dict | None:
     """A run that came with Flame, thinned out evenly to `count` pieces, or None when this one has to be simulated."""
     f = MADE / f"{kind}-{variant}.json"

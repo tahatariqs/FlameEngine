@@ -33,7 +33,8 @@ def _stage(p: Project, eid: str, quiet=False):
 def _run(p: Project, eid: str) -> list[str]:
     """Run the scene script, so what you look at is always what the script says."""
     f, made = _scene(p, eid), p.effect_path(eid)
-    if not f.exists() or (made.exists() and f.stat().st_mtime < made.stat().st_mtime):  # nothing new in it since the last run
+    old = made.stat().st_mtime if made.exists() else 0
+    if not f.exists() or (f.stat().st_mtime < old and max(q.stat().st_mtime for q in Path(__file__).parent.glob("*.py")) < old):  # nothing new in it, or in Flame, since the last run
         return []
     r = subprocess.run([sys.executable, str(f)], cwd=p.root, capture_output=True, text=True, errors="replace", env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
     if r.returncode:
@@ -267,12 +268,12 @@ def make_cmd(a):
     from . import critic
     r.data["finished"], said = critic.verdict(p, a.effect)
     r.text += ["", said]
-    r.next_action = f"flame look {a.effect} --times " + ",".join(f"{t:g}" for t in _plan_times(eff.markers, eff.data["durationSeconds"]))
+    r.next_action = f"flame look {a.effect} --times " + ",".join(f"{t:g}" for t in _plan_times(eff.markers, (eff.data.get("preview") or {}).get("out") or eff.data["durationSeconds"]))
     return r
 
 
 def _plan_times(markers: dict, T: float) -> list[float]:
-    ts = sorted({round(min(T - 0.05, t + 0.12), 2) for t in markers.values()} | {round(T * 0.94, 2)})
+    ts = sorted({round(min(T - 0.05, max(0.0, t) + 0.12), 2) for t in markers.values()} | {round(T * 0.94, 2)})
     return ts if len(ts) <= 12 else [ts[round(i * (len(ts) - 1) / 11)] for i in range(12)]
 
 
@@ -283,7 +284,7 @@ def look_cmd(a):
     _run(p, a.effect)
     eff, plan, art = _stage(p, a.effect, a.json)
     w, h = picture_size(a.size)
-    ts = _times(a.times, plan) if a.times else _plan_times(eff.markers, plan["duration"])
+    ts = _times(a.times, plan) if a.times else _plan_times(eff.markers, (eff.data.get("preview") or {}).get("out") or plan["duration"])
     out = Path(a.out) if a.out else p.root / "build" / "look" / f"{a.effect}.jpg"
     out = out if out.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") else out / f"{a.effect}.jpg"  # they named a folder
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -312,14 +313,15 @@ def watch_cmd(a):
     m = eyes.measure(f, named={k: t - span[0] for k, t in eff.markers.items()})
     files = eyes.strips(f, out, "strip", every=a.every, t0=span[0], title=a.effect)
     ref = None
-    text = [f"This effect: {eyes.summary(m)}", "Strong moves: movement 9 to 18, glowing 5 to 25%, lit 30 to 80%, two or more colours, a quiet beat right before the main hit"]
+    real = bool(cfg.get("set", {}).get("real"))
+    text = [f"This effect: {eyes.summary(m)}", "A realistic scene: look for what a camera would not see. Pieces that stand still in the air, flat pictures, light that does not reach the street, everything equally large" if real else "Strong moves: movement 9 to 18, glowing 5 to 25%, lit 30 to 80%, two or more colours, a quiet beat right before the main hit"]
     if a.reference:
         g = eyes.decode(Path(a.reference), (w, h))
         ref = eyes.measure(g)
         pairs = [tuple(float(x) for x in q.split(":")) for q in a.match.split(",")] if a.match else [(ref["main"], m["main"])] if ref["main"] and m["main"] else None
         files += eyes.pairs(f, g, out, match=pairs)
         text.append(f"Reference:   {eyes.summary(ref)}")
-    ns = eyes.notes(m, ref) if not a.span else []
+    ns = eyes.notes(m, ref, real) if not a.span else []
     text += ["Look at " + ", ".join(rel(x) for x in files), ""]
     text += [f"  {n['at'][0]:g}-{n['at'][1]:g} s  {n['what']}\n{'':12}{n['try']}" for n in ns] if ns else ([] if a.span else ["  Nothing is measurably off. That only means the basics are there; your eyes decide whether it is any good."])
     keep = {k: v for k, v in m.items() if k in ("seconds", "hits", "main", "mean", "hues")}
