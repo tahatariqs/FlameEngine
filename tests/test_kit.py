@@ -20,6 +20,7 @@ CALLS = {
     "world": lambda s: s.world("night-arena", fog={"near": 40}), "mark": lambda s: s.mark("extra", 1), "time": lambda s: s.time("hit+0.1"), "point": lambda s: s.point("spot", UP), "hand": lambda s: s.hand("left"),
     "add": lambda s: s.add("light", 0, 1, UP, "raw", brightness=2, range=20, color="#FFFFFF"), "asset": lambda s: s.add("card", 0, 1, UP, "own", asset=s.asset("radial-glow"), size=4),
     "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
+    "ball": lambda s: s.ball(0.1, (-6, 12, 0), (4, 4, -20), 1.7, 9),
     "blood": lambda s: s.blood(0.4, [{"t": [0], "p": [(0, 3, 0)], "n": [(0, 1, 0)], "half": (0.4, 0.4), "way": (1, 0, 0)}]),
     "lake": lambda s: s.lake(0.5, 1.5, AT), "last_look": lambda s: s.last_look(1.4, AT), "end_film": lambda s: s.end_film(2.0),
     "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),

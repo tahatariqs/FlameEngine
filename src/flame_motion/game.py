@@ -337,6 +337,7 @@ def _props(f: Fight, P: list[dict], d: dict, add, n: list) -> None:
                 who, joint, at = q["stuck"]
                 d["bindings"].append({"id": name, "kind": "prop", "parent": who, "part": PART[joint], "offset": r3(at)})
             else:
+                K = [(min(t, a + 599.0), x, e) for t, x, e in K]  # "for ever" in a shot is a thousand seconds, more than an effect file may hold
                 if q["car"]:  # one name through all shots, so that smoke, lights and a model of your own can go along with it
                     name = q["id"].removesuffix("-bent")
                 if not any(b["id"] == name for b in d["bindings"]):

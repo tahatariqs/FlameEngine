@@ -237,3 +237,12 @@ def make_root(root: Path, folders: Iterable[str]) -> bool:
     for d in folders:
         (root / d).mkdir(exist_ok=True)
     return new
+
+
+_TOOL = "|".join((r"flame\s+(?:engine|fx|motion|audio)\b", r"(?<=\buse )flame(?=\s+(?:to|for|and|on|please|pls|2|make)\b|\s*[,.!?]|\s*$)", r"(?<=\busing )flame(?=\s+(?:to|for|and|on|please|pls|make|create)\b|\s*[,.!?]|\s*$)",
+                   r"(?<=\bwith )flame(?=\s+(?:to|make|create)\b)", r"(?<=\bin )flame(?=\s+(?:to|make|create|please|pls)\b|\s*[,.!?]|\s*$)", r"^\s*(?:hey|yo|ok|okay|hi)?[\s,]*flame(?=[\s,]+(?:make|create|can|could|please|pls|give|show|i|build)\b)"))
+
+
+def spoken(text: str) -> str:
+    """Somebody's sentence without the name of this tool: in "use flame to make me a water ball" nobody asked for fire. The length stays, so that places in the sentence still fit."""
+    return re.sub(_TOOL, lambda m: " " * len(m.group(0)), text, flags=re.I)

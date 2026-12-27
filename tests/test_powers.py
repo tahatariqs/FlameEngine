@@ -1,5 +1,6 @@
 """Flame FX's big blocks: elements, simulated pictures, swarms, threads; blows that land on their time; what a first-time agent gets out of one sentence."""
 import json
+import math
 
 import numpy as np
 import pytest
@@ -502,3 +503,41 @@ def test_a_first_scene_never_writes_over_finished_work(demo):
         (at / "effect.json").write_text("{}")
     (at / "scene.py").unlink(missing_ok=True)
     assert demo("make", "mine", ok=None)["exit"] != 0 and not (at / "scene.py").exists()
+
+
+@pytest.mark.parametrize("name", ["water", "blood", "fire", "lightning"])
+def test_a_ball_is_held_thrown_and_there_on_the_hit(tmp_path, name):
+    s = scene(tmp_path)
+    B = (6.0, 5.0, -28.0)
+    go = s.element(name).ball(0.2, (-7, 14, 0), B, 2.4, 14, fly=0.6)
+    assert abs(go - 1.8) < 0.01
+    body = s._ball["body"]
+    way = next(l for l in s.layers if l["kind"] == "path" and l["binding"] == body)["keys"]
+    at = next(q["offset"] for q in s.bindings if q["id"] == body)
+    end = [a + b for a, b in zip(at, way[-1][1])]
+    assert math.dist(end, B) < 0.05 and abs(0.2 + way[-1][0] - 2.4) < 0.01, end
+    held = [k for k in way if 0.2 + k[0] < go - 0.3]
+    assert all(math.dist(k[1], (0, 0, 0)) < 2 for k in held)  # until then it hangs over them
+    drop = [l for l in s.layers if l.get("binding") == body and l["kind"] in ("liquid", "card")]
+    assert any(l["kind"] == "liquid" for l in drop) == (name in ("water", "blood"))
+    assert all(l["offsetSeconds"] + l["durationSeconds"] <= 2.45 for l in drop), "the ball is gone the moment it bursts"
+
+
+def test_the_name_of_the_tool_is_not_an_element():
+    from flame import craft
+    names = lambda t: [e["name"] for e in craft.heard(t)["elements"]]
+    assert names("yo use flame to make me a crazy water attack") == ["water"]
+    assert names("make a guy with flame hands using flame") == ["fire"]
+    assert names("use Flame Engine for an ice move") == ["ice"]
+    assert names("a sword with flame") == ["fire"]
+    q = craft.heard("he throws a giant water ball and it explodes on the guy")
+    assert "ball" in {t["block"] for t in q["things"]}
+    assert "power.ball(" in craft.starter("wb", "Water Ball", "he throws a giant water ball and it explodes on the guy")
+    assert not craft.heard("a football game")["things"]
+
+
+def test_light_gives_back_a_lamp_and_a_film_may_grow_by_keys(tmp_path):
+    s = scene(tmp_path)
+    s.smoke(0.2, 1.0, (0, 0, -10), "burst", 10, lamps=[s.light(0.2, 1.0, (0, 5, -10))])
+    s.film(0.2, 1.0, (0, 5, -10), s.flipbook("sun-ball", 256, 4, 1.0, ["#000000", "#FF8800", "#FFFFFF"]), [(0, 2, "back-out"), (0.4, (9, 6)), (1.0, 3)])
+    assert s.layers[-1]["size"] == [[0, [2.0, 2.0], "back-out"], [0.4, [9.0, 6.0]], [1.0, [3.0, 3.0]]]
