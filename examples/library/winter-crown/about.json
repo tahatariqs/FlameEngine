@@ -1,0 +1,139 @@
+{
+ "title": "Winter Crown",
+ "words": [
+  "ice",
+  "frost",
+  "frozen",
+  "freeze",
+  "snow",
+  "winter",
+  "crystal",
+  "king",
+  "shatter",
+  "cold",
+  "group",
+  "slam",
+  "enemies"
+ ],
+ "idea": "Both fists meet the floor, ice runs to three people and closes over them, a mountain of crystal grows out of it, and one gesture breaks all of it, one after another.",
+ "made": [
+  "element",
+  "frost",
+  "crystals",
+  "crystal",
+  "encase",
+  "star",
+  "glow",
+  "debris",
+  "blast",
+  "crater_pit",
+  "upheaval",
+  "impact_frame"
+ ],
+ "how": [
+  "The ice is geometry: s.crystals and s.crystal are cut stones with bright edges and painted depth, s.encase closes a clear block round a person and stops their movement.",
+  "The wave to them is a loop: six groups of crystals, 0.06 s apart, each a little bigger and further away.",
+  "Every frozen person has an `until` of their own: hit, hit + 0.62, hit + 1.12. They break into pieces of their own colours.",
+  "The mountain breaks last: s.crystal(..., end=\"shatter\") and s.crystals(..., end=\"shatter\") stand whole until the blast and then fly apart. Without that word ice melts at the end of its time.",
+  "s.frost lets veins of ice grow over the floor for the whole move and lights it from below."
+ ],
+ "why": [
+  "Freeze, look, break. Three clear steps, each with its own shot.",
+  "We see a face inside the ice. Without a person it would be a landscape.",
+  "Three victims, three shots, then the wide one with everything. The blows run through the picture like a row of dominoes.",
+  "The biggest thing breaks last, and it is the only thing in the picture when it does."
+ ],
+ "frames": [
+  {
+   "t": 0.35,
+   "name": "One against three",
+   "what": "The king from behind, three small people far away.",
+   "how": "The first shot shows everybody and where they stand.",
+   "why": "Who and how many, in half a second."
+  },
+  {
+   "t": 0.9,
+   "name": "The king",
+   "what": "He raises both arms, thorns of ice wind round him.",
+   "how": "s.act \"both-up\", ice.charge.",
+   "why": "The wind-up is as big as the blow will be."
+  },
+  {
+   "t": 1.22,
+   "name": "The slam",
+   "what": "From the side: both fists meet the floor in a black and white frame.",
+   "how": "s.cut(slam - 0.12, ...) beside him, s.impact_frame.",
+   "why": "From the side we see the body bend. From the front it would be a lump."
+  },
+  {
+   "t": 1.62,
+   "name": "It runs to them",
+   "what": "Tooth after tooth breaks out of the ground towards three people.",
+   "how": "The loop with s.crystals, 0.06 s apart.",
+   "why": "Now we know what is coming, and so do they."
+  },
+  {
+   "t": 2.0,
+   "name": "It closes over him",
+   "what": "Ice climbs over a face that is still screaming.",
+   "how": "s.encase, and s.cut to 8 studs before him.",
+   "why": "Warm orange in cold blue: his colours live in the ice."
+  },
+  {
+   "t": 3.1,
+   "name": "The crown",
+   "what": "A mountain of crystal stands behind three blocks.",
+   "how": "s.crystal 66 studs high, s.crystals round it.",
+   "why": "A shape with a name. That is what is remembered."
+  },
+  {
+   "t": 3.8,
+   "name": "He opens his hands",
+   "what": "Cold light in both palms, the rest is dark.",
+   "how": "s.glow and s.star on s.hand(...), s.portrait, s.dim.",
+   "why": "One breath before the end."
+  },
+  {
+   "t": 4.1,
+   "name": "It cracks",
+   "what": "Small glints run over the frozen one.",
+   "how": "Five s.star at shorter and shorter gaps.",
+   "why": "We hear it before it happens."
+  },
+  {
+   "t": 4.45,
+   "name": "The first",
+   "what": "He bursts into the lens in orange pieces.",
+   "how": "s.ink_frame, s.encase(until=hit), s.debris in his own colours.",
+   "why": "People who break, break in their own colours."
+  },
+  {
+   "t": 5.05,
+   "name": "The second, the third",
+   "what": "Each from its own side, the mountain still behind them.",
+   "how": "s.cut(hit + 0.36, ...) and s.cut(hit + 0.92, ...).",
+   "why": "The same blow, never the same picture."
+  },
+  {
+   "t": 5.8,
+   "name": "Only the mountain",
+   "what": "Everything else is rubble; light runs up through the ice.",
+   "how": "A wide shot 0.25 s before the blast, five s.star climbing.",
+   "why": "It must be seen whole, or nobody misses it."
+  },
+  {
+   "t": 6.05,
+   "name": "And all of it",
+   "what": "It flies apart, pieces go past the lens, the floor stands on edge.",
+   "how": "end=\"shatter\", s.blast 96 studs wide, s.crater_pit, s.upheaval.",
+   "why": "The largest picture of the film is the last blow."
+  },
+  {
+   "t": 6.9,
+   "name": "He does not look",
+   "what": "The king from the front; behind him splinters fall.",
+   "how": "s.act \"turn-away\", s.cut to his face.",
+   "why": "Attitude is animation too."
+  }
+ ]
+}

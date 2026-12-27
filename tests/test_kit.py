@@ -7,18 +7,22 @@ import pytest
 from conftest import ROOT
 
 from flame import assets, kit, paint
-from flame.cli_eyes import STARTER
 from flame.core import FlameError
 from flame.project import Project, layer_span, validate
 from flame.sculpt import Model
 
 AT = (0, 0, -16)
 UP = (0, 8, -16)
+SWEEP = [(0.8 + 0.05 * i, (i * 0.8 - 2, 0, -12)) for i in range(6)]  # a road over the floor
+ARC = [(0.8 + 0.04 * i, (i - 3, 3, -10), (i * 1.6 - 5, 4 + i * 0.4, -12)) for i in range(7)]  # what a blade passes: inner and outer end
 # The simplest useful call of every block. A block that is missing here fails the test below, so none stays untried.
 CALLS = {
+    "place": lambda s: s.place("caster", 1),
     "world": lambda s: s.world("night-arena", fog={"near": 40}), "mark": lambda s: s.mark("extra", 1), "time": lambda s: s.time("hit+0.1"), "point": lambda s: s.point("spot", UP), "hand": lambda s: s.hand("left"),
     "add": lambda s: s.add("light", 0, 1, UP, "raw", brightness=2, range=20, color="#FFFFFF"), "asset": lambda s: s.add("card", 0, 1, UP, "own", asset=s.asset("radial-glow"), size=4),
     "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
+    "blood": lambda s: s.blood(0.4, [{"t": [0], "p": [(0, 3, 0)], "n": [(0, 1, 0)], "half": (0.4, 0.4), "way": (1, 0, 0)}]),
+    "lake": lambda s: s.lake(0.5, 1.5, AT), "last_look": lambda s: s.last_look(1.4, AT), "end_film": lambda s: s.end_film(2.0),
     "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),
     "act": lambda s: s.act([(0, "ready"), (1, "slam", "expo-out")]), "look_of": lambda s: s.look_of(torso="#101010", glow=1), "victim": lambda s: s.victim("someone", UP), "move": lambda s: s.move(s.victim("thrown", UP), 1, [(0, (0, 0, 0)), (0.5, (6, 4, 0), "expo-out")]),
     "prop": lambda s: s.prop(at=(0, 1, -20), scale=2),
@@ -26,14 +30,39 @@ CALLS = {
     "rays": lambda s: s.rays(1, UP), "mist": lambda s: s.mist(0, 2, UP), "pool": lambda s: s.pool(0, 2, AT), "veins": lambda s: s.veins(1, 1, AT), "ring": lambda s: s.ring(1, AT), "debris": lambda s: s.debris(1, AT), "debris_storm": lambda s: s.debris_storm(1, AT), "upheaval": lambda s: s.upheaval(1, AT), "crater_pit": lambda s: s.crater_pit(1, AT, 20),
     "dust": lambda s: s.dust(1, AT), "crater": lambda s: s.crater(1, AT), "ripple": lambda s: s.ripple(1, AT), "heave": lambda s: (s.world("moonlit-sea"), s.heave(0.5, AT)), "splash": lambda s: s.splash(1, AT), "shed": None, "water_body": None, "water_drop": lambda s: s.water_drop(1, AT), "creature": None, "along": None,
     "energy_blade": lambda s: s.energy_blade(0, 2), "arc_cut": lambda s: s.arc_cut(1, (-8, 6, -16), (8, 9, -16)), "slash": lambda s: s.slash(1, UP), "cleave": lambda s: s.cleave(UP, 8, cut=0.4, open=0.9, shatter=1.6), "bolts": lambda s: s.bolts(0, 1, UP), "whirl": lambda s: s.whirl(0, 1.5, UP), "feathers": lambda s: s.feathers(1, UP), "floaters": lambda s: s.floaters(0, 1, AT),
-    "seal": lambda s: s.seal(0, 1.5, UP, 14, upright=True), "shatter_seal": lambda s: s.shatter_seal(1, UP), "helix": lambda s: s.helix(0, 1.5, AT), "thing": lambda s: s.thing("blade", s.asset("winged-sword"), 0, 2, UP), "crystal": lambda s: s.crystal(0, 2, AT), "crystals": lambda s: s.crystals(1, AT), "nucleus": lambda s: s.nucleus(0, 1, UP),
+    "seal": lambda s: s.seal(0, 1.5, UP, 14, upright=True), "shatter_seal": lambda s: s.shatter_seal(1, UP), "helix": lambda s: s.helix(0, 1.5, AT), "sword": lambda s: s.sword(0, 2, "fire"), "thing": lambda s: s.thing("blade", s.asset("winged-sword"), 0, 2, UP), "crystal": lambda s: s.crystal(0, 2, AT), "crystals": lambda s: s.crystals(1, AT), "nucleus": lambda s: s.nucleus(0, 1, UP),
     "sheet": None, "veil": lambda s: s.veil(0, 2, [(0, s.sheet(UP, 10, 6)), (1.5, s.sheet(UP, 14, 8, billow=3), "ease-in-out")]), "scraps": lambda s: s.scraps(1, UP), "threads": lambda s: s.threads(0, 1, [((0, 5, 0), UP)]), "fireball": lambda s: s.fireball(1, UP), "blast": lambda s: s.blast(1, AT), "black_hole": lambda s: s.black_hole(0, 1.8, UP), "domain": lambda s: s.domain(0, 2),
     "ray": lambda s: s.ray(1, 0.8, (0, 4, -2), (0, 4, -40), charge=0.6), "aura": lambda s: s.aura(0.5, 1.5), "strike": lambda s: s.strike(1, AT), "frost": lambda s: s.frost(1, 1.5, AT), "encase": lambda s: s.encase(s.victim("cold", UP), 0.8, 1.6), "chasm": lambda s: s.chasm(1, (0, -6), (3, -40), 8, line="#FFC860"), "meteor": lambda s: s.meteor(1.2, AT), "tornado": lambda s: s.tornado(0, 2, AT), "geyser": lambda s: s.geyser(0.4, AT), "spot": lambda s: s.star(1, s.spot(UP, 1)),
     "shatter": lambda s: s.shatter(1, s.asset("seal-relief"), UP, turn=(90, 0, 0), since=0.2),
+    "last_face": lambda s: s.last_face(1.5, AT),
+    "beaten_shot": lambda s: (s.victim("struck", (AT[0], 0.7, AT[2]), pose="sprawled"), s.beaten_shot(1, "struck")),
+    "sky": lambda s: s.sky("#C0203A", moon=(0.2, 0.4, -1)), "style": lambda s: (s.style("voxel"), s.debris(0.5, AT)),
+    "hit_shot": lambda s: (s.victim("struck", AT, outfit="demon"), s.hit_shot(1, "struck")),
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
-    "hydra": None, "roar": None, "sculpt": None, "data": None, "save": None,
+    "hit": lambda s: s.hit(1, UP, (0, 0, -1), 1.4), "clang": lambda s: s.clang(1, UP, floor=0), "thud": lambda s: s.thud(1, AT), "scuff": lambda s: s.scuff(0.8, SWEEP), "grind": lambda s: s.grind(0.8, SWEEP), "puff": lambda s: s.puff(1, AT),
+    "swing": lambda s: s.swing(0.8, ARC), "ablaze": lambda s: s.ablaze(0.8, ARC), "crackle": lambda s: s.crackle(0.8, ARC), "fire_arc": lambda s: s.fire_arc(0.8, ARC), "fuse": lambda s: s.fuse(1, AT, UP), "snap": lambda s: s.snap(1, UP), "dent": lambda s: s.dent(1, UP, (0, 0, 1)),
+    "react": lambda s: s.react(s.victim("prey", UP), [(0.5, "brace"), (1, "struggle", "expo-out")]), "flinch": lambda s: s.flinch(s.victim("prey", UP), 1),
+    "hydra": None, "perform": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
+
+
+def thief(s):
+    s.victim("thief", (-6, 3, -4), pose="ready", floats=0, outfit="street")
+    return s.treasure("egg", AT)
+
+
+STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py, disasters.py
+    "dragon": lambda s: s.dragon("dragon", (0, 0, -30)).wake(0.4), "treasure": lambda s: s.treasure("chest", AT), "steals": lambda s: s.steals("thief", thief(s), 1.0), "carries": lambda s: s.carries("thief", thief(s), 0.5, (4, 0, -2)),
+    "caught": lambda s: s.caught("thief", thief(s), 0.4, (0, 20, -30)), "flees": lambda s: (thief(s), s.flees("thief", 0.4, (8, 0, 9))), "burnt": lambda s: (thief(s), s.burnt("thief", 0.4, 2.0)), "their_map": lambda s: s.their_map(),
+    "cubes": lambda s: s.cubes(1, AT, over=0.3), "hoop": lambda s: s.hoop(1, AT, 20),
+    "rattles": lambda s: s.rattles(s.treasure("egg", AT), [0.3, 0.7]), "hatches": lambda s: s.hatches(s.treasure("egg", AT), 1.0, 0.3), "shell_cap": lambda s: s.shell_cap(s.dragon("pet", AT, baby=True, at=0.8), s.treasure("egg", AT), 0.8, 1.6),
+    "opens": lambda s: s.opens(s.treasure("chest", AT), 1.0), "rises": lambda s: s.rises(s.treasure("crown", AT), 0.5), "pillar": lambda s: s.pillar(1, 1, AT), "halo": lambda s: s.halo(0.5, 1.5, UP), "confetti": lambda s: s.confetti(0.5, UP),
+    "looks_up": lambda s: s.looks_up(s.crowd(AT), 0.4), "runs": lambda s: s.runs(s.crowd(AT), 0.2, AT, 12, 1.0), "scattered": lambda s: s.scattered(s.crowd(AT), 0.4, (0, 0, -30)), "sucked_in": lambda s: s.sucked_in(s.crowd(AT), 0.3, (0, 30, -20), 1.2),
+    "gets_up": lambda s: (s.scattered(s.crowd(AT, 1), 0.1, (0, 0, -20), 8, 3), s.gets_up("fan", 1.5)),
+    "climbs_out": lambda s: s.climbs_out(s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king"), 0.1, 1.5), "pounds": lambda s: s.pounds(s.victim("boss", (0, 21, -50), scale=7, floats=0, outfit="king"), 1.2),
+    "letters": lambda s: s.letters(0.3, 1.8, UP, "Rank 5!"), "crowd": lambda s: s.crowd(AT), "leans_in": lambda s: s.leans_in(s.crowd(AT), 0.5), "gasp": lambda s: s.gasp(s.crowd(AT), 1), "cheers": lambda s: s.cheers(s.crowd(AT), 0.8, 1.4),
+}
 
 
 def scene(root):
@@ -43,16 +72,30 @@ def scene(root):
     return s
 
 
+def test_no_part_of_the_kit_takes_a_name_of_another():
+    """The kit is many classes in one: the same name twice, also a private one, and one of them silently stops working."""
+    seen = {}
+    for c in kit.Scene.__mro__[1:-1]:
+        for n in vars(c):
+            if not n.startswith("__"):
+                assert n not in seen, f"{n} is in {seen[n]} and in {c.__name__}"
+                seen[n] = c.__name__
+    from flame.disasters import Disasters
+    from flame.heist import Heist
+    from flame.reveal import Reveal
+    assert not [n for c in (Heist, Reveal, Disasters) for n, f in vars(c).items() if not n.startswith("_") and (n not in STORY or not (f.__doc__ or "").strip())]
+
+
 def test_every_block_is_tried_and_explained():
     assert sorted(BLOCKS) == sorted(CALLS)
     for n in BLOCKS:
         assert (getattr(vars(kit.Scene)[n], "__func__", vars(kit.Scene)[n]).__doc__ or "").strip(), f"{n} does not say what it is for"
 
 
-@pytest.mark.parametrize("name", [n for n, f in CALLS.items() if f])
+@pytest.mark.parametrize("name", [*(n for n, f in CALLS.items() if f), *STORY])
 def test_block_makes_a_valid_effect(name, demo):
     s = scene(demo.root)
-    CALLS[name](s)
+    {**CALLS, **STORY}[name](s)
     if not s.layers:
         s.light(0, 1, UP)
     s.save()
@@ -145,6 +188,9 @@ def test_anything_breaks_into_pieces_that_fit(demo):
     pts = np.concatenate([np.array(q["vertices"]) + q["center"] for q in r["pieces"]])
     back = 0.3 * (hi - lo).min() + 1e-3  # the backs may stick out behind a thin plate, by no more than they are thick
     assert (pts > lo - back).all() and (pts < hi + back).all()
+    neat = breakage.shatter(m["parts"], 12, 4, True)  # ice and glass: straight edges, nothing lost, far fewer triangles
+    assert sum(map(area, neat["pieces"])) == pytest.approx(sum(map(area, whole)), rel=1e-3) and sum(len(q["triangles"]) for q in neat["pieces"]) < sum(len(q["triangles"]) for q in r["pieces"])
+    assert all(q["topology"]["openEdges"] == q["topology"]["degenerateTriangles"] == 0 for q in neat["pieces"])
     s = kit.Scene("trial", "Trial", 4, root=demo.root)
     m = Model()
     m.part("face", "#889944")
@@ -182,7 +228,7 @@ def test_the_starter_runs(demo):
 def test_a_broken_script_names_the_line(demo):
     demo("make", "oops")
     f = demo.root / "effects/oops/scene.py"
-    f.write_text(f.read_text().replace("s.star(gather", "s.stars(gather"))
+    f.write_text(f.read_text().replace("s.last_face(", "s.stars("))
     r = demo("make", "oops", ok=False)
     assert "stars" in json.dumps(r) and "scene.py" in json.dumps(r) and "line" in json.dumps(r)
 
@@ -191,19 +237,18 @@ def test_the_guide_names_real_things():
     root = ROOT / ".claude/skills/flame"
     text = "\n".join(p.read_text() for p in [root / "SKILL.md", *sorted((root / "references").glob("*.md"))])
     for name in re.findall(r"\bs\.([a-z_]+)\(", text):
-        assert name in BLOCKS, name
-    table = (root / "references/moves.md").read_text()
+        assert hasattr(kit.Scene, name), name
+    table = (root / "references/toolbox.md").read_text()
     for name in re.findall(r"`([a-z_]+)(?:\([^`]*\))?`", table.split("## Notes")[0]):
-        if "_" in name or name in BLOCKS:
-            assert name in BLOCKS, name
+        if "_" in name:
+            assert hasattr(kit.Scene, name), name
     for eid in re.findall(r"`([a-z]+-[a-z]+)`", table.split("## Notes")[0]):
-        assert (ROOT / "examples/showcase/effects" / eid / "scene.py").exists() or (paint.LIBRARY / f"{eid}.glsl").exists(), eid
-    assert "ID" not in STARTER.replace('"ID"', "").replace(" ID`", "`").replace("scene.py", "")
+        assert (ROOT / "examples/showcase/effects" / eid / "scene.py").exists() or (ROOT / "examples/library" / eid / "about.json").exists() or (paint.LIBRARY / f"{eid}.glsl").exists(), eid
 
 
 def test_guide_and_painting_example(demo):
     pytest.importorskip("moderngl")
-    assert "Making a move" in demo("guide")["text"] and "sculpt" in demo("guide", "painting")["text"]
+    assert "Making VFX with Flame" in demo("guide")["text"] and "sculpt" in demo("guide", "painting")["text"]
     code = re.search(r"```glsl\n(.*?)```", (ROOT / ".claude/skills/flame/references/painting.md").read_text(), re.S).group(1)
     (demo.root / "art").mkdir(exist_ok=True)
     (demo.root / "art/claw.glsl").write_text(code)
@@ -219,7 +264,9 @@ def test_ice_holds_the_body_inside_it(demo):
     d = s.data()
     assert d["preview"]["bindings"]["prey"] and next(a for a in s.actors if a["binding"] == "prey")["still"] == [[0.5, 1.5]]
     by = {l["id"]: l for l in d["layers"]}
-    assert by["ice-block"]["durationSeconds"] == 1.5 and sum(l["kind"] == "fracture" for l in d["layers"]) == 2
+    assert by["ice-block"]["durationSeconds"] == 1.5 and sum(l["kind"] == "fracture" for l in d["layers"]) == 6  # the ice in two layers, and the four parts of the body
+    body = next(a for a in s.actors if a["binding"] == "prey")
+    assert body["visible"][1] == pytest.approx(2.0, abs=0.02)  # from then on they are only pieces
     with pytest.raises(Exception, match="0.15"):
         s.encase(v, 3, 3.05)
 
@@ -229,3 +276,16 @@ def test_a_wrong_name_says_which_names_there_are():
         kit.POSES["gathr"]
     assert "gather" in str(e.value.diagnostics[0].fix) and "limp" in str(e.value.diagnostics[0].fix)
     assert kit.Scene.palette("#FF2E88").main == "#FF2E88" and len(kit.Scene.palette("#FF2E88").ramp) == 5
+
+
+def test_a_mark_whose_name_ends_in_a_number_is_found():
+    s = kit.Scene("marks", seconds=2.0)
+    s.mark("shot-2", 1.0), s.mark("shot", 0.3)
+    assert s.time("shot-2") == 1.0 and s.time("shot-2+0.5") == 1.5 and s.time("shot+0.2") == 0.5
+
+
+def test_poses_bend_the_way_their_names_say():
+    """Minus is forward. For months a slam leaned back and somebody who was hit fell over like a plank, because the numbers were written the other way round."""
+    lean = lambda n: kit.POSES[n]["Root"]["rot"][0] + kit.POSES[n]["Waist"][0]
+    assert all(lean(n) < -10 for n in ("slam", "slash-down", "push", "thrust", "brace", "struck", "crushed", "run", "gather"))
+    assert all(lean(n) > 10 for n in ("lean-back", "both-up", "raise", "flung", "struggle"))

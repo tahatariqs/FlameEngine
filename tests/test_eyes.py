@@ -83,23 +83,51 @@ def critic(demo, monkeypatch):
     return demo, critic
 
 
-def answer(demo, r, share, who="independent"):
+def answer(demo, r, share, who="independent", bad=2, rounds=0):
     from flame.critic import POINTS
     f = demo.root / "build/critic/hit" / f"round-{r['round']}" / "answer.json"
     a = json.loads(f.read_text())
     assert all(v["points"] is None for v in a["scores"].values())
-    a |= {"reviewer": who, "scores": {k: {"points": p * share, "why": "test"} for k, p in POINTS.items()}, "fixes": [{"at": "1 s", "see": "small", "change": "bigger"}]}
+    a |= {"reviewer": who, "scores": {k: {"points": p * share, "why": "test"} for k, p in POINTS.items()}, "fixes": [{"at": "1 s", "see": "small", "change": "bigger", "severity": bad}]}
     f.write_text(json.dumps(a))
-    return demo("critic", "hit", "--answer", f)
+    return demo("critic", "hit", "--answer", f, "--rounds", rounds) if rounds else demo("critic", "hit", "--answer", f)
 
 
-def test_three_rounds_and_the_best_comes_back(critic):
+def test_it_goes_on_until_somebody_gives_it_90(critic):
+    demo, _ = critic
+    seen = []
+    for i, share in enumerate((0.3, 0.55, 0.5, 0.55, 0.52, 0.92, 0.92)):
+        demo.edit("hit", lambda d, i=i: d.update(seed=200 + i))
+        r = demo("critic", "hit")
+        assert (r["changed"] is not None) == (i > 0)
+        last = answer(demo, r, share, bad=3 if i == 5 else 2)
+        seen.append((last["finished"], last["nextAction"]))
+    assert [f for f, _ in seen] == [False] * 6 + [True]  # 92 with something that ruins a moment is not finished either
+    assert all(n == "flame critic hit" for _, n in seen[:6]) and seen[6][1] == "flame render hit"
+    from flame.critic import verdict
+    from flame.project import Project
+    assert verdict(Project.find(demo.root), "hit")[0]
+    demo.edit("hit", lambda d: d.update(seed=7))
+    done, said = verdict(Project.find(demo.root), "hit")
+    assert not done and "NOT FINISHED" in said and "changed" in said  # nobody has seen what was changed after the last round
+
+
+def test_the_critic_gets_every_picture_of_the_hit_and_the_bar(critic):
+    demo, _ = critic
+    r = demo("critic", "hit")
+    out = demo.root / "build/critic/hit/round-1"
+    brief = (out / "BRIEF.md").read_text()
+    assert len(list(out.glob("bar-*.jpg"))) == 2 and "every single picture" in brief and list(out.glob("hit-*.jpg"))
+    assert all(f"`{x.name}`" in brief for x in out.glob("*.jpg")) and r["pictures"] == len(list(out.glob("*.jpg")))
+
+
+def test_the_last_round_brings_the_best_back(critic):
     demo, _ = critic
     seeds = []
     for i, share in enumerate((0.5, 0.8, 0.6)):
         seeds.append(100 + i)
         demo.edit("hit", lambda d, i=i: d.update(seed=100 + i))
-        r = demo("critic", "hit")
+        r = demo("critic", "hit", "--rounds", 3)
         brief = (demo.root / f"build/critic/hit/round-{i + 1}/BRIEF.md").read_text()
         assert "open only the files in this folder" in brief and "scene.py" not in brief and "effect.json" not in brief
         last = answer(demo, r, share)
@@ -108,7 +136,7 @@ def test_three_rounds_and_the_best_comes_back(critic):
     assert json.loads((demo.root / "effects/hit/effect.json").read_text())["seed"] == 101
     demo("critic", "hit", "--restore", "after-last-round")
     assert json.loads((demo.root / "effects/hit/effect.json").read_text())["seed"] == 102
-    assert demo("critic", "hit", ok=False)["diagnostics"][0]["code"] == "rounds-used"
+    assert demo("critic", "hit", "--rounds", 3, ok=False)["diagnostics"][0]["code"] == "rounds-used"
     assert demo("critic", "hit", "--new")["round"] == 1
 
 
@@ -134,8 +162,8 @@ def test_a_pinned_version_is_not_replaced(critic):
     demo.pinned = True
     revisions.index = lambda p, eid: {**real(p, eid), "pins": {"user": "r1"}}
     try:
-        for share in (0.9, 0.4, 0.3):
-            last = answer(demo, demo("critic", "hit"), share)
+        for share in (0.8, 0.4, 0.3):
+            last = answer(demo, demo("critic", "hit", "--rounds", 3), share)
             demo.edit("hit", lambda d: d.update(seed=d["seed"] + 1))
     finally:
         revisions.index = real

@@ -1,4 +1,5 @@
 -- One solid object: a primitive, or a mesh asset kept as a rigid group.
+local Choreo = require(script.Parent.Parent.Core.Choreo)
 local Curve = require(script.Parent.Parent.Core.Curve)
 local Edges = require(script.Parent.Edges)
 local Meshes = require(script.Parent.Meshes)
@@ -64,6 +65,9 @@ function Shape.shape(cast: any, layer: any, live: any)
 				size *= Vector3.new(1, layer.raise[2], 1)
 				move *= Vector3.new(1, layer.raise[2], 1)
 			end
+			if layer.faceCamera then
+				pose = workspace.CurrentCamera.CFrame.Rotation + pose.Position
+			end
 			local at = pose * CFrame.new(move) * CFrame.fromAxisAngle(axis, math.rad(Curve.value(tr.spin, t)))
 			local opacity = Curve.value(tr.opacity, t) * cast.alpha * calm
 			local color = cast:color(layer, tr.color, t)
@@ -87,8 +91,15 @@ function Shape.shape(cast: any, layer: any, live: any)
 			end
 			if light then
 				local slide = Vector2.new(Curve.sample2(tr.scroll, t))
+				local share, left, top = nil, 0, 0
+				if skin.flipbook then
+					share, left, top = Choreo.cell(layer, t)
+				end
+				if share then
+					slide = Vector2.new(left, top)
+				end
 				for _, set in shines do
-					set(if painted or layer.blend == "additive" then shine else 0, color, opacity, slide)
+					set(if painted or layer.blend == "additive" then shine else 0, color, opacity, slide, share)
 				end
 			end
 			if edges then

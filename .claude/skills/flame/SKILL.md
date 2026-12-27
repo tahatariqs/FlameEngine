@@ -1,65 +1,92 @@
 ---
 name: flame
-description: Create, change, preview, review and deliver Roblox VFX and motion with Flame Engine. Use for requests about effects, particles, lightning, trails, smoke, destruction, auras, impacts, cinematic casts, or character and camera motion for a Roblox game.
+description: Create, change, preview, review and deliver Roblox VFX and motion with Flame Engine. Use for requests about effects, particles, lightning, trails, smoke, fog, volumetric light, water and other liquids, explosions, cars and burnouts, destruction, auras, impacts, cinematic casts, sword or magic abilities, anime style moves, or character and camera motion for a Roblox game.
 ---
 
-# Making a move with Flame
+# Making VFX with Flame
 
-Someone gives you an idea, maybe a reference clip. You give back a move that makes people stop scrolling. Think of it as directing a five-second fight scene, not as switching on an effect. Magic beats realism: brighter, bigger, stranger, more alive.
+Somebody types one sentence and expects what they see in their head, at the level of the best clips they have ever watched. They cannot tell you what is missing. You have everything needed here, offline: simulated fluids, 3D liquid, volumetric smoke and light, thousands of flecks that take shapes, textures that move, sculpted beasts, breaking ground, a camera, a renderer, and critics. A plain result is never the engine's limit. It means a tool was not used.
 
-You write one Python file, `effects/<id>/scene.py`, out of ready-made blocks. Flame turns it into Roblox data, draws it, tells you what is weak, and lets a critic score it.
+## First of all: whose game is it for?
 
-## The way there
+The effect goes into **their** game, so it has to look as if that game had always had it. A realistic dragon in a game made of studs looks as wrong as a dragon of cubes in a realistic one. Before the first scene:
 
-1. **Set up.** `flame setup` once: it finds Blender and ffmpeg, and downloads what is missing into Flame's own folder (Blender is about 350 MB, one time). Run it in the background and start on the beats meanwhile. No `flame.json` yet? `flame init`.
-2. **Take the reference apart**, if there is one: `flame study clip.mp4`, then open every strip it writes. Write down second by second what is on screen, how big it is beside the people, how bright, what the camera does, what speeds up, what stays behind. A picture works too: look at it and invent the seconds before and after it. A reference sets the bar, never the pixels: do not put any part of it in the effect.
-3. **Ask at most two questions**, only if the answer changes the whole move. Otherwise decide, and say what you decided.
-4. **Write the beats in plain words** before any code: opening, build, quiet breath, hit, what is left. Read [directing](references/directing.md) for what each beat needs.
-5. **`flame make <id>`** writes a starter scene. Run `flame kit` for all blocks and `flame kit <name> ...` for how to call them. [moves](references/moves.md) says which blocks make which kind of move, and points at finished scenes to read. Rewrite the starter into your move, then `flame make <id>` again.
-6. **`flame look <id> --times 0.4,hit+0.1,...`** and open the picture. Fix composition, size and light first.
-7. **`flame watch <id> [--reference clip.mp4]`** and open every strip. This is where stiff, small, dark and empty show. It also prints what is measurably weak and what to try. Fix, watch again. Expect 5 to 15 rounds of look and watch; the first version is never the one. Flame remembers every second of film it has drawn: after a change only the seconds it touches are drawn again, `critic` uses the same film, and a run that was cut off goes on where it stopped when you repeat the command.
-8. **`flame critic <id> [--reference clip.mp4]`** prepares a round. Start a fresh agent with exactly the sentence it prints (it must not see the code or this conversation), then `flame critic <id> --answer ...`. Fix what it found. Three rounds; the best-scoring version is brought back by itself.
-9. **Hand it over:** `flame render <id>` for the movie, then [roblox](references/roblox.md) for the game. The movie is silent. If `flame audio` works here, the person also has Flame Audio: give the move its sound too, `flame audio start <id> --effect <id> --clip <the movie>`, and follow that module's guide (`flame guide audio`). If it does not, say that the film has no sound.
+1. Look round their project for a place file (`.rbxl`, `.rbxlx`) or a game folder, and run **`flame game <path>`**. It reads the style, the colours, the ground, the time of day, and which people and models they already have. Is the place only open in Studio and you can run code there? `flame game --snippet` prints a small script that only reads; save the line it prints and pass it with `flame game --facts <file>`.
+2. Nothing to read, but a picture, a name or a word tells you ("it is a steal-an-egg game with studs")? **`flame game --style voxel`** (or `lowpoly`, `realistic`, `anime`). It is a guess of the tool when it says so: look at their pictures and correct it the same way.
+3. From then on every block draws itself that way: `voxel` builds beasts, stones, water and dark matter out of cubes and paints with square pixels; `lowpoly` gives facets and flat colours; `realistic` soft edges, less glow and no drawn frames; `anime` is Flame's own look. `world="game"` in `Scene(...)` is a stage with their ground and their light.
+4. **Use what they have.** Their characters, sword, map and models stay theirs: name the parts and let the effect sit on them. Once `flame game` has read their place, `s.theirs("DragonEgg", place)` puts their own model into the film, `s.treasure("dragon egg", place)` finds the one that fits, and `s.their_map(around, place)` stands their map round the scene. Model only what is missing, in their style and their colours.
+5. **A game made of blocks** gets fire, smoke, dust, stones and shock waves made of blocks by itself; for ideas of your own there are `s.cubes` (with `lumps=True` for smoke and fire bigger than two studs: little clouds of cubes instead of large bare boxes) and `s.hoop`.
 
-No agents available for step 8? Score it yourself with `"reviewer": "author"` and say so. Never fill in an answer for someone else, and never report a score nobody gave.
+Nothing at all to go by? Then it is Flame's own look, and say so in one line when you hand over.
+
+## Start here, always
+
+```
+flame brief "their exact words"
+```
+
+It tells you what they ask for (a move or a fight), which elements and blocks already are the things they named, **which of Flame's machines the sentence calls for (use those: they are what nobody could draw by hand)**, which finished pieces are close to it, and the next command. Then:
+
+1. **`flame setup`** once, in the background (finds or fetches Blender and ffmpeg). No `flame.json` yet: `flame init`.
+2. **Look at finished work before you write any.** `flame library` lists the reference pieces, `flame library <name>` gives you its strip of pictures, how it works, why it looks good, and its script. Open the pictures of the two nearest ones. That is the level to reach. [What good VFX is](references/good.md) says the same in words. Read it once, it is short.
+3. **`flame make <id> --ask "their exact words"`** writes a first scene, made of their words, that already has every beat: gather, grow, a quiet breath, the hit, what is left. It is a floor, not the result. Not everything is an attack: for a level up, a healing, a teleport, a hatching egg or a chest it writes a scene where something good happens to a player and others look on; for a meteor, a tornado, a tsunami, an earthquake or a black hole that comes over a map, everybody looks up, runs and is thrown.
+4. **Make it theirs.** Go through their sentence word by word and make each thing big and clear. Add the one idea nobody asked for. Choose blocks with `flame kit` and [the toolbox](references/toolbox.md), stage it with [directing](references/directing.md).
+5. **`flame look <id> --times 0.4,hit+0.1,...`** and open the picture. Fix composition, size and light first.
+6. **`flame watch <id>`** and open every strip. Stiff, small, dark and empty show here. Fix, look again. Expect 5 to 15 rounds; the first version is never the one. Only the seconds you touched are drawn again.
+7. **Critic rounds, always, without being asked, until the score is 90 out of 100.** `flame critic <id>` lays out every picture, the bar beside them, and prints one sentence. Start a fresh agent with exactly that sentence (it must not see your code or this conversation), then `flame critic <id> --answer ...`. Fix everything marked `!!!` and what costs the most points, look at it yourself, ask a **new** critic. A first version gets 30 to 45. You are done at **90 with nothing marked `!!!`**, not before: 60, 70 or 80 is not finished. That takes 5, 10, sometimes 31 rounds. No agents available? Be the critic yourself (`"reviewer": "author"`) and say so; agents judge their own work 15 to 25 points too kindly, so your own 90 does not finish a film. Never write down a score nobody gave.
+8. **`flame render <id>`** for the film. Hand it over with the last score, how many rounds it took and what the critic still found. Then [into the game](references/roblox.md). The film is silent: if `flame audio` works here, give it sound (`flame guide audio`).
+
+**Is it a fight between people?** Flame Motion makes the bodies, the shots and the film, Flame FX answers every blow: read [effects in a fight](references/effects-in-a-fight.md) and `flame guide motion-fights`.
+
+**Did they send a clip?** `flame study clip.mp4`, open every strip, and write down second by second what is on screen, how big beside the people, how bright, what speeds up, what stays behind. It sets the bar. None of its pixels, people or marks go into the work.
+
+### How to get from 40 to 90
+
+- **Mistakes and power are two different things, and 90 needs both.** Mistakes: it floats, misses, cuts through, vanishes, stands still, nobody can tell what it is. Power: is this the coolest thing they have seen this week? A film without a mistake can still be a 60.
+- **One round, many repairs.** The critic names the pictures, the cause is yours to find: repair it where it comes from, not with one more flash on top.
+- **Do not lose what was good.** From the second round on the command draws the best round and this one side by side. Open that first. Whatever was better before goes back.
+- **Three rounds without a better score:** stop polishing. Replace the weakest part: another block, another shape, another idea for that moment, another place for the camera.
+- **A new critic every round.** Never tell one the last score, what you changed or what you hope for.
+- They want it quick, or fewer rounds? Stop where they say, and tell them the score.
+
+## The six things that make the difference
+
+1. **Things have a body.** Anything they named is seen from more than one side, so it is a body or a hole, never a picture lying on the floor or standing in the air like a sticker. The owner of this engine about a shadow dragon painted on the ground: "it just feels like a purple image". A shadow, a curse, dark magic: `s.dark_matter` (black, alive, 3D). A portal, a grave, a hole: `s.void` (one looks down into it). Beasts: `s.dragon` (on four legs, with wings: it sleeps, wakes, walks, roars, breathes fire), `s.creature` (a serpent), `s.hydra` (heads out of the ground). If something flat really must be there, let it move and let real things come out of it: liquid, smoke, flecks, light. `flame make` names every sticker it finds.
+2. **The element does it, not a glow.** `power = s.element("fire")` (water, blood, lightning, ice, shadow, wind, light, poison, blossom) cuts, hits, charges, throws, streams and finishes in its own moving art. Two fighters, two elements: never the same burst in another colour.
+3. **Every surface moves.** Fire, smoke, blood, energy, threads, portals: always a simulated flipbook (`s.fluid`, `s.film`), a stream (`power.trail`, `s.fire_river`, `s.ray`, `s.breath`), a living thread (`s.web`, `s.cord`), a swarm (`s.swarm`), real liquid (`s.liquid`, `power.pour`) or volumetric smoke (`s.smoke`, `s.fog`). Wet things are liquid, thick smoke is volumetric: never a flat picture of them. A plain block, cylinder or still picture that stands in for one of these is the first thing people call cheap. Never build a "beam", a "blood line" or a "web" out of bare parts.
+4. **Quiet, then everything.** 0.3 s of dark stillness, one or two drawn impact frames (`s.ink_frame`), then light, shapes, rings, stone, shake on top of each other within 0.2 s, then 2 s in which the world keeps burning, falling and cooling.
+5. **Big.** The main shape is 5 to 10 times a person and runs out of the picture. The caster stands small in a corner.
+6. **The world answers.** Light falls on the ground and the people, the floor breaks, stones land late, the camera is thrown.
+
+`flame make` prints a check of such parts, first of all which words of their sentence nothing in your scene answers, and says what to try for each missing one. It counts parts; whether it is beautiful, only your eyes decide.
 
 ## One short sentence is a full commission
 
-Most people type something like "make a cool 3 headed water dragon that roars". That is not a request for something small or plain: they want what they picture in their head, at the quality of the finished moves in the showcase, and they cannot tell you what is missing. So you are the director:
-
-- **Write down every thing they named** and treat each as a must: three heads, water, tall, the player looks up, all three roar. Before you hand over, go through that list against the strips. A missed word is the first thing they notice.
-- **Then invent the rest yourself**, without asking: a place that fits their game, a small moment before, a reason to be scared or amazed, a biggest moment, something left behind. 6 to 9 seconds, more than one shot, the player in the picture for scale.
-- **Give the star the time.** Whatever they asked for is on screen, large and clear, for most of the film. Splashes, smoke and light show how strong it is; they never cover it. Nothing thrown up hides it for longer than 0.3 s.
-- **Start from the block that is already the thing** (`hydra`, `ray`, `aura`, `meteor`, `black_hole`, ...) and spend your effort on staging, timing and the second and third look, not on rebuilding it.
-
-A long, detailed prompt works the other way round: copy every wish, number and order into a checklist, give each timed wish its own `s.mark`, build exactly that, and add only what the text leaves open. Tell the person about anything you could not do as written.
-
-## What separates great from fine
-
-- **One idea, seen big.** The main shape is 5 to 10 times the caster and runs out of the picture. If the whole effect fits neatly in the middle, it is too small.
-- **Quiet, then everything.** 0.2 to 0.4 s of dark and stillness right before the hit, 2 frames of black and white, then light, blades, rings, stone and shake on top of each other within 0.2 s.
-- **Nothing moves evenly.** Wind up, burst, overshoot, settle. Every turn, strike or pulse is quicker than the one before. Ease with `back-out`, `expo-out`, `elastic-out`; never leave a big move on `linear`.
-- **The effect lights the world.** White-hot core, coloured edge, `s.glow` behind it, `s.light` on the ground and the people, a floor that reflects.
-- **Two colours with jobs.** One family for the move, one contrasting partner for the floor, the edges or the aftermath.
-- **It leaves something behind.** A real crater with layers, burning cracks, coloured fog, slow embers, stones of every size still landing, the camera pulling back to show it.
-- **People act and react.** The caster winds up and follows through with the whole body. Victims float, struggle, get thrown, eaten or swallowed; they never hang there like dolls.
-- **Debris in every size**: a few huge torn rocks close to the camera, many middle ones, clouds of grit. `s.debris_storm` does all of it.
+- **Write down every thing they named** and treat each as a must. Before you hand over, point at the picture where each can be seen. A missed word is the first thing they notice.
+- **Invent the rest yourself**, without asking: a place, a small moment before, a reason to be amazed, a biggest moment, something left behind. 7 to 12 seconds, more than one shot. At most two questions, and only if the answer changes the whole move.
+- **Give the star the time.** What they asked for is on screen, large and clear, for most of the film. Splashes, smoke and light show how strong it is; nothing hides it for longer than 0.3 s.
+- **A series they name is a way of drawing**, not a cast: take its craft (inked cuts, held poses, drawn impact frames), and invent your own people, marks and moves.
+- A long, detailed prompt works the other way round: every wish, number and order into a checklist, each timed wish its own `s.mark`, build exactly that, and say what you could not do as written.
 
 ## When the person gives a note
 
-Change only what the note is about, and show the same moments before and after. Their words, turned into values:
+Change only what the note is about, and show the same moments before and after.
 
 | They say | Try |
 |---|---|
-| more juice, harder hit | longer quiet before, `impact_frame`, more `shake` and `punch`, `feathers`, second wave 0.1 s later |
-| stiff, linear, robotic | more keys with overshoot, faster each time, camera that moves with the action, bodies that follow through |
-| bigger | double it. Then bring the camera lower and closer |
-| looks flat, plain, like a toy | paint art for it ([painting](references/painting.md)), hot edges, light from inside, layers in front and behind |
-| boring ending | crater, cracks, fog, embers, a last glint |
+| more juice, harder hit | longer quiet before, `ink_frame`, `power.finish`, more `shake` and `punch`, a second wave 0.4 s later |
+| stiff, linear, robotic | more keys with overshoot, faster each time, a camera that moves with the action, bodies that follow through |
+| bigger | double it, then bring the camera lower and closer |
+| it does not fit my game | `flame game <their place>` or `flame game --style ...`, then `flame make` again; their colours, their people |
+| like a sticker, like an image | give it a body: `dark_matter`, `void`, a sculpted beast, liquid |
+| flat, plain, blocky, like a toy | something there does not move or has no picture: replace it by its element, a `film`, a stream, a sculpted model, or [paint art for it](references/painting.md) |
+| all the same | another silhouette for each hit: a crescent, a burst, a pillar, a wall of crystals, a swarm, a tear in the sky |
+| messy, can't see | fewer things at once, darker world, one bright shape, everything else 0.1 s later and dimmer |
+| boring ending | crater, cracks, fog, embers, a last glint, the camera low behind the winner |
 
 ## Say what is true
 
-- Pictures from `look`, `watch` and `render` come from an offline renderer, not from Roblox. Name movies `_OFFLINE`. Only Studio captures are Roblox evidence.
+- Pictures from `look`, `watch` and `render` come from an offline renderer, not from Roblox. Name films `_OFFLINE`. Only Studio captures are Roblox evidence.
 - `needs_studio`, `needs_approval`, `unsupported` and `failed` are not success. Report them as they are.
-- Ask before uploading anything, installing into a real game, publishing, or changing what the person locked or pinned. Never put an API key in a file, a command or the chat.
-- Damage, hitboxes, cooldowns and character movement belong to the game. Never copy another game's art.
+- Ask before uploading anything, installing into a real game, publishing, or changing what the person locked. Never put an API key in a file, a command or the chat.
+- Damage, hitboxes, cooldowns and character movement belong to the game. Never copy another game's or series' art.

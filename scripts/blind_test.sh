@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sets up a blind test: Flame installed the way a buyer installs it, and a small ordinary game project to use it in.
-#   scripts/blind_test.sh <new folder outside this repository> [flame_fx] [flame_audio]
+#   scripts/blind_test.sh <new folder outside this repository> [flame_fx] [flame_motion] [flame_audio]
 # Then start a fresh agent that has read nothing here, give it the folder and one of the messages in docs/blind/prompts.md.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 [ ! -e "$1" ] || { echo "$1 already exists; name a new folder" >&2; exit 2; }
 mkdir -p "$1"; base=$(cd "$1" && pwd); shift
 case "$base/" in "$repo"/*) rmdir "$base"; echo "The folder must be outside the repository, or the tester can read how Flame is built" >&2; exit 2;; esac
-[ $# -gt 0 ] || set -- flame_fx flame_audio
+[ $# -gt 0 ] || set -- flame_fx flame_motion flame_audio
 
 (cd "$repo" && python scripts/wheels.py --out "$base/dist")
 owned=(); for part in "$@"; do owned+=("$base"/dist/"$part"-*.whl); done

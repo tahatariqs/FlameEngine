@@ -1,0 +1,118 @@
+{
+ "title": "Storm Serpent",
+ "words": [
+  "lightning",
+  "thunder",
+  "dragon",
+  "serpent",
+  "beast",
+  "storm",
+  "electric",
+  "summon",
+  "creature",
+  "blue",
+  "bite",
+  "dive"
+ ],
+ "idea": "A mage calls the storm, and the storm has teeth: a dragon circles over them, climbs, and falls out of the sky on one small person with open jaws.",
+ "made": [
+  "creature",
+  "along",
+  "element",
+  "aura",
+  "strike",
+  "bolts",
+  "star",
+  "finish",
+  "upheaval",
+  "debris",
+  "dissolve",
+  "left_behind",
+  "react"
+ ],
+ "how": [
+  "s.creature is one long body on a path. `travel` says how far along the path its neck is at each moment; the body follows exactly through the same places, fins and whiskers lag behind by themselves.",
+  "s.along(way, place) tells how many studs along the path a place lies. So the bite is put on the beat by arithmetic.",
+  "The dive is a path point 70 studs up, right over the target, and then straight down: through him, under the floor and out again behind the crater.",
+  "`jaw` and `head` have keys of their own: wide open at hit - 0.30, shut at hit - 0.20, and for a quarter of a second the head nearly stands still.",
+  "Bolts and a light ride on the beast: a place can be (\"serpent\", (0, 0, 12)), 12 studs behind its head."
+ ],
+ "why": [
+  "The dive is filmed from the side and from the floor: victim at the bottom, dragon from the top, one shot from the threat to the swallow.",
+  "The bite is held. A mouth that opens, shuts and is gone in one frame is only a blur.",
+  "It is dark with a pale belly and bright fins: readable as a shape even in a night scene.",
+  "It comes back. The end is a pose, man and beast in one picture, not a fade."
+ ],
+ "frames": [
+  {
+   "t": 0.75,
+   "name": "The sky answers",
+   "what": "He lifts his hands and one bolt falls into them.",
+   "how": "s.strike at the caster, bolt.charge.",
+   "why": "He asks, the sky says yes."
+  },
+  {
+   "t": 1.9,
+   "name": "Something comes",
+   "what": "Over his shoulder: a head breaks through a ring of light, straight at us.",
+   "how": "s.ring, the creature far along its path, s.aura on him.",
+   "why": "We know who called it."
+  },
+  {
+   "t": 2.25,
+   "name": "Teeth",
+   "what": "The head swings into the light with open jaws.",
+   "how": "jaw 62 degrees with \"back-out\", the camera aims at \"serpent\".",
+   "why": "The star of the film gets its close-up."
+  },
+  {
+   "t": 3.05,
+   "name": "The one it wants",
+   "what": "A demon looks up.",
+   "how": "s.cut before the target, s.react \"brace\", \"wide\".",
+   "why": "From now on we are afraid for somebody."
+  },
+  {
+   "t": 3.62,
+   "name": "It opens",
+   "what": "Low, from the side: jaws wider than a man hang over him.",
+   "how": "travel nearly stops; jaw 76 degrees.",
+   "why": "Big above, small below: the whole danger in one look."
+  },
+  {
+   "t": 3.88,
+   "name": "Between the teeth",
+   "what": "The upper jaw is before him, the lower one behind him.",
+   "how": "The same shot, going closer.",
+   "why": "No cut between threat and bite, so nobody has to guess."
+  },
+  {
+   "t": 4.05,
+   "name": "Shut",
+   "what": "One arm sticks out between the teeth.",
+   "how": "jaw 14 degrees at hit - 0.20, the head nearly still.",
+   "why": "The hold is the horror."
+  },
+  {
+   "t": 4.55,
+   "name": "It strikes",
+   "what": "It dives into the floor with him; bolts, slabs, a ring.",
+   "how": "bolt.finish, s.upheaval; the body is 118 studs long and follows its neck.",
+   "why": "The body still pouring in tells how long it is."
+  },
+  {
+   "t": 5.45,
+   "name": "And again",
+   "what": "It breaks out of the ground behind the crater and arches over him.",
+   "how": "The path goes on under the floor and out at (18, 4, -50).",
+   "why": "What went in comes out: the place is remembered."
+  },
+  {
+   "t": 6.6,
+   "name": "Together",
+   "what": "Its open mouth over the mage, a horn lies in the rubble.",
+   "how": "The last keys of travel are nearly equal: it floats. s.left_behind(\"target\", ..., \"horn\").",
+   "why": "A pose for the end, and the proof of what happened."
+  }
+ ]
+}

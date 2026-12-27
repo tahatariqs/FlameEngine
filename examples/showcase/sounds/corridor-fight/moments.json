@@ -1,0 +1,10835 @@
+{
+"fight": "corridor-fight",
+"seconds": 44.4583,
+"cuts": [
+0,
+1.5,
+2.0,
+3.0,
+5.4167,
+6.4583,
+7.4167,
+8.4167,
+9.375,
+10.375,
+11.4583,
+12.375,
+14.375,
+15.3333,
+17.3333,
+18.3333,
+19.3333,
+20.3333,
+21.875,
+22.7917,
+23.8333,
+25.75,
+26.75,
+27.7083,
+29.6667,
+30.625,
+31.75,
+33.7083,
+34.6667,
+36.625,
+37.6667,
+39.5833,
+41.5417
+],
+"moments": [
+{
+"kind": "slide",
+"t": 0.1667,
+"who": "vale",
+"with": "right-foot",
+"speed": 8.3,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 0.3333,
+"at": [
+-0.095,
+0.05,
+1.459
+],
+"way": [
+-0.024,
+0.0,
+-1.0
+],
+"power": 0.72,
+"made": "carpet",
+"shot": 1,
+"pan": 0.05,
+"far": 16.8
+},
+{
+"kind": "slide",
+"t": 0.8333,
+"who": "vale",
+"with": "left-foot",
+"speed": 9.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 1.0833,
+"at": [
+-1.049,
+0.05,
+-0.001
+],
+"way": [
+0.087,
+0.0,
+-0.996
+],
+"power": 0.77,
+"made": "carpet",
+"shot": 1,
+"pan": 0.16,
+"far": 14.7
+},
+{
+"kind": "slide",
+"t": 1.1667,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 12.6,
+"surface": "#3A2A24",
+"normal": [
+0,
+1,
+0
+],
+"until": 1.25,
+"at": [
+6.865,
+0.0,
+-6.76
+],
+"way": [
+-0.932,
+0.0,
+0.362
+],
+"power": 0.93,
+"made": "wood",
+"shot": 1,
+"pan": -1.0,
+"far": 12.6
+},
+{
+"kind": "swing",
+"t": 1.6667,
+"until": 1.75,
+"peak": 1.75,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 47.7,
+"power": 1.13,
+"at": [
+-0.564,
+4.069,
+-4.454
+],
+"way": [
+-0.489,
+0.036,
+0.872
+],
+"blow": "straight",
+"shot": 2,
+"pan": -0.14,
+"far": 3.4
+},
+{
+"kind": "swing",
+"t": 1.6667,
+"until": 1.75,
+"peak": 1.75,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 29.0,
+"power": 0.69,
+"at": [
+1.77,
+4.064,
+-3.041
+],
+"way": [
+0.721,
+-0.163,
+0.674
+],
+"shot": 2,
+"pan": -0.25,
+"far": 6.1
+},
+{
+"kind": "slide",
+"t": 2.0833,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 10.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 2.1667,
+"at": [
+0.95,
+0.05,
+-6.015
+],
+"way": [
+-0.069,
+0.0,
+0.998
+],
+"power": 0.82,
+"made": "carpet",
+"shot": 3,
+"pan": 0.45,
+"far": 7.4
+},
+{
+"kind": "slide",
+"t": 2.1667,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 13.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 2.25,
+"at": [
+-0.153,
+0.05,
+-7.341
+],
+"way": [
+-0.05,
+0.0,
+0.999
+],
+"power": 0.98,
+"made": "carpet",
+"shot": 3,
+"pan": 0.78,
+"far": 8.9
+},
+{
+"kind": "swing",
+"t": 2.3333,
+"until": 2.4167,
+"peak": 2.4167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 29.7,
+"power": 0.71,
+"at": [
+-1.831,
+3.838,
+-2.406
+],
+"way": [
+0.394,
+-0.045,
+0.918
+],
+"blow": "hook",
+"shot": 3,
+"pan": 0.09,
+"far": 7.6
+},
+{
+"kind": "swing",
+"t": 2.3333,
+"until": 2.4167,
+"peak": 2.4167,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 33.3,
+"power": 0.79,
+"at": [
+1.012,
+3.985,
+-1.972
+],
+"way": [
+0.945,
+-0.071,
+-0.319
+],
+"shot": 3,
+"pan": -0.13,
+"far": 4.9
+},
+{
+"t": 2.4167,
+"who": "kestrel",
+"on": "vale",
+"power": 1.5,
+"kind": "blocked",
+"id": "blocked",
+"blow": "hook",
+"at": [
+-0.735,
+3.646,
+-1.248
+],
+"way": [
+0.217,
+0.004,
+0.976
+],
+"normal": [
+0.783,
+0.392,
+-0.484
+],
+"with": "right-hand",
+"speed": 36.5,
+"shot": 3,
+"pan": -0.18,
+"far": 6.3
+},
+{
+"kind": "slide",
+"t": 2.5,
+"who": "vale",
+"with": "right-foot",
+"speed": 9.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 2.6667,
+"at": [
+0.522,
+0.05,
+0.623
+],
+"way": [
+0.148,
+0.0,
+0.989
+],
+"power": 0.79,
+"made": "carpet",
+"shot": 3,
+"pan": -0.57,
+"far": 7.4
+},
+{
+"kind": "swing",
+"t": 2.5,
+"until": 2.6667,
+"peak": 2.5833,
+"who": "vale",
+"with": "right-hand",
+"speed": 34.6,
+"power": 0.82,
+"at": [
+1.687,
+0.94,
+-0.431
+],
+"way": [
+0.422,
+-0.318,
+0.849
+],
+"shot": 3,
+"pan": -0.49,
+"far": 5.7
+},
+{
+"kind": "swing",
+"t": 2.5,
+"until": 2.6667,
+"peak": 2.5833,
+"who": "vale",
+"with": "left-hand",
+"speed": 26.5,
+"power": 0.63,
+"at": [
+0.118,
+1.845,
+-2.009
+],
+"way": [
+-0.073,
+-0.992,
+-0.101
+],
+"shot": 3,
+"pan": 0.04,
+"far": 6.2
+},
+{
+"kind": "swing",
+"t": 2.5,
+"until": 2.6667,
+"peak": 2.6667,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 31.0,
+"power": 0.74,
+"at": [
+1.065,
+1.739,
+-1.961
+],
+"way": [
+0.777,
+0.0,
+-0.629
+],
+"shot": 3,
+"pan": -0.02,
+"far": 5.4
+},
+{
+"kind": "slide",
+"t": 3.0833,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 17.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 3.25,
+"at": [
+-0.548,
+0.05,
+-6.885
+],
+"way": [
+-0.038,
+0.0,
+0.999
+],
+"power": 1.18,
+"made": "carpet",
+"shot": 4,
+"pan": 0.24,
+"far": 13.3
+},
+{
+"kind": "swing",
+"t": 3.1667,
+"until": 3.25,
+"peak": 3.25,
+"who": "vale",
+"with": "left-hand",
+"speed": 24.7,
+"power": 0.59,
+"at": [
+-0.582,
+4.326,
+-0.888
+],
+"way": [
+0.81,
+-0.063,
+0.584
+],
+"blow": "straight",
+"shot": 4,
+"pan": -0.14,
+"far": 8.2
+},
+{
+"kind": "swing",
+"t": 3.1667,
+"until": 3.25,
+"peak": 3.25,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 38.6,
+"power": 0.92,
+"at": [
+-1.32,
+3.931,
+-2.24
+],
+"way": [
+0.277,
+-0.054,
+0.959
+],
+"shot": 4,
+"pan": 0.04,
+"far": 8.9
+},
+{
+"kind": "swing",
+"t": 3.1667,
+"until": 3.25,
+"peak": 3.25,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 26.3,
+"power": 0.63,
+"at": [
+1.093,
+3.992,
+-2.658
+],
+"way": [
+0.94,
+-0.182,
+0.287
+],
+"shot": 4,
+"pan": 0.14,
+"far": 6.5
+},
+{
+"t": 3.25,
+"who": "vale",
+"on": "kestrel",
+"power": 0.36,
+"kind": "slap",
+"id": "slap",
+"blow": "straight",
+"at": [
+-0.149,
+3.827,
+-0.933
+],
+"way": [
+-0.183,
+-0.083,
+-0.98
+],
+"normal": [
+0.014,
+0.683,
+0.73
+],
+"with": "left-hand",
+"speed": 3.0,
+"shot": 4,
+"pan": -0.14,
+"far": 7.7
+},
+{
+"kind": "swing",
+"t": 3.3333,
+"until": 3.5,
+"peak": 3.5,
+"who": "vale",
+"with": "left-hand",
+"speed": 30.2,
+"power": 0.72,
+"at": [
+-1.251,
+2.711,
+-2.081
+],
+"way": [
+-0.81,
+-0.581,
+0.072
+],
+"shot": 4,
+"pan": 0.02,
+"far": 8.8
+},
+{
+"kind": "swing",
+"t": 3.3333,
+"until": 3.5,
+"peak": 3.5,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 29.3,
+"power": 0.7,
+"at": [
+-0.213,
+4.173,
+-2.198
+],
+"way": [
+-0.317,
+0.046,
+-0.947
+],
+"shot": 4,
+"pan": 0.04,
+"far": 7.8
+},
+{
+"kind": "swing",
+"t": 3.4167,
+"until": 3.5,
+"peak": 3.5,
+"who": "vale",
+"with": "right-hand",
+"speed": 23.1,
+"power": 0.55,
+"at": [
+1.74,
+3.246,
+-1.045
+],
+"way": [
+-0.746,
+-0.514,
+-0.423
+],
+"blow": "straight",
+"shot": 4,
+"pan": -0.16,
+"far": 5.8
+},
+{
+"kind": "swing",
+"t": 3.4167,
+"until": 3.5,
+"peak": 3.5,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 38.0,
+"power": 0.9,
+"at": [
+1.956,
+3.924,
+-2.534
+],
+"way": [
+-0.089,
+-0.117,
+0.989
+],
+"shot": 4,
+"pan": 0.14,
+"far": 5.6
+},
+{
+"t": 3.5,
+"who": "vale",
+"on": "kestrel",
+"power": 0.36,
+"kind": "slap",
+"id": "slap-2",
+"blow": "straight",
+"at": [
+1.114,
+3.003,
+-0.987
+],
+"way": [
+-0.567,
+-0.374,
+-0.734
+],
+"normal": [
+-0.318,
+-0.878,
+0.358
+],
+"with": "right-hand",
+"speed": 22.2,
+"shot": 4,
+"pan": -0.15,
+"far": 6.4
+},
+{
+"kind": "swing",
+"t": 3.5833,
+"until": 3.75,
+"peak": 3.6667,
+"who": "vale",
+"with": "left-hand",
+"speed": 22.0,
+"power": 0.52,
+"at": [
+-1.766,
+4.147,
+-1.759
+],
+"way": [
+0.981,
+0.097,
+-0.168
+],
+"blow": "gut",
+"shot": 4,
+"pan": -0.02,
+"far": 9.3
+},
+{
+"kind": "swing",
+"t": 3.5833,
+"until": 3.75,
+"peak": 3.6667,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 30.6,
+"power": 0.73,
+"at": [
+-0.571,
+4.286,
+-2.321
+],
+"way": [
+0.011,
+0.392,
+-0.92
+],
+"shot": 4,
+"pan": 0.06,
+"far": 8.1
+},
+{
+"kind": "swing",
+"t": 3.6667,
+"until": 3.75,
+"peak": 3.75,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 36.3,
+"power": 0.86,
+"at": [
+-1.548,
+3.267,
+-2.228
+],
+"way": [
+0.271,
+-0.481,
+0.833
+],
+"shot": 4,
+"pan": 0.04,
+"far": 9.1
+},
+{
+"t": 3.75,
+"who": "vale",
+"on": "kestrel",
+"power": 0.36,
+"kind": "slap",
+"id": "slap-3",
+"blow": "gut",
+"at": [
+-0.414,
+2.842,
+-1.325
+],
+"way": [
+0.688,
+-0.12,
+-0.716
+],
+"normal": [
+0.347,
+0.035,
+0.937
+],
+"with": "left-hand",
+"speed": 5.5,
+"shot": 4,
+"pan": -0.08,
+"far": 7.9
+},
+{
+"kind": "swing",
+"t": 3.8333,
+"until": 4.0,
+"peak": 4.0,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 28.2,
+"power": 0.67,
+"at": [
+0.573,
+4.28,
+-2.398
+],
+"way": [
+-0.458,
+0.556,
+-0.693
+],
+"shot": 4,
+"pan": 0.09,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 3.9167,
+"until": 4.0,
+"peak": 4.0,
+"who": "vale",
+"with": "right-hand",
+"speed": 22.9,
+"power": 0.55,
+"at": [
+1.683,
+3.815,
+-1.159
+],
+"way": [
+-0.792,
+-0.191,
+-0.579
+],
+"blow": "straight",
+"shot": 4,
+"pan": -0.14,
+"far": 5.9
+},
+{
+"kind": "swing",
+"t": 3.9167,
+"until": 4.0,
+"peak": 4.0,
+"who": "vale",
+"with": "left-hand",
+"speed": 30.1,
+"power": 0.72,
+"at": [
+-1.744,
+2.707,
+-1.616
+],
+"way": [
+-0.676,
+-0.109,
+0.729
+],
+"shot": 4,
+"pan": -0.03,
+"far": 9.3
+},
+{
+"kind": "swing",
+"t": 3.9167,
+"until": 4.0,
+"peak": 4.0,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 38.4,
+"power": 0.91,
+"at": [
+1.641,
+3.474,
+-2.028
+],
+"way": [
+-0.164,
+-0.17,
+0.972
+],
+"shot": 4,
+"pan": 0.04,
+"far": 5.9
+},
+{
+"t": 4.0,
+"who": "vale",
+"on": "kestrel",
+"power": 0.36,
+"kind": "slap",
+"id": "slap-4",
+"blow": "straight",
+"at": [
+1.031,
+3.708,
+-1.257
+],
+"way": [
+-0.559,
+-0.137,
+-0.818
+],
+"normal": [
+-0.052,
+-0.499,
+0.865
+],
+"with": "right-hand",
+"speed": 22.6,
+"shot": 4,
+"pan": -0.1,
+"far": 6.5
+},
+{
+"kind": "swing",
+"t": 4.1667,
+"until": 4.3333,
+"peak": 4.25,
+"who": "vale",
+"with": "left-hand",
+"speed": 33.5,
+"power": 0.8,
+"at": [
+-0.545,
+3.398,
+-1.922
+],
+"way": [
+0.937,
+0.33,
+-0.114
+],
+"shot": 4,
+"pan": 0.02,
+"far": 8.0
+},
+{
+"kind": "swing",
+"t": 4.25,
+"until": 4.3333,
+"peak": 4.3333,
+"who": "vale",
+"with": "right-hand",
+"speed": 28.4,
+"power": 0.68,
+"at": [
+1.72,
+3.957,
+0.859
+],
+"way": [
+0.027,
+-0.002,
+1.0
+],
+"shot": 4,
+"pan": -0.55,
+"far": 6.4
+},
+{
+"kind": "swing",
+"t": 4.4167,
+"until": 4.5,
+"peak": 4.5,
+"who": "vale",
+"with": "right-hand",
+"speed": 48.9,
+"power": 1.17,
+"at": [
+2.018,
+4.556,
+-2.247
+],
+"way": [
+-0.407,
+0.09,
+-0.909
+],
+"blow": "hook",
+"shot": 4,
+"pan": 0.09,
+"far": 5.6
+},
+{
+"kind": "swing",
+"t": 4.4167,
+"until": 4.5,
+"peak": 4.5,
+"who": "vale",
+"with": "left-hand",
+"speed": 34.1,
+"power": 0.81,
+"at": [
+-0.985,
+4.267,
+-1.862
+],
+"way": [
+-0.954,
+-0.053,
+0.295
+],
+"shot": 4,
+"pan": 0.01,
+"far": 8.5
+},
+{
+"kind": "swing",
+"t": 4.5833,
+"until": 4.6667,
+"peak": 4.6667,
+"who": "vale",
+"with": "right-hand",
+"speed": 44.4,
+"power": 1.06,
+"at": [
+-1.784,
+4.48,
+-1.798
+],
+"way": [
+-0.384,
+-0.187,
+0.904
+],
+"shot": 4,
+"pan": 0.01,
+"far": 9.4
+},
+{
+"kind": "swing",
+"t": 4.75,
+"until": 4.8333,
+"peak": 4.8333,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 26.8,
+"power": 0.64,
+"at": [
+-2.171,
+1.296,
+-4.769
+],
+"way": [
+0.613,
+-0.487,
+-0.622
+],
+"shot": 4,
+"pan": 0.42,
+"far": 10.3
+},
+{
+"kind": "slide",
+"t": 4.8333,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 7.4,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 5.0,
+"at": [
+0.55,
+0.05,
+-2.778
+],
+"way": [
+0.002,
+0.0,
+1.0
+],
+"power": 0.67,
+"made": "carpet",
+"shot": 4,
+"pan": 0.24,
+"far": 7.6
+},
+{
+"kind": "swing",
+"t": 4.9167,
+"until": 5.0,
+"peak": 5.0,
+"who": "vale",
+"with": "right-hand",
+"speed": 45.3,
+"power": 1.08,
+"at": [
+0.045,
+3.026,
+-2.382
+],
+"way": [
+0.971,
+-0.092,
+-0.222
+],
+"shot": 4,
+"pan": 0.16,
+"far": 7.5
+},
+{
+"kind": "swing",
+"t": 4.9167,
+"until": 5.0,
+"peak": 5.0,
+"who": "vale",
+"with": "left-hand",
+"speed": 36.5,
+"power": 0.87,
+"at": [
+-2.462,
+3.08,
+-0.163
+],
+"way": [
+-0.44,
+-0.143,
+-0.886
+],
+"shot": 4,
+"pan": -0.14,
+"far": 10.1
+},
+{
+"kind": "swing",
+"t": 4.9167,
+"until": 5.0,
+"peak": 5.0,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 44.0,
+"power": 1.05,
+"at": [
+-1.216,
+2.626,
+-1.037
+],
+"way": [
+0.244,
+0.739,
+0.628
+],
+"blow": "uppercut",
+"shot": 4,
+"pan": -0.04,
+"far": 8.8
+},
+{
+"kind": "swing",
+"t": 4.9167,
+"until": 5.0,
+"peak": 5.0,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 34.0,
+"power": 0.81,
+"at": [
+0.075,
+4.116,
+-2.016
+],
+"way": [
+0.591,
+0.235,
+-0.772
+],
+"shot": 4,
+"pan": 0.09,
+"far": 7.5
+},
+{
+"t": 5.0,
+"who": "kestrel",
+"on": "vale",
+"spot": "chin",
+"power": 1.2,
+"kind": "hit",
+"id": "hit",
+"blow": "uppercut",
+"at": [
+-0.585,
+4.139,
+-1.063
+],
+"way": [
+0.228,
+0.577,
+0.784
+],
+"normal": [
+-0.553,
+-0.299,
+-0.778
+],
+"with": "right-hand",
+"speed": 45.9,
+"shot": 4,
+"pan": -0.04,
+"far": 8.2
+},
+{
+"kind": "slide",
+"t": 5.0833,
+"who": "vale",
+"with": "left-foot",
+"speed": 11.1,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 5.1667,
+"at": [
+-0.514,
+0.05,
+-1.238
+],
+"way": [
+-0.022,
+0.0,
+1.0
+],
+"power": 0.85,
+"made": "carpet",
+"shot": 4,
+"pan": 0.03,
+"far": 8.5
+},
+{
+"kind": "swing",
+"t": 5.0833,
+"until": 5.1667,
+"peak": 5.1667,
+"who": "vale",
+"with": "right-hand",
+"speed": 30.4,
+"power": 0.72,
+"at": [
+2.33,
+2.883,
+0.638
+],
+"way": [
+0.047,
+0.186,
+0.981
+],
+"shot": 4,
+"pan": -0.49,
+"far": 5.7
+},
+{
+"kind": "swing",
+"t": 5.0833,
+"until": 5.1667,
+"peak": 5.1667,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 25.7,
+"power": 0.61,
+"at": [
+1.062,
+2.991,
+-3.558
+],
+"way": [
+0.186,
+-0.982,
+-0.016
+],
+"shot": 4,
+"pan": 0.45,
+"far": 6.7
+},
+{
+"kind": "swing",
+"t": 5.1667,
+"until": 5.25,
+"peak": 5.25,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 37.9,
+"power": 0.9,
+"at": [
+-0.694,
+5.301,
+-0.809
+],
+"way": [
+-0.468,
+0.111,
+-0.877
+],
+"shot": 4,
+"pan": -0.07,
+"far": 8.7
+},
+{
+"kind": "swing",
+"t": 5.5,
+"until": 5.7083,
+"peak": 5.625,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 45.3,
+"power": 1.08,
+"at": [
+-1.129,
+3.928,
+-4.405
+],
+"way": [
+0.458,
+-0.078,
+-0.885
+],
+"shot": 5,
+"pan": 0.45,
+"far": 8.7
+},
+{
+"kind": "swing",
+"t": 5.5,
+"until": 5.75,
+"peak": 5.625,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 46.8,
+"power": 1.11,
+"at": [
+-1.669,
+3.877,
+-3.547
+],
+"way": [
+-0.236,
+-0.146,
+-0.961
+],
+"shot": 5,
+"pan": 0.33,
+"far": 9.3
+},
+{
+"kind": "slide",
+"t": 5.625,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 15.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 5.75,
+"at": [
+0.508,
+0.05,
+-2.405
+],
+"way": [
+-0.974,
+0.0,
+-0.226
+],
+"power": 1.09,
+"made": "carpet",
+"shot": 5,
+"pan": 0.17,
+"far": 7.1
+},
+{
+"kind": "swing",
+"t": 5.6667,
+"until": 5.7083,
+"peak": 5.7083,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 36.1,
+"power": 0.78,
+"at": [
+-0.626,
+0.297,
+-3.79
+],
+"way": [
+0.83,
+0.354,
+-0.432
+],
+"shot": 5,
+"pan": 0.47,
+"far": 7.9
+},
+{
+"kind": "step",
+"t": 5.7917,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+0.486,
+0.05,
+-3.335
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.302,
+-0.0,
+0.953
+],
+"speed": 15.8,
+"power": 0.57,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 5,
+"pan": 0.38,
+"far": 6.8
+},
+{
+"kind": "swing",
+"t": 5.7917,
+"until": 5.8333,
+"peak": 5.8333,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 89.4,
+"power": 1.94,
+"at": [
+1.723,
+3.372,
+-3.421
+],
+"way": [
+0.284,
+0.807,
+0.519
+],
+"blow": "spin",
+"shot": 5,
+"pan": 0.21,
+"far": 5.7
+},
+{
+"kind": "swing",
+"t": 5.8333,
+"until": 5.875,
+"peak": 5.875,
+"who": "vale",
+"with": "left-hand",
+"speed": 36.7,
+"power": 0.87,
+"at": [
+-0.12,
+2.763,
+-2.1
+],
+"way": [
+-0.566,
+0.609,
+0.556
+],
+"shot": 5,
+"pan": 0.09,
+"far": 7.6
+},
+{
+"kind": "swing",
+"t": 5.8333,
+"until": 5.9167,
+"peak": 5.9167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 47.9,
+"power": 1.14,
+"at": [
+1.929,
+2.81,
+-2.37
+],
+"way": [
+-0.178,
+-0.064,
+0.982
+],
+"shot": 5,
+"pan": -0.01,
+"far": 5.7
+},
+{
+"kind": "swing",
+"t": 6.0833,
+"until": 6.1667,
+"peak": 6.1667,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 32.3,
+"power": 0.77,
+"at": [
+2.07,
+4.006,
+-2.409
+],
+"way": [
+-0.449,
+0.299,
+0.842
+],
+"shot": 5,
+"pan": -0.05,
+"far": 5.8
+},
+{
+"kind": "step",
+"t": 6.3333,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-0.529,
+0.05,
+-3.893
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.298,
+-0.0,
+-0.955
+],
+"speed": 5.5,
+"power": 0.52,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 5,
+"pan": 0.62,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 6.4583,
+"until": 6.5417,
+"peak": 6.5417,
+"who": "vale",
+"with": "right-hand",
+"speed": 23.7,
+"power": 0.56,
+"at": [
+2.463,
+1.205,
+-0.411
+],
+"way": [
+0.191,
+-0.019,
+0.981
+],
+"shot": 6,
+"pan": 0.03,
+"far": 3.1
+},
+{
+"kind": "swing",
+"t": 6.4583,
+"until": 6.5417,
+"peak": 6.5417,
+"who": "vale",
+"with": "left-hand",
+"speed": 31.9,
+"power": 0.76,
+"at": [
+-0.956,
+0.976,
+-2.606
+],
+"way": [
+0.907,
+-0.261,
+-0.332
+],
+"shot": 6,
+"pan": 0.06,
+"far": 7.2
+},
+{
+"kind": "slide",
+"t": 6.625,
+"who": "vale",
+"with": "left-foot",
+"speed": 14.6,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 6.7083,
+"at": [
+-0.665,
+0.05,
+-0.543
+],
+"way": [
+0.094,
+0.0,
+-0.996
+],
+"power": 1.03,
+"made": "carpet",
+"shot": 6,
+"pan": -0.37,
+"far": 5.1
+},
+{
+"kind": "swing",
+"t": 6.625,
+"until": 6.7917,
+"peak": 6.7083,
+"who": "vale",
+"with": "right-hand",
+"speed": 31.8,
+"power": 0.76,
+"at": [
+0.149,
+2.745,
+-3.287
+],
+"way": [
+-0.614,
+0.141,
+-0.777
+],
+"blow": "lunge",
+"shot": 6,
+"pan": 0.21,
+"far": 6.1
+},
+{
+"kind": "swing",
+"t": 6.625,
+"until": 6.7083,
+"peak": 6.7083,
+"who": "vale",
+"with": "left-hand",
+"speed": 70.5,
+"power": 1.68,
+"at": [
+-2.26,
+1.135,
+-1.9
+],
+"way": [
+-0.341,
+0.429,
+0.836
+],
+"shot": 6,
+"pan": -0.24,
+"far": 7.0
+},
+{
+"t": 6.7083,
+"who": "vale",
+"on": "kestrel",
+"spot": "chest",
+"power": 1.6,
+"kind": "hit",
+"id": "hit",
+"blow": "lunge",
+"at": [
+0.196,
+3.176,
+-3.151
+],
+"way": [
+-0.342,
+0.196,
+-0.919
+],
+"normal": [
+-0.675,
+-0.491,
+-0.551
+],
+"with": "right-hand",
+"speed": 44.6,
+"shot": 6,
+"pan": 0.19,
+"far": 5.9
+},
+{
+"kind": "swing",
+"t": 6.7083,
+"until": 6.7917,
+"peak": 6.7917,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 27.8,
+"power": 0.66,
+"at": [
+-2.092,
+2.683,
+-4.089
+],
+"way": [
+-0.472,
+-0.882,
+-0.008
+],
+"shot": 6,
+"pan": 0.01,
+"far": 7.9
+},
+{
+"kind": "step",
+"t": 6.7917,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.479,
+0.05,
+-0.395
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.202,
+-0.0,
+0.979
+],
+"speed": 8.0,
+"power": 0.34,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 6,
+"pan": -0.38,
+"far": 4.2
+},
+{
+"kind": "slide",
+"t": 6.875,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 41.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 7.2083,
+"at": [
+0.549,
+0.05,
+-4.13
+],
+"way": [
+0.027,
+0.0,
+-1.0
+],
+"power": 2.0,
+"made": "carpet",
+"shot": 6,
+"pan": 0.21,
+"far": 6.6
+},
+{
+"kind": "slide",
+"t": 6.875,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 43.4,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 7.2083,
+"at": [
+-0.549,
+0.05,
+-5.582
+],
+"way": [
+-0.025,
+0.0,
+-1.0
+],
+"power": 2.0,
+"made": "carpet",
+"shot": 6,
+"pan": 0.23,
+"far": 8.4
+},
+{
+"kind": "swing",
+"t": 6.875,
+"until": 6.9583,
+"peak": 6.9583,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 30.1,
+"power": 0.72,
+"at": [
+-2.25,
+1.199,
+-7.321
+],
+"way": [
+-0.026,
+0.064,
+-0.998
+],
+"shot": 6,
+"pan": 0.22,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 7.2083,
+"until": 7.2917,
+"peak": 7.2917,
+"who": "vale",
+"with": "left-hand",
+"speed": 26.3,
+"power": 0.63,
+"at": [
+-2.334,
+1.42,
+-0.691
+],
+"way": [
+0.012,
+-0.676,
+-0.737
+],
+"shot": 6,
+"pan": -0.45,
+"far": 8.6
+},
+{
+"kind": "swing",
+"t": 7.75,
+"until": 7.8333,
+"peak": 7.8333,
+"who": "vale",
+"with": "right-hand",
+"speed": 21.0,
+"power": 0.5,
+"at": [
+1.128,
+3.179,
+-21.641
+],
+"way": [
+-0.671,
+0.307,
+-0.675
+],
+"shot": 7,
+"pan": -0.04,
+"far": 6.4
+},
+{
+"kind": "swing",
+"t": 7.8333,
+"until": 7.9167,
+"peak": 7.9167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 29.3,
+"power": 0.7,
+"at": [
+-0.32,
+5.016,
+-23.976
+],
+"way": [
+-0.883,
+-0.085,
+0.461
+],
+"shot": 7,
+"pan": 0.22,
+"far": 8.8
+},
+{
+"kind": "swing",
+"t": 7.8333,
+"until": 7.9167,
+"peak": 7.9167,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 27.7,
+"power": 0.66,
+"at": [
+1.779,
+5.241,
+-26.094
+],
+"way": [
+-0.577,
+-0.763,
+-0.292
+],
+"shot": 7,
+"pan": 0.61,
+"far": 8.6
+},
+{
+"t": 7.8767,
+"who": "kestrel",
+"on": "vale",
+"power": 1.6,
+"kind": "blocked",
+"id": "blocked",
+"blow": "kick",
+"at": [
+-0.633,
+3.518,
+-21.906
+],
+"way": [
+-0.219,
+-0.019,
+0.976
+],
+"normal": [
+-0.271,
+-0.205,
+-0.941
+],
+"with": "right-foot",
+"speed": 36.8,
+"shot": 7,
+"pan": 0.05,
+"far": 8.1
+},
+{
+"kind": "slide",
+"t": 8.0,
+"who": "vale",
+"with": "left-foot",
+"speed": 41.1,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 8.3333,
+"at": [
+-0.52,
+0.05,
+-20.698
+],
+"way": [
+-0.039,
+0.0,
+0.999
+],
+"power": 2.0,
+"made": "carpet",
+"shot": 7,
+"pan": 0.07,
+"far": 8.4
+},
+{
+"kind": "slide",
+"t": 8.0,
+"who": "vale",
+"with": "right-foot",
+"speed": 44.0,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 8.3333,
+"at": [
+0.52,
+0.05,
+-19.377
+],
+"way": [
+0.036,
+0.0,
+0.999
+],
+"power": 2.0,
+"made": "carpet",
+"shot": 7,
+"pan": -0.09,
+"far": 7.2
+},
+{
+"kind": "swing",
+"t": 8.0833,
+"until": 8.1667,
+"peak": 8.1667,
+"who": "vale",
+"with": "right-hand",
+"speed": 42.7,
+"power": 1.02,
+"at": [
+2.341,
+1.089,
+-17.356
+],
+"way": [
+0.243,
+-0.046,
+0.969
+],
+"shot": 7,
+"pan": -0.33,
+"far": 5.3
+},
+{
+"kind": "swing",
+"t": 8.0833,
+"until": 8.1667,
+"peak": 8.1667,
+"who": "vale",
+"with": "left-hand",
+"speed": 31.5,
+"power": 0.75,
+"at": [
+-0.366,
+1.888,
+-20.366
+],
+"way": [
+-0.252,
+-0.656,
+0.711
+],
+"shot": 7,
+"pan": 0.11,
+"far": 7.9
+},
+{
+"kind": "swing",
+"t": 8.0833,
+"until": 8.25,
+"peak": 8.1667,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 33.3,
+"power": 0.79,
+"at": [
+2.447,
+3.721,
+-23.599
+],
+"way": [
+0.134,
+-0.618,
+0.774
+],
+"shot": 7,
+"pan": 0.73,
+"far": 7.2
+},
+{
+"kind": "swing",
+"t": 8.0833,
+"until": 8.25,
+"peak": 8.1667,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 24.5,
+"power": 0.53,
+"at": [
+-1.308,
+2.038,
+-23.15
+],
+"way": [
+-0.215,
+-0.931,
+-0.295
+],
+"shot": 7,
+"pan": 0.35,
+"far": 9.8
+},
+{
+"kind": "land",
+"t": 8.25,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+0.523,
+0.05,
+-23.476
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.833,
+-0.0,
+0.554
+],
+"speed": 9.2,
+"power": 1.42,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 7,
+"pan": 0.58,
+"far": 9.3
+},
+{
+"kind": "step",
+"t": 8.3333,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-0.55,
+0.05,
+-24.88
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.756,
+-0.0,
+-0.655
+],
+"speed": 6.0,
+"power": 0.65,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 7,
+"pan": 0.63,
+"far": 11.1
+},
+{
+"kind": "swing",
+"t": 9.1667,
+"until": 9.3333,
+"peak": 9.3333,
+"who": "vale",
+"with": "right-hand",
+"speed": 29.3,
+"power": 0.7,
+"at": [
+1.545,
+3.867,
+-2.511
+],
+"way": [
+-0.123,
+0.027,
+-0.992
+],
+"shot": 8,
+"pan": -0.81,
+"far": 4.2
+},
+{
+"kind": "swing",
+"t": 9.1667,
+"until": 9.3333,
+"peak": 9.3333,
+"who": "vale",
+"with": "left-hand",
+"speed": 27.8,
+"power": 0.66,
+"at": [
+-1.339,
+2.587,
+-2.773
+],
+"way": [
+-0.85,
+-0.105,
+0.516
+],
+"shot": 8,
+"pan": 0.71,
+"far": 3.7
+},
+{
+"kind": "swing",
+"t": 9.375,
+"until": 9.4583,
+"peak": 9.4583,
+"who": "vale",
+"with": "right-hand",
+"speed": 47.3,
+"power": 1.13,
+"at": [
+0.581,
+3.829,
+-2.973
+],
+"way": [
+-0.647,
+-0.27,
+-0.713
+],
+"blow": "straight",
+"shot": 9,
+"pan": 0.01,
+"far": 8.1
+},
+{
+"kind": "swing",
+"t": 9.375,
+"until": 9.4583,
+"peak": 9.4583,
+"who": "vale",
+"with": "left-hand",
+"speed": 28.4,
+"power": 0.68,
+"at": [
+-1.424,
+4.137,
+-0.618
+],
+"way": [
+-0.574,
+-0.146,
+0.806
+],
+"shot": 9,
+"pan": -0.5,
+"far": 8.1
+},
+{
+"t": 9.455,
+"who": "vale",
+"on": "kestrel",
+"spot": "chest",
+"power": 1.9,
+"kind": "hit",
+"id": "hit",
+"blow": "straight",
+"at": [
+-1.307,
+3.231,
+-3.359
+],
+"way": [
+-0.452,
+-0.183,
+-0.873
+],
+"normal": [
+0.818,
+-0.41,
+0.403
+],
+"with": "right-hand",
+"speed": 51.2,
+"shot": 9,
+"pan": -0.28,
+"far": 10.0
+},
+{
+"kind": "swing",
+"t": 9.5417,
+"until": 9.5833,
+"peak": 9.5833,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 60.8,
+"power": 1.45,
+"at": [
+-2.461,
+3.476,
+-3.803
+],
+"way": [
+-0.611,
+-0.484,
+-0.626
+],
+"shot": 9,
+"pan": -0.38,
+"far": 11.2
+},
+{
+"kind": "swing",
+"t": 9.5417,
+"until": 9.5833,
+"peak": 9.5833,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 50.9,
+"power": 1.21,
+"at": [
+-0.107,
+2.8,
+-1.815
+],
+"way": [
+0.073,
+-0.9,
+-0.43
+],
+"shot": 9,
+"pan": -0.32,
+"far": 8.2
+},
+{
+"kind": "swing",
+"t": 9.5417,
+"until": 9.5833,
+"peak": 9.5833,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 24.3,
+"power": 0.53,
+"at": [
+-0.969,
+0.184,
+-4.603
+],
+"way": [
+-0.032,
+0.959,
+-0.281
+],
+"shot": 9,
+"pan": -0.16,
+"far": 11.3
+},
+{
+"kind": "swing",
+"t": 9.5833,
+"until": 9.6667,
+"peak": 9.6667,
+"who": "vale",
+"with": "right-hand",
+"speed": 33.0,
+"power": 0.78,
+"at": [
+-0.96,
+2.007,
+-5.235
+],
+"way": [
+0.73,
+-0.067,
+0.68
+],
+"shot": 9,
+"pan": -0.14,
+"far": 11.5
+},
+{
+"kind": "swing",
+"t": 9.5833,
+"until": 9.6667,
+"peak": 9.625,
+"who": "vale",
+"with": "left-hand",
+"speed": 24.8,
+"power": 0.59,
+"at": [
+-1.844,
+3.767,
+-2.032
+],
+"way": [
+0.989,
+0.083,
+-0.122
+],
+"shot": 9,
+"pan": -0.49,
+"far": 9.6
+},
+{
+"kind": "swing",
+"t": 9.9167,
+"until": 10.0,
+"peak": 9.9583,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 31.4,
+"power": 0.68,
+"at": [
+-1.303,
+1.255,
+-19.395
+],
+"way": [
+0.09,
+-0.247,
+-0.965
+],
+"shot": 9,
+"pan": 0.08,
+"far": 24.8
+},
+{
+"kind": "swing",
+"t": 9.9167,
+"until": 9.9583,
+"peak": 9.9583,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 25.0,
+"power": 0.54,
+"at": [
+-0.137,
+1.403,
+-17.708
+],
+"way": [
+0.125,
+-0.313,
+-0.941
+],
+"shot": 9,
+"pan": 0.11,
+"far": 22.9
+},
+{
+"kind": "swing",
+"t": 10.0417,
+"until": 10.125,
+"peak": 10.125,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 23.5,
+"power": 0.51,
+"at": [
+1.148,
+-0.125,
+-21.874
+],
+"way": [
+0.267,
+-0.632,
+-0.728
+],
+"shot": 9,
+"pan": 0.18,
+"far": 27.0
+},
+{
+"kind": "land",
+"t": 10.125,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+-0.006,
+0.05,
+-23.27
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.246,
+-0.0,
+-0.969
+],
+"speed": 6.6,
+"power": 1.49,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 9,
+"pan": 0.11,
+"far": 28.5
+},
+{
+"t": 10.795,
+"who": "kestrel",
+"power": 0.8,
+"kind": "unfold",
+"id": "unfold",
+"blow": null,
+"at": [
+-1.747,
+3.194,
+-22.211
+],
+"way": [
+-0.067,
+-0.066,
+0.996
+],
+"speed": 0.0,
+"shot": 10,
+"pan": -0.92,
+"far": 4.8
+},
+{
+"kind": "swing",
+"t": 11.4583,
+"until": 12.3333,
+"peak": 11.7083,
+"who": "kestrel",
+"with": "blade",
+"speed": 110.0,
+"power": 1.83,
+"at": [
+1.248,
+8.343,
+-22.271
+],
+"way": [
+-0.639,
+0.516,
+-0.571
+],
+"shot": 11,
+"pan": 0.05,
+"far": 10.4
+},
+{
+"kind": "scrape",
+"t": 11.6944,
+"until": 11.7361,
+"who": "kestrel",
+"with": "blade",
+"at": [
+-0.477,
+0.05,
+-20.435
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+0.68,
+0.0,
+-0.733
+],
+"speed": 64.0,
+"power": 0.95,
+"made": "carpet",
+"shot": 11,
+"pan": -0.41,
+"far": 6.7
+},
+{
+"kind": "scrape",
+"t": 12.0333,
+"until": 12.0902,
+"who": "kestrel",
+"with": "blade",
+"at": [
+-3.465,
+0.0,
+-21.718
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#3A2A24",
+"way": [
+0.992,
+0.01,
+-0.123
+],
+"speed": 83.8,
+"power": 1.29,
+"made": "wood",
+"shot": 11,
+"pan": -0.88,
+"far": 8.0
+},
+{
+"kind": "swing",
+"t": 12.0417,
+"until": 12.0833,
+"peak": 12.0833,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 23.0,
+"power": 0.55,
+"at": [
+-1.454,
+3.825,
+-22.331
+],
+"way": [
+0.763,
+-0.167,
+0.625
+],
+"shot": 11,
+"pan": -0.38,
+"far": 7.1
+},
+{
+"kind": "swing",
+"t": 12.1667,
+"until": 12.3333,
+"peak": 12.25,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 46.5,
+"power": 1.11,
+"at": [
+0.033,
+2.485,
+-21.72
+],
+"way": [
+-0.799,
+0.479,
+0.363
+],
+"shot": 11,
+"pan": -0.06,
+"far": 5.2
+},
+{
+"kind": "slide",
+"t": 12.4167,
+"who": "vale",
+"with": "left-foot",
+"speed": 18.9,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 12.5,
+"at": [
+0.052,
+0.05,
+-2.7
+],
+"way": [
+-1.0,
+0.0,
+0.002
+],
+"power": 1.24,
+"made": "carpet",
+"shot": 12,
+"pan": 0.25,
+"far": 9.0
+},
+{
+"kind": "swing",
+"t": 12.4167,
+"until": 12.625,
+"peak": 12.625,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 88.6,
+"power": 2.0,
+"at": [
+-1.998,
+4.466,
+-7.695
+],
+"way": [
+0.326,
+-0.33,
+0.886
+],
+"shot": 12,
+"pan": -0.54,
+"far": 6.3
+},
+{
+"kind": "swing",
+"t": 12.4167,
+"until": 12.75,
+"peak": 12.625,
+"who": "kestrel",
+"with": "blade",
+"speed": 233.4,
+"power": 2.0,
+"at": [
+-4.647,
+7.394,
+-7.164
+],
+"way": [
+-0.081,
+-0.896,
+0.437
+],
+"blow": "down",
+"shot": 12,
+"pan": -1.0,
+"far": 4.6
+},
+{
+"kind": "slide",
+"t": 12.4583,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 17.2,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 12.625,
+"at": [
+-1.147,
+0.05,
+-9.685
+],
+"way": [
+0.095,
+0.0,
+0.995
+],
+"power": 1.16,
+"made": "carpet",
+"shot": 12,
+"pan": -0.53,
+"far": 9.6
+},
+{
+"kind": "swing",
+"t": 12.5,
+"until": 12.625,
+"peak": 12.625,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 65.8,
+"power": 1.57,
+"at": [
+1.936,
+2.981,
+-4.855
+],
+"way": [
+0.885,
+-0.449,
+-0.125
+],
+"shot": 12,
+"pan": -0.06,
+"far": 9.5
+},
+{
+"kind": "step",
+"t": 12.5833,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+0.423,
+0.05,
+-6.348
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.267,
+-0.0,
+0.964
+],
+"speed": 9.7,
+"power": 0.37,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 12,
+"pan": -0.19,
+"far": 9.6
+},
+{
+"kind": "swing",
+"t": 12.6667,
+"until": 12.7083,
+"peak": 12.7083,
+"who": "vale",
+"with": "right-hand",
+"speed": 29.3,
+"power": 0.7,
+"at": [
+-1.21,
+4.178,
+-3.11
+],
+"way": [
+0.874,
+-0.085,
+0.478
+],
+"shot": 12,
+"pan": -0.03,
+"far": 6.1
+},
+{
+"kind": "swing",
+"t": 12.6667,
+"until": 12.7083,
+"peak": 12.7083,
+"who": "vale",
+"with": "left-hand",
+"speed": 28.0,
+"power": 0.67,
+"at": [
+-2.528,
+3.774,
+-3.925
+],
+"way": [
+0.803,
+0.5,
+0.325
+],
+"shot": 12,
+"pan": -0.16,
+"far": 5.0
+},
+{
+"kind": "swing",
+"t": 12.6667,
+"until": 12.75,
+"peak": 12.7083,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 44.8,
+"power": 1.07,
+"at": [
+1.549,
+1.781,
+-5.091
+],
+"way": [
+0.318,
+0.261,
+-0.912
+],
+"shot": 12,
+"pan": -0.14,
+"far": 9.6
+},
+{
+"kind": "swing",
+"t": 12.6667,
+"until": 12.75,
+"peak": 12.7083,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 51.8,
+"power": 1.23,
+"at": [
+0.817,
+2.129,
+-8.72
+],
+"way": [
+-0.814,
+-0.047,
+-0.579
+],
+"shot": 12,
+"pan": -0.49,
+"far": 10.5
+},
+{
+"kind": "scrape",
+"t": 12.6852,
+"until": 12.75,
+"who": "kestrel",
+"with": "blade",
+"at": [
+4.415,
+0.0,
+-3.227
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#3A2A24",
+"way": [
+-0.899,
+0.007,
+-0.438
+],
+"speed": 107.0,
+"power": 1.66,
+"made": "wood",
+"shot": 12,
+"pan": 0.04,
+"far": 12.7
+},
+{
+"kind": "step",
+"t": 12.7083,
+"who": "vale",
+"with": "right-foot",
+"at": [
+-1.586,
+0.05,
+-1.385
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-1.0,
+-0.0,
+-0.023
+],
+"speed": 15.6,
+"power": 0.45,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 12,
+"pan": 0.27,
+"far": 7.4
+},
+{
+"kind": "slide",
+"t": 12.75,
+"who": "vale",
+"with": "right-foot",
+"speed": 16.4,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 12.8333,
+"at": [
+-1.627,
+0.05,
+-1.366
+],
+"way": [
+-0.003,
+0.0,
+1.0
+],
+"power": 1.12,
+"made": "carpet",
+"shot": 12,
+"pan": 0.24,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 12.8333,
+"until": 12.9583,
+"peak": 12.9583,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 57.9,
+"power": 1.38,
+"at": [
+2.401,
+2.569,
+-7.02
+],
+"way": [
+0.118,
+0.091,
+0.989
+],
+"shot": 12,
+"pan": -0.35,
+"far": 11.3
+},
+{
+"kind": "scrape",
+"t": 12.875,
+"until": 12.9375,
+"who": "kestrel",
+"with": "blade",
+"at": [
+-1.783,
+0.05,
+-6.384
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+0.858,
+0.0,
+0.514
+],
+"speed": 71.5,
+"power": 1.24,
+"made": "carpet",
+"shot": 12,
+"pan": -0.41,
+"far": 8.6
+},
+{
+"kind": "swing",
+"t": 12.875,
+"until": 13.125,
+"peak": 13.0833,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 38.7,
+"power": 0.92,
+"at": [
+-1.778,
+4.345,
+-6.981
+],
+"way": [
+-0.313,
+0.351,
+-0.882
+],
+"shot": 12,
+"pan": -0.69,
+"far": 7.7
+},
+{
+"kind": "swing",
+"t": 12.875,
+"until": 13.2917,
+"peak": 13.2917,
+"who": "kestrel",
+"with": "blade",
+"speed": 216.8,
+"power": 2.0,
+"at": [
+-1.071,
+-0.134,
+-10.855
+],
+"way": [
+-0.32,
+0.447,
+0.835
+],
+"blow": "across",
+"shot": 12,
+"pan": -0.8,
+"far": 12.1
+},
+{
+"kind": "step",
+"t": 12.9167,
+"who": "vale",
+"with": "right-foot",
+"at": [
+-1.63,
+0.05,
+0.916
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.0,
+-0.0,
+1.0
+],
+"speed": 12.1,
+"power": 0.4,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 12,
+"pan": 0.5,
+"far": 7.7
+},
+{
+"kind": "swing",
+"t": 13.0,
+"until": 13.2917,
+"peak": 13.2917,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 69.8,
+"power": 1.66,
+"at": [
+-2.44,
+3.836,
+-3.809
+],
+"way": [
+0.458,
+0.408,
+0.79
+],
+"shot": 12,
+"pan": -0.31,
+"far": 5.4
+},
+{
+"kind": "step",
+"t": 13.0417,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-2.67,
+0.05,
+-0.366
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.001,
+-0.0,
+1.0
+],
+"speed": 13.6,
+"power": 0.43,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 12,
+"pan": 0.36,
+"far": 6.4
+},
+{
+"kind": "scrape",
+"t": 13.072,
+"until": 13.0903,
+"who": "kestrel",
+"with": "blade",
+"at": [
+-1.962,
+0.05,
+-10.854
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+0.996,
+0.0,
+-0.091
+],
+"speed": 128.9,
+"power": 0.93,
+"made": "carpet",
+"shot": 12,
+"pan": -0.94,
+"far": 11.9
+},
+{
+"kind": "slide",
+"t": 13.125,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 21.3,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 13.2917,
+"at": [
+-0.454,
+0.05,
+-8.027
+],
+"way": [
+-0.344,
+0.0,
+0.939
+],
+"power": 1.36,
+"made": "carpet",
+"shot": 12,
+"pan": -0.53,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 13.1667,
+"until": 13.2083,
+"peak": 13.2083,
+"who": "vale",
+"with": "right-hand",
+"speed": 23.5,
+"power": 0.56,
+"at": [
+0.041,
+2.649,
+-0.394
+],
+"way": [
+-0.111,
+-0.42,
+-0.901
+],
+"shot": 12,
+"pan": 0.18,
+"far": 7.5
+},
+{
+"kind": "swing",
+"t": 13.1667,
+"until": 13.2083,
+"peak": 13.2083,
+"who": "vale",
+"with": "left-hand",
+"speed": 22.7,
+"power": 0.54,
+"at": [
+-2.203,
+2.535,
+-1.8
+],
+"way": [
+0.692,
+-0.628,
+-0.356
+],
+"shot": 12,
+"pan": -0.0,
+"far": 5.4
+},
+{
+"kind": "swing",
+"t": 13.2083,
+"until": 13.2917,
+"peak": 13.2917,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 65.5,
+"power": 1.56,
+"at": [
+-3.321,
+3.635,
+-3.74
+],
+"way": [
+-0.061,
+-0.202,
+0.978
+],
+"shot": 12,
+"pan": -0.47,
+"far": 5.0
+},
+{
+"kind": "swing",
+"t": 13.3333,
+"until": 13.4167,
+"peak": 13.4167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 43.8,
+"power": 1.04,
+"at": [
+-0.293,
+3.78,
+-1.702
+],
+"way": [
+0.891,
+-0.004,
+-0.453
+],
+"shot": 12,
+"pan": -0.03,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 13.3333,
+"until": 13.7917,
+"peak": 13.7917,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 51.1,
+"power": 1.22,
+"at": [
+-0.022,
+2.406,
+-2.491
+],
+"way": [
+0.707,
+-0.369,
+-0.603
+],
+"shot": 12,
+"pan": -0.08,
+"far": 7.6
+},
+{
+"kind": "swing",
+"t": 13.3333,
+"until": 13.4167,
+"peak": 13.375,
+"who": "kestrel",
+"with": "blade",
+"speed": 137.0,
+"power": 2.0,
+"at": [
+-0.523,
+5.861,
+2.111
+],
+"way": [
+0.981,
+0.128,
+-0.149
+],
+"shot": 12,
+"pan": 0.43,
+"far": 7.4
+},
+{
+"kind": "swing",
+"t": 13.4167,
+"until": 13.4583,
+"peak": 13.4583,
+"who": "vale",
+"with": "right-foot",
+"speed": 31.4,
+"power": 0.68,
+"at": [
+0.682,
+-0.256,
+0.898
+],
+"way": [
+0.989,
+0.069,
+-0.133
+],
+"shot": 12,
+"pan": 0.37,
+"far": 8.9
+},
+{
+"kind": "swing",
+"t": 13.4167,
+"until": 13.5417,
+"peak": 13.4583,
+"who": "vale",
+"with": "left-foot",
+"speed": 28.4,
+"power": 0.62,
+"at": [
+0.761,
+0.246,
+-0.868
+],
+"way": [
+0.968,
+-0.107,
+0.228
+],
+"shot": 12,
+"pan": 0.16,
+"far": 8.6
+},
+{
+"kind": "step",
+"t": 13.4583,
+"who": "vale",
+"with": "left-foot",
+"at": [
+0.766,
+0.05,
+-0.639
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.994,
+-0.0,
+-0.105
+],
+"speed": 30.4,
+"power": 0.71,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 12,
+"pan": 0.2,
+"far": 8.2
+},
+{
+"kind": "swing",
+"t": 13.4583,
+"until": 13.7917,
+"peak": 13.7917,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 34.9,
+"power": 0.83,
+"at": [
+-0.461,
+2.226,
+-3.351
+],
+"way": [
+0.96,
+-0.199,
+0.197
+],
+"shot": 12,
+"pan": -0.22,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 13.4583,
+"until": 13.875,
+"peak": 13.5417,
+"who": "kestrel",
+"with": "blade",
+"speed": 111.1,
+"power": 1.85,
+"at": [
+-4.078,
+1.076,
+-4.099
+],
+"way": [
+0.948,
+-0.298,
+-0.111
+],
+"shot": 12,
+"pan": -0.71,
+"far": 5.4
+},
+{
+"kind": "slide",
+"t": 13.5417,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 23.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 13.7917,
+"at": [
+-0.02,
+0.05,
+-3.796
+],
+"way": [
+1.0,
+-0.011,
+0.026
+],
+"power": 1.49,
+"made": "carpet",
+"shot": 12,
+"pan": -0.31,
+"far": 7.3
+},
+{
+"kind": "slide",
+"t": 13.5417,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 20.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 13.7917,
+"at": [
+-1.184,
+0.05,
+-5.468
+],
+"way": [
+0.843,
+0.0,
+0.538
+],
+"power": 1.32,
+"made": "carpet",
+"shot": 12,
+"pan": -0.71,
+"far": 7.7
+},
+{
+"kind": "swing",
+"t": 13.7083,
+"until": 13.7917,
+"peak": 13.7917,
+"who": "vale",
+"with": "right-hand",
+"speed": 25.9,
+"power": 0.62,
+"at": [
+7.054,
+3.854,
+-1.648
+],
+"way": [
+0.705,
+0.683,
+0.193
+],
+"shot": 12,
+"pan": 0.14,
+"far": 10.6
+},
+{
+"kind": "swing",
+"t": 13.7083,
+"until": 13.7917,
+"peak": 13.7917,
+"who": "vale",
+"with": "left-hand",
+"speed": 21.6,
+"power": 0.51,
+"at": [
+3.21,
+1.645,
+0.674
+],
+"way": [
+-0.034,
+-0.585,
+0.81
+],
+"shot": 12,
+"pan": 0.49,
+"far": 6.9
+},
+{
+"t": 13.795,
+"who": "kestrel",
+"power": 1.3,
+"kind": "stuck",
+"id": "stuck",
+"blow": null,
+"at": [
+8.0,
+0.948,
+1.974
+],
+"normal": [
+-1.0,
+-0.0,
+-0.0
+],
+"way": [
+1.0,
+0.0,
+0.0
+],
+"surface": "#5A3524",
+"with": "blade",
+"speed": 0.0,
+"floor": 0.0,
+"made": "wood",
+"shot": 12,
+"pan": 0.62,
+"far": 11.8
+},
+{
+"kind": "slide",
+"t": 14.5417,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 10.4,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 14.625,
+"at": [
+0.551,
+0.05,
+-3.813
+],
+"way": [
+-0.001,
+0.0,
+1.0
+],
+"power": 0.82,
+"made": "carpet",
+"shot": 13,
+"pan": 0.98,
+"far": 4.3
+},
+{
+"kind": "slide",
+"t": 14.625,
+"who": "vale",
+"with": "left-foot",
+"speed": 12.7,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 14.875,
+"at": [
+-0.52,
+0.05,
+-0.7
+],
+"way": [
+0.135,
+0.0,
+0.991
+],
+"power": 0.94,
+"made": "carpet",
+"shot": 13,
+"pan": -0.07,
+"far": 5.1
+},
+{
+"kind": "swing",
+"t": 14.7917,
+"until": 14.875,
+"peak": 14.875,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 27.9,
+"power": 0.66,
+"at": [
+-2.322,
+2.126,
+-1.586
+],
+"way": [
+0.436,
+-0.355,
+-0.827
+],
+"shot": 13,
+"pan": 0.21,
+"far": 6.8
+},
+{
+"kind": "step",
+"t": 14.875,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-0.457,
+0.05,
+0.395
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.064,
+-0.0,
+0.998
+],
+"speed": 17.9,
+"power": 0.56,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 13,
+"pan": -0.34,
+"far": 5.3
+},
+{
+"kind": "swing",
+"t": 15.125,
+"until": 15.2083,
+"peak": 15.2083,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 26.8,
+"power": 0.64,
+"at": [
+-1.89,
+2.533,
+-0.562
+],
+"way": [
+0.14,
+0.759,
+0.635
+],
+"shot": 13,
+"pan": 0.02,
+"far": 6.6
+},
+{
+"kind": "swing",
+"t": 15.125,
+"until": 15.2083,
+"peak": 15.2083,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 27.6,
+"power": 0.66,
+"at": [
+0.008,
+2.588,
+1.176
+],
+"way": [
+-0.655,
+0.731,
+-0.193
+],
+"shot": 13,
+"pan": -0.53,
+"far": 5.6
+},
+{
+"kind": "swing",
+"t": 15.3333,
+"until": 15.5833,
+"peak": 15.5833,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 93.0,
+"power": 2.0,
+"at": [
+-1.279,
+3.348,
+-7.577
+],
+"way": [
+0.013,
+0.041,
+0.999
+],
+"shot": 14,
+"pan": 0.41,
+"far": 11.1
+},
+{
+"kind": "swing",
+"t": 15.3333,
+"until": 15.4167,
+"peak": 15.4167,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 24.9,
+"power": 0.59,
+"at": [
+-0.524,
+3.525,
+-3.978
+],
+"way": [
+-0.333,
+0.865,
+-0.375
+],
+"shot": 14,
+"pan": 0.14,
+"far": 8.6
+},
+{
+"kind": "swing",
+"t": 15.3333,
+"until": 15.7917,
+"peak": 15.5833,
+"who": "kestrel",
+"with": "blade",
+"speed": 265.6,
+"power": 2.0,
+"at": [
+-4.669,
+6.917,
+-5.481
+],
+"way": [
+0.407,
+0.549,
+-0.73
+],
+"blow": "down",
+"shot": 14,
+"pan": 0.13,
+"far": 13.9
+},
+{
+"kind": "slide",
+"t": 15.375,
+"who": "vale",
+"with": "left-foot",
+"speed": 18.9,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 15.4583,
+"at": [
+-0.548,
+0.05,
+-0.7
+],
+"way": [
+-1.0,
+0.0,
+0.002
+],
+"power": 1.24,
+"made": "carpet",
+"shot": 14,
+"pan": -0.27,
+"far": 7.9
+},
+{
+"kind": "swing",
+"t": 15.4583,
+"until": 15.5833,
+"peak": 15.5833,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 64.3,
+"power": 1.53,
+"at": [
+2.084,
+2.909,
+-2.41
+],
+"way": [
+0.869,
+-0.467,
+-0.163
+],
+"shot": 14,
+"pan": 0.09,
+"far": 5.6
+},
+{
+"kind": "step",
+"t": 15.5417,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-3.178,
+0.05,
+-0.685
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-1.0,
+-0.0,
+0.012
+],
+"speed": 14.1,
+"power": 0.42,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 14,
+"pan": -0.25,
+"far": 10.5
+},
+{
+"kind": "swing",
+"t": 15.625,
+"until": 15.6667,
+"peak": 15.6667,
+"who": "vale",
+"with": "right-hand",
+"speed": 28.7,
+"power": 0.68,
+"at": [
+-1.8,
+4.17,
+-1.121
+],
+"way": [
+0.884,
+-0.094,
+0.458
+],
+"shot": 14,
+"pan": -0.12,
+"far": 9.4
+},
+{
+"kind": "swing",
+"t": 15.625,
+"until": 15.6667,
+"peak": 15.6667,
+"who": "vale",
+"with": "left-hand",
+"speed": 27.6,
+"power": 0.66,
+"at": [
+-3.118,
+3.759,
+-1.933
+],
+"way": [
+0.816,
+0.486,
+0.313
+],
+"shot": 14,
+"pan": -0.07,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 15.625,
+"until": 15.75,
+"peak": 15.6667,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 61.4,
+"power": 1.46,
+"at": [
+1.397,
+0.782,
+-2.798
+],
+"way": [
+0.637,
+0.34,
+-0.692
+],
+"shot": 14,
+"pan": 0.13,
+"far": 6.5
+},
+{
+"kind": "swing",
+"t": 15.625,
+"until": 15.7083,
+"peak": 15.6667,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 47.2,
+"power": 1.12,
+"at": [
+2.07,
+2.112,
+-6.285
+],
+"way": [
+-0.66,
+-0.051,
+-0.75
+],
+"shot": 14,
+"pan": 0.61,
+"far": 8.1
+},
+{
+"kind": "scrape",
+"t": 15.6423,
+"until": 15.6597,
+"who": "kestrel",
+"with": "blade",
+"at": [
+3.493,
+0.0,
+0.97
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#3A2A24",
+"way": [
+0.409,
+0.0,
+-0.913
+],
+"speed": 227.2,
+"power": 1.26,
+"made": "wood",
+"shot": 14,
+"pan": -0.64,
+"far": 4.1
+},
+{
+"kind": "step",
+"t": 15.6667,
+"who": "vale",
+"with": "right-foot",
+"at": [
+-2.138,
+0.05,
+0.622
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-1.0,
+-0.0,
+-0.001
+],
+"speed": 14.6,
+"power": 0.44,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 14,
+"pan": -0.35,
+"far": 9.5
+},
+{
+"kind": "slide",
+"t": 15.7083,
+"who": "vale",
+"with": "right-foot",
+"speed": 16.4,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 15.7917,
+"at": [
+-2.23,
+0.05,
+0.622
+],
+"way": [
+0.0,
+0.0,
+1.0
+],
+"power": 1.12,
+"made": "carpet",
+"shot": 14,
+"pan": -0.34,
+"far": 9.5
+},
+{
+"kind": "swing",
+"t": 15.7917,
+"until": 15.9167,
+"peak": 15.9167,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 52.1,
+"power": 1.24,
+"at": [
+2.81,
+2.405,
+-4.668
+],
+"way": [
+-0.106,
+0.02,
+0.994
+],
+"blow": "back",
+"shot": 14,
+"pan": 0.56,
+"far": 6.8
+},
+{
+"kind": "swing",
+"t": 15.8333,
+"until": 15.9167,
+"peak": 15.9167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 60.9,
+"power": 1.45,
+"at": [
+-1.386,
+2.487,
+-3.156
+],
+"way": [
+-0.898,
+0.143,
+-0.417
+],
+"shot": 14,
+"pan": 0.1,
+"far": 9.4
+},
+{
+"kind": "swing",
+"t": 15.8333,
+"until": 16.0833,
+"peak": 15.9167,
+"who": "kestrel",
+"with": "blade",
+"speed": 187.1,
+"power": 2.0,
+"at": [
+-3.661,
+0.517,
+-1.972
+],
+"way": [
+0.49,
+-0.447,
+-0.748
+],
+"shot": 14,
+"pan": -0.08,
+"far": 11.2
+},
+{
+"kind": "step",
+"t": 15.875,
+"who": "vale",
+"with": "right-foot",
+"at": [
+-2.23,
+0.05,
+2.916
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.0,
+-0.0,
+1.0
+],
+"speed": 12.1,
+"power": 0.4,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 14,
+"pan": -0.57,
+"far": 9.8
+},
+{
+"kind": "swing",
+"t": 15.9583,
+"until": 16.0417,
+"peak": 16.0,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 57.0,
+"power": 1.36,
+"at": [
+-1.492,
+3.62,
+-6.583
+],
+"way": [
+0.736,
+0.196,
+-0.648
+],
+"shot": 14,
+"pan": 0.37,
+"far": 11.5
+},
+{
+"kind": "swing",
+"t": 15.9583,
+"until": 16.3333,
+"peak": 16.3333,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 68.5,
+"power": 1.63,
+"at": [
+-2.597,
+3.928,
+-3.19
+],
+"way": [
+0.429,
+0.614,
+0.662
+],
+"shot": 14,
+"pan": 0.08,
+"far": 10.8
+},
+{
+"kind": "step",
+"t": 16.0,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-3.27,
+0.065,
+1.594
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.001,
+-0.0,
+1.0
+],
+"speed": 12.6,
+"power": 0.41,
+"surface": "#C08A3A",
+"made": "carpet",
+"shot": 14,
+"pan": -0.39,
+"far": 10.6
+},
+{
+"kind": "slide",
+"t": 16.0833,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 16.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 16.1667,
+"at": [
+0.241,
+0.05,
+-3.838
+],
+"way": [
+-0.33,
+0.0,
+0.944
+],
+"power": 1.14,
+"made": "carpet",
+"shot": 14,
+"pan": 0.25,
+"far": 8.4
+},
+{
+"kind": "slide",
+"t": 16.125,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 19.0,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 16.25,
+"at": [
+0.167,
+0.05,
+-5.984
+],
+"way": [
+-0.425,
+0.0,
+0.905
+],
+"power": 1.25,
+"made": "carpet",
+"shot": 14,
+"pan": 0.46,
+"far": 9.8
+},
+{
+"kind": "swing",
+"t": 16.2083,
+"until": 16.25,
+"peak": 16.25,
+"who": "vale",
+"with": "right-hand",
+"speed": 25.5,
+"power": 0.61,
+"at": [
+-0.565,
+2.687,
+1.634
+],
+"way": [
+-0.079,
+-0.434,
+-0.897
+],
+"shot": 14,
+"pan": -0.34,
+"far": 7.8
+},
+{
+"kind": "swing",
+"t": 16.2083,
+"until": 16.25,
+"peak": 16.25,
+"who": "vale",
+"with": "left-hand",
+"speed": 25.5,
+"power": 0.61,
+"at": [
+-2.81,
+2.581,
+0.219
+],
+"way": [
+0.671,
+-0.635,
+-0.381
+],
+"shot": 14,
+"pan": -0.19,
+"far": 10.0
+},
+{
+"kind": "swing",
+"t": 16.2083,
+"until": 16.3333,
+"peak": 16.3333,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 71.4,
+"power": 1.7,
+"at": [
+-3.396,
+3.591,
+-3.379
+],
+"way": [
+-0.47,
+-0.032,
+0.882
+],
+"shot": 14,
+"pan": 0.1,
+"far": 11.5
+},
+{
+"kind": "swing",
+"t": 16.2083,
+"until": 16.6667,
+"peak": 16.3333,
+"who": "kestrel",
+"with": "blade",
+"speed": 188.2,
+"power": 2.0,
+"at": [
+-5.114,
+3.193,
+3.428
+],
+"way": [
+-0.703,
+-0.264,
+0.66
+],
+"blow": "across",
+"shot": 14,
+"pan": -0.46,
+"far": 12.6
+},
+{
+"kind": "step",
+"t": 16.3333,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-1.335,
+0.05,
+-3.19
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.708,
+0.0,
+0.707
+],
+"speed": 13.2,
+"power": 0.43,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 14,
+"pan": 0.16,
+"far": 9.4
+},
+{
+"kind": "swing",
+"t": 16.375,
+"until": 16.6667,
+"peak": 16.4167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 51.8,
+"power": 1.23,
+"at": [
+-0.915,
+3.735,
+-0.18
+],
+"way": [
+0.346,
+-0.109,
+-0.932
+],
+"shot": 14,
+"pan": -0.08,
+"far": 8.4
+},
+{
+"kind": "swing",
+"t": 16.375,
+"until": 16.6667,
+"peak": 16.5833,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 45.3,
+"power": 1.08,
+"at": [
+1.216,
+2.063,
+-2.484
+],
+"way": [
+-0.991,
+0.01,
+-0.135
+],
+"shot": 14,
+"pan": 0.27,
+"far": 6.8
+},
+{
+"kind": "swing",
+"t": 16.4583,
+"until": 16.5833,
+"peak": 16.5,
+"who": "vale",
+"with": "right-hand",
+"speed": 56.7,
+"power": 1.35,
+"at": [
+-0.72,
+1.402,
+2.352
+],
+"way": [
+0.325,
+0.685,
+0.652
+],
+"shot": 14,
+"pan": -0.44,
+"far": 7.8
+},
+{
+"kind": "swing",
+"t": 16.4583,
+"until": 16.5833,
+"peak": 16.5,
+"who": "vale",
+"with": "left-hand",
+"speed": 56.4,
+"power": 1.34,
+"at": [
+-3.52,
+1.832,
+0.065
+],
+"way": [
+-0.77,
+0.635,
+-0.065
+],
+"shot": 14,
+"pan": -0.17,
+"far": 10.6
+},
+{
+"kind": "swing",
+"t": 16.75,
+"until": 16.8333,
+"peak": 16.8333,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 47.9,
+"power": 1.14,
+"at": [
+-3.683,
+2.502,
+-2.066
+],
+"way": [
+-0.241,
+-0.137,
+0.961
+],
+"shot": 14,
+"pan": 0.02,
+"far": 11.0
+},
+{
+"kind": "swing",
+"t": 16.75,
+"until": 16.8333,
+"peak": 16.8333,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 56.2,
+"power": 1.34,
+"at": [
+-0.231,
+1.627,
+0.034
+],
+"way": [
+0.924,
+-0.22,
+-0.313
+],
+"shot": 14,
+"pan": -0.11,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 16.75,
+"until": 16.8333,
+"peak": 16.8333,
+"who": "kestrel",
+"with": "blade",
+"speed": 82.4,
+"power": 1.37,
+"at": [
+-4.275,
+0.674,
+1.557
+],
+"way": [
+0.599,
+-0.098,
+0.795
+],
+"blow": "stab",
+"shot": 14,
+"pan": -0.35,
+"far": 10.9
+},
+{
+"kind": "land",
+"t": 17.0833,
+"who": "vale",
+"with": "right-foot",
+"at": [
+-2.128,
+0.05,
+2.883
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.148,
+-0.0,
+0.989
+],
+"speed": 16.2,
+"power": 1.94,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 14,
+"pan": -0.52,
+"far": 9.0
+},
+{
+"kind": "swing",
+"t": 17.0833,
+"until": 17.1667,
+"peak": 17.1667,
+"who": "vale",
+"with": "right-hand",
+"speed": 21.5,
+"power": 0.51,
+"at": [
+0.204,
+2.472,
+2.147
+],
+"way": [
+-0.096,
+-0.968,
+-0.231
+],
+"shot": 14,
+"pan": -0.35,
+"far": 6.7
+},
+{
+"kind": "swing",
+"t": 17.0833,
+"until": 17.1667,
+"peak": 17.1667,
+"who": "vale",
+"with": "left-hand",
+"speed": 22.3,
+"power": 0.53,
+"at": [
+-3.745,
+2.295,
+-0.471
+],
+"way": [
+0.251,
+-0.968,
+0.026
+],
+"shot": 14,
+"pan": -0.1,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 17.0833,
+"until": 17.1667,
+"peak": 17.1667,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 26.1,
+"power": 0.62,
+"at": [
+-0.622,
+1.84,
+-0.564
+],
+"way": [
+-0.97,
+0.235,
+0.062
+],
+"shot": 14,
+"pan": -0.01,
+"far": 7.6
+},
+{
+"kind": "slide",
+"t": 17.3333,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 29.6,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 17.375,
+"at": [
+0.974,
+0.05,
+-13.033
+],
+"way": [
+-0.985,
+0.0,
+-0.171
+],
+"power": 1.78,
+"made": "carpet",
+"shot": 15,
+"pan": 0.27,
+"far": 9.4
+},
+{
+"kind": "swing",
+"t": 17.3333,
+"until": 17.4167,
+"peak": 17.375,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 55.6,
+"power": 1.32,
+"at": [
+0.081,
+1.486,
+-12.098
+],
+"way": [
+-0.964,
+-0.019,
+0.265
+],
+"shot": 15,
+"pan": 0.12,
+"far": 8.8
+},
+{
+"kind": "swing",
+"t": 17.3333,
+"until": 17.375,
+"peak": 17.375,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 29.2,
+"power": 0.63,
+"at": [
+-0.814,
+0.024,
+-14.399
+],
+"way": [
+-0.608,
+0.719,
+0.336
+],
+"shot": 15,
+"pan": 0.13,
+"far": 11.3
+},
+{
+"kind": "swing",
+"t": 17.375,
+"until": 17.5833,
+"peak": 17.4167,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 48.4,
+"power": 1.05,
+"at": [
+-6.319,
+2.267,
+-13.189
+],
+"way": [
+-0.855,
+0.472,
+0.214
+],
+"shot": 15,
+"pan": -0.32,
+"far": 13.4
+},
+{
+"kind": "swing",
+"t": 17.4167,
+"until": 17.5833,
+"peak": 17.5,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 34.7,
+"power": 0.76,
+"at": [
+-7.595,
+3.34,
+-11.982
+],
+"way": [
+-0.43,
+0.874,
+0.229
+],
+"shot": 15,
+"pan": -0.44,
+"far": 13.8
+},
+{
+"kind": "swing",
+"t": 17.625,
+"until": 17.6667,
+"peak": 17.6667,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 30.9,
+"power": 0.67,
+"at": [
+-7.555,
+5.723,
+-11.109
+],
+"way": [
+-0.23,
+0.206,
+0.951
+],
+"shot": 15,
+"pan": -0.25,
+"far": 13.8
+},
+{
+"kind": "swing",
+"t": 17.625,
+"until": 17.6667,
+"peak": 17.6667,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 33.3,
+"power": 0.72,
+"at": [
+-7.219,
+4.973,
+-11.332
+],
+"way": [
+0.312,
+0.665,
+-0.678
+],
+"shot": 15,
+"pan": -0.24,
+"far": 13.4
+},
+{
+"kind": "swing",
+"t": 17.7083,
+"until": 17.75,
+"peak": 17.75,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 32.5,
+"power": 0.71,
+"at": [
+-7.632,
+6.415,
+-10.033
+],
+"way": [
+0.433,
+0.345,
+-0.833
+],
+"shot": 15,
+"pan": -0.23,
+"far": 13.5
+},
+{
+"kind": "swing",
+"t": 17.75,
+"until": 18.1667,
+"peak": 17.875,
+"who": "kestrel",
+"with": "blade",
+"speed": 96.5,
+"power": 1.61,
+"at": [
+-4.655,
+0.752,
+-11.657
+],
+"way": [
+0.568,
+-0.035,
+-0.822
+],
+"shot": 15,
+"pan": -0.13,
+"far": 11.3
+},
+{
+"kind": "swing",
+"t": 17.7917,
+"until": 18.0833,
+"peak": 17.875,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 42.2,
+"power": 1.0,
+"at": [
+-5.233,
+4.441,
+-9.433
+],
+"way": [
+0.825,
+-0.43,
+-0.366
+],
+"shot": 15,
+"pan": -0.17,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 17.8333,
+"until": 18.125,
+"peak": 18.0833,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 37.3,
+"power": 0.81,
+"at": [
+-3.015,
+7.74,
+-7.43
+],
+"way": [
+0.55,
+-0.587,
+0.594
+],
+"shot": 15,
+"pan": -0.01,
+"far": 9.6
+},
+{
+"kind": "scrape",
+"t": 17.8833,
+"until": 17.9083,
+"who": "kestrel",
+"with": "blade",
+"at": [
+-5.75,
+0.0,
+-7.506
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#3A2A24",
+"way": [
+0.207,
+0.0,
+-0.978
+],
+"speed": 93.5,
+"power": 0.89,
+"made": "wood",
+"shot": 15,
+"pan": -0.61,
+"far": 9.8
+},
+{
+"kind": "swing",
+"t": 17.9167,
+"until": 18.1667,
+"peak": 18.0833,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 44.5,
+"power": 1.06,
+"at": [
+-1.974,
+6.981,
+-6.847
+],
+"way": [
+0.402,
+-0.386,
+0.83
+],
+"shot": 15,
+"pan": 0.02,
+"far": 8.3
+},
+{
+"kind": "swing",
+"t": 18.0,
+"until": 18.125,
+"peak": 18.0833,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 36.9,
+"power": 0.8,
+"at": [
+-3.106,
+4.381,
+-6.0
+],
+"way": [
+0.299,
+-0.933,
+0.201
+],
+"shot": 15,
+"pan": -0.27,
+"far": 7.6
+},
+{
+"kind": "land",
+"t": 18.1667,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-0.356,
+0.05,
+-6.727
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.968,
+-0.0,
+-0.252
+],
+"speed": 25.8,
+"power": 2.0,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 15,
+"pan": 0.02,
+"far": 6.6
+},
+{
+"kind": "swing",
+"t": 18.5,
+"until": 19.0833,
+"peak": 19.0833,
+"who": "vale",
+"with": "left-hand",
+"speed": 62.2,
+"power": 1.48,
+"at": [
+1.343,
+2.402,
+1.554
+],
+"way": [
+0.972,
+0.092,
+-0.215
+],
+"shot": 16,
+"pan": 0.16,
+"far": 9.2
+},
+{
+"kind": "step",
+"t": 18.5833,
+"who": "vale",
+"with": "right-foot",
+"at": [
+2.867,
+0.05,
+1.97
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.798,
+-0.0,
+0.603
+],
+"speed": 9.5,
+"power": 0.37,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 16,
+"pan": 0.27,
+"far": 11.3
+},
+{
+"t": 18.6633,
+"who": "kestrel",
+"power": 1.5,
+"kind": "stab",
+"id": "stab",
+"blow": null,
+"at": [
+-2.093,
+0.05,
+0.628
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+-1,
+0
+],
+"surface": "#6E2430",
+"with": "blade",
+"speed": 0.0,
+"made": "carpet",
+"shot": 16,
+"pan": -0.22,
+"far": 11.0
+},
+{
+"kind": "land",
+"t": 18.6667,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+-0.035,
+0.05,
+-2.55
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.164,
+-0.0,
+0.986
+],
+"speed": 16.4,
+"power": 1.66,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 16,
+"pan": -0.1,
+"far": 12.8
+},
+{
+"kind": "swing",
+"t": 18.6667,
+"until": 19.0833,
+"peak": 19.0833,
+"who": "vale",
+"with": "right-hand",
+"speed": 73.5,
+"power": 1.75,
+"at": [
+3.573,
+2.234,
+1.894
+],
+"way": [
+0.599,
+0.79,
+0.133
+],
+"shot": 16,
+"pan": 0.39,
+"far": 9.7
+},
+{
+"kind": "swing",
+"t": 18.7083,
+"until": 19.0,
+"peak": 18.7917,
+"who": "vale",
+"with": "left-foot",
+"speed": 59.3,
+"power": 1.29,
+"at": [
+3.071,
+3.591,
+0.617
+],
+"way": [
+0.851,
+-0.273,
+-0.449
+],
+"shot": 16,
+"pan": 0.31,
+"far": 9.0
+},
+{
+"kind": "fall",
+"t": 18.75,
+"who": "vale",
+"with": "body",
+"at": [
+3.324,
+0.065,
+1.181
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.749,
+-0.0,
+0.663
+],
+"speed": 16.5,
+"power": 0.97,
+"surface": "#C08A3A",
+"made": "carpet",
+"shot": 16,
+"pan": 0.28,
+"far": 11.6
+},
+{
+"kind": "swing",
+"t": 18.75,
+"until": 18.9583,
+"peak": 18.7917,
+"who": "vale",
+"with": "right-foot",
+"speed": 65.9,
+"power": 1.43,
+"at": [
+3.723,
+3.497,
+1.301
+],
+"way": [
+0.848,
+-0.25,
+-0.467
+],
+"shot": 16,
+"pan": 0.42,
+"far": 9.0
+},
+{
+"kind": "step",
+"t": 18.9583,
+"who": "vale",
+"with": "left-foot",
+"at": [
+5.208,
+0.0,
+-0.617
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.866,
+-0.0,
+-0.5
+],
+"speed": 20.8,
+"power": 0.88,
+"surface": "#3A2A24",
+"made": "wood",
+"shot": 16,
+"pan": 0.36,
+"far": 12.9
+},
+{
+"kind": "step",
+"t": 18.9583,
+"who": "vale",
+"with": "right-foot",
+"at": [
+5.537,
+0.0,
+0.254
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.866,
+-0.0,
+-0.499
+],
+"speed": 18.1,
+"power": 0.83,
+"surface": "#3A2A24",
+"made": "wood",
+"shot": 16,
+"pan": 0.42,
+"far": 12.7
+},
+{
+"kind": "swing",
+"t": 20.3333,
+"until": 20.5,
+"peak": 20.5,
+"who": "kestrel",
+"with": "blade",
+"speed": 46.0,
+"power": 0.77,
+"at": [
+-2.811,
+4.635,
+-2.577
+],
+"way": [
+-0.631,
+0.389,
+-0.671
+],
+"shot": 18,
+"pan": 0.01,
+"far": 10.5
+},
+{
+"kind": "swing",
+"t": 20.5833,
+"until": 20.6667,
+"peak": 20.6667,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 26.9,
+"power": 0.64,
+"at": [
+-1.687,
+2.035,
+-4.796
+],
+"way": [
+0.44,
+-0.403,
+0.803
+],
+"shot": 18,
+"pan": 0.36,
+"far": 10.0
+},
+{
+"kind": "swing",
+"t": 20.5833,
+"until": 20.6667,
+"peak": 20.6667,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 29.3,
+"power": 0.7,
+"at": [
+0.213,
+2.773,
+-2.436
+],
+"way": [
+0.965,
+-0.261,
+0.003
+],
+"shot": 18,
+"pan": 0.09,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 20.5833,
+"until": 20.6667,
+"peak": 20.6667,
+"who": "kestrel",
+"with": "blade",
+"speed": 99.6,
+"power": 1.66,
+"at": [
+-3.749,
+2.825,
+-1.167
+],
+"way": [
+0.698,
+-0.33,
+0.635
+],
+"shot": 18,
+"pan": -0.25,
+"far": 11.0
+},
+{
+"kind": "swing",
+"t": 20.5833,
+"until": 20.6667,
+"peak": 20.6667,
+"who": "vale",
+"with": "right-hand",
+"speed": 22.5,
+"power": 0.54,
+"at": [
+-0.129,
+2.191,
+-2.134
+],
+"way": [
+-0.886,
+-0.462,
+-0.034
+],
+"shot": 18,
+"pan": 0.01,
+"far": 7.6
+},
+{
+"t": 20.6667,
+"who": "vale",
+"on": "kestrel",
+"power": 1.0,
+"kind": "catch",
+"id": "catch",
+"blow": null,
+"at": [
+0.527,
+2.629,
+-3.148
+],
+"way": [
+0.14,
+0.077,
+-0.987
+],
+"normal": [
+-0.958,
+0.093,
+0.27
+],
+"with": "left-hand",
+"speed": 5.4,
+"shot": 18,
+"pan": 0.25,
+"far": 7.1
+},
+{
+"kind": "strain",
+"t": 20.6667,
+"until": 21.5867,
+"who": "kestrel",
+"with": "hand",
+"at": [
+0.527,
+2.629,
+-3.148
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+1,
+0
+],
+"speed": 0.0,
+"power": 1.0,
+"shot": 18,
+"pan": 0.25,
+"far": 7.1
+},
+{
+"kind": "swing",
+"t": 21.5,
+"until": 21.5833,
+"peak": 21.5833,
+"who": "vale",
+"with": "right-hand",
+"speed": 22.0,
+"power": 0.52,
+"at": [
+0.358,
+1.632,
+-2.552
+],
+"way": [
+0.513,
+0.855,
+0.079
+],
+"shot": 18,
+"pan": -0.15,
+"far": 6.0
+},
+{
+"kind": "swing",
+"t": 21.5833,
+"until": 21.6667,
+"peak": 21.6667,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 25.7,
+"power": 0.61,
+"at": [
+-1.983,
+2.02,
+-4.918
+],
+"way": [
+-0.212,
+-0.522,
+-0.826
+],
+"shot": 18,
+"pan": 0.29,
+"far": 9.2
+},
+{
+"kind": "swing",
+"t": 21.5833,
+"until": 21.75,
+"peak": 21.75,
+"who": "vale",
+"with": "left-hand",
+"speed": 54.5,
+"power": 1.3,
+"at": [
+-0.907,
+3.644,
+-2.83
+],
+"way": [
+0.411,
+0.397,
+0.821
+],
+"shot": 18,
+"pan": -0.01,
+"far": 7.5
+},
+{
+"kind": "swing",
+"t": 21.5833,
+"until": 21.6667,
+"peak": 21.6667,
+"who": "vale",
+"with": "blade",
+"speed": 37.4,
+"power": 0.62,
+"at": [
+-0.543,
+6.65,
+-0.988
+],
+"way": [
+-0.111,
+0.187,
+0.976
+],
+"shot": 18,
+"pan": -0.4,
+"far": 8.0
+},
+{
+"t": 21.6633,
+"who": "vale",
+"power": 1.0,
+"kind": "torn away",
+"id": "torn away",
+"blow": null,
+"at": [
+-1.061,
+5.952,
+-4.246
+],
+"way": [
+0.197,
+-0.365,
+-0.91
+],
+"speed": 0.0,
+"shot": 18,
+"pan": 0.33,
+"far": 8.9
+},
+{
+"kind": "step",
+"t": 21.6667,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.52,
+0.05,
+0.62
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.097,
+-0.0,
+0.995
+],
+"speed": 7.8,
+"power": 0.35,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 18,
+"pan": -0.68,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 21.6667,
+"until": 21.75,
+"peak": 21.75,
+"who": "vale",
+"with": "right-hand",
+"speed": 57.9,
+"power": 1.38,
+"at": [
+2.416,
+3.868,
+1.284
+],
+"way": [
+-0.277,
+0.164,
+0.947
+],
+"shot": 18,
+"pan": -1.0,
+"far": 4.9
+},
+{
+"kind": "swing",
+"t": 22.375,
+"until": 22.4583,
+"peak": 22.4583,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 22.5,
+"power": 0.53,
+"at": [
+-1.382,
+2.503,
+-1.956
+],
+"way": [
+-0.335,
+0.42,
+-0.843
+],
+"shot": 19,
+"pan": 0.43,
+"far": 4.6
+},
+{
+"kind": "swing",
+"t": 22.375,
+"until": 22.4583,
+"peak": 22.4583,
+"who": "kestrel",
+"with": "blade",
+"speed": 36.9,
+"power": 0.61,
+"at": [
+-1.861,
+1.571,
+-0.548
+],
+"way": [
+-0.444,
+-0.137,
+-0.885
+],
+"shot": 19,
+"pan": 0.36,
+"far": 6.3
+},
+{
+"kind": "swing",
+"t": 23.125,
+"until": 23.375,
+"peak": 23.375,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 30.1,
+"power": 0.72,
+"at": [
+-2.129,
+3.244,
+-7.777
+],
+"way": [
+-0.159,
+-0.717,
+0.679
+],
+"shot": 20,
+"pan": -0.38,
+"far": 8.1
+},
+{
+"kind": "swing",
+"t": 23.125,
+"until": 23.4583,
+"peak": 23.375,
+"who": "kestrel",
+"with": "blade",
+"speed": 60.9,
+"power": 1.01,
+"at": [
+-3.536,
+3.424,
+-7.211
+],
+"way": [
+-0.343,
+-0.76,
+0.552
+],
+"shot": 20,
+"pan": -0.69,
+"far": 8.1
+},
+{
+"kind": "swing",
+"t": 23.2917,
+"until": 23.375,
+"peak": 23.375,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 23.2,
+"power": 0.55,
+"at": [
+0.938,
+2.526,
+-4.369
+],
+"way": [
+0.815,
+0.339,
+0.469
+],
+"shot": 20,
+"pan": 0.26,
+"far": 4.6
+},
+{
+"kind": "scrape",
+"t": 23.3917,
+"until": 23.425,
+"who": "kestrel",
+"with": "blade",
+"at": [
+-1.171,
+0.05,
+-4.227
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+-0.105,
+0.0,
+-0.995
+],
+"speed": 37.9,
+"power": 0.71,
+"made": "carpet",
+"shot": 20,
+"pan": -0.46,
+"far": 6.0
+},
+{
+"kind": "step",
+"t": 23.4583,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-0.112,
+0.05,
+-4.582
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.125,
+-0.0,
+0.992
+],
+"speed": 23.6,
+"power": 0.53,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 20,
+"pan": -0.08,
+"far": 6.1
+},
+{
+"kind": "swing",
+"t": 23.4583,
+"until": 23.625,
+"peak": 23.5417,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 24.9,
+"power": 0.59,
+"at": [
+1.524,
+1.818,
+-2.289
+],
+"way": [
+-0.024,
+-0.944,
+0.329
+],
+"shot": 20,
+"pan": 0.78,
+"far": 3.4
+},
+{
+"kind": "slide",
+"t": 23.5417,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 18.1,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 23.7083,
+"at": [
+-0.113,
+0.05,
+-4.572
+],
+"way": [
+-0.093,
+0.0,
+0.996
+],
+"power": 1.21,
+"made": "carpet",
+"shot": 20,
+"pan": -0.06,
+"far": 6.3
+},
+{
+"kind": "step",
+"t": 23.625,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+0.584,
+0.05,
+-1.548
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.017,
+-0.0,
+1.0
+],
+"speed": 26.4,
+"power": 0.57,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 20,
+"pan": 0.26,
+"far": 4.6
+},
+{
+"t": 23.8333,
+"who": "kestrel",
+"on": "vale",
+"power": 1.2,
+"kind": "clinch",
+"id": "clinch",
+"blow": null,
+"at": [
+0.37,
+2.032,
+-1.198
+],
+"way": [
+-0.067,
+0.005,
+0.998
+],
+"normal": [
+-0.293,
+-0.565,
+-0.771
+],
+"with": "left-hand",
+"speed": 1.5,
+"shot": 21,
+"pan": -0.15,
+"far": 5.9
+},
+{
+"kind": "strain",
+"t": 23.9167,
+"until": 25.75,
+"who": "vale",
+"with": "hand",
+"at": [
+0.37,
+2.032,
+-1.198
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+1,
+0
+],
+"speed": 0.0,
+"power": 1.8,
+"shot": 21,
+"pan": -0.15,
+"far": 5.9
+},
+{
+"t": 26.25,
+"who": "vale",
+"on": "kestrel",
+"power": 1.0,
+"kind": "hook",
+"id": "hook",
+"blow": null,
+"at": [
+0.725,
+0.048,
+-2.54
+],
+"way": [
+0.005,
+-0.277,
+-0.961
+],
+"normal": [
+-0.0,
+-1.0,
+0.0
+],
+"with": "right-foot",
+"speed": 10.2,
+"shot": 22,
+"pan": 0.32,
+"far": 6.1
+},
+{
+"kind": "step",
+"t": 26.25,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.902,
+0.05,
+-2.055
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.09,
+-0.0,
+-0.996
+],
+"speed": 10.2,
+"power": 0.38,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 22,
+"pan": 0.2,
+"far": 5.8
+},
+{
+"kind": "step",
+"t": 26.4167,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.51,
+0.05,
+-0.365
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.303,
+-0.0,
+0.953
+],
+"speed": 20.5,
+"power": 0.52,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 22,
+"pan": -0.25,
+"far": 6.2
+},
+{
+"kind": "swing",
+"t": 26.75,
+"until": 26.8333,
+"peak": 26.8333,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 27.6,
+"power": 0.6,
+"at": [
+-1.314,
+1.263,
+-2.378
+],
+"way": [
+-0.214,
+0.691,
+0.691
+],
+"shot": 23,
+"pan": 0.02,
+"far": 9.9
+},
+{
+"kind": "swing",
+"t": 27.1667,
+"until": 27.25,
+"peak": 27.25,
+"who": "vale",
+"with": "right-hand",
+"speed": 21.1,
+"power": 0.5,
+"at": [
+0.821,
+3.091,
+-2.316
+],
+"way": [
+-0.562,
+0.319,
+-0.763
+],
+"blow": "blast",
+"shot": 23,
+"pan": 0.05,
+"far": 7.4
+},
+{
+"t": 27.25,
+"who": "vale",
+"on": "kestrel",
+"spot": "chest",
+"power": 2.0,
+"kind": "hit",
+"id": "hit",
+"blow": "blast",
+"at": [
+0.157,
+3.637,
+-2.783
+],
+"way": [
+-0.368,
+0.381,
+-0.848
+],
+"normal": [
+-0.222,
+0.878,
+-0.423
+],
+"with": "right-hand",
+"speed": 30.2,
+"shot": 23,
+"pan": 0.07,
+"far": 8.1
+},
+{
+"t": 27.31,
+"who": "kestrel",
+"on": "vale",
+"spot": "chest",
+"power": 1.5,
+"kind": "hit",
+"id": "hit-2",
+"blow": "kick",
+"at": [
+-0.998,
+3.595,
+-1.594
+],
+"way": [
+-0.416,
+-0.09,
+0.905
+],
+"normal": [
+-0.079,
+0.657,
+-0.749
+],
+"with": "left-foot",
+"speed": 8.8,
+"shot": 23,
+"pan": -0.13,
+"far": 8.8
+},
+{
+"kind": "swing",
+"t": 27.3333,
+"until": 27.5,
+"peak": 27.5,
+"who": "vale",
+"with": "right-hand",
+"speed": 66.9,
+"power": 1.59,
+"at": [
+1.322,
+3.766,
+-2.609
+],
+"way": [
+0.702,
+-0.359,
+0.614
+],
+"shot": 23,
+"pan": 0.11,
+"far": 6.9
+},
+{
+"kind": "swing",
+"t": 27.3333,
+"until": 27.5,
+"peak": 27.5,
+"who": "vale",
+"with": "left-hand",
+"speed": 42.8,
+"power": 1.02,
+"at": [
+-0.805,
+3.891,
+-2.575
+],
+"way": [
+0.485,
+-0.762,
+0.43
+],
+"shot": 23,
+"pan": -0.0,
+"far": 8.8
+},
+{
+"kind": "swing",
+"t": 27.375,
+"until": 27.4583,
+"peak": 27.4167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 65.5,
+"power": 1.56,
+"at": [
+-3.528,
+4.008,
+-4.168
+],
+"way": [
+-0.216,
+-0.967,
+-0.135
+],
+"shot": 23,
+"pan": 0.05,
+"far": 11.9
+},
+{
+"kind": "swing",
+"t": 27.375,
+"until": 27.4583,
+"peak": 27.4167,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 66.2,
+"power": 1.58,
+"at": [
+0.355,
+3.949,
+-0.862
+],
+"way": [
+-0.387,
+-0.821,
+-0.42
+],
+"shot": 23,
+"pan": -0.17,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 27.375,
+"until": 27.4583,
+"peak": 27.4167,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 31.6,
+"power": 0.69,
+"at": [
+-1.286,
+2.153,
+-2.927
+],
+"way": [
+0.077,
+-0.639,
+-0.766
+],
+"shot": 23,
+"pan": 0.0,
+"far": 9.7
+},
+{
+"kind": "swing",
+"t": 27.375,
+"until": 27.4167,
+"peak": 27.4167,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 40.1,
+"power": 0.87,
+"at": [
+-0.7,
+1.886,
+-2.2
+],
+"way": [
+0.096,
+-0.843,
+-0.53
+],
+"shot": 23,
+"pan": -0.06,
+"far": 9.0
+},
+{
+"kind": "swing",
+"t": 27.4167,
+"until": 27.5,
+"peak": 27.5,
+"who": "vale",
+"with": "right-foot",
+"speed": 29.0,
+"power": 0.63,
+"at": [
+0.803,
+0.087,
+0.262
+],
+"way": [
+0.103,
+0.991,
+-0.089
+],
+"shot": 23,
+"pan": -0.32,
+"far": 8.0
+},
+{
+"kind": "swing",
+"t": 28.1667,
+"until": 28.2083,
+"peak": 28.2083,
+"who": "vale",
+"with": "right-hand",
+"speed": 24.3,
+"power": 0.58,
+"at": [
+2.97,
+5.313,
+31.312
+],
+"way": [
+-0.209,
+0.087,
+0.974
+],
+"shot": 24,
+"pan": -0.28,
+"far": 12.5
+},
+{
+"kind": "swing",
+"t": 28.1667,
+"until": 28.25,
+"peak": 28.25,
+"who": "vale",
+"with": "left-hand",
+"speed": 34.7,
+"power": 0.83,
+"at": [
+-2.035,
+5.393,
+28.948
+],
+"way": [
+-0.361,
+0.145,
+0.921
+],
+"shot": 24,
+"pan": 0.23,
+"far": 11.6
+},
+{
+"t": 28.2583,
+"who": "vale",
+"power": 1.6,
+"kind": "wall",
+"id": "wall",
+"blow": null,
+"at": [
+-0.258,
+4.423,
+33.35
+],
+"normal": [
+-0.0,
+-0.0,
+-1.0
+],
+"way": [
+0.0,
+0.0,
+1.0
+],
+"surface": "#7A4A2C",
+"speed": 21.0,
+"with": "body",
+"floor": 0.05,
+"made": "wood",
+"shot": 24,
+"pan": -0.01,
+"far": 13.5
+},
+{
+"kind": "land",
+"t": 28.875,
+"who": "vale",
+"with": "left-foot",
+"at": [
+0.162,
+0.05,
+32.038
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.104,
+-0.0,
+-0.995
+],
+"speed": 6.7,
+"power": 1.14,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 24,
+"pan": 0.01,
+"far": 10.3
+},
+{
+"kind": "swing",
+"t": 31.125,
+"until": 31.25,
+"peak": 31.2083,
+"who": "kestrel",
+"with": "blade",
+"speed": 32.7,
+"power": 0.55,
+"at": [
+-1.338,
+0.67,
+17.221
+],
+"way": [
+-0.992,
+0.123,
+0.039
+],
+"shot": 26,
+"pan": -1.0,
+"far": 4.9
+},
+{
+"kind": "step",
+"t": 31.2083,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.52,
+0.05,
+29.62
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.016,
+-0.0,
+1.0
+],
+"speed": 6.1,
+"power": 0.36,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 26,
+"pan": 0.03,
+"far": 9.7
+},
+{
+"kind": "step",
+"t": 31.2083,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+0.105,
+0.05,
+18.251
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.048,
+-0.0,
+0.999
+],
+"speed": 31.5,
+"power": 0.65,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 26,
+"pan": -1.0,
+"far": 5.3
+},
+{
+"kind": "swing",
+"t": 31.2083,
+"until": 31.25,
+"peak": 31.25,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 23.1,
+"power": 0.55,
+"at": [
+-1.942,
+1.9,
+18.855
+],
+"way": [
+0.964,
+0.221,
+-0.147
+],
+"shot": 26,
+"pan": -1.0,
+"far": 2.9
+},
+{
+"kind": "swing",
+"t": 31.25,
+"until": 31.4583,
+"peak": 31.4167,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 41.3,
+"power": 0.98,
+"at": [
+0.418,
+2.187,
+22.905
+],
+"way": [
+-0.615,
+0.217,
+0.758
+],
+"shot": 26,
+"pan": -0.99,
+"far": 4.4
+},
+{
+"kind": "slide",
+"t": 31.2917,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 22.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 31.625,
+"at": [
+0.072,
+0.05,
+18.517
+],
+"way": [
+-0.101,
+0.0,
+0.995
+],
+"power": 1.43,
+"made": "carpet",
+"shot": 26,
+"pan": -1.0,
+"far": 5.1
+},
+{
+"kind": "swing",
+"t": 31.2917,
+"until": 31.375,
+"peak": 31.3333,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 31.0,
+"power": 0.67,
+"at": [
+0.622,
+0.491,
+20.867
+],
+"way": [
+-0.057,
+0.011,
+0.998
+],
+"shot": 26,
+"pan": -1.0,
+"far": 4.7
+},
+{
+"kind": "swing",
+"t": 31.3333,
+"until": 31.4583,
+"peak": 31.4167,
+"who": "vale",
+"with": "blade",
+"speed": 87.6,
+"power": 1.46,
+"at": [
+1.382,
+5.943,
+32.455
+],
+"way": [
+-0.386,
+-0.452,
+0.804
+],
+"shot": 26,
+"pan": 0.15,
+"far": 12.8
+},
+{
+"kind": "swing",
+"t": 31.3333,
+"until": 31.5,
+"peak": 31.4167,
+"who": "kestrel",
+"with": "blade",
+"speed": 90.0,
+"power": 1.5,
+"at": [
+-0.833,
+4.606,
+22.042
+],
+"way": [
+0.68,
+0.556,
+0.478
+],
+"shot": 26,
+"pan": -0.95,
+"far": 3.7
+},
+{
+"kind": "swing",
+"t": 31.375,
+"until": 31.4583,
+"peak": 31.4167,
+"who": "vale",
+"with": "right-hand",
+"speed": 26.7,
+"power": 0.64,
+"at": [
+1.086,
+4.056,
+30.569
+],
+"way": [
+-0.667,
+0.099,
+0.739
+],
+"shot": 26,
+"pan": 0.08,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 31.375,
+"until": 31.625,
+"peak": 31.625,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 85.5,
+"power": 2.0,
+"at": [
+-0.454,
+4.02,
+21.848
+],
+"way": [
+0.177,
+0.053,
+0.983
+],
+"shot": 26,
+"pan": -1.0,
+"far": 3.7
+},
+{
+"kind": "step",
+"t": 31.4167,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+0.479,
+0.05,
+22.995
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.07,
+-0.0,
+0.998
+],
+"speed": 23.4,
+"power": 0.64,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 26,
+"pan": -1.0,
+"far": 5.2
+},
+{
+"kind": "scrape",
+"t": 31.4167,
+"until": 31.4583,
+"who": "vale",
+"with": "blade",
+"at": [
+0.769,
+5.072,
+33.35
+],
+"normal": [
+-0.0,
+-0.0,
+-1.0
+],
+"surface": "#7A4A2C",
+"way": [
+-0.436,
+-0.863,
+0.254
+],
+"speed": 60.6,
+"power": 0.92,
+"made": "wood",
+"shot": 26,
+"pan": 0.24,
+"far": 13.2
+},
+{
+"kind": "slide",
+"t": 31.4583,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 12.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 31.5417,
+"at": [
+0.451,
+0.05,
+23.186
+],
+"way": [
+0.26,
+0.0,
+0.966
+],
+"power": 0.94,
+"made": "carpet",
+"shot": 26,
+"pan": -1.0,
+"far": 5.2
+},
+{
+"kind": "scrape",
+"t": 31.5,
+"until": 31.5312,
+"who": "vale",
+"with": "blade",
+"at": [
+-0.32,
+2.48,
+33.75
+],
+"normal": [
+-0.0,
+-0.0,
+-1.0
+],
+"surface": "#4A2A1D",
+"way": [
+0.98,
+0.071,
+-0.187
+],
+"speed": 68.4,
+"power": 0.86,
+"made": "wood",
+"shot": 26,
+"pan": 0.36,
+"far": 12.9
+},
+{
+"kind": "swing",
+"t": 31.5,
+"until": 31.6667,
+"peak": 31.5833,
+"who": "vale",
+"with": "right-hand",
+"speed": 104.2,
+"power": 2.0,
+"at": [
+0.54,
+4.123,
+25.878
+],
+"way": [
+-0.427,
+-0.304,
+-0.851
+],
+"shot": 26,
+"pan": -0.24,
+"far": 6.6
+},
+{
+"kind": "swing",
+"t": 31.5,
+"until": 31.625,
+"peak": 31.5833,
+"who": "vale",
+"with": "left-hand",
+"speed": 63.4,
+"power": 1.51,
+"at": [
+-2.21,
+2.956,
+25.864
+],
+"way": [
+-0.735,
+-0.51,
+0.447
+],
+"shot": 26,
+"pan": 0.26,
+"far": 4.8
+},
+{
+"kind": "swing",
+"t": 31.5,
+"until": 31.625,
+"peak": 31.5833,
+"who": "vale",
+"with": "blade",
+"speed": 146.0,
+"power": 2.0,
+"at": [
+2.883,
+3.968,
+29.425
+],
+"way": [
+0.044,
+0.12,
+-0.992
+],
+"shot": 26,
+"pan": -0.16,
+"far": 10.6
+},
+{
+"kind": "swing",
+"t": 31.5,
+"until": 31.625,
+"peak": 31.5833,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 51.9,
+"power": 1.24,
+"at": [
+1.374,
+3.322,
+26.269
+],
+"way": [
+0.883,
+-0.424,
+-0.201
+],
+"shot": 26,
+"pan": -0.32,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 31.5417,
+"until": 31.625,
+"peak": 31.625,
+"who": "kestrel",
+"with": "blade",
+"speed": 119.4,
+"power": 1.99,
+"at": [
+-2.477,
+5.051,
+24.201
+],
+"way": [
+-0.139,
+-0.044,
+0.989
+],
+"shot": 26,
+"pan": -0.36,
+"far": 4.0
+},
+{
+"t": 31.625,
+"who": "kestrel",
+"on": "vale",
+"power": 1.2,
+"kind": "clash",
+"id": "clash",
+"blow": null,
+"at": [
+-0.802,
+2.858,
+26.887
+],
+"way": [
+0.111,
+-0.409,
+0.906
+],
+"normal": [
+0.178,
+0.041,
+-0.983
+],
+"with": "blade",
+"speed": 117.6,
+"shot": 26,
+"pan": 0.05,
+"far": 6.7
+},
+{
+"kind": "step",
+"t": 31.625,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.552,
+0.05,
+29.613
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.253,
+-0.0,
+0.968
+],
+"speed": 11.5,
+"power": 0.43,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 26,
+"pan": 0.39,
+"far": 9.1
+},
+{
+"kind": "swing",
+"t": 31.6667,
+"until": 31.7083,
+"peak": 31.7083,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 29.0,
+"power": 0.69,
+"at": [
+-0.344,
+2.822,
+26.304
+],
+"way": [
+-0.403,
+0.872,
+-0.278
+],
+"shot": 26,
+"pan": -0.05,
+"far": 7.2
+},
+{
+"kind": "swing",
+"t": 31.6667,
+"until": 31.7083,
+"peak": 31.7083,
+"who": "kestrel",
+"with": "blade",
+"speed": 44.4,
+"power": 0.74,
+"at": [
+-1.355,
+3.976,
+26.821
+],
+"way": [
+-0.274,
+0.809,
+-0.521
+],
+"shot": 26,
+"pan": 0.06,
+"far": 6.3
+},
+{
+"kind": "swing",
+"t": 31.75,
+"until": 31.8333,
+"peak": 31.8333,
+"who": "vale",
+"with": "left-hand",
+"speed": 30.2,
+"power": 0.72,
+"at": [
+0.321,
+3.338,
+-2.149
+],
+"way": [
+0.709,
+0.622,
+0.334
+],
+"shot": 27,
+"pan": -0.01,
+"far": 7.2
+},
+{
+"kind": "swing",
+"t": 31.75,
+"until": 31.875,
+"peak": 31.8333,
+"who": "vale",
+"with": "blade",
+"speed": 111.8,
+"power": 1.86,
+"at": [
+2.492,
+6.108,
+2.166
+],
+"way": [
+-0.218,
+-0.235,
+0.947
+],
+"shot": 27,
+"pan": -0.97,
+"far": 7.2
+},
+{
+"kind": "swing",
+"t": 31.7917,
+"until": 31.875,
+"peak": 31.875,
+"who": "vale",
+"with": "right-hand",
+"speed": 39.8,
+"power": 0.95,
+"at": [
+1.188,
+3.972,
+1.615
+],
+"way": [
+-0.534,
+0.421,
+0.733
+],
+"shot": 27,
+"pan": -0.68,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 31.7917,
+"until": 32.0,
+"peak": 31.9583,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 105.0,
+"power": 2.0,
+"at": [
+-1.952,
+4.583,
+-6.893
+],
+"way": [
+0.796,
+-0.395,
+0.459
+],
+"shot": 27,
+"pan": 0.54,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 31.7917,
+"until": 32.25,
+"peak": 32.2083,
+"who": "kestrel",
+"with": "blade",
+"speed": 125.3,
+"power": 2.0,
+"at": [
+0.75,
+2.798,
+-3.88
+],
+"way": [
+0.759,
+-0.649,
+0.059
+],
+"shot": 27,
+"pan": 0.28,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 31.875,
+"until": 32.0,
+"peak": 32.0,
+"who": "vale",
+"with": "left-hand",
+"speed": 57.6,
+"power": 1.37,
+"at": [
+-1.048,
+3.393,
+-3.264
+],
+"way": [
+-0.898,
+-0.416,
+0.145
+],
+"shot": 27,
+"pan": 0.13,
+"far": 8.6
+},
+{
+"kind": "swing",
+"t": 31.875,
+"until": 32.0,
+"peak": 31.9583,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 63.6,
+"power": 1.51,
+"at": [
+1.672,
+3.065,
+-3.36
+],
+"way": [
+0.852,
+-0.469,
+-0.233
+],
+"shot": 27,
+"pan": 0.23,
+"far": 6.0
+},
+{
+"kind": "swing",
+"t": 31.9167,
+"until": 32.0,
+"peak": 32.0,
+"who": "vale",
+"with": "right-hand",
+"speed": 91.7,
+"power": 2.0,
+"at": [
+1.958,
+4.555,
+-1.746
+],
+"way": [
+-0.027,
+-0.323,
+-0.946
+],
+"shot": 27,
+"pan": -0.09,
+"far": 5.7
+},
+{
+"kind": "swing",
+"t": 31.9167,
+"until": 32.0,
+"peak": 32.0,
+"who": "vale",
+"with": "blade",
+"speed": 199.2,
+"power": 2.0,
+"at": [
+3.653,
+5.972,
+-0.1
+],
+"way": [
+0.171,
+0.001,
+-0.985
+],
+"shot": 27,
+"pan": -0.6,
+"far": 5.1
+},
+{
+"t": 32.0,
+"who": "vale",
+"on": "kestrel",
+"power": 0.8,
+"kind": "clash",
+"id": "clash",
+"blow": null,
+"at": [
+1.215,
+2.803,
+-4.879
+],
+"way": [
+-0.061,
+-0.341,
+-0.938
+],
+"normal": [
+-0.195,
+0.021,
+0.981
+],
+"with": "blade",
+"speed": 198.7,
+"shot": 27,
+"pan": 0.47,
+"far": 6.9
+},
+{
+"kind": "step",
+"t": 32.0,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-0.617,
+0.05,
+-7.454
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.27,
+-0.0,
+-0.963
+],
+"speed": 13.2,
+"power": 0.46,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 27,
+"pan": 0.71,
+"far": 10.2
+},
+{
+"kind": "swing",
+"t": 32.0417,
+"until": 32.3333,
+"peak": 32.2917,
+"who": "vale",
+"with": "right-hand",
+"speed": 79.0,
+"power": 1.88,
+"at": [
+-1.997,
+2.777,
+-0.968
+],
+"way": [
+0.971,
+0.239,
+0.007
+],
+"shot": 27,
+"pan": -0.16,
+"far": 9.6
+},
+{
+"kind": "swing",
+"t": 32.0417,
+"until": 32.3333,
+"peak": 32.1667,
+"who": "vale",
+"with": "blade",
+"speed": 141.5,
+"power": 2.0,
+"at": [
+-4.457,
+3.726,
+-2.359
+],
+"way": [
+-0.925,
+-0.05,
+0.376
+],
+"shot": 27,
+"pan": 0.0,
+"far": 12.0
+},
+{
+"kind": "swing",
+"t": 32.0417,
+"until": 32.3333,
+"peak": 32.2083,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 73.3,
+"power": 1.74,
+"at": [
+1.066,
+1.837,
+-4.418
+],
+"way": [
+-0.96,
+-0.086,
+0.266
+],
+"shot": 27,
+"pan": 0.38,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 32.0833,
+"until": 32.1667,
+"peak": 32.125,
+"who": "vale",
+"with": "left-hand",
+"speed": 48.6,
+"power": 1.16,
+"at": [
+-2.294,
+2.567,
+0.929
+],
+"way": [
+0.506,
+-0.117,
+0.855
+],
+"shot": 27,
+"pan": -0.37,
+"far": 10.3
+},
+{
+"kind": "swing",
+"t": 32.0833,
+"until": 32.3333,
+"peak": 32.2917,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 42.2,
+"power": 1.0,
+"at": [
+0.78,
+2.58,
+-9.071
+],
+"way": [
+-0.95,
+0.312,
+0.004
+],
+"shot": 27,
+"pan": 1.0,
+"far": 9.7
+},
+{
+"kind": "swing",
+"t": 32.0833,
+"until": 32.125,
+"peak": 32.125,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 25.0,
+"power": 0.54,
+"at": [
+0.444,
+-0.01,
+-5.037
+],
+"way": [
+-0.186,
+0.444,
+-0.877
+],
+"shot": 27,
+"pan": 0.44,
+"far": 8.3
+},
+{
+"kind": "step",
+"t": 32.125,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-0.55,
+0.05,
+-7.48
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.516,
+-0.0,
+-0.857
+],
+"speed": 11.4,
+"power": 0.42,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 27,
+"pan": 0.72,
+"far": 10.2
+},
+{
+"kind": "swing",
+"t": 32.25,
+"until": 32.3333,
+"peak": 32.3333,
+"who": "vale",
+"with": "left-hand",
+"speed": 37.5,
+"power": 0.89,
+"at": [
+-1.938,
+3.235,
+-0.664
+],
+"way": [
+-0.289,
+0.045,
+-0.956
+],
+"shot": 27,
+"pan": -0.21,
+"far": 9.6
+},
+{
+"kind": "swing",
+"t": 32.2917,
+"until": 32.3333,
+"peak": 32.3333,
+"who": "kestrel",
+"with": "blade",
+"speed": 71.3,
+"power": 1.19,
+"at": [
+1.926,
+3.112,
+-5.364
+],
+"way": [
+-0.159,
+-0.384,
+0.909
+],
+"shot": 27,
+"pan": 0.62,
+"far": 6.4
+},
+{
+"t": 32.3333,
+"who": "kestrel",
+"on": "vale",
+"power": 0.8,
+"kind": "clash",
+"id": "clash-2",
+"blow": null,
+"at": [
+0.676,
+2.714,
+-4.06
+],
+"way": [
+-0.159,
+-0.384,
+0.909
+],
+"normal": [
+-0.068,
+0.018,
+-0.998
+],
+"with": "blade",
+"speed": 71.0,
+"shot": 27,
+"pan": 0.28,
+"far": 7.1
+},
+{
+"kind": "step",
+"t": 32.3333,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-0.52,
+0.05,
+-1.584
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.381,
+-0.0,
+0.925
+],
+"speed": 18.4,
+"power": 0.48,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 27,
+"pan": -0.11,
+"far": 8.6
+},
+{
+"kind": "step",
+"t": 32.3333,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+0.55,
+0.05,
+-5.591
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.096,
+-0.0,
+0.995
+],
+"speed": 6.5,
+"power": 0.31,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 27,
+"pan": 0.53,
+"far": 8.3
+},
+{
+"kind": "swing",
+"t": 32.375,
+"until": 32.5,
+"peak": 32.4583,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 33.8,
+"power": 0.8,
+"at": [
+2.696,
+2.553,
+-6.304
+],
+"way": [
+-0.634,
+-0.631,
+0.447
+],
+"shot": 27,
+"pan": 0.93,
+"far": 6.3
+},
+{
+"kind": "swing",
+"t": 32.375,
+"until": 32.5833,
+"peak": 32.5833,
+"who": "kestrel",
+"with": "blade",
+"speed": 93.6,
+"power": 1.56,
+"at": [
+-1.341,
+0.815,
+-5.475
+],
+"way": [
+-0.645,
+0.534,
+-0.546
+],
+"shot": 27,
+"pan": 0.39,
+"far": 9.7
+},
+{
+"kind": "swing",
+"t": 32.4167,
+"until": 32.5833,
+"peak": 32.5417,
+"who": "vale",
+"with": "right-hand",
+"speed": 48.0,
+"power": 1.14,
+"at": [
+0.94,
+1.925,
+-1.364
+],
+"way": [
+-0.15,
+-0.218,
+0.964
+],
+"shot": 27,
+"pan": -0.18,
+"far": 6.7
+},
+{
+"kind": "swing",
+"t": 32.4167,
+"until": 32.5833,
+"peak": 32.5,
+"who": "vale",
+"with": "left-hand",
+"speed": 57.9,
+"power": 1.38,
+"at": [
+-0.931,
+2.001,
+-3.281
+],
+"way": [
+0.946,
+-0.182,
+-0.268
+],
+"shot": 27,
+"pan": 0.12,
+"far": 8.6
+},
+{
+"kind": "swing",
+"t": 32.4167,
+"until": 32.5833,
+"peak": 32.5,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 60.4,
+"power": 1.44,
+"at": [
+-1.321,
+1.472,
+-7.331
+],
+"way": [
+-0.742,
+0.316,
+-0.591
+],
+"shot": 27,
+"pan": 0.63,
+"far": 10.3
+},
+{
+"kind": "step",
+"t": 32.4583,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.519,
+0.05,
+0.128
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.267,
+-0.0,
+0.964
+],
+"speed": 13.2,
+"power": 0.46,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 27,
+"pan": -0.42,
+"far": 8.0
+},
+{
+"kind": "swing",
+"t": 32.4583,
+"until": 32.75,
+"peak": 32.75,
+"who": "vale",
+"with": "blade",
+"speed": 165.3,
+"power": 2.0,
+"at": [
+1.269,
+3.109,
+3.924
+],
+"way": [
+0.956,
+0.292,
+0.003
+],
+"blow": "up",
+"shot": 27,
+"pan": -1.0,
+"far": 8.8
+},
+{
+"kind": "scrape",
+"t": 32.4896,
+"until": 32.55,
+"who": "vale",
+"with": "blade",
+"at": [
+0.064,
+0.05,
+-3.769
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+0.4,
+0.0,
+0.917
+],
+"speed": 116.4,
+"power": 1.67,
+"made": "carpet",
+"shot": 27,
+"pan": 0.21,
+"far": 8.2
+},
+{
+"kind": "swing",
+"t": 32.5417,
+"until": 32.5833,
+"peak": 32.5833,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 52.5,
+"power": 1.25,
+"at": [
+1.016,
+3.224,
+-4.086
+],
+"way": [
+-0.171,
+0.901,
+0.399
+],
+"shot": 27,
+"pan": 0.29,
+"far": 6.7
+},
+{
+"kind": "swing",
+"t": 32.625,
+"until": 32.75,
+"peak": 32.75,
+"who": "vale",
+"with": "left-hand",
+"speed": 65.6,
+"power": 1.56,
+"at": [
+-1.054,
+3.419,
+-3.428
+],
+"way": [
+-0.908,
+0.138,
+0.396
+],
+"shot": 27,
+"pan": 0.12,
+"far": 8.6
+},
+{
+"kind": "swing",
+"t": 32.6667,
+"until": 32.75,
+"peak": 32.75,
+"who": "vale",
+"with": "right-hand",
+"speed": 52.0,
+"power": 1.24,
+"at": [
+1.566,
+2.449,
+-1.314
+],
+"way": [
+-0.22,
+0.205,
+-0.954
+],
+"shot": 27,
+"pan": -0.23,
+"far": 6.1
+},
+{
+"kind": "swing",
+"t": 32.7917,
+"until": 32.875,
+"peak": 32.8333,
+"who": "vale",
+"with": "right-hand",
+"speed": 51.2,
+"power": 1.22,
+"at": [
+-0.739,
+4.227,
+-2.381
+],
+"way": [
+-0.572,
+0.367,
+0.733
+],
+"shot": 27,
+"pan": -0.03,
+"far": 8.3
+},
+{
+"kind": "swing",
+"t": 32.7917,
+"until": 32.875,
+"peak": 32.8333,
+"who": "vale",
+"with": "left-hand",
+"speed": 36.4,
+"power": 0.87,
+"at": [
+-2.07,
+2.693,
+0.635
+],
+"way": [
+0.554,
+-0.547,
+0.627
+],
+"shot": 27,
+"pan": -0.4,
+"far": 10.0
+},
+{
+"kind": "swing",
+"t": 32.7917,
+"until": 32.875,
+"peak": 32.8333,
+"who": "vale",
+"with": "blade",
+"speed": 146.9,
+"power": 2.0,
+"at": [
+-0.691,
+7.195,
+-2.469
+],
+"way": [
+-0.385,
+0.219,
+0.896
+],
+"shot": 27,
+"pan": -0.02,
+"far": 9.2
+},
+{
+"kind": "swing",
+"t": 32.9167,
+"until": 33.0833,
+"peak": 33.0,
+"who": "vale",
+"with": "left-hand",
+"speed": 40.8,
+"power": 0.97,
+"at": [
+-1.404,
+2.254,
+-2.041
+],
+"way": [
+0.65,
+0.28,
+-0.707
+],
+"shot": 27,
+"pan": -0.08,
+"far": 8.9
+},
+{
+"kind": "swing",
+"t": 32.9167,
+"until": 33.3333,
+"peak": 33.0833,
+"who": "vale",
+"with": "blade",
+"speed": 60.9,
+"power": 1.01,
+"at": [
+2.251,
+3.409,
+-3.232
+],
+"way": [
+-0.005,
+-0.256,
+-0.967
+],
+"blow": "thrust",
+"shot": 27,
+"pan": 0.16,
+"far": 5.3
+},
+{
+"kind": "swing",
+"t": 32.9167,
+"until": 33.0,
+"peak": 33.0,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 21.4,
+"power": 0.51,
+"at": [
+-2.962,
+2.629,
+-6.948
+],
+"way": [
+0.031,
+-0.964,
+0.263
+],
+"shot": 27,
+"pan": 0.48,
+"far": 11.4
+},
+{
+"kind": "swing",
+"t": 32.9167,
+"until": 33.0,
+"peak": 33.0,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 23.3,
+"power": 0.56,
+"at": [
+0.625,
+2.346,
+-3.772
+],
+"way": [
+-0.25,
+-0.968,
+-0.027
+],
+"shot": 27,
+"pan": 0.21,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 32.9167,
+"until": 33.1667,
+"peak": 33.0,
+"who": "kestrel",
+"with": "blade",
+"speed": 37.5,
+"power": 0.62,
+"at": [
+-2.715,
+3.326,
+-5.217
+],
+"way": [
+0.99,
+-0.141,
+-0.028
+],
+"shot": 27,
+"pan": 0.3,
+"far": 10.6
+},
+{
+"kind": "land",
+"t": 33.0,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+0.0,
+0.05,
+-6.75
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+0,
+0
+],
+"speed": 3.5,
+"power": 1.02,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 27,
+"pan": 0.65,
+"far": 9.1
+},
+{
+"kind": "swing",
+"t": 33.0,
+"until": 33.0833,
+"peak": 33.0833,
+"who": "vale",
+"with": "right-hand",
+"speed": 23.0,
+"power": 0.55,
+"at": [
+1.151,
+2.839,
+-1.08
+],
+"way": [
+0.736,
+-0.456,
+0.5
+],
+"shot": 27,
+"pan": -0.28,
+"far": 6.5
+},
+{
+"kind": "slide",
+"t": 33.0833,
+"who": "vale",
+"with": "right-foot",
+"speed": 10.6,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 33.25,
+"at": [
+0.519,
+0.05,
+0.174
+],
+"way": [
+-0.071,
+0.0,
+-0.997
+],
+"power": 0.83,
+"made": "carpet",
+"shot": 27,
+"pan": -0.51,
+"far": 8.1
+},
+{
+"kind": "slide",
+"t": 33.1667,
+"who": "vale",
+"with": "left-foot",
+"speed": 10.6,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 33.25,
+"at": [
+-0.658,
+0.05,
+-2.755
+],
+"way": [
+0.14,
+0.0,
+-0.99
+],
+"power": 0.83,
+"made": "carpet",
+"shot": 27,
+"pan": -0.1,
+"far": 8.7
+},
+{
+"kind": "step",
+"t": 33.1667,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-0.658,
+0.05,
+-2.755
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.289,
+-0.0,
+-0.957
+],
+"speed": 5.5,
+"power": 0.35,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 27,
+"pan": -0.1,
+"far": 8.7
+},
+{
+"kind": "swing",
+"t": 33.1667,
+"until": 33.25,
+"peak": 33.25,
+"who": "vale",
+"with": "left-hand",
+"speed": 58.3,
+"power": 1.39,
+"at": [
+-1.356,
+0.843,
+-3.345
+],
+"way": [
+-0.713,
+-0.279,
+0.643
+],
+"shot": 27,
+"pan": -0.02,
+"far": 9.1
+},
+{
+"t": 33.25,
+"who": "vale",
+"on": "kestrel",
+"spot": "belly",
+"power": 1.4,
+"kind": "hit",
+"id": "hit",
+"blow": "thrust",
+"at": [
+0.522,
+2.055,
+-4.326
+],
+"way": [
+0.358,
+-0.352,
+-0.865
+],
+"normal": [
+0.576,
+0.358,
+0.735
+],
+"with": "right-hand",
+"speed": 10.1,
+"shot": 27,
+"pan": 0.05,
+"far": 7.0
+},
+{
+"kind": "swing",
+"t": 33.25,
+"until": 33.3333,
+"peak": 33.3333,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 28.7,
+"power": 0.68,
+"at": [
+-2.241,
+2.886,
+-5.799
+],
+"way": [
+-0.418,
+-0.884,
+0.209
+],
+"shot": 27,
+"pan": 0.2,
+"far": 9.9
+},
+{
+"kind": "swing",
+"t": 33.25,
+"until": 33.3333,
+"peak": 33.3333,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 25.7,
+"power": 0.61,
+"at": [
+-0.37,
+2.76,
+-4.5
+],
+"way": [
+0.153,
+-0.953,
+0.261
+],
+"shot": 27,
+"pan": 0.07,
+"far": 7.9
+},
+{
+"kind": "swing",
+"t": 33.25,
+"until": 33.3333,
+"peak": 33.3333,
+"who": "kestrel",
+"with": "blade",
+"speed": 43.3,
+"power": 0.72,
+"at": [
+-1.793,
+4.448,
+-5.699
+],
+"way": [
+-0.432,
+-0.568,
+0.701
+],
+"shot": 27,
+"pan": 0.2,
+"far": 9.6
+},
+{
+"kind": "slide",
+"t": 33.3333,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 31.6,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 33.5833,
+"at": [
+0.55,
+0.05,
+-6.021
+],
+"way": [
+0.05,
+0.0,
+-0.999
+],
+"power": 1.88,
+"made": "carpet",
+"shot": 27,
+"pan": 0.25,
+"far": 7.7
+},
+{
+"kind": "slide",
+"t": 33.3333,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 33.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 33.5833,
+"at": [
+-0.55,
+0.05,
+-7.48
+],
+"way": [
+-0.045,
+0.0,
+-0.999
+],
+"power": 1.99,
+"made": "carpet",
+"shot": 27,
+"pan": 0.42,
+"far": 9.0
+},
+{
+"kind": "swing",
+"t": 33.4167,
+"until": 33.5,
+"peak": 33.5,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 26.9,
+"power": 0.64,
+"at": [
+-2.305,
+1.37,
+-10.101
+],
+"way": [
+0.017,
+0.243,
+-0.97
+],
+"shot": 27,
+"pan": 0.59,
+"far": 11.3
+},
+{
+"kind": "swing",
+"t": 33.4167,
+"until": 33.5,
+"peak": 33.5,
+"who": "kestrel",
+"with": "blade",
+"speed": 43.1,
+"power": 0.72,
+"at": [
+-2.338,
+0.099,
+-8.907
+],
+"way": [
+0.049,
+-0.126,
+-0.991
+],
+"shot": 27,
+"pan": 0.46,
+"far": 11.0
+},
+{
+"kind": "swing",
+"t": 33.5,
+"until": 33.5833,
+"peak": 33.5833,
+"who": "vale",
+"with": "left-hand",
+"speed": 25.1,
+"power": 0.6,
+"at": [
+-1.236,
+2.17,
+-3.83
+],
+"way": [
+0.748,
+0.41,
+-0.522
+],
+"shot": 27,
+"pan": -0.12,
+"far": 8.8
+},
+{
+"kind": "swing",
+"t": 33.5,
+"until": 33.5833,
+"peak": 33.5833,
+"who": "vale",
+"with": "blade",
+"speed": 31.2,
+"power": 0.52,
+"at": [
+0.754,
+3.605,
+-5.925
+],
+"way": [
+0.497,
+0.544,
+0.676
+],
+"shot": 27,
+"pan": 0.17,
+"far": 6.9
+},
+{
+"kind": "slide",
+"t": 33.7083,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 30.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 33.875,
+"at": [
+-0.55,
+0.05,
+-6.18
+],
+"way": [
+0.003,
+0.0,
+1.0
+],
+"power": 1.82,
+"made": "carpet",
+"shot": 28,
+"pan": 0.59,
+"far": 12.2
+},
+{
+"kind": "swing",
+"t": 33.7917,
+"until": 34.375,
+"peak": 34.0417,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 59.1,
+"power": 1.41,
+"at": [
+1.61,
+-0.62,
+0.369
+],
+"way": [
+0.357,
+-0.106,
+0.928
+],
+"blow": "tackle",
+"shot": 28,
+"pan": -0.05,
+"far": 11.1
+},
+{
+"t": 33.875,
+"who": "kestrel",
+"on": "vale",
+"power": 1.0,
+"kind": "hit",
+"id": "hit",
+"blow": "tackle",
+"at": [
+2.925,
+1.188,
+0.153
+],
+"way": [
+-0.302,
+0.661,
+0.687
+],
+"normal": [
+0.893,
+0.156,
+-0.421
+],
+"with": "left-hand",
+"speed": 36.2,
+"shot": 28,
+"pan": 0.0,
+"far": 9.2
+},
+{
+"kind": "slide",
+"t": 33.875,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 28.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 34.0,
+"at": [
+0.566,
+0.05,
+-0.73
+],
+"way": [
+-0.98,
+0.0,
+0.197
+],
+"power": 1.73,
+"made": "carpet",
+"shot": 28,
+"pan": 0.12,
+"far": 10.6
+},
+{
+"kind": "swing",
+"t": 33.875,
+"until": 33.9583,
+"peak": 33.9167,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 43.9,
+"power": 1.05,
+"at": [
+-0.494,
+3.281,
+1.501
+],
+"way": [
+0.875,
+0.386,
+0.293
+],
+"shot": 28,
+"pan": -0.15,
+"far": 7.9
+},
+{
+"kind": "swing",
+"t": 33.875,
+"until": 33.9583,
+"peak": 33.9167,
+"who": "kestrel",
+"with": "blade",
+"speed": 56.8,
+"power": 0.95,
+"at": [
+0.441,
+4.156,
+2.202
+],
+"way": [
+0.983,
+0.124,
+0.136
+],
+"shot": 28,
+"pan": -0.31,
+"far": 6.9
+},
+{
+"kind": "swing",
+"t": 33.875,
+"until": 34.0417,
+"peak": 33.9167,
+"who": "vale",
+"with": "right-hand",
+"speed": 70.1,
+"power": 1.67,
+"at": [
+2.249,
+0.242,
+0.545
+],
+"way": [
+0.047,
+-0.68,
+0.732
+],
+"shot": 28,
+"pan": -0.04,
+"far": 10.2
+},
+{
+"kind": "swing",
+"t": 33.875,
+"until": 34.2917,
+"peak": 33.9167,
+"who": "vale",
+"with": "left-hand",
+"speed": 49.6,
+"power": 1.18,
+"at": [
+2.116,
+1.461,
+-0.772
+],
+"way": [
+0.377,
+-0.392,
+0.839
+],
+"shot": 28,
+"pan": 0.13,
+"far": 9.0
+},
+{
+"kind": "swing",
+"t": 33.875,
+"until": 34.0,
+"peak": 33.9167,
+"who": "vale",
+"with": "left-foot",
+"speed": 28.7,
+"power": 0.62,
+"at": [
+-1.042,
+0.829,
+-0.868
+],
+"way": [
+-0.605,
+0.565,
+0.561
+],
+"shot": 28,
+"pan": 0.15,
+"far": 10.3
+},
+{
+"kind": "land",
+"t": 33.9167,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.825,
+0.05,
+0.516
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.993,
+-0.0,
+0.121
+],
+"speed": 10.4,
+"power": 1.86,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": 0.0,
+"far": 10.5
+},
+{
+"kind": "slide",
+"t": 33.9167,
+"who": "vale",
+"with": "right-foot",
+"speed": 31.0,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 34.0,
+"at": [
+0.825,
+0.05,
+0.516
+],
+"way": [
+-0.868,
+0.0,
+0.497
+],
+"power": 1.85,
+"made": "carpet",
+"shot": 28,
+"pan": 0.0,
+"far": 10.5
+},
+{
+"kind": "swing",
+"t": 33.9167,
+"until": 34.0417,
+"peak": 34.0417,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 32.3,
+"power": 0.7,
+"at": [
+-1.767,
+0.996,
+-0.894
+],
+"way": [
+-0.272,
+0.424,
+0.864
+],
+"shot": 28,
+"pan": 0.18,
+"far": 10.5
+},
+{
+"kind": "swing",
+"t": 33.9167,
+"until": 34.0417,
+"peak": 33.9583,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 38.6,
+"power": 0.84,
+"at": [
+-1.222,
+0.244,
+-0.339
+],
+"way": [
+-0.825,
+0.261,
+0.502
+],
+"shot": 28,
+"pan": 0.11,
+"far": 10.9
+},
+{
+"kind": "swing",
+"t": 33.9167,
+"until": 34.125,
+"peak": 33.9583,
+"who": "vale",
+"with": "right-foot",
+"speed": 41.2,
+"power": 0.9,
+"at": [
+-1.233,
+0.29,
+1.652
+],
+"way": [
+-0.504,
+0.385,
+0.773
+],
+"shot": 28,
+"pan": -0.1,
+"far": 10.9
+},
+{
+"kind": "fall",
+"t": 33.9583,
+"who": "vale",
+"with": "body",
+"at": [
+0.983,
+0.05,
+1.279
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.569,
+-0.0,
+0.822
+],
+"speed": 25.2,
+"power": 1.24,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": -0.06,
+"far": 10.5
+},
+{
+"kind": "fall",
+"t": 34.0,
+"who": "kestrel",
+"with": "body",
+"at": [
+1.33,
+0.05,
+0.028
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.147,
+-0.0,
+0.989
+],
+"speed": 19.9,
+"power": 0.69,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": 0.09,
+"far": 10.5
+},
+{
+"kind": "swing",
+"t": 34.0,
+"until": 34.0833,
+"peak": 34.0417,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 48.6,
+"power": 1.16,
+"at": [
+1.389,
+1.435,
+3.507
+],
+"way": [
+0.042,
+-0.791,
+0.61
+],
+"shot": 28,
+"pan": -0.34,
+"far": 9.4
+},
+{
+"kind": "swing",
+"t": 34.0,
+"until": 34.25,
+"peak": 34.0417,
+"who": "kestrel",
+"with": "blade",
+"speed": 77.3,
+"power": 1.29,
+"at": [
+1.864,
+-0.954,
+3.541
+],
+"way": [
+-0.109,
+-0.977,
+-0.186
+],
+"shot": 28,
+"pan": -0.28,
+"far": 11.7
+},
+{
+"kind": "scrape",
+"t": 34.0694,
+"until": 34.25,
+"who": "kestrel",
+"with": "blade",
+"at": [
+2.716,
+0.05,
+3.617
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+-0.342,
+0.0,
+-0.94
+],
+"speed": 14.6,
+"power": 0.94,
+"made": "carpet",
+"shot": 28,
+"pan": -0.3,
+"far": 10.6
+},
+{
+"kind": "swing",
+"t": 34.125,
+"until": 34.25,
+"peak": 34.1667,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 64.5,
+"power": 1.54,
+"at": [
+1.996,
+-1.024,
+2.831
+],
+"way": [
+-0.004,
+0.154,
+-0.988
+],
+"shot": 28,
+"pan": -0.16,
+"far": 11.5
+},
+{
+"kind": "swing",
+"t": 34.125,
+"until": 34.5,
+"peak": 34.2083,
+"who": "vale",
+"with": "right-hand",
+"speed": 46.7,
+"power": 1.11,
+"at": [
+2.459,
+3.379,
+3.392
+],
+"way": [
+-0.138,
+-0.988,
+-0.071
+],
+"shot": 28,
+"pan": -0.35,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 34.125,
+"until": 34.2083,
+"peak": 34.2083,
+"who": "vale",
+"with": "left-foot",
+"speed": 29.7,
+"power": 0.65,
+"at": [
+-1.508,
+1.457,
+2.692
+],
+"way": [
+-0.035,
+-0.0,
+0.999
+],
+"shot": 28,
+"pan": -0.11,
+"far": 10.0
+},
+{
+"kind": "swing",
+"t": 34.1667,
+"until": 34.2083,
+"peak": 34.2083,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 26.7,
+"power": 0.58,
+"at": [
+-2.043,
+0.661,
+3.986
+],
+"way": [
+-0.041,
+-0.974,
+-0.221
+],
+"shot": 28,
+"pan": -0.22,
+"far": 11.1
+},
+{
+"kind": "step",
+"t": 34.2083,
+"who": "kestrel",
+"with": "right-foot",
+"at": [
+-1.494,
+0.05,
+3.926
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.234,
+-0.0,
+-0.972
+],
+"speed": 19.1,
+"power": 0.55,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": -0.2,
+"far": 11.4
+},
+{
+"kind": "slide",
+"t": 34.25,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 12.0,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 34.375,
+"at": [
+-1.557,
+0.05,
+3.812
+],
+"way": [
+-0.046,
+0.0,
+-0.999
+],
+"power": 0.9,
+"made": "carpet",
+"shot": 28,
+"pan": -0.16,
+"far": 11.3
+},
+{
+"kind": "slide",
+"t": 34.25,
+"who": "vale",
+"with": "left-foot",
+"speed": 25.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 34.2917,
+"at": [
+-1.44,
+0.05,
+4.69
+],
+"way": [
+-0.002,
+0.0,
+1.0
+],
+"power": 1.59,
+"made": "carpet",
+"shot": 28,
+"pan": -0.26,
+"far": 11.4
+},
+{
+"kind": "step",
+"t": 34.25,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-1.44,
+0.05,
+4.69
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.126,
+-0.0,
+0.992
+],
+"speed": 25.5,
+"power": 0.88,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": -0.26,
+"far": 11.4
+},
+{
+"kind": "scrape",
+"t": 34.2916,
+"until": 34.3125,
+"who": "kestrel",
+"with": "blade",
+"at": [
+2.131,
+0.05,
+0.697
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+0.93,
+0.013,
+-0.368
+],
+"speed": 54.8,
+"power": 0.69,
+"made": "carpet",
+"shot": 28,
+"pan": 0.18,
+"far": 10.4
+},
+{
+"kind": "swing",
+"t": 34.2917,
+"until": 34.5,
+"peak": 34.3333,
+"who": "kestrel",
+"with": "blade",
+"speed": 68.2,
+"power": 1.14,
+"at": [
+3.269,
+3.165,
+0.884
+],
+"way": [
+0.026,
+0.721,
+0.693
+],
+"shot": 28,
+"pan": 0.22,
+"far": 7.3
+},
+{
+"kind": "swing",
+"t": 34.3333,
+"until": 34.5,
+"peak": 34.5,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 44.0,
+"power": 1.05,
+"at": [
+1.896,
+3.698,
+1.804
+],
+"way": [
+-0.15,
+0.516,
+0.843
+],
+"shot": 28,
+"pan": 0.12,
+"far": 6.6
+},
+{
+"kind": "swing",
+"t": 34.3333,
+"until": 34.5417,
+"peak": 34.5,
+"who": "vale",
+"with": "left-hand",
+"speed": 41.8,
+"power": 1.0,
+"at": [
+2.298,
+3.42,
+6.626
+],
+"way": [
+0.049,
+0.627,
+-0.778
+],
+"shot": 28,
+"pan": -0.78,
+"far": 7.9
+},
+{
+"kind": "fall",
+"t": 34.4167,
+"who": "kestrel",
+"with": "body",
+"at": [
+1.149,
+0.05,
+2.89
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.433,
+0.0,
+0.901
+],
+"speed": 3.7,
+"power": 0.5,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": -0.01,
+"far": 10.1
+},
+{
+"kind": "fall",
+"t": 34.4167,
+"who": "vale",
+"with": "body",
+"at": [
+1.119,
+0.05,
+5.796
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.496,
+-0.0,
+0.868
+],
+"speed": 4.0,
+"power": 0.61,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": -0.36,
+"far": 10.5
+},
+{
+"kind": "step",
+"t": 34.4167,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+-1.56,
+0.05,
+3.28
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.455,
+-0.0,
+-0.89
+],
+"speed": 5.0,
+"power": 0.44,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": -0.01,
+"far": 10.9
+},
+{
+"kind": "swing",
+"t": 34.4167,
+"until": 34.5417,
+"peak": 34.4583,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 36.5,
+"power": 0.87,
+"at": [
+2.151,
+0.519,
+5.317
+],
+"way": [
+-0.088,
+-0.939,
+-0.332
+],
+"shot": 28,
+"pan": -0.34,
+"far": 9.8
+},
+{
+"kind": "step",
+"t": 34.4583,
+"who": "vale",
+"with": "right-foot",
+"at": [
+-1.221,
+0.05,
+4.431
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+0,
+0
+],
+"speed": 15.6,
+"power": 0.64,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 28,
+"pan": -0.13,
+"far": 10.7
+},
+{
+"kind": "swing",
+"t": 34.4583,
+"until": 34.5,
+"peak": 34.5,
+"who": "vale",
+"with": "left-foot",
+"speed": 25.9,
+"power": 0.56,
+"at": [
+-1.798,
+2.674,
+4.984
+],
+"way": [
+-0.062,
+-0.293,
+-0.954
+],
+"shot": 28,
+"pan": -0.23,
+"far": 8.7
+},
+{
+"kind": "swing",
+"t": 34.75,
+"until": 34.9167,
+"peak": 34.8333,
+"who": "kestrel",
+"with": "blade",
+"speed": 39.1,
+"power": 0.65,
+"at": [
+-0.707,
+2.358,
+3.743
+],
+"way": [
+-0.043,
+-0.999,
+-0.004
+],
+"shot": 29,
+"pan": -0.52,
+"far": 4.7
+},
+{
+"t": 34.9167,
+"who": "kestrel",
+"power": 1.2,
+"kind": "stab",
+"id": "stab",
+"blow": null,
+"at": [
+-1.695,
+0.05,
+1.983
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+-1,
+0
+],
+"surface": "#6E2430",
+"with": "blade",
+"speed": 0.0,
+"made": "carpet",
+"shot": 29,
+"pan": -0.33,
+"far": 6.6
+},
+{
+"kind": "step",
+"t": 34.9167,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-1.006,
+0.05,
+-1.712
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+0,
+0
+],
+"speed": 2.0,
+"power": 0.3,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 29,
+"pan": 0.21,
+"far": 8.9
+},
+{
+"kind": "strain",
+"t": 35.0833,
+"until": 36.5833,
+"who": "kestrel",
+"with": "hand",
+"at": [
+-1.797,
+2.091,
+1.382
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+1,
+0
+],
+"speed": 0.0,
+"power": 0.8,
+"shot": 29,
+"pan": -0.2,
+"far": 6.8
+},
+{
+"kind": "swing",
+"t": 36.9583,
+"until": 37.0,
+"peak": 37.0,
+"who": "vale",
+"with": "right-foot",
+"speed": 42.6,
+"power": 0.93,
+"at": [
+0.069,
+2.498,
+0.071
+],
+"way": [
+0.527,
+0.63,
+0.571
+],
+"shot": 30,
+"pan": -0.01,
+"far": 6.9
+},
+{
+"kind": "swing",
+"t": 36.9583,
+"until": 37.0833,
+"peak": 37.0,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 31.7,
+"power": 0.76,
+"at": [
+1.963,
+2.125,
+0.859
+],
+"way": [
+0.608,
+0.45,
+0.654
+],
+"shot": 30,
+"pan": -0.26,
+"far": 5.3
+},
+{
+"t": 36.9583,
+"who": "vale",
+"on": "kestrel",
+"power": 1.4,
+"kind": "throw",
+"id": "throw",
+"blow": null,
+"at": [
+0.458,
+2.627,
+0.399
+],
+"way": [
+-0.181,
+0.588,
+-0.789
+],
+"normal": [
+0.22,
+-0.306,
+0.926
+],
+"with": "right-foot",
+"speed": 38.8,
+"shot": 30,
+"pan": -0.07,
+"far": 6.6
+},
+{
+"kind": "swing",
+"t": 37.0,
+"until": 37.0833,
+"peak": 37.0417,
+"who": "vale",
+"with": "left-foot",
+"speed": 48.0,
+"power": 1.04,
+"at": [
+-0.518,
+2.256,
+2.375
+],
+"way": [
+-0.052,
+0.703,
+0.709
+],
+"shot": 30,
+"pan": -0.3,
+"far": 8.1
+},
+{
+"kind": "swing",
+"t": 37.0,
+"until": 37.375,
+"peak": 37.0833,
+"who": "kestrel",
+"with": "left-foot",
+"speed": 42.5,
+"power": 0.92,
+"at": [
+0.5,
+6.756,
+0.407
+],
+"way": [
+-0.001,
+0.32,
+0.947
+],
+"shot": 30,
+"pan": 0.03,
+"far": 8.6
+},
+{
+"kind": "swing",
+"t": 37.0417,
+"until": 37.4167,
+"peak": 37.25,
+"who": "kestrel",
+"with": "right-foot",
+"speed": 38.0,
+"power": 0.83,
+"at": [
+-0.5,
+7.12,
+2.393
+],
+"way": [
+0.005,
+0.087,
+0.996
+],
+"shot": 30,
+"pan": -0.18,
+"far": 10.1
+},
+{
+"kind": "swing",
+"t": 37.125,
+"until": 37.2083,
+"peak": 37.1667,
+"who": "vale",
+"with": "left-hand",
+"speed": 38.3,
+"power": 0.91,
+"at": [
+-1.982,
+3.317,
+0.631
+],
+"way": [
+0.24,
+0.366,
+-0.899
+],
+"shot": 30,
+"pan": 0.04,
+"far": 9.1
+},
+{
+"kind": "swing",
+"t": 37.1667,
+"until": 37.625,
+"peak": 37.25,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 47.3,
+"power": 1.13,
+"at": [
+-2.772,
+6.43,
+2.736
+],
+"way": [
+0.073,
+-0.284,
+0.956
+],
+"shot": 30,
+"pan": -0.1,
+"far": 11.5
+},
+{
+"kind": "swing",
+"t": 37.1667,
+"until": 37.625,
+"peak": 37.25,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 47.3,
+"power": 1.13,
+"at": [
+2.772,
+6.43,
+2.736
+],
+"way": [
+-0.073,
+-0.284,
+0.956
+],
+"shot": 30,
+"pan": -0.35,
+"far": 7.5
+},
+{
+"kind": "swing",
+"t": 37.25,
+"until": 37.4167,
+"peak": 37.3333,
+"who": "vale",
+"with": "left-foot",
+"speed": 36.1,
+"power": 0.78,
+"at": [
+-0.095,
+0.741,
+-2.603
+],
+"way": [
+-0.177,
+-0.899,
+-0.401
+],
+"shot": 30,
+"pan": 0.54,
+"far": 7.4
+},
+{
+"kind": "swing",
+"t": 37.2917,
+"until": 37.375,
+"peak": 37.3333,
+"who": "vale",
+"with": "left-hand",
+"speed": 21.8,
+"power": 0.52,
+"at": [
+-0.366,
+4.066,
+-1.118
+],
+"way": [
+0.656,
+0.001,
+-0.755
+],
+"shot": 30,
+"pan": 0.34,
+"far": 8.0
+},
+{
+"kind": "step",
+"t": 37.4167,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-0.515,
+0.05,
+-1.79
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.204,
+-0.0,
+0.979
+],
+"speed": 3.7,
+"power": 0.31,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 30,
+"pan": 0.47,
+"far": 8.1
+},
+{
+"t": 37.5383,
+"who": "kestrel",
+"power": 1.0,
+"kind": "land",
+"id": "land",
+"blow": null,
+"at": [
+-0.0,
+0.05,
+6.976
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.0,
+-0.0,
+1.0
+],
+"surface": "#6E2430",
+"speed": 30.0,
+"made": "carpet",
+"shot": 30,
+"pan": -0.51,
+"far": 9.1
+},
+{
+"kind": "step",
+"t": 37.5417,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.545,
+0.05,
+-0.928
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.54,
+-0.0,
+0.842
+],
+"speed": 1.7,
+"power": 0.44,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 30,
+"pan": 0.44,
+"far": 7.2
+},
+{
+"kind": "swing",
+"t": 38.0,
+"until": 38.0833,
+"peak": 38.0833,
+"who": "vale",
+"with": "left-hand",
+"speed": 26.9,
+"power": 0.64,
+"at": [
+-1.639,
+2.339,
+-1.609
+],
+"way": [
+-0.671,
+-0.304,
+0.676
+],
+"shot": 31,
+"pan": -0.29,
+"far": 10.2
+},
+{
+"kind": "swing",
+"t": 38.0833,
+"until": 38.125,
+"peak": 38.125,
+"who": "vale",
+"with": "blade",
+"speed": 35.5,
+"power": 0.59,
+"at": [
+1.244,
+3.591,
+-3.919
+],
+"way": [
+0.956,
+-0.186,
+-0.227
+],
+"shot": 31,
+"pan": 0.07,
+"far": 9.5
+},
+{
+"kind": "swing",
+"t": 38.1667,
+"until": 38.9167,
+"peak": 38.875,
+"who": "vale",
+"with": "blade",
+"speed": 73.4,
+"power": 1.22,
+"at": [
+2.488,
+2.653,
+-3.841
+],
+"way": [
+0.256,
+-0.069,
+0.964
+],
+"shot": 31,
+"pan": 0.17,
+"far": 8.6
+},
+{
+"kind": "scrape",
+"t": 38.8125,
+"until": 38.8334,
+"who": "vale",
+"with": "blade",
+"at": [
+2.946,
+0.05,
+0.373
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+-0.308,
+0.0,
+-0.951
+],
+"speed": 63.9,
+"power": 0.72,
+"made": "carpet",
+"shot": 31,
+"pan": -0.3,
+"far": 5.2
+},
+{
+"kind": "swing",
+"t": 38.9583,
+"until": 39.0417,
+"peak": 39.0,
+"who": "vale",
+"with": "left-hand",
+"speed": 22.7,
+"power": 0.54,
+"at": [
+-1.392,
+2.32,
+-1.881
+],
+"way": [
+0.83,
+0.179,
+-0.529
+],
+"shot": 31,
+"pan": -0.31,
+"far": 9.6
+},
+{
+"kind": "swing",
+"t": 38.9583,
+"until": 39.0,
+"peak": 39.0,
+"who": "vale",
+"with": "blade",
+"speed": 32.8,
+"power": 0.55,
+"at": [
+1.585,
+3.758,
+-2.961
+],
+"way": [
+-0.817,
+0.53,
+0.228
+],
+"shot": 31,
+"pan": 0.01,
+"far": 8.1
+},
+{
+"kind": "slide",
+"t": 40.0,
+"who": "vale",
+"with": "left-foot",
+"speed": 14.3,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 40.25,
+"at": [
+-0.52,
+0.05,
+-0.702
+],
+"way": [
+0.047,
+0.0,
+-0.999
+],
+"power": 1.02,
+"made": "carpet",
+"shot": 32,
+"pan": -0.35,
+"far": 5.8
+},
+{
+"kind": "swing",
+"t": 40.4167,
+"until": 40.6667,
+"peak": 40.5833,
+"who": "vale",
+"with": "blade",
+"speed": 51.7,
+"power": 0.86,
+"at": [
+-0.652,
+-0.559,
+-6.847
+],
+"way": [
+0.159,
+-0.847,
+0.507
+],
+"shot": 32,
+"pan": -0.12,
+"far": 11.6
+},
+{
+"kind": "swing",
+"t": 40.5,
+"until": 40.75,
+"peak": 40.5833,
+"who": "vale",
+"with": "right-foot",
+"speed": 28.6,
+"power": 0.62,
+"at": [
+0.168,
+0.24,
+-8.248
+],
+"way": [
+-0.007,
+-0.176,
+-0.984
+],
+"shot": 32,
+"pan": -0.02,
+"far": 12.8
+},
+{
+"kind": "scrape",
+"t": 40.5139,
+"until": 40.625,
+"who": "vale",
+"with": "blade",
+"at": [
+-0.821,
+0.05,
+-7.134
+],
+"normal": [
+0.0,
+1.0,
+0.0
+],
+"surface": "#6E2430",
+"way": [
+0.74,
+0.0,
+0.673
+],
+"speed": 26.5,
+"power": 0.99,
+"made": "carpet",
+"shot": 32,
+"pan": -0.14,
+"far": 11.9
+},
+{
+"kind": "step",
+"t": 40.6667,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.242,
+0.05,
+-7.888
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.067,
+-0.0,
+-0.998
+],
+"speed": 9.1,
+"power": 0.41,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 32,
+"pan": -0.02,
+"far": 12.4
+},
+{
+"kind": "swing",
+"t": 40.6667,
+"until": 40.8333,
+"peak": 40.75,
+"who": "vale",
+"with": "left-foot",
+"speed": 23.2,
+"power": 0.51,
+"at": [
+-0.366,
+0.52,
+-9.882
+],
+"way": [
+0.016,
+-0.002,
+-1.0
+],
+"shot": 32,
+"pan": -0.05,
+"far": 14.4
+},
+{
+"kind": "slide",
+"t": 40.75,
+"who": "vale",
+"with": "right-foot",
+"speed": 14.5,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 40.8333,
+"at": [
+0.299,
+0.05,
+-8.351
+],
+"way": [
+0.053,
+0.0,
+-0.999
+],
+"power": 1.02,
+"made": "carpet",
+"shot": 32,
+"pan": -0.01,
+"far": 12.8
+},
+{
+"kind": "step",
+"t": 40.9167,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-0.261,
+0.05,
+-13.134
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.014,
+-0.0,
+-1.0
+],
+"speed": 11.0,
+"power": 0.42,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 32,
+"pan": -0.02,
+"far": 17.6
+},
+{
+"kind": "slide",
+"t": 41.0,
+"who": "vale",
+"with": "left-foot",
+"speed": 15.8,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 41.0833,
+"at": [
+-0.256,
+0.05,
+-13.296
+],
+"way": [
+-0.071,
+0.0,
+-0.997
+],
+"power": 1.09,
+"made": "carpet",
+"shot": 32,
+"pan": -0.02,
+"far": 17.7
+},
+{
+"kind": "swing",
+"t": 41.0,
+"until": 41.0833,
+"peak": 41.0833,
+"who": "vale",
+"with": "right-foot",
+"speed": 23.3,
+"power": 0.51,
+"at": [
+0.224,
+0.295,
+-16.386
+],
+"way": [
+-0.023,
+0.019,
+-1.0
+],
+"shot": 32,
+"pan": 0.03,
+"far": 20.7
+},
+{
+"kind": "step",
+"t": 41.1667,
+"who": "vale",
+"with": "right-foot",
+"at": [
+0.249,
+0.05,
+-18.338
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.021,
+-0.0,
+-1.0
+],
+"speed": 17.8,
+"power": 0.5,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 32,
+"pan": 0.04,
+"far": 22.6
+},
+{
+"kind": "slide",
+"t": 41.25,
+"who": "vale",
+"with": "right-foot",
+"speed": 18.7,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 41.5,
+"at": [
+0.247,
+0.05,
+-18.427
+],
+"way": [
+0.085,
+0.0,
+-0.996
+],
+"power": 1.23,
+"made": "carpet",
+"shot": 32,
+"pan": 0.04,
+"far": 22.7
+},
+{
+"kind": "swing",
+"t": 41.25,
+"until": 41.3333,
+"peak": 41.3333,
+"who": "vale",
+"with": "left-foot",
+"speed": 25.8,
+"power": 0.56,
+"at": [
+-0.014,
+0.284,
+-20.536
+],
+"way": [
+0.031,
+-0.062,
+-0.998
+],
+"shot": 32,
+"pan": 0.03,
+"far": 24.8
+},
+{
+"kind": "step",
+"t": 41.4167,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-0.275,
+0.05,
+-23.338
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0.002,
+-0.0,
+-1.0
+],
+"speed": 24.0,
+"power": 0.59,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 32,
+"pan": 0.02,
+"far": 27.6
+},
+{
+"kind": "swing",
+"t": 41.5833,
+"until": 41.6667,
+"peak": 41.625,
+"who": "vale",
+"with": "left-hand",
+"speed": 25.8,
+"power": 0.61,
+"at": [
+0.727,
+3.763,
+-0.105
+],
+"way": [
+0.638,
+0.715,
+0.285
+],
+"shot": 33,
+"pan": -0.23,
+"far": 7.1
+},
+{
+"kind": "swing",
+"t": 41.5833,
+"until": 41.7083,
+"peak": 41.6667,
+"who": "vale",
+"with": "blade",
+"speed": 116.4,
+"power": 1.94,
+"at": [
+1.96,
+6.157,
+4.567
+],
+"way": [
+-0.34,
+-0.299,
+0.891
+],
+"shot": 33,
+"pan": -1.0,
+"far": 9.2
+},
+{
+"kind": "swing",
+"t": 41.5833,
+"until": 41.7083,
+"peak": 41.6667,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 35.3,
+"power": 0.84,
+"at": [
+-1.077,
+4.522,
+-6.664
+],
+"way": [
+0.269,
+-0.048,
+-0.962
+],
+"shot": 33,
+"pan": 0.87,
+"far": 9.8
+},
+{
+"kind": "swing",
+"t": 41.5833,
+"until": 41.6667,
+"peak": 41.625,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 23.4,
+"power": 0.56,
+"at": [
+-0.575,
+3.819,
+-3.591
+],
+"way": [
+-0.586,
+0.689,
+-0.426
+],
+"shot": 33,
+"pan": 0.39,
+"far": 8.2
+},
+{
+"kind": "swing",
+"t": 41.5833,
+"until": 41.7083,
+"peak": 41.6667,
+"who": "kestrel",
+"with": "blade",
+"speed": 53.4,
+"power": 0.89,
+"at": [
+-1.577,
+5.029,
+-7.71
+],
+"way": [
+0.332,
+-0.422,
+-0.844
+],
+"shot": 33,
+"pan": 1.0,
+"far": 10.9
+},
+{
+"kind": "swing",
+"t": 41.625,
+"until": 41.7083,
+"peak": 41.6667,
+"who": "vale",
+"with": "right-hand",
+"speed": 37.0,
+"power": 0.88,
+"at": [
+1.183,
+4.162,
+3.191
+],
+"way": [
+-0.681,
+0.356,
+0.64
+],
+"shot": 33,
+"pan": -0.87,
+"far": 8.3
+},
+{
+"kind": "slide",
+"t": 41.7083,
+"who": "vale",
+"with": "right-foot",
+"speed": 9.7,
+"surface": "#6E2430",
+"normal": [
+0,
+1,
+0
+],
+"until": 41.8333,
+"at": [
+0.519,
+0.05,
+2.566
+],
+"way": [
+0.001,
+0.0,
+-1.0
+],
+"power": 0.78,
+"made": "carpet",
+"shot": 33,
+"pan": -0.66,
+"far": 9.1
+},
+{
+"kind": "step",
+"t": 41.75,
+"who": "vale",
+"with": "left-foot",
+"at": [
+-0.521,
+0.05,
+0.015
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.078,
+0.0,
+-0.997
+],
+"speed": 4.1,
+"power": 0.32,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 33,
+"pan": -0.21,
+"far": 9.0
+},
+{
+"kind": "swing",
+"t": 41.75,
+"until": 41.875,
+"peak": 41.875,
+"who": "vale",
+"with": "right-hand",
+"speed": 71.3,
+"power": 1.7,
+"at": [
+1.671,
+4.549,
+0.04
+],
+"way": [
+-0.006,
+-0.247,
+-0.969
+],
+"shot": 33,
+"pan": -0.43,
+"far": 6.5
+},
+{
+"kind": "swing",
+"t": 41.75,
+"until": 41.875,
+"peak": 41.8333,
+"who": "vale",
+"with": "left-hand",
+"speed": 50.7,
+"power": 1.21,
+"at": [
+-1.591,
+3.102,
+-1.873
+],
+"way": [
+-0.887,
+-0.405,
+0.224
+],
+"shot": 33,
+"pan": 0.08,
+"far": 9.1
+},
+{
+"kind": "swing",
+"t": 41.75,
+"until": 41.875,
+"peak": 41.875,
+"who": "vale",
+"with": "blade",
+"speed": 149.4,
+"power": 2.0,
+"at": [
+2.932,
+6.34,
+1.145
+],
+"way": [
+0.196,
+0.134,
+-0.972
+],
+"shot": 33,
+"pan": -0.94,
+"far": 6.5
+},
+{
+"kind": "swing",
+"t": 41.75,
+"until": 41.9167,
+"peak": 41.875,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 82.8,
+"power": 1.97,
+"at": [
+-1.704,
+4.454,
+-3.702
+],
+"way": [
+0.432,
+-0.237,
+0.87
+],
+"shot": 33,
+"pan": 0.35,
+"far": 9.4
+},
+{
+"kind": "swing",
+"t": 41.75,
+"until": 41.875,
+"peak": 41.8333,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 52.1,
+"power": 1.24,
+"at": [
+1.443,
+3.338,
+-2.809
+],
+"way": [
+0.871,
+-0.399,
+-0.285
+],
+"shot": 33,
+"pan": 0.25,
+"far": 6.1
+},
+{
+"kind": "swing",
+"t": 41.75,
+"until": 42.0,
+"peak": 41.875,
+"who": "kestrel",
+"with": "blade",
+"speed": 121.1,
+"power": 2.0,
+"at": [
+-2.488,
+4.254,
+-2.74
+],
+"way": [
+0.098,
+0.197,
+0.975
+],
+"shot": 33,
+"pan": 0.19,
+"far": 10.0
+},
+{
+"t": 41.875,
+"who": "vale",
+"on": "kestrel",
+"power": 1.6,
+"kind": "clash",
+"id": "clash",
+"blow": null,
+"at": [
+0.275,
+2.698,
+-2.669
+],
+"way": [
+-0.171,
+-0.389,
+-0.905
+],
+"normal": [
+-0.097,
+-0.034,
+0.995
+],
+"with": "blade",
+"speed": 149.4,
+"shot": 33,
+"pan": 0.1,
+"far": 6.6
+},
+{
+"kind": "strain",
+"t": 41.9583,
+"until": 44.4583,
+"who": "vale",
+"with": "blade",
+"at": [
+0.275,
+2.698,
+-2.669
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+0,
+1,
+0
+],
+"speed": 0.0,
+"power": 1.92,
+"shot": 33,
+"pan": 0.1,
+"far": 6.6
+},
+{
+"kind": "swing",
+"t": 41.9583,
+"until": 42.0,
+"peak": 42.0,
+"who": "vale",
+"with": "left-hand",
+"speed": 37.9,
+"power": 0.9,
+"at": [
+-2.517,
+2.057,
+-0.334
+],
+"way": [
+0.584,
+-0.686,
+-0.433
+],
+"shot": 33,
+"pan": -0.24,
+"far": 9.9
+},
+{
+"kind": "swing",
+"t": 41.9583,
+"until": 42.0417,
+"peak": 42.0,
+"who": "vale",
+"with": "blade",
+"speed": 44.3,
+"power": 0.74,
+"at": [
+0.838,
+5.214,
+-3.408
+],
+"way": [
+-0.617,
+0.639,
+0.459
+],
+"shot": 33,
+"pan": 0.23,
+"far": 6.2
+},
+{
+"kind": "swing",
+"t": 41.9583,
+"until": 42.0,
+"peak": 42.0,
+"who": "kestrel",
+"with": "right-hand",
+"speed": 33.3,
+"power": 0.79,
+"at": [
+1.082,
+2.947,
+-3.22
+],
+"way": [
+-0.538,
+0.421,
+0.73
+],
+"shot": 33,
+"pan": 0.23,
+"far": 5.8
+},
+{
+"kind": "swing",
+"t": 41.9583,
+"until": 42.0,
+"peak": 42.0,
+"who": "kestrel",
+"with": "left-hand",
+"speed": 39.4,
+"power": 0.94,
+"at": [
+2.616,
+1.673,
+-4.357
+],
+"way": [
+-0.42,
+-0.668,
+0.614
+],
+"shot": 33,
+"pan": 0.72,
+"far": 4.8
+},
+{
+"kind": "step",
+"t": 42.0,
+"who": "kestrel",
+"with": "left-foot",
+"at": [
+0.511,
+0.05,
+-4.057
+],
+"normal": [
+0,
+1,
+0
+],
+"way": [
+-0.708,
+-0.0,
+0.706
+],
+"speed": 15.6,
+"power": 0.47,
+"surface": "#6E2430",
+"made": "carpet",
+"shot": 33,
+"pan": 0.49,
+"far": 7.3
+}
+]
+}

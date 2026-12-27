@@ -12,7 +12,7 @@ from flame import cli, modules
 
 modules.load()  # the commands arrive with their modules; without this a page checked on its own knows only the base
 
-DOCS = [ROOT / "README.md", ROOT / "CLAUDE.md", *sorted((ROOT / "docs").glob("*.md")), ROOT / ".claude/skills/flame/SKILL.md", ROOT / ".agents/skills/flame/SKILL.md"]
+DOCS = [ROOT / "README.md", ROOT / "CLAUDE.md", *sorted((ROOT / "docs").glob("*.md")), ROOT / ".claude/skills/flame/SKILL.md", ROOT / ".agents/skills/flame/SKILL.md", *sorted((ROOT / ".claude/skills/flame-motion").rglob("*.md")), ROOT / ".agents/skills/flame-motion/SKILL.md"]
 
 
 def test_readme_quick_start_runs(tmp_path, capsys):

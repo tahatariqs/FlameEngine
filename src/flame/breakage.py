@@ -69,7 +69,8 @@ def solid(q: dict, thick: float) -> dict:
     back[:, :3] *= -1
     e0, e1 = V[edge], V[nxt[edge]]
     side = np.cross(pos[e1] - pos[e0], N[e0] + N[e1])
-    side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-12)
+    far = np.linalg.norm(side, axis=1, keepdims=True)
+    side = np.where(far > 1e-9, side / np.maximum(far, 1e-12), (0.0, 1.0, 0.0))  # a rim without a direction would be drawn black
     uv, k = C[T.reshape(-1, 2)[:, 1]][:, 3:], len(edge)
     r0, r1 = 2 * c + np.arange(k), 2 * c + k + np.arange(k)
     tris = np.concatenate([np.stack([tri, T[..., 1]], 2), np.stack([tri[:, ::-1] + m, T[:, ::-1, 1] + c], 2),
@@ -80,8 +81,33 @@ def solid(q: dict, thick: float) -> dict:
     return {**q, "skin": n, "vertices": P2.tolist(), "corners": corners.tolist(), "triangles": tris, "slots": [*q["slots"], *[0] * (n + 2 * k)], "min": lo.tolist(), "max": hi.tolist(), "size": np.round(hi - lo, 5).tolist(), "topology": topology(P2, tris)}
 
 
-def shatter(parts: dict, cells: int, seed: int) -> dict:
-    """Pieces in the shape Flame's prepared cuts have. Parts called glow-* stay the glowing side of every piece."""
+def _kept(D: np.ndarray, S: np.ndarray, n: np.ndarray, d: float) -> tuple[np.ndarray, np.ndarray]:
+    """The part of a skin on the side of a plane where p . n <= d, cut clean through its triangles."""
+    h = d - D[..., :3] @ n
+    inside = h > 1e-7
+    k = inside.sum(1)
+    if (k == 3).all():
+        return D, S
+    out, slots = [D[k == 3]], [S[k == 3]]
+    for many in (1, 2):
+        m = k == many
+        if not m.any():
+            continue
+        t, g, i = D[m], h[m], np.arange(int(m.sum()))
+        a = (inside[m] if many == 1 else ~inside[m]).argmax(1)  # the corner that stands alone
+        A, B, C = (t[i, (a + j) % 3] for j in range(3))
+        ga, gb, gc = (g[i, (a + j) % 3][:, None] for j in range(3))
+        ab, ac = A + (B - A) * (ga / (ga - gb)), A + (C - A) * (ga / (ga - gc))
+        out += [np.stack([A, ab, ac], 1)] if many == 1 else [np.stack([ab, B, C], 1), np.stack([ab, C, ac], 1)]
+        slots += [S[m]] * many
+    D, S = np.concatenate(out), np.concatenate(slots)
+    big = np.linalg.norm(np.cross(D[:, 1, :3] - D[:, 0, :3], D[:, 2, :3] - D[:, 0, :3]), axis=1) > 1e-9
+    return D[big], S[big]
+
+
+def shatter(parts: dict, cells: int, seed: int, clean: bool = False) -> dict:
+    """Pieces in the shape Flame's prepared cuts have. Parts called glow-* stay the glowing side of every piece. `clean` = they break along
+    straight edges, as ice, glass and crystal do, instead of torn ones."""
     r, D, S, colour = stream(seed, "shatter"), [], [], None
     for name, part in parts.items():
         d, s = _corners(part)
@@ -93,6 +119,7 @@ def shatter(parts: dict, cells: int, seed: int) -> dict:
     size = np.maximum(hi - lo, 1e-3)
     flat = int(size.argmin())
     area = float(np.linalg.norm(np.cross(D[:, 1, :3] - D[:, 0, :3], D[:, 2, :3] - D[:, 0, :3]), axis=1).sum() / 2)
+    whole = D, S
     D, S = _finer(D, S, max(0.12 * np.sqrt(area / cells), float(size.max()) / 160))
     mid = D[..., :3].mean(1)
     w = np.linalg.norm(np.cross(D[:, 1, :3] - D[:, 0, :3], D[:, 2, :3] - D[:, 0, :3]), axis=1)
@@ -107,7 +134,14 @@ def shatter(parts: dict, cells: int, seed: int) -> dict:
     own = ((mid + wob)[:, None] - seeds[None]).__pow__(2).sum(2).argmin(1) if len(mid) * cells < 4_000_000 else np.concatenate([((m[:, None] - seeds[None]) ** 2).sum(2).argmin(1) for m in np.array_split(mid + wob, 16)])
     out = []
     for i in range(cells):
-        d, s = D[own == i], S[own == i]
+        if clean:
+            d, s = whole
+            for j in np.argsort(((seeds - seeds[i]) ** 2).sum(1))[1:]:
+                n = seeds[j] - seeds[i]
+                if len(d) and n @ n > 1e-12:
+                    d, s = _kept(d, s, n, float(n @ (seeds[i] + seeds[j]) / 2))
+        else:
+            d, s = D[own == i], S[own == i]
         if not len(d):
             continue
         a, b = d[..., :3].min((0, 1)), d[..., :3].max((0, 1))

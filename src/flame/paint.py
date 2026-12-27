@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 
 from .core import Diagnostic, FlameError, inside
+from .game import finish, soften
 
 LIBRARY = Path(__file__).parent / "art"
 PAINT_VERSION = 1
@@ -139,10 +140,10 @@ DEFAULT_RAMP = ["#000000", "#808080", "#ffffff"]
 
 
 class Painting:
-    def __init__(self, text: str, palette: list[str] | None, values: dict[str, float], seed: int):
-        self.ctx = _context()
+    def __init__(self, text: str, palette: list[str] | None, values: dict[str, float], seed: int, brush: dict | None = None):
+        self.ctx, self.brush = _context(), brush or {}
         ink = re.search(r"\bfloat\s+ink\s*\(", text)
-        body = PRELUDE + "#line 1\n" + text + (_INK if ink else _PAINT)
+        body = (soften(PRELUDE, self.brush["soft"]) if self.brush.get("soft") else PRELUDE) + "#line 1\n" + text + (_INK if ink else _PAINT)
         try:
             self.prog = self.ctx.program(vertex_shader=_VS, fragment_shader=body)
         except Exception as e:
@@ -177,16 +178,16 @@ class Painting:
             raise FlameError("The painting produced broken numbers (a division by zero or the root of a negative).", "shader-error", "source")
         a = a.reshape(size, ss, size, ss, 4).mean((1, 3))
         alpha = a[..., 3:4]
-        return Image.fromarray((np.concatenate([np.clip(a[..., :3] / np.maximum(alpha, 1e-5), 0, 1), alpha.clip(0, 1)], -1) * 255 + 0.5).astype(np.uint8), "RGBA")
+        return finish(Image.fromarray((np.concatenate([np.clip(a[..., :3] / np.maximum(alpha, 1e-5), 0, 1), alpha.clip(0, 1)], -1) * 255 + 0.5).astype(np.uint8), "RGBA"), self.brush)
 
     def _strip(self):
         return self.ctx.TRIANGLE_STRIP
 
 
-def render(text: str, palette, values, seed: int, size: int, t: float = 0.0) -> Image.Image:
-    return Painting(text, palette, values, seed).frame(size, t)
+def render(text: str, palette, values, seed: int, size: int, t: float = 0.0, brush: dict | None = None) -> Image.Image:
+    return Painting(text, palette, values, seed, brush).frame(size, t)
 
 
-def frames(text: str, palette, values, seed: int, count: int, size: int, loop: bool = False) -> list[Image.Image]:
-    p = Painting(text, palette, values, seed)
+def frames(text: str, palette, values, seed: int, count: int, size: int, loop: bool = False, brush: dict | None = None) -> list[Image.Image]:
+    p = Painting(text, palette, values, seed, brush)
     return [p.frame(size, i / count if loop else i / max(1, count - 1)) for i in range(count)]

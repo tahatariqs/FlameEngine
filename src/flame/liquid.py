@@ -99,7 +99,7 @@ def compact(src, dst, most: int = 16000) -> None:
             out["triangles"].append(q.astype(np.uint16 if len(n) < 65536 else np.uint32))
         at.append(at[-1] + (len(n) if len(t) else 0))
         tri.append(tri[-1] + len(q))
-    np.savez_compressed(dst, **{k: np.concatenate(v) for k, v in out.items()}, pointStart=np.array(at), triangleStart=np.array(tri), **{k: z[k] for k in ("drops", "low", "size", "level", "fps", "gravity")})
+    np.savez_compressed(dst, **{k: np.concatenate(v) for k, v in out.items()}, pointStart=np.array(at), triangleStart=np.array(tri), **{k: z[k] for k in ("drops", "low", "size", "level", "fps", "gravity", "fine", "thick", "void") if k in z.files})
 
 
 def load(path) -> dict:
@@ -108,11 +108,12 @@ def load(path) -> dict:
     low, size, level = z["low"].astype(float), z["size"].astype(float), float(z["level"])
     mid = np.array([low[0] + size[0] / 2, level, low[2] + size[2] / 2])
     P = z["points"].astype(np.float32) / 65535 * size.astype(np.float32) + (low - mid).astype(np.float32)
-    U, W, T = z["speeds"].astype(np.float32) / 100, z["foam"].astype(np.float32) / 255, z["triangles"].astype(np.int64)
+    own = "fine" in z.files  # Flame's own liquid: of size 1, already grown as it should be
+    U, W, T = z["speeds"].astype(np.float32) / (1000 if own else 100), z["foam"].astype(np.float32) / 255, z["triangles"].astype(np.int64)
     out, fps, leap = [], float(z["fps"]), None
     for i, (a, b, c, d) in enumerate(zip(z["pointStart"], z["pointStart"][1:], z["triangleStart"], z["triangleStart"][1:])):
         p, t = P[a:b], T[c:d]
-        if leap is None and len(p) and p[:, 1].max() > 1.5:
+        if leap is None and not own and "thick" not in z and len(p) and p[:, 1].max() > 1.5:
             leap = i
         if leap is not None and i < leap + 0.30 * fps:  # the solver lifts a whole block of water at once; it grows out of the surface instead, ragged
             late = 0.035 * (2 + np.sin(p[:, 0] * 0.83 + 1.7 * np.sin(p[:, 2] * 0.61)) + np.sin(p[:, 2] * 1.13 + 2.1 * np.sin(p[:, 0] * 0.47 + 1.0)))
@@ -130,4 +131,4 @@ def load(path) -> dict:
     q = z["drops"].astype(float)
     if len(q):
         q[:, 2:5] -= mid
-    return {"frames": out, "drops": q, "fps": float(z["fps"]), "gravity": float(z["gravity"]), "low": low - mid, "high": low + size - mid}
+    return {"own": own, "thick": "thick" in z, "void": "void" in z, "frames": out, "drops": q, "fps": float(z["fps"]), "gravity": float(z["gravity"]), "low": low - mid, "high": low + size - mid}

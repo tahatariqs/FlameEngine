@@ -11,7 +11,7 @@ from pathlib import Path
 
 import jsonschema
 
-from . import SCHEMA_VERSION, schema
+from . import SCHEMA_VERSION, modules, schema
 from .core import ID_RE, Diagnostic, FlameError, find_root, make_root, read_json
 from .timeline import resolve_markers, time_at
 
@@ -190,7 +190,6 @@ def merged_layer(layer: dict, override: dict | None, presets: dict) -> dict:
 
 
 def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
-    from . import assets as asset_mod  # recipes live with their generators
     d, out = eff.data, []
     _finite(d, "", out)
     if out:
@@ -239,7 +238,12 @@ def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
     for i, b in enumerate(d.get("bindings", [])):
         if b.get("onMissing") == "fallback" and "fallback" not in b:
             out.append(Diagnostic("error", "missing-field", "onMissing 'fallback' needs a fallback position.", f"bindings[{i}].fallback"))
+    if not modules.has("flame.assets"):  # Flame FX is not here: say so once and plainly, instead of failing somewhere inside
+        need = [f"layer '{l['id']}' ({l['kind']})" for l in d["layers"] if l.get("kind") in schema.KINDS and l["kind"] not in schema.BASE_KINDS] + [f"asset '{a['id']}'" for a in d.get("assets", [])]
+        if need:
+            return out + [Diagnostic("error", "needs-module", f"This needs Flame FX, which is not installed: {', '.join(need[:4])}{' and more' if len(need) > 4 else ''}.", "layers", "Install Flame FX. Without it an effect can use: " + ", ".join(schema.BASE_KINDS) + ".")]
     for i, a in enumerate(d.get("assets", [])):
+        from . import assets as asset_mod  # recipes live with their generators
         out += asset_mod.validate_asset(a, f"assets[{i}]", project)
     for t, table in d.get("quality", {}).items():
         for lid in table:
@@ -259,8 +263,9 @@ def validate(eff: Effect, project: "Project") -> list[Diagnostic]:
             for x in _check_layer({**raw, **table.get(raw["id"], {})}, where, eff, bindings, assets, presets, project):
                 if not t and x.path.startswith(where):  # the name helps more than the number
                     x = dataclasses.replace(x, message=f"layer '{raw['id']}': {x.message}")
-                if (x.path, x.message) not in seen:
-                    seen.add((x.path, x.message))
+                same = (raw["id"], x.code, x.path[len(where):] if x.path.startswith(where) else x.path, x.message.removeprefix(f"layer '{raw['id']}': "))
+                if same not in seen:  # a tier repeats what is wrong with the layer itself
+                    seen.add(same)
                     out.append(x)
     return out
 
@@ -292,7 +297,9 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
         err("unknown-binding", f"Binding '{layer.get('binding')}' is not declared.", "binding", "Bindings: " + ", ".join(bindings))
     if isinstance(full.get("to"), str) and full["to"] not in bindings:
         err("unknown-binding", f"'{full['to']}' is not a binding.", "to")
-    for f in ("startMarker", "endMarker"):
+    if "from" in full and full["from"] not in bindings:
+        err("unknown-binding", f"'{full['from']}' is not a binding.", "from")
+    for f in ("startMarker", "endMarker", "cutMarker"):
         if f in full and full[f] not in eff.markers:
             err("unknown-marker", f"Marker '{full[f]}' does not exist.", f, "Markers: " + ", ".join(eff.markers))
     if "asset" in full:
@@ -302,16 +309,19 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
         else:
             from .assets import asset_kind
             k = asset_kind(a, project)
-            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}, "liquid": {"liquid"}}.get(kind, {"texture", "flipbook"})
+            want = {"shape": {"mesh"}, "orbit": {"mesh"}, "debris": {"mesh"}, "fracture": {"fracture"}, "spine": {"mesh"}, "liquid": {"liquid"}, "volume": {"texture"}}.get(kind, {"texture", "flipbook"})
             if k not in want:
                 err("asset-kind", f"'{full['asset']}' is a {k}; a {kind} layer needs {' or '.join(sorted(want))}.", "asset")
-    from .assets import asset_kind as kind_of
-    refs = [(f, full[f], {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
+    refs = [(f, full[f], {"texture", "flipbook"} if f == "skin" and kind == "shape" else {"texture"}) for f in ("skin", "seamSkin", "accent", "finSkin", "bellySkin", "mouthSkin") if isinstance(full.get(f), str)]
     refs += [("variants", v, {"mesh"}) for v in full.get("variants", [])] if isinstance(full.get("variants"), list) else []
+    refs += [("flow", full["flow"], {"flow"})] if kind == "volume" and "flow" in full else []
+    refs += [("wear", v, {"texture"}) for v in full.get("wear", [])]
     for f, aid, want in refs:
         if aid not in assets:
             err("unknown-asset", f"Asset '{aid}' is not declared.", f, "Assets: " + (", ".join(assets) or "none"))
-        elif kind_of(assets[aid], project) not in want:
+            continue
+        from .assets import asset_kind as kind_of
+        if kind_of(assets[aid], project) not in want:
             err("asset-kind", f"'{aid}' cannot be used as {f}; it needs a {' or '.join(want)}.", f)
             if k == "flipbook" and kind == "burst" and isinstance(full.get("lifetimeSeconds"), list):
                 err("flipbook-lifetime", "A one-shot flipbook spreads its frames over the lifetime, so the lifetime must be one value.", "lifetimeSeconds")
@@ -328,6 +338,16 @@ def _check_layer(layer, where, eff, bindings, assets, presets, project) -> list[
                 ts = [k[0] for k in v]
                 if ts[0] != 0 or ts[-1] != 1 or any(b <= a for a, b in zip(ts, ts[1:])):
                     err("curve-order", "Life curves start at 0, end at 1 and only move forward.", f)
+    for i, q in enumerate(full.get("lamps", [])):
+        for f in ("binding", "to"):
+            if f in q and q[f] not in bindings:
+                err("unknown-binding", f"'{q[f]}' is not a binding.", f"lamps[{i}].{f}", "Bindings: " + ", ".join(bindings))
+    if kind == "volume" and (full["mode"] == "flow") != ("flow" in full):
+        err("volume-flow", "A cloud with mode 'flow' needs 'flow', the id of a 'smoke-flow' asset, and only that one does.", "flow")
+    if kind == "volume" and full["mode"] == "beam" and not full.get("lamps"):
+        err("missing-field", "Dust in a beam needs the lamp that makes the beam.", "lamps")
+    if kind == "volume" and full["mode"] == "fog" and "area" not in full:
+        err("missing-field", "Fog needs 'area': how wide, high and deep it lies.", "area")
     if out:
         return out
     try:
@@ -364,8 +384,12 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
     elif kind in schema.BALLISTIC_KINDS:
         tail = hi(layer["lifetimeSeconds"]) + layer.get("staggerSeconds", 0.0) + layer.get("secondaryDelaySeconds", 0.0) + layer.get("holdSeconds", 0.0) + layer.get("crackSeconds", 0.0)
         stop = start
+    elif kind == "river":
+        tail = layer["lifeSeconds"]
     elif kind == "trail":
         tail = layer["trailSeconds"]
+    elif kind == "volume" and layer["mode"] == "trail":
+        tail = layer.get("lifeSeconds", 3.0)
     elif kind == "pose" and stop is None:
         from .motion import load_clip
         clip = load_clip(eff.path.parents[2], layer["clip"])
@@ -374,8 +398,8 @@ def layer_span(layer: dict, eff: Effect) -> tuple[float, float, float]:
 
 
 TRACKS = {
-    "stream": {"rate": 1}, "card": {"size": 2, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1},
-    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "scroll": 2, "edgeGlow": 1, "edgeColor": "c"},
+    "stream": {"rate": 1}, "card": {"size": 2, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "play": 1},
+    "shape": {"size": 3, "opacity": 1, "color": "c", "spin": 1, "move": 3, "brightness": 1, "scroll": 2, "play": 1, "edgeGlow": 1, "edgeColor": "c"},
     "orbit": {"lift": 1, "radius": 1, "angle": 1, "lag": 1, "opacity": 1, "color": "c", "edgeGlow": 1, "edgeColor": "c"},
     "debris": {"color": "c", "edgeGlow": 1, "edgeColor": "c"}, "fracture": {"color": "c", "seamColor": "c", "open": 1, "hinge": 1, "seamGlow": 1, "edgeGlow": 1, "edgeColor": "c"},
     "bolt": {"width": 1, "color": "c", "haloColor": "c", "opacity": 1, "reveal": 1, "sweep": 1},
@@ -384,10 +408,13 @@ TRACKS = {
     "surface": {"shapePhase": 1, "flow": 1, "spread": 1, "tension": 1, "opacity": 1, "color": "c", "accentColor": "c", "accentBrightness": 1, "rimColor": "c", "foldGlow": 1, "burn": 1, "burnColor": "c"},
     "spine": {"travel": 1, "jaw": 1, "headTurn": 3, "roll": 1, "sway": 1, "pulse": 1, "pulseColor": "c", "pulseStrength": 1, "opacity": 1, "color": "c", "markGlow": 1, "markColor": "c", "mouthGlow": 1, "mouthColor": "c"},
     "highlight": {"color": "c", "outline": "c", "opacity": 1, "outlineOpacity": 1},
+    "strand": {"width": 1, "sag": 1, "pluck": 1, "reveal": 1, "loose": 1, "opacity": 1, "color": "c"}, "river": {"width": 1},
+    "swarm": {"travel": 1, "size": 1, "color": "c", "hotColor": "c", "opacity": 1, "brightness": 1},
     "chain": {"reveal": 1, "slack": 1, "tighten": 1, "scatter": 1, "color": "c", "opacity": 1},
     "light": {"brightness": 1, "range": 1, "color": "c"},
     "post": {"brightness": 1, "contrast": 1, "saturation": 1, "tint": "c", "zoom": 1, "split": 1, "exposure": 1},
     "liquid": {"time": 1, "opacity": 1, "glow": 1, "deepColor": "c", "midColor": "c", "lightColor": "c", "foamColor": "c", "glowColor": "c"},
+    "volume": {"rate": 1, "size": 1, "opacity": 1, "color": "c", "glow": 1, "glowColor": "c"},
     "lens": {"radius": 1, "strength": 1, "width": 1, "twist": 1},
     "camera": {"position": 3, "lookAt": 3, "fov": 1, "weight": 1, "shake": 1, "shakeTurn": 1, "roll": 1},
     "pose": {"weight": 1}, "reach": {"weight": 1}, "path": {"keys": 3, "turn": 3, "hoverAmount": 1},

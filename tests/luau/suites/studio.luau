@@ -139,6 +139,11 @@ return function(o)
 		for _, d in h.workspace:GetDescendants() do -- Roblox's default, which Lune leaves unset
 			if d:IsA("Motor6D") then
 				d.Transform = roblox.CFrame.new()
+			elseif d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0
+			end
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0 -- the simulated host has no default for it
 			end
 		end
 		Host.sync(h.workspace)
@@ -150,10 +155,13 @@ return function(o)
 			stage:step(cast.clock.time)
 			h.frame(1 / 15)
 		end
-		U.check(
-			cast.Reason == "completed" and #cast.Warnings == 0,
-			`{id} in the harness: {cast.Reason or cast.Status} {cast.Error or cast.Warnings[1]}`
-		)
+		local told = {} -- a cut body that is plain inside for want of editable meshes says so: that is meant
+		for _, w in cast.Warnings do
+			if not string.find(w, "the inside of the cut is drawn plain", 1, true) then
+				table.insert(told, w)
+			end
+		end
+		U.check(cast.Reason == "completed" and #told == 0, `{id} in the harness: {cast.Reason or cast.Status} {cast.Error or told[1]}`)
 		stage:Destroy()
 		U.clean(h, F, id .. " in the harness")
 	end

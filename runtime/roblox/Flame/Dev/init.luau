@@ -90,6 +90,9 @@ function Dev.LocalArt(Flame: any, container: Instance): (number, { string })
 		for _, m in folder:GetChildren() do
 			local ok, err = pcall(function()
 				local data: any = require(m :: any)
+				if not data.width then
+					return -- the second half of a long picture; its first half has asked for it already
+				end
 				local size = Vector2.new(data.width, data.height)
 				local image = AssetService:CreateEditableImage({ Size = size })
 				if not image then

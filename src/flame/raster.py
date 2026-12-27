@@ -23,6 +23,7 @@ class Canvas:
         self.stage = stage
         self.exposure = 1.0
         self.additive_area = 0.0
+        self.light, self.shade = LIGHT, 0.36  # where the light comes from, and how bright its far side stays
 
     def project(self, P):
         q = (np.asarray(P, float) - self.cam.p) @ self.cam.r
@@ -34,6 +35,7 @@ class Canvas:
         top, bot, near, far = {"dusk": ((0.05, 0.06, 0.12), (0.16, 0.17, 0.26), (0.17, 0.17, 0.21), (0.13, 0.14, 0.20)),
                                "day": ((0.42, 0.60, 0.82), (0.78, 0.85, 0.92), (0.52, 0.55, 0.50), (0.68, 0.74, 0.76)),
                                "studio": ((0.45,) * 3, (0.45,) * 3, (0.45,) * 3, (0.45,) * 3),
+                               "moon": ((0.03, 0.06, 0.12), (0.13, 0.21, 0.27), (0.12, 0.16, 0.16), (0.10, 0.17, 0.22)),
                                "night": ((0.012, 0.014, 0.03), (0.04, 0.045, 0.08), (0.07, 0.07, 0.10), (0.04, 0.045, 0.08))}[self.stage]
         yy, xx = np.mgrid[0:self.h, 0:self.w].astype(np.float32) + 0.5
         d = np.stack([(xx - self.w / 2) / self.f, (self.h / 2 - yy) / self.f, -np.ones_like(xx)], -1) @ self.cam.r.T.astype(np.float32)
@@ -96,11 +98,80 @@ class Canvas:
         z = 1 / np.maximum(1e-9, a / s[0, 2] + b / s[1, 2] + c / s[2, 2])
         zb = self.z[box[2]:box[3], box[0]:box[1]]
         m = inside & (z < zb)
-        lit = emissive + (1 - emissive) * (0.36 + 0.64 * max(0.0, float(n @ LIGHT)))
+        lit = emissive + (1 - emissive) * (self.shade + (1 - self.shade) * max(0.0, float(n @ self.light)))
         im = self.img[box[2]:box[3], box[0]:box[1]]
         im[m] = im[m] * (1 - opacity) + np.asarray(color, np.float32) * lit * opacity
         if opacity > 0.6:
             zb[m] = z[m]
+
+    def mesh(self, P, T, C, E=None):
+        """Many triangles at once: points, triangles, a colour for every point that already has its light (see `lit`)."""
+        P, T, C = self._ahead(np.asarray(P, float), np.asarray(T), np.asarray(C))
+        s = self.project(P)
+        q = s[T]
+        x0, x1 = np.floor(q[..., 0].min(1)), np.ceil(q[..., 0].max(1))
+        y0, y1 = np.floor(q[..., 1].min(1)), np.ceil(q[..., 1].max(1))
+        turn = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 2, 0] - q[:, 0, 0]) * (q[:, 1, 1] - q[:, 0, 1])
+        ok = (q[..., 2].min(1) > 0.1) & (turn < -1e-9) & (x1 > 0) & (y1 > 0) & (x0 < self.w) & (y0 < self.h)
+        if not ok.any():
+            return
+        q, T, turn = q[ok], T[ok], turn[ok]
+        x0, x1 = np.clip(x0[ok], 0, self.w - 1).astype(int), np.clip(x1[ok], 0, self.w - 1).astype(int)
+        y0, y1 = np.clip(y0[ok], 0, self.h - 1).astype(int), np.clip(y1[ok], 0, self.h - 1).astype(int)
+        wide = x1 - x0 + 1
+        many = wide * (y1 - y0 + 1)
+        cuts = np.append(np.searchsorted(np.cumsum(many), np.arange(0, many.sum(), 1_500_000)), len(many))
+        for a, b in zip(cuts[:-1], cuts[1:]):  # in pieces, so that big triangles do not eat the memory
+            if a >= b:
+                continue
+            m = many[a:b]
+            k = np.repeat(np.arange(a, b), m)
+            i = np.arange(m.sum()) - np.repeat(np.cumsum(m) - m, m)
+            px, py = x0[k] + i % wide[k], y0[k] + i // wide[k]
+            A, B, D = q[k, 0], q[k, 1], q[k, 2]
+            X, Y = px + 0.5, py + 0.5
+            w0 = ((B[:, 0] - X) * (D[:, 1] - Y) - (D[:, 0] - X) * (B[:, 1] - Y)) / turn[k]
+            w1 = ((D[:, 0] - X) * (A[:, 1] - Y) - (A[:, 0] - X) * (D[:, 1] - Y)) / turn[k]
+            w2 = 1 - w0 - w1
+            on = (w0 >= -1e-5) & (w1 >= -1e-5) & (w2 >= -1e-5)
+            k, px, py = k[on], px[on], py[on]
+            w = np.stack([w0[on] / q[k, 0, 2], w1[on] / q[k, 1, 2], w2[on] / q[k, 2, 2]], 1)
+            z = 1 / w.sum(1)
+            front = z < self.z[py, px]
+            k, px, py, w, z = k[front], px[front], py[front], w[front], z[front]
+            o = np.argsort(-z, kind="stable")  # the nearest is written last
+            k, px, py, w, z = k[o], px[o], py[o], w[o], z[o]
+            self.img[py, px] = ((w * z[:, None])[..., None] * C[T[k]]).sum(1)
+            self.z[py, px] = z
+
+    def _ahead(self, P, T, C, near=0.12):
+        """Cuts off what lies behind the camera."""
+        z = (self.cam.p - P) @ self.cam.r[:, 2]
+        back = z[T] < near
+        n = back.sum(1)
+        if not n.any():
+            return P, T, C
+        new, col, tri = [], [], []
+        for t, b in zip(T[(n == 1) | (n == 2)], back[(n == 1) | (n == 2)]):
+            out = []
+            for i in range(3):
+                a, c = t[i], t[(i + 1) % 3]
+                if not b[i]:
+                    out.append((P[a], C[a]))
+                if b[i] != b[(i + 1) % 3]:
+                    k = (near * 1.01 - z[a]) / (z[c] - z[a])
+                    out.append((P[a] + (P[c] - P[a]) * k, C[a] + (C[c] - C[a]) * k))
+            m = len(P) + len(new)
+            new += [p for p, _ in out]
+            col += [c for _, c in out]
+            tri += [(m, m + i, m + i + 1) for i in range(1, len(out) - 1)]
+        T = T[n == 0]
+        return (np.concatenate([P, new]), np.concatenate([T, tri]), np.concatenate([C, col])) if new else (P, T, C)
+
+    def lit(self, N, color, glow=0.0) -> np.ndarray:
+        """The colour of points that face N in this canvas' light."""
+        k = glow + (1 - glow) * (self.shade + (1 - self.shade) * np.maximum(0.0, N @ self.light))
+        return np.asarray(color, np.float32) * k[:, None].astype(np.float32)
 
     def sphere(self, c, r, color, emissive=0.0, opacity=1.0):
         s = self.project(np.asarray(c)[None])[0]
@@ -116,7 +187,7 @@ class Canvas:
         nz = np.sqrt(np.clip(1 - q * q, 0, 1))
         z = s[2] - r * nz
         n = ((xx - s[0]) / R)[..., None] * self.cam.r[:, 0] - ((yy - s[1]) / R)[..., None] * self.cam.r[:, 1] + nz[..., None] * self.cam.r[:, 2]
-        lit = emissive + (1 - emissive) * (0.36 + 0.64 * np.clip(n @ LIGHT, 0, 1))
+        lit = emissive + (1 - emissive) * (self.shade + (1 - self.shade) * np.clip(n @ self.light, 0, 1))
         zb = self.z[y0:y1, x0:x1]
         m = (z < zb) & (cov > 0)
         im = self.img[y0:y1, x0:x1]

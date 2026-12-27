@@ -1,6 +1,6 @@
 # What is proven, and how
 
-Updated 25 December 2026. Four kinds of evidence are kept apart:
+Updated 26 December 2026. Four kinds of evidence are kept apart:
 
 - **Offline**: computed or drawn here by Python.
 - **Simulated Roblox**: the shipped Luau, unmodified, run by Lune against stand-in instances that reject properties Roblox doesn't have. Not Studio.
@@ -16,12 +16,17 @@ Updated 25 December 2026. Four kinds of evidence are kept apart:
 | Sculta props | Verified with 0.5.0 | Benchmark below |
 | Rebuilds redo only what changed | Verified offline | `tests/test_incremental.py` |
 | Python and Luau compute the same curves and paths | Verified, simulated Roblox | Shared golden data; a deliberate error is caught |
-| All 15 effects start, run, stop and clean up in all four tiers, 100 casts without a leak | Verified, simulated Roblox | `tests/test_luau.py` |
+| All effects of the showcase start, run, stop and clean up in all four tiers, 100 casts without a leak | Verified, simulated Roblox | `tests/test_luau.py` |
 | Late join, cancel, two players, camera return, loops, long pauses | Verified, simulated Roblox | Same |
 | Install, update, conflict, failure half-way, removal | Verified on test games; Rojo builds the packages | `tests/test_delivery.py` |
 | Upload approval, retries, lost answers, moderation, owner separation | Verified against a local fake of Open Cloud | `tests/test_uploads.py` |
 | Audit and blind review | Verified offline; used twice for real, below | `tests/test_review.py` |
-| Three packages, no file in two of them, each module working without the other | Verified offline | `tests/test_packages.py` |
+| Four packages, no file in two of them, each module working without the others | Verified offline | `tests/test_packages.py` |
+| Motion: every block bakes, loops close, blows land in front at the asked time, planted feet hold still, the six examples have no open notes | Verified offline | `tests/test_motion_kit.py` |
+| Motion: the six examples play in all four tiers, and Luau reaches the same joints as Python | Verified, simulated Roblox | Same |
+| Fights: who should be hit is hit, bodies stay out of each other within a quarter stud, moments, effects and sounds fit the movement, effects end at their cut | Verified offline | `tests/test_fight.py` |
+| Fights in the game: a small one is compared in the tests in two tiers; the two of 44 s were each compared at 160 random times, bodies within 0.14 stud of the films, no warnings, nothing left over (26 December 2026) | Verified, simulated Roblox | Same, and [motion.md](motion.md#what-is-proven) |
+| How the motion *looks*, on a real avatar and to a person | **Open.** An agent looked at pictures; nobody has scored it | [motion.md](motion.md#what-is-proven) |
 | Sound: same seed same result, levels, peaks, seamless loops, timing against the film, licences | Verified offline | `tests/test_audio.py` |
 | Sound: every packed file, engine, zone, track and followed effect plays, stops and leaves nothing | Verified, simulated Roblox | `tests/test_audio_game.py` |
 | How the sound *sounds* | The owner of Flame says the clips sound good (25 December 2026): one person, no scores. Otherwise a small network says what a sound resembles, no more | [audio.md](audio.md#what-is-proven) |

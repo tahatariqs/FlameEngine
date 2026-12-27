@@ -1,22 +1,26 @@
-"""The critic loop: show the finished picture to someone who has never seen the code, write down what they say, fix it, keep the best.
+"""The critic loop: show the finished picture to someone who has never seen the code, write down what they say, fix it, show it again,
+until somebody gives it the goal. The best version is kept.
 
 Flame prepares the pictures, keeps every version and does the counting. It never scores anything itself: a round without an answer
 from a reviewer stays unscored, and only scored versions compete."""
 from __future__ import annotations
 
+import json
 import secrets
 import shutil
 import time
 from pathlib import Path
 
 import jsonschema
+import numpy as np
 from PIL import Image
 
-from . import eyes, render
+from . import eyes, library, render
 from .core import Diagnostic, FlameError, read_json, write_json, write_text
 from .project import Project
 
-RUBRIC = [("impact", 20, "The hit", "A quiet beat, then a strike that feels huge: light, shake, debris, a change you could feel. What it leaves behind."),
+GOAL, ROUNDS = 90, 31  # what counts as finished, and when even a stubborn piece is handed over as it is
+RUBRIC = [("impact", 20, "The hit", "A quiet beat, then a strike that feels huge: light, shake, debris, a change you could feel. It really touches what it hits, nobody moves before it does, and whoever is hit shows its full force. What it leaves behind."),
           ("motion", 20, "Life in the movement", "Wind-up, burst, overshoot, settling. Turns and strikes that speed up. Nothing slides, hangs still or moves at one even speed."),
           ("shapes", 15, "Quality of the art", "Strong silhouettes, designed edges and textures. Nothing looks like a plain primitive, a blurry blob or a placeholder."),
           ("scale", 10, "Size and presence", "Far bigger than the caster, filling and even leaving the picture, with small detail beside the large shapes."),
@@ -29,7 +33,7 @@ ANSWER = {"type": "object", "additionalProperties": False, "required": ["packet"
     "packet": {"type": "string"}, "reviewer": {"enum": ["independent", "author", "person"]},
     "scores": {"type": "object", "additionalProperties": False, "required": list(POINTS), "properties": {k: {"type": "object", "additionalProperties": False, "required": ["points"], "properties": {"points": {"type": ["number", "null"], "minimum": 0, "maximum": p}, "why": {"type": "string", "maxLength": 800}}} for k, p in POINTS.items()}},
     "keep": {"type": "array", "maxItems": 5, "items": {"type": "string", "maxLength": 500}},
-    "fixes": {"type": "array", "maxItems": 6, "items": {"type": "object", "additionalProperties": False, "required": ["at", "see", "change"], "properties": {"at": {"type": ["string", "number"]}, "see": {"type": "string", "maxLength": 800}, "change": {"type": "string", "maxLength": 800}}}}}}
+    "fixes": {"type": "array", "maxItems": 12, "items": {"type": "object", "additionalProperties": False, "required": ["at", "see", "change"], "properties": {"at": {"type": ["string", "number"]}, "see": {"type": "string", "maxLength": 800}, "change": {"type": "string", "maxLength": 800}, "severity": {"enum": [1, 2, 3]}}}}}}
 
 
 def _home(p: Project, eid: str) -> Path:
@@ -38,7 +42,7 @@ def _home(p: Project, eid: str) -> Path:
 
 def state(p: Project, eid: str) -> dict:
     f = _home(p, eid) / "state.json"
-    return read_json(f) if f.exists() else {"effect": eid, "limit": 3, "rounds": []}
+    return read_json(f) if f.exists() else {"effect": eid, "limit": ROUNDS, "rounds": []}
 
 
 def sources(p: Project, eid: str) -> list[Path]:
@@ -75,41 +79,84 @@ def restore(p: Project, eid: str, name: str) -> list[str]:
     return done
 
 
+def _filled(out: Path) -> dict | None:
+    """What a critic has already written into the last packet and nobody has recorded."""
+    try:
+        q = json.loads((out / "answer.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return q if isinstance(q, dict) and any((v or {}).get("points") is not None for v in (q.get("scores") or {}).values()) else None
+
+
 def packet(p: Project, eff, plan: dict, art, limit: int, reference: Path | None = None, say=None) -> dict:
     eid, s = eff.id, state(p, eff.id)
     s["limit"] = limit
     if s["rounds"] and s["rounds"][-1]["score"] is None:
+        last = p.root / "build" / "critic" / eid / f"round-{s['rounds'][-1]['n']}"
+        if _filled(last):  # a critic's work is never thrown away
+            raise FlameError(f"Round {s['rounds'][-1]['n']} has been judged, but its answer is not recorded yet.", "answer-waiting", eid, f"flame critic {eid} --answer {last.relative_to(p.root) / 'answer.json'} records it; then flame critic {eid} makes the next round.")
         s["rounds"].pop()  # nobody answered the last packet; this one replaces it
     if len(s["rounds"]) >= limit:
-        raise FlameError(f"All {limit} rounds are used.", "rounds-used", eid, f"flame critic {eid} --rounds {limit + 1} allows another. flame critic {eid} --new starts over and keeps every saved version.")
+        raise FlameError(f"All {limit} rounds are used.", "rounds-used", eid, f"flame critic {eid} --rounds {limit + 5} allows more. flame critic {eid} --new starts over and keeps every saved version.")
     n, token = len(s["rounds"]) + 1, secrets.token_hex(4)
     out = p.root / "build" / "critic" / eid / f"round-{n}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     sa = (eff.data, plan, art, True)
     movie = out / "movie.mp4"
-    render.movie(sa, movie, eyes.FPS, (640, 360), say=say, memory=p.state / "tmp" / "film")
+    cfg = eff.data.get("preview", {})
+    t0 = cfg.get("in", 0.0)  # the film as `flame render` cuts it: what comes after its end is nobody's business
+    render.movie(sa, movie, eyes.FPS, (640, 360), span=[t0, cfg.get("out", plan["duration"])], say=say, memory=p.state / "tmp" / "film")
     f = eyes.decode(movie, (640, 360))
-    m = eyes.measure(f, named=eff.markers)
-    strip = eyes.strips(f, out, "motion", title="every tenth of a second", width=400)
-    big = eyes.moments(m)
+    m = eyes.measure(f, named={k: t - t0 for k, t in eff.markers.items()})
+    strip = eyes.strips(f, out, "motion", t0=t0, title="every tenth of a second", width=400)
+    big = [round(t + t0, 2) for t in eyes.moments(m)]
     stills = []
     for t, im in zip(big, render.frames(sa, big, (1280, 720))):
         stills.append(out / f"still-{t:05.2f}s.jpg")
         Image.fromarray(im).save(stills[-1], quality=92)
+    hit, close = m["main"], []
+    if hit is not None and m["hits"]:  # every single picture of the blow: a gap, a jump too early or somebody who is lost for a moment cannot hide between two tenths of a second
+        a, b = t0 + max(0.0, hit - 0.25), t0 + min(m["seconds"] - 0.02, hit + 0.72)
+        ts = [round(a + i / 30, 4) for i in range(int((b - a) * 30) + 1)]
+        close = eyes.strips(np.stack(list(render.frames(sa, ts, (640, 360)))), out, "hit", fps=30, every=1 / 30, t0=a, cols=4, rows=4, title="THE HIT, every picture", width=480)
+    bar = []
+    for name in _bars(eff.data.get("request", {}).get("prompt") or ""):
+        bar.append(out / f"bar-{name}.jpg")
+        shutil.copyfile(library.pieces()[name]["at"] / "strip.jpg", bar[-1])
     ref = []
     if reference:
         g = eyes.decode(reference, (640, 360))
         ref = eyes.strips(g, out, "reference", title="REFERENCE, every tenth of a second", width=400)
-    write_text(out / "BRIEF.md", _brief(eff.data, m, strip, stills, ref))
+    write_text(out / "BRIEF.md", _brief(eff.data, m, strip, stills, ref, close, bar))
     write_json(out / "answer.json", {"packet": token, "reviewer": "independent", "scores": {k: {"points": None, "why": ""} for k in POINTS}, "keep": [], "fixes": []})
     save(p, eid, f"round-{n}")
     s["rounds"].append({"n": n, "packet": token, "saved": f"round-{n}", "score": None, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
     write_json(_home(p, eid) / "state.json", s)
-    return {"packet": str(out), "token": token, "round": n, "rounds": limit, "pictures": len(strip) + len(stills) + len(ref), "measured": eyes.summary(m), "notes": eyes.notes(m)}
+    return {"packet": str(out), "token": token, "round": n, "rounds": limit, "pictures": len(strip) + len(stills) + len(ref) + len(close) + len(bar), "changed": _changed(p, eid, s, f), "measured": eyes.summary(m), "notes": eyes.notes(m)}
 
 
-def _brief(d: dict, m: dict, strip, stills, ref) -> str:
+def _bars(ask: str) -> list[str]:
+    """Two finished pieces that show the critic what 90 looks like: the one closest to what was asked for, and the best one."""
+    have = [n for n, q in library.pieces().items() if (q["at"] / "strip.jpg").is_file()]
+    return list(dict.fromkeys(n for n in [*[n for n, _ in library.near(ask, 1)], "crownfall", "event-horizon"] if n in have))[:2]
+
+
+def _changed(p: Project, eid: str, s: dict, f) -> str | None:
+    """For the maker, not for the critic: the best round so far above, this one below, at the same seconds. A repair can lose what was good."""
+    top = best(s)
+    old = p.root / "build" / "critic" / eid / f"round-{top['n']}" / "movie.mp4" if top else None
+    if not old or not old.is_file():
+        return None
+    g = eyes.decode(old, (640, 360))
+    out = p.root / "build" / "critic" / eid / f"changed-since-round-{top['n']}"
+    shutil.rmtree(out, ignore_errors=True)
+    n = min(len(f), len(g)) / eyes.FPS
+    eyes.pairs(f, g, out, match=[(n, n)] if len(f) != len(g) else None, names=(f"round {top['n']}", "now"))
+    return str(out)
+
+
+def _brief(d: dict, m: dict, strip, stills, ref, close=(), bar=()) -> str:
     q = d.get("request", {})
     keep = "\n".join(f"- {x}" for x in q.get("keep", []))
     rows = "\n".join(f"| {k} | {p} | {t} | {look} |" for k, p, t, look in RUBRIC)
@@ -129,7 +176,7 @@ The effect in motion. Read the frames left to right, row by row, like a comic, a
 
 Large stills of its key moments:
 {names(stills)}
-{chr(10) + 'The reference that sets the bar. Compare size, light, movement and detail with it, not only the idea:' + chr(10) + names(ref) + chr(10) if ref else ''}
+{chr(10) + 'The main hit, every single picture of it, thirty a second. Compare each one with the one before it. When does it first touch what it hits, and is there a gap? Does anybody move before that? Are they ever hidden, washed out, cut off by the edge, or hanging in the air without a reason?' + chr(10) + names(close) + chr(10) if close else ''}{chr(10) + 'What about 90 points look like, two other finished pieces. Only their level counts, not their subject:' + chr(10) + names(bar) + chr(10) if bar else ''}{chr(10) + 'The reference that sets the bar. Compare size, light, movement and detail with it, not only the idea:' + chr(10) + names(ref) + chr(10) if ref else ''}
 Pictures come from an offline renderer, not from Roblox. `movie.mp4` is the same thing moving, if you can play it.
 
 ## How to answer
@@ -140,10 +187,10 @@ Look at every picture first. Then fill in `answer.json`: points up to the maximu
 |---|---:|---|---|
 {rows}
 
-How hard to score: half the points is an ordinary free effect. Four fifths is the best move in a popular game. Full points means people stop scrolling and watch it again.
+How hard to score: 90 in all is as good as the finished pieces shown above. A first version usually earns 30 to 45, a good free effect 50, something you would see in a popular game 70. If you are unsure between two numbers, take the lower one. Do not give points for what was meant, only for what you see.
 
 - `keep`: up to five things that work and must survive the next edit.
-- `fixes`: up to six, the most valuable first. `at` is a time ("2.1-2.8 s"), `see` is what you see that is weak, `change` is what should be there instead. "From 2.1 to 2.8 s the ring hangs still; it should spin up and shake before it breaks" helps. "Make it more epic" does not.
+- `fixes`: up to twelve, the most valuable first. `at` is a time ("2.1-2.8 s"), `see` is what you see that is weak, `change` is what should be there instead, `severity` is 3 if it ruins the moment or anybody would laugh at it, 2 if it is clearly weak, 1 if it is polish. "From 2.1 to 2.8 s the ring hangs still; it should spin up and shake before it breaks" helps. "Make it more epic" does not. Look for plain mistakes as hard as for what is missing: something big that is only a flat picture (a shadow, a creature, a pool or a hole that looks like a sticker, with no body, no depth and no light on it: severity 3), something that floats, cuts through something, vanishes, turns up from nowhere, stands still, or that nobody could recognise.
 """
 
 
@@ -167,6 +214,34 @@ def record(p: Project, path: Path) -> dict:
     row |= {"score": round(100 * sum(done.values()) / sum(POINTS[k] for k in done), 1), "reviewer": r["reviewer"], "scores": {k: v["points"] for k, v in r["scores"].items()}, "why": {k: v.get("why", "") for k, v in r["scores"].items()}, "keep": r.get("keep", []), "fixes": r["fixes"]}
     write_json(f, s)
     return s
+
+
+def scored(s: dict) -> list[dict]:
+    return [x for x in s["rounds"] if x["score"] is not None]
+
+
+def finished(row: dict, goal: float = GOAL) -> bool:
+    """Good enough to hand over: the points, and nothing left that ruins a moment."""
+    return row["score"] >= goal and row.get("reviewer") != "author" and not any(f.get("severity") == 3 for f in row["fixes"])
+
+
+def stuck(s: dict) -> bool:
+    """Three rounds without a better score."""
+    done = [x["score"] for x in scored(s)]
+    return len(done) > 3 and max(done[-3:]) <= max(done[:-3])
+
+
+def verdict(p: Project, eid: str, goal: float = GOAL) -> tuple[bool, str]:
+    """(is it finished, what to say about it): what every film says about itself until somebody has given it the goal."""
+    s = state(p, eid)
+    done = scored(s)
+    if done and finished(done[-1], goal) and same(p, eid, done[-1]["saved"]):
+        return True, f"A critic gave this version {done[-1]['score']:g} of 100 in round {done[-1]['n']}."
+    if done and done[-1].get("reviewer") == "author" and done[-1]["score"] >= goal and same(p, eid, done[-1]["saved"]):
+        return False, f"NOT FINISHED. You gave your own film {done[-1]['score']:g} of 100. Who made it scores it 15 to 25 points too high: films that gave themselves 88 and 86 got 72 and 63 from somebody new. Let somebody who has not seen the code look: a fresh agent with only the packet of flame critic {eid}. If you cannot start one, go through the pictures as a stranger who paid for it, and hand it over saying plainly that nobody else has judged it."
+    top = best(s)
+    last = f"The best score so far is {top['score']:g} of 100 after {len(done)} round(s)" + (", and it was changed since." if finished(done[-1], goal) else ".") if done else "Nobody but you has judged it."
+    return False, f"NOT FINISHED. {last} The person expects {goal:g}. Next: flame critic {eid}, fix, a new critic, again and again until it is there. Do this without being asked; a first try has mistakes that its maker does not notice."
 
 
 def best(s: dict) -> dict | None:

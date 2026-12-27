@@ -35,6 +35,13 @@
    "PreciseConvexDecomposition",
    "Tunable"
   ],
+  "CreateContentResult": [
+   "Success",
+   "PermissionDenied",
+   "UploadFailed",
+   "StorageLimitExceeded",
+   "Unknown"
+  ],
   "FinishRecordingOperation": [
    "Cancel",
    "Commit",

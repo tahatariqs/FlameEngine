@@ -31,18 +31,24 @@ R15 = {
 }
 PART = {"Root": "LowerTorso", "Waist": "UpperTorso", "Neck": "Head", **{f"{s}{j}": f"{s}{p}" for s in ("Left", "Right") for j, p in
         (("Shoulder", "UpperArm"), ("Elbow", "LowerArm"), ("Wrist", "Hand"), ("Hip", "UpperLeg"), ("Knee", "LowerLeg"), ("Ankle", "Foot"))}}
+JOINT = {p: j for j, p in PART.items()}
 CHAINS = {"left-hand": ("LeftShoulder", "LeftElbow", "LeftWrist", 1), "right-hand": ("RightShoulder", "RightElbow", "RightWrist", 1),
           "left-foot": ("LeftHip", "LeftKnee", "LeftAnkle", -1), "right-foot": ("RightHip", "RightKnee", "RightAnkle", -1)}
 POLES = {"left-hand": (-0.35, -0.3, 1), "right-hand": (0.35, -0.3, 1), "left-foot": (0, 0.1, -1), "right-foot": (0, 0.1, -1)}
+SIZES = {"Root": (2, 0.4, 1), "Waist": (2, 1.6, 1), "Neck": (1.2, 1.2, 1.2), "LeftShoulder": (1, 1.17, 1), "LeftElbow": (1, 1.05, 1), "LeftWrist": (1, 0.3, 1),
+         "RightShoulder": (1, 1.17, 1), "RightElbow": (1, 1.05, 1), "RightWrist": (1, 0.3, 1), "LeftHip": (1, 1.22, 1), "LeftKnee": (1, 1.19, 1), "LeftAnkle": (1, 0.3, 1),
+         "RightHip": (1, 1.22, 1), "RightKnee": (1, 1.19, 1), "RightAnkle": (1, 0.3, 1)}  # each part's box, for pictures and floor checks
 STAND = 3.0  # root part height above the floor for these proportions
 
 ROT = {"anyOf": [S.VEC3, S.obj({"rot": S.VEC3, "move": S.VEC3})]}
 CLIP_SCHEMA = S.obj({
-    "id": S.ID, "title": S.TEXT, "rig": {"enum": ["r15"]}, "durationSeconds": S.num(0.05, 60), "loop": S.BOOL,
-    "keys": {"type": "array", "minItems": 1, "maxItems": 200, "items": S.obj({"t": S.num(0, 60), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
+    "id": S.ID, "title": S.TEXT, "rig": {"enum": ["r15"]}, "durationSeconds": S.num(0.05, 120), "loop": S.BOOL,
+    "keys": {"type": "array", "minItems": 1, "maxItems": 6000, "items": S.obj({"t": S.num(0, 120), "label": S.TEXT, "ease": {"enum": list(EASES[:-1])},
              "pose": {"type": "object", "propertyNames": {"enum": list(R15)}, "additionalProperties": ROT}}, ["t", "pose"])},
-    "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 60)}, ["id", "time"])},
+    "markers": {"type": "array", "maxItems": 40, "items": S.obj({"id": S.ID, "time": S.num(0, 120)}, ["id", "time"])},
     "contacts": {"type": "array", "maxItems": 40, "items": S.obj({"limb": {"enum": list(CHAINS)}, "from": S.num(0, 60), "to": S.num(0, 60), "flat": S.BOOL}, ["limb", "from", "to"])},
+    "travel": {"type": "array", "maxItems": 64, "items": {"type": "array", "prefixItems": [S.num(0, 60), S.num(-400, 400), S.num(-400, 400), S.num(-3600, 3600)], "minItems": 4, "maxItems": 4}},  # where the whole character walks to: seconds, right, forward, degrees to the left
+    "cut": S.obj({"time": S.num(0, 120), "from": S.ID, "hips": S.VEC3, "parts": {"type": "array", "maxItems": 15}, "faces": {"type": "array", "maxItems": 24}, "roads": {"type": "object"}}, ["time", "from", "hips", "parts", "roads"]),  # cut in two: flame_motion.split.for_game
 }, ["id", "rig", "durationSeconds", "keys"])
 
 
@@ -72,17 +78,22 @@ def compile_clip(c: dict) -> dict:
         for j, v in k["pose"].items():
             rot = v if isinstance(v, list) else v.get("rot")
             if rot is not None:
-                tr = joints.setdefault(j, {"t": [], "m": [], "e": []})
+                tr = joints.setdefault(j, {"t": [], "m": [], "e": [], "p": []})
                 tr["t"].append(k["t"])
                 tr["m"] += [round(float(x), 7) for x in euler_yxz(rot).reshape(-1)]
                 tr["e"].append(EASES.index(k.get("ease", "smooth")))
-            if isinstance(v, dict) and "move" in v:
-                if j != "Root":
-                    raise FlameError("Only Root can move; other joints rotate.", "clip-move", f"clips/{c['id']}: {j}")
-                move.append({"t": k["t"], "v": [float(x) for x in v["move"]], "ease": "monotone"})
+                tr["p"] += [float(x) for x in v["move"]] if j != "Root" and isinstance(v, dict) and "move" in v else [0.0, 0.0, 0.0]  # a limb drawn longer than it is
+            elif j != "Root":
+                raise FlameError("A joint that moves needs its rotation in the same key.", "clip-move", f"clips/{c['id']}: {j} at {k['t']:g} s", 'Write {"rot": [x, y, z], "move": [x, y, z]}.')
+            if j == "Root" and isinstance(v, dict) and "move" in v:
+                move.append({"t": k["t"], "v": [float(x) for x in v["move"]], "ease": "constant" if k.get("ease") == "constant" else "monotone"})
+    for tr in joints.values():
+        if not any(tr["p"]):
+            del tr["p"]
+    joints = _packed(joints)
     out = {"id": c["id"], "duration": c["durationSeconds"], "loop": c.get("loop", False), "joints": joints,
            "move": compile_curve(move or [{"t": 0, "v": [0, 0, 0], "ease": "linear"}], 3),
-           "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": []}
+           "markers": [{"id": m["id"], "t": m["time"]} for m in c.get("markers", [])], "contacts": [], **({"cut": c["cut"]} if "cut" in c else {})}
     for k in c.get("contacts", []):  # where the limb is when it lands, in the root part's rest frame
         pose = pose_at(out, k["from"])
         end = CHAINS[k["limb"]][2]
@@ -94,21 +105,76 @@ def compile_clip(c: dict) -> dict:
     return out
 
 
+LONG = 120  # from so many poses on a clip is kept as text: a fight of a minute would fill megabytes with numbers
+
+
+def _digits(xs) -> str:
+    """Numbers from -1 to 1 as three characters each, 90 values a character: exact to a hundred-thousandth, and plain text in a script."""
+    out = []
+    for x in xs:
+        n = max(0, min(728999, round((float(x) + 1) * 364499.5)))
+        for d in (n // 8100, n // 90 % 90, n % 90):
+            out.append(chr(35 + d + (d > 56)))
+    return "".join(out)
+
+
+def _packed(joints: dict) -> dict:
+    """Long tracks with every joint in every pose: one list of times for all, the turns as quaternions in text."""
+    from .xform import quaternion
+    first = next(iter(joints.values()), None)
+    if first is None or len(first["t"]) < LONG or any(tr["t"] != first["t"] or tr["e"] != first["e"] for tr in joints.values()):
+        return joints
+    out = {}
+    for j, tr in joints.items():
+        q = []
+        for i in range(len(tr["t"])):
+            w, *v = quaternion(np.array(tr["m"][i * 9:i * 9 + 9]).reshape(3, 3))
+            q += [-x for x in v] if w < 0 else v
+        out[j] = {"q": _digits(q)}
+        if "p" in tr:  # studs, seldom more than one
+            out[j]["o"] = _digits(max(-1.0, min(1.0, x / 4)) for x in tr["p"])
+    return {"": {"t": first["t"], "e": first["e"]}, **out}
+
+
+_open: dict = {}
+
+
+def opened(joints: dict) -> dict:
+    """The tracks of a clip with their numbers, however they were kept."""
+    if "" not in joints:
+        return joints
+    k = id(joints)
+    if k not in _open or _open[k][0] is not joints:
+        def nums(s):
+            d = np.frombuffer(s.encode(), np.uint8).astype(int) - 35
+            d = (d - (d > 56)).reshape(-1, 3)
+            return (d @ (8100, 90, 1)) / 364499.5 - 1
+        out = {}
+        for j, tr in joints.items():
+            if j:
+                v = nums(tr["q"]).reshape(-1, 3)
+                w = np.sqrt(np.maximum(0, 1 - (v * v).sum(1)))
+                x, y, z = v.T
+                M = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], 1)
+                out[j] = {**joints[""], "m": M.reshape(-1).tolist(), **({"p": (nums(tr["o"]) * 4).tolist()} if "o" in tr else {})}
+        if len(_open) > 8:
+            _open.clear()
+        _open[k] = joints, out
+    return _open[k][1]
+
+
 def pose_at(clip: dict, t: float) -> dict[str, CF]:
     if clip["loop"]:
         t = t % clip["duration"]
     out = {}
-    for j, tr in clip["joints"].items():
-        T = tr["t"]
+    for j, tr in opened(clip["joints"]).items():
+        T, off = tr["t"], tr.get("p")
         M = lambda i: np.array(tr["m"][i * 9:i * 9 + 9]).reshape(3, 3)
-        if t <= T[0]:
-            m = M(0)
-        elif t >= T[-1]:
-            m = M(len(T) - 1)
-        else:
-            k = bisect.bisect_right(T, t) - 1
-            m = slerp_matrix(M(k), M(k + 1), ease(tr["e"][k], (t - T[k]) / (T[k + 1] - T[k])))
-        out[j] = CF((0, 0, 0), m)
+        O = lambda i: np.array(off[i * 3:i * 3 + 3]) if off else np.zeros(3)
+        k, x = (0, 0.0) if t <= T[0] else (len(T) - 1, 0.0) if t >= T[-1] else (bisect.bisect_right(T, t) - 1, None)
+        if x is None:
+            x = ease(tr["e"][k], (t - T[k]) / (T[k + 1] - T[k]))
+        out[j] = CF(O(k) + (O(k + 1) - O(k)) * x, slerp_matrix(M(k), M(k + 1), x)) if x > 0 else CF(O(k), M(k))
     mv = sample(clip["move"], t)
     if any(mv) or "Root" in out:
         out["Root"] = CF(mv, out["Root"].r if "Root" in out else None)
@@ -246,8 +312,9 @@ def clip_report(clip: dict, fps: int = 60) -> list[Diagnostic]:
     return out
 
 
-def keyframe_sequence(clip: dict, fps: int = 30) -> str:
-    """An .rbxmx KeyframeSequence with IK baked in, for the Animation Editor's normal import and ownership route."""
+def keyframe_sequence(clip: dict, fps: int = 30, priority: int = 2, mask: list | None = None) -> str:
+    """An .rbxmx KeyframeSequence with IK baked in, for the Animation Editor's normal import and ownership route.
+    priority is the number of an Enum.AnimationPriority; joints outside the mask get weight 0, so other animations keep them."""
     from xml.sax.saxutils import escape
     ref = iter(range(1, 10**9))
     kids: dict = {}
@@ -263,7 +330,7 @@ def keyframe_sequence(clip: dict, fps: int = 30) -> str:
 
     def pose_xml(j, pose):
         body = "".join(pose_xml(k, pose) for k in kids.get(j, []))
-        return item("Pose", PART[j], f'<CoordinateFrame name="CFrame">{cf(pose.get(j, CF()))}</CoordinateFrame><float name="Weight">1</float>', body)
+        return item("Pose", PART[j], f'<CoordinateFrame name="CFrame">{cf(pose.get(j, CF()))}</CoordinateFrame><float name="Weight">{1 if mask is None or j in mask else 0}</float>', body)
 
     n = max(1, round(clip["duration"] * fps))
     times = sorted({round(i / n * clip["duration"], 6) for i in range(n + 1)} | {m["t"] for m in clip["markers"]})
@@ -275,5 +342,5 @@ def keyframe_sequence(clip: dict, fps: int = 30) -> str:
             if abs(m["t"] - t) < 1e-6:
                 body += item("KeyframeMarker", m["id"], '<string name="Value"></string>')
         frames.append(item("Keyframe", "Keyframe", f'<float name="Time">{t:.6g}</float>', body))
-    seq = item("KeyframeSequence", clip["id"], f'<bool name="Loop">{str(clip["loop"]).lower()}</bool><token name="Priority">2</token>', "".join(frames))
+    seq = item("KeyframeSequence", clip["id"], f'<bool name="Loop">{str(clip["loop"]).lower()}</bool><token name="Priority">{priority}</token>', "".join(frames))
     return f'<roblox version="4">{seq}</roblox>\n'

@@ -18,7 +18,7 @@ local function build(data: any, slot: number): (any, Vector3)
 		error("no memory left for editable meshes")
 	end
 	local ok, result, center = pcall(function()
-		local v, c, t, slots = data.v, data.c, data.t, data.s
+		local v, c, t, slots, k = data.v, data.c, data.t, data.s, data.k
 		local function within(i: number): boolean -- a second cut through an opened half counts as inside too
 			return math.min(1, (slots and slots[(i - 1) // 6 + 1]) or 0) == slot
 		end
@@ -33,9 +33,12 @@ local function build(data: any, slot: number): (any, Vector3)
 			end
 		end
 		local middle = (lo + hi) / 2
-		local vertex, normal, uv = {}, {}, {}
+		local vertex, normal, uv, paint = {}, {}, {}, {}
 		for id, p in used do
 			vertex[id] = mesh:AddVertex(p - middle)
+			if k then -- simulated water carries its depth and its foam as colours
+				paint[id] = mesh:AddColor(Color3.new(k[id * 3 - 2], k[id * 3 - 1], k[id * 3]), 1)
+			end
 		end
 		local function corner(id: number): (number, number)
 			if not normal[id] then
@@ -53,9 +56,24 @@ local function build(data: any, slot: number): (any, Vector3)
 				local n3, u3 = corner(t[i + 5])
 				mesh:SetFaceNormals(face, { n1, n2, n3 })
 				mesh:SetFaceUVs(face, { u1, u2, u3 })
+				if k then
+					mesh:SetFaceColors(face, { paint[t[i]], paint[t[i + 2]], paint[t[i + 4]] })
+				end
 			end
 		end
-		return AssetService:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box }), middle
+		-- A finished mesh is handed over as fixed content, which costs a fraction of the small budget Roblox keeps for editable ones.
+		local content, fixed = Content.fromObject(mesh), false
+		pcall(function()
+			local done, kept = (AssetService :: any):CreateDataModelContentAsync(content)
+			if done == Enum.CreateContentResult.Success then
+				content, fixed = kept, true
+			end
+		end)
+		local part = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
+		if fixed then
+			mesh:Destroy()
+		end
+		return part, middle
 	end)
 	if not ok then
 		mesh:Destroy()

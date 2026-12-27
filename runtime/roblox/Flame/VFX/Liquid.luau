@@ -1,6 +1,7 @@
--- Simulated water, played as a short run of baked meshes: one is visible at a time, like the pages of a flip book.
--- The meshes come from an import of art/<asset>-frames.glb at FlameEffects/<effect>/Templates/<asset>-frames. Until that is
--- there the painted splashes around it carry the moment, and this layer shows nothing.
+-- Simulated liquid, played as a short run of baked meshes: one is visible at a time, like the pages of a flip book.
+-- The best ones come from an import of art/<asset>-frames.glb at FlameEffects/<effect>/Templates/<asset>-frames. Until that
+-- is there, a lighter run is built from the package where the game allows editable meshes; where it does not, the painted
+-- splashes around it carry the moment and this layer shows nothing. A part called f07 is the seventh moment.
 local Curve = require(script.Parent.Parent.Core.Curve)
 local Meshes = require(script.Parent.Meshes)
 
@@ -19,10 +20,23 @@ function Liquid.liquid(cast: any, layer: any, live: any)
 		return a.name < b.name
 	end)
 	local folder, tr, pages = cast:folder(), layer.tracks, {}
-	for i, entry in frames do
+	local size = layer.size or 1
+	-- Dark matter is black and shiny, not glass, and burns along its outline.
+	local void = row.look == "void"
+	for _, entry in frames do
+		local i = (tonumber(string.match(entry.name, "%d+")) or 0) + 1
 		local p = Meshes.clone(entry, live.scope, folder)
-		p.Material, p.Transparency = Enum.Material.Glass, 1
-		pages[i] = { part = p, offset = entry.offset }
+		p.Material, p.Transparency = if void then Enum.Material.SmoothPlastic else Enum.Material.Glass, 1
+		p.Size = entry.size * size
+		pages[i] = { part = p, offset = entry.offset.Rotation + entry.offset.Position * size }
+	end
+	local outline: any = nil
+	if void then
+		outline = Instance.new("Highlight")
+		outline.FillTransparency, outline.OutlineTransparency = 1, 1
+		outline.DepthMode = Enum.HighlightDepthMode.Occluded
+		outline.Parent = folder
+		live.scope:add(outline)
 	end
 	local shown = 0
 	return {
@@ -42,12 +56,17 @@ function Liquid.liquid(cast: any, layer: any, live: any)
 			end
 			shown = now
 			local page = pages[now]
+			if outline then
+				outline.Adornee = page and page.part or nil
+				outline.OutlineColor = cast:color(layer, tr.glowColor, t)
+				outline.OutlineTransparency = 1 - Curve.value(tr.opacity, t) * cast.alpha * 0.75
+			end
 			if page then
-				local glow = math.clamp(Curve.value(tr.glow, t) * 0.12, 0, 0.6)
+				local glow = if void then 0 else math.clamp(Curve.value(tr.glow, t) * 0.12, 0, 0.6)
 				page.part.CFrame = pose * page.offset
 				page.part.Color = Color3.new(1, 1, 1):Lerp(cast:color(layer, tr.glowColor, t), glow)
-				page.part.Reflectance = 0.12
-				page.part.Transparency = 1 - Curve.value(tr.opacity, t) * cast.alpha * 0.92
+				page.part.Reflectance = if void then 0.06 else 0.12
+				page.part.Transparency = 1 - Curve.value(tr.opacity, t) * cast.alpha * (if void then 1 else 0.92)
 			end
 		end,
 	}

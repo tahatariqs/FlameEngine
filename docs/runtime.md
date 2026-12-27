@@ -95,3 +95,7 @@ Clients can't trigger effects for others unless you pass `authorize`. Messages a
 ## Animations you already have
 
 `Flame.Motion.Follow(track, cast, { "contact" })` lets an AnimationTrack's marker fire the Flame marker of the same name. Whichever arrives first wins, once.
+
+## A character who is cut in two
+
+A clip may carry `cut` (written by Flame Motion for `act.split`): when, through which parts, on which plane, and which way every loose piece goes. While the scene is still running up to it, `Motion/Cut.luau` divides copies of those parts with `GeometryService:SubtractAsync`, lays flesh on both faces with an `EditableMesh`, and at the moment itself hides the whole parts and shows the pieces, each welded to the half it belongs to. The player's own character is never changed: the copies live on this player's screen, and when the cast ends or is cancelled they go and the body is whole again. If a part cannot be divided the joint at the waist opens instead, and without `EditableMesh` the faces are plain dark red. Checked in a simulated Roblox only.

@@ -28,7 +28,7 @@ return function(o)
 	h.install(o.runtime, o.effects)
 	local root = h.game:GetService("ReplicatedStorage").Flame
 	local Curve, Choreo, Clock = h.require(root.Core.Curve), h.require(root.Core.Choreo), h.require(root.Core.Clock)
-	local Rig = h.require(root.Motion.Rig)
+	local Rig, Swarm, Volume = h.require(root.Motion.Rig), h.require(root.VFX.Swarm), h.require(root.VFX.Volume)
 	local g = serde.decode("json", fs.readFile(o.golden))
 	local FRAME = frame(g.frame)
 	for _, s in g.own do
@@ -88,16 +88,19 @@ return function(o)
 				end
 				if row.pieces then
 					for i, want in row.pieces do
-						local pose, k
+						local pose, k, size
 						if l.kind == "orbit" then
 							local r = l.rotation
 							pose, k = Choreo.orbit(l.pieces[i], l, CF.new(0, 0, 0, table.unpack(r)), t, 0)
 						else
-							pose, k = Choreo.piece(l.pieces[i], l, t - l.start)
+							pose, k, size = Choreo.piece(l.pieces[i], l, t - l.start)
 						end
 						if type(want) == "table" then
 							local got = if pose then list(pose) else {}
 							table.insert(got, k)
+							for _, v in if size then { size.X, size.Y, size.Z } else {} do -- ice that melts gets wide and low
+								table.insert(got, v)
+							end
 							same(got, want, 2e-3, `{at} piece {i}`)
 						else
 							U.check(pose == nil, `{at} piece {i} should not exist`)
@@ -122,6 +125,38 @@ return function(o)
 							same(flat, want.p, 2e-3, at .. " bolt")
 							same(widths, want.w, 1e-4, at .. " bolt width")
 						end
+					end
+				end
+				if row.runs then
+					local out = { p = {}, w = {}, o = {}, u = {} }
+					local n = Choreo.strand(l, t, FRAME.Position, V3.new(table.unpack(row.to)), out)
+					U.check(n == #row.runs, `{at}: {n} runs instead of {#row.runs}`)
+					for k, want in row.runs do
+						local first, flat, w, o, u = (k - 1) * (l.pieces + 1), {}, {}, {}, {}
+						for i = 1, #want.w do
+							local p = out.p[first + i]
+							table.insert(flat, p.X)
+							table.insert(flat, p.Y)
+							table.insert(flat, p.Z)
+							w[i], o[i], u[i] = out.w[first + i], out.o[first + i], out.u[first + i]
+						end
+						same(flat, want.p, 6e-3, `{at} thread {k}`)
+						same(w, want.w, 1e-3, `{at} thread {k} width`)
+						same(o, want.o, 1e-4, `{at} thread {k} opacity`)
+						same(u, want.u, 1e-4, `{at} thread {k} u`)
+					end
+				end
+				if row.step then
+					same({ Choreo.riverStep(l) }, { row.step }, 1e-5, `{at} step`)
+				end
+				if row.drift then
+					for i, want in row.drift do
+						local d = Choreo.riverDrift(l, i - 1, (t - l.start) * (i - 1) / 4)
+						same({ d.X, d.Y, d.Z }, want, 2e-3, `{at} drift {i}`)
+					end
+					for i, want in row.tip do
+						local x = Choreo.riverTip(l, l.start + (l.stop - l.start) * (i - 1) / 4)
+						same({ x }, { want }, 1e-4, `{at} tip {i}`)
 					end
 				end
 				if row.u then
@@ -181,11 +216,71 @@ return function(o)
 						same({ p.X, p.Y, p.Z, d.X, d.Y, d.Z, roll }, row.links[i], 6e-3, `{at} link {i}`)
 					end)
 				end
+				if row.swarm then
+					local rig = {}
+					for i, b in Swarm.BODY do
+						rig[i] = { FRAME * CF.new(b[3]), b[4] }
+					end
+					Swarm.places(
+						l,
+						Swarm.open(l),
+						t,
+						FRAME,
+						function()
+							return rig
+						end,
+						#row.swarm,
+						function(i, p, seen)
+							same({ p.X, p.Y, p.Z, seen }, row.swarm[i], 2e-2, `{at} fleck {i}`)
+						end
+					)
+				end
+				if row.volume then
+					local eye, places = V3.new(table.unpack(row.eye)), {}
+					for i, q in l.lamps do
+						places[i] = { FRAME * V3.new(table.unpack(q.offset)), FRAME:VectorToWorldSpace(V3.new(table.unpack(q.toward))) }
+					end
+					local cloud = Volume.pieces(l, Volume.open(l), t, function()
+						return FRAME
+					end, eye, places)
+					local by = {}
+					Volume.lit(l, t, cloud, eye, V3.xAxis, V3.yAxis, V3.new(0.36, 0.8, 0.48), places, function()
+						return true
+					end, function(q, axis, l1, l2, g1, g2)
+						by[q[1]] = { q, axis, l1, l2, g1, g2 }
+					end)
+					for _, want in row.volume do
+						local got = by[want[1]]
+						assert(got, `{at} piece {want[1]} is missing`)
+						local q, a, g1, g2 = got[1], got[2], got[5], got[6]
+						same({
+							q[2].X,
+							q[2].Y,
+							q[2].Z,
+							q[3],
+							q[4],
+							q[5],
+							q[6],
+							a.X,
+							a.Y,
+							a.Z,
+							got[3],
+							got[4],
+							g1.X,
+							g1.Y,
+							g1.Z,
+							g2.X,
+							g2.Y,
+							g2.Z,
+						}, table.move(want, 2, 19, 1, {}), 3e-2, `{at} piece {want[1]}`)
+					end
+				end
 				if row.cf then
 					same(list(Choreo.path(l, t)), row.cf, 2e-3, at .. " path")
 				end
 				if row.joints then
-					local pose = Rig.solved(l.clip, Rig.contacts(l.clip, Rig.R15), row.clip, Rig.R15)
+					local clip = if type(l.clip) == "string" then h.require(module["Clip_" .. l.clip]) else l.clip -- a long one has a script of its own
+					local pose = Rig.solved(clip, Rig.contacts(clip, Rig.R15), row.clip, Rig.R15)
 					local _, parts = Rig.forward(pose, Rig.R15)
 					for name, want in row.joints do
 						same(list(parts[name]), want, 4e-3, `{at} {name}`)

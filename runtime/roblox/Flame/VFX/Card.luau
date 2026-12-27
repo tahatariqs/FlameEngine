@@ -1,14 +1,54 @@
--- A flat picture in the world, drawn as one Beam so it can glow. It lies in the layer's X/Z plane with +Y as its face,
+-- A flat picture in the world, drawn as one Beam so it can glow (one that moves is a decal, see `film`). It lies in the layer's X/Z plane with +Y as its face,
 -- or turns fully toward the camera.
+local Choreo = require(script.Parent.Parent.Core.Choreo)
 local Curve = require(script.Parent.Parent.Core.Curve)
 local Native = require(script.Parent.Parent.Core.Native)
 
 local Card = {}
 
+-- A beam can only show a whole picture, so one that plays a flipbook is a paper-thin block with a decal on its upper side.
+local function film(cast: any, layer: any, live: any, image: any, calm: number)
+	local tr = layer.tracks
+	local part = Native.borrow(live.scope, "Part", cast:folder())
+	part.Transparency = 1
+	local set = Native.painted(part, image, live.scope, false, Enum.NormalId.Top)
+	return {
+		update = function(t: number)
+			local pose = cast:frame(layer, live)
+			if not pose then
+				return
+			end
+			local w, h = Curve.sample2(tr.size, t)
+			local at = pose * CFrame.new(Curve.sample3(tr.move, t))
+			local cam = workspace.CurrentCamera.CFrame
+			local toward = cam.Position - at.Position
+			if layer.faceCamera then
+				at = CFrame.fromMatrix(at.Position, cam.XVector, cam.ZVector, -cam.YVector)
+			end
+			if layer.zOffset ~= 0 and toward.Magnitude > 1 then
+				at += toward.Unit * math.min(layer.zOffset, toward.Magnitude - 1)
+			end
+			part.CFrame = at * CFrame.Angles(0, math.rad(Curve.value(tr.spin, t)), 0) * Native.decalRoll
+			part.Size = Vector3.new(math.max(0.01, w), 0.01, math.max(0.01, h))
+			local share, left, top = Choreo.cell(layer, t)
+			set(
+				Curve.value(tr.brightness, t),
+				cast:color(layer, tr.color, t),
+				Curve.value(tr.opacity, t) * cast.alpha * calm,
+				Vector2.new(left, top),
+				share
+			)
+		end,
+	}
+end
+
 function Card.card(cast: any, layer: any, live: any)
 	local tr = layer.tracks
 	local image = cast:image(layer.asset)
 	local calm = cast:calm(layer)
+	if image and image.flipbook and layer.cells then
+		return film(cast, layer, live, image, calm)
+	end
 	if not image then -- nothing to draw with yet: a thin native ring keeps the timing, size and angle readable
 		local ring = live.scope:add(Instance.new("CylinderHandleAdornment"))
 		local anchor = cast:anchor()

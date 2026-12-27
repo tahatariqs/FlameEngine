@@ -78,7 +78,7 @@ def _room(workers: int) -> int:
 
 
 # Everything a picture is made by. A change in any of them makes every remembered second of film void.
-_MAKERS = ("cinema", "glsl", "stage", "choreo", "curves", "motion", "raster", "rng", "xform", "liquid", "render")
+_MAKERS = ("cinema", "glsl", "stage", "choreo", "curves", "motion", "raster", "rng", "xform", "liquid", "volume", "render")
 _MOVERS = {"camera", "path", "pose", "reach", "spring", "spine", "surface"}  # others hang on these, also before they start and after they end
 
 

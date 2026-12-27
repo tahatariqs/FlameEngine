@@ -62,7 +62,8 @@ Particle fields such as `size`, `color` and `opacity` on `burst` and `stream` ru
 | `surface` | A wide painted sheet. Torn pieces keep their own part of the picture and the speed they had |
 | `spine` | One long bending body with a head and jaw, driven along a path |
 | `highlight` | Colour and outline over a character or part |
-| `liquid` | Simulated water from a `body-splash` asset, around a creature's true motion or a falling body. It opens before the creature's face; `tear` (0 to 1) says how far, offline only |
+| `liquid` | Liquid with a body, from a `liquid-flow` asset (simulated by Flame) or water from a `body-splash` asset round a creature's true motion or a falling body (Blender). It opens before the creature's face; `tear` (0 to 1) says how far, offline only |
+| `volume` | Volumetric smoke, fog and light: up to 400 pieces of simulated cloud that shade each other and light up in `lamps`. `mode`: `trail` (born behind what moves), `flow` (carried along a run of `smoke-flow`), `fog` (a box of drifting banks), `beam` (dust that is seen only where a lamp shines) |
 | `lens` | Bends the picture round a hole or along a wave. Offline render only |
 | `light`, `post` | A light; brief local colour grading, flash, zoom punch and colour split |
 | `camera` | Directed camera or shake. Used only when the game asks for it |
@@ -81,6 +82,12 @@ A `surface` is shaped by `rails` and `folds` and painted with `asset`; `accent` 
 ### Places that ride on something
 
 A binding with `parent` is not supplied by the game. It follows another binding, a `spine` (`offset` is measured from the head, with +Z running back along the body) or a `surface`, so sparks can stay on a blade tip and targets can stay in a mouth. Bindings that follow each other in a circle are refused.
+
+With `part` it rides on a body part of the character it belongs to: `{"id": "grip", "kind": "prop", "parent": "hero", "part": "RightHand"}`.
+
+### Scenes with cuts
+
+A `path` with `"from": "root"` gives a character's places as seen from that binding instead of from where they stood; that is how two people keep their distance. `cutMarker` ends a layer at a marker whatever its own length, faded or not: an effect that must not survive a cut. One `camera` layer with `constant` keys jumps on the same picture as the bodies. Flame Motion writes all of this for a fight; see [motion.md](motion.md#a-fight-between-two).
 
 ### Things that split, then shatter
 
