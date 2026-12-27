@@ -86,7 +86,7 @@ void main(){ rest=in_rest; ed=in_edge*(length(i0.xyz)+length(i1.xyz)+length(i2.x
 # par: x emissive strength, y material, z seed, w alpha-mode (0 opaque, 1 blended skin, 2 additive skin)
 MESH_FS = COMMON + NOISE + SKY + LIGHT + """
 in vec3 wp; in vec3 nr; in vec2 uv; in vec3 lp; flat in vec4 col; flat in vec4 par; in vec3 ln; in float rest; in vec3 ed; flat in vec3 big; out vec4 o;
-uniform float u_ink; uniform vec4 u_edgeCol; uniform float u_edgeW; uniform vec3 u_hot;
+uniform float u_ink,u_dark; uniform vec4 u_edgeCol; uniform float u_edgeW; uniform vec3 u_hot;
 uniform sampler2D u_skin; uniform int u_hasSkin; uniform vec2 u_scroll; uniform vec3 u_cell; uniform vec4 u_pulse; uniform vec3 u_pulseCol; uniform float u_pulseOn;
 float tri(vec3 p,vec3 n,float k){vec3 a=abs(n);a/=a.x+a.y+a.z;return fbm(p.yz*k+5.)*a.x+fbm(p.xz*k+11.)*a.y+fbm(p.xy*k)*a.z;}
 vec3 burn(vec3 c,float k){float m=max(c.r,max(c.g,c.b))+1e-4;return pow(c/m,vec3(1./(1.+k)))*m;} // hotter keeps its hue but walks toward white
@@ -106,6 +106,7 @@ vec3 bumped(vec3 N,float h,float k){ // a height painted on a surface tilts the 
 vec2 faceOf(vec3 p,vec3 n){vec3 a=abs(n);return a.x>a.y&&a.x>a.z?p.zy:a.y>a.z?p.xz:p.xy;}
 // what things are made of, worked out per pixel: 8 planks, 9 cloth, 10 carpet, 11 bark, 12 forest floor, 13 skin, 14 hair, 15 leaves, 16 plaster or paint, 17 grass, 18 the land behind a train's window
 float seen(float f,float px){return smoothstep(.55,.12,f*px);} // detail of f waves a stud fades out where a pixel is too big for it
+float lit_window=0.,warm_window=0.;
 void made(int mat,float seed,inout vec3 base,inout vec3 N,inout float gloss){
   vec2 q=faceOf(lp,ln); float px=max(length(dFdx(lp)),length(dFdy(lp)))+1e-5;
   if(mat==8){ vec3 a=abs(ln); vec2 s=a.x>a.y&&a.x>a.z?big.zy:a.y>a.z?big.xz:big.xy; if(s.y>s.x)q=q.yx; bool one=abs(big.x-1.)+abs(big.y-1.)+abs(big.z-1.)<.01; /* a piece cut to size has no seams, its grain runs up */ if(one)q=a.y>.6?lp.xz:vec2(lp.y,lp.x+lp.z); q+=seed*vec2(3.7,0.); float w=one?1e3:1.15,row=floor(q.y/w),r=h1(row*7.3+seed*13.+floor(dot(ln,vec3(3,5,7))+.5)),f=fract(q.y/w);
@@ -123,6 +124,10 @@ void made(int mat,float seed,inout vec3 base,inout vec3 N,inout float gloss){
   else if(mat==15){ float n=fbm3(lp.xz*1.6+lp.y*1.1+seed*5.),f=mix(.5,fbm3(lp.xy*4.+lp.z*3.7),seen(4.,px)); base*=.35+.75*n+.55*f; N=normalize(N+(vec3(f,n,1.-f)-.5)*1.1); gloss=.1; }
   else if(mat==17){ base*=(.22+.95*uv.y)*(.75+.5*fbm3(wp.xz*.3)); base+=base*vec3(1.1,1.,.3)*pow(max(dot(-normalize(u_eye-wp),u_keyDir),0.),2.)*uv.y; gloss=.12; }
   else if(mat==19){ float n=mix(.5,fbm3(q*7.+seed*3.),seen(7.,px)),f=mix(.5,fbm3(q*19.),seen(19.,px)); base*=.78+.44*n; N=bumped(N,(n*.05+f*.012),1.); gloss=.96; } // raw flesh
+  else if(mat==21||mat==22){ // the front of a house: rows of windows in walls of plaster or brick, some lit from inside at night
+    if(abs(ln.y)<.5){ vec2 s=mat==21?vec2(4.6,5.2):vec2(3.4,5.6),c=floor(q/s),f=fract(q/s); float px2=max(fwidth(q.x),fwidth(q.y)),w=mat==21?.20:.24,e=min(min(f.x-w,1.-w-f.x)*s.x,min(f.y-.24,.86-f.y)*s.y),in1=smoothstep(-px2,px2,e),r=h2(c+seed*17.),frame=in1*smoothstep(.16+px2,.16-px2,e)+in1*smoothstep(.06+px2,.06-px2,abs(f.x-.5)*s.x);
+      float wall=.72+.35*fbm3(q*.35+seed*9.)+.18*(mix(.5,fbm3(q*5.),seen(5.,px))-.5)-.25*smoothstep(.0,.35,fbm3(vec2(q.x*2.1,q.y*.08)+seed)-.55); vec3 b=base*wall; if(mat==22){ vec2 k=vec2(q.x/.9+.5*mod(floor(q.y/.34),2.),q.y/.34),fk=fract(k); float mo=smoothstep(.0,.10,min(min(fk.x,1.-fk.x)*2.6,min(fk.y,1.-fk.y))); b*=mix(1.,mix(.62,.88+.3*h2(floor(k)),mo),seen(1.6,px)); }
+      b*=1.-.35*smoothstep(.5,.0,abs(e))*(1.-in1); vec3 glass=mix(vec3(.018,.024,.032),lin(vec3(.36,.42,.48)),.25+.3*f.y); base=mix(mix(b,glass,in1),base*.55,frame); gloss=mix(.12,.85,in1*(1.-frame)); lit_window=in1*(1.-frame)*step(.62,r)*(.35+.65*h2(c+5.))*(.55+.6*fbm3(q*.9+r*40.))*(.6+.4*f.y); warm_window=h2(c+11.); } }
   else if(mat==16){ float n=fbm3(q*.7+seed*3.),f=mix(.5,fbm3(q*5.),seen(5.,px)); base*=.80+.24*n+.12*f; gloss=.18; }
 }
 // 18, a window: what rushes by behind it. Five ridges at their true distances, so near things race and far ones hardly move
@@ -178,7 +183,8 @@ void main(){
     else if(mat==4){ float n=tri(lp+seed*7.,ln,.8); base*=.72+.55*n; gloss=.45; }
     else if(mat>7)made(mat,seed,base,N,gloss);
     Lit L=light(wp,N,V,gloss,mat==0||mat==13?.25:.08); float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
-    if(u_ink>0.&&mat!=2&&mat!=3){ vec3 k=inked(base,N,V,gloss); c=mix(base*L.d+L.s*(.2+base*.6),k,mat>7&&mat!=9&&mat<13?u_ink*.35:u_ink); }
+    if(lit_window>0.){ c=base*L.d+sky(reflect(-V,N),0.)*fr*.4+mix(vec3(1.,.62,.28),vec3(.75,.88,1.),step(.72,warm_window))*lit_window*u_dark*1.5; }
+    else if(u_ink>0.&&mat!=2&&mat!=3){ vec3 k=inked(base,N,V,gloss); c=mix(base*L.d+L.s*(.2+base*.6),k,mat>7&&mat!=9&&mat<13?u_ink*.35:u_ink); }
     else if(mat==2){ // cut stone: painted depth behind a hard polished skin
       if(u_hasSkin==0||par.x!=0.){ c=crystal(N,V,base,seed).rgb; } else {
       vec3 T=refract(-V,N,.62); vec2 off=vec2(dot(T,normalize(cross(N,vec3(.2,1,.1)))),dot(T,vec3(0,1,0)))*.28;
@@ -259,6 +265,31 @@ FULL_VS = "#version 450\nin vec2 in_p; out vec2 uv; void main(){uv=in_p*.5+.5;gl
 
 SKY_FS = COMMON + NOISE + SKY + "in vec2 uv; out vec4 o; uniform mat4 u_ivp; void main(){vec4 q=u_ivp*vec4(uv*2.-1.,1,1);vec3 d=normalize(q.xyz/q.w-u_eye);o=vec4(mix(sky(d,1.),u_fogCol,(1.-smoothstep(0.,.12,abs(d.y)))*clamp(u_fog*60.,0.,.8)),1);}"
 
+REAL_FS = COMMON + NOISE + SKY + LIGHT + """
+in vec3 wp; in vec3 nr; in vec2 uv; in vec3 lp; flat in vec4 col; flat in vec4 par; in vec3 ln; out vec4 o; uniform sampler2D u_skin; uniform int u_hasSkin;
+float tri(vec3 p,vec3 n,float k){vec3 a=abs(n);a/=a.x+a.y+a.z;return fbm3(p.yz*k+5.)*a.x+fbm3(p.xz*k+11.)*a.y+fbm3(p.xy*k)*a.z;}
+uniform sampler2D u_shine; uniform sampler2D u_bumps; uniform vec4 u_real; uniform vec3 u_emits;
+float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(3.1416*d*d+1e-5);}
+vec3 lobe(vec3 N,vec3 V,vec3 L,vec3 base,vec3 f0,float r,float metal,out float nl){ nl=max(dot(N,L),0.); vec3 H=normalize(L+V); float nv=max(dot(N,V),.04),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(r+1.)*(r+1.)/8.; vec3 F=f0+(1.-f0)*pow(1.-vh,5.);
+  float g=(nl/(nl*(1.-k)+k))*(nv/(nv*(1.-k)+k)); return (1.-F)*(1.-metal)*base+min(ggx(nh,r),60.)*g*F/(4.*nv*max(nl,.05))*3.1416*.55; }
+// a model with real materials: colour, bumps, roughness and metal from its own pictures. par.z = how far it is burnt, par.x = how hot
+vec4 real(vec3 N,vec3 V,vec4 tx,float a){
+  vec3 base=lin(col.rgb)*(u_hasSkin==1?lin(tx.rgb):vec3(1)); vec3 sh=texture(u_shine,uv).rgb; float r=clamp(u_real.x*sh.g,.05,1.),metal=clamp(u_real.y*sh.b,0.,1.);
+  if(u_real.z>.5){ vec3 b=texture(u_bumps,uv).xyz*2.-1.; vec3 p1=dFdx(wp),p2=dFdy(wp); vec2 u1=dFdx(uv),u2=dFdy(uv); vec3 q2=cross(p2,N),q1=cross(N,p1),T=q2*u1.x+q1*u2.x,B=q2*u1.y+q1*u2.y; float m=max(dot(T,T),dot(B,B)); if(m>1e-20)N=normalize((T*b.x-B*b.y)*inversesqrt(m)+N*max(b.z,.05)); }
+  float burnt=par.z; vec3 ember=vec3(0);
+  if(burnt>0.){ float n=tri(lp,ln,.55)*.6+tri(lp+7.,ln,2.1)*.4,k=smoothstep(n-.16,n+.10,burnt*1.25-.12); float ash=smoothstep(.50,.72,tri(lp+3.,ln,1.3)),rust=smoothstep(.45,.70,tri(lp+19.,ln,.8)); vec3 soot=mix(vec3(.012,.011,.010),vec3(.10,.095,.09),ash*.55); soot=mix(soot,vec3(.16,.055,.018)*(.5+tri(lp,ln,6.)),rust*.55*smoothstep(.6,1.,burnt));
+    base=mix(base,soot,k); r=mix(r,.93,k); metal*=1.-.85*k; float edge=smoothstep(.0,.5,k)*smoothstep(1.,.5,k); ember=vec3(1.,.23,.03)*(edge*5.+smoothstep(.62,.80,tri(lp+vec3(0,u_time*.15,0),ln,3.2))*k*1.6)*max(par.x,0.); }
+  vec3 f0=mix(vec3(.04),base,metal); float nl,sd=max(g_least,shade(wp+N*lift(N))); vec3 c=lobe(N,V,u_keyDir,base,f0,r,metal,nl)*u_keyCol*nl*sd;
+  vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.); vec3 F=f0+(max(vec3(1.-r),f0)-f0)*pow(1.-nv,5.);
+  vec3 amb=mix(u_fillDown,u_fillUp,N.y*.5+.5); vec3 sharp=sky(normalize(R+vec3(0,.02,0)),0.),soft=mix(u_fillDown,u_fillUp,smoothstep(-.6,.6,R.y))*1.1; float up=smoothstep(-.10-.5*r,.12+.5*r,R.y);
+  vec3 env=mix(mix(u_fillDown*.8,max(sharp,soft*.5),up),soft,smoothstep(.12,.75,r)); env+=u_keyCol*.05*smoothstep(.0,.25,R.y)*smoothstep(.55,.2,R.y)*(1.-r);
+  c+=base*(1.-metal)*amb+env*F*1.15*max(u_env,.55);
+  for(int i=0;i<u_nl;i++){ vec3 L=u_lp[i].xyz-wp; float d=length(L),w=u_lp[i].w; if(d>=w)continue; L/=max(d,1e-3); float k=1.-d/w,q; k*=k; c+=lobe(N,V,L,base,f0,max(r,.16),metal,q)*u_lc[i].rgb*k*q; }
+  c+=u_rimCol*pow(1.-nv,3.)*smoothstep(-.2,.7,dot(N,u_rimDir))*.35*(1.-r*.5);
+  c+=ember+u_emits*base*1.5; if(par.w>.5){ float g=clamp(a*.75+.22+F.g*1.4,0.,.96); return vec4(fogged(c,wp)*g,g); } return vec4(fogged(c,wp),1.); }
+void main(){ if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N; vec4 tx=u_hasSkin==1?texture(u_skin,uv):vec4(1); if(u_real.w>.5&&tx.a<.5)discard; o=real(N,V,tx,col.a*(u_hasSkin==1?tx.a:1.)); }
+"""
+
 GROUND_VS = COMMON + "in vec2 in_p; uniform float u_y,u_ext; out vec3 wp; void main(){wp=vec3(u_eye.x,0,u_eye.z)+vec3(in_p.x,0,in_p.y)*u_ext;wp.y=u_y;gl_Position=u_vp*vec4(wp,1);}"
 
 GROUND_FS = COMMON + NOISE + SKY + LIGHT + """
@@ -274,6 +305,14 @@ void main(){
   else if(u_kind==3){ // plates with studs, one to a square stud, as classic Roblox has them
     vec2 f=fract(wp.xz)-.5; float d=length(f), far=smoothstep(.35,.06,fwidth(wp.x)+fwidth(wp.z)), ring=smoothstep(.34,.30,d)-smoothstep(.28,.24,d); vec2 b=floor(wp.xz/u_tile); base=lin(mix(u_a,u_b,mod(b.x+b.y,2.)));
     base*=1.+far*(.16*smoothstep(.32,.28,d)-.22*smoothstep(.10,.0,abs(d-.33))*step(0.,dot(f,vec2(.7,.7)))+.10*ring); N=normalize(vec3(ring*f.x*1.4*far,1.,ring*f.y*1.4*far)); }
+  else if(u_kind==4){ // a road: stones in tar, patches, cracks, a wet sheen here and there, and lines of paint that wear off (u_tile = half its width, 0 = no lines)
+    vec2 q=wp.xz; float px=fwidth(q.x)+fwidth(q.y),n=fbm(q*.13),m=fbm3(q*.45+9.),g=mix(.5,h2(floor(q*17.)),smoothstep(.09,.02,px)),g2=mix(.5,h2(floor(q*7.3+3.)),smoothstep(.2,.05,px)); base=lin(u_a)*(.55+.55*n+.35*m)*(.72+.38*g+.2*g2);
+    float cr=abs(fbm(q*.21+31.)-.5)+.05*abs(m-.5); base*=mix(.35,1.,smoothstep(.0,.012+px*.02,cr)); float seam=smoothstep(.03+px,.0,abs(fract(q.y/42.)-.5)*42.-.02); base*=1.-.45*seam;
+    if(u_tile>0.){ float wear=smoothstep(.30,.62,fbm(q*.9)+.25*g),x=abs(q.x),w=.22,l=0.; l=smoothstep(w+px,w-px,abs(x-u_tile+1.1)); l=max(l,smoothstep(w+px,w-px,abs(x-.42))*step(0.,1.)); float dash=step(fract(q.y/14.),.42); l=max(l,smoothstep(w+px,w-px,abs(x-u_tile*.5))*dash); vec3 paint=x<.9?lin(u_b):vec3(.62); base=mix(base,paint*(.75+.3*g),l*wear*.85); }
+    N=normalize(vec3((g-.5)*.30+(m-.5)*.12,1.,(g2-.5)*.30+(n-.5)*.12)); rough=1.+g; gl*=.25+1.1*smoothstep(.45,.75,n); }
+  else if(u_kind==5){ // poured concrete in slabs
+    vec2 q=wp.xz,f=abs(fract(q/u_tile)-.5)*u_tile; float px=fwidth(q.x)+fwidth(q.y),e=u_tile*.5-max(f.x,f.y),n=fbm(q*.35),m=fbm3(q*2.1),g=mix(.5,h2(floor(q*15.)),smoothstep(.09,.02,px)); vec2 id=floor(q/u_tile); base=lin(mix(u_a,u_b,n))*(.86+.22*h2(id))*(.80+.25*m+.10*g); base*=mix(.35,1.,smoothstep(.03,.07+px,e));
+    N=normalize(vec3((m-.5)*.10+(g-.5)*.08,1.,(n-.5)*.10)); rough=.6+m; gl*=.5+.7*(1.-n); }
   else if(u_kind==2){ float n=fbm(wp.xz*.11); base=lin(mix(u_a,u_b,n)); N=normalize(vec3(fbm3(wp.xz*.35)-.5,30.,fbm3(wp.xz*.35+5.)-.5)); }
   Lit L=light(wp,N,V,gl,0.); vec3 c=base*L.d+L.s*.5*gl; float fr=.04+.96*pow(1.-clamp(dot(N,V),0.,1.),4.);
   if(u_reflect>0.){ vec2 s=gl_FragCoord.xy/u_res; vec2 k=N.xz*vec2(.6,1.2)*.5+vec2(0,0); vec3 m=vec3(0); float bl=u_blur*(1.+rough); for(int i=0;i<7;i++){vec2 of=vec2((h1(float(i)+wp.x*0.)-.5)*.5,(float(i)-3.)/3.)*bl;m+=texture(u_mirror,s+k*.08+of*vec2(.6,1.)).rgb;} c+=m/7.*u_reflect*mix(.35,1.,fr); }

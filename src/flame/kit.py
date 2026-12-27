@@ -30,6 +30,9 @@ from .motion import load_clip
 from .rng import stream
 from .schema import SELF_TIMED
 from .endings import Endings
+from .model import Models
+from .real import WORLDS as REAL_WORLDS
+from .real import Real
 from .vehicles import Vehicles
 from .volumes import Volumes
 from .abyss import Abyss
@@ -320,8 +323,10 @@ _round = lambda v, n=3: [round(float(x), n) for x in v]
 
 SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
 
+WORLDS.update(REAL_WORLDS)
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles):
+
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000

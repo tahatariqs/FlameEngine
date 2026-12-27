@@ -94,7 +94,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
         if kind == "stream":
             out["tracks"] = tr
     elif kind == "card":
-        out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0)}
+        out |= {"blend": L("blend", "additive"), "faceCamera": L("faceCamera", False), "zOffset": L("zOffset", 0), **({"axial": True} if L("axial") else {}), **({"pick": True} if L("pick") else {})}
     elif kind == "shape":
         out |= {"shape": L("shape", "Ball"), "material": L("material", "SmoothPlastic"), "spinAxis": L("spinAxis", [0, 1, 0]), "castShadow": L("castShadow", False), "skin": L("skin"), "blend": L("blend", "alpha")}
     elif kind == "orbit":

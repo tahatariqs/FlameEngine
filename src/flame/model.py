@@ -1,0 +1,272 @@
+"""Realistic models in the preview: a car, a gun, a vault door as a .glb with its pictures (colour, dents, roughness, metal). `s.model(...)` places one, `s.car(...)`, `s.gun(...)` and `s.wreck(...)` also find out where its
+wheels, its lamps and its muzzle are. The model itself is the game's: the film shows it, the effect that ships only holds a place for it."""
+from __future__ import annotations
+
+import io
+import json
+import math
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from .core import FlameError
+from .glb import read
+
+VERSION = 1
+BIG = 2048  # no picture larger than this
+
+
+def _picture(doc, blob, tex) -> Image.Image | None:
+    if tex is None:
+        return None
+    t = doc["textures"][tex["index"]]
+    src = t.get("source", t.get("extensions", {}).get("EXT_texture_webp", {}).get("source"))
+    q = doc["images"][src]
+    if "bufferView" not in q:
+        return None
+    v = doc["bufferViews"][q["bufferView"]]
+    a = v.get("byteOffset", 0)
+    try:
+        im = Image.open(io.BytesIO(blob[a:a + v["byteLength"]]))
+        im.load()
+    except OSError:
+        return None
+    if im.mode not in ("RGB", "RGBA"):
+        im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+    return im if max(im.size) <= BIG else im.resize([max(1, round(x * BIG / max(im.size))) for x in im.size], Image.LANCZOS)
+
+
+def _shine(doc, blob, g) -> tuple[Image.Image | None, Image.Image | None, list, float, float]:
+    """The older way to say it (diffuse, specular, glossiness) in the words of today: (colour, roughness and metal, factor, rough, metal)."""
+    d, sg = _picture(doc, blob, g.get("diffuseTexture")), _picture(doc, blob, g.get("specularGlossinessTexture"))
+    f, spec, gloss = g.get("diffuseFactor", [1, 1, 1, 1]), g.get("specularFactor", [1, 1, 1]), g.get("glossinessFactor", 1.0)
+    if sg is None:
+        m = 1.0 if max(spec) > 0.4 and max(f[:3]) < 0.3 and d is None else 0.0
+        return d, None, [*spec, f[3]] if m else f, 1 - gloss, m
+    s = np.asarray(sg.convert("RGBA"), np.float32) / 255
+    k = (s[..., :3] * np.array(spec, np.float32)).max(-1)
+    metal = np.clip((k - 0.22) / 0.25, 0, 1)
+    rough = 1 - s[..., 3] * gloss
+    if d is not None:
+        c = np.asarray(d.convert("RGBA").resize(sg.size, Image.LANCZOS), np.float32) / 255
+        c[..., :3] = c[..., :3] * (1 - metal[..., None]) + np.maximum(c[..., :3], s[..., :3]) * metal[..., None]
+        d = Image.fromarray((np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+    mr = np.dstack([np.zeros_like(rough), rough, metal])
+    return d, Image.fromarray((mr * 255 + 0.5).astype(np.uint8), "RGB"), f, 1.0, 1.0
+
+
+def prepare(src: Path, to: Path) -> dict:
+    """Reads a .glb once and leaves what the renderer wants: triangles by part and material in one .npz, the pictures as files."""
+    doc, blob, acc, local = read(src, 256 << 20)
+    pieces, arrays = [], {}
+
+    def visit(i, parent, above, depth=0):
+        if depth > 64:
+            raise FlameError("The node tree is too deep or loops.", "invalid-mesh", str(src))
+        n = doc["nodes"][i]
+        m, names = parent @ local(n), [*above, n.get("name", "")]
+        for pr in doc["meshes"][n["mesh"]]["primitives"] if "mesh" in n else ():
+            at = pr["attributes"]
+            if pr.get("mode", 4) != 4 or "KHR_draco_mesh_compression" in pr.get("extensions", {}):
+                continue
+            P = acc(at["POSITION"]).astype(float) @ m[:3, :3].T + m[:3, 3]
+            ix = acc(pr["indices"]).ravel().astype(int) if "indices" in pr else np.arange(len(P))
+            ix = ix[: len(ix) // 3 * 3]
+            if np.linalg.det(m[:3, :3]) < 0:
+                ix = ix.reshape(-1, 3)[:, ::-1].ravel()
+            Q = P[ix]
+            if "NORMAL" in at:
+                N = acc(at["NORMAL"]).astype(float) @ np.linalg.inv(m[:3, :3])
+                N = N[ix]
+            else:
+                a, b, c = Q[0::3], Q[1::3], Q[2::3]
+                N = np.repeat(np.cross(b - a, c - a), 3, 0)
+            N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+            U = acc(at["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in at else np.zeros((len(P), 2))
+            if "TEXCOORD_0" in at and doc["accessors"][at["TEXCOORD_0"]].get("normalized"):
+                U = U / np.iinfo(acc(at["TEXCOORD_0"]).dtype).max
+            U = U[ix]
+            arrays[f"p{len(pieces)}"] = np.hstack([Q, N, U]).astype(np.float32)
+            pieces.append({"name": "/".join(q for q in names[-4:] if q), "material": pr.get("material", -1), "low": Q.min(0).tolist(), "high": Q.max(0).tolist(), "triangles": len(ix) // 3})
+        for c in n.get("children", []):
+            visit(c, m, names, depth + 1)
+
+    for r in doc["scenes"][doc.get("scene", 0)]["nodes"]:
+        visit(r, np.eye(4), [])
+    if not pieces:
+        raise FlameError(f"{src.name} has no triangles Flame can read.", "invalid-mesh", str(src), "Export it as a plain .glb, without Draco compression.")
+    materials = []
+    for i, m in enumerate([*doc.get("materials", []), {}]):  # the last one is for parts without any
+        q, x = m.get("pbrMetallicRoughness", {}), m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness")
+        if x:
+            color, mr, f, rough, metal = _shine(doc, blob, x)
+        else:
+            color, mr = _picture(doc, blob, q.get("baseColorTexture")), _picture(doc, blob, q.get("metallicRoughnessTexture"))
+            f, rough, metal = q.get("baseColorFactor", [1, 1, 1, 1] if color else [0.7, 0.7, 0.7, 1]), q.get("roughnessFactor", 1.0 if mr else 0.6), q.get("metallicFactor", 1.0 if mr else 0.0)
+        out = {"name": m.get("name", ""), "color": [round(float(v), 4) for v in f], "rough": round(float(rough), 3), "metal": round(float(metal), 3), "glass": m.get("alphaMode") == "BLEND", "cut": m.get("alphaMode") == "MASK", "emits": m.get("emissiveFactor", [0, 0, 0])}
+        for k, im in (("map", color), ("shine", mr), ("bumps", _picture(doc, blob, m.get("normalTexture")))):
+            if im is not None:
+                out[k] = f"{i}-{k}.png"
+                (im if k == "map" else im.convert("RGB")).save(to / out[k], compress_level=1)
+        if out["glass"] and f[3] > 0.98 and color is not None and (color.mode != "RGBA" or np.asarray(color)[..., 3].min() > 250):
+            out["glass"] = False
+        materials.append(out)
+    np.savez(to / "model.npz", **arrays)
+    low, high = np.min([p["low"] for p in pieces], 0).tolist(), np.max([p["high"] for p in pieces], 0).tolist()
+    info = {"pieces": pieces, "materials": materials, "low": low, "high": high, "triangles": sum(p["triangles"] for p in pieces)}
+    (to / "model.json").write_text(json.dumps(info, separators=(",", ":")), "utf-8")
+    return info
+
+
+@lru_cache(8)
+def load(folder: str) -> tuple[dict, dict]:
+    f = Path(folder)
+    with np.load(f / "model.npz") as z:
+        return json.loads((f / "model.json").read_text("utf-8")), {k: z[k] for k in z.files}
+
+
+def chosen(info: dict, only=None, without=None) -> list[int]:
+    """The pieces whose name (or material) fits the words `only` and none of `without`: regular expressions, case does not matter."""
+    text = [f"{p['name']} {info['materials'][p['material']]['name']}" for p in info["pieces"]]
+    fits = lambda t, words: any(re.search(w, t, re.I) for w in ([words] if isinstance(words, str) else words))
+    return [i for i, t in enumerate(text) if (only is None or fits(t, only)) and not (without and fits(t, without))]
+
+
+def groups_cached(folder: str, ask: str):
+    return _groups(folder, ask)
+
+
+@lru_cache(64)
+def _groups(folder: str, ask: str):
+    return groups(folder, *json.loads(ask))
+
+
+def groups(folder: str, only=None, without=None) -> list[tuple[int, np.ndarray]]:
+    """[(material, corners)] of a model, one for every material, and only the parts that were asked for."""
+    info, arrays = load(folder)
+    by: dict[int, list] = {}
+    for i in chosen(info, only, without):
+        by.setdefault(info["pieces"][i]["material"] % len(info["materials"]), []).append(arrays[f"p{i}"])
+    return [(m, np.vstack(v)) for m, v in sorted(by.items())]
+
+
+WHEEL, FRONT, BACK = r"wheel|tyre|tire(?!d)|\brim|felge", r"front|head ?light|headlamp|hood|bonnet|grill|windshield|_f[lr]\b|\bf[lr]_", r"rear|back|tail ?light|trunk|boot|exhaust|_r[lr]\b|\br[lr]_"
+LOOSE = {"hood": r"hood|bonnet", "trunk": r"trunk|boot(?!h)|tailgate", "door-fl": r"door_?fl|door.*front.*left", "door-fr": r"door_?fr|door.*front.*right", "door-rl": r"door_?rl", "door-rr": r"door_?rr"}
+
+
+class Models:
+    """Mixed into `flame.kit.Scene`."""
+
+    def _read_model(self, file) -> tuple[str, str]:
+        """(the asset, the folder it was read into). The file is copied into the project once."""
+        import shutil
+        import tempfile
+        from .core import digest, file_digest
+        f = Path(file).expanduser()
+        f = f if f.is_absolute() else self.root / f
+        if not f.is_file():
+            raise FlameError(f"There is no model '{file}'.", "missing-file", fix="Give the path of a .glb: from Studio (File > Export), from Blender, or a free one the buyer may use.")
+        inside = self.root / "art/models" / f.name
+        if self.root.resolve() not in f.resolve().parents:
+            inside.parent.mkdir(parents=True, exist_ok=True)
+            if not inside.is_file() or file_digest(inside) != file_digest(f):
+                shutil.copyfile(f, inside)
+            f = inside
+        d = Path(tempfile.gettempdir()) / "flame-models" / digest(file_digest(f), VERSION)[:20]
+        if not (d / "model.json").is_file():
+            d.mkdir(parents=True, exist_ok=True)
+            prepare(f, d)
+        return self.asset("real-model", source=f.resolve().relative_to(self.root.resolve()).as_posix(), origin="A model of the buyer's game, for the preview only", license="Theirs"), str(d)
+
+    def model(self, file, where=(0, 0, 0), length=None, height=None, turn=(0, 0, 0), name=None, only=None, without=None, color=None, paint=None, material=None, foot=True) -> str:
+        """A REALISTIC MODEL IN THE FILM, with its own pictures of colour, bumps, roughness and metal: `s.model("cars/sedan.glb", (0, 0, -20), length=15)`. Use the buyer's own files (Studio: File > Export selection). `length` = studs along its
+        longest side on the ground, or `height`. `turn` in degrees puts it upright and to face -Z. `only` / `without` = words its parts are named by (regular expressions). `color` with `paint` = the name of the material that takes it, so a red car
+        can be blue. Gives back a place that `s.move` carries and effects can hang on. The game puts its own model there; nothing of the file ships."""
+        from .xform import euler_yxz
+        asset, folder = self._read_model(file)
+        info, arrays = load(folder)
+        R = euler_yxz(turn)
+        P = np.vstack([arrays[f"p{i}"][:, :3] for i in chosen(info, only, without)]) @ R.T
+        lo, hi = P.min(0), P.max(0)
+        k = float(height / (hi[1] - lo[1])) if height else float((length or 6.0) / max(hi[0] - lo[0], hi[2] - lo[2]))
+        name = name or self._name(re.sub(r"[^a-z0-9]+", "-", Path(file).stem.lower()).strip("-") or "model")
+        if name not in {b["id"] for b in self.bindings}:
+            self.point(name, where, kind="prop", label=f"Your own model ({Path(file).stem})")
+        base = np.array([(lo[0] + hi[0]) / 2, lo[1] if foot else (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]) * k
+        self.props.append({"asset": asset, "scale": round(k, 6), "binding": name, "offset": [round(float(-v), 4) for v in base], "rotation": [round(float(v), 3) for v in turn], **({"only": only} if only else {}), **({"without": without} if without else {}), **({"color": color} if color else {}), **({"paint": paint} if paint else {})})
+        self.__dict__.setdefault("_models", {})[name] = {"file": str(file), "folder": folder, "asset": asset, "scale": k, "turn": list(turn), "base": base, "low": (lo * k - base).tolist(), "high": (hi * k - base).tolist(), "only": only, "without": without}
+        return name
+
+    def _part_box(self, name, words):
+        """Where the parts of a model with such names are, in the frame of its place: [(name, low, high)]."""
+        from .xform import euler_yxz
+        m = self._models[name]
+        info, arrays = load(m["folder"])
+        R, out = euler_yxz(m["turn"]), []
+        for i in chosen(info, words, m["without"]):
+            P = arrays[f"p{i}"][:, :3] @ R.T * m["scale"] - m["base"]
+            out.append((info["pieces"][i]["name"], P.min(0), P.max(0)))
+        return out
+
+    def car(self, file, where=(0, 0, 0), length=15.5, turn=None, name="car", color=None, paint=r"paint|body ?colou?r|carros") -> dict:
+        """A REAL CAR in the film, its nose toward -Z, and everything `s.burnout`, `s.headlights`, `s.burning` and `s.car_explodes` need to know about it: its wheels, lamps, exhaust. It finds nose and wheels by the names of the parts; look at the first picture and give
+        `turn=(0, 180, 0)` if it drives backwards. Same words as `s.stand_in_car()`, which is Flame's own car when there is no file."""
+        asset, folder = self._read_model(file)
+        info, _ = load(folder)
+        if turn is None:
+            size = np.array(info["high"]) - info["low"]
+            turn = (0, 90, 0) if size[0] > size[2] else (0, 0, 0)
+            from .xform import euler_yxz
+            R = euler_yxz(turn)
+            mid = lambda words: [((np.array(p["low"]) + p["high"]) / 2 @ R.T)[2] for p in (info["pieces"][i] for i in chosen(info, words))]
+            f, b = mid(FRONT), mid(BACK)
+            if f and b and np.mean(f) > np.mean(b):
+                turn = (0, turn[1] + 180, 0)
+        self.model(file, where, length, None, turn, name, color=color, paint=paint if color else None)
+        m = self._models[name]
+        lo, hi = np.array(m["low"]), np.array(m["high"])
+        W, H, L = hi - lo
+        wheels = [q for q in self._part_box(name, WHEEL) if "steer" not in q[0].lower()]
+        spots = {}
+        for _, a, b in wheels:
+            c, s = (a + b) / 2, b - a
+            if max(s[1], s[2]) < 0.35 * H * 2 and s[0] < 0.4 * W:
+                spots.setdefault((c[0] > 0, c[2] > 0), []).append((c, s))
+        at = {k: np.mean([c for c, _ in v], 0) for k, v in spots.items()}
+        r = float(np.median([s[1] / 2 for v in spots.values() for _, s in v])) if spots else 0.12 * L / 2
+        corner = lambda right, back: at.get((right, back), np.array([(0.42 if right else -0.42) * W, r, (0.30 if back else -0.30) * L]))
+        five = lambda v: tuple(round(float(x), 3) for x in v)
+        facts = {"binding": name, "wheels": [five((corner(q, True)[0], 0.3, corner(q, True)[2])) for q in (False, True)], "steer": [five((corner(q, False)[0], 0.3, corner(q, False)[2])) for q in (False, True)], "tyre": round(r, 3), "front": five((0, 0.44 * H, lo[2] + 0.02 * L)), "apart": round(0.70 * W, 3),
+                 "exhaust": [five((-0.25 * W, 0.17 * H, hi[2])), five((0.25 * W, 0.17 * H, hi[2]))], "tail": five((0, 0.55 * H, hi[2] - 0.01 * L)), "hood": five((0, 0.62 * H, lo[2] + 0.18 * L)), "size": five((W, H, L)), "model": True}
+        m["car"] = facts
+        return facts
+
+    def gun(self, file, where=(0, 0, 0), length=4.2, turn=None, name="gun", parent=None) -> dict:
+        """A REAL GUN in the film, its barrel toward -Z, held at `where` (a place, or `s.hand("right")`). Gives back {"binding", "muzzle", "port", "length"} for `s.gunfire(at, gun)`: where the shot comes out and where the empty case flies out. If it points the
+        wrong way or lies on its side, give `turn`."""
+        asset, folder = self._read_model(file)
+        info, arrays = load(folder)
+        from .xform import euler_yxz
+        P = np.vstack([arrays[f"p{i}"][:, :3] for i in range(len(info["pieces"]))])
+        if turn is None:
+            size = P.max(0) - P.min(0)
+            turn = (0, 90, 0) if size[0] > size[2] else (0, 0, 0)
+            Q = P @ euler_yxz(turn).T
+            z0, z1 = Q[:, 2].min(), Q[:, 2].max()
+            high = [np.ptp(Q[m][:, 1]) for m in (Q[:, 2] < z0 + 0.12 * (z1 - z0), Q[:, 2] > z1 - 0.12 * (z1 - z0))]
+            if high[0] > high[1]:  # the thin end is the barrel
+                turn = (0, turn[1] + 180, 0)
+        w = self._where(where)
+        if name not in {b["id"] for b in self.bindings}:
+            self.point(name, w.get("offset", (0, 0, 0)), kind="prop", parent=parent or w["binding"], label="The gun, its barrel toward -Z")
+        self.model(file, (0, 0, 0), length, None, turn, name, foot=False)
+        m = self._models[name]
+        Q = P @ euler_yxz(turn).T * m["scale"] - m["base"]
+        z0, z1 = Q[:, 2].min(), Q[:, 2].max()
+        tip = Q[Q[:, 2] < z0 + 0.03 * (z1 - z0)]
+        five = lambda v: tuple(round(float(x), 3) for x in v)
+        top = (tip[:, 1].min() + tip[:, 1].max()) / 2
+        return {"binding": name, "muzzle": five((np.median(tip[:, 0]), top, z0)), "port": five((Q[:, 0].max() * 0.6, top + 0.02 * (z1 - z0), z0 + 0.52 * (z1 - z0))), "length": round(float(z1 - z0), 3)}

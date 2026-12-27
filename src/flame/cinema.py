@@ -9,10 +9,13 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
+from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
-from . import avatar, choreo, classic, flesh, glsl, people, volume, worn
+from . import avatar, choreo, classic, flesh, glsl, model, people, volume, worn
 from .game import cube
 from .core import FlameError
 from .curves import sample, value
@@ -20,7 +23,7 @@ from .stage import Stage, _cross, _dot, bolt_start
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
-MATERIAL = {"SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
+MATERIAL = {"Facade": 21, "BrickFacade": 22, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
             "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Wet": 19}
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
@@ -223,7 +226,7 @@ class Cinema(Stage):
         self.set = {**LOOKS.get(self.backdrop, LOOKS["dusk"]), **self.cfg.get("set", {})}
         self.scale, self.size = scale, None
         c, P = self.ctx, lambda v, f: self.ctx.program(vertex_shader=v, fragment_shader=f)
-        self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "solid": P(glsl.MESH_VS, glsl.SOLID_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
+        self.p = {"mesh": P(glsl.MESH_VS, glsl.MESH_FS), "solid": P(glsl.MESH_VS, glsl.SOLID_FS), "real": P(glsl.MESH_VS, glsl.REAL_FS), "shadow": P(glsl.MESH_VS, glsl.SHADOW_FS), "surf": P(glsl.SURF_VS, glsl.SURF_FS), "sprite": P(glsl.SPRITE_VS, glsl.sprite_fs(UNITS)),
                   "sky": P(glsl.FULL_VS, glsl.SKY_FS), "ground": P(glsl.GROUND_VS, glsl.GROUND_FS), "sea": P(glsl.SEA_VS, glsl.SEA_FS), "down": P(glsl.FULL_VS, glsl.DOWN_FS), "up": P(glsl.FULL_VS, glsl.UP_FS), "grade": P(glsl.FULL_VS, glsl.GRADE_FS), "liquid": P(glsl.LIQUID_VS, glsl.LIQUID_FS), "warp": P(glsl.FULL_VS, glsl.WARP_FS), "line": P(glsl.FULL_VS, glsl.LINE_FS), "shaft": P(glsl.FULL_VS, glsl.SHAFT_FS)}
         tri = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
         self.full = {k: c.vertex_array(self.p[k], [(tri, "2f", "in_p")]) for k in ("sky", "down", "up", "grade", "warp", "line", "shaft")}
@@ -294,6 +297,37 @@ class Cinema(Stage):
                 self.tex_gl[aid] = t
         return self.tex_gl[aid]
 
+    def _supplied(self, key, name):
+        """A picture of a realistic model: its colour, its bumps, its roughness and metal."""
+        q = (key, name)
+        if q not in self.tex_gl:
+            with Image.open(Path(key) / name) as im:
+                im = im.convert("RGBA")
+                t = self.ctx.texture(im.size, 4, im.tobytes())
+            t.build_mipmaps()
+            t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR)
+            t.anisotropy = 8.0
+            self.tex_gl[q] = t
+        return self.tex_gl[q]
+
+    def _one_colour(self, c):
+        if c not in self.tex_gl:
+            self.tex_gl[c] = self.ctx.texture((1, 1), 4, bytes(c))
+        return self.tex_gl[c]
+
+    def _model(self, p, cf, t):
+        """A realistic model as a prop: every material with its own pictures; `burnt` 0 to 1 chars it, `heat` lets the charred parts glow."""
+        folder = str(self.built[p["asset"]]["files"]["model"].parent)
+        ask = json.dumps([p.get("only"), p.get("without")])
+        for m, _ in model.groups_cached(folder, ask):
+            q = model.load(folder)[0]["materials"][m]
+            tint = lin(rgb(p["color"])) if "color" in p and (not p.get("paint") or re.search(p["paint"], q["name"], re.I)) else None
+            col = tint if tint is not None else np.array(q["color"][:3])
+            burnt, clear = keyed(p.get("burnt", 0), t), q["color"][3] if q["glass"] else 1.0
+            if q["glass"] and burnt > 0.5:  # the windows burst first
+                continue
+            self.put(("real", folder, ask, m), cf, p.get("scale", 1), col ** (1 / 2.2), keyed(p.get("heat", 0), t), 20, min(clear, 0.99) if q["glass"] else 1.0, 1 if q["glass"] else 0, None, burnt, real=[folder, q.get("map"), q.get("shine"), q.get("bumps"), q["rough"], q["metal"], int(q["cut"]), *q["emits"]])
+
     def _corners(self, m, slots=None):
         V, C = np.asarray(m["vertices"], np.float32), np.asarray(m["corners"], np.float32)
         T = np.asarray(m["triangles"], int)
@@ -307,24 +341,31 @@ class Cinema(Stage):
         if key not in self.meshes_gl:
             if isinstance(key, str):
                 data = PRIMS[key]()
+            elif key[0] == "real":
+                data = dict(model.groups_cached(key[1], key[2]))[key[3]]
             elif key[0] == "people":
                 data = people.corners(key[1])
             elif len(key) == 2:
                 data = self._corners(self.mesh(key[0])["parts"][key[1]])
             else:
                 data = self._corners(next(p for p in self.mesh(key[0])["pieces"] if p["id"] == key[1]), [key[2]])
-            self.meshes_gl[key] = self._make(data) if len(data) else None
+            self.meshes_gl[key] = self._make(data, material=20 if key[0] == "real" else 0) if len(data) else None
         return self.meshes_gl[key]
 
-    def _make(self, data, dynamic=False):
-        if data.shape[1] == 8:
+    def _make(self, data, dynamic=False, material=0):
+        real = data.shape[1] == 8 and material == 20
+        if real:
+            data = np.hstack([data, np.zeros((len(data), 4), np.float32)]).astype(np.float32)
+        elif data.shape[1] == 8:
             data = np.hstack([data, data[:, 2:3], hard_edges(data[:, :3].astype(float).reshape(-1, 3, 3))]).astype(np.float32)
         c = self.ctx
         vb, ib = c.buffer(data.tobytes(), dynamic=dynamic), c.buffer(reserve=80 * 256, dynamic=True)
         inst = (ib, "4f 4f 4f 4f 4f/i", "i0", "i1", "i2", "i_col", "i_par")
+        shadow = lambda: c.vertex_array(self.p["shadow"], [(vb, "3f 36x", "in_pos"), (ib, "4f 4f 4f 32x/i", "i0", "i1", "i2")])
+        if real:
+            return {"vb": vb, "ib": ib, "main": c.vertex_array(self.p["real"], [(vb, "3f 3f 2f 16x", "in_pos", "in_nrm", "in_uv"), inst]), "shadow": shadow(), "n": len(data)}
         a, s = (c.vertex_array(self.p[k], [(vb, "3f 3f 2f 1f 3f", "in_pos", "in_nrm", "in_uv", "in_rest", "in_edge"), inst]) for k in ("mesh", "solid"))
-        b = c.vertex_array(self.p["shadow"], [(vb, "3f 36x", "in_pos"), (ib, "4f 4f 4f 32x/i", "i0", "i1", "i2")])
-        return {"vb": vb, "ib": ib, "main": a, "solid": s, "shadow": b, "n": len(data)}
+        return {"vb": vb, "ib": ib, "main": a, "solid": s, "shadow": shadow(), "n": len(data)}
 
     # -- gathering what is on screen -------------------------------------------------------------------------------------
     def put(self, key, cf: CF, size, color, em=0.0, mat=0, op=1.0, mode=0, skin=None, seed=0.0, **extra):
@@ -461,6 +502,12 @@ class Cinema(Stage):
             return
         if l["faceCamera"]:
             f = CF(f.p, np.column_stack([self.cam.r[:, 0], self.cam.r[:, 2], -self.cam.r[:, 1]]))
+        elif l.get("axial"):  # it keeps its own X and rolls about it toward whoever looks, like the flash before a barrel
+            X = f.r[:, 0]
+            Y = self.cam.p - f.p
+            Y = Y - X * (Y @ X)
+            Y = Y / max(float(np.linalg.norm(Y)), 1e-6)
+            f = CF(f.p, np.column_stack([X, Y, np.cross(X, Y)]))
         a = math.radians(value(tr["spin"], t))
         X, Z = f.r[:, 0] * math.cos(a) - f.r[:, 2] * math.sin(a), f.r[:, 0] * math.sin(a) + f.r[:, 2] * math.cos(a)
         n = 1 if l["faceCamera"] or max(w, h) < 3 else 6
@@ -1006,6 +1053,9 @@ class Cinema(Stage):
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
             if "spin" in p:  # a wheel: it turns about its own axle
                 cf = cf * CF((0, 0, 0), euler_yxz((keyed(p["spin"], t) % 360, 0, 0)))
+            if self.built.get(p.get("asset"), {}).get("kind") == "model":
+                self._model(p, cf, t)
+                continue
             mat, em = MATERIAL[p.get("material", "SmoothPlastic")], keyed(p.get("glow", 0), t)
             col = rgb(p["color"]) if "color" in p else None
             if p.get("asset") and (m := self.mesh(p["asset"])):
@@ -1136,17 +1186,25 @@ class Cinema(Stage):
         v["ib"].write(a.tobytes())
 
     def _meshes(self, items, vp, clip, solid=False):
-        ps = {"mesh": self.common("mesh", vp, clip), **({"solid": self.common("solid", vp)} if solid else {})}
+        items = list(items)
+        ps = {"mesh": self.common("mesh", vp, clip), **({"real": self.common("real", vp, clip)} if any("real" in q[1][1] for q in items) else {}), **({"solid": self.common("solid", vp)} if solid else {})}
         for (k, skin, _), (rows, extra, _p) in items:
             v = self.vao(k)
             if not v:
                 continue
-            way = "solid" if solid and not skin and rows[0][17] != GRASS else "mesh"
+            way = "solid" if solid and not skin and "real" not in extra and rows[0][17] != GRASS else "mesh"
             p = ps[way]
             tx = self.gltex(skin) if skin else None
-            (tx or self.blank).use(0)
-            pu = extra.get("pulse")
-            self.uni(p, u_ink=self.set.get("ink", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_cell=extra.get("cell", (0.0, 0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
+            if not extra.get("real"):
+                (tx or self.blank).use(0)
+            pu, re_ = extra.get("pulse"), extra.get("real")
+            if re_:
+                way, p = "real", ps["real"]
+                for i, (name, blank) in enumerate(zip(re_[1:4], ((255, 255, 255, 255), (255, 255, 255, 255), (128, 128, 255, 255)))):
+                    (self._supplied(re_[0], name) if name else self._one_colour(blank)).use((0, 5, 6)[i])
+                tx = True if re_[1] else None
+                self.uni(p, u_shine=5, u_bumps=6, u_real=(re_[4], re_[5], 1.0 if re_[3] else 0.0, float(re_[6])), u_emits=tuple(re_[7:10]))
+            self.uni(p, u_ink=self.set.get("ink", 0.0), u_dark=self.set.get("windows", 0.0), u_skin=0, u_hasSkin=1 if tx else 0, u_scroll=extra.get("scroll", (0.0, 0.0)), u_cell=extra.get("cell", (0.0, 0.0, 0.0)), u_pulseOn=1.0 if pu and pu[2] > 0.001 else 0.0, u_pulse=(*pu, 0.0) if pu else (0, 1, 0, 0), u_pulseCol=extra.get("pulseColor", (0, 0, 0)),
                      u_edgeCol=extra.get("edge", (0, 0, 0, 0, 0.1))[:4], u_edgeW=extra.get("edge", (0, 0, 0, 0, 0.1))[4], u_hot=extra.get("hot", (0, 0, 0)))
             self._instances(v, rows)
             v["solid" if way == "solid" else "main"].render(instances=len(rows))
@@ -1297,7 +1355,7 @@ class Cinema(Stage):
             self.grids["sea"].render()
         elif floor and floor.get("kind") != "none":
             p = self.common("ground", vp)
-            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2, "studs": 3}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4], **self._rifts(floor, t))
+            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2, "studs": 3, "asphalt": 4, "concrete": 5}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4], **self._rifts(floor, t))
             self.vg.render()
 
     def _swells(self, water, t) -> list:

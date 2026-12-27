@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, darkmatter, flow3d, fluid, forms, game, gas3d, paint, textures, tools
+from . import atlas, blaze, darkmatter, flow3d, fluid, forms, game, gas3d, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 from .glb import write_glb
@@ -56,6 +56,8 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "cloud-pieces": ("texture", "cpu", {"thick": (0.7, 0, 1), "torn": (0.2, 0, 1), "haze": (0, 0, 1)}, textures.SMOKE),
     "smoke-flow": ("flow", "cpu", {"kind": ("burst", list(gas3d.FLOWS)), "seconds": (0.0, 0, 12), "count": (120, 8, 400), "power": (1.0, 0.2, 3), "variant": (0, 0, 99)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
+    "real-model": ("model", "supplied", {}, "Block"),  # a .glb with its pictures, for the preview only
+    "real-fire": ("flipbook", "cpu", {**_SHEET, "insetPx": (2, 1, 64), "kind": ("fireball", list(blaze.KINDS))}, "Real fire, gun flashes, smoke and dirt, simulated in three dimensions. Most of it comes ready with Flame"),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
 COMMON_PARAMS = {"timeoutSeconds": (600, 5, 7200)}
@@ -102,7 +104,7 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("unknown-field", "Asset quality takes low/medium/high/emergency with 'resolution' or 'static'.", f"quality.{t}")
     res = [a.get("resolution", default_resolution(a))] + [q["resolution"] for q in a.get("quality", {}).values() if "resolution" in q]
     for n in res:
-        if kind not in ("mesh", "fracture", "liquid", "flow") and (n & (n - 1) or not 16 <= n <= 2048):
+        if kind not in ("mesh", "fracture", "liquid", "flow", "model") and (n & (n - 1) or not 16 <= n <= 2048):
             err("out-of-range", f"Texture size {n} should be a power of two from 16 to 2048.", "resolution")
     if kind == "flipbook" and not out:
         p = params_of(a)
@@ -311,6 +313,19 @@ class Builder:
                 return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fluid, two dimensions"}
             path, info = self._get("frames", a, design, "cpu", make)
             return path, info, "simulated"
+        if r == "real-fire":
+            design = digest("real-fire", p["kind"], seed, blaze.VERSION)
+
+            def make(d):
+                if not blaze.finished(p["kind"], seed, 1024, d / "sheet.png"):
+                    blaze.sheet(p["kind"], seed).save(d / "sheet.png")
+                with Image.open(d / "sheet.png") as im:
+                    im, c = im.convert("RGBA"), 256
+                    for i in range(16):
+                        im.crop((i % 4 * c, i // 4 * c, i % 4 * c + c, i // 4 * c + c)).save(d / f"frame_{i + 1:02d}.png")
+                return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fire, three dimensions"}
+            path, info = self._get("frames", a, design, "cpu", make)
+            return path, info, "simulated"
         if r != "smoke-burst":
             design = digest("synthetic-frames", r, count, seed if r == "synthetic-puff" else 0, ATLAS_VERSION)
 
@@ -374,6 +389,12 @@ class Builder:
         path, info = self._get("atlas", a, design, "cpu", make)
         return {"files": {"image": path / "image.png", "still": path / "still.png", "overview": path / "overview.png", "playback": path / "playback.json"},
                 "info": {**finfo, **info, "resolution": res}, "evidence": evidence}
+
+    def _model(self, a, seed, tier):
+        from . import model
+        src = inside(self.project.root, a["source"])
+        path, info = self._get("model", a, digest("real-model", file_digest(src), model.VERSION), "cpu", lambda d: {k: v for k, v in model.prepare(src, d).items() if k in ("low", "high", "triangles")})
+        return {"files": {"model": path / "model.json"}, "info": info, "evidence": "supplied"}
 
     def _mesh(self, a, seed, tier):
         r, p = a["recipe"], params_of(a)
