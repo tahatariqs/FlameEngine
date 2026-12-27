@@ -223,7 +223,8 @@ def find_root(start: Path) -> Path:
             if read_json(p / "flame.json").get("flameProject", 1) > 1:
                 raise FlameError("This project was made by a newer Flame.", "future-schema", "flame.json", "Update Flame.")
             return p
-    raise FlameError(f"No Flame project at {start} or above it.", "no-project", fix="Run: flame init --project ./demo")
+    below = next((p.parent.name for p in sorted(start.glob("*/flame.json"))), None)  # the game's own folder, with Flame's inside it
+    raise FlameError(f"No Flame project at {start} or above it.", "no-project", fix=f"There is one in {below}/. Add: --project {below}" if below else "Run: flame init --project ./demo")
 
 
 def make_root(root: Path, folders: Iterable[str]) -> bool:

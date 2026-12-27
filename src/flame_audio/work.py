@@ -173,7 +173,7 @@ class Studio:
         self.restore(sid, n)
         return self.make(sid, say=say)
 
-    def starter(self, sid: str, seconds: float | None, clip: str | None, effect: str | None, title: str | None, ask: str | None = None) -> Path:
+    def starter(self, sid: str, seconds: float | None, clip: str | None, effect: str | None, title: str | None, ask: str | None = None, style: str | None = None) -> Path:
         home = self.home(sid)
         f = home / "sound.py"
         if f.exists():
@@ -182,14 +182,20 @@ class Studio:
         if clip:
             w = self.watched(self.path(clip), effect)
             seconds, ev = seconds or w["seconds"], w["events"]
-        named, asked = (set(re.findall(r"[a-z]+", q.lower())) for q in (f"{sid} {title or ''}", ask or ""))
+        named, asked = (_words(q) for q in (f"{sid} {title or ''}", ask or ""))
+        style = style or next((k for k, (w, *_) in STYLES.items() if (named | asked) & w), "anime")
         small = not clip and not effect and (seconds or 0) <= 3  # "legendary" in the story of a dragon is not a menu
         menu = next((k for k, w in MENU if named & w), None) or (next((k for k, w in MENU if asked & w), None) if len(asked) <= 14 else None) if small else None
-        one = None if menu or ev or clip or effect or (seconds or 0) > 8 else next((v for k, *v in ONE if named & k), None) or (next((v for k, *v in ONE if asked & k), None) if len(asked) <= 14 else None)
+        one = None if menu or ev or clip or effect or (seconds or 0) > 8 else next((v for w in (named - VAGUE, asked - VAGUE if len(asked) <= 14 else set(), named, asked if len(asked) <= 14 else set()) for k, *v in ONE if w & k), None)
+        room, own = "outdoor", True
+        if one and style != "anime":
+            _, room, own, blocks, after = STYLES[style]
+            b = next((b for o in one[2:] if isinstance(o, str) for b in re.findall(r"^s\.(\w+)\(", o) if b in blocks), "")
+            one = [one[0], one[1], *([blocks[b]] if b else [o for o in one[2:] if not isinstance(o, str) or not o.startswith("s.hush")]), *([after] if after and one[1] is not None else [])]
         seconds = seconds or (1.2 if menu else one[0] if one else 2.0)
         lines = ['"""' + (title or sid.replace("-", " ").capitalize()) + f'. Run `flame audio make {sid}` after every change."""', "from flame_audio import Sound", ""]
         extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask), *(q for o in one or () if isinstance(o, dict) for q in o.items())) if v)
-        lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"{'none' if menu else 'outdoor'}\")")
+        lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"{'none' if menu else room}\"{'' if own or menu else ', recordings=False'})")
         if ev:
             lines += ["", "# What the pictures show, in order. Names follow the sound around; delete what needs no sound."]
             n: dict = {}
@@ -209,8 +215,8 @@ class Studio:
             write_text(f, "\n".join(lines))
             return f
         if one:
-            lines += ["", "# One sound for the game. The blow has a name, so the game can start right on it: Audio.play(id, part, { from = \"hit\" })", f"hit = s.event(\"hit\", {one[1]})", *(o for o in one[2:] if isinstance(o, str)), "",
-                      "# No wind and no bed here: it plays a hundred times, over the game's own places.", "# Something must lead it, or be thrown up by it: flame audio blocks lists everything there is.", "s.climax(hit)", "s.save()", ""]
+            lines += ["", *(["# One sound for the game. The blow has a name, so the game can start right on it: Audio.play(id, part, { from = \"hit\" })", f"hit = s.event(\"hit\", {one[1]})"] if one[1] is not None else ["# One sound for the game."]), *(o for o in one[2:] if isinstance(o, str)), "",
+                      "# No wind and no bed here: it plays a hundred times, over the game's own places.", "# Something must lead it, or be thrown up by it: flame audio blocks lists everything there is.", *(["s.climax(hit)"] if one[1] is not None else []), "s.save()", ""]
             write_text(f, "\n".join(lines))
             return f
         hits = [e for e in ev if e["kind"] in ("flash", "burst")]
@@ -222,12 +228,34 @@ class Studio:
 
 MENU = (("level-up", {"level", "levelup", "rank"}), ("coin", {"coin", "coins", "gem", "gems", "cash", "money"}), ("buy", {"buy", "purchase", "shop", "sell"}), ("reward", {"reward", "legendary", "rare", "common", "unlock", "prize", "chest"}),
         ("error", {"error", "denied", "wrong"}), ("notify", {"notify", "notification", "alert"}), ("hover", {"hover"}), ("open", {"open", "popup"}), ("close", {"close"}), ("press", {"click", "button", "press", "tap", "menu", "ui", "interface"}))
+VAGUE = {"smash", "break", "breaking", "cut", "swing", "block", "landing", "impact", "destruction", "wall", "drive", "driving", "start", "fast"}  # these say how; another word in the same sentence says what
+STYLES = {  # how the same starter is written for another kind of game: words that give it away, the place, recordings or not, first lines that differ, what comes last
+    "realistic": ({"realistic", "realism", "police", "robbery", "heist", "military", "soldier", "gritty", "gta"}, "outdoor", True, {
+        "punch": "s.punch(hit, power=1, lead=True)", "slash": "s.slash(hit, size=1.4, light=True)", "wall": "s.wall(hit, material=\"stone\", size=4, warning=0.2, lead=True)", "explosion": "s.explosion(hit, size=6, debris=\"concrete\", lead=True)"}, ""),
+    "cartoon": ({"cartoon", "cartoony", "lowpoly", "simulator", "tycoon", "cute", "obby", "kids"}, "tight", False, {
+        "punch": "s.punch(hit, power=1, size=0.7)", "slash": "s.slash(hit, size=1.2)", "wall": "s.wall(hit, material=\"stone\", size=2.5, warning=0.12)", "explosion": "s.explosion(hit, size=3, debris=None)"}, "s.feel(\"all\", shorter=0.3, softer=0.1, cleaner=0.3)"),
+}
+CAR = "cylinders=10, turbo=0, lead=True"  # 10 howls, 8 is raw. Without lead it is made, for any other car
+
+
+def _words(text: str) -> set[str]:
+    text = re.sub(r"[-_]+", " ", text.lower())
+    for two, one in ((r"car('s)? doors?|doors? of (the |a |my )?car", "cardoor"), (r"low ?poly", "lowpoly"), (r"(engine|car) (starts?|starting|start ?up)|(start|turn on) (the |an? |my )?(engine|car)|ignition", "enginestart")):
+        text = re.sub(rf"\b({two})\b", one, text)
+    return set(re.findall(r"[a-z]+", text))
+
+
 ONE = (  # what a single sound for a game starts from: words, seconds, where the blow sits, how it is finished if not as usual, the first lines. The first five are the versions the owner picked by ear
     ({"energy", "ki", "laser", "plasma", "beam"}, 2.6, 0.78, "s.energy_blast(hit, mood=\"tech\", size=7, charge=0.75)  # charge=0 if the game has a charging sound of its own; lead=True for a second version, with real current in it", "s.take(\"energy-blast\", 9)  # the take a person liked best", "s.hush(hit - 0.09, 0.09)"),
     ({"clash", "parry", "block", "deflect"}, 1.8, 0.1, "s.clash(hit, power=1.2)"), ({"punch", "kick", "uppercut", "jab", "fist", "fists"}, 1.4, 0.25, "s.punch(hit, power=2.4, size=1.3)  # 0.5 a jab, 1 a clean hit, 2 one that moves the body, 3 the most; lead=True for a second version, rawer and closer", "s.hush(hit - 0.035, 0.035, depth=-14)  # a blink before it, not a hole: cut to nothing, a punch is heard as a gun"),
     ({"sword", "slash", "katana", "swing", "cut", "slice", "blade"}, 1.2, 0.22, "s.slash(hit, size=2.2)  # heavy; light=True for a quick, light blade. into=\"flesh\" or \"steel\" when it meets something; mood= for a magic blade"),
     ({"explosion", "explode", "bomb", "grenade", "nuke", "missile"}, 4.8, 0.4, {"loudness": -13.5, "phones": 0.9}, "s.layer(\"breath\", \"suck\", \"hit-0.38\", 0.28, -10, size=6, why=\"the air goes first\")", "s.hush(hit - 0.1, 0.1)", "s.explosion(hit, size=8, debris=\"concrete\")  # lead=True for a second version, a recorded blast in front", "s.debris(hit + 0.9, 1.9, size=4, gain=-11)"),
     ({"rock", "wall", "stone", "boulder", "rubble", "destruction", "smash"}, 3.6, 0.35, {"loudness": -14, "phones": 0.9}, "s.wall(hit, material=\"stone\", size=6, warning=0.32)  # cracks, burst, the upper half, then rock by rock; lead=True for a second version, sharper and drier", "s.hush(hit - 0.03, 0.03, depth=-18)"),
+    ({"cardoor"}, 1.3, 0.3, "s.car_door(hit, kind=\"close\")  # or kind=\"open\"; size 0.7 an old small car, 1.8 a heavy one"),
+    ({"enginestart"}, 4.0, None, f"s.start_engine(0.05, seconds=3.9, idle=1000, {CAR})  # a real supercar: cylinders=10 howls, 8 is raw. An ordinary car: cylinders=4, lead=False"),
+    ({"rev", "revs", "revving", "vroom"}, 5.0, None, f"s.rev(0, 5, blips=(0.4, 1.7, 2.3), {CAR})  # the foot goes down at each of blips; cylinders=8 is rawer"),
+    ({"car", "cars", "supercar", "sportscar", "engine", "vehicle", "race", "racing"}, 8.0, None, f"s.drive(0, 8, speed=[[0, 0], [0.3, 0.03], [6.5, 0.85], [8, 0.7]], redline=8300, {CAR})  # a clip of a drive; for a car people drive, put an engine with \"lead\": true in sounds/game.json"),
+    ({"gate", "door"}, 2.0, 0.1, "s.door(hit, kind=\"open\")  # or close, slam, locked, knock, kick; material=\"metal\"; stops=0.5 is when the swing on screen ends"),
     ({"lightning", "thunder"}, 4.0, 0.2, "s.lightning(hit, size=5)"), ({"glass", "window", "crystal"}, 2.5, 0.1, "s.shatter(hit, material=\"glass\", size=3)"), ({"splash", "water"}, 2.5, 0.1, "s.splash(hit, size=3)"),
     ({"roar", "dragon", "monster", "beast"}, 3.0, 0.2, "s.roar(hit, 2.2, who=\"dragon\", size=6)"), ({"dash", "whoosh", "dodge"}, 1.0, 0.3, "s.whoosh(hit, size=2, speed=2.5)"), ({"teleport", "blink", "vanish"}, 1.4, 0.3, "s.blink(hit)"),
     ({"spell", "magic", "cast"}, 2.4, 0.6, "s.charge(0.05, hit, mood=\"arcane\", size=4)", "s.burst(hit, mood=\"arcane\", size=4)"), ({"slam", "impact", "smash", "stomp", "landing"}, 2.5, 0.1, "s.impact(hit, size=4, material=\"stone\")"))

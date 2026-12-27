@@ -278,6 +278,26 @@ s.backfire(drift + 0.05, 3, gain=-5)
 s.nitro(nitro, 2.3, gain=3)
 s.whoosh(7.2, size=4, speed=2.4, gain=-3, pan=0.7)
 ''')
+entry("car-door", "Car door", "vehicles", "car door open close supercar sports thud latch getting in enter exit seat", "Handle, latch, the seal lets go; then it falls shut, heavy and dull.", "Getting in and out of a car. Two files: take one line each.", "An expensive door is dull and over at once. A cheap one rattles.",
+      ["`at` is when the latch goes, so put it on the frame where the door starts to move, and for closing on the frame where it meets the car.", "A real door in front, a made thud under it for the weight."],
+      ["A ringing metal bang. That is a bin, or a car from 1970: size=0.7 if you want that one."], ["size=1.8 for a heavy limousine or an armoured van", "gain=-6 on the closing one for a thief"], 2.6, "outdoor", '''
+s.car_door(0.3, kind="open")
+s.car_door(1.6, kind="close")
+''')
+entry("supercar-start", "Supercar starts", "vehicles", "car engine start ignition supercar sports v10 v8 idle starter key garage", "The starter labours, it catches with a bark, howls once and settles.", "Turning on a fast car: a garage, a getaway, choosing a car in a menu.", "The bark is the moment. The idle after it is a promise.",
+      ["The starter turns for 0.7 s before it catches. Without the wait it is a switch, not an engine.", "The engine is a real one, driven by numbers: Flame plays its recording at whatever speed the script asks for."],
+      ["Going straight into the drive. Let it idle for a second."], ["cylinders=8 for a raw one", "cylinders=4, lead=False for an ordinary car", "In a game give the engine \"lead\": true in sounds/game.json; it brings this start with it"], 4.0, "outdoor", '''
+s.start_engine(0.1, seconds=3.9, cylinders=10, turbo=0, idle=1000, size=1.2, lead=True)
+''')
+entry("supercar-getaway", "Get in and drive off", "vehicles", "car supercar sports drive engine rev gears door start getaway chase robbery v10 v8 racing", "Door open, door shut, engine on, two stabs at the throttle, then up through the gears.", "A cutscene or a trailer with a fast car. Take single lines out of it for the game.", "Every sound waits for the one before it. The engine gets the last word.",
+      ["The first gear climbs for a whole second; every change up after that falls less than the one before. That is what makes it a car and not a siren.", "Nothing plays between the door and the starter: half a second of quiet makes the bark."],
+      ["Revving all the time. Two stabs are enough."], ["cylinders=8 for a raw one", "speed=[[0, 0], [2, 0.9]] is a panic", "s.skid(9.5, 0.8) if the wheels spin"], 17.0, "outdoor", '''
+s.car_door(0.5, kind="open")
+s.car_door(2.2, kind="close")
+s.start_engine(3.4, seconds=3.6, cylinders=10, turbo=0, idle=1000, lead=True)
+s.rev(6.9, 2.6, blips=(0.1, 0.75), cylinders=10, lead=True)
+s.drive(9.4, 7.6, speed=[[0, 0.0], [0.3, 0.03], [6.2, 0.85], [7.6, 0.72]], cylinders=10, redline=8300, idle=1000, turbo=0, lead=True)
+''')
 entry("car-crash", "Car crash", "vehicles", "racing smash wreck metal glass accident collision tyres", "Tyres scream, two tons stop, sheet metal folds, the windows go, and one hubcap takes its time.", "Crashes, wrecks, something heavy made of metal and glass that breaks.", "The scream before it is half of the crash. Then everything at once, then small parts, further and further apart.",
       ["The metal folds twice, 0.13 s apart. One bang is a drum, two are an accident.", "Nothing in the sheet metal is allowed to ring; only the frame does, quietly.", "The last part rolls out alone. That is when it gets quiet enough to be shocking."],
       ["An explosion in every crash. Keep fire for the total wreck.", "No tyres before it: then it comes from nowhere."], ["size=5 and s.explosion half a second later for a wreck", "glass=False, size=1 for a bump"], 4.2, "outdoor", '''
