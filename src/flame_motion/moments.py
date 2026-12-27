@@ -631,8 +631,8 @@ def _placed(shot, h: dict, S: _Set) -> dict:
     return {"power": 1.0, "way": [0, 1, 0], **{k: v for k, v in h.items() if k not in ("id", "where")}, "kind": h["id"].rstrip("0123456789").rstrip("-"), "id": h["id"], "at": _v(p), "normal": [float(x) for x in h.get("normal", (0, 1, 0))], "floor": round(g, 3), "surface": c, "speed": 0.0}
 
 
-def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> bool:
-    """Whether a thread passes right in front of the camera, or the camera through the thread, while it is there."""
+def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> float | None:
+    """When a thread passes right in front of the camera, or the camera through the thread, while it is there."""
     for t in np.arange(start, stop, 1 / 24):
         c, _ = shot.fight.camera(shot, float(t))
         a, b = ends(float(t))
@@ -640,8 +640,8 @@ def _in_the_lens(shot, ends, start: float, stop: float, near: float = 3.0) -> bo
         x = float(np.clip((c.p - a) @ d / max(float(d @ d), 1e-9), 0, 1))
         way = a + d * x - c.p
         if np.linalg.norm(way) < near and way @ -c.r[:, 2] > -1.0:
-            return True
-    return False
+            return float(t)
+    return None
 
 
 def _lines(shot) -> list[dict]:
@@ -651,8 +651,11 @@ def _lines(shot) -> list[dict]:
         ends = lambda t: (np.asarray(shot.where(q["a"], shot.drawing(t)), float), np.asarray(shot.where(q["b"], shot.drawing(t)), float))
         base = {"with": "line", "color": q["color"], "normal": [0, 1, 0]}
         start, stop = max(0.0, q["at"]), min(shot.seconds, q["until"], 1e9 if q["cut"] is None else q["cut"] + 0.6, 1e9 if q["fire"] is None else q["fire"] + q["burns"])
-        if stop - start > 0.02 and _in_the_lens(shot, ends, start, stop):
-            continue  # as thick as a tree trunk from there, and all it does is hide what happens
+        late = _in_the_lens(shot, ends, start, stop) if stop - start > 0.02 else None
+        if late is not None:  # as thick as a tree trunk from there, and all it does is hide what happens
+            if late - start < 0.35 or q["cut"] is not None or q["fire"] is not None:
+                continue
+            q, stop = {**q, "cut": round(late - 0.32, 3), "until": late}, late  # it was seen before that: it snaps, and is not just gone
         if stop - start > 0.02:
             ts = sorted({start, stop, *(float(t) for t in shot.ts if start < t < stop)})
             path = [(round(t, 4), *map(_v, ends(t))) for t in ts]

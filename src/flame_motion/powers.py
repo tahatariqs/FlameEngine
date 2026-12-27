@@ -9,6 +9,8 @@ import random
 
 import numpy as np
 
+from flame.xform import unit
+
 from .beats import Lens, _armed, _pair, _ready, _wall, beat
 from .fight import Act, Fight, FlameError, Shot, blade, heading
 from .kit import WEAPONS, arm
@@ -297,8 +299,8 @@ def run_through(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     A.mood("shout")
     A.mood("angry", 0.86)
     s.mark("cut", 0.50, who=a.id, power=1.5, way="across")
-    for k, (z, y0, y1) in enumerate(((13.5, 8.8, 5.4), (14.0, 0.5, 2.6), (14.6, 4.0, 3.0), (15.0, 6.0, 10.5), (15.4, 1.8, 0.4), (15.8, 10.4, 7.6))):
-        s.line(L.at(10, y0, z - 2), L.at(-17, y1, z + 2), color=color, thick=0.055, cut=0.49 + 0.012 * k, share=(0.44, 0.52, 0.48, 0.56, 0.42, 0.5)[k])
+    for k, (z, y0, y1) in enumerate(((13.5, 8.8, 5.4), (14.0, 0.5, 2.6), (15.4, 1.8, 0.4), (15.8, 10.4, 7.6))):
+        s.line(L.at(10, y0, z - 2), L.at(-17, y1, z + 2), color=color, thick=0.055, cut=0.49 + 0.012 * k, share=(0.44, 0.52, 0.42, 0.5)[k])
     for z, y0, y1 in ((3, 12, 9), (8, 10, 13)):
         s.line(far(1, y0, z), far(-1, y1, z), color=color, thick=0.12)
     s.shake(0.50, 1.0)
@@ -393,9 +395,10 @@ def _held(s: Shot, X: Act):
     return lambda i: (s.where((X, "left-hand"), i) + s.where((X, "right-hand"), i)) / 2
 
 
-def _taut(s: Shot, L: Lens, A: Act, B: Act, at: float, seconds: float, hands, color: str = RED, cut: float | None = None, share: float = 0.66, n: int = 3, since: float = 0.0, side=(-0.45, 0.55), thick: float = 0.065, blade_too: bool = True, off: float = 0.10) -> None:
+def _taut(s: Shot, L: Lens, A: Act, B: Act, at: float, seconds: float, hands, color: str = RED, cut: float | None = None, share: float = 0.66, n: int = 3, since: float = 0.0, side=(-0.45, 0.55), thick: float = 0.065, blade_too: bool = True, off: float = 0.10, upright: bool = False) -> None:
     """b holds threads taut between both hands, and from `at` on the edge of a stands against them for so long: hands = (in front of b, up) for the hand on the far
-    side and for the one on the camera's. Keep the far one high and the near one low: then no sleeve stands before her face."""
+    side and for the one on the camera's. Keep the far one high and the near one low: then no sleeve stands before her face.
+    `upright`: a long stand; the blade is on edge between the two faces, its point up, whatever the arm does."""
     near = "left-hand" if L.toward(B) > 0 else "right-hand"
     other = "right-hand" if near == "left-hand" else "left-hand"
     face = lambda i: s.frames(B, i)["Root"]
@@ -406,7 +409,9 @@ def _taut(s: Shot, L: Lens, A: Act, B: Act, at: float, seconds: float, hands, co
     mid = _held(s, B)
     if A.weapon and blade_too:
         tip = max(p[1] + p[0][2] / 2 for p in WEAPONS[A.weapon][0])
-        A.touch("right", at, lambda i: mid(i) + blade(A, s.frames(A, i)).r[:, 2] * tip * share, hold=seconds, ease_in=0.1, ease_out=0.14, assist=0.5, stretch=0.4, gap=0, keep=True)
+        up = lambda i: unit(np.array([0.0, 1.0, 0.0]) - front(i) * 0.16 - np.array([L.side[0], 0.0, -L.side[1]]) * 0.22)
+        stands = {"aim": lambda i: mid(i) + up(i) * tip} if upright else {}
+        A.touch("right", at, (lambda i: mid(i) - up(i) * tip * share) if upright else lambda i: mid(i) + blade(A, s.frames(A, i)).r[:, 2] * tip * share, hold=seconds, ease_in=0.1, ease_out=0.14, assist=0.5, stretch=0.4, gap=0, keep=True, **stands)
     for j in range(n):
         apart = 0.26 * (j - (n - 1) / 2)
         s.line((B, near, (0, apart, 0)), (B, other, (0, apart, 0)), at=since, drawn=0.06, cut=cut if cut is None or isinstance(cut, float) else cut[j], share=0.5 + 0.06 * (j - 1), color=color, thick=thick, tears=False)
@@ -630,7 +635,7 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
             (0.80, "snap", {"y": -0.5, "lean": -6, "bend": 2, "nod": -4}), (0.98, "stop", {"y": -0.5, "lean": -6, "bend": 2, "nod": -4}), (1.06, "hit", {"y": -0.6, "lean": -14, "bend": -2, "nod": 2, **see}), (1.40, "flow", {"y": -0.7, "lean": -20, "bend": -4, "nod": 6, **see}), (1.72, "flow", {"y": -0.7, "lean": -15, "bend": -2, "nod": 2, **see}), (2.3, "stop", {"y": -0.8, "lean": -22, "bend": -6, "nod": 6, **see})], back=None, start=0.0)
     A.travel(0.0, L.at(0, 0, 9.0)[::2], 0.80, "sprint", ready=False)
     A.burn(0.8, 1.5, "blade", 1.0)
-    _taut(s, L, A, B, 1.0, 1.3, hands, color, since=0.72, share=0.60, side=wide, n=4, thick=0.10)
+    _taut(s, L, A, B, 1.0, 1.3, hands, color, since=0.72, share=0.60, side=wide, n=4, thick=0.10, upright=True)
     _against(A, 1.0, 1.3)
     A.close(1.0, B, 5.6, 0.22)
     s.mark("press", 1.0, who=a.id, on=b.id, spot="throat", power=1.2, way="cut")
@@ -656,7 +661,7 @@ def neck(f: Fight, a, b, color: str | None = None) -> list[Shot]:
     A, B = _pair(f, s, a, b, 6.0, stance=(None, "loose"))
     L = Lens(s, A, B)
     _burns(A, 0.0, 0.9)
-    _taut(s, L, A, B, 0.0, 1.3, hands, color, cut=(0.30, 0.60, 0.92, None), share=0.60, side=wide, n=4, thick=0.10)
+    _taut(s, L, A, B, 0.0, 1.3, hands, color, cut=(0.30, 0.60, 0.92, None), share=0.60, side=wide, n=4, thick=0.10, upright=True)
     _against(A, 0.0, 1.3, landed=True)
     s.mark("press", 0.0, who=a.id, on=b.id, spot="throat", power=1.5, way="cut")
     held = {"y": -0.8, "lean": -20, "bend": -6, "nod": 6, **see}
@@ -706,7 +711,7 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     _burns(A, 0.0, 1.4)
     cut, opens, up = 0.60, 1.80, 3.5  # the blade is through; she knows; he gets up
     if held_back:  # the last thread goes, and the blade goes on right where it stood
-        _taut(s, L, A, B, 0.0, 0.42, ((1.8, 6.4), (2.0, 2.2)), color, cut=0.42, share=0.60, n=1, thick=0.12, off=0.04, side=(-0.4, 0.5))
+        _taut(s, L, A, B, 0.0, 0.42, ((1.8, 6.4), (2.0, 2.2)), color, cut=0.42, share=0.60, n=1, thick=0.12, off=0.04, side=(-0.4, 0.5), upright=True)
         _against(A, 0.0, 0.42, landed=True)
         s.mark("press", 0.0, who=a.id, on=b.id, spot="throat", power=2.0, way="cut")
         A.tremble(0.0, 0.42, 1.8)
@@ -731,7 +736,7 @@ def last_loop(f: Fight, a, b) -> list[Shot]:
     A.foot("left", up + 0.6, 0.30, f.spot(-0.6, 0.4), 0.12)
     # she is through before she knows: only her hair and her sleeves move, then the line opens
     hang = {"l_raise": 6, "r_raise": 6, "l_out": 20, "r_out": 20, "l_elbow": 12, "r_elbow": 12}
-    B.keys([(0.52, "snap", {"y": -0.5, "lean": -8, "bend": -4, "nod": 0, "look": 0, "cock": 0, **hang}), (0.68, "hit", {"y": -0.45, "lean": -3, "bend": -10, "nod": -12, "twist": 5 * out, **hang}), (1.05, "stop", {"y": -0.35, "lean": -1, "bend": -5, "nod": -4, "twist": 0, **hang}), (opens, "stop", {"y": -0.35, "lean": 0, "bend": -3, "nod": 10, "twist": 0, **hang})], back=None)
+    B.keys([(0.52, "snap", {"y": -0.5, "lean": -8, "bend": -4, "nod": 0, "look": 0, "cock": 0, **hang}), (0.62, "hit", {"y": -0.55, "lean": -16, "bend": -18, "nod": -22, "twist": 22 * out, **hang, "l_out": 58, "r_out": 58, "l_raise": -20, "r_raise": -20}), (0.78, "flow", {"y": -0.45, "lean": -8, "bend": -12, "nod": -14, "twist": 8 * out, **hang, "l_out": 40, "r_out": 40}), (1.05, "stop", {"y": -0.35, "lean": -1, "bend": -5, "nod": -4, "twist": 0, **hang}), (opens, "stop", {"y": -0.35, "lean": 0, "bend": -3, "nod": 10, "twist": 0, **hang})], back=None)
     B.mood("angry")
     B.mood("wide", 0.22)
     if f.blood:

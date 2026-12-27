@@ -118,13 +118,30 @@ def _put(f, n: int, who: dict, hold: float, go: dict) -> None:
     s.days = [(0.0, a.sun(1e9)), (T, z.sun(0.0))] if a.sun(1e9) != 1 or z.days else []
     same = {id(o): s.acts.get(o.who.id) for o in (*a.acts.values(), *z.acts.values())}
     here = lambda e: (same[id(e[0])], *e[1:]) if isinstance(e, tuple) and id(e[0]) in same else e
-    for q in a.lines:  # what hung there goes on hanging, and what somebody holds stays in the hand if the next shot has some of it too
-        if q["until"] >= a.seconds and q["cut"] is None and q["fire"] is None and (q.get("strung") or any(x["at"] < 0.1 for x in z.lines if not x.get("strung"))):
-            s.lines.append({**q, "a": here(q["a"]), "b": here(q["b"]), "at": 0.0, "until": 1e9, "drawn": 0.0})
+    _threads(s, a, z, here)
     t = 0.0
     for q in f.shots:
         q.start = round(t, 6)
         t += q.length
+
+
+def _threads(s, a, z, here) -> None:
+    """What is strung or held taut across the cut. Nothing of it is there in one picture and gone in the next: what both shots have goes on hanging, what only
+    the first one has snaps before our eyes, and what only the next one has shoots out just before it."""
+    ends = lambda q: frozenset((e[0].who.id, e[1]) if isinstance(e, tuple) and hasattr(e[0], "who") else tuple(round(float(v)) for v in e) if isinstance(e, (tuple, list)) else id(e) for e in (q["a"], q["b"]))
+    old = [q for q in a.lines if q["until"] >= a.seconds and q["cut"] is None and q["fire"] is None]
+    new = [q for q in z.lines if q["at"] < 0.1]
+    both, held = {ends(q) for q in old} & {ends(q) for q in new}, any(not q.get("strung") for q in new)
+    for n, q in enumerate(old):
+        stays = q.get("strung") or ends(q) in both
+        at = None if stays else round((s.seconds - 0.14 if held else s.hold + 0.05) + 0.02 * (n % 3), 3)
+        s.lines.append({**q, "a": here(q["a"]), "b": here(q["b"]), "at": 0.0, "until": 1e9, "drawn": 0.0, "cut": at})
+    if s.seconds < 0.3:
+        return
+    for n, q in enumerate(q for q in new if not q.get("strung") and ends(q) not in both):
+        who = [here(e)[0] for e in (q["a"], q["b"]) if isinstance(e, tuple) and hasattr(e[0], "who")]
+        if all(w is not None and not w.absent(s.seconds - 0.02) for w in who):
+            s.lines.append({**q, "a": here(q["a"]), "b": here(q["b"]), "at": round(max(s.hold, s.seconds - 0.32) + 0.02 * (n % 4), 3), "until": 1e9, "drawn": 0.2, "cut": None, "fire": None})
 
 
 def _way(s, x, old, new, j: dict | None, hold: float, go: dict | None) -> None:
