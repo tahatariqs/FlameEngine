@@ -177,9 +177,22 @@ class Reveal:
 
     # -- light and colour -------------------------------------------------------------------------------------------------
     def pillar(self, at, seconds, where, wide=10, high=60, palette=None, power=1.0) -> None:
-        """A PILLAR OF LIGHT that shoots up into the sky and thins out again: a rare drop, a level gained, a prize that is seen from the other side of the map. Shafts of different width turn in one another; in a voxel game they are square."""
+        """A PILLAR OF LIGHT that shoots up into the sky and thins out again: a rare drop, a level gained, a prize that is seen from the other side of the map. In a game of blocks it is square shafts that turn in one another; everywhere else it is torn, streaming light with ropes of it winding up round it."""
         from .sculpt import Model
         t, T, p, blocky = self.time(at), seconds, self.palette(palette or self.pal), self.style_name == "voxel"
+        from .kit import _up
+        if self.style_name == "anime":   # solid tubes of light look like plastic
+            up, rise = [0, round(high, 2), 0], min(0.16, T * 0.2)
+            dark = mix(p.dark, "#000000", 0.35)
+            for i, (k, see, br, run) in enumerate(((1.9, 0.75, 0.9, 1.3), (1.0, 0.95, 1.5, 2.4), (0.42, 1.0, 2.4, 3.6))):   # sheets that always face the camera, each faster than the one behind it
+                a, w = self.paint("light-fall", 1024, ["#000000", dark, p.main, p.hot, "#FFFFFF"], seed=7 + 4 * i, rays=(8, 5, 3)[i], core=(0.4, 0.8, 1.2)[i]), wide * k
+                self.add("strand", t + 0.02 * i, T - 0.02 * i, where, "light-pillar", to=up, asset=a, width=[[0, w * 0.2, "expo-out"], [rise, w * 1.35], [rise * 2, w], [T * 0.6, w * 0.85, "ease-in"], [T - 0.02 * i, w * 0.03]], taper=[1.0, 0.75], point=[0.0, 0.3], tile=round(high * 0.8, 2), flow=round(min(190.0, high * run), 2), sway=0.1, swayRate=2.0, pieces=8,
+                         reveal=[[0, 0, "expo-out"], [rise, 1], [T - 0.02 * i, 1]], opacity=[[0, see], [T * 0.7, see * 0.85], [T - 0.02 * i, 0]], color="#FFFFFF", brightness=br * power, blend="additive", zOffset=(-1.5, 0, 1.0)[i], importance=9 - i, low=False if i == 0 else None)
+            self.helix(t, T, where, round(wide * 0.55, 2), round(high * 0.6, 2), 2.6, power=1.2 * power, palette=p)
+            self.pool(t, T, _up(where, 0.05), wide * 2.6, p, 1.7 * power)
+            self.embers(t + 0.05, max(0.2, T - 0.1), where, 60, (wide * 1.4, 1, wide * 1.4), 0.3, [p.hot, p.main, "#FFFFFF"], rise=26)
+            self.light(t, T, _up(where, 5), 10 * power, min(60, wide * 5), p.main, [[0, 0], [rise, 12 * power], [T * 0.6, 7 * power], [T, 0]])
+            return
         art = self.__dict__.get("_pillar_is")
         if not art:
             m = Model(2).part("shaft", "#FFFFFF")
@@ -192,9 +205,17 @@ class Reveal:
                      opacity=[[0, see], [L * 0.6, see * 0.8], [L, 0]], spin=[[0, 0], [L, turn * L]], importance=9 - i, low=False if i == 2 else None)
 
     def halo(self, at, seconds, where, size=16, palette=None, power=1.0, count=12) -> None:
-        """RAYS OF LIGHT THAT TURN behind a prize, two fans against each other, always towards the camera: everybody knows that this one is worth something."""
+        """RAYS OF LIGHT THAT TURN behind a prize, two fans against each other, always towards the camera: everybody knows that this one is worth something. In an anime look it is a torn, burning corona instead of cut-out rays."""
         from .sculpt import Model
         t, T, p = self.time(at), seconds, self.palette(palette or self.pal)
+        if self.style_name == "anime":
+            grow = lambda k: [[0, [size * k * 0.1] * 2, "expo-out"], [min(0.2, T * 0.2), [size * k * 1.15] * 2], [min(0.4, T * 0.35), [size * k] * 2], [T - min(0.3, T * 0.3), [size * k * 1.06] * 2, "ease-in"], [T, [size * k * 0.05] * 2]]
+            for i, (k, turn, br, vals) in enumerate(((1.5, 46, 1.2, {"cover": 0.55, "arcs": 5, "inner": 0.50}), (2.2, -30, 0.8, {"cover": 0.34, "arcs": 8, "inner": 0.42}))):
+                self.add("card", t, T, where, "halo", asset=self.paint("torn-ring", 1024, p, seed=8 + 5 * i, **vals), faceCamera=True, size=grow(k), spin=[[0, 0, "linear"], [T, turn * T]], opacity=[[0, 0], [0.1, 1], [T, 1]], brightness=br * power, zOffset=-0.4 * i, importance=7 - i)
+            self.add("card", t, T, where, "halo-rim", asset=self.paint("photon-ring", 1024, p, width=0.013), faceCamera=True, size=grow(0.95), spin=[[0, 0, "linear"], [T, 60 * T]], opacity=[[0, 0], [0.1, 1], [T, 1]], brightness=3.0 * power, zOffset=0.2, importance=7)
+            self.glow(t, T, where, size * 1.7, p.main, 0.8 * power, 0.6, behind=size * 0.1)
+            self.motes(t, T, where, 40, (size, size, 3), 3)
+            return
         for i, (k, w, see, turn) in enumerate(((1.0, 0.085, 0.62, 48), (0.74, 0.055, 0.85, -70))):
             m = Model(4 + i).part("rays", "#FFFFFF")
             for j in range(count):

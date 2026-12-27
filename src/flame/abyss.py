@@ -9,6 +9,10 @@ from . import darkmatter
 from .core import FlameError
 
 
+def _r(v) -> list:
+    return [round(float(q), 3) for q in v]
+
+
 class Abyss:
     """Mixed into `flame.kit.Scene`."""
 
@@ -52,6 +56,100 @@ class Abyss:
             self.star(t + T - 0.06, (x, y + 0.6, z), size * 1.1, 0.24, p, power=2.6 * power)
             self.ring(t + T - 0.02, (x, y + 0.2, z), size * 2.6, 0.45, p)
             self.shake(t + T - 0.03, 0.7 * power, 0.3)
+
+    def drawn_in(self, who, at, to, seconds=1.4, mouth=0.0, palette=None, power=1.0, turns=0.8) -> float:
+        """DRAWN INTO IT LIKE GLASS THREAD: what a black hole does to a body. The limb nearest to `to` goes first: it glows, is pulled long and thin, whirls outward and round the hole and melts into its ring of light, then the next one, their head last,
+        and every one of them leaves a burning thread that runs on for a moment. `to` = the middle of the hole (or of a portal, a mouth, an eye), `mouth` = the radius of its ring (half the `size` of a `black_hole`); 0 = they fall into the point. `turns` = how often it takes them round. Let them lose the ground and struggle before it (`s.sucked_in(..., gone=False)` or `s.move`), and
+        stand close to them: that is the picture. Gives back when the last of them is gone. In the game hide your real character at `at`."""
+        import numpy as np
+
+        from . import motion
+        from .rng import stream
+        from .sculpt import Model
+        from .xform import euler_of
+        p, t, T, G = self.palette(palette or self.pal), self.time(at), max(0.5, float(seconds)), np.array(self._spot(to), float)
+        pieces, C = self._pieces(who, t)
+        a = self._stand_in(who)
+        a["visible"][1] = min(a["visible"][1], round(t + 0.03, 3))
+        r, limbs = stream(self.seed, "drawn-in", who, str(round(t, 3))), {}
+        for j, (P, R, size, tone, _, _) in zip(list(motion.forward({})[1]), pieces):
+            limbs[j] = [j, np.array(P, float), np.array(R, float), np.array(size, float), tone, []]
+        for P, R, size, tone, _, cloth in pieces[len(limbs):]:   # what they wear goes with the limb it sits on
+            j = min(limbs, key=lambda q: float(np.linalg.norm(limbs[q][1] - P)) + float(np.abs(limbs[q][2] - R).sum()))
+            limbs[j][5].append((np.array(P, float), np.array(R, float), np.array(size, float), tone, cloth))
+        rows = [q for j, q in limbs.items() if not j.endswith(("Wrist", "Ankle"))]
+        for j, end in (("LeftElbow", "LeftWrist"), ("RightElbow", "RightWrist"), ("LeftKnee", "LeftAnkle"), ("RightKnee", "RightAnkle")):
+            limbs[j][5] += [(*limbs[end][1:5], None), *limbs[end][5]]
+        far = lambda q: 9e9 if q[0] == "Neck" else float(np.linalg.norm(q[1] - G))
+        rows.sort(key=far)
+        way = G - C
+        side = np.cross(way, (0, 1, 0))
+        side = side / (np.linalg.norm(side) or 1.0)
+        up = np.cross(side, way)
+        up = up / (np.linalg.norm(up) or 1.0)
+        D = float(np.linalg.norm(way))
+        ahead_ = way / (D or 1.0)
+        D, R1 = D - mouth * 0.55, mouth or max(5.0, D * 0.4)
+        art = self.paint("torn-ribbon", 1024, p, seed=12, cover=0.7, strands=12, hot=0.8)
+        n, went = len(rows), t
+        for i, (j, P, R, size, tone, worn) in enumerate(rows):
+            wait = T * 0.45 * i / max(1, n - 1)          # how long it still belongs to the body
+            L = T * 0.55 + 0.08 * T * (j == "Neck")  # how long it takes to go
+            L = min(L, T * 1.05 - wait)
+            o = P - C
+            x0, y0 = float(o @ side), float(o @ up)
+            r0, a0, z0 = math.hypot(x0, y0), math.atan2(y0, x0), float(o @ ahead_)
+            wide, round_ = R1 * r.uniform(0.94, 1.08), 2 * math.pi * turns * r.uniform(0.85, 1.15)
+
+            def line(k):   # outward and round it with its storm, faster and faster, and at the end it is one with the ring (or falls into the point)
+                q = r0 + (wide - r0) * math.sin(math.pi / 2 * min(1.0, k * 1.25)) if mouth else (r0 + (wide - r0) * math.sin(math.pi * k ** 0.7)) * (1 - k ** 3)
+                g = a0 - round_ * k ** 1.4
+                return C + side * (q * math.cos(g)) + up * (q * math.sin(g)) + ahead_ * (z0 + (D - z0) * k ** 1.3)
+            keys, way_ = [(0, (0, 0, 0), "linear")], []
+            R0 = R @ np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)   # the long side of a limb is its own Y, that of a thread its Z
+            e0 = [float(q) for q in euler_of(R0)]
+            way_.append((0, tuple(e0), "ease-in-out"))
+            if wait > 0.05:   # it is pulled at, and gives a little
+                give = (G - C) / (np.linalg.norm(G - C) or 1.0) * 0.8 * i / n
+                keys.append((round(wait, 3), tuple(give), "ease-in"))
+                way_.append((round(wait, 3), (e0[0] + r.uniform(-10, 10), e0[1] + r.uniform(-10, 10), e0[2] + r.uniform(-14, 14)), "ease-in"))
+            for k in [q / 24 for q in range(1, 25)]:
+                Q, ahead = line(k), line(min(1.0, k + 0.02)) - line(k - 0.02)
+                e, _ = self._aimed((0, 0, 0), ahead)
+                e = [round(q0 + ((q1 - q0 + 180) % 360 - 180), 2) for q0, q1 in zip(way_[-1][1], e)]
+                u = round(wait + L * k ** 0.70, 3)
+                keys.append((u, tuple(Q - P), "linear"))
+                way_.append((u, tuple(e), "linear"))
+            w, h, d = (float(q) for q in size)
+            name, whole = f"{who}-drawn-{j.lower()}", wait + L
+            u = lambda k: round(wait + L * k ** 0.70, 3)
+            self.point(name, tuple(float(q) for q in P), kind="prop")
+            m, X = Model(3 + i), np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
+            box = np.array([[x, y, z] for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)])
+            for Q, R1_, z, c, tri in [(P, R, size, tone, None), *worn]:
+                m.part(c.lstrip("#").lower(), c)
+                corner = ((box * z) @ R1_.T + (Q - P)) @ R @ X if tri is None else None
+                for f in (((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)) if tri is None else ()):
+                    self._face(m, corner[list(f)], ((Q - P) @ R @ X))
+                for q in (() if tri is None else (tri + (Q - P)) @ R @ X):
+                    m._sink.poly(q, [(0.5, 0.5)] * 3)
+            long = max(0.5, h, *(float(np.ptp(((tri + (Q - P)) @ R @ X)[..., 2])) for Q, _, _, _, tri in worn if tri is not None))
+            far_ = lambda k: round(min(k, 6.0 / long), 3)   # a cape or a crest makes no thread longer than the others
+            self._drawn = getattr(self, "_drawn", 0) + 1
+            limb = self.sculpt(f"{self.id}-{who}-limb-{self._drawn}", m)
+            self.add("shape", t, whole, (name, (0, 0, 0)), f"{name}-body", asset=limb, material="SmoothPlastic", color="#FFFFFF", importance=9,
+                     size=[[0, [1, 1, 1]], *([[round(wait, 3), [0.94, 0.94, 1.12], "ease-in"]] if wait > 0.05 else []), [u(0.05), [0.6, 0.6, far_(1.9)]], [u(0.16), [0.26, 0.26, far_(3.0)]], [u(0.40), [0.07, 0.07, far_(3.6)]], [whole, [0.02, 0.02, 1.0]]],
+                     brightness=[[0, 1], [max(0.02, wait), 1.1], [u(0.16), 3.2 * power], [whole, 5 * power]], edgeGlow=[[0, 0], [max(0.02, wait), 1.0 * power], [u(0.16), 6 * power], [whole, 6 * power]], edgeColor=p.hot, edgeWidth=0.07, opacity=[[0, 1], [whole, 1]])
+            self.add("path", t, whole, name, f"{name}-path", keys=[[q[0], _r(q[1]), *q[2:]] for q in keys], turn=[[q[0], _r(q[1]), *q[2:]] for q in way_], face=False, importance=9)
+            stay = min(0.5, self.seconds - t - whole - 0.02)   # the thread it leaves
+            self.point(f"{name}-edge", (0, round(max(0.5, w * 0.7), 3), 0), parent=name)
+            self.add("trail", t + wait, L, name, "drawn-thread", to=f"{name}-edge", asset=art, trailSeconds=round(max(0.2, 0.55 * L + max(0.0, stay) * 0.3), 3), color=[[0, "#FFFFFF"], [0.6, p.hot], [1, p.main]], opacity=[[0, 1], [0.6, 0.9], [1, 0]], widthScale=[[0, 0.5], [0.25, 1.7], [0.7, 1.0], [1, 0.15]], blend="additive", brightness=2.6 * power, faceCamera=True, importance=8)
+            self.star(t + wait, tuple(float(q) for q in P), 2.6 * power if j != "Neck" else 6 * power, 0.22, p, power=1.6, light=False)
+            went = max(went, t + whole)
+        c = tuple(float(q) for q in C)
+        self.light(t, T, c, 5 * power, 26, p.hot, [[0, 0], [0.1, 6 * power], [T * 0.7, 5 * power], [T, 0]])
+        self.sparks(t + 0.02, c, 30, (6, 26), (0.3, 0.7), 0.14, [p.hot, "#FFFFFF"], 0)
+        return went
 
     def _ink(self, p) -> list:
         from .kit import mix

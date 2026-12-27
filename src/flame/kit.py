@@ -465,6 +465,17 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                           fog={"color": dark(0.62), "density": 0.0018}, key={"dir": [-0.15, 0.55, -1], "color": mix(color, "#FFFFFF", 0.45), "strength": 0.7}, fill={"sky": dark(0.52), "ground": dark(0.90)}, rim={"dir": [at[0], 0.4, -1], "color": mix(color, "#FFFFFF", 0.35), "strength": 1.4},
                           **({} if "water" in self.set else {"floor": {"color": mix(dark(0.86), "#14141C", 0.4), "color2": mix(dark(0.78), "#1C1C28", 0.4), "reflect": 0.30, "gloss": 0.5}}))
 
+    def film_night(self, color=None, moon=True) -> None:
+        """The stage of Flame's own films, for a preview when nobody knows the buyer's place: a dark painted sky in a colour that lets the power stand out, a great moon, a wet floor that takes its light, and light on faces.
+        Light on a bright blue day looks like a toy, the same light at night looks like an anime film. It is only the stage: when their map is known (`flame game`), or their game has a style of its own, it does nothing."""
+        if self.game or self.style_name != "anime":
+            return
+        r, g, b = (int(self.pal.main[i:i + 2], 16) for i in (1, 3, 5))
+        self.sky(color or ("#1C3C9A" if r > b * 1.2 and r >= g * 0.9 else "#4A2494" if g >= max(r, b) else "#8A2050" if r > g * 1.1 else "#43229A"), moon)
+        if moon:
+            self.set["sky"]["moon"]["brightness"] = 0.95
+        self.set["key"] = {**self.set["key"], "dir": [0.35, 0.7, 0.75], "color": "#DCE4FF", "strength": 0.85}
+
     def mark(self, name: str, time: float) -> float:
         """Name an important moment. Hang the big things on it (`s.blast(hit, ...)`, `s.shot("hit+0.2", ...)`): change this one number later
         and all of them move with it. The game hears about it too: a script can listen for the marker."""
