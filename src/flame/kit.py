@@ -34,6 +34,7 @@ from .model import Models
 from .real import WORLDS as REAL_WORLDS
 from .standins import StandIns
 from .station import Station
+from .breach import Breach
 from .wrecks import Wrecks
 from .real import Real
 from .arsenal import Arsenal
@@ -331,7 +332,7 @@ SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light:
 WORLDS.update(REAL_WORLDS)
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real, Arsenal, Roadside, Station, Wrecks, StandIns):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Turned, Theirs, Blocks, Endings, Volumes, Vehicles, Models, Real, Arsenal, Roadside, Station, Breach, Wrecks, StandIns):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -2362,19 +2363,19 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             far = math.sqrt(sum(x * x for x in d))
             self.add("debris", t + 0.05, None, where, "seal-lens", count=max(6, count // 2), sizeRange=[size * 0.05, size * 0.15], originRadius=size * 0.3, speed=[far * 0.5, far * 1.3], spreadDegrees=20, direction=_round(np_unit((d[0], d[1] + far * 0.15, d[2]))), gravity=far * 0.3, drag=0.1, spin=[120, 500], staggerSeconds=0.2, lifetimeSeconds=[1.4, 2.2], edgeGlow=[[0, 6 * power], [1.0, 2 * power]], importance=7, low=False, **common)
 
-    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken", bare=False) -> None:
+    def shatter(self, at, what, where, turn=(0, 0, 0), scale=1.0, pieces=18, since=None, power=1.0, speed=None, gravity=None, toward=None, seconds=1.8, skin=None, color="#FFFFFF", glow=None, material="SmoothPlastic", name="broken", bare=False, clean=False) -> None:
         """Break any mesh into pieces that fit together: a clock, a mask, a statue, a gate, a shield. `what` is a sculpted `Model`, or what
         `s.sculpt` or `s.asset` gave you; `where`, `turn` and `scale` are those of the whole thing, so nothing jumps when it breaks.
         Let your own whole one end exactly at `at`, or give `since`: then this stands whole from that time on, and cracks shine just before.
         Heavy pieces tip away, small ones spray. `toward` throws them at a place too, for example your camera. Parts named glow-* keep
-        glowing in `glow` (a colour). `bare` = only the pieces, without flash, sparks and shake."""
+        glowing in `glow` (a colour). `bare` = only the pieces, without flash, sparks and shake. `clean` = straight edges, as glass and ice break."""
         import numpy as np
         t = self.time(at)
         if hasattr(what, "finish"):
             what = self.sculpt(f"{self.id}-{name}", what)
         whole = next(a for a in self.assets.values() if a["id"] == what)
         size = self._size(whole) * scale
-        a = self.asset("broken-mesh", of=what, cells=int(pieces))
+        a = self.asset("broken-mesh", of=what, cells=int(pieces), **({"clean": 1} if clean else {}))
         t0 = self.time(since) if since is not None else t
         hold = max(0.0, t - t0)
         L = min(seconds, self.seconds - t - 0.05)

@@ -11,7 +11,7 @@ function Shape.shape(cast: any, layer: any, live: any)
 	local tr, parts = layer.tracks, {}
 	local mesh = Meshes.get(cast, layer.asset)
 	local folder = cast:folder()
-	local material = (Enum.Material :: any)[layer.material]
+	local material, clear = Native.material(layer.material)
 	if mesh then
 		for _, entry in mesh do
 			local p = Meshes.clone(entry, live.scope, folder)
@@ -87,7 +87,7 @@ function Shape.shape(cast: any, layer: any, live: any)
 					part.CFrame = at * p.offset
 					part.Color = color
 				end
-				part.Transparency = 1 - opacity
+				part.Transparency = 1 - opacity * (1 - clear)
 			end
 			if light then
 				local slide = Vector2.new(Curve.sample2(tr.scroll, t))

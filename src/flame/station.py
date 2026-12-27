@@ -224,7 +224,7 @@ class Station:
         if station.get("windows"):
             glass = station["windows"]
             gx, gy, gz = self._place_at(glass, t)
-            self.debris(big + 0.07, (gx, gy + 6, gz + 0.6), 80, size=(0.12, 0.5), speed=(10, 34), up=0.3, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="plate", gravity=80, life=(2.6, 4.2), radius=14, floor=floor)
+            self.debris(big + 0.07, (gx, gy + 6, gz + 0.6), 80, size=(0.12, 0.5), speed=(10, 34), up=0.3, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", gravity=80, life=(2.6, 4.2), radius=14, floor=floor)
             self.wreck(big + 0.05, glass, burnt=[[0, 0], [0.4, 0.7], [2, 0.95]], heat=0, dent=0.5)
         if station.get("roof"):
             out["down"] = self._roof_falls(big, station, floor, k)

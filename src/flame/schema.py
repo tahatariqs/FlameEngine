@@ -78,7 +78,7 @@ BALLISTIC = {
     "spin": RANGE(0, 3000), "staggerSeconds": num(0, 5), "lifetimeSeconds": RANGE(0.05, 30), "floor": num(-500, 500),
     "outward": num(0, 1), "fadeFraction": N01, "hole": arr(num(-1000, 1000), 4, 5), "ending": {"enum": ["shrink", "melt", "sink"]}, "hang": BOOL,
 }
-SURFACE = {"material": {"enum": ["Neon", "SmoothPlastic", "Basalt", "Slate", "Rock", "Glass", "Ice", "Metal", "ForceField",
+SURFACE = {"material": {"enum": ["Neon", "SmoothPlastic", "Basalt", "Slate", "Rock", "Glass", "ClearGlass", "Ice", "Metal", "ForceField",
                                  "CrackedLava", "Granite", "DiamondPlate", "Wood", "WoodPlanks", "Concrete", "Plaster", "Fabric", "Leather", "Ground", "Grass", "Mud", "Plastic"]}}
 COLOR_T, SCALAR_T = track(HEX), track(num())
 PLAIN = {"type": "string", "maxLength": 40000}

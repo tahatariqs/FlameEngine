@@ -206,7 +206,7 @@ class Wrecks:
         spot = np.array([x, floor + H * 0.42, z]) + front
         # what the blow throws
         self.shake(t, 0.9 * k, 0.45)
-        self.debris(t + 0.01, n3(spot + (0, H * 0.35, 0)), round(70 * k), size=(0.07, 0.26), speed=(12, 46 * k), up=0.35, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="plate", gravity=85, life=(2.4, 4.2), radius=W * 0.35, floor=floor)
+        self.debris(t + 0.01, n3(spot + (0, H * 0.35, 0)), round(70 * k), size=(0.07, 0.26), speed=(12, 46 * k), up=0.35, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", gravity=85, life=(2.4, 4.2), radius=W * 0.35, floor=floor)
         self.debris(t + 0.02, n3(spot), round(34 * k), size=(0.12, 0.62), speed=(8, 34 * k), up=0.4, colors=["#1C1D20", "#3A3C40", "#8E9196", "#B02318"], material="SmoothPlastic", kind="scrap", gravity=85, life=(2.6, 4.6), radius=W * 0.35, floor=floor)
         self.hot_sparks(t, n3(spot - (0, H * 0.15, 0)), round(70 * k), (14, 60), (0.15, 0.55), 0.09, ["#FFF0C4", "#FFB347"], 42, n3(-nose + (0, 0.5, 0)), (75, 75), 1.6, 3.4)
         self.light(t, 0.10, n3(spot + (0, 1, 0)), 3, 18, "#FFC98A", [[0, 3.0], [0.1, 0]])

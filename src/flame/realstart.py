@@ -24,11 +24,14 @@ NITRO = r"nitro\w*|nos|backfir\w*|exhaust (?:flames?|fire|pops?)|afterburners?"
 POLICE = r"(?:police|cops?|emergency|ambulance) ?(?:car ?)?(?:lights?|sirens?)|sirens?|light ?bars?"
 ATM = r"atms?|cash ?(?:machines?|points?)|cash registers?|bank ?notes?|flying (?:money|cash)"
 STATION = r"(?:gas|petrol|fuel|filling) ?stations?|(?:gas|petrol|fuel) ?pumps?"
+CUT = r"thermite|(?:cut|cuts|cutting|melt|melts|melting|burn|burns|burning|drill\w*|laser)(?: \w+){0,3} (?:open|through|into|a|the)(?: \w+){0,2} (?:safe|vault|door|steel|metal|wall)s?|(?:laser|plasma|cutting) ?(?:cutters?|torch(?:es)?)|blow ?torch\w*"
+WINDOW = r"(?:shop |store |glass )?windows?|store ?fronts?|jewell?e?r?y (?:store|case|shop)s?|display cases?|glass (?:panes?|walls?|doors?)"
+SMASH = r"smash\w*|break\w*|broken?|shatter\w*|crash\w*|rob\w*"
 SCRAPE = r"scrap(?:e|es|ing)|grind\w*|(?:metal|car|crash) sparks?|sparks? (?:from|when|of) (?:the |a )?(?:car|metal|rims?|crash)\w*"
 CRASH = r"(?:car |traffic |road )?crash(?:es|ed|ing)?|collisions?|collid\w+|head.?on|smash\w* into|r(?:u|a)ns? into|fender ?benders?|car accidents?"
 CITY = ', colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2")'
 # the first scenes there are, most special first: (its name, what it takes to be meant)
-KINDS = [("atm", (ATM,)), ("station", (STATION,)), ("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("rocket", (ROCKET,)), ("hydrant", (HYDRANT,)), ("nitro", (NITRO,)), ("police", (POLICE,)), ("chopper", (CHOPPER,)), ("crash", (CAR, CRASH)), ("scrape", (SCRAPE,)), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("thrown", (THROWN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
+KINDS = [("atm", (ATM,)), ("station", (STATION,)), ("cut", (CUT,)), ("door", (DOOR, BOOM + "|blow\\w*|breach\\w*|break\\w*|crack\\w*|open\\w*|rob\\w*")), ("rocket", (ROCKET,)), ("hydrant", (HYDRANT,)), ("nitro", (NITRO,)), ("police", (POLICE,)), ("chopper", (CHOPPER,)), ("crash", (CAR, CRASH)), ("window", (WINDOW, SMASH)), ("scrape", (SCRAPE,)), ("car", (CAR, BOOM + "|wreck\\w*|destroy\\w*")), ("hits", (HIT,)), ("guns", (GUN,)), ("burnout", (BURN,)), ("thrown", (THROWN,)), ("boom", (BOOM,)), ("fire", (FIRE,))]
 KNOWN = {"pistol": r"pistols?|handguns?|glocks?|deagle|revolvers?|light", "smg": r"smgs?|uzis?|sub ?machine ?guns?", "rifle": r"(?<!sniper )rifles?|ak.?47|ar.?15|m4|m16|assault\w*|medium", "shotgun": r"shotguns?", "sniper": r"snipers?|heavy|50 ?cal\w*|anti.?mat\w+", "minigun": r"miniguns?|machine ?guns?|lmgs?|gatling", "silenced": r"silencers?|suppress\w*|silenced"}
 LONG = {"pistol": 1.7, "smg": 2.8, "rifle": 4.0, "shotgun": 4.6, "sniper": 6.2, "minigun": 5.0, "silenced": 2.4}
 
@@ -46,6 +49,8 @@ def wants(ask: str) -> str | None:
     for kind, need in KINDS:
         if all(_has(w, low) for w in need):
             if kind in ("chopper", "scrape") and (not said or _has(BOOM, low)):
+                continue
+            if kind in ("cut", "window") and (_has(DRAWN, low) or _has(BOOM, low)) and not said:
                 continue
             if kind == "crash" and _has(BOOM, low):
                 continue  # it goes up: that is the whole car
@@ -193,7 +198,7 @@ def _car(id, title, ask, low) -> str:
     L += ["# 1. It stands there, a small fire starts under it, and it goes up.", _car_line(at="(5, 0, -26)"), one("parked", "(13.0, 0, -4)", "#8D949B"), one("parked2", "(-13.2, 0, -8)", "#20344F", ", turn=(0, 180, 0)" if f else ""), 'boom = s.mark("boom", 1.8)',
           "m = s.car_explodes(boom, car, power=1.1, fuse=1.4)   # power=1.6 throws it higher; it gives back when it hangs highest and when it slams back", 's.mark("lands", m["down"])', "",
           "# 2. What stands near feels it: the parked cars rock on their springs, glass rains, sparks drift for seconds.", 's.rocked("parked", boom + 0.05, (5, 0, -26))', 's.rocked("parked2", boom + 0.07, (5, 0, -26))',
-          's.debris(boom + 0.01, (5, 3.6, -26), 80, size=(0.07, 0.24), speed=(22, 62), up=0.45, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="plate", gravity=105, life=(2.6, 4.2), radius=2.6)',
+          's.debris(boom + 0.01, (5, 3.6, -26), 80, size=(0.07, 0.24), speed=(22, 62), up=0.45, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", gravity=105, life=(2.6, 4.2), radius=2.6)',
           "s.embers(boom + 0.9, 7.5, (4, 2, -26), rate=30, box=(26, 3, 26), size=0.15, rise=4)", "",
           "# 3. The camera: somebody across the road, low; then from behind it, against the last light; then what became of the car.", "s.handheld(0.4)", "s.shot(0, (-6.0, 1.9, -44.5), (5.2, 2.6, -25), 38)", 's.shot(boom - 0.05, (-5.6, 1.8, -43.6), (5.2, 3.0, -25), 38, 0, "ease-in-out")',
           's.shot(boom + 0.35, (-7.4, 1.5, -48), (5.2, 7.4, -25), 56, 0, "expo-out")   # one long look: the blast, the parts in the air and the car that slams back', 's.shot(3.45, (-8.2, 1.5, -49.6), (5.2, 7.0, -25), 56, 0, "linear")',
@@ -247,6 +252,24 @@ def _crash(id, title, ask, low) -> str:
     L += ['hit = s.mark("hit", 1.1)', 's.prop(at=(3, 1.6, -47.0), scale=(9, 3.2, 2.0), color="#B9B4AA", material="Concrete")   # what it runs into; its nose touches this at `hit`', _car_line(rest=", rolls=[(0, 0), (hit, 9), (7.5, 9.1)], spins=[(0, 0), (hit, 9), (7.5, 9.1)]", at="(3, 0, -38.2)"),
           "m = s.car_crash(hit, car, speed=62, deep=0.17, skew=0.35, fire=True)   # deep=0.08 a bump, 0.25 a wreck; skew: deeper on one side; fire=False: only steam", "",
           "# The camera: beside the road, low, the whole hit in one shot; then what became of it.", "s.handheld(0.4)", "s.shot(0, (-13.5, 1.9, -47), (2, 2.4, -36), 52)", 's.shot(hit + 1.6, (-13.8, 1.9, -46.4), (2.4, 2.8, -40), 52, 0, "linear")', "s.cut(hit + 1.65, (15.5, 4.6, -45.5), (3, 2.6, -41), 48)", 's.shot(7.5, (14.5, 4.8, -43.5), (3, 3.0, -41), 48, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _cut(id, title, ask, low) -> str:
+    way = "laser" if _has(r"lasers?|laser cutters?", low) else "torch" if _has(r"torch\w*|blow ?torch\w*|plasma\w*", low) else "thermite"
+    f = found("vault|safe|armou?red door|bank door|steel door")
+    L = _head(id, title, ask, 8.5, "s.vault()   # a bank's vault room for the film only", "A white-hot point eats a hole into the steel, the piece falls out and lies there with a glowing edge.")
+    L += [f'door = s.model("{f}", (0, 0, -21.6), height=13, pose="closed")   # its front must look toward +Z: turn=(0, 180, 0)\nx, y, z = s.face(door)' if f else 's.prop(at=(0, 6.5, -21.6), scale=(13, 13, 1.2), color="#55595F", material="Metal")   # the steel; with their model: door = s.model("models/safe.glb", (0, 0, -21.6), height=13); x, y, z = s.face(door)\nx, y, z = 0, 6.0, -21.0',
+          f'm = s.cut_open(s.mark("lit", 0.5), 5.0, (x, 6.0, z + 0.02), size=6, way="{way}"{", beam=(5.5, 4.5, -9)" if way == "laser" else ""})   # way: "thermite", "torch" or "laser"; path=[(right, up), ...] cuts any other line', 's.mark("open", m["done"]), s.mark("lies", m["lies"])', "",
+          "# The camera: close to the sparks, then back for the piece that falls and what is left.", "s.handheld(0.35)", "s.shot(0, (4.2, 5.6, -10.5), (0.3, 6.2, -21), 46)", 's.shot(3.4, (3.0, 5.4, -11.2), (0.2, 6.0, -21), 46, 0, "linear")', "s.cut(3.45, (-9.5, 2.6, -6.0), (0.4, 5.0, -21), 48)", 's.shot(8.5, (-10.8, 3.0, -3.6), (0.8, 4.2, -19), 47, 0, "linear")', "s.save()", ""]
+    return "\n".join(L)
+
+
+def _window(id, title, ask, low) -> str:
+    when = _when(low) if _when(low) != "day" else "golden"
+    L = _head(id, title, ask, 4.5, f's.street("{when}", colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map', "A web of cracks jumps across the pane, a blink later it comes down like a curtain.")
+    L += ["# A shop front to break; in the game it is their own window.", 'for at, size, color in (((3, 0.6, -24), (13, 1.2, 1.2), "#8B857B"), ((3, 11.4, -24), (13, 1.2, 1.4), "#4A3A30"), ((-3.2, 6, -24), (0.7, 12, 1.0), "#4A3A30"), ((9.2, 6, -24), (0.7, 12, 1.0), "#4A3A30"), ((3, 6, -31), (13, 12, 1), "#C9B48C"), ((3, 2.2, -27.5), (9, 3.2, 2), "#6A4B38")):', '    s.prop(at=at, scale=size, color=color, material="Concrete")',
+          'm = s.window_breaks(s.mark("smash", 1.0), (3, 6, -24), size=(12, 9.6), hit=(-1.0, 0.5))   # normal=(0, 0, 1) = the way the glass flies; hit = where it is struck, from the middle', "", "s.handheld(0.35)", "s.shot(0, (-6.5, 4.0, -8), (3, 5.2, -24), 48)", 's.shot(4.5, (-5.5, 3.2, -10), (3, 4.0, -24), 48, 0, "linear")', "s.save()", ""]
     return "\n".join(L)
 
 
@@ -377,7 +400,7 @@ def _scrape(id, title, ask, low) -> str:
     return "\n".join(L)
 
 
-FIRST = {"crash": _crash, "station": _station, "hydrant": _hydrant, "nitro": _nitro, "police": _police, "chopper": _chopper, "atm": _atm, "scrape": _scrape, "guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "rocket": _rocket, "thrown": _thrown, "hits": _hits, "fire": _fire}
+FIRST = {"cut": _cut, "window": _window, "crash": _crash, "station": _station, "hydrant": _hydrant, "nitro": _nitro, "police": _police, "chopper": _chopper, "atm": _atm, "scrape": _scrape, "guns": _guns, "car": _car, "door": _door, "burnout": _burnout, "boom": _boom, "rocket": _rocket, "thrown": _thrown, "hits": _hits, "fire": _fire}
 
 
 def first(kind: str, id: str, title: str, ask: str) -> str:
@@ -389,6 +412,8 @@ BLOCKS = [
     (GUN, "s.gunfire(at, gun, kind, shots, rate, target=, made=)", "flash that differs every shot, its light, sparks, volumetric smoke, the empty case, tracer, kick, the hole where it lands. kind: pistol, smg, rifle, shotgun, sniper, minigun, silenced. gun = s.gun(\"models/x.glb\", where, length) or s.stand_in_gun(kind, where)"),
     (HIT + "|walls?|surfaces?|glass|windows?", "s.bullet_hit(at, where, normal, made)", "concrete, brick, metal, wood, glass, dirt, sand, asphalt, water each answer in their own way and keep the hole"),
     (rf"(?:{CAR})(?=.*(?:{BOOM}))|(?:{BOOM})(?=.*(?:{CAR}))|wreck\w*", "s.car_explodes(at, car, power, fuse=)", "fire, and THE CAR ITSELF changes: lifted, doors, hood and wheels fly, glass gone, charred, dented, burns on as a wreck"),
+    (CUT, "s.cut_open(at, seconds, where, normal, size, way=)", "thermite, a cutting torch or a laser eats a line into steel: blinding point, sparks that bounce, a seam that glows and cools, the piece falls out"),
+    (WINDOW, "s.window_breaks(at, where, size, normal, hit=)", "a clear pane cracks and comes down in real see-through splinters that lie on the ground; material=\"ClearGlass\" is this glass for anything else"),
     (CRASH, "s.car_crash(at, car, speed, deep=, skew=, fire=)", "the nose of the car itself crumples, the tail is thrown up, the bonnet springs open, glass, steam out of the radiator, then an engine fire if you want"),
     (DOOR, "s.door_blown(at, door, leaf=, charge=)", "the leaf breaks its bolts, flies, slams down flat and stays; s.lit_charge for the fuse, s.face(door) for the place the charge sticks"),
     (BOOM, "s.real_explosion(at, where, size, \"fuel\" | \"tnt\" | \"grenade\")", "simulated fire or thrown dust, pieces that drag smoke, dust over the ground, burnt ground"),
@@ -439,12 +464,12 @@ def check(data: dict, moving: set[str], markers: dict, script: str, lost: list) 
     props = (data.get("preview") or {}).get("props") or []
     models = [p for p in props if any(a["id"] == p.get("asset") and a["recipe"] == "real-model" for a in data.get("assets", []))]
     things = re.search(rf"\b(?:{GUN}|{CAR}|{DOOR})\b", asked)
-    calm = not re.search(r"\.(?:gunfire|real_explosion|car_explodes|door_blown)\(", script)
+    calm = not re.search(r"\.(?:gunfire|real_explosion|car_explodes|car_crash|station_explodes|door_blown)\(", script)
     return [
         row("everything their sentence names is in the scene" + (": nothing here is \"" + '", "'.join(w for w, _ in lost) + '"' if lost else ""), not lost, "; ".join(h for _, h in lost)),
-        row(f"fire and smoke are simulated and volumetric, not one picture ({len(fire)} layers, {len(air)} of real smoke)", len(fire) >= 2 and air, "s.smoke, s.burning, s.real_explosion, s.gunfire; s.fire_sheet for a card of your own"),
+        *([] if re.search(r"\.window_breaks\(", script) and not re.search(rf"\b(?:{BOOM}|{FIRE}|smok\w*)\b", asked) else [row(f"fire and smoke are simulated and volumetric, not one picture ({len(fire)} layers, {len(air)} of real smoke)", len(fire) >= 2 and air, "s.smoke, s.burning, s.real_explosion, s.gunfire; s.fire_sheet for a card of your own")]),
         row("nothing of a cartoon in it" + (f" ({', '.join(drawn)})" if drawn else ""), not drawn, "leave out ink frames, stars, rays, rings of light and letters"),
-        *([] if calm and not re.search(r"\.(?:nitro|backfire|burning)\(", script) else [row(f"light that falls on the ground and the things round it ({len(lights)} lights)", lights or any("light" in i for i in ids), "s.light(at, seconds, where, power, reach) with every flash and fire")]),
+        *([] if calm and not re.search(r"\.(?:nitro|backfire|burning|cut_open)\(", script) else [row(f"light that falls on the ground and the things round it ({len(lights)} lights)", lights or any("light" in i for i in ids), "s.light(at, seconds, where, power, reach) with every flash and fire")]),
         row("a place it happens in, not an empty floor", len(props) - len(models) >= 4 or "game" in str((data.get("preview") or {}).get("world", "")) or ".their_map(" in script, 's.street("dusk"), s.vault(), or their own map: s.their_map()'),
         *([row("the real thing is there: their own model" + ("" if models else ", now it is a stand-in of Flame"), models, 's.gun("models/x.glb", ...), s.car(...), s.model(...); fine as it is when they have none')] if things else []),
         *([row("the thing that blows up is changed for good", wreck, "s.car_explodes, s.door_blown, or s.wreck(at, what) for anything else; s.gone(at, what)")] if re.search(rf"\b(?:{BOOM}|wreck\w*|destroy\w*)\b", asked) else []),

@@ -23,7 +23,7 @@ from .stage import Stage, _cross, _dot, bolt_start
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
-MATERIAL = {"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
+MATERIAL = {"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
             "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Wet": 19}
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
@@ -328,7 +328,7 @@ class Cinema(Stage):
         own = self.binding(p["binding"], t).inverse() * cf  # where the model hangs in its place
         if self.built.get(p.get("asset"), {}).get("kind") != "model":
             i = next((i for i, q in enumerate(l["loose"]) if any(w in (p.get("asset") or "") for w in q["names"])), None)
-            soot = np.array(l["soot"][0]) * 1.3 + 0.03
+            soot = np.array(l["soot"][0]) * 1.3 + 0.03 + np.array([0.075, 0.016, 0.003]) * min(heat, 4) * burnt  # embers in it: a light of its own would put out the light on it
             col = np.array(rgb(p["color"])) * (1 - burnt) + soot * burnt if "color" in p else soot if burnt > 0.5 else None
             m = self.mesh(p["asset"]) if p.get("asset") else None
             q = l["loose"][i]["tracks"] if i is not None else tr
@@ -342,7 +342,7 @@ class Cinema(Stage):
                 if burnt > 0.05:  # the lamps are out and the windows gone; every part chars in a tone of its own
                     m = {**m, "parts": {n: {**x, "color": tuple(np.array(x.get("color", (0.7,) * 3)) * (1 - burnt) + soot * burnt * (0.75 + 0.9 * ((j * 0.618) % 1)))} for j, (n, x) in enumerate(m["parts"].items()) if not n.startswith(("glow", "glass"))}}
                     col = None
-                self._mesh(None, m, here, p.get("scale", 1), col, heat * 0.12, 1.0, p["asset"], MATERIAL["Slate"] if burnt > 0.5 else MATERIAL[p.get("material", "SmoothPlastic")], None)
+                self._mesh(None, m, here, p.get("scale", 1), col, 0, 1.0, p["asset"], MATERIAL["Slate"] if burnt > 0.5 else MATERIAL[p.get("material", "SmoothPlastic")], None)
             return
         folder = str(self.built[p["asset"]]["files"]["model"].parent)
         k, bent = p.get("scale", 1), [l["dent"], list(p.get("rotation", (0, 0, 0))), l["seed"], *([l["crush"]] if l.get("crush") else [])] if l["dent"] or l.get("crush") else None
@@ -440,6 +440,7 @@ class Cinema(Stage):
 
     # -- gathering what is on screen -------------------------------------------------------------------------------------
     def put(self, key, cf: CF, size, color, em=0.0, mat=0, op=1.0, mode=0, skin=None, seed=0.0, **extra):
+        op = min(op, 0.99) if mat == 24 else op  # a window is never solid
         s = np.broadcast_to(np.asarray(size, float), (3,))
         M = cf.r * s
         row = [*M[0], cf.p[0], *M[1], cf.p[1], *M[2], cf.p[2], *[max(0.0, float(c)) for c in color], op, em, mat, seed, mode]

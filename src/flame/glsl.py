@@ -163,6 +163,11 @@ void main(){
   vec4 tx=u_hasSkin==1?texture(u_skin,u_cell.x>0.?clamp(uv,.01,.99)*u_cell.x+u_cell.yz:uv+u_scroll):vec4(1); vec3 base=lin(col.rgb); float gloss=.35,a=col.a; vec3 c;
 #ifndef SOLID
   if(par.w>.5&&mat==2){ vec4 k=crystal(N,V,base*(.3+.7*lin(tx.rgb)*2.),seed); k.rgb+=base*abs(par.x)+edges(base); k.a*=a; o=vec4(fogged(k.rgb,wp)*k.a,k.a); return; }
+  if(par.w>.5&&mat==24){ // a window: nearly nothing from the front, the sky in it from the side, a bright line where its edge catches the light
+    float nv=abs(dot(N,V)),fr=pow(1.-nv,3.); vec3 R=reflect(-V,N); Lit L=light(wp,N,V,.95,.3); float sun=smoothstep(.90,.985,dot(R,normalize(u_keyDir)));
+    float e=max(min(ed.x,min(ed.y,ed.z)),0.),line=u_edgeCol.a>0.?smoothstep(.05,.0,e):0.;
+    vec3 k=sky(R,0.)*(.35+.65*fr)+base*L.d*.22+L.s*.6+mix(base,vec3(1),.6)*sun*1.6+base*line*(.35+L.d*.6); float al=clamp(.16+.62*fr+.55*sun+.5*line+max(par.x,0.)*.2,0.,.95)*a;
+    o=vec4(fogged(k,wp)*al,al); return; }
   if(par.w>.5){ base*=lin(tx.rgb); a*=tx.a; if(a<.004)discard; vec3 e; if(par.w<1.5&&par.x<.002){Lit L=light(wp,N,V,.3,.6);e=base*L.d*1.0+L.s*.10;}else e=ignite(base)*(par.x<.002?1.:par.x);
     float add=par.w>1.5?1.:0.; e=fogged(e,wp); o=vec4(e*a,a*(1.-add)); return; }
 #endif

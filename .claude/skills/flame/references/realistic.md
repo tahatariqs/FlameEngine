@@ -2,7 +2,7 @@
 
 For a game that looks like a film: GTA, police and robbers, war, racing, a city. Here the question is never "is it cool enough" alone, it is **"would a camera have seen this?"**. No ink frames, no stars, no rings of light, no colours of magic, no slow charge before the hit.
 
-`flame make <id> --ask "their words"` writes a first scene for guns, bullet hits, a car that blows up, a car crash, a vault door, a gas station, a cash machine, a burnout, nitro and backfire, police lights, scraping sparks, a broken hydrant, a helicopter, rockets, bombs and grenades, fire. It looks for their models in the project by name and takes stand-ins where there are none. Then change it.
+`flame make <id> --ask "their words"` writes a first scene for guns, bullet hits, a car that blows up, a car crash, a vault door, a safe that is cut open, a smashed window, a gas station, a cash machine, a burnout, nitro and backfire, police lights, scraping sparks, a broken hydrant, a helicopter, rockets, bombs and grenades, fire. It looks for their models in the project by name and takes stand-ins where there are none. Then change it.
 
 ## What there is
 
@@ -24,6 +24,8 @@ For a game that looks like a film: GTA, police and robbers, war, racing, a city.
 | cash machine, till, money bag | `s.money(at, where, count)` | notes that shoot up, brake and sail down; with `s.real_explosion(..., "grenade", dust=0.5)` and `s.wreck(at, box, heat=0)` |
 | burnout, drift | `s.burnout(at, seconds, car, size, lamps=)` | volumetric smoke that lights up in the lamps, rubber, black marks |
 | a car crashes | `s.car_crash(at, car, speed, deep=, skew=, into=, fire=)` | **the nose itself folds in**, the tail is thrown up and drops, the bonnet springs open, the bumper falls off, glass, sparks, steam out of the radiator, then an engine fire with `fire=True`. Put the car where its nose touches the wall; it drives there by itself. Two cars: call it for both, `into="car"`, `drives=False` for the one that stands |
+| a safe or a door is cut open | `s.cut_open(at, seconds, where, normal, size, way="thermite" \| "torch" \| "laser")` | a white-hot point runs along the line, sparks bounce on the floor, the seam glows yellow, orange, red and goes dark, the piece falls out and lies there. `s.face(model)` gives the place. `path=[(right, up), ...]` cuts another line, `beam=` shows the laser. `s.beam_line(at, seconds, frm, to)` alone is an alarm beam or a laser sight |
+| a window is smashed | `s.window_breaks(at, where, size, normal, hit=)` | a clear pane, cracks for a blink, then real see-through splinters fall and small bits glitter on the ground. Glass one sees through is `material="ClearGlass"`; `"Glass"` is the painted stone of the drawn side |
 | a gas station goes up | `s.station_explodes(at, station, every=, power=)` | pump after pump, burning petrol runs over the ground to the next, flames stand out of the torn pipes, then the tank under it: a ball as wide as the roof, the roof is thrown up and comes down on its edge, the shop windows burst. `station` = the places of their own pumps, roof and pillars, or `s.stand_in_station()`. Gives back `"tank"` and `"down"` |
 | a trail of petrol, a broken gas pipe | `s.fire_run(at, path, seconds)`, `s.fire_jet(at, seconds, where, high)` | flames run along the ground to whatever is about to blow up (it gives back when they arrive); fire that stands roaring out of a pipe |
 | anything else that breaks | `s.wreck(at, what, loose=[...])`, `s.gone(at, what)` | any model of theirs chars, dents and loses parts, or is used up |

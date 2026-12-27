@@ -202,4 +202,4 @@ Two new Opus, the same two sentences, the engine as repaired above. Independent 
 | `flame audit` crashed on scenes with models | repaired |
 
 Not done from their lists: a reflection of the flash on the gun, a camera that kicks by calibre, burnt glass and marks that stay on the road, a column that leans with the wind.
-New in the engine after these tests, not yet tried by a blind agent: `s.rocket`, `s.grenade` with four kinds.
+New in the engine after these tests, not yet tried by a blind agent: `s.rocket`, `s.grenade` with four kinds, `s.hydrant`, `s.nitro`, `s.backfire`, `s.police_lights`, `s.helicopter` with `s.rotor_wash`, `s.scrape`, `s.money`, `s.car_crash`, `s.station_explodes` with `s.fire_run` and `s.fire_jet`, `s.cut_open`, `s.window_breaks`, and `flame air`, the volumetric fog, light and smoke for a whole place in Studio (it runs in the simulated Roblox, nothing of it has run in the real one).

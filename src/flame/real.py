@@ -327,7 +327,7 @@ class Real:
             self.glow(t, 0.07, off(0.1), 1.6 * S, "#FFC98A", 1.5, 0.9)
             self.light(t, 0.08, off(0.4), 1.4 * S, 9, "#FFB968")
         if made == "glass":
-            self.debris(t, off(0.05), round(12 * S), (0.05, 0.22 * S), (4, 16), 0.3, 60, (0.8, 1.3), floor=0.0, radius=0.35 * S, colors=["#DDEBEE", "#B8D2D8"], spread=70, kind="plate", material="Glass", direction=n)
+            self.debris(t, off(0.05), round(12 * S), (0.05, 0.22 * S), (4, 16), 0.3, 60, (0.8, 1.3), floor=0.0, radius=0.35 * S, colors=["#DDEBEE", "#B8D2D8"], spread=70, kind="plate", material="ClearGlass", direction=n)
         if hole and art is not None:
             z2 = {0: 1.15, 1: 0.62, 2: 3.2, 3: 0.95}[art] * S
             stay = self.seconds - t - 0.02
