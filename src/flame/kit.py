@@ -749,6 +749,16 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         self.light(max(0.0, a - 0.05), end - a + 0.1, (c[0] - x * 4, c[1] + 3.2, c[2] - z * 4), 8.0, 15, self.pal.main)
         return end
 
+    def change(self, name, **values) -> list[str]:
+        """CHANGE WHAT A BLOCK MADE, in the script itself: `s.change("smoke-column", glow=0.4)`, `s.change("wreck-fire", brightness=2)`. `name` = the beginning of a layer's name, as `flame make` and `flame show` print them; every layer called so gets the values, a number, a colour
+        or keys [[seconds, value], ...]. Call it after the block. What `flame set` changes is gone when `flame make` runs the script again; this stays. Gives back the names it changed."""
+        got = [l for l in self.layers if l["id"] == name or re.fullmatch(re.escape(name) + r"(-\d+)+", l["id"])] or [l for l in self.layers if l["id"].startswith(name)]
+        if not got:
+            raise FlameError(f"Nothing in this scene is called '{name}' yet.", "unknown-layer", fix="There is: " + ", ".join(dict.fromkeys(re.sub(r"(-\d+)+$", "", l["id"]) for l in self.layers)))
+        for l in got:
+            l |= {k: [list(q) if isinstance(q, tuple) else q for q in v] if isinstance(v, (list, tuple)) else v for k, v in values.items()}
+        return [l["id"] for l in got]
+
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
         t = self.time(at)

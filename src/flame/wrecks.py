@@ -119,12 +119,12 @@ class Wrecks:
         tyre = car.get("tyre", 1.0)
         off = "wheel-fl" in parts
         up, T = 2.6 * k * (15.5 / L) ** 0.5, 2 * math.sqrt(2 * 2.6 * k / G) + 0.10
-        low = -tyre * (0.10 if off else 0.16)  # the tyres burn off, the rims stand on the road
-        lean = (-2.4 if off else 0.6, 0, 3.0 if off else 1.0)  # it goes down on the corner that has no wheel
+        low = -tyre * (0.22 if off else 0.16)  # the tyres burn off, the rims stand on the road
+        lean = (-3.6 if off else 0.6, 0, 4.4 if off else 1.0)  # it goes down on the corner that has no wheel
         tilt = min(15.0, 11 * k)  # the nose goes up, the tail strikes first
         drop = math.sin(math.radians(tilt)) * L * 0.42
         last = lambda a, b, e="ease-in-out": [round(a, 3), [round(float(v), 3) for v in b], e]
-        self.wreck(t, name, loose, dent=round(min(1.6, dent * min(k, 1.25)), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.16], [0.17, 0.62], [0.7, 0.85], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
+        self.wreck(t, name, loose, dent=round(min(1.6, dent * min(k, 1.25)), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.12], [0.22, 0.34], [0.5, 0.56], [1.1, 0.80], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
                    move=[last(0, (0, 0, 0), "ease-out"), last(T * 0.48, (0.25, up, 0.3), "ease-in"), last(T, (0.4, low + drop, 0.5), "ease-in"), last(T + SLAM, (0.42, low - 0.10, 0.5), "ease-out"), last(T + SLAM + 0.09, (0.42, low + 0.24, 0.5), "ease-in"), last(T + SLAM + 0.19, (0.42, low, 0.5))],
                    turn=[last(0, (0, 0, 0), "ease-out"), last(T * 0.45, (-tilt * 1.25, 2.5, 9 * k), "ease-in-out"), last(T, (-tilt, 1.0, 7 * k), "ease-in"), last(T + SLAM, lean, "ease-out"), last(T + SLAM + 0.10, (lean[0] - 1.2, 0, lean[2] + 1.8), "ease-in-out"), last(T + SLAM + 0.24, lean)])
         for q, c, way in landed:  # what flies drags smoke, and strikes dust and sparks out of the road where it lands
@@ -150,6 +150,11 @@ class Wrecks:
                 p = np.array([x + 0.4, floor + 0.15, z + 0.5]) + along(0, dz * L)
                 self.hot_sparks(h, tuple(p), n, (12, 46), (0.2, 0.7), 0.07, ["#FFC878", "#FF8A2A"], 46, (0, 1, 0), (88, 88), 1.5, 3.6)
             self.debris(land + SLAM, (x + 0.4, floor + 0.6, z + 0.5), 26, (0.06, 0.24), (6, 24), 0.6, 105, (1.5, 2.6), floor=floor, radius=W * 0.5, colors=["#1E1D1D", "#4A4541", "#8FA6A8"], spread=80, kind="scrap", material="Metal")
+            # what lies there afterwards: crumbs of glass and small scrap round the wreck until the end
+            rest = self.seconds - land - 0.05
+            for n, size, fast, cs, stuff, sort in ((70, (0.05, 0.16), (5, 26), ["#CFE4E6", "#9FC0C4", "#E8F2F0"], "ClearGlass", "plate"), (34, (0.10, 0.42), (6, 30), ["#1E1D1D", "#3A3634", "#5A544E", "#7A746C"], "Metal", "scrap")):
+                self.debris(t + 0.05, (x, floor + H * 0.5, z), n, size, fast, 0.45, 95, (rest, rest + 0.04), floor=floor, radius=W * 0.5, colors=cs, spread=84, kind=sort, material=stuff)
+            self._street_feels(t, (x, floor, z), S, k)
             self.shake(land, 0.25 * k, 0.12)
             self.shake(land + SLAM, 0.7 * k, 0.35)
         if burns and self.seconds - land > 0.6:
@@ -157,11 +162,26 @@ class Wrecks:
             # one uneven fire, not a row of equal ones: out of the cabin with the column over it, low in the engine, a tyre, and the petrol on the road
             spot = lambda dx, dy, dz: tuple(np.array([x + 0.4, floor + dy, z + 0.5]) + along(dx * W, dz * L))
             low = tyre * 0.4
-            for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.34 * H - low, 0.10, 0.95, 1.25, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0))):
-                self.burning(land - 0.25 + 0.07 * i, stay + 0.2, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
+            for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.42 * H - low, 0.10, 0.95, 1.2, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0))):
+                self.burning(land + SLAM + 0.06 * i, stay, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
             for side in (-1, 1):  # what burns inside shines out of its doors on the road, the sills and whatever stands near
                 self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.7 * L, 1), brightness=self._flicker(stay, 3.2, r), importance=5)
         return {"up": round(t + T * 0.48, 3), "down": round(land + SLAM, 3)}
+
+    def _street_feels(self, t, where, S, k=1.0) -> None:
+        """Flame's own street answers a blast: shop windows near it burst onto the pavement, dust is shaken off the fronts."""
+        front = getattr(self, "_fronts", None)
+        if not front:
+            return
+        for side in (-1, 1):
+            far = abs(side * front - where[0])
+            if far > S * 1.6:
+                continue
+            late, much = far / 420, min(1.0, S * 0.8 / max(far, 1.0))
+            for dz in (-0.55, 0.05, 0.6):
+                p = (side * (front - 0.4), where[1] + 4.5, where[2] + dz * S)
+                self.debris(t + late + abs(dz) * 0.05, p, round(34 * much * k), (0.10, 0.55), (4, 26), 0.1, 80, (2.6, 4.4), floor=where[1] + 0.3, radius=3.6, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", direction=(-side, 0.1, 0), spread=60)
+                self.smoke(t + late, 0.05, (p[0], p[1] + 3, p[2]), "gun", 7.0, color="#B9AEA0", opacity=round(0.05 * much, 3), count=40, way=(-side, -0.2, 0))
 
     def car_crash(self, at, car, speed=62.0, deep=0.17, skew=0.35, into="wall", fire=False, floor=0.0, seed=1, drives=True) -> dict:
         """A CAR RUNS INTO SOMETHING AND ITS NOSE CRUMPLES: it comes with `speed` studs a second to the place where `s.car(...)` stands with its nose at a wall, a pole or another car, the front is pushed in and folds, the tail is thrown up and drops, glass and pieces of plastic fly, sparks, the bonnet

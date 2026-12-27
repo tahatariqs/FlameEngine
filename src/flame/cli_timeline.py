@@ -186,7 +186,7 @@ def set_cmd(a):
         except json.JSONDecodeError:
             ch[k] = v
     r = revisions.set_values(p, a.effect, ch, a.dry_run)
-    return Result("set", effect=a.effect, data=r, text=[f"  {c['path']}: {json.dumps(c.get('from'))[:90]} -> {json.dumps(c.get('to'))[:90]}" for c in r["changes"]] or ["No change."])
+    return Result("set", effect=a.effect, data=r, text=[f"  {c['path']}: {json.dumps(c.get('from'))[:90]} -> {json.dumps(c.get('to'))[:90]}" for c in r["changes"]] + (["  effects/" + a.effect + "/scene.py makes this effect: the next `flame make` writes it anew without these changes. To keep one, put it into the script: s.change(\"" + next((c["path"].split(".")[1] for c in r["changes"] if c["path"].startswith("layers.")), "name") + "\", ...)"] if (p.root / "effects" / a.effect / "scene.py").exists() else []) if r["changes"] else ["No change."])
 
 
 @command("lock", "protect a path from edits, for example layers.sparks or layers.*.color", EFFECT, arg("paths", nargs="+"))

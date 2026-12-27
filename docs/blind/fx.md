@@ -246,3 +246,25 @@ Two new Opus, the same two sentences. Independent critics, from stills: **guns 6
 
 A simulated petrol fire was tried for the ball itself and thrown away: it looked like popcorn.
 Not done: a real gunshot in Flame Audio, realistic pieces in `flame library`, budgets of the realistic scenes on weak phones, wheels without motion blur.
+
+## Blind tests 14 and 15, 27 December 2026: guns and the car, fifth time
+
+Two new Opus, the same two sentences. Independent critics, from stills: **guns 61 of 100** (its maker said 72), **car explosion 62 of 100** (its maker said 77). Effects alone: guns 62, car 64. Surroundings alone: 50 and 52, up from 38. Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| Rust and ash in patches looked like camouflage, on the tyres too | bare dull steel with fine rust that ran down it, soot between, black rubber |
+| The foot of every flame was a glowing plate with a straight edge, and one hung in the air while it grew | a torn foot, and a flame grows out of its place |
+| Smoke in the middle of the fire was an ochre cauliflower, the column a flat black slab | it hardly glows and joins the cloud; dark grey-brown with a lit side |
+| The ball went from cream to salmon | white-yellow, then orange |
+| The street did not answer the blast, nothing lay on the road | shop windows burst onto the pavement, crumbs of glass and scrap stay to the end, the burnt spot is as wide as the fire, not as the road |
+| The car was black a tenth of a second after the flash | it chars over a second |
+| Smoke of a pistol larger than the man, dust of a hit like cotton | smaller, half as thick, stretched along the shot |
+| Five copies of one bullet hole | five paintings, every one another size and shape |
+| Arms hid the face and the gun | the first scene holds the gun at the shoulder and films from further in front; a stronger kick through arms and chest |
+| `material="Brick"` and `"Concrete"` were flat colours | courses with joints; cast panels with pores, tie holes and stains |
+| Shop windows were a pattern of tiles | shelves with things of every size, by day the street mirrored in the glass |
+| `bullet_hit(dust=2.0)` stopped `flame make`, though the help allows it | it works |
+| What `flame set` changed was gone after the next `flame make`, without a word | it says so, and `s.change("smoke-column", glow=0.4)` does the same in the script and stays |
+
+Not done: a realistic person (the game brings its own characters), slow motion, a gunshot and a car explosion in Flame Audio's first sounds, people in the street.

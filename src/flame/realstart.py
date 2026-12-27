@@ -148,7 +148,7 @@ def _when(low: str) -> str:
 SWAP = "# Stand-ins of Flame are used where no model was found: put their own .glb into the project and name it here. `flame model <file.glb>` says how large it is and what its parts are called."
 
 
-WALLS = ('color="#BDB6A8", material="Concrete"', 'color="#6E747C", material="Metal"', 'color="#A9A294", material="Concrete"')
+WALLS = ('color="#BDB6A8", material="Concrete"', 'color="#3E5F6B", material="CorrodedMetal"', 'color="#7E4638", material="Brick"')
 
 
 def _guns(id, title, ask, low) -> str:
@@ -163,22 +163,22 @@ def _guns(id, title, ask, low) -> str:
     miss = False
     for i, k in enumerate(kinds):
         z, t0, (a, b, c, rate), far = -10 - 95 * i, round(each * i, 2), burst[k], 26 if k in ("pistol", "silenced", "shotgun", "smg") else 46
-        made, at = ("concrete", "metal", "concrete")[i % 3], lambda q: f"{t0 + q:.2f}"
+        made, at = ("concrete", "metal", "brick")[i % 3], lambda q: f"{t0 + q:.2f}"
         f = found({"smg": "smg|uzi|mp5", "rifle": "rifle|ak|ar15|ar 15|m4", "sniper": "sniper|m82|awp|barrett", "pistol": "pistol|handgun|glock|1911|deagle|revolver", "minigun": "minigun|m134|lmg", "silenced": "silenced|suppress"}.get(k, k))
         miss |= f is None
         fire = f'g, "{k}", shots={{}}, rate={rate}, target="wall-{i + 1}", made="{made}", normal=(0, 0, 1)'
         L += [f"# {i + 1}. The {k}",
-              (f'g = s.gun("{f}", (0, 4.4, {z}), {LONG[k]}, name="{k}")   # at eye height, its barrel toward -Z; whoever holds it comes by himself (s.shooter for another look)' if f else f'g = s.stand_in_gun("{k}", (0, 4.4, {z}), name="{k}")   # with their model: g = s.gun("models/{k}.glb", (0, 4.4, {z}), {LONG[k]}, name="{k}")'),
+              (f'g = s.gun("{f}", (0, 3.95, {z}), {LONG[k]}, name="{k}")   # at eye height, its barrel toward -Z; whoever holds it comes by himself (s.shooter for another look)' if f else f'g = s.stand_in_gun("{k}", (0, 3.95, {z}), name="{k}")   # with their model: g = s.gun("models/{k}.glb", (0, 3.95, {z}), {LONG[k]}, name="{k}")'),
               f's.point("wall-{i + 1}", (0.3, 4.6, {z - far}))', f's.prop(at=(0, 5, {z - far - 2}), scale=(16, 10, 4), {WALLS[i % 3]})   # something its shots land in',
-              'mx, my, mz = g["muzzle"]', f"X, Y, Z = mx, 4.4 + my, {z} + mz   # where the muzzle is",
+              'mx, my, mz = g["muzzle"]', f"X, Y, Z = mx, 3.95 + my, {z} + mz   # where the muzzle is",
               f's.gunfire(s.mark("{k}", {at(0.55)}), {fire.format(a)}, hits=False)   # seen in his hands; what it does to the wall comes later',
               f's.gunfire({at(1.45)}, {fire.format(b)}, hits=False)   # beside the muzzle',
               f's.gunfire({at(2.62)}, {fire.format(c)})   # where it lands',
               f's.light({at(0)}, {each}, (X + 4.5, Y + 3.2, Z + 1.0), reach=13, color="#D3DCEE", shape=[[0, 3.2], [{each}, 3.2]])   # a soft light from the side of the camera, or dark metal is a black shape',
               f's.light({at(2.52)}, 0.78, (3.6, 8.4, {z - far + 4.6}), reach=16, color="#FFD9A8", shape=[[0, 4.4], [0.78, 4.4]])   # a street lamp over the wall: dust is only seen when light falls on it',
-              f's.{"cut" if i else "shot"}({at(0)}, (X + {4.9 if LONG[k] < 3 else 6.2}, Y + 0.35, Z - {2.2 if LONG[k] < 3 else 1.6}), (0.15, Y - 0.35, {z} + 0.25 * mz), 42)   # the one who fires, from the front and the side',
+              f's.{"cut" if i else "shot"}({at(0)}, (X + {4.0 if LONG[k] < 3 else 5.2}, Y + 0.30, Z - {4.0 if LONG[k] < 3 else 3.8}), (0.15, Y - 0.35, {z} + 0.25 * mz), 42)   # the one who fires, from the front and the side',
               f"s.focus({at(0)}, (0, Y, {z}), 0.35)",
-              f's.shot({at(1.2)}, (X + {4.6 if LONG[k] < 3 else 5.8}, Y + 0.3, Z - {2.0 if LONG[k] < 3 else 1.4}), (0.15, Y - 0.35, {z} + 0.25 * mz), 41, 0, "linear")',
+              f's.shot({at(1.2)}, (X + {3.8 if LONG[k] < 3 else 4.9}, Y + 0.26, Z - {3.7 if LONG[k] < 3 else 3.5}), (0.15, Y - 0.35, {z} + 0.25 * mz), 41, 0, "linear")',
               f's.cut({at(1.25)}, (X + 1.9 + 0.42 * g["length"], Y + 0.25, Z - 0.35 - 0.10 * g["length"]), (X, Y + 0.05, Z - 0.10 * g["length"]), 42)   # beside the muzzle, close: the shape of the flash and the smoke',
               f's.focus({at(1.25)}, (X, Y, Z))   # what stands behind it melts into soft lights, like a real lens',
               f's.shot({at(2.47)}, (X + 1.7 + 0.40 * g["length"], Y + 0.2, Z - 0.35 - 0.12 * g["length"]), (X, Y + 0.05, Z - 0.10 * g["length"]), 41, 0, "linear")',

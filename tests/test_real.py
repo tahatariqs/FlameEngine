@@ -149,3 +149,46 @@ def test_the_camera_never_races_after_a_cut(tmp_path):
     s.shot(1.05, (0, 3, 10), (0, 3, 0))
     with pytest.raises(FlameError, match="race"):
         s._camera()
+
+
+def test_a_layer_can_be_changed_in_the_script():
+    from flame.core import FlameError
+    from flame.kit import Scene
+    s = Scene("w", "W", 5)
+    s.real_explosion(0.5, (0, 3, -20), 18)
+    names = s.change("smoke-column", glow=0.4)
+    assert names and all(l["glow"] == 0.4 for l in s.layers if l["id"] in names)
+    with pytest.raises(FlameError, match="Nothing in this scene is called"):
+        s.change("no-such-thing", glow=1)
+
+
+def test_dust_of_a_hit_can_be_doubled_and_no_hole_is_like_the_next():
+    from flame.kit import Scene
+    s = Scene("w", "W", 5)
+    for i in range(5):
+        s.bullet_hit(0.5 + 0.1 * i, (i, 4, -20), (0, 0, 1), "brick", dust=2.0, color="#7A3B2C")
+    dust = [l for l in s.layers if l["id"].startswith("bullet-dust")]
+    assert dust and all(v <= 1 for l in dust for _, v in l["opacity"])
+    holes = [tuple(l["size"]) for l in s.layers if l["id"].startswith("bullet-hole")]
+    assert len(set(holes)) == 5
+
+
+def test_a_film_cannot_be_longer_than_its_scene_and_the_lens_finds_a_car():
+    from flame.core import FlameError
+    from flame.kit import Scene
+    s = Scene("w", "W", 5)
+    car = s.stand_in_car(where=(3, 0, -26))
+    s.focus(0, car)
+    s.headlights(-0.4, 3, car)
+    assert min(l.get("offsetSeconds", 0) for l in s.layers) >= 0
+    with pytest.raises(FlameError, match="cannot go on"):
+        s.end_film(6)
+
+
+def test_a_flame_has_a_torn_foot():
+    import numpy as np
+    from flame import blaze
+    plate = np.ones((64, 64, 4), np.float32)
+    q = blaze.rooted(plate, 3, 16)
+    assert q[-1, :, 3].max() < 0.2 and q[20:30, 20:40, 3].min() > 0.99
+    assert np.allclose(blaze.rooted(plate, 0, 16), blaze.rooted(plate, 16, 16), atol=1e-5)  # it repeats without a jump

@@ -29,7 +29,7 @@ class _Materials(dict):
 
 
 MATERIAL = _Materials({"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Frond": 25, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
-            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Brick": 16, "Wet": 19})
+            "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 27, "Brick": 26, "CorrodedMetal": 28, "Wet": 19})
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
     "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},
@@ -381,7 +381,11 @@ class Cinema(Stage):
                 move = move + np.array([0, max(0.0, -low), 0])  # nothing sinks into the ground it stands on
                 here = base * CF(c + move, R) * CF(-c) * own
             wheel = q is not None and re.search(model.WHEEL, only, re.I)
-            self._model({**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "bent": None if wheel else bent, "bare": l["shatter"]}, here, t)
+            draw = {**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "bent": None if wheel else bent, "bare": l["shatter"]}
+            if q is None and only is None and burnt > 0.02:  # the wheels that stay on it: black rubber, not bare steel, and they do not bend with the body
+                self._model({**draw, "without": [*without, model.WHEEL]}, here, t)
+                draw = {**draw, "only": model.WHEEL, "burnt": burnt * 0.92, "bent": None}
+            self._model(draw, here, t)
 
     def _stands(self, lo, hi, cf):
         """Remembers what may stand on the ground, for the dark below it."""
