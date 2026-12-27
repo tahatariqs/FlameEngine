@@ -10,7 +10,7 @@ import numpy as np
 from .choreo import pit_depth
 from .xform import euler_yxz
 
-SOLID = {"Glass", "Ice", "Slate", "Basalt", "Rock", "Granite", "Metal", "SmoothPlastic", "DiamondPlate", "CrackedLava", "Wood", "WoodPlanks", "Concrete", "Plaster"}
+SOLID = {"Glass", "Ice", "Slate", "Basalt", "Rock", "Granite", "Metal", "SmoothPlastic", "Plastic", "DiamondPlate", "CrackedLava", "Wood", "WoodPlanks", "Concrete", "Plaster"}
 CRACKS = ("veins", "scar", "crack", "scorch")  # marks of a blow: once there is a crater they have done their work
 AFTER = 1.0  # seconds such a mark may still burn round a crater
 
@@ -335,6 +335,23 @@ def _over(where, dy):
     return _up(where, dy)
 
 
+def stickers(data: dict) -> list[str]:
+    """Big flat pictures that somebody drew for this effect and that simply lie on the floor or stand in the air: seen from anywhere but the front they are paper. Flame's own light, rings and cracks
+    are meant to be flat and don't count."""
+    own = {a["id"] for a in data.get("assets", []) if str(a.get("source", "")).startswith("art/")}
+    big = lambda v: max((max(k[1]) if isinstance(k[1], (list, tuple)) else k[1] for k in v)) if isinstance(v, (list, tuple)) and v and isinstance(v[0], (list, tuple)) else max(v) if isinstance(v, (list, tuple)) else v
+    out, seen = [], set()
+    for l in data["layers"]:
+        a, D = l.get("asset"), l.get("durationSeconds", 0)
+        if l["kind"] != "card" or a not in own or a in seen or l.get("blend", "alpha") == "additive":
+            continue
+        S = big(l.get("size", 0))
+        if flat(l) and S >= 8 and D >= 0.35 or not flat(l) and S >= 14 and D >= 1.2:
+            seen.add(a)
+            out.append(f"{l['id']} is one picture, {S:g} studs wide, {'on the floor' if flat(l) else 'in the air'} for {D:.1f} s")
+    return out
+
+
 def hanging(data: dict) -> list[str]:
     """What is wrong with the ground and the endings of a finished effect, for `flame check` and for tests: pictures over a hole, solid things standing on nothing or only fading."""
     marks = {m["id"]: m["time"] for m in data.get("markers", [])}
@@ -359,7 +376,7 @@ def hanging(data: dict) -> list[str]:
             over = min(t0 + D, shut) - max(t0, opens or 0)
             r = max(k[1] for k in h["radius"]) * 0.93
             m = at(l["move"], D) if "move" in l else [0, 0, 0]
-            if opens is None or over < 0.5 or abs(o[1] + m[1]) > 1.2 or math.hypot(o[0] + m[0] - h["at"][0], o[2] + m[2] - h["at"][1]) > 0.7 * r or any(k in l["id"] for k in ("crater", "gate", "upheaval", "chasm")):
+            if opens is None or over < 0.5 or abs(o[1] + m[1]) > 1.2 or math.hypot(o[0] + m[0] - h["at"][0], o[2] + m[2] - h["at"][1]) > 0.7 * r or any(k in l["id"] for k in ("crater", "gate", "upheaval", "chasm", "void-")):
                 continue
             out.append(f"{l['id']} hangs over the open crater for {over:.1f} s")
             break

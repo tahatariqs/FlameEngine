@@ -35,7 +35,9 @@ Read this once before your first scene. It is what separates a clip people send 
 ## The mistakes beginners' agents make
 
 - **Many small glows instead of one big shape.** More layers is not better. Remove what the eye does not find.
-- **Bare parts as effects.** Red cylinders for blood, blue bars for lightning. See the five things in the first page.
+- **Stickers.** A dragon, a hand or a curse painted on one flat picture that lies on the floor or stands in the air. From the side it is paper. `dark_matter`, `void`, a sculpted beast, liquid.
+- **A guest from another game.** Realistic scales among studs, cubes in a realistic city. `flame game` first.
+- **Bare parts as effects.** Red cylinders for blood, blue bars for lightning. See the six things in the first page.
 - **The same burst for everything**, only recoloured.
 - **Everything at once and equally bright**, so nothing leads. Or everything at eye level in the middle of the picture.
 - **The camera stands and watches.** It should duck, race along, get knocked back, and cut to a lower, wider place at the hit.

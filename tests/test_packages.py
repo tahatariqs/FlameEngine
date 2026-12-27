@@ -57,7 +57,7 @@ def test_a_package_asks_for_everything_it_imports(parts):
             for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
                 tops = [a.name.split(".")[0] for a in n.names] if isinstance(n, ast.Import) else [n.module.split(".")[0]] if isinstance(n, ast.ImportFrom) and n.module and not n.level else []
                 for top in tops:
-                    if top not in sys.stdlib_module_names and top not in ("flame", "flame_motion", "flame_audio", "bpy", "mathutils", "bmesh"):
+                    if top not in sys.stdlib_module_names and top not in ("flame", "flame_motion", "flame_audio", "bpy", "mathutils", "bmesh", "compression"):  # `compression` belongs to Python itself from 3.14 on; before that it is done without
                         assert called.get(top, top).lower() in have, f"{name}: {f.name} imports {top}, which its package does not ask for"
 
 

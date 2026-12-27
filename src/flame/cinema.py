@@ -13,13 +13,14 @@ import os
 import numpy as np
 
 from . import avatar, choreo, classic, flesh, glsl, people, volume, worn
+from .game import cube
 from .core import FlameError
 from .curves import sample, value
 from .stage import Stage, _cross, _dot, bolt_start
 from .xform import CF, axis_angle, euler_yxz, look_at, unit
 
 UNITS = 14  # sprite textures per draw; the rest of the units hold depth, skins and shadows
-MATERIAL = {"SmoothPlastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
+MATERIAL = {"SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
             "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 16, "Wet": 19}
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
@@ -1296,7 +1297,7 @@ class Cinema(Stage):
             self.grids["sea"].render()
         elif floor and floor.get("kind") != "none":
             p = self.common("ground", vp)
-            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4], **self._rifts(floor, t))
+            self.uni(p, u_y=y0, u_ext=floor.get("extent", 900.0), u_mirror=2, u_res=self.res, u_kind={"mirror": 0, "tiles": 1, "matte": 2, "studs": 3}[floor["kind"]], u_a=rgb(floor["color"]), u_b=rgb(floor.get("color2", floor["color"])), u_tile=floor.get("tile", 4.0), u_reflect=refl, u_gloss=floor.get("gloss", 0.5), u_blur=floor.get("blur", 0.012), u_spill=floor.get("spill", 1.0) if refl > 0 else 0.0, u_hole=([(*h["at"], keyed(h["radius"], t)) for h in floor.get("holes", [])] + [(0, 0, 0)] * 4)[:4], **self._rifts(floor, t))
             self.vg.render()
 
     def _swells(self, water, t) -> list:
@@ -1400,6 +1401,10 @@ class Cinema(Stage):
             if D["own"]:  # of size 1: it gets its size and its turn here
                 r = self.placed(l, t).r.T.astype(np.float32)
                 V = np.hstack([V[:, :3] @ r * l["size"], V[:, 3:6] @ r, V[:, 6:9] @ r * l["size"], V[:, 9:]]).astype(np.float32)
+            if l.get("facets") == "cubes" and len(T):
+                from .game import cubes
+                q, n, w, T = cubes(V[:, :3].astype(float), T, V[T][:, :, 6:10].astype(float), cube(l["size"]))
+                V = np.hstack([q, n, w]).astype(np.float32)
             vb, ib = c.buffer(V.astype("f4").tobytes()), c.buffer(T.astype("i4").tobytes())
             self.meshes_gl[k] = (c.vertex_array(self.p["liquid"], [(vb, "3f 3f 3f 1f", "in_pos", "in_nrm", "in_vel", "in_foam")], ib), vb, ib)
         at = self.placed(l, t).p
@@ -1412,7 +1417,7 @@ class Cinema(Stage):
         if "u_lp" in p:
             p["u_lp"].write(lp.astype("f4").tobytes())
         C = lambda n: lin(sample(tr[n], t))
-        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=0.0, u_lt=t, u_thick=1.0 if D.get("thick") else 0.0, u_fine=min(4.0, max(1.9 if l["size"] > 24 else 1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0)
+        self.uni(p, u_dt=dt, u_deep=C("deepColor"), u_mid=C("midColor"), u_light=C("lightColor"), u_foamCol=C("foamColor"), u_glowCol=C("glowColor"), u_glow=value(tr["glow"], t), u_foam=l["foam"], u_op=value(tr["opacity"], t), u_level=float(l["size"]) if D.get("void") else 0.0, u_lt=t, u_thick=2.0 if D.get("void") else 1.0 if D.get("thick") else 0.0, u_fine=min(4.0, max(1.9 if l["size"] > 24 else 1.0, 26 / l["size"])) if D["own"] else 1.0, u_box=(D["low"][0] + 0.6, D["low"][2] + 0.6, D["high"][0] - 0.6, D["high"][2] - 0.6) if not D["own"] else (-1e4, -1e4, 1e4, 1e4), u_shadowOn=0.0, u_flat=1.0 if l.get("facets") == "flat" else 0.0)
         p["u_phase"].write(np.array([3.7, 19.1], "f4").tobytes())
         face, tear = self._face(l, D, t)
         self.uni(p, u_face=(*(face[0] - at), face[1]), u_tear=tear)

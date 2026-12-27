@@ -298,32 +298,7 @@ class Feats:
     def ground_portal(self, at, seconds, where, size=16, palette=None, power=1.0, depth=None, close=0.35) -> None:
         """A dark gate in the floor: a black disk with a burning, torn rim whips open, light and threads turn down into it, and at the end it snaps shut. Whoever stands on it can be
         pulled through (`drag_under`), climb out (`s.move` upward) or fall. Look at it from above, or nobody sees that it is a hole."""
-        from .kit import mix
-        p, t, T, (x, y, z) = self.palette(palette or self.pal), self.time(at), seconds, self._spot(where)
-        D, open_ = depth or size * 0.9, min(0.32, T * 0.3)
-        black = [mix(p.dark, "#000000", 0.95), mix(p.dark, "#000000", 0.8), mix(p.dark, "#000000", 0.45), p.dark, p.main, p.hot]
-        wide = lambda k: [[0, [size * k * 0.05] * 2, "back-out"], [open_, [size * k] * 2], [T - close, [size * k * 1.03] * 2, "ease-in"], [T, [size * k * 0.02] * 2]]
-        tall = lambda k, h: [[0, [size * k * 0.05, h * 0.2, size * k * 0.05], "back-out"], [open_, [size * k, h, size * k]], [T - close, [size * k * 1.03, h, size * k * 1.03], "ease-in"], [T, [size * k * 0.02, h * 0.3, size * k * 0.02]]]
-        if self.set.get("floor") is not None:  # the stage floor is really opened; in a game the runtime is handed the floor part to open
-            self.set["floor"].setdefault("holes", []).append({"at": [round(x, 3), round(z, 3)], "radius": [[round(t, 3), 0], [round(t + open_, 3), size * 0.44], [round(t + T - close, 3), size * 0.45], [round(t + T, 3), 0]]})
-        before = len(self.layers)
-        self.add("shape", t, T, (x, y - D, z), "gate-throat", asset=self.asset("flare-ring", base=0.16, curve=0.6, uneven=0.0, tiles=2, around=72), skin=self.paint("water-fall", 1024, black, seed=9, torn=0.0, lean=2.0), blend="alpha", material="Neon", color="#FFFFFF", size=tall(1.0, D), spin=[[0, 0, "linear"], [T, 130 * T]],
-                 scroll=[[0, [0, 0], "linear"], [T, [0, round(0.8 * T, 3)]]], opacity=[[0, 1], [T, 1]], brightness=1.3 * power, importance=8)
-        self.add("card", t, T, (x, y - D * 0.96, z), "gate-deep", asset=self.glow_art, size=wide(0.5), color=p.main, opacity=[[0, 0.8], [T, 0.8]], brightness=1.6 * power, importance=5)
-        for i, (k, s, br) in enumerate(((1.42, 1, 1.0), (1.22, -1, 1.7))):  # its rim: strokes that turn against each other
-            art = self.paint("torn-ring", 1024, p if i else black[1:], seed=5 + 6 * i, inner=0.62, outer=0.95, swirl=2.6, cover=0.62)
-            self.add("card", t, T, (x, y + 0.10 + 0.06 * i, z), "gate-rim", asset=art, blend="additive" if i else "alpha", size=wide(k), spin=[[0, 70 * i, "linear"], [T, 70 * i + s * 160 * T]], opacity=[[0, 1], [T, 1]], brightness=br * power, importance=8 - i)
-        self.whirlpool(t, T, (x, y - 0.45 * D, z), size * 0.92, p, 0.8 * power)  # down in the throat, never over the people who stand in it
-        self.pull(t, max(0.2, T - close), (x, y - 1, z), size * 1.5, 46 * power, p.hot)
-        self.light(t, T, (x, y + 2.0, z), 7 * power, min(60, size * 2.2), p.main, [[0, 0], [open_, 8 * power], [T - close, 6 * power], [T, 0]])
-        self._ground_opens(t, (x, y, z), size * 0.44, D, before, until=t + T)
-        self.dust(t, (x, y + 0.2, z), size * 0.35, 12, (size * 0.4, size * 1.6), 0.9)
-        self.debris(t + 0.02, (x, y + 0.3, z), 22, (0.2, 1.1), (14, 40), 0.8, radius=size * 0.42, colors=p.rock)
-        self.shake(t, 0.7 * power, 0.4)
-        if self.seconds - t - T > 0.12:  # it shuts
-            self.star(t + T - 0.06, (x, y + 0.6, z), size * 1.1, 0.24, p, power=2.6 * power)
-            self.ring(t + T - 0.02, (x, y + 0.2, z), size * 2.6, 0.45, p)
-            self.shake(t + T - 0.03, 0.7 * power, 0.3)
+        self.void(at, seconds, where, size, palette, power, depth, close)
 
     def drag_under(self, who, at, seconds, size=16, palette=None, power=1.0, pulls=3, arms=7, close=0.35, rock=None) -> None:
         """Somebody is taken by the ground: a dark gate opens under them, roots shoot out of it, wind round legs, waist and neck, and tear them down in jerks (`pulls`), one last reach of the arms,
@@ -706,7 +681,7 @@ class Feats:
         arms = [k for k in ("greatsword", "katana", "scythe", "spear", "staff", "dagger")]
         if what is None:
             armed = any(x["mesh"] in ("blade", "sword", "sickle") for x in has)
-            what = next((m for m in ("crown", "horn") if any(x["mesh"] == m for x in has)), None) or ("katana" if armed else next((m for m in ("beads", "scarf", "hood", "bow", "plate", "collar") if any(x["mesh"] == m for x in has)), "scarf"))
+            what = next((m for m in ("crown", "horn") if any(x["mesh"] == m for x in has)), None) or ("katana" if armed else next((m for m in ("beads", "scarf", "hood", "bow") if any(x["mesh"] == m for x in has)), "greatsword" if any(x["mesh"] in ("plate", "collar") for x in has) else "scarf"))  # a piece of armour by itself is a pale lump; somebody in armour leaves their blade
         c, me = self._place_at(who, t), self._spot("caster")
         P = tuple(where) if where is not None else (me[0] + math.copysign(0.8, c[0] - me[0]), 0.0, me[2] + 4.0) if self.caster_at is not None else (c[0] * 0.4 + 2.0, 0.0, c[2] * 0.4)
         m, stuck = Model(3), what in arms

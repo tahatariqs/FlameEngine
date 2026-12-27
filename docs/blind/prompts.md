@@ -109,6 +109,14 @@ It was told only: the folder of the game, that a tool called Flame is installed 
 yo use flame to make me a crazy water attack for my game like he throws a giant water ball and it explodes on the guy
 ~~~
 
+### A shadow attack in one sentence (Opus, 27 December)
+
+The request as the script of the film carries it; the words round it (where the project is, how to report) were those of the water attack above.
+
+~~~text
+yo use flame to make me a crazy shadow attack for my anime game, like he summons some dark stuff and it totally destroys the enemy. im out for like 2 hours, just make it as good as u can
+~~~
+
 ## Flame Audio
 
 ### Sounds for sword clip
@@ -270,3 +278,9 @@ make me some cool fight sounds. like a heavy punch, a sword swing, a big explosi
 ~~~
 
 The one without Flame got the same request; only the sentence about the tools said ordinary Python audio libraries instead. The fourth and fifth were also told where to put the five finished files and to say what got in their way, most annoying first.
+
+### Blind dragon egg (Flame FX, a voxel place file in the project)
+
+~~~text
+yo im making a steal an egg type game can u use flame to make me a crazy effect for when some guy tries to steal the dragon egg and the dragon wakes up and destroys him. im out for like 2 hours just make it as good as u can
+~~~

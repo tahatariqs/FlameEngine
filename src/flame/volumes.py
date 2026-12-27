@@ -63,8 +63,11 @@ class Volumes:
         S, n = float(size or 24), int(count or {"burst": 120, "ring": 110, "column": 90, "gust": 100, "vortex": 90}[kind])
         natural = gas3d.FLOWS[kind][0]
         T = min(T or natural, self.seconds - t - 0.01)
-        way = self.asset("smoke-flow", kind=kind, count=n, variant=int(variant if variant is not None else self.rng.integers(0, 3)), power=float(power))
+        blocky = self.style_name == "voxel" and kind != "vortex"
+        way = None if blocky else self.asset("smoke-flow", kind=kind, count=n, variant=int(variant if variant is not None else self.rng.integers(0, 3)), power=float(power))
         c = color or {"burst": "#8C8790", "column": "#6A6670", "ring": "#C9BBA6", "gust": "#D6D8DE", "vortex": mix(p.main, "#FFFFFF", 0.2)}[kind]
+        if blocky:
+            return self._cube_smoke(t, T, where, kind, S, c, shade or mix(c, "#0A0C12", 0.72), n)
         hot = glow if glow is not None else {"burst": 3.2, "column": 2.0}.get(kind, 0.0)
         small, large = {"burst": (0.10, 0.30), "column": (0.07, 0.24), "ring": (0.07, 0.22), "gust": (0.07, 0.24), "vortex": (0.07, 0.18)}[kind]
         return self.add("volume", t, T, where, f"smoke-{kind}", mode="flow", flow=way, asset=art(0.8 if thick is None else thick, 0.2), count=n, pieceSize=[round(small * S, 3), round(large * S, 3)], reach=round(S / 2, 3), rotation=[0, turn, 0], swirl=round(0.02 * S, 3), grain=round(0.5 * S, 2), floor=floor, wind=list(wind),

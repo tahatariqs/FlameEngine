@@ -17,6 +17,7 @@ SWEEP = [(0.8 + 0.05 * i, (i * 0.8 - 2, 0, -12)) for i in range(6)]  # a road ov
 ARC = [(0.8 + 0.04 * i, (i - 3, 3, -10), (i * 1.6 - 5, 4 + i * 0.4, -12)) for i in range(7)]  # what a blade passes: inner and outer end
 # The simplest useful call of every block. A block that is missing here fails the test below, so none stays untried.
 CALLS = {
+    "place": lambda s: s.place("caster", 1),
     "world": lambda s: s.world("night-arena", fog={"near": 40}), "mark": lambda s: s.mark("extra", 1), "time": lambda s: s.time("hit+0.1"), "point": lambda s: s.point("spot", UP), "hand": lambda s: s.hand("left"),
     "add": lambda s: s.add("light", 0, 1, UP, "raw", brightness=2, range=20, color="#FFFFFF"), "asset": lambda s: s.add("card", 0, 1, UP, "own", asset=s.asset("radial-glow"), size=4),
     "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
@@ -35,6 +36,7 @@ CALLS = {
     "shatter": lambda s: s.shatter(1, s.asset("seal-relief"), UP, turn=(90, 0, 0), since=0.2),
     "last_face": lambda s: s.last_face(1.5, AT),
     "beaten_shot": lambda s: (s.victim("struck", (AT[0], 0.7, AT[2]), pose="sprawled"), s.beaten_shot(1, "struck")),
+    "sky": lambda s: s.sky("#C0203A", moon=(0.2, 0.4, -1)), "style": lambda s: (s.style("voxel"), s.debris(0.5, AT)),
     "hit_shot": lambda s: (s.victim("struck", AT, outfit="demon"), s.hit_shot(1, "struck")),
     "grey": lambda s: s.grey(0.5, 1), "hitstop": lambda s: (s.debris(1, AT), s.hitstop(1)), "freeze": lambda s: (s.debris(0.5, AT), s.freeze(1, 0.6)), "time_stop": lambda s: (s.debris(0.5, AT), s.time_stop(1, 0.8)),
     "hit": lambda s: s.hit(1, UP, (0, 0, -1), 1.4), "clang": lambda s: s.clang(1, UP, floor=0), "thud": lambda s: s.thud(1, AT), "scuff": lambda s: s.scuff(0.8, SWEEP), "grind": lambda s: s.grind(0.8, SWEEP), "puff": lambda s: s.puff(1, AT),
@@ -43,6 +45,18 @@ CALLS = {
     "hydra": None, "perform": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
+
+
+def thief(s):
+    s.victim("thief", (-6, 3, -4), pose="ready", floats=0, outfit="street")
+    return s.treasure("egg", AT)
+
+
+STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py
+    "dragon": lambda s: s.dragon("dragon", (0, 0, -30)).wake(0.4), "treasure": lambda s: s.treasure("chest", AT), "steals": lambda s: s.steals("thief", thief(s), 1.0), "carries": lambda s: s.carries("thief", thief(s), 0.5, (4, 0, -2)),
+    "caught": lambda s: s.caught("thief", thief(s), 0.4, (0, 20, -30)), "flees": lambda s: (thief(s), s.flees("thief", 0.4, (8, 0, 9))), "burnt": lambda s: (thief(s), s.burnt("thief", 0.4, 2.0)), "their_map": lambda s: s.their_map(),
+    "cubes": lambda s: s.cubes(1, AT, over=0.3), "hoop": lambda s: s.hoop(1, AT, 20),
+}
 
 
 def scene(root):
@@ -58,10 +72,10 @@ def test_every_block_is_tried_and_explained():
         assert (getattr(vars(kit.Scene)[n], "__func__", vars(kit.Scene)[n]).__doc__ or "").strip(), f"{n} does not say what it is for"
 
 
-@pytest.mark.parametrize("name", [n for n, f in CALLS.items() if f])
+@pytest.mark.parametrize("name", [*(n for n, f in CALLS.items() if f), *STORY])
 def test_block_makes_a_valid_effect(name, demo):
     s = scene(demo.root)
-    CALLS[name](s)
+    {**CALLS, **STORY}[name](s)
     if not s.layers:
         s.light(0, 1, UP)
     s.save()

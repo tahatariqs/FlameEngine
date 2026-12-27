@@ -607,3 +607,28 @@ def test_light_gives_back_a_lamp_and_a_film_may_grow_by_keys(tmp_path):
     s.smoke(0.2, 1.0, (0, 0, -10), "burst", 10, lamps=[s.light(0.2, 1.0, (0, 5, -10))])
     s.film(0.2, 1.0, (0, 5, -10), s.flipbook("sun-ball", 256, 4, 1.0, ["#000000", "#FF8800", "#FFFFFF"]), [(0, 2, "back-out"), (0.4, (9, 6)), (1.0, 3)])
     assert s.layers[-1]["size"] == [[0, [2.0, 2.0], "back-out"], [0.4, [9.0, 6.0]], [1.0, [3.0, 3.0]]]
+
+
+@pytest.mark.parametrize("asked", [{"elements": {"red": "lightning"}, "colors": {"hit": "#FF1838"}}, {"elements": {"red": ("lightning", "#FF1838")}}])
+def test_a_big_blow_of_recoloured_lightning_has_no_other_colour(demo, asked):
+    """The colour somebody asks for reaches everything a blow does, also the burst behind a really hard one."""
+    import re
+    from flame import impacts
+    blow = {"kind": "hit", "who": "red", "t": 0.4, "at": [0, 4, -8], "way": [1.0, 0.0, 0.0], "power": 1.8, "blow": "punch", "burning": 1.0, "body": [[0, 3, -8], [0, 5, -8]]}
+    s = impacts.scene("struck", [blow], 1.6, root=demo.root, **asked)
+    s.save()
+    e = Project.find(demo.root).load("struck")
+    assert not [d for d in validate(e, Project.find(demo.root)) if d.severity == "error"]
+    said = "".join(p.read_text() for p in (demo.root / "effects" / "struck").rglob("*.json"))
+    blue = {c for c in re.findall(r"#[0-9A-Fa-f]{6}", said) if int(c[5:], 16) > int(c[1:3], 16) + 60}
+    assert blue <= {"#3A52C8", "#3C62FF"}  # the light of the empty stage
+
+
+def test_a_crater_is_as_big_as_it_is_told(demo):
+    s = scene(demo.root)
+    s.crater(0.3, (0, 0, -20), 6)
+    s.crater(1.0, (0, 0, -20), 24)
+    tall = [max(k[1][1] for k in q["size"]) for q in s.layers if q["id"].startswith("tooth")]
+    cracks = [max(k[1][0] for k in q["size"]) for q in s.layers if q["id"].startswith("crater-cracks")]
+    assert max(tall[:14]) < 6 * 0.65 and max(tall[14:]) > 8
+    assert cracks[0] < 6 * 1.5

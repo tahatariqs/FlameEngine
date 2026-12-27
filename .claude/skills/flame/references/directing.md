@@ -45,7 +45,7 @@ Learned from critics who looked at finished films frame by frame. Numbers are st
 
 - **Huge is only huge beside somebody small.** Put the camera at `(X + 5, 2, Z + 12)`, look up past the victim, and let the sun, the eye or the wave behind them leave the picture at the top. 0.4 to 0.6 s of this right before the hit is worth more than doubling its size.
 - **What falls or dives is seen from the side**, low, 20 to 27 studs away, victim at the bottom, so that the way down crosses the picture. From the front its own body hides its face.
-- **What bites is seen from the side of the open mouth.** Move the end of a creature's path until its victim stands between the jaws (try 4 studs either way and look), let the head wait above them for a quarter of a second with the mouth open, then shut it in two frames.
+- **What bites:** `s.bite` and `s.bite_shot` do all of it. By hand: it is seen from the side of the open mouth. Move the end of a creature's path until its victim stands between the jaws (try 4 studs either way and look), let the head wait above them for a quarter of a second with the mouth open, then shut it in two frames.
 - **A thing that wraps somebody must differ from what holds it.** A red bundle in a red web is a knot; the pale silk of `cocoon` in a red web is a cocoon. Threads in front of it: as few as you can.
 - **What goes down into the ground is seen from above** (`(X - 4, 13, Z + 8)`), after one shot at the rim with their face in it.
 - **A cut through something big: show the cut, then wait 0.5 s**, sun or body sliding apart in the dark, and only then let it explode. If both come at once, nobody has seen a cut.
@@ -80,6 +80,7 @@ Learned from critics who looked at finished films frame by frame. Numbers are st
 
 - Never put the camera in one line with the caster and the target: their back would hide the hit. One at the left third, the other at the right.
 - Caster small in a lower corner, effect huge, camera low (2.5 to 5 studs) looking slightly up. Wide lens, 55 to 65.
+- **The beast and its sky need two colours.** A violet beast before a violet night cannot be seen: `s.sky` in a colour the power does not have.
 - Three depths: something passing close to the camera, the action, something far (mist, seal, moon, arches).
 - Dark world, bright effect. Dress everybody who is seen: `s.look_of(outfit="swordsman", color=…, accent=…, hair=…)` and `s.victim(…, outfit="demon")` give a real blocky avatar with a classic shirt and pants, a flat face that follows what they do, hair and accessories. A body without an outfit looks unfinished and spoils the best effect, and so does one you build out of bare blocks. If the person has Roblox hair as a model file or classic face and clothing pictures, `flame wear` puts the real ones on. Then a rim light (`s.portrait`), so they stand out from the dark.
 - For a crater the camera must end at least a third of its width up, or its layers stay hidden.

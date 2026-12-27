@@ -104,6 +104,17 @@
           "params": {"type": "object"},
           "source": {"type": "string", "maxLength": 4000},
           "hollow": {"type": "array", "items": {"type": "number", "minimum": -1, "maximum": 2}, "minItems": 3, "maxItems": 3},
+          "brush": {
+            "type": "object",
+            "properties": {
+              "soft": {"type": "number", "minimum": 0, "maximum": 1},
+              "pixels": {"type": "integer", "minimum": 0, "maximum": 256},
+              "facets": {"type": "integer", "minimum": 0, "maximum": 128},
+              "cubes": {"type": "integer", "minimum": 0, "maximum": 128}
+            },
+            "required": [],
+            "additionalProperties": false
+          },
           "palette": {"type": "array", "items": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "minItems": 2, "maxItems": 8},
           "values": {
             "type": "object",
@@ -1752,7 +1763,8 @@
                   "Leather",
                   "Ground",
                   "Grass",
-                  "Mud"
+                  "Mud",
+                  "Plastic"
                 ]
               },
               "size": {
@@ -2911,7 +2923,8 @@
                   "Leather",
                   "Ground",
                   "Grass",
-                  "Mud"
+                  "Mud",
+                  "Plastic"
                 ]
               },
               "radiusRange": {
@@ -3851,7 +3864,8 @@
                   "Leather",
                   "Ground",
                   "Grass",
-                  "Mud"
+                  "Mud",
+                  "Plastic"
                 ]
               },
               "speed": {
@@ -4307,7 +4321,8 @@
                   "Leather",
                   "Ground",
                   "Grass",
-                  "Mud"
+                  "Mud",
+                  "Plastic"
                 ]
               },
               "speed": {
@@ -12467,7 +12482,8 @@
                   "Leather",
                   "Ground",
                   "Grass",
-                  "Mud"
+                  "Mud",
+                  "Plastic"
                 ]
               },
               "ringRadius": {"type": "number", "minimum": 0.1, "maximum": 100},
@@ -15073,6 +15089,7 @@
               },
               "asset": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "size": {"type": "number", "minimum": 0.05, "maximum": 500},
+              "facets": {"enum": ["flat", "cubes"]},
               "tear": {"type": "number", "minimum": 0, "maximum": 2},
               "time": {
                 "anyOf": [

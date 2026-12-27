@@ -4,10 +4,10 @@
 2. `flame render <id>` writes the finished movie (`_OFFLINE.mp4`).
 3. `flame assets upload <id> --owner user:123` prints a plan and sends nothing; it needs the person's yes and `--approve`. Until then stand-ins are used.
 4. `flame install <id> --into <game folder>` adds runtime and effect to a Rojo project. Ask first if it is a real game.
-5. In the game, a client script plays it: see `docs/runtime.md`. Damage, hitboxes, cooldowns and movement belong to the game. If the move leaves a crater, pass the floor part as `ground = workspace.Arena.Floor` and Flame opens a real hole for that player; otherwise the crater rises above the floor.
-6. Studio proof: `flame preview <id> --studio`, `flame capture`, see `docs/studio.md`. Until that has run, say that Roblox is not verified yet.
+5. In the game, a client script plays it: the README inside the installed package shows the lines. Damage, hitboxes, cooldowns and movement belong to the game. If the move leaves a crater, pass the floor part as `ground = workspace.Arena.Floor` and Flame opens a real hole for that player; otherwise the crater rises above the floor.
+6. Studio proof: `flame preview <id> --studio`, `flame capture`, `flame doctor` says what it needs. Until that has run, say that Roblox is not verified yet.
 
-Meshes: either the experience may use the Mesh / Image API (Game Settings, Security) and Flame builds them itself, or the person imports `build/<id>/art/<asset>.glb` with Studio's 3D importer to `ReplicatedStorage.FlameEffects.<id>.Templates.<asset>`. Simulated 3D water (`<asset>-frames.glb`) only works imported. `docs/runtime.md` lists how every look is rebuilt from ordinary parts, decals, beams and particles, and the few that cannot be (picture bending, reflections, grain, ink lines).
+Meshes: either the experience may use the Mesh / Image API (Game Settings, Security) and Flame builds them itself, or the person imports `build/<id>/art/<asset>.glb` with Studio's 3D importer to `ReplicatedStorage.FlameEffects.<id>.Templates.<asset>`. Simulated 3D water (`<asset>-frames.glb`) only works imported. The engine's own documents list how every look is rebuilt from ordinary parts, decals, beams and particles, and the few that cannot be (picture bending, reflections, grain, ink lines).
 
 A preview stage (`s.world`, `s.prop`, the preview people) never ships. In a game the move plays on the real map with real characters; `s.domain` brings a sky and floor along if the move needs its own place.
 

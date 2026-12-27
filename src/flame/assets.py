@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import atlas, flow3d, fluid, forms, gas3d, paint, textures, tools
+from . import atlas, darkmatter, flow3d, fluid, forms, game, gas3d, paint, textures, tools
 from .cache import Cache
 from .core import Diagnostic, FlameError, digest, file_digest, inside, replace_tree, write_json, write_text
 from .glb import write_glb
@@ -49,6 +49,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "liquid-flow": ("liquid", "cpu", {"kind": ("burst", list(flow3d.KINDS)), "seconds": (0.0, 0, 12), "loose": (0.0, 0, 10), "detail": (64, 24, 128), "power": (1.0, 0.3, 3), "lean": (0.0, -3, 3), "thick": (0.0, 0, 1), "spray": (1.0, 0, 4), "high": (0.0, 0, 1.6), "aim": (0.0, -1, 2),
                               "floor": (1, 0, 1), "variant": (0, 0, 99), "personX": (0.0, -2, 2), "personZ": (0.0, -2, 2), "personRadius": (0.0, 0, 1), "personHeight": (0.0, 0, 2), "tint": ("", None)}, ""),
     "blood": ("liquid", "cpu", {"wounds": ("", None), "seconds": (3.0, 0.2, 10), "wide": (18.0, 4, 60), "amount": (1.0, 0.1, 3)}, ""),
+    "dark-matter": ("liquid", "cpu", {"shape": ("dragon", list(darkmatter.SHAPES)), "lines": ("", None), "detail": (96, 32, 160), "variant": (1, 0, 99), "lift": (1.0, 0, 1.6), "skirt": (0.40, 0, 0.6), "tint": ("", None)}, ""),
     "shader-paint": ("texture", "paint", {}, ""),
     "shader-flipbook": ("flipbook", "paint", {**_SHEET, "loop": (0, 0, 1)}, ""),
     "fluid-flipbook": ("flipbook", "fluid", {**_SHEET, "kind": ("burst", list(fluid.KINDS)), "look": ("auto", ["auto", "fire", "flame", "smoke", "ink", "liquid", "glow"]), "steps": (0, 0, 12), "wild": (1.0, 0, 4), "power": (1.0, 0.2, 3)}, ""),
@@ -235,10 +236,10 @@ class Builder:
         elif recipe == "shader-paint":
             _, text = paint.source_of(a, self.project)
             tiles = paint.wraps(text)
-            design = digest("shader-paint", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, res, paint.PAINT_VERSION, *([a["hollow"]] if a.get("hollow") else []))
+            design = digest("shader-paint", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, res, paint.PAINT_VERSION, *([a["hollow"]] if a.get("hollow") else []), *([a["brush"], game.VERSION] if a.get("brush") else []))
 
             def make(d):
-                im = paint.render(text, a.get("palette"), a.get("values", {}), seed, res)
+                im = paint.render(text, a.get("palette"), a.get("values", {}), seed, res, brush=a.get("brush"))
                 if a.get("hollow"):
                     im = textures.hollow(im, a["hollow"], seed)
                 m = textures.inspect(im, tiles)
@@ -290,10 +291,10 @@ class Builder:
         if r == "shader-flipbook":
             _, text = paint.source_of(a, self.project)
             px = min(512, max(256, a.get("resolution", 1024) // p["grid"]))
-            design = digest("shader-frames", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, count, p["loop"], paint.PAINT_VERSION, *([px] if px != 256 else []), *([a["hollow"]] if a.get("hollow") else []))
+            design = digest("shader-frames", text, paint.PRELUDE, a.get("palette"), a.get("values", {}), seed, count, p["loop"], paint.PAINT_VERSION, *([px] if px != 256 else []), *([a["hollow"]] if a.get("hollow") else []), *([a["brush"], game.VERSION] if a.get("brush") else []))
 
             def make(d):
-                for i, f in enumerate(paint.frames(text, a.get("palette"), a.get("values", {}), seed, count, px, bool(p["loop"]))):
+                for i, f in enumerate(paint.frames(text, a.get("palette"), a.get("values", {}), seed, count, px, bool(p["loop"]), a.get("brush"))):
                     f = textures.hollow(f, a["hollow"], seed) if a.get("hollow") else f
                     f.save(d / f"frame_{i + 1:02d}.png")
                 return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)]}
@@ -301,12 +302,12 @@ class Builder:
             return path, info, "painted with shader code"
         if r == "fluid-flipbook":
             own = {k: p[k] for k in ("kind", "look", "steps", "wild", "power")}
-            design = digest("fluid-frames", own, a.get("palette"), seed, count, fluid.FLUID_VERSION)
+            design = digest("fluid-frames", own, a.get("palette"), seed, count, fluid.FLUID_VERSION, *([a["brush"], game.VERSION] if a.get("brush") else []))
 
             def make(d):
                 pics = fluid.frames(p["kind"], a.get("palette") or paint.DEFAULT_RAMP, seed, count, 256 if count <= 16 else 160, None if p["look"] == "auto" else p["look"], int(p["steps"]), p["wild"], p["power"])
                 for i, f in enumerate(pics):
-                    f.save(d / f"frame_{i + 1:02d}.png")
+                    game.finish(f, a.get("brush") or {}).save(d / f"frame_{i + 1:02d}.png")
                 return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fluid, two dimensions"}
             path, info = self._get("frames", a, design, "cpu", make)
             return path, info, "simulated"
@@ -431,6 +432,15 @@ class Builder:
                 return {k: rep[k] for k in ("topology", "sockets", "size", "blender")}
             path, info = self._get("mesh", a, design, tools.version("blender"), make)
             evidence = "Blender mesh"
+        if a.get("brush"):  # the same thing as their game would build it
+            src = path / "mesh.json"
+
+            def again(d):
+                m = game.rebuilt(json.loads(src.read_text()), a["brush"])
+                write_text(d / "mesh.json", json.dumps(m, separators=(",", ":")))
+                write_glb(m["parts"], d / "mesh.glb", m["sockets"])
+                return {**info, "topology": {n: q["topology"] for n, q in m["parts"].items()}}
+            path, info = self._get("mesh", a, digest("mesh-style", file_digest(src), a["brush"], game.VERSION), "cpu", again)
         return {"files": {"mesh": path / "mesh.json", "glb": path / "mesh.glb", **{f.stem: f for f in sorted(path.glob("views-*.png"))}}, "info": info, "evidence": evidence}
 
     def _flow(self, a, seed, tier):
@@ -438,6 +448,10 @@ class Builder:
 
     def _liquid(self, a, seed, tier):  # a splash only depends on what the creature does while it is being simulated
         """Water simulated around the real motion of a creature layer, or under a falling body. Re-made only when that motion changes."""
+        if a["recipe"] == "dark-matter":
+            p = {k: v for k, v in params_of(a).items() if k not in ("tint", "timeoutSeconds")}
+            path, info = self._get("dark-matter", a, digest("dark-matter", darkmatter.VERSION, p), "cpu", lambda d: darkmatter.write(d / "liquid.npz", p["shape"], p["detail"], p["variant"], p["lines"], p["lift"], p["skirt"], self._progress(a, "dark matter, picture")))
+            return {"files": {"liquid": path / "liquid.npz"}, "info": info, "evidence": "Flame's own dark matter"}
         if a["recipe"] == "blood":
             from . import blood
             p = params_of(a)

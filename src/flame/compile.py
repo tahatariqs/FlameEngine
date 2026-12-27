@@ -143,6 +143,8 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
             out["table"] = out["tables"][0]
     elif kind == "liquid":
         out["foam"], out["tear"], out["size"] = L("foam", 1.0), L("tear", 1.0), L("size", 1.0)
+        if layer.get("facets"):
+            out["facets"] = layer["facets"]
         beast = next((a.get("params", {}).get("layer") for a in eff.data.get("assets", []) if a["id"] == L("asset")), None)
         if beast:  # the creature it was simulated around: the water tears open in front of its face
             out["around"] = beast

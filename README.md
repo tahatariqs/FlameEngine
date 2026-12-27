@@ -28,6 +28,7 @@ The guide takes it from there: study the clip, write the beats, build, look, wat
 | `flame guide` | How to direct a move, start to finish |
 | `flame study clip.mp4` | Takes a reference apart into strips and measurements |
 | `flame make <id>` | Starts a move as `effects/<id>/scene.py`, or runs it again |
+| `flame game <place>` | Reads your place file (or `--style voxel`, `lowpoly`, `realistic`, `anime`), so that everything is drawn to fit your game |
 | `flame kit` | Lists the blocks; add a name for how to call one |
 | `flame look <id> --times 0.4,hit+0.1` | Stills in seconds |
 | `flame watch <id>` | The move in motion, with notes on what is weak |
