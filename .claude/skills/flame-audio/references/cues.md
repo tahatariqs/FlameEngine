@@ -11,7 +11,7 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | a body drops | `bodyfall(at, floor=, armor=)` | hip and shoulder first, then the rest |
 | blade on blade | `clash(at, power, slide=)` | 0.5 a parry, 2 throws somebody back; `bind(start, seconds)` when they press against each other |
 | a burning blade, a torch swept past, a stream of flame | `blaze(start, seconds, size, swings=)` | `fire` is for a fire that stays where it is |
-| sword swing, cut | `slash(at, size, mood=, cuts=)` | the swing peaks at `at`; `cuts=5` is a flurry; add `draw` when the blade appears |
+| sword swing, cut | `slash(at, size, mood=, cuts=, into=)` | the swing peaks at `at`; when it hits somebody say so: `into="flesh"`, `"steel"` or `"stone"` is what it goes through; `cuts=5` is a flurry; add `draw` when the blade appears |
 | energy slash that hangs in the air, a flying cut | `slash(at, size=5, mood=, hang=0.8)` | `hang` is how long it stays. A held chord (`aura`, `beam`) this short is taken for a car horn. When it flies past the camera, a `whoosh(at, pan=[[0, -0.9], [0.4, 0.9]])` |
 | something huge or fast passes, camera rush | `whoosh(at, size, speed)` | `at` is when it is closest; pan it with the movement |
 | something falls from the sky | `fall(at, seconds, size, metal=)` then `impact(at)` | |
