@@ -376,25 +376,26 @@ class Element:
     def ball(self, at, hold, to, hit, size=16, fly=0.7, power=1.0, arc=0.16, who=None, bursts=True, press=0.0) -> float:
         """A big ball of this element: it gathers at `hold` (a place, or the name of a point such as a hand) from `at`, is thrown and bursts on `to` exactly at `hit`. `size` = its width in studs:
         3 in a hand, 9 over the head, 20 as big as a house. Water, blood and poison are one body of real simulated liquid; fire, light, lightning, shadow, ice and wind a boiling ball. `fly` =
-        seconds in the air. `press` = 0.3: it has them that much before `hit` and swallows them before it bursts (the same `press` for `send_flying`). `who` = the one it hits, who is lit so that everybody sees them in it. Its streams, wake and blow are included; `power.finish` at `hit` adds the crater and the
+        seconds in the air. `press` = 0.13: it stands still on them for that long after the hit, then it bursts (the same `press` for `send_flying`). `who` = the one it hits, who is lit so that everybody sees them in it. Its streams, wake and blow are included; `power.finish` at `hit` adds the crater and the
         impact frame: for a last blow give `bursts=False` here and call `power.finish(hit, to, ...)`. Returns the moment it leaves the hand: the throwing pose, a shake and a cut belong there."""
         s, p, t, h = self.s, self.pal, self.s.time(at), self.s.time(hit)
-        go = h - press - fly
+        go = h - fly
         if self.wet:
             thick, glow = {"blood": (0.3, 0.08), "poison": (0.5, 0.7)}.get(self.name, (0.0, 0.6))
             s.ball(t, hold, to, h, size, fly, p, power, arc, thick, glow, who, bursts, press=press)
         else:
             s.ball(t, hold, to, h, size, fly, p, power, arc, who=who, bursts=False, liquid=False, press=press)
-            s.sun(t, h - t, s._ball["body"], [(0, size * 0.1, "back-out"), (0.4, size * 0.7), ((go - t) * 0.7, size * 1.15, "ease-in-out"), (go - t, size * 1.3), *([(h - press - t, size * 1.3), (h - t, size * 1.7, "ease-in")] if press else [(h - t, size * 1.3)])], p, power)
-            next(l for l in reversed(s.layers) if l["id"].startswith("sun") and l["kind"] == "card")["opacity"] = [[0, 0], [0.06, 1], [h - t, 1]]  # whole until it lands
+            s.sun(t, h + press - t, s._ball["body"], [(0, size * 0.1, "back-out"), (0.4, size * 1.0), ((go - t) * 0.7, size * 1.62, "ease-in-out"), (go - t, size * 1.8), (h - t, size * 1.8), *([(h + press - t, size * 1.9, "expo-out")] if press else [])], p, power)
+            next(l for l in reversed(s.layers) if l["id"].startswith("sun") and l["kind"] == "card")["opacity"] = [[0, 0], [0.06, 1], [round(h + press - t, 3), 1]]  # whole until it lands
+            h += press
             if press and s.seconds - h > 0.7:  # and it goes up in one great light that fills the picture, behind whoever is thrown out of it
                 c = s._ball["way"][-1][1]
                 L2 = min(1.0, s.seconds - h - 0.12)
-                s.sun(h + 0.09, L2, c, [(0, size * 1.9), (0.16, size * 3.2, "expo-out"), (L2, size * 4.0, "ease-out")], p, 1.15 * power, behind=5)
+                s.sun(h - 0.03, L2, c, [(0, size * 2.3), (0.16, size * 3.8, "expo-out"), (L2, size * 4.6, "ease-out")], p, (0.75 if self.name in ("lightning", "light") else 1.0) * power, behind=round(size * 0.9, 2))  # far behind them: they stay a dark shape before it
                 next(l for l in reversed(s.layers) if l["id"].startswith("sun") and l["kind"] == "card")["opacity"] = [[0, 1], [0.12, 1], [0.32 * L2, 0.75], [0.56 * L2, 0.3], [0.85 * L2, 0], [L2, 0]]
-                s.ring(h + 0.10, c, size * 5, 0.5, p, flat=False)
+                s.ring(h - 0.02, c, size * 5, 0.5, p, flat=False)
                 s.ring(h + 0.26, c, size * 6.5, 0.6, p, flat=False)
-                s.feathers(h + 0.11, (c[0], c[1] * 0.6, c[2]), size * 3.0, 0.85, 11, 200, p, 1.7 * power, second=False)  # it is not the same ball, only larger: it is torn open into tongues that leave the picture
+                s.feathers(h - 0.01, (c[0], c[1] * 0.6, c[2]), size * 3.0, 0.85, 11, 200, p, 1.7 * power, second=False)  # it is not the same ball, only larger: it is torn open into tongues that leave the picture
                 foot = (c[0], 0.0, c[2])  # and it stands up as a column, long after the flash: the blow has to last
                 if self.name == "fire":
                     s.fire(h + 0.14, min(1.5, s.seconds - h - 0.2), foot, size * 2.4, p, 1.2 * power, wide=1.1, behind=4)
@@ -416,7 +417,8 @@ class Element:
                 a, R = a0 + side * 4.4 * q, size * (1.05 - 0.62 * q)
                 path.append((round(T1 * q, 4), (A[0] + math.cos(a) * R, max(0.4, A[1] * (0.05 + 0.95 * q ** 1.3)), A[2] + math.sin(a) * R)))
             self.trail(t1, path, 0.8 * power, size * 0.13, 0.35)
-        flight = [k for k in way if k[0] >= go - 0.001]
+        h = s._ball["hit"] + press  # the moment it goes off
+        flight = [k for k in way if go - 0.001 <= k[0] <= s._ball["hit"] + 0.001]
         for dx, dy, w in ((0, 0, 0.42), (0.24, 0.20, 0.2), (-0.24, -0.16, 0.2)):  # what it drags behind it
             L = math.hypot(flight[-1][1][0] - flight[0][1][0], flight[-1][1][2] - flight[0][1][2]) or 1.0
             n = (-(flight[-1][1][2] - flight[0][1][2]) / L, (flight[-1][1][0] - flight[0][1][0]) / L)
@@ -446,11 +448,15 @@ class Element:
         belong to it (blood and poison burst without them). `wound` = "crater", "trench" (a burning rift from the caster through the target and beyond: what a cut or a beam
         leaves), or None."""
         s, p, t = self.s, self.pal, self.s.time(at)
-        s.ink_frame(t, where, 0.13, palette=p, floor=floor)
+        b = s.__dict__.get("_ball")
+        s.ink_frame(t, where, 0.13, palette=p, floor=floor, behind=7.0 + (0.8 * b["size"] if b and abs(b["hit"] - t) < 0.05 else 0.0))  # the sheet of ink stands behind the ball too
+        if b and abs(b["hit"] - t) < 0.05 and math.dist(b["end"], s._spot(where)) < 1.5 * b["size"]:  # a ball lands in it: it goes off where the ball is, or it dies in one place and bursts in another
+            body, end = s._spot(where), b["end"]
+            where = tuple(round(end[i] + (body[i] - end[i]) * (0.0 if self.wet else 0.6), 3) for i in range(3))  # on the side where it touches them, not in its middle: a burst a few steps away from them hits nobody (a body of liquid reaches them by itself, and would hide them)
         if cuts if cuts is not None else self.name not in ("blood", "poison"):
             self.cut(t + 0.09, where, size, 24, 0.75, power)
             self.cut(t + 0.17, where, size * 0.8, -48, 0.65, power * 0.85, flip=True)
-        self.hit(t + 0.13, where, power * 1.4, size * 0.85, floor, early=0.07)  # the liquid is already torn open when the drawn frame is over
+        self.hit(t + 0.13, where, power * 1.4, size * 0.85, floor, early=0.04 if b else 0.07)  # the liquid is already torn open when the drawn frame is over
         c = s._spot(where)
         ground = (c[0], floor, c[2])
         self._crown(t + 0.12, where, ground, size, power)
@@ -472,7 +478,7 @@ class Element:
             s.debris(t + 0.14, ground, 34, (size * 0.010, size * 0.045), (size * 0.9, size * 2.4), 0.75, radius=size * 0.18, colors=p.rock)
         s.shake(t + 0.12, 1.7 * power, 0.8)
         s.punch(t + 0.12, 0.8 * power, 0.35)
-        s.flash(t + 0.13, 0.5, 0.18, p.hot, veil=0.25)  # the ink frame was the white one
+        s.flash(t + 0.13, 0.25 if b and abs(b["hit"] - t) < 0.05 else 0.5, 0.18, p.hot, veil=0.25)  # the ink frame was the white one
         if not wet and not sea and wound == "crater":
             s.scar(t + 0.3, max(0.3, min(3.0, s.seconds - t - 0.32)), _over(ground, 0.06), size * 0.9, p)
         rest = min(4.6, s.seconds - t - 0.4)

@@ -213,7 +213,7 @@ def pose(root=(0, 0, 0), down=0.08, forward=0.0, waist=(0, 0, 0), neck=(0, 0, 0)
     """A body pose of your own for `s.act` and `s.victim`, in degrees.
     left, right: the shoulders. x raises the arm forward (90 level, 180 overhead), z spreads it (left negative, right positive);
     left_elbow, right_elbow bend it. hips and knees are (left, right): a hip forward is positive, a knee bends with negative values.
-    root turns the whole body (x leans, y twists), `down` sinks it in studs, `forward` shifts it, waist and neck turn those joints. `wrist` tips the right hand and what it holds: minus is down.
+    root turns the whole body (x leans it: minus is forward, plus is back; y twists), `down` sinks it in studs, `forward` shifts it, waist and neck turn those joints the same way (minus bends forward). `wrist` tips the right hand and what it holds: minus is down.
     Ready ones: "ready", "gather", "slam" and more, see `flame kit`."""
     return {"Root": {"rot": list(root), "move": [0, round(-down, 3), forward]}, "Waist": list(waist), "Neck": list(neck), "LeftShoulder": list(left), "LeftElbow": [left_elbow, 0, 0], "RightShoulder": list(right), "RightElbow": [right_elbow, 0, 0],
             "LeftHip": [hips[0], 6, -stance], "LeftKnee": [knees[0], 0, 0], "RightHip": [hips[1], -6, stance], "RightKnee": [knees[1], 0, 0], **({"RightWrist": [wrist, 0, 0]} if wrist else {})}
@@ -234,40 +234,41 @@ class _Named(dict):
 
 POSES = _Named("pose", {
     "ready": pose(),
-    "gather": pose((8, -14, 0), 0.34, waist=(10, -10, 0), neck=(-6, 14, 0), left=(48, 0, 10), left_elbow=72, right=(48, 0, -10), right_elbow=72, hips=(28, -20), knees=(-34, -30)),
-    "reach-up": pose((-6, 0, 0), 0.02, waist=(-8, 0, 0), neck=(16, 0, 0), left=(20, 0, -30), left_elbow=26, right=(172, 0, 10), right_elbow=6, hips=(8, -12), knees=(-6, -8)),
-    "both-up": pose((-8, 0, 0), 0.02, waist=(-10, 0, 0), neck=(18, 0, 0), left=(164, 0, -22), left_elbow=10, right=(164, 0, 22), right_elbow=10, hips=(10, -10), knees=(-6, -6)),
-    "spread": pose((-6, 0, 0), 0.10, waist=(-10, 0, 0), neck=(12, 0, 0), left=(70, 0, -78), left_elbow=16, right=(70, 0, 78), right_elbow=16, hips=(16, -16), knees=(-14, -14), stance=12),
-    "push": pose((14, -10, 0), 0.26, 0.35, (8, -8, 0), (-6, 12, 0), (92, 0, -8), 6, (92, 0, 8), 6, (36, -28), (-40, -14)),
-    "point": pose((4, -22, 0), 0.14, 0.1, (2, -16, 0), (4, 30, 0), (24, 0, -30), 40, (96, 0, 6), 2, (20, -18), (-20, -10)),
-    "call": pose((-4, -10, 0), 0.12, waist=(-4, -8, 0), neck=(10, -12, 0), left=(10, 0, -34), left_elbow=30, right=(100, 0, 46), right_elbow=8),
-    "wind-up": pose((-8, 34, 0), 0.20, -0.15, (-6, 26, 0), (4, -40, 0), (70, 0, -20), 50, (150, 0, 34), 70, (22, -24), (-22, -20)),
-    "slam": pose((34, -8, 0), 0.80, 0.4, (26, -8, 0), (-20, 8, 0), (58, 0, -18), 20, (74, 0, 4), 4, (74, -30), (-86, -46), wrist=-48),
-    "thrust": pose((16, -34, 0), 0.34, 0.6, (10, -22, 0), (-6, 44, 0), (8, 0, -40), 60, (94, 0, -4), 0, (52, -38), (-52, -8)),
-    "slash": pose((10, -46, 0), 0.30, 0.3, (8, -34, 0), (0, 56, 0), (20, 0, -44), 50, (70, 0, -52), 14, (40, -30), (-40, -16), wrist=-62),
+    "gather": pose((-8, -14, 0), 0.34, waist=(-10, -10, 0), neck=(6, 14, 0), left=(48, 0, 10), left_elbow=72, right=(48, 0, -10), right_elbow=72, hips=(57, -7), knees=(-49, -32)),
+    "reach-up": pose((6, 0, 0), 0.02, waist=(8, 0, 0), neck=(-16, 0, 0), left=(20, 0, -30), left_elbow=26, right=(172, 0, 10), right_elbow=6, hips=(8, -12), knees=(-6, -8)),
+    "both-up": pose((8, 0, 0), 0.02, waist=(10, 0, 0), neck=(-18, 0, 0), left=(164, 0, -22), left_elbow=10, right=(164, 0, 22), right_elbow=10, hips=(10, -10), knees=(-6, -6)),
+    "spread": pose((6, 0, 0), 0.10, waist=(10, 0, 0), neck=(-12, 0, 0), left=(70, 0, -78), left_elbow=16, right=(70, 0, 78), right_elbow=16, hips=(16, -16), knees=(-14, -14), stance=12),
+    "push": pose((-14, -10, 0), 0.26, 0.35, (-8, -8, 0), (6, 12, 0), (92, 0, -8), 6, (92, 0, 8), 6, (56, 1), (-42, -27)),
+    "point": pose((-4, -22, 0), 0.14, 0.1, (-2, -16, 0), (-4, 30, 0), (24, 0, -30), 40, (96, 0, 6), 2, (20, -18), (-20, -10)),
+    "call": pose((4, -10, 0), 0.12, waist=(4, -8, 0), neck=(-10, -12, 0), left=(10, 0, -34), left_elbow=30, right=(100, 0, 46), right_elbow=8),
+    "wind-up": pose((8, 34, 0), 0.20, -0.15, (6, 26, 0), (-4, -40, 0), (70, 0, -20), 50, (150, 0, 34), 70, (22, -24), (-22, -20)),
+    "slam": pose((-34, -8, 0), 0.80, 0.4, (-26, -8, 0), (20, 8, 0), (58, 0, -18), 20, (74, 0, 4), 4, (112, 10), (-78, -50), wrist=-48),
+    "thrust": pose((-16, -34, 0), 0.34, 0.6, (-10, -22, 0), (6, 44, 0), (8, 0, -40), 60, (94, 0, -4), 0, (65, 1), (-49, -32)),
+    "slash": pose((-10, -46, 0), 0.30, 0.3, (-8, -34, 0), (0, 56, 0), (20, 0, -44), 50, (70, 0, -52), 14, (56, -4), (-46, -30), wrist=-62),
     # the other ways of a sword. Each has the pose it comes from, so that no two cuts of a run are alike: raise > slash-down, low > slash-up, backhand > slash-back
-    "raise": pose((-14, 12, 0), 0.10, -0.2, (-12, 8, 0), (18, -14, 0), (64, 0, -34), 40, (158, 0, 16), 46, (26, -20), (-20, -18), wrist=-10),
-    "slash-down": pose((28, -10, 0), 0.55, 0.45, (24, -12, 0), (-24, 14, 0), (16, 0, -46), 44, (52, 0, -10), 6, (64, -36), (-66, -24), wrist=-66),
-    "low": pose((16, -48, 0), 0.62, 0.0, (12, -34, 0), (-6, 58, 0), (40, 0, -30), 60, (34, 0, -56), 46, (48, -28), (-60, -44), wrist=-96),
-    "slash-up": pose((-14, 28, 0), 0.02, 0.35, (-12, 24, 0), (12, -34, 0), (10, 0, -52), 40, (150, 0, 44), 8, (30, -34), (-14, -12), wrist=-24),
-    "backhand": pose((4, -44, 0), 0.34, -0.1, (4, -36, 0), (0, 60, 0), (30, 0, -40), 60, (100, 0, -66), 84, (32, -26), (-36, -26), wrist=-30),
-    "slash-back": pose((8, 42, 0), 0.30, 0.35, (6, 32, 0), (0, -52, 0), (34, 0, -50), 60, (84, 0, 74), 6, (42, -30), (-42, -14), wrist=-62),
-    "turn-away": pose((-4, 158, 0), 0.04, waist=(-6, 10, 0), neck=(6, 14, 0), left=(10, 0, -16), left_elbow=22, right=(30, 0, 34), right_elbow=12, hips=(12, -12), knees=(-8, -14), wrist=-40),  # his back to what he has done, the blade low beside him: the last picture
-    "clench": pose((-2, 158, 0), 0.04, waist=(-4, 10, 0), neck=(-4, 12, 0), left=(8, 0, -16), left_elbow=20, right=(26, 0, 50), right_elbow=128, hips=(12, -12), knees=(-8, -14)),  # still with their back to it: the hand comes up and closes, it is over
-    "brace": pose((16, 6, 0), 0.50, 0.3, (12, 4, 0), (4, -6, 0), (92, 0, 14), 96, (92, 0, -14), 96, (46, -32), (-50, -44)),
-    "lean-back": pose((-18, 10, 0), 0.22, -0.3, (-10, 6, 0), (18, -8, 0), (60, 0, -50), 30, (60, 0, 50), 30, (30, -4), (-30, -30)),
-    "stand-tall": pose((-3, 0, 0), 0.0, waist=(-4, 0, 0), neck=(4, 0, 0), left=(6, 0, -10), left_elbow=8, right=(6, 0, 10), right_elbow=8, hips=(4, -4), knees=(-2, -2)),
-    "recover": pose((6, -6, 0), 0.22, 0.2, (6, -4, 0), (-2, 6, 0), (24, 0, -18), 34, (26, 0, 18), 36, (24, -18), (-26, -22)),
-    "limp": pose((10, 0, 4), 0.0, waist=(8, 0, 6), neck=(-26, 10, 8), left=(-18, 0, -34), left_elbow=22, right=(-26, 0, 30), right_elbow=18, hips=(-8, 10), knees=(-26, -40), stance=5),
-    "struggle": pose((-16, 12, -8), 0.0, waist=(-14, 10, 0), neck=(20, -16, 0), left=(120, 0, -50), left_elbow=46, right=(80, 0, 64), right_elbow=52, hips=(34, -22), knees=(-60, -34), stance=10),
-    "bound": pose((0, 0, 0), 0.0, waist=(-6, 0, 0), neck=(22, 12, 0), left=(4, 0, 6), left_elbow=8, right=(4, 0, -6), right_elbow=8, hips=(6, -4), knees=(-8, -14), stance=-1),
-    "crushed": pose((20, 0, 0), 0.0, waist=(38, 12, 0), neck=(-42, 0, 14), left=(58, 0, 26), left_elbow=118, right=(52, 0, -26), right_elbow=122, hips=(96, 84), knees=(-112, -104), stance=-3),
-    "hung": pose((0, 0, 0), 0.0, waist=(-10, 0, 4), neck=(-34, 0, 10), left=(150, 0, -46), left_elbow=10, right=(158, 0, 40), right_elbow=8, hips=(6, -8), knees=(-24, -12), stance=6),
+    "raise": pose((14, 12, 0), 0.10, -0.2, (12, 8, 0), (-18, -14, 0), (64, 0, -34), 40, (158, 0, 16), 46, (26, -20), (-20, -18), wrist=-10),
+    "slash-down": pose((-28, -10, 0), 0.55, 0.45, (-24, -12, 0), (24, 14, 0), (16, 0, -46), 44, (52, 0, -10), 6, (91, 9), (-63, -41), wrist=-66),
+    "low": pose((-16, -48, 0), 0.62, 0.0, (-12, -34, 0), (6, 58, 0), (40, 0, -30), 60, (34, 0, -56), 46, (84, -4), (-68, -43), wrist=-96),
+    "slash-up": pose((14, 28, 0), 0.02, 0.35, (12, 24, 0), (-12, -34, 0), (10, 0, -52), 40, (150, 0, 44), 8, (30, -34), (-14, -12), wrist=-24),
+    "backhand": pose((-4, -44, 0), 0.34, -0.1, (-4, -36, 0), (0, 60, 0), (30, 0, -40), 60, (100, 0, -66), 84, (32, -26), (-36, -26), wrist=-30),
+    "slash-back": pose((-8, 42, 0), 0.30, 0.35, (-6, 32, 0), (0, -52, 0), (34, 0, -50), 60, (84, 0, 74), 6, (54, -6), (-46, -30), wrist=-62),
+    "turn-away": pose((4, 158, 0), 0.04, waist=(6, 10, 0), neck=(-6, 14, 0), left=(10, 0, -16), left_elbow=22, right=(30, 0, 34), right_elbow=12, hips=(12, -12), knees=(-8, -14), wrist=-40),  # his back to what he has done, the blade low beside him: the last picture
+    "clench": pose((2, 158, 0), 0.04, waist=(4, 10, 0), neck=(4, 12, 0), left=(8, 0, -16), left_elbow=20, right=(26, 0, 50), right_elbow=128, hips=(12, -12), knees=(-8, -14)),  # still with their back to it: the hand comes up and closes, it is over
+    "guard": pose((-6, 0, 0), 0.03, waist=(-8, 0, 0), neck=(6, 0, 0), left=(112, 0, 14), left_elbow=62, right=(104, 0, -12), right_elbow=70, hips=(17, -15), knees=(-12, -10), stance=9),  # arms up before the face, both feet on the ground: for somebody who waits for a blow (`react` cannot lower a body, so a deep crouch would float)
+    "brace": pose((-16, 6, 0), 0.50, 0.3, (-12, 4, 0), (-4, -6, 0), (92, 0, 14), 96, (92, 0, -14), 96, (76, -2), (-60, -39)),
+    "lean-back": pose((18, 10, 0), 0.22, -0.3, (10, 6, 0), (-18, -8, 0), (60, 0, -50), 30, (60, 0, 50), 30, (30, -4), (-30, -30)),
+    "stand-tall": pose((3, 0, 0), 0.0, waist=(4, 0, 0), neck=(-4, 0, 0), left=(6, 0, -10), left_elbow=8, right=(6, 0, 10), right_elbow=8, hips=(4, -4), knees=(-2, -2)),
+    "recover": pose((-6, -6, 0), 0.22, 0.2, (-6, -4, 0), (2, 6, 0), (24, 0, -18), 34, (26, 0, 18), 36, (45, -6), (-39, -25)),
+    "limp": pose((-10, 0, 4), 0.0, waist=(-8, 0, 6), neck=(26, 10, 8), left=(-18, 0, -34), left_elbow=22, right=(-26, 0, 30), right_elbow=18, hips=(-8, 10), knees=(-26, -40), stance=5),
+    "struggle": pose((16, 12, -8), 0.0, waist=(14, 10, 0), neck=(-20, -16, 0), left=(120, 0, -50), left_elbow=46, right=(80, 0, 64), right_elbow=52, hips=(34, -22), knees=(-60, -34), stance=10),
+    "bound": pose((0, 0, 0), 0.0, waist=(6, 0, 0), neck=(-22, 12, 0), left=(4, 0, 6), left_elbow=8, right=(4, 0, -6), right_elbow=8, hips=(6, -4), knees=(-8, -14), stance=-1),
+    "crushed": pose((-20, 0, 0), 0.0, waist=(-38, 12, 0), neck=(42, 0, 14), left=(58, 0, 26), left_elbow=118, right=(52, 0, -26), right_elbow=122, hips=(96, 84), knees=(-112, -104), stance=-3),
+    "hung": pose((0, 0, 0), 0.0, waist=(10, 0, 4), neck=(34, 0, 10), left=(150, 0, -46), left_elbow=10, right=(158, 0, 40), right_elbow=8, hips=(6, -8), knees=(-24, -12), stance=6),
     # what a great blow does to somebody (`send_flying` uses them): folded round it, then thrown open like a doll, then lying where they fell
-    "struck": pose((0, 0, 0), 0.0, waist=(34, 0, 6), neck=(26, 0, -8), left=(88, 0, -40), left_elbow=14, right=(76, 0, 48), right_elbow=22, hips=(74, 58), knees=(-26, -44), stance=11),
-    "flung": pose((0, 0, 0), 0.0, waist=(-30, 10, 8), neck=(-32, 0, 14), left=(128, 0, -66), left_elbow=24, right=(58, 0, 82), right_elbow=34, hips=(34, -28), knees=(-18, -62), stance=15),
-    "sprawled": pose((0, 0, 0), 0.0, waist=(-6, 8, 0), neck=(-8, 34, 0), left=(14, 0, -96), left_elbow=26, right=(10, 0, 62), right_elbow=22, hips=(4, 22), knees=(-8, -48), stance=13),
-    "kneel": pose((10, 0, 0), 1.9, waist=(14, 0, 0), neck=(-22, 0, 0), left=(10, 0, -12), left_elbow=16, right=(14, 0, 12), right_elbow=20, hips=(84, -8), knees=(-92, -96), stance=8),
+    "struck": pose((0, 0, 0), 0.0, waist=(-42, 0, -6), neck=(-30, 0, 8), left=(98, 0, -26), left_elbow=10, right=(84, 0, 34), right_elbow=16, hips=(66, 50), knees=(-10, -24), stance=9),  # hips and back driven out, head, arms and feet left behind: a C round the blow
+    "flung": pose((0, 0, 0), 0.0, waist=(30, 10, 8), neck=(32, 0, 14), left=(128, 0, -66), left_elbow=24, right=(58, 0, 82), right_elbow=34, hips=(34, -28), knees=(-18, -62), stance=15),
+    "sprawled": pose((0, 0, 0), 0.0, waist=(6, 8, 0), neck=(8, 34, 0), left=(14, 0, -96), left_elbow=26, right=(10, 0, 62), right_elbow=22, hips=(4, 22), knees=(-8, -48), stance=13),
+    "kneel": pose((-10, 0, 0), 1.9, waist=(-14, 0, 0), neck=(22, 0, 0), left=(10, 0, -12), left_elbow=16, right=(14, 0, 12), right_elbow=20, hips=(84, -8), knees=(-92, -96), stance=8),
     "run": pose((-22, 0, 0), 0.1, waist=(-12, 14, 0), neck=(16, -10, 0), left=(-52, 0, -10), left_elbow=78, right=(66, 0, 10), right_elbow=86, hips=(78, -38), knees=(-64, -58), stance=3),
 })
 
@@ -2825,6 +2826,7 @@ class Scene(Strands, Powers, Feats, Endings, Volumes, Vehicles):
         """The finished effect as plain data."""
         self._camera()
         self._dry_lens()
+        self._keep_in_sight()
         self._fit_view()
         self._flinches()
         self._cut_wakes()

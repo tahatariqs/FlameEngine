@@ -168,6 +168,13 @@ def render_cmd(a):
     c = m["check"]
     r = Result("render", effect=a.effect, data={**m, "revision": b["revision"], "quality": t}, outputs=[rel(out)], diagnostics=b["warnings"])
     r.text = [f"Wrote {rel(out)}: {c['frames']} frames, {c['seconds']} s at {a.fps} fps, longest still {c['longestStill']['frames']} frames", note]
+    from . import critic
+    if (p.root / "moves" / a.effect).is_dir():  # a move of Flame Motion has critics of its own
+        return r
+    r.data["finished"], said = critic.verdict(p, a.effect)
+    r.text.append(said)
+    if not r.data["finished"]:
+        r.next_action = f"flame critic {a.effect}"
     return r
 
 

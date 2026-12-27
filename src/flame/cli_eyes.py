@@ -216,7 +216,7 @@ def make_cmd(a):
             return Result("make", effect=a.effect, text=[f"Would write a starter {rel(f)}"])
         from . import craft
         f.write_text(craft.starter(a.effect, a.effect.replace("-", " ").title(), a.ask or a.effect.replace("-", " ")), "utf-8")
-        return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for."], next_action=f"flame make {a.effect}")
+        return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for. It is a first draft of 30 to 45 points out of 100: it is finished when a critic gives it 90 (flame critic, as many rounds as it takes)."], next_action=f"flame make {a.effect}")
     os.utime(f)
     made = p.effect_path(a.effect)
     was = made.stat().st_mtime_ns if made.exists() else 0
@@ -240,6 +240,9 @@ def make_cmd(a):
         rows = craft.check(eff.data, {x["id"] for x in eff.data["assets"] if "flipbook" in x["recipe"]}, eff.markers, f.read_text("utf-8"))
         r.data["craft"] = rows
         r.text += ["", f"  what strong effects have: {sum(q['has'] for q in rows)} of {len(rows)}. This only counts parts; whether it is good, your eyes decide."] + [f"  {'yes' if q['has'] else 'NO '}  {q['what']}" + ("" if q["has"] else f"\n         try: {q['try']}") for q in rows]
+    from . import critic
+    r.data["finished"], said = critic.verdict(p, a.effect)
+    r.text += ["", said]
     r.next_action = f"flame look {a.effect} --times " + ",".join(f"{t:g}" for t in _plan_times(eff.markers, eff.data["durationSeconds"]))
     return r
 
@@ -315,7 +318,7 @@ def study_cmd(a):
     return Result("study", data={"measured": {k: v for k, v in m.items() if k in ("seconds", "hits", "main", "mean", "hues")}, "quiet": quiet}, outputs=[rel(x) for x in files], text=text)
 
 
-@command("critic", "one round with a critic who never sees the code; the best version wins", EFFECT, arg("--reference", help="a movie that sets the bar"), arg("--answer", help="the filled-in answer.json"), arg("--rounds", type=int, default=3), arg("--new", action="store_true", help="start over; old versions are kept"),
+@command("critic", "one round with a critic who never sees the code; repeat until the score is 90, the best version is kept", EFFECT, arg("--reference", help="a movie that sets the bar"), arg("--answer", help="the filled-in answer.json"), arg("--goal", type=float, default=90.0, help="the score that counts as finished"), arg("--rounds", type=int, default=31, help="stop after so many; 31 unless the person wants fewer"), arg("--new", action="store_true", help="start over; old versions are kept"),
          arg("--restore", help="bring back a saved version, for example round-2"))
 def critic_cmd(a):
     from . import critic
@@ -329,23 +332,35 @@ def critic_cmd(a):
         eff, plan, art = _stage(p, a.effect, a.json)
         d = critic.packet(p, eff, plan, art, a.rounds, Path(a.reference) if a.reference else None, None if a.json else print)
         r = Result("critic", effect=a.effect, data=d | ({"movedAside": moved} if moved else {}), outputs=[rel(Path(d["packet"]))])
-        r.text = [f"Round {d['round']} of {d['rounds']}: {d['pictures']} pictures in {rel(Path(d['packet']))}. This version is saved.", "", "Start a fresh agent that has not seen this conversation or the code, and tell it only:",
-                  f'  "Open {Path(d["packet"]).resolve() / "BRIEF.md"} and do what it says. Look at every picture in that folder and open nothing outside it. Write your answer into answer.json there."']
+        r.text = [f"First look yourself at {rel(Path(d['changed']))}: the best round so far above, this one below. Did a repair lose something that was better before? Then put that back first.", ""] if d["changed"] else []
+        r.text += [f"Round {d['round']}: {d['pictures']} pictures in {rel(Path(d['packet']))}. This version is saved.", "", "Start a fresh agent that has not seen this conversation or the code, a new one every round, and tell it only:",
+                  f'  "Open {Path(d["packet"]).resolve() / "BRIEF.md"} and do what it says. Look at every picture in that folder and open nothing outside it. Write your answer into answer.json there."', "",
+                   "No way to start an agent? Then be the critic yourself: open every picture, forget what you meant, compare it with the bar pictures, write \"reviewer\": \"author\", and say so when you hand over."]
         r.next_action = f"flame critic {a.effect} --answer {rel(Path(d['packet']) / 'answer.json')}"
         return r
     s = critic.record(p, Path(a.answer))
     row, top = s["rounds"][-1], critic.best(s)
     r = Result("critic", effect=s["effect"], data={"rounds": s["rounds"], "best": top["n"]})
     r.text = [f"Round {row['n']}: {row['score']:g} of 100, scored by {'the author' if row['reviewer'] == 'author' else 'a person' if row['reviewer'] == 'person' else 'an independent critic'}", "  " + "  ".join(f"{k} {v if v is None else format(v, 'g')}/{critic.POINTS[k]}" for k, v in row["scores"].items())]
-    r.text += [f"  keep: {x}" for x in row["keep"]] + [f"  {f['at']}: {f['see']}\n      -> {f['change']}" for f in row["fixes"]]
+    worst = sorted(row["fixes"], key=lambda f: -f.get("severity", 2))
+    r.text += [f"  keep: {x}" for x in row["keep"]] + [f"  {'!' * f.get('severity', 2):<3} {f['at']}: {f['see']}\n      -> {f['change']}" for f in worst]
+    done, e = critic.scored(s), s["effect"]
+    r.text.append("All rounds: " + ", ".join(f"{x['n']}: {x['score']:g}" for x in done))
+    r.data |= {"score": row["score"], "goal": a.goal, "finished": critic.finished(row, a.goal)}
+    if r.data["finished"]:
+        r.text.append(f"That is the goal of {a.goal:g}, and nothing ruins a moment any more. Hand it over with the score, how many rounds it took, who scored it and what the critic still found.")
+        r.next_action = f"flame render {e}"
+        return r
     if row["n"] < s["limit"]:
         if row["n"] != top["n"]:
-            r.text.append(f"Round {top['n']} is still the best with {top['score']:g}. flame critic {s['effect']} --restore round-{top['n']} brings it back if this direction was wrong.")
-        r.text.append(f"Fix these in scene.py, look at the result yourself, then run flame critic {s['effect']} again ({s['limit'] - row['n']} round(s) left).")
-        r.next_action = f"flame critic {s['effect']}"
+            r.text.append(f"Round {top['n']} is still the best with {top['score']:g}. flame critic {e} --restore round-{top['n']} brings it back if this direction was wrong.")
+        r.text.append(f"NOT FINISHED: {row['score']:g} of 100, the goal is {a.goal:g}" + (" with nothing marked !!!" if row["score"] >= a.goal else "") + f". Fix every !!! and as many !! as you can in scene.py, look at those moments yourself (flame look), then run flame critic {e} again and ask a new critic. Go on by yourself, nobody has to tell you.")
+        if critic.stuck(s):
+            r.text.append("Three rounds without a better score: small repairs do not help any more. Take the weakest part out and do that moment another way: another block from flame kit, another shape, another place for the camera, fewer things at once. flame library shows how the finished pieces do it.")
+        r.next_action = f"flame critic {e}"
         return r
     pins = _pinned(p, s["effect"])
-    r.text.append("All rounds: " + ", ".join(f"{x['n']}: {x['score']:g}" for x in s["rounds"] if x["score"] is not None))
+    r.text.append(f"That was the last of {s['limit']} rounds, and the goal of {a.goal:g} was not reached. Hand over the best one, and tell the person its score and what is still wrong.")
     if pins:
         r.text.append(f"You pinned {pins}, and no score outranks that, so nothing was changed.")
     elif top["n"] == row["n"] and critic.same(p, s["effect"], row["saved"]):

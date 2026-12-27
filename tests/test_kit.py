@@ -194,7 +194,7 @@ def test_the_starter_runs(demo):
 def test_a_broken_script_names_the_line(demo):
     demo("make", "oops")
     f = demo.root / "effects/oops/scene.py"
-    f.write_text(f.read_text().replace("s.star(quiet", "s.stars(quiet"))
+    f.write_text(f.read_text().replace("s.last_face(", "s.stars("))
     r = demo("make", "oops", ok=False)
     assert "stars" in json.dumps(r) and "scene.py" in json.dumps(r) and "line" in json.dumps(r)
 
@@ -248,3 +248,10 @@ def test_a_mark_whose_name_ends_in_a_number_is_found():
     s = kit.Scene("marks", seconds=2.0)
     s.mark("shot-2", 1.0), s.mark("shot", 0.3)
     assert s.time("shot-2") == 1.0 and s.time("shot-2+0.5") == 1.5 and s.time("shot+0.2") == 0.5
+
+
+def test_poses_bend_the_way_their_names_say():
+    """Minus is forward. For months a slam leaned back and somebody who was hit fell over like a plank, because the numbers were written the other way round."""
+    lean = lambda n: kit.POSES[n]["Root"]["rot"][0] + kit.POSES[n]["Waist"][0]
+    assert all(lean(n) < -10 for n in ("slam", "slash-down", "push", "thrust", "brace", "struck", "crushed", "run", "gather"))
+    assert all(lean(n) > 10 for n in ("lean-back", "both-up", "raise", "flung", "struggle"))

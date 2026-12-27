@@ -545,32 +545,42 @@ def test_whoever_is_hit_flies_before_the_burst_and_lands(tmp_path, name):
     s.react("target", [(0, "ready"), (0.6, "both-up")])
     land, place = s.element(name).send_flying("target", 1.0)
     end = s.flying_shot("target", 1.0, lead=0.3)
-    assert land == pytest.approx(2.15) and end > land
+    assert land == pytest.approx(2.0) and end > land
     assert place[2] < -55 and place[1] < 1  # away from the caster, down on the floor
     high = [s._place_at("target", 1.0 + 0.05 * i) for i in range(20)]
-    assert max(p[1] for p in high) > 8
+    assert max(p[1] for p in high) > 7
     acts = next(a for a in s.actors if a["binding"] == "target")["acts"]
-    assert [round(k[0], 2) for k in acts][:2] == [0, 0.6] and len(acts) == 7  # what they did before stays
+    assert [round(k[0], 2) for k in acts][:2] == [0, 0.6] and acts[2][0] > 0.99 and acts[2][1] == acts[1][1]  # what they did before stays, until the blow
     shots = [q for q in s.shots if q.t >= 1.0]
-    for q in shots:  # the camera is on the far side of them, close, and never in them
+    side = [abs(q.eye[2] - s._place_at("target", q.t)[2]) < 8 for q in shots]
+    assert side[0]  # the blow itself is seen from the side: only there one sees that it touches them
+    for q in shots:  # then the camera comes round to their front, close, and never in them
         p = s._place_at("target", q.t)
-        assert q.eye[2] < p[2] and 4 < math.dist(q.eye, p) < 16, (q.t, q.eye, p)
+        assert 4 < math.dist(q.eye, p) < 22, (q.t, q.eye, p)
+    assert shots[-1].eye[2] < s._place_at("target", shots[-1].t)[2]
 
 
-@pytest.mark.parametrize("name", ["water", "fire"])
-def test_a_ball_has_them_for_a_moment_before_it_bursts(tmp_path, name):
+@pytest.mark.parametrize("name, size", [("water", 20), ("fire", 20), ("lightning", 9), ("blood", 4)])
+def test_nobody_moves_before_it_touches_them_and_it_really_touches_them(tmp_path, name, size):
+    """The owner, 27 December: "he's getting off the ground before the thing comes to him, and it is a couple of meters away"."""
     s = scene(tmp_path, seconds=5.0)
     s.caster_at = (0, 0, 0)
     s.victim("target", (4, 3, -26), outfit="demon", floats=0)
+    s.react("target", [(0, "ready"), (2.0, "guard")])
     power = s.element(name)
-    go = power.ball(0.2, (0, 14, -2), (4, 7, -26), 2.5, 16, fly=0.7, who="target", bursts=False, press=0.3)
-    assert go == pytest.approx(1.5)  # it is there 0.3 s before the blow
-    way = s._ball["way"]
-    there = next(p for t, p in way if t >= 2.19)
-    assert math.dist(there, (4, 3, -26)) < 16 and way[-1][0] == pytest.approx(2.5) and way[-1][1] != there  # on them, and still pushing
-    power.send_flying("target", 2.5, press=0.3)
-    a, b, c = (s._place_at("target", t) for t in (2.2, 2.48, 2.9))
-    assert 1.0 < a[2] - b[2] < 5 and a[2] - c[2] > 8, (a, b, c)  # shoved back first, thrown after it
+    go = power.ball(0.2, (0, 14, -2), (4, 7, -26), 2.5, size, fly=0.7, who="target", bursts=False, press=0.13)
+    power.send_flying("target", 2.5, press=0.13)
+    assert go == pytest.approx(1.8)
+    for t in (1.0, 2.2, 2.45, 2.49):  # both feet where they were, in the pose they waited in
+        assert s._place_at("target", t) == pytest.approx((4, 3, -26), abs=1e-3)
+    acts = next(a for a in s.actors if a["binding"] == "target")["acts"]
+    wait = [k for k in acts if k[0] < 2.5]
+    assert wait[-1][0] > 2.49 and wait[-1][1] == wait[-2][1] and acts[len(wait)][0] < 2.54
+    at = next(p for t, p in s._ball["way"] if t >= 2.4999)
+    gap = math.dist(at, (4, 3.6, -26)) - size * (0.52 if power.wet else 0.42)
+    assert -1.2 < gap < 0.6, gap  # its skin is on their chest
+    held, gone = s._place_at("target", 2.62), s._place_at("target", 2.75)
+    assert math.dist(held, (4, 3, -26)) < 2.8 and math.dist(gone, held) > 5  # a held blow, then torn away
 
 
 def test_what_winds_up_round_them_never_crosses_their_face(tmp_path):

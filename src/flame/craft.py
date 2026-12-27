@@ -261,10 +261,10 @@ def starter(id: str, title: str, ask: str) -> str:
             if duel else [f's.victim("target", (X, 3, Z), pose="struggle", outfit="{foe}")']), *([f'for i, (name, x, z) in enumerate({[(n, *CREW[i]) for i, n in enumerate(crew[1:])]!r}):   # the others they spoke of', f'    s.victim(name, (X + x, 3, Z + z), pose=("brace", "struggle")[i % 2], outfit="{foe}")'] if len(crew) > 1 else []), "s.portrait(0, grow, color=power.pal.main)   # light for their faces: dark clothes before a dark sky are a black hole in the picture", f's.portrait(grow - 0.5, 0.6, "target", color={"other" if duel else "power"}.pal.main)', "", "# 3. Gather and grow: something new joins every half second, each thing bigger and faster than the last.", "power.charge(gather, quiet - gather, \"caster\")"]
     if "ball" in blocks and not duel:  # it is held up with both arms, and thrown with the whole body
         i = next(i for i, l in enumerate(L) if l.startswith("s.act("))
-        L[i] = 's.act([(0, "ready"), (gather, "both-up", "back-out"), (hit - 1.65, "both-up"), (hit - 1.16, "raise", "ease-in-out"), (hit - 0.94, "push", "expo-out"), (hit + 0.9, "push"), (hit + 1.3, "ready", "ease-in-out"), (hit + 1.8, "turn-away", "ease-in-out"), (hit + 2.2, "turn-away"), (hit + 2.5, "clench", "back-out")])   # held up, one breath back, thrown with the whole body, and the arms stay where the throw left them'
+        L[i] = 's.act([(0, "ready"), (gather, "both-up", "back-out"), (hit - 1.65, "both-up"), (hit - 0.86, "raise", "ease-in-out"), (hit - 0.62, "push", "expo-out"), (hit + 0.9, "push"), (hit + 1.3, "ready", "ease-in-out"), (hit + 1.8, "turn-away", "ease-in-out"), (hit + 2.2, "turn-away"), (hit + 2.5, "clench", "back-out")])   # held up, one breath back, thrown with the whole body, and the arms stay where the throw left them'
         i = next((i for i, l in enumerate(L) if l.startswith('s.victim("target"')), None)
         if i is not None:
-            L[i] = L[i].replace('pose="struggle"', 'pose="ready"').replace('")', '", floats=0)', 1) + '\ns.react("target", [(0, "ready"), (grow + 0.6, "ready"), (hit - 1.0, "brace", "back-out"), (hit - 0.56, "both-up", "back-out", "shout")])   # they stand, see it, and throw up their arms'
+            L[i] = L[i].replace('pose="struggle"', 'pose="ready"').replace('")', '", floats=0)', 1) + '\ns.react("target", [(0, "ready"), (grow + 0.6, "ready"), (hit - 0.55, "guard", "back-out")])   # they stand, see it and throw up their arms; their feet stay down until it touches them'
     if re.search(r"\b(?:light ?sab[er]+s?|energy (?:swords?|blades?)|laser (?:swords?|blades?))\b", ask.lower()):
         L.append("s.energy_blade(gather + 0.2, 7.6, length=6.6, palette=power.pal, cage=False)   # a blade made of light")
     elif arm:
@@ -291,7 +291,7 @@ def starter(id: str, title: str, ask: str) -> str:
     up = "shaft" in blocks
     if "ball" in blocks and not up and not duel:
         L += ["# The ball: it streams together over their head, trembles, is thrown and lands exactly on the hit. In the element it is made of; hold= may be a hand, size= is its width.",
-              'go = power.ball(gather + 0.05, (-7, 16.5, -5), C, hit, 20, fly=0.75, who="target", bursts=False, press=0.3)   # it has to dwarf both of them', "s.ring(go, (-7, 0.4, -4), 30, 0.45)   # the throw is felt under their feet"]
+              'go = power.ball(gather + 0.05, (-7, 16.5, -5), C, hit, 20, fly=0.7, who="target", bursts=False, press=0.13)   # it has to dwarf both of them', "s.ring(go, (-7, 0.4, -4), 30, 0.45)   # the throw is felt under their feet"]
     elif ("liquid" in blocks or wet) and not blocks & {"great_wave", "shaft", "drag_under", "ground_portal", "giant_hand", "web"}:
         own = "other" if len(names) > 1 and wet == names[1] else "power"
         whirl = bool(re.search(r"\b(?:prison|trap\w*|drown\w*|whirl\w*|surround\w*|catch\w*)\b", low))
@@ -337,6 +337,7 @@ def starter(id: str, title: str, ask: str) -> str:
         i = next((i for i, l in enumerate(L) if l.startswith("s.dim(quiet")), None)
         if i is not None:
             L[i] = "s.dim(quiet, hit - quiet, 0.35, 0.10, 0.02)"
+            L[:] = [l for l in L if not l.startswith(("s.star(quiet + 0.08", "s.pull(quiet"))]  # nothing may flash on them before it is there
     flies = not (up or down or falls or blocks & {"encase", "unmake", "dissolve", "great_wave", "creature", "hydra", "rift", "sun", "black_hole", "tornado"})  # those take somebody with them in their own way
     if up:
         L += ['s.dissolve(hit - 0.05, "target", 0.6, "burst", power.pal, 500)', "TOP = (4, 34, -76)   # the blow lands up there, where the light comes from; on the floor only a glowing spot is left", "s.ink_frame(hit, TOP, 0.13)",
@@ -357,7 +358,7 @@ def starter(id: str, title: str, ask: str) -> str:
     elif "dissolve" in blocks:
         L.append('s.dissolve(hit + 0.9, "target", 2.4)   # they come apart into light')
     elif flies:
-        L.append('power.send_flying("target", hit' + (', press=0.3' if "ball" in blocks and not duel else '') + ')   # they fold round the blow, are thrown out of it in front of the burst, and come down hard: whoever is hit has to be SEEN')
+        L.append('power.send_flying("target", hit' + (', press=0.13' if "ball" in blocks and not duel else '') + ')   # they fold round the blow, are thrown out of it in front of the burst, and come down hard: whoever is hit has to be SEEN')
     else:
         L.append('s.move("target", hit + 0.12, [(0, (0, 0, 0)), (0.10, (0.6, 1.5, -3), "expo-out"), (0.9, (9, 13, -46), "ease-out"), (1.7, (15, -2, -78), "ease-in")], turn=[(0, (0, 0, 0)), (1.7, (-420, 60, 200), "ease-out")])   # the blow throws them out of the picture')
     if up or sea and not flies or down or blocks & {"unmake", "dissolve", "creature", "hydra"} or not (falls or flies or "encase" in blocks):
@@ -375,9 +376,9 @@ def starter(id: str, title: str, ask: str) -> str:
     else:
         if "ball" in blocks and not duel:
             L[-1] = "s.cut(grow, (-1.6, 1.6, 12.5), (-4.6, 10.4, -8), 74, 4)   # low and near: they strain under it, it fills the sky, and the one it is for stands small beside it"
-            L += ['s.shot(hit - 1.67, (-3.2, 1.3, 7.5), (-5.4, 10.8, -8), 76, 1, "ease-in-out")', "s.cut(hit - 1.65, (-3.6, 1.4, -13.5), (-6.8, 7.4, -4), 62, -5)   # their face, under all that weight, and the arms go back", 's.shot(hit - 1.19, (-4.0, 1.5, -12.0), (-6.9, 7.0, -4), 56, -3, "ease-in")', "s.cut(hit - 1.17, (6.0, 1.7, -10.5), (-5.4, 7.6, -5.5), 80, -5)   # from the side, as it leaves the hands: from left to right as in every other shot", 's.shot(hit - 0.52, (16.5, 2.8, -11), (0, 7.8, -19), 70, 1, "ease-in")',
-                  *(['seen = s.flying_shot("target", hit, lead=0.5)   # behind them: it comes down on them and on us; then the camera is driven back with them, before the burst, until they lie there'] if flies else
-                    ["s.cut(hit - 0.5, (X + 6.0, 2.2, Z - 12), (X - 1, 6.5, Z), 60, 5)   # behind them: it comes down on them and on us, and the blow is still seen from here", 's.shot(hit - 0.03, (X + 5.4, 2.3, Z - 11), (X - 0.5, 5.2, Z), 56, 2, "ease-in")'])]
+            L += ['s.shot(hit - 1.67, (-3.2, 1.3, 7.5), (-5.4, 10.8, -8), 76, 1, "ease-in-out")', "s.cut(hit - 1.65, (-3.6, 1.4, -13.5), (-6.8, 7.4, -4), 62, -5)   # their face, under all that weight, and the arms go back", 's.shot(hit - 1.19, (-4.0, 1.5, -12.0), (-6.9, 7.0, -4), 56, -3, "ease-in")', "s.cut(hit - 1.17, (6.0, 1.7, -10.5), (-5.4, 7.6, -5.5), 80, -5)   # from the side, as it leaves the hands: from left to right as in every other shot", 's.shot(hit - 0.42, (16.5, 2.8, -11), (0, 7.8, -19), 70, 1, "ease-in")',
+                  *(['seen = s.flying_shot("target", hit, lead=0.4)   # square to it: we see it touch them; then the camera goes with them and swings round before them, until they lie there'] if flies else
+                    ["s.cut(hit - 0.4, (X + 6.0, 2.2, Z - 12), (X - 1, 6.5, Z), 60, 5)   # behind them: it comes down on them and on us, and the blow is still seen from here", 's.shot(hit - 0.03, (X + 5.4, 2.3, Z - 11), (X - 0.5, 5.2, Z), 56, 2, "ease-in")'])]
         elif "great_wave" in blocks:
             L += ['s.shot(quiet - 0.32, (-1.5, 2.6, 7), (-1, 9, -26), 58, 4, "ease-in-out")', "s.cut(quiet - 0.30, (X + 8.4, 2.2, Z + 10), (X - 4, 8, Z - 3), 66, 6)   # beside the one it is for, looking into the curl: huge is only huge beside somebody small", 's.shot(hit - 0.03, (X + 7.4, 2.2, Z + 8.8), (X - 3, 7.5, Z - 3), 62, 3, "ease-in")']
         elif blocks & {"rift", "sun", "black_hole", "tornado", "hydra"}:

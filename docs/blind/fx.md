@@ -94,7 +94,7 @@ Four scenes out of one sentence each, nothing edited by hand: every change went 
 | What they found | What Flame does now |
 |---|---|
 | Nobody sees who is hit | `send_flying`, `flying_shot`: thrown out in front of the burst, side on, and they land in plain sight |
-| The ball bursts the moment it touches | `press=0.3` on `ball` and `send_flying`: it has them, shoves them back, then goes off |
+| The ball bursts the moment it touches | `press=0.13` on `ball` and `send_flying`: it holds them for that long, then goes off |
 | The blast is over at once, or is the same ball enlarged | a second, larger light, tongues that leave the picture, a column that stays |
 | A big ball of liquid is one flat colour | dark in its heart, currents that turn in it, a bright skin |
 | The fallen body lies in the floor or beside its crater | lies on top of what it broke; the crater of the blow is the large one |
