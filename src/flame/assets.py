@@ -57,7 +57,7 @@ RECIPES: dict[str, tuple[str, str, dict, str]] = {
     "smoke-flow": ("flow", "cpu", {"kind": ("burst", list(gas3d.FLOWS)), "seconds": (0.0, 0, 12), "count": (120, 8, 400), "power": (1.0, 0.2, 3), "variant": (0, 0, 99)}, ""),
     "supplied-image": ("texture", "supplied", {}, ""),
     "real-model": ("model", "supplied", {"pose": (-1.0, -1, 3600)}, "Block"),  # a .glb with its pictures, for the preview only
-    "real-fire": ("flipbook", "cpu", {**_SHEET, "insetPx": (2, 1, 64), "kind": ("fireball", list(blaze.KINDS))}, "Real fire, gun flashes, smoke and dirt, simulated in three dimensions. Most of it comes ready with Flame"),
+    "real-fire": ("flipbook", "cpu", {**_SHEET, "insetPx": (2, 1, 64), "kind": ("fireball", [*blaze.KINDS, *blaze.BIG]), "part": (0, 0, 3)}, "Real fire, gun flashes, smoke and dirt, simulated in three dimensions. Most of it comes ready with Flame"),
     "supplied-mesh": ("mesh", "supplied", {"scale": (1.0, 0.001, 1000)}, "Block"),
 }
 COMMON_PARAMS = {"timeoutSeconds": (600, 5, 7200)}
@@ -108,8 +108,9 @@ def validate_asset(a: dict, where: str, project) -> list[Diagnostic]:
             err("out-of-range", f"Texture size {n} should be a power of two from 16 to 2048.", "resolution")
     if kind == "flipbook" and not out:
         p = params_of(a)
-        if p["grid"] not in atlas.LAYOUTS:
-            err("atlas-grid", "The grid must be 2, 4 or 8 to match a standard Roblox layout.", "params.grid")
+        large = a["recipe"] == "real-fire" and p["kind"] in blaze.BIG
+        if (p["grid"] != atlas.CARD) if large else p["grid"] not in atlas.LAYOUTS:
+            err("atlas-grid", "The large fires are cut 3 by 3 and for cards only: give them grid=3." if large else "The grid must be 2, 4 or 8 to match a standard Roblox layout.", "params.grid")
         elif min(res) // p["grid"] - 2 * inset_for(a, min(res)) < 16:
             err("atlas-inset", "The smallest variant leaves under 16 px of picture per cell.", "params.insetPx")
     if backend == "paint":
@@ -314,9 +315,16 @@ class Builder:
             path, info = self._get("frames", a, design, "cpu", make)
             return path, info, "simulated"
         if r == "real-fire":
-            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4)
+            large = p["kind"] in blaze.BIG  # 36 moments over four sheets
+            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4, *([int(p["part"]), "large"] if large else []))
 
             def make(d):
+                if large:
+                    im = blaze.big_sheet(p["kind"], seed, int(p["part"]))
+                    c = im.width // 3
+                    for i in range(9):
+                        im.crop((i % 3 * c, i // 3 * c, i % 3 * c + c, i // 3 * c + c)).save(d / f"frame_{i + 1:02d}.png")
+                    return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fire, three dimensions"}
                 if not blaze.finished(p["kind"], seed, 1024, d / "sheet.png"):
                     blaze.sheet(p["kind"], seed).save(d / "sheet.png")
                 with Image.open(d / "sheet.png") as im:

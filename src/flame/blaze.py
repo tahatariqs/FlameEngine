@@ -31,6 +31,7 @@ KINDS = {
     "dirt": (4, False, False, "earth or dust that is thrown up from one spot"),
 }
 COMES = {"fireball": (3, 4), "blast": (3,), "flame": (3, 4), "muzzle": (3,), "muzzle-star": (3,), "muzzle-front": (3,), "jet": (3,), "dirt": (3, 4)}  # the seeds that are ready
+BIG = {"fuel": (3, 4), "tnt": (3,)}  # the large fire of an explosion, four sheets each: `big`
 LOOPS = {k for k, v in KINDS.items() if v[1]}
 
 
@@ -295,6 +296,94 @@ def dirt(seed, px, frames, n=96, kind="dirt") -> list[np.ndarray]:
         q[..., 3] *= _rim(px, 0.08) * _smooth(1.0, 0.65, i / (frames - 1))
         pics.append(q)
     return pics
+
+
+@lru_cache(1)
+def _grain():
+    r = np.random.default_rng(5)
+    return [r.standard_normal((144,) * 3).astype(np.float32) for _ in range(3)]
+
+
+def _tear(m, t):
+    """How far every point of a cube of `m` cells is pushed, in cubes: the rags that a simulation of this size has no room for."""
+    out = []
+    for b in _grain():
+        b = np.roll(b, int(t * 20), 1)
+        b = b[:m, :m, :m] if m <= b.shape[0] else np.resize(b, (m, m, m))
+        a = 0
+        for s, k in ((0.045, 0.018), (0.02, 0.011), (0.010, 0.006)):
+            f = ndimage.gaussian_filter(b, s * m, mode="wrap")
+            a = a + k * f / f.std()
+        out.append(a)
+    return np.stack(out)
+
+
+def big(kind, seed, px=341, frames=36, n=112) -> tuple[list[np.ndarray], list[dict]]:
+    """The one large fire of an explosion: 36 moments, every one of them fills its own picture. With them comes how wide each really is and how high its middle hangs, in halves of the box, the floor is 0; `real_explosion` gives the card that size at that moment."""
+    fuel = kind == "fuel"
+    r = stream(seed, "hero", kind)
+    g, dt = Gas(n, r), 1 / 60
+    seconds = 2.1 if fuel else 1.5
+    when = [seconds * ((i + 0.6) / frames) ** 1.5 for i in range(frames)]
+    grain, lumps = g.noise(0.12), g.noise(0.35)
+    stir = [[a * g.noise(k) for _ in range(3)] for k, a in ((0.30, 1.0), (0.14, 1.1), (0.07, 0.9))]
+    y0 = 0.30
+    puffs = [(0, y0, 0, 0.13)] + [(*(np.array([0, y0, 0]) + r.normal(0, 1, 3) * (0.19, 0.06, 0.19)), float(r.uniform(0.05, 0.10))) for _ in range(14)]
+    ways = [np.array([r.normal(), abs(r.normal()) * 0.9 + 0.15, r.normal()]) for _ in range(11 if fuel else 18)]
+    s0 = np.clip(sum(g.blob(*q) for q in puffs), 0, 1.2) * np.clip(1 + grain, 0.05, 2)
+    X, Y, Z = g.x, g.y - y0 + 0.08, g.z
+    R = np.sqrt(X * X + Y * Y + Z * Z) + 1e-3
+    spikes = sum((0.5 + float(r.random())) * np.clip((X * w[0] + Y * w[1] + Z * w[2]) / (R * np.linalg.norm(w)), 0, 1) ** 22 for w in ways)
+    pics, info, t = [], [], 0.0
+    while len(pics) < frames:
+        push = swell = None
+        k = max(0.0, 1 - t / (0.16 if fuel else 0.08))
+        if k:
+            s = np.clip(s0, 0, 1)
+            g.dye = np.maximum(g.dye, np.clip(1.4 * s, 0, 1)).astype(np.float32)
+            g.heat = np.maximum(g.heat, np.clip(1.4 * s, 0, 1.25)).astype(np.float32)
+            f = (60 if fuel else 90) * k * s * (0.5 + 0.3 * lumps + (1.7 if fuel else 2.4) * spikes)
+            push, swell = [f * X / R, f * Y / R, f * Z / R], (40 if fuel else 56) * k * s
+        m = _smooth(0.05, 0.4, g.dye) * 40 * math.exp(-t / 0.45)
+        j = int(t * 10)
+        q = [sum(np.roll(o[(a + j) % 3], 7 * j, a) for o in stir) * m for a in range(3)]
+        push = [u + v for u, v in zip(push, q)] if push else q
+        g.step(dt, 2.7 if fuel else 0.9, 13.0 if fuel else 11.0, push, swell)
+        core = _smooth(0.35, 1.0, ndimage.uniform_filter(g.dye, max(3, n // 19)))
+        g.heat *= np.exp(-dt * ((0.10 + 1.7 * (1 - core)) * (0.35 + min(1.0, t / 0.5)) if fuel else 6.0 * (0.4 + 1.6 * (1 - core)))).astype(np.float32)
+        g.dye *= math.exp(-0.3 * dt) * (0.5 + 0.5 * g.calm)
+        t += dt
+        while len(pics) < frames and t >= when[len(pics)] - 1e-6:
+            x = len(pics) / (frames - 1)
+            h, d = g.heat, _smooth(0.10, 0.55, g.dye) * g.dye
+            most = np.maximum(h, d)
+            lo, hi = ([f_(np.flatnonzero(most.max(tuple(b for b in range(3) if b != a)) > 0.10)) for a in range(3)] for f_ in (np.min, np.max))
+            half = max(n / 2 - min(lo[0], lo[2]), max(hi[0], hi[2]) + 1 - n / 2, (hi[1] + 1 - lo[1]) / 2) / 0.86  # it stays in the middle, only up and down does it wander
+            c, m = [n / 2, (lo[1] + hi[1] + 1) / 2, n / 2], max(24, int(round(2 * half)))
+            at = np.stack(np.meshgrid(*[np.arange(m, dtype=np.float32)] * 3, indexing="ij")) + _tear(m, t) * m + np.array([q - m / 2 for q in c], np.float32)[:, None, None, None]
+            v = [ndimage.map_coordinates(ndimage.gaussian_filter(q, 0.45), at, order=1, mode="constant") for q in (h, d)]
+            col, a = _march(*v, px, fire=7.0 if fuel else 13, thick=12 + 12 * x if fuel else 9 + 9 * x, rough=0.6, seed=seed, ash=(0.05, 0.045, 0.042) if fuel else (0.20, 0.18, 0.165))
+            q = _paint(col * np.array([1, 0.86, 0.80], np.float32) if fuel else col, a)
+            q[..., 3] *= _rim(px) * _smooth(1.0, 0.72, x) ** 0.8
+            pics.append(q)
+            info.append({"at": round(when[len(info)] / when[-1], 4), "wide": round(2 * m / n, 4), "high": round(2 * c[1] / n, 4)})
+    return pics, info
+
+
+def big_sheet(kind: str, seed: int, part: int) -> Image.Image:
+    """Nine of the 36 moments of `big`, 3 x 3."""
+    f = MADE / f"{kind}-{seed}-{part}.png"
+    if not f.exists():
+        from .core import FlameError
+        raise FlameError(f"The large fire '{kind}' comes with seed {', '.join(map(str, BIG[kind]))} only.", "unknown-kind", "params.seed")
+    with Image.open(f) as im:
+        return im.convert("RGBA")
+
+
+@lru_cache(8)
+def big_info(kind: str, seed: int) -> list[dict]:
+    import json
+    return json.loads((MADE / f"{kind}-{seed}.json").read_text())
 
 
 def sheet(kind: str, seed: int = 3, size: int = 1024, n: int = 0) -> Image.Image:

@@ -89,13 +89,17 @@ class Wrecks:
         the roof hangs in, and the wreck stays and burns on under a column of black smoke. `car` = what `s.car("cars/sedan.glb")` or `s.stand_in_car()` gave. `fuse` = seconds of fire under it before. Gives back {"up": the moment it hangs highest, "down": the moment it slams back}."""
         t, name = self.time(at), car["binding"]
         W, H, L = car.get("size", (6.0, 4.6, 16.0))
-        S = float(size or L * 1.15)
+        S = float(size or L * 1.5)
         r = stream(self.seed + seed, "car-explodes")
         x, y, z = self._place_at(name, t)
         if fuse > 0:
-            self.burning(max(0, t - fuse), fuse + 0.05, (name, (0, 0.2, L * 0.30)), W * 0.75, smoke=0.8, seed=seed)
+            tail = car.get("tail", (0, 0, L / 2))
+            self.burning(max(0, t - fuse), min(fuse, t) + 0.03, (name, (tail[0] * 0.94, 0.2, tail[2] * 0.94)), W * 0.72, smoke=0.8, seed=seed, ends=False)
         parts = self._loose_parts(name)
         k = float(power) ** 0.5
+        nose = np.array(car.get("hood", (0, 0, -1)), float) - car.get("tail", (0, 0, 1))  # it may stand in any direction
+        nose = nose * (1, 0, 1) / max(math.hypot(nose[0], nose[2]), 1e-6)
+        along = lambda dx, dz: np.array([-nose[2] * dx - nose[0] * dz, 0, nose[0] * dx - nose[2] * dz])  # right and back of the car, in the world
         ways = {"hood": ((0.08, 1.0, -0.42), 27, (-2, 0, 0)), "trunk": ((-0.15, 0.9, 0.62), 25, (2, 0, 1)), "door-fl": ((-1.0, 0.62, -0.35), 21, (0, 1, 1)), "door-fr": ((1.0, 0.70, -0.20), 23, (0, -1, -1)), "door-rl": ((-1.0, 0.50, 0.30), 19, (1, 0, 1)), "door-rr": ((1.0, 0.55, 0.42), 20, (-1, 0, -1)),
                 "bumper": ((0.2, 0.45, -1.0), 17, (1, 1, 0)), "wheel-fl": ((-0.85, 0.35, -1.0), 17, None), "wheel-rr": ((0.9, 1.1, 0.7), 24, (1, 0, 1))}
         keeps = {"door-rl"} if len([q for q in parts if q.startswith("door")]) > 2 else set()  # one door hangs on
@@ -104,7 +108,7 @@ class Wrecks:
             if q not in parts or q in keeps:
                 continue
             words, lo, hi = parts[q]
-            d = np.array(d) / np.linalg.norm(d)
+            d = (np.array([0, d[1], 0]) + along(d[0], d[2])) / np.linalg.norm(d)
             way, turn = flies((lo, hi), d * v * k * float(r.uniform(0.92, 1.1)), spin or (0, 0, 0), floor - y, min(7.0, self.seconds - t - 0.05), rolls=spin is None)
             loose.append({"names": words, "move": [list(w) + ["linear"] for w in way], "turn": [list(w) + ["linear"] for w in turn]})
             c = (np.array(lo) + hi) / 2
@@ -115,7 +119,7 @@ class Wrecks:
         low = -tyre * (0.55 if off else 0.18)
         lean = (2.2 if off else 0.6, 0, -3.2 if off else 1.0)
         last = lambda a, b, e="ease-in-out": [round(a, 3), [round(float(v), 3) for v in b], e]
-        self.wreck(t, name, loose, dent=round(min(1.6, 1.0 * k), 2), swap=swap, burnt=[[0, 0.0], [0.05, 0.55], [0.45, 0.85], [2.2, 1.0]], heat=[[0, 1.6], [0.8, 2.6], [3.0, 2.0], [8.0, 1.0]],
+        self.wreck(t, name, loose, dent=round(min(1.6, 1.0 * k), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.16], [0.17, 0.62], [0.7, 0.85], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
                    move=[last(0, (0, 0, 0), "ease-out"), last(T * 0.48, (0.25, up, 0.3), "ease-in"), last(T, (0.4, low, 0.5), "ease-out"), last(T + 0.10, (0.42, low + 0.28, 0.5), "ease-in"), last(T + 0.22, (0.42, low, 0.5))],
                    turn=[last(0, (0, 0, 0), "ease-out"), last(T * 0.55, (-9 * k, 1.5, 6 * k), "ease-in-out"), last(T, lean, "ease-out"), last(T + 0.10, (lean[0] - 1.4, 0, lean[2] + 1.6), "ease-in-out"), last(T + 0.24, lean)])
         for q, c, way in landed:  # what flies drags smoke, and strikes dust and sparks out of the road where it lands
@@ -123,22 +127,32 @@ class Wrecks:
             spot = self.point(self._name("part"), tuple(np.array([x, y, z]) + c))
             self.move(spot, t, [(w[0], w[1], "linear") for w in way])
             if not q.startswith("wheel-fl"):
-                self.smoke(t + 0.03, min(1.5, way[-1][0]), spot, "streak", 1.7, color="#3A3634", opacity=0.42, count=90)
+                self.smoke(t + 0.03, min(1.5, way[-1][0]), spot, "streak", 2.0, color="#3A3634", opacity=0.24, count=90)
             if hit and t + way[hit][0] < self.seconds - 0.4:
                 h, at_ = t + way[hit][0], np.array([x, y, z]) + c + way[hit][1]
                 self.sparks(h, (float(at_[0]), floor + 0.15, float(at_[2])), 16, (8, 30), (0.15, 0.5), 0.08, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (80, 80), 1.5, 3.2)
-                self.smoke(h, 0.06, (float(at_[0]), floor + 0.1, float(at_[2])), "gun", 3.4, color="#9A938A", opacity=0.34, count=20)
-        self.real_explosion(t, (x, floor + H * 0.45, z + L * 0.12), S, kind, power, floor=floor, fires=2)
+                self.smoke(h, 0.06, (float(at_[0]), floor + 0.1, float(at_[2])), "gun", 3.4, color="#8A837A", opacity=0.12, count=20)
+        self.real_explosion(t, tuple(np.array([x, floor + H * 0.45, z]) + along(0, L * 0.12)), S, kind, power, floor=floor, fires=2)
         land = t + T
         if land < self.seconds - 0.3:  # it slams back onto the road
-            self.smoke(land, None, (x, floor, z), "ring", L * 1.25, color="#847C73", power=0.8, count=50, floor=floor, opacity=0.24)
+            self.smoke(land, None, (x, floor, z), "ring", L * 1.25, color="#847C73", power=0.8, count=50, floor=floor, opacity=0.11)
             self.sparks(land, (x, floor + 0.2, z), 40, (10, 40), (0.2, 0.6), 0.10, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (85, 85), 1.5, 3.4)
             self.shake(land, 0.5 * k, 0.3)
         if burns and self.seconds - land > 0.6:
             stay = self.seconds - land
             for i, (dx, dy, dz, w) in enumerate(((0, 0.42, 0.06, 0.66), (0.02, 0.50, -0.33, 0.50), (-0.05, 0.46, 0.36, 0.44))):
-                self.burning(land - 0.25 + 0.12 * i, stay + 0.2, (x + 0.4 + dx * W, floor + dy * H - tyre * 0.4, z + 0.5 + dz * L), W * w, smoke=1.0 if i == 0 else 0.0, light=1.0 if i == 0 else 0.35, spread=0.35, seed=seed + i, wind=(1.6, 0, 0.4))
+                self.burning(land - 0.25 + 0.12 * i, stay + 0.2, tuple(np.array([x + 0.4, floor + dy * H - tyre * 0.4, z + 0.5]) + along(dx * W, dz * L)), W * w, smoke=1.0 if i == 0 else 0.0, light=1.0 if i == 0 else 0.35, spread=0.35, seed=seed + i, wind=(1.6, 0, 0.4))
         return {"up": round(t + T * 0.48, 3), "down": round(land, 3)}
+
+    def rocked(self, what, at, away, power=1.0) -> None:
+        """Something heavy that stands near a blast feels it: a parked car, a stall, a dumpster is shoved a hand wide away from `away` = where the blow came from, leans, and rocks on its springs until it is still. `what` = its place."""
+        a, b = np.array(self._place_at(what, self.time(at)), float), np.array(self._place_at(away, self.time(at)) if isinstance(away, str) else away, float)
+        d = (a - b) * (1, 0, 1)
+        far = float(np.linalg.norm(d)) or 1.0
+        d, k = d / far, float(power) * min(1.4, 18 / max(far, 6.0))
+        at_ = lambda t, m, up=0.0, e="ease-in-out": (t, (round(float(d[0]) * m * k, 3), round(up * k, 3), round(float(d[2]) * m * k, 3)), e)
+        tilt = lambda t, g, e="ease-in-out": (t, (round(float(d[2]) * g * k, 2), 0, round(-float(d[0]) * g * k, 2)), e)
+        self.move(what, at, [at_(0, 0), at_(0.12, 0.45, 0.28, "expo-out"), at_(0.42, 0.6, 0, "ease-in"), at_(0.60, 0.6, 0.06, "ease-out"), at_(0.80, 0.6, 0, "ease-in")], turn=[tilt(0, 0), tilt(0.12, 6.5, "expo-out"), tilt(0.42, -2.6), tilt(0.64, 1.3), tilt(0.86, -0.5), tilt(1.05, 0)])
 
     def gone(self, at, what) -> str:
         """Something of the game is used up: from here on it is not there any more (a charge that went off, a bottle that broke)."""

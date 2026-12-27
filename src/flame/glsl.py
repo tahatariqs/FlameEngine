@@ -68,7 +68,7 @@ Lit light(vec3 wp,vec3 N,vec3 V,float gloss,float wrap){
   o.s=u_keyCol*pow(max(dot(N,H),0.),pw)*nl*(.3+3.*gloss);
   float rm=pow(1.-clamp(dot(N,V),0.,1.),2.6)*smoothstep(-.2,.7,dot(N,u_rimDir)); o.d+=u_rimCol*rm;
   for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float d=length(L),R=u_lp[i].w;if(d>=R)continue;L/=max(d,1e-3);float a=1.-d/R;a=a*a;float n=max((dot(N,L)+wrap)/(1.+wrap),0.);
-    o.d+=u_lc[i].rgb*a*n;o.s+=u_lc[i].rgb*a*pow(max(dot(N,normalize(L+V)),0.),pw)*(.3+2.*gloss);}
+    o.d+=u_lc[i].rgb*a*n;o.s+=u_lc[i].rgb*a*pow(max(dot(N,normalize(L+V+1e-5)),0.),pw)*(.3+2.*gloss);}
   return o;
 }
 vec3 fogged(vec3 c,vec3 wp){float d=length(wp-u_eye);return mix(c,u_fogCol,1.-exp(-d*u_fog));}
@@ -256,7 +256,7 @@ def sprite_fs(units: int) -> str:
     return COMMON + decl + """
 in vec2 uv; in vec4 col; flat in vec2 par; in vec3 wp; in float vd; out vec4 o; uniform sampler2D u_depth; uniform vec2 u_res; uniform vec2 u_nf; uniform float u_soft;
 void main(){ if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec2 dx=dFdx(uv),dy=dFdy(uv); vec4 t; switch(int(par.x+.5)){""" + cases + """default:t=vec4(1);}
-  float a=max(0.,t.a-.012)*1.0122*col.a; a=mix(a,pow(a,1.6),par.y); if(a<.0005)discard; /* added light is judged on screen, as the engine does, so faint edges stay faint */ if(u_soft>0.){float z=texture(u_depth,gl_FragCoord.xy/u_res).r*2.-1.;float d=2.*u_nf.x*u_nf.y/(u_nf.y+u_nf.x-z*(u_nf.y-u_nf.x));a*=clamp((d-vd)/u_soft+.15,0.,1.);}
+  float a=max(0.,t.a-.012)*1.0122*col.a; a=mix(a,pow(a,1.6),par.y); if(a<.0005)discard; /* added light is judged on screen, as the engine does, so faint edges stay faint */ if(u_soft>0.&&fract(par.x)<.1){float z=texture(u_depth,gl_FragCoord.xy/u_res).r*2.-1.;float d=2.*u_nf.x*u_nf.y/(u_nf.y+u_nf.x-z*(u_nf.y-u_nf.x));a*=clamp((d-vd)/u_soft+.15,0.,1.);}
   vec3 c=lin(t.rgb)*col.rgb; float f=exp(-length(wp-u_eye)*u_fog); c=mix(u_fogCol*(1.-par.y),c,f); a*=mix(1.,f,par.y); if(!(a>=0.&&a<=1.01&&dot(c,vec3(1))<4e3))discard; /* a sliver of a triangle can interpolate to nonsense */ o=vec4(c*a,a*(1.-par.y)); }
 """
 
@@ -270,7 +270,7 @@ in vec3 wp; in vec3 nr; in vec2 uv; in vec3 lp; flat in vec4 col; flat in vec4 p
 float tri(vec3 p,vec3 n,float k){vec3 a=abs(n);a/=a.x+a.y+a.z;return fbm3(p.yz*k+5.)*a.x+fbm3(p.xz*k+11.)*a.y+fbm3(p.xy*k)*a.z;}
 uniform sampler2D u_shine; uniform sampler2D u_bumps; uniform vec4 u_real; uniform vec3 u_emits;
 float ggx(float nh,float r){float a=r*r;a*=a;float d=nh*nh*(a-1.)+1.;return a/(3.1416*d*d+1e-5);}
-vec3 lobe(vec3 N,vec3 V,vec3 L,vec3 base,vec3 f0,float r,float metal,out float nl){ nl=max(dot(N,L),0.); vec3 H=normalize(L+V); float nv=max(dot(N,V),.04),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),k=(r+1.)*(r+1.)/8.; vec3 F=f0+(1.-f0)*pow(1.-vh,5.);
+vec3 lobe(vec3 N,vec3 V,vec3 L,vec3 base,vec3 f0,float r,float metal,out float nl){ nl=max(dot(N,L),0.); vec3 H=normalize(L+V+1e-5); float nv=clamp(dot(N,V),.04,1.),nh=clamp(dot(N,H),0.,1.),vh=clamp(dot(V,H),0.,1.),k=(r+1.)*(r+1.)/8.; vec3 F=f0+(1.-f0)*pow(1.-vh,5.);
   float g=(nl/(nl*(1.-k)+k))*(nv/(nv*(1.-k)+k)); return (1.-F)*(1.-metal)*base+min(ggx(nh,r),60.)*g*F/(4.*nv*max(nl,.05))*3.1416*.55; }
 // a model with real materials: colour, bumps, roughness and metal from its own pictures. par.z = how far it is burnt, par.x = how hot
 vec4 real(vec3 N,vec3 V,vec4 tx,float a){
@@ -278,15 +278,15 @@ vec4 real(vec3 N,vec3 V,vec4 tx,float a){
   if(u_real.z>.5){ vec3 b=texture(u_bumps,uv).xyz*2.-1.; vec3 p1=dFdx(wp),p2=dFdy(wp); vec2 u1=dFdx(uv),u2=dFdy(uv); vec3 q2=cross(p2,N),q1=cross(N,p1),T=q2*u1.x+q1*u2.x,B=q2*u1.y+q1*u2.y; float m=max(dot(T,T),dot(B,B)); if(m>1e-20)N=normalize((T*b.x-B*b.y)*inversesqrt(m)+N*max(b.z,.05)); }
   float burnt=par.z; vec3 ember=vec3(0);
   if(burnt>0.){ float n=tri(lp,ln,.55)*.6+tri(lp+7.,ln,2.1)*.4,k=smoothstep(n-.16,n+.10,burnt*1.25-.12); float ash=smoothstep(.50,.72,tri(lp+3.,ln,1.3)),rust=smoothstep(.45,.70,tri(lp+19.,ln,.8)); vec3 soot=mix(vec3(.012,.011,.010),vec3(.10,.095,.09),ash*.55); soot=mix(soot,vec3(.16,.055,.018)*(.5+tri(lp,ln,6.)),rust*.55*smoothstep(.6,1.,burnt));
-    base=mix(base,soot,k); r=mix(r,.93,k); metal*=1.-.85*k; float edge=smoothstep(.15,.5,k)*smoothstep(.85,.5,k); ember=vec3(1.,.23,.03)*(edge*5.+smoothstep(.62,.80,tri(lp+vec3(0,u_time*.15,0),ln,3.2))*k*1.6)*max(par.x,0.); }
+    base=mix(base,soot,k); r=mix(r,.93,k); metal*=1.-.85*k; float edge=smoothstep(.15,.5,k)*smoothstep(.85,.5,k); ember=vec3(1.,.23,.03)*(edge*1.1*smoothstep(.45,.75,tri(lp+11.,ln,2.6))+smoothstep(.62,.80,tri(lp+vec3(0,u_time*.15,0),ln,3.2))*k*1.6)*max(par.x,0.); }
   vec3 f0=mix(vec3(.045),max(base,vec3(.075)),metal); float nl,sd=max(g_least,shade(wp+N*lift(N))); vec3 c=lobe(N,V,u_keyDir,base,f0,r,metal,nl)*u_keyCol*nl*sd;
-  vec3 R=reflect(-V,N); float nv=max(dot(N,V),0.); vec3 F=f0+(max(vec3(1.-r),f0)-f0)*pow(1.-nv,5.);
+  vec3 R=reflect(-V,N); float nv=clamp(dot(N,V),0.,1.); vec3 F=f0+(max(vec3(1.-r),f0)-f0)*pow(1.-nv,5.);
   vec3 amb=mix(u_fillDown,u_fillUp,N.y*.5+.5); vec3 sharp=sky(normalize(R+vec3(0,.02,0)),0.),soft=mix(u_fillDown,u_fillUp,smoothstep(-.6,.6,R.y))*1.1; float up=smoothstep(-.10-.5*r,.12+.5*r,R.y);
   vec3 env=mix(mix(u_fillDown*.8,max(sharp,soft*.5),up),soft,smoothstep(.12,.75,r)); env+=u_keyCol*.05*smoothstep(.0,.25,R.y)*smoothstep(.55,.2,R.y)*(1.-r);
   c+=base*(1.-metal)*amb+env*F*1.45*max(u_env,.55);
   for(int i=0;i<u_nl;i++){ vec3 L=u_lp[i].xyz-wp; float d=length(L),w=u_lp[i].w; if(d>=w)continue; L/=max(d,1e-3); float k=1.-d/w,q; k*=k; c+=lobe(N,V,L,base,f0,max(r,.16),metal,q)*u_lc[i].rgb*k*q; }
   c+=u_rimCol*pow(1.-nv,3.)*smoothstep(-.2,.7,dot(N,u_rimDir))*.35*(1.-r*.5);
-  c+=ember+u_emits*base*1.5; if(par.w>.5){ float g=clamp(a*.75+.22+F.g*1.4,0.,.96); return vec4(fogged(c,wp)*g,g); } return vec4(fogged(c,wp),1.); }
+  c+=ember+u_emits*base*1.5; if(any(isnan(c))||any(isinf(c)))c=base*.2; if(par.w>.5){ float g=clamp(a*.75+.22+F.g*1.4,0.,.96); return vec4(fogged(c,wp)*g,g); } return vec4(fogged(c,wp),1.); }
 void main(){ if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N; vec4 tx=u_hasSkin==1?texture(u_skin,uv):vec4(1); if(u_real.w>.5&&tx.a<.5)discard; o=real(N,V,tx,col.a*(u_hasSkin==1?tx.a:1.)); }
 """
 

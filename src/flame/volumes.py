@@ -12,7 +12,7 @@ TRAILS = {
     "rocket": ("#D9DCE2", "#5A5F6C", (1.6, 8.0), 2.8, (0, 0, 26), 2.6, 0.6, 1.1, 0.62, 0.22, "a rocket, a meteor, a thruster: white-hot at its mouth, then smoke"),
     "fire": ("#4A4650", "#141318", (1.2, 7.0), 3.0, (0, 6, 0), 0.9, 8.0, 1.0, 0.62, 0.34, "something that burns: glowing at its foot, black above"),
     "soot": ("#3A3634", "#0C0B0B", (1.6, 9.0), 3.6, (0, 7, 0), 0.7, 6.5, 1.2, 0.74, 0.10, "the black smoke of burning petrol, rubber or a car: thick, it climbs and leans with the wind"),
-    "gun": ("#D3D2D0", "#77777C", (0.45, 4.6), 1.3, (0, 0.35, -20), 6.0, 0.7, 0.75, 0.14, 0.0, "one shot of a gun: shoots out, stops, hangs thin in the air (`way` = where to, else toward -Z)"),
+    "gun": ("#C9C8C8", "#6E6E75", (0.5, 3.6), 1.1, (0, -0.8, -17), 4.6, 0.7, 0.9, 0.14, 0.0, "one shot of a gun: there at once as one torn cloud, stops in the air, thins out (`way` = where to, else toward -Z)"),
     "gun-wisp": ("#DADAD8", "#8A8A90", (0.10, 1.3), 1.5, (0, 1.2, -0.6), 1.2, 1.6, 0.42, 0.26, 0.0, "the thread that curls out of a hot barrel, a cigarette, something just put out"),
     "streak": ("#8A847E", "#2A2826", (0.6, 2.4), 1.5, (0, 0.3, 0), 1.0, 0.6, 0.35, 0.6, 0.06, "the line a burning piece draws through the air"),
     "magic": (None, None, (0.8, 5.0), 2.0, (0, 1, 3), 1.8, 1.4, 1.2, 0.60, 0.5, "smoke in the colour of the move, glowing where it is young"),
@@ -60,15 +60,16 @@ class Volumes:
             c, dark = color or c or mix(p.main, "#FFFFFF", 0.25), shade or (mix(color, "#000000", 0.6) if color else dark) or mix(p.dark, "#000000", 0.3)
             rise, life = lift if rise is None else rise / k**0.5, life * k**0.35
             T = max(0.1, min(T, self.seconds - t - 0.05))
-            if T < 0.75 * life:  # `count` fills a cloud that is fed as long as it lives; a short one gets its pieces in the time it has
+            burst = kind == "gun"  # all of it at once
+            if T < 0.75 * life and not burst:  # `count` fills a cloud that is fed as long as it lives; a short one gets its pieces in the time it has
                 n = min(400, round(n * 0.75 * life / T))
             self._tail(t + T + life)
             hot = glow if glow is not None else (3.0 if heat else 0.0)
             if way is not None:  # thrown another way than its own
                 fast, L = max(math.dist(launch, (0, 0, 0)), 1e-6), math.dist(way, (0, 0, 0)) or 1.0
                 launch = [fast * x / L for x in way]
-            return self.add("volume", t, T, where, f"smoke-{kind}", mode="trail", asset=art(*((0.8, 0.2) if op > 0.5 else (0.2, 1.0) if kind.startswith("gun") else (0.35, 0.75)) if thick is None else (thick, 0.2)), count=n, lifeSeconds=round(life, 3), pieceSize=[round(a * k, 3), round(b * k, 3)], launch=[round(x * k**0.5 * power, 3) for x in launch], scatter=0.75 if kind in ("tire", "dust") else 1.15 if kind == "gun" else 0.45, shadow=0.34 if kind in ("tire", "exhaust") else 0.5, spread=round(0.35 * k, 3),
-                            drag=drag, rise=round(rise * k**0.5, 3), wind=list(wind), swirl=round(swirl * k, 3), grain=round(13 * k, 2), floor=floor, opacity=opacity if opacity is not None else op, rate=amount or [[0, 0], [min(0.15, T * 0.3), 1], [max(T * 0.6, T - 0.4), 1], [T, 0]], color=c, shadeColor=dark,
+            return self.add("volume", t, T, where, f"smoke-{kind}", mode="trail", asset=art(*((0.8, 0.2) if op > 0.5 else (0.2, 1.0) if kind.startswith("gun") else (0.35, 0.75)) if thick is None else (thick, 0.2)), count=n, lifeSeconds=round(life, 3), pieceSize=[round(a * k, 3), round(b * k, 3)], launch=[round(x * k**0.5 * power, 3) for x in launch], scatter=0.75 if kind in ("tire", "dust") else 0.4 if burst else 0.45, shadow=0.28 if burst else 0.34 if kind in ("tire", "exhaust") else 0.5, spread=round((0.2 if burst else 0.35) * k, 3), **({"burst": True, "swell": 9.0, "thins": 0.12} if burst else {}),
+                            drag=drag, rise=round(rise * k**0.5, 3), wind=list(wind), swirl=round(swirl * k, 3), grain=round(13 * k, 2), floor=floor, opacity=opacity if opacity is not None else op, rate=amount or ([[0, 1], [T, 0.75]] if burst else [[0, 0], [min(0.15, T * 0.3), 1], [max(T * 0.6, T - 0.4), 1], [T, 0]]), color=c, shadeColor=dark,
                             **({"heatSeconds": heat, "glow": hot, "glowColor": p.main if kind == "magic" else "#FF8A2A"} if hot and heat else {}), **({"lamps": lamps} if lamps else {}), **({} if soaks is None else {"sunlit": soaks}), importance=7, low={"count": max(16, int(n * 0.35)), "pieceSize": [round(a * k * 1.3, 3), round(b * k * 1.3, 3)]})
         S, n = float(size or 24), int(count or {"burst": 120, "ring": 110, "column": 90, "gust": 100, "vortex": 90}[kind])
         natural = gas3d.FLOWS[kind][0]
@@ -139,7 +140,7 @@ class Volumes:
         air = (0.22 if getattr(self, "_place", False) else 1.0) if air is None else air
         if isinstance(car, dict):  # s.stand_in_car(), or the facts of a car of your own in the same words
             car, front, apart = car["binding"], car["front"], car["apart"]
-        out, (x, y, z) = [], front
+        out, (x, y, z), first = [], front, len(self.layers)
         for side in (-1, 1):
             spot = (car, (x + side * apart / 2, y, z))
             out.append(self.light_beam(at, seconds, spot, (0.03 * side, -dip, -1), None, 24, reach, color, 0.8 * power, count=34, air=air))
@@ -147,6 +148,11 @@ class Volumes:
         self.add("card", at, seconds, (car, (x, 0.12 - (0 if y else 0), z - reach * 0.24)), "road-light", asset=self.paint("floor-pool", 512, ["#000000", "#6A5A3C", color, "#FFFFFF"]), size=[apart * 3.4, reach * 0.5], opacity=[[0, 0], [min(0.12, seconds * 0.2), 0.75], [seconds - 0.1, 0.75], [seconds, 0]], brightness=0.8 * power, importance=5)
         if air < 0.5:  # what it shines on is what one sees of a real lamp
             self.add("light", at, seconds, (car, (x, y + 0.6, z - 9)), "road-shine", color=color, range=26, brightness=round(1.5 * power, 3), importance=5)
+        if self.time(at) < 0.02:  # they were on before the film began
+            for l in self.layers[first:]:
+                o = l.get("opacity")
+                if isinstance(o, list) and len(o) > 1 and o[0][1] < o[1][1]:
+                    l["opacity"] = [[0, o[1][1]], *o[1:]]
         return out
 
     def burnout(self, at, seconds, car, wheels=((-2.6, 0.3, 5.0), (2.6, 0.3, 5.0)), size=11.0, color="#F2F3F5", power=1.0, lamps=(), marks=True) -> None:

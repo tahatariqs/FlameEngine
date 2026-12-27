@@ -8,7 +8,8 @@ from PIL import Image, ImageDraw
 
 from .core import FlameError
 
-LAYOUTS = {2: "Grid2x2", 4: "Grid4x4", 8: "Grid8x8"}
+LAYOUTS = {2: "Grid2x2", 4: "Grid4x4", 8: "Grid8x8"}  # what a ParticleEmitter knows
+CARD = 3  # 3 x 3 only for a card, which moves the picture itself
 
 
 def calibration_frames(count: int, size: int) -> list[Image.Image]:
@@ -103,11 +104,11 @@ def bleed(im: Image.Image) -> Image.Image:
 
 
 def pack(frames: list[Image.Image], atlas_px: int, grid_n: int, inset: int) -> Image.Image:
-    if grid_n not in LAYOUTS:
+    if grid_n not in LAYOUTS and grid_n != CARD:
         raise FlameError(f"A {grid_n}x{grid_n} grid has no standard Roblox layout.", "atlas-grid", fix="Use 2, 4 or 8.")
     if len(frames) != grid_n * grid_n:
         raise FlameError(f"{len(frames)} frames cannot fill {grid_n * grid_n} cells.", "atlas-count")
-    if atlas_px % grid_n:
+    if atlas_px % grid_n and grid_n != CARD:
         raise FlameError("The atlas size must divide evenly by the grid.", "atlas-size")
     cell = atlas_px // grid_n
     use = cell - 2 * inset
@@ -129,7 +130,7 @@ def manifest(atlas_px: int, grid_n: int, inset: int, lifetime: float, source_tim
     cell, count = atlas_px // grid_n, grid_n * grid_n
     return {"atlas": [atlas_px, atlas_px], "rows": grid_n, "columns": grid_n, "cell": [cell, cell], "insetPx": inset,
             "contentRect": [inset, inset, cell - 2 * inset, cell - 2 * inset], "order": "row-major, top-left first",
-            "pivot": [0.5, 0.5], "layout": LAYOUTS[grid_n], "mode": "OneShot", "startRandom": False, "frames": count,
+            "pivot": [0.5, 0.5], "layout": LAYOUTS.get(grid_n, "Card3x3"), "mode": "OneShot", "startRandom": False, "frames": count,
             "lifetimeSeconds": lifetime, "effectiveFps": round(count / lifetime, 4),
             "sourceTimes": [round(t, 5) for t in source_times], "decodedBytesEstimate": atlas_px * atlas_px * 4, "evidence": evidence}
 

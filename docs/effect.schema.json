@@ -15038,6 +15038,8 @@
               "floor": {"type": "number", "minimum": -500, "maximum": 500},
               "shadow": {"type": "number", "minimum": 0, "maximum": 10},
               "thins": {"type": "number", "minimum": 0, "maximum": 0.99},
+              "burst": {"type": "boolean"},
+              "swell": {"type": "number", "minimum": 0.2, "maximum": 60},
               "shadeColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
               "heatSeconds": {"type": "number", "minimum": 0, "maximum": 30},
               "sunlit": {"type": "number", "minimum": 0, "maximum": 1},

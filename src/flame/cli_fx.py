@@ -1,6 +1,7 @@
 """Flame FX's commands for building, reviewing and shipping effects. The ones for making and judging them from pictures are in cli_eyes."""
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from pathlib import Path
@@ -210,7 +211,8 @@ def model_cmd(a):
     knows = {k: [n for n in parts if any(re.search(w.replace("_", "[_ .-]?"), n, re.I) for w in words)] for k, words in model.LOOSE.items()}
     say = lambda v: " x ".join(f"{x:.3g}" for x in v)
     text = [f"{f.name}: {say(size)} (wide, high, deep, in its own units), {len(parts)} parts, materials: " + ", ".join(m["name"] for m in info["materials"][:12]), ""]
-    text += [f"  {n[:44]:44} {say([h - l for l, h in zip(b[0], b[1])]):24} middle {say([(l + h) / 2 for l, h in zip(b[0], b[1])])}" for n, b in sorted(parts.items(), key=lambda q: -max(h - l for l, h in zip(q[1][0], q[1][1])))[:60]]
+    same = len(os.path.commonprefix(list(parts)).rpartition("/")[0]) + 1 if len(parts) > 1 else 0
+    text += [f"  {n[same:][-44:]:44} {say([h - l for l, h in zip(b[0], b[1])]):24} middle {say([(l + h) / 2 for l, h in zip(b[0], b[1])])}" for n, b in sorted(parts.items(), key=lambda q: -max(h - l for l, h in zip(q[1][0], q[1][1])))[:60]]
     if len(parts) > 60:
         text.append(f"  and {len(parts) - 60} smaller ones: --match finds them")
     if any(knows.values()):

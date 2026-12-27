@@ -91,23 +91,31 @@ def _guns(id, title, ask, low) -> str:
               "mx, my, mz = g[\"muzzle\"]",
               f's.{"cut" if i else "shot"}({round(each * i, 2) if i else 0}, (3.0 + 0.25 * g["length"], 4.4 + my + 0.5, {z} + mz * 0.55), (mx, 4.4 + my, {z} + mz), 48)   # beside the muzzle, close',
               f's.shot({round(land - 0.05, 2)}, (2.6 + 0.25 * g["length"], 4.4 + my + 0.35, {z} + mz * 0.7), (mx, 4.4 + my, {z} + mz), 46, 0, "linear")',
-              f's.cut({land}, (4.6, 5.6, {z - far + 7.5}), (0.3, 4.6, {z - far}), 50)   # where they land',
+              f's.cut({land}, (3.4, 5.3, {z - far + 5.0}), (0.3, 4.6, {z - far}), 44)   # where they land',
               f's.cut({round(max(land + 0.75, t + (n - 1) / rate + 0.35), 2)}, (-2.4, 4.4 + my + 0.2, {z} + mz - 1.6), (mx, 4.4 + my, {z} + mz * 0.7), 46)   # the smoke that is left at the barrel', ""]
     if miss:
         L.insert(6, SWAP)
     return "\n".join([*L, "s.save()", ""])
 
 
-def _car_line(rest="") -> str:
+def _car_line(rest="", at="(3, 0, -26)") -> str:
     f = found("cars?|sedan|coupe|suv|taxi|truck|van|police|muscle")
-    return f'car = s.car("{f}", (3, 0, -26){rest})' if f else f'car = s.stand_in_car(where=(3, 0, -26){rest})   # with their model: s.car("models/car.glb", (3, 0, -26))\n' + SWAP
+    return f'car = s.car("{f}", {at}{rest})' if f else f'car = s.stand_in_car(where={at}{rest})   # with their model: s.car("models/car.glb", {at})\n' + SWAP
 
 
 def _car(id, title, ask, low) -> str:
-    L = _head(id, title, ask, 9, f's.street("{_when(low)}")   # for the film only; the game has its own map', "The car itself changes: it is lifted, loses its hood, doors and wheels, chars and stays there as a wreck.")
-    L += ["# 1. It stands there, a small fire starts under it, and it goes up.", _car_line(), 'boom = s.mark("boom", 1.6)', "m = s.car_explodes(boom, car, power=1.0, fuse=1.2)   # power=1.6 throws it higher; it gives back when it hangs highest and when it slams back", 's.mark("lands", m["down"])', "",
-          "# 2. The camera: far enough for the whole ball of fire, then close to what became of the car.", "s.shot(0, (-9, 3.0, -53), (3, 3.6, -27), 46)", 's.shot(boom - 0.05, (-10.5, 3.0, -55.5), (3, 5.2, -27), 48, 0, "ease-in-out")', 's.shot(4.8, (-12, 3.2, -57), (3, 5.4, -27), 50, 0, "ease-out")',
-          "s.cut(5.0, (-7, 4.2, -40), (3, 2.2, -27), 42)", 's.shot(9, (-3.5, 4.8, -41.5), (3, 2.0, -27), 42, 0, "linear")', "s.save()", ""]
+    f = found("cars?|sedan|coupe|suv|taxi|truck|van|police|muscle")
+    when = "day" if _has(r"\bday|noon|sunny|morning", low) else _when(low) if _when(low) != "day" else "dusk"
+    one = lambda name, at, color, turn="": f's.car("{f}", {at}, name="{name}", color="{color}"{turn})' if f else f's.stand_in_car("{name}", {at}, color="{color}")'
+    L = _head(id, title, ask, 10.5, f's.street("{when}", sun=(-0.75, 0.32, -0.55))   # for the film only; the game has its own map. After sunset the fire is the only warm light: "day" is flatter', "The car itself changes: it is lifted, loses its hood, doors and wheels, chars and stays there as a wreck.")
+    L += ["# 1. It stands there, a small fire starts under it, and it goes up.", _car_line(at="(5, 0, -26)"), one("parked", "(13.0, 0, -4)", "#8D949B"), one("parked2", "(-13.2, 0, 6)", "#20344F", ", turn=(0, 180, 0)" if f else ""), 'boom = s.mark("boom", 1.8)',
+          "m = s.car_explodes(boom, car, power=1.1, fuse=1.4)   # power=1.6 throws it higher; it gives back when it hangs highest and when it slams back", 's.mark("lands", m["down"])', "",
+          "# 2. What stands near feels it: the parked cars rock on their springs, glass rains, sparks drift for seconds.", 's.rocked("parked", boom + 0.05, (5, 0, -26))', 's.rocked("parked2", boom + 0.07, (5, 0, -26))',
+          's.debris(boom + 0.01, (5, 3.6, -26), 80, size=(0.07, 0.24), speed=(22, 62), up=0.45, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="splinter", life=(1.6, 3.2), radius=2.6)',
+          "s.embers(boom + 0.9, 7.5, (4, 2, -26), rate=30, box=(26, 3, 26), size=0.15, rise=4)", "",
+          "# 3. The camera: somebody across the road, low; then from behind it, against the last light; then what became of the car.", "s.handheld(0.4)", "s.shot(0, (-6.5, 1.8, -46), (5.5, 2.8, -25), 40)", 's.shot(boom - 0.05, (-7, 1.7, -47.5), (5.5, 3.6, -25), 46, 0, "ease-in-out")',
+          's.shot(boom + 0.4, (-8, 1.6, -50.5), (5.5, 6.6, -25), 54, 0, "expo-out")', 's.shot(4.1, (-9, 1.6, -52.5), (5.5, 7.6, -25), 55, 0, "linear")', "s.cut(4.15, (-5.6, 1.6, 6.5), (4.7, 6.0, -24), 50)", 's.shot(6.6, (-4.6, 1.8, 4.5), (4.7, 6.2, -24), 50, 0, "linear")',
+          "s.cut(6.65, (-6.8, 2.1, -40.5), (5, 2.7, -25.5), 44)", 's.shot(10.5, (-1.8, 3.6, -43.5), (5, 2.4, -26), 41, 0, "ease-in-out")', "s.save()", ""]
     return "\n".join(L)
 
 

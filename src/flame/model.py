@@ -248,7 +248,7 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0) -> np.ndarray:
 
 
 WHEEL, FRONT, BACK = r"wheel|tyre|tire(?!d)|\brim|felge", r"front|head ?light|headlamp|hood|bonnet|grill|windshield|_f[lr]\b|\bf[lr]_", r"rear|back|tail ?light|trunk|boot|exhaust|_r[lr]\b|\br[lr]_"
-LOOSE = {"hood": ["hood", "bonnet"], "trunk": ["trunk", "tailgate", "boot_lid", "bootlid"], "door-fl": ["door_fl", "doorfl", "door_lf", "door_front_l", "door_l", "leftdoor", "left_door"], "door-fr": ["door_fr", "doorfr", "door_rf", "door_front_r", "door_r_", "rightdoor", "right_door"],
+LOOSE = {"hood": ["hood", "bonnet"], "trunk": ["trunk", "tailgate", "boot_lid", "bootlid"], "door-fl": ["door_fl", "doorfl", "door_lf", "door_front_l", "door_left", "leftdoor", "left_door"], "door-fr": ["door_fr", "doorfr", "door_rf", "door_front_r", "door_right", "rightdoor", "right_door"],
          "door-rl": ["door_rl", "doorrl", "door_lr", "door_back_l", "door_rear_l"], "door-rr": ["door_rr", "doorrr", "door_back_r", "door_rear_r"], "bumper": ["bumper_f", "bumperf", "bumper_front", "frontbumper"],
          "wheel-fl": ["wheel_fl", "wheelfl", "wheel_lf", "wheel_front_l"], "wheel-fr": ["wheel_fr", "wheelfr", "wheel_rf", "wheel_front_r"], "wheel-rl": ["wheel_rl", "wheelrl", "wheel_lr", "wheel_rear_l", "wheel_back_l"], "wheel-rr": ["wheel_rr", "wheelrr", "wheel_rear_r", "wheel_back_r"]}
 
@@ -357,6 +357,10 @@ class Models:
         asset, folder = self._read_model(file)
         info, arrays = load(folder)
         from .xform import euler_yxz
+        if only is None and without is None:  # what lies in the file beside the gun
+            beside = [r"(?<![a-z])(gun ?|hard ?)?(case|box|crate|stand|table|display|ground|floor|plane|loose|cartridges?|ammo|bullets?|rounds?|shells?|bipod_?box)(?![a-z])"]
+            if chosen(info, None, beside) and len(chosen(info, beside)) > 0:
+                without = beside
         P = np.vstack([arrays[f"p{i}"][:, :3] for i in chosen(info, only, without)])
         if turn is None:
             size = P.max(0) - P.min(0)

@@ -168,3 +168,21 @@ A fresh Opus with only the installed product, the voxel "steal an egg" place, an
 | `flame kit Scene` said there is no such block; rendering took 8 minutes and the help said 3 | both say how it is |
 
 The first scene for the same sentence, as Flame writes it now, has not been judged by anybody but its makers.
+
+## Blind tests 6 and 7, 27 December 2026: the realistic side
+
+Two fresh Opus with only the installed product and real models of guns and of a car, and [one sentence each](prompts.md). Independent critics, from stills: **guns 50 of 100** (its maker said 70), **car explosion 62 of 100** (its maker said 72). Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| The flash of a gun was a soft blob; the agent painted a better one itself | that idea is in the library: `gun-jet` and `gun-star`, another picture every shot, beginning at the muzzle |
+| Gun smoke was a row of cotton balls, came late and pink | a burst: every piece is there in the first picture, thin, grey, gone by calibre, lit from inside by the shots that follow |
+| An automatic gun stuttered, and cases of slow pistols came half a second late | even to 2.5 %; only a shotgun waits for its pump |
+| The model of a gun was filmed inside its case | what is called case, box, stand or loose is left out |
+| Fireballs looked like airbrushed balloons with bright popcorn stuck on them | one large fire, simulated anew, 36 moments that each fill their picture; no lumps |
+| Black dots with white halos close to small fires | the light can no longer divide by nothing |
+| A car with a turn of its own burnt beside itself; paint black in the first pictures; a glowing leopard pattern | the car knows its nose; the paint blisters, chars, and glows only where it is hot |
+| Dust hid the car as it landed, trails like strings of balls, flames that hung in the air | thinner, torn, gone |
+| `s.street("dusk")` was orange soup | a blue hour with one pink strip |
+| A first scene without a map stood on an empty lawn | it keeps the street |
+| No hand on the camera, `s.world("dusk")` died without a word, the guide named a function that does not exist | `s.handheld`, an answer, repaired |

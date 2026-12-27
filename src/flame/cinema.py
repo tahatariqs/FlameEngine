@@ -49,6 +49,8 @@ def keyed(v, t):
     """A number, or [[time, value], ...] joined smoothly: enough for stage details that are not part of an effect."""
     if isinstance(v, (int, float)):
         return float(v)
+    if len(v) == 1:
+        return float(v[0][1])
     T = [k[0] for k in v]
     i = max(0, min(len(T) - 2, int(np.searchsorted(T, t, "right")) - 1))
     x = max(0.0, min(1.0, (t - T[i]) / (T[i + 1] - T[i])))
@@ -453,13 +455,13 @@ class Cinema(Stage):
             e = {**({"scroll": scroll} if scroll and any(scroll) else {}), **(edge or {})}
             self.put((aid, name), cf, k, own, max(em, 2.6 * glow if hot else 0), mat, opacity, mode, skin if not hot else None, seed, **e)
 
-    def _sheet_quads(self, tex, P, UV, col, add, bias=0.0):
+    def _sheet_quads(self, tex, P, UV, col, add, bias=0.0, hard=False):
         """P (n,4,3), UV (n,4,2), col (n,4) or (n,4,4) in linear light with straight alpha."""
         n = len(P)
         if n:
             col = np.asarray(col, float)
             col = np.repeat(col[:, None], 4, 1) if col.ndim == 2 else col
-            self.sprites.append((np.asarray(P, np.float32), np.asarray(UV, np.float32), col.astype(np.float32), tex, np.broadcast_to(np.asarray(add, np.float32), (n,)), np.broadcast_to(np.asarray(bias, np.float32), (n,))))
+            self.sprites.append((np.asarray(P, np.float32), np.asarray(UV, np.float32), col.astype(np.float32), tex, np.broadcast_to(np.asarray(add, np.float32), (n,)), np.broadcast_to(np.asarray(bias, np.float32), (n,)), hard))
 
     def lit(self, P):
         """What an ambient-lit sprite receives at each point: stage light plus every point light in range."""
@@ -587,7 +589,8 @@ class Cinema(Stage):
         UV = np.clip(UV, 0.001, 0.999)
         if ready and (q := choreo.cell(l, t)):
             UV = np.clip(UV, 0.01, 0.99) * q[0] + q[1:]
-        self._sheet_quads(l["asset"] if ready else "~dot", P, UV, np.tile([*col, op], (len(P), 1)), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"] + 0.02)
+        self._sheet_quads(l["asset"] if ready else "~dot", P, UV, np.tile([*col, op], (len(P), 1)), 1.0 if l["blend"] == "additive" else 0.0, l["zOffset"] + 0.02,
+                          "lit" in l and not l["faceCamera"] and not l.get("axial") and l["blend"] != "additive")  # soot on a road, a hole in a wall: it lies on something and does not fade where it touches it
 
     def _shape(self, c, l, t, glow):
         tr = l["tracks"]
@@ -1627,7 +1630,7 @@ class Cinema(Stage):
         n = len(order)
         data = np.zeros((n, 4, 12), np.float32)
         data[..., :3], data[..., 3:5], data[..., 5:9] = P[order], UV[order], C[order]
-        data[..., 9], data[..., 10], data[..., 11] = slot[:, None], add[order][:, None], bias[order][:, None]
+        data[..., 9], data[..., 10], data[..., 11] = (slot + 0.25 * np.concatenate([np.full(len(s[0]), s[6]) for s in self.sprites])[order])[:, None], add[order][:, None], bias[order][:, None]
         if self.quads is None or self.quads[2] < n:
             k = max(4096, n * 2)
             a = np.arange(k)[:, None] * 4

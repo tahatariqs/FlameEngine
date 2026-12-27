@@ -255,7 +255,7 @@ def compile_volume(layer: dict, eff: Effect, seed: int, start: float) -> dict:
                       "power": compile_curve(keys, 1), "range": q["range"], "cone": q.get("cone", 180), "bars": q.get("bars", 0), "dims": q.get("dims", 0.6)})
     r = stream(seed, layer["id"], "volume")
     return {"mode": layer["mode"], "count": n, "life": L("lifeSeconds", 3.0), "sizes": layer["pieceSize"], "launch": L("launch", [0, 0, 0]), "scatter": L("scatter", 0.35), "spread": L("spread", 0.3), "drag": L("drag", 1.6), "rise": L("rise", 2.0), "wind": L("wind", [0, 0, 0]),
-            "swirl": L("swirl", 1.0), "grain": round(2 * math.pi / L("grain", 14.0), 6), "floor": L("floor"), "shadow": L("shadow", 0.5), "shade": rgb(L("shadeColor", "#3A4252")), "thins": L("thins", 0.35), "heatSeconds": L("heatSeconds", 0), "sunlit": L("sunlit", 1.0), "body": L("body", 1.0),
+            "swirl": L("swirl", 1.0), "grain": round(2 * math.pi / L("grain", 14.0), 6), "floor": L("floor"), "shadow": L("shadow", 0.5), "shade": rgb(L("shadeColor", "#3A4252")), "thins": L("thins", 0.35), "burst": bool(L("burst", False)), "swell": L("swell", 2.6), "heatSeconds": L("heatSeconds", 0), "sunlit": L("sunlit", 1.0), "body": L("body", 1.0),
             "area": L("area"), "follow": L("follow", False), "reach": L("reach", 1.0), "lamps": lamps, "bits": choreo.pack(r.random((n, BITS)))}
 
 
@@ -481,7 +481,7 @@ def budget(plan: dict, built: dict[str, dict]) -> dict:
         elif k == "spine":
             parts += here * l["segments"]
         elif k == "volume":
-            alive = min(1.0, (l["stop"] - l["start"]) / l["life"]) if l["mode"] == "trail" else 1.0  # a short trail never has all of its pieces in the air
+            alive = min(1.0, (l["stop"] - l["start"]) / l["life"]) if l["mode"] == "trail" and not l["burst"] else 1.0  # a short trail never has all of its pieces in the air
             beams += here * math.ceil(l["count"] * alive) * (2 if l["lamps"] or l["heatSeconds"] else 1)
         elif k == "swarm":
             flecks += here * l["count"]

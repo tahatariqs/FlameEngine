@@ -451,6 +451,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def world(self, name="black-mirror", **changes) -> dict:
         """Choose the preview stage, and change parts of it: `s.world("void", fog={...}, floor={...})` merges into the named look. "game" = a stage that looks like their own map."""
+        if isinstance(name, str) and name != "game" and name not in WORLDS:
+            raise FlameError(f"There is no stage '{name}'.", "unknown-kind", fix="Use one of " + ", ".join(["game", *WORLDS]) + ". A street, realistic: s.street(\"dusk\")")
         base = self._their_stage() if name == "game" else json.loads(json.dumps(WORLDS[name] if isinstance(name, str) else name))
         for k, v in changes.items():
             if v is None:
@@ -826,6 +828,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                 eye = eye - np.array([d[0], 0, d[2]]) * 0.12 * float(far.max())
         far = float(np.linalg.norm(P - eye, axis=1).mean())
         return replace(q, eye=tuple(_round(eye)), look=tuple(_round(eye + np.array(d) * far)), fov=round(min(84.0, max(q.fov, fov)), 2))
+
+    def handheld(self, much=0.55) -> None:
+        """How much the camera breathes, as if somebody held it: 0 a tripod, 0.35 a steady hand, 0.55 as it is, 1.5 somebody who runs."""
+        self.preview["handheld"] = float(much)
 
     def shake(self, at, power=1.0, seconds=0.6) -> None:
         """A hit the camera feels. 0.3 is a footstep, 1 a heavy blow, 2 the ground breaking. Shakes add up."""

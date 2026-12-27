@@ -15,7 +15,7 @@ from .turned import INTO, STUFF, first_scene, stuff_in, unanswered
 # How the kit is listed: by what a block is for. Everything in here exists in Scene; what is not named here comes last.
 GROUPS = {
     "Made of an element (start here when they name fire, water, blood, lightning, ice, shadow, wind, light, poison, petals)": ["element"],
-    "The realistic side, for a game that looks like a film (guns, cars, a robbery, bombs, fire); flame guide realistic": ["gunfire", "bullet_hit", "real_explosion", "burning", "car_explodes", "door_blown", "lit_charge", "burnout", "headlights", "wreck", "gone", "fire_sheet"],
+    "The realistic side, for a game that looks like a film (guns, cars, a robbery, bombs, fire); flame guide realistic": ["gunfire", "bullet_hit", "real_explosion", "burning", "car_explodes", "door_blown", "lit_charge", "burnout", "headlights", "wreck", "rocked", "gone", "fire_sheet"],
     "Their own models in the film, and things to judge an effect on when there are none": ["gun", "car", "model", "face", "stand_in_gun", "stand_in_car", "stand_in_vault_door", "stand_in_dynamite", "street", "vault"],
     "Real 3D liquid (water, blood, lava, slime, poison)": ["liquid", "water_drop", "water_body", "puddle"],
     "The big thing itself, finished": ["rift", "sun", "black_hole", "drawn_in", "domain", "dragon", "creature", "hydra", "bite", "ram", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "shaft", "breath", "aura", "strike", "explosion", "fireball", "great_wave", "crystal", "seal", "nucleus", "whirlpool", "dark_matter", "void", "ground_portal", "cleave", "energy_blade"],
@@ -32,7 +32,7 @@ GROUPS = {
     "The hit": ["ink_frame", "impact_frame", "blast", "flash", "star", "rays", "ring", "hit", "clang", "thud", "dent", "snap", "shatter", "shatter_seal"],
     "The ground": ["crater_pit", "chasm", "crater", "debris_storm", "debris", "upheaval", "veins", "scar", "pool", "lake", "crystals", "frost", "ripple", "heave", "splash", "dust", "puff", "ruin", "scuff", "grind"],
     "The air and what is left": ["embers", "motes", "mist", "pull", "beam", "glow", "light", "sparks", "floaters", "shed"],
-    "Time and the camera": ["mark", "shot", "cut", "hit_shot", "flying_shot", "bite_shot", "beaten_shot", "last_look", "last_face", "end_film", "shake", "punch", "dim", "grey", "freeze", "hitstop", "time_stop"],
+    "Time and the camera": ["mark", "shot", "cut", "hit_shot", "flying_shot", "bite_shot", "beaten_shot", "last_look", "last_face", "end_film", "shake", "handheld", "punch", "dim", "grey", "freeze", "hitstop", "time_stop"],
     "Building parts of your own": ["add", "asset", "sculpt", "point", "move", "thing", "prop", "sheet", "world", "sky", "save"],
 }
 

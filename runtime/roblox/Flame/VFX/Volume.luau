@@ -73,6 +73,7 @@ function Volume.pieces(layer: any, data: any, t: number, frame: (number, number)
 	local n, tr, bits, out = layer.count, layer.tracks, data.bits, {}
 	local big, whole = Curve.value(tr.size, t), Curve.value(tr.opacity, t)
 	local s0, s1, wind = layer.sizes[1], layer.sizes[2], vec(layer.wind)
+	local swell = layer.swell or 2.6
 	local function put(slot: number, P: Vector3, size: number, op: number, heat: number, age: number)
 		if layer.floor then
 			P = Vector3.new(P.X, max(P.Y, layer.floor + 0.34 * size), P.Z)
@@ -121,11 +122,12 @@ function Volume.pieces(layer: any, data: any, t: number, frame: (number, number)
 	local function grown(slot: number, P: Vector3, a: number, life: number, force: number, heat: number)
 		local q, b = clamp(a / life, 0, 1), slot * BITS
 		P += curls(P, t, layer.grain, TAU * 0.15 * bits[b + 8]) * (layer.swirl * (1 - exp(-0.9 * a)))
-		local size = (s0 + (s1 - s0) * (1 - exp(-2.6 * q)) / (1 - exp(-2.6))) * (0.75 + 0.5 * bits[b + 4]) * big
+		local size = (s0 + (s1 - s0) * (1 - exp(-swell * q)) / (1 - exp(-swell))) * (0.75 + 0.5 * bits[b + 4]) * big
 		put(slot, P, size, whole * force * (1 - smooth(layer.thins, 1, q)), heat, a)
 	end
 	if layer.mode == "trail" then
-		local gap, life = layer.life / n, layer.life
+		local life, burst = layer.life, layer.burst
+		local gap = (if burst then min(life, layer.stop - layer.start) else life) / n -- a burst throws all its pieces out while it lasts
 		local launch = vec(layer.launch)
 		local hard, k, rise = launch.Magnitude * layer.scatter, max(layer.drag, 1e-3), Vector3.new(0, layer.rise, 0) + wind
 		for j = max(0, floor((t - life - layer.start) / gap)), max(0, floor((t - layer.start) / gap)) do
@@ -141,12 +143,12 @@ function Volume.pieces(layer: any, data: any, t: number, frame: (number, number)
 			end
 			local slot = j % n
 			local b = slot * BITS
-			local v = launch * (0.6 + 0.8 * bits[b + 4]) + Vector3.new(2 * bits[b + 5] - 1, 2 * bits[b + 6] - 1, 2 * bits[b + 7] - 1) * hard
+			local v = launch * (if burst then 0.1 + 1.3 * bits[b + 4] else 0.6 + 0.8 * bits[b + 4]) + Vector3.new(2 * bits[b + 5] - 1, 2 * bits[b + 6] - 1, 2 * bits[b + 7] - 1) * hard
 			local o = Vector3.new(2 * bits[b + 1] - 1, 2 * bits[b + 2] - 1, 2 * bits[b + 3] - 1) * layer.spread
 			local g = (1 - exp(-k * a)) / k
 			local P = F * o + F:VectorToWorldSpace(v) * g + rise * (a - g)
 			local heat = if layer.heatSeconds > 0 then exp(-a / layer.heatSeconds) else 0
-			grown(slot, P, a, life, force * min(1, a / (0.05 * life + 0.02)), heat)
+			grown(slot, P, a, life, force * min(1, if burst then (a + 1 / 120) / 0.02 else a / (0.05 * life + 0.02)), heat)
 		end
 		return out
 	end

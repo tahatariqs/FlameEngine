@@ -21,7 +21,7 @@ vec4 paint(vec2 uv, vec2 p){              // uv 0..1, p -1..1 with the middle at
 }
 ```
 
-What you can use: `ramp(v)` palette colour, dark 0 to hot 1 · `noise`, `fbm(p)`, `fbm(p, period, octaves)`, `warp`, `ridged` · `cells(p, id)` for stones, flakes, scales · `cut(v, at)` one crisp painted step · `strokes(uv, along, across)` brush streaks · `disc(p)`, `edge(p)` fade to a clean border · `rot(a)`, `hash` · `SEED`, `T` (0..1 through a moving picture), `PI`, `TAU`. A `uniform float x; // = 0.5` line becomes a value you can pass: `s.paint(..., x=0.8)`. Add `// wraps: u` (or `uv`) on a line of its own if it must repeat (streams, ribbons, threads and rings do), `// wraps: solid` if it fills its square.
+What you can use: `ramp(v)` palette colour, dark 0 to hot 1 · `noise`, `fbm(p)`, `fbm(p, period, octaves)`, `warp`, `ridged` · `cells(p, id)` for stones, flakes, scales · `cut(v, at)` one crisp painted step · `strokes(uv, along, across)` brush streaks · `disc(p)`, `edge(p)` fade to a clean border · `turn(a)` a rotation, `hash` · `SEED`, `T` (0..1 through a moving picture), `PI`, `TAU`. A `uniform float x; // = 0.5` line becomes a value you can pass: `s.paint(..., x=0.8)`. Add `// wraps: u` (or `uv`) on a line of its own if it must repeat (streams, ribbons, threads and rings do), `// wraps: solid` if it fills its square.
 
 What makes a painting look designed:
 - **Bend the space first** (`p += 0.3 * vec2(fbm(p*2.), fbm(p*2.+9.))`), then draw. Straight and even is what looks generated.

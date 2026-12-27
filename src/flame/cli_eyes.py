@@ -236,7 +236,9 @@ def make_cmd(a):
         text = craft.starter(a.effect, a.effect.replace("-", " ").title(), a.ask or a.effect.replace("-", " "))
         if game.known(p.root) and "world=\"moonlit-sea\"" not in text:  # it will play in their map, under their sky
             text = re.sub(r"^s\.sky\([^\n]*\n", "", re.sub(r'world="[\w-]+"', 'world="game"', text), flags=re.M)
-            text = re.sub(r"^s\.street\([^\n]*", "s.their_map()   # their own map round it", text, flags=re.M)
+            from . import theirs
+            if theirs.load(p.root):
+                text = re.sub(r"^s\.street\([^\n]*", "s.their_map()   # their own map round it", text, flags=re.M)
         f.write_text(text, "utf-8")
         return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for. It is a first draft of 30 to 45 points out of 100: it is finished when a critic gives it 90 (flame critic, as many rounds as it takes)."], next_action=f"flame make {a.effect}")
     os.utime(f)

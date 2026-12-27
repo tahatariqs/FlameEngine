@@ -179,7 +179,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
     "post": ({"brightness": track(num(-1, 1)), "contrast": track(num(-1, 1)), "saturation": track(num(-1, 1)),
               "tint": COLOR_T, "zoom": track(num(0, 1)), "split": track(num(0, 0.2)), "exposure": track(num(0, 8))}, ["durationSeconds|endMarker"]),
     "volume": ({"asset": ID, "mode": {"enum": ["trail", "flow", "fog", "beam"]}, "flow": ID, "count": integer(4, 400), "lifeSeconds": num(0.1, 30), "pieceSize": arr(num(0.05, 200), 2), "reach": num(0.1, 500), "area": VEC3, "follow": BOOL,
-                "launch": VEC3, "scatter": num(0, 4), "spread": num(0, 100), "drag": num(0, 50), "rise": num(-100, 100), "wind": VEC3, "swirl": num(0, 50), "grain": num(0.1, 500), "floor": num(-500, 500), "shadow": num(0, 10), "thins": num(0, 0.99),
+                "launch": VEC3, "scatter": num(0, 4), "spread": num(0, 100), "drag": num(0, 50), "rise": num(-100, 100), "wind": VEC3, "swirl": num(0, 50), "grain": num(0.1, 500), "floor": num(-500, 500), "shadow": num(0, 10), "thins": num(0, 0.99), "burst": BOOL, "swell": num(0.2, 60),
                 "shadeColor": HEX, "heatSeconds": num(0, 30), "sunlit": N01, "body": N01, "rate": track(N01), "size": track(num(0, 20)), "opacity": track(N01), "color": COLOR_T, "glow": track(num(0, 20)), "glowColor": COLOR_T,
                 "lamps": {"type": "array", "maxItems": 6, "items": obj({"binding": ID, "offset": VEC3, "toward": VEC3, "to": ID, "color": HEX, "power": track(num(0, 50)), "range": num(0.5, 1000), "cone": num(1, 180), "bars": num(0, 60), "dims": num(0, 5)}, ["range"])}},
                ["asset", "mode", "count", "pieceSize", "durationSeconds|endMarker"]),
