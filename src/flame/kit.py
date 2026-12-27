@@ -2880,8 +2880,8 @@ def _deeper(now, before, more=0.12):
 
 def _euler(M):
     """Rotation degrees (the engine's order) for a frame whose columns are the x, y and z directions."""
-    c = lambda v: max(-1.0, min(1.0, float(v)))
-    return _round([math.degrees(v) for v in (math.asin(c(-M[1][2])), math.atan2(M[0][2], M[2][2]), math.atan2(M[1][0], M[1][1]))])
+    from .xform import euler_of
+    return _round(euler_of(M))  # what lies on an upright wall looks straight up here, and there the plain formula forgets which wall it was
 
 
 def np_unit(v):

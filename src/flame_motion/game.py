@@ -458,7 +458,7 @@ def check(f: Fight, P: list[dict]) -> list[Diagnostic]:
         if p["buried"]:
             say("camera-inside", f"From {p['buried'][0][0]:g} to {p['buried'][-1][0]:g} s the camera is inside a part of the set: {p['buried'][0][1]}. The picture is dark there.",
                 'Give that part a tag, f.box(..., tag="rock"), and it is left out when it is in the way, or move the camera: s.film(..., high=...) or another angle.', "error")
-        for m in p["found"]:
+        for m in p.get("found", ()):
             if m["kind"] != "swing" or m.get("with") != "blade" or not m.get("burning") or m["power"] < 1.0:
                 continue
             near = lambda t: m["t"] - 0.12 <= t <= m["until"] + 0.15
