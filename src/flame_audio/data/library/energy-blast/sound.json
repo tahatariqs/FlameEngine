@@ -5,52 +5,56 @@
   "about": "",
   "seconds": 2.6,
   "seed": 1,
-  "events": {"hit": 0.65},
+  "events": {"hit": 0.78},
   "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
   "master": {},
-  "moments": [{"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40}, {"do": "climax", "at": "hit", "lift": 4}],
+  "moments": [
+    {"do": "hush", "at": "hit-0.014", "seconds": 0.013, "depth": -40},
+    {"do": "hush", "at": "hit-0.09", "seconds": 0.09, "depth": -40},
+    {"do": "climax", "at": "hit", "lift": 4}
+  ],
   "layers": [
     {
       "name": "energy-blast-gather/rise",
       "source": "charge",
-      "at": "hit-0.6",
+      "at": "hit-0.75",
       "bus": "abilities",
       "why": "it climbs and quickens",
       "end": "hit",
-      "gain": [[0, -19], [0.6, -9]],
-      "params": {"mood": "tech", "size": 5, "power": 1.2}
+      "gain": [[0, -19], [0.75, -9]],
+      "params": {"mood": "tech", "size": 7, "power": 1.2}
     },
     {
       "name": "energy-blast-gather/ground",
       "source": "rumble",
-      "at": "hit-0.6",
+      "at": "hit-0.75",
       "bus": "destruction",
       "why": "the floor starts to feel it",
       "end": "hit",
-      "gain": [[0, -35], [0.6, -20]],
+      "gain": [[0, -35], [0.75, -20]],
       "fade": [0.1, 0.02],
-      "params": {"size": 5}
+      "params": {"size": 7}
     },
     {
       "name": "energy-blast-gather/pull",
       "source": "suck",
-      "at": "hit-0.36",
+      "at": "hit-0.45",
       "bus": "abilities",
       "why": "the air is drawn in",
-      "seconds": 0.36,
+      "seconds": 0.45,
       "gain": -16.0,
-      "params": {"size": 5, "power": 1.2}
+      "params": {"size": 7, "power": 1.2}
     },
     {
       "name": "energy-blast-gather/coils",
       "source": "motor",
-      "at": "hit-0.6",
+      "at": "hit-0.75",
       "bus": "abilities",
       "why": "coils spinning",
-      "seconds": 0.6,
-      "gain": [[0, -34], [0.36, -23], [0.6, -18]],
+      "seconds": 0.75,
+      "gain": [[0, -34], [0.44999999999999996, -23], [0.75, -18]],
       "fade": [0.1, 0.02],
-      "params": {"pitch": [[0, 160], [0.6, 620]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+      "params": {"pitch": [[0, 160], [0.75, 620]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7}
     },
     {
       "name": "energy-blast/pull",
@@ -59,10 +63,11 @@
       "bus": "abilities",
       "why": "one breath in: the air is pulled together and stops dead",
       "seconds": 0.486,
-      "gain": -9.0,
+      "gain": -11.0,
       "send": 0,
       "fade": [0.02, 0.002],
-      "params": {"size": 3}
+      "params": {"size": 3},
+      "seed": 4057346137
     },
     {
       "name": "energy-blast/cry",
@@ -71,8 +76,9 @@
       "bus": "abilities",
       "why": "the power itself: a voice tearing downward over a beam with teeth",
       "seconds": 1.6,
-      "gain": 2.0,
-      "params": {"mood": "tech", "size": 5}
+      "gain": 4.0,
+      "params": {"mood": "tech", "size": 7},
+      "seed": 3006669948
     },
     {
       "name": "energy-blast/kick",
@@ -80,10 +86,11 @@
       "at": "hit",
       "bus": "impacts",
       "why": "the kick of letting go",
-      "seconds": 0.8,
-      "gain": [[0, -6], [0.1, -13], [0.8, -34]],
+      "seconds": 0.96,
+      "gain": [[0, -5], [0.1, -12], [0.9600000000000001, -33]],
       "chain": [{"fx": "dense", "amount": 0.5}],
-      "params": {"size": 5, "hard": 0.95, "bright": 0.5}
+      "params": {"size": 7, "hard": 0.95, "bright": 0.5},
+      "seed": 3764184691
     },
     {
       "name": "energy-blast/weight",
@@ -91,9 +98,10 @@
       "at": "hit+0.002",
       "bus": "impacts",
       "why": "you feel it in the chest",
-      "seconds": 0.85,
-      "gain": -5.0,
-      "params": {"size": 5, "pitch": 62, "turn": 2.2}
+      "seconds": 0.95,
+      "gain": -8.0,
+      "params": {"size": 7, "pitch": 62, "turn": 2.2},
+      "seed": 739327842
     },
     {
       "name": "energy-blast/crack",
@@ -102,8 +110,9 @@
       "bus": "abilities",
       "why": "the air breaks where it starts: any louder and it is a gun",
       "seconds": 0.5,
-      "gain": -15.0,
-      "params": {"mood": "tech", "size": 3.0851693136000478}
+      "gain": -19.0,
+      "params": {"mood": "tech", "size": 3.9045287771227217},
+      "seed": 1617896678
     },
     {
       "name": "energy-blast/light",
@@ -111,9 +120,10 @@
       "at": "hit+0.004",
       "bus": "abilities",
       "why": "all that was gathered, let go",
-      "seconds": 1.1,
-      "gain": [[0, -14], [0.2, -23], [1.1, -40]],
-      "params": {"mood": "tech", "size": 5, "power": 1.4}
+      "seconds": 1.26,
+      "gain": [[0, -8], [0.2, -17], [1.26, -34]],
+      "params": {"mood": "tech", "size": 7, "power": 1.4},
+      "seed": 244658104
     },
     {
       "name": "energy-blast/rush",
@@ -122,29 +132,10 @@
       "bus": "movement",
       "why": "the air torn open behind it",
       "seconds": 1.9,
-      "gain": [[0, -17], [0.6400000000000001, -23], [1.9000000000000001, -40]],
+      "gain": [[0, -12], [0.6400000000000001, -18], [1.9000000000000001, -35]],
       "pan": [[0, 0.0], [1.6, 0.45]],
-      "params": {"size": 7.5, "ring": 0.4, "turn": -1.4}
-    },
-    {
-      "name": "energy-blast/arcs",
-      "source": "real",
-      "at": "hit",
-      "bus": "abilities",
-      "why": "real current jumping",
-      "seconds": 2.0,
-      "gain": [[0, 1], [0.8, -6], [1.9000000000000001, -26]],
-      "params": {"of": "arc", "size": 0.5, "count": 3}
-    },
-    {
-      "name": "energy-blast/blast",
-      "source": "real",
-      "at": "hit",
-      "bus": "abilities",
-      "why": "a real blast under the kick",
-      "seconds": 3.0,
-      "gain": [[0, -9], [0.5, -18], [3.0, -36]],
-      "params": {"of": "boom", "size": 2.0}
+      "params": {"size": 10.5, "ring": 0.4, "turn": -1.4},
+      "seed": 3901775935
     },
     {
       "name": "energy-blast/coils",
@@ -155,7 +146,8 @@
       "seconds": 0.96,
       "gain": [[0, -20], [0.24, -23], [0.96, -36]],
       "fade": [0.0, 0.384],
-      "params": {"pitch": [[0, 620], [0.96, 150]], "size": 1.3416407864998738, "rough": 0.4, "load": 0.7}
+      "params": {"pitch": [[0, 620], [0.96, 150]], "size": 1.5874507866387544, "rough": 0.4, "load": 0.7},
+      "seed": 883112669
     }
   ]
 }

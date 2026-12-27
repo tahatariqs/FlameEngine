@@ -230,7 +230,7 @@ TAILS = {"boom", "rumble", "shockwave", "thunder", "fire", "release"}  # what a 
 DETAILS = {"shatter", "rubble", "fracture", "tear", "strike", "blade", "splash", "cloth", "bell", "zap", "bolt", "screech", "voice"}  # what tells you what happened
 
 
-REAL_TAILS, REAL_DETAILS = {"boom", "blast", "thunder"}, {"smash", "scree", "stone", "rubble", "glass", "metal", "ice", "splinter", "bone"}  # recordings, by what is on them
+REAL_TAILS, REAL_DETAILS = {"boom"}, {"smash", "scree"}  # recordings that can stand in front, by what is on them. The quiet ones follow what they lie under
 
 
 def _is(l: dict, made: set, recorded: set) -> bool:

@@ -24,10 +24,18 @@ s.layer("grit", "rubble", 0.08, 0.35, -17, material="dirt", size=0.3, rate=[[0, 
 ''')
 entry("heavy-punch", "Heavy punch", "impacts", "punch fist kick uppercut finisher melee anime fight hit hard combo", "One blow that ends a fight: the arm, a blink of nothing, skin, ribs, weight.", "The last hit of a combo, a charged punch, a boss's fist.",
       "A person is hit, not a drum. It has to be soft and hard at once, and over before the echo.", ["Two edges, 0.07 s apart: the first is the body, the second goes on through it. That is what reads as huge.", "Four hundredths of a second of silence before it cost nothing.", "Most of it sits between 300 Hz and 2 kHz, so a phone plays it too."],
-      ["Adding an explosion for more power. Then it is an explosion.", "Playing it for every hit. Use light-impact until the last one."], ["power=1 for a clean ordinary hit", "mood=\"fire\" for a burning fist", "into=\"steel\" when it lands on armour"], 1.5, "outdoor", '''
+      ["Adding an explosion for more power. Then it is an explosion.", "Playing it for every hit. Use light-impact until the last one."], ["power=1 for a clean ordinary hit", "mood=\"fire\" for a burning fist", "raw-punch is its second version", "into=\"steel\" when it lands on armour"], 1.5, "outdoor", '''
 hit = s.event("hit", 0.25)
-s.punch(hit, power=1.9, size=1.3)
-s.hush(hit - 0.04, 0.04)
+s.punch(hit, power=2.4, size=1.3)
+s.hush(hit - 0.035, 0.035, depth=-14)
+s.climax(hit)
+''')
+entry("raw-punch", "Raw punch", "impacts", "punch fist hit fight flesh body real close melee", "A real blow, close up: skin first, weight behind it.", "Another hit in the same combo as heavy-punch, a street fight, anything that should feel less like a film.",
+      "A recorded blow stands in front and what Flame makes gives it weight.", ["A second recording lies right on the first, lower and wider: one alone is a slap.", "It is heavy-punch with lead=True, so the two belong together in one fight."],
+      ["Playing only this one. Mix the two and no hit sounds like the last."], ["power=1 for an ordinary hit", "s.level(\"punch/lead\", 3) for even more of the real one"], 1.4, "outdoor", '''
+hit = s.event("hit", 0.25)
+s.punch(hit, power=1.8, lead=True)
+s.hush(hit - 0.035, 0.035, depth=-14)
 s.climax(hit)
 ''')
 entry("through-the-wall", "Through the wall", "impacts", "slam thrown body wall crash concrete fight smash", "Somebody is hit so hard that they leave through the wall.", "Knockback into a building, a boss throwing a player.",
@@ -52,8 +60,17 @@ s.climax(hit)
 entry("energy-blast", "Energy blast", "abilities", "energy blast ki beam cannon shot anime ultimate laser power release hands", "Power gathered in two hands, a breath, and all of it gone at once.", "An anime energy attack, a mech's cannon, an ultimate.",
       "The ear has to follow something: one torn voice that falls as the blast flies away.", ["It gathers for half a second and stops dead a blink before it leaves.", "A voice you can follow falls out of it, over a chopped beam with teeth. Noise alone is wind, and forty voices are fog.", "It moves to one side as it goes, so it has gone somewhere."],
       ["A steady hum for the blast: it is heard as a machine.", "No kick at the start. The hands have to take it."], ["mood=\"fire\", \"dark\" or \"holy\"", "charge=0 when the game has its own charging sound", "end it with explosion(...) where it lands"], 2.6, "outdoor", '''
-hit = s.event("hit", 0.65)
-s.energy_blast(hit, mood="tech", size=5, charge=0.6)
+hit = s.event("hit", 0.78)
+s.energy_blast(hit, mood="tech", size=7, charge=0.75)
+s.take("energy-blast", 9)
+s.hush(hit - 0.09, 0.09)
+s.climax(hit)
+''')
+entry("arc-blast", "Arc blast", "abilities", "energy blast electric arcs current sparks shot anime laser", "The energy blast with real current jumping in it.", "A second energy attack next to energy-blast, a tesla cannon, an electric hero.",
+      "The same falling voice, with recorded arcs over it and a recorded blast under it.", ["The arcs are real sparks, and strongest at the start: they say how much was let go.", "It is energy_blast with lead=True, so it sits next to the other one."],
+      ["Arcs all the way through: they have to die before the voice does."], ["mood=\"electric\" for lightning in the hands"], 2.4, "outdoor", '''
+hit = s.event("hit", 0.6)
+s.energy_blast(hit, mood="tech", size=6, lead=True)
 s.climax(hit)
 ''')
 entry("heavy-impact", "Heavy impact", "impacts", "hit slam stone ground boss landing weight", "Stone hit so hard that the floor gives.", "Ground slams, a boss landing, the last hit of a combo.",
@@ -66,16 +83,25 @@ s.hush(hit - 0.05, 0.05)
 s.impact(hit, size=6, material="stone", power=1.3)
 s.crumble(hit + 0.15, 1.7, size=5, gain=-7)
 ''')
-entry("cinematic-explosion", "Cinematic explosion", "explosions", "blast fire boom big trailer destruction", "A film explosion: silence, a crack, two bodies of fire, an echo rolling off the hills.", "The one big moment of a scene. Buildings, rockets, final blasts.",
+entry("cinematic-explosion", "Cinematic explosion", "explosions", "blast fire boom big trailer destruction", "A film explosion: silence, a crack, two bodies of fire, stones coming down.", "The one big moment of a scene. Buildings, rockets, final blasts.",
       "Everything stops for a moment first. Then a hard white front, a darker second blast behind it, and a long quiet aftermath.",
-      ["The second, deeper blast comes 0.09 s after the first. Two edges read as size; one edge reads as a drum.", "The hush before it costs nothing and does more than 6 dB.", "Stones land after the blast has stepped back, on different sides, one of them late."],
-      ["Using it for every explosion in the game. It is a climax; use magical-explosion or heavy-impact for the rest.", "Distortion over the whole thing: it gets smaller, not bigger."], ["farther=0.8 for one behind the hill", "fire=False and a mood for a spell"], 5.0, "canyon", '''
-blast = s.event("blast", 0.55)
-s.layer("breath", "suck", blast - 0.45, 0.42, -13, size=6, why="the air goes first", bus="movement")
-s.hush(blast - 0.12, 0.12)
-s.explosion(blast, size=8, debris="concrete")
-s.debris(blast + 1.0, 2.0, material="metal", size=1.4, gain=-9, pan=0.4)
-s.layer("last", "rubble", blast + 3.0, 0.9, -19, material="stone", size=1.2, rate=[[0, 9], [0.8, 1]], pan=-0.5, why="one stone that took its time", bus="destruction")
+      ["The second, deeper blast comes 0.09 s after the first. Two edges read as size; one edge reads as a drum.", "The hush before it costs nothing and does more than 6 dB.", "Stones land after the blast has stepped back."],
+      ["Using it for every explosion in the game. It is a climax; use magical-explosion or heavy-impact for the rest.", "Distortion over the whole thing: it gets smaller, not bigger."], ["farther=0.8 for one behind the hill", "fire=False and a mood for a spell"], 4.8, "outdoor", '''
+hit = s.event("hit", 0.4)
+s.layer("breath", "suck", "hit-0.38", 0.28, -10, size=6, why="the air goes first")
+s.hush(hit - 0.1, 0.1)
+s.explosion(hit, size=8, debris="concrete")
+s.debris(hit + 0.9, 1.9, size=4, gain=-11)
+s.climax(hit)
+''', loudness=-13.5, phones=0.9)
+entry("raw-explosion", "Raw explosion", "explosions", "blast bomb grenade mine real war dynamite", "A recorded blast in front, the land answering, stones coming down.", "Bombs, mines and rockets in a game that should feel real, or a second explosion next to the cinematic one.",
+      "Less fire and drama than cinematic-explosion, more open air.", ["Two recordings, one slower and deeper inside the other: that is its size.", "It dies away from the first moment. A blast that stays level is wind."],
+      ["Three of them in a row from the same take: s.take(\"explosion\", 2)."], ["size=3 for a grenade", "farther=0.6 for one behind the houses"], 5.0, "outdoor", '''
+hit = s.event("hit", 0.3)
+s.layer("breath", "suck", "hit-0.28", 0.24, -10, size=6, why="the air goes first")
+s.explosion(hit, size=6, lead=True)
+s.debris(hit + 0.7, 2.4, size=4, gain=-8, lead=True)
+s.climax(hit)
 ''')
 entry("magical-explosion", "Magical explosion", "explosions", "spell burst holy arcane mage ultimate", "A blast of light instead of fire: it blooms, rings and falls as glitter.", "The end of a spell, a mage's ultimate, a star bursting.",
       "Rising and bright where a real explosion is dark and falling.", ["No smoke, no fire crackle: the body is a chord that opens.", "The glitter starts late, so the blast itself stays clean.", "A real impact, quiet, sits under it. Magic without any weight sounds like a menu."],
@@ -102,10 +128,17 @@ s.punch(0.05, power=1.8, size=2.2, gain=-3)
 s.whoosh(0.2, size=4, speed=2.2, gain=-5)
 s.layer("after", "arc", 0.25, 0.9, -15, rate=[[0, 24], [0.9, 2]], size=0.8, why="what is left crawls away")
 ''')
-entry("sword-swing", "Sword swing", "weapons", "blade slash cut katana swoosh", "A real blade through air: low shove, torn middle and thin edge rise and fall as one, and the steel sings after it.", "Sword attacks that miss, or the first half of ones that land.",
-      "Everything rides on one curve, the speed of the blade: pitch and level climb together, are full for an instant, and fall.", ["The steel is a whole edge of close tones that light up from low to high, never one or two clean notes: those are a bell."], ["Air alone, however real: without the low shove it is a stick, without steel it is a rope."], ["size=3 for a greatsword", "cuts=4 for a flurry"], 1.4, "outdoor", '''
+entry("sword-swing", "Sword swing", "weapons", "blade slash cut katana swoosh", "A heavy blade through air: low shove, torn middle and thin edge rise and fall as one, and the steel sings after it.", "Sword attacks that miss, or the first half of ones that land.",
+      "Everything rides on one curve, the speed of the blade: pitch and level climb together, are full for an instant, and fall.", ["The steel is a whole edge of close tones that light up from low to high, never one or two clean notes: those are a bell."], ["Air alone, however real: without the low shove it is a stick, without steel it is a rope."], ["size=3 for a greatsword", "cuts=4 for a flurry", "light-slash is the quick one: light, light, heavy makes a combo"], 1.2, "outdoor", '''
+hit = s.event("hit", 0.22)
+s.slash(hit, size=2.2)
+s.climax(hit)
+''')
+entry("light-slash", "Light slash", "weapons", "blade sword quick fast dagger knife katana cut swoosh combo", "A quick, light blade: more air and edge, less weight.", "The first cuts of a combo, daggers, a fast fighter. sword-swing is the heavy one that ends it.",
+      "A recorded swing stands in front and Flame's own blade lies under it.", ["The low shove steps back 5 dB. That is what makes it light.", "Real steel answers quietly behind it."],
+      ["A whole combo of the same one: vary size a little, and end on the heavy swing."], ["size=1.2 for a dagger", "into=\"flesh\" when it lands"], 1.4, "outdoor", '''
 hit = s.event("hit", 0.3)
-s.slash(hit, size=2)
+s.slash(hit, size=2, light=True)
 s.climax(hit)
 ''')
 entry("divine-weapon", "Divine weapon impact", "weapons", "holy sword spear judgement crownfall gold heaven bell", "A weapon the size of a tower falls out of heaven and the ground rings with it.", "A summoned blade landing, a judgement skill, a boss's opening strike.",
@@ -166,6 +199,13 @@ fall = s.event("fall", 0.7)
 s.wall(fall, "stone", size=6, warning=0)
 s.climax(fall)
 s.layer("last", "strike", fall + 2.9, 0.4, -17, material="stone", size=1.2, hard=0.5, pan=0.5, why="the last stone", bus="destruction")
+''')
+entry("rock-smash", "Rock smash", "breaking", "rock wall stone concrete break crack smash rubble boulder", "A rock wall bursts: concrete cracking, then stone and grit pouring down.", "A wall or a boulder broken by one blow, next to stone-destruction when several break.",
+      "Sharp and dry. The gritty top is what says rock.", ["Real concrete stands in front for the burst, real falling stone for the rest.", "Most of falling rock lies above 2.5 kHz. Without that it is heard as bubbles."],
+      ["Two streams of stones equally loud: that is a stir, not a fall."], ["size=3 for a boulder", "seconds=4 for a cliff"], 4.0, "outdoor", '''
+hit = s.event("hit", 0.25)
+s.wall(hit, material="stone", size=5, lead=True)
+s.climax(hit)
 ''')
 entry("glass-break", "Glass break", "breaking", "window shatter crystal bottle fragile", "A pane goes, and the pieces keep falling.", "Windows, vials, crystals, a broken shield.",
       "Sharp for one instant, pretty for a second.", ["There is a dull thump under the crack: the frame. Without it glass has no size.", "The pieces get smaller and rarer toward the end."], ["Ringing pieces. Broken glass does not sing; that is a wind chime."], ["material=\"crystal\" for a magic shield", "smaller=0.6 for a bottle"], 2.4, "room", '''

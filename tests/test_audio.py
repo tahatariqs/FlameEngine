@@ -824,16 +824,33 @@ def test_a_collapse_thins_out_rock_by_rock(tmp_path):
     assert fall(1) == fall(1) != fall(2), "the same dice, the same fall"
 
 
-def test_a_real_event_leads_where_everybody_knows_the_sound():
-    """The owner: made sounds are not the actual sound. A recording stands in front, and without the shelf Flame's own version is back at full strength."""
-    for call in ("punch(0.4, power=1.8)", "slash(0.4, size=2)", "explosion(0.4, size=6)", "wall(0.4, size=5)", "crumble(0.4, 2.4, size=5)"):
-        real, made = Sound("a", 5), Sound("a", 5, recordings=False)
-        eval("real." + call), eval("made." + call)
-        top = lambda s: {l["name"]: max(p[1] for p in g) if isinstance(g := l.get("gain", 0), list) else g for l in s.d["layers"]}
-        a, b = top(real), top(made)
+def test_a_second_version_with_a_real_event_in_front():
+    """The owner: "we can use both of them". The ordinary version never changes; lead=True, or light=True for a slash, is the other one."""
+    for call in ("punch(0.4, power=1.8{})", "slash(0.4, size=2{})", "explosion(0.4, size=6{})", "wall(0.4, size=5{})", "crumble(0.4, 2.4, size=5{})"):
+        plain, real, made = Sound("a", 5), Sound("a", 5), Sound("a", 5, recordings=False)
+        more = ", light=True" if call.startswith("slash") else ", lead=True"
+        eval("plain." + call.format("")), eval("real." + call.format(more)), eval("made." + call.format(more))
+        assert not any("/lead" in l["name"] for l in plain.d["layers"]), call
+        a = {l["name"]: max(p[1] for p in g) if isinstance(g := l.get("gain", 0), list) else g for l in real.d["layers"]}
         lead = next(n for n in a if n.endswith("/lead"))
         assert a[lead] >= max(v for n, v in a.items() if n.split("/")[0] == lead.split("/")[0]), call
-        assert not any(l["source"] == "real" for l in made.d["layers"]) and max(b.values()) > max(a[n] for n in b if n in a), call
+        assert not any(l["source"] == "real" for l in made.d["layers"]), call
+
+
+PICKED = {"punch": "e0383bdbb726", "sword": "418b47d34b40", "explosion": "3a65df03a687", "rock": "16b1cc44d78a", "energy": "2698c5cd0c7d"}
+
+
+def test_the_five_sounds_the_owner_picked_stay_as_they_are(tmp_path):
+    """Chosen by ear on 27 Dec 2026, all five against plain Python and again against a newer version. Whoever changes one asks the owner to listen."""
+    from flame.core import digest
+    from flame_audio.work import Studio
+    (tmp_path / "flame.json").write_text("{}")
+    s, got = Studio(tmp_path), {}
+    for name in PICKED:
+        exec(compile(s.starter(name, None, None, None, None).read_text().replace("s.save()", ""), name, "exec"), room := {})
+        d = room["s"].d
+        got[name] = digest([{k: v for k, v in l.items() if k != "why"} for l in d["layers"]], d["moments"], d["seconds"], d["space"])[:12]
+    assert got == PICKED
 
 
 def test_a_swing_rides_on_one_curve():

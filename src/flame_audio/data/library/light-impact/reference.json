@@ -26,7 +26,7 @@
       "why": "cloth snapping along the arm",
       "at": 0.0,
       "seconds": 0.16,
-      "gain": -22.0,
+      "gain": -15.0,
       "group": "movement",
       "settings": {"size": 1.0, "speed": 1.7249999999999999, "peak": 0.66, "snap": 1},
       "chain": []
@@ -37,7 +37,7 @@
       "why": "the arm coming in",
       "at": 0.0,
       "seconds": 0.15,
-      "gain": -19.25,
+      "gain": -12.25,
       "group": "movement",
       "settings": {"size": 0.7, "speed": 1.975, "peak": 0.68, "edge": 0.12},
       "chain": []
@@ -48,7 +48,7 @@
       "why": "skin, meat and ribs",
       "at": 0.06,
       "seconds": 0.42,
-      "gain": -7,
+      "gain": 0,
       "group": "impacts",
       "settings": {"power": 0.75, "size": 1.0},
       "chain": [{"fx": "saturate", "drive": 9.0}]
@@ -59,7 +59,7 @@
       "why": "the hard knock in the middle: the skin of a chest, tight and let go",
       "at": 0.06,
       "seconds": 0.16,
-      "gain": -15.25,
+      "gain": -8.25,
       "group": "impacts",
       "settings": {"size": 0.9, "pitch": 150.0, "turn": 3, "rough": 0.7},
       "chain": [{"fx": "saturate", "drive": 10}]
@@ -70,7 +70,7 @@
       "why": "a real hit under it",
       "at": 0.06,
       "seconds": 0.5,
-      "gain": -13.0,
+      "gain": -6.0,
       "group": "impacts",
       "settings": {"of": "flesh", "size": 1.1, "count": 3},
       "chain": []
@@ -81,7 +81,7 @@
       "why": "a real sleeve",
       "at": 0.0,
       "seconds": 0.18,
-      "gain": -22.0,
+      "gain": -15.0,
       "group": "impacts",
       "settings": {"of": "cloth", "size": 1.0, "peak": 0.62},
       "chain": []
@@ -92,7 +92,7 @@
       "why": "the body behind the skin gives",
       "at": 0.068,
       "seconds": 0.25,
-      "gain": -20.25,
+      "gain": -13.25,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 1.5, "hard": 0.25},
       "chain": []
@@ -103,7 +103,7 @@
       "why": "skin, right in the middle of the ear: this is what a phone plays",
       "at": 0.063,
       "seconds": 0.22,
-      "gain": -17.04,
+      "gain": -8.04,
       "group": "impacts",
       "settings": {"material": "flesh", "size": 0.7, "hard": 1.0},
       "chain": []
@@ -114,7 +114,7 @@
       "why": "the whole body takes it",
       "at": 0.06,
       "seconds": 0.3,
-      "gain": -22.14,
+      "gain": -15.14,
       "group": "impacts",
       "settings": {"material": "flesh", "floor": "stone", "size": 2.0, "hard": 0.7},
       "chain": []
@@ -125,7 +125,7 @@
       "why": "weight behind it",
       "at": 0.066,
       "seconds": 0.26,
-      "gain": -21.25,
+      "gain": -14.25,
       "group": "impacts",
       "settings": {"size": 0.375, "pitch": 72.0, "turn": 0.8},
       "chain": []
@@ -136,31 +136,9 @@
       "why": "the clothes of whoever was hit",
       "at": 0.1,
       "seconds": 0.26,
-      "gain": -31.0,
+      "gain": -24.0,
       "group": "movement",
       "settings": {"size": 1.4, "speed": 1.0, "peak": 0.15},
-      "chain": []
-    },
-    {
-      "name": "punch/lead",
-      "what": "real",
-      "why": "a real blow: this is what a punch is",
-      "at": 0.06,
-      "seconds": 0.6,
-      "gain": 5.0,
-      "group": "impacts",
-      "settings": {"of": "fist", "size": 0.5549999999999999},
-      "chain": [{"fx": "dense", "amount": 0.4}]
-    },
-    {
-      "name": "punch/lead-2",
-      "what": "real",
-      "why": "a second one right on it, lower and wider",
-      "at": 0.064,
-      "seconds": 0.6,
-      "gain": -5.0,
-      "group": "impacts",
-      "settings": {"of": "fist", "size": 2.035},
       "chain": []
     },
     {
@@ -201,13 +179,13 @@
   "moments": [],
   "master": {},
   "measured": {
-    "loudness": -17.5,
-    "loudest": -15.1,
-    "range": 23.7,
-    "truePeak": -1.29,
-    "bands": {"sub": -8.8, "bass": -2.7, "low mids": -6.5, "mids": -11.6, "presence": -15.2, "air": -19.8}
+    "loudness": -16.2,
+    "loudest": -14.5,
+    "range": 20.4,
+    "truePeak": -1.21,
+    "bands": {"sub": -9.2, "bass": -4.6, "low mids": -4.1, "mids": -9.7, "presence": -16.0, "air": -21.3}
   },
-  "resembles": [["Knock", 0.92], ["Thunk", 0.83], ["Door", 0.73], ["Slam", 0.49], ["Whack, thwack", 0.48], ["Thump, thud", 0.48]],
+  "resembles": [["Thunk", 0.88], ["Knock", 0.84], ["Door", 0.74], ["Thump, thud", 0.7], ["Arrow", 0.51], ["Slam", 0.48]],
   "variation": {"takes": 4, "amount": 0.5},
   "export": {"format": "ogg", "rate": 48000},
   "sources": [],

@@ -89,7 +89,7 @@
       "bus": "destruction",
       "why": "landing, bouncing, settling",
       "seconds": 1.0,
-      "gain": -25.0,
+      "gain": -19.0,
       "params": {"material": "stone", "size": 0.8}
     },
     {
@@ -97,11 +97,10 @@
       "source": "real",
       "at": "strike+0.2",
       "bus": "destruction",
-      "why": "real stones coming down",
-      "seconds": 1.2,
-      "gain": [[0, -17], [0.5, -23], [1.2, -39]],
-      "fade": [0.02, 0.4],
-      "params": {"of": "scree", "size": 0.5599999999999999}
+      "why": "real ones among them",
+      "seconds": 1.0,
+      "gain": [[0, -22], [0.5, -27], [1.0, -37]],
+      "params": {"of": "stone", "size": 0.8, "rate": [[0, 16], [1.0, 2]]}
     }
   ]
 }

@@ -25,24 +25,22 @@ Power gathered in two hands, a breath, and all of it gone at once.
 
 ## Layers
 
-- `energy-blast-gather/rise` at hit-0.6, moving level, charge: it climbs and quickens
-- `energy-blast-gather/ground` at hit-0.6, moving level, rumble: the floor starts to feel it
-- `energy-blast-gather/pull` at hit-0.36, -16.0 dB, suck: the air is drawn in
-- `energy-blast-gather/coils` at hit-0.6, moving level, motor: coils spinning
-- `energy-blast/pull` at hit-0.5, -9.0 dB, suck: one breath in: the air is pulled together and stops dead
-- `energy-blast/cry` at hit, 2.0 dB, surge: the power itself: a voice tearing downward over a beam with teeth
+- `energy-blast-gather/rise` at hit-0.75, moving level, charge: it climbs and quickens
+- `energy-blast-gather/ground` at hit-0.75, moving level, rumble: the floor starts to feel it
+- `energy-blast-gather/pull` at hit-0.45, -16.0 dB, suck: the air is drawn in
+- `energy-blast-gather/coils` at hit-0.75, moving level, motor: coils spinning
+- `energy-blast/pull` at hit-0.5, -11.0 dB, suck: one breath in: the air is pulled together and stops dead
+- `energy-blast/cry` at hit, 4.0 dB, surge: the power itself: a voice tearing downward over a beam with teeth
 - `energy-blast/kick` at hit, moving level, boom: the kick of letting go
-- `energy-blast/weight` at hit+0.002, -5.0 dB, sub: you feel it in the chest
-- `energy-blast/crack` at hit, -15.0 dB, bolt: the air breaks where it starts: any louder and it is a gun
+- `energy-blast/weight` at hit+0.002, -8.0 dB, sub: you feel it in the chest
+- `energy-blast/crack` at hit, -19.0 dB, bolt: the air breaks where it starts: any louder and it is a gun
 - `energy-blast/light` at hit+0.004, moving level, release: all that was gathered, let go
 - `energy-blast/rush` at hit+0.02, moving level, crescent: the air torn open behind it
-- `energy-blast/arcs` at hit, moving level, real: real current jumping
-- `energy-blast/blast` at hit, moving level, real: a real blast under the kick
 - `energy-blast/coils` at hit+0.02, moving level, motor: coils spinning
 
 ## Measured
 
-2.6 s. -14.7 LUFS, moves by 42.4 dB. Balance in dB: sub -13.3, bass -2.5, low mids -8.6, mids -9.8, presence -11.3, air -11.8.
-A listening machine takes it for Music (0.41), Scrape (0.32), Roar (0.17), Roaring cats (lions, tigers) (0.17). That says what it resembles, not how good it is.
+2.6 s. -14.8 LUFS, moves by 31.4 dB. Balance in dB: sub -11.2, bass -3, low mids -7, mids -8.9, presence -11.7, air -17.7.
+A listening machine takes it for Whoosh, swoosh, swish (0.70), Arrow (0.48), Burst, pop (0.27), Explosion (0.26). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

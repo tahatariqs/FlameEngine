@@ -71,7 +71,7 @@ def blocks(a):
         return Result("audio blocks", data={"blocks": {n: {"group": g, "about": ab, "call": kit.signature(n)} for n, (g, ab, _) in kit.BLOCKS.items()}, "places": list(places.PLACES), "spaces": list(dsp.SPACES), "words": list(feel.WORDS)}, text=text)
     text, data = [], {}
     from .work import ONE
-    said = {w: b for words, _, _, *lines in ONE for b in [k for k in re.findall(r"s\.(\w+)\(", " ".join(lines)) if k in kit.BLOCKS and k != "hush"][:1] for w in words}
+    said = {w: b for words, _, _, *lines in ONE for b in [k for k in re.findall(r"s\.(\w+)\(", " ".join(o for o in lines if isinstance(o, str))) if k in kit.BLOCKS and k != "hush"][:1] for w in words}
     known = {*kit.BLOCKS, *src.SOURCES, *dsp.EFFECTS, *(g for g, _, _ in kit.BLOCKS.values())}
     for n in a.names:
         if n.lower() in said and n not in known:  # their word for it, not ours

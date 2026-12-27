@@ -188,7 +188,7 @@ class Studio:
         one = None if menu or ev or clip or effect or (seconds or 0) > 8 else next((v for k, *v in ONE if named & k), None) or (next((v for k, *v in ONE if asked & k), None) if len(asked) <= 14 else None)
         seconds = seconds or (1.2 if menu else one[0] if one else 2.0)
         lines = ['"""' + (title or sid.replace("-", " ").capitalize()) + f'. Run `flame audio make {sid}` after every change."""', "from flame_audio import Sound", ""]
-        extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask)) if v)
+        extra = "".join(f", {k}={v!r}" for k, v in (("clip", clip), ("effect", effect), ("about", ask), *(q for o in one or () if isinstance(o, dict) for q in o.items())) if v)
         lines.append(f"s = Sound({sid!r}, {round(seconds, 3)}{extra}, space=\"{'none' if menu else 'outdoor'}\")")
         if ev:
             lines += ["", "# What the pictures show, in order. Names follow the sound around; delete what needs no sound."]
@@ -209,7 +209,7 @@ class Studio:
             write_text(f, "\n".join(lines))
             return f
         if one:
-            lines += ["", "# One sound for the game. The blow has a name, so the game can start right on it: Audio.play(id, part, { from = \"hit\" })", f"hit = s.event(\"hit\", {one[1]})", *one[2:], "",
+            lines += ["", "# One sound for the game. The blow has a name, so the game can start right on it: Audio.play(id, part, { from = \"hit\" })", f"hit = s.event(\"hit\", {one[1]})", *(o for o in one[2:] if isinstance(o, str)), "",
                       "# No wind and no bed here: it plays a hundred times, over the game's own places.", "# Something must lead it, or be thrown up by it: flame audio blocks lists everything there is.", "s.climax(hit)", "s.save()", ""]
             write_text(f, "\n".join(lines))
             return f
@@ -222,12 +222,12 @@ class Studio:
 
 MENU = (("level-up", {"level", "levelup", "rank"}), ("coin", {"coin", "coins", "gem", "gems", "cash", "money"}), ("buy", {"buy", "purchase", "shop", "sell"}), ("reward", {"reward", "legendary", "rare", "common", "unlock", "prize", "chest"}),
         ("error", {"error", "denied", "wrong"}), ("notify", {"notify", "notification", "alert"}), ("hover", {"hover"}), ("open", {"open", "popup"}), ("close", {"close"}), ("press", {"click", "button", "press", "tap", "menu", "ui", "interface"}))
-ONE = (  # what a single sound for a game starts from: words, seconds, where the blow sits, the first lines
-    ({"energy", "ki", "laser", "plasma", "beam"}, 2.4, 0.6, "s.energy_blast(hit, mood=\"tech\", size=6)  # charge=1 gathers for a second first; charge=0 if the game has a charging sound of its own"),
-    ({"clash", "parry", "block", "deflect"}, 1.8, 0.1, "s.clash(hit, power=1.2)"), ({"punch", "kick", "uppercut", "jab", "fist", "fists"}, 1.4, 0.25, "s.punch(hit, power=1.8)  # 0.5 a jab, 1 a clean hit, 2 one that moves the body, 3 the most", "s.hush(hit - 0.035, 0.035, depth=-14)  # a blink before it, not a hole: cut to nothing, a punch is heard as a gun"),
-    ({"sword", "slash", "katana", "swing", "cut", "slice", "blade"}, 1.4, 0.3, "s.slash(hit, size=2)  # into=\"flesh\" or \"steel\" when it meets something; mood= for a magic blade"),
-    ({"explosion", "explode", "bomb", "grenade", "nuke", "missile"}, 5.0, 0.3, "s.layer(\"breath\", \"suck\", \"hit-0.28\", 0.24, -10, size=6, why=\"the air goes first\")", "s.explosion(hit, size=6)", "s.debris(hit + 0.7, 2.4, size=4, gain=-8)"),
-    ({"rock", "wall", "stone", "boulder", "rubble", "destruction", "smash"}, 4.0, 0.25, "s.wall(hit, material=\"stone\", size=5)  # cracks, burst, the upper half, then rock by rock"),
+ONE = (  # what a single sound for a game starts from: words, seconds, where the blow sits, how it is finished if not as usual, the first lines. The first five are the versions the owner picked by ear
+    ({"energy", "ki", "laser", "plasma", "beam"}, 2.6, 0.78, "s.energy_blast(hit, mood=\"tech\", size=7, charge=0.75)  # charge=0 if the game has a charging sound of its own; lead=True for a second version, with real current in it", "s.take(\"energy-blast\", 9)  # the take a person liked best", "s.hush(hit - 0.09, 0.09)"),
+    ({"clash", "parry", "block", "deflect"}, 1.8, 0.1, "s.clash(hit, power=1.2)"), ({"punch", "kick", "uppercut", "jab", "fist", "fists"}, 1.4, 0.25, "s.punch(hit, power=2.4, size=1.3)  # 0.5 a jab, 1 a clean hit, 2 one that moves the body, 3 the most; lead=True for a second version, rawer and closer", "s.hush(hit - 0.035, 0.035, depth=-14)  # a blink before it, not a hole: cut to nothing, a punch is heard as a gun"),
+    ({"sword", "slash", "katana", "swing", "cut", "slice", "blade"}, 1.2, 0.22, "s.slash(hit, size=2.2)  # heavy; light=True for a quick, light blade. into=\"flesh\" or \"steel\" when it meets something; mood= for a magic blade"),
+    ({"explosion", "explode", "bomb", "grenade", "nuke", "missile"}, 4.8, 0.4, {"loudness": -13.5, "phones": 0.9}, "s.layer(\"breath\", \"suck\", \"hit-0.38\", 0.28, -10, size=6, why=\"the air goes first\")", "s.hush(hit - 0.1, 0.1)", "s.explosion(hit, size=8, debris=\"concrete\")  # lead=True for a second version, a recorded blast in front", "s.debris(hit + 0.9, 1.9, size=4, gain=-11)"),
+    ({"rock", "wall", "stone", "boulder", "rubble", "destruction", "smash"}, 3.6, 0.35, {"loudness": -14, "phones": 0.9}, "s.wall(hit, material=\"stone\", size=6, warning=0.32)  # cracks, burst, the upper half, then rock by rock; lead=True for a second version, sharper and drier", "s.hush(hit - 0.03, 0.03, depth=-18)"),
     ({"lightning", "thunder"}, 4.0, 0.2, "s.lightning(hit, size=5)"), ({"glass", "window", "crystal"}, 2.5, 0.1, "s.shatter(hit, material=\"glass\", size=3)"), ({"splash", "water"}, 2.5, 0.1, "s.splash(hit, size=3)"),
     ({"roar", "dragon", "monster", "beast"}, 3.0, 0.2, "s.roar(hit, 2.2, who=\"dragon\", size=6)"), ({"dash", "whoosh", "dodge"}, 1.0, 0.3, "s.whoosh(hit, size=2, speed=2.5)"), ({"teleport", "blink", "vanish"}, 1.4, 0.3, "s.blink(hit)"),
     ({"spell", "magic", "cast"}, 2.4, 0.6, "s.charge(0.05, hit, mood=\"arcane\", size=4)", "s.burst(hit, mood=\"arcane\", size=4)"), ({"slam", "impact", "smash", "stomp", "landing"}, 2.5, 0.1, "s.impact(hit, size=4, material=\"stone\")"))

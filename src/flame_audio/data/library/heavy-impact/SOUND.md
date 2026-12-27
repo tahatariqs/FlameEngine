@@ -41,13 +41,13 @@ Stone hit so hard that the floor gives.
 - `crumble/rocks` at hit+0.18, moving level, rubble: rocks landing one by one, each with its own bounces
 - `crumble/falling` at hit+0.2, moving level, rubble: chips between them
 - `crumble/slide` at hit+0.15, moving level, scrape: the mass of it sliding
-- `crumble/lead` at hit+0.15, moving level, real: real stone and grit pouring down
-- `crumble/big` at hit+0.35, moving level, real: slower: big pieces. As loud as the first it is a stir, not a fall
+- `crumble/real` at hit+0.2, moving level, real: a real stone, dropped again and again, among them
+- `crumble/real-rubble` at hit+0.2, -21.0 dB, real: real rubble, crushed
 - `crumble/ground` at hit+0.15, moving level, rumble: the ground moving
 
 ## Measured
 
-2.8 s. -17.2 LUFS, moves by 17.8 dB. Balance in dB: sub -3.3, bass -9.2, low mids -9.2, mids -11.4, presence -8.7, air -10.9.
-A listening machine takes it for Crackle (0.82), Fire (0.78), Gunshot, gunfire (0.73), Explosion (0.67). That says what it resembles, not how good it is.
+2.8 s. -17.4 LUFS, moves by 17.3 dB. Balance in dB: sub -2.7, bass -8.4, low mids -8.4, mids -11.1, presence -11.5, air -15.9.
+A listening machine takes it for Gunshot, gunfire (0.83), Explosion (0.78), Fusillade (0.66), Crack (0.62). That says what it resembles, not how good it is.
 
 Seed 1. Licence: Made by Flame Audio. Use it in anything you make. By Flame Audio.

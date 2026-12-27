@@ -29,7 +29,7 @@
       "seconds": 1.1,
       "chain": [{"fx": "dense", "amount": 0.5}],
       "params": {"material": "stone", "floor": "stone", "size": 6, "hard": 0.7},
-      "gain": -7
+      "gain": 2
     },
     {
       "name": "wall/knock",
@@ -38,7 +38,7 @@
       "bus": "destruction",
       "why": "its own voice",
       "seconds": 0.8,
-      "gain": -15.0,
+      "gain": -3.0,
       "params": {"material": "stone", "size": 4.800000000000001, "hard": 0.4, "ring": 0.35}
     },
     {
@@ -48,7 +48,7 @@
       "bus": "destruction",
       "why": "it really breaks",
       "seconds": 1.4,
-      "gain": -10.0,
+      "gain": 0.0,
       "params": {"of": "stone", "size": 3.5999999999999996, "count": 5}
     },
     {
@@ -58,7 +58,7 @@
       "bus": "destruction",
       "why": "split after split, in a tenth of a second",
       "seconds": 0.6,
-      "gain": -16.0,
+      "gain": -2.0,
       "params": {"material": "stone", "size": 4.800000000000001, "rate": [[0, 140], [0.05, 70], [0.14, 14], [0.6, 2]]}
     },
     {
@@ -70,7 +70,7 @@
       "seconds": 0.9,
       "fade": [0, 0.4],
       "params": {"material": "stone", "size": 4.800000000000001, "hard": 0.8},
-      "gain": -7
+      "gain": 4
     },
     {
       "name": "wall/push",
@@ -79,7 +79,7 @@
       "bus": "destruction",
       "why": "dust and air blown out of it",
       "seconds": 0.8,
-      "gain": -12.0,
+      "gain": -2.0,
       "params": {"size": 4.800000000000001, "hard": 0.5, "bright": 0.3, "rough": 0.6}
     },
     {
@@ -89,18 +89,8 @@
       "bus": "impacts",
       "why": "weight",
       "seconds": 0.6,
-      "gain": -15.0,
+      "gain": -12.0,
       "params": {"size": 6}
-    },
-    {
-      "name": "wall/lead",
-      "source": "real",
-      "at": "fall",
-      "bus": "destruction",
-      "why": "real concrete smashed: the moment it gives",
-      "seconds": 1.4,
-      "gain": 1.0,
-      "params": {"of": "smash", "size": 2.7, "count": 2}
     },
     {
       "name": "wall-slab/landing",
@@ -109,7 +99,7 @@
       "bus": "destruction",
       "why": "stone on stone",
       "seconds": 0.9,
-      "gain": -14.0,
+      "gain": -2.0,
       "pan": -0.2,
       "params": {"material": "stone", "floor": "stone", "size": 5.4, "hard": 0.62}
     },
@@ -120,7 +110,7 @@
       "bus": "destruction",
       "why": "real stone",
       "seconds": 1.0,
-      "gain": -20.0,
+      "gain": -11.0,
       "pan": -0.2,
       "params": {"of": "stone", "size": 3.24, "count": 3}
     },
@@ -131,7 +121,7 @@
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.22,
-      "gain": -28.0,
+      "gain": -19.0,
       "pan": -0.2,
       "fade": [0, 0.15],
       "params": {"size": 1, "pitch": 62, "turn": 0.2, "rough": 1}
@@ -143,7 +133,7 @@
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.5,
-      "gain": -27.0,
+      "gain": -18.0,
       "pan": -0.2,
       "params": {"material": "stone", "size": 1.08, "rate": [[0, 40], [0.3, 4]], "hard": 0.2}
     },
@@ -154,236 +144,250 @@
       "bus": "destruction",
       "why": "it slides the last bit",
       "seconds": 0.57,
-      "gain": [[0, -30], [0.08, -28], [0.5700000000000001, -49]],
+      "gain": [[0, -21], [0.08, -19], [0.5700000000000001, -40]],
       "pan": -0.2,
       "params": {"material": "stone", "size": 5.4, "speed": 0.5, "rough": 1}
     },
     {
       "name": "wall-slab-2/landing",
       "source": "drop",
-      "at": "fall+0.618",
+      "at": "fall+0.623",
       "bus": "destruction",
       "why": "stone on stone",
       "seconds": 0.9,
-      "gain": -19.0,
+      "gain": -10.0,
       "pan": -0.2,
-      "params": {"material": "stone", "floor": "stone", "size": 2.876968837721013, "hard": 0.49384844188605065}
+      "params": {"material": "stone", "floor": "stone", "size": 2.432095346552768, "hard": 0.4716047673276384}
     },
     {
       "name": "wall-slab-2/real",
       "source": "real",
-      "at": "fall+0.618",
+      "at": "fall+0.623",
       "bus": "destruction",
       "why": "real stone",
       "seconds": 1.0,
-      "gain": -25.0,
+      "gain": -16.0,
       "pan": -0.2,
-      "params": {"of": "stone", "size": 1.7261813026326078, "count": 3}
+      "params": {"of": "stone", "size": 1.4592572079316608, "count": 3}
     },
     {
       "name": "wall-falls/cracks",
       "source": "fracture",
-      "at": "fall+0.24",
+      "at": "fall+0.3",
       "bus": "destruction",
       "why": "what is still up there splitting",
       "seconds": 1.92,
-      "gain": [[0, -22], [0.768, -32], [1.92, -43]],
+      "gain": [[0, -21], [0.768, -31], [1.92, -42]],
       "params": {"material": "stone", "size": 6, "rate": [[0, 26], [1.92, 3]]}
     },
     {
       "name": "wall-falls/rocks",
       "source": "rubble",
-      "at": "fall+0.27",
+      "at": "fall+0.33",
       "bus": "destruction",
       "why": "rocks landing one by one, each with its own bounces",
       "seconds": 2.4,
-      "gain": [[0, -14], [0.96, -17], [2.4, -27]],
+      "gain": [[0, -6], [0.96, -9], [2.4, -19]],
       "chain": [{"fx": "dense", "amount": 0.4}],
       "params": {
         "material": "stone",
         "size": 6,
         "hard": 0.3,
         "lumps": 1,
-        "rate": [[0, 10.6], [0.48, 6.3], [1.152, 5.5], [2.4, 0.6]]
+        "rate": [[0, 10.6], [0.48, 7.7], [1.152, 5.6], [2.4, 0.6]]
       }
     },
     {
       "name": "wall-falls/falling",
       "source": "rubble",
-      "at": "fall+0.29",
+      "at": "fall+0.35",
       "bus": "destruction",
       "why": "chips between them",
       "seconds": 2.4,
-      "gain": [[0, -20], [0.6719999999999999, -26], [2.4, -37]],
+      "gain": [[0, -17], [0.6719999999999999, -23], [2.4, -34]],
       "chain": [{"fx": "dense", "amount": 0.4}],
-      "params": {"material": "stone", "size": 2.5999999999999996, "hard": 0.15, "rate": [[0, 26], [0.768, 8.76], [2.4, 2]]}
+      "params": {"material": "stone", "size": 2.5999999999999996, "hard": 0.15, "rate": [[0, 26], [0.768, 10.92], [2.4, 2]]}
     },
     {
       "name": "wall-falls/slide",
       "source": "scrape",
-      "at": "fall+0.24",
+      "at": "fall+0.3",
       "bus": "destruction",
       "why": "the mass of it sliding",
       "seconds": 1.344,
-      "gain": [[0, -24], [0.2304, -21], [0.6719999999999999, -33], [1.3439999999999999, -45]],
+      "gain": [[0, -16], [0.2304, -13], [0.6719999999999999, -25], [1.3439999999999999, -37]],
       "fade": [0.05, 0.576],
       "params": {"material": "stone", "size": 5.4, "speed": 0.7, "rough": 0.9}
     },
     {
-      "name": "wall-falls/lead",
+      "name": "wall-falls/real",
       "source": "real",
-      "at": "fall+0.24",
+      "at": "fall+0.35",
       "bus": "destruction",
-      "why": "real stone and grit pouring down",
-      "seconds": 3.072,
-      "gain": [[0, 1], [1.2288000000000001, -2], [3.072, -18]],
-      "fade": [0.02, 1.2288000000000001],
-      "params": {"of": "scree", "size": 0.9}
+      "why": "a real stone, dropped again and again, among them",
+      "seconds": 2.304,
+      "gain": [[0, -10], [0.96, -14], [2.304, -25]],
+      "params": {
+        "of": "stone",
+        "size": 2.4000000000000004,
+        "rate": [[0, 8.48], [0.48, 6.16], [1.152, 4.4799999999999995], [2.4, 0.48]]
+      }
     },
     {
-      "name": "wall-falls/big",
+      "name": "wall-falls/real-rubble",
       "source": "real",
-      "at": "fall+0.44",
+      "at": "fall+0.35",
       "bus": "destruction",
-      "why": "slower: big pieces. As loud as the first it is a stir, not a fall",
-      "seconds": 3.072,
-      "gain": [[0, -9], [1.2288000000000001, -13], [3.072, -28]],
-      "fade": [0.04, 1.2288000000000001],
-      "params": {"of": "scree", "size": 4.800000000000001, "bright": 0.7}
+      "why": "real rubble, crushed",
+      "seconds": 1.2,
+      "gain": -19.0,
+      "params": {"of": "rubble", "size": 3.5999999999999996}
     },
     {
       "name": "wall-falls/ground",
       "source": "rumble",
-      "at": "fall+0.24",
+      "at": "fall+0.3",
       "bus": "destruction",
       "why": "the ground moving",
       "seconds": 2.496,
-      "gain": [[0, -10], [0.768, -16], [2.496, -26]],
+      "gain": [[0, -15], [0.768, -21], [2.496, -31]],
       "fade": [0.384, 0.96],
       "params": {"size": 6}
     },
     {
       "name": "wall-rocks/landing",
       "source": "drop",
-      "at": "fall+0.715",
+      "at": "fall+0.757",
       "bus": "destruction",
       "why": "stone on stone",
       "seconds": 0.9,
-      "gain": -23.4,
-      "pan": 0.47,
-      "params": {"material": "stone", "floor": "stone", "size": 2.7, "hard": 0.485}
+      "gain": -9.8,
+      "pan": 0.46,
+      "params": {"material": "stone", "floor": "stone", "size": 4.800000000000001, "hard": 0.5900000000000001}
     },
     {
       "name": "wall-rocks/real",
       "source": "real",
-      "at": "fall+0.715",
+      "at": "fall+0.757",
       "bus": "destruction",
       "why": "real stone",
       "seconds": 1.0,
-      "gain": -29.4,
-      "pan": 0.47,
-      "params": {"of": "stone", "size": 1.62, "count": 3}
+      "gain": -18.8,
+      "pan": 0.46,
+      "params": {"of": "stone", "size": 2.8800000000000003, "count": 3}
+    },
+    {
+      "name": "wall-rocks/weight",
+      "source": "sub",
+      "at": "fall+0.761",
+      "bus": "destruction",
+      "why": "weight",
+      "seconds": 0.22,
+      "gain": -26.8,
+      "pan": 0.46,
+      "fade": [0, 0.15],
+      "params": {"size": 1, "pitch": 62, "turn": 0.2, "rough": 1}
     },
     {
       "name": "wall-rocks/grit",
       "source": "rubble",
-      "at": "fall+0.745",
+      "at": "fall+0.787",
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.5,
-      "gain": -36.4,
-      "pan": 0.47,
-      "params": {"material": "stone", "size": 0.54, "rate": [[0, 40], [0.3, 4]], "hard": 0.2}
+      "gain": -25.8,
+      "pan": 0.46,
+      "params": {"material": "stone", "size": 0.9600000000000002, "rate": [[0, 40], [0.3, 4]], "hard": 0.2}
     },
     {
       "name": "wall-rocks-2/landing",
       "source": "drop",
-      "at": "fall+1.384",
+      "at": "fall+1.166",
       "bus": "destruction",
       "why": "stone on stone",
       "seconds": 0.9,
-      "gain": -24.2,
-      "pan": -0.69,
+      "gain": -14.4,
+      "pan": -0.4,
       "params": {"material": "stone", "floor": "stone", "size": 4.800000000000001, "hard": 0.5900000000000001}
     },
     {
       "name": "wall-rocks-2/real",
       "source": "real",
-      "at": "fall+1.384",
+      "at": "fall+1.166",
       "bus": "destruction",
       "why": "real stone",
       "seconds": 1.0,
-      "gain": -30.2,
-      "pan": -0.69,
+      "gain": -20.4,
+      "pan": -0.4,
       "params": {"of": "stone", "size": 2.8800000000000003, "count": 3}
     },
     {
       "name": "wall-rocks-2/weight",
       "source": "sub",
-      "at": "fall+1.388",
+      "at": "fall+1.17",
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.22,
-      "gain": -38.2,
-      "pan": -0.69,
+      "gain": -28.4,
+      "pan": -0.4,
       "fade": [0, 0.15],
       "params": {"size": 1, "pitch": 62, "turn": 0.2, "rough": 1}
     },
     {
       "name": "wall-rocks-2/grit",
       "source": "rubble",
-      "at": "fall+1.414",
+      "at": "fall+1.196",
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.5,
-      "gain": -37.2,
-      "pan": -0.69,
+      "gain": -27.4,
+      "pan": -0.4,
       "params": {"material": "stone", "size": 0.9600000000000002, "rate": [[0, 40], [0.3, 4]], "hard": 0.2}
     },
     {
       "name": "wall-rocks-3/landing",
       "source": "drop",
-      "at": "fall+1.774",
+      "at": "fall+1.747",
       "bus": "destruction",
       "why": "stone on stone",
       "seconds": 0.9,
-      "gain": -25.7,
-      "pan": 0.3,
-      "params": {"material": "stone", "floor": "stone", "size": 4.800000000000001, "hard": 0.5900000000000001}
+      "gain": -14.6,
+      "pan": 0.53,
+      "params": {"material": "stone", "floor": "stone", "size": 3.5999999999999996, "hard": 0.53}
     },
     {
       "name": "wall-rocks-3/real",
       "source": "real",
-      "at": "fall+1.774",
+      "at": "fall+1.747",
       "bus": "destruction",
       "why": "real stone",
       "seconds": 1.0,
-      "gain": -31.7,
-      "pan": 0.3,
-      "params": {"of": "stone", "size": 2.8800000000000003, "count": 3}
+      "gain": -23.6,
+      "pan": 0.53,
+      "params": {"of": "stone", "size": 2.1599999999999997, "count": 3}
     },
     {
       "name": "wall-rocks-3/weight",
       "source": "sub",
-      "at": "fall+1.778",
+      "at": "fall+1.751",
       "bus": "destruction",
       "why": "weight",
       "seconds": 0.22,
-      "gain": -39.7,
-      "pan": 0.3,
+      "gain": -31.6,
+      "pan": 0.53,
       "fade": [0, 0.15],
       "params": {"size": 1, "pitch": 62, "turn": 0.2, "rough": 1}
     },
     {
       "name": "wall-rocks-3/grit",
       "source": "rubble",
-      "at": "fall+1.804",
+      "at": "fall+1.777",
       "bus": "destruction",
       "why": "what it knocks loose",
       "seconds": 0.5,
-      "gain": -38.7,
-      "pan": 0.3,
-      "params": {"material": "stone", "size": 0.9600000000000002, "rate": [[0, 40], [0.3, 4]], "hard": 0.2}
+      "gain": -30.6,
+      "pan": 0.53,
+      "params": {"material": "stone", "size": 0.72, "rate": [[0, 40], [0.3, 4]], "hard": 0.2}
     },
     {
       "name": "last",
