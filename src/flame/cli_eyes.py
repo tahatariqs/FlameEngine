@@ -258,7 +258,7 @@ def make_cmd(a):
     from collections import Counter
     parts = Counter(re.sub(r"(-\d+)+$", "", l["id"]) for l in eff.data["layers"])
     r.data["blocks"] = dict(parts.most_common())
-    r.text.append(f"  layers   {len(eff.data['layers'])} of 400; most: " + "  ".join(f"{n} {c}" for n, c in parts.most_common(6)))
+    r.text.append(f"  layers   {len(eff.data['layers'])} (over 400 is heavy for a phone, 4000 is the end); most: " + "  ".join(f"{n} {c}" for n, c in parts.most_common(6)))
     r.text[:0] = [f"  | {x}" for x in said[:60]]  # what the script printed
     if r.status == "ok":
         from . import craft

@@ -222,6 +222,20 @@ def muzzle(seed, px, frames, n=96, kind="muzzle") -> list[np.ndarray]:
     return pics
 
 
+def rooted(q, i, frames):
+    """The foot of a flame is thin and torn: tongues that begin at different heights, never a glowing plate that ends in a straight line."""
+    n = q.shape[0]
+    y, x = (np.mgrid[0:n, 0:n] + 0.5) / n
+    x, v, w = x * 2 - 1, 0.975 - y, 2 * math.pi * i / frames
+    teeth = 0.5 + 0.26 * np.sin(6.1 * x + 1.3 + 0.8 * np.sin(w)) + 0.16 * np.sin(14.7 * x + 0.4 + 1.4 * np.sin(4.3 * x - w)) + 0.05 * np.sin(31 * x + 2.0 + w)
+    foot = 0.10 * teeth + 0.30 * np.clip((np.abs(x + 0.02) - 0.22) / 0.55, 0, 1) ** 1.3
+    k = _smooth(0, 1, (v - foot + 0.05) / 0.19)[..., None]
+    q = q.copy()
+    q[..., :3] *= (1 - k) * np.array((0.95, 0.52, 0.22)) + k  # deeper orange where the gas is only just alight
+    q[..., 3] *= k[..., 0]
+    return q
+
+
 def fire(seed, px, frames, n=80, kind="flame") -> list[np.ndarray]:
     """A fire that never ends: its last picture turns into its first."""
     r = stream(seed, "blaze", kind)
@@ -261,7 +275,8 @@ def fire(seed, px, frames, n=80, kind="flame") -> list[np.ndarray]:
     for i in range(more):  # pictures 0..more come in while those after the last go out
         k = _smooth(0, 1, (i + 0.5) / more)
         pics[i] = tuple(k * p + (1 - k) * q for p, q in zip(pics[i], late[i]))
-    return [np.dstack([q[..., :3], q[..., 3] * _rim(px, 0.10)]) for q in (_paint(c, a * 0.75) for c, a in pics)]
+    pics = [np.dstack([q[..., :3], q[..., 3] * _rim(px, 0.10)]) for q in (_paint(c, a * 0.75) for c, a in pics)]
+    return pics if jet else [rooted(q, i, frames) for i, q in enumerate(pics)]
 
 
 def dirt(seed, px, frames, n=96, kind="dirt") -> list[np.ndarray]:

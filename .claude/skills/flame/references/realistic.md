@@ -31,18 +31,20 @@ For a game that looks like a film: GTA, police and robbers, war, racing, a city.
 | anything else that breaks | `s.wreck(at, what, loose=[...])`, `s.gone(at, what)` | any model of theirs chars, dents and loses parts, or is used up |
 | smoke, fog, light | `s.smoke`, `s.fog`, `s.headlights`, `s.light_beam`, `s.lamp` | volumetric, lit by every lamp you hand it. For their whole game instead of one effect: `flame air` |
 
-`flame kit gunfire car_explodes ...` prints how each is called.
+`flame kit gunfire car_explodes ...` prints how each is called. Something a block made is not right and it has no word for it? `s.change("smoke-column", glow=0.4)` after the block changes the layer itself; `flame set` does too, but the next `flame make` forgets that.
 
 ## Real models
 
 The model makes half of the picture. Use theirs: Studio, right click, Export selection, gives a `.glb`. `flame model car.glb` says how large it is and what its parts are called.
 
-- `s.gun("models/ak.glb", (0, 4.4, -10), 4.0)`: barrel toward -Z, laid level, muzzle found. A file that holds more than the gun: `only="M82"`. `slide="words"` = the parts that fly back at every shot (parts called slide or bolt are found; `flame model` lists the names).
+- `s.gun("models/ak.glb", (0, 3.95, -10), 4.0)`: 3.95 above the ground is the shoulder of whoever holds it, higher and his arms hide his face; barrel toward -Z, laid level, muzzle found. A file that holds more than the gun: `only="M82"`. `slide="words"` = the parts that fly back at every shot (parts called slide or bolt are found; `flame model` lists the names).
 - `s.car("models/sedan.glb", (0, 0, -24), rolls=, spins=, steers=)`: its nose is found and points to -Z, `turn=(0, 90, 0)` counts from there; wheels turn when they are parts of their own.
 - `s.model("models/vault.glb", where, height=13, pose=6.5)`: everything else. `pose` = a second of its own animation; `pose="closed"` finds the one at which a door that is modelled open is shut. `s.face(door, "handle")` = the front of a part, where a charge sticks.
 - `flame look` once at the bare model before anything else. Backwards? `turn=(0, 180, 0)`. Lying down? `turn=(90, 0, 0)`.
 - Nothing there: `s.stand_in_gun(kind)`, `s.stand_in_car()`, `s.stand_in_vault_door()`, `s.stand_in_dynamite()`. Only to judge the effect on; they do not ship, and neither does any model of theirs: the effect holds a named place, the game puts its own model in.
 - Never fetch models from the internet without asking, and tell them whose a model is.
+
+Walls to shoot at: `s.prop(at=, scale=, material="Brick" | "Concrete" | "CorrodedMetal" (a container) | "Wood")` has joints, panels, ribs, rust and grain by itself; `color` is its colour.
 
 A place: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()` for the film, `s.their_map()` when `flame game` knows their map. The street has shops, signs and palms (`palms=False` for a cold town). Low sun behind the smoke (`sun=(x, y, z)`) makes smoke look like smoke.
 
@@ -67,6 +69,8 @@ The film cannot be longer than the scene: afterwards the effect is over and the 
 
 - The surroundings take more points than the effect: their own map (`flame game`) comes before any street of Flame's.
 - A blast that does not light the street, or whose fire is one bright patch: cut so that a wall, a road and a car stand near it.
+- At 30 pictures a second a flash is in one picture or two: put shots on whole pictures (0.40, 0.4333, ...) and every one is caught.
+- A line of fire on the road (`s.fire_run`) between the camera and the car hides everything behind it: let it come from the side or from behind.
 - A shot over the shoulder shows the flash small and behind a head. From the side, at the height of the muzzle, one sees all of it.
 
 - A gun that floats is fine for a test of the effect; a car that floats is not.

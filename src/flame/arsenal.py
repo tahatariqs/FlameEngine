@@ -163,7 +163,7 @@ class Arsenal:
                     break
                 q = max(0.0, t + d - t0)
                 at, turn = np.array(sample(way, q)), sample(spin, q) if spin else (0, 0, 0)
-                acts.append((t + d, self._aims(h, at, turn, push * (3.0 if h["short"] else 5.5) * min(1.6, 0.5 + rest)), "linear"))
+                acts.append((t + d, self._aims(h, at, turn, push * (4.6 if h["short"] else 8.0) * min(1.6, 0.5 + rest)), "linear"))
         a = self._stand_in(h["name"])
         old = a.get("acts", [])
         a["acts"] = sorted([*old, *[[round(t, 3), p, e] for t, p, e in acts]], key=lambda q: q[0])

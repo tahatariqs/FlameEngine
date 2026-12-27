@@ -103,6 +103,8 @@ class Project:
     def load(self, eid: str) -> Effect:
         p = self.effect_path(eid)
         if not p.exists():
+            if (p.parent / "scene.py").exists():
+                raise FlameError(f"'{eid}' has a scene but has not been made yet.", "not-made", str((p.parent / "scene.py").relative_to(self.root)), f"flame make {eid}")
             known = self.effect_ids()
             near = difflib.get_close_matches(eid, known, 1)
             raise FlameError(f"There is no effect called '{eid}'.", "unknown-effect", str(p.relative_to(self.root)),
