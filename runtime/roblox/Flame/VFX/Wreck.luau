@@ -71,12 +71,12 @@ local function dent(at: Vector3, size: Vector3, seed: number): Vector3
 		local way = r:NextUnitVector()
 		local a = q:Dot(way) * (1.6 + 0.42 * i) * 1.3 + r:NextNumber() * 6.3
 		local w = if i < 4 then math.sin(a) else 1 - 2 * math.abs((a / math.pi) % 2 - 1)
-		d += r:NextUnitVector() * w * (if i < 4 then 0.05 else 0.05 / (1 + 0.4 * (i - 3)))
+		d += r:NextUnitVector() * w * (if i < 4 then 0.035 else 0.055 / (1 + 0.4 * (i - 3)))
 	end
-	local y, z = math.clamp(at.Y / size.Y + 0.5, 0, 1), at.Z / size.Z * 2
-	local top = math.clamp((y - 0.55) / 0.4, 0, 1)
+	local x, y, z = at.X / size.X * 2, math.clamp(at.Y / size.Y + 0.5, 0, 1), at.Z / size.Z * 2
+	local top = math.clamp((y - 0.72) / 0.22, 0, 1) -- the pillars hold: only the sheet between them hangs
 	return d * size.Y * (0.35 + 0.65 * math.clamp(y * 2.2, 0, 1))
-		- Vector3.yAxis * size.Y * top * (0.1 + 0.17 * math.exp(-((z - 0.1) / 0.34) ^ 2))
+		- Vector3.yAxis * size.Y * top * (0.015 + 0.1 * math.exp(-((z - 0.1) / 0.26) ^ 2) * math.clamp(1.15 - (x / 0.72) ^ 2, 0, 1))
 end
 
 -- It ran into something: the side that struck is pushed in and folds, past that zone nothing moves. Twin of `crushed` in src/flame/model.py.

@@ -34,7 +34,7 @@ def flies(box, v, spin, floor=0.0, seconds=6.0, thin=None, rolls=False):
             touch = touch or t
             hits += 1
             p[1] = high if rolls else max(rest, p[1])
-            u[1] = -u[1] * (0.34 if hits < 4 else 0)
+            u[1] = -u[1] * ((0.34 if rolls else 0.17) if hits < 4 else 0)  # sheet metal slams, it does not bounce like a ball
             u[[0, 2]] *= 0.93 if rolls else 0.62
             if hits >= 4:
                 u[1] = 0
@@ -57,7 +57,7 @@ def flies(box, v, spin, floor=0.0, seconds=6.0, thin=None, rolls=False):
         way += [(round(end + 0.5, 3), (way[-1][1][0], round(float(rest - c[1]), 3), way[-1][1][2]))]
         return way, turn
     total = [360 * spin[i] + lies[i] for i in range(3)]
-    share = lambda q: 0.80 * q / touch if q <= touch else 1 - 0.20 * (1 - min(1.0, (q - touch) / max(0.25, min(0.9, end - touch)))) ** 2
+    share = lambda q: 0.80 * q / touch if q <= touch else 1 - 0.20 * (1 - min(1.0, (q - touch) / max(0.16, min(0.34, end - touch)))) ** 2
     turn = [(q, tuple(round(a * share(q), 2) for a in total)) for q, _ in way]
     turn[-1] = (turn[-1][0], tuple(round(a, 2) for a in total))
     return way, turn
@@ -85,9 +85,9 @@ class Wrecks:
         plain = lambda v: [list(k) for k in v] if isinstance(v, (list, tuple)) else v
         return self.add("wreck", at, seconds, what, "wreck", burnt=plain(burnt), heat=plain(heat), dent=dent, shatter=shatter, loose=list(loose), importance=10, **({"move": plain(move)} if move else {}), **({"turn": plain(turn)} if turn else {}), **({"swap": swap} if swap else {}), **({"crush": [round(float(v), 4) for v in crush]} if crush else {}))
 
-    def car_explodes(self, at, car, power=1.0, kind="fuel", size=None, burns=True, seed=1, swap=None, fuse=0.0, floor=0.0) -> dict:
+    def car_explodes(self, at, car, power=1.0, kind="fuel", size=None, burns=True, seed=1, swap=None, fuse=0.0, floor=0.0, near=True, dent=1.0) -> dict:
         """A CAR BLOWS UP AND THE CAR ITSELF CHANGES: a ball of burning petrol out of the tank, the blow lifts it off the road, hood, trunk, doors and two wheels fly off, tumble and lie there, one wheel rolls away, the glass is gone, the paint chars to black and rust with embers in it,
-        the roof hangs in, and the wreck stays and burns on under a column of black smoke. `car` = what `s.car("cars/sedan.glb")` or `s.stand_in_car()` gave. `fuse` = seconds of fire under it before. Gives back {"up": the moment it hangs highest, "down": the moment it slams back}."""
+        the roof hangs in, and the wreck stays and burns on under a column of black smoke. `car` = what `s.car("cars/sedan.glb")` or `s.stand_in_car()` gave. `fuse` = seconds of fire under it before. Other cars that stand near by themselves rock on their springs, lose their glass and are singed (`near=False` for not). `dent` 0 to 1.6 = how much the sheet metal is bent. Gives back {"up": the moment it hangs highest, "down": the moment it slams back}."""
         t, name = self.time(at), car["binding"]
         W, H, L = car.get("size", (6.0, 4.6, 16.0))
         S = float(size or L * 1.75)
@@ -102,8 +102,8 @@ class Wrecks:
         nose = nose * (1, 0, 1) / max(math.hypot(nose[0], nose[2]), 1e-6)
         along = lambda dx, dz: np.array([-nose[2] * dx - nose[0] * dz, 0, nose[0] * dx - nose[2] * dz])  # right and back of the car, in the world
         ways = {"hood": ((0.08, 1.0, -0.42), 27, (-2, 0, 0)), "trunk": ((-0.15, 0.9, 0.62), 25, (2, 0, 1)), "door-fl": ((-1.0, 0.62, -0.35), 21, (0, 1, 1)), "door-fr": ((1.0, 0.70, -0.20), 23, (0, -1, -1)), "door-rl": ((-1.0, 0.50, 0.30), 19, (1, 0, 1)), "door-rr": ((1.0, 0.55, 0.42), 20, (-1, 0, -1)),
-                "bumper": ((0.2, 0.45, -1.0), 17, (1, 1, 0)), "wheel-fl": ((-0.85, 0.35, -1.0), 17, None), "wheel-rr": ((0.9, 1.1, 0.7), 24, (1, 0, 1))}
-        keeps = {"door-rl"} if len([q for q in parts if q.startswith("door")]) > 2 else set()  # one door hangs on
+                "bumper": ((0.2, 0.45, -1.0), 17, (1, 1, 0)), "wheel-fl": ((-0.85, 0.42, -1.0), 25, None)}
+        keeps = {"door-rl", "door-fr"} if len([q for q in parts if q.startswith("door")]) > 2 else set()  # some doors hang on: one must still see which car it was
         loose, landed = [], []
         for q, (d, v, spin) in ways.items():
             if q not in parts or q in keeps:
@@ -115,12 +115,12 @@ class Wrecks:
             c = (np.array(lo) + hi) / 2
             landed.append((q, c, way))
         tyre = car.get("tyre", 1.0)
-        off = {q for q in ("wheel-fl", "wheel-rr") if q in parts}
+        off = "wheel-fl" in parts
         up, T = 2.6 * k * (15.5 / L) ** 0.5, 2 * math.sqrt(2 * 2.6 * k / G) + 0.10
-        low = -tyre * (0.60 if off else 0.18)
+        low = -tyre * (0.10 if off else 0.16)  # the tyres burn off, the rims stand on the road
         lean = (-2.4 if off else 0.6, 0, 3.0 if off else 1.0)  # it goes down on the corner that has no wheel
         last = lambda a, b, e="ease-in-out": [round(a, 3), [round(float(v), 3) for v in b], e]
-        self.wreck(t, name, loose, dent=round(min(1.6, 1.0 * k), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.16], [0.17, 0.62], [0.7, 0.85], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
+        self.wreck(t, name, loose, dent=round(min(1.6, dent * min(k, 1.25)), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.16], [0.17, 0.62], [0.7, 0.85], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
                    move=[last(0, (0, 0, 0), "ease-out"), last(T * 0.48, (0.25, up, 0.3), "ease-in"), last(T, (0.4, low, 0.5), "ease-out"), last(T + 0.10, (0.42, low + 0.28, 0.5), "ease-in"), last(T + 0.22, (0.42, low, 0.5))],
                    turn=[last(0, (0, 0, 0), "ease-out"), last(T * 0.55, (-9 * k, 1.5, 6 * k), "ease-in-out"), last(T, lean, "ease-out"), last(T + 0.10, (lean[0] - 1.4, 0, lean[2] + 1.6), "ease-in-out"), last(T + 0.24, lean)])
         for q, c, way in landed:  # what flies drags smoke, and strikes dust and sparks out of the road where it lands
@@ -134,6 +134,11 @@ class Wrecks:
                 self.hot_sparks(h, (float(at_[0]), floor + 0.15, float(at_[2])), 16, (8, 30), (0.15, 0.5), 0.08, ["#FFE9B8", "#FFA23A"], 40, (0, 1, 0), (80, 80), 1.5, 3.2)
                 self.smoke(h, 0.06, (float(at_[0]), floor + 0.1, float(at_[2])), "gun", 3.4, color="#8A837A", opacity=0.12, count=20)
         self.real_explosion(t, tuple(np.array([x, floor + H * 0.45, z]) + along(0, L * 0.12)), S, kind, power, floor=floor, fires=0)
+        for other in [q for q in getattr(self, "_given", {}) if near and q != name]:
+            o = np.array(self._place_at(other, t), float)
+            far = float(np.hypot(*(o - (x, y, z))[[0, 2]]))
+            if far < S * 1.25 and any(q.startswith("wheel") for q in self._loose_parts(other)):
+                self._singed(t + min(0.12, far / 400), other, (x, floor, z), min(1.0, S * 0.45 / max(far, 1.0)))
         land = t + T
         if land < self.seconds - 0.3:  # it slams back onto the road
             self.smoke(land, None, (x, floor, z), "ring", L * 1.25, color="#847C73", power=0.8, count=50, floor=floor, opacity=0.11)
@@ -229,8 +234,24 @@ class Wrecks:
             self.burning(t + 1.6, self.seconds - t - 1.65, n3(np.array([x, floor, z]) + front * 0.8), W * 0.42, smoke=0.0, light=0.0, seed=seed + 1)
         return {"hit": round(t, 3), "rest": round(rest, 3)}
 
+    def _singed(self, t, what, away, k) -> None:
+        """A car that stands beside a blast: it rocks, its windows burst away from the blow, its paint is singed."""
+        if any(l["kind"] == "wreck" and l.get("binding") == what for l in self.layers):
+            return
+        self.rocked(what, t, away, 1.0 + 0.9 * k)
+        m = self._given[what]
+        lo, hi = np.array(m["low"]), np.array(m["high"])
+        c = np.array(self._place_at(what, t), float) + (lo + hi) / 2 + (0, 0.22 * (hi - lo)[1], 0)
+        d = (c - np.array(away, float)) * (1, 0, 1)
+        d /= max(float(np.linalg.norm(d)), 1e-6)
+        self.wreck(t + 0.03, what, burnt=((0, 0.0), (0.12, round(0.20 + 0.16 * k, 3))), heat=((0, 0.0),), dent=round(0.25 * k, 3))
+        self.debris(t + 0.03, tuple(c), round(46 + 40 * k), size=(0.06, 0.26), speed=(8, 34), up=0.35, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", gravity=60, life=(2.4, 3.8), radius=float((hi - lo).min()) * 0.4, direction=tuple(d + (0, 0.35, 0)), spread=70)
+
     def rocked(self, what, at, away, power=1.0) -> None:
         """Something heavy that stands near a blast feels it: a parked car, a stall, a dumpster is shoved a hand wide away from `away` = where the blow came from, leans, and rocks on its springs until it is still. `what` = its place."""
+        if what in self.__dict__.setdefault("_rocks", {}) and abs(self._rocks[what] - self.time(at)) < 0.5:
+            return  # `s.car_explodes` did it already
+        self._rocks[what] = self.time(at)
         a, b = np.array(self._place_at(what, self.time(at)), float), np.array(self._place_at(away, self.time(at)) if isinstance(away, str) else away, float)
         d = (a - b) * (1, 0, 1)
         far = float(np.linalg.norm(d)) or 1.0

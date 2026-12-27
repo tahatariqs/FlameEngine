@@ -1200,6 +1200,16 @@ def sheet(spec: str) -> np.ndarray:
     over(0, low, top)
     over(H, low, slice(2 * 272, None))
     over(0, up)
+    if d.get("gloves"):
+        for box in (LEFT, RIGHT):
+            for x, y, w, h in box.values():
+                a0 = 2 * (y + 97) if h == 128 else 2 * y if y > box["F"][1] else None  # from the wrist down, and the fist from below
+                if a0 is not None:
+                    g = out[a0:2 * (y + h) + 2, 2 * x - 2:2 * (x + w) + 2, :3]
+                    g[:] = rgb(d["gloves"]) / 255
+                    if h == 128:
+                        g[:6] *= 0.55
+                        g[34:36] *= 0.7
     t = theirs("tshirt", d.get("tshirt"))
     if t is not None:
         from PIL import Image
