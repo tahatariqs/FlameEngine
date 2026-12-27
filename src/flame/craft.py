@@ -310,12 +310,12 @@ def _keeper(id: str, title: str, ask: str, e: str, who: str) -> str:
         L += ["s.glow(grab + 0.05, 0.5, (nest, (0, 3, 0)), 13, power.pal.main, 0.6, 0.45, behind=3)   # it answers the hand that takes it",
               's.glow(0, eye + 0.1, (nest, (0, 3, 0)), 12, "#FFE9A0", 1.1, 0.7, behind=2.6)   # what is precious shines, and stands out from the beast behind it']
     L += ["", "# 4. The camera: what they see, what they do not see yet, then how large it is.",
-          "s.shot(0, (-13, 4.2, 15), (0, 5.6, -3), 50, -2)          # it sleeps, and somebody tiptoes past its nose", 's.shot(0.80, (-11.5, 4.0, 13.5), (-0.5, 5.4, -4), 50, 1, "ease-in-out")']
+          "s.shot(0, (-23, 7, 2), (2, 5.0, -8), 50, -2)          # it sleeps, and somebody tiptoes past its nose", 's.shot(0.80, (-21, 6.4, 1), (2, 5.0, -9), 47, 1, "ease-in-out")']
     if theft:
         L += ["s.cut(0.82, (-6.2, 4.4, -25.5), (0.6, 4.6, -10), 56, 2)     # over the treasure: their face, and the sleeping head behind them", 's.shot(grab - 0.10, (-5.2, 3.8, -25.2), (0.8, 4.8, -10), 54, 0, "ease-in-out")', "s.cut(grab - 0.08, (-9.6, 3.6, -21.5), (0.2, 4.2, -17.6), 48, -3)",
               's.shot(eye - 0.02, (-9.2, 2.6, -21.8), (0.4, 6.4, -16.8), 52, 2, "ease-in-out")']
     L += ["d.eye_shot(eye, eye + 0.72)", "s.cut(eye + 0.74, (-2.6, 2.4, 3.5), (1.0, 5.6, -13), 54, 0)   # low before them: it rises behind their back", 's.shot(roar - 0.06, (-5.6, 1.7, 7.4), (2.4, 10.4, -12), 62, 5, "ease-in-out")',
-          "s.cut(roar - 0.04, (-11.5, 1.8, 14), (1.0, 19, -30), 74, -3)", 's.shot(roar + 0.95, (-9.5, 1.7, 11.5), (1.0, 18.5, -30), 72, 4, "ease-in-out")', "s.cut(roar + 0.98, (0.0, 2.2, 13.5), (1.6, 9, -10), 64, 2)    # they run at us, it comes after them",
+          "s.cut(roar - 0.04, (-11.5, 1.8, 14), (1.0, 19, -30), 74, -3)", 's.shot(roar + 0.95, (-9.5, 1.7, 11.5), (1.0, 18.5, -30), 72, 4, "ease-in-out")', "s.cut(roar + 0.98, (0.0, 1.9, 16.0), (1.6, 10.5, -10), 72, 2)    # they run at us, it comes after them",
           's.shot(hit - 0.62, (1.2, 1.5, 29), (3.0, 13.5, 0), 66, -3, "ease-in-out")', 's.shot(hit - 0.32, (1.5, 1.6, 33), (3.4, 13.0, 2), 60, -5, "ease-in")', "s.cut(hit - 0.30, (-10.2, 2.8, 25.0), (2.2, 5.4, 15.5), 56, -4)", 's.shot(burst + 0.07, (-9.0, 2.6, 28.5), (3.4, 4.8, 21), 52, -1, "ease-out")',
           "s.cut(burst + 0.09, (-37, 3.6, 21), (1, 14, 5), 68, 4)", 's.shot(burst + 1.2, (-32, 5, 24), (1, 13, 6), 62, -1, "ease-out")', "s.cut(burst + 1.22, (-3.5, 5.0, 35), (3.0, 4.2, 18.5), 50, 2)    # face to face with what is left", 's.shot(home - 0.02, (-2.2, 5.0, 37), (2.1, 3.8, 18), 50, 0, "ease-out")',
           "s.cut(home, (-24, 6.0, 9), (0, 9.5, -14), 58, 0)", 's.shot(13.35, (-14, 4.8, 4), (1.6, 6.4, -7.5), 48, 0, "ease-in-out")   # home again, one eye on you']

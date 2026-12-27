@@ -150,4 +150,4 @@ A fresh Opus with only the installed product, a game folder with a small voxel "
 | One mistake printed five times, once for each quality | once |
 | `flame kit unmake` knew nothing of the methods of an element | it shows them |
 
-The same sentence, first scene, nothing edited, was looked at by its maker in stills after these repairs; no critic has scored it. Still open: `s.ink_frame` tilts when the camera cuts while it stands, `s.dim` dulls glowing blocks too.
+The same sentence, first scene, nothing edited, then went to a new independent critic, again from stills: **55 of 100**. Repaired after that, and not scored again: the fire is one stream with a white heart and clouds of cubes round it, and no longer a string of large boxes; it touches the thief at the very moment of the hit, and they stagger and beat about instead of freezing; smoke is little clouds of cubes; a sleeping dragon has shut eyes and breath at its nose; its jaws snap behind whoever it runs after; the treasure is lifted and no longer jumps. Still open: `s.ink_frame` tilts when the camera cuts while it stands, `s.dim` dulls glowing blocks too.

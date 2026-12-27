@@ -15,7 +15,7 @@ The effect goes into **their** game, so it has to look as if that game had alway
 2. Nothing to read, but a picture, a name or a word tells you ("it is a steal-an-egg game with studs")? **`flame game --style voxel`** (or `lowpoly`, `realistic`, `anime`). It is a guess of the tool when it says so: look at their pictures and correct it the same way.
 3. From then on every block draws itself that way: `voxel` builds beasts, stones, water and dark matter out of cubes and paints with square pixels; `lowpoly` gives facets and flat colours; `realistic` soft edges, less glow and no drawn frames; `anime` is Flame's own look. `world="game"` in `Scene(...)` is a stage with their ground and their light.
 4. **Use what they have.** Their characters, sword, map and models stay theirs: name the parts and let the effect sit on them. Once `flame game` has read their place, `s.theirs("DragonEgg", place)` puts their own model into the film, `s.treasure("dragon egg", place)` finds the one that fits, and `s.their_map(around, place)` stands their map round the scene. Model only what is missing, in their style and their colours.
-5. **A game made of blocks** gets fire, smoke, dust, stones and shock waves made of blocks by itself; for ideas of your own there are `s.cubes` and `s.hoop`.
+5. **A game made of blocks** gets fire, smoke, dust, stones and shock waves made of blocks by itself; for ideas of your own there are `s.cubes` (with `lumps=True` for smoke and fire bigger than two studs: little clouds of cubes instead of large bare boxes) and `s.hoop`.
 
 Nothing at all to go by? Then it is Flame's own look, and say so in one line when you hand over.
 

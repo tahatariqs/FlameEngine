@@ -419,7 +419,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Theirs, Blocks, 
                     l["color"] = mine[0]
                 if st["stone"] and l.get("material") in ("Slate", "Rock", "Basalt", "Granite", "Concrete", "Cobblestone"):
                     l["material"] = st["stone"]
-                if st.get("bricks") and l["kind"] == "debris" and l.get("shape") != "Block" and (l.get("material") == "Plastic" or l.get("material") in ("Neon", "CrackedLava") and "skin" not in l):
+                if st.get("bricks") and l["kind"] == "debris" and l.get("shape") != "Block" and l.get("asset") not in self.__dict__.get("_lumps_are", ()) and (l.get("material") == "Plastic" or l.get("material") in ("Neon", "CrackedLava") and "skin" not in l):
                     for k in ("asset", "variants", "keepShape", "edgeGlow", "edgeColor", "edgeWidth"):
                         l.pop(k, None)
                     l["shape"] = "Block"

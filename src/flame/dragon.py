@@ -166,6 +166,7 @@ class _Blocks:
         for q in (-1, 1):
             m.part("skin", self.c["skin"]).box((3.7, 2.9, 3.6), (q * 4.35, 1.9, 6.95))
             m.part("dark", self.c["dark"]).box((3.8, 0.45, 3.7), (q * 4.35, 0.75, 6.95))
+            m.part("lash", "#1A0505").box((3.95, 0.5, 3.0), (q * 4.35, 1.05, 6.95)).box((3.95, 0.9, 0.5), (q * 4.35, 1.4, 5.55)).box((3.95, 0.9, 0.5), (q * 4.35, 1.4, 8.35))  # a shut eye is a dark curve
         return m
 
     def wing(self, part, q):
@@ -452,13 +453,25 @@ class Dragon:
             self.pose(t, {"sleep": "sleep", "breathe": "sleep"}.get(last, last))
 
     def asleep(self, at, until) -> float:
-        """It breathes in its sleep, slowly."""
+        """It breathes in its sleep, slowly: its side rises, and warm air comes out of its nose."""
         t, end = self.s.time(at), self.s.time(until)
         n = max(1, round((end - t) / 1.6))
         for i in range(n):
             self.pose(t + (end - t) * (i + 0.5) / n, "breathe")
             self.pose(t + (end - t) * (i + 1) / n, "sleep")
+        for i in range(n):  # it breathes out while its side sinks
+            u = t + (end - t) * (i + (0.05 if i == 0 else 0.0) + 0.5 * (i > 0)) / n
+            a, b = np.array(self.at("head", (0, 0.4, 15.5), u)), np.array(self.at("head", (0, 1.0, 26), u))
+            self._huff(u, a, b, 12, 0.55)
         return end
+
+    def _huff(self, t, a, b, count, hard=1.0):
+        """Air out of its nose, from `a` towards `b`."""
+        s, K, way = self.s, self.K, tuple(float(v) for v in b - a)
+        if s.style_name == "voxel":
+            s.cubes(t, tuple(float(v) for v in a), ["#FFFFFF", "#E8ECEA", "#CFD6D2"], count, (0.45 * K, 1.1 * K), (12 * hard * K, 26 * hard * K), 0.2, -5, (0.45, 0.8), 1.0 * K, False, 20, way, 0.3, 1.8, floor=-99, name="huff", lumps=True)
+        else:
+            s.puff(t, tuple(float(v) for v in a), 5 * K, max(4, count // 2), (8 * hard * K, 20 * hard * K), 0.8, "#D9D4CC", 0.45, way=way, spread=16, reach=0.3)
 
     def wake(self, at, stand=True) -> float:
         """An eye opens; then the head comes up and it rises on its legs, earth falling off it. `stand=False` leaves it lying with open eyes. 1.5 s."""
@@ -499,20 +512,21 @@ class Dragon:
         return t + seconds
 
     def walk(self, at, ahead=20.0, steps=2, seconds=None, aside=0.0) -> float:
-        """It walks (or charges: 0.3 s a step) `ahead` studs, or until it stands before somebody (`ahead="thief"`), a leg on each side in turn, and the ground jumps under every step."""
+        """It walks (or charges: 0.3 s a step) `ahead` studs, or until it stands before somebody (`ahead="thief"`), a leg on each side in turn, and the ground jumps under every step. After somebody, its jaws open wide and
+        snap shut behind their back with every step."""
         s, t = self.s, self.s.time(at)
         T = seconds or 0.62 * steps
         d = T / steps
         self._hold(t)
-        z, x = self.way[-1][1], self.way[-1][2]
-        if isinstance(ahead, str):
+        z, x, prey = self.way[-1][1], self.way[-1][2], ahead if isinstance(ahead, str) else None
+        if prey:
             ahead = self._aimed("fire", s._place_at(ahead, t + T), (16, 24))[1][0] - z
         self.way.append([t, z, x])
         for i in range(steps):
             side = ("left", "right")[i % 2]
             u = t + d * (i + 1)
-            self.pose(u - d * 0.5, f"step-pass-{side}", "ease-out")
-            self.pose(u, f"step-{side}", "ease-in")
+            self.pose(u - d * 0.5, self._gape(f"step-pass-{side}", 44, -9) if prey else f"step-pass-{side}", "ease-out")
+            self.pose(u, self._gape(f"step-{side}", 0, 8) if prey else f"step-{side}", "ease-in")
             self.way.append([u, z + ahead * (i + 1) / steps, x + aside * (i + 1) / steps])
         self._write()
         for i in range(steps):
@@ -521,7 +535,19 @@ class Dragon:
             s.shake(u, 0.45, 0.35)
             self._earth(u, foot, 24, (14, 34), 3.5 * self.K, 0.8)
             s.dust(u, foot, 14 * self.K, 10, (12, 26), 0.8)
+            if prey:  # teeth on teeth
+                m = tuple(float(v) for v in self.at("head", (0, -3, 13), u))
+                s.star(u - 0.01, m, 9 * self.K, 0.14, light=False)
+                s.sparks(u, m, 14, (14, 40), (0.15, 0.35), 0.14, ["#FFFFFF", "#FFE9A0", "#FFB52E"], 40)
         return t + T
+
+    def _gape(self, name, jaw, bow) -> str:
+        """A pose with its mouth further open (or shut) and its head bowed by so many degrees more."""
+        q = json.loads(json.dumps(POSES[name]))
+        q["turn"]["jaw"] = [jaw, 0, 0]
+        q["turn"]["head"][0] += bow
+        self.own[f"{name}-{jaw}"] = q
+        return f"{name}-{jaw}"
 
     def fire(self, at, who, seconds=1.2, palette=None, power=1.0) -> float:
         """IT BREATHES FIRE. A second before `at` it breathes in, the plates of its throat light up one after another, there is a short stillness; at `at` the flame reaches `who` (a victim or a place) and stays on them for
@@ -557,7 +583,7 @@ class Dragon:
         A = np.array(self.at("head", MOUTH, t - 0.05))
         s.breath(t - 0.30, seconds + 0.25, tuple(A), tuple(C), 9.5 * K * (0.8 + 0.2 * power), p)
         s.star(t - 0.26, tuple(A), 22 * K, 0.25)
-        s.light(t - 0.05, seconds + 0.4, (C[0], C[1] + 3, C[2]), 14, 60, p.main, [[0, 0], [0.08, 12 * power], [seconds, 9 * power], [seconds + 0.4, 0]])
+        s.light(t - 0.05, seconds + 0.4, (C[0], C[1] + 3, C[2]), 14, 60, p.main, [[0, 0], [0.08, 7 * power], [seconds, 6 * power], [seconds + 0.4, 0]])
         s.shake(t - 0.1, 0.8 * power, seconds)
         return t + seconds
 
@@ -580,7 +606,7 @@ class Dragon:
         self.pose(t + 1.32, snort, "back-out")
         self.pose(t + 1.75, near)
         a, b = np.array(self.at("head", (0, 0.4, 15.5), t + 1.3)), np.array(self.at("head", (0, -8, 30), t + 1.3))
-        s.debris(t + 1.3, tuple(a), 30, (0.25 * self.K, 0.75 * self.K), (22, 46), 0, 4, (0.25, 0.5), radius=1.2, colors=["#F2F2E6", "#D8DCC8", "#BFC7AE"], spread=20, direction=tuple(b - a), material="Plastic" if s.style_name == "voxel" else "SmoothPlastic")
+        self._huff(t + 1.3, a, b, 26, 1.7)
         return t + 1.32
 
     def carry(self, what, at, until, to=None) -> float:
@@ -608,7 +634,7 @@ class Dragon:
         self.pose(t + 0.5, "loom")
         self.pose(t + 1.3, "guard", "ease-in-out")
         self.s.shake(t + 1.25, 0.4, 0.3)
-        self.s.dust(t + 1.25, self._ground("body", t + 1.3), 30 * self.K, 14, (10, 24), 1.0)
+        self.s.dust(t + 1.25, self._ground("body", t + 1.3), 20 * self.K, 8, (10, 24), 0.8)  # low: the camera is often near
         return t + 1.4
 
     def eye_shot(self, at, until, fov=44) -> float:

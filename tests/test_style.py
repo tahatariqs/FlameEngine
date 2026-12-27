@@ -278,7 +278,7 @@ def test_a_game_of_blocks_burns_in_blocks(tmp_path):
     e = s.data()
     L = e["layers"]
     assert not any(l["kind"] in ("burst", "volume") and l["id"].startswith(("explosion", "smoke", "dust", "fire")) for l in L)
-    assert all(l.get("shape") == "Block" for l in L if l["kind"] == "debris") and any(l["id"].startswith("hoop") for l in L)
+    assert all(l.get("shape") == "Block" or "-puff-" in l["asset"] for l in L if l["kind"] == "debris") and any(l["id"].startswith("hoop") for l in L)
     assert sum(l["count"] for l in L if l["kind"] == "debris") < 700
 
 
@@ -306,3 +306,18 @@ def test_a_judged_round_is_not_thrown_away(tmp_path):
     assert critic._filled(out) is None
     (out / "answer.json").write_text(json.dumps({"scores": {"a": {"points": 7}}}))
     assert critic._filled(out)
+
+
+def test_fire_reaches_them_when_the_hit_is_and_is_one_stream(tmp_path):
+    """A breath in a game of blocks: its clouds leave the mouth one after another without a gap and part round whoever stands at its end."""
+    from flame.blocks import LAP
+    s = scene(tmp_path, world="day-field")
+    s.style("voxel")
+    s.breath(1.0, 1.2, (0, 12, -30), (0, 3, 0), 8)
+    fire = sorted((q for q in s.layers if q["id"].startswith("breath-fire")), key=lambda q: q["offsetSeconds"])
+    assert len(fire) >= 20 and all(b["offsetSeconds"] - a["offsetSeconds"] < 0.06 for a, b in zip(fire, fire[1:]))
+    for q in fire:
+        end = next(k[1] for k in q["move"] if abs(k[0] - LAP) < 1e-6)
+        assert abs(end[2] - 30) < 8 and abs(end[0]) <= 8 * 0.55
+    smoke = next(q for q in s.layers if q["id"].startswith("breath-smoke"))
+    assert smoke["asset"] in s._lumps()

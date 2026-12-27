@@ -26,7 +26,9 @@ def _bodies() -> dict:
         "cower": pose(waist=(-24, 0, 0), neck=(10, 0, 0), left=(120, 0, 16), left_elbow=90, right=(120, 0, -16), right_elbow=90, hips=(50, 30), knees=(-80, -60)),
         "panic-1": pose(waist=(-10, 10, 0), neck=(6, -8, 0), left=(165, 0, -24), left_elbow=20, right=(150, 0, 34), right_elbow=30, hips=(74, -44), knees=(-60, -70), stance=4),
         "panic-2": pose(waist=(-10, -10, 0), neck=(6, 8, 0), left=(150, 0, -34), left_elbow=30, right=(165, 0, 24), right_elbow=20, hips=(-44, 74), knees=(-70, -60), stance=4),
-        "burnt": pose(waist=(30, 0, 0), neck=(30, 0, 0), left=(120, 0, -86), left_elbow=10, right=(120, 0, 86), right_elbow=10, hips=(-34, -20), knees=(-60, -70)),
+        "burnt": pose(waist=(28, 0, 0), neck=(28, 0, 0), left=(105, 0, -84), left_elbow=14, right=(105, 0, 84), right_elbow=14, hips=(-22, 30), knees=(-30, -18), down=0.25),
+        "burnt-1": pose(waist=(-16, 24, 0), neck=(-22, -14, 0), left=(165, 0, -30), left_elbow=40, right=(60, 0, 70), right_elbow=95, hips=(34, -22), knees=(-46, -20), down=0.30),
+        "burnt-2": pose(waist=(6, -26, 0), neck=(26, 16, 0), left=(60, 0, -70), left_elbow=95, right=(165, 0, 30), right_elbow=40, hips=(-22, 34), knees=(-20, -46), down=0.30),
         "toast": pose(waist=(4, 0, 0), neck=(-4, 0, 0), left=(16, 0, -46), left_elbow=34, right=(16, 0, 46), right_elbow=34, hips=(8, -8), knees=(-4, -4)),
     }
 
@@ -145,9 +147,9 @@ class Heist:
         n = max(2, round((g - 0.18 - a) / 0.35))
         rows = [(a + (g - 0.18 - a) * i / n, tuple(P + (by - P) * i / n - (0, 0.28 if i < n else 0, 0)), "linear") for i in range(n + 1)]
         self._walks(who, a, rows)
-        self._plays(who, [(t, f"sneak-{i % 2 + 1}", "ease-in-out", "focus") for i, (t, _, _) in enumerate(rows[:-1])] + [(g - 0.15, "ready", "ease-in-out", "grin"), (g, "grab", "back-out", "grin"), (g + 0.23, "bend", "ease-in-out", "grin"), (g + 0.47, "hold", "back-out", "grin")])
+        self._plays(who, [(t, f"sneak-{i % 2 + 1}", "ease-in-out", "focus") for i, (t, _, _) in enumerate(rows[:-1])] + [(g - 0.15, "ready", "ease-in-out", "grin"), (g, "grab", "back-out", "grin"), (g + 0.23, "bend", "ease-in-out", "grin"), (g + 0.5, "hold", "back-out", "grin")])
         up = by - E
-        keys = [(0, (0, 0, 0)), (0.08, (0, 0.3, 0.1)), (0.14, (0, 0, 0)), (0.20, (0, 0.35, 0.1)), (0.23, (0, 0.1, 0)), (0.47, (float(up[0]), HOLD, float(up[2])), "back-out")]
+        keys = [(0, (0, 0, 0)), (0.08, (0, 0.3, 0.1)), (0.14, (0, 0, 0)), (0.20, (0, 0.35, 0.1)), (0.23, (0, 0.1, 0)), (0.36, (float(up[0]) * 0.35, HOLD * 0.42, float(up[2]) * 0.35), "ease-in"), (0.5, (float(up[0]), HOLD, float(up[2])), "back-out")]
         self.move(what, g, keys)
         return g + 0.5
 
@@ -196,16 +198,18 @@ class Heist:
         return t + seconds
 
     def burnt(self, who, at, crumble=None, blast=None, deep=0.0) -> float:
-        """THE FIRE HAS THEM: at `at` it throws them backwards; at `blast` (0.45 s later) they are gone in it and a black figure stands in their place, smoking, embers in its cracks, two white eyes that look about. At `crumble` it falls to ash. Put
+        """THE FIRE HAS THEM: at `at` it jolts them, they stagger on and beat about with their arms; at `blast` (0.45 s later) they are gone in it and a black figure stands in their place, smoking, embers in its cracks, two white eyes that look about. At `crumble` it falls to ash. Put
         `power.finish` or `s.explosion` at `blast`. `deep` = the depth of the crater that opens under them. Returns `crumble`."""
         t = self.time(at)
         b = self.time(blast) if blast is not None else t + 0.45
         c = self.time(crumble) if crumble is not None else b + 2.0
-        self._plays(who, [(t + 0.09, "burnt", "expo-out", "shout"), (b, "burnt", "smooth", "shout")])
+        n = max(1, round((b - t - 0.08) / 0.13))
+        self._plays(who, [(t, "panic-1", "smooth", "shout"), (t + 0.07, "burnt", "expo-out", "shout"), *((t + 0.07 + (b - t - 0.07) * (i + 1) / n, f"burnt-{i % 2 + 1}", "ease-in-out", "shout") for i in range(n))])
         P = np.array(self._place_at(who, t), float)
         y = self.__dict__.setdefault("_look_way", {}).get(who, 180.0)
-        home = next(q for q in self.bindings if q["id"] == who)["offset"]
-        self.move(who, t, [(0, tuple(P - home)), (b - t, tuple(P - home + (0, 0.6, 0)), "ease-out")], hover={})
+        home, w = next(q for q in self.bindings if q["id"] == who)["offset"], math.radians(y)
+        on = np.array((-math.sin(w), 0.0, -math.cos(w)))  # the way they were running
+        self.move(who, t, [(0, tuple(P - home)), (0.10, tuple(P - home + on * 0.9), "expo-out"), (b - t, tuple(P - home + on * 2.0), "linear")], hover={})
         for a in self.actors:
             if a["binding"] == who:
                 a["visible"] = [a["visible"][0], round(b + 0.03, 3), *a["visible"][2:]]
