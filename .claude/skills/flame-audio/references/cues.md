@@ -61,10 +61,12 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 | walking, landing | `footsteps(start, seconds, material=, pace=)`, `land(at)` | |
 | ground shakes | `rumble(start, seconds, size)` | |
 | a car drives | `drive(start, seconds, speed=[[0, 0], [5, 1]])` | revs, gear changes and wind from its speed; `engine(rpm=, load=)` if you want each yourself |
-| a supercar, a muscle car, "make it sound expensive" | the same with `cylinders=10, turbo=0, redline=8300, lead=True` | a real engine, driven by your numbers. A named make is a kind of engine: 10 is a high smooth howl, 8 is raw and angry. Without `lead` it is made: any other car, kart or bike |
-| it shows off, standing | `rev(start, seconds, blips=(0.4, 1.7), cylinders=10, lead=True)` | the foot goes down at each of `blips` |
+| a supercar, a muscle car, "make it sound expensive" | the same with `cylinders=10, turbo=0, redline=8300, lead=True` | a real engine, driven by your numbers. A named make is a kind of engine: 10 is a high smooth howl, 8 is raw and angry. Without `lead` it is made: any other car, kart or bike. Let each gear take longer than the last, and let `speed` fall somewhere: off the gas is where it crackles. `space="tunnel"` makes any of them bigger |
+| it shows off, standing | `rev(start, seconds, blips=(0.4, 1.7), cylinders=10, lead=True)` | the foot goes down at each of `blips`; `pops=0` to 2 is how much the exhaust crackles after it (`drive` has it too) |
+| the exhaust crackles, pops, bangs | `crackle(at, seconds, amount)` | recorded. `backfire(at, count)` is the made one: bigger, for a cartoon |
+| a car races past | `car_pass(at, speed=60, near=6, cylinders=10)` | `at` is when it is beside you; speed in metres a second |
 | getting in and out of a car | `car_door(at, kind)` | open or close; `at` is when the latch goes. The whole scene: `flame audio library show supercar-getaway` |
-| tyres scream: drift, braking | `skid(start, seconds)` | the driver is off the gas then: let `speed` fall, add `backfire` |
+| tyres scream: drift, braking | `skid(start, seconds, lead=True)` | real tyres in front; without `lead` it is made. The driver is off the gas then: let `speed` fall, add `backfire` |
 | nitro, booster, rocket | `nitro(at, seconds)` | |
 | crash, wreck | `crash(at, size, glass=)` | `skid` just before it, `grind` along the wall after it |
 | engine started | `start_engine(at)` | `cylinders=10, turbo=0, lead=True` for a supercar. It catches 0.76 s after `at` |
@@ -82,6 +84,6 @@ Look things up here while writing the cue sheet. Everything takes `gain` (dB), `
 - **Sword move:** draw (ring), footwork, a rising row of slashes from side to side, hush, the last cut late and thin (`slash` + `tear(material="space")`), then the world falls apart half a second after the blade has stopped.
 - **Creature:** the water or ground answers first, then the body, then the voice alone. One big roar beats three. Growl under quiet moments.
 - **Horror:** almost nothing. `ambience("hospital")` at -4, one thing that should not be there every 8 to 15 s (a `creak`, a `door(kind="knock")`, a `whisper`), always from the side, `breathe` close by, and one long silence before the fright. No constant drone.
-- **Racing:** one `drive` for the whole clip with its `speed` drawn from what you see; it never holds one speed for long. `skid` and `backfire` where the speed falls, `nitro` as the big moment, `whoosh` for everything that is overtaken, `crash` last. `flame audio library show race-car`.
+- **Racing:** one `drive` for the whole clip with its `speed` drawn from what you see; it never holds one speed for long. `skid` and `backfire` where the speed falls, `nitro` as the big moment, `whoosh` for everything that is overtaken, `crash` last. `flame audio library show race-car`. With `lead=True` a `drive` already does what the big racing games do to keep an engine from tiring the ear: engine and exhaust are two sounds, it is far quieter off the gas than on it, and it steps back on a long pull and returns with each gear change. So leave the engine's level alone and draw a good `speed`.
 - **Menus and simulators:** `space="none"`, under 0.3 s, soft, all from one family and one key (D major). Hover is nearly nothing. Rewards climb in pitch; the rarer, the longer, the brighter, and only the rarest gets a charge, a hush and a hit. In the pack a longer menu sound also plays louder.
 - **Calm places:** a bed at -20, details far apart, different sides, some very far away. Leave holes.

@@ -47,7 +47,7 @@ def _takes(kind: str) -> tuple:
 
 SWEEPS = ("cloth", "whoosh", "breath", "swing", "steel")  # they swell and pass; what counts is when they are loudest
 SHELVES = ["cloth", "tear", "flesh", "gore", "bone", "stone", "rubble", "wood", "splinter", "glass", "metal", "blade", "ice", "flame", "ignite", "spark", "thunder", "blast", "splash", "whoosh", "gravel",
-           "step", "breath", "slam", "chain", "night", "train", "smash", "scree", "boom", "fist", "swing", "steel", "arc", "doorpull", "doorshut", "starter", "shift"]
+           "step", "breath", "slam", "chain", "night", "train", "smash", "scree", "boom", "fist", "swing", "steel", "arc", "doorpull", "doorshut", "starter", "shift", "pop", "bang", "squeal"]
 
 
 def _bent(x: np.ndarray, by: float) -> np.ndarray:
@@ -58,7 +58,7 @@ def _bent(x: np.ndarray, by: float) -> np.ndarray:
     return np.interp(np.arange(0, len(x) - 1, by), np.arange(len(x)), x)
 
 
-@source("recordings", "real things, recorded: Flame's own shelf, free of any licence. smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut (a car's), starter and shift are whole events and can stand in front; the others bring dirt and accidents and belong under what Flame makes", (), 1.0, True,
+@source("recordings", "real things, recorded: Flame's own shelf, free of any licence. smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut (a car's), starter, shift, pop, bang (an exhaust) and squeal (tyres) are whole events and can stand in front; the others bring dirt and accidents and belong under what Flame makes", (), 1.0, True,
         of=SHELVES, size=(0.1, 12), bright=(0, 1), count=(1, 12), rate=(0, 200), peak=(0, 1), take=(0, 40))
 def real(n, rng, of="stone", size=1.0, bright=0.5, count=1, rate=None, peak=None, take=None):
     """`size`: bigger is slower and deeper. `count`: that many different takes struck together, never quite on top of each other, so no

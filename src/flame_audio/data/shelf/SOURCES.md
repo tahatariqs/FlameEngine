@@ -1,9 +1,9 @@
 # Real recordings on Flame Audio's shelf
 
-210 clips by 147 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
+216 clips by 151 people. Every one was given to everyone by its maker on Freesound under Creative Commons Zero (CC0 1.0,
 https://creativecommons.org/publicdomain/zero/1.0/): use it for anything, no credit needed. They are named here because they earned it.
 
-The families smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut, starter and shift and both engines were found with the list of Freesound sounds that LAION collected
+The families smash, scree, boom, fist, swing, steel, arc, doorpull, doorshut, starter, shift, pop, bang and squeal and the three engines were found with the list of Freesound sounds that LAION collected
 (benjamin-paine/freesound-laion-640k on Hugging Face), which names the licence of each. The others were taken from FSD50K (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an open dataset of human-labeled sound events", 2022). As a
 collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single events out of them, removed rumble and hiss, and set their colour and level.
 
@@ -12,6 +12,9 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | arc | ELECTRIC ZAP 001 | JoelAudio | https://freesound.org/s/136542/ |
 | arc | Electric sparks | ihitokage | https://freesound.org/s/449719/ |
 | arc | Electric zap | michael_grinnell | https://freesound.org/s/512471/ |
+| bang | S012 Engine Backfire Mono | Pól | https://freesound.org/s/385935/ |
+| bang, pop | Supercar rev | richwise | https://freesound.org/s/478756/ |
+| bang, pop | S63 AMG V8 Engine Revs | marcelweiss | https://freesound.org/s/505321/ |
 | blade | 5_Knife_Slash_E.wav | lmbubec | https://freesound.org/s/118796/ |
 | blade | 8_Knife_Slash_H.wav | lmbubec | https://freesound.org/s/118799/ |
 | blade | knife-sharpening.wav | joshs | https://freesound.org/s/198056/ |
@@ -61,6 +64,7 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | doorpull, doorshut | Classic Car Porsche 911 Car Door Open And Close | mincedbeats | https://freesound.org/s/630562/ |
 | doorshut | Ferarri 360 door | victormalloy | https://freesound.org/s/113189/ |
 | doorshut | Autotür/ Car door | Musik-Fan | https://freesound.org/s/631839/ |
+| engine-pipe | Aston Exhaust | victormalloy | https://freesound.org/s/113181/ |
 | engine-v10, shift | Acceleration of a Sports Car Engine like Ferrari or Lamborghini or Porsche | florianreichelt | https://freesound.org/s/457560/ |
 | engine-v8 | Ferrari 360 Spider - engine sound | PritzProductions | https://freesound.org/s/241083/ |
 | fist | Punch #1 | lewisisminted | https://freesound.org/s/162370/ |
@@ -165,6 +169,8 @@ collection FSD50K is CC BY 4.0; only its CC0 clips are used. Flame cut single ev
 | splinter | splitting an old tree trunk, close up, one single crack, H6.wav | Bini_trns | https://freesound.org/s/354104/ |
 | splinter | cracling of stick.wav | 13GPanska_Langerova_Lucie | https://freesound.org/s/378287/ |
 | splinter | destruction of tree branch.wav | 13GPanska_Langerova_Lucie | https://freesound.org/s/378292/ |
+| squeal | Chrysler LHS tire squeal 04 (04-25-2009) | audible-edge | https://freesound.org/s/71739/ |
+| squeal | Nissan Maxima handbrake turn (04-25-2009) | audible-edge | https://freesound.org/s/71741/ |
 | starter | Ignition Aston 2 | victormalloy | https://freesound.org/s/113192/ |
 | starter | Ignition Aston | victormalloy | https://freesound.org/s/113193/ |
 | starter | Ignition Porsche growl | victormalloy | https://freesound.org/s/113200/ |

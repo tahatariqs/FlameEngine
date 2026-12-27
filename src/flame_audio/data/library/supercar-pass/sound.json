@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "id": "supercar-pass",
+  "title": "Supercar pass",
+  "about": "",
+  "seconds": 5.0,
+  "seed": 1,
+  "events": {},
+  "space": {"kind": "outdoor", "size": 1.0, "wet": 1.0},
+  "master": {},
+  "moments": [],
+  "layers": [
+    {
+      "name": "car-pass-engine/body",
+      "source": "engine",
+      "at": 0.1,
+      "bus": "vehicles",
+      "why": "firing order, exhaust and intake",
+      "seconds": 4.4,
+      "gain": -13.0,
+      "chain": [
+        {"fx": "saturate", "drive": 8, "bias": 0.2, "blend": 0.8},
+        {"fx": "eq", "hz": 1400, "gain": 3, "q": 0.7},
+        {"fx": "eq", "hz": 3500, "gain": 3, "kind": "highshelf"},
+        {"fx": "lowpass", "hz": [[0, 2200], [1.85, 7000], [2.2, 16000], [2.5, 5500], [4.4, 1500]]},
+        {"fx": "flyby", "speed": 60, "near": 6, "at": 0.5}
+      ],
+      "fade": [0.03, 0.1],
+      "params": {
+        "rpm": [[0, 4620], [2.95, 7000], [3.02, 5180], [4.4, 6020]],
+        "load": [[0, 1], [2.94, 1], [2.95, 0], [3.01, 0], [3.03, 1], [4.4, 1]],
+        "count": 10,
+        "size": 1.0,
+        "rough": 0.6
+      }
+    },
+    {
+      "name": "car-pass-engine/lead",
+      "source": "revs",
+      "at": 0.1,
+      "bus": "vehicles",
+      "why": "a real engine, driven",
+      "seconds": 4.4,
+      "gain": [[0, 3.0], [2.94, 3.0], [2.95, -10.0], [3.01, -10.0], [3.02, -2.2800000000000002], [3.03, 3.0], [4.4, 3.0]],
+      "chain": [
+        {"fx": "saturate", "drive": 5, "blend": 0.5},
+        {"fx": "eq", "hz": 3000, "gain": 4, "kind": "highshelf"},
+        {"fx": "lowpass", "hz": [[0, 16000], [2.94, 16000], [2.95, 3500], [3.01, 3500], [3.03, 16000], [4.4, 16000]]},
+        {"fx": "lowpass", "hz": [[0, 2200], [1.85, 7000], [2.2, 16000], [2.5, 5500], [4.4, 1500]]},
+        {"fx": "flyby", "speed": 60, "near": 6, "at": 0.5}
+      ],
+      "fade": [0.03, 0.1],
+      "params": {
+        "of": "v10",
+        "rpm": [[0, 4620], [2.95, 7000], [3.02, 5180], [4.4, 6020]],
+        "load": [[0, 1], [2.94, 1], [2.95, 0], [3.01, 0], [3.03, 1], [4.4, 1]]
+      }
+    },
+    {
+      "name": "car-pass-engine/pipe",
+      "source": "revs",
+      "at": 0.1,
+      "bus": "vehicles",
+      "why": "the exhaust, from right behind it: chest and growl",
+      "seconds": 4.4,
+      "gain": [
+        [0, -3.4000000000000004],
+        [2.94, -8.791],
+        [2.95, -19.809],
+        [3.01, -16.264],
+        [3.02, -10.173],
+        [3.03, -4.687],
+        [4.4, -6.582000000000001]
+      ],
+      "chain": [
+        {"fx": "saturate", "drive": 8, "blend": 0.6},
+        {"fx": "lowpass", "hz": [[0, 3500], [2.94, 3500], [2.95, 900], [3.01, 900], [3.03, 3500], [4.4, 3500]]},
+        {"fx": "lowpass", "hz": [[0, 2200], [1.85, 7000], [2.2, 16000], [2.5, 5500], [4.4, 1500]]},
+        {"fx": "flyby", "speed": 60, "near": 6, "at": 0.5}
+      ],
+      "fade": [0.03, 0.1],
+      "params": {
+        "of": "pipe",
+        "rpm": [[0, 3850.0], [2.95, 5833.333], [3.02, 4316.667], [4.4, 5016.667]],
+        "load": [[0, 1], [2.94, 1], [2.95, 0], [3.01, 0], [3.03, 1], [4.4, 1]]
+      }
+    },
+    {
+      "name": "car-pass-gear/lever",
+      "source": "strike",
+      "at": 3.05,
+      "bus": "vehicles",
+      "why": "the lever",
+      "seconds": 0.1,
+      "gain": -42.58,
+      "params": {"material": "steel", "size": 1.1, "hard": 0.6, "ring": 0.05}
+    },
+    {
+      "name": "car-pass-gear/teeth",
+      "source": "strike",
+      "at": 3.085,
+      "bus": "vehicles",
+      "why": "the gears meet",
+      "seconds": 0.2,
+      "gain": -38.97,
+      "params": {"material": "armor", "size": 2.4, "hard": 0.5, "ring": 0.08}
+    },
+    {
+      "name": "car-pass-gear/thump",
+      "source": "punch",
+      "at": 3.08,
+      "bus": "vehicles",
+      "why": "the push in the back",
+      "seconds": 0.2,
+      "gain": -37.91,
+      "params": {"power": 0.8, "size": 1.6}
+    },
+    {
+      "name": "car-pass-gear/lead",
+      "source": "real",
+      "at": 3.05,
+      "bus": "vehicles",
+      "why": "a real one, under full power",
+      "seconds": 0.3,
+      "gain": -19.58,
+      "params": {"of": "shift", "size": 1}
+    },
+    {
+      "name": "car-pass-gear/bang",
+      "source": "real",
+      "at": 3.062,
+      "bus": "vehicles",
+      "why": "the next gear goes in with a bang",
+      "seconds": 0.45,
+      "gain": -23.71,
+      "params": {"of": "bang", "size": 0.9, "bright": 0.6}
+    },
+    {
+      "name": "car-pass-gear/crack",
+      "source": "boom",
+      "at": 3.06,
+      "bus": "vehicles",
+      "why": "fuel that burns in the exhaust",
+      "seconds": 0.2,
+      "gain": -32.69,
+      "chain": [{"fx": "highpass", "hz": 90}, {"fx": "saturate", "drive": 10}],
+      "params": {"size": 0.5, "hard": 1.0, "bright": 0.7, "rough": 0.7}
+    },
+    {
+      "name": "car-pass-road/tyres",
+      "source": "rumble",
+      "at": 0.1,
+      "bus": "vehicles",
+      "why": "tyres on the road",
+      "seconds": 4.4,
+      "gain": -10.0,
+      "params": {"size": 0.8, "rough": 0.8, "rate": 14},
+      "chain": [
+        {"fx": "lowpass", "hz": [[0, 2200], [1.85, 7000], [2.2, 16000], [2.5, 5500], [4.4, 1500]]},
+        {"fx": "flyby", "speed": 60, "near": 6, "at": 0.5}
+      ]
+    },
+    {
+      "name": "car-pass-road-2/hiss",
+      "source": "hiss",
+      "at": 0.1,
+      "bus": "vehicles",
+      "why": "air and tyres, close",
+      "seconds": 4.4,
+      "gain": -15.0,
+      "params": {"slope": -3},
+      "chain": [
+        {"fx": "lowpass", "hz": [[0, 2200], [1.85, 7000], [2.2, 16000], [2.5, 5500], [4.4, 1500]]},
+        {"fx": "flyby", "speed": 60, "near": 6, "at": 0.5}
+      ]
+    },
+    {
+      "name": "car-pass-air/air",
+      "source": "whoosh",
+      "at": 1.9416,
+      "bus": "movement",
+      "why": "air torn aside",
+      "seconds": 0.6517,
+      "gain": -11.0,
+      "params": {"size": 5.0, "speed": 2.4, "peak": 0.55, "edge": 0.2}
+    },
+    {
+      "name": "car-pass-air/real",
+      "source": "real",
+      "at": 1.9416,
+      "bus": "movement",
+      "why": "a real swing",
+      "seconds": 0.6517,
+      "gain": -15.0,
+      "params": {"of": "whoosh", "size": 3.125, "peak": 0.55, "count": 2}
+    },
+    {
+      "name": "car-pass-air/low",
+      "source": "whoosh",
+      "at": 1.909,
+      "bus": "movement",
+      "why": "the bulk behind it",
+      "seconds": 0.8146,
+      "gain": -16.0,
+      "params": {"size": 10.0, "speed": 1.2, "peak": 0.5, "edge": 0}
+    }
+  ]
+}

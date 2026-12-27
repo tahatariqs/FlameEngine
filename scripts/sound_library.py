@@ -289,14 +289,19 @@ entry("supercar-start", "Supercar starts", "vehicles", "car engine start ignitio
       ["Going straight into the drive. Let it idle for a second."], ["cylinders=8 for a raw one", "cylinders=4, lead=False for an ordinary car", "In a game give the engine \"lead\": true in sounds/game.json; it brings this start with it"], 4.0, "outdoor", '''
 s.start_engine(0.1, seconds=3.9, cylinders=10, turbo=0, idle=1000, size=1.2, lead=True)
 ''')
-entry("supercar-getaway", "Get in and drive off", "vehicles", "car supercar sports drive engine rev gears door start getaway chase robbery v10 v8 racing", "Door open, door shut, engine on, two stabs at the throttle, then up through the gears.", "A cutscene or a trailer with a fast car. Take single lines out of it for the game.", "Every sound waits for the one before it. The engine gets the last word.",
+entry("supercar-pass", "A supercar races past", "vehicles", "car supercar sports pass passing flyby by past race chase street doppler v8 v10 traffic", "It climbs from far away, screams beside you, drops in pitch and is gone, with one gear change behind it.", "A car that goes past the camera or the player: a race, a chase, the first shot of a trailer.", "The drop is the whole sound. Everything before it only promises it.",
+      ["Far away only the low part arrives. The top opens in the last third of a second, and that is what makes it close.", "The next gear goes in just after it has gone by, so the ear follows it down the road."],
+      ["A steady engine that only gets louder and quieter. That is a fly."], ["speed=30 for a street, 90 for a race track", "near=2 at the kerb, near=15 from a balcony", "cylinders=8 for a raw one"], 5.0, "outdoor", '''
+s.car_pass(2.3, speed=60, near=6, seconds=4.4, cylinders=10)
+''')
+entry("supercar-getaway", "Get in and drive off", "vehicles", "car supercar sports drive engine rev gears door start getaway chase robbery v10 v8 racing", "Door open, door shut, engine on, two stabs at the throttle, up through the gears, off the gas with a crackle, and on again.", "A cutscene or a trailer with a fast car. Take single lines out of it for the game.", "Every sound waits for the one before it. The engine gets the last word.",
       ["The first gear climbs for a whole second; every change up after that falls less than the one before. That is what makes it a car and not a siren.", "Nothing plays between the door and the starter: half a second of quiet makes the bark."],
-      ["Revving all the time. Two stabs are enough."], ["cylinders=8 for a raw one", "speed=[[0, 0], [2, 0.9]] is a panic", "s.skid(9.5, 0.8) if the wheels spin"], 17.0, "outdoor", '''
+      ["Revving all the time. Two stabs are enough."], ["cylinders=8 for a raw one", "speed=[[0, 0], [2, 0.9]] is a panic", "s.skid(9.5, 0.8, lead=True) for a longer wheelspin", "pops=0 if it must stay polite"], 21.5, "outdoor", '''
 s.car_door(0.5, kind="open")
 s.car_door(2.2, kind="close")
 s.start_engine(3.4, seconds=3.6, cylinders=10, turbo=0, idle=1000, lead=True)
 s.rev(6.9, 2.6, blips=(0.1, 0.75), cylinders=10, lead=True)
-s.drive(9.4, 7.6, speed=[[0, 0.0], [0.3, 0.03], [6.2, 0.85], [7.6, 0.72]], cylinders=10, redline=8300, idle=1000, turbo=0, lead=True)
+s.drive(9.4, 11.6, speed=[[0, 0], [0.25, 0.02], [1.2, 0.17], [2.6, 0.36], [4.6, 0.55], [6.6, 0.69], [8.2, 0.42], [8.6, 0.42], [11.6, 0.64]], cylinders=10, redline=8300, idle=1000, turbo=0, lead=True)
 ''')
 entry("car-crash", "Car crash", "vehicles", "racing smash wreck metal glass accident collision tyres", "Tyres scream, two tons stop, sheet metal folds, the windows go, and one hubcap takes its time.", "Crashes, wrecks, something heavy made of metal and glass that breaks.", "The scream before it is half of the crash. Then everything at once, then small parts, further and further apart.",
       ["The metal folds twice, 0.13 s apart. One bang is a drum, two are an accident.", "Nothing in the sheet metal is allowed to ring; only the frame does, quietly.", "The last part rolls out alone. That is when it gets quiet enough to be shocking."],
