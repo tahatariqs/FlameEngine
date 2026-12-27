@@ -327,6 +327,37 @@ def test_a_first_scene_without_a_fight_is_valid(words, tmp_path, monkeypatch):
     assert not bad, bad
 
 
+@pytest.mark.parametrize("words, block", [("a crazy event where a giant meteor falls in the middle of my map and all the players go flying", "s.meteor("), ("natural disaster tornado that destroys the town", "s.tornado("), ("tsunami hits my map", "s.great_wave("), ("earthquake in my city", "s.chasm("),
+                                          ("admin event black hole that eats everyone", "s.black_hole(")])
+def test_a_disaster_happens_to_everybody(words, block, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1, "game": {"style": "voxel"}}')
+    text = craft.starter("t", "T", words)
+    assert block in text and "s.crowd(" in text and "s.scattered(" in text and "caster=None" in text
+    exec(compile(text, "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    bad = [q for q in validate(p.load("t"), p) if q.severity == "error"]
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("words", ["make a black hole attack", "anime meteor attack", "a guy that summons a meteor"])
+def test_a_meteor_somebody_casts_is_a_move(words):
+    assert "s.crowd(" not in craft.starter("t", "T", words)
+
+
+def test_a_crowd_is_thrown_and_lies_apart(tmp_path):
+    s = scene(tmp_path)
+    fans = s.crowd((0, 0, -20), 8, 9, arc=320)
+    s.runs(fans, 0.2, (0, 0, -50), 12, 1.0)
+    down = s.scattered(fans, 1.3, (0, 0, -50))
+    lies = [np.array(s._place_at(n, down[n])) for n in fans]
+    assert all(0.3 < q[1] < 1.6 for q in lies), "they lie on the ground"
+    assert min(np.hypot(*(a - b)[[0, 2]]) for i, a in enumerate(lies) for b in lies[:i]) > 4
+    assert all(q[2] > -20 for q in lies), "away from the blast"
+    s.gets_up(fans[0], down[fans[0]] + 0.1, 1.0)
+    assert s._place_at(fans[0], down[fans[0]] + 1.2)[1] == pytest.approx(3, abs=0.05)
+
+
 def test_words_that_cannot_be_written(tmp_path):
     s = scene(tmp_path)
     with pytest.raises(FlameError, match="cannot be written"):

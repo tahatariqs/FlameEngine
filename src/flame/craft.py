@@ -18,6 +18,7 @@ GROUPS = {
     "The big thing itself, finished": ["rift", "sun", "black_hole", "domain", "dragon", "creature", "hydra", "bite", "ram", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "shaft", "breath", "aura", "strike", "explosion", "fireball", "great_wave", "crystal", "seal", "nucleus", "whirlpool", "dark_matter", "void", "ground_portal", "cleave", "energy_blade"],
     "A small story: somebody steals the egg and its keeper wakes": ["dragon", "treasure", "steals", "carries", "caught", "flees", "burnt"],
     "A small story: an egg hatches, a chest opens, a rare prize, everybody jumps": ["crowd", "rattles", "hatches", "shell_cap", "opens", "rises", "pillar", "halo", "confetti", "letters", "leans_in", "gasp", "cheers"],
+    "Something happens to a whole map and everybody in it (meteor, tornado, tsunami, earthquake)": ["crowd", "looks_up", "runs", "scattered", "sucked_in", "gets_up", "meteor", "tornado", "great_wave", "chasm", "upheaval"],
     "Things of the buyer's own game, and a game made of blocks": ["theirs", "their_map", "cubes", "hoop"],
     "Simulated and moving pictures (what makes it look expensive)": ["fluid", "film", "fire", "smoke", "ink_cloud", "flipbook", "paint"],
     "Cuts and strokes": ["ink_slash", "slash_storm", "screen_cut", "slash", "arc_cut", "whirl", "feathers", "swing", "fire_arc", "blade_fire", "fire_river", "ablaze", "crackle"],
@@ -438,6 +439,49 @@ def _gift(id: str, title: str, ask: str, kind: str, color: str, words: str | Non
     return "\n".join(L)
 
 
+# What happens to a whole place and everybody in it: (kind, their words, its palette, its world of light)
+EVENTS = [("meteor", r"meteors?|meteorites?|asteroids?|comets?", "ember"), ("tornado", r"tornado(?:e?s)?|cyclones?|twisters?|hurricanes?", "storm"), ("wave", r"tsunamis?|tidal ?waves?|giant waves?|floods?", "sea"),
+          ("hole", r"black ?holes?|singularity", "void"), ("quake", r"earth ?quakes?|quakes?", "ember")]
+AREA = r"events?|disasters?|maps?|city|town|village|island|servers?|admins?|everyone|everybody|all (?:the |of the )?(?:players|people)|players|people"
+CASTER = r"attacks?|abilit(?:y|ies)|skills?|moves?|spells?|jutsu|ultimates?|ults?|cast\w*|character|caster|guy|he|she|his|her|him|boss|demon|enem(?:y|ies)|opponent|swords?|mages?|wizards?|ninjas?|anime"
+
+
+def _event(id: str, title: str, ask: str, kind: str, palette: str) -> str:
+    """Something comes over a whole map: everybody stands about, looks up, runs; it lands and throws them all; one gets up in what is left."""
+    C = {"meteor": (0, 0, -50), "tornado": (0, 0, -34), "wave": (0, 0, -24), "hole": (0, 30, -48), "quake": (0, 0, -34)}[kind]
+    end = 11.4 if kind == "hole" else 9.6
+    L = [f'"""{title}. Run `flame make {id}`, then `flame look {id}` and `flame watch {id}`."""', "from flame.kit import Scene", "", f's = Scene("{id}", "{title}", {end}, palette="{palette}", world="day-field", caster=None,', f"          prompt={ask!r})", "",
+         "# 1. The beats: they stand about, they see it, they run, it is here, what is left. Move these and everything moves along.",
+         'see, run, hit, left = s.mark("see", 0.9), s.mark("run", 1.9), s.mark("hit", 3.9), s.mark("left", 6.2)', f"C = {C}   # where it happens", "",
+         "# 2. The place and its people. `flame game <place file>` reads the buyer's map; this puts it round the scene.", "s.their_map()", "fans = s.crowd((0, 0, -18), 8, 9, arc=320)   # the players: outfits= for the clothes they wear in this game",
+         "s.looks_up(fans, see)", "", "# 3. It comes, and it is bigger than everything."]
+    if kind == "meteor":
+        L += ["s.meteor(hit, C, start=(-80, 135, -210), size=36, seconds=hit - see + 0.2)   # small behind the clouds, then as big as a house", "s.dim(see, hit - see, 0.35, 0.8, 0.05)", "s.light(see, hit - see, (0, 24, -40), 9, 90, s.pal.main, [[0, 0], [1.5, 3], [hit - see, 9]])   # its fire on the ground before it is there",
+              "s.runs(fans, run, C, 15, hit - run)", "s.dust(hit + 0.05, C, 60, 40, (40, 110), 2.2)   # the shock that rolls over the map", "s.ring(hit + 0.03, (0, 0.4, -50), 120, 0.9)", "s.ring(hit + 0.14, (0, 0.4, -50), 80, 0.9)", "down = s.scattered(fans, hit, C, 32, 13)", "s.debris(hit, C, 60, (0.6, 4.0), (30, 95), 0.9, 62, (1.4, 2.4), radius=10)",
+              "s.smoke(hit + 1.3, 9.4 - hit - 1.3, C, 'column', 46)", "for x, z in ((-14, -34), (12, -38), (24, -26)):   # it goes on burning", "    s.fire(hit + 1.2, 9.4 - hit - 1.2, (x, 0, z), 7)", "s.embers(hit + 0.6, 9.4 - hit - 0.6, (0, 2, -34), 60, (40, 6, 40), 0.3, [s.pal.main, s.pal.hot], rise=5)"]
+    elif kind == "tornado":
+        L += ["way = [(0, (-60, 0, -90)), (hit - see, (0, 0, 0), 'ease-in-out'), (hit - see + 1.6, (10, 0, 6), 'ease-in-out'), (9.4 - see, (62, 0, -60), 'ease-in')]   # over the map, from their places in the scene", "s.tornado(see, 9.4 - see, C, 90, 26, path=way, rocks=80, power=0.42)", "s.dim(see, 9.0 - see, 0.35, 0.8, 0.5)", "s.runs(fans, run, (-20, 0, -60), 12, hit - run)",
+              "s.sucked_in(fans[:5], hit - 0.2, (4, 60, -32), 2.4, 2.2)   # five are carried up in it", "down = s.scattered(fans[5:], hit + 0.1, C, 24, 9)", "s.debris(hit, C, 50, (0.4, 2.6), (20, 60), 1.0, 40, (1.4, 2.4), radius=14)", "s.dust(hit, C, 40, 30, (30, 80), 2.0)"]
+    elif kind == "wave":
+        L += ["s.great_wave(see - 0.3, 6.6, (0, 0, -170), (0, 0, -16), height=46, width=150, breaks=hit)   # it stands behind the houses, then over them", "s.dim(see, hit - see, 0.3, 0.8, 0.1)", "s.runs(fans, run, (0, 0, -70), 14, hit - run)", "down = s.scattered(fans, hit + 0.05, (0, 0, -30), 30, 8, way=(0, 1))", "s.splash(hit, (0, 0, -16), 60, 34, 1.8, 1.4)", "s.splash(hit + 0.12, (-26, 0, -14), 40, 24, 1.6)", "s.splash(hit + 0.2, (26, 0, -14), 40, 24, 1.6)",
+              "s.lake(hit + 0.25, 9.55 - hit - 0.25, (0, 0.05, -14), 120, grow=0.9)   # the water stays", "for i in range(5):", "    s.ripple(left + 0.6 * i, (-14 + 8 * i, 0.1, -10 + 6 * (i % 2)), 14)", "s.mist(hit + 0.4, 9.2 - hit - 0.4, (0, 2, -34), 60)"]
+    elif kind == "hole":
+        L += ["s.black_hole(see, left + 0.9, C, 30, rocks=60)", "s.dim(see, left + 0.6 - see, 0.45, 1.0, 0.3)", "s.runs(fans, run, (0, 0, -48), 9, hit - run)", "s.floaters(run, left - run, (0, 0, -30), 30, 24, 60)   # the ground lets go", "s.pull(run, left - run, C, 80, 160)", "s.sucked_in(fans[1:], hit, C, 2.0, 1.2, 0.12)   # one after another", "down = s.scattered(fans[:1], left + 0.95, (0, 0, -60), 22, 8, wave=220)   # it closes, and the last one is thrown back",
+              "s.star(left + 0.95, C, 110, 0.45)", "s.blast(left + 0.95, C, 44)", "s.ring(left + 1.0, (0, 0.4, -40), 130, 0.8)", "s.flash(left + 0.95, 0.10, 0.3)", "s.debris(left + 0.95, C, 60, (0.6, 3.0), (30, 90), 0.4, 62, (1.4, 2.2), radius=6)"]
+    else:
+        L += ["for i in range(6):   # it begins as a tremble and does not stop", "    s.shake(see + 0.4 * i, 0.25 + 0.12 * i, 0.5)", "s.floaters(see, hit - see, (0, 0, -24), 26, 5, 50)", "s.runs(fans, run, (0, 0, -40), 12, hit - run)", "s.chasm(hit, (-60, 0, -52), (46, 0, -24), 20, open=0.5)   # the map tears in two", "s.upheaval(hit + 0.05, (0, 0, -40), 70)", "down = s.scattered(fans, hit, C, 22, 9)",
+              "s.debris(hit, (0, 0, -36), 60, (0.6, 3.4), (26, 80), 1.0, 62, (1.4, 2.4), radius=24)", "s.dust(hit, (0, 0, -36), 60, 40, (30, 90), 2.4)"]
+    L += ["s.flash(hit, 0.10, 0.5)" if kind in ("meteor", "quake") else "", "s.shake(hit, 2.4, 1.6)", "s.punch(hit + 0.01, 1.0, 0.4)", "", "# 4. What is left, and somebody who lives.",
+          "last = min(down, key=lambda n: abs(s._place_at(n, down[n])[0]) + abs(s._place_at(n, down[n])[2] + 4))   # the one who lies nearest to the camera" if kind != "hole" else "last = fans[0]", "x, _, z = s._place_at(last, down[last])", "s.gets_up(last, max(left + 0.6, down[last] + 0.2), 1.6)", "",
+          "# 5. The camera: small people and a wide sky, their faces, then it, then all of it at once, then one of them close.",
+          "s.shot(0, (-13, 2.4, 6), (0, 6, -30), 56, -2)", 's.shot(see + 0.30, (-10, 2.0, 2), (0, 8, -30), 54, 1, "ease-in-out")', "s.cut(see + 0.34, (5, 2.2, -6), (-2, 5.0, -20), 48, 4)   # they look up", 's.shot(run - 0.06, (4, 2.0, -7.5), (-2, 5.4, -20), 42, 2, "ease-in-out")']
+    sky = {"meteor": (-24, 34, -110), "tornado": (-14, 26, -70), "wave": (0, 14, -80), "hole": (0, 24, -48), "quake": (0, 5, -40)}[kind]
+    L += [f"s.cut(run - 0.04, (7, 1.6, 8), {sky}, 66, -5)   # from the ground, past them: how big it is", f's.shot(hit - 0.30, (4, 2.4, 13), {(0, 12 if kind != "hole" else 22, -46)}, 68, 0, "ease-in-out")', f's.shot(hit + 0.9, {(3, 15, 22) if kind == "quake" else (3, 4.2, 25)}, {(0, 3, -34) if kind == "quake" else (0, 12 if kind != "hole" else 22, -46)}, 74, 3, "expo-out")   # it lands, and drives the camera back',
+          f's.shot(left - 0.06, {(-4, 17, 22) if kind == "quake" else (-4, 5.0, 27)}, {(0, 0, -34) if kind == "quake" else (0, 10 if kind != "hole" else 20, -44)}, 66, -1, "ease-in-out")', *(['s.shot(left + 1.2, (-4, 5.0, 27), (0, 18, -44), 66, 1, "ease-in-out")', "after = left + 1.9"] if kind == "hole" else ["after = left"]),
+          "s.cut(after, (x + 3.2, 1.3, z + 7.5), (x - 0.6, 2.4, z), 52, -3)   # the last look: one of them, and all of it behind", f's.shot({end - 0.05:.2f}, (x + 1.6, 2.4, z + 10.5), (x - 0.8, 5.4, z - 4), 58, 1, "ease-in-out")', "s.save()", ""]
+    return "\n".join(L)
+
+
 def starter(id: str, title: str, ask: str) -> str:
     """A first scene out of somebody's words: all five beats, their element, the things they named, a camera. It is meant to be changed, but it is not a toy."""
     q = heard(ask)
@@ -452,6 +496,9 @@ def starter(id: str, title: str, ask: str) -> str:
         return _keeper(id, title, ask, e1 if q["elements"] else "fire", next(iter(called(ask)), "street"))
     if re.search(OPENING, plain) and any(re.search(rf"\b(?:{w})\b", plain) for _, w in HOLDER) and not q["fight"] and not re.search(HARM, plain):
         return _reveal(id, title, ask, e1 if q["elements"] else None)
+    for kind, words, palette in EVENTS:  # nobody casts it: it happens to a place
+        if re.search(rf"\b(?:{words})\b", plain) and not re.search(rf"\b(?:{CASTER})\b", plain) and (kind in ("tornado", "wave", "quake") or re.search(rf"\b(?:{AREA})\b", plain)):
+            return _event(id, title, ask, kind, palette)
     if not q["fight"] and not re.search(HARM, plain) and not re.search(r"\b(?:he|she|they|him|her|them|guys?|people) (?:gets?|got|is|are)? ?(?:hit|crushed|thrown)|\bat (?:him|her|them|someone|somebody|an?)\b", plain):
         for kind, words, color, written in GIFTS:
             if re.search(rf"\b(?:{words})\b", plain):

@@ -36,6 +36,7 @@ from .abyss import Abyss
 from .dragon import Beasts
 from .blocks import Blocks
 from .heist import Heist
+from .disasters import Disasters
 from .reveal import Reveal
 from .assets import RECIPES
 from .feats import Feats
@@ -99,6 +100,7 @@ PALETTES = {
     "holy": Palette(("#000000", "#B07A10", "#FFDC6A", "#FFF6CC", "#FFFFFF"), "#8ACBFF", ("#FFFFFF", "#FFF0A8", "#A8DCFF"), ("#4A4438", "#5C5546", "#2C2820")),
     "frost": Palette(("#000000", "#1B5FA8", "#6FD0FF", "#D2F4FF", "#FFFFFF"), "#B9A2FF", ("#FFFFFF", "#D2F4FF", "#9CE4FF"), ("#2A3A52", "#38506E", "#1A2538")),
     "blood": Palette(("#0A0002", "#5A0410", "#C80A22", "#FF3A44", "#FFC8B8", "#FFFFFF"), "#FF7A3A", ("#FFFFFF", "#FF6A6A", "#FF2038"), ("#2A1014", "#3A161C", "#18080B")),
+    "storm": Palette(("#0C0B0E", "#3E3A40", "#8E867E", "#CFC6B8", "#F6F1E8"), "#B9A98E", ("#F6F1E8", "#CFC6B8", "#8E867E"), ("#4A4038", "#5C5046", "#2C2620")),
     "blossom": Palette(("#000000", "#A8145C", "#FF5CA8", "#FFC4E0", "#FFFFFF"), "#8A5CFF", ("#FFFFFF", "#FFC4E0", "#FFE08A"), ("#3A2230", "#4C2D3F", "#22141C")),
 }
 
@@ -318,7 +320,7 @@ _round = lambda v, n=3: [round(float(x), n) for x in v]
 SMOOTH = {"dome", "flare-ring", "helix-band", "fan-blade"}  # surfaces of light: they carry a painting that already has the style
 
 
-class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Theirs, Blocks, Endings, Volumes, Vehicles):
+class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disasters, Theirs, Blocks, Endings, Volumes, Vehicles):
     def __init__(self, id: str, title: str = "", seconds: float = 6.0, prompt: str = "", palette="void", world="black-mirror", seed: int | None = None, caster=(0, 0, 0), root: Path | None = None):
         self.id, self.title, self.seconds, self.prompt = id, title or id.replace("-", " ").capitalize(), float(seconds), prompt
         self.seed = seed if seed is not None else sum(ord(c) * (i + 7) for i, c in enumerate(id)) % 100000
@@ -2746,7 +2748,11 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Theirs, 
         n = self._name("meteor")
         self.point(n, start, kind="prop")
         rock = self.asset("crag", seed=6, lumps=11, tall=0.95)
-        self.add("shape", g, T, n, f"{n}-rock", asset=rock, material="Basalt", color=mix(p.rock[2], "#000000", 0.35), size=[[0, size * 0.55, "ease-in"], [T, size]], opacity=[[0, 0], [min(0.1, T * 0.15), 1], [T, 1]], spin=[[0, 0, "ease-in"], [T, 260]], spinAxis=[0.6, 0.3, 0.7], edgeGlow=[[0, 1.5], [T, 5]], edgeColor=p.hot, edgeWidth=round(size * 0.012, 3), importance=10)
+        blocky = self.style_name == "voxel"   # lines of light round every small cube are only noise: there glowing blocks break through dark ones
+        self.add("shape", g, T, n, f"{n}-rock", asset=rock, material="Basalt", color=mix("#4A3A34", p.dark, 0.2) if blocky else mix(p.rock[2], "#000000", 0.35), size=[[0, size * 0.55, "ease-in"], [T, size]], opacity=[[0, 0], [min(0.1, T * 0.15), 1], [T, 1]], spin=[[0, 0, "ease-in"], [T, 260]], spinAxis=[0.6, 0.3, 0.7], **({} if blocky else {"edgeGlow": [[0, 1.5], [T, 5]], "edgeColor": p.hot, "edgeWidth": round(size * 0.012, 3)}), importance=10)
+        if blocky:
+            for i, (tone, k) in enumerate(((p.main, 0.97), (p.hot, 0.90))):
+                self.add("shape", g, T, n, f"{n}-heat", asset=rock, material="Neon", color=tone, rotation=[70 + 60 * i, 40, 110 * i], size=[[0, size * 0.55 * k, "ease-in"], [T, size * k]], spin=[[0, 0, "ease-in"], [T, 260]], spinAxis=[0.6, 0.3, 0.7], importance=9)
         self.add("path", g, T, n, f"{n}-path", keys=[[0, [0, 0, 0], "ease-in"], [T, _round(d)]], face=False, importance=10)
         ramp = [mix("#1C1050", "#000000", 0.45), mix(p.dark, "#1C1050", 0.6), p.dark, p.main, mix(p.main, p.hot, 0.6), p.hot, "#FFFFFF"]
         fire = self.flipbook("fire-puff", 1024, 4, 0.7, ramp, seed=5)
