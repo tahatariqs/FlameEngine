@@ -94,9 +94,10 @@ class Volumes:
         return self.add("volume", t, T, where, "fog", mode="fog", asset=self.asset("cloud-pieces", 1024, thick=0.2, torn=1.0), count=int(count), pieceSize=[round(big * 1.0, 2), round(big * 1.9, 2)], area=[float(x) for x in area], follow=bool(follow), wind=list(drift), swirl=1.2, grain=26, floor=0.0, shadow=0.25, color=color,
                         shadeColor=shade or mix(color, "#101828", 0.6), opacity=fade(T, 0.5, 0.6, density), **({"lamps": [dict(q) for q in lamps]} if lamps else {}), importance=4, low={"count": max(16, int(count * 0.35)), "pieceSize": [round(big * 1.4, 2), round(big * 2.5, 2)]})
 
-    def light_beam(self, at, seconds, where, toward=(0, 0, -1), to=None, cone=26, reach=60, color="#FFF0CF", power=1.0, bars=0, dust=0.5, count=40) -> dict:
+    def light_beam(self, at, seconds, where, toward=(0, 0, -1), to=None, cone=26, reach=60, color="#FFF0CF", power=1.0, bars=0, dust=0.5, count=40, air=1.0) -> dict:
         """VOLUMETRIC LIGHT: a beam you can see in the air, with dust that drifts through it. A headlight, a torch, a searchlight, a lighthouse, a stage, light through a window (`bars` 5 to 12 splits it into
-        god rays). `toward` turns with what `where` belongs to, `to` = a named place to look at. Gives back the lamp: hand it to `smoke(lamps=[...])` and `fog(lamps=[...])` and they light up in it too."""
+        god rays). `toward` turns with what `where` belongs to, `to` = a named place to look at. Gives back the lamp: hand it to `smoke(lamps=[...])` and `fog(lamps=[...])` and they light up in it too. `air` = how much of the beam stands in clear air: 1 a show, 0.2 a real
+        lamp on a clear evening (smoke that drifts through it lights up all the same)."""
         t, T = self.time(at), float(seconds)
         up = min(0.12, T * 0.2)
         keys = [[0, 0], [up, 1], [max(up + 0.01, T - 0.15), 1], [T, 0]]
@@ -105,8 +106,8 @@ class Volumes:
         away, wide = [round(float(x) * reach / (sum(v * v for v in toward) ** 0.5 or 1), 3) for x in toward], 2 * reach * math.tan(math.radians(min(cone, 120) / 2))
         for i, (k, o) in enumerate(((1.12, 0.62), (0.5, 0.42))):  # the beam itself; the dust below gives it its unevenness
             self.add("strand", t, T, where, "beam-of-light", to=to or away, asset=self.paint("light-cone", 1024, ["#000000", mix(color, "#000000", 0.45), color, mix(color, "#FFFFFF", 0.6)], bars=float(bars), streaks=(0.35, 0.8)[i]), width=round(wide * k, 3), taper=[round(0.02 / k, 3), 1.0], tile=round(reach * 1.002, 3), pieces=6, opacity=[[x, round(v * o, 3)] for x, v in keys],
-                     color="#FFFFFF", brightness=round(0.85 * power, 3), blend="additive", importance=7 - i, low=None if not i else False)
-        self.add("volume", t, T, where, "light-beam", mode="beam", asset=self.asset("cloud-pieces", 512, haze=1), count=int(count), pieceSize=[round(0.02 * reach, 3), 2.4], swirl=round(0.008 * reach, 3), grain=round(0.3 * reach, 2), body=0, shadow=0, opacity=round(min(1.0, 0.35 + 0.5 * dust), 3), lamps=[q], importance=6,
+                     color="#FFFFFF", brightness=round(0.85 * power * air, 3), blend="additive", importance=7 - i, low=None if not i else False)
+        self.add("volume", t, T, where, "light-beam", mode="beam", asset=self.asset("cloud-pieces", 512, haze=1), count=int(count), pieceSize=[round(0.02 * reach, 3), 2.4], swirl=round(0.008 * reach, 3), grain=round(0.3 * reach, 2), body=0, shadow=0, opacity=round(min(1.0, 0.35 + 0.5 * dust) * min(1.0, air), 3), lamps=[q], importance=6,
                  low={"count": max(12, int(count * 0.4))})
         return q
 
@@ -132,16 +133,20 @@ class Volumes:
         far = 5 * high
         return self.lamp((x + slant[0] * far, y + far, z + slant[2] * far), (-slant[0], -1, -slant[2]), None, color, [[0, 0], [up, 1.8 * power], [T - out, 1.8 * power], [T, 0]], far * 1.6, math.degrees(2 * math.atan(wide * 0.6 / far)), 60)
 
-    def headlights(self, at, seconds, car, front=(0, 2.0, -7.0), apart=4.4, reach=70, color="#FFEFCB", power=1.0, dip=0.07) -> list[dict]:
-        """The two beams of a car (or a ship, a mech): glare at the lamps, light standing in the air and on the road. Gives back the lamps for `smoke(lamps=...)` and `fog(lamps=...)`."""
+    def headlights(self, at, seconds, car, front=(0, 2.0, -7.0), apart=4.4, reach=70, color="#FFEFCB", power=1.0, dip=0.07, air=None) -> list[dict]:
+        """The two beams of a car (or a ship, a mech): glare at the lamps, light standing in the air and on the road. Gives back the lamps for `smoke(lamps=...)` and `fog(lamps=...)`. `air` = how much of the beams stands in the clear air: 1 for a show, 0.22 on a realistic street
+        (that is what `s.street()` makes it), more in fog."""
+        air = (0.22 if getattr(self, "_place", False) else 1.0) if air is None else air
         if isinstance(car, dict):  # s.stand_in_car(), or the facts of a car of your own in the same words
             car, front, apart = car["binding"], car["front"], car["apart"]
         out, (x, y, z) = [], front
         for side in (-1, 1):
             spot = (car, (x + side * apart / 2, y, z))
-            out.append(self.light_beam(at, seconds, spot, (0.03 * side, -dip, -1), None, 24, reach, color, 0.8 * power, count=34))
+            out.append(self.light_beam(at, seconds, spot, (0.03 * side, -dip, -1), None, 24, reach, color, 0.8 * power, count=34, air=air))
             self.glow(at, seconds, spot, 5.5, color, 1.6 * power, 0.9)
         self.add("card", at, seconds, (car, (x, 0.12 - (0 if y else 0), z - reach * 0.24)), "road-light", asset=self.paint("floor-pool", 512, ["#000000", "#6A5A3C", color, "#FFFFFF"]), size=[apart * 3.4, reach * 0.5], opacity=[[0, 0], [min(0.12, seconds * 0.2), 0.75], [seconds - 0.1, 0.75], [seconds, 0]], brightness=0.8 * power, importance=5)
+        if air < 0.5:  # what it shines on is what one sees of a real lamp
+            self.add("light", at, seconds, (car, (x, y + 0.6, z - 9)), "road-shine", color=color, range=26, brightness=round(1.5 * power, 3), importance=5)
         return out
 
     def burnout(self, at, seconds, car, wheels=((-2.6, 0.3, 5.0), (2.6, 0.3, 5.0)), size=11.0, color="#F2F3F5", power=1.0, lamps=(), marks=True) -> None:

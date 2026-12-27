@@ -180,7 +180,8 @@ def _jet(seed, n, kind):
     star = kind == "muzzle-star" or kind == "muzzle-front" and seed % 2 == 0
     g = (np.arange(n, dtype=np.float32) + 0.5) / n * 2 - 1
     x, y, z = np.meshgrid(g, g, g, indexing="ij")
-    x0, lean, roll = -0.80, r.normal(0, 0.05, 2), float(r.uniform(0, 360))
+    x0, lean = -0.80, r.normal(0, 0.05, 2)
+    r.uniform(0, 360)  # drawn all the same, so that the finished sheets stay what they are
     ways = [(1.0, float(lean[0]), float(lean[1]), float(r.uniform(0.95, 1.6)), 1.0)]
     for _ in range(int(r.integers(2, 5))):  # tongues beside the main one
         a, w = float(r.uniform(0, 2 * math.pi)), float(r.uniform(0.2, 0.55))
@@ -306,6 +307,23 @@ def sheet(kind: str, seed: int = 3, size: int = 1024, n: int = 0) -> Image.Image
         y, x = i // cells * px, i % cells * px
         out[y:y + px, x:x + px] = (np.clip(q, 0, 1) * 255 + 0.5).astype(np.uint8)
     return Image.fromarray(out, "RGBA")
+
+
+def inside(im, kind: str, i: int = 0):
+    """A cloud that grew past the edge of its picture ends in ragged wisps before it, or one sees the square."""
+    if kind not in ("fireball", "blast"):
+        return im
+    from PIL import Image
+    a = np.asarray(im, np.float32).copy()
+    n = a.shape[0]
+    y, x = (np.mgrid[0:n, 0:n] + 0.5) / n * 2 - 1
+    w, q = np.arctan2(y, x), i * 0.21
+    r = (np.abs(x) ** 2.2 + np.abs(y) ** 2.2) ** (1 / 2.2) + 0.05 * np.sin(5 * w + q) + 0.035 * np.sin(11 * w + 1.7 - q) + 0.02 * np.sin(23 * w + 0.6)
+    k = np.clip(((0.90 if kind == "blast" else 0.98) - np.maximum(r, np.maximum(np.abs(x), np.abs(y)) + 0.06)) / 0.34, 0, 1)
+    k = k * k * (3 - 2 * k)
+    body = a[..., 3] / 255  # the thick parts hold out longer than the thin ones
+    a[..., 3] = 255 * np.clip(body * k * (1 + 0.8 * body * (1 - k)), 0, 1)
+    return Image.fromarray(a.round().astype(np.uint8), "RGBA")
 
 
 def finished(kind: str, seed: int, size: int, to: Path) -> bool:

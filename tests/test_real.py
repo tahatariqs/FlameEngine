@@ -1,0 +1,90 @@
+"""The realistic side: whose words mean it, first scenes that run, models that are read, and wrecks."""
+import json
+
+import numpy as np
+import pytest
+
+from flame import craft, critic, model, realstart
+from flame.glb import read
+from flame.kit import Scene
+from flame.project import Project, validate
+
+
+
+@pytest.mark.parametrize("words, kind", [("make a gun flash and smoke", "guns"), ("gun effects for light medium and heavy weapons, gta style", "guns"), ("realistic car explosion for my gta 6 game", "car"), ("the car crashes and explodes", "car"), ("blow up a bank vault door with dynamite", "door"),
+                                         ("realistic burnout", "burnout"), ("grenade explosion", "boom"), ("rpg hits a wall", "boom"), ("bullet hits on glass and wood", "hits"), ("a realistic car on fire", "fire"), ("a huge explosion", None), ("anime car explosion", None), ("a fire sword attack", None),
+                                         ("teleport effect for my rpg", None), ("rpg game level up", None), ("he shoots a fire ball", None), ("make a car burnout", None), ("a dragon breathes fire", None)])
+def test_whose_words_mean_the_realistic_side(words, kind):
+    assert realstart.wants(words) == kind
+    assert craft.heard(words).get("real") == kind
+
+
+@pytest.mark.parametrize("words", ["light medium and heavy gun flashes", "car explosion like gta", "blow up a bank vault door with dynamite", "realistic burnout at night", "grenade explosion", "bullet hits on metal, glass, dirt and water", "a realistic car on fire"])
+def test_a_realistic_first_scene_runs_and_answers_its_words(words, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "flame.json").write_text('{"flameProject": 1}')
+    text = craft.starter("t", "T", words)
+    exec(compile(text, "scene", "exec"), {})
+    p = Project.find(tmp_path)
+    eff = p.load("t")
+    assert not [q for q in validate(eff, p) if q.severity == "error"]
+    rows = craft.check(eff.data, {a["id"] for a in eff.data["assets"] if "flipbook" in a["recipe"]}, eff.markers, text)
+    bad = [r["what"] for r in rows if not r["has"] and "their own model" not in r["what"]]
+    assert not bad, bad
+    assert not eff.data["preview"].get("character")  # nobody stands in a scene that is about a thing
+    assert "ink" not in json.dumps([l["id"] for l in eff.data["layers"]])
+
+
+def test_their_models_are_found_by_name(tmp_path, monkeypatch):
+    (tmp_path / "models").mkdir()
+    (tmp_path / "art").mkdir()
+    (tmp_path / "art/stand-in-rifle.glb").write_bytes(b"")
+    (tmp_path / "models/Old_Rifle.glb").write_bytes(b"")
+    assert realstart.found("rifle", tmp_path) == "models/Old_Rifle.glb"
+    assert realstart.found("rifle", tmp_path / "art") is None
+    assert realstart.found("sniper", tmp_path) is None
+
+
+@pytest.fixture
+def own(tmp_path):
+    """A project with a model in it: Flame's own stand-in, saved as a buyer would save theirs."""
+    (tmp_path / "flame.json").write_text('{"flameProject": 1}')
+    s = Scene("own", "Own", 2, root=tmp_path, world="city-day")
+    s.stand_in_vault_door((0, 0, -20))
+    return tmp_path, sorted((tmp_path / "art").rglob("stand-in-door-leaf*.glb"))[0]
+
+
+def test_a_model_is_read_placed_and_wrecked(own):
+    root, f = own
+    read(f)
+    s = Scene("t", "T", 3, root=root, world="city-day")
+    door = s.model(str(f), (0, 0, -20), height=10)
+    names = [n for n, _, _ in s._part_box(door, ".")]
+    assert {"leaf", "bolts", "wheel"} <= {w for n in names for w in ("leaf", "bolts", "wheel") if w in n}
+    x, y, z = s.face(door)
+    assert abs(x) < 0.1 and 4 < y < 6 and z > -20
+    m = s.door_blown(0.5, door, leaf=("leaf", "bolts", "wheel"))
+    assert 0.6 < m["down"] < 2.5 and m["lies"][2] > -20  # toward whoever stands before it
+    s.save()
+    p = Project.find(root)
+    eff = p.load("t")
+    assert not [q for q in validate(eff, p) if q.severity == "error"]
+    assert any(l["kind"] == "wreck" and l["loose"] for l in eff.data["layers"])
+
+
+def test_bent_metal_stays_closed():
+    V = np.zeros((6, 8))
+    V[:, :3] = [(0, 0, 0), (4, 0, 0), (4, 3, 0), (0, 0, 0), (4, 3, 0), (0, 3, 0)]
+    V[:, 5] = 1
+    out = model.dented(V, {"low": [0, 0, -4], "high": [4, 3, 4]}, 1.0, (0, 0, 0), 2)
+    at = {}
+    for a in out:
+        at.setdefault(tuple(np.round(a[6:8], 3)), []).append(a)
+    assert len(out) == 24 and np.abs(out[:, :3]).max() < 9 and np.allclose(np.linalg.norm(out[:, 3:6], axis=1), 1, atol=1e-3)
+    assert np.allclose(model.dented(V, {"low": [0, 0, -4], "high": [4, 3, 4]}, 1.0, (0, 0, 0), 2), out)
+
+
+def test_the_critic_judges_footage_as_footage():
+    d, m = {"request": {"prompt": "gun flash"}}, {"seconds": 3.0}
+    real, drawn = critic._brief(d, m, [], [], [], real=True), critic._brief(d, m, [], [], [])
+    assert "It must look REAL" in real and "caster" not in real and "caster" in drawn

@@ -8,6 +8,7 @@ from conftest import ROOT
 
 from flame import assets, kit, paint
 from flame.core import FlameError
+from flame.real import GUNS, MADE
 from flame.project import Project, layer_span, validate
 from flame.sculpt import Model
 
@@ -42,6 +43,7 @@ CALLS = {
     "hit": lambda s: s.hit(1, UP, (0, 0, -1), 1.4), "clang": lambda s: s.clang(1, UP, floor=0), "thud": lambda s: s.thud(1, AT), "scuff": lambda s: s.scuff(0.8, SWEEP), "grind": lambda s: s.grind(0.8, SWEEP), "puff": lambda s: s.puff(1, AT),
     "swing": lambda s: s.swing(0.8, ARC), "ablaze": lambda s: s.ablaze(0.8, ARC), "crackle": lambda s: s.crackle(0.8, ARC), "fire_arc": lambda s: s.fire_arc(0.8, ARC), "fuse": lambda s: s.fuse(1, AT, UP), "snap": lambda s: s.snap(1, UP), "dent": lambda s: s.dent(1, UP, (0, 0, 1)),
     "react": lambda s: s.react(s.victim("prey", UP), [(0.5, "brace"), (1, "struggle", "expo-out")]), "flinch": lambda s: s.flinch(s.victim("prey", UP), 1),
+    "film_night": lambda s: s.film_night(),
     "hydra": None, "perform": None, "roar": None, "sculpt": None, "data": None, "save": None,
 }
 BLOCKS = [n for n, f in vars(kit.Scene).items() if not n.startswith("_") and n != "palette" and callable(getattr(f, "__func__", f)) and not isinstance(f, property)]
@@ -64,7 +66,17 @@ STORY = {  # blocks of dragon.py, heist.py, theirs.py, blocks.py, reveal.py, dis
     "letters": lambda s: s.letters(0.3, 1.8, UP, "Rank 5!"), "crowd": lambda s: s.crowd(AT), "leans_in": lambda s: s.leans_in(s.crowd(AT), 0.5), "gasp": lambda s: s.gasp(s.crowd(AT), 1), "cheers": lambda s: s.cheers(s.crowd(AT), 0.8, 1.4),
     "small": lambda s: s.thing("one", s.small("bricks")[0], 0.5, 1, UP), "small_look": lambda s: s.add("debris", 0.5, None, UP, "own", asset=s.small("coins")[0], count=4, sizeRange=[1, 2], speed=[4, 9], lifetimeSeconds=[1, 1.2], **s.small_look("coins")),
     "turns_into": lambda s: s.turns_into(s.victim("them", UP), "coins", 0.4), "bursts": lambda s: s.bursts(s.victim("them", UP), 1.0, "gems"), "throws": lambda s: s.throws("coins", 1, AT, 100), "fountain": lambda s: s.fountain("coins", 1, AT),
-    "rains": lambda s: s.rains("coins", 0.4, 0.8, AT), "heap": lambda s: s.heap("coins", 1, AT), "gathers": lambda s: s.gathers("coins", 0.6, 1.4, AT, (0, 18, -20)), "giant": lambda s: s.giant("coins", 0.6, AT, 1.5),
+    "rains": lambda s: s.rains("coins", 0.4, 0.8, AT), "heap": lambda s: s.heap("coins", 1, AT), "gathers": lambda s: s.gathers("coins", 0.6, 1.4, AT, (0, 18, -20)), "giant": lambda s: s.giant("coins", 0.6, AT, 1.5), "drawn_in": lambda s: s.drawn_in(s.victim("prey", UP), 0.4, (0, 20, -40), 1.4),
+}
+
+
+REAL = {  # blocks of real.py, model.py, wrecks.py, standins.py: the realistic side
+    "fire_sheet": lambda s: s.add("card", 0, 1, UP, "own", asset=s.fire_sheet("fireball"), size=4), "street": lambda s: s.street("dusk"), "vault": lambda s: s.vault(hole=(11, 11)),
+    "gunfire": lambda s: s.gunfire(0.3, s.stand_in_gun("rifle"), "rifle", shots=3, target=AT, made="metal"), "bullet_hit": lambda s: [s.bullet_hit(0.1 * i, AT, made=m) for i, m in enumerate(MADE)],
+    "burning": lambda s: s.burning(0.2, 1.8, AT, 4), "real_explosion": lambda s: [s.real_explosion(0.2 + 0.6 * i, AT, 12, k) for i, k in enumerate(("fuel", "tnt", "grenade"))],
+    "wreck": lambda s: s.wreck(0.5, s.stand_in_car()["binding"]), "car_explodes": lambda s: s.car_explodes(0.5, s.stand_in_car(where=AT), fuse=0.3), "gone": lambda s: s.gone(0.5, s.stand_in_dynamite(AT)[0]),
+    "face": lambda s: s.star(0.2, s.face(s.stand_in_vault_door(AT), out=0.5)), "lit_charge": lambda s: s.lit_charge(0.2, 1, s.stand_in_dynamite(AT)[1]), "door_blown": lambda s: s.door_blown(0.5, s.stand_in_vault_door(AT)),
+    "model": None, "car": None, "gun": None, "stand_in_gun": lambda s: [s.stand_in_gun(k, name=k) for k in GUNS], "stand_in_vault_door": lambda s: s.stand_in_vault_door(AT), "stand_in_dynamite": lambda s: s.stand_in_dynamite(AT),
 }
 
 
@@ -86,7 +98,12 @@ def test_no_part_of_the_kit_takes_a_name_of_another():
     from flame.disasters import Disasters
     from flame.heist import Heist
     from flame.reveal import Reveal
+    from flame.model import Models
+    from flame.real import Real
+    from flame.standins import StandIns
     from flame.turned import Turned
+    from flame.wrecks import Wrecks
+    assert not [n for c in (Models, Real, Wrecks, StandIns) for n, f in vars(c).items() if not n.startswith("_") and (n not in REAL or not (f.__doc__ or "").strip())]
     assert not [n for c in (Heist, Reveal, Disasters, Turned) for n, f in vars(c).items() if not n.startswith("_") and (n not in STORY or not (f.__doc__ or "").strip())]
 
 
@@ -96,10 +113,10 @@ def test_every_block_is_tried_and_explained():
         assert (getattr(vars(kit.Scene)[n], "__func__", vars(kit.Scene)[n]).__doc__ or "").strip(), f"{n} does not say what it is for"
 
 
-@pytest.mark.parametrize("name", [*(n for n, f in CALLS.items() if f), *STORY])
+@pytest.mark.parametrize("name", [*(n for n, f in CALLS.items() if f), *STORY, *(n for n, f in REAL.items() if f)])
 def test_block_makes_a_valid_effect(name, demo):
     s = scene(demo.root)
-    {**CALLS, **STORY}[name](s)
+    {**CALLS, **STORY, **REAL}[name](s)
     if not s.layers:
         s.light(0, 1, UP)
     s.save()

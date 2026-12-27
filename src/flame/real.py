@@ -11,17 +11,17 @@ from .rng import stream
 
 _R = {"bloom": {"strength": 0.13, "threshold": 1.0, "spread": 0.7}, "vignette": 0.22, "far": 1600, "env": 0.9}
 WORLDS = {
-    "city-day": {**_R, "sky": {"top": "#3F78B8", "horizon": "#C3D2DC", "ground": "#5C5B58", "clouds": {"cover": 0.40, "color": "#A9B8C6", "light": "#FFFFFF", "speed": 0.01, "scale": 0.7}}, "key": {"dir": [-0.20, 0.80, -0.34], "color": "#FFEBCB", "strength": 1.85, "shadow": True, "radius": 60},
+    "city-day": {**_R, "sky": {"top": "#3F78B8", "horizon": "#C3D2DC", "ground": "#5C5B58", "clouds": {"cover": 0.40, "color": "#A9B8C6", "light": "#FFFFFF", "speed": 0.01, "scale": 0.7}}, "key": {"dir": [-0.20, 0.80, -0.34], "color": "#FFEBCB", "strength": 1.85, "shadow": True, "radius": 60, "follow": True},
                  "fill": {"sky": "#A6BEDC", "ground": "#7A7266"}, "fog": {"color": "#B9C6CF", "density": 0.0011}, "floor": {"kind": "asphalt", "color": "#4C4C4E", "color2": "#D9A92E", "tile": 0, "gloss": 0.25, "reflect": 0.0}},
-    "city-dusk": {**_R, "windows": 0.8, "sky": {"top": "#27406E", "horizon": "#F0A266", "ground": "#2A2628", "glow": 0.35, "clouds": {"cover": 0.46, "color": "#5A5572", "light": "#FFB987", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [-0.55, 0.30, -0.62], "color": "#FFB074", "strength": 1.35, "shadow": True, "radius": 60},
+    "city-dusk": {**_R, "windows": 0.8, "sky": {"top": "#27406E", "horizon": "#F0A266", "ground": "#2A2628", "glow": 0.35, "clouds": {"cover": 0.46, "color": "#5A5572", "light": "#FFB987", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [-0.55, 0.30, -0.62], "color": "#FFB074", "strength": 1.35, "shadow": True, "radius": 60, "follow": True},
                   "fill": {"sky": "#5D6C96", "ground": "#3A3230"}, "rim": {"dir": [-0.5, 0.3, -0.8], "color": "#FFB27A", "strength": 0.7}, "fog": {"color": "#B98468", "density": 0.0020}, "floor": {"kind": "asphalt", "color": "#3C3B3E", "color2": "#D9A92E", "tile": 0, "gloss": 0.45, "reflect": 0.10, "blur": 0.03}},
-    "city-night": {**_R, "windows": 1.0, "bloom": {"strength": 0.20, "threshold": 0.9, "spread": 0.75}, "sky": {"top": "#070B16", "horizon": "#2B2A36", "ground": "#0C0B0E", "glow": 0.3, "stars": 0.15, "clouds": {"cover": 0.4, "color": "#14161F", "light": "#3B3640", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [0.35, 0.8, 0.45], "color": "#93A8D6", "strength": 0.34, "shadow": True, "radius": 60},
+    "city-night": {**_R, "windows": 1.0, "bloom": {"strength": 0.20, "threshold": 0.9, "spread": 0.75}, "sky": {"top": "#070B16", "horizon": "#2B2A36", "ground": "#0C0B0E", "glow": 0.3, "stars": 0.15, "clouds": {"cover": 0.4, "color": "#14161F", "light": "#3B3640", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [0.35, 0.8, 0.45], "color": "#93A8D6", "strength": 0.34, "shadow": True, "radius": 60, "follow": True},
                    "fill": {"sky": "#273049", "ground": "#1A1614"}, "rim": {"dir": [-0.4, 0.4, -1], "color": "#7E93C8", "strength": 0.35}, "fog": {"color": "#201D24", "density": 0.0034}, "floor": {"kind": "asphalt", "color": "#2E2E31", "color2": "#C79A2C", "tile": 0, "gloss": 0.7, "reflect": 0.28, "blur": 0.035}},
     "bank": {**_R, "sky": {"top": "#17181A", "horizon": "#26272A", "ground": "#141414"}, "key": {"dir": [0.30, 0.85, 0.45], "color": "#FFF1DC", "strength": 0.95, "shadow": True, "radius": 40}, "fill": {"sky": "#6A7180", "ground": "#3C3834"}, "fog": {"color": "#1C1D20", "density": 0.004},
              "floor": {"kind": "concrete", "color": "#6E6C68", "color2": "#5A5855", "tile": 8, "gloss": 0.5, "reflect": 0.16, "blur": 0.02}},
 }
 # kind: flash (studs), sheet, light, smoke, shake, shots a second, the case it throws out
-GUNS = {"pistol": (1.4, "muzzle", 1.6, 0.55, 0.12, 5.0, (0.055, 0.12)), "smg": (1.9, "muzzle", 1.7, 0.5, 0.12, 13.0, (0.055, 0.12)), "rifle": (2.4, "muzzle-star", 2.4, 0.8, 0.2, 10.0, (0.055, 0.24)), "shotgun": (4.2, "muzzle", 3.2, 1.5, 0.45, 1.1, (0.12, 0.38)), "sniper": (6.4, "muzzle-star", 4.0, 1.9, 0.7, 0.8, (0.11, 0.55)),
+GUNS = {"pistol": (1.4, "muzzle", 1.6, 0.55, 0.12, 5.0, (0.055, 0.12)), "smg": (1.9, "muzzle", 1.7, 0.5, 0.12, 13.0, (0.055, 0.12)), "rifle": (2.4, "muzzle-star", 2.4, 0.8, 0.2, 10.0, (0.055, 0.24)), "shotgun": (4.2, "muzzle", 3.2, 1.5, 0.45, 1.1, (0.12, 0.38)), "sniper": (5.6, "muzzle-star", 4.0, 1.9, 0.7, 0.8, (0.11, 0.55)),
         "minigun": (4.4, "muzzle-star", 3.0, 0.9, 0.28, 30.0, (0.07, 0.30)), "silenced": (0.7, "muzzle", 0.5, 0.45, 0.05, 6.0, (0.055, 0.12))}
 WORDS = {"light": "pistol", "medium": "rifle", "heavy": "sniper", "ak": "rifle", "handgun": "pistol", "lmg": "minigun"}
 # made of: dust, chips, what the hole is painted as, sparks, how much dust
@@ -38,10 +38,11 @@ class Real:
         return self.asset("real-fire", 1024, kind=kind, seed=seed, lifetimeSeconds=round(float(seconds), 3))
 
     # -- a place to look at it ------------------------------------------------------------------------------------------------
-    def street(self, when="day", half=17.0, seed=1, lamps=True, far=260.0, walls=True) -> None:
-        """A CITY STREET for the preview when nobody gave the game's own map: asphalt with worn lines along Z, pavements, house fronts with lit windows, street lamps. `when`: "day", "dusk" or "night". `half` = half the width of the road. Nothing of it ships."""
+    def street(self, when="day", half=17.0, seed=1, lamps=True, far=260.0, walls=True, sun=None) -> None:
+        """A CITY STREET for the preview when nobody gave the game's own map: asphalt with worn lines along Z, pavements, house fronts with lit windows, street lamps. `when`: "day", "dusk" or "night". `half` = half the width of the road.
+        `sun` = the way to the sun as (x, y, z), low and behind the smoke is best; what looks the other way is in shade. Nothing of it ships."""
         self._place = True
-        self.world(f"city-{when}", floor={"tile": half, "y": 0.0})
+        self.world(f"city-{when}", floor={"tile": half, "y": 0.0}, **({"key": {"dir": list(sun)}} if sun else {}))
         r = stream(self.seed + seed, "street")
         side = 9.0
         for x in (-1, 1):
@@ -97,7 +98,6 @@ class Real:
         """A GUN IS FIRED, as a camera sees it: a flash that is another one every shot and gone after two pictures, its light on everything round it, sparks, thin grey smoke that shoots out, slows down and hangs, the empty case that flies out of the side and rings on the
         floor, a tracer, the kick of the gun, and a last thread of smoke out of the barrel. `gun` = what `s.gun(...)` gave, or a place whose front (-Z) is the way it shoots, or (place, (x, y, z)) of the muzzle. `kind`: "pistol", "smg", "rifle", "shotgun", "sniper", "minigun", "silenced"
         ("light", "medium", "heavy" work too). `shots` at `rate` a second. `target` = where they land, `made` = what stands there ("concrete", "metal", "wood", "glass", "dirt", "water"): every shot leaves its hole. Gives back the moments of the shots."""
-        from .kit import mix
         kind = WORDS.get(kind, kind)
         if kind not in GUNS:
             raise FlameError(f"There is no gun '{kind}'.", "unknown-kind", fix="Use one of " + ", ".join([*GUNS, *WORDS]))
@@ -285,7 +285,7 @@ class Real:
             cy = max(y, floor + W * (0.36, 0.26, 0.28, 0.42)[i]) if low else y  # its foot stands on the ground and is not cut off by it
             run = [[0, 0.07, "linear"], [0.07, 0.26, "linear"], [L * 0.62, 0.60, "linear"], [L, 1.0]] if fuel else [[0, 0.0, "linear"], [L * 0.2, 0.28], [L, 1.0]]  # white for a moment, then it boils
             self.add("card", t + late * T, L, (round(x, 3), round(cy, 3), round(z, 3)), "real-fireball", asset=sheet, faceCamera=True, blend="alpha", spin=[0, 90, -90, 180][i] if not low or i else 0, play=run, size=[[0, [W * 0.55] * 2, "expo-out"], [L * 0.35, [W * 1.0] * 2], [L, [W * 1.22] * 2]],
-                     move=[[0, [0, 0 if not low else round(-W * 0.14, 3), 0], "expo-out"], [L * 0.35, [round(dx * S, 3), round(dy * S, 3), round(dz * S, 3)], "ease-in-out"], [L, [round(dx * S * 1.35, 3), round(S * (0.30 if fuel else 0.12) + dy * S, 3), round(dz * S, 3)]]], opacity=[[0, 1], [L * 0.72, 1], [L, 0]], color=[[0, "#FFFFFF"], [L * 0.12, "#FFD2B4"], [L * 0.6, "#FFDCC8"], [L, "#FFFFFF"]], brightness=[[0, 2.2 * power], [0.10, 1.35], [L * 0.6, 1.1], [L, 1.0]], zOffset=round(-i * 0.4 - behind, 2), importance=10 - i)
+                     move=[[0, [0, 0 if not low else round(-W * 0.14, 3), 0], "expo-out"], [L * 0.35, [round(dx * S, 3), round(dy * S, 3), round(dz * S, 3)], "ease-in-out"], [L, [round(dx * S * 1.35, 3), round(S * (0.30 if fuel else 0.12) + dy * S, 3), round(dz * S, 3)]]], opacity=[[0, 1], [L * (0.72 if fuel else 0.42), 1], [L, 0]], color=[[0, "#FFFFFF"], [L * 0.12, "#FFD2B4"], [L * 0.6, "#FFDCC8"], [L, "#FFFFFF"]], brightness=[[0, 2.2 * power], [0.10, 1.35], [L * 0.6, 1.1], [L, 1.0]], zOffset=round(-i * 0.4 - behind, 2), importance=10 - i)
         n = 7 if fuel else 9
         self.add("burst", t + 0.01, None, (x, y + S * 0.08, z), "fire-lumps", asset=self.fire_sheet("fireball" if fuel else "blast", 4 if fuel else 3, T * 0.7), count=n, lifetimeSeconds=[T * 0.45, T * 0.8], speed=[S * 0.9, S * 2.2], spreadDegrees=[75, 75] if low else [180, 180], drag=4.5, acceleration=[0, S * 0.25 if fuel else 0, 0], size=[[0, S * 0.22], [0.25, S * 0.50], [1, S * 0.72]],
                  rotationDegrees=[-180, 180], rotationSpeed=[-20, 20], opacity=[[0, 1], [0.75, 0.9], [1, 0]], color="#FFFFFF", brightness=1.5, lightEmission=0, lightInfluence=0.15, zOffset=round(-behind, 2), importance=8)

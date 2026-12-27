@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 
-from . import elements
+from . import elements, realstart
 from .core import spoken
 from .endings import hanging, stickers
 from .outfits import OUTFITS, PEOPLE, called
@@ -15,6 +15,8 @@ from .turned import INTO, STUFF, first_scene, stuff_in, unanswered
 # How the kit is listed: by what a block is for. Everything in here exists in Scene; what is not named here comes last.
 GROUPS = {
     "Made of an element (start here when they name fire, water, blood, lightning, ice, shadow, wind, light, poison, petals)": ["element"],
+    "The realistic side, for a game that looks like a film (guns, cars, a robbery, bombs, fire); flame guide realistic": ["gunfire", "bullet_hit", "real_explosion", "burning", "car_explodes", "door_blown", "lit_charge", "burnout", "headlights", "wreck", "gone", "fire_sheet"],
+    "Their own models in the film, and things to judge an effect on when there are none": ["gun", "car", "model", "face", "stand_in_gun", "stand_in_car", "stand_in_vault_door", "stand_in_dynamite", "street", "vault"],
     "Real 3D liquid (water, blood, lava, slime, poison)": ["liquid", "water_drop", "water_body", "puddle"],
     "The big thing itself, finished": ["rift", "sun", "black_hole", "drawn_in", "domain", "dragon", "creature", "hydra", "bite", "ram", "swarm", "roots", "meteor", "tornado", "geyser", "ray", "shaft", "breath", "aura", "strike", "explosion", "fireball", "great_wave", "crystal", "seal", "nucleus", "whirlpool", "dark_matter", "void", "ground_portal", "cleave", "energy_blade"],
     "A small story: somebody steals the egg and its keeper wakes": ["dragon", "treasure", "steals", "carries", "caught", "flees", "burnt"],
@@ -141,8 +143,11 @@ def heard_of(low: str) -> set[str]:
 
 def heard(text: str) -> dict:
     """What somebody's sentence asks for."""
-    low, looks = style(text)
+    kind, (low, looks) = realstart.wants(text), style(text)
     text = low
+    if kind:
+        things = [{"word": m.group(0), "block": re.sub(r"^s\.|\(.*", "", call), "how": f"{call}: {about}"} for words, call, about in realstart.BLOCKS if (m := re.search(rf"\b(?:{words})\b", low)) and m.group(0)]
+        return {"elements": [], "things": things, "styles": [], "fight": False, "crowd": 1, "real": kind}
     things, seen = [], set()
     for pat, key, how in THINGS:
         if (m := re.search(rf"\b(?:{pat})\b", low)) and key not in seen:
@@ -618,6 +623,8 @@ s = Scene("{id}", "{title}", 11.0, palette={pal}, world="void", caster=(0, 0, 0)
 def _starter(id: str, title: str, ask: str) -> str:
     """A first scene out of somebody's words: all five beats, their element, the things they named, a camera. It is meant to be changed, but it is not a toy."""
     q = heard(ask)
+    if q.get("real"):
+        return realstart.first(q["real"], id, title, ask)
     if re.search(VEHICLE, ask.lower()) and not q["elements"] and not q["fight"]:
         return _car(id, title, ask)
     if re.search(PLACE, ask.lower()) and {e["name"] for e in q["elements"]} <= {"light"} and not q["fight"] and not re.search(DOING, ask.lower()):
@@ -849,6 +856,7 @@ ANSWERS = {
     "ball": r"\.(?:ball|sun|nucleus|fireball|water_drop|orb)\(|[\"']orb[\"']", "cuts": r"\.(?:cut|cut_body|sever|slash\w*|ink_slash|screen_cut|arc_cut|whirl|feathers|swing|cleave|energy_blade|finish)\((?!hit|quiet)|\.(?:slash_storm|screen_cut|ink_slash|arc_cut|energy_blade|swing|feathers|cleave)\(", "charge": r"\.(?:charge|aura|light_ribbons|whirlpool|nucleus|pull)\(",
     "creature": r"\.(?:creature|hydra)\(|dragon|serpent", "hydra": r"\.(?:creature|hydra)\(", "rift": r"\.(?:rift|domain|ground_portal|whirlpool|black_hole)\(", "dissolve": r"\.(?:dissolve|assemble|unmake|shatter_body|turns_into|bursts)\(", "turns_into": r"\.(?:turns_into|bursts)\(", "web": r"\.(?:web|spider_web|cord|wrap|threads)\(", "slam": r"\.(?:turns_into|bursts|finish|crater_pit|upheaval|chasm|ruin|blast)\(",
     "ray": r"\.(?:ray|beam|breath|throw|shaft)\(", "explosion": r"\.(?:explosion|finish|hit|blast|fireball|bursts)\(", "crystals": r"\.(?:crystals?|encase|turns_into|throws|treasure)\(", "swarm": r"\.(?:swarm|assemble|feathers)\(|wings", "seal": r"\.(?:seal|shatter_seal|hydra|creature)\(", "liquid": r"\.(?:liquid|pour|ball|water_drop|water_body)\(", "encase": r"\.(?:encase|shatter_body|shatter)\(",
+    "gunfire": r"\.gunfire\(", "bullet_hit": r"\.(?:bullet_hit|gunfire)\(", "real_explosion": r"\.(?:real_explosion|car_explodes|door_blown)\(", "burning": r"\.(?:burning|car_explodes|real_explosion)\(", "wreck": r"\.(?:wreck|gone|car_explodes|door_blown)\(",
     "burnout": r"\.(?:burnout|smoke)\(", "fog": r"\.(?:fog|smoke|burnout)\(", "shaft": r"\.(?:shaft|god_rays|light_beam)\(", "light_beam": r"\.(?:light_beam|god_rays|headlights|shaft|rays)\(",
     "unmake": r"\.(?:unmake|dissolve|sever)\(", "giant_hand": r"\.giant_hand\(", "drag_under": r"\.(?:drag_under|giant_hand|roots|wrap)\(", "dark_matter": r"\.dark_matter\(", "ground_portal": r"\.(?:void|ground_portal|drag_under)\(", "roots": r"\.(?:roots|drag_under)\(", "great_wave": r"\.(?:great_wave|heave)\(", "domain": r"\.(?:domain|rift)\(", "breath": r"\.(?:breath|throw)\(", "time_stop": r"\.(?:time_stop|freeze|hitstop)\(",
 }
@@ -912,6 +920,9 @@ def _held(rows, a, b, size, fps=20) -> float:
 def check(data: dict, moving: set[str], markers: dict, script: str = "") -> list[dict]:
     """What strong effects have and whether this one has it: [{what, has, try}]. `moving` = the assets that are flipbooks, `script` = the text of scene.py. It counts parts; it cannot see."""
     L, T = [l for l in data["layers"] if l["kind"] not in ("camera", "path", "pose", "sound")], data["durationSeconds"]
+    if realstart.is_real(data, script):
+        asked = (data.get("request") or {}).get("prompt", "")
+        return realstart.check(data, moving, markers, script, named(asked, script) if asked and asked != data.get("title") else [])
     begin = lambda l: markers.get(l.get("startMarker"), 0.0) + l.get("offsetSeconds", 0.0)
     until = lambda l: begin(l) + (l.get("durationSeconds") or max(l.get("lifetimeSeconds", [0.5]) if isinstance(l.get("lifetimeSeconds"), list) else [0.5]))
     hit = next((t for w in ("hit", "impact", "slam", "strike", "boom", "blast") for m, t in sorted(markers.items(), key=lambda q: q[1]) if w in m), None)

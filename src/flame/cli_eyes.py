@@ -179,22 +179,25 @@ def brief_cmd(a):
         text.append('     Big moves inside the fight take one line: s.mark("charge" | "storm" | "tear" | "rift" | "finish", at, who=..., where=...). flame guide effects-in-a-fight')
     else:
         text += ["This is a MOVE or a scene: one Python file made of Flame's blocks."] + (["  They want a fight, but Flame Motion is not installed: stage it with s.act for the caster and s.victim for the other one."] if q["fight"] else [])
-        text += ["  0. flame guide good                     what makes VFX great, one page; then look at the pieces of flame library that are named below"] if library.pieces() else []
+        text += ["  0. flame guide realistic                what makes it look real, one page. Read it before you change the scene"] if q.get("real") else ["  0. flame guide good                     what makes VFX great, one page; then look at the pieces of flame library that are named below"] if library.pieces() else []
         text += [f'  1. flame make {id} --ask "{ask}"      writes a first scene that already has every beat, in their element', f"  2. flame look {id}, then change it, then flame watch {id}; flame guide says how"]
+    if q.get("real"):
+        from . import realstart
+        text += ["", *realstart.told(ask)]
     if q["elements"]:
         text += ["", "Elements in their words:"] + [f"  {e['word']:12} s.element(\"{e['name']}\")   {elements_about(e['name'])}" for e in q["elements"]]
     for name, how in q["styles"]:
         text += ["", f"\"{name}\" is a way of drawing they love. Take the craft: {how}." + ("" if name == "anime" else " Invent your own people, marks and moves; nothing of that series goes into the film or the game.")]
-    if q["things"]:
+    if q["things"] and not q.get("real"):
         text += ["", "Things in their words, and the block that already is that thing:"] + [f"  {t['word']:12} {t['how']}" for t in q["things"]]
-    near = library.near(ask)
+    near = [] if q.get("real") else library.near(ask)
     if near:
         text += ["", "Reference pieces close to this. Look at the strip, read how it works, take what you need:"] + [f"  flame library {n:18} {about}" for n, about in near]
     yes, no = craft.features(ask)
     show = lambda f: [f"  {f['name']}: {f['what']}", f"      {f['line']}"]
-    if yes:
+    if yes and not q.get("real"):
         text += ["", "USE THESE. Their words call for them, Flame has them built in, and a plain picture instead looks cheap:"] + [x for f in yes for x in show(f)]
-    text += ["", "Flame also has (take what makes it better; flame kit lists every block): " + "; ".join(f"{f['name']} ({f['line'].split('(')[0].removeprefix('power.').removeprefix('s.')})" for f in no)]
+    text += [] if q.get("real") else ["", "Flame also has (take what makes it better; flame kit lists every block): " + "; ".join(f"{f['name']} ({f['line'].split('(')[0].removeprefix('power.').removeprefix('s.')})" for f in no)]
     text += ["", "Before you show anything, go through every word of their sentence and point at the picture where it can be seen: large, clear, for most of the film."]
     if "flame-audio" in have:
         text.append("Then give it sound: flame guide audio.")
@@ -233,6 +236,7 @@ def make_cmd(a):
         text = craft.starter(a.effect, a.effect.replace("-", " ").title(), a.ask or a.effect.replace("-", " "))
         if game.known(p.root) and "world=\"moonlit-sea\"" not in text:  # it will play in their map, under their sky
             text = re.sub(r"^s\.sky\([^\n]*\n", "", re.sub(r'world="[\w-]+"', 'world="game"', text), flags=re.M)
+            text = re.sub(r"^s\.street\([^\n]*", "s.their_map()   # their own map round it", text, flags=re.M)
         f.write_text(text, "utf-8")
         return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for. It is a first draft of 30 to 45 points out of 100: it is finished when a critic gives it 90 (flame critic, as many rounds as it takes)."], next_action=f"flame make {a.effect}")
     os.utime(f)

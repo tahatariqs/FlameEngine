@@ -7,7 +7,7 @@ STEEL, DARK, GRIP, WOOD = "#3A3D42", "#1C1E22", "#17171A", "#6A4228"
 
 
 def _rod(m, z0, z1, r, y=0.0, x=0.0, around=16):
-    with m.place((x, y, 0), (90, 0, 0)):
+    with m.place((x, y, 0), (-90, 0, 0)):
         m.revolve([(0, z0), (r, z0), (r, z1), (0, z1)], around, False)
 
 

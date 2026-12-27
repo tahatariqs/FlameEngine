@@ -298,7 +298,7 @@ def test_the_keeper_story_is_written(words, thing, tmp_path):
     assert not craft.named(words, text)
 
 
-GOOD = [("make a level up effect for my game", 's.letters(', "LEVEL UP"), ("rebirth effect for my simulator", "s.halo(", "REBIRTH"), ("make a epic heal effect", "s.helix(", "#4FE07A"), ("teleport effect for my rpg", "s.dissolve(", "s.assemble("),
+GOOD = [("make a level up effect for my game", 's.pillar(', '"player"'), ("make a level up effect that says LEVEL UP", 's.letters(', "LEVEL UP"), ("rebirth effect for my simulator", "s.halo(", '"player"'), ("make a epic heal effect", "s.helix(", "#4FE07A"), ("teleport effect for my rpg", "s.dissolve(", "s.assemble("),
         ("a cool transformation where my character goes super", "s.aura(", "s.pillar("), ("spawn effect when u join", "s.assemble(", '"player"'), ("coin pickup effect", 's.treasure("coin"', "s.rises("), ("make a rare fish catch effect", 's.treasure("fish"', "#2E90FF"),
         ("legendary sword drop from a chest", 's.treasure("sword"', "s.opens("), ("make an egg hatching effect", "s.hatches(", "baby=True"), ("unboxing a mythic pet crate", "s.opens(", "s.crowd(")]
 
@@ -345,12 +345,12 @@ def test_a_meteor_somebody_casts_is_a_move(words):
     assert "s.crowd(" not in craft.starter("t", "T", words)
 
 
-@pytest.mark.parametrize("words, name", [("make a crazy boss spawn where a giant slime king comes out of the ground in the middle of my map", "SLIME KING"), ("giant golem boss event", "GOLEM"), ("a big robot rises out of the ground", "ROBOT"), ("boss spawn", "BOSS")])
+@pytest.mark.parametrize("words, name", [("make a crazy boss spawn where a giant slime king comes out of the ground in the middle of my map", "SLIME KING"), ("giant golem boss event", "GOLEM"), ("a big robot rises out of the ground", "ROBOT"), ("boss spawn", "BOSS"), ("boss spawn with the text BOSS in the sky", "BOSS")])
 def test_a_boss_enters(words, name, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "flame.json").write_text('{"flameProject": 1, "game": {"style": "voxel"}}')
     text = craft.starter("t", "T", words)
-    assert "s.climbs_out(" in text and f'"{name}"' in text
+    assert "s.climbs_out(" in text and ("s.letters(" in text) == (name in words)  # nothing is written into the picture unless they asked for words
     exec(compile(text, "scene", "exec"), {})
     p = Project.find(tmp_path)
     bad = [q for q in validate(p.load("t"), p) if q.severity == "error"]

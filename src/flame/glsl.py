@@ -293,7 +293,9 @@ void main(){ if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr+1e-7),V
 GROUND_VS = COMMON + "in vec2 in_p; uniform float u_y,u_ext; out vec3 wp; void main(){wp=vec3(u_eye.x,0,u_eye.z)+vec3(in_p.x,0,in_p.y)*u_ext;wp.y=u_y;gl_Position=u_vp*vec4(wp,1);}"
 
 GROUND_FS = COMMON + NOISE + SKY + LIGHT + """
-in vec3 wp; out vec4 o; uniform sampler2D u_mirror; uniform vec2 u_res; uniform int u_kind; uniform vec3 u_a,u_b; uniform float u_tile,u_reflect,u_gloss,u_blur,u_spill; uniform vec3 u_hole[4]; uniform vec4 u_rift[4]; uniform vec3 u_riftAt[4];
+in vec3 wp; out vec4 o; uniform sampler2D u_mirror; uniform vec2 u_res; uniform int u_kind; uniform vec3 u_a,u_b; uniform float u_tile,u_reflect,u_gloss,u_blur,u_spill; uniform vec3 u_hole[4]; uniform vec4 u_rift[4]; uniform vec3 u_riftAt[4]; uniform vec4 u_under[16],u_underT[16];
+float under(vec3 p){ // no light of the sky gets below a thing that stands on the ground: dark and sharp under a tyre, soft and wide under a car
+  float k=1.; for(int i=0;i<16;i++){ vec4 b=u_under[i],t=u_underT[i]; if(t.z<=0.)continue; vec2 q=p.xz-b.xy; q=abs(vec2(q.x*t.x-q.y*t.y,q.x*t.y+q.y*t.x))-b.zw; float d=length(max(q,0.))+min(max(q.x,q.y),0.),w=t.w; k*=1.-t.z*(1.-smoothstep(-w*.6,w,d)); } return k; }
 float groovy(vec3 p){return .5+fbm3(p.xz*.7);}
 void main(){
   for(int i=0;i<4;i++)if(length(wp.xz-u_hole[i].xy)<u_hole[i].z)discard; // the ground is really open here
@@ -314,10 +316,10 @@ void main(){
     vec2 q=wp.xz,f=abs(fract(q/u_tile)-.5)*u_tile; float px=fwidth(q.x)+fwidth(q.y),e=u_tile*.5-max(f.x,f.y),n=fbm(q*.35),m=fbm3(q*2.1),g=mix(.5,h2(floor(q*15.)),smoothstep(.09,.02,px)); vec2 id=floor(q/u_tile); base=lin(mix(u_a,u_b,n))*(.86+.22*h2(id))*(.80+.25*m+.10*g); base*=mix(.35,1.,smoothstep(.03,.07+px,e));
     N=normalize(vec3((m-.5)*.10+(g-.5)*.08,1.,(n-.5)*.10)); rough=.6+m; gl*=.5+.7*(1.-n); }
   else if(u_kind==2){ float n=fbm(wp.xz*.11); base=lin(mix(u_a,u_b,n)); N=normalize(vec3(fbm3(wp.xz*.35)-.5,30.,fbm3(wp.xz*.35+5.)-.5)); }
-  Lit L=light(wp,N,V,gl,0.); vec3 c=base*L.d+L.s*.5*gl; float fr=.04+.96*pow(1.-clamp(dot(N,V),0.,1.),4.);
+  Lit L=light(wp,N,V,gl,0.); float ud=under(wp); vec3 c=base*L.d+L.s*.5*gl; float fr=.04+.96*pow(1.-clamp(dot(N,V),0.,1.),4.);
   if(u_reflect>0.){ vec2 s=gl_FragCoord.xy/u_res; vec2 k=N.xz*vec2(.6,1.2)*.5+vec2(0,0); vec3 m=vec3(0); float bl=u_blur*(1.+rough); for(int i=0;i<7;i++){vec2 of=vec2((h1(float(i)+wp.x*0.)-.5)*.5,(float(i)-3.)/3.)*bl;m+=texture(u_mirror,s+k*.08+of*vec2(.6,1.)).rgb;} c+=m/7.*u_reflect*mix(.35,1.,fr); }
   if(u_spill>0.){ vec2 s=gl_FragCoord.xy/u_res; vec3 m=vec3(0); float w=0.; for(int i=0;i<9;i++){ float a=float(i)*2.4,r=sqrt(float(i)/9.); vec2 of=vec2(cos(a)*.16,sin(a)*.22)*r; vec3 q=textureLod(u_mirror,clamp(s+of,vec2(.01),vec2(.99)),5.2).rgb; q=max(q-.03,0.); m+=q; w+=1.; } c+=m/w*u_spill*(base*2.4+.10)*(.55+.45*groovy(wp)); }
-  o=vec4(fogged(c,wp),1);
+  c*=ud; o=vec4(fogged(c,wp),1);
 }
 """
 

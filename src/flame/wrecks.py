@@ -78,7 +78,7 @@ class Wrecks:
 
     def wreck(self, at, what, loose=(), seconds=None, burnt=((0, 0.0), (0.12, 0.75), (1.2, 1.0)), heat=((0, 8.0), (1.5, 4.0), (6, 1.2)), move=None, turn=None, dent=1.0, swap=None, shatter=True) -> str:
         """SOMETHING OF THE GAME IS WRECKED: from here on `what` (the place a car, a barrel, a door stands in) is charred, dented and without glass, and stays so. `loose` = [{"names": [words its parts are called by], "move": keys, "turn": keys}] fly off. `burnt` 0 to 1 and `heat` (embers in
-        the black) over time. In the game it happens to a copy of the real model. Sheet metal cannot be bent there by a script, so give `swap="wreck"` when the game has a wrecked model of its own (`flame wreck car.glb` makes one out of the car): it takes the place of the body."""
+        the black) over time. In the game it happens to a copy of the real model. Sheet metal cannot be bent there by a script, so give `swap="wreck"` when the game has a wrecked model of its own: it takes the place of the body."""
         if swap and swap not in {b["id"] for b in self.bindings}:
             self.point(swap, (0, 0, 0), kind="prop", label="Your wrecked model, kept in ReplicatedStorage")
         plain = lambda v: [list(k) for k in v] if isinstance(v, (list, tuple)) else v

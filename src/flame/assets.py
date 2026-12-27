@@ -314,7 +314,7 @@ class Builder:
             path, info = self._get("frames", a, design, "cpu", make)
             return path, info, "simulated"
         if r == "real-fire":
-            design = digest("real-fire", p["kind"], seed, blaze.VERSION)
+            design = digest("real-fire", p["kind"], seed, blaze.VERSION, 4)
 
             def make(d):
                 if not blaze.finished(p["kind"], seed, 1024, d / "sheet.png"):
@@ -322,7 +322,7 @@ class Builder:
                 with Image.open(d / "sheet.png") as im:
                     im, c = im.convert("RGBA"), 256
                     for i in range(16):
-                        im.crop((i % 4 * c, i // 4 * c, i % 4 * c + c, i // 4 * c + c)).save(d / f"frame_{i + 1:02d}.png")
+                        blaze.inside(im.crop((i % 4 * c, i // 4 * c, i % 4 * c + c, i // 4 * c + c)), p["kind"], i).save(d / f"frame_{i + 1:02d}.png")
                 return {"sourceTimes": [i / count * p["lifetimeSeconds"] for i in range(count)], "solver": "flame fire, three dimensions"}
             path, info = self._get("frames", a, design, "cpu", make)
             return path, info, "simulated"
