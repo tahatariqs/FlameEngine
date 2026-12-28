@@ -756,10 +756,13 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def change(self, name, only=False, **values) -> list[str]:
         """CHANGE WHAT A BLOCK MADE, in the script itself: `s.change("smoke-column", glow=0.4)`, `s.change("wreck-fire", brightness=2)`. `name` = the beginning of a layer's name, as `flame make` and `flame show` print them; every layer called so gets the values, a number, a colour
-        or keys [[seconds, value], ...]. `only=True` = just the one with exactly this name, not "wreck-2" when you say "wreck". Call it after the block. What `flame set` changes is gone when `flame make` runs the script again; this stays. Gives back the names it changed."""
+        or keys [[seconds, value], ...]. `only=True` = just the one with exactly this name, not "wreck-2" when you say "wreck". Without a value (`s.change("smoke-column")`) it prints what stands there now, with the name of every knob: thin smoke has an opacity of 0.02, not 0.5, so look before you turn. Call it after the block. What `flame set` changes is gone when `flame make` runs the script again; this stays. Gives back the names it changed."""
         got = [l for l in self.layers if l["id"] == name] if only else [l for l in self.layers if l["id"] == name or re.fullmatch(re.escape(name) + r"(-\d+)+", l["id"])] or [l for l in self.layers if l["id"].startswith(name)]
         if not got:
             raise FlameError(f"Nothing in this scene is called '{name}' yet.", "unknown-layer", fix="There is: " + ", ".join(dict.fromkeys(re.sub(r"(-\d+)+$", "", l["id"]) for l in self.layers)))
+        if not values:  # what stands there now, for whoever wants to turn it
+            for l in got:
+                print(f"{l['id']}: " + ", ".join(f"{k}={v}" for k, v in l.items() if k not in ("id", "asset", "variants", "points", "startMarker") and len(str(v)) < 160))
         for l in got:
             l |= {k: [list(q) if isinstance(q, tuple) else q for q in v] if isinstance(v, (list, tuple)) else v for k, v in values.items()}
         return [l["id"] for l in got]
@@ -1359,7 +1362,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         They fly outward all the way down and never hang in the air. `ending` = how they go: "sink" into the ground (stone does), "melt" (ice does), "shrink"."""
         colors = self._colours(colors, "rock")
         p = self.pal
-        off = self._where(where).get("offset", [0, 0, 0])
+        w = self._where(where)
+        off = w.get("offset", [0, 0, 0])
+        if floor == 0.0 and w["binding"] != "root":  # the ground is the ground of the world, also when it is thrown from a named place on a wall
+            floor = -self._place_at(w["binding"], self.time(at))[1]
         A = self.asset
         kinds = {"mixed": lambda: [A("boulder", seed=5), A("boulder", seed=9, planes=10, tall=0.6), A("broken-slab", thickness=0.45)], "crag": lambda: [A("crag", seed=2), A("crag", seed=6, lumps=5, tall=0.7), A("crag", seed=11, lumps=9, tall=1.25)],
                  "stone": lambda: [A("boulder", seed=5), A("boulder", seed=9, planes=10, tall=0.6), A("boulder", seed=14, planes=20, tall=1.3)], "plate": lambda: [A("broken-slab", thickness=0.22, length=1.3, cuts=8), A("broken-slab", thickness=0.34, length=0.9, cuts=6), A("broken-slab", thickness=0.16, length=1.0, cuts=9, seed=4)],

@@ -172,7 +172,7 @@ def test_the_smoke_of_a_shot_is_a_cloud_that_stays_where_it_was_born():
     gas = [l for l in s.layers if l["id"].startswith("gas")]
     assert gas and all(l["space"] == "world" and l["axial"] and "lit" in l for l in gas)
     first = [l for l in gas if l["startMarker"] == gas[0]["startMarker"] and l["offsetSeconds"] == gas[0]["offsetSeconds"]] if "startMarker" in gas[0] else gas[:4]
-    assert len(first) == 4  # all four sheets begin with the shot, however late they are seen
+    assert len(first) == 3  # the sheet of the round fist is left out; the others all begin with the shot, however late they are seen
     ends = sorted(l["opacity"][-1][0] for l in first)
     begins = sorted(next(k[0] for k in l["opacity"] if k[1] > 0) for l in first)
     assert begins[1:] == pytest.approx(ends[:-1], abs=0.002)  # one takes over from the other, without a gap
@@ -313,3 +313,21 @@ def test_a_shell_case_comes_to_rest_lying():
         p = {"o": [0, 4, 0], "v": [6, 5, 0], "a": [0.6, 0.5, 0.6], "w": spin, "l": 5.0, "d": 0.0, "s": [0.1, 0.4, 0.1]}
         b = choreo.settle(p, -60, 0.1, 0.0, None, "long")
         assert b and abs((axis_angle(p["a"], b[-1][7]) @ np.array([0, 1.0, 0]))[1]) < 0.02
+
+
+def test_chips_from_a_named_wall_fall_to_the_ground():
+    s = Scene("w", "W", 5)
+    s.point("wall-1", at=(4, 6.5, -20))
+    s.bullet_hit(1.0, "wall-1", (0, 0, 1), "concrete")
+    s.debris(2.0, ("wall-1", (0, 1.0, 0)), 5)
+    s.debris(2.5, (4, 6.5, -20), 5)
+    high = {"wall-1": 6.5}
+    for l in (q for q in s.layers if q["kind"] == "debris"):
+        assert abs(high.get(l["binding"], 0) + l.get("offset", [0, 0, 0])[1] + l["floor"]) < 0.02, l["id"]
+
+
+def test_behind_a_lost_wheel_is_a_flat_disc():
+    wheel, axle = _box((-1.0, 0, 0), (-0.4, 2, 2)), _box((-1.1, 0.7, 0.7), (0.5, 1.3, 1.3))
+    info = {"low": [-1, 0, 0], "high": [5, 3, 10], "materials": [{"name": "steel"}], "pieces": [{"name": "wheel-fl", "material": 0}, {"name": "body", "material": 0}]}
+    out = model.hubs(info, {"p0": wheel, "p1": axle}, [(0, axle)])[0][1]
+    assert out[:, 0].min() > -0.80 and np.allclose(out[out[:, 0] > 0.4], axle[axle[:, 0] > 0.4])

@@ -275,16 +275,20 @@ class Real:
         X, blown = M[:, 0], M.T @ (np.array(wind, float) * life)
         spot = (host, tuple(round(float(tip[i] + X[i] * long * 0.485), 3) for i in range(3)))
         grow = 1.25
-        size = [[0, [round(long, 3), round(long * wide, 3)], "ease-out"], [life, [round(long * grow, 3), round(long * wide * (grow + 0.12), 3)]]]
-        way = [[0, [0, 0, 0], "ease-out"], [life, [round(long * (grow - 1) / 2 + long * 0.05 + float(blown[0]), 3), round(long * up + float(blown[1]), 3), round(float(blown[2]), 3)]]]
-        for part in range(4):
+        opens = ((0.0, 0.34, 0.22), (0.05, 0.66, 0.48), (0.14, 0.90, 0.80), (0.30, 1.0, 1.0), (1.0, grow, grow + 0.12))  # it shoots out long and thin and opens afterwards: (share of its life, how far, how high)
+        size = [[round(q * life, 4), [round(long * a, 3), round(long * wide * b, 3)], "linear"] for q, a, b in opens]
+        way = [[round(q * life, 4), [round(long * (a - 1) * 0.485 + (long * 0.03 + float(blown[0])) * q, 3), round((long * up + float(blown[1])) * q, 3), round(float(blown[2]) * q, 3)], "linear"] for q, a, _ in opens]
+        first = 1  # the first nine moments are one round fist: it begins with the torn cloud, small, and that opens
+        zero = info[9 * first]["at"]
+        info = [{**m, "at": max(0.0, (m["at"] - zero) / (1 - zero))} for m in info]
+        for part in range(first, 4):
             q = info[9 * part:9 * part + 9]
-            t0, t1 = q[0]["at"] * life * (part > 0), info[9 * part + 9]["at"] * life if part < 3 else life
+            t0, t1 = q[0]["at"] * life * (part > first), info[9 * part + 9]["at"] * life if part < 3 else life
             if t1 - t0 < 0.004:
                 continue
-            seen = ([[0, 0, "constant"]] if part else []) + [[round(t0, 4), round(opacity, 3), "constant"], [round(t1, 4), 0, "constant"]]
-            play = [[round(m["at"] * life, 4) if part or n else 0, (n + 0.5) / 9, "constant"] for n, m in enumerate(q)]
-            if part:
+            seen = ([[0, 0, "constant"]] if part > first else []) + [[round(t0, 4), round(opacity, 3), "constant"], [round(t1, 4), 0, "constant"]]
+            play = [[round(m["at"] * life, 4) if part > first or n else 0, (n + 0.5) / 9, "constant"] for n, m in enumerate(q)]
+            if part > first:
                 play = [[0, 0.5 / 9, "constant"], *play]
             self.add("card", t, life, spot, "gas", space="world", asset=self.asset("real-fire", 1024, kind=kind, seed=seed, part=part, grid=3, lifetimeSeconds=1), axial=True, rotation=list(turn), blend="alpha", play=play, size=size, move=way, opacity=seen, color=color, brightness=round(bright, 3), lit=0.92, zOffset=0.05, importance=7)
 
@@ -294,10 +298,10 @@ class Real:
         for n in (0, 1) if own else (0,):
             L, tall = long * (1 if not n else 0.42), float(r.uniform(0.82, 1.15))  # the second picture is only what is left at the muzzle
             still = [[0, (2 * pick + n + 0.5) / 4 if own else (int(r.integers(0, 4)) + 0.5) / 4, "constant"]]
-            grows = ((0.0, 0.84, 0.80, 2.4, "#FFFFFF"), (F / 2, 1.08, 1.10, 1.75, "#FFDDB4")) if own and not n else ((0.0, 1.0, 1.0, 1.3 if n else 1.9, "#FFFFFF"),)  # at 60 pictures a second it is another one in each: small and white, then larger and warmer
+            grows = ((0.0, 0.84, 0.80, 3.2, "#FFFFFF"), (F / 2, 1.08, 1.10, 2.7, "#FFE3BE")) if own and not n else ((0.0, 1.0, 1.0, 2.3 if n else 1.9, "#FFC48A" if n else "#FFFFFF"),)  # at 60 pictures a second it is another one in each: small and white, then larger and warmer; what is left at the muzzle is small, orange and still brighter than any wall
             for late, k, wide, power, c in grows:
                 q = L * k
-                self.add("card", t + n * F + late, F / len(grows) if own else 0.04, spot(q * 0.485), "muzzle-flash", asset=sheet, axial=True, pick=True, rotation=[0, 90, 0], play=still, size=[round(q, 3), round(L * tall * wide, 3)], opacity=1.0 if not n else 0.5, color=c, brightness=power, blend="additive", zOffset=0.12, importance=9)
+                self.add("card", t + n * F + late, F / len(grows) if own else 0.04, spot(q * 0.485), "muzzle-flash", asset=sheet, axial=True, pick=True, rotation=[0, 90, 0], play=still, size=[round(q, 3), round(L * tall * wide, 3)], opacity=1.0 if not n else 0.8, color=c, brightness=power, blend="additive", zOffset=0.12, importance=9)
             f = long * front * (1 if not n else 0.5)
             self.add("card", t + n * F, F, spot(long * 0.06), "muzzle-front", asset=ahead, faceCamera=True, pick=True, play=[[0, (2 * pick + n + 0.5) / 4, "constant"]], size=[round(f, 3)] * 2, spin=round(float(r.uniform(-180, 180)), 1), opacity=0.8 if not n else 0.35, brightness=1.6, blend="additive", zOffset=0.16, importance=8)
 
@@ -311,7 +315,7 @@ class Real:
         turn = [round(float(v), 2) for v in euler_of(np.stack([x, np.cross(z, x), z], 1))]
         for n in (0, 1):
             L = long * float(r.uniform(0.9, 1.1)) * (1 if not n else 0.45)
-            self.add("card", t + n / 30, 1 / 30, (host, tuple(round(tip[i] + x[i] * L * 0.485, 3) for i in range(3))), "side-gas", asset=sheet, axial=True, pick=True, rotation=turn, play=[[0, (2 * pick + n + 0.5) / 4, "constant"]], size=[round(L, 3)] * 2, opacity=1.0 if not n else 0.45, brightness=1.7, blend="additive", zOffset=0.1, importance=8)
+            self.add("card", t + n / 30, 1 / 30, (host, tuple(round(tip[i] + x[i] * L * 0.485, 3) for i in range(3))), "side-gas", asset=sheet, axial=True, pick=True, rotation=turn, play=[[0, (2 * pick + n + 0.5) / 4, "constant"]], size=[round(L, 3)] * 2, opacity=1.0 if not n else 0.7, color="#FFFFFF" if not n else "#FFC48A", brightness=1.7, blend="additive", zOffset=0.1, importance=8)
 
     def _brake(self, t, host, tip, long, sheet, pick, smoke, r, floor, wind=(0.7, 0.1, 0.2)) -> None:
         """The muzzle brake of a heavy gun: two tongues of gas out of its sides with their smoke, and the dust the blast lifts off the ground."""
@@ -406,11 +410,13 @@ class Real:
             i = self.smoke(t, 0.05, off(0.10), "gun", 1.7 * S**0.8 * much**0.5, color=grey, soaks=0.6, opacity=round(min(0.3, 0.085 * much * dust), 3), count=round(110 + 30 * much), way=n)  # many thin pieces: a jet that tears, not a row of balls
             next(q for q in self.layers if q["id"] == i).update({"lifeSeconds": round(1.05 * S**0.25, 3), "launch": [round(float(q) * 17 * S**0.4, 3) for q in n], "scatter": 0.42, "spread": 0.05, "pieceSize": [round(0.10 * S**0.7, 3), round(1.05 * S**0.6 * much**0.5, 3)], "shadow": 0.08})
         elif much > 0.3:  # a jet of fine dust that rolls over, opens and sinks; bare steel gives none
-            self._puff(t, off(0.04), face, 3.1 * S**0.7 * much**0.5 * min(1.25, max(0.4, dust) ** 0.35), 0.75 * S**0.3, min(0.95, 0.80 * dust**0.5), mix(grey, "#FFFFFF", 0.06), up=-0.05, wide=float(r.uniform(0.85, 1.1)), kind="hit")
+            self._puff(t, off(0.04), face, 2.7 * S * much**0.5 * min(1.25, max(0.4, dust) ** 0.35), 0.75 * S**0.3, min(0.95, 0.80 * dust**0.5), mix(grey, "#FFFFFF", 0.06), up=-0.05, wide=float(r.uniform(0.85, 1.1)), bright=1.35, kind="hit")
             if full:  # the first grit stands closer to the wall
-                self._puff(t, off(0.02), face, 1.5 * S**0.7 * much**0.5, 0.42 * S**0.3, min(0.95, 0.8 * dust**0.5), grey, up=-0.06, wide=1.25, kind="hit")
+                self._puff(t, off(0.02), face, 1.5 * S**0.7 * much**0.5, 0.42 * S**0.3, min(0.95, 0.8 * dust**0.5), grey, up=-0.06, wide=1.25, bright=1.25, kind="hit")
         if chips and full:
-            self.debris(t, off(0.1), round(12 + 13 * S), (0.02, 0.035 + 0.03 * S), (24, 90), 0.45, 75, (0.6, 1.1), floor=0.0, radius=0.08, colors=chips, spread=62, kind="splinter" if made == "wood" else "gravel", material="Wood" if made == "wood" else "Slate", direction=n)
+            self.debris(t, off(0.1), round(12 + 13 * S), (0.02, 0.035 + 0.03 * S), (24, 90), 0.45, 75, (0.6, 1.1), floor=0.0, radius=0.08, colors=chips, spread=62, kind="splinter" if made == "wood" else "mixed", material="Wood" if made == "wood" else "Slate", direction=n)
+            if S > 1.2 and made != "wood":  # a heavy round breaks the wall: lumps that tumble down in front of it and stay lying there
+                self.debris(t, off(0.12), round(7 * S), (0.05 * S, 0.13 * S), (5, 13 * S), 0.35, 62, (2.6, 4.4), floor=0.0, radius=0.16 * S, colors=chips, spread=58, kind="mixed", direction=n)
             # most of what a bullet throws is too small and too fast to be seen as stones: hairs of grit, gone after a few pictures
             self.add("burst", t, None, off(0.05), "grit", asset=self._spark_art, count=round(26 + 22 * S), lifetimeSeconds=[0.06, 0.30], speed=[26, 105], spreadDegrees=[58, 58], rotation=_round(_aim(n)), acceleration=[0, -40, 0], drag=3.2, size=[[0, 0.30 * S**0.5], [0.4, 0.42 * S**0.5], [1, 0.10]], squash=0.35, orientation="VelocityParallel", opacity=[[0, 0.95], [0.5, 0.7], [1, 0]], color=mix(grey, "#FFFFFF", 0.05), brightness=0.42, lightEmission=0, lightInfluence=1, importance=5)
         if hot:
@@ -445,7 +451,7 @@ class Real:
                      size=[[0, [H * 0.5, H * 0.4]], [up, [H, H]], [T - down, [H, H]], [T, [H * 0.7, H * 0.4]]], opacity=[[0, 0], [up * 0.5, 1], [T - down, 1], [T, 0 if ends else 1]], brightness=1.55, zOffset=round(float(r.uniform(-0.2, 0.4)) * size * 0.3, 2), importance=8 - min(3, i))
         if smoke > 0:
             self.smoke(t + 0.1, T, (w["binding"], (o[0], o[1] + size * 0.55 * high, o[2])), "soot", size * 1.6, color="#4A423C", shade="#0B0A0A", soaks=0.5, opacity=min(0.95, 0.60 * smoke), wind=wind, count=round((90 + 50 * min(2, T / 3)) * min(1.6, max(1.0, smoke))))
-        self.add("light", t, T, (w["binding"], (o[0], o[1] + size * 0.6, o[2])), "fire-light", color="#FF9A45", range=round(min(60, 14 + 4.5 * size), 1), brightness=self._flicker(T, 1.9 * light, r), importance=6)
+        self.add("light", t, T, (w["binding"], (o[0], o[1] + size * 0.6, o[2])), "fire-light", color="#FF9A45", range=round(min(60, 9 + 3.0 * size), 1), brightness=self._flicker(T, 1.9 * light, r), importance=6)
         self.add("stream", t, T, (w["binding"], (o[0], o[1] + size * 0.4, o[2])), "fire-embers", asset=self.streak_art, rate=round(6 + 2.5 * size), lifetimeSeconds=[0.6, 1.5], speed=[3, 12], spreadDegrees=[34, 34], acceleration=[1.5, 7, 0], drag=0.6, size=[[0, 0.09], [1, 0.02]], squash=1.2, orientation="VelocityParallel", color=[[0, "#FFE2A8"], [0.4, "#FF9A3A"], [1, "#C23A10"]], brightness=3.0, lightEmission=1,
                  lightInfluence=0, space="world", opacity=[[0, 0], [0.1, 1], [0.8, 0.8], [1, 0]], emitter={"shape": "Box", "size": [round(size * 0.6, 2), 0.5, round(size * 0.6, 2)]}, importance=3)
 
@@ -484,9 +490,9 @@ class Real:
         from . import blaze
         warm = lambda q: mix("#FFF4E2", "#FFE9D2", min(1.0, q / 0.3))  # the pictures carry their own colours, from a blinding core to an orange skin
         big, side = "fuel" if fuel else "tnt", float(r.choice([-1, 1]))
-        for i, (k, late, dx, dz, seed) in enumerate(((1.0, 0.0, 0, 0, 3), (0.62, 0.035, 0.36, -0.10, 4))[: 2 if fuel else 1]):
+        for i, (k, late, dx, dy, dz, turned, seed) in enumerate(((1.0, 0.0, 0, 0, 0, 0, 3), (0.60, 0.030, 0.30, 0, -0.10, 0, 4), (0.44, 0.055, -0.34, 0.05, 0.08, 24, 4), (0.40, 0.085, 0.10, 0.42, -0.14, -37, 3), (0.30, 0.05, -0.16, 0, 0.30, 0, 4), (0.25, 0.09, 0.31, 0, 0.24, 0, 3))[: 3 if fuel and S < 14 else 6 if fuel and low else 4 if fuel else 1]):  # one body with lumps of every size, never two balls side by side
             # petrol: the pictures are the flames, quick and gone; what is left of them is smoke with a body (below), so soot is never a flat patch
-            info, L, k = blaze.big_info(big, seed), T * (0.72 if fuel else 1.0) * (1.0 - 0.12 * i), S * k
+            info, L, k = blaze.big_info(big, seed), T * (0.72 if fuel else 1.0) * (1.0 - 0.07 * i), S * k
             gone = (lambda q: 1.0 - min(1.0, max(0.0, (q - 0.42) / 0.26)) ** 1.5) if fuel else (lambda q: 1.0)
             U = k / (0.80 * info[14]["wide"])  # studs to half a box
             foot = floor if low else y - 0.42 * U
@@ -495,21 +501,23 @@ class Real:
                 t0, t1 = q[0]["at"] * L * (part > 0), q[-1]["at"] * L if part < 3 else L
                 if t1 - t0 < 1e-3 or gone(q[0]["at"]) <= 0:
                     continue
-                X = lambda m: x + side * dx * S * min(1.0, 0.4 + m["at"] * 2.5)
+                open_ = lambda m: min(1.0, 0.4 + m["at"] * 2.5)
+                X = lambda m: x + side * dx * S * open_(m)
                 size = [[round(max(0.0, m["at"] * L - t0) if n else 0, 4), [round(m["wide"] * U, 3)] * 2, "linear"] for n, m in enumerate(q)]
-                way = [[a[0], [round(X(m) - x, 3), round(m["high"] * U + (0.25 * S * m["at"] ** 1.15 if fuel and not low else 0), 3), round(dz * S, 3)], "linear"] for a, m in zip(size, q)]
+                way = [[a[0], [round(X(m) - x, 3), round(m["high"] * U + dy * S * open_(m) + (0.25 * S * m["at"] ** 1.15 if fuel and not low else 0), 3), round(dz * S, 3)], "linear"] for a, m in zip(size, q)]
                 life = t1 - t0
                 play = [[a[0], (min(n, 8) + 0.5) / 9, "constant"] for n, a in enumerate(size) if n < 9]
                 last = [[a[0], round(gone(m["at"]), 3), "linear"] for a, m in zip(size, q)] if fuel and part else [[0, 1], [round(life * 0.35, 4), 0.95], [round(life, 4), 0]] if part == 3 else 1
-                self.add("card", t + late * T + t0, life, (round(x, 3), round(foot, 3), round(z, 3)), "real-fireball", asset=self.asset("real-fire", 1024, kind=big, seed=seed, part=part, grid=3, lifetimeSeconds=1), faceCamera=True, blend="alpha", play=play, size=size, move=way, opacity=last, color=[[0, warm(late * T + t0)], [round(life, 4), warm(late * T + t1)]] if fuel else "#FFEBD2" if not part else "#A89C8E",
-                         brightness=[[0, round((3.6, 2.7, 1.8, 1.4)[part] * min(1.3, power), 3)], [round(life, 4), (2.7, 1.8, 1.4, 1.0)[part]]] if fuel else [[0, 2.0 if not part else 1.1], [round(life, 4), 1.1]], zOffset=round(i * 0.12 * S - behind, 2), importance=9 - i)
+                self.add("card", t + late * T + t0, life, (round(x, 3), round(foot, 3), round(z, 3)), "real-fireball", asset=self.asset("real-fire", 1024, kind=big, seed=seed, part=part, grid=3, lifetimeSeconds=1), faceCamera=True, **({"spin": side * turned} if turned else {}), blend="alpha", play=play, size=size, move=way, opacity=last, color=[[0, warm(late * T + t0)], [round(life, 4), warm(late * T + t1)]] if fuel else "#FFEBD2" if not part else "#A89C8E",
+                         brightness=[[0, round((3.6, 2.7, 1.8, 1.4)[part] * min(1.3, power), 3)], [round(life, 4), (2.7, 1.8, 1.4, 1.0)[part]]] if fuel else [[0, 2.0 if not part else 1.1], [round(life, 4), 1.1]], zOffset=round(max(-20.0, min(20.0, i * 0.05 * S - behind)), 2), importance=9 - min(i, 4))
         # light: two white pictures, then the fire itself
         up = max(y, floor + 0.62 * S) if low else y  # a glow that reached into the ground would end there in a straight line
         self.glow(t, 0.10, (x, max(y, floor + 0.42 * S) if low else y, z), S * (1.5 if low else 2.6), "#FFF1D6", 2.4 * power, 1.0, behind=S * 0.1)
         self.glow(t + 0.02, T * 0.55, (x, up + (0 if low else S * 0.1), z), S * (1.6 if low else 2.4), "#FF8A35", 0.35 * power, 0.20, behind=S * 0.3)
-        self.light(t, T * 1.1, (x, y + S * 0.35, z), 8, min(60, S * 3.4), "#FFA050", [[0, 6.0 * power], [0.06, 5.0 * power], [T * 0.16, 4.2 * power], [T * 0.30, 2.8 * power], [T * 0.48, 1.1 * power], [T * 0.8, 0.2 * power], [T * 1.1, 0]])
+        K = min(1.0, T / 2.0)  # however long the fire boils, the walls of a street are bright for two or three pictures and have their own colour again after a good second
+        self.light(t, 1.6 * K, (x, y + S * 0.35, z), 8, min(60, S * 3.4), "#FFA050", [[0, 6.0 * power], [0.06, 5.0 * power], [0.20 * K, 2.8 * power], [0.45 * K, 1.5 * power], [0.80 * K, 0.6 * power], [1.2 * K, 0.1 * power], [1.6 * K, 0]])
         if low:  # it stands on the ground: the road under it is the brightest thing after the fire
-            self.light(t, T * 0.8, (x, floor + 0.10 * S + 0.5, z), 6, min(60, S * 2.2), "#FF8E3C", [[0, 5.0 * power], [T * 0.14, 4.0 * power], [T * 0.30, 2.6 * power], [T * 0.50, 0.9 * power], [T * 0.8, 0]])
+            self.light(t, 1.8 * K, (x, floor + 0.10 * S + 0.5, z), 6, min(60, S * 1.6), "#FF8E3C", [[0, 5.0 * power], [0.3 * K, 3.8 * power], [0.8 * K, 2.2 * power], [1.2 * K, 0.8 * power], [1.8 * K, 0]])
         self.flash(t, 0.22 * power, 0.08, "#FFF3DC")
         # smoke with a body: the mushroom, and the column that stays
         if smoke > 0 and floor is not None and self.seconds - t > 0.8:

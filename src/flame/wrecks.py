@@ -170,7 +170,7 @@ class Wrecks:
             for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.42 * H - low, 0.10, 0.95, 1.2, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0), (0.95, 0.0, 0.24, 0.62, 0.26, 0.0), (1.30, 0.0, 0.10, 0.44, 0.18, 0.0))):  # the last three: petrol that runs out over the road and burns
                 self.burning(land + SLAM + 0.06 * i, stay, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
             for side in (-1, 1):  # what burns inside shines out of its doors on the road, the sills and whatever stands near
-                self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.7 * L, 1), brightness=self._flicker(stay, 3.2, r), importance=5)
+                self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.05 * L, 1), brightness=self._flicker(stay, 2.6, r), importance=5)
         return {"up": round(t + T * 0.5, 3), "down": round(land + SLAM, 3)}
 
     @staticmethod
