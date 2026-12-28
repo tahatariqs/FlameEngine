@@ -282,7 +282,10 @@ def groups(folder: str, only=None, without=None, bent=None) -> list[tuple[int, n
     for i in chosen(info, only, without):
         by.setdefault(info["pieces"][i]["material"] % len(info["materials"]), []).append(arrays[f"p{i}"])
     out = [(m, np.vstack(v)) for m, v in sorted(by.items())]
-    return out if not bent or not (bent[0] or bent[3:]) else [(m, dented(v, info, *bent)) for m, v in out]
+    if not bent or not (bent[0] or bent[3:]):
+        return out
+    every = np.vstack([v[:, :3] for _, v in out]) if out and bent[4:] else None
+    return [(m, dented(v, info, *bent, box=every)) for m, v in out]
 
 
 def _finer(T):
@@ -314,14 +317,15 @@ def crushed(P, lo, hi, crush) -> np.ndarray:
     return P + way * (push * long + fold * 0.10 * deep * long * 0.6)[:, None] + side * (out * long * 0.5)[:, None] + np.array([0, 1.0, 0]) * (up * long * 0.42)[:, None]
 
 
-def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None) -> np.ndarray:
-    """Sheet metal after a blast from inside and a fire: the roof hangs, the sides belly out, panels are creased. The same place always goes to the same place, so seams stay closed."""
+def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None, fold=0.0, box=None) -> np.ndarray:
+    """Sheet metal after a blast from inside and a fire: the roof hangs, the sides belly out, panels are creased. The same place always goes to the same place, so seams stay closed.
+    `fold` = degrees: a panel that was torn off stays stiff and has one hard crease instead of waves; `box` = all corners of that panel."""
     from .rng import stream
     from .xform import euler_yxz
     R = euler_yxz(turn)
     lo, hi = np.array(info["low"]), np.array(info["high"])
-    box = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ R.T
-    lo, hi = box.min(0), box.max(0)
+    ends = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ R.T
+    lo, hi = ends.min(0), ends.max(0)
     W, H, L = hi - lo
     mid = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
     r = stream(int(seed), "dents")
@@ -329,7 +333,24 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None) -> np.ndarray:
     push = r.normal(0, 1, (14, 3))
     ways /= np.linalg.norm(ways, axis=1, keepdims=True)
 
+    if fold and box is not None:
+        Q = np.asarray(box, float) @ R.T
+        size, middle = np.ptp(Q, 0), (Q.min(0) + Q.max(0)) / 2
+        thin, _, far = np.argsort(size)
+        over, up = np.eye(3)[far] + np.eye(3)[3 - thin - far] * float(r.uniform(-0.45, 0.45)), np.eye(3)[thin] * float(r.choice([-1, 1]))
+        over /= np.linalg.norm(over)
+        at, bend = size[far] * float(r.uniform(-0.16, 0.16)), math.radians(fold)
+
+    def folded(P):
+        if not fold or box is None:
+            return P
+        s = np.maximum((P - middle) @ over - at, 0)
+        return P + over * (s * (math.cos(bend) - 1))[:, None] + up * (s * math.sin(bend))[:, None]
+
     def field(P):
+        return folded(waves(P))
+
+    def waves(P):
         if crush:
             P = crushed(P, lo, hi, crush)
         if not much:
@@ -349,6 +370,8 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None) -> np.ndarray:
         return P + d * H * much
 
     V = _finer(np.asarray(V, np.float64)) if len(V) < 240000 else np.asarray(V, np.float64)
+    while fold and len(V) < 9000:  # few corners cannot carry a crease
+        V = _finer(V)
     P, N = V[:, :3] @ R.T, V[:, 3:6] @ R.T
     e = H * 0.012
     base = field(P)

@@ -89,7 +89,7 @@ class Arsenal:
         return {"hit": round(hit, 4), "rocket": name}
 
     def shooter(self, gun, kind="rifle", floor=0.0, name=None, **look) -> str | None:
-        """SOMEBODY HOLDS THE GUN: a person stands behind it, the right hand at its grip, the left one at its front, the head over the sights, and arms and chest take every kick. `s.gunfire` does it by itself for a gun out of `s.gun(...)`; call it before for another look (`outfit="suit"`, `shirt=`, `pants=`, `color=`).
+        """SOMEBODY HOLDS THE GUN: a person stands behind it, the right hand at its grip, the left one at its front, the head over the sights, and arms and chest take every kick. `s.gunfire` does it by itself for a gun out of `s.gun(...)`; call it before for another look: `outfit="suit"`, or `shirt="jacket"`, `pants="cargo"` by name (`flame kit look_of` lists them) with `color="#2E343B"` as their colour.
         For the film only: in the game your own player holds it. Gives back the name of the person."""
         from . import motion
         from .xform import euler_yxz
@@ -120,6 +120,8 @@ class Arsenal:
         name = name or f"shooter-{host}"
         if not look.get("outfit"):  # dark jacket, cargo trousers, gloves: nobody in particular
             look = {"shirt": "jacket", "pants": "cargo", "face": "plain", "color": "#2E343B", "accent": "#59636E", "head": "#E3B895", "gloves": "#17181A", "feet": "#1B1A1A", "mood": "focus", "wears": [dict(mesh="hair", style="short", color="#1E1713")], **look}
+        if str(look.get("shirt", "")).startswith("#"):  # somebody gave the colour of the shirt
+            look = {**look, "color": look["shirt"], "shirt": "jacket"}
         self.victim(name, tuple(float(v) for v in root), pose="ready", floats=0, turn=(0, yaw, 0), **look)
         a = self._stand_in(name)
         a["idle"] = {}

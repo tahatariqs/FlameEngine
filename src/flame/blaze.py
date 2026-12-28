@@ -31,7 +31,7 @@ KINDS = {
     "dirt": (4, False, False, "earth or dust that is thrown up from one spot"),
 }
 COMES = {"fireball": (3, 4), "blast": (3,), "flame": (3, 4), "muzzle": (3,), "muzzle-star": (3,), "muzzle-front": (3,), "jet": (3,), "dirt": (3, 4)}  # the seeds that are ready
-BIG = {"fuel": (3, 4), "tnt": (3,)}  # the large fire of an explosion, four sheets each: `big`
+BIG = {"fuel": (3, 4), "tnt": (3,), "shot": (3, 5)}  # the large fire of an explosion and the smoke of a shot (from the left edge to the right), four sheets each: `big`
 LOOPS = {k for k, v in KINDS.items() if v[1]}
 
 
@@ -317,6 +317,10 @@ def big(kind, seed, px=341, frames=36) -> tuple[list[Image.Image], list[dict]]:
     """The one large fire of an explosion: 36 moments of the painting `fuel-ball`, a lit volume that rolls over, tears and turns to soot; every one of them fills its own picture. With them comes how wide each really is and how high its middle hangs, in halves of the box, the floor is 0;
     `real_explosion` gives the card that size at that moment."""
     from . import paint
+    if kind == "shot":
+        art = paint.Painting((Path(__file__).parent / "art/shot-smoke.glsl").read_text("utf-8"), None, {"dirt": 0.0}, seed)
+        when = [0.008 + 0.982 * (i / (frames - 1)) ** 1.5 for i in range(frames)]
+        return [art.frame(px, t, 2) for t in when], [{"at": round(t, 4), "wide": 1.0, "high": 0.0} for t in when]
     text = (Path(__file__).parent / "art/fuel-ball.glsl").read_text("utf-8")
     art = paint.Painting(text, None, {"dust": float(kind == "tnt")}, {3: 3, 4: 6}.get(seed, seed) if kind == "fuel" else seed + 2)
     pics, info = [], []

@@ -1,10 +1,17 @@
-// What a bullet leaves in a wall: a hole, what broke away round it and the cracks. Lies on the surface; lay it on with alpha. `made` = 0 stone or plaster, 1 metal, 2 glass, 3 wood.
+// What a bullet leaves in a wall: a hole, what broke away round it and the cracks. Lies on the surface; lay it on with alpha. `made` = 0 stone or plaster, 1 metal, 2 glass, 3 wood, 4 brick.
 uniform float made; // = 0.0
 vec4 paint(vec2 uv, vec2 p){
   float r=length(p),a=atan(p.y,p.x); vec2 d=vec2(cos(a),sin(a)); float n=fbm(p*4.,0.,5),up=p.y/max(r,.001);
-  if(made<.5){ float edge=.34+.16*fbm(d*2.2,0.,4)+.06*fbm(d*8.,0.,3),chip=smoothstep(edge,edge-.05,r),hole=smoothstep(.13,.09,r+.03*n); float slope=clamp(.5-.55*up*smoothstep(.05,.3,r),0.,1.);
-    vec3 c=mix(vec3(.62,.60,.57),vec3(.24,.23,.22),slope)*(.75+.5*fbm(p*14.,0.,4)); float cr=0.; for(int i=0;i<7;i++){ float b=(float(i)+hash(float(i)*3.1))/7.*TAU,far=mix(.5,.95,hash(float(i)*7.7)),t; vec2 k=p+.05*vec2(fbm(p*6.,0.,3),fbm(p*6.+9.,0.,3)); cr=max(cr,smoothstep(.014,.004,segment(k,vec2(0),vec2(cos(b),sin(b))*far,t))*(1.-t)); }
-    float dust=.45*smoothstep(.95,.3,r+.2*n)*(1.-chip); c=mix(c,vec3(.015),hole); vec3 o=mix(vec3(.70,.68,.64),c,chip); o=mix(o,vec3(.08),cr*(1.-chip)); return vec4(o,clamp(max(max(chip,dust*.6),cr*.85),0.,1.)*smoothstep(1.,.9,r)); }
+  if(made<.5||made>3.5){ // stone and brick break in facets: shells with straight edges, a dark deep middle, cracks, crumbs that lost their skin
+    float red=step(3.5,made),tone=0.,deep=0.,chip=0.,rim=0.; vec2 w=p+.05*vec2(fbm(p*5.,0.,4)-.5,fbm(p*5.+7.,0.,4)-.5);
+    for(int i=0;i<6;i++){ float f=float(i),b=(f+.55*hash(f*3.7+SEED))/6.*TAU; vec2 c=vec2(cos(b),sin(b))*mix(.06,.30,hash(f*5.3+SEED)); float R=mix(.16,.40,hash(f*9.1+SEED)),e=-9.; // one shell: a leaning plane inside a polygon
+      for(int j=0;j<5;j++){ float g=(float(j)+.7*hash(f*7.+float(j)*3.3+SEED))/5.*TAU; e=max(e,dot(w-c,vec2(cos(g),sin(g)))-R*mix(.62,1.,hash(f+float(j)*11.+SEED))); }
+      float in1=smoothstep(.012,-.012,e+.02*(fbm(p*16.,0.,3)-.5)); vec2 lean=normalize(c+1e-3); float face=.52+.42*dot(lean,vec2(.25,-.95))+.30*(hash(f*13.+SEED)-.5); if(in1>0.){ tone=mix(tone,face,in1); rim=mix(rim,smoothstep(-.05,-.005,e),in1); } chip=max(chip,in1); }
+    float hole=smoothstep(.135,.085,length(w)+.05*(n-.5)),near=smoothstep(.42,.08,length(w)); vec3 pale=red>.5?vec3(.62,.37,.27):vec3(.66,.64,.60),dark=red>.5?vec3(.20,.095,.07):vec3(.19,.185,.175);
+    vec3 c=mix(dark,pale,clamp(tone,0.,1.))*(.72+.55*fbm(p*22.,0.,4))*(1.-.55*near); c+=pale*rim*.16*step(.5,tone); c=mix(c,vec3(.012,.010,.009),hole);
+    float cr=0.; for(int i=0;i<6;i++){ float b=(float(i)+hash(float(i)*3.1+SEED))/6.*TAU,far=mix(.5,.95,hash(float(i)*7.7+SEED)),u; vec2 k=p+.06*vec2(fbm(p*6.,0.,3),fbm(p*6.+9.,0.,3)); cr=max(cr,smoothstep(.010,.002,segment(k,vec2(0),vec2(cos(b),sin(b))*far,u))*(1.-u*.7)); }
+    float bits=smoothstep(.70,.76,noise(p*17.+SEED))*smoothstep(.80,.35,r)*(1.-chip),dust=.30*smoothstep(.95,.25,r+.25*n)*(1.-chip); vec3 o=mix(pale*1.02,c,chip); o=mix(o,dark*.5,cr*(1.-chip)*.9);
+    return vec4(o,clamp(max(max(chip,dust),max(cr*.8,bits*.9)),0.,1.)*smoothstep(1.,.85,r)); }
   if(made<1.5){ float hole=smoothstep(.20,.17,r+.02*n),lip=smoothstep(.38,.24,r+.05*fbm(d*5.,0.,3)); float shine=pow(clamp(.5+.5*dot(d,normalize(vec2(-.4,1.))),0.,1.),3.); vec3 c=mix(vec3(.10,.10,.11),vec3(.95,.93,.88),shine*smoothstep(.17,.24,r)); float bare=smoothstep(.62,.36,r+.14*fbm(d*7.,0.,4)); c=mix(vec3(.55,.55,.56)*(.8+.5*fbm(p*vec2(30.,4.),0.,3)),c,lip); c=mix(c,vec3(.01),hole);
     float soot=.5*smoothstep(.95,.3,r+.25*n); return vec4(mix(vec3(.05),c,max(bare,lip)),clamp(max(max(bare,lip),soot),0.,1.)*smoothstep(1.,.9,r)); }
   if(made<2.5){ float ring=0.,ray=0.; for(int i=0;i<13;i++){ float f=float(i),b=(f+.7*hash(f*3.1))/13.*TAU,far=mix(.55,1.,hash(f*7.7)),t; vec2 k=p+.03*vec2(noise(p*5.),noise(p*5.+9.)); ray=max(ray,smoothstep(.012,.003,segment(k,vec2(0),vec2(cos(b),sin(b))*far,t))*(1.-.6*t)); }

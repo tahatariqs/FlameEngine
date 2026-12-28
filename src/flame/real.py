@@ -15,8 +15,8 @@ WORLDS = {
                  "fill": {"sky": "#A6BEDC", "ground": "#7A7266"}, "fog": {"color": "#B9C6CF", "density": 0.0011}, "floor": {"kind": "asphalt", "color": "#4C4C4E", "color2": "#D9A92E", "tile": 0, "gloss": 0.25, "reflect": 0.0}},
     "city-dusk": {**_R, "windows": 0.75, "sky": {"top": "#16233F", "horizon": "#CBA08A", "ground": "#1C1D24", "glow": 0.25, "clouds": {"cover": 0.46, "color": "#4A4C62", "light": "#DDB49A", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [-0.55, 0.30, -0.62], "color": "#F2BC9E", "strength": 0.85, "shadow": True, "radius": 60, "follow": True},
                   "fill": {"sky": "#6078A6", "ground": "#2E2E36"}, "rim": {"dir": [-0.5, 0.3, -0.8], "color": "#D99AA0", "strength": 0.55}, "fog": {"color": "#6E6A84", "density": 0.0026}, "floor": {"kind": "asphalt", "color": "#3C3B3E", "color2": "#D9A92E", "tile": 0, "gloss": 0.52, "reflect": 0.16, "blur": 0.03}},
-    "city-golden": {**_R, "windows": 0.3, "sky": {"top": "#2F6299", "horizon": "#F2C296", "ground": "#3A3734", "glow": 0.5, "clouds": {"cover": 0.45, "color": "#8E8CA6", "light": "#FFD9B4", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [-0.30, 0.36, -0.88], "color": "#FFCF98", "strength": 2.5, "shadow": True, "radius": 60, "follow": True},
-                    "fill": {"sky": "#5E7DA2", "ground": "#302B28"}, "rim": {"dir": [-0.4, 0.4, -0.8], "color": "#FFD9B0", "strength": 0.35}, "env": 0.75, "fog": {"color": "#C2AFA6", "density": 0.0016}, "floor": {"kind": "asphalt", "color": "#444345", "color2": "#D9A92E", "tile": 0, "gloss": 0.34, "reflect": 0.10, "blur": 0.03}},
+    "city-golden": {**_R, "windows": 0.3, "sky": {"top": "#3A6D9E", "horizon": "#EED2A8", "ground": "#3A3734", "glow": 0.5, "clouds": {"cover": 0.45, "color": "#98A0AA", "light": "#FFE3C2", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [-0.30, 0.36, -0.88], "color": "#FFD9AC", "strength": 2.6, "shadow": True, "radius": 60, "follow": True},
+                    "fill": {"sky": "#64809A", "ground": "#322E2A"}, "rim": {"dir": [-0.4, 0.4, -0.8], "color": "#FFD9B0", "strength": 0.35}, "env": 0.75, "fog": {"color": "#C4BBA9", "density": 0.0013}, "floor": {"kind": "asphalt", "color": "#444345", "color2": "#D9A92E", "tile": 0, "gloss": 0.34, "reflect": 0.10, "blur": 0.03}},
     "city-night": {**_R, "windows": 1.0, "bloom": {"strength": 0.20, "threshold": 0.9, "spread": 0.75}, "sky": {"top": "#070B16", "horizon": "#2B2A36", "ground": "#0C0B0E", "glow": 0.3, "stars": 0.15, "clouds": {"cover": 0.4, "color": "#14161F", "light": "#3B3640", "speed": 0.01, "scale": 0.8}}, "key": {"dir": [0.35, 0.8, 0.45], "color": "#93A8D6", "strength": 0.34, "shadow": True, "radius": 60, "follow": True},
                    "fill": {"sky": "#273049", "ground": "#1A1614"}, "rim": {"dir": [-0.4, 0.4, -1], "color": "#7E93C8", "strength": 0.35}, "fog": {"color": "#201D24", "density": 0.0034}, "floor": {"kind": "asphalt", "color": "#2E2E31", "color2": "#C79A2C", "tile": 0, "gloss": 0.7, "reflect": 0.28, "blur": 0.035}},
     "bank": {**_R, "sky": {"top": "#17181A", "horizon": "#26272A", "ground": "#141414"}, "key": {"dir": [0.30, 0.85, 0.45], "color": "#FFF1DC", "strength": 0.55, "shadow": True, "radius": 40}, "fill": {"sky": "#4C5360", "ground": "#2A2725"}, "fog": {"color": "#1C1D20", "density": 0.004},
@@ -25,12 +25,13 @@ WORLDS = {
 # kind: flash (studs), light, smoke, shake, shots a second, the case it throws out
 GUNS = {"pistol": (1.5, 2.0, 0.55, 0.12, 5.0, (0.055, 0.12)), "smg": (1.8, 1.4, 0.5, 0.12, 13.0, (0.055, 0.12)), "rifle": (2.8, 1.9, 0.8, 0.2, 10.0, (0.055, 0.24)), "shotgun": (4.4, 2.4, 1.5, 0.45, 1.1, (0.12, 0.38)), "sniper": (6.4, 2.0, 1.9, 0.7, 0.8, (0.11, 0.55)),
         "minigun": (4.4, 2.2, 0.9, 0.28, 30.0, (0.07, 0.30)), "silenced": (0.6, 0.4, 0.45, 0.05, 6.0, (0.055, 0.12))}
-# its flash: (the shape of `gun-gas`, prongs of its flash hider, how long the picture is in studs, seen from the front, up out of the top); its smoke: (pieces, last size, life, how thick, how fast it leaves)
-SHOT = {"pistol": ((0, 0, 1.15, 0.42, 0.35), (44, 0.80, 0.70, 0.055, 12)), "smg": ((1, 3, 1.7, 0.42, 0), (20, 1.3, 0.75, 0.040, 13)), "rifle": ((1, 5, 2.7, 0.46, 0), (34, 1.45, 0.85, 0.032, 21)), "shotgun": ((0, 0, 4.8, 0.40, 0), (100, 3.2, 1.4, 0.07, 30)),
-        "sniper": ((2, 0, 6.0, 0.42, 0), (130, 2.9, 1.25, 0.045, 40)), "minigun": ((1, 4, 4.0, 0.36, 0), (18, 2.6, 0.9, 0.032, 23)), "silenced": ((0, 0, 0.8, 0.4, 0), (30, 1.2, 0.9, 0.05, 9))}
+# its flash: the shape of `gun-gas`, prongs of its flash hider, how long the picture is in studs, seen from the front, up out of the top
+SHOT = {"pistol": (0, 0, 1.15, 0.42, 0.35), "smg": (1, 3, 1.7, 0.42, 0), "rifle": (1, 5, 2.7, 0.46, 0), "shotgun": (0, 0, 4.8, 0.40, 0), "sniper": (2, 0, 6.0, 0.42, 0), "minigun": (1, 4, 4.0, 0.36, 0), "silenced": (0, 0, 0.8, 0.4, 0)}
 WORDS = {"light": "pistol", "medium": "rifle", "heavy": "sniper", "ak": "rifle", "handgun": "pistol", "lmg": "minigun"}
+# the gas of one shot as a cloud that rolls over and tears open: studs from the muzzle to its front, seconds, how thick
+PUFF = {"pistol": (1.7, 0.7, 0.40), "smg": (1.7, 0.55, 0.26), "rifle": (2.5, 0.8, 0.27), "shotgun": (5.0, 1.2, 0.60), "sniper": (6.0, 1.45, 0.50), "minigun": (2.9, 0.65, 0.22), "silenced": (1.2, 0.75, 0.38)}
 # made of: dust, chips, what the hole is painted as, sparks, how much dust
-MADE = {"concrete": ("#B9B2A6", ["#8F8A82", "#6F6B65", "#A8A29A"], 0, 2, 1.25), "plaster": ("#E4E0D8", ["#D8D4CB", "#B8B2A8"], 0, 0, 1.2), "brick": ("#B47A62", ["#8E4A36", "#6E3828", "#A8604A"], 0, 1, 1.2), "metal": ("#8A8C90", [], 1, 46, 0.25), "wood": ("#B9966A", ["#A87C4C", "#7C5833", "#C79C68"], 3, 0, 0.6),
+MADE = {"concrete": ("#B9B2A6", ["#8F8A82", "#6F6B65", "#A8A29A"], 0, 2, 1.25), "plaster": ("#E4E0D8", ["#D8D4CB", "#B8B2A8"], 0, 0, 1.2), "brick": ("#B47A62", ["#8E4A36", "#6E3828", "#A8604A"], 4, 1, 1.2), "metal": ("#8A8C90", [], 1, 46, 0.25), "wood": ("#B9966A", ["#A87C4C", "#7C5833", "#C79C68"], 3, 0, 0.6),
         "dirt": ("#8A6B4A", ["#5C452E", "#6E5438"], None, 0, 1.7), "sand": ("#D3BC92", ["#C2A878"], None, 0, 1.8), "glass": ("#E6F0F2", [], 2, 0, 0.12), "water": ("#E8F2F6", [], None, 0, 1.2), "asphalt": ("#77736E", ["#3A3A3C", "#55534F"], 0, 5, 1.0)}
 
 
@@ -165,7 +166,7 @@ class Real:
         if kind not in GUNS:
             raise FlameError(f"There is no gun '{kind}'.", "unknown-kind", fix="Use one of " + ", ".join([*GUNS, *WORDS]))
         F, L, S, Q, fast, brass = GUNS[kind]
-        (shape, prongs, long, front, top), _ = SHOT[kind]
+        shape, prongs, long, front, top = SHOT[kind]
         F, t0, rate = F * flash, self.time(at), float(rate or fast)
         long *= flash
         if isinstance(gun, dict):
@@ -178,27 +179,28 @@ class Real:
         r = stream(self.seed + len(self.layers), "gunfire")
         nose = gun["slide"] if isinstance(gun, dict) and gun.get("slide") and gun.get("nose") else host  # a barrel end that goes back with the slide takes its flash along
         spot = lambda d=0.0, up=0.0: (nose, (tip[0], tip[1] + up, tip[2] - d))
-        when = [round(t0 + (i + 0.025 * float(r.uniform(-1, 1)) * (i > 0)) / rate, 4) for i in range(int(shots))]  # a gun runs like a clock
+        when = [round(t0 + i / rate, 4) for i in range(int(shots))]  # a gun runs like a clock
         gas = lambda n, k=shape, size=1024: self.flipbook("gun-gas", size, 2, 0.1, "ember", seed=n, kind=float(k), prongs=float(prongs if k == shape else 0))
         two = len(when) > 2
         fired = self.__dict__.setdefault("_fired", {})
         first = fired.get(kind, 0)  # shots of the same gun before this call: they go on where those ended
         fired[kind] = first + len(when)
-        sheets = [flash_art] if flash_art else [gas(n) for n in ((3, 12) if two or first or kind == "sniper" else (3,))] if flash_art is None else []
+        sheets = [flash_art] if flash_art else [gas(n) for n in ((3, 12, 7) if len(when) > 4 or first > 3 else (3, 12) if two or first or kind == "sniper" else (3,))] if flash_art is None else []
         ahead = [gas(n, 4, 512) for n in ((4, 9) if two else (4,))]
         few = max(1, math.ceil(len(when) / 12))  # a long burst repeats itself in the parts nobody can count
         brake = kind == "sniper" if brake is None else brake
         for i, t in enumerate(when):
-            k = float(r.uniform(0.86, 1.12))
+            k = float(r.uniform(0.86, 1.12)) * (float(r.uniform(0.40, 0.6)) if two and i and kind in ("rifle", "smg", "minigun") and r.random() < 0.22 else 1.0)  # now and then hardly any flash, as with a real flash hider
             if sheets:
                 self._gas(t, spot, sheets[(first + i) % len(sheets)], ahead[(first + i) % len(ahead)], (first + i) // len(sheets) % 2, long * k, front, flash_art is None, 1.0 / rate, r)
                 if top:
                     self._jet(t, (nose, tip), gas(5, 3, 512), i % 2, top * long / 2, (0.0, 1.0, 0.12), r)
                 self.add("card", t, 0.05, spot(long * 0.25), "muzzle-glow", asset=self.glow_art, faceCamera=True, size=[round(long * 2.2, 3)] * 2, opacity=[[0, 0.30], [0.05, 0.06]], color="#FF9A48", brightness=0.9 * light, importance=5)
-            self.add("light", t, 0.1, (host, (round(tip[0] + 0.3 + 0.10 * long, 3), round(tip[1] + 0.2, 3), round(tip[2] - 0.15 * long, 3))), "muzzle-light", brightness=[[0, round(4.6 * L * light, 3)], [0.034, round(2.4 * L * light, 3)], [0.067, round(0.8 * L * light, 3)], [0.1, 0]], range=round(min(44, 19 + 4 * F), 1), color="#FFB066", importance=7)
-            if i % few == 0:
-                self.add("burst", t, None, spot(0.1), "powder", asset=self._spark_art, count=round((3 + 2.2 * F) * (0.3 if kind == "silenced" else 1)), lifetimeSeconds=[0.04, 0.14], speed=[20, 110], spreadDegrees=[24, 24], rotation=[-90, 0, 0], drag=5, size=[[0, 0.55 * F**0.4], [1, 0.2]], squash=0.4, orientation="VelocityParallel", color=[[0, "#FFF2CC"], [1, "#FF9A3A"]], brightness=3.4, lightEmission=1, lightInfluence=0, importance=4)
-                self._gun_smoke(t, spot(0.05), kind, smoke, flash, when, wind, light, lasts)
+            self.add("light", t, 0.1, (host, (round(tip[0] + 0.3 + 0.10 * long, 3), round(tip[1] + 0.2, 3), round(tip[2] - 0.15 * long, 3))), "muzzle-light", brightness=[[0, round(6.4 * L * light, 3)], [0.034, round(3.4 * L * light, 3)], [0.067, round(0.9 * L * light, 3)], [0.1, 0]], range=round(min(34, 13 + 3.2 * F), 1), color="#FFB066", importance=7)
+            if i % few == 0 or i == 0:
+                self.add("burst", t, None, spot(0.1), "powder", asset=self._spark_art, count=round((7 + 5 * F) * (0.3 if kind == "silenced" else 1)), lifetimeSeconds=[0.02, 0.12], speed=[14, 120], spreadDegrees=[24, 24], rotation=[-90, 0, 0], drag=5, size=[[0, 0.34 * F**0.4], [1, 0.10]], squash=0.22, orientation="VelocityParallel", color=[[0, "#FFF2CC"], [1, "#FF9A3A"]], brightness=3.4, lightEmission=1, lightInfluence=0, importance=4)
+                if rate < 6 or i % 2 == 0 or i == len(when) - 1:  # a burst: every second shot its cloud, they overlap
+                    self._gun_smoke(t, spot, kind, smoke, lasts)
             if brake:
                 self._brake(t, host, tip, long, gas(5, 3) if flash_art is None else flash_art or None, i % 2, smoke, r, floor)
             if tracers and kind != "silenced" and (i % 3 == 0 or rate < 4):
@@ -244,19 +246,40 @@ class Real:
         except Exception:
             return round(floor - port[1], 3)
 
-    def _gun_smoke(self, t, spot, kind, much, F, when, wind, light=1.0, lasts=1.0) -> None:
-        """The cloud of one shot: there at once, one torn piece; it stops in the air within a few studs, drifts and thins out. Every flash that comes after it lights it from inside."""
+    def _gun_smoke(self, t, spot, kind, much, lasts=1.0) -> None:
+        """The cloud of one shot; every flash that comes after it lights it."""
         if much <= 0:
             return
-        n, wide, life, op, fast = SHOT[kind][1]
-        life *= float(much) ** 0.3 * float(lasts)
-        keys = []
-        for w, after in zip(when, [*when[1:], 1e9]):
-            if -1e-6 <= w - t < life:
-                keys += [[round(w - t + 0.001 * bool(keys), 4), 5.0 * light, "constant"], [round(w - t + min(0.045, 0.6 * (after - w)), 4), 0]]
-        i = self.smoke(t, 0.04, spot, "gun", wide, power=1.0, soaks=0.3, color="#BFC0C2", shade="#5C5D62", opacity=round(min(0.6, op * much), 3), count=n, wind=wind, lamps=[self.lamp(spot, color="#FFA850", power=keys, reach=round(1.6 * wide + 2, 1), cone=180)])
-        l = next(q for q in self.layers if q["id"] == i)
-        l |= {"lifeSeconds": round(life, 3), "launch": [0, round(-0.05 * fast, 2), -fast], "spread": round(0.05 * wide, 3)}
+        long, life, op = PUFF[kind]
+        k = float(stream(self.seed + len(self.layers), "puff").uniform(0.88, 1.14))
+        self._puff(t, spot(), [0, 90, 0], long * k * float(much) ** 0.35, life * float(much) ** 0.25 * float(lasts) * (0.9 + 0.2 * k), min(0.95, op * float(much) ** 0.5), "#C6C5C2", up=0.10)
+
+    def _puff(self, t, at, turn, long, life, opacity, color, up=0.0, wide=1.0, bright=1.0) -> None:
+        """Gas or dust that is blown out of one spot toward the X of `turn`: 36 moments of a lit volume, laid into the world where it was born. It stops in the air, rolls over and opens until only strands are left; it does not fade as a whole. All four sheets begin together, so that what threw it out may move on."""
+        from . import blaze
+        self.__dict__.setdefault("_puffs", 0)
+        self._puffs += 1
+        seed = blaze.BIG["shot"][self._puffs % len(blaze.BIG["shot"])]
+        info, life = blaze.big_info("shot", seed), round(min(float(life), self.seconds - t - 0.01), 3)
+        if life < 0.1:
+            return
+        host, tip = at
+        from .xform import euler_yxz
+        X = np.array(euler_yxz(turn))[:, 0]
+        spot = (host, tuple(round(float(tip[i] + X[i] * long * 0.485), 3) for i in range(3)))
+        grow = 1.22
+        size = [[0, [round(long, 3), round(long * wide, 3)], "expo-out"], [life, [round(long * grow, 3), round(long * wide * (grow + 0.12), 3)]]]
+        way = [[0, [0, 0, 0], "ease-out"], [life, [round(long * (grow - 1) / 2 + long * 0.05, 3), round(long * up, 3), 0]]]
+        for part in range(4):
+            q = info[9 * part:9 * part + 9]
+            t0, t1 = q[0]["at"] * life * (part > 0), info[9 * part + 9]["at"] * life if part < 3 else life
+            if t1 - t0 < 0.004:
+                continue
+            seen = ([[0, 0, "constant"]] if part else []) + [[round(t0, 4), round(opacity, 3), "constant"], [round(t1, 4), 0, "constant"]]
+            play = [[round(m["at"] * life, 4) if part or n else 0, (n + 0.5) / 9, "constant"] for n, m in enumerate(q)]
+            if part:
+                play = [[0, 0.5 / 9, "constant"], *play]
+            self.add("card", t, round(min(life, t1 + 0.002), 4), spot, "gas", space="world", asset=self.asset("real-fire", 1024, kind="shot", seed=seed, part=part, grid=3, lifetimeSeconds=round(max(0.02, t1 - t0), 3)), axial=True, rotation=list(turn), blend="alpha", play=play, size=size, move=way, opacity=seen, color=color, brightness=round(bright, 3), lit=0.92, zOffset=0.05, importance=7)
 
     def _gas(self, t, spot, sheet, ahead, pick, long, front, own, gap, r) -> None:
         """The flash itself: one white-hot picture and one torn, orange one, each exactly a picture of film long, then nothing."""
@@ -287,15 +310,14 @@ class Real:
         """The muzzle brake of a heavy gun: two tongues of gas out of its sides with their smoke, and the dust the blast lifts off the ground."""
         F = long * 0.8
         for side in (1, -1):
-            way = (side * 0.83, 0.04, 0.55)
+            way = (side * 0.93, 0.06, 0.32)
             if sheet:
                 self._jet(t, (host, (tip[0] + side * 0.12, tip[1], tip[2] + 0.25)), sheet, pick, long * 0.52, way, r)
             if smoke > 0:
-                i = self.smoke(t, 0.05, (host, (round(tip[0] + side * 0.5, 3), tip[1], round(tip[2] + 0.5, 3))), "gun", 0.5 * F, opacity=round(min(0.5, 0.06 * smoke), 3), count=40, way=way, soaks=0.4)
-                next(q for q in self.layers if q["id"] == i)["lifeSeconds"] = 1.4
+                self._puff(t, (host, (round(tip[0] + side * 0.12, 3), tip[1], round(tip[2] + 0.25, 3))), [0, round(math.degrees(math.atan2(-way[2], way[0])), 1), 0], 0.62 * F, 0.9, min(0.9, 0.36 * smoke**0.5), "#C6C5C2", up=0.12)
         if smoke > 0 and hasattr(self, "_place_at"):
             x, y, z = self._place_at(host, t)
-            if y - floor < 9:
+            if y - floor < 2.6:  # only a gun that lies low lifts dust off the road
                 self.smoke(t + 0.03, 1.8, (x, floor + 0.1, z), "ring", 3.4 * F, color="#A8998A", soaks=0.35, opacity=round(0.02 * min(1.5, smoke), 3), count=50)
 
     def _tracer(self, t, host, tip, target, wide) -> None:
@@ -369,12 +391,16 @@ class Real:
         z /= np.linalg.norm(z)
         from .xform import euler_of
         face = [round(float(v), 2) for v in euler_of(np.stack([x, np.cross(z, x), z], 1))]
-        if much > 0.3:  # bare steel gives no dust
+        if much > 0.3 and made in ("dirt", "sand", "water"):  # a fountain
             for i in range(2 if full else 1):  # seen from the side it is a fountain
                 T, k = float(r.uniform(0.34, 0.5)) * S**0.3 * (0.8 + 0.3 * much), 1.0 if not i else 0.72
                 self.add("card", t + 0.012 * i, T, off(H * k * 0.47), "bullet-dust", asset=self.fire_sheet("dirt", 3 + (len(self.layers) + i) % 2, T), axial=True, rotation=face, spin=-90 if not i else 90, size=[[0, [H * k * 0.7] * 2, "expo-out"], [T * 0.4, [H * k] * 2], [T, [H * k * 1.12] * 2]] if not i else [[0, [H * k * 0.7] * 2, "expo-out"], [T, [H * k * 1.1] * 2]], opacity=[[0, min(1.0, 0.95 * dust**0.5)], [T * 0.5, min(1.0, 0.40 * dust**0.5)], [T, 0]], color=mix(grey, "#FFFFFF", 0.12 if i else 0.0), brightness=1.0, blend="alpha", lit=0.9, zOffset=0.1, importance=7) if not i else None
             i = self.smoke(t, 0.05, off(0.10), "gun", 1.7 * S**0.8 * much**0.5, color=grey, soaks=0.6, opacity=round(min(0.3, 0.085 * much * dust), 3), count=round(110 + 30 * much), way=n)  # many thin pieces: a jet that tears, not a row of balls
             next(q for q in self.layers if q["id"] == i).update({"lifeSeconds": round(1.05 * S**0.25, 3), "launch": [round(float(q) * 17 * S**0.4, 3) for q in n], "scatter": 0.42, "spread": 0.05, "pieceSize": [round(0.10 * S**0.7, 3), round(1.05 * S**0.6 * much**0.5, 3)], "shadow": 0.08})
+        elif much > 0.3:  # a jet of fine dust that rolls over, opens and sinks; bare steel gives none
+            self._puff(t, off(0.04), face, 3.1 * S**0.7 * much**0.5 * min(1.25, max(0.4, dust) ** 0.35), 0.75 * S**0.3, min(0.9, 0.50 * dust**0.5), mix(grey, "#FFFFFF", 0.06), up=-0.12, wide=float(r.uniform(0.85, 1.1)))
+            if full:  # the first grit stands closer to the wall
+                self._puff(t, off(0.02), face, 1.5 * S**0.7 * much**0.5, 0.42 * S**0.3, min(0.95, 0.8 * dust**0.5), grey, up=-0.15, wide=1.25)
         if chips and full:
             self.debris(t, off(0.1), round(8 + 8 * S), (0.02, 0.035 + 0.025 * S), (24, 84), 0.45, 75, (0.6, 1.1), floor=0.0, radius=0.08, colors=chips, spread=62, kind="splinter" if made == "wood" else "gravel", material="Wood" if made == "wood" else "Slate", direction=n)
             # most of what a bullet throws is too small and too fast to be seen as stones: hairs of grit, gone after a few pictures
@@ -388,9 +414,9 @@ class Real:
         if made == "glass":
             self.debris(t, off(0.05), round(12 * S), (0.05, 0.22 * S), (4, 16), 0.3, 60, (0.8, 1.3), floor=0.0, radius=0.35 * S, colors=["#DDEBEE", "#B8D2D8"], spread=70, kind="plate", material="ClearGlass", direction=n)
         if hole and art is not None:
-            z2 = {0: 1.15, 1: 0.62, 2: 3.2, 3: 0.95}[art] * S
+            z2 = {0: 1.15, 1: 0.62, 2: 3.2, 3: 0.95, 4: 1.3}[art] * S
             stay = self.seconds - t - 0.03
-            self.add("card", max(0.0, t - 0.017), stay, off(0.03), "bullet-hole", asset=self.paint("bullet-hole", 256, seed=1 + int(r.integers(0, 5)), made=float(art)), rotation=self._facing(n), spin=round(float(r.uniform(0, 360)), 1) if art != 3 else 0, size=[round(z2 * float(r.uniform(0.78, 1.15)), 3), round(z2 * float(r.uniform(0.78, 1.15)), 3)], opacity=1, color=mix(color or grey, "#FFFFFF", 0.45) if art == 0 else "#FFFFFF", brightness=1.0, blend="alpha", lit=1.0, importance=6)
+            self.add("card", max(0.0, t - 0.017), stay, off(0.03), "bullet-hole", asset=self.paint("bullet-hole", 256, seed=1 + int(r.integers(0, 5)), made=float(art)), rotation=self._facing(n), spin=0 if art == 3 else round(float(r.uniform(-24, 24) if art in (0, 4) else r.uniform(0, 360)), 1), size=[round(z2 * float(r.uniform(0.78, 1.15)), 3), round(z2 * float(r.uniform(0.78, 1.15)), 3)], opacity=1, color=mix(color or grey, "#FFFFFF", 0.45) if art == 0 else "#FFFFFF", brightness=1.0, blend="alpha", lit=1.0, importance=6)
 
     # -- fire and explosions --------------------------------------------------------------------------------------------------
     def burning(self, at, seconds, where, size=5.0, smoke=1.0, light=1.0, spread=0.55, high=1.0, seed=1, wind=(0.6, 0, 0), ends=True) -> None:
@@ -447,7 +473,7 @@ class Real:
         T = float(seconds or (1.5 + 0.075 * S if fuel else 0.65 + 0.035 * S))
         # one large fire of 36 moments that boils, rolls upward and turns to soot, and a smaller one that bursts out beside it
         from . import blaze
-        warm = lambda q: mix("#FFE0A6", "#FF9238", min(1.0, q / 0.10)) if q < 0.10 else mix("#FF9238", "#FFE2C4", min(1.0, (q - 0.10) / 0.6))  # white-hot petrol is never lemon yellow
+        warm = lambda q: mix("#FFF4E2", "#FFE9D2", min(1.0, q / 0.3))  # the pictures carry their own colours, from a blinding core to an orange skin
         big, side = "fuel" if fuel else "tnt", float(r.choice([-1, 1]))
         for i, (k, late, dx, dz, seed) in enumerate(((1.0, 0.0, 0, 0, 3), (0.62, 0.035, 0.36, -0.10, 4))[: 2 if fuel else 1]):
             # petrol: the pictures are the flames, quick and gone; what is left of them is smoke with a body (below), so soot is never a flat patch
@@ -467,7 +493,7 @@ class Real:
                 play = [[a[0], (min(n, 8) + 0.5) / 9, "constant"] for n, a in enumerate(size) if n < 9]
                 last = [[a[0], round(gone(m["at"]), 3), "linear"] for a, m in zip(size, q)] if fuel and part else [[0, 1], [round(life * 0.35, 4), 0.95], [round(life, 4), 0]] if part == 3 else 1
                 self.add("card", t + late * T + t0, life, (round(x, 3), round(foot, 3), round(z, 3)), "real-fireball", asset=self.asset("real-fire", 1024, kind=big, seed=seed, part=part, grid=3, lifetimeSeconds=round(life, 3)), faceCamera=True, blend="alpha", play=play, size=size, move=way, opacity=last, color=[[0, warm(late * T + t0)], [round(life, 4), warm(late * T + t1)]] if fuel else "#FFEBD2" if not part else "#A89C8E",
-                         brightness=[[0, round((2.2 if not part else 1.35) * min(1.3, power), 3)], [round(min(0.07, life * 0.7), 4), 1.9 if not part else 1.4], [round(life, 4), 1.35 if part < 2 else 1.0]] if fuel else [[0, 2.0 if not part else 1.1], [round(life, 4), 1.1]], zOffset=round(i * 0.12 * S - behind, 2), importance=9 - i)
+                         brightness=[[0, round((3.6, 2.7, 1.8, 1.4)[part] * min(1.3, power), 3)], [round(life, 4), (2.7, 1.8, 1.4, 1.0)[part]]] if fuel else [[0, 2.0 if not part else 1.1], [round(life, 4), 1.1]], zOffset=round(i * 0.12 * S - behind, 2), importance=9 - i)
         # light: two white pictures, then the fire itself
         self.glow(t, 0.10, (x, y, z), S * 2.6, "#FFF1D6", 2.4 * power, 1.0, behind=S * 0.1)
         self.glow(t + 0.02, T * 0.55, (x, y + S * 0.1, z), S * 2.4, "#FF8A35", 0.35 * power, 0.20, behind=S * 0.3)

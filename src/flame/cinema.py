@@ -31,6 +31,7 @@ class _Materials(dict):
 MATERIAL = _Materials({"Facade": 21, "BrickFacade": 22, "Lockers": 23, "SmoothPlastic": 0, "Plastic": 0, "Slate": 1, "Basalt": 1, "Rock": 1, "Granite": 1, "CrackedLava": 7, "Glass": 2, "ClearGlass": 24, "Frond": 25, "Metal": 3, "DiamondPlate": 3, "Ice": 4, "Neon": 0, "ForceField": 0,
             "Wood": 8, "WoodPlanks": 8, "Fabric": 9, "Leather": 9, "Carpet": 10, "Bark": 11, "Ground": 12, "Grass": 12, "LeafyGrass": 12, "Mud": 12, "Skin": 13, "Hair": 14, "Leaves": 15, "Blades": 17, "View": 18, "Plaster": 16, "Concrete": 27, "Brick": 26, "CorrodedMetal": 28, "Wet": 19})
 GRASS = MATERIAL["Blades"]  # the one thing that gives way before the lens
+FROND = MATERIAL["Frond"]  # and what is cut into leaflets
 LOOKS = {  # used when an effect has no set of its own, so old previews gain the better renderer without edits
     "dusk": {"sky": {"top": "#0B1022", "horizon": "#2A2F4C", "ground": "#0A0C14", "stars": 0.6}, "key": {"dir": [0.5, 0.9, 0.4], "color": "#A9B6E8", "strength": 0.7}, "fill": {"sky": "#39466E", "ground": "#14151F"},
              "floor": {"kind": "tiles", "color": "#22252F", "color2": "#30343F", "tile": 5, "reflect": 0.25, "gloss": 0.4}},
@@ -381,7 +382,7 @@ class Cinema(Stage):
                 move = move + np.array([0, max(0.0, -low), 0])  # nothing sinks into the ground it stands on
                 here = base * CF(c + move, R) * CF(-c) * own
             wheel = q is not None and re.search(model.WHEEL, only, re.I)
-            draw = {**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "bent": None if wheel else bent, "bare": l["shatter"]}
+            draw = {**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "bent": None if wheel else bent if q is None or not bent else [round(0.07 * min(l["dent"], 1.2), 3), *bent[1:3], bent[3] if bent[3:] else None, round((34 if re.search("hood|bonnet|trunk|lid", only, re.I) else 17) * min(l["dent"], 1.2), 1)], "bare": l["shatter"]}
             if q is None and only is None and burnt > 0.02:  # the wheels that stay on it: black rubber, not bare steel, and they do not bend with the body
                 self._model({**draw, "without": [*without, model.WHEEL]}, here, t)
                 draw = {**draw, "only": model.WHEEL, "burnt": burnt * 0.92, "bent": None}
@@ -458,6 +459,7 @@ class Cinema(Stage):
         if blended and mode == 0:
             row[-1] = 1
             row[16] = max(em, 0.0) if em else 0.0
+        extra = {"cut": True} if mat == FROND and not extra else extra
         k = (key, skin, json.dumps(extra, sort_keys=True) if extra else "")
         self.batch[blended].setdefault(k, [[], extra, cf.p])[0].append(row)
 
@@ -583,7 +585,15 @@ class Cinema(Stage):
         if op < 0.003 or max(w, h) < 1e-3:
             return
         if "lit" in l:  # a picture of something real is as bright as the place it is in
-            col = col * (1 - l["lit"] + l["lit"] * np.minimum(self.lit(f.p[None])[0] * 1.25, 2.5))
+            env = self.lit(f.p[None])[0] * 1.25
+            most = float(env.max())
+            if most > 1:  # smoke beside a flash gets brighter, not another colour
+                env = env / most * (1 + 0.8 * (1 - math.exp(-(most - 1) * 0.5)))
+            col = col * (1 - l["lit"] + l["lit"] * env)
+        if l.get("axial") and "lit" in l:  # a cloud on a card: looked at along its axis there is nothing left of it, so it goes before it becomes a line
+            look = unit(self.cam.p - f.p)
+            q = min(1.0, max(0.0, (math.sqrt(max(0.0, 1 - float(f.r[:, 0] @ look) ** 2)) - 0.22) / 0.38))
+            op *= q * q * (3 - 2 * q)
         if l["faceCamera"]:
             f = CF(f.p, np.column_stack([self.cam.r[:, 0], self.cam.r[:, 2], -self.cam.r[:, 1]]))
         elif l.get("axial"):  # it keeps its own X and rolls about it toward whoever looks, like the flash before a barrel
@@ -1294,7 +1304,7 @@ class Cinema(Stage):
             v = self.vao(k)
             if not v:
                 continue
-            way = "solid" if solid and not skin and "real" not in extra and rows[0][17] != GRASS else "mesh"
+            way = "solid" if solid and not skin and "real" not in extra and rows[0][17] not in (GRASS, FROND) else "mesh"
             p = ps[way]
             tx = self.gltex(skin) if skin else None
             if not extra.get("real"):
@@ -1351,7 +1361,7 @@ class Cinema(Stage):
     def _depths(self, vp):
         """How far away everything solid is, before anything is painted: then what stands behind something else is not painted for nothing. In a room full of things
         this halves the time a picture takes and changes nothing in it."""
-        todo = [(k, rows) for (k, skin, _), (rows, extra, _p) in self.batch[0].items() if not skin and extra.get("seen", True) and rows[0][17] != GRASS]
+        todo = [(k, rows) for (k, skin, _), (rows, extra, _p) in self.batch[0].items() if not skin and extra.get("seen", True) and rows[0][17] not in (GRASS, FROND)]
         if len(todo) < 12:
             return
         c = self.ctx
