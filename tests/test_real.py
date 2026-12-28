@@ -233,3 +233,41 @@ def test_a_flame_has_a_torn_foot():
     q = blaze.rooted(plate, 3, 16)
     assert q[-1, :, 3].max() < 0.2 and q[20:30, 20:40, 3].min() > 0.99
     assert np.allclose(blaze.rooted(plate, 0, 16), blaze.rooted(plate, 16, 16), atol=1e-5)  # it repeats without a jump
+
+
+def test_every_sheet_of_a_cloud_has_the_size_of_the_cloud():
+    s = Scene("w", "W", 5)
+    for i in range(6):
+        s.bullet_hit(0.5 + 0.2 * i, (i, 4, -20), (0, 0, 1), "concrete", size=0.8 + 0.2 * i)
+    gas = [l for l in s.layers if l["id"].startswith("gas")]
+    by = {}
+    for l in gas:
+        by.setdefault((l.get("offsetSeconds", 0), json.dumps(l["size"])), set()).add(l["durationSeconds"])
+    assert gas and all(len(q) == 1 for q in by.values())  # else its curves are cut at another moment and it jumps
+    assert all(b[1][0] >= a[1][0] for l in gas for a, b in zip(l["size"], l["size"][1:]))  # it only grows
+    assert len({l["asset"] for l in gas}) <= 4  # one cloud, stored once, however long it lives
+
+
+@pytest.mark.parametrize("way", [0, 90])
+def test_a_blown_up_car_strikes_with_its_tail_and_feels_the_next_blast(way):
+    from flame.xform import euler_yxz
+    s = Scene("w", "W", 7)
+    car = s.stand_in_car(where=(3, 0, -26))
+    car = {**car, **{q: tuple(euler_yxz((0, way, 0)) @ np.array(car.get(q, (0, 0, z)), float)) for q, z in (("hood", -1), ("tail", 1))}}
+    m = s.car_explodes(1, car, burns=False)
+    l = next(q for q in s.layers if q["kind"] == "wreck")
+    nose = np.array(car["hood"]) - car["tail"]
+    nose = nose * (1, 0, 1) / np.linalg.norm(nose * (1, 0, 1))
+    at = lambda q: min(l["turn"], key=lambda k: abs(k[0] - q))[1]
+    air = (m["up"] + m["down"]) / 2 - 1
+    assert (euler_yxz(at(air)) @ nose)[1] > 0.05  # the nose is up while it falls
+    n = len(l["move"])
+    s.real_explosion(4, (3, 1, -20), 10, floor=0)
+    assert len(l["move"]) > n and max(k[1][1] for k in l["move"][n:]) > l["move"][n - 1][1][1] + 0.2
+
+
+def test_the_help_knows_what_others_call_a_thing():
+    import flame.cli_fx  # noqa: F401  (the commands register themselves)
+    from flame import cli_eyes, kit
+    blocks = {n for c in kit.Scene.__mro__ for n in vars(c)}
+    assert not [q for names in cli_eyes.SAID.values() for q in names.split() if q not in blocks]

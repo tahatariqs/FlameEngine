@@ -148,7 +148,7 @@ class Station:
         P = np.array(path, float)
         L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         total, r = float(L[-1]), stream(self.seed + seed, "fire-run")
-        n = int(min(22, max(3, round(total / (wide * 0.60)))))
+        n = int(min(24, max(3, round(total / (wide * 0.45)))))
         spot = lambda d: np.array([np.interp(d, L, P[:, k]) for k in range(3)])
         for i in range(n):
             d = total * i / (n - 1)
@@ -156,13 +156,14 @@ class Station:
             life = min(stays * float(r.uniform(0.75, 1.1)), self.seconds - a - 0.03)
             if life < 0.25:
                 continue
-            H, p = wide * float(r.uniform(0.95, 1.55)), spot(d) + (float(r.uniform(-0.2, 0.2)) * wide, 0, float(r.uniform(-0.2, 0.2)) * wide)
+            H, p = wide * float(r.choice([0.55, 0.7, 0.8, 1.25], p=[0.3, 0.3, 0.25, 0.15])), spot(d) + (float(r.uniform(-0.2, 0.2)) * wide, 0, float(r.uniform(-0.2, 0.2)) * wide)
             q, loops = float(r.random()), life / float(r.uniform(0.7, 0.95))
-            self.add("card", a, life, tuple(round(float(v), 3) for v in p + (0, H * 0.40, 0)), "run-flame", asset=self.fire_sheet("flame", 3 + i % 2, 1.0), faceCamera=True, blend="alpha", play=[[0, round(1.001 + q, 3), "linear"], [life, round(1.001 + q + loops, 3)]], size=[[0, [wide * 0.5, H * 0.2]], [0.10, [wide * 2.1, H * 1.15], "ease-out"], [0.3, [wide * 2.0, H]], [life * 0.6, [wide * 1.9, H * 0.8]], [life, [wide * 0.6, H * 0.2]]],
+            self.add("card", a, life, tuple(round(float(v), 3) for v in p + (0, H * 0.40, 0)), "run-flame", asset=self.fire_sheet("flame", 3 + i % 2, 1.0), faceCamera=True, blend="alpha", play=[[0, round(1.001 + q, 3), "linear"], [life, round(1.001 + q + loops, 3)]], size=[[0, [wide * 0.5, H * 0.2]], [0.10, [wide * 2.7, H * 1.2], "ease-out"], [0.3, [wide * 2.6, H]], [life * 0.6, [wide * 2.5, H * 0.8]], [life, [wide * 0.6, H * 0.2]]],
                      opacity=[[0, 0], [0.05, 1], [life * 0.8, 1], [life, 0]], brightness=1.6, importance=5)
         head = self.point(self._name("run-head"), tuple(float(v) for v in P[0]))
         way = [(round(T * q, 3), tuple(round(float(v), 3) for v in spot(total * q ** (1 / 0.85)) - P[0]), "linear") for q in np.linspace(0, 1, 9)]
         self.move(head, t, way)
+        self.skid(t, T, head, wide=wide * 0.8, stay=stays)  # the wet dark line it burns on
         self.add("light", t, min(T + stays, self.seconds - t - 0.02), (head, (0, 1.5, 0)), "run-light", color="#FF9A45", range=round(10 + 5 * wide, 1), brightness=self._flicker(min(T + stays, self.seconds - t - 0.02), 1.7 * light, r), importance=5)
         self.add("stream", t, T, (head, (0, 0.3, 0)), "run-sparks", asset=self._spark_art, rate=70, lifetimeSeconds=[0.15, 0.45], speed=[4, 14], spreadDegrees=[70, 70], acceleration=[0, 6, 0], drag=1.4, size=[[0, 0.7], [1, 0.1]], squash=0.4, orientation="VelocityParallel", color=[[0, "#FFF0C8"], [1, "#FF7A22"]], brightness=3.0, lightEmission=1, lightInfluence=0, space="world", importance=4)
         return round(t + T, 3)

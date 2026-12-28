@@ -382,10 +382,10 @@ class Cinema(Stage):
                 move = move + np.array([0, max(0.0, -low), 0])  # nothing sinks into the ground it stands on
                 here = base * CF(c + move, R) * CF(-c) * own
             wheel = q is not None and re.search(model.WHEEL, only, re.I)
-            draw = {**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "bent": None if wheel else bent if q is None or not bent else [round(0.07 * min(l["dent"], 1.2), 3), *bent[1:3], bent[3] if bent[3:] else None, round((34 if re.search("hood|bonnet|trunk|lid", only, re.I) else 17) * min(l["dent"], 1.2), 1)], "bare": l["shatter"]}
+            draw = {**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "wheel": wheel, "bent": None if wheel else bent if q is None or not bent else [round(0.07 * min(l["dent"], 1.2), 3), *bent[1:3], bent[3] if bent[3:] else None, round((34 if re.search("hood|bonnet|trunk|lid", only, re.I) else 17) * min(l["dent"], 1.2), 1)], "bare": l["shatter"]}
             if q is None and only is None and burnt > 0.02:  # the wheels that stay on it: black rubber, not bare steel, and they do not bend with the body
                 self._model({**draw, "without": [*without, model.WHEEL]}, here, t)
-                draw = {**draw, "only": model.WHEEL, "burnt": burnt * 0.92, "bent": None}
+                draw = {**draw, "only": model.WHEEL, "burnt": burnt * 0.92, "wheel": True, "bent": None}
             self._model(draw, here, t)
 
     def _stands(self, lo, hi, cf):
@@ -408,7 +408,7 @@ class Cinema(Stage):
             burnt, clear = keyed(p.get("burnt", 0), t), q["color"][3] if q["glass"] else 1.0
             if q["glass"] and (burnt > 0.5 or p.get("bare")):  # the windows burst first
                 continue
-            self.put(("real", folder, ask, m), cf, p.get("scale", 1), col ** (1 / 2.2), keyed(p.get("heat", 0), t), 20, min(clear, 0.99) if q["glass"] else 1.0, 1 if q["glass"] else 0, None, burnt, real=[folder, q.get("map"), q.get("shine"), q.get("bumps"), q["rough"], q["metal"], int(q["cut"]), *q["emits"]])
+            self.put(("real", folder, ask, m), cf, p.get("scale", 1), col ** (1 / 2.2), keyed(p.get("heat", 0), t), 20, min(clear, 0.99) if q["glass"] else 1.0, 1 if q["glass"] else 0, None, burnt + (2 if burnt and p.get("wheel") else 0), real=[folder, q.get("map"), q.get("shine"), q.get("bumps"), q["rough"], q["metal"], int(q["cut"]), *q["emits"]])
 
     def _corners(self, m, slots=None):
         V, C = np.asarray(m["vertices"], np.float32), np.asarray(m["corners"], np.float32)
@@ -1146,6 +1146,8 @@ class Cinema(Stage):
             if "visible" in p and not p["visible"][0] <= t < p["visible"][1]:
                 continue
             cf = self.binding(p["binding"], t) * CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0)))) if "binding" in p else CF(p.get("position", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
+            if "sways" in p:
+                cf = self._gust(p["sways"], t) * cf
             if "axle" in p:  # a wheel that belongs to a model of the buyer's
                 own = CF(p.get("offset", (0, 0, 0)), euler_yxz(p.get("rotation", (0, 0, 0))))
                 cf = cf * own.inverse() * CF(p["axle"], euler_yxz((keyed(p.get("spin", 0), t) % 360, keyed(p.get("steer", 0), t), 0))) * CF([-v for v in p["axle"]]) * own
@@ -1169,6 +1171,26 @@ class Cinema(Stage):
                     self._stands(*(v * np.broadcast_to(p.get("scale", 1), 3) for v in self.built_boxes[p["asset"], "box"]), cf)
             else:
                 self.put(p.get("shape", "Block"), cf, p.get("size", (1, 1, 1)), col if col is not None else (0.5, 0.5, 0.55), em, mat, seed=i)
+
+    def _gust(self, q, t) -> CF:
+        """A palm of the preview's street in the wind and in the blasts of `set["gusts"]`: `q` = its foot, how much it leans there, and for a leaf also the crown it hangs on and how much it gives way."""
+        foot, out = np.array(q[:3], float), CF()
+        lean = np.array([0.012 * math.sin(1.25 * t + foot[2]), 0, 0.009 * math.sin(0.93 * t + foot[2] * 1.7)])
+        for g in self.set.get("gusts", ()):
+            d = (foot - g["from"]) * (1, 0, 1)
+            far = max(float(np.linalg.norm(d)), 1.0)
+            a = t - g["at"] - far / 420
+            if 0 < a < 6:
+                lean = lean + d / far * min(0.95, 0.95 * g["power"] * min(1.0, g["reach"] / far) ** 1.3) * min(1.0, a / 0.13) * math.exp(-0.85 * a) * math.cos(4.6 * max(0.0, a - 0.13))
+        for spot, much in ((foot, q[3]), *(((np.array(q[4:7], float), q[7]),) if len(q) > 7 else ())):
+            v = lean * much
+            k = float(np.linalg.norm(v))
+            if k > 1e-6:
+                x, z = v[2] / k, -v[0] / k  # about the level axis across the wind
+                c, s = math.cos(k), math.sin(k)
+                R = np.array([[c + x * x * (1 - c), -z * s, x * z * (1 - c)], [z * s, c, -x * s], [x * z * (1 - c), x * s, c + z * z * (1 - c)]])
+                out = out * CF(spot, R) * CF(-spot)
+        return out
 
     # -- a frame -------------------------------------------------------------------------------------------------------------
     def common(self, name, vp, clip=(0, 0, 0, -1e9)):

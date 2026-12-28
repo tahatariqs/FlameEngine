@@ -469,7 +469,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         if "water" in base:
             base.pop("floor", None)
         if street:  # another light over the street that already stands there: it keeps its road and its lamps
-            base |= {k: street[k] for k in ("floor", "lamps", "real", "windows") if k in street and k not in changes and (k == "floor" or k not in base)}
+            base |= {k: street[k] for k in ("floor", "lamps", "real", "windows", "gusts") if k in street and k not in changes and (k == "floor" or k not in base)}
         self.set = base
         return base
 

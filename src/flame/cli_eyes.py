@@ -47,6 +47,11 @@ def _run(p: Project, eid: str) -> list[str]:
 TOOLS = ("Scene", "pose", "mix", "Palette", "Model", "elements", "shapes")
 
 
+SAID = {r"cameras?|cam|view|angle": "shot cut focus handheld shake", r"lens|blur|dof|depth|bokeh": "focus shot", r"grad\w*|colou?r_?grad\w*|lut|saturation|contrast": "dim grey flash world", r"slow\w*|time|timescale|bullet_?time|pause": "freeze shot",
+        r"gun|shoot\w*|fire_gun|muzzle\w*|flash_?hider": "gunfire gun shooter", r"bullets?|impacts?|hole|decal": "bullet_hit", r"explo\w*|bomb|blast|boom": "real_explosion car_explodes grenade explosion", r"wreck\w*|destroy": "wreck car_explodes car_crash",
+        r"vehicle|sedan|truck": "car stand_in_car car_explodes burnout", r"tyres?|tires?|drift": "burnout skid", r"flames?|burn|fire": "burning fire_jet fire_run", r"dust|steam|cloud": "smoke fog", r"map|street|road|city|place": "street world vault", r"glass|window": "window_breaks shatter", r"lights?|lamp": "light glow headlights"}
+
+
 @command("kit", "list the building blocks a scene script can use, or explain some", arg("names", nargs="*", help="block names, for example crater splash"))
 def kit_cmd(a):
     from . import kit
@@ -91,7 +96,8 @@ def kit_cmd(a):
     bad = [n for n in a.names if n not in rows and n not in TOOLS and n not in of_power]
     if bad and len(bad) == len(a.names):
         import difflib
-        near = [q for n in bad for q in difflib.get_close_matches(n, [*rows, *TOOLS], 3, 0.5)]
+        said = [q for n in bad for w, names in SAID.items() if re.fullmatch(w, n.lower()) for q in names.split()]  # what others call it
+        near = said or [q for n in bad for q in difflib.get_close_matches(n, [*rows, *TOOLS], 3, 0.5)]
         raise FlameError(f"There is no block '{bad[0]}'.", "unknown-block", fix=("Did you mean " + ", ".join(near) + "? " if near else "") + "flame kit lists them all. Also: " + ", ".join(TOOLS))
     sig = lambda n, f: "s." + n + str(inspect.signature(getattr(f, "__func__", f))).replace("(self, ", "(").replace("(self)", "()").replace("'", '"').split(" -> ")[0]
     doc = lambda f: inspect.cleandoc(getattr(f, "__func__", f).__doc__ or "").strip()

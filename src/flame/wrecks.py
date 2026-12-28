@@ -64,6 +64,11 @@ def flies(box, v, spin, floor=0.0, seconds=6.0, thin=None, rolls=False):
     return way, turn
 
 
+
+def _n3(q) -> list:
+    return [round(float(v), 3) for v in q]
+
+
 class Wrecks:
     """Mixed into `flame.kit.Scene`."""
 
@@ -118,15 +123,15 @@ class Wrecks:
             landed.append((q, c, way))
         tyre = car.get("tyre", 1.0)
         off = "wheel-fl" in parts
-        up, T = 2.6 * k * (15.5 / L) ** 0.5, 2 * math.sqrt(2 * 2.6 * k / G) + 0.10
+        up, fall = 2.9 * k * (15.5 / L) ** 0.5, 62.0  # what weighs a ton and a half comes down hard: one parabola, no hanging in the air
+        rise = math.sqrt(2 * up * fall)
+        T = 2 * rise / fall
         low = -tyre * (0.22 if off else 0.16)  # the tyres burn off, the rims stand on the road
         lean = (-3.6 if off else 0.6, 0, 4.4 if off else 1.0)  # it goes down on the corner that has no wheel
         tilt = min(15.0, 11 * k)  # the nose goes up, the tail strikes first
         drop = math.sin(math.radians(tilt)) * L * 0.42
-        last = lambda a, b, e="ease-in-out": [round(a, 3), [round(float(v), 3) for v in b], e]
         self.wreck(t, name, loose, dent=round(min(1.6, dent * min(k, 1.25)), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.12], [0.22, 0.34], [0.5, 0.56], [1.1, 0.80], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
-                   move=[last(0, (0, 0, 0), "ease-out"), last(T * 0.48, (0.25, up, 0.3), "ease-in"), last(T, (0.4, low + drop, 0.5), "ease-in"), last(T + SLAM, (0.42, low - 0.10, 0.5), "ease-out"), last(T + SLAM + 0.09, (0.42, low + 0.24, 0.5), "ease-in"), last(T + SLAM + 0.19, (0.42, low, 0.5))],
-                   turn=[last(0, (0, 0, 0), "ease-out"), last(T * 0.45, (-tilt * 1.25, 2.5, 9 * k), "ease-in-out"), last(T, (-tilt, 1.0, 7 * k), "ease-in"), last(T + SLAM, lean, "ease-out"), last(T + SLAM + 0.10, (lean[0] - 1.2, 0, lean[2] + 1.8), "ease-in-out"), last(T + SLAM + 0.24, lean)])
+                   **self._thrown(T, rise, fall, low, drop, tilt, lean, k, along))
         for q, c, way in landed:  # what flies drags smoke, and strikes dust and sparks out of the road where it lands
             hit = next((i for i in range(2, len(way) - 1) if way[i - 1][1][1] > way[i][1][1] <= way[i + 1][1][1]), None)
             spot = self.point(self._name("part"), tuple(np.array([x, y, z]) + c))
@@ -166,13 +171,55 @@ class Wrecks:
                 self.burning(land + SLAM + 0.06 * i, stay, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
             for side in (-1, 1):  # what burns inside shines out of its doors on the road, the sills and whatever stands near
                 self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.7 * L, 1), brightness=self._flicker(stay, 3.2, r), importance=5)
-        return {"up": round(t + T * 0.48, 3), "down": round(land + SLAM, 3)}
+        return {"up": round(t + T * 0.5, 3), "down": round(land + SLAM, 3)}
+
+    @staticmethod
+    def _thrown(T, rise, fall, low, drop, tilt, lean, k, along) -> dict:
+        """The way of a car that a blast throws up: {"move", "turn"} of `wreck`. Its nose goes up, the tail strikes first, the nose slams down, all of it jumps once more, slides on and lies."""
+        move, turn = [], []
+        key = lambda a, x, y, z, nose, roll, yaw=0.0: (move.append([round(a, 3), _n3(along(x, z) + (0, y, 0)), "linear"]), turn.append([round(a, 3), _n3(along(nose, 0) - along(0, 1) * roll + (0, yaw, 0)), "linear"]))
+        n = 9
+        for i in range(n + 1):
+            q = i / n
+            key(T * q, 0.45 * q, rise * T * q - fall * (T * q) ** 2 / 2 + (low + drop) * q, 0.7 * q, tilt * math.sin(math.pi * min(1.0, 0.12 + 0.62 * q)) * min(1.0, q * 5), 8 * k * math.sin(math.pi * q * 0.85), 2.5 * q)
+        key(T + SLAM * 0.55, 0.48, low + drop * 0.50, 0.8, tilt * 0.52, lean[2] * 0.6, 2.6)
+        key(T + SLAM, 0.50, low - 0.12, 0.85, lean[0], lean[2], 2.7)
+        for h, long, at in ((0.62 * k, 0.29, 0.0), (0.14 * k, 0.15, 0.29)):  # the jump after it, and a small one
+            for q in (0.25, 0.5, 0.75, 1.0):
+                far = 1 - math.exp(-3.2 * (at + long * q))
+                key(T + SLAM + at + long * q, 0.50 + 0.25 * far, low + h * 4 * q * (1 - q), 0.85 + 0.9 * far, lean[0] + 3.2 * k * h * 4 * q * (1 - q), lean[2] - 2.6 * k * h * 4 * q * (1 - q), 2.7 + 1.6 * far)
+        return {"move": move, "turn": turn}
+
+    def _jolts(self, t, where, S, power=1.0) -> None:
+        """What lies there wrecked already feels the next blast: it is thrown up a little on the side of the blow and drops back."""
+        for l in self.layers:
+            if l["kind"] != "wreck" or l.get("gone") or not isinstance(l.get("binding"), str):
+                continue
+            a = self.time(l["startMarker"]) + l.get("offsetSeconds", 0.0)
+            was = {q: [list(v) for v in l[q]] if l.get(q) and isinstance(l[q][0], (list, tuple)) else [[0, l.get(q) or [0, 0, 0]]] for q in ("move", "turn")}
+            at = t - a
+            if at < max(was["move"][-1][0], was["turn"][-1][0]) + 0.05 or l.get("durationSeconds") and at > l["durationSeconds"] - 0.6:
+                continue
+            here = np.array(self._place_at(l["binding"], t), float) + was["move"][-1][1]
+            d = (here - np.array(where, float)) * (1, 0, 1)
+            far = float(np.linalg.norm(d))
+            k = float(power) * min(1.0, S / 12) * min(1.0, 0.75 * S / max(far, 1.0)) ** 1.5
+            if k < 0.12:
+                continue
+            d = d / far if far > 0.5 else np.array([0.0, 0, 0])
+            p0, r0 = np.array(was["move"][-1][1], float), np.array(was["turn"][-1][1], float)
+            axis = np.array([d[2], 0, -d[0]]) if far > 0.5 else np.array([0.8, 0, 0.6])
+            for q, h, tilt, slide in ((0, 0, 0, 0), (0.05, 0.62, 0.7, 0.3), (0.13, 1.0, 1.0, 0.6), (0.22, 0.62, 0.72, 0.8), (0.29, 0.0, 0.1, 0.9), (0.36, 0.16, -0.25, 0.95), (0.44, 0.0, 0.0, 1.0)):
+                was["move"].append([round(at + q, 4), _n3(p0 + (0, 1.25 * k * h, 0) + d * 0.9 * k * slide), "linear"])
+                was["turn"].append([round(at + q, 4), _n3(r0 + axis * 7.5 * k * tilt), "linear"])
+            l["move"], l["turn"] = was["move"], was["turn"]
 
     def _street_feels(self, t, where, S, k=1.0) -> None:
         """Flame's own street answers a blast: shop windows near it burst onto the pavement, dust is shaken off the fronts."""
         front = getattr(self, "_fronts", None)
         if not front:
             return
+        self.smoke(t + 0.03, 1.3, tuple(where), "ring", min(3.4 * S, front * 2.3), color="#A89C8C", count=90, floor=where[1], opacity=[[0, 0.0], [0.06, 0.16], [0.35, 0.10], [1.3, 0]], soaks=0.2)  # the dust of the whole road jumps
         for side in (-1, 1):
             far = abs(side * front - where[0])
             if far > S * 1.6:
@@ -181,7 +228,7 @@ class Wrecks:
             for dz in (-0.55, 0.05, 0.6):
                 p = (side * (front - 0.4), where[1] + 4.5, where[2] + dz * S)
                 self.debris(t + late + abs(dz) * 0.05, p, round(34 * much * k), (0.10, 0.55), (4, 26), 0.1, 80, (2.6, 4.4), floor=where[1] + 0.3, radius=3.6, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", direction=(-side, 0.1, 0), spread=60)
-                self.smoke(t + late, 0.05, (p[0], p[1] + 3, p[2]), "gun", 7.0, color="#B9AEA0", opacity=round(0.05 * much, 3), count=40, way=(-side, -0.2, 0))
+                self.smoke(t + late, 0.05, (p[0], p[1] + 3, p[2]), "gun", 7.0, color="#B9AEA0", opacity=round(0.11 * much, 3), count=50, way=(-side, -0.2, 0))
 
     def car_crash(self, at, car, speed=62.0, deep=0.17, skew=0.35, into="wall", fire=False, floor=0.0, seed=1, drives=True) -> dict:
         """A CAR RUNS INTO SOMETHING AND ITS NOSE CRUMPLES: it comes with `speed` studs a second to the place where `s.car(...)` stands with its nose at a wall, a pole or another car, the front is pushed in and folds, the tail is thrown up and drops, glass and pieces of plastic fly, sparks, the bonnet

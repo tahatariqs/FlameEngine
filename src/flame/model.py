@@ -360,11 +360,11 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None, fold=0.0, box=
         for i in range(14):
             a = q @ ways[i] * (1.6 + 0.42 * i + 0.05 * i * i) + off[i]
             w = np.sin(a) if i < 5 else 1 - 2 * np.abs(((a / 3.1416) % 2) - 1)  # broad swellings, then sharp creases
-            d += push[i] * (w * (0.022 if i < 5 else 0.075 / (1 + 0.30 * i)))[:, None]
+            d += push[i] * (w * (0.024 if i < 5 else 0.095 / (1 + 0.30 * i)))[:, None]
         x, y, z = (P[:, 0] - mid[0]) / W * 2, np.clip(q[:, 1], 0, 1), (P[:, 2] - mid[2]) / L * 2
         d *= (0.35 + 0.65 * np.clip(y * 2.2, 0, 1))[:, None]
         top = np.clip((y - 0.72) / 0.22, 0, 1)  # the pillars hold: only the sheet between them hangs, or it is another car
-        d[:, 1] -= top * (0.015 + 0.10 * np.exp(-((z - 0.10) / 0.26) ** 2) * np.clip(1.15 - (x / 0.72) ** 2, 0, 1))
+        d[:, 1] -= top * (0.02 + 0.15 * np.exp(-((z - 0.10) / 0.26) ** 2) * np.clip(1.15 - (x / 0.72) ** 2, 0, 1))
         side = np.clip(1 - np.abs(y - 0.45) / 0.35, 0, 1) * np.clip(1 - np.abs(z) / 0.7, 0, 1)
         d[:, 0] += np.sign(x) * np.abs(x) ** 2 * side * 0.09
         return P + d * H * much

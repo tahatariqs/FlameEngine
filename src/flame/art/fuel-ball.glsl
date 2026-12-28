@@ -64,7 +64,7 @@ vec4 paint(vec2 uv, vec2 p){
       float skin = smoothstep(.55, .0, d) * smoothstep(.0, .05, t), core = exp(-dot(q - vec3(0., -.12, 0.), q - vec3(0., -.12, 0.)) * 4.2) * exp(-t * 6.5);
       heat = 1.62 + .9 * exp(-t * 60.) + 1.55 * core + .25 * depth - .62 * skin - 3.0 * t + (vein - .47) * (2.0 + 4.0 * smoothstep(.0, .22, t)) - .85 * smoothstep(.62, .30, crease) * smoothstep(.01, .10, t) - .40 * max(q.y, 0.) * smoothstep(.05, .4, t);
       heat = clamp(heat, 0., 3.); soot = smoothstep(.95, .28, heat);
-      fire = vec3(1., .10 + .20 * smoothstep(.6, 2.6, heat) + .30 * smoothstep(1.9, 3., heat), .008 + .30 * smoothstep(2.0, 3., heat)) * pow(heat, 2.3) * .62;
+      fire = vec3(1., .10 + .20 * smoothstep(.6, 2.6, heat) + .30 * smoothstep(1.9, 3., heat), .008 + .62 * smoothstep(1.9, 2.9, heat)) * pow(heat, 2.3) * .62;
     }
     // what does not burn is lit by the sky and by the fire below it
 float open = 0.; for (float k = 0.; k < 4.; k++) open += max(0., shape(q + sun * (.05 + .055 * k + .02 * k * k), t, m2, 4) + .02);
