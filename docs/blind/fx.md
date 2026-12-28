@@ -268,3 +268,23 @@ Two new Opus, the same two sentences. Independent critics, from stills: **guns 6
 | What `flame set` changed was gone after the next `flame make`, without a word | it says so, and `s.change("smoke-column", glow=0.4)` does the same in the script and stays |
 
 Not done: a realistic person (the game brings its own characters), slow motion, a gunshot and a car explosion in Flame Audio's first sounds, people in the street.
+
+## Blind tests 16 and 17, 27 December 2026: guns and the car, sixth time
+
+Two new Opus, the same two sentences. Independent critics, from stills: **guns 64 of 100** (its maker said 68), **car explosion 59 of 100** (its maker said 68). Effects alone 62 and 62, surroundings alone 58 and 45. Offline films, not Roblox. The scores have stood near 60 for six rounds: small repairs did not move them, so this time the three pictures that fill the film were made anew.
+
+| What got in its way | What Flame does now |
+|---|---|
+| The fireball was one even peach colour, "salmon cotton" | painted anew: a blinding core, an orange skin, dark folds from the first moments; no pink edge against a blue sky |
+| Gun smoke was flat, mottled fog that faded as a whole | `shot-smoke`: 36 moments of a lit volume that leaves the barrel, stops, rolls over and opens until only strands are left; it stays where it was born while the gun kicks |
+| Dust from a wall stood like a cotton ball | the same cloud in the colour of the wall; it sinks |
+| The hole in brick was a grey-green flower | facets of broken clay round a dark middle, cracks |
+| The hood bent like a flag | panels that fly off are stiff and have one hard crease |
+| Glowing squiggles on the wreck, one read as a "B" | small coals; bare steel shines a little, white ash on what faces up, a rest of the paint low on the sides |
+| Palm leaves like boards, golden frames in the shop windows, a violet sky | leaflets that let the sky through, dark frames, a neutral golden hour |
+| Flashes of a rifle repeat, sparks like tadpoles, light like an even wash | six shapes in a burst and now and then hardly any flash, sparks like hairs, a light that is stronger near and ends sooner |
+| `gunfire` moved its shots by milliseconds, so a film at 30 pictures a second missed some | they come exactly at the rate |
+| `s.world("game")` after `s.street` threw the street away, `s.world("dusk")` was refused | the street stays, only its light changes |
+| `s.change("wreck")` changed every wreck | `only=True` |
+
+Not done: shadows thrown by the flash, windows that break where the buyer sees it, palms that bend in the blast, heat shimmer, a gunshot in Flame Audio's first sounds, budgets on weak phones (the lowest tier of the car film still has about 1960 beams).

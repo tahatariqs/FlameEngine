@@ -455,6 +455,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
 
     def world(self, name="black-mirror", **changes) -> dict:
         """Choose the preview stage, and change parts of it: `s.world("void", fog={...}, floor={...})` merges into the named look. "game" = a stage that looks like their own map."""
+        street = self.set if getattr(self, "_place", False) and self.props else None
+        if isinstance(name, str) and f"city-{name}" in WORLDS and name not in WORLDS:
+            name = f"city-{name}"
         if isinstance(name, str) and name != "game" and name not in WORLDS:
             raise FlameError(f"There is no stage '{name}'.", "unknown-kind", fix="Use one of " + ", ".join(["game", *WORLDS]) + ". A street, realistic: s.street(\"dusk\")")
         base = self._their_stage() if name == "game" else json.loads(json.dumps(WORLDS[name] if isinstance(name, str) else name))
@@ -465,6 +468,8 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
                 base[k] = {**base[k], **v} if isinstance(v, dict) and isinstance(base.get(k), dict) else v
         if "water" in base:
             base.pop("floor", None)
+        if street:  # another light over the street that already stands there: it keeps its road and its lamps
+            base |= {k: street[k] for k in ("floor", "lamps", "real", "windows") if k in street and k not in changes and (k == "floor" or k not in base)}
         self.set = base
         return base
 
@@ -749,10 +754,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         self.light(max(0.0, a - 0.05), end - a + 0.1, (c[0] - x * 4, c[1] + 3.2, c[2] - z * 4), 8.0, 15, self.pal.main)
         return end
 
-    def change(self, name, **values) -> list[str]:
+    def change(self, name, only=False, **values) -> list[str]:
         """CHANGE WHAT A BLOCK MADE, in the script itself: `s.change("smoke-column", glow=0.4)`, `s.change("wreck-fire", brightness=2)`. `name` = the beginning of a layer's name, as `flame make` and `flame show` print them; every layer called so gets the values, a number, a colour
-        or keys [[seconds, value], ...]. Call it after the block. What `flame set` changes is gone when `flame make` runs the script again; this stays. Gives back the names it changed."""
-        got = [l for l in self.layers if l["id"] == name or re.fullmatch(re.escape(name) + r"(-\d+)+", l["id"])] or [l for l in self.layers if l["id"].startswith(name)]
+        or keys [[seconds, value], ...]. `only=True` = just the one with exactly this name, not "wreck-2" when you say "wreck". Call it after the block. What `flame set` changes is gone when `flame make` runs the script again; this stays. Gives back the names it changed."""
+        got = [l for l in self.layers if l["id"] == name] if only else [l for l in self.layers if l["id"] == name or re.fullmatch(re.escape(name) + r"(-\d+)+", l["id"])] or [l for l in self.layers if l["id"].startswith(name)]
         if not got:
             raise FlameError(f"Nothing in this scene is called '{name}' yet.", "unknown-layer", fix="There is: " + ", ".join(dict.fromkeys(re.sub(r"(-\d+)+$", "", l["id"]) for l in self.layers)))
         for l in got:

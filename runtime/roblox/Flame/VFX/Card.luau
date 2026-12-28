@@ -15,6 +15,20 @@ local function rolled(at: CFrame, eye: Vector3): CFrame
 end
 
 -- A beam can only show a whole picture, so one that plays a flipbook is a paper-thin block with a decal on its upper side.
+-- A cloud on a card that is looked at along its axis would be a line: it goes before that. 1 = seen from the side.
+local function aside(layer: any, at: CFrame, eye: Vector3): number
+	if not (layer.axial and layer.lit) then
+		return 1
+	end
+	local look = eye - at.Position
+	if look.Magnitude < 1e-3 then
+		return 0
+	end
+	local along = at.XVector:Dot(look.Unit)
+	local q = math.clamp((math.sqrt(math.max(0, 1 - along * along)) - 0.22) / 0.38, 0, 1)
+	return q * q * (3 - 2 * q)
+end
+
 local function film(cast: any, layer: any, live: any, image: any, calm: number)
 	local tr = layer.tracks
 	local part = Native.borrow(live.scope, "Part", cast:folder())
@@ -32,6 +46,7 @@ local function film(cast: any, layer: any, live: any, image: any, calm: number)
 			local at = pose * CFrame.new(Curve.sample3(tr.move, t))
 			local cam = workspace.CurrentCamera.CFrame
 			local toward = cam.Position - at.Position
+			local seen = aside(layer, at, cam.Position)
 			if layer.faceCamera then
 				at = CFrame.fromMatrix(at.Position, cam.XVector, cam.ZVector, -cam.YVector)
 			elseif layer.axial then
@@ -51,7 +66,7 @@ local function film(cast: any, layer: any, live: any, image: any, calm: number)
 			set(
 				Curve.value(tr.brightness, t),
 				cast:color(layer, tr.color, t),
-				Curve.value(tr.opacity, t) * cast.alpha * calm,
+				Curve.value(tr.opacity, t) * cast.alpha * calm * seen,
 				Vector2.new(left, top),
 				share
 			)
@@ -112,6 +127,7 @@ function Card.card(cast: any, layer: any, live: any)
 			local w, h = Curve.sample2(tr.size, t)
 			local spin = math.rad(Curve.value(tr.spin, t))
 			local at = pose * CFrame.new(Curve.sample3(tr.move, t))
+			local seen = aside(layer, at, workspace.CurrentCamera.CFrame.Position)
 			if layer.faceCamera then
 				local cam = workspace.CurrentCamera.CFrame
 				local dir = cam.XVector * math.cos(spin) + cam.YVector * math.sin(spin)
@@ -126,7 +142,7 @@ function Card.card(cast: any, layer: any, live: any)
 			cast:place(b, at * CFrame.new(w / 2, 0, 0))
 			beam.Width0, beam.Width1 = h, h
 			beam.Brightness = Curve.value(tr.brightness, t)
-			beam.Transparency = Native.clear(Curve.value(tr.opacity, t) * cast.alpha * calm)
+			beam.Transparency = Native.clear(Curve.value(tr.opacity, t) * cast.alpha * calm * seen)
 			local color = cast:color(layer, tr.color, t)
 			if color ~= shown then
 				shown = color

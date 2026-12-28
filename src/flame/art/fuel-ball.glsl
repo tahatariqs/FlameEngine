@@ -60,11 +60,17 @@ vec4 paint(vec2 uv, vec2 p){
     heat = mix(heat, heat - 1.0 + 1.6 * exp(-t * 30.), dust); heat = max(heat, 0.);
     float soot = smoothstep(1.05, .30, heat);
     vec3 fire = mix(vec3(1.), vec3(.95, .66, .42), smoothstep(.08, .5, t)) * vec3(1., .155 + .092 * min(heat, 2.4), .012 + .046 * heat * heat) * pow(heat, 2.6) * 1.15;
+    if (dust < .5) {  // petrol: a blinding core low in the middle, an orange skin around it, dark folds from the first moments on; the pictures keep that range, the card makes the core burn out
+      float skin = smoothstep(.55, .0, d) * smoothstep(.0, .05, t), core = exp(-dot(q - vec3(0., -.12, 0.), q - vec3(0., -.12, 0.)) * 4.2) * exp(-t * 6.5);
+      heat = 1.62 + .9 * exp(-t * 60.) + 1.55 * core + .25 * depth - .62 * skin - 3.0 * t + (vein - .47) * (2.0 + 4.0 * smoothstep(.0, .22, t)) - .85 * smoothstep(.62, .30, crease) * smoothstep(.01, .10, t) - .40 * max(q.y, 0.) * smoothstep(.05, .4, t);
+      heat = clamp(heat, 0., 3.); soot = smoothstep(.95, .28, heat);
+      fire = vec3(1., .10 + .20 * smoothstep(.6, 2.6, heat) + .30 * smoothstep(1.9, 3., heat), .008 + .30 * smoothstep(2.0, 3., heat)) * pow(heat, 2.3) * .62;
+    }
     // what does not burn is lit by the sky and by the fire below it
 float open = 0.; for (float k = 0.; k < 4.; k++) open += max(0., shape(q + sun * (.05 + .055 * k + .02 * k * k), t, m2, 4) + .02);
     open = exp(-open * 1.35) * (.62 + .38 * clamp(q.y * 1.3 + .5, 0., 1.));
     if (dust > .5) { float lean = clamp(.42 + 1.5 * (d - shape(q + sun * .07, t, m2, 5)), 0., 1.); open *= .16 + 1.1 * lean * lean; crease = smoothstep(.42, 1.0, heads); }  // dust shows every lump, soot hides them
-    vec3 ash = mix(vec3(.0085, .0072, .0066), vec3(.085, .073, .060), dust) * (mix(.10, .26, dust) + 3.6 * pow(open, 1. + .7 * dust) * (.12 + .88 * crease)) + vec3(.30, .075, .012) * smoothstep(.9, .15, t) * smoothstep(.55, .05, open) * exp(-t * mix(3., 6., dust)) * dirty * mix(1., .6, dust);
+    vec3 ash = mix(vec3(.0048, .0042, .0039), vec3(.085, .073, .060), dust) * (mix(.10, .26, dust) + 3.6 * pow(open, 1. + .7 * dust) * (.12 + .88 * crease)) + vec3(.30, .075, .012) * smoothstep(.9, .15, t) * smoothstep(.55, .05, open) * exp(-t * mix(6., 6., dust)) * dirty * mix(1., .6, dust);
     vec3 c = mix(fire * .95, ash, soot * (1. - .0 * depth)) + fire * soot * .35;
     float a = 1. - exp(-thick * dz * (1. + soot * .8));
     col += clear * a * c; clear *= 1. - a;
@@ -74,6 +80,7 @@ float open = 0.; for (float k = 0.; k < 4.; k++) open += max(0., shape(q + sun *
   c = 1. - exp(-c * 1.35);
   c = pow(c, vec3(1. / 2.2)) ;
   c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, 1.06);
+  a = mix(smoothstep(.05, .62, a), a, dust);  // a thin orange veil over a blue sky would be pink
   a *= smoothstep(1., .93, max(abs(p.x), abs(p.y)));
   return vec4(clamp(c, 0., 1.), a);
 }

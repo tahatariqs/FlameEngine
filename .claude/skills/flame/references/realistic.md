@@ -75,7 +75,7 @@ The film cannot be longer than the scene: afterwards the effect is over and the 
 
 - A gun that floats is fine for a test of the effect; a car that floats is not.
 - The flash is a ball at the muzzle instead of gas that leaves the barrel: look at the kind, and at the place of the muzzle.
-- Smoke comes as separate cotton balls: more `count`, less `opacity`, or let it start earlier. Gun smoke is thin: one sees the street through it.
+- Smoke comes as separate cotton balls: more `count`, less `opacity`, or let it start earlier. Gun smoke is thin: one sees the street through it. What a gun and a hit in a wall throw out (layers `gas`) is a filmed cloud that rolls over and tears open by itself: do not add `s.smoke` on top of it. Too much or too little? `smoke=` of the gun, `dust=` of the hit.
 - The barrel smokes like a chimney. After the last shot there is one thin thread, gone after a second or two.
 - What flies off a car looks like boulders: `s.debris(..., kind="scrap", gravity=105)` is torn sheet metal; `kind="plate", material="Glass"` is window glass. Nothing small is still in the air after a second and a half.
 - An automatic gun runs like a clock. Do not shake the times of its shots.

@@ -160,6 +160,46 @@ def test_a_layer_can_be_changed_in_the_script():
     assert names and all(l["glow"] == 0.4 for l in s.layers if l["id"] in names)
     with pytest.raises(FlameError, match="Nothing in this scene is called"):
         s.change("no-such-thing", glow=1)
+    s.point("wreck")
+    a, b = (s.add("card", 1, 1, (0, 0, 0), "thing", asset=s.glow_art, size=[1, 1]) for _ in range(2))
+    assert s.change("thing", only=True, opacity=0.5) == [a] and s.change("thing", opacity=0.5) == [a, b]
+
+
+def test_the_smoke_of_a_shot_is_a_cloud_that_stays_where_it_was_born():
+    from flame.kit import Scene
+    s = Scene("w", "W", 5)
+    s.gunfire(0.5, (0, 4, 0), "rifle", shots=4, rate=10)
+    gas = [l for l in s.layers if l["id"].startswith("gas")]
+    assert gas and all(l["space"] == "world" and l["axial"] and "lit" in l for l in gas)
+    first = [l for l in gas if l["startMarker"] == gas[0]["startMarker"] and l["offsetSeconds"] == gas[0]["offsetSeconds"]] if "startMarker" in gas[0] else gas[:4]
+    assert len(first) == 4  # all four sheets begin with the shot, however late they are seen
+    ends = sorted(l["opacity"][-1][0] for l in first)
+    begins = sorted(next(k[0] for k in l["opacity"] if k[1] > 0) for l in first)
+    assert begins[1:] == pytest.approx(ends[:-1], abs=0.002)  # one takes over from the other, without a gap
+
+
+def test_another_light_over_the_street_leaves_the_street():
+    from flame.kit import Scene
+    s = Scene("w", "W", 5)
+    s.street("golden")
+    road = s.set["floor"]
+    s.world("game", fog={"density": 0.004})
+    assert s.set["floor"] == road and road["kind"] == "asphalt" and s.set["fog"]["density"] == 0.004
+    s.world("dusk")
+    assert s.set["floor"]["kind"] == "asphalt"
+
+
+def test_a_panel_that_flies_off_is_stiff_with_one_crease():
+    import numpy as np
+    from flame import model
+    g = np.linspace(-1, 1, 9)
+    quad = [(a, b) for i in range(8) for j in range(8) for a, b in ((g[i], g[j]), (g[i + 1], g[j]), (g[i + 1], g[j + 1]), (g[i], g[j]), (g[i + 1], g[j + 1]), (g[i], g[j + 1]))]
+    V = np.array([(2 * a, 0.02 * a * b, b, 0, 1, 0, 0, 0) for a, b in quad], float)
+    info = {"low": [-3, -1, -8], "high": [3, 3, 8]}
+    out = model.dented(V, info, 0.0, (0, 0, 0), 3, None, 34.0, box=V[:, :3])
+    N = out[:, 3:6] / np.linalg.norm(out[:, 3:6], axis=1, keepdims=True)
+    turned = np.degrees(np.arccos(np.clip(np.abs(N[:, 1]), 0, 1)))
+    assert (turned < 3).mean() > 0.2 and ((turned > 30) & (turned < 38)).mean() > 0.2 and ((turned < 3) | ((turned > 30) & (turned < 38))).mean() > 0.9
 
 
 def test_dust_of_a_hit_can_be_doubled_and_no_hole_is_like_the_next():
@@ -168,7 +208,8 @@ def test_dust_of_a_hit_can_be_doubled_and_no_hole_is_like_the_next():
     for i in range(5):
         s.bullet_hit(0.5 + 0.1 * i, (i, 4, -20), (0, 0, 1), "brick", dust=2.0, color="#7A3B2C")
     dust = [l for l in s.layers if l["id"].startswith("bullet-dust")]
-    assert dust and all(v <= 1 for l in dust for _, v in l["opacity"])
+    dust += [l for l in s.layers if l["id"].startswith("gas")]
+    assert dust and all(k[1] <= 1 for l in dust for k in l["opacity"])
     holes = [tuple(l["size"]) for l in s.layers if l["id"].startswith("bullet-hole")]
     assert len(set(holes)) == 5
 
