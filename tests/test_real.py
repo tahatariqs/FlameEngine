@@ -170,7 +170,8 @@ def test_the_smoke_of_a_shot_is_a_cloud_that_stays_where_it_was_born():
     s = Scene("w", "W", 5)
     s.gunfire(0.5, (0, 4, 0), "rifle", shots=4, rate=10)
     gas = [l for l in s.layers if l["id"].startswith("gas")]
-    assert gas and all(l["space"] == "world" and l["axial"] and "lit" in l for l in gas)
+    assert gas and all(l["space"] == "world" and (l.get("axial") or l.get("faceCamera")) and "lit" in l for l in gas)  # along the barrel, or the same cloud from its end
+    gas = [l for l in gas if l.get("axial")]
     first = [l for l in gas if l["startMarker"] == gas[0]["startMarker"] and l["offsetSeconds"] == gas[0]["offsetSeconds"]] if "startMarker" in gas[0] else gas[:4]
     assert len(first) == 3  # the sheet of the round fist is left out; the others all begin with the shot, however late they are seen
     ends = sorted(l["opacity"][-1][0] for l in first)
@@ -331,3 +332,56 @@ def test_behind_a_lost_wheel_is_a_flat_disc():
     info = {"low": [-1, 0, 0], "high": [5, 3, 10], "materials": [{"name": "steel"}], "pieces": [{"name": "wheel-fl", "material": 0}, {"name": "body", "material": 0}]}
     out = model.hubs(info, {"p0": wheel, "p1": axle}, [(0, axle)])[0][1]
     assert out[:, 0].min() > -0.80 and np.allclose(out[out[:, 0] > 0.4], axle[axle[:, 0] > 0.4])
+
+
+def test_what_lies_on_the_ground_stands_on_three_points():
+    from flame import model
+    from flame.xform import euler_yxz
+    box = np.array([[x, y, z] for x in (-2, 2) for y in (0, 3) for z in (-5, 5)], float)
+    x, z, low = model.rests(box, (0, 1, 0))
+    assert abs(x) < 1e-6 and abs(z) < 1e-6 and abs(low) < 1e-6
+    legs = np.array([[-2, 0, -5], [2, 0, -5], [-2, 0, 5], [2, 0.6, 5], [0, 4, 0]], float)  # one leg is short and the weight is over it
+    x, z, low = model.rests(legs, (1.0, 1, 2.5))
+    P = legs @ euler_yxz((x, 0, z)).T + (0, low, 0)
+    assert abs(P[:, 1].min()) < 0.02 and (np.abs(P[:, 1]) < 0.03).sum() == 3 and abs(P[3, 1]) < 0.03
+
+
+def test_a_light_can_throw_shadows():
+    s = Scene("l", "L", 2)
+    s.light(0.1, 1, (0, 3, 0), shadows=True)
+    s.light(0.1, 1, (0, 3, 0))
+    assert [bool(l.get("shadows")) for l in s.layers if l["kind"] == "light"] == [True, False]
+    s = Scene("g", "G", 2)
+    s.gunfire(0.5, s.stand_in_gun("rifle"), "rifle")
+    assert any(l["kind"] == "light" and l.get("shadows") for l in s.layers)
+
+
+def test_smoke_of_a_shot_is_behind_the_gun_and_seen_from_its_end():
+    s = Scene("g", "G", 3)
+    s.gunfire(0.5, s.stand_in_gun("sniper"), "sniper")
+    gas = [l for l in s.layers if l["id"].startswith("gas")]
+    assert gas and all(l["zOffset"] < 0 for l in gas)
+    assert any(l.get("faceCamera") for l in gas) and any(l.get("axial") for l in gas)
+    assert any(l["id"].startswith("muzzle-flash-out") for l in s.layers)
+
+
+def test_their_city_is_one_file_and_its_road_is_the_ground(tmp_path):
+    from flame.sculpt import Model
+    m = Model()
+    m.part("road").box((100, 2, 100), (0, 5, 0))  # its top is at 6, its foot at 4
+    m.part("house").box((20, 30, 20), (35, 21, 35))
+    (tmp_path / "flame.json").write_text('{"flameProject": 1}')
+    s = Scene("c", "C", 2, root=tmp_path)
+    s.sculpt("city", m)
+    s.town(next((tmp_path / "art").rglob("city*.glb")), 200, "night", at=(-20, 10), lamps=[(4, 20, 0)])
+    p = s.props[-1]
+    assert abs(p["scale"] - 2) < 1e-6 and np.allclose(p["offset"], (20, -12, -10), atol=1e-3)
+    assert s.set["lamps"] and not s._given
+
+
+def test_guns_take_turns_in_the_picture(own):
+    root, f = own
+    s = Scene("t", "T", 6, root=root)
+    a = s.model(str(f), (0, 4, 0), length=3, shown=(0, 2))
+    b = s.model(str(f), (0, 4, 9), length=3, name="b")
+    assert [q.get("visible") for q in s.props if q["binding"] in (a, b)] == [[0, 2], None]

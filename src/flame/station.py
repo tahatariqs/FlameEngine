@@ -156,9 +156,9 @@ class Station:
             life = min(stays * float(r.uniform(0.75, 1.1)), self.seconds - a - 0.03)
             if life < 0.25:
                 continue
-            H, p = wide * float(r.choice([0.55, 0.7, 0.8, 1.25], p=[0.3, 0.3, 0.25, 0.15])), spot(d) + (float(r.uniform(-0.2, 0.2)) * wide, 0, float(r.uniform(-0.2, 0.2)) * wide)
+            H, p = wide * float(r.choice([0.55, 0.7, 0.8, 1.25], p=[0.3, 0.3, 0.25, 0.15])), spot(d) + (float(r.uniform(-0.38, 0.38)) * wide, 0, float(r.uniform(-0.38, 0.38)) * wide)
             q, loops = float(r.random()), life / float(r.uniform(0.7, 0.95))
-            self.add("card", a, life, tuple(round(float(v), 3) for v in p + (0, H * 0.40, 0)), "run-flame", asset=self.fire_sheet("flame", 3 + i % 2, 1.0), faceCamera=True, blend="alpha", play=[[0, round(1.001 + q, 3), "linear"], [life, round(1.001 + q + loops, 3)]], size=[[0, [wide * 0.5, H * 0.2]], [0.10, [wide * 2.7, H * 1.2], "ease-out"], [0.3, [wide * 2.6, H]], [life * 0.6, [wide * 2.5, H * 0.8]], [life, [wide * 0.6, H * 0.2]]],
+            self.add("card", a, life, tuple(round(float(v), 3) for v in p + (0, H * 0.40, 0)), "run-flame", asset=self.fire_sheet("flame", 3 + i % 2, 1.0), faceCamera=True, blend="alpha", play=[[0, round(1.001 + q, 3), "linear"], [life, round(1.001 + q + loops, 3)]], size=[[0, [wide * 0.5, H * 0.2]], [0.10, [wide * 2.7, H * 1.2], "ease-out"], [0.3, [wide * 2.6, H]], [life * 0.6, [wide * 2.9, H * 0.8]], [life, [wide * 2.4, H * 0.3]]],
                      opacity=[[0, 0], [0.05, 1], [life * 0.8, 1], [life, 0]], brightness=1.6, importance=5)
         head = self.point(self._name("run-head"), tuple(float(v) for v in P[0]))
         way = [(round(T * q, 3), tuple(round(float(v), 3) for v in spot(total * q ** (1 / 0.85)) - P[0]), "linear") for q in np.linspace(0, 1, 9)]

@@ -1,7 +1,7 @@
 """Makes the real fire that comes with Flame: src/flame/data/fire. Run it again whenever flame.blaze.VERSION goes up; a few minutes on four cores.
 
     python scripts/fire.py             everything
-    python scripts/fire.py flame dirt  only these kinds (the large ones: fuel, tnt, shot, hit, or one of them: fuel-4)
+    python scripts/fire.py flame dirt  only these kinds (the large ones: fuel, tnt, shot, puff, hit, or one of them: fuel-4)
 """
 from __future__ import annotations
 

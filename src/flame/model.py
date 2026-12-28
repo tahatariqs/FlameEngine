@@ -343,6 +343,27 @@ def hubs(info, arrays, out):
     return new
 
 
+def rests(P, heavy) -> tuple[float, float, float] | None:
+    """How a stiff thing with the corners `P` comes to rest on flat ground when its weight is at `heavy`: (turn about X, turn about Z, how far down), small angles in degrees. It stands on three points, and its weight is between them."""
+    from scipy.spatial import ConvexHull
+    try:
+        hull = ConvexHull(P)
+    except Exception:
+        return None
+    for tri, plane in zip(hull.simplices, hull.equations):
+        if plane[1] > -0.5:  # only what looks down
+            continue
+        a, b, c = P[tri][:, [0, 2]]
+        m = np.column_stack([b - a, c - a])
+        if abs(np.linalg.det(m)) < 1e-9:
+            continue
+        u, v = np.linalg.solve(m, np.array([heavy[0], heavy[2]]) - a)
+        if u >= -1e-6 and v >= -1e-6 and u + v <= 1 + 1e-6:
+            bx, bz, at = -plane[0] / plane[1], -plane[2] / plane[1], -plane[3] / plane[1]  # y = at + bx x + bz z
+            return float(np.degrees(np.arctan(bz))), float(-np.degrees(np.arctan(bx))), float(-at)
+    return None
+
+
 def tyres_gone(out, left=0.34):
     """The wheels that stay on a car that burnt: the rubber is gone, a crust and some wire lie close round the rim, flat where it stands. Every wheel by itself, about its own axle."""
     every = np.vstack([v[:, :3] for _, v in out])
@@ -434,6 +455,7 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None, fold=0.0, box=
     return np.hstack([base @ R, N @ R, V[:, 6:]]).astype(np.float32)
 
 
+HANDS = r"(?<![a-z])(arms?|hands?|gloves?|sleeves?|fingers?)(?![a-z])"  # of a first-person file
 WHEEL, FRONT, BACK = r"wheel|tyre|tire(?!d)|\brim|felge", r"front|head ?light|headlamp|hood|bonnet|grill|windshield|_f[lr]\b|\bf[lr]_", r"rear|back|tail ?light|trunk|boot|exhaust|_r[lr]\b|\br[lr]_"
 LOOSE = {"hood": ["hood", "bonnet"], "trunk": ["trunk", "tailgate", "boot_lid", "bootlid"], "door-fl": ["door_fl", "doorfl", "door_lf", "door_front_l", "door_left", "leftdoor", "left_door"], "door-fr": ["door_fr", "doorfr", "door_rf", "door_front_r", "door_right", "rightdoor", "right_door"],
          "door-rl": ["door_rl", "doorrl", "door_lr", "door_back_l", "door_rear_l"], "door-rr": ["door_rr", "doorrr", "door_back_r", "door_rear_r"], "bumper": ["bumper_f", "bumperf", "bumper_front", "frontbumper"],
@@ -482,10 +504,10 @@ class Models:
             prepare(f, d, pose)
         return self.asset("real-model", source=f.resolve().relative_to(self.root.resolve()).as_posix(), origin="A model of the buyer's game, for the preview only", license="Theirs", **({} if pose is None else {"pose": float(pose)})), str(d)
 
-    def model(self, file, where=(0, 0, 0), length=None, height=None, turn=(0, 0, 0), name=None, only=None, without=None, color=None, paint=None, foot=True, pose=None) -> str:
+    def model(self, file, where=(0, 0, 0), length=None, height=None, turn=(0, 0, 0), name=None, only=None, without=None, color=None, paint=None, foot=True, pose=None, shown=None) -> str:
         """A REALISTIC MODEL IN THE FILM, with its own pictures of colour, bumps, roughness and metal: `s.model("cars/sedan.glb", (0, 0, -20), length=15)`. Use the buyer's own files (Studio: File > Export selection). `length` = studs along its
         longest side on the ground, or `height`. `turn` in degrees puts it upright and to face -Z. `only` / `without` = words its parts are named by (regular expressions). `color` with `paint` = the name of the material that takes it, so a red car
-        can be blue. `pose` = the second of its own animation it stands still at; "closed" finds the one where a door that is modelled open is shut. Gives back a place that `s.move` carries and effects can hang on. The game puts its own model there; nothing of the file ships."""
+        can be blue. `pose` = the second of its own animation it stands still at; "closed" finds the one where a door that is modelled open is shut. `shown` = (from, until) in seconds: the film has it only then. Gives back a place that `s.move` carries and effects can hang on. The game puts its own model there; nothing of the file ships."""
         from .xform import euler_yxz
         asset, folder = self._read_model(file, pose)
         info, arrays = load(folder)
@@ -497,9 +519,38 @@ class Models:
         if name not in {b["id"] for b in self.bindings}:
             self.point(name, where, kind="prop", label=f"Your own model ({Path(file).stem})")
         base = np.array([(lo[0] + hi[0]) / 2, lo[1] if foot else (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]) * k
-        self.props.append({"asset": asset, "scale": round(k, 6), "binding": name, "offset": [round(float(-v), 4) for v in base], "rotation": [round(float(v), 3) for v in turn], **({"only": only} if only else {}), **({"without": without} if without else {}), **({"color": color} if color else {}), **({"paint": paint} if paint else {})})
+        self.props.append({"asset": asset, "scale": round(k, 6), "binding": name, "offset": [round(float(-v), 4) for v in base], "rotation": [round(float(v), 3) for v in turn], **({"only": only} if only else {}), **({"without": without} if without else {}), **({"color": color} if color else {}), **({"paint": paint} if paint else {}), **({"visible": [self.time(shown[0]), self.time(shown[1])]} if shown else {})})
         self.__dict__.setdefault("_given", {})[name] = {"file": str(file), "folder": folder, "asset": asset, "scale": k, "turn": list(turn), "base": base, "low": (lo * k - base).tolist(), "high": (hi * k - base).tolist(), "only": only, "without": without}
         return name
+
+    def town(self, file, length, when="golden", at=(0, 0), turn=0.0, lamps=(), without=None, only=None, **changes) -> None:
+        """THEIR CITY AS ONE FILE round the scene, for the film: `s.town("models/city.glb", 520, "night")` instead of `s.street(...)`. A real place with real walls, signs and lamp posts beats every street Flame builds. `length` = studs along its longest side: a lane is about 12 studs
+        wide and a door 7.5 high, so look once and correct it. `at` = (x, z), the spot of the city, in studs from its middle, that comes to (0, 0, 0) of the scene: put a crossing or the middle of a road there; its ground is height 0. `turn` in degrees turns it, so that the road runs along Z.
+        `when` = "day", "golden", "dusk" or "night". `lamps` = [(x, y, z), ...] where street lamps shine at night. `without` = words of parts or materials to leave out (a brand on a wall). `changes` go to `s.world`. Nothing of the file ships."""
+        from .xform import euler_yxz
+        glow = {"fill": {"sky": "#4B546F", "ground": "#42362B"}, "key": {"strength": 0.62}, "sky": {"horizon": "#4A3B36", "glow": 0.5}, "fog": {"color": "#2C2527"}} if when == "night" else {}  # a whole city lights its own haze
+        self.world(f"city-{when}", **{"floor": {"y": -0.5, "reflect": 0.0}, **glow, **changes})
+        name = self.model(file, (0, 0, 0), length, None, (0, turn, 0), self._name("town"), only, without)
+        m = self._given.pop(name)  # it is the place, not a thing in it: no blast throws it
+        _, arrays = load(m["folder"])
+        info = load(m["folder"])[0]
+        T = np.vstack([arrays[f"p{i}"][:, :3] for i in chosen(info, only, without)]) @ euler_yxz((0, turn, 0)).T * m["scale"] - m["base"]
+        A, B, C = T.reshape(-1, 3, 3).transpose(1, 0, 2)
+        n = np.cross(B - A, C - A)
+        flat = np.abs(n[:, 1]) > 0.9 * np.linalg.norm(n, axis=1).clip(1e-9)
+        A, B, C = A[flat], B[flat], C[flat]
+        px, pz = float(at[0]), float(at[1])
+        side = lambda P, Q: (Q[:, 0] - P[:, 0]) * (pz - P[:, 2]) - (Q[:, 2] - P[:, 2]) * (px - P[:, 0])
+        s = np.stack([side(A, B), side(B, C), side(C, A)])
+        under = (s >= -1e-6).all(0) | (s <= 1e-6).all(0)
+        up = under & (n[flat][:, 1] > 0)  # what one can stand on; a file whose faces are turned over has none of that
+        under = up if up.any() else under
+        high = A[under][:, 1] if under.any() else np.zeros(1)
+        ground = float(high[high < high.min() + 4].max())  # the road over its bed, not the bridge over the road
+        self.props[-1]["offset"] = [round(float(a - b), 4) for a, b in zip(self.props[-1]["offset"], (px, ground, pz))]
+        if lamps:
+            self.set["lamps"] = [*self.set.get("lamps", []), *({"at": [float(q) for q in p], "range": 46, "color": "#FFC489", "strength": 2.2} for p in lamps)]
+        self._place = True
 
     def _part_box(self, name, words):
         """Where the parts of a model with such names are, in the frame of its place: [(name, low, high)]."""
@@ -579,18 +630,26 @@ class Models:
         art = self.paint("rotor-disc", 1024, ["#0C0D0F", "#1B1D20", "#4A4D50"], blades=float(blades))
         return self.add("card", t, T, where, "rotor", asset=art, size=[size, size], rotation=[[0, 0, 90], [0, 0, 0], [90, 0, 0]][across], spin=[[0, 0, "linear"], [round(T, 3), round(360 * rate * T, 1)]], blend="alpha", lit=0.5, importance=8)
 
-    def gun(self, file, where=(0, 0, 0), length=4.2, turn=None, name="gun", parent=None, only=None, without=None, slide=None) -> dict:
+    def gun(self, file, where=(0, 0, 0), length=4.2, turn=None, name="gun", parent=None, only=None, without=None, slide=None, pose=None, shown=None) -> dict:
         """A REAL GUN in the film, its barrel toward -Z, held at `where` (a place, or `s.hand("right")`). Gives back {"binding", "muzzle", "port", "length"} for `s.gunfire(at, gun)`: where the shot comes out and where the empty case flies out. If it points the
-        wrong way or lies on its side, give `turn`. A file that holds more than the gun (its case, loose rounds): `only` or `without` = words of the parts' names.
+        wrong way or lies on its side, give `turn`. A file that holds more than the gun (its case, loose rounds): `only` or `without` = words of the parts' names. A first-person file with ARMS OR GLOVES that hold the gun is the best one there is for a film: they are found by their name, `length` stays that of the gun, `pose` = the second of its own animation in which it aims (0 at first).
+        `shown` = (from, until): several guns take turns and none floats in the picture of the next one.
         `slide` = words of the parts that fly back at every shot (the slide of a pistol, the bolt of a rifle; `flame model` lists the parts); parts that are called slide or bolt are found by themselves."""
-        asset, folder = self._read_model(file)
+        asset, folder = self._read_model(file, pose)
         info, arrays = load(folder)
         from .xform import euler_yxz
+        arms = [] if only else chosen(info, HANDS)  # a first-person file: the gun lies in somebody's hands already
+        if arms and len(arms) == len(info["pieces"]):
+            arms = []
+        if arms and pose is None:
+            pose = 0.0
+            asset, folder = self._read_model(file, pose)
+            info, arrays = load(folder)
         if only is None and without is None:  # what lies in the file beside the gun
             beside = [r"(?<![a-z])(gun ?|hard ?)?(case|box|crate|stand|table|display|ground|floor|plane|loose|cartridges?|ammo|bullets?|rounds?|shells?|bipod_?box)(?![a-z])"]
             if chosen(info, None, beside) and len(chosen(info, beside)) > 0:
                 without = beside
-        P = np.vstack([arrays[f"p{i}"][:, :3] for i in chosen(info, only, without)])
+        P = np.vstack([arrays[f"p{i}"][:, :3] for i in chosen(info, only, without) if i not in arms])  # its length, its barrel and its muzzle are those of the gun alone
         if turn is None:
             size = P.max(0) - P.min(0)
             turn = (0, 90, 0) if size[0] > size[2] else (0, 0, 0)
@@ -616,7 +675,10 @@ class Models:
         w = self._where(where)
         if name not in {b["id"] for b in self.bindings}:
             self.point(name, w.get("offset", (0, 0, 0)), kind="prop", parent=parent or w["binding"], label="The gun, its barrel toward -Z")
-        self.model(file, (0, 0, 0), length, None, turn, name, only, without, foot=False)
+        if arms:
+            whole = np.vstack([arrays[f"p{i}"][:, :3] for i in chosen(info, only, without)]) @ euler_yxz(turn).T
+            length *= float(max(np.ptp(whole[:, 0]), np.ptp(whole[:, 2])) / np.ptp((P @ euler_yxz(turn).T)[:, 2]))
+        self.model(file, (0, 0, 0), length, None, turn, name, only, without, foot=False, pose=pose, shown=shown)
         m = self._given[name]
         Q = P @ euler_yxz(turn).T * m["scale"] - m["base"]
         z0, z1 = Q[:, 2].min(), Q[:, 2].max()
@@ -635,4 +697,6 @@ class Models:
             nose = float(np.vstack(back)[:, 2].min()) < z0 + 0.04 * (z1 - z0)
             extra = {"slide": f"{name}-slide", **({"nose": True} if nose else {}), "back": round(0.17 * min(float(z1 - z0), 1.4 * float(np.ptp(np.vstack(back)[:, 2]))), 3)}
         extra["hold"] = _grips(Q, z0, z1)
+        if arms:
+            extra["hands"] = True
         return {**extra, "binding": name, "muzzle": five((np.median(tip[:, 0]), top, z0)), "port": five((Q[:, 0].max() * 0.6, top + 0.02 * (z1 - z0), z0 + 0.52 * (z1 - z0))), "length": round(float(z1 - z0), 3)}
