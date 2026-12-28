@@ -271,3 +271,45 @@ def test_the_help_knows_what_others_call_a_thing():
     from flame import cli_eyes, kit
     blocks = {n for c in kit.Scene.__mro__ for n in vars(c)}
     assert not [q for names in cli_eyes.SAID.values() for q in names.split() if q not in blocks]
+
+
+def test_simulated_smoke_leaves_the_barrel_and_opens():
+    from flame import boil
+    early, late = boil.shot(3, 32, [0.05, 0.6])
+    where = lambda D: np.flatnonzero(D.max((1, 2)) > 0.1)
+    assert where(late[1].astype(float))[-1] > where(early[1].astype(float))[-1]  # it goes away from the muzzle
+    c, a = boil.march(late, boil.grain(32, 1), 24, (-0.82, 0.10, 1.8), light=(-0.2, 0.95, 0.25))
+    pic = boil.picture(c, a)
+    assert pic.shape == (24, 24, 4) and pic[..., 3].max() > 20 and not pic[0, :, 3].any()  # nothing is cut off at the edge of its picture
+
+
+def test_the_sheets_that_ship_age_from_fire_to_soot():
+    from flame import blaze
+    for seed in blaze.BIG["fuel"]:
+        info = blaze.big_info("fuel", seed)
+        assert len(info) == 36 and all(b["at"] > a["at"] and b["wide"] >= a["wide"] - 1e-6 for a, b in zip(info, info[1:]))
+        first, last = (np.asarray(blaze.big_sheet("fuel", seed, part), float) for part in (0, 3))
+        hue = lambda q: (q[..., 0] - q[..., 2])[q[..., 3] > 128].mean()
+        assert hue(first) > 60 > 15 > hue(last)
+
+
+def test_a_burnt_wheel_is_a_rim_that_still_sits_on_its_axle():
+    a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    ring = lambda R, x, z: np.stack([np.full(40, x), 1 + R * np.cos(a), z + R * np.sin(a)], 1)
+    wheels = np.vstack([ring(R, x + d, z) for x in (-3, 3) for z in (-5, 5) for R in (0.5, 1.0) for d in (-0.2, 0.2)]).astype(np.float32)
+    out = model.tyres_gone([("rubber", wheels)])[0][1]
+    assert np.allclose(out[:, 0], wheels[:, 0])  # as wide as before
+    for x in (-3, 3):
+        for z in (-5, 5):
+            s = (np.abs(wheels[:, 0] - x) < 1) & (np.abs(wheels[:, 2] - z) < 2)
+            far = np.hypot(out[s][:, 1] - 1, out[s][:, 2] - z)
+            assert 0.45 < far.min() < 0.55 and 0.75 < far.max() < 0.88
+
+
+def test_a_shell_case_comes_to_rest_lying():
+    from flame import choreo
+    from flame.xform import axis_angle
+    for spin in (3.0, 11.0, 25.0):
+        p = {"o": [0, 4, 0], "v": [6, 5, 0], "a": [0.6, 0.5, 0.6], "w": spin, "l": 5.0, "d": 0.0, "s": [0.1, 0.4, 0.1]}
+        b = choreo.settle(p, -60, 0.1, 0.0, None, "long")
+        assert b and abs((axis_angle(p["a"], b[-1][7]) @ np.array([0, 1.0, 0]))[1]) < 0.02

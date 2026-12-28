@@ -307,3 +307,22 @@ Two new Opus, the same two sentences. Independent critics, from stills: **guns 6
 | The dusk was a lilac haze without black | clearer air, darker shade, a warmer low sun |
 
 Not done: shadows thrown by the flash, a realistic person, heat shimmer, budgets on weak phones, signs one can read, `flame render` in under five minutes on four cores.
+
+## Blind tests 20 and 21, 28 December 2026: guns and the car, eighth time
+
+Two new Opus, the same two sentences. Independent critics, from stills: **guns 61 of 100**, **car explosion 59 of 100**. Effects alone 62 and 62, surroundings alone 52 and 45. Offline films, not Roblox. Both makers were cut off by a usage limit: the gun film was finished, the car film was rendered from its maker's last scene without a change, and neither report exists. Both critics like the first half second and dislike how fire and smoke age after it. A painted cloud cannot age, so this time the big fires and clouds were made in another way.
+
+| What got in its way | What Flame does now |
+|---|---|
+| The fireball turned into leopard spots | `src/flame/boil.py`: burning petrol as a real simulation of hot gas. It catches in 23 places, spreads over the ground, rolls up, and cools from its skin inward; fine folds are noise that the same flow carries along |
+| Gun smoke froze and faded | the same solver: a jet that the air stops, rolls up and lifts; it drifts with one wind, in neutral grey |
+| Brick dust was a disc that did not begin at the hole | the same solver: a jet out of the hole with a skirt along the wall; it sinks |
+| Every hole had the same outline, the heavy one was hardly larger | no two beside each other are alike, the pit is dark under its upper edge, the heavy one is three times the pistol's |
+| Brass cases and shards stood on end | what is thin or long comes to rest lying, in the film and in the game (`choreo.settle`) |
+| The gas of a muzzle brake was a flat feather | two uneven jets, thrown back, gone sooner |
+| The hood hung in the air like a kite | parts fall as fast as things of that size do |
+| The wreck was melted clay with full tyres and hovered | less bent, brown black steel, the tyres are gone and it stands on its rims |
+| Haze ended in a straight line on the road | a glow near the ground no longer reaches into it |
+| The second blast lit nothing, the street showed no mark | a light close to the road, a black fan of soot, petrol that burns on the road |
+
+Not done: shadows thrown by the flash, a realistic person, heat shimmer, budgets on weak phones, dynamite as a simulation (still painted), signs one can read, faster `flame render`.

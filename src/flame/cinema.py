@@ -385,7 +385,7 @@ class Cinema(Stage):
             draw = {**p, "only": only, "without": without, "burnt": burnt * (0.92 if wheel else 1), "heat": heat, "wheel": wheel, "bent": None if wheel else bent if q is None or not bent else [round(0.07 * min(l["dent"], 1.2), 3), *bent[1:3], bent[3] if bent[3:] else None, round((34 if re.search("hood|bonnet|trunk|lid", only, re.I) else 17) * min(l["dent"], 1.2), 1)], "bare": l["shatter"]}
             if q is None and only is None and burnt > 0.02:  # the wheels that stay on it: black rubber, not bare steel, and they do not bend with the body
                 self._model({**draw, "without": [*without, model.WHEEL]}, here, t)
-                draw = {**draw, "only": model.WHEEL, "burnt": burnt * 0.92, "wheel": True, "bent": None}
+                draw = {**draw, "only": model.WHEEL, "burnt": burnt * 0.92, "wheel": True, "bent": ["tyres"] if burnt > 0.55 else None}
             self._model(draw, here, t)
 
     def _stands(self, lo, hi, cf):
