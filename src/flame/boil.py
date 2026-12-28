@@ -61,7 +61,7 @@ def heat_light(T) -> np.ndarray:
     return (np.array([1.0, 0.165, 0.010]) * T**3.4 * 1.5 + np.array([1.0, 0.27, 0.016]) * np.clip(T - 0.55, 0, None) ** 2 * 6.0 + np.array([0.9, 0.62, 0.20]) * np.clip(T - 0.92, 0, None) ** 1.7 * 14.0).astype(np.float32)
 
 
-def march(vol, noise, px, box, rough=0.5, thick=26.0, ash=(0.045, 0.040, 0.037), sky=1.0, light=(-0.55, 0.75, 0.35), glow=1.0, edge=0.16, finer=1.0, crust=0.0):
+def march(vol, noise, px, box, rough=0.5, thick=26.0, ash=(0.045, 0.040, 0.037), sky=1.0, light=(-0.55, 0.75, 0.35), glow=1.0, edge=0.16, finer=1.0, crust=0.0, lobes=0.0):
     """A picture of one moment: (linear colour that is already weighed with its cover, how much it hides), px on a side, seen along Z. `vol` = (heat, soot, folds), `box` = (left, bottom, side) of what is shown, in the units of `Gas`."""
     H0, D0, lay = vol
     n, m = H0.shape[0], lay[0][0].shape[1]
@@ -94,6 +94,11 @@ def march(vol, noise, px, box, rough=0.5, thick=26.0, ash=(0.045, 0.040, 0.037),
     # no wall of the box may show as a straight cut: near it the cloud thins out in rags
     wall = np.minimum(np.minimum(Q[0], n - 1 - Q[0]), np.minimum(np.minimum(Q[1] * 2.5 + 0.04 * n, n - 1 - Q[1]), np.minimum(Q[2], n - 1 - Q[2]))) / n
     D *= _smooth(0.0, 0.10, wall + 0.022 * q - 0.012)
+    if lobes:  # and a ball that grew to all four walls would be a box: it ends in lobes round its axis, and tucks in where it stands on the road
+        X, Z, Y = Q[0] / (n / 2) - 1, Q[2] / (n / 2) - 1, Q[1] / (n / 2)
+        a = np.arctan2(Z, X)
+        lump = (np.sin(3 * a + 6.5 * Y + lobes) + 0.8 * np.sin(5 * a - 10.0 * Y + 2.1 * lobes) + 0.6 * np.sin(2 * a + 17.0 * Y + 4.0 * lobes)) / 2.4
+        D *= _smooth(0.0, 0.14, 0.93 - 0.15 * (1 - lump) - 0.22 * np.exp(-Y / 0.07) * (0.6 + 0.4 * lump) + 0.05 * q - np.hypot(X, Z))
     H = np.clip(H * (1 + 0.34 * rough * q) - crust * _smooth(0.75, 0.25, d) * 0.5, 0, None)  # deep in the creases it still glows, the heads go dark first
     del Q, half_at
     known, (H, D) = (H, D), np.zeros((2, *full), np.float32)
@@ -158,7 +163,7 @@ def petrol(seed, n, when, progress=None) -> list:
         push = [p + churn * sum(np.roll(o[(a + j) % 3], 7 * j, a) for o in stir) for a, p in enumerate(push)]
         g.step(dt, 4.6, 13.0, push, swell if t < 0.28 else None)
         thin = 1 - _smooth(0.30, 0.98, ndimage.uniform_filter(g.dye, 5))  # what is thick burns on, the skin cools
-        g.heat *= np.exp(-dt * (0.30 + 2.1 * thin + 1.1 * _smooth(0.3, 1.0, t)))
+        g.heat *= np.exp(-dt * (0.30 + 2.6 * thin * _smooth(0.02, 0.30, t) + 1.4 * _smooth(0.22, 0.9, t)))
         g.dye *= math.exp(-0.10 * dt) * (0.5 + 0.5 * g.calm)
         while len(out) < len(when) and g.t >= when[len(out)] - 1e-6:
             out.append((g.heat.astype(np.float16), g.dye.astype(np.float16), g.folds()))
@@ -190,7 +195,7 @@ def picture(c, a, much=0.85) -> np.ndarray:
     c = c / np.maximum(a, 1e-3)[..., None]
     peak = c.max(-1, keepdims=True)
     hot = 1 - np.exp(-np.clip(peak - 0.9, 0, None) * 0.30)  # a card holds no more than 1: what is far above it is told by its hue, yellow and then white
-    hue = (c / np.maximum(peak, 1e-5)) ** (1 / (1 + hot * np.array([1.0, 1.7, 0.6])))
+    hue = (c / np.maximum(peak, 1e-5)) ** (1 / (1 + hot * np.array([1.0, 1.35, 0.35])))
     c = np.clip((hue + (1 - hue) * 0.75 * hot**5) * (1 - np.exp(-peak * much)), 0, 1) ** (1 / 2.2)
     px = a.shape[0]
     g = (np.arange(px, dtype=np.float32) + 0.5) / px * 2 - 1
@@ -203,7 +208,8 @@ def bake(kind, seed, px=341, count=36, n=132, progress=None) -> tuple[list, list
     noise = grain(160, seed)
     if kind in ("shot", "hit"):  # a picture that stays where it is: the barrel or the hole in the middle of its left edge
         at = [round(0.006 + 0.984 * (i / (count - 1)) ** 1.6, 4) for i in range(count)]
-        vols, box = shot(seed, 116, [1.6 * q for q in at], float(kind == "hit"), progress), (-0.82, 0.25, 1.5) if kind == "hit" else (-0.82, 0.10, 1.8)
+        born = 0.10 if kind == "hit" else 0.20  # before that it is a small smooth plug: the card shows the torn cloud from the start and blows it up instead
+        vols, box = shot(seed, 116, [born + 1.5 * q for q in at], float(kind == "hit"), progress), (-0.82, 0.25, 1.5) if kind == "hit" else (-0.82, 0.10, 1.8)
         thick, rough, finer = (13.0, 1.4, 1.7) if kind == "hit" else (6.5, 1.6, 2.0)  # thin gas shows its folds, a dense one is a ball of cotton
 
         def one(q):
@@ -221,7 +227,7 @@ def bake(kind, seed, px=341, count=36, n=132, progress=None) -> tuple[list, list
     vols = petrol(seed, n, when, progress)
     boxes = frames_of(vols)
     with ThreadPoolExecutor(3) as pool:
-        pics = list(pool.map(lambda q: picture(*march(q[0], noise, px, q[1], rough=1.25, finer=1.7, crust=min(1.0, 2.2 * q[2]))), zip(vols, boxes, when)))
+        pics = list(pool.map(lambda q: picture(*march(q[0], noise, px, q[1], rough=1.5, finer=2.3, crust=min(1.3, 0.35 + 2.6 * q[2]), lobes=1.0 + 0.7 * seed)), zip(vols, boxes, when)))
     return pics, [{"at": q, "wide": round(s / 2, 4), "high": round((b + s / 2) / 2, 4)} for q, (_, b, s) in zip(at, boxes)]
 
 

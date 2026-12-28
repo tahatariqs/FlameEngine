@@ -138,7 +138,7 @@ class Roadside:
                 times = lambda f: [[q, round(v * f * own, 3)] for q, v in k]
                 self.add("card", t + a, D, spot, "police-glare", asset=self.glow_art, faceCamera=True, size=[5.2, 5.2], opacity=[[q, round(v * 0.95, 3)] for q, v in k], color=hue, brightness=2.6 * power, importance=8)
                 self.add("card", t + a, D, spot, "police-core", asset=self.glow_art, faceCamera=True, size=[1.7, 1.3], opacity=k, color="#FFFFFF", brightness=2.6 * power, importance=7)
-                self.add("light", t + a, D, (name, (round(side * W * 0.55, 3), top + 1.6, 0)), "police-light", color=hue, range=min(60, reach), brightness=times(4.2 * power), importance=8)
+                self.add("light", t + a, D, (name, (round(side * W * 0.55, 3), top + 1.6, 0)), "police-light", color=hue, range=min(60, reach), brightness=times(1.7 * power), importance=8)
             slow = keys(((0.0, 0), (0.03, 1), (0.20, 1), (0.25, 0)), 0, T, beat * max(1, math.ceil(T / beat / 14)))
             out.append(self.lamp(spot, (side, 0.05, 0), None, hue, [[q, round(v * 2.6 * power, 2)] for q, v in slow], reach, 170))
         return out

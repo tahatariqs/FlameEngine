@@ -284,6 +284,8 @@ def groups(folder: str, only=None, without=None, bent=None) -> list[tuple[int, n
     out = [(m, np.vstack(v)) for m, v in sorted(by.items())]
     if bent and bent[0] == "tyres":
         return tyres_gone(out)
+    if without and any("wheel" in str(q) for q in without):
+        out = hubs(info, arrays, out)
     if not bent or not (bent[0] or bent[3:]):
         return out
     every = np.vstack([v[:, :3] for _, v in out]) if out and bent[4:] else None
@@ -317,6 +319,28 @@ def crushed(P, lo, hi, crush) -> np.ndarray:
     up = bulge * np.clip((y - 0.32) / 0.3, 0, 1) * (0.55 + 0.45 * np.cos(2.2 * x)) * deep * 0.85 + fold * 0.10 * deep * np.clip(y * 2, 0, 1)
     out = np.sign(x) * np.abs(x) ** 1.5 * (bulge * 0.42 + fold * 0.16) * deep
     return P + way * (push * long + fold * 0.10 * deep * long * 0.6)[:, None] + side * (out * long * 0.5)[:, None] + np.array([0, 1.0, 0]) * (up * long * 0.42)[:, None]
+
+
+def hubs(info, arrays, out):
+    """Behind a wheel that came off there is a flat disc, not the round lump that ends the axle of a model nobody was meant to see there: what stood inside the wheel is pressed flat."""
+    new = [(m, v.copy()) for m, v in out]
+    for i in chosen(info, WHEEL):
+        P = arrays[f"p{i}"][:, :3]
+        lo, hi = P.min(0), P.max(0)
+        c, size = (lo + hi) / 2, hi - lo
+        k = int(np.argmin(size))
+        a, b = [q for q in range(3) if q != k]
+        if size[a] < 0.5 * size[b] or size[b] < 0.5 * size[a]:
+            continue
+        out_ = 1.0 if c[k] > (np.array(info["low"]) + info["high"])[k] / 2 else -1.0
+        flat = c[k] - out_ * 0.10 * size[k]
+        for _, v in new:
+            near = np.hypot(v[:, a] - c[a], v[:, b] - c[b]) < 0.40 * max(size[a], size[b])
+            s = near & ((v[:, k] - flat) * out_ > 0) & ((v[:, k] - c[k]) * out_ < 0.8 * size[k])
+            v[s, k] = flat
+            v[s, 3:6] = 0
+            v[s, 3 + k] = out_
+    return new
 
 
 def tyres_gone(out, left=0.34):

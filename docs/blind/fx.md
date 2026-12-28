@@ -326,3 +326,24 @@ Two new Opus, the same two sentences. Independent critics, from stills: **guns 6
 | The second blast lit nothing, the street showed no mark | a light close to the road, a black fan of soot, petrol that burns on the road |
 
 Not done: shadows thrown by the flash, a realistic person, heat shimmer, budgets on weak phones, dynamite as a simulation (still painted), signs one can read, faster `flame render`.
+
+## Blind tests 22 and 23, 28 December 2026: guns and the car, ninth time
+
+Two new Opus, the same two sentences, the first time with the simulated fire and smoke. Independent critics, from stills: **guns 65 of 100** (its maker said 74), **car explosion 56 of 100** (its maker said 72). Effects alone 66 and 58, surroundings alone 58 and 45. Offline films, not Roblox. Both critics call the late smoke real; what they dislike is the first half second of it, a fireball too smooth, and a wreck like camouflage paint.
+
+| What got in its way | What Flame does now |
+|---|---|
+| Fresh smoke was a closed ball with ghost rims | a cloud begins with the torn moments of the simulation, small, and shoots out long and thin before it opens; the round fist at its start is not shown |
+| The fireball was caramel: smooth lobes of one size with an orange outline, two balls side by side | simulated again with finer folds, less cream, a skin that turns to soot sooner; one body of up to six overlapping ones of every size, two of them low on the road; it ends in lobes and no longer at the straight wall of the simulated box |
+| The fronts of the houses stayed orange until the end | the light of a blast is over after a good second, however long the fire boils; fires that go on light only what is near |
+| The wreck was pink, grey and brown blotches | soot everywhere, darker steel and rust, ash only on what faces up |
+| A blotched ball sat where the front wheel had been | what stood inside a wheel that came off is pressed to a flat disc (`model.hubs`) |
+| The second picture of a flash was matte beige | small, orange, brighter than what is behind it |
+| A hole in brick glowed like a sticker | dark, without the pale orange rim |
+| A heavy hit left nothing on the ground, chips like beads | lumps that tumble down in front of the wall and stay |
+| Chips of a hit on a **named** wall stayed in the air | the ground is the ground of the world, wherever something is thrown from |
+| `s.change` turned thin smoke into a solid plug | without a value it prints what stands there now |
+| `flame kit camera debris` only said that there is no camera | it says what was probably meant, also when other names were right |
+| Police lights coloured whole houses | their light is less than half as strong |
+
+Not done: shadows thrown by the flash, a realistic person, heat shimmer, budgets on weak phones, dynamite as a simulation, a car that drives in and brakes, a hand that holds the gun in first person, `flame render` in under five minutes.

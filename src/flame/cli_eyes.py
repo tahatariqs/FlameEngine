@@ -94,11 +94,13 @@ def kit_cmd(a):
     a.names = [n.removeprefix("power.") for n in a.names]
     powers = [x for n in a.names if n in of_power for x in ("power." + n + str(inspect.signature(of_power[n])).replace("(self, ", "(").replace("(self)", "()").replace("'", '"').split(" -> ")[0] + '   # power = s.element("fire")', "    " + inspect.cleandoc(of_power[n].__doc__ or "").replace("\n", "\n    "), "")]
     bad = [n for n in a.names if n not in rows and n not in TOOLS and n not in of_power]
-    if bad and len(bad) == len(a.names):
+    def meant(names):
         import difflib
-        said = [q for n in bad for w, names in SAID.items() if re.fullmatch(w, n.lower()) for q in names.split()]  # what others call it
-        near = said or [q for n in bad for q in difflib.get_close_matches(n, [*rows, *TOOLS], 3, 0.5)]
-        raise FlameError(f"There is no block '{bad[0]}'.", "unknown-block", fix=("Did you mean " + ", ".join(near) + "? " if near else "") + "flame kit lists them all. Also: " + ", ".join(TOOLS))
+        said = [q for n in names for w, of in SAID.items() if re.fullmatch(w, n.lower()) for q in of.split()]  # what others call it
+        near = said or [q for n in names for q in difflib.get_close_matches(n, [*rows, *TOOLS], 3, 0.5) or [x for x in rows if n.lower() in x][:4]]
+        return "Did you mean " + ", ".join(dict.fromkeys(near)) + "? " if near else ""
+    if bad and len(bad) == len(a.names):
+        raise FlameError(f"There is no block '{bad[0]}'.", "unknown-block", fix=meant(bad) + "flame kit lists them all. Also: " + ", ".join(TOOLS))
     sig = lambda n, f: "s." + n + str(inspect.signature(getattr(f, "__func__", f))).replace("(self, ", "(").replace("(self)", "()").replace("'", '"').split(" -> ")[0]
     doc = lambda f: inspect.cleandoc(getattr(f, "__func__", f).__doc__ or "").strip()
     data = {n: {"call": sig(n, f), "about": doc(f)} for n, f in rows.items() if not a.names or n in a.names}
@@ -109,7 +111,7 @@ def kit_cmd(a):
         for n in a.names:
             if n in TOOLS:
                 text += kit_cmd(type(a)(**{**vars(a), "names": [n]})).text
-        text += [f"There is no block '{n}'. flame kit lists them all." for n in bad]
+        text += [f"There is no block '{n}'. {meant([n])}flame kit lists them all." for n in bad]
     else:
         text, left = [], dict.fromkeys(data)
         def first(n):  # its first sentence, or as much of it as fits

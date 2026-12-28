@@ -31,7 +31,7 @@ For a game that looks like a film: GTA, police and robbers, war, racing, a city.
 | anything else that breaks | `s.wreck(at, what, loose=[...])`, `s.gone(at, what)` | any model of theirs chars, dents and loses parts, or is used up |
 | smoke, fog, light | `s.smoke`, `s.fog`, `s.headlights`, `s.light_beam`, `s.lamp` | volumetric, lit by every lamp you hand it. For their whole game instead of one effect: `flame air` |
 
-`flame kit gunfire car_explodes ...` prints how each is called. Something a block made is not right and it has no word for it? `s.change("smoke-column", glow=0.4)` after the block changes the layer itself; `flame set` does too, but the next `flame make` forgets that.
+`flame kit gunfire car_explodes ...` prints how each is called. Something a block made is not right and it has no word for it? `s.change("smoke-column", glow=0.4)` after the block changes the layer itself; `s.change("smoke-column")` without a value prints what stands there now, so look first (a thin smoke has an opacity of 0.02); `flame set` does too, but the next `flame make` forgets that.
 
 ## Real models
 
@@ -76,6 +76,7 @@ The film cannot be longer than the scene: afterwards the effect is over and the 
 - A gun that floats is fine for a test of the effect; a car that floats is not.
 - The flash is a ball at the muzzle instead of gas that leaves the barrel: look at the kind, and at the place of the muzzle.
 - Smoke comes as separate cotton balls: more `count`, less `opacity`, or let it start earlier. Gun smoke is thin: one sees the street through it. What a gun and a hit in a wall throw out (layers `gas`) is a filmed cloud that rolls over and tears open by itself: do not add `s.smoke` on top of it. Too much or too little? `smoke=` of the gun, `dust=` of the hit.
+- Gun smoke cannot be seen, or looks flat and grey: it needs something dark behind it and light from the side or from behind. For a film about guns: `s.street("night", lamps=False)` or a dark wall, the gun large in the picture, and one cold `s.lamp` behind the smoke.
 - The barrel smokes like a chimney. After the last shot there is one thin thread, gone after a second or two.
 - What flies off a car looks like boulders: `s.debris(..., kind="scrap", gravity=105)` is torn sheet metal; `kind="plate", material="Glass"` is window glass. Nothing small is still in the air after a second and a half.
 - An automatic gun runs like a clock. Do not shake the times of its shots.
