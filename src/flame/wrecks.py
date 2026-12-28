@@ -10,7 +10,7 @@ from .core import FlameError
 from .model import LOOSE
 from .rng import stream
 
-G = 38.0  # studs a second squared, for things as big as a car: a car is 15 studs, so this is what a film of a real one shows
+G = 54.0  # studs a second squared, for things as big as a car: a car is 15 studs, so this is what a film of a real one shows
 SLAM = 0.13  # from the tail that strikes to the nose that slams down
 
 
@@ -167,7 +167,7 @@ class Wrecks:
             # one uneven fire, not a row of equal ones: out of the cabin with the column over it, low in the engine, a tyre, and the petrol on the road
             spot = lambda dx, dy, dz: tuple(np.array([x + 0.4, floor + dy, z + 0.5]) + along(dx * W, dz * L))
             low = tyre * 0.4
-            for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.42 * H - low, 0.10, 0.95, 1.2, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0))):
+            for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.42 * H - low, 0.10, 0.95, 1.2, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0), (0.95, 0.0, 0.24, 0.62, 0.26, 0.0), (1.30, 0.0, 0.10, 0.44, 0.18, 0.0))):  # the last three: petrol that runs out over the road and burns
                 self.burning(land + SLAM + 0.06 * i, stay, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
             for side in (-1, 1):  # what burns inside shines out of its doors on the road, the sills and whatever stands near
                 self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.7 * L, 1), brightness=self._flicker(stay, 3.2, r), importance=5)

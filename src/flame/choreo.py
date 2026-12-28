@@ -95,7 +95,8 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None, flat=F
     """What a thrown stone does after it meets the ground: a few shorter and shorter hops, then rest. Worked out once at compile time;
     each entry is [time, x, y, z, vx, vy, vz, angle, spin, gravity on or off] and starts a plain arc. `hole` is [x, z, radius, depth, seconds
     until it opens]: a stone that comes down there lands on its steps, and one that already lay there falls in when the ground opens.
-    `flat`: something thin (a bank note, a plate, a coin): it turns over sideways and just so fast that it comes down on its flat side, never on its edge."""
+    `flat`: something thin (a bank note, a plate, a coin): it turns over sideways and just so fast that it comes down on its flat side, never on its edge.
+    `flat="long"`: something long that stands along its own Y (a shell case, a splinter): it comes down lying, never on its end."""
     if gravity >= -1e-3:
         return []
     if flat:
@@ -145,7 +146,11 @@ def settle(p: dict, gravity: float, drag: float, floor: float, hole=None, flat=F
                 out[-1][8] = 0.0
         elif flat:  # whole and half turns only: an odd number of halves also turns the things this way and that
             half = round(spin * hit / math.pi)
-            spin = math.pi * (half + (half % 2 == 0) if first else half) / hit
+            if flat == "long":
+                half = math.floor(spin * hit / math.pi) + 0.5 if first else half
+            else:
+                half += half % 2 == 0 if first else 0
+            spin = math.pi * half / hit
             if first:
                 p["w"] = R(spin)
             else:

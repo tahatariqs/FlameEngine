@@ -282,6 +282,8 @@ def groups(folder: str, only=None, without=None, bent=None) -> list[tuple[int, n
     for i in chosen(info, only, without):
         by.setdefault(info["pieces"][i]["material"] % len(info["materials"]), []).append(arrays[f"p{i}"])
     out = [(m, np.vstack(v)) for m, v in sorted(by.items())]
+    if bent and bent[0] == "tyres":
+        return tyres_gone(out)
     if not bent or not (bent[0] or bent[3:]):
         return out
     every = np.vstack([v[:, :3] for _, v in out]) if out and bent[4:] else None
@@ -315,6 +317,30 @@ def crushed(P, lo, hi, crush) -> np.ndarray:
     up = bulge * np.clip((y - 0.32) / 0.3, 0, 1) * (0.55 + 0.45 * np.cos(2.2 * x)) * deep * 0.85 + fold * 0.10 * deep * np.clip(y * 2, 0, 1)
     out = np.sign(x) * np.abs(x) ** 1.5 * (bulge * 0.42 + fold * 0.16) * deep
     return P + way * (push * long + fold * 0.10 * deep * long * 0.6)[:, None] + side * (out * long * 0.5)[:, None] + np.array([0, 1.0, 0]) * (up * long * 0.42)[:, None]
+
+
+def tyres_gone(out, left=0.34):
+    """The wheels that stay on a car that burnt: the rubber is gone, a crust and some wire lie close round the rim, flat where it stands. Every wheel by itself, about its own axle."""
+    every = np.vstack([v[:, :3] for _, v in out])
+    mid = (every.min(0) + every.max(0)) / 2
+    spread = np.ptp(every, 0)
+    which = lambda P: sum(((P[:, a] > mid[a]) & (spread[a] > 1.6 * spread[1])).astype(int) * k for a, k in ((0, 1), (2, 2)))
+    ids, new = which(every), [(m, v.copy()) for m, v in out]
+    for i in np.unique(ids):
+        P = every[ids == i]
+        lo, hi = P.min(0), P.max(0)
+        c, size = (lo + hi) / 2, hi - lo
+        a, b = [q for q in range(3) if q != int(np.argmin(size))]  # the axle is its thin way
+        R = max(size[a], size[b]) / 2
+        for _, v in new:
+            s = np.flatnonzero(which(v[:, :3]) == i)  # the wheels keep to their own side, so this stays true while they shrink
+            d = v[s][:, [a, b]] - c[[a, b]]
+            far = np.linalg.norm(d, axis=1)
+            w = np.arctan2(d[:, 1], d[:, 0])
+            rag = 1 + 0.10 * np.sin(5 * w + i) + 0.07 * np.sin(13 * w + 2 * i)
+            to = np.where(far > 0.70 * R, 0.70 * R + (far - 0.70 * R) * left * rag, far)
+            v[s[:, None], [a, b]] = (c[[a, b]] + d * (to / np.maximum(far, 1e-6))[:, None]).astype(np.float32)
+    return new
 
 
 def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None, fold=0.0, box=None) -> np.ndarray:
@@ -360,7 +386,7 @@ def dented(V, info, much=1.0, turn=(0, 0, 0), seed=0, crush=None, fold=0.0, box=
         for i in range(14):
             a = q @ ways[i] * (1.6 + 0.42 * i + 0.05 * i * i) + off[i]
             w = np.sin(a) if i < 5 else 1 - 2 * np.abs(((a / 3.1416) % 2) - 1)  # broad swellings, then sharp creases
-            d += push[i] * (w * (0.024 if i < 5 else 0.095 / (1 + 0.30 * i)))[:, None]
+            d += push[i] * (w * (0.012 if i < 5 else 0.060 / (1 + 0.24 * i)))[:, None]
         x, y, z = (P[:, 0] - mid[0]) / W * 2, np.clip(q[:, 1], 0, 1), (P[:, 2] - mid[2]) / L * 2
         d *= (0.35 + 0.65 * np.clip(y * 2.2, 0, 1))[:, None]
         top = np.clip((y - 0.72) / 0.22, 0, 1)  # the pillars hold: only the sheet between them hangs, or it is another car

@@ -379,8 +379,9 @@ def keep_shape(pl: dict, layer: dict, built: dict) -> None:
     for i, q in enumerate(pl["pieces"]):
         q["s"] = [round(a * b, 5) for a, b in zip(q["s"], share[i % len(share)])]
         x, y, z = q["s"]
-        if y < 0.3 * min(x, z) and q.get("b") and "up" not in pl and q.get("g", 1) > 0.5:  # bank notes, coins and plates come down on their flat side
-            b = choreo.settle(q, pl["gravity"] * q.get("g", 1), pl["drag"], pl["floor"], layer.get("hole"), True)
+        lies = y < 0.3 * min(x, z) or y < 0.5 * max(x, z) and y <= 1.2 * min(x, z) or ("long" if y > 1.9 * max(x, z) else False)
+        if lies and q.get("b") and "up" not in pl and q.get("g", 1) > 0.5:  # bank notes, coins and plates come down on their flat side, shell cases and splinters lie
+            b = choreo.settle(q, pl["gravity"] * q.get("g", 1), pl["drag"], pl["floor"], layer.get("hole"), lies)
             if b:
                 q["b"] = b
                 e = choreo.lying(q)
