@@ -334,7 +334,7 @@ Two new Opus, the same two sentences, the first time with the simulated fire and
 | What got in its way | What Flame does now |
 |---|---|
 | Fresh smoke was a closed ball with ghost rims | a cloud begins with the torn moments of the simulation, small, and shoots out long and thin before it opens; the round fist at its start is not shown |
-| The fireball was caramel: smooth lobes of one size with an orange outline, two balls side by side | simulated again with finer folds, less cream, a skin that turns to soot sooner; one body of up to six overlapping ones of every size, two of them low on the road |
+| The fireball was caramel: smooth lobes of one size with an orange outline, two balls side by side | simulated again with finer folds, less cream, a skin that turns to soot sooner; one body of up to six overlapping ones of every size, two of them low on the road; it ends in lobes and no longer at the straight wall of the simulated box |
 | The fronts of the houses stayed orange until the end | the light of a blast is over after a good second, however long the fire boils; fires that go on light only what is near |
 | The wreck was pink, grey and brown blotches | soot everywhere, darker steel and rust, ash only on what faces up |
 | A blotched ball sat where the front wheel had been | what stood inside a wheel that came off is pressed to a flat disc (`model.hubs`) |
