@@ -288,3 +288,22 @@ Two new Opus, the same two sentences. Independent critics, from stills: **guns 6
 | `s.change("wreck")` changed every wreck | `only=True` |
 
 Not done: shadows thrown by the flash, windows that break where the buyer sees it, palms that bend in the blast, heat shimmer, a gunshot in Flame Audio's first sounds, budgets on weak phones (the lowest tier of the car film still has about 1960 beams).
+
+## Blind tests 18 and 19, 27 December 2026: guns and the car, seventh time
+
+Two new Opus, the same two sentences. Independent critics, from stills: **guns 61 of 100** (its maker said 70), **car explosion 64 of 100** (its maker said 70). Effects alone 63 and 66, surroundings alone 52 and 57. Offline films, not Roblox.
+
+| What got in its way | What Flame does now |
+|---|---|
+| Gun smoke shrank and then jumped 40 % larger; a round ball with a smooth egg in it | the four sheets of a cloud live equally long, so their curves are never cut apart; the cloud is a torn cone of uneven lobes that only grows, drifts and opens |
+| Dust left the wall as a ball, the hole came one picture early | its own cloud (`hit`) that stays at the hole and sinks; hole and dust come together; holes about a third smaller |
+| Flashes of the pistol and the rifle hardly read from afar, pistol smoke too large | larger flash, smaller smoke |
+| The wreck was smooth brown clay, body, tyre and rim one colour | black blistered paint, bare steel gone pale, orange rust round its edges, white ash; rubber burns black, rims go dull; harder folds |
+| The car hung in the air nose down | one parabola with a hard fall; tail first, the nose slams, one jump, a short slide |
+| A second blast beside the wreck did not move it | every `real_explosion` throws up what lies there wrecked |
+| The street ignored the blast | the dust of the road jumps, palms whip and swing out, more dust off the fronts |
+| Burning petrol was a row of campfires | one low sheet |
+| The same smoke picture was stored again for every life time: 378 MB in one gun scene | stored once: 93 MB, still far over what a phone should hold |
+| The dusk was a lilac haze without black | clearer air, darker shade, a warmer low sun |
+
+Not done: shadows thrown by the flash, a realistic person, heat shimmer, budgets on weak phones, signs one can read, `flame render` in under five minutes on four cores.

@@ -264,3 +264,10 @@ def test_a_blown_up_car_strikes_with_its_tail_and_feels_the_next_blast(way):
     n = len(l["move"])
     s.real_explosion(4, (3, 1, -20), 10, floor=0)
     assert len(l["move"]) > n and max(k[1][1] for k in l["move"][n:]) > l["move"][n - 1][1][1] + 0.2
+
+
+def test_the_help_knows_what_others_call_a_thing():
+    import flame.cli_fx  # noqa: F401  (the commands register themselves)
+    from flame import cli_eyes, kit
+    blocks = {n for c in kit.Scene.__mro__ for n in vars(c)}
+    assert not [q for names in cli_eyes.SAID.values() for q in names.split() if q not in blocks]
