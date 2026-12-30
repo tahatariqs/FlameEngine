@@ -1752,6 +1752,7 @@
                   "Slate",
                   "Rock",
                   "Glass",
+                  "ClearGlass",
                   "Ice",
                   "Metal",
                   "ForceField",
@@ -2912,6 +2913,7 @@
                   "Slate",
                   "Rock",
                   "Glass",
+                  "ClearGlass",
                   "Ice",
                   "Metal",
                   "ForceField",
@@ -3853,6 +3855,7 @@
                   "Slate",
                   "Rock",
                   "Glass",
+                  "ClearGlass",
                   "Ice",
                   "Metal",
                   "ForceField",
@@ -4310,6 +4313,7 @@
                   "Slate",
                   "Rock",
                   "Glass",
+                  "ClearGlass",
                   "Ice",
                   "Metal",
                   "ForceField",
@@ -10920,6 +10924,12 @@
               "gone": {"type": "boolean"},
               "shatter": {"type": "boolean"},
               "dent": {"type": "number", "minimum": 0, "maximum": 4},
+              "crush": {
+                "type": "array",
+                "items": {"type": "number", "minimum": -1, "maximum": 1},
+                "minItems": 4,
+                "maxItems": 5
+              },
               "swap": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64},
               "loose": {
                 "type": "array",
@@ -13210,6 +13220,7 @@
                   "Slate",
                   "Rock",
                   "Glass",
+                  "ClearGlass",
                   "Ice",
                   "Metal",
                   "ForceField",
@@ -14190,7 +14201,8 @@
                     "maxItems": 64
                   }
                 ]
-              }
+              },
+              "shadows": {"type": "boolean"}
             },
             "required": ["id", "kind"],
             "additionalProperties": false,

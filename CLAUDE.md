@@ -38,6 +38,7 @@ The full run takes 10 to 20 minutes on 4 cores, `tests/test_audio.py` alone a fe
 - No paid services, hidden model calls, telemetry or accounts in the product. No invented asset IDs.
 - Leave `docs/BRIEF.md` and `docs/briefs/` as they are; they are the owner's words. Where the owner's own words and a brief differ, the owner's words win.
 - Don't edit `src/flame/forms.py`, existing `examples/showcase/art/*.glsl` or `workers/blender/*` without need: their contents are part of the key of finished bakes, and re-baking is slow and can change approved looks.
+- **Spare the owner's usage.** 3 or 4 rounds of building, 6 if the score still climbs, never more than 10; many cheap looks inside a round; a separate critic after each; done at 90. Two rounds, or two blind tests, that do not move the score: stop and explain. Never everything again for one small flaw.
 - If a new version is worse, bring the better one back.
 - Films are big: the repository is past 1 GB. Commit a film only when it is final, not every attempt.
 - Private things (e-mail, tokens, account names) stay out of files, logs and requests.

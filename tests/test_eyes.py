@@ -96,20 +96,36 @@ def answer(demo, r, share, who="independent", bad=2, rounds=0):
 def test_it_goes_on_until_somebody_gives_it_90(critic):
     demo, _ = critic
     seen = []
-    for i, share in enumerate((0.3, 0.55, 0.5, 0.55, 0.52, 0.92, 0.92)):
+    for i, share in enumerate((0.3, 0.55, 0.92, 0.94)):
         demo.edit("hit", lambda d, i=i: d.update(seed=200 + i))
         r = demo("critic", "hit")
         assert (r["changed"] is not None) == (i > 0)
-        last = answer(demo, r, share, bad=3 if i == 5 else 2)
+        last = answer(demo, r, share, bad=3 if i == 2 else 2)
         seen.append((last["finished"], last["nextAction"]))
-    assert [f for f, _ in seen] == [False] * 6 + [True]  # 92 with something that ruins a moment is not finished either
-    assert all(n == "flame critic hit" for _, n in seen[:6]) and seen[6][1] == "flame render hit"
+    assert [f for f, _ in seen] == [False] * 3 + [True]  # 92 with something that ruins a moment is not finished either
+    assert all(n == "flame critic hit" for _, n in seen[:3]) and seen[3][1] == "flame render hit"
     from flame.critic import verdict
     from flame.project import Project
     assert verdict(Project.find(demo.root), "hit")[0]
     demo.edit("hit", lambda d: d.update(seed=7))
     done, said = verdict(Project.find(demo.root), "hit")
     assert not done and "NOT FINISHED" in said and "changed" in said  # nobody has seen what was changed after the last round
+
+
+def test_a_score_that_stands_still_ends_the_rounds(critic):
+    demo, _ = critic
+    for i, share in enumerate((0.5, 0.6, 0.61, 0.6)):
+        demo.edit("hit", lambda d, i=i: d.update(seed=300 + i))
+        last = answer(demo, demo("critic", "hit"), share)
+        assert (last["nextAction"] == "flame render hit") == (i == 3)
+    assert last["best"] == 3 and last["restored"] == 3 and not last["finished"]
+    from flame.critic import MOST, over, verdict
+    from flame.project import Project
+    assert "STOP HERE" in verdict(Project.find(demo.root), "hit")[1]
+    assert demo("critic", "hit", ok=False)["diagnostics"][0]["code"] == "rounds-used"
+    assert demo("critic", "hit", "--rounds", 31)["rounds"] == MOST  # the person asked for more, and even then there is an end
+    rows = [{"n": i, "score": 5.0 * i} for i in range(12)]
+    assert over({"limit": 31, "asked": True, "rounds": rows}) and over({"limit": 6, "rounds": rows[:6]}) and not over({"limit": 6, "rounds": rows[:5]})
 
 
 def test_the_critic_gets_every_picture_of_the_hit_and_the_bar(critic):

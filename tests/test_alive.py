@@ -70,12 +70,12 @@ def test_a_film_is_not_finished_before_a_critic_gives_ninety(film):
     for _ in range(3):
         review.packet(s, "jab")
         st = review.record(s, "jab", _answer(film, 0.5))
-    assert review.stuck(st)
+    assert review.stuck(st) and review.over(st) and not review.over(st, 8) and review.over({"rounds": st["rounds"] * 3}, 31)
 
 
-def test_whoever_judges_their_own_film_goes_on_for_five_rounds():
+def test_whoever_judges_their_own_film_does_three_rounds():
     row = {"score": 95, "reviewer": "author", "mistakes": []}
-    assert not review.finished(row, rounds=4) and review.finished(row, rounds=5) and review.finished(row | {"reviewer": "independent"}, rounds=1)
+    assert not review.finished(row, rounds=2) and review.finished(row, rounds=3) and review.finished(row | {"reviewer": "independent"}, rounds=1)
 
 
 def test_make_says_what_is_still_to_do_and_an_old_film_is_not_judged(film):

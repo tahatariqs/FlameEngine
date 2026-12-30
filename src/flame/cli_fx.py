@@ -183,7 +183,7 @@ def render_cmd(a):
         return r
     r.data["finished"], said = critic.verdict(p, a.effect)
     r.text.append(said)
-    if not r.data["finished"]:
+    if not r.data["finished"] and not critic.over(critic.state(p, a.effect)):
         r.next_action = f"flame critic {a.effect}"
     return r
 

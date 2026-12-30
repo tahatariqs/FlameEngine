@@ -249,7 +249,7 @@ def make_cmd(a):
             if theirs.load(p.root):
                 text = re.sub(r"^s\.street\([^\n]*", "s.their_map()   # their own map round it", text, flags=re.M)
         f.write_text(text, "utf-8")
-        return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for. It is a first draft of 30 to 45 points out of 100: it is finished when a critic gives it 90 (flame critic, as many rounds as it takes)."], next_action=f"flame make {a.effect}")
+        return Result("make", effect=a.effect, outputs=[rel(f)], text=[f"Wrote a first scene: {rel(f)}", "It has every beat already. Run this again and look at it, then change it into the move they asked for. It is a first draft of 30 to 45 points out of 100: it is finished when a critic gives it 90 (flame critic, usually 3 or 4 rounds)."], next_action=f"flame make {a.effect}")
     os.utime(f)
     made = p.effect_path(a.effect)
     was = made.stat().st_mtime_ns if made.exists() else 0
@@ -354,7 +354,7 @@ def study_cmd(a):
     return Result("study", data={"measured": {k: v for k, v in m.items() if k in ("seconds", "hits", "main", "mean", "hues")}, "quiet": quiet}, outputs=[rel(x) for x in files], text=text)
 
 
-@command("critic", "one round with a critic who never sees the code; repeat until the score is 90, the best version is kept", EFFECT, arg("--reference", help="a movie that sets the bar"), arg("--answer", help="the filled-in answer.json"), arg("--goal", type=float, default=90.0, help="the score that counts as finished"), arg("--rounds", type=int, default=31, help="stop after so many; 31 unless the person wants fewer"), arg("--new", action="store_true", help="start over; old versions are kept"),
+@command("critic", "one round with a critic who never sees the code; 3 or 4 rounds are usual, it stops at 90 or when the score stands still, the best version is kept", EFFECT, arg("--reference", help="a movie that sets the bar"), arg("--answer", help="the filled-in answer.json"), arg("--goal", type=float, default=90.0, help="the score that counts as finished"), arg("--rounds", type=int, help="stop after so many; 6 by itself, only the person may ask for more, never above 10"), arg("--new", action="store_true", help="start over; old versions are kept"),
          arg("--restore", help="bring back a saved version, for example round-2"))
 def critic_cmd(a):
     from . import critic
@@ -387,16 +387,16 @@ def critic_cmd(a):
         r.text.append(f"That is the goal of {a.goal:g}, and nothing ruins a moment any more. Hand it over with the score, how many rounds it took, who scored it and what the critic still found.")
         r.next_action = f"flame render {e}"
         return r
-    if row["n"] < s["limit"]:
+    if not (why := critic.over(s)):
         if row["n"] != top["n"]:
             r.text.append(f"Round {top['n']} is still the best with {top['score']:g}. flame critic {e} --restore round-{top['n']} brings it back if this direction was wrong.")
-        r.text.append(f"NOT FINISHED: {row['score']:g} of 100, the goal is {a.goal:g}" + (" with nothing marked !!!" if row["score"] >= a.goal else "") + f". Fix every !!! and as many !! as you can in scene.py, look at those moments yourself (flame look), then run flame critic {e} again and ask a new critic. Go on by yourself, nobody has to tell you.")
-        if critic.stuck(s):
-            r.text.append("Three rounds without a better score: small repairs do not help any more. Take the weakest part out and do that moment another way: another block from flame kit, another shape, another place for the camera, fewer things at once. flame library shows how the finished pieces do it.")
+        r.text.append(f"NOT FINISHED: {row['score']:g} of 100, the goal is {a.goal:g}" + (" with nothing marked !!!" if row["score"] >= a.goal else "") + f". Fix every !!! and as many !! as you can in scene.py, look at those moments yourself (flame look), then run flame critic {e} again and ask a new critic. All repairs in one go, not one round for each. Go on by yourself, nobody has to tell you.")
+        if len(done) > 1 and row["score"] < max(x["score"] for x in done[:-1]) + critic.STEP:
+            r.text.append("This round did not move the score. One more like it and Flame stops, so do not polish: take the weakest part out and do that moment another way: another block from flame kit, another shape, another place for the camera, fewer things at once. flame library shows how the finished pieces do it.")
         r.next_action = f"flame critic {e}"
         return r
     pins = _pinned(p, s["effect"])
-    r.text.append(f"That was the last of {s['limit']} rounds, and the goal of {a.goal:g} was not reached. Hand over the best one, and tell the person its score and what is still wrong.")
+    r.text.append(f"STOP HERE: {why}, and the goal of {a.goal:g} was not reached. Make no more rounds and do not start over. Hand over the best one, and tell the person its score, what still holds it down and what you would do about it. They decide whether more is worth it.")
     if pins:
         r.text.append(f"You pinned {pins}, and no score outranks that, so nothing was changed.")
     elif top["n"] == row["n"] and critic.same(p, s["effect"], row["saved"]):
