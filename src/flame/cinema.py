@@ -242,7 +242,7 @@ class Cinema(Stage):
         quad = c.buffer(np.array([-1, -1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1], "f4").tobytes())
         self.vg = c.vertex_array(self.p["ground"], [(quad, "2f", "in_p")])
         self.meshes_gl, self.tex_gl, self.grids = {}, {}, {}
-        self.sh_tex = c.depth_texture((2048, 2048))
+        self.sh_tex = c.depth_texture((2048, 2048 + 1364))  # the sun, and above it the six sides round one lamp that throws shadows
         self.sh_tex.compare_func = ""
         self.sh_fbo = c.framebuffer(depth_attachment=self.sh_tex)
         self.blank = c.texture((1, 1), 4, b"\xff" * 4)
@@ -482,7 +482,7 @@ class Cinema(Stage):
     def lit(self, P):
         """What an ambient-lit sprite receives at each point: stage light plus every point light in range."""
         out = np.broadcast_to(self.amb, (len(P), 3)).copy()
-        for p, r, c in self.lights:
+        for p, r, c, _ in self.lights:
             a = np.clip(1 - np.linalg.norm(P - p, axis=1) / max(r, 1e-3), 0, 1) ** 2
             out += a[:, None] * c * 0.8
         return out
@@ -1197,7 +1197,7 @@ class Cinema(Stage):
         p, u = self.p[name], self.u
         for k, v in {**u, "u_vp": vp, "u_clip": clip}.items():
             if k in p:
-                p[k].write(np.asarray(v, "f4").T.tobytes() if np.ndim(v) == 2 and np.shape(v) == (4, 4) else np.asarray(v, "i4" if k in ("u_nl",) else "f4").tobytes())
+                p[k].write(np.asarray(v, "f4").T.tobytes() if np.ndim(v) == 2 and np.shape(v) == (4, 4) else np.asarray(v, "i4" if k in ("u_nl", "u_lampAt") else "f4").tobytes())
         if "u_shadow" in p:
             self.sh_tex.use(15)
             p["u_shadow"].value = 15
@@ -1229,7 +1229,7 @@ class Cinema(Stage):
             if l["kind"] == "light":
                 r, b = value(l["tracks"]["range"], t), value(l["tracks"]["brightness"], t)
                 if r > 0.05 and b > 0.002:
-                    self.lights.append((self.placed(l, t).p, r * 1.0, lin(sample(l["tracks"]["color"], t)) * b))
+                    self.lights.append((self.placed(l, t).p, r * 1.0, lin(sample(l["tracks"]["color"], t)) * b, b > 0.25 and l.get("shadows", False)))
             elif l["kind"] == "post":
                 for k in ("brightness", "contrast", "saturation"):
                     post[k] += value(l["tracks"][k], t)
@@ -1242,7 +1242,7 @@ class Cinema(Stage):
                 self._highlight(None, l, t, None)
         t = choreo.own(self.still, scene)
         for q in S.get("lamps", []):
-            self.lights.append((np.array(q["at"], float), q["range"], lin(rgb(q["color"])) * keyed(q["strength"], t)))
+            self.lights.append((np.array(q["at"], float), q["range"], lin(rgb(q["color"])) * keyed(q["strength"], t), False))
         self.lights = sorted(self.lights, key=lambda q: -float(q[2].max()) * q[1])[:16]
         post["saturation"] = max(-1.0, min(1.0, post["saturation"]))  # as in Roblox: grey twice is still grey
         self.wrecked = {l["binding"]: (l, u) for l, u in live if l["kind"] == "wreck"}
@@ -1260,15 +1260,19 @@ class Cinema(Stage):
         moon = sk.get("moon", {})
         lp = np.zeros((16, 4))
         lc = np.zeros((16, 4))
-        for i, (p, r, col) in enumerate(self.lights):
+        for i, (p, r, col, _) in enumerate(self.lights):
             lp[i], lc[i, :3] = (*p, r), col
         L = lambda d, k, dflt="#000000": lin(rgb(d.get(k, dflt)))
         self.u = {"u_eye": cam.p, "u_time": t, "u_keyDir": unit(key.get("dir", (0.4, 0.9, 0.3))), "u_keyCol": kc, "u_fillUp": fu, "u_fillDown": fd, "u_rimDir": unit(rim.get("dir", (0, 0.4, -1))), "u_rimCol": lin(rgb(rim.get("color", "#000000"))) * keyed(rim.get("strength", 1), t),
-                  "u_fogCol": L(S.get("fog", {}), "color"), "u_fog": S.get("fog", {}).get("density", 0.0), "u_env": S.get("env", 0.6), "u_nl": len(self.lights), "u_lp": lp, "u_lc": lc,
+                  "u_fogCol": L(S.get("fog", {}), "color"), "u_fog": S.get("fog", {}).get("density", 0.0), "u_env": S.get("env", 0.6), "u_nl": len(self.lights), "u_lampAt": -1, "u_lp": lp, "u_lc": lc,
                   "u_skyTop": L(sk, "top"), "u_skyHor": L(sk, "horizon"), "u_skyGround": L(sk, "ground"), "u_moonDir": unit(moon.get("dir", (0, 0.4, -1))), "u_moonCol": L(moon, "color", "#DDE6FF") * moon.get("brightness", 1.2), "u_moonGlow": L(moon, "glow", "#3355AA"),
                   "u_moonSize": math.tan(math.radians(moon.get("size", 0) / 2)), "u_stars": sk.get("stars", 0.0), "u_clouds": sk.get("clouds", {}).get("cover", 0.0), "u_cloudCol": L(sk.get("clouds", {}), "color"), "u_cloudLit": L(sk.get("clouds", {}), "light"),
                   "u_cloudT": t * sk.get("clouds", {}).get("speed", 0.02), "u_cloudScale": sk.get("clouds", {}).get("scale", 1.0), "u_horizonGlow": sk.get("glow", 0.0), "u_moonRim": moon.get("rim", 0.0), "u_moonHeat": moon.get("heat", 0.0), "u_painted": 1.0 if sk.get("style") == "painted" else 0.0, "u_shadowOn": 0.0, "u_beyond": float(key.get("beyond", 1.0)), "u_lift": float(key.get("lift", 0.0)), "u_least": float(key.get("least", 0.0)), "u_day": S.get("day", 1.0), "u_shadowVP": np.eye(4)}
+        self.sh_fbo.viewport = (0, 0, 2048, 2048 + 1364)
+        self.sh_fbo.use()
+        self.sh_fbo.clear(depth=1.0)
         self._shadow(key, S)
+        self._lamp_shadow()
         water, floor = S.get("water"), S.get("floor")
         y0 = (water or floor or {}).get("y", 0.0)
         refl = (water or floor or {}).get("reflect", 0.0)
@@ -1302,14 +1306,39 @@ class Cinema(Stage):
         c = self.ctx
         c.enable(self.gl.DEPTH_TEST)
         self.sh_fbo.use()
-        self.sh_fbo.clear(depth=1.0)
+        self.sh_fbo.viewport = (0, 0, 2048, 2048)
+        self._casts(VP)
+        self.u |= {"u_shadowOn": 1.0}
+
+    def _casts(self, VP, fill=True):
         self.common("shadow", VP)
         for (k, skin, _), (rows, extra, _p) in self.batch[0].items():
             v = self.vao(k)
             if v and rows[0][16] <= 0:
-                self._instances(v, rows)
+                if fill:
+                    self._instances(v, rows)
                 v["shadow"].render(instances=len(rows))
-        self.u |= {"u_shadowOn": 1.0}
+
+    def _lamp_shadow(self):
+        """A flash, a blast, a fire that is marked `shadows`: the strongest of them throws the shadows of everything round it, as a PointLight with Shadows does in the game. Six pictures of 90 degrees."""
+        at = next((i for i, q in enumerate(self.lights) if q[3]), None)
+        if at is None:
+            return
+        p, far = self.lights[at][:2]
+        near = 0.25
+        self.ctx.enable(self.gl.DEPTH_TEST)
+        self.sh_fbo.use()
+        for side in range(6):
+            k, s = side // 2, 1.0 if side % 2 == 0 else -1.0
+            a, b = ((2, 1), (0, 2), (0, 1))[k]
+            M = np.zeros((4, 4))
+            M[0, a], M[1, b], M[2, k], M[3, k] = 1, 1, s * (far + near) / (far - near), s
+            M[2, 3] = -2 * far * near / (far - near)
+            T = np.eye(4)
+            T[:3, 3] = -np.asarray(p, float)
+            self.sh_fbo.viewport = (side % 3 * 682, 2048 + side // 3 * 682, 682, 682)
+            self._casts(M @ T)
+        self.u |= {"u_lampAt": at}
 
     def _instances(self, v, rows):
         if v.get("filled"):  # it never moves, so it stays on the card

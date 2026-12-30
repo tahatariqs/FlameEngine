@@ -19,7 +19,8 @@ from . import eyes, library, render
 from .core import Diagnostic, FlameError, read_json, write_json, write_text
 from .project import Project
 
-GOAL, ROUNDS = 90, 31  # what counts as finished, and when even a stubborn piece is handed over as it is
+GOAL, ROUNDS, MOST = 90, 6, 10  # what counts as finished; how many rounds there are (3 or 4 are usual); more than MOST nobody gets: every round costs the person money
+STEP = 2.0  # a round that adds less than this has not moved the score
 RUBRIC = [("impact", 20, "The hit", "A quiet beat, then a strike that feels huge: light, shake, debris, a change you could feel. It really touches what it hits, nobody moves before it does, and whoever is hit shows its full force. What it leaves behind."),
           ("motion", 20, "Life in the movement", "Wind-up, burst, overshoot, settling. Turns and strikes that speed up. Nothing slides, hangs still or moves at one even speed."),
           ("shapes", 15, "Quality of the art", "Strong silhouettes, designed edges and textures. Nothing looks like a plain primitive, a blurry blob or a placeholder."),
@@ -97,16 +98,17 @@ def _filled(out: Path) -> dict | None:
     return q if isinstance(q, dict) and any((v or {}).get("points") is not None for v in (q.get("scores") or {}).values()) else None
 
 
-def packet(p: Project, eff, plan: dict, art, limit: int, reference: Path | None = None, say=None) -> dict:
+def packet(p: Project, eff, plan: dict, art, limit: int | None = None, reference: Path | None = None, say=None) -> dict:
     eid, s = eff.id, state(p, eff.id)
+    s["asked"], limit = bool(limit), min(limit or ROUNDS, MOST)
     s["limit"] = limit
     if s["rounds"] and s["rounds"][-1]["score"] is None:
         last = p.root / "build" / "critic" / eid / f"round-{s['rounds'][-1]['n']}"
         if _filled(last):  # a critic's work is never thrown away
             raise FlameError(f"Round {s['rounds'][-1]['n']} has been judged, but its answer is not recorded yet.", "answer-waiting", eid, f"flame critic {eid} --answer {last.relative_to(p.root) / 'answer.json'} records it; then flame critic {eid} makes the next round.")
         s["rounds"].pop()  # nobody answered the last packet; this one replaces it
-    if len(s["rounds"]) >= limit:
-        raise FlameError(f"All {limit} rounds are used.", "rounds-used", eid, f"flame critic {eid} --rounds {limit + 5} allows more. flame critic {eid} --new starts over and keeps every saved version.")
+    if why := over(s):
+        raise FlameError(f"No more rounds: {why}.", "rounds-used", eid, f"Hand over the best one with its score and what still holds it down. Only when the person asks for more: --rounds <number>, {MOST} at the most. --new is for another idea, not for more of the same.")
     n, token = len(s["rounds"]) + 1, secrets.token_hex(4)
     out = p.root / "build" / "critic" / eid / f"round-{n}"
     shutil.rmtree(out, ignore_errors=True)
@@ -245,9 +247,20 @@ def finished(row: dict, goal: float = GOAL) -> bool:
 
 
 def stuck(s: dict) -> bool:
-    """Three rounds without a better score."""
+    """Two rounds that did not move the score: more of them only cost money."""
     done = [x["score"] for x in scored(s)]
-    return len(done) > 3 and max(done[-3:]) <= max(done[:-3])
+    return len(done) > 2 and max(done[-2:]) < max(done[:-2]) + STEP
+
+
+def over(s: dict) -> str | None:
+    """Why no more rounds are to be made, or None."""
+    n = len(scored(s))
+    most = min(s["limit"], MOST)
+    if n >= most:
+        return f"all {most} rounds are used"
+    if stuck(s) and not s.get("asked"):
+        return "two rounds did not move the score"
+    return None
 
 
 def verdict(p: Project, eid: str, goal: float = GOAL) -> tuple[bool, str]:
@@ -259,8 +272,10 @@ def verdict(p: Project, eid: str, goal: float = GOAL) -> tuple[bool, str]:
     if done and done[-1].get("reviewer") == "author" and done[-1]["score"] >= goal and same(p, eid, done[-1]["saved"]):
         return False, f"NOT FINISHED. You gave your own film {done[-1]['score']:g} of 100. Who made it scores it 15 to 25 points too high: films that gave themselves 88 and 86 got 72 and 63 from somebody new. Let somebody who has not seen the code look: a fresh agent with only the packet of flame critic {eid}. If you cannot start one, go through the pictures as a stranger who paid for it, and hand it over saying plainly that nobody else has judged it."
     top = best(s)
+    if done and (why := over(s)):
+        return False, f"STOP HERE: {why}. The best score is {top['score']:g} of 100 (round {top['n']}). Make no more rounds. Hand over the best version, and tell the person its score, what still holds it down and what you would do about it. They decide whether more is worth it."
     last = f"The best score so far is {top['score']:g} of 100 after {len(done)} round(s)" + (", and it was changed since." if finished(done[-1], goal) else ".") if done else "Nobody but you has judged it."
-    return False, f"NOT FINISHED. {last} The person expects {goal:g}. Next: flame critic {eid}, fix, a new critic, again and again until it is there. Do this without being asked; a first try has mistakes that its maker does not notice."
+    return False, f"NOT FINISHED. {last} The person expects {goal:g}. Look at every moment yourself first (flame look, flame watch: cheap, look as often as it finds something) and repair everything you saw in one go. Then flame critic {eid}. 3 or 4 such rounds are usual, {ROUNDS} the limit. Do this without being asked; a first try has mistakes that its maker does not notice."
 
 
 def best(s: dict) -> dict | None:

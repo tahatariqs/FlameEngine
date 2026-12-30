@@ -1253,9 +1253,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         self.props.append({**({"asset": asset, "scale": scale} if asset else {"size": list(scale) if isinstance(scale, (list, tuple)) else [scale] * 3}), "position": _round(at), "rotation": _round(turn), **({} if color is None else {"color": color}), "material": material, **k})
 
     # ==== light and particles =========================================================================================
-    def light(self, at, seconds, where, power=4.0, reach=45, color=None, shape=None) -> dict:
-        """A real light that falls on the ground, the stones and the people. `shape` is its brightness as [[seconds, power, ease]]. Put one in every big moment. Gives back a lamp for `smoke(lamps=[...])` and `fog(lamps=[...])`."""
-        self.add("light", at, seconds, where, "light", brightness=shape or [[0, 0], [min(0.06, seconds * 0.2), power, "ease-out"], [seconds, 0]], range=min(60, reach), color=color or self.pal.main, importance=4)
+    def light(self, at, seconds, where, power=4.0, reach=45, color=None, shape=None, shadows=False) -> dict:
+        """A real light that falls on the ground, the stones and the people. `shape` is its brightness as [[seconds, power, ease]]. Put one in every big moment. `shadows=True`: what stands round it throws shadows (one lamp at a time; for a flash, a blast, a fire). Gives back a lamp for `smoke(lamps=[...])` and `fog(lamps=[...])`."""
+        self.add("light", at, seconds, where, "light", brightness=shape or [[0, 0], [min(0.06, seconds * 0.2), power, "ease-out"], [seconds, 0]], range=min(60, reach), color=color or self.pal.main, importance=4, **({"shadows": True} if shadows else {}))
         return self.lamp(where, color=color or self.pal.main, power=round(max(k[1] for k in shape) if shape else power, 2) * 0.5, reach=reach, cone=180)
 
     def glow(self, at, seconds, where, size=10, color=None, power=1.4, opacity=1.0, shape=None, behind=0.0) -> None:

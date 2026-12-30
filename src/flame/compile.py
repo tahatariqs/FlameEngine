@@ -65,7 +65,7 @@ def compile_layer(layer: dict, eff: Effect, seed: int, project) -> dict:
     if "cutMarker" in layer:  # a film cut: nothing of it is left in the next picture
         cut = eff.markers[layer["cutMarker"]]
         stop, end = max(start, min(stop, cut)), max(start + 1e-3, min(end, cut))
-    out = {"id": layer["id"], "kind": kind, "binding": layer.get("binding"), "space": layer.get("space", "world" if kind in schema.EMITTERS | schema.BALLISTIC_KINDS else "local"),
+    out = {**({"shadows": True} if layer.get("shadows") else {}), "id": layer["id"], "kind": kind, "binding": layer.get("binding"), "space": layer.get("space", "world" if kind in schema.EMITTERS | schema.BALLISTIC_KINDS else "local"),
            "offset": layer.get("offset", [0, 0, 0]), "rotation": _mat(layer.get("rotation", [0, 0, 0])), "start": round(start, 9), "stop": round(stop, 9), "finish": round(end, 9),
            "priority": layer.get("priority", 0), "importance": layer.get("importance", 5), "flash": layer.get("flash", False), "modes": layer.get("modes"), "asset": layer.get("asset")}
     if layer.get("hold"):

@@ -138,6 +138,10 @@ def _loaded(file: str, at, length: float) -> tuple[list[str], str]:
 
 
 def _head(id, title, ask, seconds, stage, about) -> list[str]:
+    city = found("city|town|downtown|crossing|intersection|cityblock|street|block") if "s.street(" in stage else None
+    if city:
+        stage += f"""\n# A CITY OF THEIR OWN LIES THERE, and it looks far more real than the street above: delete `s.street(...)` and write
+# s.town("{city}", 520, "golden", at=(0, 0))   # length in studs, at = the spot of it that comes to (0, 0): look at it bare first and find a road, turn=90 when the road runs across"""
     return [f'"""{title}. {about} Run `flame make {id}`, then `flame look {id}` and `flame watch {id}`."""', "from flame.kit import Scene", "", f's = Scene("{id}", "{title}", {seconds:g}, palette="ember", world="city-day",', f"          prompt={ask!r})", stage, ""]
 
 

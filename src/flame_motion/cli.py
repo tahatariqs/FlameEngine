@@ -34,8 +34,8 @@ def start(a):
     more = [*_not_yet(a.ask or ""), *more]
     if s.is_fight(a.id):
         if ".car(" in f.read_text(encoding="utf-8"):
-            return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: every shot of the drive, with the street, the cars and the camera. It can be filmed as it is. Then make it your own: change the places and times a car goes through; flame motion blocks car lists all of it.", *more], next_action=f"flame motion make {a.id} --fx --draft, then flame motion critic {a.id}: again and again until a critic gives 90")
-        return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places.", *more], next_action=f"flame motion make {a.id} --fx --draft, then flame motion critic {a.id}: again and again until a critic gives 90")
+            return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: every shot of the drive, with the street, the cars and the camera. It can be filmed as it is. Then make it your own: change the places and times a car goes through; flame motion blocks car lists all of it.", *more], next_action=f"flame motion make {a.id} --fx --draft, then flame motion critic {a.id}: 3 or 4 rounds are usual, until a critic gives 90 or the score stands still")
+        return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}: a whole fight, with people, a place and every blow. It can be filmed as it is. Then make it your own: flame motion beats lists the pieces, flame motion blocks wear places the clothes and the places.", *more], next_action=f"flame motion make {a.id} --fx --draft, then flame motion critic {a.id}: 3 or 4 rounds are usual, until a critic gives 90 or the score stands still")
     return Result("motion start", outputs=[rel(f)], text=[f"Wrote {rel(f)}, a first draft. Turn it into your move: flame motion blocks lists what there is.", *more], next_action=f"flame motion make {a.id}")
 
 
@@ -241,7 +241,12 @@ def _judged(s: Studio, mid: str, r: Result) -> str:
         return f"flame build {mid}"
     last = f"The last critic gave {done[-1]['score']:g} of 100 after {len(done)} round(s)." if done else "Nobody but you has seen it."
     r.data["finished"] = False
-    r.data["toDo"] = (f"NOT FINISHED. {last} The person expects 90. Let a critic see it: flame motion critic {mid}. Fix, film, a new critic, until it is there. Do this without being asked; a first try usually has mistakes that you do not notice yourself.")
+    if done and (why := review.over(review.state(s, mid))):
+        top = review.best(review.state(s, mid))
+        r.data["toDo"] = f"STOP HERE: {why}. The best score is {top['score']:g} of 100 (round {top['n']}). Make no more rounds; tell the person the score, what still holds it down and what you would do about it."
+        r.text.append(r.data["toDo"])
+        return f"flame build {mid}"
+    r.data["toDo"] = (f"NOT FINISHED. {last} The person expects 90. Let a critic see it: flame motion critic {mid}. Repair everything at once, film once, a new critic: 3 or 4 rounds are usual. Do this without being asked; a first try usually has mistakes that you do not notice yourself.")
     r.text.append(r.data["toDo"])
     return f"flame motion critic {mid}"
 
@@ -328,7 +333,7 @@ def export_cmd(a):
     return Result("motion export", outputs=[rel(p)], text=[f"Wrote {rel(p)}: a KeyframeSequence for R15, with its loop, priority and moments.", "It is not uploaded. Insert it in Studio and publish it from the Animation Editor yourself. Flame's own runtime plays the clip without any upload: flame install."])
 
 
-@command("motion critic", "one round with a critic who sees every picture and not your script; repeat until the score is 90", ID, arg("--answer", help="the filled-in answer.json"), arg("--zoom", metavar="S", help="for the critic: some seconds of the film big, 3.1,3.2"), arg("--goal", type=float, default=90.0), arg("--rounds", type=int, default=20, help="stop after so many; 20 unless you say otherwise"), arg("--new", action="store_true", help="start counting again; the old rounds are kept"))
+@command("motion critic", "one round with a critic who sees every picture and not your script; 3 or 4 rounds are usual, it stops at 90 or when the score stands still", ID, arg("--answer", help="the filled-in answer.json"), arg("--zoom", metavar="S", help="for the critic: some seconds of the film big, 3.1,3.2"), arg("--goal", type=float, default=90.0), arg("--rounds", type=int, help="stop after so many; 6 by itself, only the person may ask for more, never above 10"), arg("--new", action="store_true", help="start counting again; the old rounds are kept"))
 def critic(a):
     from . import review
     s = studio(a)
@@ -347,9 +352,8 @@ def critic(a):
     if not a.answer:
         if a.new:
             review.fresh(s, a.id)
-        done = len(review.scored(review.state(s, a.id)))
-        if done >= a.rounds:
-            raise FlameError(f"All {a.rounds} rounds are used.", "rounds-used", a.id, f"flame motion critic {a.id} --rounds {a.rounds + 5} allows more.")
+        if why := review.over(review.state(s, a.id), a.rounds):
+            raise FlameError(f"No more rounds: {why}.", "rounds-used", a.id, f"Hand over the best one with its score and what still holds it down. Only when the person asks for more: --rounds <number>, {review.MOST} at the most.")
         d = review.packet(s, a.id)
         r = Result("motion critic", effect=a.id, data=d, outputs=[rel(Path(d["packet"]))])
         if d["changed"]:
@@ -375,14 +379,15 @@ def critic(a):
     if review.finished(row, a.goal, len(review.scored(st))):
         r.text.append(f"That is the goal of {a.goal:g}, and nothing ruins a moment any more. Hand it over, with the score, how many rounds it took and what the critic still found.")
         r.next_action = f"flame motion make {a.id}" + (" --fx --sound" if s.is_fight(a.id) else "")
-    elif len(review.scored(st)) >= a.rounds:
-        r.text.append(f"That was the last of {a.rounds} rounds. Hand over the best one and say its score and what is still wrong.")
+    elif why := review.over(st, a.rounds):
+        r.text.append(f"STOP HERE: {why}. Make no more rounds and do not start over. Hand over the best one, round {top['n']} with {top['score']:g}, and tell the person its score, what still holds it down and what you would do about it. They decide whether more is worth it.")
     else:
-        r.text.append(f"Not finished: the goal is {a.goal:g} with nothing marked !!!, and {review.LEAST} for every single shot. Fix all of !!! and as many !! as you can in moves/{a.id}/move.py, look at those moments yourself (flame motion look), film again, and ask a new critic.")
+        r.text.append(f"Not finished: the goal is {a.goal:g} with nothing marked !!!, and {review.LEAST} for every single shot. Fix all of !!! and as many !! as you can in moves/{a.id}/move.py, look at those moments yourself (flame motion look), all of it in one go, then film once and ask a new critic.")
         if row["reviewer"] == "author":
-            r.text.append(f"You judged your own film, so go on for {max(1, review.ALONE - len(review.scored(st)))} more round(s) at least, whatever the score is. A maker sees less than a stranger. Stopping below the goal is for the person to decide, not for you.")
-        if review.stuck(st):
-            r.text.append("Three rounds without a better score: small repairs do not help any more. Take the weakest shot out and stage that moment in another way, with another block, another side, fewer things at once.")
+            r.text.append(f"You judged your own film, so go on for {max(1, review.ALONE - len(review.scored(st)))} more round(s) at least, whatever the score is. A maker sees less than a stranger.")
+        points = [x["score"] for x in review.scored(st)]
+        if len(points) > 1 and points[-1] < max(points[:-1]) + review.STEP:
+            r.text.append("This round did not move the score. One more like it and Flame stops, so do not polish: take the weakest shot out and stage that moment in another way, with another block, another side, fewer things at once.")
         r.next_action = f"flame motion make {a.id}" + (" --fx --draft" if s.is_fight(a.id) else "") + f", then flame motion critic {a.id}"
     return r
 

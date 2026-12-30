@@ -174,7 +174,7 @@ KINDS: dict[str, tuple[dict, list[str]]] = {
                "arc": num(-50, 50), "ringShare": num(0.05, 0.95), "reveal": track(N01), "slack": track(num(0, 2)),
                "tighten": track(num(0.05, 4)), "scatter": track(num(0, 1)), "color": COLOR_T, "opacity": track(N01)},
               ["to", "links", "durationSeconds|endMarker"]),
-    "light": ({"brightness": track(num(0, 100)), "range": track(num(0, 60)), "color": COLOR_T},
+    "light": ({"brightness": track(num(0, 100)), "range": track(num(0, 60)), "color": COLOR_T, "shadows": BOOL},
               ["brightness", "range", "durationSeconds|endMarker"]),
     "post": ({"brightness": track(num(-1, 1)), "contrast": track(num(-1, 1)), "saturation": track(num(-1, 1)),
               "tint": COLOR_T, "zoom": track(num(0, 1)), "split": track(num(0, 0.2)), "exposure": track(num(0, 8))}, ["durationSeconds|endMarker"]),

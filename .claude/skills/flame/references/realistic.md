@@ -8,7 +8,7 @@ For a game that looks like a film: GTA, police and robbers, war, racing, a city.
 
 | They want | Call | What it does by itself |
 |---|---|---|
-| muzzle flash, gun smoke, shooting | `s.gunfire(at, gun, kind, shots, rate, target=, made=)` | another flash every shot, gone after two pictures, its light, sparks, smoke that is there at once as one torn cloud and is lit from inside by the next shot, a thread out of the barrel, the case, tracer, kick, a hole where it lands; a sniper also blows gas out of its sides and lifts dust off the road (`brake=`). **Somebody holds the gun** and takes the kick by himself (`s.shooter(gun, kind, shirt=, pants=, gloves=)` before it for another look, `held=False` for the gun alone; in the game it is the player). `hits=False` = this shot leaves no mark, because a later one is filmed where it lands. `flash=`, `smoke=`, `light=` make each more or less, `lasts=2` lets the smoke hang twice as long; `flash_art=False` leaves the picture of the flash out for one of your own. Gives back the moment of every shot |
+| muzzle flash, gun smoke, shooting | `s.gunfire(at, gun, kind, shots, rate, target=, made=)` | another flash every shot, gone after two pictures, its light, sparks, smoke that is there at once as one torn cloud, behind the gun and never over it, also seen from over the shoulder, and is lit from inside by the next shot, a thread out of the barrel, the case, tracer, kick, a hole where it lands; a sniper also blows gas out of its sides and lifts dust off the road (`brake=`). **Somebody holds the gun** and takes the kick by himself (`s.shooter(gun, kind, shirt=, pants=, gloves=)` before it for another look, `held=False` for the gun alone; in the game it is the player). `hits=False` = this shot leaves no mark, because a later one is filmed where it lands. `flash=`, `smoke=`, `light=` make each more or less, `lasts=2` lets the smoke hang twice as long; `flash_art=False` leaves the picture of the flash out for one of your own. Gives back the moment of every shot |
 | bullet hits, walls, glass | `s.bullet_hit(at, where, normal, made, size)` | concrete, brick, plaster, asphalt, metal, wood, glass, dirt, sand, water. `color=` of their wall gives dust that fits it, `dust=` more or less |
 | a car blows up | `s.car_explodes(at, car, power, fuse=)` | **the car itself changes**: lifted, hood, doors and wheels fly and lie there, glass gone, charred, dented, burns on; it must stay the same car, so `dent=` is gentle by itself. It comes down tail first, the nose slams, it jumps once and slides on: leave the camera on it for 0.6 s after `down`. A second `s.real_explosion` near the wreck throws it up again by itself. In `s.street` the dust of the road jumps and the palms whip. Another `seed=` throws the parts another way. Cars that stand near rock, lose their glass and are singed without a word (`near=False` for not). Gives back `"up"` and `"down"` |
 | vault, safe, gate blown open | `s.door_blown(at, door, leaf=, charge=)`, `s.lit_charge(at, seconds, end)` | the leaf breaks out, flies, slams flat, stays; the frame is scorched. Gives back `"down"` and `"lies"` |
@@ -46,7 +46,11 @@ The model makes half of the picture. Use theirs: Studio, right click, Export sel
 
 Walls to shoot at: `s.prop(at=, scale=, material="Brick" | "Concrete" | "CorrodedMetal" (a container) | "Wood")` has joints, panels, ribs, rust and grain by itself; `color` is its colour.
 
-A place: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()` for the film, `s.their_map()` when `flame game` knows their map. The street has shops, signs and palms (`palms=False` for a cold town). Low sun behind the smoke (`sun=(x, y, z)`) makes smoke look like smoke.
+**Their city as one file**: `s.town("models/city.glb", 520, "golden", at=(0, 0), turn=0, lamps=[(x, y, z)], without=["Coke"])` instead of `s.street(...)`. In blind tests the street that Flame builds was the weakest thing in the picture, so when a city, a block or a crossing lies in the project, use it. A lane is about 12 studs wide, a door 7.5 high: `flame look` once at it bare from five or six cameras, correct the length, find the middle of a road and give it as `at`. Leave out what carries a real brand.
+
+**Guns modelled with arms and gloves** (first person, "fps") go into `s.gun` like any other: length and muzzle are taken from the gun alone, the hands stay on it and nobody else is put behind it. Camera of a player: a little above and left of the gun, 1.5 to 2 studs behind it, looking along the barrel, `fov` 55 to 60. The same from the side for the flash, close, so that no cut sleeve is in the picture. Several guns in one film: `shown=(0, 3.4)` for each, or the first one hangs in the street behind the second.
+
+A place without a file: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()` for the film, `s.their_map()` when `flame game` knows their map. The street has shops, signs and palms (`palms=False` for a cold town). Low sun behind the smoke (`sun=(x, y, z)`) makes smoke look like smoke.
 
 ## What makes it look real
 
@@ -55,13 +59,15 @@ A place: `s.street("day" | "golden" | "dusk" | "night", colors=)` and `s.vault()
 3. **Size by calibre.** A pistol flash is as long as the pistol, a rifle's a little longer than a forearm, a .50 lights the street. If light and heavy look alike the scene has failed.
 4. **Something changed for good.** A hole, a burnt ring, a wreck, a door on the floor, cases on the asphalt, skid marks. The last shot shows it.
 5. **Smoke has a colour from its light.** White at noon, orange against a low sun, dark when it is burning oil. Never pure white and never pure black.
-6. **The light goes with the fire.** What stands near is bright for a moment, then falls dark with it. Lamps of the street and lit windows are weaker than any flash.
+6. **The light goes with the fire, and it throws shadows.** Flash, blast and fire do by themselves; for a light of your own `s.light(..., shadows=True)`. The film shows the shadows of the strongest one at a time. What stands near is bright for a moment, then falls dark with it. Lamps of the street and lit windows are weaker than any flash.
 7. **The camera is a person or a crane, not a drone in a hurry.** Beside the gun at muzzle height; low by the wheel; far enough for the whole fireball. Cut to where it lands. Hold the last shot for two seconds. `s.handheld(0.35)` is a steady hand. **A close shot has a soft background**: `s.focus(at, what)` right after every `s.cut`; `what` = the gun, the hand, the car. A sharp street behind a gun is what makes it look like a cheap game.
 8. **Everything stands on the ground** and throws a shadow. Nothing hangs in the air, nothing sinks in.
 
 ## Find the camera cheaply
 
 Which camera is best is seen, not guessed. In a copy of the scene put eight `s.cut` 0.3 s apart over the same moment's aftermath (a gun held still, the wreck), `flame look` with the times between them, and take the best two or three. It costs one picture instead of eight.
+
+A copy has other numbers: colours of the street and shapes of the flames come from the name of the scene. `Scene(..., seed=7)` in both keeps them the same.
 
 The film cannot be longer than the scene: afterwards the effect is over and the car is whole again. Want a longer look at the wreck? `Scene(..., seconds=12)`.
 

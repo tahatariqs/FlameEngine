@@ -13,7 +13,7 @@ uniform mat4 u_vp; uniform vec3 u_eye; uniform float u_time; uniform vec4 u_clip
 uniform vec3 u_keyDir,u_keyCol,u_fillUp,u_fillDown,u_rimDir,u_rimCol,u_fogCol; uniform float u_fog,u_env;
 uniform int u_nl; uniform vec4 u_lp[16]; uniform vec4 u_lc[16];
 uniform vec3 u_skyTop,u_skyHor,u_skyGround,u_moonDir,u_moonCol,u_moonGlow,u_cloudCol,u_cloudLit; uniform float u_moonSize,u_stars,u_clouds,u_cloudT,u_cloudScale,u_horizonGlow,u_moonRim,u_moonHeat,u_painted;
-uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform float u_shadowOn,u_beyond,u_lift,u_least,u_day;
+uniform sampler2D u_shadow; uniform mat4 u_shadowVP; uniform int u_lampAt; uniform float u_shadowOn,u_beyond,u_lift,u_least,u_day;
 vec3 lin(vec3 c){return pow(max(c,vec3(0)),vec3(2.2));}
 """
 
@@ -59,15 +59,19 @@ float g_least=0.; /* how much of the main light somebody who acts gets even in t
 float lift(vec3 N){ return .05+u_lift*(1.-clamp(dot(N,u_keyDir),0.,1.)); } /* what the light only grazes is asked a little further out, or its own shadow lies on it in stripes */
 float shade(vec3 wp){
   if(u_shadowOn<.5)return 1.; vec4 q=u_shadowVP*vec4(wp,1); vec3 s=q.xyz/q.w*.5+.5; if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return u_beyond;
-  float t=1./2048.,r=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(s.z-.0016,texture(u_shadow,s.xy+vec2(x,y)*t*1.4).r); vec2 e=abs(s.xy-.5)*2.; return mix(r/9.,u_beyond,smoothstep(.78,.98,max(e.x,e.y))); /* no hard line where the map ends */
+  float t=1./2048.,r=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(s.z-.0016,texture(u_shadow,(s.xy+vec2(x,y)*t*1.4)*vec2(1.,2048./3412.)).r); vec2 e=abs(s.xy-.5)*2.; return mix(r/9.,u_beyond,smoothstep(.78,.98,max(e.x,e.y))); /* no hard line where the map ends */
 }
+float behind(int i,vec3 wp,vec3 N){ // does something stand between this place and the lamp that throws shadows
+  if(i!=u_lampAt)return 1.; vec3 d=wp+N*.05-u_lp[i].xyz,a=abs(d); float m=max(a.x,max(a.y,a.z)); if(m<.27)return 1.; int f; vec2 q; if(a.x>=m){f=d.x>0.?0:1;q=d.zy;}else if(a.y>=m){f=d.y>0.?2:3;q=d.xz;}else{f=d.z>0.?4:5;q=d.xy;}
+  vec2 c=(q/m*.5+.5)*682.; float R=u_lp[i].w,w=m*.975-.07,z=((R+.25)*w-.5*R)/((R-.25)*w)*.5+.5,r=0.; vec2 o=vec2(float(f%3)*682.,2048.+float(f/3)*682.);
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)r+=step(z,texture(u_shadow,(o+clamp(c+vec2(x,y)*1.3,1.,681.))/vec2(2048.,3412.)).r); return r/9.; }
 struct Lit{vec3 d;vec3 s;};
 Lit light(vec3 wp,vec3 N,vec3 V,float gloss,float wrap){
   Lit o; float sh=max(g_least,shade(wp+N*lift(N))); float nl=clamp((dot(N,u_keyDir)+wrap)/(1.+wrap),0.,1.)*sh;
   o.d=u_keyCol*nl+mix(u_fillDown,u_fillUp,N.y*.5+.5); vec3 H=normalize(u_keyDir+V); float pw=mix(8.,160.,gloss*gloss);
   o.s=u_keyCol*pow(max(dot(N,H),0.),pw)*nl*(.3+3.*gloss);
   float rm=pow(1.-clamp(dot(N,V),0.,1.),2.6)*smoothstep(-.2,.7,dot(N,u_rimDir)); o.d+=u_rimCol*rm;
-  for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float d=length(L),R=u_lp[i].w;if(d>=R)continue;L/=max(d,1e-3);float a=1.-d/R;a=a*a;float n=max((dot(N,L)+wrap)/(1.+wrap),0.);
+  for(int i=0;i<u_nl;i++){vec3 L=u_lp[i].xyz-wp;float d=length(L),R=u_lp[i].w;if(d>=R)continue;L/=max(d,1e-3);float a=1.-d/R;a=a*a;float n=max((dot(N,L)+wrap)/(1.+wrap),0.); a*=behind(i,wp,N);
     o.d+=u_lc[i].rgb*a*n;o.s+=u_lc[i].rgb*a*pow(max(dot(N,normalize(L+V+1e-5)),0.),pw)*(.3+2.*gloss);}
   return o;
 }
@@ -333,7 +337,7 @@ vec4 real(vec3 N,vec3 V,vec4 tx,float a){
   vec3 amb=mix(u_fillDown,u_fillUp,N.y*.5+.5); vec3 sharp=sky(normalize(R+vec3(0,.02,0)),0.),soft=mix(u_fillDown,u_fillUp,smoothstep(-.6,.6,R.y))*1.1; float up=smoothstep(-.10-.5*r,.12+.5*r,R.y);
   vec3 env=mix(mix(u_fillDown*.8,max(sharp,soft*.5),up),soft,smoothstep(.12,.75,r)); env+=u_keyCol*.05*smoothstep(.0,.25,R.y)*smoothstep(.55,.2,R.y)*(1.-r);
   c+=base*(1.-metal)*amb+env*F*1.45*max(u_env,.55);
-  for(int i=0;i<u_nl;i++){ vec3 L=u_lp[i].xyz-wp; float d=length(L),w=u_lp[i].w; if(d>=w)continue; L/=max(d,1e-3); float k=1.-d/w,q; k*=k; c+=lobe(N,V,L,base,f0,max(r,.16),metal,q)*u_lc[i].rgb*k*q; }
+  for(int i=0;i<u_nl;i++){ vec3 L=u_lp[i].xyz-wp; float d=length(L),w=u_lp[i].w; if(d>=w)continue; L/=max(d,1e-3); float k=1.-d/w,q; k*=k*behind(i,wp,N); c+=lobe(N,V,L,base,f0,max(r,.16),metal,q)*u_lc[i].rgb*k*q; }
   c+=u_rimCol*pow(1.-nv,3.)*smoothstep(-.2,.7,dot(N,u_rimDir))*.35*(1.-r*.9);
   c+=ember+u_emits*base*1.5; if(any(isnan(c))||any(isinf(c)))c=base*.2; if(par.w>.5){ float g=clamp(a*.75+.22+F.g*1.4,0.,.96); return vec4(fogged(c,wp)*g,g); } return vec4(fogged(c,wp),1.); }
 void main(){ if(dot(u_clip.xyz,wp)<u_clip.w)discard; vec3 N=normalize(nr+1e-7),V=normalize(u_eye-wp); if(dot(N,V)<0.)N=-N; vec4 tx=u_hasSkin==1?texture(u_skin,uv):vec4(1); if(u_real.w>.5&&tx.a<.5)discard; o=real(N,V,tx,col.a*(u_hasSkin==1?tx.a:1.)); }
@@ -456,7 +460,7 @@ SHAFT_FS = COMMON + """
 in vec2 uv; out vec4 o; uniform sampler2D u_depth; uniform mat4 u_ivp; uniform vec2 u_nf; uniform float u_reach,u_power,u_low; uniform vec3 u_beam; uniform float u_dust;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){ vec4 q=u_ivp*vec4(uv*2.-1.,1,1); vec3 d=normalize(q.xyz/q.w-u_eye); float z=texture(u_depth,uv).r*2.-1.; vec4 e=u_ivp*vec4(uv*2.-1.,z,1); float far=min(length(e.xyz/e.w-u_eye),u_reach); const int n=28; float s=0.,j=h(gl_FragCoord.xy);
-  for(int i=0;i<n;i++){ float x=(float(i)+j)/float(n); x*=x; float w=2.*sqrt(x)/float(n); vec3 p=u_eye+d*far*x; vec4 k=u_shadowVP*vec4(p,1); vec3 c=k.xyz/k.w*.5+.5; float l=1.; if(all(greaterThan(c,vec3(0)))&&all(lessThan(c,vec3(1))))l=step(c.z-.001,texture(u_shadow,c.xy).r); s+=l*w*exp(-max(p.y-u_low,0.)*.035); }
+  for(int i=0;i<n;i++){ float x=(float(i)+j)/float(n); x*=x; float w=2.*sqrt(x)/float(n); vec3 p=u_eye+d*far*x; vec4 k=u_shadowVP*vec4(p,1); vec3 c=k.xyz/k.w*.5+.5; float l=1.; if(all(greaterThan(c,vec3(0)))&&all(lessThan(c,vec3(1))))l=step(c.z-.001,texture(u_shadow,c.xy*vec2(1.,2048./3412.)).r); s+=l*w*exp(-max(p.y-u_low,0.)*.035); }
   float g=.35+.65*pow(max(dot(d,u_keyDir),0.),3.); o=vec4(u_beam*s*far*u_power*g*.01,0.); }
 """
 # what moves across the picture while the shutter is open: the place against the camera, and every limb by itself

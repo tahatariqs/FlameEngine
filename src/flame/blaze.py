@@ -31,7 +31,7 @@ KINDS = {
     "dirt": (4, False, False, "earth or dust that is thrown up from one spot"),
 }
 COMES = {"fireball": (3, 4), "blast": (3,), "flame": (3, 4), "muzzle": (3,), "muzzle-star": (3,), "muzzle-front": (3,), "jet": (3,), "dirt": (3, 4)}  # the seeds that are ready
-BIG = {"fuel": (3, 4), "tnt": (3,), "shot": (3, 5), "hit": (3,)}  # the large fire of an explosion, the smoke of a shot and the dust of a hit (from the left edge to the right), four sheets each: `big`
+BIG = {"fuel": (3, 4, 5), "tnt": (3,), "shot": (3, 5), "puff": (3,), "hit": (3,)}  # fuel 5 burns in the air and may be turned; puff is the smoke of a shot looked at along the barrel; the large fire of an explosion, the smoke of a shot and the dust of a hit (from the left edge to the right), four sheets each: `big`
 LOOPS = {k for k, v in KINDS.items() if v[1]}
 
 

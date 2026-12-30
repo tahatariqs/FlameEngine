@@ -81,7 +81,7 @@ REAL = {  # blocks of real.py, model.py, wrecks.py, standins.py: the realistic s
     "car_crash": lambda s: s.car_crash(0.5, s.stand_in_car(where=AT), fire=True), "stand_in_station": lambda s: s.stand_in_station(AT), "station_explodes": lambda s: s.station_explodes(0.1, s.stand_in_station(AT), every=0.4), "fire_run": lambda s: s.fire_run(0.2, [(-8, 0, -20), (0, 0, -24), (8, 0, -20)], 0.8), "fire_jet": lambda s: s.fire_jet(0.2, 1.6, AT, 14),
     "hydrant": lambda s: s.hydrant(0.2, 1.8, AT), "rotor_wash": lambda s: s.rotor_wash(0.2, 1.8, AT), "nitro": lambda s: s.nitro(0.2, 1.5, s.stand_in_car(where=AT)), "backfire": lambda s: s.backfire(0.2, s.stand_in_car(where=AT)), "police_lights": lambda s: s.police_lights(0, 2.3, s.stand_in_car(where=AT)),
     "helicopter": None, "rotor": lambda s: s.rotor(AT, 12), "scrape": lambda s: s.scrape(0.2, 1.5, AT), "hot_sparks": lambda s: s.hot_sparks(0.5, AT), "money": lambda s: s.money(0.2, AT, 20),
-    "model": None, "car": None, "gun": None, "stand_in_gun": lambda s: [s.stand_in_gun(k, name=k) for k in GUNS], "stand_in_vault_door": lambda s: s.stand_in_vault_door(AT), "stand_in_dynamite": lambda s: s.stand_in_dynamite(AT),
+    "model": None, "town": None, "car": None, "gun": None, "stand_in_gun": lambda s: [s.stand_in_gun(k, name=k) for k in GUNS], "stand_in_vault_door": lambda s: s.stand_in_vault_door(AT), "stand_in_dynamite": lambda s: s.stand_in_dynamite(AT),
 }
 
 

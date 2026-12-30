@@ -347,3 +347,24 @@ Two new Opus, the same two sentences, the first time with the simulated fire and
 | Police lights coloured whole houses | their light is less than half as strong |
 
 Not done: shadows thrown by the flash, a realistic person, heat shimmer, budgets on weak phones, dynamite as a simulation, a car that drives in and brakes, a hand that holds the gun in first person, `flame render` in under five minutes.
+
+## Blind tests 24 and 25, 28 December 2026: guns and the car, tenth time
+
+Two new Opus, the same two sentences. Independent critics, from stills: **guns 56 of 100** (its maker said 72), **car explosion 58 of 100** (its maker said 62). Effects alone 61 and 60, surroundings alone 36 and 43. Offline films, not Roblox. Both critics say that the surroundings hold the total below 70 to 75 however good the fire is: an empty street, and nobody who holds the guns.
+
+| What got in its way | What Flame does now |
+|---|---|
+| The street of Flame looks like a stage | `s.town(file, length, when, at)`: a whole city out of the buyer's own file, its road at height 0, with the light of the day or the night; a first scene names such a file when it lies in the project |
+| Nobody holds the guns | `s.gun` takes guns modelled in gloved hands: length and muzzle come from the gun alone, no second person is added |
+| A flash and a blast threw no shadows | the strongest lamp that has `shadows` throws real ones in the film; in Roblox its light has `Shadows` on |
+| The gun was seen through its own smoke, lit windows too | the gas of a shot is sorted behind the gun and its flash; denser while it is young |
+| From behind the shooter the smoke was a line | a second picture of the same simulated cloud, looked at from its end |
+| Late smoke broke into crumbs; the pistol smoked like a rifle | old smoke is wide and soft; half as much for the pistol |
+| The heavy flame was switched off after one picture | a last dark red flame inside the smoke |
+| A fireball was cut along a slanted line | the body that is turned burns in the air (`fuel-5`); what stands on the road is not turned |
+| A pale cream fireball with an even orange rim | more soot on its skin after the first tenth of a second |
+| The wreck hovered | it comes to rest on what is left under it, its weight between three points (`model.rests`) |
+| Spilt petrol was a row of candles | the flames overlap, stand uneven and sink instead of shrinking |
+| Glass was hollow white rectangles | crumbs, that stay on the road |
+
+Not done: damage on the car next to it and on the shops, automatic cameras, budgets on weak phones, dynamite as a simulation, a faster `flame render`.

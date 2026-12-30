@@ -7,7 +7,7 @@ function Light.light(cast: any, layer: any, live: any)
 	local tr = layer.tracks
 	local at = Native.borrow(live.scope, "Attachment", cast:anchor())
 	local light = live.scope:add(Instance.new("PointLight"))
-	light.Shadows = false
+	light.Shadows = layer.shadows == true
 	light.Brightness = 0
 	light.Parent = at
 	local calm = cast:calm(layer)

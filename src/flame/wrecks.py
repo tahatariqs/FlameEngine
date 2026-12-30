@@ -3,6 +3,7 @@ does it to a copy of the real one, so nothing of the game's own is touched."""
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 
@@ -128,6 +129,9 @@ class Wrecks:
         T = 2 * rise / fall
         low = -tyre * (0.22 if off else 0.16)  # the tyres burn off, the rims stand on the road
         lean = (-3.6 if off else 0.6, 0, 4.4 if off else 1.0)  # it goes down on the corner that has no wheel
+        lies = self._lies(name, loose, along, -0.08 * L)
+        if lies:
+            low, lean = lies
         tilt = min(15.0, 11 * k)  # the nose goes up, the tail strikes first
         drop = math.sin(math.radians(tilt)) * L * 0.42
         self.wreck(t, name, loose, dent=round(min(1.6, dent * min(k, 1.25)), 2), swap=swap, burnt=[[0, 0.0], [0.07, 0.12], [0.22, 0.34], [0.5, 0.56], [1.1, 0.80], [3.0, 1.0]], heat=[[0, 0.0], [0.3, 0.1], [0.9, 1.6], [2.0, 2.4], [5.0, 1.8], [8.0, 1.2]],
@@ -157,7 +161,7 @@ class Wrecks:
             self.debris(land + SLAM, (x + 0.4, floor + 0.6, z + 0.5), 26, (0.06, 0.24), (6, 24), 0.6, 105, (1.5, 2.6), floor=floor, radius=W * 0.5, colors=["#1E1D1D", "#4A4541", "#8FA6A8"], spread=80, kind="scrap", material="Metal")
             # what lies there afterwards: crumbs of glass and small scrap round the wreck until the end
             rest = self.seconds - land - 0.05
-            for n, size, fast, cs, stuff, sort in ((70, (0.05, 0.16), (5, 26), ["#CFE4E6", "#9FC0C4", "#E8F2F0"], "ClearGlass", "plate"), (34, (0.10, 0.42), (6, 30), ["#1E1D1D", "#3A3634", "#5A544E", "#7A746C"], "Metal", "scrap")):
+            for n, size, fast, cs, stuff, sort in ((80, (0.03, 0.09), (5, 26), ["#CFE4E6", "#9FC0C4", "#E8F2F0"], "Glass", "gravel"), (34, (0.10, 0.42), (6, 30), ["#1E1D1D", "#3A3634", "#5A544E", "#7A746C"], "Metal", "scrap")):
                 self.debris(t + 0.05, (x, floor + H * 0.5, z), n, size, fast, 0.45, 95, (rest, rest + 0.04), floor=floor, radius=W * 0.5, colors=cs, spread=84, kind=sort, material=stuff)
             self._street_feels(t, (x, floor, z), S, k)
             self.shake(land, 0.25 * k, 0.12)
@@ -170,8 +174,29 @@ class Wrecks:
             for i, (dx, dy, dz, wide, high, light) in enumerate(((0.04, 0.42 * H - low, 0.10, 0.95, 1.2, 1.5), (-0.20, 0.44 * H - low, -0.06, 0.55, 1.05, 0.0), (0.06, 0.50 * H - low, -0.35, 0.60, 0.62, 0.5), (0.52, 0.05, 0.30, 0.42, 0.75, 0.0), (0.62, 0.0, 0.40, 0.75, 0.34, 0.0), (0.95, 0.0, 0.24, 0.62, 0.26, 0.0), (1.30, 0.0, 0.10, 0.44, 0.18, 0.0))):  # the last three: petrol that runs out over the road and burns
                 self.burning(land + SLAM + 0.06 * i, stay, spot(dx, dy, dz), W * wide, smoke=1.35 if i == 0 else 0.0, light=light, spread=0.4, high=high, seed=seed + i, wind=(2.2, 0, 0.5))
             for side in (-1, 1):  # what burns inside shines out of its doors on the road, the sills and whatever stands near
-                self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.05 * L, 1), brightness=self._flicker(stay, 2.6, r), importance=5)
+                self.add("light", land, stay, spot(side * 0.95, 2.4, 0.05), "wreck-light", color="#FF8A38", range=round(1.05 * L, 1), brightness=self._flicker(stay, 2.6, r), shadows=True, importance=5)
         return {"up": round(t + T * 0.5, 3), "down": round(land + SLAM, 3)}
+
+    def _lies(self, name, loose, along, ahead) -> tuple | None:
+        """(how low, how it leans) of a wreck that stands with real weight on what is left under it: burnt rims, the bare hub of a lost wheel, the sill."""
+        from . import model
+        from .xform import euler_yxz
+        m = getattr(self, "_given", {}).get(name)
+        if not m:
+            return None
+        words = ["|".join(re.escape(w).replace("_", "[_ .-]?") for w in q["names"]) for q in loose]
+        gone = [*([m["without"]] if isinstance(m.get("without"), str) else m.get("without") or []), *words]
+        body = model.groups(m["folder"], m.get("only"), [*gone, model.WHEEL])
+        info, _ = model.load(m["folder"])
+        rims = model.groups(m["folder"], model.WHEEL, gone, ["tyres"]) if model.chosen(info, model.WHEEL, gone) else []
+        P = np.vstack([v[:, :3] for _, v in [*body, *rims]]) @ euler_yxz(m["turn"]).T * m["scale"] - m["base"]
+        weight = (P.min(0) + P.max(0)) / 2 + along(0, ahead)  # the engine is in front
+        got = model.rests(P.astype(float), weight)
+        if not got or max(abs(got[0]), abs(got[1])) > 14:
+            return None
+        nx, _, nz = -along(0, 1)
+        x, z, low = got
+        return round(low - 0.04, 3), (round(float(-nz * x + nx * z), 2), 0, round(float(nx * x + nz * z), 2))
 
     @staticmethod
     def _thrown(T, rise, fall, low, drop, tilt, lean, k, along) -> dict:
@@ -227,7 +252,7 @@ class Wrecks:
             late, much = far / 420, min(1.0, S * 0.8 / max(far, 1.0))
             for dz in (-0.55, 0.05, 0.6):
                 p = (side * (front - 0.4), where[1] + 4.5, where[2] + dz * S)
-                self.debris(t + late + abs(dz) * 0.05, p, round(34 * much * k), (0.10, 0.55), (4, 26), 0.1, 80, (2.6, 4.4), floor=where[1] + 0.3, radius=3.6, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", direction=(-side, 0.1, 0), spread=60)
+                self.debris(t + late + abs(dz) * 0.05, p, round(60 * much * k), (0.04, 0.16), (4, 26), 0.1, 80, (6.0, 9.0), floor=where[1] + 0.3, radius=3.6, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="Glass", kind="gravel", direction=(-side, 0.1, 0), spread=60)
                 self.smoke(t + late, 0.05, (p[0], p[1] + 3, p[2]), "gun", 7.0, color="#B9AEA0", opacity=round(0.11 * much, 3), count=50, way=(-side, -0.2, 0))
 
     def car_crash(self, at, car, speed=62.0, deep=0.17, skew=0.35, into="wall", fire=False, floor=0.0, seed=1, drives=True) -> dict:

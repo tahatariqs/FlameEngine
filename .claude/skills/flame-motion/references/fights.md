@@ -32,7 +32,7 @@ A film holds at most two minutes. A longer fight is made in reels of 60 to 100 s
 1. **Read their words again.** Is everybody they named there, with the weapon, the power, the colours, the place? Change `wear`, `weapon`, `element`, `color`, `accent`, `f.place(...)`. `flame motion blocks wear places` lists clothes and places.
 2. **Look at stills with everything in them, which is quick:** `flame motion look corridor --fx` is one picture of every shot, `--shot 3,4 --fx` more of some, `--at 12.4,12.6 --fx` of any second. Many pictures come on several sheets, each with its second in the film.
 3. **Tell a story of your own** by calling the pieces one after the other instead of `f.whole_fight(...)`. `flame motion beats` lists all of them. Each goes on where the one before left the two, what they hold and what is broken. `f.whole_fight(..., seed=7)` first, then replace what does not fit.
-4. `flame motion make corridor --fx --draft`, watch the film's pictures around every blow, change, make again. Then **`flame motion critic corridor`**, fix, film the draft again, a new critic, until one gives 90 and marks nothing `!!!` ([how](../SKILL.md#how-to-get-from-40-to-90)). Then once `--fx --sound` for the finished film.
+4. `flame motion make corridor --fx --draft`, watch the film's pictures around every blow, change, make again. Then **`flame motion critic corridor`**, fix everything it named at once, film the draft again, a new critic: 3 or 4 rounds, until one gives 90 and marks nothing `!!!`, or the score stands still ([how](../SKILL.md#how-to-get-from-40-to-90)). Then once `--fx --sound` for the finished film.
 5. `flame build corridor`, and [into the game](roblox.md#a-whole-fight).
 
 ### Pieces: what a piece is for

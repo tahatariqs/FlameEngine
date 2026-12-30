@@ -14,9 +14,10 @@ from PIL import Image, ImageDraw
 
 from flame.core import Diagnostic, FlameError, digest, read_json, write_json, write_text
 
-GOAL = 90
+GOAL, ROUNDS, MOST = 90, 6, 10  # more than MOST rounds nobody gets: every one costs the person money
+STEP = 2.0  # a round that adds less than this has not moved the score
 LEAST = 80  # what every single shot needs: a film is not better than its worst moment
-ALONE = 5  # rounds before somebody who judges their own film may call it finished
+ALONE = 3  # rounds before somebody who judges their own film may call it finished
 RUBRIC = [("poses", 15, "Poses that read", "Every key pose is clear from its outline alone. Joints bend the way a body bends: no arm turned backwards, no twisted leg, no limb in a place no person puts it."),
           ("weight", 20, "Power and life", "Wind-up, a fast blow, follow-through, settling. Hips, chest, arms and head move one after the other and never all as one board. No stiff or dead holds, no twitching, no floating or sliding."),
           ("contact", 15, "Contact", "Blows land where the eye sees them land. Nothing goes through anything. Feet stand on the ground. Hands hold what they hold. A blade that swings cuts something, or is clearly dodged or blocked."),
@@ -285,9 +286,15 @@ def finished(row: dict, goal: float = GOAL, rounds: int = 0) -> bool:
 
 
 def stuck(st: dict) -> bool:
-    """Three rounds without a better score."""
-    done = scored(st)
-    return len(done) > 3 and max(r["score"] for r in done[-3:]) <= max(r["score"] for r in done[:-3])
+    """Two rounds that did not move the score: more of them only cost money."""
+    done = [r["score"] for r in scored(st)]
+    return len(done) > 2 and max(done[-2:]) < max(done[:-2]) + STEP
+
+
+def over(st: dict, asked: int | None = None) -> str | None:
+    """Why no more rounds are to be made, or None. `asked` = as many as the person wants."""
+    most = min(asked or ROUNDS, MOST)
+    return f"all {most} rounds are used" if len(scored(st)) >= most else "two rounds did not move the score" if stuck(st) and not asked else None
 
 
 def fresh(s, mid: str) -> str | None:
