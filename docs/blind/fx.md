@@ -376,9 +376,9 @@ Not blind tests: films made with the engine to find what it lacks. A new indepen
 | | Round 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
 | Lightning move for a PvP game (4.5 s) | 66 | 67 | 71 | 66 |
-| Rifle, sniper, car explosion in a night city (10 s) | 63 | 64 | ROUND3 | |
+| Rifle, sniper, car explosion in a night city (10 s) | 63 | 64 | 63 | |
 
-The PvP move was stopped after round 4: the score moves as much between two critics as between two rounds.
+Both were stopped there: the score moves as much between two critics as between two rounds. What the critics still miss at night: smoke that is one torn, rising column instead of round balls, fire that lights the road and the walls for as long as it burns, a street that does not end in an empty rectangle.
 
 | What got in its way | What Flame does now |
 |---|---|
