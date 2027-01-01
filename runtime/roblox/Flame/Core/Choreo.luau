@@ -121,6 +121,11 @@ end
 -- Lightning ---------------------------------------------------------------------------------------------------------
 export type Frame = { a: Vector3, d: Vector3, x: Vector3, y: Vector3, l: number }
 
+-- The glow round a bolt runs out to nothing at both ends, or it stops in the air like a cut-off strip. `k` from 1.
+function Choreo.haloEnd(k: number, n: number): number
+	return if n < 3 then 1 else math.min(1, 6 * math.min(k - 1, n - k) / (n - 1))
+end
+
 function Choreo.boltFrame(a: Vector3, b: Vector3): Frame?
 	local d = b - a
 	local l = d.Magnitude

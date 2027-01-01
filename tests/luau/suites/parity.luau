@@ -37,6 +37,9 @@ return function(o)
 	for _, s in g.clear do
 		same({ Choreo.clear(s[1], s[2]) }, { s[3] }, 1e-6, "clear of the lens")
 	end
+	for _, s in g.halo do
+		same({ Choreo.haloEnd(s[1] + 1, s[2]) }, { s[3] }, 1e-6, "ends of a bolt")
+	end
 	for _, s in g.shake do
 		same({ Choreo.shake(s[1], 0.7) }, { s[2], s[3], s[4] }, 1e-6, "shake")
 	end

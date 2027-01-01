@@ -32,7 +32,7 @@ GROUPS = {
     "The hit": ["ink_frame", "impact_frame", "blast", "flash", "star", "rays", "ring", "hit", "clang", "thud", "dent", "snap", "shatter", "shatter_seal"],
     "The ground": ["crater_pit", "chasm", "crater", "debris_storm", "debris", "upheaval", "veins", "scar", "pool", "lake", "crystals", "frost", "ripple", "heave", "splash", "dust", "puff", "ruin", "scuff", "grind"],
     "The air and what is left": ["embers", "motes", "mist", "pull", "beam", "glow", "light", "sparks", "floaters", "shed"],
-    "Time and the camera": ["mark", "shot", "cut", "hit_shot", "flying_shot", "bite_shot", "beaten_shot", "last_look", "last_face", "end_film", "shake", "handheld", "focus", "punch", "dim", "grey", "freeze", "hitstop", "time_stop"],
+    "Time and the camera": ["mark", "shot", "cut", "hit_shot", "flying_shot", "bite_shot", "beaten_shot", "last_look", "last_face", "start_film", "end_film", "shake", "handheld", "focus", "punch", "dim", "grey", "freeze", "hitstop", "time_stop"],
     "Building parts of your own": ["add", "asset", "sculpt", "point", "move", "thing", "prop", "sheet", "world", "sky", "save"],
 }
 
@@ -69,7 +69,8 @@ THINGS = [
     (r"breath|breathes|breathing fire|flamethrower", "breath", "s.breath(a, b)"),
     (r"swords?|katanas?|blades?|slash\w*|cuts?|slic\w*|scythe|samurai|ninja", "cuts", "element.cut two or three times, faster each time; s.slash_storm; s.screen_cut for the last one; element.sever(who, at) when it goes right through somebody: a line, a pause, two halves"),
     (r"auras?|power ?ups?|charg\w*|transform\w*|awaken\w*|super", "charge", "element.charge(who='caster')"),
-    (r"teleport\w*|vanish\w*|disappear\w*|ghost|soul|spirit|dissolv\w*|dies|death", "dissolve", "s.dissolve and s.assemble"),
+    (r"teleport\w*|vanish\w*|disappear\w*|ghost|soul|spirit|dissolv\w*|dies|death", "dissolve", "element.blink(who, at, to): gone and there, in a bolt, for anything fast; element.flurry(who, times): cuts from every side; slow and magical: s.dissolve and s.assemble"),
+    (r"(?:kick|launch|knock|punch|throw|uppercut)\w* (?:\w+ ){0,3}(?:up|into the (?:air|sky))", "launch", "element.launch(who, at, high=20), then element.smash(who, later) brings them down into a crater"),
     (r"roots?|trees?|vines?|tentacles?|plants?|nature|wood", "roots", "s.roots(reach=who)"),
     (r"webs?|threads?|strings?|spiders?|chains?|ropes?", "web", "s.spider_web behind them, s.cord from her hands to them, s.wrap round them and crush; s.web(lines) for threads of your own"),
     (r"crystals?|gems?|diamonds?", "crystals", "s.crystals and s.crystal"),
@@ -95,7 +96,7 @@ FEATURES = [
     (r"dragons?|serpents?|snakes?|beasts?|monsters?|hydras?|leviathan|krakens?|creatures?|phoenix|wol(?:f|ves)|animals?", "sculpted creatures", "a beast with jaws, fins and whiskers that swims a path, or breaks out of the ground and bites, lifts and slams somebody", 'heads = s.hydra("beast", grow, 6, (6, 0, -62)); end, place = s.bite(heads[1], "target", hit)   # s.ram, s.creature on a path; s.swarm(..., [(0, "burst"), (0.8, "dragon")]) for one of light',
      r"\.(?:creature|hydra|swarm|sculpt|dragon)\(", ("spine",)),
     (r"kill\w*|dies?|death|slic\w*|cuts?|sever\w*|halves|half|freez\w*|frozen|teleport\w*|vanish\w*|disappear\w*|dissolv\w*|turn\w* into|transform\w*", "bodies that come apart", "somebody falls in two halves, freezes and shatters, turns into petals, embers, water or light, or limb by limb into coins, gems, bricks, money or the buyer's own model", 'power.sever("target", hit)   # power.unmake, s.encase(until=hit), s.dissolve, s.assemble, s.giant_hand',
-     r"\.(?:sever|unmake|encase|dissolve|assemble|shatter_body|cut_body|giant_hand|drag_under|left_behind|turns_into|bursts)\(", ()),
+     r"\.(?:blink|flurry|sever|unmake|encase|dissolve|assemble|shatter_body|cut_body|giant_hand|drag_under|left_behind|turns_into|bursts)\(", ()),
     (r"smash\w*|slam\w*|ground|earth\w*|quak\w*|crater|stomp\w*|punch\w*|meteors?|impact|rocks?|stones?|break\w*|destr\w+|debris|collaps\w*", "ground that really breaks", "a crater with depth, slabs that fold up, stones that fly in one arc, land, bounce and sink; cracks that end at the rim", "s.crater_pit(hit, (6, 0, -30), 24); s.debris(hit, (6, 0, -30), 40)   # s.chasm, s.upheaval, s.ruin, s.dent",
      r"\.(?:crater_pit|chasm|upheaval|debris\w*|ruin|finish|dent|meteor|cleave|shatter)\(", ("debris", "fracture")),
     (r"swarms?|souls?|spirits?|particles?|stars?|galax\w*|butterfl\w+|ravens?|bats|fireflies|petals?|words?|letters?|names?|summon\w*|wings?|angels?", "swarms that take shapes", "thousands of flecks that are a dragon, wings, a sword, a galaxy, a word or somebody's body, and turn into each other", 's.swarm(grow, 3, (6, 11, -30), [(0, "galaxy"), (0.8, "wings"), (1.8, "burst")], 1600)   # "words:GO", "body:target"',
@@ -105,7 +106,7 @@ FEATURES = [
     (r"webs?|threads?|strings?|chains?|ropes?|spiders?|whips?|puppet\w*|roots?|vines?|tentacles?", "living threads and roots", "cords that sag, shiver when plucked, tear and burn; webs that shut like a fist; roots that wind round somebody", 's.cord(grow, 2, s.hand("left"), "target", cut=hit)   # s.spider_web, s.wrap, s.web, s.roots',
      r"\.(?:cord|web|spider_web|wrap|threads|roots|drag_under|helix)\(", ("strand",)),
 ]
-FIGHT = r"\b(?:fights?|fighting|vs\.?|versus|duel\w*|battle\w*|brawl|clash\w*|against)\b"
+FIGHT = r"\b(?:fights?|fighting|vs\.?|versus|duel\w*|battle(?!ground)\w*|brawl|clash\w*|against)\b"
 STAGE = {"fire": "night-arena", "water": "moonlit-sea", "blood": "night-arena", "lightning": "night-arena", "ice": "night-arena", "shadow": "night-arena", "wind": "dusk-arena", "light": "dusk-arena", "poison": "night-arena", "blossom": "dusk-arena"}
 
 
@@ -620,6 +621,94 @@ s = Scene("{id}", "{title}", 11.0, palette={pal}, world="void", caster=(0, 0, 0)
 ''' + HOLE.replace("WHO", who).replace("FOE", foe)
 
 
+# One move for a fight game: short, fast, from every side. "pvp", "battlegrounds", "combo", "he teleports behind him and slashes", "kicks him up"
+COMBO = r"\b(?:pvp|battlegrounds?|combos?|flash ?step\w*|blitz\w*|barrage|flurry|(?:super|so|really|very|too) fast|(?:kick|punch|launch|knock|throw|uppercut)\w* (?:\w+ ){0,3}(?:up|into the (?:air|sky))|teleport\w* (?:\w+ ){0,3}behind|(?:smash|slam)\w* (?:\w+ ){0,3}down)\b"
+RUSH = '''gone = s.mark("gone", 0.50)
+cuts = [s.mark(f"cut{i + 1}", t) for i, t in enumerate((0.86, 1.09, 1.25, 1.36, 1.45))]   # each sooner than the last: that is what fast looks like
+up, high, down = s.mark("up", 1.80), s.mark("high", 2.10), s.mark("down", 2.40)
+X, Y, Z = C = (4, 3, -26)   # where the other one stands
+TOP = 20                    # how high they are kicked
+SIDE = (X + 9.5, 2.2, Z + 9.0)   # the camera of the cuts; he is never between it and them
+power = s.element("{e}")
+
+# 1. The two of them
+s.look_of(outfit="{who}", accent=power.pal.main)
+s.act([(0, "low"), (gone - 0.02, "low"), (gone + 0.14, "wind-up", "ease-out"), (cuts[0] - 0.06, "wind-up"), (cuts[0], "slash"), (cuts[1] - 0.09, "backhand"), (cuts[1], "slash-back"), (cuts[2] - 0.08, "raise"), (cuts[2], "slash-down"),
+       (cuts[3] - 0.06, "wind-up"), (cuts[3], "slash"), (cuts[4] - 0.05, "backhand"), (cuts[4], "slash-back"), (up - 0.13, "chamber", "ease-out"), (up, "kick-up"), (up + 0.24, "kick-up"), (high + 0.04, "low", "ease-out"), (down - 0.08, "raise", "ease-in"), (down, "slash-down"),
+       (down + 1.15, "low", "ease-out"), (down + 1.42, "backhand", "ease-in-out"), (down + 1.54, "slash-back"), (down + 2.0, "stand-tall", "ease-in-out")])
+{arm}s.victim("target", C, pose="run", outfit="{foe}", floats=0, turn=(0, 210, 0))
+s.move("target", 0, [(0, (6, 0, -10), "linear"), (0.46, (0.6, 0, -1), "ease-out"), (0.58, (0, 0, 0))])   # they come at him
+s.react("target", [(0, "run"), (0.40, "run"), (0.58, "ready", "back-out", "angry"), (cuts[0] - 0.02, "ready", "linear", "wide")])
+s.aura(0.0, gone, "caster", 7, power=0.7)
+s.portrait(0, gone, color=power.pal.main, power=1.6)
+s.portrait(0, 4.9, "target", "#FFD9C4", 1.8)
+s.dust(0.12, (-9, 0.2, -4), 5, 8, (10, 24), 0.8)
+
+# 2. Gone; behind them; then from every side at once. Every cut tears them round another way
+power.flurry("target", cuts, eye=SIDE, size=16)
+
+# 3. Knee, foot, and they leave the ground
+px, _, pz = s.place("target", up)
+power.blink("caster", up - 0.20, (px + 2.7, 0, pz + 0.9), 0.05, face=(px, 3, pz), bends=1, power=0.7, ghost=0)
+power.launch("target", up, high=TOP, seconds=0.30, press=0.12)
+
+# 4. He is already over them: a blink of stillness with his knees up, then he comes down on them
+HI, TO = (px - 4.4, Y + TOP + 3.4, pz + 1.0), (px - 3.0, Y + TOP + 1.3, pz + 0.5)
+there = power.blink("caster", high - 0.05, HI, 0.08, face=(px + 6, 20, pz), bends=1, ghost=0)
+off = lambda q, d=0.0: (q[0] + 9, q[1] + d, q[2] + 4)   # places of a move count from where he stands at 0
+s.move("caster", there, [(0, off(HI), "linear"), (down - there - 0.07, off(HI, 0.7), "expo-in"), (down - there, off(TO), "linear"), (down - there + 0.1, off(TO, -0.4))])
+s.dim(there, down - there, 0.6, 0.05, 0.02)
+s.star(there + 0.06, s.hand("right"), 11, down - there - 0.08)
+s.pull(there, down - there - 0.03, (px - 2, Y + TOP + 3, pz), 26, 170)
+s.portrait(there, 0.5, color=power.pal.hot, power=1.8)
+land, where = power.smash("target", down, size=38, power=0.9)
+s.dim(down + 0.50, 0.62, 0.74 if power.name in ("lightning", "light") else 0.3, 0.10, 0.02)
+s.light(land + 0.30, 0.7, (px + 2, 5, pz + 3), 4.5, 20, "#FFE6D6")   # a warm one for whoever lies in the crater
+
+# 5. He is already walking away from it, toward us
+END = (px - 2.0, 0, pz + 18.5)
+end = power.blink("caster", land + 0.84, END, 0.08, face=(px + 3, 0, pz + 60), bends=1, ghost=0)
+s.portrait(end, 1.6, color=power.pal.main, power=1.8)
+
+# The camera is as fast as he is: the step from the side, the cuts close, the kick from the side without the sword, both in the sky, the fall with both of them in it, what is left, his face
+s.shot(0, (-4.6, 1.2, -13.6), (-8.8, 4.0, -4), 52, 8)
+s.shot(gone - 0.03, (-6.6, 1.9, -11.4), (-8.9, 3.9, -4), 42, 2, "ease-in-out")
+s.cut(gone - 0.01, (14.5, 2.2, -9.0), (-3.5, 4.2, -15), 62, -4)
+s.shot(gone + 0.24, (14.2, 2.2, -11.0), (0.4, 4.0, -21.5), 58, 2, "ease-in")
+s.cut(cuts[0] - 0.08, SIDE, (X, 3.9, Z), 46, 6)
+s.shot(cuts[4] + 0.10, (X + 3.5, 2.0, Z + 12.0), (X, 4.0, Z), 44, -6, "ease-in-out")
+s.cut(up - 0.16, (px + 0.5, 1.6, pz + 11.0), (px + 0.9, 4.4, pz), 46, -4)
+s.shot(up + 0.10, (px + 0.3, 1.5, pz + 10.4), (px + 0.8, 4.6, pz), 46, -5, "linear")
+s.shot(high - 0.02, (px + 6.0, 12, pz + 9), (px, Y + TOP - 1, pz), 52, 6, "ease-out")
+s.cut(high, (px + 3.2, Y + TOP - 5.0, pz + 13.5), (px - 2.0, Y + TOP + 2.2, pz), 55, 8)
+s.shot(down + 0.07, (px + 2.4, Y + TOP - 3.0, pz + 11.5), (px - 1.4, Y + TOP + 1.0, pz), 50, -3, "ease-in-out")
+s.cut(down + 0.09, (px + 5, 15, pz + 17), (px - 0.6, 18, pz), 60, 5)
+s.shot(land - 0.01, (px + 4, 2.6, pz + 14), (px, 4.5, pz), 58, 4, "ease-in")
+s.shot(land + 0.13, (px + 4, 2.4, pz + 14), (px, 5, pz), 58, 4, "linear")
+s.cut(land + 0.14, (px + 4, 2.6, pz + 19), (px, 7.5, pz), 60, -5)
+{crater}s.cut(land + 0.94, (END[0] + 4.0, 1.0, END[2] + 11.0), (END[0] + 0.3, 4.4, END[2]), 50, 5)   # and up to the one who did it: the moon and the burning crater behind him
+s.shot(end + 1.1, (END[0] + 3.2, 1.2, END[2] + 9.4), (END[0] + 0.2, 4.1, END[2]), 50, 3, "ease-out")
+s.end_film(end + 1.15)
+s.save()
+'''
+
+CLEAR = '''s.shot(land + 0.48, (px + 5, 4.4, pz + 21), (px, 6.0, pz), 58, -1, "ease-out")
+s.cut(land + 0.50, (px + 3.0, 8.5, pz + 9.5), (px + 0.2, -4.2, pz + 0.4), 50, -8)   # down into the hole, to the one who lies there
+s.shot(land + 0.93, (px + 2.6, 7.0, pz + 8.6), (px + 0.2, -4.2, pz + 0.4), 48, -5, "ease-out")
+'''
+CLOUDED = '''s.shot(land + 0.93, (px + 6, 5.0, pz + 24), (px, 7.0, pz), 58, 2, "ease-out")   # fire, smoke and liquid lie over the crater: from above one would see nothing
+'''
+
+
+def _rush(id: str, title: str, ask: str, e: str, who: str, foe: str, arm: str | None) -> str:
+    """One fast move for a PvP game: gone, there, cuts from every side, up, down. Five seconds of film; the moves of the two are their game's own."""
+    pal = elements.ELEMENTS[e]["palette"]
+    pal = f'"{pal}"' if isinstance(pal, str) else repr(tuple(pal))
+    steel = f's.sword(0.05, 4.9, "{e}", "{arm or "katana"}", power=0.9)\n'
+    return "\n".join([f'"""{title}. Run `flame make {id}`, then `flame look {id}` and `flame watch {id}`."""', "from flame.kit import Scene", "", f's = Scene("{id}", "{title}", 5.0, palette={pal}, world="night-arena", caster=(-9, 0, -4),',
+                      f"          prompt={ask!r})", *(_sky(e) or [""]), ""]) + RUSH.replace("{e}", e).replace("{who}", who).replace("{foe}", foe).replace("{arm}", steel).replace("{crater}", CLEAR if e in ("lightning", "light", "ice", "wind", "blossom") else CLOUDED)
+
+
 def _starter(id: str, title: str, ask: str) -> str:
     """A first scene out of somebody's words: all five beats, their element, the things they named, a camera. It is meant to be changed, but it is not a toy."""
     q = heard(ask)
@@ -678,6 +767,10 @@ def _starter(id: str, title: str, ask: str) -> str:
         few = re.search(r"\b(?:snakes?|serpents?|worms?|eels?|one[- ]headed)\b", low)
         many = re.search(r"\b(five|seven|nine|5|7|9)[- ]?head", low)
         return _beast(id, title, ask, e1, who, foe, 1 if few else 5 if many else 3)
+    if re.search(COMBO, low) and not q["fight"] and blocks <= {"cuts", "dissolve", "slam", "charge", "explosion", "crystals", "launch"} and not re.search(r"\b(?:beams?|balls?|lasers?|summon\w*|heal\w*)\b", low):
+        if foe == who:
+            foe = "fighter" if who != "fighter" else "demon"
+        return _rush(id, title, ask, e1, who if said else "ninja", foe if said else "fighter", next((k for k, w in ARMS.items() if re.search(rf"\b(?:{w})\b", low)), None))
     duel = q["fight"] and len(names) > 1  # "a fire sword against a blood web woman": the first element is the caster's, the second belongs to the one opposite
     # Nothing named but an element ("a blood attack", "a huge explosion move"): it needs one great shape everybody can follow from their hands to the one it strikes, not many small ones round them
     if not duel and blocks <= {"explosion", "charge", "liquid"} and not re.search(r"\b(?:punch\w*|kick\w*|fists?|palms?|swords?|blades?|knife|knives|katanas?|spears?|scythes?|hammers?|axes?|arrows?|bows?|whips?|guns?|shields?|heal\w*|auras?|domes?|rain\w*|pillars?|walls?|traps?|prisons?|combos?|barrage|dash\w*|rush\w*)\b", low):
@@ -854,7 +947,7 @@ def _starter(id: str, title: str, ask: str) -> str:
 # What counts as an answer to a word: calls in the script. A thing may also be painted or modelled, so its own name in the script counts too.
 ANSWERS = {
     "ball": r"\.(?:ball|sun|nucleus|fireball|water_drop|orb)\(|[\"']orb[\"']", "cuts": r"\.(?:cut|cut_body|sever|slash\w*|ink_slash|screen_cut|arc_cut|whirl|feathers|swing|cleave|energy_blade|finish)\((?!hit|quiet)|\.(?:slash_storm|screen_cut|ink_slash|arc_cut|energy_blade|swing|feathers|cleave)\(", "charge": r"\.(?:charge|aura|light_ribbons|whirlpool|nucleus|pull)\(",
-    "creature": r"\.(?:creature|hydra)\(|dragon|serpent", "hydra": r"\.(?:creature|hydra)\(", "rift": r"\.(?:rift|domain|ground_portal|whirlpool|black_hole)\(", "dissolve": r"\.(?:dissolve|assemble|unmake|shatter_body|turns_into|bursts)\(", "turns_into": r"\.(?:turns_into|bursts)\(", "web": r"\.(?:web|spider_web|cord|wrap|threads)\(", "slam": r"\.(?:turns_into|bursts|finish|crater_pit|upheaval|chasm|ruin|blast)\(",
+    "creature": r"\.(?:creature|hydra)\(|dragon|serpent", "hydra": r"\.(?:creature|hydra)\(", "rift": r"\.(?:rift|domain|ground_portal|whirlpool|black_hole)\(", "dissolve": r"\.(?:blink|flurry|dissolve|assemble|unmake|shatter_body|turns_into|bursts)\(", "turns_into": r"\.(?:turns_into|bursts)\(", "web": r"\.(?:web|spider_web|cord|wrap|threads)\(", "launch": r"\.(?:launch|send_flying|flying_shot)\(", "slam": r"\.(?:smash|turns_into|bursts|finish|crater_pit|upheaval|chasm|ruin|blast)\(",
     "explosion": r"\.(?:explosion|finish|hit|blast|fireball|bursts)\(", "crystals": r"\.(?:crystals?|encase|turns_into|throws|treasure)\(", "swarm": r"\.(?:swarm|assemble|feathers)\(|wings", "seal": r"\.(?:seal|shatter_seal|hydra|creature)\(", "liquid": r"\.(?:liquid|pour|ball|water_drop|water_body)\(", "encase": r"\.(?:encase|shatter_body|shatter)\(",
     "gunfire": r"\.gunfire\(", "bullet_hit": r"\.(?:bullet_hit|gunfire|window_breaks|car_crash)\(", "window_breaks": r"\.window_breaks\(", "cut_open": r"\.(?:cut_open|door_blown)\(", "ray": r"\.(?:ray|beam|breath|throw|shaft|cut_open|beam_line)\(", "door_blown": r"\.(?:door_blown|cut_open)\(", "car_crash": r"\.car_crash\(", "station_explodes": r"\.station_explodes\(", "real_explosion": r"\.(?:real_explosion|station_explodes|car_explodes|door_blown|rocket|grenade)\(", "nitro": r"\.(?:nitro|backfire)\(", "scrape": r"\.(?:scrape|cut_open|car_crash|hot_sparks|real_explosion|car_explodes|door_blown|gunfire|backfire)\(", "money": r"\.money\(|cash|money", "rotor_wash": r"\.rotor_wash\(", "police_lights": r"\.police_lights\(", "hydrant": r"\.hydrant\(", "rocket": r"\.rocket\(", "grenade": r"\.grenade\(", "burning": r"\.(?:burning|station_explodes|fire_run|fire_jet|car_crash|cut_open|car_explodes|real_explosion|rocket|grenade)\(", "wreck": r"\.(?:wreck|hydrant|gone|car_explodes|car_crash|door_blown|station_explodes|window_breaks)\(",
     "burnout": r"\.(?:burnout|smoke)\(", "fog": r"\.(?:fog|smoke|burnout)\(", "shaft": r"\.(?:shaft|god_rays|light_beam)\(", "light_beam": r"\.(?:light_beam|god_rays|headlights|shaft|rays)\(",
@@ -970,7 +1063,7 @@ def check(data: dict, moving: set[str], markers: dict, script: str = "") -> list
         row("the ground is hurt", any(re.match(r"crater|slab|crust|chasm|scar|veins|spike|crack|debris|dent|pit|splash|ripple|foam|frost", l["id"]) or l["kind"] in ("debris", "fracture") for l in L if begin(l) >= hit - 0.1), "s.crater_pit, s.debris, s.veins, s.scar"),
         row(f"something goes on after it ({max(0.0, max((until(l) for l in after), default=hit) - hit):.1f} s)", len(after) >= 4 and T - hit >= 1.4, "leave 1.5 to 3 s: s.embers, s.mist, s.scar, a second smaller burst, s.last_look(hit + 1.5, where)"),
         row(f"a camera that directs ({turns} places in {T:g} s)", turns >= max(3, T / 2.2), "s.shot every 0.6 to 1.5 s, and s.cut one frame after the hit to a lower, wider place"),
-        row("everybody who is seen is dressed", all(x.get("classic") or x.get("wears") or x.get("outfit") for x in [*(data.get("preview", {}).get("actors") or []), *([data["preview"]["character"]] if data.get("preview", {}).get("character") else [])] if x.get("visible", [0, 1])[1] > 0),
+        row("everybody who is seen is dressed", all(x.get("classic") or x.get("wears") or x.get("outfit") for x in [*(data.get("preview", {}).get("actors") or []), *([data["preview"]["character"]] if data.get("preview", {}).get("character") else [])] if x.get("visible", [0, 1])[1] > 0 and not (x.get("binding") or "").startswith("ghost")),
             's.look_of(outfit="swordsman"), s.victim(name, where, outfit="demon"): a real avatar with clothes, a face and hair'),
         *([row(f"the one who is hit is seen close while it happens (at most {large * 100:.0f} % of the picture's height, {near[best]:.1f} s of it large)", near[best] >= 0.3, f'end = s.hit_shot(hit, "{best}") and the wide shot only at `end`; or `power.send_flying("{best}", hit)` and `seen = s.flying_shot("{best}", hit)`: they are thrown at the camera before the burst; or a shot of your own in which they fill a third of the picture for 0.3 s'),
            row("we see what became of them", later >= 0.3 or any(re.match(r"half-|left-of|body-breaks|.*-drawn-", l["id"]) for l in L), f"after the hit show them once more for 0.4 s: falling in two (power.sever), eaten (power.unmake), thrown (power.send_flying), going under, or s.left_behind('{best}', hit + 0.2): something they wore falls and lies there")] if best else []),

@@ -73,7 +73,7 @@ Learned from critics who looked at finished films frame by frame. Numbers are st
 - Overshoot: grow to 115 %, settle to 100 %. `back-out` for things that snap open, `elastic-out` for things that ring, `expo-out` for things that explode, `ease-in` or `back-in` for things that charge.
 - Speed up repeats: turns at 0.5, 0.35, 0.25, 0.17, 0.12 s; never the same gap twice.
 - Offset everything by 0.02 to 0.1 s. Nothing starts on the same frame except the hit.
-- Bodies: anticipation the other way first, then the strike in 0.08 to 0.12 s, then follow-through with waist and neck late. Raise hips off the ground when power peaks. In `s.act` the poses `slash`, `slam`, `thrust` and `push` land exactly on the time you give them: put the pose and its effect on the same number, and the wind-up pose 0.1 to 0.4 s before it.
+- Bodies: anticipation the other way first, then the strike in 0.08 to 0.12 s, then follow-through with waist and neck late. Raise hips off the ground when power peaks. In `s.act` the poses `slash`, `slam`, `thrust` and `push` land exactly on the time you give them: put the pose and its effect on the same number, and the wind-up pose 0.1 to 0.4 s before it. Kicks: `chamber` (the knee comes up), then `kick` or `kick-up`; film them from the side of the left leg, or the other arm hides the foot. Whoever is hit: `reel-left`, `reel-right`, `reel-back`, `doubled`, another one each blow.
 - **No two cuts of a run alike.** Each way of the sword has its own pose to come from: `wind-up` → `slash`, `backhand` → `slash-back`, `raise` → `slash-down`, `low` → `slash-up`. Chain them in that order and one blow flows into the next. The blade of `s.sword` throws its fire along every one of them.
 
 ## Picture
