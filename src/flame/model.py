@@ -552,6 +552,37 @@ class Models:
             self.set["lamps"] = [*self.set.get("lamps", []), *({"at": [float(q) for q in p], "range": 46, "color": "#FFC489", "strength": 2.2} for p in lamps)]
         self._place = True
 
+    def surface(self, what, start, end, at=0.0) -> tuple | None:
+        """WHERE A LINE MEETS A MODEL OF THE SCENE: the first place of `what` (the name `s.model`, `s.car` gave it) on the way from `start` to `end`, and the way its skin looks there: ((what, offset), normal), or None when the line passes
+        it by. For holes, sparks, a charge, an arrow or a hand that must sit ON a car and not float before it; the place goes along when the car moves. `s.gunfire(..., target=)` does it by itself."""
+        from .xform import euler_yxz
+        if isinstance(what, dict):
+            what = what["binding"]
+        m = self._given[what]
+        if "skin" not in m:
+            info, arrays = load(m["folder"])
+            R = euler_yxz(m["turn"])
+            m["skin"] = np.vstack([arrays[f"p{i}"][:, :3] for i in chosen(info, m["only"], m["without"])]).astype(float).reshape(-1, 3) @ R.T * m["scale"] - m["base"]
+        home = np.array(self._place_at(what, self.time(at)), float)
+        o, e = np.array(start, float) - home, np.array(end, float) - home
+        d = e - o
+        A, B, C = m["skin"].reshape(-1, 3, 3).transpose(1, 0, 2)
+        u, v = B - A, C - A
+        h = np.cross(d, v)
+        det = (u * h).sum(1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            f, s = 1 / det, o - A
+            a = f * (s * h).sum(1)
+            q = np.cross(s, u)
+            b, k = f * (q @ d), f * (v * q).sum(1)
+            ok = (np.abs(det) > 1e-9) & (a >= 0) & (b >= 0) & (a + b <= 1) & (k > 0) & (k <= 1)
+        if not ok.any():
+            return None
+        i = int(np.argmin(np.where(ok, k, np.inf)))
+        n = np.cross(u[i], v[i])
+        n = n / max(float(np.linalg.norm(n)), 1e-9) * (-1 if n @ d > 0 else 1)
+        return (what, tuple(round(float(x), 3) for x in o + d * k[i])), tuple(round(float(x), 3) for x in n)
+
     def _part_box(self, name, words):
         """Where the parts of a model with such names are, in the frame of its place: [(name, low, high)]."""
         from .xform import euler_yxz

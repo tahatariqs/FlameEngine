@@ -206,6 +206,7 @@ def _car(id, title, ask, low) -> str:
     one = lambda name, at, color, turn="": f's.car("{f}", {at}, name="{name}", color="{color}"{turn})' if f else f's.stand_in_car("{name}", {at}, color="{color}")'
     L = _head(id, title, ask, 8.6, f's.street("{when}", sun=(-0.34, 0.42, -1.0), colors=("#D8CDBB", "#CFB9AC", "#A9BDB8", "#DCD0B0", "#C7D0D2"))   # for the film only; the game has its own map. "golden" is the last hour of sun, "dusk" and "night" make the fire the only warm light', "The car itself changes: it is lifted, loses its hood, doors and wheels, chars and stays there as a wreck.")
     L += ["# 1. It stands there, a small fire starts under it, and it goes up.", _car_line(at="(5, 0, -26)"), one("parked", "(13.0, 0, -4)", "#8D949B"), one("parked2", "(-13.2, 0, -8)", "#20344F", ", turn=(0, 180, 0)" if f else ""), 'boom = s.mark("boom", 1.8)',
+          *(["s.burnout(0, boom - 0.1, car, 8)   # its tyres still smoke"] if _has(r"burnouts?|drift\w*|skid\w*|donuts?", low) else []),
           "m = s.car_explodes(boom, car, power=1.1, fuse=1.4)   # power=1.6 throws it higher; it gives back when it hangs highest and when it slams back", 's.mark("lands", m["down"])', "",
           "# 2. What stands near feels it by itself: the parked cars rock, lose their glass and are singed. Glass of the car itself rains, sparks drift for seconds.",
           's.debris(boom + 0.01, (5, 3.6, -26), 80, size=(0.07, 0.24), speed=(22, 62), up=0.45, colors=["#CFE4E6", "#9FC0C4", "#E8F2F0"], material="ClearGlass", kind="plate", gravity=105, life=(2.6, 4.2), radius=2.6)',

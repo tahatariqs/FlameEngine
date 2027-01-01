@@ -368,3 +368,27 @@ Two new Opus, the same two sentences. Independent critics, from stills: **guns 5
 | Glass was hollow white rectangles | crumbs, that stay on the road |
 
 Not done: damage on the car next to it and on the shops, automatic cameras, budgets on weak phones, dynamite as a simulation, a faster `flame render`.
+
+## Two films of our own, 1 January 2027: a fast PvP move, and guns with a car at night
+
+Not blind tests: films made with the engine to find what it lacks. A new independent critic after every round, from stills. Offline films, not Roblox.
+
+| | Round 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| Lightning move for a PvP game (4.5 s) | 66 | 67 | 71 | 66 |
+| Rifle, sniper, car explosion in a night city (10 s) | 63 | 64 | ROUND3 | |
+
+The PvP move was stopped after round 4: the score moves as much between two critics as between two rounds.
+
+| What got in its way | What Flame does now |
+|---|---|
+| A fast combo had to be written by hand | `power.blink`, `power.flurry`, `power.launch`, `power.smash`, poses for kicks and for being hit; one sentence ("he teleports behind him, kicks him up and smashes him down") writes the whole move |
+| The one who is smashed down drowned in the light of the blast | `power.finish(body=True)`: the burst stands behind them, the hole stays dark enough, flat rings and cracks are over before one looks into it |
+| Bolts and broken lightning ended in straight edges | they run out to a point, in the film and in the Roblox code |
+| Bullet holes floated beside and behind a car | `s.surface` finds the sheet metal; a shot that would pass beside sits further in; the holes go when the car is wrecked |
+| The fireball was a box beside a grey-green bush | other shapes of the simulation, turned and overlapping; most of its size after four pictures; its light follows it |
+| The old smoke stood before the blast | the blast takes it away (`s.burning(..., ends=False)`) |
+| Fire went out in the air and came on again | the car burns while it flies |
+| Lamps popped on in the first picture | `s.start_film(0.3)` |
+
+Not done: a person behind the gun, damage on the shops, a victim who reads in every picture of a fast fall.

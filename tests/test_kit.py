@@ -23,7 +23,7 @@ CALLS = {
     "add": lambda s: s.add("light", 0, 1, UP, "raw", brightness=2, range=20, color="#FFFFFF"), "asset": lambda s: s.add("card", 0, 1, UP, "own", asset=s.asset("radial-glow"), size=4),
     "paint": lambda s: s.add("card", 0, 1, UP, "own", asset=s.paint("torn-ring", 256), size=4), "flipbook": lambda s: s.add("card", 0, 1, UP, "moving", asset=s.flipbook("fire-puff", 512, 4, 1.0), size=4),
     "blood": lambda s: s.blood(0.4, [{"t": [0], "p": [(0, 3, 0)], "n": [(0, 1, 0)], "half": (0.4, 0.4), "way": (1, 0, 0)}]),
-    "lake": lambda s: s.lake(0.5, 1.5, AT), "last_look": lambda s: s.last_look(1.4, AT), "end_film": lambda s: s.end_film(2.0), "change": lambda s: [s.light(0, 1, UP), s.change("light", brightness=2)],
+    "lake": lambda s: s.lake(0.5, 1.5, AT), "last_look": lambda s: s.last_look(1.4, AT), "end_film": lambda s: s.end_film(2.0), "start_film": lambda s: s.start_film(0.3), "change": lambda s: [s.light(0, 1, UP), s.change("light", brightness=2)],
     "shot": lambda s: s.shot(1.0, (0, 5, 12), (0, 4, -10), 60, 3), "cut": lambda s: s.cut(1.5, (4, 5, 12), (0, 4, -10)), "shake": lambda s: s.shake(1, 1.0), "focus": lambda s: s.focus(0.5, (0, 4, -10)), "handheld": lambda s: s.handheld(0.3), "punch": lambda s: s.punch(1), "flash": lambda s: s.flash(1), "impact_frame": lambda s: s.impact_frame(1), "dim": lambda s: s.dim(0.5, 0.4),
     "act": lambda s: s.act([(0, "ready"), (1, "slam", "expo-out")]), "look_of": lambda s: s.look_of(torso="#101010", glow=1), "victim": lambda s: s.victim("someone", UP), "move": lambda s: s.move(s.victim("thrown", UP), 1, [(0, (0, 0, 0)), (0.5, (6, 4, 0), "expo-out")]),
     "prop": lambda s: s.prop(at=(0, 1, -20), scale=2),
@@ -81,7 +81,7 @@ REAL = {  # blocks of real.py, model.py, wrecks.py, standins.py: the realistic s
     "car_crash": lambda s: s.car_crash(0.5, s.stand_in_car(where=AT), fire=True), "stand_in_station": lambda s: s.stand_in_station(AT), "station_explodes": lambda s: s.station_explodes(0.1, s.stand_in_station(AT), every=0.4), "fire_run": lambda s: s.fire_run(0.2, [(-8, 0, -20), (0, 0, -24), (8, 0, -20)], 0.8), "fire_jet": lambda s: s.fire_jet(0.2, 1.6, AT, 14),
     "hydrant": lambda s: s.hydrant(0.2, 1.8, AT), "rotor_wash": lambda s: s.rotor_wash(0.2, 1.8, AT), "nitro": lambda s: s.nitro(0.2, 1.5, s.stand_in_car(where=AT)), "backfire": lambda s: s.backfire(0.2, s.stand_in_car(where=AT)), "police_lights": lambda s: s.police_lights(0, 2.3, s.stand_in_car(where=AT)),
     "helicopter": None, "rotor": lambda s: s.rotor(AT, 12), "scrape": lambda s: s.scrape(0.2, 1.5, AT), "hot_sparks": lambda s: s.hot_sparks(0.5, AT), "money": lambda s: s.money(0.2, AT, 20),
-    "model": None, "town": None, "car": None, "gun": None, "stand_in_gun": lambda s: [s.stand_in_gun(k, name=k) for k in GUNS], "stand_in_vault_door": lambda s: s.stand_in_vault_door(AT), "stand_in_dynamite": lambda s: s.stand_in_dynamite(AT),
+    "surface": None, "model": None, "town": None, "car": None, "gun": None, "stand_in_gun": lambda s: [s.stand_in_gun(k, name=k) for k in GUNS], "stand_in_vault_door": lambda s: s.stand_in_vault_door(AT), "stand_in_dynamite": lambda s: s.stand_in_dynamite(AT),
 }
 
 

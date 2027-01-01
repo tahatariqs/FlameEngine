@@ -385,3 +385,19 @@ def test_guns_take_turns_in_the_picture(own):
     a = s.model(str(f), (0, 4, 0), length=3, shown=(0, 2))
     b = s.model(str(f), (0, 4, 9), length=3, name="b")
     assert [q.get("visible") for q in s.props if q["binding"] in (a, b)] == [[0, 2], None]
+
+
+def test_a_shot_sits_on_the_metal_and_goes_with_the_wreck(own):
+    root, f = own
+    s = Scene("t", "T", 4, root=root, world="city-day")
+    door = s.model(str(f), (0, 0, -20), height=10)
+    (name, off), n = s.surface(door, (1, 5, 0), (1, 5, -40))
+    front = -20 + off[2]
+    assert name == door and -22 < front < -17 and abs(np.linalg.norm(n) - 1) < 1e-3
+    assert s.surface(door, (30, 5, 0), (30, 5, -40)) is None
+    gun = s.stand_in_gun("rifle", (0, 4.4, 0))
+    s.gunfire(0.5, gun, "rifle", shots=2, rate=4, target=(0, 5, -20), made="metal")
+    marks = [l for l in s.layers if "hole" in l["id"]]
+    assert marks
+    s.wreck(1.5, door)
+    assert all(s.time(l["startMarker"]) + l.get("offsetSeconds", 0) + l["durationSeconds"] <= 1.55 for l in marks)

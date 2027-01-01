@@ -374,6 +374,11 @@ def bake_bolt(layer: dict, seed: int) -> list[dict]:
     return out
 
 
+def halo_end(k: int, n: int) -> float:
+    """The glow round a bolt runs out to nothing at both ends, or it stops in the air like a cut-off strip. `k` from 0."""
+    return 1.0 if n < 3 else min(1.0, 6.0 * min(k, n - 1 - k) / (n - 1))
+
+
 def bolt_frame(a, b):
     a, b = np.asarray(a, float), np.asarray(b, float)
     d = b - a

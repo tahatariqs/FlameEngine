@@ -34,7 +34,7 @@ CALLS = {
     "cocoon": lambda s: s.cocoon(s.victim("prey", C), 0.4, 1.8, crush=1.4),
     "liquid": lambda s: s.liquid(0.5, G, "crown", 12), "puddle": lambda s: s.puddle(0.5, 1.5, G, 9),
     "lamp": lambda s: s.smoke(0.3, 1, G, lamps=[s.lamp(C, (0, -1, 0))]), "fog": lambda s: s.fog(0, 3, G, lamps=[s.lamp(C)]), "light_beam": lambda s: s.light_beam(0.2, 2, C, bars=6), "god_rays": lambda s: s.god_rays(0.2, 2.6, G),
-    "stand_in_car": lambda s: s.burnout(0.3, 1.5, s.stand_in_car(where=G)), "headlights": lambda s: s.headlights(0.2, 2, s.stand_in_car(where=G)), "burnout": lambda s: s.burnout(0.3, 1.5, s.point("mine", G), ((-2, 0.3, 4), (2, 0.3, 4))),
+    "stand_in_car": lambda s: s.burnout(0.3, 1.5, s.stand_in_car(where=G)), "headlights": lambda s: s.headlights(0.2, 2, s.stand_in_car(where=G)), "taillights": lambda s: s.taillights(0.2, 2, s.stand_in_car(where=G), brake=(0.8,)), "burnout": lambda s: s.burnout(0.3, 1.5, s.point("mine", G), ((-2, 0.3, 4), (2, 0.3, 4))),
     "skid": lambda s: (s.move(s.point("heel", G), 0.2, [(0, (0, 0, 0)), (1, (9, 0, 0))]), s.skid(0.2, 1, "heel")),
 }
 
@@ -163,6 +163,7 @@ ASKS = {
     "hey use flaem to amek me a cool anime demon slayer style animaiton with guy with a fire sword fighting a blood web woman": (["fire", "blood"], True), "lightning dragon": (["lightning"], False), "portal with an eye": ([], False), "hydra": ([], False),
     "shadow roots grab a king and drag him into a dark portal in the ground": (["shadow"], False), "ice slam that freezes three enemies and then everything shatters": (["ice"], False),
     "the sky opens like a portal and a giant eye looks down and beams someone up": ([], False), "teleport slash where she turns into cherry petals and he gets cut after a pause": (["blossom"], False), "water punch and then a giant wave": (["water"], False),
+    "make a fast lightning pvp move for my battlegrounds game, he teleports behind him, slashes him super fast, kicks him up and smashes him down": (["lightning"], False),
 }
 
 
@@ -435,7 +436,7 @@ def test_the_smoke_that_comes_with_flame_is_the_smoke_it_would_simulate():
     assert small == gas3d.flow("ring", 1, 12, 6, seconds=0.3, n=24)
 
 
-@pytest.mark.parametrize("ask,calls", [("make me a sick car burnout with tons of smoke", ("stand_in_car", "burnout", "headlights")), ("foggy haunted forest with light rays", ("god_rays", "fog")), ("police car drifts then it explodes", ("burnout", "explosion")),
+@pytest.mark.parametrize("ask,calls", [("make me a sick car burnout with tons of smoke", ("stand_in_car", "burnout", "headlights")), ("foggy haunted forest with light rays", ("god_rays", "fog")), ("police car drifts then it explodes", ("burnout", "car_explodes")),
                                        ("ninja smoke bomb", ("smoke", "fog"))])
 def test_a_sentence_about_smoke_or_light_is_answered_with_the_volumetric_blocks(demo, ask, calls):
     text = craft.starter("trial", "Trial", ask)
@@ -634,3 +635,54 @@ def test_a_crater_is_as_big_as_it_is_told(demo):
     cracks = [max(k[1][0] for k in q["size"]) for q in s.layers if q["id"].startswith("crater-cracks")]
     assert max(tall[:14]) < 6 * 0.65 and max(tall[14:]) > 8
     assert cracks[0] < 6 * 1.5
+
+
+def rush(**more):
+    s = kit.Scene("rush", "Rush", 5.0, palette="void", world="night-arena", caster=(-9, 0, -4), **more)
+    s.victim("rival", (4, 3, -26), outfit="fighter", floats=0)
+    return s, s.element("lightning")
+
+
+def test_a_flurry_starts_behind_them_and_they_reel_another_way_each_cut():
+    s, p = rush()
+    cuts = p.flurry("rival", (0.9, 1.15, 1.3, 1.4))
+    assert list(cuts) == [0.9, 1.15, 1.3, 1.4]
+    me, they = np.array(s._place_at("caster", 0.85)), np.array((4, -26))
+    came = they - np.array((-9, -4))
+    away = me[[0, 2]] - they
+    assert came @ away / np.linalg.norm(came) / np.linalg.norm(away) > 0.9 and 3 < np.linalg.norm(away) < 8  # at their back, in reach
+    sides = [s._place_at("caster", t + 0.01) for t in cuts]
+    assert all(math.dist(a, b) > 3 for a, b in zip(sides, sides[1:]))
+    poses = [next(k[1] for k in reversed(s._stand_in("rival")["acts"]) if k[0] <= t + 0.05) for t in cuts]
+    assert all(a != b for a, b in zip(poses, poses[1:]))
+
+
+def test_kicked_up_and_smashed_down_ends_in_a_hole_with_them_in_it():
+    s, p = rush()
+    home = s._place_at("rival", 0.5)
+    p.launch("rival", 1.0, high=20, seconds=0.3)
+    assert math.dist(s._place_at("rival", 1.0), home) < 0.1 and s._place_at("rival", 1.45)[1] > home[1] + 17  # nobody moves before it touches
+    land, where = p.smash("rival", 1.7)
+    assert 1.8 < land < 2.1 and math.hypot(where[0] - 4, where[2] + 26) < 3
+    assert s._place_at("rival", land)[1] < 2 and s._place_at("rival", 4.0)[1] < -2
+    assert not [l for l in s.layers if l["id"].startswith("scar")]  # no flat cracks over the open hole
+
+
+def test_a_flash_step_moves_the_body_in_the_preview(demo):
+    s, p = rush(root=demo.root)
+    (demo.root / "effects/rush").mkdir(parents=True)
+    there = p.blink("caster", 0.5, (8, 0, -30), 0.08)
+    assert 0.55 < there < 0.7 and math.dist(s._place_at("caster", there), (8, 0, -30)) < 0.1 and math.dist(s._place_at("caster", 0.45), (-9, 0, -4)) < 0.1
+    s.shot(0, (0, 5, 14), (0, 5, -14), 60)
+    s.save()
+    pr = Project.find(demo.root)
+    assert not [d for d in validate(pr.load("rush"), pr) if d.severity == "error"]
+
+
+def test_an_aura_may_be_shorter_than_its_fades():
+    s, _ = rush()
+    s.aura(0.0, 0.3, "caster", 7)
+    for l in s.layers:
+        for c in [v for v in l.values() if isinstance(v, list) and v and isinstance(v[0], list)]:
+            ts = [k[0] for k in c if isinstance(k[0], (int, float))]
+            assert ts == sorted(ts)

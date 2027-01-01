@@ -726,8 +726,8 @@ class Cinema(Stage):
             for line in l["variants"][(int((t - l["start"]) * l["restrike"]) + s) % len(l["variants"])]:
                 pts, ws, grow = choreo.eval_bolt(line, fr, roll, rev)
                 if grow > 0:
-                    self._strip(c, glow, pts, [x * w * l["haloWidth"] for x in ws], sample(tr["haloColor"], t), op * l["haloOpacity"], 1.0, boost=1.2)
-                    self._strip(c, glow, pts, [x * w for x in ws], sample(tr["color"], t), op, 1.0, boost=3.0)
+                    self._strip(c, glow, pts, [x * w * l["haloWidth"] * choreo.halo_end(i, len(ws)) for i, x in enumerate(ws)], sample(tr["haloColor"], t), op * l["haloOpacity"], 1.0, boost=1.2)
+                    self._strip(c, glow, pts, [x * w * max(0.15, choreo.halo_end(i, len(ws))) for i, x in enumerate(ws)], sample(tr["color"], t), op, 1.0, boost=3.0)
 
     def _band(self, l, P, W, C, U, aid, m=2):
         """A textured strip that faces the camera, as a beam does: places, widths, colours with opacity, and how many pictures lie before each place."""

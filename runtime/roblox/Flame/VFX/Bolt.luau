@@ -80,13 +80,16 @@ function Bolt.bolt(cast: any, layer: any, live: any)
 							g.Enabled = on
 						end
 						if on then
-							b.Width0, b.Width1 = math.max(0.03, widths[k] * width), math.max(0.03, widths[k + 1] * width)
+							local near, far = Choreo.haloEnd(k, n), Choreo.haloEnd(k + 1, n)
+							b.Width0 = math.max(0.03, widths[k] * width * math.max(0.15, near))
+							b.Width1 = math.max(0.03, widths[k + 1] * width * math.max(0.15, far))
 							b.Transparency = clearCore
 							if coreColor then
 								b.Color = coreColor
 							end
 							if g then
-								g.Width0, g.Width1 = widths[k] * width * layer.haloWidth, widths[k + 1] * width * layer.haloWidth
+								local wide = width * layer.haloWidth
+								g.Width0, g.Width1 = widths[k] * wide * near, widths[k + 1] * wide * far
 								g.Transparency = clearGlow
 								if glowColor then
 									g.Color = glowColor

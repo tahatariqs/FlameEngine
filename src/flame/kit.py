@@ -279,6 +279,9 @@ POSES = _Named("pose", {
     "slash-up": pose((14, 28, 0), 0.02, 0.35, (12, 24, 0), (-12, -34, 0), (10, 0, -52), 40, (150, 0, 44), 8, (30, -34), (-14, -12), wrist=-24),
     "backhand": pose((-4, -44, 0), 0.34, -0.1, (-4, -36, 0), (0, 60, 0), (30, 0, -40), 60, (100, 0, -66), 84, (32, -26), (-36, -26), wrist=-30),
     "slash-back": pose((-8, 42, 0), 0.30, 0.35, (-6, 32, 0), (0, -52, 0), (34, 0, -50), 60, (84, 0, 74), 6, (54, -6), (-46, -30), wrist=-62),
+    "chamber": pose((-6, -26, 0), 0.25, 0.1, (-8, -16, 0), (0, 30, 0), (-20, 0, -50), 60, (-44, 0, 30), 20, (104, -6), (-118, -22), wrist=-34),  # the knee is up: now the foot can go anywhere. The left leg: the sword stays out of its way, film it from that side
+    "kick": pose((30, -24, 0), 0.05, 0.35, (-4, -10, 0), (-26, 24, 0), (-40, 0, -50), 30, (-58, 0, 26), 14, (112, -10), (-4, -6), wrist=-34),
+    "kick-up": pose((38, -6, 0), 0.06, 0.45, (4, 4, 0), (-34, -4, 0), (-46, 0, -44), 24, (-62, 0, 26), 12, (116, -26), (-2, -8), wrist=-34),  # the whole leg stands straight up, the arms are out of its way
     "turn-away": pose((4, 158, 0), 0.04, waist=(6, 10, 0), neck=(-6, 14, 0), left=(10, 0, -16), left_elbow=22, right=(30, 0, 34), right_elbow=12, hips=(12, -12), knees=(-8, -14), wrist=-40),  # his back to what he has done, the blade low beside him: the last picture
     "clench": pose((2, 158, 0), 0.04, waist=(4, 10, 0), neck=(4, 12, 0), left=(8, 0, -16), left_elbow=20, right=(26, 0, 50), right_elbow=128, hips=(12, -12), knees=(-8, -14)),  # still with their back to it: the hand comes up and closes, it is over
     "guard": pose((-6, 0, 0), 0.03, waist=(-8, 0, 0), neck=(6, 0, 0), left=(112, 0, 14), left_elbow=62, right=(104, 0, -12), right_elbow=70, hips=(17, -15), knees=(-12, -10), stance=9),  # arms up before the face, both feet on the ground: for somebody who waits for a blow (`react` cannot lower a body, so a deep crouch would float)
@@ -294,6 +297,10 @@ POSES = _Named("pose", {
     "crushed": pose((-20, 0, 0), 0.0, waist=(-38, 12, 0), neck=(42, 0, 14), left=(58, 0, 26), left_elbow=118, right=(52, 0, -26), right_elbow=122, hips=(96, 84), knees=(-112, -104), stance=-3),
     "hung": pose((0, 0, 0), 0.0, waist=(10, 0, 4), neck=(34, 0, 10), left=(150, 0, -46), left_elbow=10, right=(158, 0, 40), right_elbow=8, hips=(6, -8), knees=(-24, -12), stance=6),
     # what a great blow does to somebody (`send_flying` uses them): folded round it, then thrown open like a doll, then lying where they fell
+    "reel-left": pose((0, 0, 0), 0.2, 0, (-6, 38, 14), (8, 44, 10), (64, 0, -84), 20, (-10, 0, 40), 46, (26, -26), (-34, -40)),  # cut from one side: head and chest are torn round, an arm flies
+    "reel-right": pose((0, 0, 0), 0.2, 0, (-6, -38, -14), (8, -44, -10), (-10, 0, -40), 46, (64, 0, 84), 20, (-26, 26), (-40, -34)),
+    "doubled": pose((0, 0, 0), 0.4, 0, (-48, 8, 0), (-34, 0, 0), (58, 0, -26), 64, (48, 0, 30), 58, (30, 12), (-62, -44)),
+    "reel-back": pose((0, 0, 0), 0.1, 0, (30, -8, 0), (34, 0, 0), (-26, 0, -66), 30, (-34, 0, 58), 20, (-22, 16), (-10, -44)),
     "struck": pose((0, 0, 0), 0.0, waist=(-42, 0, -6), neck=(-30, 0, 8), left=(98, 0, -26), left_elbow=10, right=(84, 0, 34), right_elbow=16, hips=(66, 50), knees=(-10, -24), stance=9),  # hips and back driven out, head, arms and feet left behind: a C round the blow
     "flung": pose((0, 0, 0), 0.0, waist=(30, 10, 8), neck=(32, 0, 14), left=(128, 0, -66), left_elbow=24, right=(58, 0, 82), right_elbow=34, hips=(34, -28), knees=(-18, -62), stance=15),
     "sprawled": pose((0, 0, 0), 0.0, waist=(6, 8, 0), neck=(8, 34, 0), left=(14, 0, -96), left_elbow=26, right=(10, 0, 62), right_elbow=22, hips=(4, 22), knees=(-8, -48), stance=13),
@@ -767,6 +774,10 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             l |= {k: [list(q) if isinstance(q, tuple) else q for q in v] if isinstance(v, (list, tuple)) else v for k, v in values.items()}
         return [l["id"] for l in got]
 
+    def start_film(self, at) -> None:
+        """The film begins here and not at 0, for a scene whose lamps, fog, smoke or fire must already be there in its first picture: give them 0.3 to 0.8 s before it. In a game they simply begin."""
+        self._film_in = self.time(at)
+
     def end_film(self, at) -> None:
         """The film stops here, while the picture is still at its best. The rest of the scene, in which a game lets everything fade away, is not filmed."""
         t = self.time(at)
@@ -1024,13 +1035,13 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
     # ==== people ======================================================================================================
     def act(self, keys, weight=1.0) -> None:
         """What the caster does: [(time, "pose name" or pose(...), ease)]. The time is when that pose is reached, the ease says how. The blows,
-        "slash" (from "wind-up"), "slash-down" (from "raise"), "slash-up" (from "low"), "slash-back" (from "backhand"), "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
+        "slash" (from "wind-up"), "slash-down" (from "raise"), "slash-up" (from "low"), "slash-back" (from "backhand"), "kick" and "kick-up" (from "chamber"), "slam", "thrust" and "push", are different: their time is the moment they land. The pose before is held, still loading, until just
         before it, and then the body snaps through, so that the arm and the effect always meet. Every pose brings its face; a fourth entry in a key is another
         one: calm, focus, angry, grin, shout, hurt, pain, closed, wide, weary. "turn-away" is for the end: his back to what he has done."""
         out, fixed, blows, said = [], [], self.__dict__.setdefault("_blows", []), list(keys)
         for i, k in enumerate(keys):
             t, name = round(self.time(k[0]), 3), k[1] if isinstance(k[1], str) else f"key {i + 1}"
-            if name.startswith(("slash", "slam", "thrust", "push")) and i:
+            if name.startswith(("slash", "slam", "thrust", "push", "kick")) and i:
                 blows.append(t)
                 before, after = out[-1]["t"], round(self.time(keys[i + 1][0]), 3) if i + 1 < len(keys) else self.seconds
                 if t - 0.06 > before + 0.08:  # the pose before goes on loading a little: nothing alive stands quite still
@@ -1198,7 +1209,7 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
     def _place_at(self, name, t):
         """Where a named place is at a moment, its `move` included."""
         from .curves import compile_curve, sample
-        p = list(self._spot(name))
+        t, p = max(0.0, t), list(self._spot(name))
         for l in self.layers:
             if l["kind"] == "path" and l["binding"] == name:
                 keys = [{"t": q[0], "v": q[1], "ease": q[2] if len(q) > 2 else "smooth"} for q in l["keys"]]
@@ -2780,11 +2791,11 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
         put = lambda dx=0.0, dy=0.0, dz=0.0: (w["binding"], (o[0] + dx, o[1] + dy, o[2] + dz))
-        beat = lambda lo, hi, k=1.0: [[0, lo * 1.6 * k, "expo-out"], [0.12, hi * 1.35 * k], [0.3, lo * k], *[[round(0.3 + (T - 0.5) * q, 3), (hi if j % 2 == 0 else lo) * k, "ease-in-out"] for j, q in enumerate((0.14, 0.3, 0.45, 0.6, 0.74, 0.88))], [T, 0]] if T > 1.2 else [[0, hi * 1.5 * k], [T * 0.6, lo * k], [T, 0]]
+        beat = lambda lo, hi, k=1.0: [[0, lo * 1.6 * k, "expo-out"], [0.12, hi * 1.35 * k], [0.3, lo * k], *[[round(0.3 + (T - 0.5) * q, 3), (hi if j % 2 == 0 else lo) * k, "ease-in-out"] for j, q in enumerate((0.14, 0.3, 0.45, 0.6, 0.74, 0.88))], [T, 0]] if T > 0.7 else [[0, lo * 1.6 * k, "expo-out"], [T * 0.2, hi * 1.35 * k], [T * 0.6, lo * k], [T, 0]]  # a short flare has no time to beat
         for j, (ramp, k, box, rate, z, br) in enumerate(((p.second, 1.30, 0.36, 20, -2.6, 0.9), (p.ramp, 1.0, 0.30, 34, -1.8, 1.05), (["#000000", p.main, p.hot, p.hot, "#FFFFFF"], 0.60, 0.20, 12, 1.4, 0.7))):
             for v in range(2):
                 art = self.paint("flame-feather", 512, list(ramp), seed=31 + v + 2 * j, bend=(0.22, -0.22)[v], width=0.26, torn=0.7)
-                self.add("stream", t, T, put(0, size * 0.30 * k), "aura-flame", asset=art, rate=[[0, rate * 1.8], [0.25, rate / 1.6], [T - 0.3, rate / 1.6], [T, 0]], lifetimeSeconds=[0.26, 0.52], speed=[size * 0.7, size * 1.5], spreadDegrees=[7, 7], size=[[0, size * 0.45 * k], [0.3, size * 0.95 * k], [1, size * 0.55 * k]], opacity=[[0, 0], [0.12, 0.95], [0.6, 0.8], [1, 0]], rotationDegrees=[-9, 9], color="#FFFFFF", brightness=br * power, lightEmission=1, lightInfluence=0, zOffset=z, emitter={"shape": "Box", "size": _round((size * box, 0.4, size * box))}, importance=9 - j, low=None if j == 1 and v == 0 else False)
+                self.add("stream", t, T, put(0, size * 0.30 * k), "aura-flame", asset=art, rate=[[0, rate * 1.8], [min(0.25, T * 0.3), rate / 1.6], [max(T - 0.3, T * 0.6), rate / 1.6], [T, 0]], lifetimeSeconds=[0.26, 0.52], speed=[size * 0.7, size * 1.5], spreadDegrees=[7, 7], size=[[0, size * 0.45 * k], [0.3, size * 0.95 * k], [1, size * 0.55 * k]], opacity=[[0, 0], [0.12, 0.95], [0.6, 0.8], [1, 0]], rotationDegrees=[-9, 9], color="#FFFFFF", brightness=br * power, lightEmission=1, lightInfluence=0, zOffset=z, emitter={"shape": "Box", "size": _round((size * box, 0.4, size * box))}, importance=9 - j, low=None if j == 1 and v == 0 else False)
         self.glow(t, T, put(0, size * 0.36), size * 2.2, p.main, 0.7 * power, 0.6, [[q[0], [q[1] * size * 1.6, q[1] * size * 2.2], *q[2:]] for q in beat(0.85, 1.1)], behind=2.5)
         self.light(t, T, put(0, size * 0.35), 7, 50, p.main, beat(4, 7.5, power))
         self.pool(t, T, put(0, 0.05), size * 3.4, p, 1.5 * power)
@@ -2804,9 +2815,9 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             self.shake(t, 0.9 * power, 0.5)
         self.shake(t + 0.4, 0.22 * power, T)
 
-    def strike(self, at, where, height=95, power=1.0, palette=None, size=26, hits=3, lean=(8, -10), crack=True) -> None:
+    def strike(self, at, where, height=95, power=1.0, palette=None, size=26, hits=3, lean=(8, -10), crack=True, haze=1.0) -> None:
         """Lightning from the sky: a thin leader feels its way down, then the bolt lands three or four times within a third of a second,
-        fatter each time, with a white flash, a burst of light on the ground, sparks, thrown stones and burning cracks."""
+        fatter each time, with a white flash, a burst of light on the ground, sparks, thrown stones and burning cracks. `haze` = how much of its light fills the air (0.3 when it is one of many in the same moment)."""
         p, t = self.palette(palette or self.pal), self.time(at)
         w = self._where(where)
         o = w.get("offset", [0, 0, 0])
@@ -2818,11 +2829,11 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             d, T = (0.0, 0.09, 0.20, 0.34, 0.5)[min(i, 4)], 0.13 + 0.09 * (i == hits - 1)
             k = power * (1.0 + 0.45 * i)
             self.add("bolt", t + d, T, top, "strike", to=to, segments=34, roughness=0.17, branches=10, branchDepth=2, branchLength=0.26, branchAngleDegrees=44, strands=2, variants=4, restrikeRate=0 if i else 24, width=[[0, 2.3 * k], [T, 0.5 * k]], haloWidth=7, haloOpacity=0.75, color="#FFFFFF", haloColor=p.main if i % 2 == 0 else p.accent, opacity=[[0, 1], [T * 0.6, 1], [T, 0]], importance=10, flash=True)
-            self.star(t + d, _up(where, 1.5), size * (0.8 + 0.4 * i), 0.24, p, power=3)
+            self.star(t + d, _up(where, 1.5), size * (0.8 + 0.4 * i) * (0.6 + 0.4 * haze), 0.24, p, power=3)
             self.shake(t + d, 0.8 * k, 0.4)
-        self.flash(t, 0.5 * power, 0.2, mix(p.hot, "#FFFFFF", 0.5), veil=0.3)
-        self.light(t, 0.75, _up(where, 4), 14, 60, p.hot, [[0, 14 * power], [0.07, 4], [0.09, 13 * power], [0.18, 5], [0.20, 15 * power], [0.75, 0]])
-        self.glow(t, 0.46, _up(where, 2), size * 2, p.main, 1.0 * power, 0.55, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.24, [size * 2.4] * 2, "ease-in"], [0.46, [size * 1.2] * 2]])
+        self.flash(t, 0.5 * power * haze, 0.2, mix(p.hot, "#FFFFFF", 0.5), veil=0.3)
+        self.light(t, 0.75, _up(where, 4), 14, 60, p.hot, [[q, v * (0.4 + 0.6 * haze)] for q, v in ((0, 14 * power), (0.07, 4), (0.09, 13 * power), (0.18, 5), (0.20, 15 * power), (0.75, 0))])
+        self.glow(t, 0.46, _up(where, 2), size * 2, p.main, 1.0 * power * haze, 0.55, [[0, [size] * 2, "expo-out"], [0.08, [size * 2.6] * 2], [0.24, [size * 2.4] * 2, "ease-in"], [0.46, [size * 1.2] * 2]])
         self.ring(t + 0.02, _up(where, 0.15), size * 3.4, 0.7, p, "spike-ring")
         self.rays(t, _up(where, 1), int(36 * power), size * 0.3, (size * 2, size * 6), color=p.hot)
         self.sparks(t, _up(where, 0.6), int(110 * power), (size * 0.8, size * 3.2), (0.4, 1.3), size * 0.03, [*p.flecks, p.main], 46)
@@ -3182,13 +3193,16 @@ class Scene(Strands, Powers, Feats, Abyss, Jaws, Beasts, Heist, Reveal, Disaster
             self.caster_at = None  # nobody has a part in it: an explosion on a street needs no figure standing by
         if self.caster_at is not None:
             character = {"position": _round(self.caster_at), "rotation": [0, 0, 0], **self.preview.pop("character", {"colors": {"all": "#20283C", "head": "#2A3450"}})}
+            if any(l["kind"] == "path" and l["binding"] == "caster" and not l.get("from") for l in self.layers):  # the one who casts is somewhere else in the middle of it (`blink`): body, sword and hands go along
+                character["binding"] = "caster"
+                self._bind.setdefault("caster", {"position": character["position"]})
             if self.__dict__.get("_weapons"):
                 character["wears"] = [*(x for x in character.get("wears", []) if x.get("tag") != "hilt"), *self._weapons]  # what is in the hand is not in its sheath
             if character.get("mood") and getattr(self, "_moods", None):
                 character["moods"] = self._faces(self._moods, character["mood"])
         e = {"schemaVersion": SCHEMA_VERSION, "id": self.id, "title": self.title, "seed": self.seed, "durationSeconds": round(T, 4), "anchor": "root", "request": {"prompt": self.prompt or self.title},
              "bindings": self.bindings, "assets": assets, "markers": [{"id": k, "time": round(v, 4)} for k, v in sorted(self.marks.items(), key=lambda q: q[1])], "layers": self.layers, "quality": {**({"low": self.low} if self.low else {}), **({"medium": medium} if medium else {})},
-             "preview": {"stage": "dusk", "in": 0, "out": round(min(T, getattr(self, "_film_out", T)), 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **({"caster": {"position": _round(self.caster_at)}} if self.caster_at and any(b["id"] == "caster-ground" for b in self.bindings) else {}), **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
+             "preview": {"stage": "dusk", "in": round(getattr(self, "_film_in", 0), 4), "out": round(min(T, getattr(self, "_film_out", T)), 4), "times": [round(T * (i + 0.5) / n, 3) for i in range(n)], "set": self.set, "bindings": {"root": {"position": [0, 0, 0]}, **({"caster": {"position": _round(self.caster_at)}} if self.caster_at and any(b["id"] == "caster-ground" for b in self.bindings) else {}), **{b["id"]: {"position": b["offset"]} for b in self.bindings if b.get("parent") == "root"}, **self._bind}, **({"character": character} if character else {}), "actors": self.actors, "props": self.props,
                          "views": {"player": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "side": {"eye": [48, 12, -18], "target": [0, 8, -20], "fov": 55}, "phone": {"eye": [4, 7, 15], "target": [0, 6, -16], "fov": 65}, "three-quarter": {"eye": [28, 16, 12], "target": [0, 7, -18], "fov": 58}}, **self.preview}}
         if still:
             e["preview"]["still"] = still

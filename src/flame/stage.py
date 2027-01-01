@@ -467,8 +467,8 @@ class Stage:
                 pts, ws, grow = choreo.eval_bolt(line, fr, roll, rev)
                 if grow <= 0:
                     continue
-                self._strip(c, glow, pts, [x * w * l["haloWidth"] for x in ws], sample(tr["haloColor"], t), op * l["haloOpacity"], 1.0)
-                self._strip(c, glow, pts, [max(0.03, x * w) for x in ws], sample(tr["color"], t), op, 1.0)
+                self._strip(c, glow, pts, [x * w * l["haloWidth"] * choreo.halo_end(i, len(ws)) for i, x in enumerate(ws)], sample(tr["haloColor"], t), op * l["haloOpacity"], 1.0)
+                self._strip(c, glow, pts, [max(0.03, x * w * max(0.15, choreo.halo_end(i, len(ws)))) for i, x in enumerate(ws)], sample(tr["color"], t), op, 1.0)
 
     def _strand(self, c, l, t, glow):
         tr, f = l["tracks"], self.placed(l, t)

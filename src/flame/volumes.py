@@ -159,6 +159,20 @@ class Volumes:
                     l["opacity"] = [[0, o[1][1]], *o[1:]]
         return out
 
+    def taillights(self, at, seconds, car, color="#FF2410", power=1.0, brake=()) -> None:
+        """THE RED LAMPS AT THE BACK OF A CAR: two small glares that sit on its sheet metal, red light on the road behind it. `brake` = the moments at which the driver brakes (each 0.6 s): twice as bright. With `headlights` a car at night is alive, and
+        everybody sees where it stands."""
+        name, (W, H, L) = car["binding"], car.get("size", (6.0, 4.6, 16.0))
+        x0, y0, z0 = car.get("tail", (0, 0.55 * H, L / 2))
+        home = self._place_at(name, self.time(at))
+        shape = [[0, power], *[q for b in brake for q in ([b - 0.02, power], [b, 2.2 * power], [b + 0.6, 2.2 * power], [b + 0.64, power])], [seconds, power]]
+        for side in (-1, 1):
+            spot = (x0 + side * W * 0.36, H * 0.46, z0)
+            on = name in self.__dict__.get("_given", {}) and self.surface(name, [home[0] + spot[0], home[1] + spot[1], home[2] + spot[2] + 6], [home[0] + spot[0], home[1] + spot[1], home[2]], at)
+            o = on[0][1] if on else spot
+            self.glow(at, seconds, (name, (o[0], o[1], o[2] + 0.12)), W * 0.30, color, [[q[0], 1.5 * q[1]] for q in shape] if brake else 1.5 * power, 0.9)
+        self.light(at, seconds, (name, (x0, 1.6, z0 + 2.6)), 1.8 * power, 15, color, [[q[0], 1.8 * q[1]] for q in shape] if brake else None)
+
     def burnout(self, at, seconds, car, wheels=((-2.6, 0.3, 5.0), (2.6, 0.3, 5.0)), size=11.0, color="#F2F3F5", power=1.0, lamps=(), marks=True) -> None:
         """TYRES THAT SPIN: thick volumetric smoke that boils out behind the driven wheels, fills the air, stays where it was made and hides the car; crumbs of rubber, and black marks where it drives.
         `car` = what `s.stand_in_car()` gave, or the place your car rides on (front toward -Z) with `wheels` = where its driven wheels touch the ground. For a drift call it with the same `car` while `s.move` carries it sideways."""
